@@ -1,0 +1,17 @@
+# Roadmap
+
+Small playable increments. **A milestone from M1 onward is complete only after a human playtest** recorded in `docs/playtests/`.
+
+| # | Milestone | Done when |
+|---|-----------|-----------|
+| M0 | Project setup | Unity project, packages, assemblies, empty arena scene; EditMode/PlayMode tests and a Windows build run from the command line. No gameplay. |
+| M1 | Two-player movement | Run and jump; solo player uses keyboard or controller for one character; second player joins on another device; shared camera frames both. Playtested. |
+| M2 | Dodge roll | Roll as a movement action with tunable distance/duration. Invincibility and perfect dodge stay undecided. Playtested. |
+| M3 | First sword combo | 3-hit light combo with buffered input windows, hitboxes, training dummy with hit reaction. Rewards timing over mashing. Playtested. |
+| M4 | Attack set | Heavy attack, aerial attack, attack out of a dodge. Playtested. |
+| M5 | Enemies | Two complementary enemy archetypes, health/damage, player death and respawn. Playtested. |
+| M6 | Arena + mini-boss | Wave arena and one mini-boss. Go/no-go review: is the core loop fun enough to expand into levels? |
+
+## Status
+- **M0:** complete (2026-12-19). EditMode 3/3 and PlayMode 2/2 pass in batch mode; Windows build succeeds.
+- **M1:** next. Will replace the template's `Assets/InputSystem_Actions.inputactions` with Echo's own actions.
