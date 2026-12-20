@@ -78,6 +78,12 @@ namespace Echo.Player
             }
         }
 
+        /// <summary>Where this player comes back when no partner is alive, and after falling into a pit.</summary>
+        public void SetRespawnPoint(Vector3 position)
+        {
+            _spawnPosition = position;
+        }
+
         /// <summary>An enemy attack connected: lose health, get knocked back and stunned, or die.</summary>
         public void ReceiveHit(in IncomingHit hit)
         {
@@ -140,6 +146,12 @@ namespace Echo.Player
             Vector2 move = ToWorldDirection(_input.Move);
             Vector3 forward3 = transform.forward;
             var facing = new Vector2(forward3.x, forward3.z);
+
+            if (transform.position.y < _vitals.FallKillHeight)
+            {
+                RecoverFromFall();
+                return;
+            }
 
             _life.Tick(deltaTime);
             bool stunned = _life.IsStunned;
@@ -233,6 +245,28 @@ namespace Echo.Player
             {
                 ApplyColor(Color);
             }
+        }
+
+        void RecoverFromFall()
+        {
+            // Back to the last checkpoint (never next to a partner, who may be standing at the edge of the pit).
+            Teleport(_spawnPosition);
+            _motor.Stop();
+            _combat?.Interrupt();
+            _knockback = Vector2.zero;
+            FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(_vitals.FallDamage)}", new Color(1f, 0.3f, 0.3f));
+            if (_life.TakeHit(_vitals.FallDamage) == HitResult.Killed)
+            {
+                Die();
+            }
+        }
+
+        void Teleport(Vector3 position)
+        {
+            bool wasEnabled = _characterController.enabled;
+            _characterController.enabled = false;
+            transform.position = position + Vector3.up * 0.05f;
+            _characterController.enabled = wasEnabled;
         }
 
         void Die()

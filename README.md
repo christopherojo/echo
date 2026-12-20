@@ -1,6 +1,6 @@
 # Echo
 
-A stylized 3D action-adventure built around fluid sword combat, timing, movement and local couch co-op. Currently a combat-arena prototype.
+A stylized 3D action-adventure built around fluid sword combat, timing, movement and local couch co-op. Currently a greybox prototype: one level slice plus a combat arena.
 
 ## Requirements
 - Windows 10/11
@@ -22,7 +22,7 @@ git config merge.unityyamlmerge.driver "'C:/Program Files/Unity/Hub/Editor/6000.
 ```
 
 ## Playing
-Open `Assets/Echo/Scenes/Arena.unity` and press Play, or run `Builds/Windows/Echo.exe` after a build.
+Open `Assets/Echo/Scenes/Level01.unity` (the level) or `Assets/Echo/Scenes/Arena.unity` (the combat arena) and press Play, or run `Builds/Windows/Echo.exe` after a build (it starts in the level).
 
 | Action | Keyboard | Xbox controller |
 |--------|----------|-----------------|
@@ -37,6 +37,8 @@ Open `Assets/Echo/Scenes/Arena.unity` and press Play, or run `Builds/Windows/Ech
 Solo: keyboard and controller both control player 1. Co-op: the device that pressed Join becomes player 2's.
 
 Training dummies stand just south of the spawn point. Step into the blue circle to the north to start the arena: three waves of Lungers (melee) and Spitters (ranged), then the Bulwark mini-boss. A dead player respawns after 4 seconds next to a living partner. If everyone is down at once, the arena resets.
+
+**Level 01** heads north: jump the pit, climb the ledges, and fight through an ambush, a bridge sniper and a gauntlet to the Bulwark's room. Grey discs are checkpoints; they turn blue once reached. Falling into a pit costs 20 health and puts you back at the last checkpoint.
 
 ## Running tests from the command line
 Close the project in the Editor first.

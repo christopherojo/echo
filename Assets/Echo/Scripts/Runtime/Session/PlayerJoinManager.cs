@@ -29,6 +29,30 @@ namespace Echo.Session
 
         public IReadOnlyList<PlayerController> Players => _players;
 
+        /// <summary>Order of the checkpoint the spawn point was last moved to; -1 at the level start.</summary>
+        public int CheckpointOrder { get; private set; } = -1;
+
+        /// <summary>
+        /// Moves the party's spawn point to a checkpoint, for every current and future player. Ignored unless
+        /// <paramref name="order"/> is further along than the current checkpoint. Returns true if it moved.
+        /// </summary>
+        public bool SetCheckpoint(Vector3 position, int order)
+        {
+            if (order <= CheckpointOrder)
+            {
+                return false;
+            }
+
+            CheckpointOrder = order;
+            _spawnPoint.position = position;
+            foreach (PlayerController player in _players)
+            {
+                player.SetRespawnPoint(position);
+            }
+
+            return true;
+        }
+
         void Awake()
         {
             // Join/leave listen to every device; gameplay actions are per player.

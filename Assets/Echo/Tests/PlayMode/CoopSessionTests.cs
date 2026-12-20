@@ -129,6 +129,10 @@ namespace Echo.Tests.PlayMode
             // Stop framing player 2 and move them far outside the camera's view.
             PlayerController playerTwo = _manager.Players[1];
             Object.FindAnyObjectByType<CinemachineTargetGroup>().RemoveMember(playerTwo.transform);
+            // Off the arena floor, so give them ground (otherwise they fall into the pit and come back to the spawn).
+            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            ground.transform.position = new Vector3(60f, -0.5f, 0f);
+            ground.transform.localScale = new Vector3(10f, 1f, 10f);
             var characterController = playerTwo.GetComponent<CharacterController>();
             characterController.enabled = false;
             playerTwo.transform.position = new Vector3(60f, 0.05f, 0f);

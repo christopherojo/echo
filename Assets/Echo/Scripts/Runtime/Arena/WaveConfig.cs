@@ -38,5 +38,11 @@ namespace Echo.Arena
 
         [Tooltip("A living player within this distance of the start circle's centre starts the encounter (m).")]
         [Min(0.1f)] public float StartPadRadius = 1.5f;
+
+        [Tooltip("Banner shown when the last wave is defeated.")]
+        public string ClearedBanner = "Arena cleared!";
+
+        [Tooltip("On: the start circle returns after clearing, for another run. Off: a one-time encounter (levels).")]
+        public bool RestartAfterClear = true;
     }
 }

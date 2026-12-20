@@ -16,13 +16,40 @@ namespace Echo.Tests.EditMode
     public class ProjectSetupTests
     {
         [Test]
-        public void ArenaScene_IsFirstEnabledBuildScene()
+        public void BuildScenes_LevelFirstThenArena()
         {
-            EditorBuildSettingsScene first = EditorBuildSettings.scenes.FirstOrDefault(scene => scene.enabled);
+            string[] enabled = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
 
-            Assert.That(first, Is.Not.Null, "No enabled scenes in build settings.");
-            Assert.That(first.path, Is.EqualTo(ArenaSceneBuilder.ScenePath));
+            Assert.That(enabled, Is.EqualTo(new[] { LevelSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath }));
+            Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(LevelSceneBuilder.ScenePath), Is.Not.Null);
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(ArenaSceneBuilder.ScenePath), Is.Not.Null);
+        }
+
+        [TestCase(typeof(PlayerJoinManager))]
+        [TestCase(typeof(OffscreenPlayerIndicators))]
+        [TestCase(typeof(Echo.CameraRig.SharedCameraRig))]
+        [TestCase(typeof(Echo.Arena.WaveArena))]
+        [TestCase(typeof(Echo.UI.ArenaHud))]
+        [TestCase(typeof(Echo.UI.PlayerHealthBars))]
+        [TestCase(typeof(Echo.Level.Checkpoint))]
+        public void LevelScene_ComponentReferencesAreAllAssigned(Type componentType)
+        {
+            Scene scene = EditorSceneManager.OpenScene(LevelSceneBuilder.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                Component[] components = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren(componentType, true))
+                    .ToArray();
+                Assert.That(components, Is.Not.Empty, $"Level has no {componentType.Name}.");
+                foreach (Component component in components)
+                {
+                    AssertAllReferencesAssigned(component);
+                }
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
         }
 
         [TestCase(typeof(PlayerJoinManager))]

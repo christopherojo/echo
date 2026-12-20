@@ -60,53 +60,97 @@ namespace Echo.Editor
             // Create the scene first: NewScene unloads unused assets, which would invalidate references loaded earlier.
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
+            SharedAssets assets = LoadSharedAssets();
+            var waves = LoadOrCreateAsset<WaveConfig>(WaveConfigPath);
+            Material dummyMaterial = LoadOrCreateMaterial("Dummy", new Color(0.78f, 0.62f, 0.42f));
+
+            CreateArena(assets.Ground, assets.Obstacle);
+            CreateTrainingDummy("Training Dummy A", new Vector3(-2.5f, 0f, -6f), dummyMaterial);
+            CreateTrainingDummy("Training Dummy B", new Vector3(2.5f, 0f, -6f), dummyMaterial);
+            (PlayerJoinManager joinManager, GameObject hud) = CreatePartyCameraAndHud(assets, new Vector3(0f, 0.05f, 0f));
+
+            var encounter = new GameObject("Wave Arena").transform;
+            GameObject pad = CreateVisual(PrimitiveType.Cylinder, "Start Circle", encounter, assets.StartCircle);
+            pad.transform.position = StartPadPosition;
+            pad.transform.localScale = new Vector3(waves.StartPadRadius * 2f, 0.02f, waves.StartPadRadius * 2f);
+            Vector3[] spawnPositions =
+            {
+                new Vector3(-14f, 0.05f, 14f), new Vector3(14f, 0.05f, 14f), new Vector3(0f, 0.05f, 17f),
+                new Vector3(-16f, 0.05f, 4f), new Vector3(16f, 0.05f, 4f), new Vector3(-7f, 0.05f, 17f),
+                new Vector3(7f, 0.05f, 17f),
+            };
+            WaveArena arena = CreateEncounter(encounter.gameObject, waves, joinManager, assets, pad.transform, spawnPositions,
+                new Vector3(0f, 0.05f, 15f), null);
+            AddArenaHud(hud, new[] { arena }, showStartPrompt: true);
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            RegisterBuildScenes();
+            AssetDatabase.SaveAssets();
+
+            Debug.Log($"[Echo] Arena scene written to {ScenePath}");
+        }
+
+        /// <summary>
+        /// Loads (or creates) the shared configs, materials and prefabs. Call after creating the new scene: NewScene unloads
+        /// unused assets, which would invalidate references loaded earlier.
+        /// </summary>
+        internal static SharedAssets LoadSharedAssets()
+        {
             var movement = LoadOrCreateAsset<MovementConfig>(MovementConfigPath);
-            var party = LoadOrCreateAsset<PartyConfig>(PartyConfigPath);
             var combo = LoadOrCreateAsset<ComboConfig>(ComboConfigPath);
             var vitals = LoadOrCreateAsset<PlayerVitalsConfig>(VitalsConfigPath);
             var lungerConfig = LoadOrCreateAsset<MeleeEnemyConfig>(LungerConfigPath);
             var spitterConfig = LoadOrCreateAsset<RangedEnemyConfig>(SpitterConfigPath);
             var bossConfig = LoadOrCreateAsset<BossConfig>(BossConfigPath);
-            var waves = LoadOrCreateAsset<WaveConfig>(WaveConfigPath);
             var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
             if (controls == null)
             {
                 throw new FileNotFoundException($"Input actions not found at {ControlsPath}");
             }
 
-            Material groundMaterial = LoadOrCreateMaterial("Ground", new Color(0.72f, 0.72f, 0.7f));
-            Material obstacleMaterial = LoadOrCreateMaterial("Obstacle", new Color(0.42f, 0.47f, 0.55f));
-            Material playerMaterial = LoadOrCreateMaterial("Player", Color.white);
-            Material dummyMaterial = LoadOrCreateMaterial("Dummy", new Color(0.78f, 0.62f, 0.42f));
-            PlayerController playerPrefab = BuildPlayerPrefab(movement, combo, vitals, playerMaterial);
-            Material healthBackMaterial = LoadOrCreateMaterial("HealthBarBack", new Color(0.12f, 0.12f, 0.12f));
-            Material healthFillMaterial = LoadOrCreateMaterial("HealthBarFill", new Color(0.4f, 0.9f, 0.4f));
-            Material projectileMaterial = LoadOrCreateMaterial("Projectile", new Color(1f, 0.35f, 0.85f));
-            Enemy lungerPrefab = BuildLungerPrefab(lungerConfig, LoadOrCreateMaterial("Lunger", new Color(0.82f, 0.32f, 0.26f)),
-                healthBackMaterial, healthFillMaterial);
-            Enemy spitterPrefab = BuildSpitterPrefab(spitterConfig, LoadOrCreateMaterial("Spitter", new Color(0.52f, 0.34f, 0.78f)),
-                healthBackMaterial, healthFillMaterial, projectileMaterial);
-            Material dangerMaterial = LoadOrCreateMaterial("Danger", new Color(0.95f, 0.2f, 0.15f));
-            Enemy bossPrefab = BuildBossPrefab(bossConfig, LoadOrCreateMaterial("Bulwark", new Color(0.38f, 0.42f, 0.5f)),
-                healthBackMaterial, healthFillMaterial, dangerMaterial);
-            Material padMaterial = LoadOrCreateMaterial("StartCircle", new Color(0.35f, 0.85f, 1f));
+            Material healthBack = LoadOrCreateMaterial("HealthBarBack", new Color(0.12f, 0.12f, 0.12f));
+            Material healthFill = LoadOrCreateMaterial("HealthBarFill", new Color(0.4f, 0.9f, 0.4f));
+            Material projectile = LoadOrCreateMaterial("Projectile", new Color(1f, 0.35f, 0.85f));
+            Material danger = LoadOrCreateMaterial("Danger", new Color(0.95f, 0.2f, 0.15f));
+            return new SharedAssets
+            {
+                Party = LoadOrCreateAsset<PartyConfig>(PartyConfigPath),
+                Controls = controls,
+                PlayerPrefab = BuildPlayerPrefab(movement, combo, vitals, LoadOrCreateMaterial("Player", Color.white)),
+                LungerPrefab = BuildLungerPrefab(lungerConfig, LoadOrCreateMaterial("Lunger", new Color(0.82f, 0.32f, 0.26f)), healthBack, healthFill),
+                SpitterPrefab = BuildSpitterPrefab(spitterConfig, LoadOrCreateMaterial("Spitter", new Color(0.52f, 0.34f, 0.78f)),
+                    healthBack, healthFill, projectile),
+                BossPrefab = BuildBossPrefab(bossConfig, LoadOrCreateMaterial("Bulwark", new Color(0.38f, 0.42f, 0.5f)), healthBack, healthFill, danger),
+                Ground = LoadOrCreateMaterial("Ground", new Color(0.72f, 0.72f, 0.7f)),
+                Obstacle = LoadOrCreateMaterial("Obstacle", new Color(0.42f, 0.47f, 0.55f)),
+                StartCircle = LoadOrCreateMaterial("StartCircle", new Color(0.35f, 0.85f, 1f)),
+                Danger = danger,
+            };
+        }
 
+        /// <summary>Light, shared camera rig, party spawn point and join manager, and the HUD canvas.</summary>
+        internal static (PlayerJoinManager joinManager, GameObject hud) CreatePartyCameraAndHud(SharedAssets assets, Vector3 spawnPosition)
+        {
             CreateLight();
-            CreateArena(groundMaterial, obstacleMaterial);
-            CreateTrainingDummy("Training Dummy A", new Vector3(-2.5f, 0f, -6f), dummyMaterial);
-            CreateTrainingDummy("Training Dummy B", new Vector3(2.5f, 0f, -6f), dummyMaterial);
-            (Transform mainCamera, CinemachineTargetGroup targetGroup) = CreateCameraRig(party);
+            (Transform mainCamera, CinemachineTargetGroup targetGroup) = CreateCameraRig(assets.Party);
             Transform spawnPoint = new GameObject("Player Spawn").transform;
-            spawnPoint.position = new Vector3(0f, 0.05f, 0f);
-            PlayerJoinManager joinManager = CreateJoinManager(playerPrefab, controls, party, spawnPoint, targetGroup, mainCamera);
-            GameObject hud = CreateHud(joinManager, mainCamera.GetComponent<Camera>(), party);
-            CreateWaveArena(joinManager, waves, lungerPrefab, spitterPrefab, bossPrefab, padMaterial, hud);
+            spawnPoint.position = spawnPosition;
+            PlayerJoinManager joinManager = CreateJoinManager(assets.PlayerPrefab, assets.Controls, assets.Party, spawnPoint, targetGroup, mainCamera);
+            GameObject hud = CreateHud(joinManager, mainCamera.GetComponent<Camera>(), assets.Party);
+            return (joinManager, hud);
+        }
 
-            EditorSceneManager.SaveScene(scene, ScenePath);
-            EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
-            AssetDatabase.SaveAssets();
+        /// <summary>Build scenes: the level first (what the Windows build starts in), then the arena.</summary>
+        internal static void RegisterBuildScenes()
+        {
+            var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>();
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(LevelSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(LevelSceneBuilder.ScenePath, true));
+            }
 
-            Debug.Log($"[Echo] Arena scene written to {ScenePath}");
+            scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+            EditorBuildSettings.scenes = scenes.ToArray();
         }
 
         static PlayerController BuildPlayerPrefab(MovementConfig movement, ComboConfig combo, PlayerVitalsConfig vitals, Material material)
@@ -190,7 +234,7 @@ namespace Echo.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static GameObject CreateVisual(PrimitiveType shape, string name, Transform parent, Material material)
+        internal static GameObject CreateVisual(PrimitiveType shape, string name, Transform parent, Material material)
         {
             GameObject visual = GameObject.CreatePrimitive(shape);
             visual.name = name;
@@ -231,7 +275,7 @@ namespace Echo.Editor
             ramp.transform.rotation = Quaternion.Euler(-14f, 0f, 0f);
         }
 
-        static GameObject CreateBlock(string name, Transform parent, Vector3 position, Vector3 size, Material material)
+        internal static GameObject CreateBlock(string name, Transform parent, Vector3 position, Vector3 size, Material material)
         {
             GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
             block.name = name;
@@ -330,50 +374,60 @@ namespace Echo.Editor
             return hud;
         }
 
-        // The encounter: start circle north of the spawn point, wave spawn points around the northern half, boss spawn.
-        static void CreateWaveArena(PlayerJoinManager joinManager, WaveConfig waves, Enemy lunger, Enemy spitter, Enemy boss,
-            Material padMaterial, GameObject hud)
+        /// <summary>
+        /// Adds a <see cref="WaveArena"/> to <paramref name="root"/> with its spawn points, optional boss spawn and gates.
+        /// </summary>
+        internal static WaveArena CreateEncounter(GameObject root, WaveConfig config, PlayerJoinManager joinManager, SharedAssets assets,
+            Transform startPad, Vector3[] spawnPositions, Vector3? bossPosition, GameObject[] gates)
         {
-            var arena = new GameObject("Wave Arena").AddComponent<WaveArena>();
-
-            GameObject pad = CreateVisual(PrimitiveType.Cylinder, "Start Circle", arena.transform, padMaterial);
-            pad.transform.position = StartPadPosition;
-            pad.transform.localScale = new Vector3(waves.StartPadRadius * 2f, 0.02f, waves.StartPadRadius * 2f);
-
-            Vector3[] spawnPositions =
-            {
-                new Vector3(-14f, 0.05f, 14f), new Vector3(14f, 0.05f, 14f), new Vector3(0f, 0.05f, 17f),
-                new Vector3(-16f, 0.05f, 4f), new Vector3(16f, 0.05f, 4f), new Vector3(-7f, 0.05f, 17f),
-                new Vector3(7f, 0.05f, 17f),
-            };
-
+            var arena = root.AddComponent<WaveArena>();
             var serialized = new SerializedObject(arena);
-            serialized.FindProperty("_config").objectReferenceValue = waves;
+            serialized.FindProperty("_config").objectReferenceValue = config;
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_lungerPrefab").objectReferenceValue = lunger;
-            serialized.FindProperty("_spitterPrefab").objectReferenceValue = spitter;
-            serialized.FindProperty("_bossPrefab").objectReferenceValue = boss;
-            serialized.FindProperty("_startPad").objectReferenceValue = pad.transform;
+            serialized.FindProperty("_lungerPrefab").objectReferenceValue = assets.LungerPrefab;
+            serialized.FindProperty("_spitterPrefab").objectReferenceValue = assets.SpitterPrefab;
+            serialized.FindProperty("_bossPrefab").objectReferenceValue = assets.BossPrefab;
+            serialized.FindProperty("_startPad").objectReferenceValue = startPad;
+
             SerializedProperty points = serialized.FindProperty("_spawnPoints");
             points.arraySize = spawnPositions.Length;
             for (int i = 0; i < spawnPositions.Length; i++)
             {
-                var point = new GameObject($"Wave Spawn {i + 1}").transform;
-                point.SetParent(arena.transform, false);
+                var point = new GameObject($"Spawn {i + 1}").transform;
+                point.SetParent(root.transform, false);
                 point.SetPositionAndRotation(spawnPositions[i], Quaternion.Euler(0f, 180f, 0f));
                 points.GetArrayElementAtIndex(i).objectReferenceValue = point;
             }
 
             var bossPoint = new GameObject("Boss Spawn").transform;
-            bossPoint.SetParent(arena.transform, false);
-            bossPoint.SetPositionAndRotation(new Vector3(0f, 0.05f, 15f), Quaternion.Euler(0f, 180f, 0f));
+            bossPoint.SetParent(root.transform, false);
+            bossPoint.SetPositionAndRotation(bossPosition ?? root.transform.position, Quaternion.Euler(0f, 180f, 0f));
             serialized.FindProperty("_bossSpawnPoint").objectReferenceValue = bossPoint;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
 
+            SerializedProperty gateList = serialized.FindProperty("_gates");
+            gateList.arraySize = gates?.Length ?? 0;
+            for (int i = 0; i < gateList.arraySize; i++)
+            {
+                gateList.GetArrayElementAtIndex(i).objectReferenceValue = gates[i];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return arena;
+        }
+
+        internal static void AddArenaHud(GameObject hud, WaveArena[] arenas, bool showStartPrompt)
+        {
             var arenaHud = hud.AddComponent<ArenaHud>();
-            var serializedHud = new SerializedObject(arenaHud);
-            serializedHud.FindProperty("_arena").objectReferenceValue = arena;
-            serializedHud.ApplyModifiedPropertiesWithoutUndo();
+            var serialized = new SerializedObject(arenaHud);
+            SerializedProperty list = serialized.FindProperty("_arenas");
+            list.arraySize = arenas.Length;
+            for (int i = 0; i < arenas.Length; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = arenas[i];
+            }
+
+            serialized.FindProperty("_showStartPrompt").boolValue = showStartPrompt;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static Enemy BuildBossPrefab(BossConfig config, Material material, Material healthBack, Material healthFill, Material danger)
@@ -497,7 +551,13 @@ namespace Echo.Editor
             return prefab.GetComponent<Enemy>();
         }
 
-        static T LoadOrCreateAsset<T>(string path) where T : ScriptableObject
+        internal static T LoadOrCreateAsset<T>(string path) where T : ScriptableObject
+        {
+            return LoadOrCreateAsset<T>(path, null);
+        }
+
+        /// <summary>Loads the asset, or creates it and applies <paramref name="initialize"/> (only on creation).</summary>
+        internal static T LoadOrCreateAsset<T>(string path, System.Action<T> initialize) where T : ScriptableObject
         {
             var asset = AssetDatabase.LoadAssetAtPath<T>(path);
             if (asset != null)
@@ -507,11 +567,12 @@ namespace Echo.Editor
 
             EnsureFolder(Path.GetDirectoryName(path));
             asset = ScriptableObject.CreateInstance<T>();
+            initialize?.Invoke(asset);
             AssetDatabase.CreateAsset(asset, path);
             return asset;
         }
 
-        static Material LoadOrCreateMaterial(string name, Color color)
+        internal static Material LoadOrCreateMaterial(string name, Color color)
         {
             string path = $"{MaterialsFolder}/{name}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -527,7 +588,7 @@ namespace Echo.Editor
             return material;
         }
 
-        static void EnsureFolder(string folder)
+        internal static void EnsureFolder(string folder)
         {
             folder = folder.Replace('\\', '/');
             if (AssetDatabase.IsValidFolder(folder))

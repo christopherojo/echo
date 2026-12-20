@@ -21,6 +21,12 @@ namespace Echo.Player
         [Tooltip("How far to the side of a living partner a player respawns (m).")]
         [Min(0f)] public float RespawnOffset = 2f;
 
+        [Tooltip("Falling below this height counts as falling into a pit (m).")]
+        public float FallKillHeight = -10f;
+
+        [Tooltip("Damage for falling into a pit; the player is put back at the last checkpoint.")]
+        [Min(0f)] public float FallDamage = 20f;
+
         [Tooltip("How long the player flashes when hit (s).")]
         [Min(0f)] public float HitFlashDuration = 0.1f;
     }

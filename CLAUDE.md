@@ -20,4 +20,4 @@ UNITY="C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Unity.exe"
 "$UNITY" -batchmode -quit -projectPath . -executeMethod Echo.Editor.BuildScript.BuildWindows -logFile Logs/build.log
 ```
 `-runTests` quits on its own; do not pass `-quit` with it. Always pass `-assemblyNames` (the Input System is a testable package and its own tests are flaky).
-Regenerate the arena scene and player prefab with `-executeMethod Echo.Editor.ArenaSceneBuilder.Build` after changing the builder. It keeps existing config assets.
+Regenerate the arena scene and shared prefabs with `-executeMethod Echo.Editor.ArenaSceneBuilder.Build`, and Level 01 with `-executeMethod Echo.Editor.LevelSceneBuilder.Build`, after changing a builder (run both if you change shared prefabs). They keep existing config assets.

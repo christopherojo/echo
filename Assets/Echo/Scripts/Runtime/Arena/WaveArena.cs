@@ -26,11 +26,32 @@ namespace Echo.Arena
         [Tooltip("The start circle; hidden while the encounter runs.")]
         [SerializeField] Transform _startPad;
 
+        [Tooltip("Optional blockers shown while the encounter runs (e.g. a gate that closes behind the players).")]
+        [SerializeField] GameObject[] _gates = System.Array.Empty<GameObject>();
+
         readonly List<Enemy> _alive = new List<Enemy>();
         EncounterState _state;
         int _nextSpawnPoint;
 
         public EncounterState State => _state;
+        public WaveConfig Config => _config;
+
+        /// <summary>True while any gate is shown (the encounter is running).</summary>
+        public bool GatesClosed
+        {
+            get
+            {
+                foreach (GameObject gate in _gates)
+                {
+                    if (gate != null && gate.activeSelf)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
         public IReadOnlyList<Enemy> Alive => _alive;
 
         /// <summary>The boss while it is alive, else null.</summary>
@@ -85,6 +106,15 @@ namespace Echo.Arena
             if (_startPad != null)
             {
                 _startPad.gameObject.SetActive(_state.Phase == EncounterPhase.Waiting);
+            }
+
+            bool running = _state.Phase == EncounterPhase.Intermission || _state.Phase == EncounterPhase.Fighting;
+            foreach (GameObject gate in _gates)
+            {
+                if (gate != null)
+                {
+                    gate.SetActive(running);
+                }
             }
         }
 

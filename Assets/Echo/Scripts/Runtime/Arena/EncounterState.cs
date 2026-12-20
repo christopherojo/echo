@@ -11,11 +11,14 @@ namespace Echo.Arena
         Fighting,
         Cleared,
         Failed,
+
+        /// <summary>A one-time encounter that has been cleared for good.</summary>
+        Completed,
     }
 
     /// <summary>
     /// Engine-independent wave flow: start, a pause before each wave, fight until the wave is defeated, then cleared
-    /// after the last wave, or failed if every player is down at once.
+    /// after the last wave (then waiting again, or completed for good), or failed if every player is down at once.
     /// </summary>
     public sealed class EncounterState
     {
@@ -103,6 +106,14 @@ namespace Echo.Arena
                     break;
 
                 case EncounterPhase.Cleared:
+                    if (TimeLeft <= 0f)
+                    {
+                        WaveIndex = 0;
+                        Enter(_config.RestartAfterClear ? EncounterPhase.Waiting : EncounterPhase.Completed, 0f);
+                    }
+
+                    break;
+
                 case EncounterPhase.Failed:
                     if (TimeLeft <= 0f)
                     {

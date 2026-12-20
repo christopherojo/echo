@@ -14,7 +14,11 @@ namespace Echo.UI
     {
         const string BossName = "The Bulwark";
 
-        [SerializeField] WaveArena _arena;
+        [Tooltip("Every encounter in the scene; the HUD follows whichever is running.")]
+        [SerializeField] WaveArena[] _arenas = System.Array.Empty<WaveArena>();
+
+        [Tooltip("Show the 'step into the circle' prompt while nothing is running (arena scene).")]
+        [SerializeField] bool _showStartPrompt = true;
 
         Font _font;
         Text _status;
@@ -38,34 +42,36 @@ namespace Echo.UI
 
         void LateUpdate()
         {
-            if (_arena == null || _arena.State == null)
-            {
-                return;
-            }
-
-            EncounterState state = _arena.State;
-            string wave = $"Wave {state.WaveIndex + 1}/{state.WaveCount}";
+            WaveArena arena = RunningArena();
+            EncounterState state = arena != null ? arena.State : null;
             string banner = null;
-            switch (state.Phase)
+            if (state == null)
             {
-                case EncounterPhase.Waiting:
-                    _status.text = "Step into the circle to the north to start the arena";
-                    break;
-                case EncounterPhase.Intermission:
-                    _status.text = wave;
-                    banner = state.CurrentWave.Boss ? $"{BossName} approaches" : $"Wave {state.WaveIndex + 1}";
-                    break;
-                case EncounterPhase.Fighting:
-                    _status.text = $"{wave}  -  {_arena.Alive.Count} left";
-                    break;
-                case EncounterPhase.Cleared:
-                    _status.text = string.Empty;
-                    banner = "Arena cleared!";
-                    break;
-                case EncounterPhase.Failed:
-                    _status.text = string.Empty;
-                    banner = "Defeated";
-                    break;
+                _status.text = _showStartPrompt ? "Step into the circle to the north to start the arena" : string.Empty;
+            }
+            else
+            {
+                bool multiWave = state.WaveCount > 1;
+                string wave = multiWave ? $"Wave {state.WaveIndex + 1}/{state.WaveCount}" : string.Empty;
+                switch (state.Phase)
+                {
+                    case EncounterPhase.Intermission:
+                        _status.text = wave;
+                        banner = state.CurrentWave.Boss ? $"{BossName} approaches"
+                            : multiWave ? $"Wave {state.WaveIndex + 1}" : "Enemies incoming";
+                        break;
+                    case EncounterPhase.Fighting:
+                        _status.text = multiWave ? $"{wave}  -  {arena.Alive.Count} left" : $"{arena.Alive.Count} left";
+                        break;
+                    case EncounterPhase.Cleared:
+                        _status.text = string.Empty;
+                        banner = arena.Config.ClearedBanner;
+                        break;
+                    case EncounterPhase.Failed:
+                        _status.text = string.Empty;
+                        banner = "Defeated";
+                        break;
+                }
             }
 
             _banner.gameObject.SetActive(banner != null);
@@ -74,7 +80,7 @@ namespace Echo.UI
                 _banner.text = banner;
             }
 
-            Enemy boss = _arena.ActiveBoss;
+            Enemy boss = arena != null ? arena.ActiveBoss : null;
             _bossRoot.gameObject.SetActive(boss != null);
             if (boss != null)
             {
@@ -83,6 +89,21 @@ namespace Echo.UI
                 SetFill(_bossPoiseFill, boss.Boss.Poise / config.Poise);
                 _bossLabel.text = boss.Boss.IsStunned ? $"{BossName}  -  STAGGERED" : boss.Boss.IsPhaseTwo ? $"{BossName}  -  ENRAGED" : BossName;
             }
+        }
+
+        /// <summary>The first encounter that is running or showing its result; null if none.</summary>
+        WaveArena RunningArena()
+        {
+            foreach (WaveArena arena in _arenas)
+            {
+                if (arena != null && arena.State != null
+                    && arena.State.Phase != EncounterPhase.Waiting && arena.State.Phase != EncounterPhase.Completed)
+                {
+                    return arena;
+                }
+            }
+
+            return null;
         }
 
         static void SetFill(RectTransform fill, float fraction)

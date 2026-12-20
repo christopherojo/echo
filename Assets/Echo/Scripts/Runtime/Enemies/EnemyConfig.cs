@@ -35,6 +35,9 @@ namespace Echo.Enemies
         [Tooltip("How fast knockback fades (m/s per second).")]
         [Min(0f)] public float KnockbackDeceleration = 20f;
 
+        [Tooltip("Falling below this height kills it (m).")]
+        public float KillHeight = -10f;
+
         [Header("Arena")]
         [Tooltip("Seconds after dying before the arena spawner brings it back.")]
         [Min(0f)] public float RespawnDelay = 6f;

@@ -11,6 +11,7 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 | M4 | Attack set | Heavy attack, aerial attack, attack out of a dodge. Playtested. |
 | M5 | Enemies | Two complementary enemy archetypes, health/damage, player death and respawn. Playtested. |
 | M6 | Arena + mini-boss | Wave arena and one mini-boss. Go/no-go review: is the core loop fun enough to expand into levels? |
+| M7 | First level slice | A greybox level: jump section over pits, ledges, three fights with the existing enemies, checkpoints, falls back to the last checkpoint, and a boss room with the Bulwark. No Undecided items. Playtested. |
 
 ## Status
 - **M0:** complete (2026-12-19). EditMode 3/3 and PlayMode 2/2 pass in batch mode; Windows build succeeds.
@@ -20,3 +21,4 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 - **M4:** implemented 2026-12-20 (D17); EditMode 107/107 and PlayMode 19/19 pass. Playtest accepted. **Complete (2026-12-20).**
 - **M5:** implemented 2026-12-20 (D18); EditMode 131/131 and PlayMode 25/25 pass. Playtest accepted. **Complete (2026-12-20).**
 - **M6:** implemented 2026-12-20 (D19); EditMode 148/148 and PlayMode 31/31 pass. Playtest accepted; go/no-go: **Go** (move on to M7). **Complete (2026-12-20).**
+- **M7:** implemented 2026-12-20 (D20); EditMode 158/158 and PlayMode 36/36 pass. Playtest accepted ("fine for now"). **Complete (2026-12-20).**

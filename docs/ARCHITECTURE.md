@@ -21,7 +21,8 @@ Assets/Echo/
                              TrainingDummy, FloatingText
   Scripts/Runtime/Enemies/   EnemyConfig (+ Melee/Ranged), MeleeEnemyBrain, RangedEnemyBrain, EnemySenses, Enemy,
                              BossConfig, BossBrain, Enemy.Boss (partial), EnemyProjectile
-  Scripts/Runtime/Arena/     WaveConfig, EncounterState, WaveArena
+  Scripts/Runtime/Arena/     WaveConfig, EncounterState, WaveArena (also the level's one-time encounters and gates)
+  Scripts/Runtime/Level/     LevelConfig, Checkpoint
   Scripts/Runtime/UI/        OffscreenIndicator (edge maths), OffscreenPlayerIndicators (HUD bubbles)
   Scripts/Editor/            ArenaSceneBuilder, BuildScript
   Tests/EditMode/            pure logic tests

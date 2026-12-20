@@ -175,6 +175,13 @@ namespace Echo.Enemies
                 return;
             }
 
+            if (transform.position.y < _config.KillHeight)
+            {
+                Health.Damage(Health.Current);
+                Die();
+                return;
+            }
+
             EnemySenses senses = Sense();
             if (_boss != null)
             {

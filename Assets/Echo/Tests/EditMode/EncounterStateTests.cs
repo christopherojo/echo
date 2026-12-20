@@ -110,6 +110,20 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void OneTimeEncounter_StaysCompletedAfterClearing()
+        {
+            _config.RestartAfterClear = false;
+            _state.Begin(_config.Waves.Length - 1);
+            TickUntilSpawn();
+            _state.Tick(Dt, 0, false);
+            _state.Tick(_config.ResultTime + Dt, 0, false);
+
+            Assert.That(_state.Phase, Is.EqualTo(EncounterPhase.Completed));
+            _state.Begin();
+            Assert.That(_state.Phase, Is.EqualTo(EncounterPhase.Completed), "Cannot be started again.");
+        }
+
+        [Test]
         public void Begin_IsIgnoredWhileRunning()
         {
             _state.Begin();
