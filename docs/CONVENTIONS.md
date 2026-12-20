@@ -3,13 +3,13 @@
 ## C#
 - Namespaces start with `Echo.` and follow the folder (`Echo.Player`, `Echo.Combat`, `Echo.CameraRig`, `Echo.Core`).
 - `PascalCase` for types, methods, properties, public fields and constants. `_camelCase` for private fields. `camelCase` for locals and parameters.
-- Inspector-exposed fields are `[SerializeField] private`, not public.
+- Inspector-exposed fields on MonoBehaviours are `[SerializeField] private`, not public. Exception: `ScriptableObject` config classes are plain data and use public fields with `[Tooltip]`s.
 - One public type per file; file name matches type name.
 - Prefer explicit types over `var` when the type is not obvious from the right-hand side.
 - No `GameObject.Find`, `FindObjectOfType` or string-based lookups in gameplay code. Wire references in the inspector or pass them in.
 
 ## Co-op rules (non-negotiable)
-- Gameplay code reads input only from its own player's `PlayerInput`. Never `Keyboard.current`, `Gamepad.current`, `Input.GetKey` or other global device state.
+- Gameplay code reads input only from its own player's `PlayerInputSource`. Never `Keyboard.current`, `Gamepad.current`, `Input.GetKey` or other global device state.
 - No singletons or static mutable state for anything per-player. Every player's state lives on that player's objects.
 - Systems that care about "the player" must handle 1 or 2 players (iterate a player list, do not assume index 0).
 

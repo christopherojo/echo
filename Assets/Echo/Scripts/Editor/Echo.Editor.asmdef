@@ -2,7 +2,10 @@
     "name": "Echo.Editor",
     "rootNamespace": "Echo.Editor",
     "references": [
-        "Echo.Runtime"
+        "Echo.Runtime",
+        "Unity.InputSystem",
+        "Unity.Cinemachine",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

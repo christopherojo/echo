@@ -28,7 +28,8 @@ namespace Echo.Tests.PlayMode
             yield return SceneManager.LoadSceneAsync(ArenaSceneName, LoadSceneMode.Single);
 
             GameObject probe = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            probe.transform.position = new Vector3(0f, 3f, 0f);
+            // Clear patch of ground away from the player spawn and obstacles.
+            probe.transform.position = new Vector3(3f, 3f, -8f);
             probe.AddComponent<Rigidbody>();
 
             yield return new WaitForSeconds(1.5f);

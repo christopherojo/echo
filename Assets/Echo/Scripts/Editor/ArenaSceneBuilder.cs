@@ -1,39 +1,123 @@
+using System.IO;
+using Echo.Player;
+using Echo.Session;
+using Echo.UI;
+using Unity.Cinemachine;
+using Unity.Cinemachine.TargetTracking;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 namespace Echo.Editor
 {
     /// <summary>
-    /// Generates the placeholder arena scene so its contents are reviewable in code and reproducible.
+    /// Generates the placeholder arena scene, player prefab and default configs so their contents are reviewable
+    /// in code and reproducible. Existing config assets are kept, so tuning done in the inspector survives a rebuild.
     /// Usage: Unity.exe -batchmode -quit -projectPath . -executeMethod Echo.Editor.ArenaSceneBuilder.Build
     /// </summary>
     public static class ArenaSceneBuilder
     {
         public const string ScenePath = "Assets/Echo/Scenes/Arena.unity";
+        public const string PlayerPrefabPath = "Assets/Echo/Prefabs/Player.prefab";
+        public const string MovementConfigPath = "Assets/Echo/Config/PlayerMovement.asset";
+        public const string PartyConfigPath = "Assets/Echo/Config/Party.asset";
+        public const string ControlsPath = "Assets/Echo/Input/EchoControls.inputactions";
         public const string GroundName = "Ground";
 
-        const float ArenaSize = 30f;
+        const string MaterialsFolder = "Assets/Echo/Materials";
+        const float ArenaSize = 40f;
+        const float WallHeight = 3f;
 
-        // Fixed elevated three-quarter view (see D4 in docs/DECISIONS.md). Cinemachine replaces this in M1.
-        static readonly Vector3 CameraPosition = new Vector3(0f, 16f, -14f);
-        static readonly Vector3 CameraEuler = new Vector3(50f, 0f, 0f);
+        // Fixed elevated three-quarter view (D4 in docs/DECISIONS.md).
+        const float CameraPitch = 50f;
+        const float CameraDistance = 24f;
+        const float CameraFieldOfView = 40f;
+
+        // Group framing: how much of the screen the players fill, and how far the camera may dolly in (-) / out (+) (m).
+        // Max pull-back is sized so the whole 40 m arena fits on screen.
+        const float CameraFramingSize = 0.7f;
+        static readonly Vector2 CameraDollyRange = new Vector2(-6f, 34f);
+
+        // Character dimensions (m).
+        const float PlayerHeight = 1.8f;
+        const float PlayerRadius = 0.4f;
 
         [MenuItem("Echo/Build Arena Scene")]
         public static void Build()
         {
+            // Create the scene first: NewScene unloads unused assets, which would invalidate references loaded earlier.
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
+            var movement = LoadOrCreateAsset<MovementConfig>(MovementConfigPath);
+            var party = LoadOrCreateAsset<PartyConfig>(PartyConfigPath);
+            var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
+            if (controls == null)
+            {
+                throw new FileNotFoundException($"Input actions not found at {ControlsPath}");
+            }
+
+            Material groundMaterial = LoadOrCreateMaterial("Ground", new Color(0.72f, 0.72f, 0.7f));
+            Material obstacleMaterial = LoadOrCreateMaterial("Obstacle", new Color(0.42f, 0.47f, 0.55f));
+            Material playerMaterial = LoadOrCreateMaterial("Player", Color.white);
+            PlayerController playerPrefab = BuildPlayerPrefab(movement, playerMaterial);
+
             CreateLight();
-            CreateCamera();
-            CreateGround();
+            CreateArena(groundMaterial, obstacleMaterial);
+            (Transform mainCamera, CinemachineTargetGroup targetGroup) = CreateCameraRig();
+            Transform spawnPoint = new GameObject("Player Spawn").transform;
+            spawnPoint.position = new Vector3(0f, 0.05f, 0f);
+            PlayerJoinManager joinManager = CreateJoinManager(playerPrefab, controls, party, spawnPoint, targetGroup, mainCamera);
+            CreateHud(joinManager, mainCamera.GetComponent<Camera>(), party);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
             AssetDatabase.SaveAssets();
 
             Debug.Log($"[Echo] Arena scene written to {ScenePath}");
+        }
+
+        static PlayerController BuildPlayerPrefab(MovementConfig movement, Material material)
+        {
+            var root = new GameObject("Player");
+            var characterController = root.AddComponent<CharacterController>();
+            characterController.height = PlayerHeight;
+            characterController.radius = PlayerRadius;
+            characterController.center = new Vector3(0f, PlayerHeight * 0.5f, 0f);
+            characterController.stepOffset = 0.3f;
+            characterController.slopeLimit = 45f;
+            characterController.skinWidth = 0.04f;
+
+            GameObject body = CreateVisual(PrimitiveType.Capsule, "Body", root.transform, material);
+            body.transform.localPosition = new Vector3(0f, PlayerHeight * 0.5f, 0f);
+            body.transform.localScale = new Vector3(PlayerRadius * 2f, PlayerHeight * 0.5f, PlayerRadius * 2f);
+
+            // Shows which way the character faces until there is a real model.
+            GameObject facing = CreateVisual(PrimitiveType.Cube, "Facing", root.transform, material);
+            facing.transform.localPosition = new Vector3(0f, PlayerHeight * 0.72f, PlayerRadius);
+            facing.transform.localScale = new Vector3(0.3f, 0.2f, 0.35f);
+
+            var controller = root.AddComponent<PlayerController>();
+            var serialized = new SerializedObject(controller);
+            serialized.FindProperty("_config").objectReferenceValue = movement;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            EnsureFolder(Path.GetDirectoryName(PlayerPrefabPath));
+            GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
+            Object.DestroyImmediate(root);
+            return prefab.GetComponent<PlayerController>();
+        }
+
+        static GameObject CreateVisual(PrimitiveType shape, string name, Transform parent, Material material)
+        {
+            GameObject visual = GameObject.CreatePrimitive(shape);
+            visual.name = name;
+            Object.DestroyImmediate(visual.GetComponent<Collider>());
+            visual.GetComponent<Renderer>().sharedMaterial = material;
+            visual.transform.SetParent(parent, false);
+            return visual;
         }
 
         static void CreateLight()
@@ -45,22 +129,155 @@ namespace Echo.Editor
             lightObject.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
         }
 
-        static void CreateCamera()
+        static void CreateArena(Material groundMaterial, Material obstacleMaterial)
         {
-            var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
-            var camera = cameraObject.AddComponent<Camera>();
-            camera.fieldOfView = 40f;
-            cameraObject.AddComponent<AudioListener>();
-            cameraObject.transform.SetPositionAndRotation(CameraPosition, Quaternion.Euler(CameraEuler));
+            var arena = new GameObject("Arena").transform;
+
+            CreateBlock(GroundName, arena, new Vector3(0f, -0.5f, 0f), new Vector3(ArenaSize, 1f, ArenaSize), groundMaterial);
+
+            float half = ArenaSize * 0.5f;
+            CreateBlock("Wall North", arena, new Vector3(0f, WallHeight * 0.5f, half), new Vector3(ArenaSize, WallHeight, 1f), obstacleMaterial);
+            CreateBlock("Wall South", arena, new Vector3(0f, WallHeight * 0.5f, -half), new Vector3(ArenaSize, WallHeight, 1f), obstacleMaterial);
+            CreateBlock("Wall East", arena, new Vector3(half, WallHeight * 0.5f, 0f), new Vector3(1f, WallHeight, ArenaSize), obstacleMaterial);
+            CreateBlock("Wall West", arena, new Vector3(-half, WallHeight * 0.5f, 0f), new Vector3(1f, WallHeight, ArenaSize), obstacleMaterial);
+
+            // Jump test course: each step is reachable from the one before; the tall block tests a full jump.
+            CreateBlock("Step Low", arena, new Vector3(6f, 0.25f, 3f), new Vector3(3f, 0.5f, 3f), obstacleMaterial);
+            CreateBlock("Step Mid", arena, new Vector3(9f, 0.6f, 3f), new Vector3(3f, 1.2f, 3f), obstacleMaterial);
+            CreateBlock("Step High", arena, new Vector3(9f, 1f, 6.5f), new Vector3(3f, 2f, 4f), obstacleMaterial);
+            CreateBlock("Full Jump Block", arena, new Vector3(-7f, 0.7f, -4f), new Vector3(4f, 1.4f, 4f), obstacleMaterial);
+
+            GameObject ramp = CreateBlock("Ramp", arena, new Vector3(-8f, 0.75f, 6f), new Vector3(3f, 0.3f, 6f), obstacleMaterial);
+            ramp.transform.rotation = Quaternion.Euler(-14f, 0f, 0f);
         }
 
-        static void CreateGround()
+        static GameObject CreateBlock(string name, Transform parent, Vector3 position, Vector3 size, Material material)
         {
-            GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            ground.name = GroundName;
-            ground.transform.localScale = new Vector3(ArenaSize, 1f, ArenaSize);
-            ground.transform.position = new Vector3(0f, -0.5f, 0f);
-            GameObjectUtility.SetStaticEditorFlags(ground, StaticEditorFlags.BatchingStatic | StaticEditorFlags.NavigationStatic);
+            GameObject block = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            block.name = name;
+            block.transform.SetParent(parent, false);
+            block.transform.localPosition = position;
+            block.transform.localScale = size;
+            block.GetComponent<Renderer>().sharedMaterial = material;
+            GameObjectUtility.SetStaticEditorFlags(block, StaticEditorFlags.BatchingStatic);
+            return block;
+        }
+
+        static (Transform mainCamera, CinemachineTargetGroup targetGroup) CreateCameraRig()
+        {
+            var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
+            cameraObject.AddComponent<Camera>().fieldOfView = CameraFieldOfView;
+            cameraObject.AddComponent<AudioListener>();
+            cameraObject.AddComponent<CinemachineBrain>();
+
+            var groupObject = new GameObject("Player Group");
+            var targetGroup = groupObject.AddComponent<CinemachineTargetGroup>();
+
+            Quaternion rotation = Quaternion.Euler(CameraPitch, 0f, 0f);
+            Vector3 offset = rotation * new Vector3(0f, 0f, -CameraDistance);
+
+            var virtualCameraObject = new GameObject("Shared Camera");
+            virtualCameraObject.transform.SetPositionAndRotation(offset, rotation);
+            cameraObject.transform.SetPositionAndRotation(offset, rotation);
+
+            var virtualCamera = virtualCameraObject.AddComponent<CinemachineCamera>();
+            virtualCamera.Follow = groupObject.transform;
+            LensSettings lens = virtualCamera.Lens;
+            lens.FieldOfView = CameraFieldOfView;
+            virtualCamera.Lens = lens;
+
+            var follow = virtualCameraObject.AddComponent<CinemachineFollow>();
+            follow.FollowOffset = offset;
+            TrackerSettings tracker = follow.TrackerSettings;
+            tracker.BindingMode = BindingMode.WorldSpace;
+            tracker.PositionDamping = new Vector3(0.6f, 0.6f, 0.6f);
+            follow.TrackerSettings = tracker;
+
+            // Pulls the camera in/out so every player stays in frame.
+            var framing = virtualCameraObject.AddComponent<CinemachineGroupFraming>();
+            framing.FramingMode = CinemachineGroupFraming.FramingModes.HorizontalAndVertical;
+            framing.SizeAdjustment = CinemachineGroupFraming.SizeAdjustmentModes.DollyOnly;
+            framing.FramingSize = CameraFramingSize;
+            framing.DollyRange = CameraDollyRange;
+
+            return (cameraObject.transform, targetGroup);
+        }
+
+        static PlayerJoinManager CreateJoinManager(PlayerController playerPrefab, InputActionAsset controls, PartyConfig party,
+            Transform spawnPoint, CinemachineTargetGroup targetGroup, Transform mainCamera)
+        {
+            var managerObject = new GameObject("Player Join Manager");
+            var manager = managerObject.AddComponent<PlayerJoinManager>();
+            var serialized = new SerializedObject(manager);
+            serialized.FindProperty("_playerPrefab").objectReferenceValue = playerPrefab;
+            serialized.FindProperty("_controls").objectReferenceValue = controls;
+            serialized.FindProperty("_partyConfig").objectReferenceValue = party;
+            serialized.FindProperty("_spawnPoint").objectReferenceValue = spawnPoint;
+            serialized.FindProperty("_targetGroup").objectReferenceValue = targetGroup;
+            serialized.FindProperty("_cameraTransform").objectReferenceValue = mainCamera;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return manager;
+        }
+
+        static void CreateHud(PlayerJoinManager joinManager, Camera camera, PartyConfig party)
+        {
+            var hud = new GameObject("HUD", typeof(RectTransform));
+            var canvas = hud.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = hud.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+
+            var indicators = hud.AddComponent<OffscreenPlayerIndicators>();
+            var serialized = new SerializedObject(indicators);
+            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            serialized.FindProperty("_camera").objectReferenceValue = camera;
+            serialized.FindProperty("_partyConfig").objectReferenceValue = party;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static T LoadOrCreateAsset<T>(string path) where T : ScriptableObject
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            if (asset != null)
+            {
+                return asset;
+            }
+
+            EnsureFolder(Path.GetDirectoryName(path));
+            asset = ScriptableObject.CreateInstance<T>();
+            AssetDatabase.CreateAsset(asset, path);
+            return asset;
+        }
+
+        static Material LoadOrCreateMaterial(string name, Color color)
+        {
+            string path = $"{MaterialsFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null)
+            {
+                return material;
+            }
+
+            EnsureFolder(MaterialsFolder);
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
+            material.SetColor("_BaseColor", color);
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        static void EnsureFolder(string folder)
+        {
+            folder = folder.Replace('\\', '/');
+            if (AssetDatabase.IsValidFolder(folder))
+            {
+                return;
+            }
+
+            string parent = Path.GetDirectoryName(folder)?.Replace('\\', '/');
+            EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, Path.GetFileName(folder));
         }
     }
 }

@@ -21,11 +21,24 @@ git config merge.unityyamlmerge.name "Unity SmartMerge"
 git config merge.unityyamlmerge.driver "'C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Data/Tools/UnityYAMLMerge.exe' merge -p %O %B %A %A"
 ```
 
+## Playing
+Open `Assets/Echo/Scenes/Arena.unity` and press Play, or run `Builds/Windows/Echo.exe` after a build.
+
+| Action | Keyboard | Xbox controller |
+|--------|----------|-----------------|
+| Move | WASD / arrow keys | Left stick / D-pad |
+| Jump (hold for higher) | Space | A |
+| Join as player 2 | Enter | Start (Menu) |
+| Leave (player 2 only) | Backspace | Back (View) |
+
+Solo: keyboard and controller both control player 1. Co-op: the device that pressed Join becomes player 2's.
+
 ## Running tests from the command line
 Close the project in the Editor first.
 ```powershell
-& "C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults TestResults\editmode.xml
+& "C:\Program Files\Unity\Hub\Editor\6000.3.10f1\Editor\Unity.exe" -batchmode -projectPath . -runTests -testPlatform EditMode -assemblyNames Echo.Tests.EditMode -testResults TestResults\editmode.xml
 ```
+Use `PlayMode` and `Echo.Tests.PlayMode` for the PlayMode suite.
 
 ## Docs
 - [Roadmap](docs/ROADMAP.md)

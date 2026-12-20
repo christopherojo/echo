@@ -25,5 +25,7 @@
     "com.unity.test-framework": "1.6.0",
     "com.unity.ugui": "2.0.0"
   },
-  "testables": []
+  "testables": [
+    "com.unity.inputsystem"
+  ]
 }

@@ -1,0 +1,154 @@
+using System.Collections;
+using Echo.Player;
+using Echo.Session;
+using Echo.UI;
+using NUnit.Framework;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Echo.Tests.PlayMode
+{
+    /// <summary>Drives the arena with virtual devices to check solo shared control, joining and leaving.</summary>
+    public class CoopSessionTests : InputTestFixture
+    {
+        const float MoveSeconds = 0.4f;
+        const float MovedThreshold = 0.5f;
+        const float SettleSeconds = 0.3f;
+
+        Keyboard _keyboard;
+        Gamepad _gamepad;
+        PlayerJoinManager _manager;
+
+        IEnumerator LoadArena()
+        {
+            _keyboard = InputSystem.AddDevice<Keyboard>();
+            _gamepad = InputSystem.AddDevice<Gamepad>();
+            yield return SceneManager.LoadSceneAsync("Arena", LoadSceneMode.Single);
+            yield return null;
+            _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
+            Assert.That(_manager, Is.Not.Null);
+        }
+
+        IEnumerator HoldKey(UnityEngine.InputSystem.Controls.KeyControl key)
+        {
+            Press(key);
+            yield return new WaitForSeconds(MoveSeconds);
+            Release(key);
+            yield return new WaitForSeconds(SettleSeconds);
+        }
+
+        IEnumerator HoldStick(Vector2 value)
+        {
+            Set(_gamepad.leftStick, value);
+            yield return new WaitForSeconds(MoveSeconds);
+            Set(_gamepad.leftStick, Vector2.zero);
+            yield return new WaitForSeconds(SettleSeconds);
+        }
+
+        IEnumerator Tap(UnityEngine.InputSystem.Controls.ButtonControl button)
+        {
+            Press(button);
+            yield return null;
+            Release(button);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Solo_KeyboardAndGamepad_BothMoveTheSamePlayer()
+        {
+            yield return LoadArena();
+            Assert.That(_manager.Players.Count, Is.EqualTo(1));
+            Transform player = _manager.Players[0].transform;
+
+            float start = player.position.x;
+            yield return HoldKey(_keyboard.dKey);
+            Assert.That(player.position.x, Is.GreaterThan(start + MovedThreshold), "Keyboard did not move player 1.");
+
+            start = player.position.x;
+            yield return HoldStick(Vector2.left);
+            Assert.That(player.position.x, Is.LessThan(start - MovedThreshold), "Gamepad did not move player 1.");
+        }
+
+        [UnityTest]
+        public IEnumerator Join_WithGamepad_SecondPlayerIsIndependent()
+        {
+            yield return LoadArena();
+
+            yield return Tap(_gamepad.startButton);
+
+            Assert.That(_manager.Players.Count, Is.EqualTo(2));
+            Assert.That(Object.FindAnyObjectByType<CinemachineTargetGroup>().Targets.Count, Is.EqualTo(2));
+
+            Transform playerOne = _manager.Players[0].transform;
+            Transform playerTwo = _manager.Players[1].transform;
+
+            Vector3 oneStart = playerOne.position;
+            Vector3 twoStart = playerTwo.position;
+            yield return HoldKey(_keyboard.wKey);
+            Assert.That(playerOne.position.z, Is.GreaterThan(oneStart.z + MovedThreshold), "Keyboard should move player 1.");
+            Assert.That(Vector3.Distance(playerTwo.position, twoStart), Is.LessThan(0.05f), "Keyboard must not move player 2.");
+
+            oneStart = playerOne.position;
+            twoStart = playerTwo.position;
+            yield return HoldStick(Vector2.down);
+            Assert.That(playerTwo.position.z, Is.LessThan(twoStart.z - MovedThreshold), "Gamepad should move player 2.");
+            Assert.That(Vector3.Distance(playerOne.position, oneStart), Is.LessThan(0.05f), "Gamepad must not move player 1.");
+        }
+
+        [UnityTest]
+        public IEnumerator Leave_RemovesSecondPlayer_AndGamepadControlsPlayerOneAgain()
+        {
+            yield return LoadArena();
+            yield return Tap(_gamepad.startButton);
+            Assume.That(_manager.Players.Count, Is.EqualTo(2));
+
+            yield return Tap(_gamepad.selectButton);
+
+            Assert.That(_manager.Players.Count, Is.EqualTo(1));
+            Assert.That(Object.FindAnyObjectByType<CinemachineTargetGroup>().Targets.Count, Is.EqualTo(1));
+
+            Transform player = _manager.Players[0].transform;
+            float start = player.position.x;
+            yield return HoldStick(Vector2.right);
+            Assert.That(player.position.x, Is.GreaterThan(start + MovedThreshold));
+        }
+
+        [UnityTest]
+        public IEnumerator OffscreenBubble_ShowsOnlyForPlayerOutsideCameraView()
+        {
+            yield return LoadArena();
+            yield return Tap(_gamepad.startButton);
+            var indicators = Object.FindAnyObjectByType<OffscreenPlayerIndicators>();
+            Assert.That(indicators, Is.Not.Null);
+            Assert.That(indicators.IsShowing(0), Is.False);
+            Assert.That(indicators.IsShowing(1), Is.False);
+
+            // Stop framing player 2 and move them far outside the camera's view.
+            PlayerController playerTwo = _manager.Players[1];
+            Object.FindAnyObjectByType<CinemachineTargetGroup>().RemoveMember(playerTwo.transform);
+            var characterController = playerTwo.GetComponent<CharacterController>();
+            characterController.enabled = false;
+            playerTwo.transform.position = new Vector3(60f, 0.05f, 0f);
+            characterController.enabled = true;
+            yield return new WaitForSeconds(1.5f);
+
+            Assert.That(indicators.IsShowing(1), Is.True, "Off-screen player 2 should have a bubble.");
+            Assert.That(indicators.IsShowing(0), Is.False, "On-screen player 1 should not.");
+        }
+
+        [UnityTest]
+        public IEnumerator Join_WithKeyboardWhenItIsTheOnlyDevice_IsRefused()
+        {
+            yield return LoadArena();
+            InputSystem.RemoveDevice(_gamepad);
+            yield return null;
+
+            yield return Tap(_keyboard.enterKey);
+
+            Assert.That(_manager.Players.Count, Is.EqualTo(1));
+        }
+    }
+}

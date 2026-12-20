@@ -15,8 +15,9 @@ Original stylized 3D action-adventure in Unity 6000.3.10f1 (URP). Local couch co
 ## Commands (project must be closed in the Editor)
 ```
 UNITY="C:/Program Files/Unity/Hub/Editor/6000.3.10f1/Editor/Unity.exe"
-"$UNITY" -batchmode -projectPath . -runTests -testPlatform EditMode -testResults TestResults/editmode.xml -logFile Logs/editmode.log
-"$UNITY" -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults TestResults/playmode.xml -logFile Logs/playmode.log
+"$UNITY" -batchmode -projectPath . -runTests -testPlatform EditMode -assemblyNames Echo.Tests.EditMode -testResults TestResults/editmode.xml -logFile Logs/editmode.log
+"$UNITY" -batchmode -projectPath . -runTests -testPlatform PlayMode -assemblyNames Echo.Tests.PlayMode -testResults TestResults/playmode.xml -logFile Logs/playmode.log
 "$UNITY" -batchmode -quit -projectPath . -executeMethod Echo.Editor.BuildScript.BuildWindows -logFile Logs/build.log
 ```
-`-runTests` quits on its own; do not pass `-quit` with it.
+`-runTests` quits on its own; do not pass `-quit` with it. Always pass `-assemblyNames` (the Input System is a testable package and its own tests are flaky).
+Regenerate the arena scene and player prefab with `-executeMethod Echo.Editor.ArenaSceneBuilder.Build` after changing the builder. It keeps existing config assets.

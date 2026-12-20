@@ -45,6 +45,31 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - **Date:** 2026-12-19
 - Command-line (batch mode) automation only for now: tests, builds and editor scripts that generate scenes/assets. No third-party editor bridge. Revisit if batch mode becomes a bottleneck.
 
+## D10 — Movement feel baseline (M1)
+- **Date:** 2026-12-19
+- Acceleration-based running, variable-height jumps (releasing early cuts the jump), faster falls, coyote time and jump buffering. All values live in `Assets/Echo/Config/PlayerMovement.asset`.
+- **Why:** Standard responsiveness aids that make precise platforming fair. They reward timing (short vs full hops) without adding new mechanics.
+
+## D11 — Join and leave controls (M1)
+- **Date:** 2026-12-19
+- **Join:** Start on a controller, or Enter on the keyboard. The joining device's group (one controller, or keyboard+mouse) moves from player 1 to the new player. Refused if player 1 would be left with no device.
+- **Leave:** Back/View on player 2's controller, or Backspace on player 2's keyboard. Devices return to player 1. Player 1 cannot leave.
+- A controller connected while both players are present waits until the game is back to solo.
+- **Co-op separation:** see D13.
+
+## D12 — Input System test fixture
+- **Date:** 2026-12-19
+- `com.unity.inputsystem` is listed under `testables` so tests can use `InputTestFixture` virtual devices. Not a new dependency. Test runs pass `-assemblyNames` so the Input System's own tests are not run.
+
+## D13 — Co-op separation: Free
+- **Date:** 2026-12-20
+- **Playtest finding (M1):** the original hard 16 m limit felt restrictive. Each player should be able to move freely.
+- **Now:** `SeparationLimit` in `Assets/Echo/Config/Party.asset` selects **Free** (default), **Soft** (moving apart slows from 18 m and stops at 30 m) or **Hard** (wall at 18 m). It can be switched during Play mode to compare.
+- The shared camera can pull back far enough to fit the whole 40 m arena.
+- In every mode, a coloured "P1/P2" bubble on the screen edge points at any player outside the camera view.
+- **Decision (2026-12-20, playtest 2):** **Free**. Players are never blocked; the camera pulls back to frame both, and the edge bubble covers anyone outside the view. Soft and Hard remain as config options for later level testing.
+- **Still open:** whether larger levels need dynamic split-screen (still Undecided).
+
 ---
 
 ## Undecided — do not implement
