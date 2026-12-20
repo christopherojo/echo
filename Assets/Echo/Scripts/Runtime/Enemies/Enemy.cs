@@ -9,10 +9,10 @@ namespace Echo.Enemies
     /// <summary>
     /// One enemy: picks the nearest living player, runs its archetype's brain (from its config type), moves with a
     /// CharacterController, takes sword hits, and shows its telegraphs and health with placeholder visuals.
-    /// Spawned and initialised by <see cref="EnemySpawner"/>.
+    /// Spawned and initialised by <see cref="Echo.Arena.WaveArena"/>.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
-    public sealed class Enemy : MonoBehaviour, IHittable
+    public sealed partial class Enemy : MonoBehaviour, IHittable
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color TelegraphColor = new Color(1f, 0.95f, 0.35f);
@@ -38,6 +38,12 @@ namespace Echo.Enemies
         [Tooltip("Ranged only: projectile material.")]
         [SerializeField] Material _projectileMaterial;
 
+        [Tooltip("Boss only: flat circle marking where a slam will land.")]
+        [SerializeField] GameObject _slamMarker;
+
+        [Tooltip("Boss only: flat strip marking a charge's path while it winds up.")]
+        [SerializeField] GameObject _chargeMarker;
+
         readonly Collider[] _overlaps = new Collider[8];
         readonly HashSet<PlayerController> _hitThisAttack = new HashSet<PlayerController>();
         CharacterController _characterController;
@@ -47,6 +53,8 @@ namespace Echo.Enemies
         IReadOnlyList<PlayerController> _players;
         MeleeEnemyBrain _melee;
         RangedEnemyBrain _ranged;
+        BossBrain _boss;
+        bool _alert;
         PlayerController _target;
         Vector2 _knockback;
         float _verticalSpeed;
@@ -57,15 +65,22 @@ namespace Echo.Enemies
 
         public event Action<Enemy> Died;
 
+        /// <summary>Raised when the boss wants helpers: (boss, how many Lungers).</summary>
+        public event Action<Enemy, int> SummonRequested;
+
         public EnemyConfig Config => _config;
         public Health Health { get; private set; }
         public bool IsDead => Health.IsDead;
         public MeleeEnemyBrain Melee => _melee;
         public RangedEnemyBrain Ranged => _ranged;
+        public BossBrain Boss => _boss;
 
-        public void Initialize(IReadOnlyList<PlayerController> players)
+        /// <param name="players">The party, for targeting.</param>
+        /// <param name="alert">If true it hunts the nearest living player at any distance (wave enemies).</param>
+        public void Initialize(IReadOnlyList<PlayerController> players, bool alert = false)
         {
             _players = players;
+            _alert = alert;
         }
 
         void Awake()
@@ -88,6 +103,9 @@ namespace Echo.Enemies
                 case RangedEnemyConfig ranged:
                     _ranged = new RangedEnemyBrain(ranged, facing);
                     break;
+                case BossConfig boss:
+                    _boss = new BossBrain(boss, facing);
+                    break;
                 default:
                     throw new InvalidOperationException($"{name}: unsupported enemy config {_config}.");
             }
@@ -96,6 +114,8 @@ namespace Echo.Enemies
             {
                 _aimLine.SetActive(false);
             }
+
+            HideBossMarkers();
         }
 
         public void ReceiveHit(in HitInfo hit)
@@ -122,6 +142,15 @@ namespace Echo.Enemies
 
             _melee?.Stagger();
             _ranged?.Stagger();
+            if (_boss != null)
+            {
+                var bossConfig = (BossConfig)_config;
+                float poise = hit.Damage * (hit.Kind == AttackKind.Heavy ? bossConfig.HeavyPoiseMultiplier : 1f);
+                if (_boss.TakePoiseDamage(poise))
+                {
+                    FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "BREAK!", new Color(1f, 0.85f, 0.3f));
+                }
+            }
         }
 
         void Update()
@@ -147,6 +176,13 @@ namespace Echo.Enemies
             }
 
             EnemySenses senses = Sense();
+            if (_boss != null)
+            {
+                TickBoss(dt, senses);
+                UpdateColor();
+                return;
+            }
+
             Vector2 velocity;
             Vector2 facing;
             if (_melee != null)
@@ -218,8 +254,10 @@ namespace Echo.Enemies
                 }
             }
 
-            bool engaged = _melee != null ? _melee.State != MeleeState.Idle : _ranged.State != RangedState.Idle;
-            float range = engaged ? _config.DisengageRange : _config.AggroRange;
+            bool engaged = _melee != null ? _melee.State != MeleeState.Idle
+                : _ranged != null ? _ranged.State != RangedState.Idle
+                : _boss.State != BossState.Idle;
+            float range = _alert ? float.MaxValue : engaged ? _config.DisengageRange : _config.AggroRange;
             if (_target == null || best > range)
             {
                 _target = null;
@@ -232,11 +270,7 @@ namespace Echo.Enemies
 
         void StrikePlayers()
         {
-            if (_melee.AttackId != _lastAttackId)
-            {
-                _lastAttackId = _melee.AttackId;
-                _hitThisAttack.Clear();
-            }
+            NewAttack(_melee.AttackId);
 
             var config = (MeleeEnemyConfig)_config;
             Vector3 center = transform.TransformPoint(config.HitboxCenter);
@@ -267,6 +301,9 @@ namespace Echo.Enemies
         {
             _melee?.Kill();
             _ranged?.Kill();
+            _boss?.Kill();
+            FinishLeap();
+            HideBossMarkers();
             _characterController.enabled = false;
             if (_aimLine != null)
             {
@@ -327,6 +364,10 @@ namespace Echo.Enemies
             else if (_ranged != null && _ranged.IsTelegraphing)
             {
                 color = Color.Lerp(_baseColor, TelegraphColor, 0.6f);
+            }
+            else if (_boss != null)
+            {
+                color = BossColor();
             }
 
             _block.SetColor(BaseColorId, color);

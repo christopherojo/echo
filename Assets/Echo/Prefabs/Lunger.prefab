@@ -201,6 +201,8 @@ MonoBehaviour:
   _muzzle: {fileID: 0}
   _aimLine: {fileID: 0}
   _projectileMaterial: {fileID: 0}
+  _slamMarker: {fileID: 0}
+  _chargeMarker: {fileID: 0}
 --- !u!1 &7374277190121313159
 GameObject:
   m_ObjectHideFlags: 0

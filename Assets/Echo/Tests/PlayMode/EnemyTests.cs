@@ -1,5 +1,5 @@
 using System.Collections;
-using System.Linq;
+using Echo.Arena;
 using Echo.Combat;
 using Echo.Enemies;
 using Echo.Player;
@@ -20,7 +20,7 @@ namespace Echo.Tests.PlayMode
         Keyboard _keyboard;
         Gamepad _gamepad;
         PlayerJoinManager _manager;
-        EnemySpawner _spawner;
+        WaveArena _arena;
         PlayerController _player;
 
         IEnumerator LoadArena()
@@ -31,24 +31,17 @@ namespace Echo.Tests.PlayMode
             yield return null;
             yield return null;
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
-            _spawner = Object.FindAnyObjectByType<EnemySpawner>();
+            _arena = Object.FindAnyObjectByType<WaveArena>();
             _player = _manager.Players[0];
-            Assert.That(_spawner.Alive.Count, Is.EqualTo(3));
+            Assert.That(_arena.Alive.Count, Is.EqualTo(0), "Nothing spawns until the encounter starts.");
         }
 
-        Enemy FirstLunger() => _spawner.Alive.First(e => e.Melee != null);
-        Enemy Spitter() => _spawner.Alive.First(e => e.Ranged != null);
-
-        /// <summary>Removes the other enemies without triggering a respawn, so a test sees one enemy at a time.</summary>
-        void KeepOnly(Enemy keep)
+        /// <summary>Spawns one enemy outside the encounter, facing south, so a test sees one enemy at a time.</summary>
+        Enemy SpawnEnemy(Enemy prefab, Vector3 position)
         {
-            foreach (Enemy enemy in _spawner.Alive.ToArray())
-            {
-                if (enemy != keep)
-                {
-                    Object.Destroy(enemy.gameObject);
-                }
-            }
+            Enemy enemy = Object.Instantiate(prefab, position, Quaternion.Euler(0f, 180f, 0f));
+            enemy.Initialize(_manager.Players);
+            return enemy;
         }
 
         static void Teleport(Component target, Vector3 position, Quaternion rotation)
@@ -71,8 +64,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Lunger_AttacksIdlePlayer()
         {
             yield return LoadArena();
-            Enemy lunger = FirstLunger();
-            KeepOnly(lunger);
+            Enemy lunger = SpawnEnemy(_arena.LungerPrefab, new Vector3(-6f, 0.05f, 13f));
             Teleport(_player, lunger.transform.position + new Vector3(0f, 0.05f, -1.8f), Quaternion.identity);
 
             yield return new WaitForSeconds(1.5f);
@@ -86,8 +78,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Spitter_ShotHitsPlayerInRange()
         {
             yield return LoadArena();
-            Enemy spitter = Spitter();
-            KeepOnly(spitter);
+            Enemy spitter = SpawnEnemy(_arena.SpitterPrefab, new Vector3(0f, 0.05f, 16f));
             Teleport(_player, spitter.transform.position + new Vector3(0f, 0.05f, -8f), Quaternion.identity);
 
             yield return new WaitForSeconds(3.5f);
@@ -97,11 +88,11 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator TimedCombo_KillsLunger_AndSpawnerBringsItBack()
+        public IEnumerator TimedCombo_KillsLunger()
         {
             yield return LoadArena();
-            Enemy lunger = FirstLunger();
-            KeepOnly(lunger);
+            Enemy lunger = SpawnEnemy(_arena.LungerPrefab, new Vector3(-6f, 0.05f, 13f));
+            yield return null;
             Teleport(_player, lunger.transform.position + new Vector3(0f, 0.05f, -1.5f), Quaternion.identity);
             yield return new WaitForSeconds(0.1f);
 
@@ -117,18 +108,17 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(0.6f);
 
             Assert.That(lunger == null || lunger.IsDead, Is.True,
-                $"Light combo (42 damage) should kill a 40 HP Lunger; {(lunger != null ? lunger.Health.Current : 0f)} left, {Vector3.Distance(lunger.transform.position, _player.transform.position):F2} m away.");
+                $"Light combo (42 damage) should kill a 40 HP Lunger; {(lunger != null ? lunger.Health.Current : 0f)} left, {(lunger != null ? Vector3.Distance(lunger.transform.position, _player.transform.position) : 0f):F2} m away.");
             Assert.That(_player.Life.Health.Fraction, Is.EqualTo(1f), "Each hit staggers it, so it never lands its lunge.");
 
-            yield return new WaitForSeconds(lunger != null ? lunger.Config.RespawnDelay : 6f);
-            Assert.That(_spawner.Alive.Count, Is.EqualTo(1), "The killed Lunger respawns.");
+            yield return new WaitForSeconds(0.6f);
+            Assert.That(lunger == null, Is.True, "A dead enemy shrinks away and is removed.");
         }
 
         [UnityTest]
         public IEnumerator PlayerDeath_IgnoresInput_ThenRespawnsAtSpawnPointWithFullHealth()
         {
             yield return LoadArena();
-            KeepOnly(null);
             Teleport(_player, new Vector3(4f, 0.05f, -2f), Quaternion.identity);
             yield return null;
 
@@ -154,7 +144,6 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Coop_DeadPlayerRespawnsNextToLivingPartner()
         {
             yield return LoadArena();
-            KeepOnly(null);
             yield return Tap(_gamepad.startButton);
             Assume.That(_manager.Players.Count, Is.EqualTo(2));
             PlayerController partner = _manager.Players[0];
@@ -173,7 +162,6 @@ namespace Echo.Tests.PlayMode
         public IEnumerator EnemyHit_InterruptsPlayerAttack()
         {
             yield return LoadArena();
-            KeepOnly(null);
             yield return Tap(_keyboard.jKey);
             Assume.That(_player.IsAttacking, Is.True);
 

@@ -19,3 +19,4 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 - **M3:** implemented 2026-12-20 (D15). Playtest 1: camera too close by default and mashing still got a little through; fixed with a camera distance range and a drop stumble. EditMode 89/89 and PlayMode 15/15 pass. Playtest 2 accepted. **Complete (2026-12-20).**
 - **M4:** implemented 2026-12-20 (D17); EditMode 107/107 and PlayMode 19/19 pass. Playtest accepted. **Complete (2026-12-20).**
 - **M5:** implemented 2026-12-20 (D18); EditMode 131/131 and PlayMode 25/25 pass. Playtest accepted. **Complete (2026-12-20).**
+- **M6:** implemented 2026-12-20 (D19); EditMode 148/148 and PlayMode 31/31 pass. Playtest accepted; go/no-go: **Go** (move on to M7). **Complete (2026-12-20).**

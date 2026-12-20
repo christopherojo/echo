@@ -113,6 +113,19 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - Enemy pacing (wind-ups, recoveries, the Spitter's shot spacing) is enemy behaviour, not a player cooldown.
 - Tuning: `Assets/Echo/Config/PlayerVitals.asset`, `Lunger.asset`, `Spitter.asset`. HUD health bars sit in the top corners in each player's colour.
 
+## D19 — Wave arena and the Bulwark mini-boss (M6)
+- **Date:** 2026-12-20
+- **Encounter:** step into the blue circle north of the spawn point. Four waves: 2 Lungers; 2 Lungers + 1 Spitter; 3 Lungers + 2 Spitters; then the Bulwark. 2 s before the first wave, 3 s between waves. Wave enemies hunt you from anywhere. If every player is down at once, the arena fails, clears and resets; otherwise downed players respawn as usual (D18). Cleared or failed, the circle comes back after 4 s.
+- **Replaces** M5's always-respawning enemies. The training dummies stay south of the spawn point for practice.
+- **The Bulwark (original):** 320 HP, armoured. Hits don't interrupt it; they wear down a **guard** of 70 (heavy attacks count double), which refills after 2 s without being hit. When the guard breaks it is staggered for 2 s.
+  - *Sweep* when you're within 3.5 m: 0.9 s wind-up, wide arc, 20 damage.
+  - *Slam:* 0.5 s crouch, then leaps up to 10 m to where you stood, with a red circle marking the landing. 25 damage in a 3.2 m radius.
+  - *Charge* at far targets: 0.8 s wind-up with a red strip showing its path (stops aiming 0.3 s before), 14 m at 14 m/s, 20 damage. **Charging into a wall or obstacle stuns it for 2.5 s**: bait it into walls.
+  - Between attacks it walks toward you for 0.6 s. Slam and charge alternate at range.
+  - **Phase two** at half health: wind-ups 25% faster, and it summons two Lungers once.
+- HUD: wave status at the top, banners between waves and at the end, boss health and guard bars at the bottom.
+- Tuning: `Assets/Echo/Config/Waves.asset`, `Bulwark.asset`.
+
 ---
 
 ## Undecided — do not implement

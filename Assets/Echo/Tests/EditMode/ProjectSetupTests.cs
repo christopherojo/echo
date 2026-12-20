@@ -29,7 +29,8 @@ namespace Echo.Tests.EditMode
         [TestCase(typeof(OffscreenPlayerIndicators))]
         [TestCase(typeof(Echo.Combat.TrainingDummy))]
         [TestCase(typeof(Echo.CameraRig.SharedCameraRig))]
-        [TestCase(typeof(Echo.Enemies.EnemySpawner))]
+        [TestCase(typeof(Echo.Arena.WaveArena))]
+        [TestCase(typeof(Echo.UI.ArenaHud))]
         [TestCase(typeof(Echo.UI.PlayerHealthBars))]
         public void ArenaScene_ComponentReferencesAreAllAssigned(Type componentType)
         {
@@ -80,7 +81,17 @@ namespace Echo.Tests.EditMode
                 Assert.That(new SerializedObject(lunger).FindProperty(field).objectReferenceValue, Is.Not.Null, $"Lunger {field}");
             }
 
-            AssertAllReferencesAssigned(spitter);
+            foreach (string field in new[] { "_config", "_visual", "_healthBarFill", "_muzzle", "_aimLine", "_projectileMaterial" })
+            {
+                Assert.That(new SerializedObject(spitter).FindProperty(field).objectReferenceValue, Is.Not.Null, $"Spitter {field}");
+            }
+
+            var boss = AssetDatabase.LoadAssetAtPath<GameObject>(ArenaSceneBuilder.BossPrefabPath).GetComponent<Echo.Enemies.Enemy>();
+            Assert.That(boss.Config, Is.InstanceOf<Echo.Enemies.BossConfig>());
+            foreach (string field in new[] { "_config", "_visual", "_healthBarFill", "_slamMarker", "_chargeMarker" })
+            {
+                Assert.That(new SerializedObject(boss).FindProperty(field).objectReferenceValue, Is.Not.Null, $"Bulwark {field}");
+            }
         }
 
         static void AssertAllReferencesAssigned(Component component)

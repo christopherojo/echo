@@ -1,4 +1,5 @@
 using System.IO;
+using Echo.Arena;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
@@ -33,6 +34,10 @@ namespace Echo.Editor
         public const string SpitterConfigPath = "Assets/Echo/Config/Spitter.asset";
         public const string LungerPrefabPath = "Assets/Echo/Prefabs/Lunger.prefab";
         public const string SpitterPrefabPath = "Assets/Echo/Prefabs/Spitter.prefab";
+        public const string BossConfigPath = "Assets/Echo/Config/Bulwark.asset";
+        public const string WaveConfigPath = "Assets/Echo/Config/Waves.asset";
+        public const string BossPrefabPath = "Assets/Echo/Prefabs/Bulwark.prefab";
+        public static readonly Vector3 StartPadPosition = new Vector3(0f, 0.02f, 6f);
         public const string ControlsPath = "Assets/Echo/Input/EchoControls.inputactions";
         public const string GroundName = "Ground";
 
@@ -61,6 +66,8 @@ namespace Echo.Editor
             var vitals = LoadOrCreateAsset<PlayerVitalsConfig>(VitalsConfigPath);
             var lungerConfig = LoadOrCreateAsset<MeleeEnemyConfig>(LungerConfigPath);
             var spitterConfig = LoadOrCreateAsset<RangedEnemyConfig>(SpitterConfigPath);
+            var bossConfig = LoadOrCreateAsset<BossConfig>(BossConfigPath);
+            var waves = LoadOrCreateAsset<WaveConfig>(WaveConfigPath);
             var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
             if (controls == null)
             {
@@ -79,6 +86,10 @@ namespace Echo.Editor
                 healthBackMaterial, healthFillMaterial);
             Enemy spitterPrefab = BuildSpitterPrefab(spitterConfig, LoadOrCreateMaterial("Spitter", new Color(0.52f, 0.34f, 0.78f)),
                 healthBackMaterial, healthFillMaterial, projectileMaterial);
+            Material dangerMaterial = LoadOrCreateMaterial("Danger", new Color(0.95f, 0.2f, 0.15f));
+            Enemy bossPrefab = BuildBossPrefab(bossConfig, LoadOrCreateMaterial("Bulwark", new Color(0.38f, 0.42f, 0.5f)),
+                healthBackMaterial, healthFillMaterial, dangerMaterial);
+            Material padMaterial = LoadOrCreateMaterial("StartCircle", new Color(0.35f, 0.85f, 1f));
 
             CreateLight();
             CreateArena(groundMaterial, obstacleMaterial);
@@ -88,8 +99,8 @@ namespace Echo.Editor
             Transform spawnPoint = new GameObject("Player Spawn").transform;
             spawnPoint.position = new Vector3(0f, 0.05f, 0f);
             PlayerJoinManager joinManager = CreateJoinManager(playerPrefab, controls, party, spawnPoint, targetGroup, mainCamera);
-            CreateHud(joinManager, mainCamera.GetComponent<Camera>(), party);
-            CreateEnemySpawner(joinManager, lungerPrefab, spitterPrefab);
+            GameObject hud = CreateHud(joinManager, mainCamera.GetComponent<Camera>(), party);
+            CreateWaveArena(joinManager, waves, lungerPrefab, spitterPrefab, bossPrefab, padMaterial, hud);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
@@ -295,7 +306,7 @@ namespace Echo.Editor
             return manager;
         }
 
-        static void CreateHud(PlayerJoinManager joinManager, Camera camera, PartyConfig party)
+        static GameObject CreateHud(PlayerJoinManager joinManager, Camera camera, PartyConfig party)
         {
             var hud = new GameObject("HUD", typeof(RectTransform));
             var canvas = hud.AddComponent<Canvas>();
@@ -316,34 +327,80 @@ namespace Echo.Editor
             var serializedBars = new SerializedObject(healthBars);
             serializedBars.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serializedBars.ApplyModifiedPropertiesWithoutUndo();
+            return hud;
         }
 
-        // Enemies start north of the spawn point, outside their aggro range, so the training area stays calm.
-        static void CreateEnemySpawner(PlayerJoinManager joinManager, Enemy lunger, Enemy spitter)
+        // The encounter: start circle north of the spawn point, wave spawn points around the northern half, boss spawn.
+        static void CreateWaveArena(PlayerJoinManager joinManager, WaveConfig waves, Enemy lunger, Enemy spitter, Enemy boss,
+            Material padMaterial, GameObject hud)
         {
-            var spawner = new GameObject("Enemy Spawner").AddComponent<EnemySpawner>();
-            (Enemy prefab, Vector3 position)[] layout =
+            var arena = new GameObject("Wave Arena").AddComponent<WaveArena>();
+
+            GameObject pad = CreateVisual(PrimitiveType.Cylinder, "Start Circle", arena.transform, padMaterial);
+            pad.transform.position = StartPadPosition;
+            pad.transform.localScale = new Vector3(waves.StartPadRadius * 2f, 0.02f, waves.StartPadRadius * 2f);
+
+            Vector3[] spawnPositions =
             {
-                (lunger, new Vector3(-6f, 0.05f, 13f)),
-                (lunger, new Vector3(6f, 0.05f, 13f)),
-                (spitter, new Vector3(0f, 0.05f, 16f)),
+                new Vector3(-14f, 0.05f, 14f), new Vector3(14f, 0.05f, 14f), new Vector3(0f, 0.05f, 17f),
+                new Vector3(-16f, 0.05f, 4f), new Vector3(16f, 0.05f, 4f), new Vector3(-7f, 0.05f, 17f),
+                new Vector3(7f, 0.05f, 17f),
             };
 
-            var serialized = new SerializedObject(spawner);
+            var serialized = new SerializedObject(arena);
+            serialized.FindProperty("_config").objectReferenceValue = waves;
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            SerializedProperty entries = serialized.FindProperty("_entries");
-            entries.arraySize = layout.Length;
-            for (int i = 0; i < layout.Length; i++)
+            serialized.FindProperty("_lungerPrefab").objectReferenceValue = lunger;
+            serialized.FindProperty("_spitterPrefab").objectReferenceValue = spitter;
+            serialized.FindProperty("_bossPrefab").objectReferenceValue = boss;
+            serialized.FindProperty("_startPad").objectReferenceValue = pad.transform;
+            SerializedProperty points = serialized.FindProperty("_spawnPoints");
+            points.arraySize = spawnPositions.Length;
+            for (int i = 0; i < spawnPositions.Length; i++)
             {
-                var point = new GameObject($"{layout[i].prefab.name} Spawn {i + 1}").transform;
-                point.SetParent(spawner.transform, false);
-                point.SetPositionAndRotation(layout[i].position, Quaternion.Euler(0f, 180f, 0f));
-                SerializedProperty entry = entries.GetArrayElementAtIndex(i);
-                entry.FindPropertyRelative("Prefab").objectReferenceValue = layout[i].prefab;
-                entry.FindPropertyRelative("Point").objectReferenceValue = point;
+                var point = new GameObject($"Wave Spawn {i + 1}").transform;
+                point.SetParent(arena.transform, false);
+                point.SetPositionAndRotation(spawnPositions[i], Quaternion.Euler(0f, 180f, 0f));
+                points.GetArrayElementAtIndex(i).objectReferenceValue = point;
             }
 
+            var bossPoint = new GameObject("Boss Spawn").transform;
+            bossPoint.SetParent(arena.transform, false);
+            bossPoint.SetPositionAndRotation(new Vector3(0f, 0.05f, 15f), Quaternion.Euler(0f, 180f, 0f));
+            serialized.FindProperty("_bossSpawnPoint").objectReferenceValue = bossPoint;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var arenaHud = hud.AddComponent<ArenaHud>();
+            var serializedHud = new SerializedObject(arenaHud);
+            serializedHud.FindProperty("_arena").objectReferenceValue = arena;
+            serializedHud.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static Enemy BuildBossPrefab(BossConfig config, Material material, Material healthBack, Material healthFill, Material danger)
+        {
+            const float height = 2.8f;
+            GameObject root = CreateEnemyRoot("Bulwark", 1f, height, out Transform visual);
+            GameObject body = CreateVisual(PrimitiveType.Cube, "Body", visual, material);
+            body.transform.localPosition = new Vector3(0f, 1.3f, 0f);
+            body.transform.localScale = new Vector3(2f, 1.8f, 1.4f);
+            GameObject head = CreateVisual(PrimitiveType.Cube, "Head", visual, material);
+            head.transform.localPosition = new Vector3(0f, 2.5f, 0.3f);
+            head.transform.localScale = new Vector3(0.9f, 0.7f, 0.9f);
+            foreach (float side in new[] { -1f, 1f })
+            {
+                GameObject arm = CreateVisual(PrimitiveType.Cube, side < 0f ? "Arm L" : "Arm R", visual, material);
+                arm.transform.localPosition = new Vector3(1.3f * side, 1.2f, 0.2f);
+                arm.transform.localScale = new Vector3(0.6f, 1.6f, 0.6f);
+            }
+
+            GameObject slamMarker = CreateVisual(PrimitiveType.Cylinder, "Slam Marker", root.transform, danger);
+            GameObject chargeMarker = CreateVisual(PrimitiveType.Cube, "Charge Marker", root.transform, danger);
+            chargeMarker.transform.localPosition = new Vector3(0f, 0.04f, config.ChargeDistance * 0.5f);
+            chargeMarker.transform.localScale = new Vector3(2f, 0.02f, config.ChargeDistance);
+            Transform fill = CreateEnemyHealthBar(root.transform, height + 0.5f, healthBack, healthFill);
+
+            Enemy prefab = SaveEnemyPrefab(root, BossPrefabPath, config, visual, fill, null, null, null, slamMarker, chargeMarker);
+            return prefab;
         }
 
         static Enemy BuildLungerPrefab(MeleeEnemyConfig config, Material material, Material healthBack, Material healthFill)
@@ -358,7 +415,7 @@ namespace Echo.Editor
             jaw.transform.localScale = new Vector3(0.8f, 0.3f, 0.4f);
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.45f, healthBack, healthFill);
 
-            return SaveEnemyPrefab(root, LungerPrefabPath, config, visual, fill, null, null, null);
+            return SaveEnemyPrefab(root, LungerPrefabPath, config, visual, fill, null, null, null, null, null);
         }
 
         static Enemy BuildSpitterPrefab(RangedEnemyConfig config, Material material, Material healthBack, Material healthFill,
@@ -385,7 +442,7 @@ namespace Echo.Editor
             aimLine.transform.localScale = new Vector3(0.06f, 0.06f, 8f);
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.45f, healthBack, healthFill);
 
-            return SaveEnemyPrefab(root, SpitterPrefabPath, config, visual, fill, muzzle, aimLine, projectile);
+            return SaveEnemyPrefab(root, SpitterPrefabPath, config, visual, fill, muzzle, aimLine, projectile, null, null);
         }
 
         static GameObject CreateEnemyRoot(string name, float radius, float height, out Transform visual)
@@ -420,7 +477,7 @@ namespace Echo.Editor
         }
 
         static Enemy SaveEnemyPrefab(GameObject root, string path, EnemyConfig config, Transform visual, Transform healthFill,
-            Transform muzzle, GameObject aimLine, Material projectile)
+            Transform muzzle, GameObject aimLine, Material projectile, GameObject slamMarker, GameObject chargeMarker)
         {
             var enemy = root.AddComponent<Enemy>();
             var serialized = new SerializedObject(enemy);
@@ -430,6 +487,8 @@ namespace Echo.Editor
             serialized.FindProperty("_muzzle").objectReferenceValue = muzzle;
             serialized.FindProperty("_aimLine").objectReferenceValue = aimLine;
             serialized.FindProperty("_projectileMaterial").objectReferenceValue = projectile;
+            serialized.FindProperty("_slamMarker").objectReferenceValue = slamMarker;
+            serialized.FindProperty("_chargeMarker").objectReferenceValue = chargeMarker;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EnsureFolder(Path.GetDirectoryName(path));

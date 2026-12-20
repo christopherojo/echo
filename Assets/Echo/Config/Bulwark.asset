@@ -1,0 +1,59 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d3ba2640ff9a67498f6d7a7f5b50448, type: 3}
+  m_Name: Bulwark
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.BossConfig
+  MaxHealth: 320
+  MoveSpeed: 2.6
+  TurnSpeed: 200
+  AggroRange: 40
+  DisengageRange: 60
+  StaggerDuration: 2
+  KnockbackSpeed: 0
+  HeavyKnockbackMultiplier: 2
+  KnockbackDeceleration: 20
+  RespawnDelay: 0
+  AttackPause: 0.6
+  Poise: 70
+  HeavyPoiseMultiplier: 2
+  PoiseRegenDelay: 2
+  PoiseRegenRate: 35
+  SweepRange: 3.5
+  SweepWindup: 0.9
+  SweepActive: 0.2
+  SweepRecover: 0.9
+  SweepDamage: 20
+  SweepKnockback: 9
+  SweepHitboxCenter: {x: 0, y: 1, z: 1.6}
+  SweepHitboxSize: {x: 4.6, y: 1.6, z: 3}
+  SlamWindup: 0.5
+  SlamLeapTime: 0.8
+  SlamLeapHeight: 3
+  SlamMaxDistance: 10
+  SlamRadius: 3.2
+  SlamRecover: 1
+  SlamDamage: 25
+  SlamKnockback: 10
+  ChargeMinDistance: 6
+  ChargeWindup: 0.8
+  ChargeLockTime: 0.3
+  ChargeSpeed: 14
+  ChargeDistance: 14
+  ChargeRecover: 0.8
+  WallStunTime: 2.5
+  ChargeDamage: 20
+  ChargeKnockback: 12
+  ChargeHitboxCenter: {x: 0, y: 1, z: 1.1}
+  ChargeHitboxSize: {x: 2.2, y: 1.6, z: 1.2}
+  PhaseTwoHealthFraction: 0.5
+  PhaseTwoWindupMultiplier: 0.75
+  PhaseTwoSummons: 2
