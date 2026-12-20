@@ -193,5 +193,27 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - Controller roll moves to the left trigger (LT); B is now parry.
 - Keyboard: Left Shift rolls, L parries.
 
+## D24 — Attack polish: plunging smash and rolling lunge (M11)
+- **Aerial heavy (plunging smash):** press Heavy in the air, once per jump.
+  - The player hangs for 0.14 s while raising the sword overhead, then dives at 20 m/s, keeping 30 % of their horizontal speed.
+  - The hit lands **on landing**: a wide area in front, 30 damage. Then 0.42 s of recovery.
+  - It can follow an aerial slash in the same jump. A dive that doesn't land within 1.5 s (e.g. over a pit) ends without a hit.
+- **Dash heavy (rolling lunge):** press Heavy during a roll (it fires at the roll's cancel point, like the dash slash) or just after one.
+  - A long, narrow lunge: 3.2 m and 26 damage, then 0.5 s of recovery.
+  - The first press during a roll decides between dash slash and lunge.
+- Both are finishers (no chaining). Like the heavy, they push harder and break the Bulwark's guard twice as fast (`HitInfo.IsHeavy`).
+- **Smoother placeholder motion:**
+  - The sword swings use eased wind-ups, fast-then-settling strikes and eased returns.
+  - Swings now have a vertical angle too: the aerial slash arcs diagonally and the smash comes from overhead.
+  - The body leans into the strike (`BodyLean` per attack).
+  - A roll cut short into an attack finishes its tumble quickly instead of snapping upright, which was the main jerkiness in the dash slash.
+- **Enemy attack zones:**
+  - The Lunger's strike and the Bulwark's sweep and charge show a see-through light pink box exactly where they hit.
+  - The box is faint during the wind-up and stronger while the hit is live.
+  - The boxes are built from the same config values as the hit checks.
+  - The Bulwark's slam keeps its red landing circle.
+  - This is a readability aid during placeholder art. Hide it later by clearing `_attackZoneMaterial` on a prefab.
+- Tuning is in `SwordAttacks.asset`: `AerialHeavy`, `PlungeSpeed`, `PlungeMomentumKeep`, `PlungeMaxTime`, `DashHeavy`, and the new pitch and lean fields on every attack.
+
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story, visual direction, dynamic split-screen.

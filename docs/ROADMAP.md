@@ -28,5 +28,6 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 - **M6:** implemented 2026-12-20 (D19); EditMode 148/148 and PlayMode 31/31 pass. Playtest accepted; go/no-go: **Go** (move on to M7). **Complete (2026-12-20).**
 - **M7:** implemented 2026-12-20 (D20); EditMode 158/158 and PlayMode 36/36 pass. Playtest accepted ("fine for now"). **Complete (2026-12-20).**
 - **M8:** implemented 2026-12-20 (D21); EditMode 167/167 and PlayMode 42/42 pass. Playtest accepted. **Complete (2026-12-20).**
-- **M9:** implemented 2026-12-20 (D22); EditMode 173/173 and PlayMode 45/45 pass. **Awaiting human playtest** (`docs/playtests/2026-12-20-M9.md`).
-- **M10:** implemented 2026-12-20 (D23); EditMode 182/182 and PlayMode 51/51 pass. **Awaiting human playtest** (`docs/playtests/2026-12-20-M10.md`).
+- **M9:** implemented 2026-12-20 (D22); EditMode 173/173 and PlayMode 45/45 pass. Playtest accepted (`docs/playtests/2026-12-20-M9.md`). **Complete (2026-12-20).**
+- **M10:** implemented 2026-12-20 (D23); EditMode 182/182 and PlayMode 51/51 pass. Playtest accepted (`docs/playtests/2026-12-20-M10.md`). **Complete (2026-12-20).**
+- **M11:** implemented 2026-12-20 (D24); EditMode 191/191 and PlayMode 53/53 pass. Playtest accepted (`docs/playtests/2026-12-20-M11.md`). **Complete (2026-12-20).**

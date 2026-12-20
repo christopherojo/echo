@@ -442,6 +442,7 @@ MonoBehaviour:
   _projectileMaterial: {fileID: 0}
   _slamMarker: {fileID: 8827734944966444394}
   _chargeMarker: {fileID: 3754133891214837003}
+  _attackZoneMaterial: {fileID: 2100000, guid: e91dd678abbd5c14ab2dfe74bfb119a8, type: 2}
 --- !u!1 &6081800122460834142
 GameObject:
   m_ObjectHideFlags: 0

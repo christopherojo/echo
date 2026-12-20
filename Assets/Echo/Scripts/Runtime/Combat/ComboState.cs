@@ -22,11 +22,17 @@ namespace Echo.Combat
 
         /// <summary>Attack out of a roll.</summary>
         Dash,
+
+        /// <summary>Heavy while airborne: raise the sword overhead, plunge down and smash on landing.</summary>
+        AerialHeavy,
+
+        /// <summary>Heavy out of a roll: the roll turns into a long sword lunge.</summary>
+        DashHeavy,
     }
 
     /// <summary>
-    /// Engine-independent sword attacks: the light combo, a heavy attack, an aerial attack and a dash slash out of a
-    /// roll. A press inside a swing's chain window (or just before it) continues the combo; a press that is too early
+    /// Engine-independent sword attacks: the light combo, a heavy attack, an aerial attack, a dash slash out of a
+    /// roll, and the heavy versions of the last two (a plunging smash and a rolling lunge). A press inside a swing's chain window (or just before it) continues the combo; a press that is too early
     /// drops it when <see cref="ComboConfig.MashLockout"/> is on.
     /// </summary>
     public sealed class ComboState
@@ -41,7 +47,10 @@ namespace Echo.Combat
         AttackKind _queued;
         bool _dropped;
         bool _aerialUsed;
-        bool _dashPending;
+        bool _plungeUsed;
+        bool _plungeLanded;
+        float _plungeTime;
+        AttackKind _dashPending;
         float _dashWindowTimer;
         bool _wasRolling;
 
@@ -79,15 +88,70 @@ namespace Echo.Combat
         public bool DroppedThisTick { get; private set; }
 
         /// <summary>True while a light press during a roll waits for the roll to reach its cancel point.</summary>
-        public bool IsDashPending => _dashPending;
+        public bool IsDashPending => _dashPending != AttackKind.None;
+
+        /// <summary>The attack a press during a roll is waiting to start (Dash or DashHeavy); None if nothing waits.</summary>
+        public AttackKind PendingDashKind => _dashPending;
+
+        /// <summary>True while an aerial heavy is diving toward the ground (between its wind-up and landing).</summary>
+        public bool IsPlunging => Kind == AttackKind.AerialHeavy && !_plungeLanded && Elapsed >= _step.Startup;
+
+        /// <summary>How long the current plunge has been diving (s).</summary>
+        public float PlungeTime => IsPlunging ? _plungeTime : 0f;
+
+        /// <summary>True only on the tick an aerial heavy hits the ground.</summary>
+        public bool LandedThisTick { get; private set; }
+
+        /// <summary>
+        /// Vertical speed the character must have this tick (m/s), or null to leave it alone: an aerial heavy hangs
+        /// during its wind-up, then dives at <see cref="ComboConfig.PlungeSpeed"/>.
+        /// </summary>
+        public float? VerticalVelocityOverride
+        {
+            get
+            {
+                if (Kind != AttackKind.AerialHeavy || _plungeLanded)
+                {
+                    return null;
+                }
+
+                return Elapsed < _step.Startup ? 0f : -_config.PlungeSpeed;
+            }
+        }
+
+        /// <summary>
+        /// 0 → 1 through the wind-up and strike, then back to 0 through recovery, eased. Drives placeholder body lean.
+        /// </summary>
+        public float StrikeBlend
+        {
+            get
+            {
+                if (!IsAttacking)
+                {
+                    return 0f;
+                }
+
+                if (IsPlunging)
+                {
+                    return 1f;
+                }
+
+                if (Elapsed < _step.ActiveEnd)
+                {
+                    return Mathf.SmoothStep(0f, 1f, _step.ActiveEnd > 0f ? Elapsed / _step.ActiveEnd : 1f);
+                }
+
+                return 1f - Mathf.SmoothStep(0f, 1f, _step.Recovery > 0f ? (Elapsed - _step.ActiveEnd) / _step.Recovery : 1f);
+            }
+        }
 
         public AttackStep CurrentStep => _step;
 
         /// <summary>Upward speed to set when an aerial attack starts (m/s).</summary>
         public float AerialLaunchSpeed => _config.AerialLaunchSpeed;
 
-        bool IsFinalStep => Kind == AttackKind.Heavy || Kind == AttackKind.Aerial
-            || (Kind == AttackKind.Light && StepIndex >= _config.Steps.Length - 1);
+        bool IsFinalStep => Kind == AttackKind.Heavy || Kind == AttackKind.Aerial || Kind == AttackKind.AerialHeavy
+            || Kind == AttackKind.DashHeavy || (Kind == AttackKind.Light && StepIndex >= _config.Steps.Length - 1);
 
         /// <summary>The light swing that follows the current attack in a combo.</summary>
         int NextLightIndex => Kind == AttackKind.Dash ? Mathf.Min(1, _config.Steps.Length - 1) : StepIndex + 1;
@@ -101,7 +165,7 @@ namespace Echo.Combat
                     return AttackPhase.None;
                 }
 
-                if (Elapsed < _step.Startup)
+                if (Elapsed < _step.Startup || IsPlunging)
                 {
                     return AttackPhase.Startup;
                 }
@@ -150,22 +214,41 @@ namespace Echo.Combat
                 }
 
                 Vector2 lunge = AttackDirection * LungeSpeed;
+                if (Kind == AttackKind.AerialHeavy)
+                {
+                    return _plungeLanded ? Vector2.zero : _carriedVelocity;
+                }
+
                 return Kind == AttackKind.Aerial ? lunge + _carriedVelocity : lunge;
             }
         }
 
         /// <summary>Multiplier for gravity: an aerial attack hangs in the air until its hitbox ends.</summary>
-        public float GravityScale => Kind == AttackKind.Aerial && Elapsed < _step.ActiveEnd ? _config.AerialHangGravityScale : 1f;
+        public float GravityScale
+        {
+            get
+            {
+                if (Kind == AttackKind.Aerial && Elapsed < _step.ActiveEnd)
+                {
+                    return _config.AerialHangGravityScale;
+                }
+
+                // The plunge sets its own vertical speed (see VerticalVelocityOverride).
+                return VerticalVelocityOverride.HasValue ? 0f : 1f;
+            }
+        }
 
         public void Tick(float deltaTime, in ComboInput input)
         {
             HitboxLiveThisTick = false;
             DroppedThisTick = false;
             StartedThisTick = false;
+            LandedThisTick = false;
 
             if (input.IsGrounded)
             {
                 _aerialUsed = false;
+                _plungeUsed = false;
             }
 
             // A light press shortly after a roll ends also counts as attacking out of it.
@@ -202,9 +285,10 @@ namespace Echo.Combat
                 HandlePress(AttackKind.Heavy, input);
             }
 
-            if (_dashPending && !IsAttacking && (!input.IsRolling || input.RollProgress >= _config.DashRollCancelPoint))
+            if (_dashPending != AttackKind.None && !IsAttacking
+                && (!input.IsRolling || input.RollProgress >= _config.DashRollCancelPoint))
             {
-                StartAttack(AttackKind.Dash, _config.Dash, -1, input);
+                StartAttack(_dashPending, StepFor(_dashPending), -1, input);
             }
         }
 
@@ -214,12 +298,30 @@ namespace Echo.Combat
             EndSwing();
             _nextStepIndex = 0;
             _graceTimer = 0f;
-            _dashPending = false;
+            _dashPending = AttackKind.None;
             _dashWindowTimer = 0f;
+        }
+
+        AttackStep StepFor(AttackKind kind)
+        {
+            switch (kind)
+            {
+                case AttackKind.Heavy: return _config.Heavy;
+                case AttackKind.Aerial: return _config.Aerial;
+                case AttackKind.Dash: return _config.Dash;
+                case AttackKind.AerialHeavy: return _config.AerialHeavy;
+                case AttackKind.DashHeavy: return _config.DashHeavy;
+                default: return _config.Steps[0];
+            }
         }
 
         void AdvanceSwing(float deltaTime, in ComboInput input)
         {
+            if (Kind == AttackKind.AerialHeavy && !_plungeLanded && !AdvancePlunge(deltaTime, input))
+            {
+                return;
+            }
+
             float previous = Elapsed;
             Elapsed += deltaTime;
             if (previous < _step.ActiveEnd && Elapsed >= _step.Startup)
@@ -244,6 +346,37 @@ namespace Echo.Combat
             {
                 EndSwing();
             }
+        }
+
+        /// <summary>
+        /// Wind-up, then dive until the ground. Returns true once landed (the smash's hitbox then runs from Startup),
+        /// false while still in the air. Ends the attack without a hit if it never lands.
+        /// </summary>
+        bool AdvancePlunge(float deltaTime, in ComboInput input)
+        {
+            if (Elapsed < _step.Startup)
+            {
+                Elapsed = Mathf.Min(Elapsed + deltaTime, _step.Startup);
+                return false;
+            }
+
+            if (input.IsGrounded)
+            {
+                _plungeLanded = true;
+                LandedThisTick = true;
+
+                // Start the smash exactly at the end of the wind-up so its hitbox goes live this tick.
+                Elapsed = _step.Startup - deltaTime;
+                return true;
+            }
+
+            _plungeTime += deltaTime;
+            if (_plungeTime >= _config.PlungeMaxTime)
+            {
+                EndSwing();
+            }
+
+            return false;
         }
 
         void HandlePress(AttackKind button, in ComboInput input)
@@ -279,8 +412,12 @@ namespace Echo.Combat
         {
             if (input.IsRolling)
             {
-                // Heavy attacks cannot come out of a roll; a light press becomes a dash slash at the cancel point.
-                _dashPending |= button == AttackKind.Light;
+                // A press during a roll waits for the cancel point: light → dash slash, heavy → rolling lunge.
+                if (_dashPending == AttackKind.None)
+                {
+                    _dashPending = button == AttackKind.Heavy ? AttackKind.DashHeavy : AttackKind.Dash;
+                }
+
                 return;
             }
 
@@ -291,13 +428,19 @@ namespace Echo.Combat
                     _aerialUsed = true;
                     StartAttack(AttackKind.Aerial, _config.Aerial, -1, input);
                 }
+                else if (button == AttackKind.Heavy && !_plungeUsed)
+                {
+                    _plungeUsed = true;
+                    StartAttack(AttackKind.AerialHeavy, _config.AerialHeavy, -1, input);
+                }
 
                 return;
             }
 
             if (button == AttackKind.Heavy)
             {
-                StartAttack(AttackKind.Heavy, _config.Heavy, -1, input);
+                bool outOfRoll = _dashWindowTimer > 0f;
+                StartAttack(outOfRoll ? AttackKind.DashHeavy : AttackKind.Heavy, outOfRoll ? _config.DashHeavy : _config.Heavy, -1, input);
             }
             else if (_dashWindowTimer > 0f)
             {
@@ -327,7 +470,11 @@ namespace Echo.Combat
         {
             Vector2 direction = input.Move.magnitude >= _config.AttackInputDeadzone ? input.Move : input.Facing;
             AttackDirection = direction.sqrMagnitude > 1e-6f ? direction.normalized : DefaultFacing;
-            _carriedVelocity = kind == AttackKind.Aerial ? input.HorizontalVelocity * _config.AerialMomentumKeep : Vector2.zero;
+            _carriedVelocity = kind == AttackKind.Aerial ? input.HorizontalVelocity * _config.AerialMomentumKeep
+                : kind == AttackKind.AerialHeavy ? input.HorizontalVelocity * _config.PlungeMomentumKeep
+                : Vector2.zero;
+            _plungeLanded = false;
+            _plungeTime = 0f;
             Kind = kind;
             _step = step;
             StepIndex = stepIndex;
@@ -337,7 +484,7 @@ namespace Echo.Combat
             _queued = AttackKind.None;
             _dropped = false;
             _graceTimer = 0f;
-            _dashPending = false;
+            _dashPending = AttackKind.None;
             _dashWindowTimer = 0f;
         }
 
@@ -352,6 +499,8 @@ namespace Echo.Combat
             Elapsed = 0f;
             _queued = AttackKind.None;
             _dropped = false;
+            _plungeLanded = false;
+            _plungeTime = 0f;
         }
     }
 }

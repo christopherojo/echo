@@ -112,15 +112,16 @@ namespace Echo.Editor
             Material healthFill = LoadOrCreateMaterial("HealthBarFill", new Color(0.4f, 0.9f, 0.4f));
             Material projectile = LoadOrCreateMaterial("Projectile", new Color(1f, 0.35f, 0.85f));
             Material danger = LoadOrCreateMaterial("Danger", new Color(0.95f, 0.2f, 0.15f));
+            Material attackZone = LoadOrCreateTransparentMaterial("AttackZone", new Color(1f, 0.72f, 0.85f, 0.3f));
             return new SharedAssets
             {
                 Party = LoadOrCreateAsset<PartyConfig>(PartyConfigPath),
                 Controls = controls,
                 PlayerPrefab = BuildPlayerPrefab(movement, combo, vitals, LoadOrCreateMaterial("Player", Color.white)),
-                LungerPrefab = BuildLungerPrefab(lungerConfig, LoadOrCreateMaterial("Lunger", new Color(0.82f, 0.32f, 0.26f)), healthBack, healthFill),
+                LungerPrefab = BuildLungerPrefab(lungerConfig, LoadOrCreateMaterial("Lunger", new Color(0.82f, 0.32f, 0.26f)), healthBack, healthFill, attackZone),
                 SpitterPrefab = BuildSpitterPrefab(spitterConfig, LoadOrCreateMaterial("Spitter", new Color(0.52f, 0.34f, 0.78f)),
                     healthBack, healthFill, projectile),
-                BossPrefab = BuildBossPrefab(bossConfig, LoadOrCreateMaterial("Bulwark", new Color(0.38f, 0.42f, 0.5f)), healthBack, healthFill, danger),
+                BossPrefab = BuildBossPrefab(bossConfig, LoadOrCreateMaterial("Bulwark", new Color(0.38f, 0.42f, 0.5f)), healthBack, healthFill, danger, attackZone),
                 Ground = LoadOrCreateMaterial("Ground", new Color(0.72f, 0.72f, 0.7f)),
                 Obstacle = LoadOrCreateMaterial("Obstacle", new Color(0.42f, 0.47f, 0.55f)),
                 StartCircle = LoadOrCreateMaterial("StartCircle", new Color(0.35f, 0.85f, 1f)),
@@ -445,7 +446,8 @@ namespace Echo.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static Enemy BuildBossPrefab(BossConfig config, Material material, Material healthBack, Material healthFill, Material danger)
+        static Enemy BuildBossPrefab(BossConfig config, Material material, Material healthBack, Material healthFill, Material danger,
+            Material attackZone)
         {
             const float height = 2.8f;
             GameObject root = CreateEnemyRoot("Bulwark", 1f, height, out Transform visual);
@@ -468,11 +470,12 @@ namespace Echo.Editor
             chargeMarker.transform.localScale = new Vector3(2f, 0.02f, config.ChargeDistance);
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.5f, healthBack, healthFill);
 
-            Enemy prefab = SaveEnemyPrefab(root, BossPrefabPath, config, visual, fill, null, null, null, slamMarker, chargeMarker);
+            Enemy prefab = SaveEnemyPrefab(root, BossPrefabPath, config, visual, fill, null, null, null, slamMarker, chargeMarker, attackZone);
             return prefab;
         }
 
-        static Enemy BuildLungerPrefab(MeleeEnemyConfig config, Material material, Material healthBack, Material healthFill)
+        static Enemy BuildLungerPrefab(MeleeEnemyConfig config, Material material, Material healthBack, Material healthFill,
+            Material attackZone)
         {
             const float height = 1.3f;
             GameObject root = CreateEnemyRoot("Lunger", 0.55f, height, out Transform visual);
@@ -484,7 +487,7 @@ namespace Echo.Editor
             jaw.transform.localScale = new Vector3(0.8f, 0.3f, 0.4f);
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.45f, healthBack, healthFill);
 
-            return SaveEnemyPrefab(root, LungerPrefabPath, config, visual, fill, null, null, null, null, null);
+            return SaveEnemyPrefab(root, LungerPrefabPath, config, visual, fill, null, null, null, null, null, attackZone);
         }
 
         static Enemy BuildSpitterPrefab(RangedEnemyConfig config, Material material, Material healthBack, Material healthFill,
@@ -511,7 +514,7 @@ namespace Echo.Editor
             aimLine.transform.localScale = new Vector3(0.06f, 0.06f, 8f);
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.45f, healthBack, healthFill);
 
-            return SaveEnemyPrefab(root, SpitterPrefabPath, config, visual, fill, muzzle, aimLine, projectile, null, null);
+            return SaveEnemyPrefab(root, SpitterPrefabPath, config, visual, fill, muzzle, aimLine, projectile, null, null, null);
         }
 
         static GameObject CreateEnemyRoot(string name, float radius, float height, out Transform visual)
@@ -546,7 +549,8 @@ namespace Echo.Editor
         }
 
         static Enemy SaveEnemyPrefab(GameObject root, string path, EnemyConfig config, Transform visual, Transform healthFill,
-            Transform muzzle, GameObject aimLine, Material projectile, GameObject slamMarker, GameObject chargeMarker)
+            Transform muzzle, GameObject aimLine, Material projectile, GameObject slamMarker, GameObject chargeMarker,
+            Material attackZone)
         {
             var enemy = root.AddComponent<Enemy>();
             var serialized = new SerializedObject(enemy);
@@ -558,6 +562,7 @@ namespace Echo.Editor
             serialized.FindProperty("_projectileMaterial").objectReferenceValue = projectile;
             serialized.FindProperty("_slamMarker").objectReferenceValue = slamMarker;
             serialized.FindProperty("_chargeMarker").objectReferenceValue = chargeMarker;
+            serialized.FindProperty("_attackZoneMaterial").objectReferenceValue = attackZone;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EnsureFolder(Path.GetDirectoryName(path));
@@ -599,6 +604,33 @@ namespace Echo.Editor
             EnsureFolder(MaterialsFolder);
             material = new Material(Shader.Find("Universal Render Pipeline/Lit")) { name = name };
             material.SetColor("_BaseColor", color);
+            AssetDatabase.CreateAsset(material, path);
+            return material;
+        }
+
+        /// <summary>A see-through unlit material (alpha blended, no depth write) for overlays such as attack zones.</summary>
+        internal static Material LoadOrCreateTransparentMaterial(string name, Color color)
+        {
+            string path = $"{MaterialsFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null)
+            {
+                return material;
+            }
+
+            EnsureFolder(MaterialsFolder);
+            material = new Material(Shader.Find("Universal Render Pipeline/Unlit")) { name = name };
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Surface", 1f);
+            material.SetFloat("_Blend", 0f);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
+            material.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             AssetDatabase.CreateAsset(material, path);
             return material;
         }

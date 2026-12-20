@@ -61,11 +61,79 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Heavy_Airborne_DoesNothing()
+        public void Heavy_Airborne_StartsPlungeSmash()
         {
             Tick(In(heavy: true, grounded: false));
 
-            Assert.That(_combo.IsAttacking, Is.False);
+            Assert.That(_combo.Kind, Is.EqualTo(AttackKind.AerialHeavy));
+            Assert.That(_combo.CurrentStep, Is.SameAs(_config.AerialHeavy));
+        }
+
+        [Test]
+        public void Plunge_HangsThenDives_AndOnlyHitsOnLanding()
+        {
+            Tick(In(heavy: true, grounded: false));
+            Assert.That(_combo.VerticalVelocityOverride, Is.EqualTo(0f), "Hangs while raising the sword.");
+            Assert.That(_combo.GravityScale, Is.EqualTo(0f));
+
+            bool hitInAir = false;
+            for (float t = 0f; t < _config.AerialHeavy.Startup + 0.3f; t += Dt)
+            {
+                Tick(In(grounded: false));
+                hitInAir |= _combo.HitboxLiveThisTick;
+            }
+
+            Assert.That(_combo.IsPlunging, Is.True);
+            Assert.That(_combo.VerticalVelocityOverride, Is.EqualTo(-_config.PlungeSpeed));
+            Assert.That(hitInAir, Is.False, "No hit while diving.");
+
+            Tick(In(grounded: true));
+            Assert.That(_combo.LandedThisTick, Is.True);
+            Assert.That(_combo.HitboxLiveThisTick, Is.True, "The smash hits on landing.");
+            Assert.That(_combo.HitboxKind, Is.EqualTo(AttackKind.AerialHeavy));
+            Assert.That(_combo.VerticalVelocityOverride, Is.Null);
+            Assert.That(_combo.HorizontalVelocity, Is.EqualTo(Vector2.zero));
+
+            WaitUntilElapsed(_config.AerialHeavy.Total + Dt);
+            Assert.That(_combo.IsAttacking, Is.False, "Ends after its landing recovery.");
+        }
+
+        [Test]
+        public void Plunge_OncePerJump_AndEndsIfItNeverLands()
+        {
+            Tick(In(heavy: true, grounded: false));
+            for (float t = 0f; t < _config.AerialHeavy.Startup + _config.PlungeMaxTime + 0.05f; t += Dt)
+            {
+                Tick(In(grounded: false));
+            }
+
+            Assert.That(_combo.IsAttacking, Is.False, "Gave up over a pit.");
+            Tick(In(heavy: true, grounded: false));
+            Assert.That(_combo.IsAttacking, Is.False, "Once per jump.");
+
+            Tick(In(grounded: true));
+            Tick(In(heavy: true, grounded: false));
+            Assert.That(_combo.Kind, Is.EqualTo(AttackKind.AerialHeavy), "Available again after landing.");
+        }
+
+        [Test]
+        public void Plunge_KeepsSomeMomentum_WhileDiving()
+        {
+            var velocity = new Vector2(0f, 7f);
+            Tick(In(heavy: true, grounded: false, velocity: velocity));
+
+            Assert.That(_combo.HorizontalVelocity, Is.EqualTo(velocity * _config.PlungeMomentumKeep));
+        }
+
+        [Test]
+        public void Aerial_ThenPlunge_InTheSameJump()
+        {
+            Tick(In(light: true, grounded: false));
+            Assume.That(_combo.Kind, Is.EqualTo(AttackKind.Aerial));
+            WaitUntilElapsed(_config.Aerial.Total + Dt, grounded: false);
+
+            Tick(In(heavy: true, grounded: false));
+            Assert.That(_combo.Kind, Is.EqualTo(AttackKind.AerialHeavy));
         }
 
         [Test]
@@ -174,13 +242,74 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Heavy_DuringRoll_IsIgnored()
+        public void Heavy_EarlyInRoll_WaitsForCancelPoint_ThenRollingLunge()
+        {
+            Tick(In(heavy: true, rolling: true, rollProgress: 0.1f));
+            Assert.That(_combo.PendingDashKind, Is.EqualTo(AttackKind.DashHeavy));
+            Assert.That(_combo.IsAttacking, Is.False);
+
+            Tick(In(rolling: true, rollProgress: _config.DashRollCancelPoint));
+            Assert.That(_combo.Kind, Is.EqualTo(AttackKind.DashHeavy));
+            Assert.That(_combo.CurrentStep, Is.SameAs(_config.DashHeavy));
+        }
+
+        [Test]
+        public void Heavy_JustAfterRoll_IsRollingLunge()
+        {
+            Tick(In(rolling: true, rollProgress: 0.99f));
+            Tick(In(heavy: true));
+
+            Assert.That(_combo.Kind, Is.EqualTo(AttackKind.DashHeavy));
+        }
+
+        [Test]
+        public void RollingLunge_CoversItsDistance_AndEndsTheCombo()
         {
             Tick(In(heavy: true, rolling: true, rollProgress: 0.8f));
-            Tick(In());
+            float distance = 0f;
+            bool pressed = false;
+            while (_combo.IsAttacking)
+            {
+                distance += _combo.HorizontalVelocity.magnitude * Dt;
+                bool press = !pressed && _combo.Elapsed > _config.DashHeavy.ActiveEnd + 0.05f;
+                pressed |= press;
+                Tick(In(light: press));
+                if (press)
+                {
+                    Assert.That(_combo.Kind, Is.EqualTo(AttackKind.DashHeavy), "A finisher: no chaining.");
+                }
+            }
 
-            Assert.That(_combo.IsAttacking, Is.False);
-            Assert.That(_combo.IsDashPending, Is.False);
+            Assert.That(distance, Is.EqualTo(_config.DashHeavy.LungeDistance).Within(0.05f));
+        }
+
+        [Test]
+        public void FirstPressDuringRoll_DecidesTheDashAttack()
+        {
+            Tick(In(light: true, rolling: true, rollProgress: 0.1f));
+            Tick(In(heavy: true, rolling: true, rollProgress: 0.2f));
+
+            Assert.That(_combo.PendingDashKind, Is.EqualTo(AttackKind.Dash));
+        }
+
+        [Test]
+        public void HeavyVariants_CountAsHeavyHits()
+        {
+            Assert.That(new HitInfo(1f, AttackKind.Heavy, -1, Vector3.forward, 0f).IsHeavy, Is.True);
+            Assert.That(new HitInfo(1f, AttackKind.AerialHeavy, -1, Vector3.forward, 0f).IsHeavy, Is.True);
+            Assert.That(new HitInfo(1f, AttackKind.DashHeavy, -1, Vector3.forward, 0f).IsHeavy, Is.True);
+            Assert.That(new HitInfo(1f, AttackKind.Dash, -1, Vector3.forward, 0f).IsHeavy, Is.False);
+        }
+
+        [Test]
+        public void StrikeBlend_RisesToTheStrike_ThenFades()
+        {
+            Tick(In(light: true));
+            Assert.That(_combo.StrikeBlend, Is.LessThan(0.2f));
+            WaitUntilElapsed(_config.Steps[0].ActiveEnd);
+            Assert.That(_combo.StrikeBlend, Is.GreaterThan(0.95f));
+            WaitUntilElapsed(_config.Steps[0].Total - Dt);
+            Assert.That(_combo.StrikeBlend, Is.LessThan(0.1f));
         }
 
         [Test]

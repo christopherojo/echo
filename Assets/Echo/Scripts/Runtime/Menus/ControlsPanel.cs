@@ -29,7 +29,7 @@ namespace Echo.Menus
                 AddRow(panel, Rows[i, 0], Rows[i, 1], Rows[i, 2]);
             }
 
-            panel.AddText("Attack in the air for an aerial strike; attack right after a roll for a dash attack.\n"
+            panel.AddText("In the air: Attack slashes, Heavy plunges and smashes. Out of a roll: Attack dash-slashes, Heavy lunges.\n"
                 + "Solo: keyboard and controller both control player 1.", 22, TextAnchor.MiddleCenter, 70f);
             panel.AddButton("Back", () => back());
             return panel;

@@ -31,7 +31,7 @@ Open `Assets/Echo/Scenes/MainMenu.unity` and press Play (or open `Level01.unity`
 | Dodge roll | Left Shift | Left trigger (LT) |
 | Parry | L | B |
 | Attack (light combo) | J (or left mouse) | X |
-| Heavy attack | K (or right mouse) | Y |
+| Heavy attack (in the air: plunging smash; after a roll: rolling lunge) | K (or right mouse) | Y |
 | Pause | Esc | Tap Start (Menu) |
 | Join as player 2 | Enter | Hold Start (Menu) |
 | Leave (player 2 only) | Backspace | Back (View) |

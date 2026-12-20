@@ -100,8 +100,10 @@ namespace Echo.Tests.PlayMode
             Assert.That(_player.Parry.IsBusy, Is.True, "L parries.");
             yield return WaitUntil(() => !_player.Parry.IsBusy, 2f, "Recovered.");
 
-            yield return Tap(_gamepad.buttonEast);
-            Assert.That(_player.Parry.IsBusy, Is.True, "B parries.");
+            yield return new WaitForSeconds(0.1f);
+            Press(_gamepad.buttonEast, queueEventOnly: true);
+            yield return WaitUntil(() => _player.Parry.IsBusy, 0.3f, "B parries.");
+            Release(_gamepad.buttonEast, queueEventOnly: true);
         }
 
         [UnityTest]

@@ -12,6 +12,9 @@ namespace Echo.Combat
     {
         const float SwordRestYaw = 35f;
 
+        /// <summary>How long a plunge takes to bring the raised sword down to the strike pose (s).</summary>
+        const float PlungeSwingTime = 0.1f;
+
         [SerializeField] ComboConfig _config;
 
         [Tooltip("Placeholder sword pivot (at the hand). Its yaw follows the swing.")]
@@ -69,7 +72,9 @@ namespace Echo.Combat
             int count = Physics.OverlapBoxNonAlloc(center, step.HitboxSize * 0.5f, _overlaps, transform.rotation,
                 Physics.AllLayers, QueryTriggerInteraction.Collide);
 
-            float hitStop = _combo.HitboxKind == AttackKind.Heavy ? _config.HeavyHitStopDuration : _config.HitStopDuration;
+            AttackKind kind = _combo.HitboxKind;
+            bool heavy = kind == AttackKind.Heavy || kind == AttackKind.AerialHeavy || kind == AttackKind.DashHeavy;
+            float hitStop = heavy ? _config.HeavyHitStopDuration : _config.HitStopDuration;
             bool landed = false;
             for (int i = 0; i < count; i++)
             {
@@ -95,26 +100,54 @@ namespace Echo.Combat
                 return;
             }
 
-            float yaw = SwordRestYaw;
-            AttackStep step = _combo.CurrentStep;
-            if (step != null)
+            _swordPivot.localRotation = SwordPose(_combo);
+        }
+
+        /// <summary>
+        /// Placeholder sword pose: eased wind-up to the start pose, a fast-then-settling strike to the end pose, and an
+        /// eased return to rest. A plunge brings the sword down as it starts to dive and holds it there until landing.
+        /// </summary>
+        static Quaternion SwordPose(ComboState combo)
+        {
+            Quaternion rest = Quaternion.Euler(0f, SwordRestYaw, 0f);
+            AttackStep step = combo.CurrentStep;
+            if (step == null)
             {
-                float t = _combo.Elapsed;
-                switch (_combo.Phase)
-                {
-                    case AttackPhase.Startup:
-                        yaw = Mathf.Lerp(SwordRestYaw, step.SwingStartYaw, step.Startup > 0f ? t / step.Startup : 1f);
-                        break;
-                    case AttackPhase.Active:
-                        yaw = Mathf.Lerp(step.SwingStartYaw, step.SwingEndYaw, (t - step.Startup) / step.Active);
-                        break;
-                    case AttackPhase.Recovery:
-                        yaw = Mathf.Lerp(step.SwingEndYaw, SwordRestYaw, step.Recovery > 0f ? (t - step.ActiveEnd) / step.Recovery : 1f);
-                        break;
-                }
+                return rest;
             }
 
-            _swordPivot.localRotation = Quaternion.Euler(0f, yaw, 0f);
+            Quaternion start = Quaternion.Euler(step.SwingStartPitch, step.SwingStartYaw, 0f);
+            Quaternion end = Quaternion.Euler(step.SwingEndPitch, step.SwingEndYaw, 0f);
+            float t = combo.Elapsed;
+            if (combo.IsPlunging)
+            {
+                return Quaternion.Slerp(start, end, EaseOut(combo.PlungeTime / PlungeSwingTime));
+            }
+
+            switch (combo.Phase)
+            {
+                case AttackPhase.Startup:
+                    return Quaternion.Slerp(rest, start, Mathf.SmoothStep(0f, 1f, step.Startup > 0f ? t / step.Startup : 1f));
+                case AttackPhase.Active:
+                    if (combo.Kind == AttackKind.AerialHeavy)
+                    {
+                        // The smash already swung down during the dive.
+                        return end;
+                    }
+
+                    return Quaternion.Slerp(start, end, EaseOut((t - step.Startup) / step.Active));
+                case AttackPhase.Recovery:
+                    return Quaternion.Slerp(end, rest, Mathf.SmoothStep(0f, 1f, step.Recovery > 0f ? (t - step.ActiveEnd) / step.Recovery : 1f));
+                default:
+                    return rest;
+            }
+        }
+
+        static float EaseOut(float t)
+        {
+            t = Mathf.Clamp01(t);
+            float inverse = 1f - t;
+            return 1f - inverse * inverse * inverse;
         }
 
         void OnDrawGizmosSelected()

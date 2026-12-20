@@ -44,6 +44,9 @@ namespace Echo.Enemies
         [Tooltip("Boss only: flat strip marking a charge's path while it winds up.")]
         [SerializeField] GameObject _chargeMarker;
 
+        [Tooltip("Melee enemies and the boss: see-through material for boxes showing where their attacks hit. None = no boxes.")]
+        [SerializeField] Material _attackZoneMaterial;
+
         readonly Collider[] _overlaps = new Collider[8];
         readonly HashSet<PlayerController> _hitThisAttack = new HashSet<PlayerController>();
         CharacterController _characterController;
@@ -116,6 +119,7 @@ namespace Echo.Enemies
             }
 
             HideBossMarkers();
+            CreateAttackZones();
         }
 
         public void ReceiveHit(in HitInfo hit)
@@ -128,7 +132,7 @@ namespace Echo.Enemies
             bool killed = Health.Damage(hit.Damage);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.4f),
                 Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
-            float knockback = _config.KnockbackSpeed * (hit.Kind == AttackKind.Heavy ? _config.HeavyKnockbackMultiplier : 1f);
+            float knockback = _config.KnockbackSpeed * (hit.IsHeavy ? _config.HeavyKnockbackMultiplier : 1f);
             _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * knockback;
             _hitStopTimer = hit.HitStop;
             _flashTimer = FlashDuration;
@@ -145,7 +149,7 @@ namespace Echo.Enemies
             if (_boss != null)
             {
                 var bossConfig = (BossConfig)_config;
-                float poise = hit.Damage * (hit.Kind == AttackKind.Heavy ? bossConfig.HeavyPoiseMultiplier : 1f);
+                float poise = hit.Damage * (hit.IsHeavy ? bossConfig.HeavyPoiseMultiplier : 1f);
                 if (_boss.TakePoiseDamage(poise))
                 {
                     FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "BREAK!", new Color(1f, 0.85f, 0.3f));
@@ -328,6 +332,7 @@ namespace Echo.Enemies
             _boss?.Kill();
             FinishLeap();
             HideBossMarkers();
+            HideAttackZones();
             _characterController.enabled = false;
             if (_aimLine != null)
             {
@@ -373,6 +378,7 @@ namespace Echo.Enemies
 
         void UpdateColor()
         {
+            UpdateAttackZones();
             Color color = _baseColor;
             if (_flashTimer > 0f)
             {

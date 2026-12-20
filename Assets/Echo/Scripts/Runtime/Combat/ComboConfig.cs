@@ -40,6 +40,15 @@ namespace Echo.Combat
         [Tooltip("Sword yaw at the end of the active phase (degrees).")]
         public float SwingEndYaw = -70f;
 
+        [Tooltip("Sword pitch at the start of the active phase (degrees, - = raised up/back, + = down/forward).")]
+        public float SwingStartPitch;
+
+        [Tooltip("Sword pitch at the end of the active phase (degrees).")]
+        public float SwingEndPitch;
+
+        [Tooltip("How far the body leans forward at the strike (degrees); eases in and out with the swing.")]
+        public float BodyLean;
+
         public float Total => Startup + Active + Recovery;
         public float ActiveEnd => Startup + Active;
     }
@@ -91,6 +100,7 @@ namespace Echo.Combat
             Name = "Aerial", Startup = 0.07f, Active = 0.12f, Recovery = 0.30f, ChainWindowOpen = 0.5f,
             Damage = 14f, LungeDistance = 0f, HitboxCenter = new Vector3(0f, 0.3f, 0.9f),
             HitboxSize = new Vector3(1.8f, 2.0f, 1.6f), SwingStartYaw = 100f, SwingEndYaw = -100f,
+            SwingStartPitch = -35f, SwingEndPitch = 45f, BodyLean = 20f,
         };
 
         [Tooltip("Upward speed set when an aerial attack starts (m/s). 0 = just stop rising or falling.")]
@@ -108,7 +118,7 @@ namespace Echo.Combat
         {
             Name = "Dash Slash", Startup = 0.06f, Active = 0.10f, Recovery = 0.30f, ChainWindowOpen = 0.24f,
             Damage = 14f, LungeDistance = 1.8f, HitboxCenter = new Vector3(0f, 0.9f, 1.1f),
-            HitboxSize = new Vector3(1.6f, 1.2f, 1.8f), SwingStartYaw = 40f, SwingEndYaw = -60f,
+            HitboxSize = new Vector3(1.6f, 1.2f, 1.8f), SwingStartYaw = 40f, SwingEndYaw = -60f, BodyLean = 18f,
         };
 
         [Tooltip("A light press during a roll cuts the roll short into a dash slash once the roll is this far through (0-1). Earlier presses wait for it.")]
@@ -116,6 +126,36 @@ namespace Echo.Combat
 
         [Tooltip("A light press this soon after a roll ends still becomes a dash slash (s).")]
         [Min(0f)] public float DashWindowAfterRoll = 0.15f;
+
+        [Header("Aerial heavy (plunging smash)")]
+        [Tooltip("Heavy while airborne, once per jump: hangs for Startup while raising the sword overhead, dives, and the "
+            + "hitbox goes live on landing (Active), then Recovery. Ends the combo. Its Chain Window Open is unused.")]
+        public AttackStep AerialHeavy = new AttackStep
+        {
+            Name = "Plunge Smash", Startup = 0.14f, Active = 0.08f, Recovery = 0.42f, ChainWindowOpen = 1f,
+            Damage = 30f, LungeDistance = 0f, HitboxCenter = new Vector3(0f, 0.5f, 1.0f),
+            HitboxSize = new Vector3(3.0f, 1.6f, 2.8f), SwingStartYaw = 0f, SwingEndYaw = 0f,
+            SwingStartPitch = -150f, SwingEndPitch = 70f, BodyLean = 30f,
+        };
+
+        [Tooltip("Speed of the dive (m/s).")]
+        [Min(0f)] public float PlungeSpeed = 20f;
+
+        [Tooltip("Fraction of horizontal speed kept while diving.")]
+        [Range(0f, 1f)] public float PlungeMomentumKeep = 0.3f;
+
+        [Tooltip("A dive that hasn't landed after this long ends without a hit (s), e.g. over a pit.")]
+        [Min(0.1f)] public float PlungeMaxTime = 1.5f;
+
+        [Header("Dash heavy (rolling lunge)")]
+        [Tooltip("Heavy during a roll (at the roll cancel point) or just after one: a long, narrow sword lunge. Ends the combo.")]
+        public AttackStep DashHeavy = new AttackStep
+        {
+            Name = "Rolling Lunge", Startup = 0.08f, Active = 0.16f, Recovery = 0.5f, ChainWindowOpen = 1f,
+            Damage = 26f, LungeDistance = 3.2f, HitboxCenter = new Vector3(0f, 0.9f, 1.4f),
+            HitboxSize = new Vector3(1.2f, 1.2f, 2.6f), SwingStartYaw = 12f, SwingEndYaw = -6f,
+            SwingStartPitch = 10f, SwingEndPitch = 0f, BodyLean = 25f,
+        };
 
         [Header("Timing")]
         [Tooltip("A press this long before the chain window opens is remembered and fires when it opens (s).")]

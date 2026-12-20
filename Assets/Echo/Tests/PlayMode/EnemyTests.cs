@@ -76,7 +76,16 @@ namespace Echo.Tests.PlayMode
             Enemy lunger = SpawnEnemy(_arena.LungerPrefab, new Vector3(-6f, 0.05f, 13f));
             Teleport(_player, lunger.transform.position + new Vector3(0f, 0.05f, -1.8f), Quaternion.identity);
 
-            yield return new WaitForSeconds(1.5f);
+            Assert.That(lunger.StrikeZone, Is.Not.Null, "The Lunger has a pink attack-zone box.");
+            Assert.That(lunger.StrikeZone.activeSelf, Is.False, "Hidden until it winds up.");
+            bool zoneShown = false;
+            for (float t = 0f; t < 1.5f; t += Time.deltaTime)
+            {
+                zoneShown |= lunger.StrikeZone.activeSelf;
+                yield return null;
+            }
+
+            Assert.That(zoneShown, Is.True, "The box shows during the wind-up and strike.");
 
             var config = (MeleeEnemyConfig)lunger.Config;
             Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max - config.Damage),

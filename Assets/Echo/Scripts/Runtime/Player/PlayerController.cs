@@ -17,6 +17,9 @@ namespace Echo.Player
         static readonly Color ParryColor = new Color(0.35f, 0.95f, 1f);
         const float ProtectionFlickerPeriod = 0.12f;
 
+        /// <summary>A roll cut short (e.g. into a dash attack) finishes its placeholder tumble at this speed (deg/s).</summary>
+        const float TumbleFinishSpeed = 1800f;
+
         [SerializeField] MovementConfig _config;
         [SerializeField] PlayerVitalsConfig _vitals;
 
@@ -40,6 +43,7 @@ namespace Echo.Player
         PlayerLife _life;
         ParryState _parry;
         Color _appliedColor;
+        float _tumble;
         Vector2 _knockback;
         Vector3 _spawnPosition;
         Vector3 _visualRestPosition;
@@ -49,6 +53,9 @@ namespace Echo.Player
         public Vector3 Velocity => _motor.Velocity;
         public bool IsRolling => _motor.IsRolling;
         public bool IsAttacking => _combat != null && _combat.IsAttacking;
+
+        /// <summary>The attack in progress; None when not attacking.</summary>
+        public AttackKind CurrentAttack => _combat != null ? _combat.Combo.Kind : AttackKind.None;
         public bool IsDead => _life.IsDead;
         public bool IsStunned => _life.IsStunned;
 
@@ -234,6 +241,13 @@ namespace Echo.Player
                     }
                 }
 
+                // The plunging smash hangs, then dives at a fixed speed.
+                float? vertical = combo.VerticalVelocityOverride;
+                if (vertical.HasValue)
+                {
+                    _motor.SetVerticalVelocity(vertical.Value);
+                }
+
                 attacking = combo.IsAttacking;
                 attackVelocity = combo.HorizontalVelocity;
                 gravityScale = combo.GravityScale;
@@ -270,7 +284,7 @@ namespace Echo.Player
                 FaceDirection(move);
             }
 
-            UpdateVisual();
+            UpdateVisual(deltaTime);
             _hitStopTimer = hitStop;
         }
 
@@ -371,7 +385,8 @@ namespace Echo.Player
                 _visual.localPosition = _visualRestPosition;
             }
 
-            UpdateVisual();
+            _tumble = 0f;
+            UpdateVisual(0f);
             ApplyColor(Color);
         }
 
@@ -431,15 +446,36 @@ namespace Echo.Player
             transform.rotation = Quaternion.RotateTowards(transform.rotation, target, _config.TurnSpeed * Time.deltaTime);
         }
 
-        void UpdateVisual()
+        void UpdateVisual(float deltaTime)
         {
             if (_visual == null)
             {
                 return;
             }
 
-            // Placeholder: one forward tumble per roll, so the roll's timing is readable without animation.
-            _visual.localRotation = Quaternion.Euler(360f * _motor.RollProgress, 0f, 0f);
+            // Placeholder: one forward tumble per roll, so the roll's timing is readable without animation. A roll cut
+            // short finishes its turn quickly instead of snapping upright, so roll → attack reads as one motion.
+            if (_motor.IsRolling)
+            {
+                _tumble = 360f * _motor.RollProgress;
+            }
+            else if (_tumble > 0f)
+            {
+                _tumble += TumbleFinishSpeed * deltaTime;
+                if (_tumble >= 360f)
+                {
+                    _tumble = 0f;
+                }
+            }
+
+            // Lean into the strike (eases in and out with the swing).
+            float lean = 0f;
+            if (_combat != null && _combat.Combo.CurrentStep != null)
+            {
+                lean = _combat.Combo.CurrentStep.BodyLean * _combat.Combo.StrikeBlend;
+            }
+
+            _visual.localRotation = Quaternion.Euler(_tumble + lean, 0f, 0f);
         }
 
         void ApplyColor(Color color)

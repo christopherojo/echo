@@ -27,6 +27,9 @@ namespace Echo.Combat
             HitStop = hitStop;
         }
 
+        /// <summary>Heavy, plunging smash and rolling lunge: they push harder and break guards faster.</summary>
+        public bool IsHeavy => Kind == AttackKind.Heavy || Kind == AttackKind.AerialHeavy || Kind == AttackKind.DashHeavy;
+
         static readonly Color[] LightStepColors = { Color.white, new Color(1f, 0.9f, 0.4f), new Color(1f, 0.45f, 0.3f) };
 
         /// <summary>Colour of the damage number: one per attack kind, and per swing for the light combo.</summary>
@@ -39,6 +42,8 @@ namespace Echo.Combat
                     case AttackKind.Heavy: return new Color(1f, 0.25f, 0.2f);
                     case AttackKind.Aerial: return new Color(0.45f, 0.85f, 1f);
                     case AttackKind.Dash: return new Color(0.55f, 1f, 0.5f);
+                    case AttackKind.AerialHeavy: return new Color(1f, 0.55f, 0.15f);
+                    case AttackKind.DashHeavy: return new Color(0.95f, 0.35f, 0.9f);
                     default: return LightStepColors[Mathf.Clamp(StepIndex, 0, LightStepColors.Length - 1)];
                 }
             }
