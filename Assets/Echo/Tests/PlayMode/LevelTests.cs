@@ -40,7 +40,8 @@ namespace Echo.Tests.PlayMode
             characterController.enabled = true;
         }
 
-        static WaveArena Encounter(string name) => GameObject.Find(name).GetComponent<WaveArena>();
+        static WaveArena Encounter(string name) =>
+            Object.FindObjectsByType<WaveArena>(FindObjectsSortMode.None).Single(arena => arena.name == name);
 
         static Checkpoint CheckpointNumber(int number) => GameObject.Find($"Checkpoint {number}").GetComponent<Checkpoint>();
 

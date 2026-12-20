@@ -12,6 +12,8 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 | M5 | Enemies | Two complementary enemy archetypes, health/damage, player death and respawn. Playtested. |
 | M6 | Arena + mini-boss | Wave arena and one mini-boss. Go/no-go review: is the core loop fun enough to expand into levels? |
 | M7 | First level slice | A greybox level: jump section over pits, ledges, three fights with the existing enemies, checkpoints, falls back to the last checkpoint, and a boss room with the Bulwark. No Undecided items. Playtested. |
+| M8 | Menus and settings | Basic title screen (Level 01, Arena, Settings, Quit), pause menu any player can open (Resume, Restart, Settings, Quit to title), and a settings screen: display mode, resolution, V-Sync, frame-rate cap, master volume, and a controls reference. Saved between runs. Works with mouse, keyboard and controller. Placeholder look. Playtested. |
+| M9 | Training ground | A test scene with training dummies where you click to spawn enemies (Lunger, Spitter, Bulwark), plus clear-all. Reachable from the title screen. Playtested. |
 
 ## Status
 - **M0:** complete (2026-12-19). EditMode 3/3 and PlayMode 2/2 pass in batch mode; Windows build succeeds.
@@ -22,3 +24,4 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 - **M5:** implemented 2026-12-20 (D18); EditMode 131/131 and PlayMode 25/25 pass. Playtest accepted. **Complete (2026-12-20).**
 - **M6:** implemented 2026-12-20 (D19); EditMode 148/148 and PlayMode 31/31 pass. Playtest accepted; go/no-go: **Go** (move on to M7). **Complete (2026-12-20).**
 - **M7:** implemented 2026-12-20 (D20); EditMode 158/158 and PlayMode 36/36 pass. Playtest accepted ("fine for now"). **Complete (2026-12-20).**
+- **M8:** implemented 2026-12-20 (D21); EditMode 167/167 and PlayMode 42/42 pass. Playtest accepted. **Complete (2026-12-20).**

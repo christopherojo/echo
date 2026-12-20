@@ -1,0 +1,49 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echo.Menus
+{
+    /// <summary>The settings screen, shared by the title and pause menus. Changes apply and save immediately.</summary>
+    public static class SettingsPanel
+    {
+        public const string Name = "Settings";
+
+        public static MenuPanel Create(Transform canvas, Color background, System.Action back)
+        {
+            var panel = new MenuPanel(canvas, Name, "Settings", background);
+            List<Vector2Int> resolutions = SettingsService.ResolutionOptions();
+
+            panel.AddCycleRow("Display mode", () => SettingsService.Current.Fullscreen ? "Fullscreen" : "Windowed",
+                _ => Change(s => s.Fullscreen = !s.Fullscreen));
+            panel.AddCycleRow("Resolution", () =>
+            {
+                GameSettings s = SettingsService.Current;
+                Vector2Int size = s.Width > 0 ? new Vector2Int(s.Width, s.Height) : SettingsService.CurrentSize();
+                return $"{size.x} x {size.y}";
+            }, direction => Change(s =>
+            {
+                if (s.Width <= 0)
+                {
+                    Vector2Int current = SettingsService.CurrentSize();
+                    s.Width = current.x;
+                    s.Height = current.y;
+                }
+
+                s.StepResolution(direction, resolutions);
+            }));
+            panel.AddCycleRow("V-Sync", () => SettingsService.Current.VSync ? "On" : "Off", _ => Change(s => s.VSync = !s.VSync));
+            panel.AddCycleRow("Frame-rate cap", () => GameSettings.FrameCapLabel(SettingsService.Current.FrameCap)
+                + (SettingsService.Current.VSync ? " (V-Sync on)" : string.Empty), direction => Change(s => s.StepFrameCap(direction)));
+            panel.AddCycleRow("Master volume", () => $"{SettingsService.Current.MasterVolume}%", direction => Change(s => s.StepVolume(direction)));
+            panel.AddButton("Back", () => back());
+            return panel;
+        }
+
+        static void Change(System.Action<GameSettings> edit)
+        {
+            GameSettings settings = SettingsService.Current.Clone();
+            edit(settings);
+            SettingsService.Set(settings);
+        }
+    }
+}

@@ -16,13 +16,32 @@ namespace Echo.Tests.EditMode
     public class ProjectSetupTests
     {
         [Test]
-        public void BuildScenes_LevelFirstThenArena()
+        public void BuildScenes_TitleThenLevelThenArena()
         {
             string[] enabled = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
 
-            Assert.That(enabled, Is.EqualTo(new[] { LevelSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath }));
+            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, LevelSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath }));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(MenuSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.MainMenu));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(LevelSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Level01));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(ArenaSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Arena));
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(LevelSceneBuilder.ScenePath), Is.Not.Null);
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(ArenaSceneBuilder.ScenePath), Is.Not.Null);
+        }
+
+        [Test]
+        public void MainMenuScene_HasTitleMenuAndCamera()
+        {
+            Scene scene = EditorSceneManager.OpenScene(MenuSceneBuilder.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                GameObject[] roots = scene.GetRootGameObjects();
+                Assert.That(roots.Any(root => root.GetComponentInChildren<Echo.Menus.TitleMenu>() != null), Is.True);
+                Assert.That(roots.Any(root => root.GetComponentInChildren<Camera>() != null), Is.True);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
         }
 
         [TestCase(typeof(PlayerJoinManager))]
@@ -32,6 +51,7 @@ namespace Echo.Tests.EditMode
         [TestCase(typeof(Echo.UI.ArenaHud))]
         [TestCase(typeof(Echo.UI.PlayerHealthBars))]
         [TestCase(typeof(Echo.Level.Checkpoint))]
+        [TestCase(typeof(Echo.Menus.PauseMenu))]
         public void LevelScene_ComponentReferencesAreAllAssigned(Type componentType)
         {
             Scene scene = EditorSceneManager.OpenScene(LevelSceneBuilder.ScenePath, OpenSceneMode.Additive);
@@ -59,6 +79,7 @@ namespace Echo.Tests.EditMode
         [TestCase(typeof(Echo.Arena.WaveArena))]
         [TestCase(typeof(Echo.UI.ArenaHud))]
         [TestCase(typeof(Echo.UI.PlayerHealthBars))]
+        [TestCase(typeof(Echo.Menus.PauseMenu))]
         public void ArenaScene_ComponentReferencesAreAllAssigned(Type componentType)
         {
             Scene scene = EditorSceneManager.OpenScene(ArenaSceneBuilder.ScenePath, OpenSceneMode.Additive);

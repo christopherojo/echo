@@ -138,5 +138,23 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - Per-encounter wave configs are in `Assets/Echo/Config/Level01/`; checkpoint radius is in `Level.asset`. EditMode tests check the gaps and ledges against the movement config.
 - Greybox only: no art, no level select, no progression, no saving.
 
+## D21 — Menus and settings (M8)
+- **Title screen** (`MainMenu.unity`, the first build scene): Play Level 01, Combat Arena, Settings, Controls, Quit.
+- **Pause menu** in the level and the arena: Resume, Restart, Settings, Controls, Quit to title.
+  - Pausing is game-wide (`GamePause`: time scale 0, gameplay input ignored, no joining or leaving while paused), not per player.
+  - It opens from a joined player's own Pause action (per-player input, as the co-op rules require).
+- **Pause and join bindings:**
+  - Keyboard: Esc pauses; Enter still joins.
+  - Controller: **tap Start** pauses, **hold Start (0.8 s)** joins player 2. This replaces "press Start to join". In solo the controller belongs to player 1, so one press would otherwise both pause and join.
+- **Menu navigation** uses the Input System's default UI actions, so any device can navigate menus: stick or D-pad and A, arrow keys and Enter, or the mouse.
+  - B or Esc goes back one screen.
+  - Pointing at an item selects it, so mouse and controller share one highlight.
+- **Settings:** display mode (fullscreen window / windowed), resolution, V-Sync, frame-rate cap (unlimited, 30, 60, 120, 144, 240), and master volume (0–100 % in steps of 10).
+  - Changes apply immediately and are saved to PlayerPrefs (`Echo.Settings`).
+  - Saved settings are applied at startup in every scene. Resolution and display mode only apply in the built game.
+  - Volume uses the global listener volume; the game has no sounds yet.
+- **Controls** is a read-only reference page. Key rebinding is not part of M8.
+- The menus are built in code with the placeholder look (`Scripts/Runtime/Menus/`). The scene builder only places a `TitleMenu` or `PauseMenu`.
+
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, parries, invincibility frames, weapons beyond the sword, classes, story, visual direction, dynamic split-screen.

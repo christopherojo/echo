@@ -1,0 +1,56 @@
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace Echo.Menus
+{
+    /// <summary>Loads the saved settings at startup, applies them, and saves changes (PlayerPrefs).</summary>
+    public static class SettingsService
+    {
+        public const string PrefsKey = "Echo.Settings";
+
+        static GameSettings _current;
+
+        public static GameSettings Current => _current ??= Load();
+
+        public static GameSettings Load() => GameSettings.FromJson(PlayerPrefs.GetString(PrefsKey, string.Empty));
+
+        /// <summary>Applies and saves <paramref name="settings"/>.</summary>
+        public static void Set(GameSettings settings)
+        {
+            settings.Sanitize();
+            _current = settings.Clone();
+            Apply(_current);
+            PlayerPrefs.SetString(PrefsKey, _current.ToJson());
+            PlayerPrefs.Save();
+        }
+
+        public static void Apply(GameSettings settings)
+        {
+            AudioListener.volume = settings.MasterVolume / 100f;
+            QualitySettings.vSyncCount = settings.VSync ? 1 : 0;
+            Application.targetFrameRate = settings.FrameCap == 0 ? -1 : settings.FrameCap;
+            if (!Application.isEditor && !Application.isBatchMode)
+            {
+                FullScreenMode mode = settings.Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+                Vector2Int size = settings.Width > 0 ? new Vector2Int(settings.Width, settings.Height) : CurrentSize();
+                Screen.SetResolution(size.x, size.y, mode);
+            }
+        }
+
+        /// <summary>Resolutions the monitor supports (plus the current one), smallest first.</summary>
+        public static List<Vector2Int> ResolutionOptions()
+        {
+            return GameSettings.ResolutionOptions(Screen.resolutions.Select(r => new Vector2Int(r.width, r.height)), CurrentSize());
+        }
+
+        public static Vector2Int CurrentSize() => new Vector2Int(Screen.width, Screen.height);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+        static void ApplySavedSettings()
+        {
+            _current = Load();
+            Apply(_current);
+        }
+    }
+}

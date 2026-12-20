@@ -22,6 +22,7 @@ namespace Echo.Session
         readonly InputAction _dodge;
         readonly InputAction _attack;
         readonly InputAction _heavyAttack;
+        readonly InputAction _pause;
 
         public PlayerInputSource(InputActionAsset template)
         {
@@ -32,6 +33,7 @@ namespace Echo.Session
             _dodge = _gameplay.FindAction("Dodge", throwIfNotFound: true);
             _attack = _gameplay.FindAction("Attack", throwIfNotFound: true);
             _heavyAttack = _gameplay.FindAction("HeavyAttack", throwIfNotFound: true);
+            _pause = _gameplay.FindAction("Pause", throwIfNotFound: true);
             SetDevices(Array.Empty<InputDevice>());
         }
 
@@ -41,6 +43,8 @@ namespace Echo.Session
         public bool DodgePressedThisFrame => _dodge.WasPressedThisFrame();
         public bool AttackPressedThisFrame => _attack.WasPressedThisFrame();
         public bool HeavyAttackPressedThisFrame => _heavyAttack.WasPressedThisFrame();
+        /// <summary>Esc, or a short tap of Start (holding Start joins player 2 instead).</summary>
+        public bool PausePressedThisFrame => _pause.WasPerformedThisFrame();
 
         public IReadOnlyList<InputDevice> Devices { get; private set; } = Array.Empty<InputDevice>();
 

@@ -49,6 +49,15 @@
                     "processors": "",
                     "interactions": "",
                     "initialStateCheck": false
+                },
+                {
+                    "name": "Pause",
+                    "type": "Button",
+                    "id": "581707db-16c5-4d1d-9c3e-084cabe60773",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false
                 }
             ],
             "bindings": [
@@ -293,6 +302,28 @@
                     "action": "HeavyAttack",
                     "isComposite": false,
                     "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "7c84b435-c59a-4132-bcfe-90ae25336957",
+                    "path": "<Keyboard>/escape",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Pause",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "a757598c-4f92-4a32-92af-68178597e5b3",
+                    "path": "<Gamepad>/start",
+                    "interactions": "Tap(duration=0.4)",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Pause",
+                    "isComposite": false,
+                    "isPartOfComposite": false
                 }
             ]
         },
@@ -324,7 +355,7 @@
                     "name": "",
                     "id": "fe58b839-ee91-488b-a66c-1e572064224c",
                     "path": "<Gamepad>/start",
-                    "interactions": "",
+                    "interactions": "Hold(duration=0.8)",
                     "processors": "",
                     "groups": "",
                     "action": "Join",

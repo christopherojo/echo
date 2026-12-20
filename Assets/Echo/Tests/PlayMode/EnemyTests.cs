@@ -52,6 +52,15 @@ namespace Echo.Tests.PlayMode
             characterController.enabled = true;
         }
 
+        /// <summary>Joining needs Start held (a tap pauses instead).</summary>
+        IEnumerator HoldStartToJoin()
+        {
+            Press(_gamepad.startButton);
+            yield return new WaitForSecondsRealtime(1f);
+            Release(_gamepad.startButton);
+            yield return null;
+        }
+
         IEnumerator Tap(ButtonControl button)
         {
             Press(button, queueEventOnly: true);
@@ -144,7 +153,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Coop_DeadPlayerRespawnsNextToLivingPartner()
         {
             yield return LoadArena();
-            yield return Tap(_gamepad.startButton);
+            yield return HoldStartToJoin();
             Assume.That(_manager.Players.Count, Is.EqualTo(2));
             PlayerController partner = _manager.Players[0];
             PlayerController fallen = _manager.Players[1];

@@ -48,6 +48,15 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(SettleSeconds);
         }
 
+        /// <summary>Joining needs Start held (a tap pauses instead).</summary>
+        IEnumerator HoldStartToJoin()
+        {
+            Press(_gamepad.startButton);
+            yield return new WaitForSecondsRealtime(1f);
+            Release(_gamepad.startButton);
+            yield return null;
+        }
+
         IEnumerator Tap(UnityEngine.InputSystem.Controls.ButtonControl button)
         {
             Press(button);
@@ -77,7 +86,7 @@ namespace Echo.Tests.PlayMode
         {
             yield return LoadArena();
 
-            yield return Tap(_gamepad.startButton);
+            yield return HoldStartToJoin();
 
             Assert.That(_manager.Players.Count, Is.EqualTo(2));
             Assert.That(Object.FindAnyObjectByType<CinemachineTargetGroup>().Targets.Count, Is.EqualTo(2));
@@ -102,7 +111,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Leave_RemovesSecondPlayer_AndGamepadControlsPlayerOneAgain()
         {
             yield return LoadArena();
-            yield return Tap(_gamepad.startButton);
+            yield return HoldStartToJoin();
             Assume.That(_manager.Players.Count, Is.EqualTo(2));
 
             yield return Tap(_gamepad.selectButton);
@@ -120,7 +129,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator OffscreenBubble_ShowsOnlyForPlayerOutsideCameraView()
         {
             yield return LoadArena();
-            yield return Tap(_gamepad.startButton);
+            yield return HoldStartToJoin();
             var indicators = Object.FindAnyObjectByType<OffscreenPlayerIndicators>();
             Assert.That(indicators, Is.Not.Null);
             Assert.That(indicators.IsShowing(0), Is.False);
@@ -184,7 +193,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Coop_PlayersFarApartInArena_BothStayOnScreen()
         {
             yield return LoadArena();
-            yield return Tap(_gamepad.startButton);
+            yield return HoldStartToJoin();
             Assume.That(_manager.Players.Count, Is.EqualTo(2));
 
             Teleport(_manager.Players[0], new Vector3(-14f, 0.05f, -2f));

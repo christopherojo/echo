@@ -107,7 +107,8 @@ namespace Echo.Player
 
         void Update()
         {
-            if (_input == null)
+            // While the game is paused, and on the frame it resumes (the click on Resume must not swing the sword).
+            if (_input == null || GamePause.BlocksGameplayInput)
             {
                 return;
             }

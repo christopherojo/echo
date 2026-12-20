@@ -1,0 +1,91 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+
+namespace Echo.Menus
+{
+    /// <summary>
+    /// Which panel of a menu is showing. Opening a sub-panel pushes it; Back (or the UI cancel button: Esc, B) pops it.
+    /// Keeps something selected so a controller can always navigate.
+    /// </summary>
+    public sealed class MenuStack
+    {
+        readonly List<MenuPanel> _stack = new List<MenuPanel>();
+        readonly System.Action _cancelAtRoot;
+
+        public MenuStack(System.Action cancelAtRoot)
+        {
+            _cancelAtRoot = cancelAtRoot;
+        }
+
+        public MenuPanel Current => _stack.Count > 0 ? _stack[_stack.Count - 1] : null;
+        public int Depth => _stack.Count;
+
+        public void Push(MenuPanel panel)
+        {
+            Current?.SetVisible(false);
+            _stack.Add(panel);
+            panel.SetVisible(true);
+            Select(panel.First);
+        }
+
+        public void Back()
+        {
+            if (_stack.Count <= 1)
+            {
+                _cancelAtRoot?.Invoke();
+                return;
+            }
+
+            MenuPanel closing = Current;
+            closing.SetVisible(false);
+            _stack.RemoveAt(_stack.Count - 1);
+            Current.SetVisible(true);
+
+            // Return to the button that opened the closed panel.
+            Selectable opener = Current.Find(closing.Name);
+            Select(opener != null ? opener : Current.First);
+        }
+
+        /// <summary>Hides every panel.</summary>
+        public void Clear()
+        {
+            foreach (MenuPanel panel in _stack)
+            {
+                panel.SetVisible(false);
+            }
+
+            _stack.Clear();
+        }
+
+        /// <summary>Call every frame while the menu is open.</summary>
+        public void Tick()
+        {
+            if (Current == null)
+            {
+                return;
+            }
+
+            if (MenuUi.CancelPressedThisFrame())
+            {
+                Back();
+                return;
+            }
+
+            GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
+            if (selected == null || !selected.activeInHierarchy)
+            {
+                Select(Current.First);
+            }
+        }
+
+        static void Select(Selectable item)
+        {
+            if (item != null && EventSystem.current != null)
+            {
+                EventSystem.current.SetSelectedGameObject(item.gameObject);
+            }
+        }
+    }
+}

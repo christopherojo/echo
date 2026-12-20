@@ -94,7 +94,7 @@ namespace Echo.Session
 
         void OnJoin(InputAction.CallbackContext context)
         {
-            if (!_roster.TryJoin(context.control.device, out int playerIndex))
+            if (GamePause.IsPaused || !_roster.TryJoin(context.control.device, out int playerIndex))
             {
                 return;
             }
@@ -110,7 +110,7 @@ namespace Echo.Session
         void OnLeave(InputAction.CallbackContext context)
         {
             int playerIndex = _roster.PlayerIndexOf(context.control.device);
-            if (!_roster.TryLeave(playerIndex))
+            if (GamePause.IsPaused || !_roster.TryLeave(playerIndex))
             {
                 return;
             }

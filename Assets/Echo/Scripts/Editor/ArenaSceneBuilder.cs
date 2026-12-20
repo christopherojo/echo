@@ -137,13 +137,23 @@ namespace Echo.Editor
             spawnPoint.position = spawnPosition;
             PlayerJoinManager joinManager = CreateJoinManager(assets.PlayerPrefab, assets.Controls, assets.Party, spawnPoint, targetGroup, mainCamera);
             GameObject hud = CreateHud(joinManager, mainCamera.GetComponent<Camera>(), assets.Party);
+
+            var pause = new GameObject("Pause Menu").AddComponent<Echo.Menus.PauseMenu>();
+            var serializedPause = new SerializedObject(pause);
+            serializedPause.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            serializedPause.ApplyModifiedPropertiesWithoutUndo();
             return (joinManager, hud);
         }
 
-        /// <summary>Build scenes: the level first (what the Windows build starts in), then the arena.</summary>
+        /// <summary>Build scenes: the title screen first (what the Windows build starts in), then the level and the arena.</summary>
         internal static void RegisterBuildScenes()
         {
             var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>();
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MenuSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(MenuSceneBuilder.ScenePath, true));
+            }
+
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(LevelSceneBuilder.ScenePath) != null)
             {
                 scenes.Add(new EditorBuildSettingsScene(LevelSceneBuilder.ScenePath, true));

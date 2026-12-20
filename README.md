@@ -22,7 +22,7 @@ git config merge.unityyamlmerge.driver "'C:/Program Files/Unity/Hub/Editor/6000.
 ```
 
 ## Playing
-Open `Assets/Echo/Scenes/Level01.unity` (the level) or `Assets/Echo/Scenes/Arena.unity` (the combat arena) and press Play, or run `Builds/Windows/Echo.exe` after a build (it starts in the level).
+Open `Assets/Echo/Scenes/MainMenu.unity` and press Play (or open `Level01.unity` / `Arena.unity` directly), or run `Builds/Windows/Echo.exe` after a build. The title screen leads to the level, the combat arena, settings (display, V-Sync, frame-rate cap, volume) and a controls page. Pause in game with Esc or a tap of Start.
 
 | Action | Keyboard | Xbox controller |
 |--------|----------|-----------------|
@@ -31,7 +31,8 @@ Open `Assets/Echo/Scenes/Level01.unity` (the level) or `Assets/Echo/Scenes/Arena
 | Dodge roll | Left Shift | B |
 | Attack (light combo) | J (or left mouse) | X |
 | Heavy attack | K (or right mouse) | Y |
-| Join as player 2 | Enter | Start (Menu) |
+| Pause | Esc | Tap Start (Menu) |
+| Join as player 2 | Enter | Hold Start (Menu) |
 | Leave (player 2 only) | Backspace | Back (View) |
 
 Solo: keyboard and controller both control player 1. Co-op: the device that pressed Join becomes player 2's.

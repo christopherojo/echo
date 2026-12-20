@@ -170,7 +170,7 @@ namespace Echo.Editor
             Floor("Corridor", level, 0f, 98f, 104f, 6f, 0f, ground);
 
             // Boss room: walled, with pillars to bait the charge into.
-            Floor("Boss Room", level, 0f, 104f, 134f, 30f, 0f, ground);
+            Floor("Boss Room Floor", level, 0f, 104f, 134f, 30f, 0f, ground);
             ArenaSceneBuilder.CreateBlock("Boss Wall West", level, new Vector3(-15.5f, 1.5f, 119f), new Vector3(1f, 3f, 30f), wall);
             ArenaSceneBuilder.CreateBlock("Boss Wall East", level, new Vector3(15.5f, 1.5f, 119f), new Vector3(1f, 3f, 30f), wall);
             ArenaSceneBuilder.CreateBlock("Boss Wall North", level, new Vector3(0f, 1.5f, 134.5f), new Vector3(32f, 3f, 1f), wall);
