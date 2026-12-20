@@ -22,7 +22,7 @@ git config merge.unityyamlmerge.driver "'C:/Program Files/Unity/Hub/Editor/6000.
 ```
 
 ## Playing
-Open `Assets/Echo/Scenes/MainMenu.unity` and press Play (or open `Level01.unity` / `Arena.unity` directly), or run `Builds/Windows/Echo.exe` after a build. The title screen leads to the level, the combat arena, settings (display, V-Sync, frame-rate cap, volume) and a controls page. Pause in game with Esc or a tap of Start.
+Open `Assets/Echo/Scenes/MainMenu.unity` and press Play (or open `Level01.unity` / `Arena.unity` directly), or run `Builds/Windows/Echo.exe` after a build. The title screen leads to the level, the combat arena, the training ground (dummies plus click-to-place enemies), settings (display, V-Sync, frame-rate cap, volume) and a controls page. Pause in game with Esc or a tap of Start.
 
 | Action | Keyboard | Xbox controller |
 |--------|----------|-----------------|

@@ -41,8 +41,8 @@ namespace Echo.Session
         public bool JumpPressedThisFrame => _jump.WasPressedThisFrame();
         public bool JumpHeld => _jump.IsPressed();
         public bool DodgePressedThisFrame => _dodge.WasPressedThisFrame();
-        public bool AttackPressedThisFrame => _attack.WasPressedThisFrame();
-        public bool HeavyAttackPressedThisFrame => _heavyAttack.WasPressedThisFrame();
+        public bool AttackPressedThisFrame => PressedThisFrame(_attack);
+        public bool HeavyAttackPressedThisFrame => PressedThisFrame(_heavyAttack);
         /// <summary>Esc, or a short tap of Start (holding Start joins player 2 instead).</summary>
         public bool PausePressedThisFrame => _pause.WasPerformedThisFrame();
 
@@ -63,6 +63,17 @@ namespace Echo.Session
             {
                 _gameplay.Enable();
             }
+        }
+
+        /// <summary>A press, unless it was a mouse click meant for the UI or a tool (see <see cref="PointerGameplayBlock"/>).</summary>
+        static bool PressedThisFrame(InputAction action)
+        {
+            if (!action.WasPressedThisFrame())
+            {
+                return false;
+            }
+
+            return !(action.activeControl?.device is Mouse) || !PointerGameplayBlock.Blocked;
         }
 
         public void Dispose()

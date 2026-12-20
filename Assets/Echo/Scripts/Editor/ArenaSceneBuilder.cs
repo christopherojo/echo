@@ -145,7 +145,7 @@ namespace Echo.Editor
             return (joinManager, hud);
         }
 
-        /// <summary>Build scenes: the title screen first (what the Windows build starts in), then the level and the arena.</summary>
+        /// <summary>Build scenes: the title screen first (what the Windows build starts in), then the level, arena and training ground.</summary>
         internal static void RegisterBuildScenes()
         {
             var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>();
@@ -160,6 +160,11 @@ namespace Echo.Editor
             }
 
             scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TrainingSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(TrainingSceneBuilder.ScenePath, true));
+            }
+
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
@@ -217,7 +222,7 @@ namespace Echo.Editor
             return prefab.GetComponent<PlayerController>();
         }
 
-        static void CreateTrainingDummy(string name, Vector3 position, Material material)
+        internal static void CreateTrainingDummy(string name, Vector3 position, Material material)
         {
             var root = new GameObject(name);
             root.transform.position = position;

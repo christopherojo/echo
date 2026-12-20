@@ -6,5 +6,6 @@ namespace Echo.Menus
         public const string MainMenu = "MainMenu";
         public const string Level01 = "Level01";
         public const string Arena = "Arena";
+        public const string Training = "Training";
     }
 }

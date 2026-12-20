@@ -72,9 +72,9 @@ namespace Echo.Menus
             return text;
         }
 
-        public static Button CreateButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick)
+        public static Button CreateButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick, bool selectOnHover = true)
         {
-            GameObject item = CreateItem(parent, label);
+            GameObject item = CreateItem(parent, label, selectOnHover);
             var button = item.AddComponent<Button>();
             Style(button);
             button.onClick.AddListener(onClick);
@@ -85,7 +85,7 @@ namespace Echo.Menus
 
         public static CycleRow CreateCycleRow(Transform parent, string label, System.Func<string> value, System.Action<int> step)
         {
-            GameObject item = CreateItem(parent, label);
+            GameObject item = CreateItem(parent, label, true);
             var row = item.AddComponent<CycleRow>();
             Style(row);
             Text labelText = CreateText(item.transform, "Label", label, 28, TextAnchor.MiddleLeft, 0f);
@@ -96,13 +96,16 @@ namespace Echo.Menus
             return row;
         }
 
-        static GameObject CreateItem(Transform parent, string name)
+        static GameObject CreateItem(Transform parent, string name, bool selectOnHover)
         {
             var item = new GameObject(name, typeof(RectTransform));
             item.transform.SetParent(parent, false);
             item.AddComponent<Image>().color = Color.white;
             item.AddComponent<LayoutElement>().preferredHeight = ItemHeight;
-            item.AddComponent<SelectOnHover>();
+            if (selectOnHover)
+            {
+                item.AddComponent<SelectOnHover>();
+            }
             return item;
         }
 

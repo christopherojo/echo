@@ -16,13 +16,14 @@ One runtime assembly until compile times or dependencies justify splitting.
 ```
 Assets/Echo/
   Scripts/Runtime/Player/    MovementConfig, CharacterMotor, CoopLeash, PlayerController
-  Scripts/Runtime/Session/   PartyConfig, PlayerDeviceRoster, PlayerInputSource, PlayerJoinManager, GamePause
+  Scripts/Runtime/Session/   PartyConfig, PlayerDeviceRoster, PlayerInputSource, PlayerJoinManager, GamePause, PointerGameplayBlock
   Scripts/Runtime/Combat/    ComboConfig, ComboState, ComboInput, PlayerCombat, HitInfo, IncomingHit, IHittable, Health,
                              TrainingDummy, FloatingText
   Scripts/Runtime/Enemies/   EnemyConfig (+ Melee/Ranged), MeleeEnemyBrain, RangedEnemyBrain, EnemySenses, Enemy,
                              BossConfig, BossBrain, Enemy.Boss (partial), EnemyProjectile
   Scripts/Runtime/Arena/     WaveConfig, EncounterState, WaveArena (also the level's one-time encounters and gates)
   Scripts/Runtime/Level/     LevelConfig, Checkpoint
+  Scripts/Runtime/Training/  TrainingSpawner (click-to-place enemies), TrainingEnemy
   Scripts/Runtime/Menus/     TitleMenu, PauseMenu, MenuStack/MenuPanel/MenuUi (code-built UI), SettingsPanel, ControlsPanel,
                              GameSettings (pure) + SettingsService (save/apply)
   Scripts/Runtime/UI/        OffscreenIndicator (edge maths), OffscreenPlayerIndicators (HUD bubbles)

@@ -16,16 +16,43 @@ namespace Echo.Tests.EditMode
     public class ProjectSetupTests
     {
         [Test]
-        public void BuildScenes_TitleThenLevelThenArena()
+        public void BuildScenes_TitleLevelArenaTraining()
         {
             string[] enabled = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
 
-            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, LevelSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath }));
+            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, LevelSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath }));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(TrainingSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Training));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(MenuSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.MainMenu));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(LevelSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Level01));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(ArenaSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Arena));
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(LevelSceneBuilder.ScenePath), Is.Not.Null);
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(ArenaSceneBuilder.ScenePath), Is.Not.Null);
+        }
+
+        [TestCase(typeof(PlayerJoinManager))]
+        [TestCase(typeof(Echo.CameraRig.SharedCameraRig))]
+        [TestCase(typeof(Echo.UI.PlayerHealthBars))]
+        [TestCase(typeof(Echo.Menus.PauseMenu))]
+        [TestCase(typeof(Echo.Training.TrainingSpawner))]
+        [TestCase(typeof(Echo.Combat.TrainingDummy))]
+        public void TrainingScene_ComponentReferencesAreAllAssigned(Type componentType)
+        {
+            Scene scene = EditorSceneManager.OpenScene(TrainingSceneBuilder.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                Component[] components = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren(componentType, true))
+                    .ToArray();
+                Assert.That(components, Is.Not.Empty, $"Training ground has no {componentType.Name}.");
+                foreach (Component component in components)
+                {
+                    AssertAllReferencesAssigned(component);
+                }
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
         }
 
         [Test]

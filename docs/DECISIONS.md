@@ -156,5 +156,16 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - **Controls** is a read-only reference page. Key rebinding is not part of M8.
 - The menus are built in code with the placeholder look (`Scripts/Runtime/Menus/`). The scene builder only places a `TitleMenu` or `PauseMenu`.
 
+## D22 — Training ground (M9)
+- **Training ground** (`Training.unity`, from `TrainingSceneBuilder`): a walled 36 m floor with three training dummies, two pillars for baiting the Bulwark's charge, and the pause menu. It opens from **Training Ground** on the title screen.
+- **Placing enemies** (`TrainingSpawner`, panel at top right):
+  - Pick Lunger, Spitter or Bulwark, then left-click flat ground to place one. You can place as many as you like.
+  - A blue disc previews the spot. Right-click, or picking the same enemy again, stops placing.
+  - **Clear enemies** removes them all. Placed enemies hunt the nearest player, and the Bulwark's phase-two Lungers are placed too.
+- **Mouse use:** this is a mouse-only test tool, so it reads the mouse directly. It is not gameplay code, so the co-op input rule doesn't apply.
+  - Its buttons are never selected, so a controller's A or Jump can't press them.
+- **Clicks vs. the sword:** a mouse click doesn't count as an attack when the pointer is over UI or while placing enemies (`PointerGameplayBlock`). This applies everywhere, including the menus.
+- Placeholder look; no saved layouts, no enemy toggles (passive enemies, invincible dummies and so on). Those can come later if testing needs them.
+
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, parries, invincibility frames, weapons beyond the sword, classes, story, visual direction, dynamic split-screen.
