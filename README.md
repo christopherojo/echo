@@ -29,6 +29,7 @@ Open `Assets/Echo/Scenes/Arena.unity` and press Play, or run `Builds/Windows/Ech
 | Move | WASD / arrow keys | Left stick / D-pad |
 | Jump (hold for higher) | Space | A |
 | Dodge roll | Left Shift | B |
+| Attack (light combo) | J (or left mouse) | X |
 | Join as player 2 | Enter | Start (Menu) |
 | Leave (player 2 only) | Backspace | Back (View) |
 

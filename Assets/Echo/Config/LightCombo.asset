@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 550e282ccf10d374aa69d942bd11bbf6, type: 3}
+  m_Name: LightCombo
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Combat.ComboConfig
+  Steps:
+  - Name: Slash 1
+    Startup: 0.1
+    Active: 0.08
+    Recovery: 0.3
+    ChainWindowOpen: 0.22
+    Damage: 10
+    LungeDistance: 0.6
+    HitboxCenter: {x: 0, y: 0.9, z: 1}
+    HitboxSize: {x: 1.6, y: 1.2, z: 1.4}
+    SwingStartYaw: 70
+    SwingEndYaw: -70
+  - Name: Slash 2
+    Startup: 0.09
+    Active: 0.08
+    Recovery: 0.32
+    ChainWindowOpen: 0.21
+    Damage: 12
+    LungeDistance: 0.6
+    HitboxCenter: {x: 0, y: 0.9, z: 1}
+    HitboxSize: {x: 1.6, y: 1.2, z: 1.4}
+    SwingStartYaw: -70
+    SwingEndYaw: 70
+  - Name: Finisher
+    Startup: 0.16
+    Active: 0.12
+    Recovery: 0.45
+    ChainWindowOpen: 0.73
+    Damage: 20
+    LungeDistance: 1
+    HitboxCenter: {x: 0, y: 0.9, z: 1.1}
+    HitboxSize: {x: 2.2, y: 1.2, z: 1.8}
+    SwingStartYaw: 110
+    SwingEndYaw: -110
+  EarlyPressBuffer: 0.1
+  MashLockout: 1
+  ComboResetGrace: 0.2
+  HitStopDuration: 0.06
+  AttackInputDeadzone: 0.2

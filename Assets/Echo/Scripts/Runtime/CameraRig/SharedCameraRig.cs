@@ -1,0 +1,54 @@
+using Echo.Session;
+using Unity.Cinemachine;
+using UnityEngine;
+
+namespace Echo.CameraRig
+{
+    /// <summary>
+    /// Applies the shared camera's distance range and framing from <see cref="PartyConfig"/> every frame, so they can be
+    /// tuned live. The camera never comes closer than the closest distance and pulls back up to the farthest one to keep
+    /// every player in frame.
+    /// </summary>
+    public sealed class SharedCameraRig : MonoBehaviour
+    {
+        [SerializeField] PartyConfig _config;
+        [SerializeField] CinemachineFollow _follow;
+        [SerializeField] CinemachineGroupFraming _framing;
+
+        void OnEnable()
+        {
+            Apply();
+        }
+
+        void LateUpdate()
+        {
+            Apply();
+        }
+
+        /// <summary>
+        /// Group framing dolly range for a closest/farthest distance pair. Cinemachine moves the camera along its forward
+        /// axis by the dolly amount, so negative values pull back (despite its tooltip saying the opposite).
+        /// </summary>
+        public static Vector2 DollyRangeFor(float closest, float farthest)
+        {
+            return new Vector2(-(Mathf.Max(closest, farthest) - closest), 0f);
+        }
+
+        void Apply()
+        {
+            if (_config == null || _follow == null || _framing == null)
+            {
+                return;
+            }
+
+            float closest = _config.CameraClosestDistance;
+            float farthest = Mathf.Max(closest, _config.CameraFarthestDistance);
+
+            // The camera's own rotation is fixed (no aim behaviour), so "back" is simply its reverse forward.
+            _follow.FollowOffset = -transform.forward * closest;
+
+            _framing.DollyRange = DollyRangeFor(closest, farthest);
+            _framing.FramingSize = _config.CameraFramingSize;
+        }
+    }
+}

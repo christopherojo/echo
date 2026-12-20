@@ -15,8 +15,17 @@ namespace Echo.Player
         /// <summary>Direction the character currently faces in world space (x, z); used when rolling without input.</summary>
         public readonly Vector2 Facing;
 
+        /// <summary>
+        /// When set (e.g. during an attack), horizontal velocity is exactly <see cref="LockedHorizontalVelocity"/> and no
+        /// jump or roll may start. Buffered presses still count down and can fire once the lock ends.
+        /// </summary>
+        public readonly bool IsLocked;
+
+        /// <summary>World-space (x, z) velocity to use while <see cref="IsLocked"/> (m/s).</summary>
+        public readonly Vector2 LockedHorizontalVelocity;
+
         public MotorInput(Vector2 move, bool jumpPressed, bool jumpHeld, bool isGrounded,
-            bool dodgePressed = false, Vector2 facing = default)
+            bool dodgePressed = false, Vector2 facing = default, bool isLocked = false, Vector2 lockedHorizontalVelocity = default)
         {
             Move = move;
             JumpPressed = jumpPressed;
@@ -24,6 +33,8 @@ namespace Echo.Player
             IsGrounded = isGrounded;
             DodgePressed = dodgePressed;
             Facing = facing;
+            IsLocked = isLocked;
+            LockedHorizontalVelocity = lockedHorizontalVelocity;
         }
     }
 }

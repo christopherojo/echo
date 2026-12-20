@@ -1,11 +1,13 @@
 using System.Collections.Generic;
+using Echo.Combat;
 using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Player
 {
     /// <summary>
-    /// Thin bridge between one player's input, the <see cref="CharacterMotor"/> and Unity's CharacterController.
+    /// Thin bridge between one player's input, the <see cref="CharacterMotor"/>, <see cref="PlayerCombat"/> and Unity's
+    /// CharacterController.
     /// Spawned and initialised by <see cref="PlayerJoinManager"/>.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
@@ -25,10 +27,16 @@ namespace Echo.Player
         Transform _cameraTransform;
         IReadOnlyList<PlayerController> _party;
         PartyConfig _partyConfig;
+        PlayerCombat _combat;
+        float _hitStopTimer;
+        bool _pendingJump;
+        bool _pendingDodge;
+        bool _pendingAttack;
 
         public int PlayerIndex { get; private set; }
         public Vector3 Velocity => _motor.Velocity;
         public bool IsRolling => _motor.IsRolling;
+        public bool IsAttacking => _combat != null && _combat.IsAttacking;
         public PlayerInputSource InputSource => _input;
         public Color Color { get; private set; } = Color.white;
 
@@ -49,6 +57,7 @@ namespace Echo.Player
         {
             _characterController = GetComponent<CharacterController>();
             _motor = new CharacterMotor(_config);
+            _combat = GetComponent<PlayerCombat>();
         }
 
         void Update()
@@ -58,11 +67,42 @@ namespace Echo.Player
                 return;
             }
 
+            // Collect this frame's presses. During hit stop they are held, not lost, and delivered when it ends.
+            _pendingJump |= _input.JumpPressedThisFrame;
+            _pendingDodge |= _input.DodgePressedThisFrame;
+            _pendingAttack |= _input.AttackPressedThisFrame;
+            float deltaTime = Time.deltaTime;
+            if (_hitStopTimer > 0f)
+            {
+                _hitStopTimer -= deltaTime;
+                return;
+            }
+
+            // Zero-length frames (e.g. paused time) must not call Move: a zero move makes CharacterController report
+            // "not grounded", which would block attacks and rolls on the next real frame.
+            if (deltaTime <= 0f)
+            {
+                return;
+            }
+
             Vector2 move = ToWorldDirection(_input.Move);
-            Vector3 forward = transform.forward;
-            var motorInput = new MotorInput(move, _input.JumpPressedThisFrame, _input.JumpHeld, _characterController.isGrounded,
-                _input.DodgePressedThisFrame, new Vector2(forward.x, forward.z));
-            Vector3 delta = _motor.Tick(motorInput, Time.deltaTime);
+            Vector3 forward3 = transform.forward;
+            var facing = new Vector2(forward3.x, forward3.z);
+
+            bool canStartAttack = _characterController.isGrounded && !_motor.IsRolling;
+            float hitStop = _combat != null ? _combat.Tick(deltaTime, _pendingAttack, canStartAttack, move, facing) : 0f;
+            bool attacking = _combat != null && _combat.IsAttacking;
+            Vector2 lunge = attacking ? _combat.Combo.AttackDirection * _combat.Combo.LungeSpeed : Vector2.zero;
+            if (attacking)
+            {
+                FaceExactly(_combat.Combo.AttackDirection);
+            }
+
+            var motorInput = new MotorInput(move, _pendingJump, _input.JumpHeld, _characterController.isGrounded,
+                _pendingDodge, facing, isLocked: attacking, lockedHorizontalVelocity: lunge);
+            _pendingJump = _pendingDodge = _pendingAttack = false;
+
+            Vector3 delta = _motor.Tick(motorInput, deltaTime);
             delta = ApplyLeash(delta);
 
             CollisionFlags collisions = _characterController.Move(delta);
@@ -73,15 +113,15 @@ namespace Echo.Player
 
             if (_motor.IsRolling)
             {
-                Vector2 roll = _motor.RollDirection;
-                transform.rotation = Quaternion.LookRotation(new Vector3(roll.x, 0f, roll.y), Vector3.up);
+                FaceExactly(_motor.RollDirection);
             }
-            else
+            else if (!attacking)
             {
                 FaceDirection(move);
             }
 
             UpdateVisual();
+            _hitStopTimer = hitStop;
         }
 
         void OnDestroy()
@@ -122,6 +162,11 @@ namespace Echo.Player
             float start = _partyConfig.SoftSeparationStart;
             float stop = _partyConfig.SeparationLimit == SeparationLimit.Soft ? _partyConfig.SoftSeparationStop : start;
             return CoopLeash.Constrain(transform.position, delta, _otherPlayerPositions, start, stop);
+        }
+
+        void FaceExactly(Vector2 direction)
+        {
+            transform.rotation = Quaternion.LookRotation(new Vector3(direction.x, 0f, direction.y), Vector3.up);
         }
 
         void FaceDirection(Vector2 move)

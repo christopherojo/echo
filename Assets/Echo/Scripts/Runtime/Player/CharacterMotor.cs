@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Echo.Player
 {
     /// <summary>
-    /// Engine-independent running, jumping and dodge rolling. Produces a displacement per tick; the caller applies it
+    /// Engine-independent running, jumping and dodge rolling (plus a lock used by attacks). Produces a displacement per tick; the caller applies it
     /// (e.g. through a CharacterController) and reports back whether the character is grounded.
     /// </summary>
     public sealed class CharacterMotor
@@ -42,7 +42,7 @@ namespace Echo.Player
             _rollBufferTimer = input.DodgePressed ? c.RollBufferTime : _rollBufferTimer - deltaTime;
 
             // Rolls start only from the ground; a buffered press fires on landing or when the previous roll ends.
-            if (!IsRolling && input.IsGrounded && _rollBufferTimer > 0f)
+            if (!IsRolling && !input.IsLocked && input.IsGrounded && _rollBufferTimer > 0f)
             {
                 StartRoll(input);
             }
@@ -60,6 +60,10 @@ namespace Echo.Player
                     IsRolling = false;
                 }
             }
+            else if (input.IsLocked)
+            {
+                horizontal = input.LockedHorizontalVelocity;
+            }
             else
             {
                 Vector2 target = Vector2.ClampMagnitude(input.Move, 1f) * c.MaxRunSpeed;
@@ -70,7 +74,7 @@ namespace Echo.Player
             }
 
             // Vertical: buffered jump with coyote time, variable height, faster falls. No jumping out of a roll.
-            if (!rolledThisTick && _jumpBufferTimer > 0f && _coyoteTimer > 0f)
+            if (!rolledThisTick && !input.IsLocked && _jumpBufferTimer > 0f && _coyoteTimer > 0f)
             {
                 velocity.y = Mathf.Sqrt(2f * c.Gravity * c.JumpHeight);
                 _jumpBufferTimer = 0f;

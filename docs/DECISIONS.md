@@ -65,7 +65,8 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - **Date:** 2026-12-20
 - **Playtest finding (M1):** the original hard 16 m limit felt restrictive. Each player should be able to move freely.
 - **Now:** `SeparationLimit` in `Assets/Echo/Config/Party.asset` selects **Free** (default), **Soft** (moving apart slows from 18 m and stops at 30 m) or **Hard** (wall at 18 m). It can be switched during Play mode to compare.
-- The shared camera can pull back far enough to fit the whole 40 m arena.
+- The shared camera stays between 26 m (closest, e.g. solo) and 58 m (farthest) from the players; both are in `Party.asset` and tunable live.
+- **Bug fixed 2026-12-20:** Cinemachine's group-framing dolly moves the camera *toward* the target for positive values (its tooltip says the opposite). Earlier builds therefore zoomed in far too close and could barely pull back. Covered by tests now.
 - In every mode, a coloured "P1/P2" bubble on the screen edge points at any player outside the camera view.
 - **Decision (2026-12-20, playtest 2):** **Free**. Players are never blocked; the camera pulls back to frame both, and the edge bubble covers anyone outside the view. Soft and Hard remain as config options for later level testing.
 - **Still open:** whether larger levels need dynamic split-screen (still Undecided).
@@ -78,6 +79,19 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - **Not included (Undecided):** invincibility frames, perfect dodge, stamina, cooldowns. With no cooldown, chained rolls average about 8 m/s against 7 m/s running, so rolling everywhere gains little.
 - **Placeholder visual:** the body tumbles forward once per roll.
 - Tuning in `Assets/Echo/Config/PlayerMovement.asset` under "Dodge roll".
+
+## D15 — Light-attack combo baseline (M3)
+- **Date:** 2026-12-20
+- **Input:** J on keyboard (left mouse button as an optional alternative), X on the controller.
+- **Combo:** three swings (Slash 1, Slash 2, Finisher). Each has startup, active and recovery phases, a short forward lunge, and a box hitbox that hits each target once per swing. Attacks start only on the ground and not mid-roll. Movement, jumping and rolling are locked during a swing; a roll or jump pressed near the end fires when it ends.
+- **Timing over mashing:** each swing has a chain window near its end. A press inside it, or up to 0.1 s before it (buffered), continues the combo. With **Mash Lockout** on (default), an earlier press drops the combo, so mashing only lands the first swing. A drop also adds a 0.25 s **stumble** to that swing's recovery and shows "too early" (added after playtest 1, which found mashing still got a little through as repeated first swings). After a swing ends there is a 0.2 s grace in which a press still continues the combo.
+- **Feel:** 0.06 s hit stop that freezes only the attacker and the target, never the other co-op player. The dummy flashes, wobbles and shows a damage number coloured by combo step.
+- **Not included:** cancelling a swing into a roll, aerial attacks, heavy attacks, attacks out of a roll (M4); health, damage effects, enemies (M5).
+- Tuning in `Assets/Echo/Config/LightCombo.asset`. Damage values are placeholders until health exists.
+
+## D16 — CharacterController minimum move distance is 0
+- **Date:** 2026-12-20
+- Unity's default (1 mm) silently drops the small per-frame ground-stick move at high frame rates, so `isGrounded` flickers and blocks attacks and rolls. The player prefab sets it to 0, and a test enforces that.
 
 ---
 

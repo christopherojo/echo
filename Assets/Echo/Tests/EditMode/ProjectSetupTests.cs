@@ -27,6 +27,8 @@ namespace Echo.Tests.EditMode
 
         [TestCase(typeof(PlayerJoinManager))]
         [TestCase(typeof(OffscreenPlayerIndicators))]
+        [TestCase(typeof(Echo.Combat.TrainingDummy))]
+        [TestCase(typeof(Echo.CameraRig.SharedCameraRig))]
         public void ArenaScene_ComponentReferencesAreAllAssigned(Type componentType)
         {
             Scene scene = EditorSceneManager.OpenScene(ArenaSceneBuilder.ScenePath, OpenSceneMode.Additive);
@@ -51,6 +53,16 @@ namespace Echo.Tests.EditMode
             Assert.That(prefab, Is.Not.Null);
 
             AssertAllReferencesAssigned(prefab.GetComponent<Echo.Player.PlayerController>());
+            AssertAllReferencesAssigned(prefab.GetComponent<Echo.Combat.PlayerCombat>());
+        }
+
+        [Test]
+        public void PlayerPrefab_CharacterControllerKeepsTinyMoves()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArenaSceneBuilder.PlayerPrefabPath);
+
+            // A non-zero minimum drops the per-frame ground-stick move at high frame rates, so grounding flickers.
+            Assert.That(prefab.GetComponent<CharacterController>().minMoveDistance, Is.EqualTo(0f));
         }
 
         static void AssertAllReferencesAssigned(Component component)

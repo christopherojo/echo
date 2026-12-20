@@ -1,4 +1,6 @@
 using System.IO;
+using Echo.CameraRig;
+using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
@@ -24,6 +26,7 @@ namespace Echo.Editor
         public const string PlayerPrefabPath = "Assets/Echo/Prefabs/Player.prefab";
         public const string MovementConfigPath = "Assets/Echo/Config/PlayerMovement.asset";
         public const string PartyConfigPath = "Assets/Echo/Config/Party.asset";
+        public const string ComboConfigPath = "Assets/Echo/Config/LightCombo.asset";
         public const string ControlsPath = "Assets/Echo/Input/EchoControls.inputactions";
         public const string GroundName = "Ground";
 
@@ -32,14 +35,9 @@ namespace Echo.Editor
         const float WallHeight = 3f;
 
         // Fixed elevated three-quarter view (D4 in docs/DECISIONS.md).
+        // Distances and framing come from PartyConfig via SharedCameraRig, so they can be tuned live.
         const float CameraPitch = 50f;
-        const float CameraDistance = 24f;
         const float CameraFieldOfView = 40f;
-
-        // Group framing: how much of the screen the players fill, and how far the camera may dolly in (-) / out (+) (m).
-        // Max pull-back is sized so the whole 40 m arena fits on screen.
-        const float CameraFramingSize = 0.7f;
-        static readonly Vector2 CameraDollyRange = new Vector2(-6f, 34f);
 
         // Character dimensions (m).
         const float PlayerHeight = 1.8f;
@@ -53,6 +51,7 @@ namespace Echo.Editor
 
             var movement = LoadOrCreateAsset<MovementConfig>(MovementConfigPath);
             var party = LoadOrCreateAsset<PartyConfig>(PartyConfigPath);
+            var combo = LoadOrCreateAsset<ComboConfig>(ComboConfigPath);
             var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
             if (controls == null)
             {
@@ -62,11 +61,14 @@ namespace Echo.Editor
             Material groundMaterial = LoadOrCreateMaterial("Ground", new Color(0.72f, 0.72f, 0.7f));
             Material obstacleMaterial = LoadOrCreateMaterial("Obstacle", new Color(0.42f, 0.47f, 0.55f));
             Material playerMaterial = LoadOrCreateMaterial("Player", Color.white);
-            PlayerController playerPrefab = BuildPlayerPrefab(movement, playerMaterial);
+            Material dummyMaterial = LoadOrCreateMaterial("Dummy", new Color(0.78f, 0.62f, 0.42f));
+            PlayerController playerPrefab = BuildPlayerPrefab(movement, combo, playerMaterial);
 
             CreateLight();
             CreateArena(groundMaterial, obstacleMaterial);
-            (Transform mainCamera, CinemachineTargetGroup targetGroup) = CreateCameraRig();
+            CreateTrainingDummy("Training Dummy A", new Vector3(-2.5f, 0f, -6f), dummyMaterial);
+            CreateTrainingDummy("Training Dummy B", new Vector3(2.5f, 0f, -6f), dummyMaterial);
+            (Transform mainCamera, CinemachineTargetGroup targetGroup) = CreateCameraRig(party);
             Transform spawnPoint = new GameObject("Player Spawn").transform;
             spawnPoint.position = new Vector3(0f, 0.05f, 0f);
             PlayerJoinManager joinManager = CreateJoinManager(playerPrefab, controls, party, spawnPoint, targetGroup, mainCamera);
@@ -79,7 +81,7 @@ namespace Echo.Editor
             Debug.Log($"[Echo] Arena scene written to {ScenePath}");
         }
 
-        static PlayerController BuildPlayerPrefab(MovementConfig movement, Material material)
+        static PlayerController BuildPlayerPrefab(MovementConfig movement, ComboConfig combo, Material material)
         {
             var root = new GameObject("Player");
             var characterController = root.AddComponent<CharacterController>();
@@ -89,6 +91,8 @@ namespace Echo.Editor
             characterController.stepOffset = 0.3f;
             characterController.slopeLimit = 45f;
             characterController.skinWidth = 0.04f;
+            // Default 1 mm would drop the small per-frame ground-stick move at high frame rates and flicker isGrounded.
+            characterController.minMoveDistance = 0f;
 
             // Visual pivot at mid-height so the placeholder roll tumbles around the body's centre.
             var visual = new GameObject("Visual").transform;
@@ -104,16 +108,57 @@ namespace Echo.Editor
             facing.transform.localPosition = new Vector3(0f, PlayerHeight * 0.22f, PlayerRadius);
             facing.transform.localScale = new Vector3(0.3f, 0.2f, 0.35f);
 
+            // Placeholder sword: pivot at the right hand, blade pointing forward; PlayerCombat swings its yaw.
+            var swordPivot = new GameObject("Sword Pivot").transform;
+            swordPivot.SetParent(visual, false);
+            swordPivot.localPosition = new Vector3(PlayerRadius * 0.9f, 0.1f, 0.1f);
+            GameObject blade = CreateVisual(PrimitiveType.Cube, "Blade", swordPivot, material);
+            blade.transform.localPosition = new Vector3(0f, 0f, 0.6f);
+            blade.transform.localScale = new Vector3(0.08f, 0.05f, 1.1f);
+
             var controller = root.AddComponent<PlayerController>();
             var serialized = new SerializedObject(controller);
             serialized.FindProperty("_config").objectReferenceValue = movement;
             serialized.FindProperty("_visual").objectReferenceValue = visual;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
+            var combat = root.AddComponent<PlayerCombat>();
+            var serializedCombat = new SerializedObject(combat);
+            serializedCombat.FindProperty("_config").objectReferenceValue = combo;
+            serializedCombat.FindProperty("_swordPivot").objectReferenceValue = swordPivot;
+            serializedCombat.ApplyModifiedPropertiesWithoutUndo();
+
             EnsureFolder(Path.GetDirectoryName(PlayerPrefabPath));
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<PlayerController>();
+        }
+
+        static void CreateTrainingDummy(string name, Vector3 position, Material material)
+        {
+            var root = new GameObject(name);
+            root.transform.position = position;
+            root.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
+            var collider = root.AddComponent<CapsuleCollider>();
+            collider.radius = 0.45f;
+            collider.height = 1.8f;
+            collider.center = new Vector3(0f, 0.9f, 0f);
+
+            // Pivot at the base so hits tilt the dummy like a weighted punching bag.
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+
+            GameObject body = CreateVisual(PrimitiveType.Capsule, "Body", visual, material);
+            body.transform.localPosition = new Vector3(0f, 0.8f, 0f);
+            body.transform.localScale = new Vector3(0.9f, 0.8f, 0.9f);
+            GameObject head = CreateVisual(PrimitiveType.Sphere, "Head", visual, material);
+            head.transform.localPosition = new Vector3(0f, 1.75f, 0f);
+            head.transform.localScale = new Vector3(0.5f, 0.5f, 0.5f);
+
+            var dummy = root.AddComponent<TrainingDummy>();
+            var serialized = new SerializedObject(dummy);
+            serialized.FindProperty("_visual").objectReferenceValue = visual;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static GameObject CreateVisual(PrimitiveType shape, string name, Transform parent, Material material)
@@ -169,7 +214,7 @@ namespace Echo.Editor
             return block;
         }
 
-        static (Transform mainCamera, CinemachineTargetGroup targetGroup) CreateCameraRig()
+        static (Transform mainCamera, CinemachineTargetGroup targetGroup) CreateCameraRig(PartyConfig party)
         {
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
             cameraObject.AddComponent<Camera>().fieldOfView = CameraFieldOfView;
@@ -180,7 +225,7 @@ namespace Echo.Editor
             var targetGroup = groupObject.AddComponent<CinemachineTargetGroup>();
 
             Quaternion rotation = Quaternion.Euler(CameraPitch, 0f, 0f);
-            Vector3 offset = rotation * new Vector3(0f, 0f, -CameraDistance);
+            Vector3 offset = rotation * new Vector3(0f, 0f, -party.CameraClosestDistance);
 
             var virtualCameraObject = new GameObject("Shared Camera");
             virtualCameraObject.transform.SetPositionAndRotation(offset, rotation);
@@ -203,8 +248,15 @@ namespace Echo.Editor
             var framing = virtualCameraObject.AddComponent<CinemachineGroupFraming>();
             framing.FramingMode = CinemachineGroupFraming.FramingModes.HorizontalAndVertical;
             framing.SizeAdjustment = CinemachineGroupFraming.SizeAdjustmentModes.DollyOnly;
-            framing.FramingSize = CameraFramingSize;
-            framing.DollyRange = CameraDollyRange;
+            framing.FramingSize = party.CameraFramingSize;
+            framing.DollyRange = SharedCameraRig.DollyRangeFor(party.CameraClosestDistance, party.CameraFarthestDistance);
+
+            var rig = virtualCameraObject.AddComponent<SharedCameraRig>();
+            var serializedRig = new SerializedObject(rig);
+            serializedRig.FindProperty("_config").objectReferenceValue = party;
+            serializedRig.FindProperty("_follow").objectReferenceValue = follow;
+            serializedRig.FindProperty("_framing").objectReferenceValue = framing;
+            serializedRig.ApplyModifiedPropertiesWithoutUndo();
 
             return (cameraObject.transform, targetGroup);
         }

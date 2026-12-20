@@ -204,6 +204,36 @@ namespace Echo.Tests.EditMode
             Assert.That(_motor.Velocity.y, Is.LessThan(0f));
         }
 
+        static MotorInput Locked(Vector2 lockedVelocity, bool dodge = false, bool jump = false) =>
+            new MotorInput(Vector2.right, jump, jump, isGrounded: true, dodgePressed: dodge, facing: FacingForward,
+                isLocked: true, lockedHorizontalVelocity: lockedVelocity);
+
+        [Test]
+        public void Locked_UsesExactlyTheLockedVelocity()
+        {
+            _motor.Tick(Locked(new Vector2(0f, 2f)), Dt);
+
+            Assert.That(Horizontal(_motor.Velocity), Is.EqualTo(new Vector2(0f, 2f)));
+        }
+
+        [Test]
+        public void Locked_BlocksRollAndJump()
+        {
+            _motor.Tick(Locked(Vector2.zero, dodge: true, jump: true), Dt);
+
+            Assert.That(_motor.IsRolling, Is.False);
+            Assert.That(_motor.Velocity.y, Is.LessThanOrEqualTo(0f));
+        }
+
+        [Test]
+        public void Locked_RollPressedNearEnd_FiresWhenUnlocked()
+        {
+            _motor.Tick(Locked(Vector2.zero, dodge: true), Dt);
+            _motor.Tick(Ground(Vector2.right), Dt);
+
+            Assert.That(_motor.IsRolling, Is.True);
+        }
+
         [Test]
         public void RollProgress_GoesFromZeroToOne()
         {

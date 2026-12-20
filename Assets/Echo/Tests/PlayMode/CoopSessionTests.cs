@@ -165,6 +165,47 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SoloCamera_StaysAtLeastTheClosestDistanceAway()
+        {
+            yield return LoadArena();
+            yield return new WaitForSeconds(1.5f);
+
+            var party = UnityEditor.AssetDatabase.LoadAssetAtPath<PartyConfig>("Assets/Echo/Config/Party.asset");
+            float distance = Vector3.Distance(Camera.main.transform.position, _manager.Players[0].transform.position);
+
+            Assert.That(distance, Is.GreaterThanOrEqualTo(party.CameraClosestDistance - 1f));
+        }
+
+        [UnityTest]
+        public IEnumerator Coop_PlayersFarApartInArena_BothStayOnScreen()
+        {
+            yield return LoadArena();
+            yield return Tap(_gamepad.startButton);
+            Assume.That(_manager.Players.Count, Is.EqualTo(2));
+
+            Teleport(_manager.Players[0], new Vector3(-14f, 0.05f, -2f));
+            Teleport(_manager.Players[1], new Vector3(14f, 0.05f, 2f));
+            yield return new WaitForSeconds(2.5f);
+
+            var indicators = Object.FindAnyObjectByType<OffscreenPlayerIndicators>();
+            for (int i = 0; i < 2; i++)
+            {
+                Vector3 viewport = Camera.main.WorldToViewportPoint(_manager.Players[i].transform.position + Vector3.up);
+                Assert.That(viewport.x, Is.InRange(0f, 1f), $"Player {i + 1} should be on screen horizontally.");
+                Assert.That(viewport.y, Is.InRange(0f, 1f), $"Player {i + 1} should be on screen vertically.");
+                Assert.That(indicators.IsShowing(i), Is.False);
+            }
+        }
+
+        static void Teleport(PlayerController player, Vector3 position)
+        {
+            var characterController = player.GetComponent<CharacterController>();
+            characterController.enabled = false;
+            player.transform.position = position;
+            characterController.enabled = true;
+        }
+
+        [UnityTest]
         public IEnumerator Join_WithKeyboardWhenItIsTheOnlyDevice_IsRefused()
         {
             yield return LoadArena();

@@ -34,6 +34,15 @@ namespace Echo.Session
         [Min(0f)] public float JoinSpawnOffset = 2f;
 
         [Header("Camera")]
+        [Tooltip("Closest the shared camera gets to the players, e.g. when solo (m along the view direction).")]
+        [Min(1f)] public float CameraClosestDistance = 26f;
+
+        [Tooltip("Farthest the shared camera pulls back to keep every player in frame (m).")]
+        [Min(1f)] public float CameraFarthestDistance = 58f;
+
+        [Tooltip("How much of the screen the players' bounding box should fill (1 = whole screen).")]
+        [Range(0.1f, 1.5f)] public float CameraFramingSize = 0.7f;
+
         [Tooltip("Radius each player contributes to camera framing (m).")]
         [Min(0f)] public float CameraFramingRadius = 1.5f;
 
