@@ -7,16 +7,27 @@ namespace Echo.Player
 {
     public enum HitResult
     {
+        /// <summary>Dead, or protected after a stagger: nothing happened.</summary>
         Ignored,
+
+        /// <summary>Took damage but kept control.</summary>
         Hurt,
+
+        /// <summary>Took damage and lost control (hit mid-attack).</summary>
+        Staggered,
+
         Killed,
     }
 
-    /// <summary>Engine-independent player health, hit stun, death and respawn timing.</summary>
+    /// <summary>
+    /// Engine-independent player health, hit stun, death and respawn timing. Only a hit that lands while the player is
+    /// committed (attacking, or recovering from a parry) staggers; a stagger is followed by a short protection window.
+    /// </summary>
     public sealed class PlayerLife
     {
         readonly PlayerVitalsConfig _config;
         float _stunTimer;
+        float _protectionTimer;
 
         public PlayerLife(PlayerVitalsConfig config)
         {
@@ -28,25 +39,63 @@ namespace Echo.Player
         public bool IsDead => Health.IsDead;
         public bool IsStunned => !IsDead && _stunTimer > 0f;
 
+        /// <summary>After a stagger: enemy hits miss until this runs out or the player attacks.</summary>
+        public bool IsProtected => !IsDead && _protectionTimer > 0f;
+
         /// <summary>Seconds until respawn while dead; 0 otherwise.</summary>
         public float RespawnTimeLeft { get; private set; }
 
-        public HitResult TakeHit(float damage)
+        /// <summary>An enemy hit. <paramref name="committed"/>: the player was mid-attack or recovering from a parry.</summary>
+        public HitResult TakeHit(float damage, bool committed)
+        {
+            if (IsDead || IsProtected)
+            {
+                return HitResult.Ignored;
+            }
+
+            if (Damage(damage))
+            {
+                return HitResult.Killed;
+            }
+
+            if (!committed)
+            {
+                return HitResult.Hurt;
+            }
+
+            _stunTimer = _config.HitStunDuration;
+            _protectionTimer = _config.StaggerProtection;
+            return HitResult.Staggered;
+        }
+
+        /// <summary>Falling into a pit: always applies, never staggers.</summary>
+        public HitResult TakeFallDamage(float damage)
         {
             if (IsDead)
             {
                 return HitResult.Ignored;
             }
 
-            if (Health.Damage(damage))
+            return Damage(damage) ? HitResult.Killed : HitResult.Hurt;
+        }
+
+        /// <summary>The player attacked: the post-stagger protection is for escaping, not for trading hits.</summary>
+        public void EndProtection()
+        {
+            _protectionTimer = 0f;
+        }
+
+        bool Damage(float damage)
+        {
+            if (!Health.Damage(damage))
             {
-                _stunTimer = 0f;
-                RespawnTimeLeft = _config.RespawnDelay;
-                return HitResult.Killed;
+                return false;
             }
 
-            _stunTimer = _config.HitStunDuration;
-            return HitResult.Hurt;
+            _stunTimer = 0f;
+            _protectionTimer = 0f;
+            RespawnTimeLeft = _config.RespawnDelay;
+            return true;
         }
 
         /// <summary>Advances stun and respawn timers. Returns true on the tick the player should respawn.</summary>
@@ -55,6 +104,7 @@ namespace Echo.Player
             if (!IsDead)
             {
                 _stunTimer = Mathf.Max(0f, _stunTimer - deltaTime);
+                _protectionTimer = Mathf.Max(0f, _protectionTimer - deltaTime);
                 return false;
             }
 
@@ -66,6 +116,7 @@ namespace Echo.Player
         {
             Health.Restore();
             _stunTimer = 0f;
+            _protectionTimer = 0f;
             RespawnTimeLeft = 0f;
         }
 

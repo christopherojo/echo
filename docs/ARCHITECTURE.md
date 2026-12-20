@@ -78,7 +78,8 @@ PlayerJoinManager ── owns ──> PlayerDeviceRoster        (who owns which 
 - `WaveArena` runs the encounter: `EncounterState` (pure C#) decides when to spawn each wave, when it is cleared and
   when the party has wiped; `WaveArena` spawns enemies (alert, so they hunt at any range), handles the boss's summons
   and shows the start circle. `ArenaHud` displays the wave status, banners and the boss bars.
-- `PlayerLife` (pure C#) owns player health, hit stun, death and the respawn timer and position rule; `PlayerController`
+- `ParryState` (pure C#) owns the parry window and recovery; enemy attacks build an `IncomingHit` that says whether it can be parried and what happens to the attacker if it is.
+- `PlayerLife` (pure C#) owns player health, when a hit staggers (only when committed) and the post-stagger protection, hit stun, death and the respawn timer and position rule; `PlayerController`
   applies it (knockback, interrupting attacks and rolls, lying down while dead). `PlayerHealthBars` is the HUD.
 
 ## Camera

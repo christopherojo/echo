@@ -167,5 +167,31 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - **Clicks vs. the sword:** a mouse click doesn't count as an attack when the pointer is over UI or while placing enemies (`PointerGameplayBlock`). This applies everywhere, including the menus.
 - Placeholder look; no saved layouts, no enemy toggles (passive enemies, invincible dummies and so on). Those can come later if testing needs them.
 
+## D23 — Defense: when hits stagger, and parry (M10)
+Settles two Undecided items: invincibility (only after a stagger, never on the roll) and parries (yes). Perfect dodges stay undecided. Supersedes the hit-stun rule in D18.
+
+**When hits stagger**
+- An enemy hit only staggers the player if they were **committed**: mid-attack (including its recovery) or recovering from a parry. A stagger is 0.3 s of no control with knockback, and it interrupts the attack.
+- Any other hit just hurts: no stagger and no knockback. Rolls carry on, so you can always get away. This punishes greed, not just being hit, and avoids stunlocks without making the roll invincible.
+- After a stagger, further enemy hits miss for **0.8 s from the hit** (the player flickers), so you get about half a second to roll out. **Attacking ends it immediately**, so it can't be used to trade hits.
+- Falling into a pit ignores all of this.
+- Tuning is in `PlayerVitals.asset`: `HitStunDuration`, `StaggerProtection`.
+
+**The roll never gives invincibility.**
+
+**Parry** (L on keyboard, B on controller)
+- Only from neutral on the ground: not mid-attack, mid-roll or mid-air. The player stands still while parrying.
+- **0.15 s window** (the player tints cyan). A parryable hit landing in it does no damage, gives a short hit stop to both sides, and shows "Parry!".
+- After a success, 0.1 s before you can act, so you can counter. After a **whiff**, 0.4 s where you can't act and a hit staggers you. That cost, plus no restarting while busy, is what stops parry spam.
+- **What it does to enemies:**
+  - The Lunger is staggered for 1 s (`ParriedStaggerDuration`).
+  - Spitter shots are blocked, not sent back.
+  - The Bulwark's sweep costs it 35 poise (half its guard), which can break it. Its slam and charge can't be parried, so you have to roll.
+- Tuning is in `PlayerVitals.asset` (Parry section), the enemy configs (`ParriedStaggerDuration`, `ParriedHitStop`) and `Bulwark.asset` (`ParryPoiseDamage`).
+
+**Controls**
+- Controller roll moves to the left trigger (LT); B is now parry.
+- Keyboard: Left Shift rolls, L parries.
+
 ## Undecided — do not implement
-Progression, stamina, cooldowns, perfect dodges, parries, invincibility frames, weapons beyond the sword, classes, story, visual direction, dynamic split-screen.
+Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story, visual direction, dynamic split-screen.

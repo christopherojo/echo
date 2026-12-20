@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Echo.Combat
@@ -10,14 +11,22 @@ namespace Echo.Combat
         /// <summary>Horizontal direction the hit pushes the player (unit vector).</summary>
         public readonly Vector3 Direction;
 
-        /// <summary>Initial knockback speed (m/s).</summary>
+        /// <summary>Initial knockback speed (m/s), applied only if the hit staggers.</summary>
         public readonly float KnockbackSpeed;
 
-        public IncomingHit(float damage, Vector3 direction, float knockbackSpeed)
+        /// <summary>Whether a parry can negate it.</summary>
+        public readonly bool Parryable;
+
+        /// <summary>Called on the attacker when the hit is parried (null: nothing reacts, e.g. a projectile).</summary>
+        public readonly Action Parried;
+
+        public IncomingHit(float damage, Vector3 direction, float knockbackSpeed, bool parryable = false, Action parried = null)
         {
             Damage = damage;
             Direction = direction;
             KnockbackSpeed = knockbackSpeed;
+            Parryable = parryable;
+            Parried = parried;
         }
     }
 }

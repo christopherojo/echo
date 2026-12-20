@@ -14,6 +14,8 @@ namespace Echo.Player
     public sealed class PlayerController : MonoBehaviour
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly Color ParryColor = new Color(0.35f, 0.95f, 1f);
+        const float ProtectionFlickerPeriod = 0.12f;
 
         [SerializeField] MovementConfig _config;
         [SerializeField] PlayerVitalsConfig _vitals;
@@ -34,7 +36,10 @@ namespace Echo.Player
         bool _pendingDodge;
         bool _pendingAttack;
         bool _pendingHeavy;
+        bool _pendingParry;
         PlayerLife _life;
+        ParryState _parry;
+        Color _appliedColor;
         Vector2 _knockback;
         Vector3 _spawnPosition;
         Vector3 _visualRestPosition;
@@ -49,6 +54,7 @@ namespace Echo.Player
 
         /// <summary>Health, stun and respawn state (read-only use, e.g. the HUD).</summary>
         public PlayerLife Life => _life;
+        public ParryState Parry => _parry;
         public PlayerInputSource InputSource => _input;
         public Color Color { get; private set; } = Color.white;
 
@@ -72,6 +78,7 @@ namespace Echo.Player
             _motor = new CharacterMotor(_config);
             _combat = GetComponent<PlayerCombat>();
             _life = new PlayerLife(_vitals);
+            _parry = new ParryState(_vitals);
             if (_visual != null)
             {
                 _visualRestPosition = _visual.localPosition;
@@ -87,15 +94,35 @@ namespace Echo.Player
         /// <summary>An enemy attack connected: lose health, get knocked back and stunned, or die.</summary>
         public void ReceiveHit(in IncomingHit hit)
         {
-            HitResult result = _life.TakeHit(hit.Damage);
+            if (_life.IsDead)
+            {
+                return;
+            }
+
+            if (hit.Parryable && _parry.TryDeflect())
+            {
+                hit.Parried?.Invoke();
+                _hitStopTimer = Mathf.Max(_hitStopTimer, _vitals.ParryHitStop);
+                FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "Parry!", ParryColor);
+                return;
+            }
+
+            // Only a hit taken while committed (attacking, or recovering from a parry) staggers.
+            bool committed = IsAttacking || _parry.Phase == ParryPhase.Recovering;
+            HitResult result = _life.TakeHit(hit.Damage, committed);
             if (result == HitResult.Ignored)
             {
                 return;
             }
 
-            _combat?.Interrupt();
-            _motor.CancelRoll();
-            _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * hit.KnockbackSpeed;
+            if (result == HitResult.Staggered)
+            {
+                _combat?.Interrupt();
+                _motor.CancelRoll();
+                _parry.Cancel();
+                _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * hit.KnockbackSpeed;
+            }
+
             _flashTimer = _vitals.HitFlashDuration;
             ApplyColor(Color.white);
             FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(hit.Damage)}", new Color(1f, 0.3f, 0.3f));
@@ -118,6 +145,7 @@ namespace Echo.Player
             _pendingDodge |= _input.DodgePressedThisFrame;
             _pendingAttack |= _input.AttackPressedThisFrame;
             _pendingHeavy |= _input.HeavyAttackPressedThisFrame;
+            _pendingParry |= _input.ParryPressedThisFrame;
             float deltaTime = Time.deltaTime;
             if (_life.IsDead)
             {
@@ -130,7 +158,7 @@ namespace Echo.Player
                 return;
             }
 
-            UpdateFlash(deltaTime);
+            UpdateTint(deltaTime);
             if (_hitStopTimer > 0f)
             {
                 _hitStopTimer -= deltaTime;
@@ -159,11 +187,27 @@ namespace Echo.Player
             if (stunned)
             {
                 // Hit stun: no control, presses are dropped, knockback fades.
+                _parry.Cancel();
                 ClearPendingPresses();
                 _knockback = Vector2.MoveTowards(_knockback, Vector2.zero, _vitals.KnockbackDeceleration * deltaTime);
             }
 
             bool grounded = _characterController.isGrounded;
+
+            // Parry: only from neutral on the ground (not mid-attack or mid-roll); while busy, nothing else can start.
+            _parry.Tick(deltaTime);
+            bool comboBusy = _combat != null && _combat.Combo.IsAttacking;
+            if (_pendingParry && !stunned && grounded && !_motor.IsRolling && !comboBusy)
+            {
+                _parry.TryStart();
+            }
+
+            bool parrying = _parry.IsBusy;
+            if (parrying)
+            {
+                _pendingAttack = _pendingHeavy = _pendingJump = _pendingDodge = false;
+            }
+
             float hitStop = 0f;
             bool attacking = false;
             Vector2 attackVelocity = Vector2.zero;
@@ -178,6 +222,7 @@ namespace Echo.Player
                 ComboState combo = _combat.Combo;
                 if (combo.StartedThisTick)
                 {
+                    _life.EndProtection();
                     if (_motor.IsRolling)
                     {
                         _motor.CancelRoll();
@@ -204,7 +249,7 @@ namespace Echo.Player
             }
 
             var motorInput = new MotorInput(move, _pendingJump, _input.JumpHeld, grounded, _pendingDodge, facing,
-                isLocked: attacking || stunned, lockedHorizontalVelocity: attackVelocity, gravityScale: gravityScale);
+                isLocked: attacking || stunned || parrying, lockedHorizontalVelocity: attackVelocity, gravityScale: gravityScale);
             ClearPendingPresses();
 
             Vector3 delta = _motor.Tick(motorInput, deltaTime);
@@ -220,7 +265,7 @@ namespace Echo.Player
             {
                 FaceExactly(_motor.RollDirection);
             }
-            else if (!attacking && !stunned)
+            else if (!attacking && !stunned && !parrying)
             {
                 FaceDirection(move);
             }
@@ -231,20 +276,34 @@ namespace Echo.Player
 
         void ClearPendingPresses()
         {
-            _pendingJump = _pendingDodge = _pendingAttack = _pendingHeavy = false;
+            _pendingJump = _pendingDodge = _pendingAttack = _pendingHeavy = _pendingParry = false;
         }
 
-        void UpdateFlash(float deltaTime)
+        /// <summary>Hit flash, then the parry window (cyan), then a flicker while protected after a stagger.</summary>
+        void UpdateTint(float deltaTime)
         {
-            if (_flashTimer <= 0f)
+            if (_flashTimer > 0f)
             {
-                return;
+                _flashTimer -= deltaTime;
             }
 
-            _flashTimer -= deltaTime;
-            if (_flashTimer <= 0f)
+            Color target = Color;
+            if (_flashTimer > 0f)
             {
-                ApplyColor(Color);
+                target = Color.white;
+            }
+            else if (_parry.Phase == ParryPhase.Active)
+            {
+                target = ParryColor;
+            }
+            else if (_life.IsProtected && Mathf.Repeat(Time.time, ProtectionFlickerPeriod) < ProtectionFlickerPeriod * 0.5f)
+            {
+                target = Color.Lerp(Color, Color.white, 0.6f);
+            }
+
+            if (target != _appliedColor)
+            {
+                ApplyColor(target);
             }
         }
 
@@ -254,9 +313,10 @@ namespace Echo.Player
             Teleport(_spawnPosition);
             _motor.Stop();
             _combat?.Interrupt();
+            _parry.Cancel();
             _knockback = Vector2.zero;
             FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(_vitals.FallDamage)}", new Color(1f, 0.3f, 0.3f));
-            if (_life.TakeHit(_vitals.FallDamage) == HitResult.Killed)
+            if (_life.TakeFallDamage(_vitals.FallDamage) == HitResult.Killed)
             {
                 Die();
             }
@@ -304,6 +364,7 @@ namespace Echo.Player
             _life.Respawn();
             _motor.Stop();
             _combat?.Interrupt();
+            _parry.Cancel();
             _knockback = Vector2.zero;
             if (_visual != null)
             {
@@ -383,6 +444,7 @@ namespace Echo.Player
 
         void ApplyColor(Color color)
         {
+            _appliedColor = color;
             var block = new MaterialPropertyBlock();
             block.SetColor(BaseColorId, color);
             foreach (Renderer meshRenderer in GetComponentsInChildren<Renderer>())

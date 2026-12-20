@@ -11,7 +11,8 @@ namespace Echo.Menus
         {
             { "Move", "WASD / arrow keys", "Left stick / D-pad" },
             { "Jump (hold for higher)", "Space", "A" },
-            { "Dodge roll", "Left Shift", "B" },
+            { "Dodge roll", "Left Shift", "Left trigger (LT)" },
+            { "Parry", "L", "B" },
             { "Attack (light combo)", "J / left mouse", "X" },
             { "Heavy attack", "K / right mouse", "Y" },
             { "Pause", "Esc", "Tap Start (Menu)" },

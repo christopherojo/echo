@@ -28,7 +28,8 @@ Open `Assets/Echo/Scenes/MainMenu.unity` and press Play (or open `Level01.unity`
 |--------|----------|-----------------|
 | Move | WASD / arrow keys | Left stick / D-pad |
 | Jump (hold for higher) | Space | A |
-| Dodge roll | Left Shift | B |
+| Dodge roll | Left Shift | Left trigger (LT) |
+| Parry | L | B |
 | Attack (light combo) | J (or left mouse) | X |
 | Heavy attack | K (or right mouse) | Y |
 | Pause | Esc | Tap Start (Menu) |

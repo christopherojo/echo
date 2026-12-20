@@ -14,6 +14,9 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 | M7 | First level slice | A greybox level: jump section over pits, ledges, three fights with the existing enemies, checkpoints, falls back to the last checkpoint, and a boss room with the Bulwark. No Undecided items. Playtested. |
 | M8 | Menus and settings | Basic title screen (Level 01, Arena, Settings, Quit), pause menu any player can open (Resume, Restart, Settings, Quit to title), and a settings screen: display mode, resolution, V-Sync, frame-rate cap, master volume, and a controls reference. Saved between runs. Works with mouse, keyboard and controller. Placeholder look. Playtested. |
 | M9 | Training ground | A test scene with training dummies where you click to spawn enemies (Lunger, Spitter, Bulwark), plus clear-all. Reachable from the title screen. Playtested. |
+| M10 | Defense | Hits only stagger you if you were mid-attack (then a short window to roll out); otherwise you keep control. Rolling never makes you invincible. Parry (L / B): a short window that negates a melee hit or a projectile and staggers the attacker; a missed parry leaves you briefly open. Controller roll moves to the left trigger. Playtested in the training ground. |
+| M11 | Attack polish | Smoother aerial and dash slashes; aerial heavy becomes an overhead downward smash; dash heavy becomes a roll into a sword lunge. Playtested. |
+| M12 | Player character | Original player character and sword built from simple shapes (concepts from 2026-12-20), with per-player colors for co-op. Settles the first part of visual direction. Playtested. |
 
 ## Status
 - **M0:** complete (2026-12-19). EditMode 3/3 and PlayMode 2/2 pass in batch mode; Windows build succeeds.
@@ -26,3 +29,4 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 - **M7:** implemented 2026-12-20 (D20); EditMode 158/158 and PlayMode 36/36 pass. Playtest accepted ("fine for now"). **Complete (2026-12-20).**
 - **M8:** implemented 2026-12-20 (D21); EditMode 167/167 and PlayMode 42/42 pass. Playtest accepted. **Complete (2026-12-20).**
 - **M9:** implemented 2026-12-20 (D22); EditMode 173/173 and PlayMode 45/45 pass. **Awaiting human playtest** (`docs/playtests/2026-12-20-M9.md`).
+- **M10:** implemented 2026-12-20 (D23); EditMode 182/182 and PlayMode 51/51 pass. **Awaiting human playtest** (`docs/playtests/2026-12-20-M10.md`).

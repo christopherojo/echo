@@ -153,6 +153,23 @@ namespace Echo.Enemies
             }
         }
 
+        /// <summary>A player parried one of its attacks: a long stagger, or for the Bulwark a chunk of poise.</summary>
+        void OnParried()
+        {
+            if (IsDead)
+            {
+                return;
+            }
+
+            _hitStopTimer = Mathf.Max(_hitStopTimer, _config.ParriedHitStop);
+            _melee?.Stagger(_config.ParriedStaggerDuration);
+            _ranged?.Stagger(_config.ParriedStaggerDuration);
+            if (_boss != null && _boss.TakePoiseDamage(((BossConfig)_config).ParryPoiseDamage))
+            {
+                FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "BREAK!", new Color(1f, 0.85f, 0.3f));
+            }
+        }
+
         void Update()
         {
             float dt = Time.deltaTime;
@@ -291,7 +308,7 @@ namespace Echo.Enemies
                     continue;
                 }
 
-                player.ReceiveHit(new IncomingHit(config.Damage, transform.forward, config.PlayerKnockbackSpeed));
+                player.ReceiveHit(new IncomingHit(config.Damage, transform.forward, config.PlayerKnockbackSpeed, parryable: true, parried: OnParried));
             }
         }
 

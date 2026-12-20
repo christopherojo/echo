@@ -168,11 +168,11 @@ namespace Echo.Tests.PlayMode
             Assert.That(player.IsRolling, Is.False, "The roll should have ended.");
 
             Vector3 start = player.transform.position;
-            Press(_gamepad.buttonEast, queueEventOnly: true);
+            Press(_gamepad.leftTrigger, queueEventOnly: true);
             yield return null;
             yield return null;
             Assert.That(player.IsRolling, Is.True, "Controller B should start a roll.");
-            Release(_gamepad.buttonEast, queueEventOnly: true);
+            Release(_gamepad.leftTrigger, queueEventOnly: true);
             yield return new WaitForSeconds(0.7f);
             Assert.That(Vector3.Distance(start, player.transform.position), Is.GreaterThan(2.5f), "A roll should cover ground.");
         }

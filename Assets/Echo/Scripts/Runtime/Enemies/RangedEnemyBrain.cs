@@ -18,6 +18,7 @@ namespace Echo.Enemies
     {
         readonly RangedEnemyConfig _config;
         float _timer;
+        float _staggerDuration;
         float _shotTimer;
 
         public RangedEnemyBrain(RangedEnemyConfig config, Vector2 facing)
@@ -54,7 +55,7 @@ namespace Echo.Enemies
             switch (State)
             {
                 case RangedState.Stagger:
-                    if (_timer >= _config.StaggerDuration)
+                    if (_timer >= _staggerDuration)
                     {
                         Enter(RangedState.Reposition);
                     }
@@ -116,8 +117,15 @@ namespace Echo.Enemies
         /// <summary>Interrupts whatever it was doing, including aiming.</summary>
         public void Stagger()
         {
+            Stagger(_config.StaggerDuration);
+        }
+
+        /// <summary>Interrupts it for <paramref name="duration"/> seconds (longer when its attack was parried).</summary>
+        public void Stagger(float duration)
+        {
             if (!IsDead)
             {
+                _staggerDuration = duration;
                 Enter(RangedState.Stagger);
             }
         }

@@ -1,0 +1,152 @@
+using System.Collections;
+using Echo.Combat;
+using Echo.Enemies;
+using Echo.Menus;
+using Echo.Player;
+using Echo.Session;
+using Echo.Training;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+
+namespace Echo.Tests.PlayMode
+{
+    /// <summary>The M10 defense rules in the training ground: when hits stagger, and parrying.</summary>
+    public class DefenseTests : InputTestFixture
+    {
+        Keyboard _keyboard;
+        Gamepad _gamepad;
+        PlayerController _player;
+        TrainingSpawner _spawner;
+
+        public override void Setup()
+        {
+            base.Setup();
+
+            // Batch-mode runs can lose window focus mid-test, which makes the Input System drop keyboard events.
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        }
+
+        IEnumerator LoadTraining()
+        {
+            _keyboard = InputSystem.AddDevice<Keyboard>();
+            _gamepad = InputSystem.AddDevice<Gamepad>();
+            yield return SceneManager.LoadSceneAsync(SceneNames.Training, LoadSceneMode.Single);
+            yield return null;
+            _player = Object.FindAnyObjectByType<PlayerJoinManager>().Players[0];
+            _spawner = Object.FindAnyObjectByType<TrainingSpawner>();
+            yield return new WaitForSeconds(0.3f);
+        }
+
+        IEnumerator Tap(ButtonControl button)
+        {
+            Press(button, queueEventOnly: true);
+            yield return null;
+            Release(button, queueEventOnly: true);
+            yield return null;
+        }
+
+        static IEnumerator WaitUntil(System.Func<bool> condition, float seconds, string what)
+        {
+            float end = Time.time + seconds;
+            while (!condition() && Time.time < end)
+            {
+                yield return null;
+            }
+
+            Assert.That(condition(), Is.True, what);
+        }
+
+        [UnityTest]
+        public IEnumerator HitWhileIdle_HurtsButDoesNotStagger()
+        {
+            yield return LoadTraining();
+            float before = _player.Life.Health.Current;
+
+            _player.ReceiveHit(new IncomingHit(10f, Vector3.back, 5f));
+            yield return null;
+
+            Assert.That(_player.Life.Health.Current, Is.EqualTo(before - 10f));
+            Assert.That(_player.IsStunned, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator HitMidAttack_Staggers_ThenTheNextHitMisses()
+        {
+            yield return LoadTraining();
+            yield return Tap(_keyboard.jKey);
+            Assume.That(_player.IsAttacking, Is.True);
+            float before = _player.Life.Health.Current;
+
+            _player.ReceiveHit(new IncomingHit(10f, Vector3.back, 5f));
+            _player.ReceiveHit(new IncomingHit(10f, Vector3.back, 5f));
+            yield return null;
+
+            Assert.That(_player.IsStunned, Is.True);
+            Assert.That(_player.Life.IsProtected, Is.True);
+            Assert.That(_player.Life.Health.Current, Is.EqualTo(before - 10f), "The second hit missed.");
+        }
+
+        [UnityTest]
+        public IEnumerator ParryButtons_OpenTheWindow_OnKeyboardAndController()
+        {
+            yield return LoadTraining();
+
+            yield return Tap(_keyboard.lKey);
+            Assert.That(_player.Parry.IsBusy, Is.True, "L parries.");
+            yield return WaitUntil(() => !_player.Parry.IsBusy, 2f, "Recovered.");
+
+            yield return Tap(_gamepad.buttonEast);
+            Assert.That(_player.Parry.IsBusy, Is.True, "B parries.");
+        }
+
+        [UnityTest]
+        public IEnumerator ParryingALunger_NegatesTheHit_AndStaggersIt()
+        {
+            yield return LoadTraining();
+            Vector3 front = _player.transform.position + _player.transform.forward * 1.6f;
+            Enemy lunger = _spawner.Spawn(TrainingEnemy.Lunger, front);
+            float before = _player.Life.Health.Current;
+
+            // Parry just before its lunge connects (the buttons are covered by ParryButtons_OpenTheWindow_...).
+            yield return WaitUntil(() => lunger.Melee.WindupProgress >= 0.95f, 6f, "Lunger winds up.");
+            Assume.That(_player.Parry.TryStart(), Is.True);
+            yield return WaitUntil(() => _player.Parry.Succeeded || _player.Life.Health.Current < before, 2f, "The lunge resolved.");
+
+            Assert.That(_player.Parry.Succeeded, Is.True, "Parried.");
+            Assert.That(_player.Life.Health.Current, Is.EqualTo(before));
+            Assert.That(lunger.Melee.State, Is.EqualTo(MeleeState.Stagger));
+        }
+
+        [UnityTest]
+        public IEnumerator HitDuringWhiffRecovery_Staggers()
+        {
+            yield return LoadTraining();
+            yield return Tap(_keyboard.lKey);
+            yield return WaitUntil(() => _player.Parry.Phase == ParryPhase.Recovering, 1f, "Whiffed.");
+
+            _player.ReceiveHit(new IncomingHit(10f, Vector3.back, 5f, parryable: true));
+            yield return null;
+
+            Assert.That(_player.IsStunned, Is.True);
+            Assert.That(_player.Parry.IsBusy, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Gamepad_LeftTrigger_Rolls()
+        {
+            yield return LoadTraining();
+            Set(_gamepad.leftStick, Vector2.up);
+            yield return new WaitForSeconds(0.2f);
+            yield return Tap(_gamepad.leftTrigger);
+            yield return null;
+            Set(_gamepad.leftStick, Vector2.zero);
+
+            Assert.That(_player.IsRolling, Is.True);
+        }
+    }
+}

@@ -77,7 +77,7 @@ namespace Echo.Enemies
                 var player = blocker.GetComponentInParent<PlayerController>();
                 if (player != null)
                 {
-                    player.ReceiveHit(new IncomingHit(_config.ProjectileDamage, direction, _config.PlayerKnockbackSpeed));
+                    player.ReceiveHit(new IncomingHit(_config.ProjectileDamage, direction, _config.PlayerKnockbackSpeed, parryable: true));
                 }
 
                 Destroy(gameObject);

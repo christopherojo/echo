@@ -73,12 +73,12 @@ namespace Echo.Enemies
 
             if (_boss.SweepLiveThisTick)
             {
-                HitPlayersInBox(config.SweepHitboxCenter, config.SweepHitboxSize, config.SweepDamage, config.SweepKnockback);
+                HitPlayersInBox(config.SweepHitboxCenter, config.SweepHitboxSize, config.SweepDamage, config.SweepKnockback, parryable: true);
             }
 
             if (_boss.ChargeLiveThisTick)
             {
-                HitPlayersInBox(config.ChargeHitboxCenter, config.ChargeHitboxSize, config.ChargeDamage, config.ChargeKnockback);
+                HitPlayersInBox(config.ChargeHitboxCenter, config.ChargeHitboxSize, config.ChargeDamage, config.ChargeKnockback, parryable: false);
             }
 
             if (_chargeMarker != null)
@@ -174,7 +174,7 @@ namespace Echo.Enemies
             }
         }
 
-        void HitPlayersInBox(Vector3 localCenter, Vector3 size, float damage, float knockback)
+        void HitPlayersInBox(Vector3 localCenter, Vector3 size, float damage, float knockback, bool parryable)
         {
             NewAttack(_boss.AttackId);
             Vector3 center = transform.TransformPoint(localCenter);
@@ -188,7 +188,7 @@ namespace Echo.Enemies
                     continue;
                 }
 
-                player.ReceiveHit(new IncomingHit(damage, transform.forward, knockback));
+                player.ReceiveHit(new IncomingHit(damage, transform.forward, knockback, parryable, parryable ? OnParried : (System.Action)null));
             }
         }
 

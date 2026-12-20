@@ -32,6 +32,9 @@ namespace Echo.Enemies
         [Tooltip("Multiplier on poise damage from heavy attacks.")]
         [Min(0f)] public float HeavyPoiseMultiplier = 2f;
 
+        [Tooltip("Poise lost when a player parries its sweep (slam and charge can't be parried).")]
+        [Min(0f)] public float ParryPoiseDamage = 35f;
+
         [Tooltip("Poise starts refilling this long after the last hit (s).")]
         [Min(0f)] public float PoiseRegenDelay = 2f;
 

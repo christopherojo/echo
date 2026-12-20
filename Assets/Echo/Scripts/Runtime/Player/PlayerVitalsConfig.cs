@@ -9,8 +9,12 @@ namespace Echo.Player
         [Tooltip("Hit points.")]
         [Min(1f)] public float MaxHealth = 100f;
 
-        [Tooltip("How long a hit takes control away (s). Interrupts attacks and rolls.")]
+        [Tooltip("How long a hit taken mid-attack (or while recovering from a parry) takes control away (s). Other hits only hurt.")]
         [Min(0f)] public float HitStunDuration = 0.3f;
+
+        [Tooltip("After a stagger, further enemy hits miss for this long, counted from the hit (s): a chance to roll out. "
+            + "Attacking ends it early. 0 turns it off.")]
+        [Min(0f)] public float StaggerProtection = 0.8f;
 
         [Tooltip("How fast knockback speed fades during hit stun (m/s per second).")]
         [Min(0f)] public float KnockbackDeceleration = 25f;
@@ -29,5 +33,18 @@ namespace Echo.Player
 
         [Tooltip("How long the player flashes when hit (s).")]
         [Min(0f)] public float HitFlashDuration = 0.1f;
+
+        [Header("Parry")]
+        [Tooltip("How long after pressing Parry an incoming parryable hit is negated (s).")]
+        [Min(0f)] public float ParryWindow = 0.15f;
+
+        [Tooltip("After a parry that caught nothing: how long the player can't act and a hit staggers them (s).")]
+        [Min(0f)] public float ParryWhiffRecovery = 0.4f;
+
+        [Tooltip("After a successful parry: how long before the player can act again (s). Short, to allow a counter.")]
+        [Min(0f)] public float ParrySuccessRecovery = 0.1f;
+
+        [Tooltip("Hit stop on a successful parry, for both the player and the attacker (s).")]
+        [Min(0f)] public float ParryHitStop = 0.08f;
     }
 }

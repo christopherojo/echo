@@ -19,6 +19,7 @@ namespace Echo.Enemies
     {
         readonly MeleeEnemyConfig _config;
         float _timer;
+        float _staggerDuration;
 
         public MeleeEnemyBrain(MeleeEnemyConfig config, Vector2 facing)
         {
@@ -60,7 +61,7 @@ namespace Echo.Enemies
                     return;
 
                 case MeleeState.Stagger:
-                    if (_timer >= _config.StaggerDuration)
+                    if (_timer >= _staggerDuration)
                     {
                         Enter(MeleeState.Chase);
                     }
@@ -127,8 +128,15 @@ namespace Echo.Enemies
         /// <summary>Interrupts whatever it was doing, including a wind-up or lunge.</summary>
         public void Stagger()
         {
+            Stagger(_config.StaggerDuration);
+        }
+
+        /// <summary>Interrupts it for <paramref name="duration"/> seconds (longer when its attack was parried).</summary>
+        public void Stagger(float duration)
+        {
             if (!IsDead)
             {
+                _staggerDuration = duration;
                 Enter(MeleeState.Stagger);
             }
         }

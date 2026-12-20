@@ -26,6 +26,12 @@ namespace Echo.Enemies
         [Tooltip("Every sword hit interrupts it for this long (s), cancelling any attack it was winding up.")]
         [Min(0f)] public float StaggerDuration = 0.4f;
 
+        [Tooltip("How long a parried attack leaves it staggered (s): the counter-attack window.")]
+        [Min(0f)] public float ParriedStaggerDuration = 1f;
+
+        [Tooltip("Hit stop when its attack is parried (s).")]
+        [Min(0f)] public float ParriedHitStop = 0.08f;
+
         [Tooltip("Speed a sword hit pushes it back (m/s). Heavy attacks push harder.")]
         [Min(0f)] public float KnockbackSpeed = 4f;
 
