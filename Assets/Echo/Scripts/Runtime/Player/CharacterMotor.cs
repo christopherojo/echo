@@ -4,15 +4,19 @@ using UnityEngine;
 namespace Echo.Player
 {
     /// <summary>
-    /// Engine-independent running and jumping. Produces a displacement per tick; the caller applies it
+    /// Engine-independent running, jumping and dodge rolling. Produces a displacement per tick; the caller applies it
     /// (e.g. through a CharacterController) and reports back whether the character is grounded.
     /// </summary>
     public sealed class CharacterMotor
     {
+        static readonly Vector2 DefaultFacing = Vector2.up;
+
         readonly MovementConfig _config;
         float _coyoteTimer;
         float _jumpBufferTimer;
         bool _jumpAscending;
+        float _rollBufferTimer;
+        float _rollElapsed;
 
         public CharacterMotor(MovementConfig config)
         {
@@ -20,6 +24,13 @@ namespace Echo.Player
         }
 
         public Vector3 Velocity { get; private set; }
+        public bool IsRolling { get; private set; }
+
+        /// <summary>World-space (x, z) direction of the current or most recent roll.</summary>
+        public Vector2 RollDirection { get; private set; } = DefaultFacing;
+
+        /// <summary>0 at the start of a roll to 1 at its end; 0 when not rolling.</summary>
+        public float RollProgress => IsRolling ? Mathf.Clamp01(_rollElapsed / _config.RollDuration) : 0f;
 
         public Vector3 Tick(in MotorInput input, float deltaTime)
         {
@@ -28,17 +39,38 @@ namespace Echo.Player
 
             _coyoteTimer = input.IsGrounded ? c.CoyoteTime : _coyoteTimer - deltaTime;
             _jumpBufferTimer = input.JumpPressed ? c.JumpBufferTime : _jumpBufferTimer - deltaTime;
+            _rollBufferTimer = input.DodgePressed ? c.RollBufferTime : _rollBufferTimer - deltaTime;
 
-            // Horizontal: accelerate toward the target velocity.
+            // Rolls start only from the ground; a buffered press fires on landing or when the previous roll ends.
+            if (!IsRolling && input.IsGrounded && _rollBufferTimer > 0f)
+            {
+                StartRoll(input);
+            }
+
+            bool rolledThisTick = IsRolling;
             var horizontal = new Vector2(velocity.x, velocity.z);
-            Vector2 target = Vector2.ClampMagnitude(input.Move, 1f) * c.MaxRunSpeed;
-            float rate = input.IsGrounded
-                ? (target.sqrMagnitude > 0f ? c.GroundAcceleration : c.GroundDeceleration)
-                : c.AirAcceleration;
-            horizontal = Vector2.MoveTowards(horizontal, target, rate * deltaTime);
+            if (IsRolling)
+            {
+                // Speed falls linearly from start to end speed; sampled at mid-tick so the distance matches the config.
+                float t = Mathf.Clamp01((_rollElapsed + deltaTime * 0.5f) / c.RollDuration);
+                horizontal = RollDirection * Mathf.Lerp(c.RollStartSpeed, c.RollEndSpeed, t);
+                _rollElapsed += deltaTime;
+                if (_rollElapsed >= c.RollDuration)
+                {
+                    IsRolling = false;
+                }
+            }
+            else
+            {
+                Vector2 target = Vector2.ClampMagnitude(input.Move, 1f) * c.MaxRunSpeed;
+                float rate = input.IsGrounded
+                    ? (target.sqrMagnitude > 0f ? c.GroundAcceleration : c.GroundDeceleration)
+                    : c.AirAcceleration;
+                horizontal = Vector2.MoveTowards(horizontal, target, rate * deltaTime);
+            }
 
-            // Vertical: buffered jump with coyote time, variable height, faster falls.
-            if (_jumpBufferTimer > 0f && _coyoteTimer > 0f)
+            // Vertical: buffered jump with coyote time, variable height, faster falls. No jumping out of a roll.
+            if (!rolledThisTick && _jumpBufferTimer > 0f && _coyoteTimer > 0f)
             {
                 velocity.y = Mathf.Sqrt(2f * c.Gravity * c.JumpHeight);
                 _jumpBufferTimer = 0f;
@@ -79,6 +111,16 @@ namespace Echo.Player
             {
                 Velocity = new Vector3(Velocity.x, 0f, Velocity.z);
             }
+        }
+
+        void StartRoll(in MotorInput input)
+        {
+            Vector2 direction = input.Move.magnitude >= _config.RollInputDeadzone ? input.Move : input.Facing;
+            RollDirection = direction.sqrMagnitude > 1e-6f ? direction.normalized : DefaultFacing;
+            IsRolling = true;
+            _rollElapsed = 0f;
+            _rollBufferTimer = 0f;
+            _jumpAscending = false;
         }
     }
 }

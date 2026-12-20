@@ -70,6 +70,15 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - **Decision (2026-12-20, playtest 2):** **Free**. Players are never blocked; the camera pulls back to frame both, and the edge bubble covers anyone outside the view. Soft and Hard remain as config options for later level testing.
 - **Still open:** whether larger levels need dynamic split-screen (still Undecided).
 
+## D14 — Dodge roll baseline (M2)
+- **Date:** 2026-12-20
+- **Input:** Left Shift on keyboard, B on the controller.
+- **Behaviour:** ground-only roll in the stick direction (or facing, if the stick is near neutral). It starts fast and slows to 60% of run speed so it flows back into running. Fixed distance (3.5 m) and duration (0.42 s), no steering, no jumping mid-roll.
+- **Buffering:** a press up to 0.15 s before landing or before the current roll ends is remembered, so landing rolls and chained rolls are reliable. A jump pressed near the end of a roll fires when it ends.
+- **Not included (Undecided):** invincibility frames, perfect dodge, stamina, cooldowns. With no cooldown, chained rolls average about 8 m/s against 7 m/s running, so rolling everywhere gains little.
+- **Placeholder visual:** the body tumbles forward once per roll.
+- Tuning in `Assets/Echo/Config/PlayerMovement.asset` under "Dodge roll".
+
 ---
 
 ## Undecided — do not implement

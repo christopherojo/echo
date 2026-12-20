@@ -46,5 +46,27 @@ namespace Echo.Player
 
         [Tooltip("Small downward speed applied while grounded so slopes and steps keep contact (m/s).")]
         [Min(0f)] public float GroundStickSpeed = 2f;
+
+        [Header("Dodge roll")]
+        [Tooltip("Horizontal distance covered by one roll (m).")]
+        [Min(0f)] public float RollDistance = 3.5f;
+
+        [Tooltip("How long a roll lasts (s). Steering, jumping and new rolls are locked until it ends.")]
+        [Min(0.05f)] public float RollDuration = 0.42f;
+
+        [Tooltip("Speed at the end of the roll as a fraction of Max Run Speed. The roll starts fast and slows to this, so it flows into running.")]
+        [Range(0f, 1f)] public float RollEndSpeedFactor = 0.6f;
+
+        [Tooltip("How early a roll press is remembered before the current roll ends or the player lands (s).")]
+        [Min(0f)] public float RollBufferTime = 0.15f;
+
+        [Tooltip("Stick input below this magnitude rolls the way the character faces instead.")]
+        [Range(0f, 1f)] public float RollInputDeadzone = 0.2f;
+
+        /// <summary>Speed at the end of a roll (m/s).</summary>
+        public float RollEndSpeed => MaxRunSpeed * RollEndSpeedFactor;
+
+        /// <summary>Speed at the start of a roll (m/s), derived so the roll covers exactly <see cref="RollDistance"/>.</summary>
+        public float RollStartSpeed => Mathf.Max(RollEndSpeed, 2f * RollDistance / RollDuration - RollEndSpeed);
     }
 }

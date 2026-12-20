@@ -90,18 +90,24 @@ namespace Echo.Editor
             characterController.slopeLimit = 45f;
             characterController.skinWidth = 0.04f;
 
-            GameObject body = CreateVisual(PrimitiveType.Capsule, "Body", root.transform, material);
-            body.transform.localPosition = new Vector3(0f, PlayerHeight * 0.5f, 0f);
+            // Visual pivot at mid-height so the placeholder roll tumbles around the body's centre.
+            var visual = new GameObject("Visual").transform;
+            visual.SetParent(root.transform, false);
+            visual.localPosition = new Vector3(0f, PlayerHeight * 0.5f, 0f);
+
+            GameObject body = CreateVisual(PrimitiveType.Capsule, "Body", visual, material);
+            body.transform.localPosition = Vector3.zero;
             body.transform.localScale = new Vector3(PlayerRadius * 2f, PlayerHeight * 0.5f, PlayerRadius * 2f);
 
             // Shows which way the character faces until there is a real model.
-            GameObject facing = CreateVisual(PrimitiveType.Cube, "Facing", root.transform, material);
-            facing.transform.localPosition = new Vector3(0f, PlayerHeight * 0.72f, PlayerRadius);
+            GameObject facing = CreateVisual(PrimitiveType.Cube, "Facing", visual, material);
+            facing.transform.localPosition = new Vector3(0f, PlayerHeight * 0.22f, PlayerRadius);
             facing.transform.localScale = new Vector3(0.3f, 0.2f, 0.35f);
 
             var controller = root.AddComponent<PlayerController>();
             var serialized = new SerializedObject(controller);
             serialized.FindProperty("_config").objectReferenceValue = movement;
+            serialized.FindProperty("_visual").objectReferenceValue = visual;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EnsureFolder(Path.GetDirectoryName(PlayerPrefabPath));

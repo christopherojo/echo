@@ -140,6 +140,31 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Dodge_KeyboardAndGamepad_BothRollPlayerOne()
+        {
+            yield return LoadArena();
+            PlayerController player = _manager.Players[0];
+
+            // Queue the press so it is handled in the normal frame update, where WasPressedThisFrame is evaluated.
+            Press(_keyboard.leftShiftKey, queueEventOnly: true);
+            yield return null;
+            yield return null;
+            Assert.That(player.IsRolling, Is.True, "Left Shift should start a roll.");
+            Release(_keyboard.leftShiftKey, queueEventOnly: true);
+            yield return new WaitForSeconds(0.7f);
+            Assert.That(player.IsRolling, Is.False, "The roll should have ended.");
+
+            Vector3 start = player.transform.position;
+            Press(_gamepad.buttonEast, queueEventOnly: true);
+            yield return null;
+            yield return null;
+            Assert.That(player.IsRolling, Is.True, "Controller B should start a roll.");
+            Release(_gamepad.buttonEast, queueEventOnly: true);
+            yield return new WaitForSeconds(0.7f);
+            Assert.That(Vector3.Distance(start, player.transform.position), Is.GreaterThan(2.5f), "A roll should cover ground.");
+        }
+
+        [UnityTest]
         public IEnumerator Join_WithKeyboardWhenItIsTheOnlyDevice_IsRefused()
         {
             yield return LoadArena();

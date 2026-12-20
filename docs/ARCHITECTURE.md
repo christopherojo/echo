@@ -32,7 +32,7 @@ PlayerJoinManager ── owns ──> PlayerDeviceRoster        (who owns which 
         │                      Session action map        (Join/Leave, listens to every device)
         └── spawns ──> PlayerController ×1–2
                          ├─ PlayerInputSource   (private copy of Gameplay actions, restricted to its devices)
-                         ├─ CharacterMotor      (pure running/jumping logic -> displacement)
+                         ├─ CharacterMotor      (pure running/jumping/rolling logic -> displacement)
                          ├─ CoopLeash           (optional soft/hard separation limit, per PartyConfig)
                          └─ CharacterController (Unity collision)
 ```

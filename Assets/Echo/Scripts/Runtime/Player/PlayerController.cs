@@ -15,6 +15,9 @@ namespace Echo.Player
 
         [SerializeField] MovementConfig _config;
 
+        [Tooltip("Placeholder body pivot (at mid-height) that tumbles forward during a roll.")]
+        [SerializeField] Transform _visual;
+
         readonly List<Vector3> _otherPlayerPositions = new List<Vector3>(4);
         CharacterController _characterController;
         CharacterMotor _motor;
@@ -25,6 +28,7 @@ namespace Echo.Player
 
         public int PlayerIndex { get; private set; }
         public Vector3 Velocity => _motor.Velocity;
+        public bool IsRolling => _motor.IsRolling;
         public PlayerInputSource InputSource => _input;
         public Color Color { get; private set; } = Color.white;
 
@@ -55,7 +59,9 @@ namespace Echo.Player
             }
 
             Vector2 move = ToWorldDirection(_input.Move);
-            var motorInput = new MotorInput(move, _input.JumpPressedThisFrame, _input.JumpHeld, _characterController.isGrounded);
+            Vector3 forward = transform.forward;
+            var motorInput = new MotorInput(move, _input.JumpPressedThisFrame, _input.JumpHeld, _characterController.isGrounded,
+                _input.DodgePressedThisFrame, new Vector2(forward.x, forward.z));
             Vector3 delta = _motor.Tick(motorInput, Time.deltaTime);
             delta = ApplyLeash(delta);
 
@@ -65,7 +71,17 @@ namespace Echo.Player
                 _motor.OnCeilingHit();
             }
 
-            FaceDirection(move);
+            if (_motor.IsRolling)
+            {
+                Vector2 roll = _motor.RollDirection;
+                transform.rotation = Quaternion.LookRotation(new Vector3(roll.x, 0f, roll.y), Vector3.up);
+            }
+            else
+            {
+                FaceDirection(move);
+            }
+
+            UpdateVisual();
         }
 
         void OnDestroy()
@@ -117,6 +133,17 @@ namespace Echo.Player
 
             Quaternion target = Quaternion.LookRotation(new Vector3(move.x, 0f, move.y), Vector3.up);
             transform.rotation = Quaternion.RotateTowards(transform.rotation, target, _config.TurnSpeed * Time.deltaTime);
+        }
+
+        void UpdateVisual()
+        {
+            if (_visual == null)
+            {
+                return;
+            }
+
+            // Placeholder: one forward tumble per roll, so the roll's timing is readable without animation.
+            _visual.localRotation = Quaternion.Euler(360f * _motor.RollProgress, 0f, 0f);
         }
 
         void ApplyColor(Color color)

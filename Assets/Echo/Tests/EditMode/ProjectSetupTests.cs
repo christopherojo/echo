@@ -36,19 +36,32 @@ namespace Echo.Tests.EditMode
                     .Select(root => root.GetComponentInChildren(componentType))
                     .FirstOrDefault(found => found != null);
                 Assert.That(component, Is.Not.Null, $"Arena has no {componentType.Name}.");
-
-                SerializedProperty property = new SerializedObject(component).GetIterator();
-                for (bool enterChildren = true; property.NextVisible(enterChildren); enterChildren = false)
-                {
-                    if (property.propertyType == SerializedPropertyType.ObjectReference && property.name != "m_Script")
-                    {
-                        Assert.That(property.objectReferenceValue, Is.Not.Null, $"{componentType.Name}.{property.name} is not assigned.");
-                    }
-                }
+                AssertAllReferencesAssigned(component);
             }
             finally
             {
                 EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
+        [Test]
+        public void PlayerPrefab_ReferencesAreAllAssigned()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(ArenaSceneBuilder.PlayerPrefabPath);
+            Assert.That(prefab, Is.Not.Null);
+
+            AssertAllReferencesAssigned(prefab.GetComponent<Echo.Player.PlayerController>());
+        }
+
+        static void AssertAllReferencesAssigned(Component component)
+        {
+            SerializedProperty property = new SerializedObject(component).GetIterator();
+            for (bool enterChildren = true; property.NextVisible(enterChildren); enterChildren = false)
+            {
+                if (property.propertyType == SerializedPropertyType.ObjectReference && property.name != "m_Script")
+                {
+                    Assert.That(property.objectReferenceValue, Is.Not.Null, $"{component.GetType().Name}.{property.name} is not assigned.");
+                }
             }
         }
 

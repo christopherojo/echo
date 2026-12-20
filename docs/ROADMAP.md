@@ -15,3 +15,4 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 ## Status
 - **M0:** complete (2026-12-19). EditMode 3/3 and PlayMode 2/2 pass in batch mode; Windows build succeeds.
 - **M1:** implemented 2026-12-19; EditMode 34/34 and PlayMode 6/6 pass. First playtest 2026-12-20: joining and leaving work; the hard separation limit felt restrictive. Separation made configurable with off-screen bubbles; playtest 2 chose **Free** (D13). **Complete (2026-12-20).**
+- **M2:** implemented 2026-12-20 (D14); EditMode 62/62 and PlayMode 8/8 pass. Playtest 2026-12-20: roll feels good. **Complete (2026-12-20).**

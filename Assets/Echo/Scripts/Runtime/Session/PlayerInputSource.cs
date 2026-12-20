@@ -19,6 +19,7 @@ namespace Echo.Session
         readonly InputActionMap _gameplay;
         readonly InputAction _move;
         readonly InputAction _jump;
+        readonly InputAction _dodge;
 
         public PlayerInputSource(InputActionAsset template)
         {
@@ -26,12 +27,14 @@ namespace Echo.Session
             _gameplay = _actions.FindActionMap(GameplayMap, throwIfNotFound: true);
             _move = _gameplay.FindAction("Move", throwIfNotFound: true);
             _jump = _gameplay.FindAction("Jump", throwIfNotFound: true);
+            _dodge = _gameplay.FindAction("Dodge", throwIfNotFound: true);
             SetDevices(Array.Empty<InputDevice>());
         }
 
         public Vector2 Move => Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
         public bool JumpPressedThisFrame => _jump.WasPressedThisFrame();
         public bool JumpHeld => _jump.IsPressed();
+        public bool DodgePressedThisFrame => _dodge.WasPressedThisFrame();
 
         public IReadOnlyList<InputDevice> Devices { get; private set; } = Array.Empty<InputDevice>();
 
