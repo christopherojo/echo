@@ -102,6 +102,17 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - Not included (still undecided): cancelling attacks into rolls, charge attacks, aerial combos, i-frames.
 - Tuning in `Assets/Echo/Config/SwordAttacks.asset` (renamed from LightCombo.asset now that it holds every attack).
 
+## D18 — Enemies, health and respawn baseline (M5)
+- **Date:** 2026-12-20
+- **Lunger (melee):** 40 HP, walks at 3.5 m/s (players run at 7). Within 2.2 m it winds up for 0.6 s, glowing and pulsing faster. It stops turning for the last 0.25 s, so a late sidestep or roll makes it miss. Then a 1.4 m lunge for 15 damage, and 0.8 s standing still: the opening to punish.
+- **Spitter (ranged):** 30 HP. Keeps 6–11 m away (backs off, walks closer). Aims for 0.7 s with a visible aim line (locks 0.2 s before firing), then fires a slow 9 m/s projectile for 10 damage. At most one shot per 2 s. The two complement each other: Lungers punish standing in front of them, the Spitter punishes standing still while you fight.
+- **Hitting enemies:** every sword hit staggers an enemy for 0.4 s and cancels any wind-up or aim, with knockback (double for heavy). The light combo (42) kills a Lunger. Mini-boss armour can change this in M6.
+- **Players:** 100 HP. An enemy hit takes control away for 0.3 s with knockback and interrupts attacks and rolls. No invincibility after a hit, since i-frames are undecided, so being hit by several enemies in a row is possible. Playtest will tell if that needs a decision.
+- **Death and respawn:** a dead player lies flat for 4 s, then respawns at full health next to a living partner, or at the spawn point if nobody is alive. Enemies stay as they are. Enemies only target living players.
+- **Arena:** two Lungers and one Spitter start north of the spawn point, outside their 9 m notice range, so the training dummies stay calm. Each enemy respawns 6 s after dying.
+- Enemy pacing (wind-ups, recoveries, the Spitter's shot spacing) is enemy behaviour, not a player cooldown.
+- Tuning: `Assets/Echo/Config/PlayerVitals.asset`, `Lunger.asset`, `Spitter.asset`. HUD health bars sit in the top corners in each player's colour.
+
 ---
 
 ## Undecided — do not implement

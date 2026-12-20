@@ -6,10 +6,9 @@ namespace Echo.Combat
     /// Stationary target for testing attacks. Has no health; it counts hits and reacts with a flash, a wobble away from
     /// the hit, a brief freeze for hit stop and a floating damage number.
     /// </summary>
-    public sealed class TrainingDummy : MonoBehaviour
+    public sealed class TrainingDummy : MonoBehaviour, IHittable
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly Color[] StepColors = { Color.white, new Color(1f, 0.9f, 0.4f), new Color(1f, 0.45f, 0.3f) };
 
         [Tooltip("Pivot at the dummy's base that tilts on hit.")]
         [SerializeField] Transform _visual;
@@ -54,19 +53,8 @@ namespace Echo.Combat
             _hitStopTimer = hit.HitStop;
             SetFlash(true);
 
-            Color color = ColorFor(hit);
+            Color color = hit.DisplayColor;
             FloatingText.Spawn(transform.position + Vector3.up * 2.2f, Mathf.RoundToInt(hit.Damage).ToString(), color);
-        }
-
-        static Color ColorFor(in HitInfo hit)
-        {
-            switch (hit.Kind)
-            {
-                case AttackKind.Heavy: return new Color(1f, 0.25f, 0.2f);
-                case AttackKind.Aerial: return new Color(0.45f, 0.85f, 1f);
-                case AttackKind.Dash: return new Color(0.55f, 1f, 0.5f);
-                default: return StepColors[Mathf.Clamp(hit.StepIndex, 0, StepColors.Length - 1)];
-            }
         }
 
         void Awake()

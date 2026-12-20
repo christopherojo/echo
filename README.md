@@ -36,6 +36,8 @@ Open `Assets/Echo/Scenes/Arena.unity` and press Play, or run `Builds/Windows/Ech
 
 Solo: keyboard and controller both control player 1. Co-op: the device that pressed Join becomes player 2's.
 
+Training dummies stand just south of the spawn point. Enemies wait to the north: two Lungers (melee) and a Spitter (ranged). Each comes back a few seconds after it dies. A dead player respawns after 4 seconds next to a living partner, or at the spawn point.
+
 ## Running tests from the command line
 Close the project in the Editor first.
 ```powershell

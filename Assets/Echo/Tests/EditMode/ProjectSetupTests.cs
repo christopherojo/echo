@@ -29,6 +29,8 @@ namespace Echo.Tests.EditMode
         [TestCase(typeof(OffscreenPlayerIndicators))]
         [TestCase(typeof(Echo.Combat.TrainingDummy))]
         [TestCase(typeof(Echo.CameraRig.SharedCameraRig))]
+        [TestCase(typeof(Echo.Enemies.EnemySpawner))]
+        [TestCase(typeof(Echo.UI.PlayerHealthBars))]
         public void ArenaScene_ComponentReferencesAreAllAssigned(Type componentType)
         {
             Scene scene = EditorSceneManager.OpenScene(ArenaSceneBuilder.ScenePath, OpenSceneMode.Additive);
@@ -63,6 +65,22 @@ namespace Echo.Tests.EditMode
 
             // A non-zero minimum drops the per-frame ground-stick move at high frame rates, so grounding flickers.
             Assert.That(prefab.GetComponent<CharacterController>().minMoveDistance, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void EnemyPrefabs_HaveConfigVisualsAndHealthBar()
+        {
+            var lunger = AssetDatabase.LoadAssetAtPath<GameObject>(ArenaSceneBuilder.LungerPrefabPath).GetComponent<Echo.Enemies.Enemy>();
+            var spitter = AssetDatabase.LoadAssetAtPath<GameObject>(ArenaSceneBuilder.SpitterPrefabPath).GetComponent<Echo.Enemies.Enemy>();
+
+            Assert.That(lunger.Config, Is.InstanceOf<Echo.Enemies.MeleeEnemyConfig>());
+            Assert.That(spitter.Config, Is.InstanceOf<Echo.Enemies.RangedEnemyConfig>());
+            foreach (string field in new[] { "_config", "_visual", "_healthBarFill" })
+            {
+                Assert.That(new SerializedObject(lunger).FindProperty(field).objectReferenceValue, Is.Not.Null, $"Lunger {field}");
+            }
+
+            AssertAllReferencesAssigned(spitter);
         }
 
         static void AssertAllReferencesAssigned(Component component)

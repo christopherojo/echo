@@ -1,0 +1,68 @@
+using System.Collections.Generic;
+using Echo.Player;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Echo.Tests.EditMode
+{
+    public class PlayerLifeTests
+    {
+        const float Dt = 1f / 60f;
+
+        PlayerVitalsConfig _config;
+        PlayerLife _life;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _config = ScriptableObject.CreateInstance<PlayerVitalsConfig>();
+            _life = new PlayerLife(_config);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_config);
+        }
+
+        [Test]
+        public void Hit_StunsForConfiguredTime()
+        {
+            Assert.That(_life.TakeHit(10f), Is.EqualTo(HitResult.Hurt));
+            Assert.That(_life.IsStunned, Is.True);
+
+            _life.Tick(_config.HitStunDuration - Dt);
+            Assert.That(_life.IsStunned, Is.True);
+            _life.Tick(2f * Dt);
+            Assert.That(_life.IsStunned, Is.False);
+            Assert.That(_life.Health.Current, Is.EqualTo(_config.MaxHealth - 10f));
+        }
+
+        [Test]
+        public void LethalHit_KillsAndRespawnsAfterDelay()
+        {
+            Assert.That(_life.TakeHit(_config.MaxHealth), Is.EqualTo(HitResult.Killed));
+            Assert.That(_life.IsDead, Is.True);
+            Assert.That(_life.IsStunned, Is.False);
+            Assert.That(_life.TakeHit(5f), Is.EqualTo(HitResult.Ignored));
+
+            Assert.That(_life.Tick(_config.RespawnDelay - 0.1f), Is.False);
+            Assert.That(_life.RespawnTimeLeft, Is.EqualTo(0.1f).Within(1e-4f));
+            Assert.That(_life.Tick(0.1f), Is.True);
+
+            _life.Respawn();
+            Assert.That(_life.IsDead, Is.False);
+            Assert.That(_life.Health.Fraction, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void RespawnPosition_NextToLivingPartner_ElseSpawnPoint()
+        {
+            var spawn = new Vector3(0f, 0f, 0f);
+            var partner = new Vector3(5f, 0f, 3f);
+
+            Assert.That(PlayerLife.ChooseRespawnPosition(new List<Vector3>(), spawn, 2f), Is.EqualTo(spawn));
+            Assert.That(PlayerLife.ChooseRespawnPosition(new List<Vector3> { partner }, spawn, 2f), Is.EqualTo(new Vector3(7f, 0f, 3f)));
+        }
+    }
+}

@@ -139,6 +139,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.Player.PlayerController
   _config: {fileID: 11400000, guid: 70ba252f15d9f254298463a758b147b6, type: 2}
+  _vitals: {fileID: 11400000, guid: 1bd6fd23f7232a64e906cf1c77125784, type: 2}
   _visual: {fileID: 6456528784794664537}
 --- !u!114 &8893516533222468324
 MonoBehaviour:

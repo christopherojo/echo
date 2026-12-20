@@ -1,0 +1,136 @@
+using System;
+using UnityEngine;
+
+namespace Echo.Enemies
+{
+    public enum RangedState
+    {
+        Idle,
+        Reposition,
+        Aim,
+        Recover,
+        Stagger,
+        Dead,
+    }
+
+    /// <summary>Engine-independent Spitter behaviour: keep distance, aim with a tell, fire, recover.</summary>
+    public sealed class RangedEnemyBrain
+    {
+        readonly RangedEnemyConfig _config;
+        float _timer;
+        float _shotTimer;
+
+        public RangedEnemyBrain(RangedEnemyConfig config, Vector2 facing)
+        {
+            _config = config != null ? config : throw new ArgumentNullException(nameof(config));
+            Facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector2.up;
+            _shotTimer = config.ShotInterval * 0.5f;
+        }
+
+        public RangedState State { get; private set; } = RangedState.Idle;
+        public bool IsDead => State == RangedState.Dead;
+        public Vector2 Facing { get; private set; }
+        public Vector2 Velocity { get; private set; }
+
+        /// <summary>True while aiming, for the telegraph.</summary>
+        public bool IsTelegraphing => State == RangedState.Aim;
+
+        /// <summary>True only on the tick it fires; the shot goes along <see cref="Facing"/>.</summary>
+        public bool FiredThisTick { get; private set; }
+
+        public void Tick(float deltaTime, in EnemySenses senses)
+        {
+            FiredThisTick = false;
+            Velocity = Vector2.zero;
+            if (IsDead)
+            {
+                return;
+            }
+
+            _timer += deltaTime;
+            _shotTimer -= deltaTime;
+            float turn = _config.TurnSpeed * deltaTime;
+
+            switch (State)
+            {
+                case RangedState.Stagger:
+                    if (_timer >= _config.StaggerDuration)
+                    {
+                        Enter(RangedState.Reposition);
+                    }
+
+                    return;
+
+                case RangedState.Idle:
+                case RangedState.Reposition:
+                    if (!senses.HasTarget)
+                    {
+                        State = RangedState.Idle;
+                        return;
+                    }
+
+                    State = RangedState.Reposition;
+                    Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
+                    float distance = senses.ToTarget.magnitude;
+                    Vector2 toward = senses.ToTarget.normalized;
+                    if (_shotTimer <= 0f && distance <= _config.PreferredMaxDistance)
+                    {
+                        Enter(RangedState.Aim);
+                    }
+                    else if (distance < _config.PreferredMinDistance)
+                    {
+                        Velocity = -toward * _config.MoveSpeed;
+                    }
+                    else if (distance > _config.PreferredMaxDistance)
+                    {
+                        Velocity = toward * _config.MoveSpeed;
+                    }
+
+                    return;
+
+                case RangedState.Aim:
+                    if (senses.HasTarget && _timer < _config.AimTime - _config.AimLockTime)
+                    {
+                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
+                    }
+
+                    if (_timer >= _config.AimTime)
+                    {
+                        FiredThisTick = true;
+                        _shotTimer = _config.ShotInterval;
+                        Enter(RangedState.Recover);
+                    }
+
+                    return;
+
+                case RangedState.Recover:
+                    if (_timer >= _config.RecoverTime)
+                    {
+                        Enter(RangedState.Reposition);
+                    }
+
+                    return;
+            }
+        }
+
+        /// <summary>Interrupts whatever it was doing, including aiming.</summary>
+        public void Stagger()
+        {
+            if (!IsDead)
+            {
+                Enter(RangedState.Stagger);
+            }
+        }
+
+        public void Kill()
+        {
+            Enter(RangedState.Dead);
+        }
+
+        void Enter(RangedState state)
+        {
+            State = state;
+            _timer = 0f;
+        }
+    }
+}

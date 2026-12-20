@@ -229,6 +229,21 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void Cancel_StopsAttackAndForgetsCombo()
+        {
+            Tick(In(light: true));
+            WaitUntilElapsed(_config.Steps[0].ChainWindowOpen);
+            Tick(In(light: true));
+            Assume.That(_combo.StepIndex, Is.EqualTo(1));
+
+            _combo.Cancel();
+            Assert.That(_combo.IsAttacking, Is.False);
+
+            Tick(In(light: true));
+            Assert.That(_combo.StepIndex, Is.EqualTo(0), "The next press starts a fresh combo.");
+        }
+
+        [Test]
         public void HitboxKind_ReportsTheAttackThatHit()
         {
             Tick(In(heavy: true));

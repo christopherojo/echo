@@ -26,5 +26,22 @@ namespace Echo.Combat
             Direction = direction;
             HitStop = hitStop;
         }
+
+        static readonly Color[] LightStepColors = { Color.white, new Color(1f, 0.9f, 0.4f), new Color(1f, 0.45f, 0.3f) };
+
+        /// <summary>Colour of the damage number: one per attack kind, and per swing for the light combo.</summary>
+        public Color DisplayColor
+        {
+            get
+            {
+                switch (Kind)
+                {
+                    case AttackKind.Heavy: return new Color(1f, 0.25f, 0.2f);
+                    case AttackKind.Aerial: return new Color(0.45f, 0.85f, 1f);
+                    case AttackKind.Dash: return new Color(0.55f, 1f, 0.5f);
+                    default: return LightStepColors[Mathf.Clamp(StepIndex, 0, LightStepColors.Length - 1)];
+                }
+            }
+        }
     }
 }

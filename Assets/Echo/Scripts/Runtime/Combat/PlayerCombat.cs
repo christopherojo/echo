@@ -18,7 +18,7 @@ namespace Echo.Combat
         [SerializeField] Transform _swordPivot;
 
         readonly Collider[] _overlaps = new Collider[16];
-        readonly HashSet<TrainingDummy> _hitThisSwing = new HashSet<TrainingDummy>();
+        readonly HashSet<IHittable> _hitThisSwing = new HashSet<IHittable>();
         ComboState _combo;
         int _lastSwingId = -1;
 
@@ -28,6 +28,13 @@ namespace Echo.Combat
         void Awake()
         {
             _combo = new ComboState(_config);
+        }
+
+        /// <summary>Stops any attack at once (e.g. when the player is hit).</summary>
+        public void Interrupt()
+        {
+            _combo.Cancel();
+            UpdateSword();
         }
 
         /// <summary>Advances the attacks. Returns the hit-stop duration to apply if a hit landed this tick, else 0.</summary>
@@ -66,15 +73,15 @@ namespace Echo.Combat
             bool landed = false;
             for (int i = 0; i < count; i++)
             {
-                var dummy = _overlaps[i].GetComponentInParent<TrainingDummy>();
-                if (dummy == null || !_hitThisSwing.Add(dummy))
+                var target = _overlaps[i].GetComponentInParent<IHittable>();
+                if (target == null || !_hitThisSwing.Add(target))
                 {
                     continue;
                 }
 
                 Vector3 direction = transform.forward;
                 direction.y = 0f;
-                dummy.ReceiveHit(new HitInfo(step.Damage, _combo.HitboxKind, _combo.HitboxStepIndex, direction.normalized, hitStop));
+                target.ReceiveHit(new HitInfo(step.Damage, _combo.HitboxKind, _combo.HitboxStepIndex, direction.normalized, hitStop));
                 landed = true;
             }
 

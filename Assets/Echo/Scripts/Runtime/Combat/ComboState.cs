@@ -208,6 +208,16 @@ namespace Echo.Combat
             }
         }
 
+        /// <summary>Stops any attack and forgets the combo, queued presses and pending dash.</summary>
+        public void Cancel()
+        {
+            EndSwing();
+            _nextStepIndex = 0;
+            _graceTimer = 0f;
+            _dashPending = false;
+            _dashWindowTimer = 0f;
+        }
+
         void AdvanceSwing(float deltaTime, in ComboInput input)
         {
             float previous = Elapsed;

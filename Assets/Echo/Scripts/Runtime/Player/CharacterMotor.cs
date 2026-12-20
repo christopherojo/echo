@@ -124,6 +124,14 @@ namespace Echo.Player
             _rollElapsed = 0f;
         }
 
+        /// <summary>Stops all movement and any roll (e.g. on respawn).</summary>
+        public void Stop()
+        {
+            CancelRoll();
+            Velocity = Vector3.zero;
+            _jumpAscending = false;
+        }
+
         /// <summary>Sets vertical speed directly (e.g. the small hop of an aerial attack). Cancels the jump's variable height.</summary>
         public void SetVerticalVelocity(float speed)
         {

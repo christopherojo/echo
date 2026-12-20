@@ -16,6 +16,7 @@ namespace Echo.Player
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         [SerializeField] MovementConfig _config;
+        [SerializeField] PlayerVitalsConfig _vitals;
 
         [Tooltip("Placeholder body pivot (at mid-height) that tumbles forward during a roll.")]
         [SerializeField] Transform _visual;
@@ -33,17 +34,28 @@ namespace Echo.Player
         bool _pendingDodge;
         bool _pendingAttack;
         bool _pendingHeavy;
+        PlayerLife _life;
+        Vector2 _knockback;
+        Vector3 _spawnPosition;
+        Vector3 _visualRestPosition;
+        float _flashTimer;
 
         public int PlayerIndex { get; private set; }
         public Vector3 Velocity => _motor.Velocity;
         public bool IsRolling => _motor.IsRolling;
         public bool IsAttacking => _combat != null && _combat.IsAttacking;
+        public bool IsDead => _life.IsDead;
+        public bool IsStunned => _life.IsStunned;
+
+        /// <summary>Health, stun and respawn state (read-only use, e.g. the HUD).</summary>
+        public PlayerLife Life => _life;
         public PlayerInputSource InputSource => _input;
         public Color Color { get; private set; } = Color.white;
 
         public void Initialize(int playerIndex, PlayerInputSource input, Transform cameraTransform,
-            IReadOnlyList<PlayerController> party, PartyConfig partyConfig)
+            IReadOnlyList<PlayerController> party, PartyConfig partyConfig, Vector3 spawnPosition)
         {
+            _spawnPosition = spawnPosition;
             PlayerIndex = playerIndex;
             _input = input;
             _cameraTransform = cameraTransform;
@@ -59,6 +71,32 @@ namespace Echo.Player
             _characterController = GetComponent<CharacterController>();
             _motor = new CharacterMotor(_config);
             _combat = GetComponent<PlayerCombat>();
+            _life = new PlayerLife(_vitals);
+            if (_visual != null)
+            {
+                _visualRestPosition = _visual.localPosition;
+            }
+        }
+
+        /// <summary>An enemy attack connected: lose health, get knocked back and stunned, or die.</summary>
+        public void ReceiveHit(in IncomingHit hit)
+        {
+            HitResult result = _life.TakeHit(hit.Damage);
+            if (result == HitResult.Ignored)
+            {
+                return;
+            }
+
+            _combat?.Interrupt();
+            _motor.CancelRoll();
+            _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * hit.KnockbackSpeed;
+            _flashTimer = _vitals.HitFlashDuration;
+            ApplyColor(Color.white);
+            FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(hit.Damage)}", new Color(1f, 0.3f, 0.3f));
+            if (result == HitResult.Killed)
+            {
+                Die();
+            }
         }
 
         void Update()
@@ -74,6 +112,18 @@ namespace Echo.Player
             _pendingAttack |= _input.AttackPressedThisFrame;
             _pendingHeavy |= _input.HeavyAttackPressedThisFrame;
             float deltaTime = Time.deltaTime;
+            if (_life.IsDead)
+            {
+                ClearPendingPresses();
+                if (deltaTime > 0f && _life.Tick(deltaTime))
+                {
+                    Respawn();
+                }
+
+                return;
+            }
+
+            UpdateFlash(deltaTime);
             if (_hitStopTimer > 0f)
             {
                 _hitStopTimer -= deltaTime;
@@ -91,12 +141,21 @@ namespace Echo.Player
             Vector3 forward3 = transform.forward;
             var facing = new Vector2(forward3.x, forward3.z);
 
+            _life.Tick(deltaTime);
+            bool stunned = _life.IsStunned;
+            if (stunned)
+            {
+                // Hit stun: no control, presses are dropped, knockback fades.
+                ClearPendingPresses();
+                _knockback = Vector2.MoveTowards(_knockback, Vector2.zero, _vitals.KnockbackDeceleration * deltaTime);
+            }
+
             bool grounded = _characterController.isGrounded;
             float hitStop = 0f;
             bool attacking = false;
             Vector2 attackVelocity = Vector2.zero;
             float gravityScale = 1f;
-            if (_combat != null)
+            if (_combat != null && !stunned)
             {
                 Vector3 velocity = _motor.Velocity;
                 var comboInput = new ComboInput(_pendingAttack, _pendingHeavy, grounded, _motor.IsRolling, _motor.RollProgress,
@@ -126,9 +185,14 @@ namespace Echo.Player
                 }
             }
 
+            if (stunned)
+            {
+                attackVelocity = _knockback;
+            }
+
             var motorInput = new MotorInput(move, _pendingJump, _input.JumpHeld, grounded, _pendingDodge, facing,
-                isLocked: attacking, lockedHorizontalVelocity: attackVelocity, gravityScale: gravityScale);
-            _pendingJump = _pendingDodge = _pendingAttack = _pendingHeavy = false;
+                isLocked: attacking || stunned, lockedHorizontalVelocity: attackVelocity, gravityScale: gravityScale);
+            ClearPendingPresses();
 
             Vector3 delta = _motor.Tick(motorInput, deltaTime);
             delta = ApplyLeash(delta);
@@ -143,13 +207,76 @@ namespace Echo.Player
             {
                 FaceExactly(_motor.RollDirection);
             }
-            else if (!attacking)
+            else if (!attacking && !stunned)
             {
                 FaceDirection(move);
             }
 
             UpdateVisual();
             _hitStopTimer = hitStop;
+        }
+
+        void ClearPendingPresses()
+        {
+            _pendingJump = _pendingDodge = _pendingAttack = _pendingHeavy = false;
+        }
+
+        void UpdateFlash(float deltaTime)
+        {
+            if (_flashTimer <= 0f)
+            {
+                return;
+            }
+
+            _flashTimer -= deltaTime;
+            if (_flashTimer <= 0f)
+            {
+                ApplyColor(Color);
+            }
+        }
+
+        void Die()
+        {
+            _flashTimer = 0f;
+            _characterController.enabled = false;
+            if (_visual != null)
+            {
+                // Placeholder: lie flat until respawn.
+                _visual.localRotation = Quaternion.Euler(90f, 0f, 0f);
+                _visual.localPosition = new Vector3(0f, 0.4f, 0f);
+            }
+
+            ApplyColor(Color.Lerp(Color, Color.black, 0.6f));
+        }
+
+        void Respawn()
+        {
+            _otherPlayerPositions.Clear();
+            if (_party != null)
+            {
+                for (int i = 0; i < _party.Count; i++)
+                {
+                    if (_party[i] != this && _party[i] != null && !_party[i].IsDead)
+                    {
+                        _otherPlayerPositions.Add(_party[i].transform.position);
+                    }
+                }
+            }
+
+            float offset = _vitals.RespawnOffset;
+            transform.position = PlayerLife.ChooseRespawnPosition(_otherPlayerPositions, _spawnPosition, offset) + Vector3.up * 0.05f;
+            _characterController.enabled = true;
+            _life.Respawn();
+            _motor.Stop();
+            _combat?.Interrupt();
+            _knockback = Vector2.zero;
+            if (_visual != null)
+            {
+                _visual.localPosition = _visualRestPosition;
+            }
+
+            UpdateVisual();
+            ApplyColor(Color);
         }
 
         void OnDestroy()

@@ -118,7 +118,7 @@ namespace Echo.Session
         void SpawnPlayer(int playerIndex, Vector3 position, Quaternion rotation)
         {
             PlayerController player = Instantiate(_playerPrefab, position, rotation);
-            player.Initialize(playerIndex, new PlayerInputSource(_controls), _cameraTransform, _players, _partyConfig);
+            player.Initialize(playerIndex, new PlayerInputSource(_controls), _cameraTransform, _players, _partyConfig, _spawnPoint.position);
             _players.Insert(playerIndex, player);
             _targetGroup.AddMember(player.transform, 1f, _partyConfig.CameraFramingRadius);
         }
