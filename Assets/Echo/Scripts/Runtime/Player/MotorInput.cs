@@ -24,8 +24,12 @@ namespace Echo.Player
         /// <summary>World-space (x, z) velocity to use while <see cref="IsLocked"/> (m/s).</summary>
         public readonly Vector2 LockedHorizontalVelocity;
 
+        /// <summary>Gravity multiplier this tick (e.g. an aerial attack hangs in the air). Not applied while grounded.</summary>
+        public readonly float GravityScale;
+
         public MotorInput(Vector2 move, bool jumpPressed, bool jumpHeld, bool isGrounded,
-            bool dodgePressed = false, Vector2 facing = default, bool isLocked = false, Vector2 lockedHorizontalVelocity = default)
+            bool dodgePressed = false, Vector2 facing = default, bool isLocked = false, Vector2 lockedHorizontalVelocity = default,
+            float gravityScale = 1f)
         {
             Move = move;
             JumpPressed = jumpPressed;
@@ -35,6 +39,7 @@ namespace Echo.Player
             Facing = facing;
             IsLocked = isLocked;
             LockedHorizontalVelocity = lockedHorizontalVelocity;
+            GravityScale = gravityScale;
         }
     }
 }

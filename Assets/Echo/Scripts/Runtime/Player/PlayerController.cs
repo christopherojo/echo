@@ -32,6 +32,7 @@ namespace Echo.Player
         bool _pendingJump;
         bool _pendingDodge;
         bool _pendingAttack;
+        bool _pendingHeavy;
 
         public int PlayerIndex { get; private set; }
         public Vector3 Velocity => _motor.Velocity;
@@ -71,6 +72,7 @@ namespace Echo.Player
             _pendingJump |= _input.JumpPressedThisFrame;
             _pendingDodge |= _input.DodgePressedThisFrame;
             _pendingAttack |= _input.AttackPressedThisFrame;
+            _pendingHeavy |= _input.HeavyAttackPressedThisFrame;
             float deltaTime = Time.deltaTime;
             if (_hitStopTimer > 0f)
             {
@@ -89,18 +91,44 @@ namespace Echo.Player
             Vector3 forward3 = transform.forward;
             var facing = new Vector2(forward3.x, forward3.z);
 
-            bool canStartAttack = _characterController.isGrounded && !_motor.IsRolling;
-            float hitStop = _combat != null ? _combat.Tick(deltaTime, _pendingAttack, canStartAttack, move, facing) : 0f;
-            bool attacking = _combat != null && _combat.IsAttacking;
-            Vector2 lunge = attacking ? _combat.Combo.AttackDirection * _combat.Combo.LungeSpeed : Vector2.zero;
-            if (attacking)
+            bool grounded = _characterController.isGrounded;
+            float hitStop = 0f;
+            bool attacking = false;
+            Vector2 attackVelocity = Vector2.zero;
+            float gravityScale = 1f;
+            if (_combat != null)
             {
-                FaceExactly(_combat.Combo.AttackDirection);
+                Vector3 velocity = _motor.Velocity;
+                var comboInput = new ComboInput(_pendingAttack, _pendingHeavy, grounded, _motor.IsRolling, _motor.RollProgress,
+                    move, facing, new Vector2(velocity.x, velocity.z));
+                hitStop = _combat.Tick(deltaTime, comboInput);
+
+                ComboState combo = _combat.Combo;
+                if (combo.StartedThisTick)
+                {
+                    if (_motor.IsRolling)
+                    {
+                        _motor.CancelRoll();
+                    }
+
+                    if (combo.Kind == AttackKind.Aerial)
+                    {
+                        _motor.SetVerticalVelocity(combo.AerialLaunchSpeed);
+                    }
+                }
+
+                attacking = combo.IsAttacking;
+                attackVelocity = combo.HorizontalVelocity;
+                gravityScale = combo.GravityScale;
+                if (attacking)
+                {
+                    FaceExactly(combo.AttackDirection);
+                }
             }
 
-            var motorInput = new MotorInput(move, _pendingJump, _input.JumpHeld, _characterController.isGrounded,
-                _pendingDodge, facing, isLocked: attacking, lockedHorizontalVelocity: lunge);
-            _pendingJump = _pendingDodge = _pendingAttack = false;
+            var motorInput = new MotorInput(move, _pendingJump, _input.JumpHeld, grounded, _pendingDodge, facing,
+                isLocked: attacking, lockedHorizontalVelocity: attackVelocity, gravityScale: gravityScale);
+            _pendingJump = _pendingDodge = _pendingAttack = _pendingHeavy = false;
 
             Vector3 delta = _motor.Tick(motorInput, deltaTime);
             delta = ApplyLeash(delta);

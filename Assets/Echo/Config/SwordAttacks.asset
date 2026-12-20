@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 550e282ccf10d374aa69d942bd11bbf6, type: 3}
-  m_Name: LightCombo
+  m_Name: SwordAttacks
   m_EditorClassIdentifier: Echo.Runtime::Echo.Combat.ComboConfig
   Steps:
   - Name: Slash 1

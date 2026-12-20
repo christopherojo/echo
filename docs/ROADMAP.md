@@ -17,3 +17,4 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 - **M1:** implemented 2026-12-19; EditMode 34/34 and PlayMode 6/6 pass. First playtest 2026-12-20: joining and leaving work; the hard separation limit felt restrictive. Separation made configurable with off-screen bubbles; playtest 2 chose **Free** (D13). **Complete (2026-12-20).**
 - **M2:** implemented 2026-12-20 (D14); EditMode 62/62 and PlayMode 8/8 pass. Playtest 2026-12-20: roll feels good. **Complete (2026-12-20).**
 - **M3:** implemented 2026-12-20 (D15). Playtest 1: camera too close by default and mashing still got a little through; fixed with a camera distance range and a drop stumble. EditMode 89/89 and PlayMode 15/15 pass. Playtest 2 accepted. **Complete (2026-12-20).**
+- **M4:** implemented 2026-12-20 (D17); EditMode 107/107 and PlayMode 19/19 pass. Playtest accepted. **Complete (2026-12-20).**

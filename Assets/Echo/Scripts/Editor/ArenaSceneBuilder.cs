@@ -26,7 +26,7 @@ namespace Echo.Editor
         public const string PlayerPrefabPath = "Assets/Echo/Prefabs/Player.prefab";
         public const string MovementConfigPath = "Assets/Echo/Config/PlayerMovement.asset";
         public const string PartyConfigPath = "Assets/Echo/Config/Party.asset";
-        public const string ComboConfigPath = "Assets/Echo/Config/LightCombo.asset";
+        public const string ComboConfigPath = "Assets/Echo/Config/SwordAttacks.asset";
         public const string ControlsPath = "Assets/Echo/Input/EchoControls.inputactions";
         public const string GroundName = "Ground";
 

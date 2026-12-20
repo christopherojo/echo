@@ -87,11 +87,20 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - **Timing over mashing:** each swing has a chain window near its end. A press inside it, or up to 0.1 s before it (buffered), continues the combo. With **Mash Lockout** on (default), an earlier press drops the combo, so mashing only lands the first swing. A drop also adds a 0.25 s **stumble** to that swing's recovery and shows "too early" (added after playtest 1, which found mashing still got a little through as repeated first swings). After a swing ends there is a 0.2 s grace in which a press still continues the combo.
 - **Feel:** 0.06 s hit stop that freezes only the attacker and the target, never the other co-op player. The dummy flashes, wobbles and shows a damage number coloured by combo step.
 - **Not included:** cancelling a swing into a roll, aerial attacks, heavy attacks, attacks out of a roll (M4); health, damage effects, enemies (M5).
-- Tuning in `Assets/Echo/Config/LightCombo.asset`. Damage values are placeholders until health exists.
+- Tuning in `Assets/Echo/Config/SwordAttacks.asset` (named LightCombo.asset until M4). Damage values are placeholders until health exists.
 
 ## D16 — CharacterController minimum move distance is 0
 - **Date:** 2026-12-20
 - Unity's default (1 mm) silently drops the small per-frame ground-stick move at high frame rates, so `isGrounded` flickers and blocks attacks and rolls. The player prefab sets it to 0, and a test enforces that.
+
+## D17 — Attack set baseline (M4)
+- **Date:** 2026-12-20
+- **Heavy attack:** its own button: K on keyboard (right mouse as an alternative), Y on the controller. One slow, wide swing (0.28 s wind-up, 30 damage, 0.12 s hit stop). Starts from the ground, or replaces the next light swing when pressed in a light swing's chain window (same timing rules: an early press drops the combo). Always ends the combo. Tap only: no charging.
+- **Aerial attack:** the light button while airborne. One per jump. Sets a small upward hop and lightens gravity until its hitbox ends, so it hangs briefly. Keeps 60% of horizontal speed with no steering mid-swing. Landing after the hitbox cuts the recovery short. Ends the combo.
+- **Dash slash (attack out of a dodge):** the light button during a roll, or within 0.15 s after one. A press in the first half of the roll waits; the roll is cut short at its halfway point into a long-lunging slash (1.8 m). It can chain into the second light swing or the heavy, so roll → slash → slash → finisher works. The heavy button does nothing during a roll.
+- Each attack kind shows a different damage-number color on the dummy (heavy red, aerial blue, dash green).
+- Not included (still undecided): cancelling attacks into rolls, charge attacks, aerial combos, i-frames.
+- Tuning in `Assets/Echo/Config/SwordAttacks.asset` (renamed from LightCombo.asset now that it holds every attack).
 
 ---
 

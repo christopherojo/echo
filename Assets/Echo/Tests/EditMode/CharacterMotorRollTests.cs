@@ -243,5 +243,41 @@ namespace Echo.Tests.EditMode
 
             Assert.That(_motor.RollProgress, Is.EqualTo(0.5f).Within(0.02f));
         }
+
+        [Test]
+        public void CancelRoll_StopsRollingImmediately()
+        {
+            _motor.Tick(Ground(dodge: true), Dt);
+            Assume.That(_motor.IsRolling, Is.True);
+
+            _motor.CancelRoll();
+            _motor.Tick(Ground(), Dt);
+
+            Assert.That(_motor.IsRolling, Is.False);
+            Assert.That(_motor.RollProgress, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void GravityScale_SlowsFallingInTheAir()
+        {
+            var normal = new CharacterMotor(_config);
+            var hanging = new CharacterMotor(_config);
+            for (int i = 0; i < 24; i++)
+            {
+                normal.Tick(Air(), Dt);
+                hanging.Tick(new MotorInput(Vector2.zero, false, false, false, facing: FacingForward, gravityScale: 0.3f), Dt);
+            }
+
+            Assert.That(hanging.Velocity.y, Is.EqualTo(normal.Velocity.y * 0.3f).Within(0.01f));
+        }
+
+        [Test]
+        public void SetVerticalVelocity_SetsUpwardSpeed()
+        {
+            _motor.Tick(Air(), Dt);
+            _motor.SetVerticalVelocity(2f);
+
+            Assert.That(_motor.Velocity.y, Is.EqualTo(2f));
+        }
     }
 }

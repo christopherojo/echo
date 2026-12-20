@@ -30,10 +30,10 @@ namespace Echo.Combat
             _combo = new ComboState(_config);
         }
 
-        /// <summary>Advances the combo. Returns the hit-stop duration to apply if a hit landed this tick, else 0.</summary>
-        public float Tick(float deltaTime, bool attackPressed, bool canStart, Vector2 move, Vector2 facing)
+        /// <summary>Advances the attacks. Returns the hit-stop duration to apply if a hit landed this tick, else 0.</summary>
+        public float Tick(float deltaTime, in ComboInput input)
         {
-            _combo.Tick(deltaTime, attackPressed, canStart, move, facing);
+            _combo.Tick(deltaTime, input);
             if (_combo.DroppedThisTick)
             {
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "too early", new Color(0.75f, 0.75f, 0.75f));
@@ -62,6 +62,7 @@ namespace Echo.Combat
             int count = Physics.OverlapBoxNonAlloc(center, step.HitboxSize * 0.5f, _overlaps, transform.rotation,
                 Physics.AllLayers, QueryTriggerInteraction.Collide);
 
+            float hitStop = _combo.HitboxKind == AttackKind.Heavy ? _config.HeavyHitStopDuration : _config.HitStopDuration;
             bool landed = false;
             for (int i = 0; i < count; i++)
             {
@@ -73,11 +74,11 @@ namespace Echo.Combat
 
                 Vector3 direction = transform.forward;
                 direction.y = 0f;
-                dummy.ReceiveHit(new HitInfo(step.Damage, _combo.HitboxStepIndex, direction.normalized, _config.HitStopDuration));
+                dummy.ReceiveHit(new HitInfo(step.Damage, _combo.HitboxKind, _combo.HitboxStepIndex, direction.normalized, hitStop));
                 landed = true;
             }
 
-            return landed ? _config.HitStopDuration : 0f;
+            return landed ? hitStop : 0f;
         }
 
         void UpdateSword()

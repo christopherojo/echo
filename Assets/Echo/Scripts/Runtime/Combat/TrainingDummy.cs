@@ -35,10 +35,14 @@ namespace Echo.Combat
         /// <summary>0-based combo step of the most recent hit; -1 before any hit.</summary>
         public int LastStepIndex { get; private set; } = -1;
 
+        /// <summary>Kind of attack of the most recent hit; None before any hit.</summary>
+        public AttackKind LastKind { get; private set; }
+
         public void ReceiveHit(in HitInfo hit)
         {
             HitCount++;
             LastStepIndex = hit.StepIndex;
+            LastKind = hit.Kind;
             _wobbleAxis = Vector3.Cross(Vector3.up, hit.Direction).normalized;
             if (_wobbleAxis.sqrMagnitude < 1e-6f)
             {
@@ -50,8 +54,19 @@ namespace Echo.Combat
             _hitStopTimer = hit.HitStop;
             SetFlash(true);
 
-            Color color = StepColors[Mathf.Clamp(hit.StepIndex, 0, StepColors.Length - 1)];
+            Color color = ColorFor(hit);
             FloatingText.Spawn(transform.position + Vector3.up * 2.2f, Mathf.RoundToInt(hit.Damage).ToString(), color);
+        }
+
+        static Color ColorFor(in HitInfo hit)
+        {
+            switch (hit.Kind)
+            {
+                case AttackKind.Heavy: return new Color(1f, 0.25f, 0.2f);
+                case AttackKind.Aerial: return new Color(0.45f, 0.85f, 1f);
+                case AttackKind.Dash: return new Color(0.55f, 1f, 0.5f);
+                default: return StepColors[Mathf.Clamp(hit.StepIndex, 0, StepColors.Length - 1)];
+            }
         }
 
         void Awake()

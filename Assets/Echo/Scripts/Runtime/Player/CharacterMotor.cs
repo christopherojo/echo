@@ -88,7 +88,7 @@ namespace Echo.Player
             }
             else
             {
-                float gravity = c.Gravity;
+                float gravity = c.Gravity * input.GravityScale;
                 if (velocity.y < 0f)
                 {
                     gravity *= c.FallGravityMultiplier;
@@ -115,6 +115,20 @@ namespace Echo.Player
             {
                 Velocity = new Vector3(Velocity.x, 0f, Velocity.z);
             }
+        }
+
+        /// <summary>Ends a roll early (e.g. an attack out of it). Speed is then set by whatever drives the next tick.</summary>
+        public void CancelRoll()
+        {
+            IsRolling = false;
+            _rollElapsed = 0f;
+        }
+
+        /// <summary>Sets vertical speed directly (e.g. the small hop of an aerial attack). Cancels the jump's variable height.</summary>
+        public void SetVerticalVelocity(float speed)
+        {
+            Velocity = new Vector3(Velocity.x, speed, Velocity.z);
+            _jumpAscending = false;
         }
 
         void StartRoll(in MotorInput input)

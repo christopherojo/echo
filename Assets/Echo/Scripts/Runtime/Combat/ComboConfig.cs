@@ -44,7 +44,10 @@ namespace Echo.Combat
         public float ActiveEnd => Startup + Active;
     }
 
-    /// <summary>Light-attack combo tuning: the swings in order, plus timing rules that reward rhythm over mashing.</summary>
+    /// <summary>
+    /// Sword attack tuning: the light combo in order, the heavy, aerial and dash attacks, plus timing rules that reward
+    /// rhythm over mashing.
+    /// </summary>
     [CreateAssetMenu(menuName = "Echo/Combo Config", fileName = "ComboConfig")]
     public sealed class ComboConfig : ScriptableObject
     {
@@ -68,6 +71,51 @@ namespace Echo.Combat
                 HitboxSize = new Vector3(2.2f, 1.2f, 1.8f), SwingStartYaw = 110f, SwingEndYaw = -110f,
             },
         };
+
+        [Header("Heavy attack")]
+        [Tooltip("Slow, wide, hard-hitting swing. Starts from the ground or chains from a light swing's window; ends the combo. Its Chain Window Open is unused.")]
+        public AttackStep Heavy = new AttackStep
+        {
+            Name = "Heavy", Startup = 0.28f, Active = 0.12f, Recovery = 0.50f, ChainWindowOpen = 0.9f,
+            Damage = 30f, LungeDistance = 1.0f, HitboxCenter = new Vector3(0f, 0.9f, 1.2f),
+            HitboxSize = new Vector3(2.6f, 1.4f, 2.0f), SwingStartYaw = 140f, SwingEndYaw = -140f,
+        };
+
+        [Tooltip("Hit stop when the heavy attack connects (s).")]
+        [Min(0f)] public float HeavyHitStopDuration = 0.12f;
+
+        [Header("Aerial attack")]
+        [Tooltip("Light attack while airborne; once per jump; ends the combo. Its Chain Window Open is unused.")]
+        public AttackStep Aerial = new AttackStep
+        {
+            Name = "Aerial", Startup = 0.07f, Active = 0.12f, Recovery = 0.30f, ChainWindowOpen = 0.5f,
+            Damage = 14f, LungeDistance = 0f, HitboxCenter = new Vector3(0f, 0.3f, 0.9f),
+            HitboxSize = new Vector3(1.8f, 2.0f, 1.6f), SwingStartYaw = 100f, SwingEndYaw = -100f,
+        };
+
+        [Tooltip("Upward speed set when an aerial attack starts (m/s). 0 = just stop rising or falling.")]
+        public float AerialLaunchSpeed = 2f;
+
+        [Tooltip("Gravity multiplier from the start of an aerial attack until its hitbox ends, so it hangs briefly.")]
+        [Range(0f, 1f)] public float AerialHangGravityScale = 0.3f;
+
+        [Tooltip("Fraction of horizontal speed kept during an aerial attack (no steering mid-swing).")]
+        [Range(0f, 1f)] public float AerialMomentumKeep = 0.6f;
+
+        [Header("Dash slash (attack out of a roll)")]
+        [Tooltip("Light attack during a roll, or just after one. Lunges far, then can chain into the second light swing or the heavy.")]
+        public AttackStep Dash = new AttackStep
+        {
+            Name = "Dash Slash", Startup = 0.06f, Active = 0.10f, Recovery = 0.30f, ChainWindowOpen = 0.24f,
+            Damage = 14f, LungeDistance = 1.8f, HitboxCenter = new Vector3(0f, 0.9f, 1.1f),
+            HitboxSize = new Vector3(1.6f, 1.2f, 1.8f), SwingStartYaw = 40f, SwingEndYaw = -60f,
+        };
+
+        [Tooltip("A light press during a roll cuts the roll short into a dash slash once the roll is this far through (0-1). Earlier presses wait for it.")]
+        [Range(0f, 1f)] public float DashRollCancelPoint = 0.5f;
+
+        [Tooltip("A light press this soon after a roll ends still becomes a dash slash (s).")]
+        [Min(0f)] public float DashWindowAfterRoll = 0.15f;
 
         [Header("Timing")]
         [Tooltip("A press this long before the chain window opens is remembered and fires when it opens (s).")]

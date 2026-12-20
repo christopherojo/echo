@@ -27,13 +27,16 @@ namespace Echo.Tests.EditMode
 
         AttackStep Step(int index) => _config.Steps[index];
 
-        void Press(bool canStart = true, Vector2 move = default) => _combo.Tick(Dt, true, canStart, move, Facing);
+        static ComboInput In(bool light = false, Vector2 move = default) =>
+            new ComboInput(light, false, true, false, 0f, move, Facing);
+
+        void Press(Vector2 move = default) => _combo.Tick(Dt, In(true, move));
 
         void Wait(float seconds)
         {
             for (float t = 0f; t < seconds; t += Dt)
             {
-                _combo.Tick(Dt, false, true, Vector2.zero, Facing);
+                _combo.Tick(Dt, In());
             }
         }
 
@@ -42,7 +45,7 @@ namespace Echo.Tests.EditMode
         {
             while (_combo.IsAttacking && _combo.Elapsed < elapsed)
             {
-                _combo.Tick(Dt, false, true, Vector2.zero, Facing);
+                _combo.Tick(Dt, In());
             }
         }
 
@@ -57,9 +60,9 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Press_WhenNotAllowed_DoesNothing()
+        public void Press_WhileRollingEarly_DoesNotStartYet()
         {
-            Press(canStart: false);
+            _combo.Tick(Dt, new ComboInput(true, false, true, true, 0.1f, Vector2.zero, Facing));
 
             Assert.That(_combo.IsAttacking, Is.False);
         }
@@ -98,17 +101,17 @@ namespace Echo.Tests.EditMode
         public void HitboxLiveThisTick_SetEvenWhenALongFrameSkipsTheActiveWindow()
         {
             Press();
-            _combo.Tick(Step(0).Startup * 0.5f, false, true, Vector2.zero, Facing);
+            _combo.Tick(Step(0).Startup * 0.5f, In());
             Assume.That(_combo.HitboxLiveThisTick, Is.False);
 
             // One long frame jumps from startup straight into recovery.
-            _combo.Tick(Step(0).Active + Step(0).Startup, false, true, Vector2.zero, Facing);
+            _combo.Tick(Step(0).Active + Step(0).Startup, In());
 
             Assert.That(_combo.Phase, Is.EqualTo(AttackPhase.Recovery));
             Assert.That(_combo.HitboxLiveThisTick, Is.True);
             Assert.That(_combo.HitboxStepIndex, Is.EqualTo(0));
 
-            _combo.Tick(Dt, false, true, Vector2.zero, Facing);
+            _combo.Tick(Dt, In());
             Assert.That(_combo.HitboxLiveThisTick, Is.False, "Only once per swing.");
         }
 
@@ -120,7 +123,7 @@ namespace Echo.Tests.EditMode
             while (_combo.IsAttacking && _combo.StepIndex == 0)
             {
                 distance += _combo.LungeSpeed * Dt;
-                _combo.Tick(Dt, false, true, Vector2.zero, Facing);
+                _combo.Tick(Dt, In());
             }
 
             Assert.That(distance, Is.EqualTo(Step(0).LungeDistance).Within(0.02f));
@@ -208,7 +211,7 @@ namespace Echo.Tests.EditMode
                 for (float t = 0f; t < seconds; t += Dt)
                 {
                     bool press = Mathf.FloorToInt(t / 0.05f) != Mathf.FloorToInt((t - Dt) / 0.05f);
-                    _combo.Tick(Dt, press, true, Vector2.zero, Facing);
+                    _combo.Tick(Dt, In(press));
                     if (_combo.SwingId != lastId)
                     {
                         lastId = _combo.SwingId;
@@ -311,7 +314,7 @@ namespace Echo.Tests.EditMode
             for (float t = 0f; t < 1.5f; t += Dt)
             {
                 bool press = Mathf.FloorToInt(t / 0.05f) != Mathf.FloorToInt((t - Dt) / 0.05f); // every 50 ms
-                _combo.Tick(Dt, press, true, Vector2.zero, Facing);
+                _combo.Tick(Dt, In(press));
                 if (_combo.SwingId != lastSwingId)
                 {
                     lastSwingId = _combo.SwingId;

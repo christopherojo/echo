@@ -103,6 +103,60 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HeavyAttack_KeyboardK_HitsOnceAsHeavy()
+        {
+            yield return LoadArenaFacingDummy(1.5f);
+
+            yield return Tap(_keyboard.kKey);
+            yield return new WaitForSeconds(1.2f);
+
+            Assert.That(_dummy.HitCount, Is.EqualTo(1));
+            Assert.That(_dummy.LastKind, Is.EqualTo(AttackKind.Heavy));
+        }
+
+        [UnityTest]
+        public IEnumerator HeavyAttack_GamepadY_Attacks()
+        {
+            yield return LoadArenaFacingDummy(1.5f);
+
+            yield return Tap(_gamepad.buttonNorth);
+            yield return new WaitForSeconds(1.2f);
+
+            Assert.That(_dummy.LastKind, Is.EqualTo(AttackKind.Heavy));
+        }
+
+        [UnityTest]
+        public IEnumerator AerialAttack_JumpThenAttack_HitsAsAerial()
+        {
+            yield return LoadArenaFacingDummy(1.3f);
+
+            Press(_keyboard.spaceKey, queueEventOnly: true);
+            yield return new WaitForSeconds(0.15f);
+            Assume.That(_player.GetComponent<CharacterController>().isGrounded, Is.False);
+            yield return Tap(_keyboard.jKey);
+            yield return new WaitForSeconds(0.3f);
+            Release(_keyboard.spaceKey, queueEventOnly: true);
+            yield return new WaitForSeconds(1f);
+
+            Assert.That(_dummy.HitCount, Is.EqualTo(1));
+            Assert.That(_dummy.LastKind, Is.EqualTo(AttackKind.Aerial));
+        }
+
+        [UnityTest]
+        public IEnumerator DashSlash_RollThenAttack_HitsAsDash()
+        {
+            yield return LoadArenaFacingDummy(5f);
+
+            yield return Tap(_keyboard.leftShiftKey);
+            yield return new WaitForSeconds(0.05f);
+            yield return Tap(_keyboard.jKey);
+            yield return new WaitForSeconds(1f);
+
+            Assert.That(_dummy.HitCount, Is.EqualTo(1));
+            Assert.That(_dummy.LastKind, Is.EqualTo(AttackKind.Dash));
+        }
+
+        [UnityTest]
         public IEnumerator Attack_OutOfRange_Misses()
         {
             yield return LoadArenaFacingDummy(5f);
