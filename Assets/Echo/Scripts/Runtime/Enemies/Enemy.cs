@@ -303,7 +303,7 @@ namespace Echo.Enemies
             if (attacking && _turns == null && _target != null)
             {
                 _turns = TurnsOf(_target);
-                _turns.Claim(this);
+                _turns.Claim(this, Time.time);
             }
             else if (!attacking)
             {
@@ -366,7 +366,7 @@ namespace Echo.Enemies
 
             Vector3 offset = _target.transform.position - transform.position;
             AttackTurns turns = TurnsOf(_target);
-            return new EnemySenses(true, new Vector2(offset.x, offset.z), turns == null || turns.MayAttack(this, Time.time));
+            return new EnemySenses(true, new Vector2(offset.x, offset.z), turns == null || turns.MayAttack(this, Time.time, _config.MaxAttackers, _config.AttackSpacing));
         }
 
         void StrikePlayers()

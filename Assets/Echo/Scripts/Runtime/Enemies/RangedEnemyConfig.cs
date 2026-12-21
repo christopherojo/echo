@@ -10,6 +10,7 @@ namespace Echo.Enemies
         {
             // Frailer than the Lunger: it relies on distance.
             MaxHealth = 30f;
+            MaxAttackers = 2;
         }
 
         [Header("Spacing")]

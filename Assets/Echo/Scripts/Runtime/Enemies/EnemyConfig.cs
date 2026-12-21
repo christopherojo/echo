@@ -23,7 +23,13 @@ namespace Echo.Enemies
         [Min(0f)] public float DisengageRange = 16f;
 
         [Header("Taking turns")]
-        [Tooltip("After this enemy's attack ends, others of its kind (melee or ranged) wait this long before attacking the same player (s).")]
+        [Tooltip("How many of its kind (melee or ranged) may attack the same player at once.")]
+        [Min(1)] public int MaxAttackers = 1;
+
+        [Tooltip("When several may attack at once, their attacks start at least this far apart (s), so they can be read one by one.")]
+        [Min(0f)] public float AttackSpacing = 0.3f;
+
+        [Tooltip("After this enemy's attack ends, its turn stays empty this long before another of its kind may take it (s).")]
         [Min(0f)] public float AttackTurnGap = 0.5f;
 
         [Header("Getting hit")]

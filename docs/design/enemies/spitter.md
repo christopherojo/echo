@@ -31,3 +31,5 @@
 - [x] Tuned in the training ground
 - [x] Model and animations (first pass, 2026-12-21)
 - [ ] Playtested
+
+**In a group:** up to two aim at the same player at once, starting at least 0.3 s apart; the rest wait their turn.

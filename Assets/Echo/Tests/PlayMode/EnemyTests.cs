@@ -207,6 +207,40 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ThreeSpitters_TwoAimAtOnce_AndAllGetATurn()
+        {
+            yield return LoadArena();
+            var center = new Vector3(-6f, 0.05f, 8f);
+            Teleport(_player, center, Quaternion.identity);
+            var spitters = new Enemy[3];
+            for (int i = 0; i < spitters.Length; i++)
+            {
+                spitters[i] = SpawnEnemy(_arena.SpitterPrefab, center + new Vector3(i * 2f - 2f, 0f, 7.5f));
+            }
+
+            int most = 0;
+            var hasAimed = new bool[3];
+            for (float t = 0f; t < 5f && !_player.IsDead; t += Time.deltaTime)
+            {
+                int aiming = 0;
+                for (int i = 0; i < spitters.Length; i++)
+                {
+                    if (spitters[i].Ranged.IsTelegraphing)
+                    {
+                        aiming++;
+                        hasAimed[i] = true;
+                    }
+                }
+
+                most = Mathf.Max(most, aiming);
+                yield return null;
+            }
+
+            Assert.That(most, Is.EqualTo(2));
+            Assert.That(hasAimed, Is.All.True, "The waiting one gets its turn.");
+        }
+
+        [UnityTest]
         public IEnumerator PlayerDeath_IgnoresInput_ThenRespawnsAtSpawnPointWithFullHealth()
         {
             yield return LoadArena();
