@@ -13,17 +13,22 @@ namespace Echo.Player
         public const int HeavyCharge = 4;
         public const int PlungeRise = 8;
         public const int PlungeLand = 9;
+        public const int Parry = 10;
+        public const int ParryDeflect = 11;
 
         /// <summary>Swing clips (Art/Blender/sword_swings.py), in the order <see cref="ClipFor"/> numbers them.</summary>
         public static readonly string[] SwingClips =
         {
             "Slash1", "Slash2", "Finisher", "Heavy", "Heavy_Charge", "Dash", "Lunge", "Aerial", "Plunge_Air", "Plunge_Land",
+            "Parry", "Parry_Deflect",
         };
 
         int _lastSwingId;
         bool _wasStunned;
         bool _wasCharging;
         bool _wasPlunging;
+        bool _wasParrying;
+        bool _wasDeflected;
 
         /// <summary>A new swing started since the last tick.</summary>
         public bool AttackStarted { get; private set; }
@@ -36,6 +41,22 @@ namespace Echo.Player
 
         /// <summary>The player was just stunned by a hit.</summary>
         public bool HitTaken { get; private set; }
+
+        /// <summary>A parry was just pressed.</summary>
+        public bool ParryStarted { get; private set; }
+
+        /// <summary>The parry just caught a hit.</summary>
+        public bool ParryLanded { get; private set; }
+
+        /// <summary>Parry cues: <paramref name="parrying"/> while parrying or recovering from one.</summary>
+        public void TickParry(bool parrying, bool succeeded)
+        {
+            ParryStarted = parrying && !_wasParrying;
+            bool deflected = parrying && succeeded;
+            ParryLanded = deflected && !_wasDeflected;
+            _wasParrying = parrying;
+            _wasDeflected = deflected;
+        }
 
         public void Tick(int swingId, bool stunned, bool attacking = false, bool charging = false, bool plunging = false)
         {

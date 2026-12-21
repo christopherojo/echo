@@ -85,6 +85,9 @@ namespace Echo.Player
         /// <summary>Health, stun and respawn state (read-only use, e.g. the HUD).</summary>
         public PlayerLife Life => _life;
         public ParryState Parry => _parry;
+
+        /// <summary>How long a parry that catches nothing keeps the player busy (s): window plus whiff recovery.</summary>
+        public float ParryDuration => _vitals.ParryWindow + _vitals.ParryWhiffRecovery;
         public PlayerInputSource InputSource => _input;
         public Color Color { get; private set; } = Color.white;
 

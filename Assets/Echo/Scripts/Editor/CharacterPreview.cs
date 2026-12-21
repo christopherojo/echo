@@ -95,6 +95,10 @@ namespace Echo.Editor
             }
 
             Debug.Log($"[Echo] Sword path: {path}; avatar hand bone: {(hand != null ? hand.name : "none")}");
+            var trail = new SerializedObject(player.GetComponent<Echo.Player.SwordTrail>());
+            Vector3 tipWorld = sword.TransformPoint(trail.FindProperty("_tipPoint").vector3Value);
+            Vector3 baseWorld = sword.TransformPoint(trail.FindProperty("_basePoint").vector3Value);
+            Debug.Log($"[Echo] Trail base {Vector3.Distance(baseWorld, hand.position):F2} m and tip {Vector3.Distance(tipWorld, hand.position):F2} m from the hand; sword scale {sword.lossyScale}");
             if (sword == null || hand == null)
             {
                 return;

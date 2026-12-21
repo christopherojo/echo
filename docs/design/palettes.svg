@@ -1,0 +1,234 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 1870" width="1400" height="1870" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+<rect width="1400" height="1870" fill="#E9E4D8"/>
+<text x="40" y="58" font-size="34" font-weight="700" fill="#2B2733">Afterimage: palettes (draft)</text>
+<text x="40" y="90" font-size="17" fill="#5A5466">Pick one tangled zone palette now. Kingdom palettes are rough and settle when each kingdom is built. Each level may shift its region's palette (time of day, how tangled).</text>
+<text x="40" y="152" font-size="15" font-weight="700" fill="#7A7286" letter-spacing="1.5">GAME-WIDE (FIXED)</text>
+<text x="40" y="194" font-size="20" font-weight="700" fill="#2B2733">Reserved signals</text>
+<text x="40" y="218" font-size="14" fill="#5A5466">never used by the environment</text>
+<rect x="330" y="164" width="150" height="92" rx="8" fill="#F28C33" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="274" font-size="13" font-weight="600" fill="#2B2733">Player 1 echo</text>
+<text x="478" y="274" text-anchor="end" font-size="12" fill="#6A6474">#F28C33</text>
+<rect x="494" y="164" width="150" height="92" rx="8" fill="#33B3D9" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="274" font-size="13" font-weight="600" fill="#2B2733">Player 2 echo</text>
+<text x="642" y="274" text-anchor="end" font-size="12" fill="#6A6474">#33B3D9</text>
+<rect x="658" y="164" width="150" height="92" rx="8" fill="#E8483A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="274" font-size="13" font-weight="600" fill="#2B2733">Danger accent</text>
+<text x="806" y="274" text-anchor="end" font-size="12" fill="#6A6474">#E8483A</text>
+<rect x="822" y="164" width="150" height="92" rx="8" fill="#D9C8FF" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="274" font-size="13" font-weight="600" fill="#2B2733">Network glow</text>
+<text x="970" y="274" text-anchor="end" font-size="12" fill="#6A6474">#D9C8FF</text>
+<rect x="986" y="164" width="150" height="92" rx="8" fill="#F4F1EA" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="274" font-size="13" font-weight="600" fill="#2B2733">Echo white</text>
+<text x="1134" y="274" text-anchor="end" font-size="12" fill="#6A6474">#F4F1EA</text>
+<rect x="1150" y="164" width="150" height="92" rx="8" fill="#2B2733" stroke="#2B2733" stroke-width="1.5"/>
+<text x="1152" y="274" font-size="13" font-weight="600" fill="#2B2733">Outline ink</text>
+<text x="1298" y="274" text-anchor="end" font-size="12" fill="#6A6474">#2B2733</text>
+<text x="40" y="318" font-size="15" font-weight="700" fill="#7A7286" letter-spacing="1.5">TANGLED ZONE (PICK ONE)</text>
+<text x="40" y="360" font-size="20" font-weight="700" fill="#2B2733">A. Overgrown memory</text>
+<text x="40" y="384" font-size="14" fill="#5A5466">moss over ruins at dusk; quiet and sad</text>
+<rect x="330" y="330" width="150" height="92" rx="8" fill="#5E6B4E" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="440" font-size="13" font-weight="600" fill="#2B2733">Moss</text>
+<text x="478" y="440" text-anchor="end" font-size="12" fill="#6A6474">#5E6B4E</text>
+<rect x="494" y="330" width="150" height="92" rx="8" fill="#8C9A73" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="440" font-size="13" font-weight="600" fill="#2B2733">Lichen</text>
+<text x="642" y="440" text-anchor="end" font-size="12" fill="#6A6474">#8C9A73</text>
+<rect x="658" y="330" width="150" height="92" rx="8" fill="#D8D2BF" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="440" font-size="13" font-weight="600" fill="#2B2733">Bone stone</text>
+<text x="806" y="440" text-anchor="end" font-size="12" fill="#6A6474">#D8D2BF</text>
+<rect x="822" y="330" width="150" height="92" rx="8" fill="#4A4060" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="440" font-size="13" font-weight="600" fill="#2B2733">Dusk shadow</text>
+<text x="970" y="440" text-anchor="end" font-size="12" fill="#6A6474">#4A4060</text>
+<rect x="986" y="330" width="150" height="92" rx="8" fill="#9C8FB8" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="440" font-size="13" font-weight="600" fill="#2B2733">Haze</text>
+<text x="1134" y="440" text-anchor="end" font-size="12" fill="#6A6474">#9C8FB8</text>
+<rect x="1150" y="330" width="150" height="92" rx="8" fill="#D9C8FF" stroke="#2B2733" stroke-width="1.5"/>
+<text x="1152" y="440" font-size="13" font-weight="600" fill="#2B2733">Network glow</text>
+<text x="1298" y="440" text-anchor="end" font-size="12" fill="#6A6474">#D9C8FF</text>
+<text x="40" y="492" font-size="20" font-weight="700" fill="#2B2733">B. Bleached afterimage</text>
+<text x="40" y="516" font-size="14" fill="#5A5466">an overexposed photo; pale and eerie</text>
+<rect x="330" y="462" width="150" height="92" rx="8" fill="#E6DFCF" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="572" font-size="13" font-weight="600" fill="#2B2733">Ash white</text>
+<text x="478" y="572" text-anchor="end" font-size="12" fill="#6A6474">#E6DFCF</text>
+<rect x="494" y="462" width="150" height="92" rx="8" fill="#C9C0AE" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="572" font-size="13" font-weight="600" fill="#2B2733">Faded sand</text>
+<text x="642" y="572" text-anchor="end" font-size="12" fill="#6A6474">#C9C0AE</text>
+<rect x="658" y="462" width="150" height="92" rx="8" fill="#A7B4B8" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="572" font-size="13" font-weight="600" fill="#2B2733">Washed blue</text>
+<text x="806" y="572" text-anchor="end" font-size="12" fill="#6A6474">#A7B4B8</text>
+<rect x="822" y="462" width="150" height="92" rx="8" fill="#B9A3C9" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="572" font-size="13" font-weight="600" fill="#2B2733">Pale lilac</text>
+<text x="970" y="572" text-anchor="end" font-size="12" fill="#6A6474">#B9A3C9</text>
+<rect x="986" y="462" width="150" height="92" rx="8" fill="#6B6478" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="572" font-size="13" font-weight="600" fill="#2B2733">Soft shadow</text>
+<text x="1134" y="572" text-anchor="end" font-size="12" fill="#6A6474">#6B6478</text>
+<rect x="1150" y="462" width="150" height="92" rx="8" fill="#FFFFFF" stroke="#2B2733" stroke-width="1.5"/>
+<text x="1152" y="572" font-size="13" font-weight="600" fill="#2B2733">Flare</text>
+<text x="1298" y="572" text-anchor="end" font-size="12" fill="#6A6474">#FFFFFF</text>
+<text x="40" y="624" font-size="20" font-weight="700" fill="#2B2733">C. Rust and root</text>
+<text x="40" y="648" font-size="14" fill="#5A5466">machine grown into earth; warm decay</text>
+<rect x="330" y="594" width="150" height="92" rx="8" fill="#7A4A34" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="704" font-size="13" font-weight="600" fill="#2B2733">Rust</text>
+<text x="478" y="704" text-anchor="end" font-size="12" fill="#6A6474">#7A4A34</text>
+<rect x="494" y="594" width="150" height="92" rx="8" fill="#B5774A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="704" font-size="13" font-weight="600" fill="#2B2733">Copper</text>
+<text x="642" y="704" text-anchor="end" font-size="12" fill="#6A6474">#B5774A</text>
+<rect x="658" y="594" width="150" height="92" rx="8" fill="#6E7048" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="704" font-size="13" font-weight="600" fill="#2B2733">Olive root</text>
+<text x="806" y="704" text-anchor="end" font-size="12" fill="#6A6474">#6E7048</text>
+<rect x="822" y="594" width="150" height="92" rx="8" fill="#3B2E3A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="704" font-size="13" font-weight="600" fill="#2B2733">Plum dark</text>
+<text x="970" y="704" text-anchor="end" font-size="12" fill="#6A6474">#3B2E3A</text>
+<rect x="986" y="594" width="150" height="92" rx="8" fill="#CDB89A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="704" font-size="13" font-weight="600" fill="#2B2733">Dust</text>
+<text x="1134" y="704" text-anchor="end" font-size="12" fill="#6A6474">#CDB89A</text>
+<rect x="1150" y="594" width="150" height="92" rx="8" fill="#D9C8FF" stroke="#2B2733" stroke-width="1.5"/>
+<text x="1152" y="704" font-size="13" font-weight="600" fill="#2B2733">Network glow</text>
+<text x="1298" y="704" text-anchor="end" font-size="12" fill="#6A6474">#D9C8FF</text>
+<text x="40" y="756" font-size="20" font-weight="700" fill="#2B2733">D. Deep tangle</text>
+<text x="40" y="780" font-size="14" fill="#5A5466">under a canopy of wire; cold night</text>
+<rect x="330" y="726" width="150" height="92" rx="8" fill="#1F3340" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="836" font-size="13" font-weight="600" fill="#2B2733">Deep teal</text>
+<text x="478" y="836" text-anchor="end" font-size="12" fill="#6A6474">#1F3340</text>
+<rect x="494" y="726" width="150" height="92" rx="8" fill="#2F5156" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="836" font-size="13" font-weight="600" fill="#2B2733">Pine shadow</text>
+<text x="642" y="836" text-anchor="end" font-size="12" fill="#6A6474">#2F5156</text>
+<rect x="658" y="726" width="150" height="92" rx="8" fill="#557A72" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="836" font-size="13" font-weight="600" fill="#2B2733">Verdigris</text>
+<text x="806" y="836" text-anchor="end" font-size="12" fill="#6A6474">#557A72</text>
+<rect x="822" y="726" width="150" height="92" rx="8" fill="#9DB6A8" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="836" font-size="13" font-weight="600" fill="#2B2733">Mist</text>
+<text x="970" y="836" text-anchor="end" font-size="12" fill="#6A6474">#9DB6A8</text>
+<rect x="986" y="726" width="150" height="92" rx="8" fill="#3A2F52" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="836" font-size="13" font-weight="600" fill="#2B2733">Violet dark</text>
+<text x="1134" y="836" text-anchor="end" font-size="12" fill="#6A6474">#3A2F52</text>
+<rect x="1150" y="726" width="150" height="92" rx="8" fill="#D9C8FF" stroke="#2B2733" stroke-width="1.5"/>
+<text x="1152" y="836" font-size="13" font-weight="600" fill="#2B2733">Network glow</text>
+<text x="1298" y="836" text-anchor="end" font-size="12" fill="#6A6474">#D9C8FF</text>
+<text x="40" y="880" font-size="15" font-weight="700" fill="#7A7286" letter-spacing="1.5">REGIONS</text>
+<text x="40" y="922" font-size="20" font-weight="700" fill="#2B2733">War fronts</text>
+<text x="40" y="946" font-size="14" fill="#5A5466">smoke, mud, banners</text>
+<rect x="330" y="892" width="150" height="92" rx="8" fill="#6F6A63" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="1002" font-size="13" font-weight="600" fill="#2B2733">Smoke</text>
+<text x="478" y="1002" text-anchor="end" font-size="12" fill="#6A6474">#6F6A63</text>
+<rect x="494" y="892" width="150" height="92" rx="8" fill="#8B7A61" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="1002" font-size="13" font-weight="600" fill="#2B2733">Mud</text>
+<text x="642" y="1002" text-anchor="end" font-size="12" fill="#6A6474">#8B7A61</text>
+<rect x="658" y="892" width="150" height="92" rx="8" fill="#B9B0A1" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="1002" font-size="13" font-weight="600" fill="#2B2733">Ash</text>
+<text x="806" y="1002" text-anchor="end" font-size="12" fill="#6A6474">#B9B0A1</text>
+<rect x="822" y="892" width="150" height="92" rx="8" fill="#4E4741" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="1002" font-size="13" font-weight="600" fill="#2B2733">Charred</text>
+<text x="970" y="1002" text-anchor="end" font-size="12" fill="#6A6474">#4E4741</text>
+<rect x="986" y="892" width="150" height="92" rx="8" fill="#A08A63" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="1002" font-size="13" font-weight="600" fill="#2B2733">Trampled grass</text>
+<text x="1134" y="1002" text-anchor="end" font-size="12" fill="#6A6474">#A08A63</text>
+<rect x="1150" y="892" width="150" height="92" rx="8" fill="#C9B98E" stroke="#2B2733" stroke-width="1.5"/>
+<text x="1152" y="1002" font-size="13" font-weight="600" fill="#2B2733">Torn banner</text>
+<text x="1298" y="1002" text-anchor="end" font-size="12" fill="#6A6474">#C9B98E</text>
+<text x="40" y="1054" font-size="20" font-weight="700" fill="#2B2733">Old capital</text>
+<text x="40" y="1078" font-size="14" fill="#5A5466">marble, tarnished gold, royal indigo</text>
+<rect x="330" y="1024" width="150" height="92" rx="8" fill="#ECE6DA" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="1134" font-size="13" font-weight="600" fill="#2B2733">Marble</text>
+<text x="478" y="1134" text-anchor="end" font-size="12" fill="#6A6474">#ECE6DA</text>
+<rect x="494" y="1024" width="150" height="92" rx="8" fill="#C9A85A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="1134" font-size="13" font-weight="600" fill="#2B2733">Tarnished gold</text>
+<text x="642" y="1134" text-anchor="end" font-size="12" fill="#6A6474">#C9A85A</text>
+<rect x="658" y="1024" width="150" height="92" rx="8" fill="#3E3A66" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="1134" font-size="13" font-weight="600" fill="#2B2733">Royal indigo</text>
+<text x="806" y="1134" text-anchor="end" font-size="12" fill="#6A6474">#3E3A66</text>
+<rect x="822" y="1024" width="150" height="92" rx="8" fill="#8F8AA8" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="1134" font-size="13" font-weight="600" fill="#2B2733">Slate violet</text>
+<text x="970" y="1134" text-anchor="end" font-size="12" fill="#6A6474">#8F8AA8</text>
+<rect x="986" y="1024" width="150" height="92" rx="8" fill="#5D5A62" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="1134" font-size="13" font-weight="600" fill="#2B2733">Iron</text>
+<text x="1134" y="1134" text-anchor="end" font-size="12" fill="#6A6474">#5D5A62</text>
+<rect x="1150" y="1024" width="150" height="92" rx="8" fill="#D9C8FF" stroke="#2B2733" stroke-width="1.5"/>
+<text x="1152" y="1134" font-size="13" font-weight="600" fill="#2B2733">Network glow</text>
+<text x="1298" y="1134" text-anchor="end" font-size="12" fill="#6A6474">#D9C8FF</text>
+<text x="40" y="1178" font-size="15" font-weight="700" fill="#7A7286" letter-spacing="1.5">KINGDOMS (DRAFT)</text>
+<text x="40" y="1220" font-size="20" font-weight="700" fill="#2B2733">Saltcoast</text>
+<text x="40" y="1244" font-size="14" fill="#5A5466">sea cliffs, salt flats</text>
+<rect x="330" y="1190" width="150" height="92" rx="8" fill="#2F6F73" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="1300" font-size="13" font-weight="600" fill="#2B2733">Sea</text>
+<text x="478" y="1300" text-anchor="end" font-size="12" fill="#6A6474">#2F6F73</text>
+<rect x="494" y="1190" width="150" height="92" rx="8" fill="#7FB3A8" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="1300" font-size="13" font-weight="600" fill="#2B2733">Shallows</text>
+<text x="642" y="1300" text-anchor="end" font-size="12" fill="#6A6474">#7FB3A8</text>
+<rect x="658" y="1190" width="150" height="92" rx="8" fill="#EFE9DC" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="1300" font-size="13" font-weight="600" fill="#2B2733">Salt</text>
+<text x="806" y="1300" text-anchor="end" font-size="12" fill="#6A6474">#EFE9DC</text>
+<rect x="822" y="1190" width="150" height="92" rx="8" fill="#C7785A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="1300" font-size="13" font-weight="600" fill="#2B2733">Terracotta</text>
+<text x="970" y="1300" text-anchor="end" font-size="12" fill="#6A6474">#C7785A</text>
+<rect x="986" y="1190" width="150" height="92" rx="8" fill="#E3C98F" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="1300" font-size="13" font-weight="600" fill="#2B2733">Sand</text>
+<text x="1134" y="1300" text-anchor="end" font-size="12" fill="#6A6474">#E3C98F</text>
+<text x="40" y="1352" font-size="20" font-weight="700" fill="#2B2733">Greenwood</text>
+<text x="40" y="1376" font-size="14" fill="#5A5466">old forest, timber halls</text>
+<rect x="330" y="1322" width="150" height="92" rx="8" fill="#2F4A33" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="1432" font-size="13" font-weight="600" fill="#2B2733">Deep forest</text>
+<text x="478" y="1432" text-anchor="end" font-size="12" fill="#6A6474">#2F4A33</text>
+<rect x="494" y="1322" width="150" height="92" rx="8" fill="#5F7F45" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="1432" font-size="13" font-weight="600" fill="#2B2733">Leaf</text>
+<text x="642" y="1432" text-anchor="end" font-size="12" fill="#6A6474">#5F7F45</text>
+<rect x="658" y="1322" width="150" height="92" rx="8" fill="#A9B86A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="1432" font-size="13" font-weight="600" fill="#2B2733">Sunlit</text>
+<text x="806" y="1432" text-anchor="end" font-size="12" fill="#6A6474">#A9B86A</text>
+<rect x="822" y="1322" width="150" height="92" rx="8" fill="#7B5636" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="1432" font-size="13" font-weight="600" fill="#2B2733">Timber</text>
+<text x="970" y="1432" text-anchor="end" font-size="12" fill="#6A6474">#7B5636</text>
+<rect x="986" y="1322" width="150" height="92" rx="8" fill="#D7B46A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="1432" font-size="13" font-weight="600" fill="#2B2733">Amber</text>
+<text x="1134" y="1432" text-anchor="end" font-size="12" fill="#6A6474">#D7B46A</text>
+<text x="40" y="1484" font-size="20" font-weight="700" fill="#2B2733">Highmarch</text>
+<text x="40" y="1508" font-size="14" fill="#5A5466">mountain passes, stone keeps</text>
+<rect x="330" y="1454" width="150" height="92" rx="8" fill="#4F5D73" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="1564" font-size="13" font-weight="600" fill="#2B2733">Slate</text>
+<text x="478" y="1564" text-anchor="end" font-size="12" fill="#6A6474">#4F5D73</text>
+<rect x="494" y="1454" width="150" height="92" rx="8" fill="#8FA0B8" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="1564" font-size="13" font-weight="600" fill="#2B2733">Cold sky</text>
+<text x="642" y="1564" text-anchor="end" font-size="12" fill="#6A6474">#8FA0B8</text>
+<rect x="658" y="1454" width="150" height="92" rx="8" fill="#E9EEF2" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="1564" font-size="13" font-weight="600" fill="#2B2733">Snow</text>
+<text x="806" y="1564" text-anchor="end" font-size="12" fill="#6A6474">#E9EEF2</text>
+<rect x="822" y="1454" width="150" height="92" rx="8" fill="#3E4A3F" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="1564" font-size="13" font-weight="600" fill="#2B2733">Pine</text>
+<text x="970" y="1564" text-anchor="end" font-size="12" fill="#6A6474">#3E4A3F</text>
+<rect x="986" y="1454" width="150" height="92" rx="8" fill="#A0866A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="1564" font-size="13" font-weight="600" fill="#2B2733">Hide</text>
+<text x="1134" y="1564" text-anchor="end" font-size="12" fill="#6A6474">#A0866A</text>
+<text x="40" y="1616" font-size="20" font-weight="700" fill="#2B2733">Ashforge</text>
+<text x="40" y="1640" font-size="14" fill="#5A5466">dry plateau, foundries</text>
+<rect x="330" y="1586" width="150" height="92" rx="8" fill="#C99A64" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="1696" font-size="13" font-weight="600" fill="#2B2733">Sandstone</text>
+<text x="478" y="1696" text-anchor="end" font-size="12" fill="#6A6474">#C99A64</text>
+<rect x="494" y="1586" width="150" height="92" rx="8" fill="#9C5B3A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="1696" font-size="13" font-weight="600" fill="#2B2733">Clay</text>
+<text x="642" y="1696" text-anchor="end" font-size="12" fill="#6A6474">#9C5B3A</text>
+<rect x="658" y="1586" width="150" height="92" rx="8" fill="#3D3433" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="1696" font-size="13" font-weight="600" fill="#2B2733">Soot</text>
+<text x="806" y="1696" text-anchor="end" font-size="12" fill="#6A6474">#3D3433</text>
+<rect x="822" y="1586" width="150" height="92" rx="8" fill="#A9553A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="1696" font-size="13" font-weight="600" fill="#2B2733">Ember (muted)</text>
+<text x="970" y="1696" text-anchor="end" font-size="12" fill="#6A6474">#A9553A</text>
+<rect x="986" y="1586" width="150" height="92" rx="8" fill="#E8D6B4" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="1696" font-size="13" font-weight="600" fill="#2B2733">Pale rock</text>
+<text x="1134" y="1696" text-anchor="end" font-size="12" fill="#6A6474">#E8D6B4</text>
+<text x="40" y="1748" font-size="20" font-weight="700" fill="#2B2733">Fenlight</text>
+<text x="40" y="1772" font-size="14" fill="#5A5466">marsh towns, lanterns on stilts</text>
+<rect x="330" y="1718" width="150" height="92" rx="8" fill="#4B5A52" stroke="#2B2733" stroke-width="1.5"/>
+<text x="332" y="1828" font-size="13" font-weight="600" fill="#2B2733">Fen water</text>
+<text x="478" y="1828" text-anchor="end" font-size="12" fill="#6A6474">#4B5A52</text>
+<rect x="494" y="1718" width="150" height="92" rx="8" fill="#8A9A7A" stroke="#2B2733" stroke-width="1.5"/>
+<text x="496" y="1828" font-size="13" font-weight="600" fill="#2B2733">Reed</text>
+<text x="642" y="1828" text-anchor="end" font-size="12" fill="#6A6474">#8A9A7A</text>
+<rect x="658" y="1718" width="150" height="92" rx="8" fill="#B7AEC4" stroke="#2B2733" stroke-width="1.5"/>
+<text x="660" y="1828" font-size="13" font-weight="600" fill="#2B2733">Fog lilac</text>
+<text x="806" y="1828" text-anchor="end" font-size="12" fill="#6A6474">#B7AEC4</text>
+<rect x="822" y="1718" width="150" height="92" rx="8" fill="#E6B95C" stroke="#2B2733" stroke-width="1.5"/>
+<text x="824" y="1828" font-size="13" font-weight="600" fill="#2B2733">Lantern</text>
+<text x="970" y="1828" text-anchor="end" font-size="12" fill="#6A6474">#E6B95C</text>
+<rect x="986" y="1718" width="150" height="92" rx="8" fill="#2E2C36" stroke="#2B2733" stroke-width="1.5"/>
+<text x="988" y="1828" font-size="13" font-weight="600" fill="#2B2733">Night</text>
+<text x="1134" y="1828" text-anchor="end" font-size="12" fill="#6A6474">#2E2C36</text>
+</svg>

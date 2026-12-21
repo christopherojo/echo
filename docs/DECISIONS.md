@@ -196,7 +196,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 
 ## D24 — Attack polish: plunging smash and rolling lunge (M11)
 - **Aerial heavy (plunging smash):** press Heavy in the air, once per jump.
-  - The player hangs for 0.14 s while raising the sword overhead, then dives at 20 m/s, keeping 30 % of their horizontal speed.
+  - The player hangs for 0.32 s, raising the sword and swinging it down in front, then dives after it sword-first at 20 m/s, keeping 30 % of their horizontal speed. (The hang was 0.14 s; lengthened after playtest feedback that he dropped with the sword instead of swinging first and following it.)
   - The hit lands **on landing**: a wide area in front, 30 damage. Then 0.42 s of recovery.
   - It can follow an aerial slash in the same jump. A dive that doesn't land within 1.5 s (e.g. over a pit) ends without a hit.
 - **Dash heavy (rolling lunge):** press Heavy during a roll (it fires at the roll's cancel point, like the dash slash) or just after one.
@@ -283,6 +283,18 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
   - The **parry echo** is an extension: a successful parry leaves an echo that counterattacks.
   - Trigger, limits and unlock timing are undecided.
 
+**The map (agreed 2026-12-21)**
+- Five guard kingdoms (six guards, minus the player, who died) in a broken ring around the **old capital**, where the king died and the crown shattered.
+- **Tangled zones** lie between and inside the kingdoms, each holding shards only an echo can reach. **War fronts** along the borders replay the war; their soldier echoes are most of the enemies.
+- **Progression:**
+  1. **The first tangled zone (opening):** you wake where you died. You died fighting the assassin, and the echoes of that fight replay around you: they are the combat tutorial (you watch and copy your own past moves), while the assassin's figure stays too broken to recognise. Ends with the first machine animal boss and the first shard.
+  2. **Into the living world:** cross a war front into the nearest kingdom; the living blame you; the first guard-lord doesn't trust you.
+  3. **The middle:** kingdoms in any order, each with a living region, its guard-lord, a war front and a tangled zone with a shard. Echo powers open new routes. Each tangled zone restores more of your death.
+  4. **The assassin's kingdom**, last before the capital.
+  5. **The old capital:** the most tangled place; the crown and the ending choice.
+- **Early enemy families:** hollow echoes of the sacrificed region's people, and **network growth** (small grown root-and-machine creatures, cousins of the machine animals).
+- **Telegraph idea:** a hollow echo shows its next move as a faint afterimage before its body does it; network creatures coil, rattle and charge up instead. Read from shape, never only from colour (D30).
+
 **Still open**
 - Which guard is the assassin.
 - Who the player and the assassin each lost.
@@ -353,9 +365,20 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 | Heavy (charged) | The Great Sword Charged Slash in Monster Hunter (Wilds); the charged heavy of Elden Ring greatswords | Hold with the sword over the shoulder, visible charge levels, then release into an overhead slam that bites the ground and holds on impact. Weak if released early; being hit while charging cancels it. |
 | Dash slash (light out of a roll) | The Flying Swallow in Ninja Gaiden | One motion: a low burst forward with a flat cut that passes through the target. |
 | Rolling lunge (heavy out of a roll) | Thrusts in Kingdom Come: Deliverance 2 | A straight two-handed thrust with the whole body behind it, back leg driving. |
-| Aerial | 2B's air attacks in NieR: Automata | Hanging in the air for a downward diagonal cut. |
-| Plunging smash (aerial heavy) | The jumping heavy attack with a greatsword in Elden Ring | The sword goes overhead at the peak, then a dive and a slam on landing with a held impact. |
+| Aerial | Dante's Aerial Rave in Devil May Cry | Legs tucked, the sword drawn back flat, then one flat horizontal cut across the front with the hips turning into it. 0.15 s wind-up (was 0.07 s, too quick to read; the earlier downward diagonal didn't fit the jump). |
+| Plunging smash (aerial heavy) | The jumping heavy attack with a greatsword in Elden Ring; Kratos' plunging attacks in God of War | Hanging at the peak, the sword swings down in front first, then he dives after it sword-first and the landing drives it into the ground with a held impact. |
 | Parry | The deflect in Sekiro; the perfect parry in Ghost of Tsushima | Tight and crisp, with a spark and a short freeze on success. (No sword animation yet.) |
+
+- **Swing trails:** each cut leaves a short ribbon from a third of the way up the blade to its tip, in the player's echo colour and fading over 0.16 s. It starts just before the hitbox goes live and ends just after, so it shows the cut, not the wind-up; the plunge trails from its swing through the dive. Reference: the weapon trails in Hades and Hob.
+
+## D30 — Production order: enemies, then levels, then story scenes (2026-12-21)
+- **User's call:** gameplay comes first. Build up the enemies, then the stages and levels, and do the story scenes last.
+- **Enemies need readable wind-ups:** in the real game an enemy can't show it is about to attack only by changing colour. Each enemy needs a body you can read: a pose, a coil or a raised weapon that tells you what is coming and when. This comes first (M13) so every new enemy is built that way.
+- **Deferred:** a Settings option for each player to choose their cloak colour and echo colour.
+
+## D31 — Enemy names are placeholders (2026-12-21)
+- Every enemy name so far is a **working name** only, not final: Lunger, Spitter, Bulwark, Shieldbearer, Duelist, Mender, Flickers, Warden, Phalanx, Burrower. The same goes for zone and boss names.
+- Final names come with each enemy's look and story role, picked with the user. Until then, code and docs keep the working names.
 
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27), dynamic split-screen.

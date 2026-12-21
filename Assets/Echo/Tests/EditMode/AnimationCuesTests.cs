@@ -151,5 +151,28 @@ namespace Echo.Tests.EditMode
                 Assert.That(clip, Is.InRange(0, AnimationCues.SwingClips.Length - 1), kind.ToString());
             }
         }
+
+        [Test]
+        public void Parry_CuesItsGuardOnceThenTheDeflect()
+        {
+            var cues = new AnimationCues();
+            cues.TickParry(false, false);
+            Assert.That(cues.ParryStarted, Is.False);
+
+            cues.TickParry(true, false);
+            Assert.That(cues.ParryStarted, Is.True);
+            cues.TickParry(true, false);
+            Assert.That(cues.ParryStarted, Is.False, "Only on the press.");
+            Assert.That(cues.ParryLanded, Is.False);
+
+            cues.TickParry(true, true);
+            Assert.That(cues.ParryLanded, Is.True);
+            cues.TickParry(true, true);
+            Assert.That(cues.ParryLanded, Is.False, "Only once per deflect.");
+
+            cues.TickParry(false, true);
+            cues.TickParry(true, false);
+            Assert.That(cues.ParryStarted, Is.True, "The next parry cues again.");
+        }
     }
 }

@@ -81,6 +81,16 @@ namespace Echo.Player
                 Play(AnimationCues.PlungeLand);
             }
 
+            _cues.TickParry(_player.Parry.IsBusy, _player.Parry.Succeeded);
+            if (_cues.ParryLanded)
+            {
+                PlayFor(AnimationCues.ParryDeflect, 0f);
+            }
+            else if (_cues.ParryStarted)
+            {
+                PlayFor(AnimationCues.Parry, _player.ParryDuration);
+            }
+
             if (_cues.HitTaken)
             {
                 _animator.SetTrigger(HitId);
@@ -90,7 +100,12 @@ namespace Echo.Player
         void Play(int clip)
         {
             // Swings are authored at their default timings, so the speed stays near 1 unless the config is retuned.
-            float duration = AnimationCues.DurationFor(clip, _player.CurrentAttackStep);
+            PlayFor(clip, AnimationCues.DurationFor(clip, _player.CurrentAttackStep));
+        }
+
+        /// <summary>Plays a clip over <paramref name="duration"/> seconds, or at its own speed for 0.</summary>
+        void PlayFor(int clip, float duration)
+        {
             _animator.SetInteger(AttackClipId, clip);
             _animator.SetFloat(AttackSpeedId, AnimationCues.SpeedToFit(_swingLengths[clip], duration));
             _animator.SetTrigger(AttackId);

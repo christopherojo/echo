@@ -161,42 +161,74 @@ SWINGS = {
                   l_reach=0.93, l_elbow=V(-0.5, -0.4, -0.75), foot_l=(0.0, 0.14, 0.0), foot_r=(0.0, 0.0, 0.0)),
          "inout"),
     ]),
-    # Aerial -- 2B's air attacks (NieR: Automata): legs tucked, hanging in the air for a downward diagonal cut.
-    # 0.07 s wind-up, 0.12 s cut, 0.3 s recovery.
+    # Aerial -- Dante's Aerial Rave (Devil May Cry): legs tucked under him, the sword drawn back flat on the right, then
+    # one flat horizontal cut across the front with the hips turning into it. 0.15 s wind-up, 0.12 s cut, 0.3 s recovery.
     "Aerial": dict(keys=[
-        (0, dict(twist=-35.0, bend=0.0, drop=0.0, r_dir=V(0.5, -0.2, 0.8), r_reach=0.6, r_elbow=V(0.8, -0.2, -0.4),
-                 blade=V(0.2, -0.5, 0.85), edge=V(0.0, 1.0, 0.3), l_dir=V(-0.5, 0.4, -0.5),
-                 foot_l=(0.0, 0.05, 0.32), foot_r=(0.0, -0.15, 0.25)), "linear"),
-        (2, dict(twist=-40.0, bend=-4.0, r_dir=V(0.45, -0.25, 0.85)), "out"),
-        (4, dict(twist=0.0, bend=15.0, r_dir=V(0.2, 0.9, 0.2), r_reach=0.97, r_elbow=V(0.5, -0.3, -0.8),
-                 blade=V(-0.1, 0.9, -0.3), edge=V(-0.5, 0.0, -0.9)), "in"),
-        (6, dict(twist=30.0, bend=20.0, r_dir=V(-0.4, 0.6, -0.6), blade=V(-0.55, 0.3, -0.8), edge=V(-0.3, -0.5, -0.7),
-                 l_dir=V(-0.6, -0.4, -0.5)), "linear"),
-        (15, dict(twist=15.0, bend=8.0, r_dir=V(0.2, 0.4, -0.85), r_reach=0.92, blade=V(0.1, 0.8, -0.55),
-                  edge=V(0.0, 0.35, -1.0), l_dir=V(-0.35, 0.12, -0.93), foot_l=(0.0, 0.03, 0.15),
-                  foot_r=(0.0, -0.08, 0.12)), "out"),
+        (0, dict(foot_l=(0.0, 0.08, 0.3), foot_r=(0.0, -0.12, 0.24)), "linear"),
+        (4.5, dict(twist=-55.0, bend=6.0, r_dir=V(0.75, -0.45, 0.05), r_reach=0.85, r_elbow=V(0.4, -0.3, -0.85),
+                   blade=V(0.55, -0.8, 0.12), edge=V(1.0, 0.35, 0.0), l_dir=V(-0.4, 0.6, -0.3), l_reach=0.8,
+                   foot_l=(0.0, 0.1, 0.34), foot_r=(0.0, -0.1, 0.3)), "inout"),
+        (6, dict(twist=-5.0, r_dir=V(0.35, 0.94, 0.0), r_reach=0.98, r_elbow=V(0.4, -0.4, -0.8),
+                 blade=V(0.15, 1.0, 0.05), edge=V(-1.0, 0.1, 0.0), l_dir=V(-0.6, -0.1, -0.4)), "in"),
+        (8, dict(twist=45.0, bend=8.0, r_dir=V(-0.6, 0.65, -0.05), r_reach=0.95, blade=V(-0.85, 0.45, -0.08),
+                 edge=V(-0.3, -1.0, 0.0), l_dir=V(-0.55, -0.55, -0.4)), "linear"),
+        (12, dict(twist=55.0, r_dir=V(-0.6, 0.35, -0.4), r_reach=0.88, blade=V(-0.75, -0.2, -0.55),
+                  edge=V(0.0, -1.0, 0.1)), "out"),
+        (17, dict(twist=15.0, bend=6.0, r_dir=V(0.3, 0.4, -0.85), r_reach=0.92, r_elbow=V(0.5, -0.4, -0.75),
+                  blade=V(0.25, 0.8, -0.5), edge=V(0.0, 0.35, -1.0), l_dir=V(-0.35, 0.12, -0.93), l_reach=0.93,
+                  foot_l=(0.0, 0.03, 0.15), foot_r=(0.0, -0.08, 0.12)), "inout"),
     ]),
-    # Plunging smash -- a greatsword's jumping heavy (Elden Ring): sword up overhead in both hands at the peak, held
-    # through the dive (this clip ends in the held pose)...
+    # Plunging smash -- a greatsword's jumping heavy (Elden Ring) / Kratos' Leviathan plunge (God of War): hanging at the
+    # peak, he raises the sword and swings it down in front of him, then dives after it sword-first (this clip ends in
+    # the held dive)... 0.32 s hang with the swing in it, then the dive.
     "Plunge_Air": dict(keys=[
-        (0, dict(drop=0.0, bend=0.0, foot_l=(0.0, 0.05, 0.3), foot_r=(0.0, -0.15, 0.25)), "linear"),
-        (4, dict(bend=-10.0, two=1.0, r_dir=V(0.15, -0.1, 0.98), r_reach=0.7, r_elbow=V(0.9, 0.0, -0.3),
-                 blade=V(0.0, -0.4, 0.92), edge=V(0.0, 1.0, 0.4), l_elbow=V(-0.9, 0.0, -0.3),
-                 foot_l=(0.0, 0.15, 0.3), foot_r=(0.0, -0.1, 0.3)), "out"),
-        (8, dict(bend=5.0, foot_l=(0.0, 0.1, 0.12), foot_r=(0.0, -0.1, 0.1)), "inout"),
+        (0, dict(foot_l=(0.0, 0.05, 0.3), foot_r=(0.0, -0.15, 0.25)), "linear"),
+        (4, dict(bend=-12.0, two=1.0, r_dir=V(0.15, -0.15, 0.97), r_reach=0.72, r_elbow=V(0.9, 0.0, -0.3),
+                 blade=V(0.0, -0.45, 0.9), edge=V(0.0, 1.0, 0.45), l_elbow=V(-0.9, 0.0, -0.3),
+                 foot_l=(0.0, 0.15, 0.3), foot_r=(0.0, -0.12, 0.32)), "inout"),
+        (6.5, dict(bend=10.0, r_dir=V(0.08, 0.9, 0.42), r_reach=1.0, r_elbow=V(0.7, -0.2, -0.6),
+                   blade=V(0.0, 1.0, 0.1), edge=V(0.0, 0.1, -1.0), l_elbow=V(-0.7, -0.2, -0.6)), "in"),
+        (8.5, dict(bend=22.0, r_dir=V(0.05, 0.7, -0.7), blade=V(0.0, 0.35, -0.94), edge=V(0.0, -0.94, -0.35),
+                   l_elbow=V(-0.6, -0.3, -0.7)), "out"),
+        (12, dict(bend=40.0, drop=-0.05, shift=(0.0, 0.1, 0.0), r_dir=V(0.05, 0.55, -0.83),
+                  blade=V(0.0, 0.25, -0.97), foot_l=(0.0, -0.25, 0.4), foot_r=(0.0, -0.4, 0.35)), "inout"),
+        (16, dict(bend=42.0, foot_l=(0.0, -0.28, 0.42), foot_r=(0.0, -0.42, 0.36)), "inout"),
     ]),
-    # ...then the slam on landing, held on impact. 0.08 s cut, 0.42 s recovery.
+    # ...then the landing drives the sword into the ground in front, held on impact. 0.08 s cut, 0.42 s recovery.
     "Plunge_Land": dict(keys=[
-        (0, dict(bend=5.0, drop=0.05, two=1.0, r_dir=V(0.15, -0.1, 0.98), r_reach=0.7, r_elbow=V(0.9, 0.0, -0.3),
-                 blade=V(0.0, -0.4, 0.92), edge=V(0.0, 1.0, 0.4), l_elbow=V(-0.9, 0.0, -0.3),
-                 foot_l=(-0.05, 0.15, 0.0), foot_r=(0.05, -0.1, 0.0)), "linear"),
-        (2, dict(bend=38.0, drop=0.22, shift=(0.0, 0.1, 0.0), r_dir=V(0.05, 0.85, -0.5), r_reach=1.0,
-                 r_elbow=V(0.6, -0.3, -0.7), blade=V(0.0, 0.72, -0.7), edge=V(0.0, -0.7, -0.72),
-                 l_elbow=V(-0.6, -0.3, -0.7)), "in"),
-        (8, dict(bend=34.0, drop=0.2), "out"),
+        (0, dict(bend=40.0, drop=-0.05, shift=(0.0, 0.1, 0.0), two=1.0, r_dir=V(0.05, 0.55, -0.83), r_reach=1.0,
+                 r_elbow=V(0.6, -0.3, -0.7), blade=V(0.0, 0.25, -0.97), edge=V(0.0, -0.94, -0.35),
+                 l_elbow=V(-0.6, -0.3, -0.7), foot_l=(-0.05, 0.1, 0.0), foot_r=(0.05, -0.15, 0.0)), "linear"),
+        (2, dict(bend=42.0, drop=0.26, shift=(0.0, 0.14, 0.0), r_dir=V(0.05, 0.8, -0.6), blade=V(0.0, 0.55, -0.84),
+                 foot_l=(-0.05, 0.2, 0.0), foot_r=(0.05, -0.2, 0.0)), "in"),
+        (8, dict(bend=38.0, drop=0.24), "out"),
         (15, dict(bend=12.0, drop=0.08, shift=(0.0, 0.05, 0.0), r_dir=V(0.5, 0.25, -0.83), r_reach=0.93,
                   r_elbow=V(0.5, -0.4, -0.75), blade=V(0.45, 0.75, -0.48), edge=V(0.0, 0.35, -1.0), two=0.0,
-                  l_dir=V(-0.35, 0.12, -0.93), l_reach=0.93, l_elbow=V(-0.5, -0.4, -0.75)), "inout"),
+                  l_dir=V(-0.35, 0.12, -0.93), l_reach=0.93, l_elbow=V(-0.5, -0.4, -0.75), foot_l=(0.0, 0.0, 0.0),
+                  foot_r=(0.0, 0.0, 0.0)), "inout"),
+    ]),
+    # Parry -- the deflect in Sekiro / the perfect parry in Ghost of Tsushima: a quick snap of the sword up across the
+    # front in both hands, blade angled up to the left with its edge out to meet the blow, held through the window,
+    # then back to guard. Played over the window plus the whiff recovery.
+    "Parry": dict(keys=[
+        (0, {}, "linear"),
+        (3, dict(twist=-10.0, bend=2.0, drop=0.09, two=1.0, r_dir=V(0.15, 0.8, 0.1), r_reach=0.62,
+                 r_elbow=V(0.7, -0.3, -0.6), blade=V(-0.55, 0.25, 0.8), edge=V(0.2, 1.0, 0.05),
+                 l_elbow=V(-0.7, -0.3, -0.6), foot_l=(-0.03, 0.06, 0.0), foot_r=(0.04, -0.12, 0.0)), "out"),
+        (5, dict(bend=4.0, r_reach=0.66), "inout"),
+        (8, dict(bend=3.0), "inout"),
+        (16, {k: GUARD[k] for k in ("twist", "bend", "drop", "two", "r_dir", "r_reach", "r_elbow", "blade", "edge",
+                                    "l_elbow", "foot_l", "foot_r")}, "inout"),
+    ]),
+    # ...and when it catches a blow, the sword is knocked back toward the shoulder, then snaps forward ready to counter.
+    "Parry_Deflect": dict(keys=[
+        (0, dict(twist=-10.0, bend=4.0, drop=0.09, two=1.0, r_dir=V(0.15, 0.8, 0.1), r_reach=0.66,
+                 r_elbow=V(0.7, -0.3, -0.6), blade=V(-0.55, 0.25, 0.8), edge=V(0.2, 1.0, 0.05),
+                 l_elbow=V(-0.7, -0.3, -0.6), foot_l=(-0.03, 0.06, 0.0), foot_r=(0.04, -0.12, 0.0)), "linear"),
+        (2, dict(twist=-18.0, bend=-4.0, r_dir=V(0.2, 0.6, 0.2), r_reach=0.55, blade=V(-0.3, -0.1, 0.95)), "out"),
+        (4, dict(twist=-6.0, bend=6.0, r_dir=V(0.25, 0.85, 0.0), r_reach=0.75, blade=V(-0.4, 0.45, 0.8)), "inout"),
+        (10, {k: GUARD[k] for k in ("twist", "bend", "drop", "two", "r_dir", "r_reach", "r_elbow", "blade", "edge",
+                                    "l_elbow", "foot_l", "foot_r")}, "inout"),
     ]),
 }
 
@@ -532,8 +564,9 @@ if __name__ == "__main__":
     cam, target, sun = bpy.data.objects["Camera"], bpy.data.objects["CameraTarget"], bpy.data.objects["Key"]
     STRIPS = {"Slash1": (0, 4, 6, 8, 9, 11, 14, 21), "Slash2": (0, 3, 5, 7, 8, 10, 13, 21),
               "Finisher": (0, 4, 7, 9, 10, 11, 13, 20), "Heavy_Charge": (0, 6, 12), "Heavy": (0, 4, 8, 10, 19, 29),
-              "Dash": (0, 2, 4, 8, 14), "Lunge": (0, 3, 7, 14, 22), "Aerial": (0, 2, 4, 6, 15),
-              "Plunge_Air": (0, 4, 8), "Plunge_Land": (0, 2, 8, 15)}
+              "Dash": (0, 2, 4, 8, 14), "Lunge": (0, 3, 7, 14, 22), "Aerial": (0, 4, 6, 8, 12, 17),
+              "Plunge_Air": (0, 4, 6, 8, 12, 16), "Plunge_Land": (0, 2, 8, 15),
+              "Parry": (0, 3, 5, 8, 16), "Parry_Deflect": (0, 2, 4, 10)}
     VIEWS = ((30, 8), (200, 50))  # (yaw, elevation): front three-quarter, and the game camera behind the player
     only = os.environ.get("ECHO_ONLY")
     w, h = 300, 400

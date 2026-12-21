@@ -76,6 +76,7 @@ GameObject:
   - component: {fileID: 4445152362222871879}
   - component: {fileID: 9031007461247703853}
   - component: {fileID: 1512096117285582067}
+  - component: {fileID: 7315407365102735603}
   - component: {fileID: 8893516533222468324}
   m_Layer: 0
   m_Name: Player
@@ -153,6 +154,23 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.Player.PlayerAnimator
   _animator: {fileID: 8855215559251291833}
+--- !u!114 &7315407365102735603
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2874928825590781755}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 468adf995997cb54d83139d29c8d8b3e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Player.SwordTrail
+  _sword: {fileID: 4813614005890640545}
+  _basePoint: {x: -1.3810761, y: 2.7548609, z: 0.0000026226044}
+  _tipPoint: {x: -1.3810761, y: 32.38532, z: 0.0000026226044}
+  _material: {fileID: 2100000, guid: c52067543d77074488f3680e8fda011c, type: 2}
+  _lifetime: 0.16
 --- !u!114 &8893516533222468324
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -235,6 +253,11 @@ PrefabInstance:
 --- !u!4 &3171703429090424003 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: d74c0b8c44752114b9d93c9a62cbb1ba, type: 3}
+  m_PrefabInstance: {fileID: 3138619763114103592}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &4813614005890640545 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -1638190528076236407, guid: d74c0b8c44752114b9d93c9a62cbb1ba, type: 3}
   m_PrefabInstance: {fileID: 3138619763114103592}
   m_PrefabAsset: {fileID: 0}
 --- !u!95 &8855215559251291833 stripped

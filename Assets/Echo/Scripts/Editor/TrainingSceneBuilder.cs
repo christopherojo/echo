@@ -55,6 +55,7 @@ namespace Echo.Editor
             serialized.FindProperty("_spitterPrefab").objectReferenceValue = assets.SpitterPrefab;
             serialized.FindProperty("_bossPrefab").objectReferenceValue = assets.BossPrefab;
             serialized.FindProperty("_placementMarker").objectReferenceValue = marker.transform;
+            serialized.FindProperty("_party").objectReferenceValue = assets.Party;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EditorSceneManager.SaveScene(scene, ScenePath);

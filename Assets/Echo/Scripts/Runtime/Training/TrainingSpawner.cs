@@ -27,10 +27,14 @@ namespace Echo.Training
         [Tooltip("Shown where the enemy will be placed while placing.")]
         [SerializeField] Transform _placementMarker;
 
+        [Tooltip("Its solo camera distance is tuned from the panel.")]
+        [SerializeField] PartyConfig _party;
+
         readonly List<Enemy> _alive = new List<Enemy>();
         readonly Dictionary<TrainingEnemy, Button> _buttons = new Dictionary<TrainingEnemy, Button>();
         Text _hint;
         Text _count;
+        Text _cameraDistance;
 
         /// <summary>The enemy being placed; null when not placing.</summary>
         public TrainingEnemy? Placing { get; private set; }
@@ -250,7 +254,23 @@ namespace Echo.Training
                 ClearAll();
             });
             _count = MenuUi.CreateText(panel.transform, "Count", string.Empty, 24, TextAnchor.MiddleLeft, 32f);
+            if (_party != null)
+            {
+                // Test tool: the shared camera reads the config every frame. Changes made in the Editor's Play mode
+                // stay in Party.asset afterwards, so the distance you settle on is kept.
+                _cameraDistance = MenuUi.CreateText(panel.transform, "Camera Distance", string.Empty, 24, TextAnchor.MiddleLeft, 32f);
+                PanelButton(panel.transform, "Camera closer", () => NudgeCamera(-1f));
+                PanelButton(panel.transform, "Camera farther", () => NudgeCamera(1f));
+                NudgeCamera(0f);
+            }
+
             _hint = MenuUi.CreateText(panel.transform, "Hint", string.Empty, 20, TextAnchor.UpperLeft, 56f);
+        }
+
+        void NudgeCamera(float metres)
+        {
+            _party.CameraClosestDistance = Mathf.Clamp(Mathf.Round(_party.CameraClosestDistance + metres), 6f, _party.CameraFarthestDistance);
+            _cameraDistance.text = $"Solo camera: {_party.CameraClosestDistance:0} m";
         }
 
         static Button PanelButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick)

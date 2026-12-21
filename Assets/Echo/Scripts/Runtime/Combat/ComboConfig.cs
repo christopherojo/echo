@@ -107,7 +107,7 @@ namespace Echo.Combat
         [Tooltip("Light attack while airborne; once per jump; ends the combo. Its Chain Window Open is unused.")]
         public AttackStep Aerial = new AttackStep
         {
-            Name = "Aerial", Startup = 0.07f, Active = 0.12f, Recovery = 0.30f, ChainWindowOpen = 0.5f,
+            Name = "Aerial", Startup = 0.15f, Active = 0.12f, Recovery = 0.30f, ChainWindowOpen = 0.5f,
             Damage = 14f, LungeDistance = 0f, HitboxCenter = new Vector3(0f, 0.3f, 0.9f),
             HitboxSize = new Vector3(1.8f, 2.0f, 1.6f), SwingStartYaw = 100f, SwingEndYaw = -100f,
             SwingStartPitch = -35f, SwingEndPitch = 45f, BodyLean = 20f,
@@ -138,11 +138,11 @@ namespace Echo.Combat
         [Min(0f)] public float DashWindowAfterRoll = 0.15f;
 
         [Header("Aerial heavy (plunging smash)")]
-        [Tooltip("Heavy while airborne, once per jump: hangs for Startup while raising the sword overhead, dives, and the "
+        [Tooltip("Heavy while airborne, once per jump: hangs for Startup while swinging the sword down in front, dives after it, and the "
             + "hitbox goes live on landing (Active), then Recovery. Ends the combo. Its Chain Window Open is unused.")]
         public AttackStep AerialHeavy = new AttackStep
         {
-            Name = "Plunge Smash", Startup = 0.14f, Active = 0.08f, Recovery = 0.42f, ChainWindowOpen = 1f,
+            Name = "Plunge Smash", Startup = 0.32f, Active = 0.08f, Recovery = 0.42f, ChainWindowOpen = 1f,
             Damage = 30f, LungeDistance = 0f, HitboxCenter = new Vector3(0f, 0.5f, 1.0f),
             HitboxSize = new Vector3(3.0f, 1.6f, 2.8f), SwingStartYaw = 0f, SwingEndYaw = 0f,
             SwingStartPitch = -150f, SwingEndPitch = 70f, BodyLean = 30f,

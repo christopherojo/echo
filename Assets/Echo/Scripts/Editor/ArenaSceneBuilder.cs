@@ -246,6 +246,12 @@ namespace Echo.Editor
                 serializedDriver.ApplyModifiedPropertiesWithoutUndo();
             }
 
+            MeshFilter swordMesh = FindSword(animator);
+            if (swordMesh != null)
+            {
+                AddSwordTrail(root, swordMesh);
+            }
+
             var combat = root.AddComponent<PlayerCombat>();
             var serializedCombat = new SerializedObject(combat);
             serializedCombat.FindProperty("_config").objectReferenceValue = combo;
@@ -256,6 +262,61 @@ namespace Echo.Editor
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<PlayerController>();
+        }
+
+        /// <summary>The model's sword mesh, or null for the placeholder.</summary>
+        static MeshFilter FindSword(Animator animator)
+        {
+            if (animator == null)
+            {
+                return null;
+            }
+
+            foreach (MeshFilter filter in animator.GetComponentsInChildren<MeshFilter>())
+            {
+                if (filter.name.StartsWith("Greatsword"))
+                {
+                    return filter;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>
+        /// Swing trail from a third of the way up the blade to its tip. The tip is the end of the sword's long axis
+        /// farther from the hand holding it.
+        /// </summary>
+        static void AddSwordTrail(GameObject root, MeshFilter sword)
+        {
+            Bounds bounds = sword.sharedMesh.bounds;
+            Vector3 size = bounds.size;
+            int axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+            Vector3 half = Vector3.zero;
+            half[axis] = size[axis] * 0.5f;
+            Vector3 hand = sword.transform.InverseTransformPoint(sword.transform.parent.position);
+            Vector3 tip = bounds.center + half;
+            Vector3 grip = bounds.center - half;
+            if ((grip - hand).sqrMagnitude > (tip - hand).sqrMagnitude)
+            {
+                (tip, grip) = (grip, tip);
+            }
+
+            string path = CharacterBuilder.MaterialsFolder + "/SwordTrail.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Echo/Trail"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            var trail = root.AddComponent<SwordTrail>();
+            var serialized = new SerializedObject(trail);
+            serialized.FindProperty("_sword").objectReferenceValue = sword.transform;
+            serialized.FindProperty("_basePoint").vector3Value = Vector3.Lerp(grip, tip, 0.35f);
+            serialized.FindProperty("_tipPoint").vector3Value = tip;
+            serialized.FindProperty("_material").objectReferenceValue = material;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         internal static void CreateTrainingDummy(string name, Vector3 position, Material material)
