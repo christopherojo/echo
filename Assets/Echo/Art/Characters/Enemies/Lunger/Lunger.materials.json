@@ -1,0 +1,44 @@
+{
+  "danger": {
+    "kind": "toon",
+    "color": "#e8483a",
+    "shade": false
+  },
+  "husk": {
+    "kind": "toon",
+    "color": "#4f4a56",
+    "shade": false
+  },
+  "husk_cloth": {
+    "kind": "toon",
+    "color": "#77707a",
+    "shade": false
+  },
+  "husk_dark": {
+    "kind": "toon",
+    "color": "#2b2730",
+    "shade": false
+  },
+  "husk_mask": {
+    "kind": "toon",
+    "color": "#cfc8bd",
+    "shade": false
+  },
+  "husk_metal": {
+    "kind": "toon",
+    "color": "#8d8a94",
+    "shade": false
+  },
+  "network_0.6": {
+    "kind": "glow",
+    "color": "#d9c8ff",
+    "strength": 2.0,
+    "alpha": 0.6
+  },
+  "network_1.0": {
+    "kind": "glow",
+    "color": "#d9c8ff",
+    "strength": 3.0,
+    "alpha": 1.0
+  }
+}

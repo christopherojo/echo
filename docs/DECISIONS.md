@@ -281,7 +281,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - Echo powers that copy the player's own attacks, never a teleport back.
   - The **planted echo** is the main ability: leave an echo that repeats your next combo.
   - The **parry echo** is an extension: a successful parry leaves an echo that counterattacks.
-  - Trigger, limits and unlock timing are undecided.
+  - Charges are on trial (D35); unlock timing is undecided. The planted echo now records 2 seconds of anything you do (D34).
 
 **The map (agreed 2026-12-21)**
 - Five guard kingdoms (six guards, minus the player, who died) in a broken ring around the **old capital**, where the king died and the crown shattered.
@@ -379,6 +379,48 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 ## D31 — Enemy names are placeholders (2026-12-21)
 - Every enemy name so far is a **working name** only, not final: Lunger, Spitter, Bulwark, Shieldbearer, Duelist, Mender, Flickers, Warden, Phalanx, Burrower. The same goes for zone and boss names.
 - Final names come with each enemy's look and story role, picked with the user. Until then, code and docs keep the working names.
+
+## D32 — Enemy bodies, tells and hit reactions, first pass (2026-12-21, awaiting the user's review)
+- **Asked for by the user:** upgraded initial enemies, with researched designs, staggers and attack animations. Sheets
+  and research notes: `docs/design/enemies/`. Look and palette are a **first pass** until the user reviews them; the
+  colours stay provisional until the tangled zone palette is picked.
+- **Families:** the Lunger and the Bulwark are hollow echoes (human, built on the approved Quaternius base body and rig,
+  D28): a gaunt, hooded, masked skirmisher with a long blade, and a captain's echo in plate with a two-handed maul,
+  shown 1.65 times the player's size. The Spitter is a network growth: a plated bulb on four root legs with a
+  flower-like vent, on its own small rig. Never human.
+- **Tells come from the body.** Every attack phase (wind-up, strike, recovery) plays its own clip stretched to the
+  configured time (`EnemyMotions`), so tuning never breaks the animation. Hollow echoes also show an **afterimage**: a
+  faint ghost of the body in the attack's end pose, where it will land (D25). The yellow tint stays only as a faint
+  second cue (at most a quarter strength on the models).
+- **Hit reactions in tiers:** light hit = flinch; heavy hit = bigger stagger with a sliding step; parried = a long
+  stumble with the weapon arm thrown wide (the counter window); the Bulwark never flinches while its poise holds and
+  drops to one knee when it breaks. Hit stop freezes the animation too. Deaths play out (1.8 s) before the body shrinks
+  away.
+- **Pipeline:** `Art/Blender/build_hollow_echoes.py` (lunger, bulwark) and `build_spitter.py` export to
+  `Assets/Echo/Art/Characters/Enemies/<Name>/`; `EnemyCharacterBuilder` imports them (Generic rig, one Animator state
+  per clip) and the scene builders use them when present, keeping the placeholder shapes otherwise.
+  `EnemyPreview.Render` writes in-engine renders to `Logs/EnemyPreview`.
+
+## D33 — Fights that ask for a choice: second attack, light hits, turns (2026-12-21, trial, awaiting playtest)
+- **Why:** research (combat designers on God of War, DmC, Nier: Automata) and our own numbers: every hit interrupted a Lunger and one light combo killed it, so one answer won every fight and a parry earned nothing extra.
+- **Wide cut:** the Lunger's second attack, used within 1.7 m; the lunge beyond it. Never the same one three times in a row. 0.75 s wind-up, 12 damage, short and wide. Opposite tell and answer to the lunge: tall and wide means back away or parry; low and narrow means sidestep or parry.
+- **Light hits don't stop a Lunger's attack** (user's suggestion). They still hurt; outside an attack they cause a 0.2 s flinch. Heavies and the combo finisher stop it (0.4 s); a parry stops it for 1 s. No hit shortens an opening. Turn off with `ResistLightHits` in `Lunger.asset` to compare. The Spitter is still interrupted by every hit.
+- **Turns:** one melee enemy at a time attacks each player, with a 0.5 s gap (`AttackTurnGap`); the rest circle at 3.4 m. Spitters take separate turns, so a shot can still pair with a cut. Turns are per player, so co-op pressure grows with the party. The Bulwark ignores turns.
+- Echo charges are only a draft: `docs/design/ECHO_CHARGES.md`.
+
+## D34 — Planted echo, test version (2026-12-21, awaiting playtest)
+- **User's design:** press the button, act for about 2 seconds, and a translucent echo replays it automatically with a live sword, then fades. This replaces D25's "repeats your next combo". Full rules: `docs/design/ECHO_CHARGES.md`, section 2.
+- **Cost:** one charge (D35). When the echo unlocks is still undecided.
+- **How it works:** the pose of every body part and each live hitbox are recorded per frame and played back (`Echo.Echoes`), so the echo can't drift from what was on screen. Numbers are in `Assets/Echo/Config/PlantedEcho.asset`.
+- **Known and accepted for now:** no limit on stagger chains between a player and their echo; the echo passes through walls and doors.
+- Buttons: E, right bumper.
+
+## D35 — Echo charges: skill earns them (2026-12-21, trial, awaiting playtest)
+- The user asked for charges and for a fair way to load them. Parry = a full charge; combo finisher, or a heavy that stops an attack or breaks the Bulwark = a third; light hits and echo hits = nothing.
+- Start with 1, hold 2, per player, no decay, kept through death. Spent on the first recorded move.
+- Shown as two small bars under each health bar. The training panel can fill them.
+- Numbers: `Assets/Echo/Config/PlantedEcho.asset`. Reasons: `docs/design/ECHO_CHARGES.md`, section 1.
+- Other uses for a charge are still only ideas.
 
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27), dynamic split-screen.

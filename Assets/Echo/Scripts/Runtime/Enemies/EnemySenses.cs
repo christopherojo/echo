@@ -10,8 +10,12 @@ namespace Echo.Enemies
         /// <summary>World-space (x, z) offset from the enemy to its target (m).</summary>
         public readonly Vector2 ToTarget;
 
-        public EnemySenses(bool hasTarget, Vector2 toTarget)
+        /// <summary>False while another enemy has the turn to attack this target.</summary>
+        public readonly bool MayAttack;
+
+        public EnemySenses(bool hasTarget, Vector2 toTarget, bool mayAttack = true)
         {
+            MayAttack = mayAttack;
             HasTarget = hasTarget;
             ToTarget = toTarget;
         }

@@ -1,3 +1,4 @@
+using Echo.Echoes;
 using Echo.Enemies;
 using Echo.Player;
 using Echo.Session;
@@ -10,6 +11,7 @@ namespace Echo.Editor
     internal sealed class SharedAssets
     {
         public PartyConfig Party;
+        public EchoConfig PlantedEcho;
         public InputActionAsset Controls;
         public PlayerController PlayerPrefab;
         public Enemy LungerPrefab;

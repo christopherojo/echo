@@ -37,7 +37,7 @@ namespace Echo.Combat
         /// <summary>Kind of attack of the most recent hit; None before any hit.</summary>
         public AttackKind LastKind { get; private set; }
 
-        public void ReceiveHit(in HitInfo hit)
+        public bool ReceiveHit(in HitInfo hit)
         {
             HitCount++;
             LastStepIndex = hit.StepIndex;
@@ -55,6 +55,7 @@ namespace Echo.Combat
 
             Color color = hit.DisplayColor;
             FloatingText.Spawn(transform.position + Vector3.up * 2.2f, Mathf.RoundToInt(hit.Damage).ToString(), color);
+            return false;
         }
 
         void Awake()

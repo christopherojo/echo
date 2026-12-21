@@ -78,6 +78,7 @@ GameObject:
   - component: {fileID: 1512096117285582067}
   - component: {fileID: 7315407365102735603}
   - component: {fileID: 8893516533222468324}
+  - component: {fileID: 8661920265786400557}
   m_Layer: 0
   m_Name: Player
   m_TagString: Untagged
@@ -185,6 +186,21 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echo.Runtime::Echo.Combat.PlayerCombat
   _config: {fileID: 11400000, guid: 296c13b35bd4e594988184da7dfcff78, type: 2}
   _swordPivot: {fileID: 2428012744744978594}
+--- !u!114 &8661920265786400557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2874928825590781755}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fe8ec73fa4f3a5489960a5ecb0f8823, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Echoes.EchoCaster
+  _config: {fileID: 11400000, guid: ddb12c17d85441a46a4c2b0d62601a43, type: 2}
+  _ghostPrefab: {fileID: 7851900870211904023, guid: a3a7ad3816ed7c94cab9eb547ed42923, type: 3}
+  _visual: {fileID: 6456528784794664537}
 --- !u!1001 &3138619763114103592
 PrefabInstance:
   m_ObjectHideFlags: 0

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Combat;
+using Echo.Echoes;
 using Echo.Enemies;
 using Echo.Menus;
 using Echo.Session;
@@ -30,11 +31,15 @@ namespace Echo.Training
         [Tooltip("Its solo camera distance is tuned from the panel.")]
         [SerializeField] PartyConfig _party;
 
+        [Tooltip("Its aim help is switched on and off from the panel.")]
+        [SerializeField] EchoConfig _echo;
+
         readonly List<Enemy> _alive = new List<Enemy>();
         readonly Dictionary<TrainingEnemy, Button> _buttons = new Dictionary<TrainingEnemy, Button>();
         Text _hint;
         Text _count;
         Text _cameraDistance;
+        Text _echoAim;
 
         /// <summary>The enemy being placed; null when not placing.</summary>
         public TrainingEnemy? Placing { get; private set; }
@@ -264,7 +269,34 @@ namespace Echo.Training
                 NudgeCamera(0f);
             }
 
+            if (_echo != null)
+            {
+                // Like the camera distance, a change made in the Editor's Play mode stays in the config asset.
+                _echoAim = MenuUi.CreateText(panel.transform, "Echo Aim", string.Empty, 24, TextAnchor.MiddleLeft, 32f);
+                PanelButton(panel.transform, "Fill echo charges", FillEchoCharges);
+                PanelButton(panel.transform, "Switch echo aim help", () =>
+                {
+                    _echo.AimHelp = !_echo.AimHelp;
+                    ShowEchoAim();
+                });
+                ShowEchoAim();
+            }
+
             _hint = MenuUi.CreateText(panel.transform, "Hint", string.Empty, 20, TextAnchor.UpperLeft, 56f);
+        }
+
+        /// <summary>Every player gets all their echo charges, to practise without earning them.</summary>
+        public void FillEchoCharges()
+        {
+            foreach (Player.PlayerController player in _joinManager.Players)
+            {
+                player.GetComponent<EchoCaster>().Charges.Fill();
+            }
+        }
+
+        void ShowEchoAim()
+        {
+            _echoAim.text = $"Echo aim help: {(_echo.AimHelp ? "on" : "off")}";
         }
 
         void NudgeCamera(float metres)

@@ -73,9 +73,13 @@ namespace Echo.Enemies
         /// <summary>0 to 1 through the current wind-up; 0 otherwise.</summary>
         public float WindupProgress => IsTelegraphing && CurrentWindup > 0f ? Mathf.Clamp01(_timer / CurrentWindup) : 0f;
 
+        /// <summary>How long the current recovery or stun lasts (s).</summary>
+        public float RecoverTime => _recoverTime;
+
         float WindupScale => IsPhaseTwo ? _config.PhaseTwoWindupMultiplier : 1f;
 
-        float CurrentWindup
+        /// <summary>Length of the current wind-up (s), shorter in phase two; 0 outside a wind-up.</summary>
+        public float CurrentWindup
         {
             get
             {

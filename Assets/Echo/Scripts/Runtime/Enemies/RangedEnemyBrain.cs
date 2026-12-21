@@ -74,7 +74,7 @@ namespace Echo.Enemies
                     Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
                     float distance = senses.ToTarget.magnitude;
                     Vector2 toward = senses.ToTarget.normalized;
-                    if (_shotTimer <= 0f && distance <= _config.PreferredMaxDistance)
+                    if (_shotTimer <= 0f && senses.MayAttack && distance <= _config.PreferredMaxDistance)
                     {
                         Enter(RangedState.Aim);
                     }

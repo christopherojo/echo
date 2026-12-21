@@ -76,6 +76,13 @@ namespace Echo.Enemies
 
         void UpdateAttackZones()
         {
+            if (_melee != null && _strikeZone != null && _melee.IsAttacking)
+            {
+                MeleeAttack attack = ((MeleeEnemyConfig)_config).Attack(_melee.Attack);
+                _strikeZone.transform.localPosition = attack.HitboxCenter;
+                _strikeZone.transform.localScale = attack.HitboxSize;
+            }
+
             ShowZone(_strikeZone, StrikeZoneStage);
             ShowZone(_chargeZone, ChargeZoneStage);
         }

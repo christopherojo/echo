@@ -86,7 +86,7 @@ namespace Echo.Enemies
                 _chargeMarker.SetActive(_boss.State == BossState.ChargeWindup);
             }
 
-            if (_visual != null)
+            if (_visual != null && !_animated)
             {
                 // Placeholder: slumps forward while stunned.
                 _visual.localRotation = Quaternion.Euler(_boss.IsStunned ? 25f : 0f, 0f, 0f);
@@ -226,6 +226,21 @@ namespace Echo.Enemies
             {
                 _chargeMarker.SetActive(false);
             }
+        }
+
+        Color BossFlash()
+        {
+            if (_boss.IsStunned)
+            {
+                return new Color(StunnedTint.r, StunnedTint.g, StunnedTint.b, 0.3f);
+            }
+
+            if (_boss.IsTelegraphing)
+            {
+                return new Color(TelegraphColor.r, TelegraphColor.g, TelegraphColor.b, 0.25f * _boss.WindupProgress);
+            }
+
+            return new Color(1f, 1f, 1f, 0f);
         }
 
         Color BossColor()

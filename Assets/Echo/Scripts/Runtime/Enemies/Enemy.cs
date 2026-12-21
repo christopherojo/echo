@@ -8,17 +8,22 @@ namespace Echo.Enemies
 {
     /// <summary>
     /// One enemy: picks the nearest living player, runs its archetype's brain (from its config type), moves with a
-    /// CharacterController, takes sword hits, and shows its telegraphs and health with placeholder visuals.
+    /// CharacterController, takes sword hits, and shows its telegraphs and health. With a model, EnemyAnimator plays
+    /// <see cref="Motion"/> and the body does the telegraphing; the colour tint is only a faint second cue.
     /// Spawned and initialised by <see cref="Echo.Arena.WaveArena"/>.
     /// </summary>
     [RequireComponent(typeof(CharacterController))]
     public sealed partial class Enemy : MonoBehaviour, IHittable
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static readonly Color TelegraphColor = new Color(1f, 0.95f, 0.35f);
         const float Gravity = 30f;
         const float FlashDuration = 0.08f;
         const float DeathDuration = 0.5f;
+        // With a model: the death animation plays, then it shrinks away over the last ShrinkTime.
+        const float AnimatedDeathDuration = 1.8f;
+        const float ShrinkTime = 0.4f;
 
         [Tooltip("A MeleeEnemyConfig or a RangedEnemyConfig; decides the behaviour.")]
         [SerializeField] EnemyConfig _config;
@@ -53,6 +58,11 @@ namespace Echo.Enemies
         Renderer[] _renderers;
         MaterialPropertyBlock _block;
         Color _baseColor = Color.white;
+        bool _animated;
+        bool _toon;
+        HitReaction _reaction;
+        int _reactionTake;
+        BossState _lastBossAttack = BossState.Sweep;
         IReadOnlyList<PlayerController> _players;
         MeleeEnemyBrain _melee;
         RangedEnemyBrain _ranged;
@@ -65,6 +75,7 @@ namespace Echo.Enemies
         float _flashTimer;
         float _deathTimer;
         int _lastAttackId;
+        AttackTurns _turns;
 
         public event Action<Enemy> Died;
 
@@ -77,6 +88,15 @@ namespace Echo.Enemies
         public MeleeEnemyBrain Melee => _melee;
         public RangedEnemyBrain Ranged => _ranged;
         public BossBrain Boss => _boss;
+
+        /// <summary>The animation it should be playing now (see <see cref="EnemyMotions"/>).</summary>
+        public EnemyMotion Motion { get; private set; } = new EnemyMotion(EnemyMotions.Idle);
+
+        /// <summary>How fast it is walking or charging (m/s), not counting knockback.</summary>
+        public float GroundSpeed { get; private set; }
+
+        /// <summary>True while a hit has frozen it.</summary>
+        public bool InHitStop => _hitStopTimer > 0f;
 
         /// <param name="players">The party, for targeting.</param>
         /// <param name="alert">If true it hunts the nearest living player at any distance (wave enemies).</param>
@@ -91,7 +111,9 @@ namespace Echo.Enemies
             _characterController = GetComponent<CharacterController>();
             _renderers = _visual != null ? _visual.GetComponentsInChildren<Renderer>() : GetComponentsInChildren<Renderer>();
             _block = new MaterialPropertyBlock();
-            if (_renderers.Length > 0 && _renderers[0].sharedMaterial != null)
+            _animated = GetComponentInChildren<Animator>() != null;
+            _toon = _renderers.Length > 0 && _renderers[0].sharedMaterial != null && _renderers[0].sharedMaterial.HasProperty(FlashColorId);
+            if (_renderers.Length > 0 && _renderers[0].sharedMaterial != null && !_toon)
             {
                 _baseColor = _renderers[0].sharedMaterial.GetColor(BaseColorId);
             }
@@ -101,7 +123,7 @@ namespace Echo.Enemies
             switch (_config)
             {
                 case MeleeEnemyConfig melee:
-                    _melee = new MeleeEnemyBrain(melee, facing);
+                    _melee = new MeleeEnemyBrain(melee, facing) { CircleDirection = UnityEngine.Random.value < 0.5f ? -1f : 1f };
                     break;
                 case RangedEnemyConfig ranged:
                     _ranged = new RangedEnemyBrain(ranged, facing);
@@ -122,18 +144,27 @@ namespace Echo.Enemies
             CreateAttackZones();
         }
 
-        public void ReceiveHit(in HitInfo hit)
+        public bool ReceiveHit(in HitInfo hit)
         {
             if (IsDead)
             {
-                return;
+                return false;
             }
 
+            bool wasAttacking = (_melee != null && _melee.IsAttacking) || (_ranged != null && _ranged.IsTelegraphing);
             bool killed = Health.Damage(hit.Damage);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.4f),
                 Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
-            float knockback = _config.KnockbackSpeed * (hit.IsHeavy ? _config.HeavyKnockbackMultiplier : 1f);
-            _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * knockback;
+            // A light hit it shrugs off (mid-attack) still hurts and flashes, but neither moves nor stops it.
+            bool reacts = _melee == null || _melee.TakeHit(hit.Interrupts);
+            if (reacts || hit.IsHeavy)
+            {
+                float knockback = _config.KnockbackSpeed * (hit.IsHeavy ? _config.HeavyKnockbackMultiplier : 1f);
+                _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * knockback;
+                _reaction = hit.Interrupts ? HitReaction.Heavy : HitReaction.Light;
+                _reactionTake++;
+            }
+
             _hitStopTimer = hit.HitStop;
             _flashTimer = FlashDuration;
             UpdateHealthBar();
@@ -141,20 +172,24 @@ namespace Echo.Enemies
             if (killed)
             {
                 Die();
-                return;
+                return wasAttacking;
             }
 
-            _melee?.Stagger();
             _ranged?.Stagger();
+            bool broken = false;
             if (_boss != null)
             {
                 var bossConfig = (BossConfig)_config;
                 float poise = hit.Damage * (hit.IsHeavy ? bossConfig.HeavyPoiseMultiplier : 1f);
                 if (_boss.TakePoiseDamage(poise))
                 {
+                    broken = true;
                     FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "BREAK!", new Color(1f, 0.85f, 0.3f));
                 }
             }
+
+            bool stillAttacking = (_melee != null && _melee.IsAttacking) || (_ranged != null && _ranged.IsTelegraphing);
+            return broken || (wasAttacking && !stillAttacking);
         }
 
         /// <summary>A player parried one of its attacks: a long stagger, or for the Bulwark a chunk of poise.</summary>
@@ -166,6 +201,8 @@ namespace Echo.Enemies
             }
 
             _hitStopTimer = Mathf.Max(_hitStopTimer, _config.ParriedHitStop);
+            _reaction = HitReaction.Parried;
+            _reactionTake++;
             _melee?.Stagger(_config.ParriedStaggerDuration);
             _ranged?.Stagger(_config.ParriedStaggerDuration);
             if (_boss != null && _boss.TakePoiseDamage(((BossConfig)_config).ParryPoiseDamage))
@@ -207,6 +244,7 @@ namespace Echo.Enemies
             if (_boss != null)
             {
                 TickBoss(dt, senses);
+                UpdateMotion();
                 UpdateColor();
                 return;
             }
@@ -247,7 +285,41 @@ namespace Echo.Enemies
                 _aimLine.SetActive(_ranged != null && _ranged.IsTelegraphing);
             }
 
+            UpdateTurn();
+            UpdateMotion();
             UpdateColor();
+        }
+
+        /// <summary>The target's turns for this kind of enemy; null for the boss, which attacks when it likes.</summary>
+        AttackTurns TurnsOf(PlayerController player)
+        {
+            return _melee != null ? player.MeleeTurns : _ranged != null ? player.RangedTurns : null;
+        }
+
+        /// <summary>Holds its target's turn while it attacks, and passes it on when the attack ends or is interrupted.</summary>
+        void UpdateTurn()
+        {
+            bool attacking = _melee != null ? _melee.IsAttacking : _ranged != null && _ranged.IsTelegraphing;
+            if (attacking && _turns == null && _target != null)
+            {
+                _turns = TurnsOf(_target);
+                _turns.Claim(this);
+            }
+            else if (!attacking)
+            {
+                ReleaseTurn();
+            }
+        }
+
+        void ReleaseTurn()
+        {
+            _turns?.Release(this, Time.time, _config.AttackTurnGap);
+            _turns = null;
+        }
+
+        void OnDisable()
+        {
+            ReleaseTurn();
         }
 
         void LateUpdate()
@@ -293,16 +365,17 @@ namespace Echo.Enemies
             }
 
             Vector3 offset = _target.transform.position - transform.position;
-            return new EnemySenses(true, new Vector2(offset.x, offset.z));
+            AttackTurns turns = TurnsOf(_target);
+            return new EnemySenses(true, new Vector2(offset.x, offset.z), turns == null || turns.MayAttack(this, Time.time));
         }
 
         void StrikePlayers()
         {
             NewAttack(_melee.AttackId);
 
-            var config = (MeleeEnemyConfig)_config;
-            Vector3 center = transform.TransformPoint(config.HitboxCenter);
-            int count = Physics.OverlapBoxNonAlloc(center, config.HitboxSize * 0.5f, _overlaps, transform.rotation,
+            MeleeAttack attack = ((MeleeEnemyConfig)_config).Attack(_melee.Attack);
+            Vector3 center = transform.TransformPoint(attack.HitboxCenter);
+            int count = Physics.OverlapBoxNonAlloc(center, attack.HitboxSize * 0.5f, _overlaps, transform.rotation,
                 Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
@@ -312,7 +385,7 @@ namespace Echo.Enemies
                     continue;
                 }
 
-                player.ReceiveHit(new IncomingHit(config.Damage, transform.forward, config.PlayerKnockbackSpeed, parryable: true, parried: OnParried));
+                player.ReceiveHit(new IncomingHit(attack.Damage, transform.forward, attack.PlayerKnockbackSpeed, parryable: true, parried: OnParried));
             }
         }
 
@@ -340,16 +413,20 @@ namespace Echo.Enemies
             }
 
             _deathTimer = 0f;
+            ReleaseTurn();
+            UpdateMotion();
             Died?.Invoke(this);
         }
 
         void UpdateDeath(float dt)
         {
             _deathTimer += dt;
-            float t = Mathf.Clamp01(_deathTimer / DeathDuration);
+            float duration = _animated ? AnimatedDeathDuration : DeathDuration;
+            float t = Mathf.Clamp01(_deathTimer / duration);
             if (_visual != null)
             {
-                _visual.localScale = Vector3.one * (1f - t);
+                float shrink = _animated ? Mathf.Clamp01((_deathTimer - (duration - ShrinkTime)) / ShrinkTime) : t;
+                _visual.localScale = Vector3.one * (1f - shrink);
             }
 
             if (_healthBarFill != null)
@@ -376,9 +453,69 @@ namespace Echo.Enemies
             }
         }
 
+        void UpdateMotion()
+        {
+            if (_melee != null)
+            {
+                GroundSpeed = _melee.Velocity.magnitude;
+                Motion = EnemyMotions.Melee(_melee.State, _melee.Attack, GroundSpeed, (MeleeEnemyConfig)_config,
+                    _reaction, _melee.CurrentStagger, _reactionTake);
+            }
+            else if (_ranged != null)
+            {
+                GroundSpeed = _ranged.Velocity.magnitude;
+                Motion = EnemyMotions.Ranged(_ranged.State, GroundSpeed, (RangedEnemyConfig)_config, _reaction, _reactionTake);
+            }
+            else if (_boss != null)
+            {
+                BossState state = _boss.State;
+                if (state == BossState.Sweep || state == BossState.SlamLeap || state == BossState.Charge)
+                {
+                    _lastBossAttack = state;
+                }
+
+                GroundSpeed = _boss.Velocity.magnitude;
+                Motion = EnemyMotions.Boss(state, _lastBossAttack, GroundSpeed, _boss.CurrentWindup, _boss.RecoverTime, (BossConfig)_config);
+            }
+        }
+
+        /// <summary>
+        /// During a wind-up that shows an afterimage: the clip whose end pose the ghost holds, where it stands (in the
+        /// enemy's own space) and how far through the wind-up it is.
+        /// </summary>
+        public bool TryGetAfterimage(out string clip, out Vector3 localOffset, out float progress)
+        {
+            if (_melee != null && _melee.State == MeleeState.Windup)
+            {
+                clip = _melee.Attack == MeleeAttackKind.Cut ? EnemyMotions.Cut : EnemyMotions.Strike;
+                localOffset = new Vector3(0f, 0f, ((MeleeEnemyConfig)_config).Attack(_melee.Attack).StepDistance);
+                progress = _melee.WindupProgress;
+                return true;
+            }
+
+            if (_boss != null && _boss.State == BossState.SweepWindup)
+            {
+                clip = EnemyMotions.Sweep;
+                localOffset = Vector3.zero;
+                progress = _boss.WindupProgress;
+                return true;
+            }
+
+            clip = null;
+            localOffset = Vector3.zero;
+            progress = 0f;
+            return false;
+        }
+
         void UpdateColor()
         {
             UpdateAttackZones();
+            if (_toon)
+            {
+                UpdateFlash();
+                return;
+            }
+
             Color color = _baseColor;
             if (_flashTimer > 0f)
             {
@@ -407,13 +544,44 @@ namespace Echo.Enemies
             }
         }
 
+        /// <summary>Toon models: a white hit flash, and faint tints as a second cue behind the body's telegraphs.</summary>
+        void UpdateFlash()
+        {
+            Color flash = new Color(1f, 1f, 1f, 0f);
+            if (_flashTimer > 0f)
+            {
+                flash = new Color(1f, 1f, 1f, 0.85f);
+            }
+            else if (_melee != null && _melee.IsTelegraphing)
+            {
+                float progress = _melee.WindupProgress;
+                float pulse = 0.5f + 0.5f * Mathf.Sin(progress * progress * 40f);
+                flash = new Color(TelegraphColor.r, TelegraphColor.g, TelegraphColor.b, 0.25f * pulse * progress);
+            }
+            else if (_ranged != null && _ranged.IsTelegraphing)
+            {
+                flash = new Color(TelegraphColor.r, TelegraphColor.g, TelegraphColor.b, 0.15f);
+            }
+            else if (_boss != null)
+            {
+                flash = BossFlash();
+            }
+
+            _block.SetColor(FlashColorId, flash);
+            foreach (Renderer meshRenderer in _renderers)
+            {
+                meshRenderer.SetPropertyBlock(_block);
+            }
+        }
+
         void OnDrawGizmosSelected()
         {
             if (_config is MeleeEnemyConfig melee)
             {
                 Gizmos.color = new Color(1f, 0.3f, 0.2f, 0.5f);
-                Gizmos.matrix = Matrix4x4.TRS(transform.TransformPoint(melee.HitboxCenter), transform.rotation, Vector3.one);
-                Gizmos.DrawWireCube(Vector3.zero, melee.HitboxSize);
+                Gizmos.matrix = Matrix4x4.TRS(transform.position, transform.rotation, Vector3.one);
+                Gizmos.DrawWireCube(melee.HitboxCenter, melee.HitboxSize);
+                Gizmos.DrawWireCube(melee.Cut.HitboxCenter, melee.Cut.HitboxSize);
             }
         }
     }

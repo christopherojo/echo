@@ -119,7 +119,7 @@ namespace Echo.Editor
             importer.importLights = false;
             importer.importVisibility = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
-            foreach (KeyValuePair<string, Material> pair in BuildMaterials())
+            foreach (KeyValuePair<string, Material> pair in BuildMaterials(MaterialsJsonPath, MaterialsFolder))
             {
                 importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), pair.Key), pair.Value);
             }
@@ -137,15 +137,16 @@ namespace Echo.Editor
             }
         }
 
-        static Dictionary<string, Material> BuildMaterials()
+        /// <summary>Toon and glow materials in <paramref name="folder"/> for every entry of a Blender materials file.</summary>
+        internal static Dictionary<string, Material> BuildMaterials(string jsonPath, string folder)
         {
-            ArenaSceneBuilder.EnsureFolder(MaterialsFolder);
+            ArenaSceneBuilder.EnsureFolder(folder);
             var result = new Dictionary<string, Material>();
             Shader toon = Shader.Find("Echo/Toon");
             Shader glow = Shader.Find("Echo/Glow");
-            foreach (MaterialEntry entry in ReadMaterials())
+            foreach (MaterialEntry entry in ReadMaterials(jsonPath))
             {
-                string path = $"{MaterialsFolder}/{entry.name}.mat";
+                string path = $"{folder}/{entry.name}.mat";
                 bool isGlow = entry.kind == "glow";
                 var material = AssetDatabase.LoadAssetAtPath<Material>(path);
                 if (material == null)
@@ -180,10 +181,10 @@ namespace Echo.Editor
             return result;
         }
 
-        static IEnumerable<MaterialEntry> ReadMaterials()
+        static IEnumerable<MaterialEntry> ReadMaterials(string jsonPath)
         {
             // The file maps names to entries; JsonUtility needs a list, so wrap each entry with its key.
-            string json = File.ReadAllText(MaterialsJsonPath);
+            string json = File.ReadAllText(jsonPath);
             var entries = new List<MaterialEntry>();
             int index = 0;
             while ((index = json.IndexOf("\": {", index, System.StringComparison.Ordinal)) >= 0)

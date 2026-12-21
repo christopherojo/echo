@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 686c4dfa7d42e914f8331a371d347ef5, type: 3}
+  m_Name: PlantedEcho
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Echoes.EchoConfig
+  RecordTime: 2
+  FinishAttackTime: 0.8
+  MoveStartSpeed: 0.5
+  ReplayDelay: 0.3
+  DamageScale: 0.5
+  AimHelp: 1
+  AimHelpDistance: 1.5
+  AimHelpLead: 0.25
+  AimHelpSpeed: 8
+  ReplayAlpha: 0.5
+  MarkerAlpha: 0.12
+  FadeTime: 0.4

@@ -1,0 +1,56 @@
+using System;
+
+namespace Echo.Echoes
+{
+    /// <summary>
+    /// One player's echo charges. Skilful play earns parts; enough parts make a charge, and each echo spends one.
+    /// Counted in whole parts, so three thirds always make exactly one.
+    /// </summary>
+    public sealed class EchoCharges
+    {
+        readonly EchoConfig _config;
+
+        public EchoCharges(EchoConfig config)
+        {
+            _config = config;
+            Parts = Math.Min(config.StartCharges, config.MaxCharges) * config.PartsPerCharge;
+        }
+
+        public int Parts { get; private set; }
+        public int Max => _config.MaxCharges;
+
+        /// <summary>Charges ready to spend.</summary>
+        public int Ready => Parts / _config.PartsPerCharge;
+
+        /// <summary>How full the charge at <paramref name="index"/> is (0 to 1).</summary>
+        public float FillOf(int index)
+        {
+            int parts = Parts - index * _config.PartsPerCharge;
+            return Math.Max(0f, Math.Min(1f, (float)parts / _config.PartsPerCharge));
+        }
+
+        /// <summary>Adds parts up to the limit. True if this completed a charge.</summary>
+        public bool Earn(int parts)
+        {
+            int before = Ready;
+            Parts = Math.Min(Parts + parts, Max * _config.PartsPerCharge);
+            return Ready > before;
+        }
+
+        public bool TrySpend()
+        {
+            if (Ready == 0)
+            {
+                return false;
+            }
+
+            Parts -= _config.PartsPerCharge;
+            return true;
+        }
+
+        public void Fill()
+        {
+            Parts = Max * _config.PartsPerCharge;
+        }
+    }
+}

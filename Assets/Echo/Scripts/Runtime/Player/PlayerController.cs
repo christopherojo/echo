@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Combat;
+using Echo.Enemies;
 using Echo.Session;
 using UnityEngine;
 
@@ -62,6 +63,12 @@ namespace Echo.Player
         public bool IsDead => _life.IsDead;
         public bool IsStunned => _life.IsStunned;
         public bool IsGrounded { get; private set; }
+
+        /// <summary>How many attacks this player has parried.</summary>
+        public int ParriesLanded { get; private set; }
+
+        /// <summary>Goes up each time the game moves the player (falls, respawns).</summary>
+        public int TeleportCount { get; private set; }
         public float RollDuration => _config.RollDuration;
 
         /// <summary>Changes each time a swing starts (0 before the first).</summary>
@@ -85,6 +92,10 @@ namespace Echo.Player
         /// <summary>Health, stun and respawn state (read-only use, e.g. the HUD).</summary>
         public PlayerLife Life => _life;
         public ParryState Parry => _parry;
+
+        /// <summary>Melee enemies take turns attacking this player; so do ranged ones, separately.</summary>
+        public AttackTurns MeleeTurns { get; } = new AttackTurns();
+        public AttackTurns RangedTurns { get; } = new AttackTurns();
 
         /// <summary>How long a parry that catches nothing keeps the player busy (s): window plus whiff recovery.</summary>
         public float ParryDuration => _vitals.ParryWindow + _vitals.ParryWhiffRecovery;
@@ -135,6 +146,7 @@ namespace Echo.Player
 
             if (hit.Parryable && _parry.TryDeflect())
             {
+                ParriesLanded++;
                 hit.Parried?.Invoke();
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _vitals.ParryHitStop);
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "Parry!", ParryColor);
@@ -383,6 +395,7 @@ namespace Echo.Player
 
         void Teleport(Vector3 position)
         {
+            TeleportCount++;
             bool wasEnabled = _characterController.enabled;
             _characterController.enabled = false;
             transform.position = position + Vector3.up * 0.05f;
@@ -419,6 +432,7 @@ namespace Echo.Player
 
             float offset = _vitals.RespawnOffset;
             transform.position = PlayerLife.ChooseRespawnPosition(_otherPlayerPositions, _spawnPosition, offset) + Vector3.up * 0.05f;
+            TeleportCount++;
             _characterController.enabled = true;
             _life.Respawn();
             _motor.Stop();

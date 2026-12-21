@@ -22,8 +22,12 @@ namespace Echo.Enemies
         [Tooltip("Once engaged, keeps chasing until the target is this far away (m).")]
         [Min(0f)] public float DisengageRange = 16f;
 
+        [Header("Taking turns")]
+        [Tooltip("After this enemy's attack ends, others of its kind (melee or ranged) wait this long before attacking the same player (s).")]
+        [Min(0f)] public float AttackTurnGap = 0.5f;
+
         [Header("Getting hit")]
-        [Tooltip("Every sword hit interrupts it for this long (s), cancelling any attack it was winding up.")]
+        [Tooltip("A hit that interrupts it staggers it for this long (s), cancelling any attack it was winding up.")]
         [Min(0f)] public float StaggerDuration = 0.4f;
 
         [Tooltip("How long a parried attack leaves it staggered (s): the counter-attack window.")]

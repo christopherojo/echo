@@ -24,6 +24,7 @@ namespace Echo.Session
         readonly InputAction _heavyAttack;
         readonly InputAction _pause;
         readonly InputAction _parry;
+        readonly InputAction _echo;
 
         public PlayerInputSource(InputActionAsset template)
         {
@@ -36,6 +37,7 @@ namespace Echo.Session
             _heavyAttack = _gameplay.FindAction("HeavyAttack", throwIfNotFound: true);
             _pause = _gameplay.FindAction("Pause", throwIfNotFound: true);
             _parry = _gameplay.FindAction("Parry", throwIfNotFound: true);
+            _echo = _gameplay.FindAction("Echo", throwIfNotFound: true);
             SetDevices(Array.Empty<InputDevice>());
         }
 
@@ -47,6 +49,7 @@ namespace Echo.Session
         public bool HeavyAttackPressedThisFrame => PressedThisFrame(_heavyAttack);
         public bool HeavyAttackHeld => _heavyAttack.IsPressed();
         public bool ParryPressedThisFrame => _parry.WasPressedThisFrame();
+        public bool EchoPressedThisFrame => _echo.WasPressedThisFrame();
         /// <summary>Esc, or a short tap of Start (holding Start joins player 2 instead).</summary>
         public bool PausePressedThisFrame => _pause.WasPerformedThisFrame();
 

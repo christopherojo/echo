@@ -132,6 +132,7 @@ namespace Echo.Tests.EditMode
 
             AssertAllReferencesAssigned(prefab.GetComponent<Echo.Player.PlayerController>());
             AssertAllReferencesAssigned(prefab.GetComponent<Echo.Combat.PlayerCombat>());
+            AssertAllReferencesAssigned(prefab.GetComponent<Echo.Echoes.EchoCaster>());
         }
 
         [Test]

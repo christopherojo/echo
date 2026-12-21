@@ -105,21 +105,53 @@ namespace Echo.Tests.PlayMode
             Assert.That(_player.Life.Health.Current, Is.LessThanOrEqualTo(_player.Life.Health.Max - config.ProjectileDamage));
         }
 
+        /// <summary>Waits for a condition, failing the test instead of hanging if it never comes.</summary>
+        static IEnumerator WaitFor(System.Func<bool> condition, float timeout, string what)
+        {
+            for (float t = 0f; t < timeout && !condition(); t += Time.deltaTime)
+            {
+                yield return null;
+            }
+
+            Assert.That(condition(), Is.True, $"Timed out: {what}");
+        }
+
         [UnityTest]
-        public IEnumerator TimedCombo_KillsLunger()
+        public IEnumerator LightHit_HurtsButDoesNotStopItsAttack()
         {
             yield return LoadArena();
             Enemy lunger = SpawnEnemy(_arena.LungerPrefab, new Vector3(-6f, 0.05f, 13f));
-            yield return null;
             Teleport(_player, lunger.transform.position + new Vector3(0f, 0.05f, -1.5f), Quaternion.identity);
-            yield return new WaitForSeconds(0.1f);
+            yield return WaitFor(() => lunger.Melee.IsAttacking, 2f, "winds up");
+
+            Assert.That(lunger.ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f)), Is.False);
+            Assert.That(lunger.Health.Current, Is.EqualTo(lunger.Health.Max - 10f));
+            Assert.That(lunger.Melee.IsAttacking, Is.True);
+
+            Assert.That(lunger.ReceiveHit(new HitInfo(10f, AttackKind.Light, 2, Vector3.forward, 0f, isFinisher: true)), Is.True, "Reports that it stopped the attack.");
+            Assert.That(lunger.Melee.State, Is.EqualTo(MeleeState.Stagger), "The combo finisher stops it.");
+        }
+
+        [UnityTest]
+        public IEnumerator TimedCombo_PunishingARecovery_KillsLunger()
+        {
+            yield return LoadArena();
+            Enemy lunger = SpawnEnemy(_arena.LungerPrefab, new Vector3(-6f, 0.05f, 13f));
+            Teleport(_player, lunger.transform.position + new Vector3(0f, 0.05f, -2f), Quaternion.identity);
+            yield return WaitFor(() => lunger.Melee.WindupProgress > 0.5f, 2f, "winds up");
+
+            // Get out of the way, then step in while it recovers.
+            Teleport(_player, lunger.transform.position + new Vector3(5f, 0.05f, 0f), Quaternion.identity);
+            yield return WaitFor(() => lunger.Melee.State == MeleeState.Recover, 2f, "misses");
+            Teleport(_player, lunger.transform.position + new Vector3(0f, 0.05f, -1.5f), Quaternion.identity);
+            yield return new WaitForSeconds(0.1f); // Land first, or the press is an air attack.
 
             // Press at each chain window (not after fixed waits), so frame hitches cannot make a press early.
             ComboState combo = _player.GetComponent<PlayerCombat>().Combo;
             yield return Tap(_keyboard.jKey);
             for (int i = 0; i < 2; i++)
             {
-                yield return new WaitUntil(() => combo.IsAttacking && combo.Elapsed >= combo.CurrentStep.ChainWindowOpen + 0.02f);
+                yield return WaitFor(() => combo.IsAttacking && combo.Elapsed >= combo.CurrentStep.ChainWindowOpen + 0.02f, 2f, "chain window");
                 yield return Tap(_keyboard.jKey);
             }
 
@@ -127,10 +159,51 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(lunger == null || lunger.IsDead, Is.True,
                 $"Light combo (42 damage) should kill a 40 HP Lunger; {(lunger != null ? lunger.Health.Current : 0f)} left, {(lunger != null ? Vector3.Distance(lunger.transform.position, _player.transform.position) : 0f):F2} m away.");
-            Assert.That(_player.Life.Health.Fraction, Is.EqualTo(1f), "Each hit staggers it, so it never lands its lunge.");
+            Assert.That(_player.Life.Health.Fraction, Is.EqualTo(1f), "A full combo fits in its recovery.");
 
-            yield return new WaitForSeconds(0.6f);
-            Assert.That(lunger == null, Is.True, "A dead enemy shrinks away and is removed.");
+            // With a model it plays its death animation (1.8 s in all) before it is removed.
+            yield return new WaitForSeconds(1.8f);
+            Assert.That(lunger == null, Is.True, "A dead enemy falls, shrinks away and is removed.");
+        }
+
+        /// <summary>Each attack must hurt a player standing in it exactly once, however long its hitbox is live.</summary>
+        [UnityTest]
+        public IEnumerator Lunger_EachAttackLandsOnce([Values(MeleeAttackKind.Lunge, MeleeAttackKind.Cut)] MeleeAttackKind kind)
+        {
+            yield return LoadArena();
+            Enemy lunger = SpawnEnemy(_arena.LungerPrefab, new Vector3(-6f, 0.05f, 13f));
+            float distance = kind == MeleeAttackKind.Cut ? 1.2f : 2f;
+            Teleport(_player, lunger.transform.position + new Vector3(0f, 0.05f, -distance), Quaternion.identity);
+
+            yield return WaitFor(() => lunger.Melee.IsAttacking, 2f, "attacks");
+            Assert.That(lunger.Melee.Attack, Is.EqualTo(kind));
+            yield return WaitFor(() => !lunger.Melee.IsAttacking, 2f, "attack ends");
+
+            float damage = ((MeleeEnemyConfig)lunger.Config).Attack(kind).Damage;
+            Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max - damage));
+        }
+
+        [UnityTest]
+        public IEnumerator TwoLungers_TakeTurns()
+        {
+            yield return LoadArena();
+            var center = new Vector3(-6f, 0.05f, 13f);
+            Teleport(_player, center, Quaternion.identity);
+            Enemy first = SpawnEnemy(_arena.LungerPrefab, center + new Vector3(-1.8f, 0f, 0f));
+            Enemy second = SpawnEnemy(_arena.LungerPrefab, center + new Vector3(1.8f, 0f, 0f));
+
+            int attacksByFirst = 0;
+            int attacksBySecond = 0;
+            for (float t = 0f; t < 6f && !_player.IsDead; t += Time.deltaTime)
+            {
+                Assert.That(first.Melee.IsAttacking && second.Melee.IsAttacking, Is.False, "Never both at once.");
+                attacksByFirst = first.Melee.AttackId;
+                attacksBySecond = second.Melee.AttackId;
+                yield return null;
+            }
+
+            Assert.That(attacksByFirst, Is.GreaterThan(0));
+            Assert.That(attacksBySecond, Is.GreaterThan(0), "The waiting one gets its turn.");
         }
 
         [UnityTest]

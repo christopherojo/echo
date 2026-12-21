@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Echoes;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -8,13 +9,20 @@ namespace Echo.UI
 {
     /// <summary>
     /// One health bar per player in the top corners (player 1 left, player 2 right), in the player's colour, with a
-    /// respawn countdown while dead. Placeholder UI built in code.
+    /// respawn countdown while dead, and their echo charges below it. Placeholder UI built in code.
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class PlayerHealthBars : MonoBehaviour
     {
         static readonly Vector2 BarSize = new Vector2(360f, 28f);
         const float Margin = 32f;
+
+        static readonly Vector2 ChargeSize = new Vector2(64f, 14f);
+        const float ChargeGap = 8f;
+        const float ChargeTop = -66f;
+
+        /// <summary>How bright a charge that is still filling looks next to a ready one.</summary>
+        const float FillingAlpha = 0.45f;
 
         [SerializeField] PlayerJoinManager _joinManager;
 
@@ -58,6 +66,7 @@ namespace Echo.UI
                 bar.Label.text = life.IsDead
                     ? $"P{i + 1}  respawning in {Mathf.CeilToInt(life.RespawnTimeLeft)}"
                     : $"P{i + 1}  {Mathf.CeilToInt(life.Health.Current)}";
+                ShowCharges(bar, player);
             }
         }
 
@@ -94,6 +103,49 @@ namespace Echo.UI
             return new Bar { Root = root, Fill = fill, Label = label, Left = left };
         }
 
+        void ShowCharges(Bar bar, PlayerController player)
+        {
+            if (bar.Player != player)
+            {
+                bar.Player = player;
+                bar.Caster = player.GetComponent<EchoCaster>();
+            }
+
+            int count = bar.Caster != null ? bar.Caster.Charges.Max : 0;
+            while (bar.Charges.Count < count)
+            {
+                bar.Charges.Add(CreateCharge(bar, bar.Charges.Count));
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                float filled = bar.Caster.Charges.FillOf(i);
+                Image fill = bar.Charges[i];
+                Color color = player.Color;
+                color.a = filled >= 1f ? 1f : FillingAlpha;
+                fill.color = color;
+                fill.rectTransform.anchorMin = new Vector2(bar.Left ? 0f : 1f - filled, 0f);
+                fill.rectTransform.anchorMax = new Vector2(bar.Left ? filled : 1f, 1f);
+                fill.enabled = filled > 0f;
+            }
+        }
+
+        static Image CreateCharge(Bar bar, int index)
+        {
+            var root = new GameObject($"Echo Charge {index + 1}", typeof(RectTransform)).GetComponent<RectTransform>();
+            root.SetParent(bar.Root, false);
+            float side = bar.Left ? 0f : 1f;
+            root.anchorMin = root.anchorMax = root.pivot = new Vector2(side, 1f);
+            root.anchoredPosition = new Vector2((bar.Left ? 1f : -1f) * index * (ChargeSize.x + ChargeGap), ChargeTop);
+            root.sizeDelta = ChargeSize;
+            Image back = CreateImage("Back", root, new Color(0f, 0f, 0f, 0.55f));
+            Image fill = CreateImage("Fill", root, Color.white);
+            fill.rectTransform.offsetMin = new Vector2(2f, 2f);
+            fill.rectTransform.offsetMax = new Vector2(-2f, -2f);
+            back.raycastTarget = fill.raycastTarget = false;
+            return fill;
+        }
+
         static void SetFraction(Bar bar, float fraction)
         {
             // Shrinks toward the screen edge the bar is anchored to.
@@ -121,6 +173,9 @@ namespace Echo.UI
             public Text Label;
             public bool Left;
             public float Fraction = 1f;
+            public PlayerController Player;
+            public EchoCaster Caster;
+            public readonly List<Image> Charges = new List<Image>();
         }
     }
 }

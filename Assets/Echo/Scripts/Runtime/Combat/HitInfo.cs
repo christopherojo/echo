@@ -18,8 +18,12 @@ namespace Echo.Combat
         /// <summary>How long the target should freeze for hit stop (s).</summary>
         public readonly float HitStop;
 
-        public HitInfo(float damage, AttackKind kind, int stepIndex, Vector3 direction, float hitStop)
+        /// <summary>True for the last swing of the light combo.</summary>
+        public readonly bool IsFinisher;
+
+        public HitInfo(float damage, AttackKind kind, int stepIndex, Vector3 direction, float hitStop, bool isFinisher = false)
         {
+            IsFinisher = isFinisher;
             Damage = damage;
             Kind = kind;
             StepIndex = stepIndex;
@@ -29,6 +33,9 @@ namespace Echo.Combat
 
         /// <summary>Heavy, plunging smash and rolling lunge: they push harder and break guards faster.</summary>
         public bool IsHeavy => Kind == AttackKind.Heavy || Kind == AttackKind.AerialHeavy || Kind == AttackKind.DashHeavy;
+
+        /// <summary>Strong enough to stop an enemy's attack: any heavy, or finishing the light combo.</summary>
+        public bool Interrupts => IsHeavy || IsFinisher;
 
         static readonly Color[] LightStepColors = { Color.white, new Color(1f, 0.9f, 0.4f), new Color(1f, 0.45f, 0.3f) };
 

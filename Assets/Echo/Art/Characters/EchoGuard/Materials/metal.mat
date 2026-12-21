@@ -31,6 +31,7 @@ Material:
     - _UseShade: 0
     m_Colors:
     - _Albedo: {r: 0.5568628, g: 0.5882353, b: 0.6509804, a: 1}
+    - _FlashColor: {r: 1, g: 1, b: 1, a: 0}
     - _OutlineColor: {r: 0.059999965, g: 0.049999982, b: 0.06999998, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

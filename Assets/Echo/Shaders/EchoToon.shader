@@ -11,6 +11,8 @@ Shader "Echo/Toon"
         [Toggle] _UseShade ("Use Vertex Colour Shading", Float) = 0
         _OutlineWidth ("Outline Width (m)", Range(0, 0.02)) = 0.005
         _OutlineColor ("Outline Colour", Color) = (0.06, 0.05, 0.07, 1)
+        // Hit flashes and tints set through a property block: rgb is the colour, alpha how much of it.
+        _FlashColor ("Flash Colour", Color) = (1, 1, 1, 0)
     }
 
     SubShader
@@ -27,6 +29,7 @@ Shader "Echo/Toon"
             half _UseShade;
             float _OutlineWidth;
             half4 _OutlineColor;
+            half4 _FlashColor;
         CBUFFER_END
 
         struct Attributes
@@ -78,6 +81,7 @@ Shader "Echo/Toon"
                 half band = step(_Threshold, lit);
                 half3 albedo = _Albedo.rgb * lerp(half3(1, 1, 1), input.color.rgb, _UseShade);
                 half3 color = albedo * lerp(_ShadowTint, 1.0h, band);
+                color = lerp(color, _FlashColor.rgb, _FlashColor.a);
                 return half4(MixFog(color, input.fog), 1);
             }
             ENDHLSL

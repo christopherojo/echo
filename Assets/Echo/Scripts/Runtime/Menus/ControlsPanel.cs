@@ -15,6 +15,7 @@ namespace Echo.Menus
             { "Parry", "L", "B" },
             { "Attack (light combo)", "J / left mouse", "X" },
             { "Heavy attack", "K / right mouse", "Y" },
+            { "Echo (repeats what you do next)", "E", "Right bumper (RB)" },
             { "Pause", "Esc", "Tap Start (Menu)" },
             { "Join as player 2", "Enter", "Hold Start (Menu)" },
             { "Leave (player 2)", "Backspace", "Back (View)" },

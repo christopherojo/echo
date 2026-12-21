@@ -14,21 +14,37 @@ namespace Echo.Enemies
         Dead,
     }
 
-    /// <summary>Engine-independent Lunger behaviour: chase, telegraphed wind-up, lunge, recover.</summary>
+    /// <summary>Engine-independent Lunger behaviour: chase, wait for a turn, telegraphed wind-up, lunge or wide cut, recover.</summary>
     public sealed class MeleeEnemyBrain
     {
         readonly MeleeEnemyConfig _config;
         float _timer;
-        float _staggerDuration;
+        MeleeAttack _attack;
+        int _attackRepeats;
+
+        const float WaitBand = 0.4f;
 
         public MeleeEnemyBrain(MeleeEnemyConfig config, Vector2 facing)
         {
             _config = config != null ? config : throw new ArgumentNullException(nameof(config));
             Facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector2.up;
+            _attack = config.Lunge;
         }
 
         public MeleeState State { get; private set; } = MeleeState.Idle;
         public bool IsDead => State == MeleeState.Dead;
+
+        /// <summary>The attack it is making, or made last.</summary>
+        public MeleeAttackKind Attack { get; private set; } = MeleeAttackKind.Lunge;
+
+        /// <summary>True from the start of a wind-up until the hitbox ends: it holds the turn, and light hits don't stop it.</summary>
+        public bool IsAttacking => State == MeleeState.Windup || State == MeleeState.Strike;
+
+        /// <summary>How long the current stagger lasts in all (s).</summary>
+        public float CurrentStagger { get; private set; }
+
+        /// <summary>1 or -1: which way it circles while waiting.</summary>
+        public float CircleDirection { get; set; } = 1f;
 
         /// <summary>World-space (x, z) direction it faces.</summary>
         public Vector2 Facing { get; private set; }
@@ -40,12 +56,12 @@ namespace Echo.Enemies
         public bool IsTelegraphing => State == MeleeState.Windup;
 
         /// <summary>0 to 1 through the wind-up; 0 otherwise.</summary>
-        public float WindupProgress => State == MeleeState.Windup && _config.WindupTime > 0f ? Mathf.Clamp01(_timer / _config.WindupTime) : 0f;
+        public float WindupProgress => State == MeleeState.Windup && _attack.WindupTime > 0f ? Mathf.Clamp01(_timer / _attack.WindupTime) : 0f;
 
-        /// <summary>True on every tick the lunge's hitbox is live.</summary>
+        /// <summary>True on every tick the attack's hitbox is live.</summary>
         public bool StrikeLiveThisTick { get; private set; }
 
-        /// <summary>Increments with every lunge, so each player is hit at most once per lunge.</summary>
+        /// <summary>Increments with every attack, so each player is hit at most once per attack.</summary>
         public int AttackId { get; private set; }
 
         public void Tick(float deltaTime, in EnemySenses senses)
@@ -61,7 +77,7 @@ namespace Echo.Enemies
                     return;
 
                 case MeleeState.Stagger:
-                    if (_timer >= _staggerDuration)
+                    if (_timer >= CurrentStagger)
                     {
                         Enter(MeleeState.Chase);
                     }
@@ -78,8 +94,13 @@ namespace Echo.Enemies
 
                     State = MeleeState.Chase;
                     Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
-                    if (senses.ToTarget.magnitude <= _config.AttackRange)
+                    if (!senses.MayAttack)
                     {
+                        Velocity = WaitVelocity(senses.ToTarget);
+                    }
+                    else if (senses.ToTarget.magnitude <= _config.AttackRange)
+                    {
+                        ChooseAttack(senses.ToTarget.magnitude);
                         Enter(MeleeState.Windup);
                     }
                     else
@@ -90,25 +111,25 @@ namespace Echo.Enemies
                     return;
 
                 case MeleeState.Windup:
-                    if (senses.HasTarget && _timer < _config.WindupTime - _config.WindupLockTime)
+                    if (senses.HasTarget && _timer < _attack.WindupTime - _attack.WindupLockTime)
                     {
                         Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
                     }
 
-                    if (_timer >= _config.WindupTime)
+                    if (_timer >= _attack.WindupTime)
                     {
                         Enter(MeleeState.Strike);
                         AttackId++;
                         StrikeLiveThisTick = true;
-                        Velocity = Facing * (_config.StrikeLungeDistance / _config.StrikeTime);
+                        Velocity = Facing * (_attack.StepDistance / _attack.StrikeTime);
                     }
 
                     return;
 
                 case MeleeState.Strike:
                     StrikeLiveThisTick = true;
-                    Velocity = Facing * (_config.StrikeLungeDistance / _config.StrikeTime);
-                    if (_timer >= _config.StrikeTime)
+                    Velocity = Facing * (_attack.StepDistance / _attack.StrikeTime);
+                    if (_timer >= _attack.StrikeTime)
                     {
                         Enter(MeleeState.Recover);
                     }
@@ -116,7 +137,7 @@ namespace Echo.Enemies
                     return;
 
                 case MeleeState.Recover:
-                    if (_timer >= _config.RecoverTime)
+                    if (_timer >= _attack.RecoverTime)
                     {
                         Enter(MeleeState.Chase);
                     }
@@ -125,10 +146,34 @@ namespace Echo.Enemies
             }
         }
 
-        /// <summary>Interrupts whatever it was doing, including a wind-up or lunge.</summary>
-        public void Stagger()
+        /// <summary>
+        /// A sword hit. One that <paramref name="interrupts"/> (heavy or combo finisher) always staggers it. A light hit
+        /// can't stop an attack; otherwise it only makes it flinch briefly. No hit ever shortens an opening it is already in.
+        /// </summary>
+        /// <returns>True if the hit staggered it or made it flinch.</returns>
+        public bool TakeHit(bool interrupts)
         {
-            Stagger(_config.StaggerDuration);
+            if (IsDead)
+            {
+                return false;
+            }
+
+            float opening = State == MeleeState.Recover ? _attack.RecoverTime - _timer
+                : State == MeleeState.Stagger ? CurrentStagger - _timer
+                : 0f;
+            if (interrupts || !_config.ResistLightHits)
+            {
+                Stagger(Mathf.Max(_config.StaggerDuration, opening));
+                return true;
+            }
+
+            if (IsAttacking || opening > _config.LightFlinchDuration)
+            {
+                return false;
+            }
+
+            Stagger(_config.LightFlinchDuration);
+            return true;
         }
 
         /// <summary>Interrupts it for <paramref name="duration"/> seconds (longer when its attack was parried).</summary>
@@ -136,7 +181,7 @@ namespace Echo.Enemies
         {
             if (!IsDead)
             {
-                _staggerDuration = duration;
+                CurrentStagger = duration;
                 Enter(MeleeState.Stagger);
             }
         }
@@ -144,6 +189,38 @@ namespace Echo.Enemies
         public void Kill()
         {
             Enter(MeleeState.Dead);
+        }
+
+        /// <summary>Wide cut up close, lunge from further out, but never the same one three times in a row.</summary>
+        void ChooseAttack(float distance)
+        {
+            MeleeAttackKind choice = distance <= _config.CutRange ? MeleeAttackKind.Cut : MeleeAttackKind.Lunge;
+            if (choice == Attack && _attackRepeats >= 2)
+            {
+                choice = choice == MeleeAttackKind.Cut ? MeleeAttackKind.Lunge : MeleeAttackKind.Cut;
+            }
+
+            _attackRepeats = choice == Attack ? _attackRepeats + 1 : 1;
+            Attack = choice;
+            _attack = _config.Attack(choice);
+        }
+
+        /// <summary>Closes to the waiting distance, backs off if too close, and circles there.</summary>
+        Vector2 WaitVelocity(Vector2 toTarget)
+        {
+            float distance = toTarget.magnitude;
+            Vector2 toward = toTarget.normalized;
+            if (distance > _config.WaitDistance + WaitBand)
+            {
+                return toward * _config.MoveSpeed;
+            }
+
+            if (distance < _config.WaitDistance - WaitBand)
+            {
+                return -toward * _config.CircleSpeed;
+            }
+
+            return new Vector2(-toward.y, toward.x) * (CircleDirection * _config.CircleSpeed);
         }
 
         void Enter(MeleeState state)

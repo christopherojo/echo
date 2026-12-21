@@ -24,9 +24,18 @@ namespace Echo.Combat
         readonly HashSet<IHittable> _hitThisSwing = new HashSet<IHittable>();
         ComboState _combo;
         int _lastSwingId = -1;
+        SwingHitbox _liveHitbox;
+        int _liveHitboxFrame = -1;
+        bool _swingCounted;
 
         public ComboState Combo => _combo;
         public bool IsAttacking => _combo.IsAttacking;
+
+        /// <summary>How many combo finishers have hit something; each swing counts once.</summary>
+        public int FinishersLanded { get; private set; }
+
+        /// <summary>How many heavies have stopped an enemy's attack; each swing counts once.</summary>
+        public int AttacksStopped { get; private set; }
 
         void Awake()
         {
@@ -56,6 +65,7 @@ namespace Echo.Combat
                 {
                     _lastSwingId = _combo.HitboxSwingId;
                     _hitThisSwing.Clear();
+                    _swingCounted = false;
                 }
 
                 hitStop = DetectHits();
@@ -68,29 +78,35 @@ namespace Echo.Combat
         float DetectHits()
         {
             AttackStep step = _combo.HitboxStep;
-            Vector3 center = transform.TransformPoint(step.HitboxCenter);
-            int count = Physics.OverlapBoxNonAlloc(center, step.HitboxSize * 0.5f, _overlaps, transform.rotation,
-                Physics.AllLayers, QueryTriggerInteraction.Collide);
-
             AttackKind kind = _combo.HitboxKind;
             bool heavy = kind == AttackKind.Heavy || kind == AttackKind.AerialHeavy || kind == AttackKind.DashHeavy;
             float hitStop = heavy ? _config.HeavyHitStopDuration : _config.HitStopDuration;
-            bool landed = false;
-            for (int i = 0; i < count; i++)
+            bool finisher = kind == AttackKind.Light && _combo.HitboxStepIndex == _config.Steps.Length - 1;
+            Vector3 direction = transform.forward;
+            direction.y = 0f;
+            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale, kind, _combo.HitboxStepIndex, direction.normalized, hitStop, finisher);
+            _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
+            _liveHitboxFrame = Time.frameCount;
+            bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool stoppedAttack);
+            if (!_swingCounted && landed && finisher)
             {
-                var target = _overlaps[i].GetComponentInParent<IHittable>();
-                if (target == null || !_hitThisSwing.Add(target))
-                {
-                    continue;
-                }
-
-                Vector3 direction = transform.forward;
-                direction.y = 0f;
-                target.ReceiveHit(new HitInfo(step.Damage * _combo.HitboxDamageScale, _combo.HitboxKind, _combo.HitboxStepIndex, direction.normalized, hitStop));
-                landed = true;
+                _swingCounted = true;
+                FinishersLanded++;
+            }
+            else if (!_swingCounted && stoppedAttack && heavy)
+            {
+                _swingCounted = true;
+                AttacksStopped++;
             }
 
             return landed ? hitStop : 0f;
+        }
+
+        /// <summary>The hitbox checked this frame, if any (echoes record it).</summary>
+        public bool TryGetLiveHitbox(out SwingHitbox hitbox)
+        {
+            hitbox = _liveHitbox;
+            return _liveHitboxFrame == Time.frameCount;
         }
 
         void UpdateSword()

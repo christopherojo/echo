@@ -1,0 +1,47 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echo.Combat
+{
+    /// <summary>A swing's hitbox at one moment, in world space. Used by the sword and by an echo replaying it.</summary>
+    public readonly struct SwingHitbox
+    {
+        /// <summary>Same for every moment of one swing, so each target is hit once per swing.</summary>
+        public readonly int SwingId;
+        public readonly Vector3 Center;
+        public readonly Quaternion Rotation;
+        public readonly Vector3 Size;
+        public readonly HitInfo Hit;
+
+        public SwingHitbox(int swingId, Vector3 center, Quaternion rotation, Vector3 size, in HitInfo hit)
+        {
+            SwingId = swingId;
+            Center = center;
+            Rotation = rotation;
+            Size = size;
+            Hit = hit;
+        }
+
+        /// <summary>Hits every target inside that is not in <paramref name="alreadyHit"/> yet. True if any was hit.</summary>
+        /// <param name="stoppedAttack">True if that stopped any target's attack.</param>
+        public bool Apply(Collider[] buffer, HashSet<IHittable> alreadyHit, out bool stoppedAttack)
+        {
+            int count = Physics.OverlapBoxNonAlloc(Center, Size * 0.5f, buffer, Rotation, Physics.AllLayers, QueryTriggerInteraction.Collide);
+            bool landed = false;
+            stoppedAttack = false;
+            for (int i = 0; i < count; i++)
+            {
+                var target = buffer[i].GetComponentInParent<IHittable>();
+                if (target == null || !alreadyHit.Add(target))
+                {
+                    continue;
+                }
+
+                stoppedAttack |= target.ReceiveHit(Hit);
+                landed = true;
+            }
+
+            return landed;
+        }
+    }
+}

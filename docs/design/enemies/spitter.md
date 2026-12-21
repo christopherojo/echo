@@ -1,0 +1,33 @@
+# Enemy sheet: Spitter
+
+## Role
+- **Family:** network growth
+- **Where it appears:** tangled zones; the training ground and Level 01 now
+- **Its job (D26):** makes the player close distance or keep moving; teaches dodging a slow projectile
+- **What it punishes:** standing still at range; ignoring it while fighting Lungers
+- **Pairs well with:** Lungers (pressure from two distances), cover in levels
+
+## Behaviour
+| Attack | Wind-up (s) | Active (s) | Recovery (s) | Damage | Parryable | How you read it from the body |
+|--------|-------------|------------|--------------|--------|-----------|-------------------------------|
+| Spit | 0.7 (stops aiming 0.2 before) | instant shot, 9 m/s | 0.5 | 10 | No (dodge or outrun) | The stalk rears back, its five plates fold open like a flower and the sac swells; the aim line still shows where |
+
+- **Movement:** scuttles on four root legs to stay 6–11 m away; backs off when you close in.
+- **Reaction to hits:** every hit interrupts it (0.4 s): plates slam shut and the stalk recoils.
+- **Health:** 30.
+
+## Look
+- **Silhouette:** a low, wide plated bulb on four root legs, with a stalk ending in a plated vent. Never human.
+- **Size relative to the player:** about as tall as the player at the vent, twice as wide at the legs.
+- **Palette:** dark root wood, pale ceramic plates, network-glow seams and core; the core goes hot when it aims.
+- **Reference for feel:** a pitcher plant crossed with a mortar; plates open like a flower before it fires.
+
+## Name
+- **Working name:** Spitter
+- **Final name:** (with the user)
+
+## Status
+- [x] Graybox behaviour in game
+- [x] Tuned in the training ground
+- [x] Model and animations (first pass, 2026-12-21)
+- [ ] Playtested

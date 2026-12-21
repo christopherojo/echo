@@ -17,7 +17,7 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 | M10 | Defense | Hits only stagger you if you were mid-attack (then a short window to roll out); otherwise you keep control. Rolling never makes you invincible. Parry (L / B): a short window that negates a melee hit or a projectile and staggers the attacker; a missed parry leaves you briefly open. Controller roll moves to the left trigger. Playtested in the training ground. |
 | M11 | Attack polish | Smoother aerial and dash slashes; aerial heavy becomes an overhead downward smash; dash heavy becomes a roll into a sword lunge. Playtested. |
 | M12 | Player character | The outcast echo guard (D27) on the Quaternius base body and animations (D28), dressed and rigged in Blender from scripts in the repo, imported to Unity as a Generic rig (clips baked on its own skeleton), a URP toon shader, Unity Cloth on the cloak, runtime afterimages and shed echo fragments (particles in world space, replacing the modelled cubes) and per-player echo colours for co-op. Readable swings authored for every attack (D29), charged heavy, parry animation and swing trails. Playtested. |
-| M13 | Enemy look and telegraphs | The Lunger, Spitter and Bulwark get real models and animated wind-ups you read from the body (a pose, a coil, a weapon raised), not from a colour change; the pink attack zones stay as a training-ground option only. Needs the user's call on the enemies' look (visual direction beyond the player is still undecided). Playtested. |
+| M13 | Enemy look and telegraphs | The Lunger, Spitter and Bulwark get real models and animated wind-ups you read from the body (a pose, a coil, a weapon raised), not from a colour change; the pink attack zones stay as a training-ground option only. First pass built 2026-12-21 (D32): models, a clip per attack phase, afterimage tells, tiered hit reactions; awaiting the user's review of the look and a playtest. |
 | M14 | Answer enemies I | Shieldbearer (a front shield deflects light hits; a heavy knocks it aside) and Duelist (blocks everything from the front; opens up briefly after a parry). In the training ground's spawn menu and used in encounters. D26. Playtested. |
 | M15 | Answer enemies II | Mender (its wounds close back up unless a full light combo lands), Flickers (fast packs that dodge a heavy's wind-up; lights win) and Warden (a caster that backs away and fires; a rolling lunge closes the gap). D26. Playtested. |
 | M16 | Plunge enemies and planted echo | Phalanx (a shield line you jump over and smash into) and Burrower (jump its shockwave, plunge onto its mound). Then the planted echo: leave an echo that repeats your next combo (D25), with a Two-faced guardian that needs two angles. Trigger and limits decided with the user first. Playtested. |
@@ -30,6 +30,10 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 **Order (D30):** gameplay first. Enemies (M13-M18), then stages and levels (M19-M20), then story scenes last (M21): there is no point in scenes without a game to put them in.
 
 **Names:** enemy, zone and boss names in this table are working names (D31).
+
+**Pulled forward: planted echo test version (D34, built 2026-12-21, awaiting playtest).** Record 2 seconds, replay automatically. Checklist: `docs/playtests/2026-12-21-planted-echo.md`. Charges added as a trial (D35). Left for M16: puzzle looping, stagger limits, fading at closed doors.
+
+**To do, hitboxes (user's note, 2026-12-21; details to settle with the user):** every attack still uses a plain box in front of the body, set before the real models and animations existed. Review them against the current blades, bodies and swings, for the player and the enemies, and decide what happens to the pink attack-zone boxes.
 
 **Later (not scheduled):** player-chosen cloak colour and echo colour in Settings; the finisher's sword jitter after the spin (`docs/playtests/2026-12-21-M12.md`).
 

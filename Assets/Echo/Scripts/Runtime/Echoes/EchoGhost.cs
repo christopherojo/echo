@@ -1,0 +1,262 @@
+using System.Collections.Generic;
+using Echo.Combat;
+using UnityEngine;
+
+namespace Echo.Echoes
+{
+    /// <summary>
+    /// The visible echo: a translucent copy of the player's model that replays an <see cref="EchoRecording"/>, sword
+    /// hits included. Nothing can hit it. While recording it stands faintly where the replay will start.
+    /// </summary>
+    public sealed class EchoGhost : MonoBehaviour
+    {
+        enum Mode
+        {
+            Hidden,
+            Marker,
+            Replaying,
+            Fading,
+        }
+
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int AlphaId = Shader.PropertyToID("_Alpha");
+
+        /// <summary>How fast it goes from the faint marker to full strength (per second).</summary>
+        const float AppearSpeed = 2f;
+
+        [Tooltip("Same hierarchy as the player's visual.")]
+        [SerializeField] Transform _visual;
+
+        readonly Collider[] _overlaps = new Collider[16];
+        readonly HashSet<IHittable> _hitThisSwing = new HashSet<IHittable>();
+        readonly List<SwingHitbox> _hits = new List<SwingHitbox>();
+        MaterialPropertyBlock _block;
+        Renderer[] _renderers;
+        Transform[] _parts;
+        Vector3[] _positions;
+        Quaternion[] _rotations;
+        EchoRecording _recording;
+        EchoConfig _config;
+        Mode _mode;
+        Color _color;
+        Vector3 _slide;
+        float _alpha;
+        float _time;
+        int _swingId;
+
+        public bool IsVisible => _mode != Mode.Hidden;
+        public bool IsReplaying => _mode == Mode.Replaying;
+
+        /// <summary>
+        /// Prepares the copy. <paramref name="playerParts"/> are the recorded transforms: the player itself, then
+        /// everything in its visual.
+        /// </summary>
+        public void Initialize(EchoConfig config, EchoRecording recording, IReadOnlyList<Transform> playerParts)
+        {
+            _config = config;
+            _recording = recording;
+            _block = new MaterialPropertyBlock();
+            _renderers = _visual.GetComponentsInChildren<Renderer>(true);
+            _parts = new Transform[playerParts.Count];
+            _positions = new Vector3[playerParts.Count];
+            _rotations = new Quaternion[playerParts.Count];
+            _parts[0] = transform;
+            for (int i = 1; i < _parts.Length; i++)
+            {
+                _parts[i] = transform.Find(PathFrom(playerParts[0], playerParts[i]));
+            }
+
+            Hide();
+        }
+
+        /// <summary>Stands faintly at the recording's first moment; <paramref name="progress"/> 0 to 1 makes it clearer.</summary>
+        public void ShowMarker(Color color, float progress)
+        {
+            if (_mode != Mode.Marker)
+            {
+                Show(Mode.Marker);
+            }
+
+            _color = color;
+            SetAlpha(Mathf.Lerp(_config.MarkerAlpha, _config.ReplayAlpha * 0.6f, progress));
+        }
+
+        /// <summary>Replays the recording from its start, after the configured pause, then fades.</summary>
+        public void Replay(Color color)
+        {
+            _color = color;
+            _time = -_config.ReplayDelay;
+            _swingId = -1;
+            _hitThisSwing.Clear();
+            Show(Mode.Replaying);
+        }
+
+        /// <summary>Stops and fades from wherever it is.</summary>
+        public void Dismiss()
+        {
+            if (_mode != Mode.Hidden)
+            {
+                _mode = Mode.Fading;
+            }
+        }
+
+        void Update()
+        {
+            float deltaTime = Time.deltaTime;
+            if (deltaTime <= 0f)
+            {
+                return;
+            }
+
+            if (_mode == Mode.Replaying)
+            {
+                TickReplay(deltaTime);
+            }
+            else if (_mode == Mode.Fading)
+            {
+                SetAlpha(_alpha - _config.ReplayAlpha * deltaTime / _config.FadeTime);
+                if (_alpha <= 0f)
+                {
+                    Hide();
+                }
+            }
+        }
+
+        void TickReplay(float deltaTime)
+        {
+            float before = _time;
+            _time += deltaTime;
+            SetAlpha(Mathf.MoveTowards(_alpha, _config.ReplayAlpha, AppearSpeed * deltaTime));
+            if (_time < 0f)
+            {
+                return;
+            }
+
+            UpdateSlide(deltaTime);
+            Pose(_time);
+            // The first moment is at 0, so include it on the first step.
+            _recording.GetHits(before <= 0f ? -1f : before, _time, _hits);
+            foreach (SwingHitbox hitbox in _hits)
+            {
+                Strike(hitbox);
+            }
+
+            if (_time >= _recording.Duration)
+            {
+                _mode = Mode.Fading;
+            }
+        }
+
+        void Strike(in SwingHitbox recorded)
+        {
+            if (recorded.SwingId != _swingId)
+            {
+                _swingId = recorded.SwingId;
+                _hitThisSwing.Clear();
+            }
+
+            HitInfo hit = recorded.Hit;
+            var weaker = new HitInfo(hit.Damage * _config.DamageScale, hit.Kind, hit.StepIndex, hit.Direction, hit.HitStop, hit.IsFinisher);
+            var hitbox = new SwingHitbox(recorded.SwingId, recorded.Center + _slide, recorded.Rotation, recorded.Size, weaker);
+            hitbox.Apply(_overlaps, _hitThisSwing, out _);
+        }
+
+        /// <summary>Aim help: drift toward an enemy just before and during a swing, and back to the recorded path after it.</summary>
+        void UpdateSlide(float deltaTime)
+        {
+            Vector3 wanted = Vector3.zero;
+            float speed = _config.AimHelpSpeed;
+            if (_config.AimHelp)
+            {
+                _recording.GetHits(_time, _time + _config.AimHelpLead, _hits);
+                if (_hits.Count == 0)
+                {
+                    speed *= 0.5f;
+                }
+                else if (TryFindTarget(_hits[0], out Vector3 target))
+                {
+                    wanted = EchoAim.Slide(_hits[0].Center, _hits[0].Size, target, _config.AimHelpDistance);
+                }
+            }
+
+            _slide = Vector3.MoveTowards(_slide, wanted, speed * deltaTime);
+        }
+
+        bool TryFindTarget(in SwingHitbox hitbox, out Vector3 target)
+        {
+            target = default;
+            float radius = _config.AimHelpDistance + Mathf.Max(hitbox.Size.x, hitbox.Size.z) * 0.5f;
+            int count = Physics.OverlapSphereNonAlloc(hitbox.Center, radius, _overlaps, Physics.AllLayers, QueryTriggerInteraction.Collide);
+            float best = float.MaxValue;
+            for (int i = 0; i < count; i++)
+            {
+                if (_overlaps[i].GetComponentInParent<IHittable>() == null)
+                {
+                    continue;
+                }
+
+                Vector3 center = _overlaps[i].bounds.center;
+                float distance = Vector3.ProjectOnPlane(center - hitbox.Center, Vector3.up).sqrMagnitude;
+                if (distance < best)
+                {
+                    best = distance;
+                    target = center;
+                }
+            }
+
+            return best < float.MaxValue;
+        }
+
+        void Pose(float time)
+        {
+            _recording.Sample(time, _positions, _rotations);
+            transform.SetPositionAndRotation(_positions[0] + _slide, _rotations[0]);
+            for (int i = 1; i < _parts.Length; i++)
+            {
+                if (_parts[i] != null)
+                {
+                    _parts[i].localPosition = _positions[i];
+                    _parts[i].localRotation = _rotations[i];
+                }
+            }
+        }
+
+        /// <summary>Appears at the recording's first moment.</summary>
+        void Show(Mode mode)
+        {
+            _mode = mode;
+            _slide = Vector3.zero;
+            _visual.gameObject.SetActive(true);
+            Pose(0f);
+        }
+
+        void Hide()
+        {
+            _mode = Mode.Hidden;
+            _alpha = 0f;
+            _visual.gameObject.SetActive(false);
+        }
+
+        void SetAlpha(float alpha)
+        {
+            _alpha = Mathf.Clamp01(alpha);
+            _block.SetColor(BaseColorId, _color);
+            _block.SetFloat(AlphaId, _alpha);
+            foreach (Renderer ghostRenderer in _renderers)
+            {
+                ghostRenderer.SetPropertyBlock(_block);
+            }
+        }
+
+        static string PathFrom(Transform root, Transform part)
+        {
+            string path = part.name;
+            for (Transform current = part.parent; current != root; current = current.parent)
+            {
+                path = current.name + "/" + path;
+            }
+
+            return path;
+        }
+    }
+}
