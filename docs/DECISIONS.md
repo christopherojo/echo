@@ -215,5 +215,102 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
   - This is a readability aid during placeholder art. Hide it later by clearing `_attackZoneMaterial` on a prefab.
 - Tuning is in `SwordAttacks.asset`: `AerialHeavy`, `PlungeSpeed`, `PlungeMomentumKeep`, `PlungeMaxTime`, `DashHeavy`, and the new pitch and lean fields on every attack.
 
+## D25 — Story: Afterimage (2026-12-20, working draft)
+**Theme:** holding on versus letting go. An afterimage is what lingers after the real thing is gone.
+
+**The world**
+- Long ago, founders grew a living machine into the land to remember a dying world and restore it.
+- This **network** spread until nature and tech were one system, recording everything.
+- Grown too large, it began leaking the past into the present: the **first echoing**, now a legend.
+- A founder bonded their mind to it through the first **crown** and kept it in the present. That founder became the first ruler, and the crown has passed down since.
+- Six royal **guards** are bonded to the crown to protect the ruler.
+
+**Before the assassination**
+- The king's bond was failing, and echoes began reappearing at the edges of the realm.
+- To keep the rest stable, the king let one region go. The past swallowed it: the **first tangled zone**.
+- The player (a guard) lost someone there and confronted the king publicly. Another guard also lost someone there.
+- The guards split over the sacrifice and over succession.
+
+**The assassination**
+- That other guard kills the king and frames the player: a public motive, on watch that night, the player's blade.
+- The crown shatters before any successor is bonded.
+- The player flees, hunted. As far as anyone knows, a guard killed the king, so the guards stop trusting each other.
+
+**The player's death**
+- The player goes into the first tangled zone. The assassin is there too, for their own reasons tied to the person they lost.
+- The assassin fears the player will piece together why they killed the king, and kills the player there.
+- In the most tangled place in the world, the network keeps all of the player: a **whole echo**.
+- The moment of death is fragmented, so the player doesn't remember who the killer was.
+
+**The war, then peace**
+- Shortly after the king falls, the realm breaks into kingdoms, each ruled by a guard, and a short war follows over borders and shards.
+- It's peaceful now, with settled borders, but the network replays that war endlessly. The war's echoes are the main enemies.
+
+**Shards**
+- The guard-lords hold the few shards the living could reach. Nobody combines them, because whoever completes the crown rules all.
+- The rest lie in tangled zones, where the past overwrites the living. Only an echo can survive there.
+
+**The assassin**
+- One of the guard-lords, unsuspected.
+- Wants the whole crown to rewrite the past and bring back the person they lost.
+- Stuck for years, until the player wakes.
+
+**The player**
+- Wakes years later as a whole echo, still blamed for the murder.
+- Can reach the shards nobody else can.
+- Motivation: clear their name, learn the truth, and find what remains of the person they lost.
+
+**Player 2 (co-op)**
+- Another echo of the same guard. The player's death in the tangled zone was fragmented, and the network kept them more than once.
+- Solo play has one echo; a second player is the other.
+
+**Echoes**
+- *Hollow echoes* replay how someone moved and fought. Most enemies are these, which is why their attack patterns are readable.
+- *Whole echoes* keep a bonded person's mind and will.
+
+**Bosses**
+- Guards (each a boss, ally, rival or the assassin), the founders' machine animals in the tangled zones, war echoes, war machines.
+
+**Ending**
+- With the whole crown, the player chooses:
+  - **Hold on:** bond with the crown and keep the world in the present forever.
+  - **Let go:** shut the network down. The echoes are laid to rest, the player included, and nature grows back from what survived.
+
+**Planned ability**
+- Echo powers that copy the player's own attacks, never a teleport back.
+  - The **planted echo** is the main ability: leave an echo that repeats your next combo.
+  - The **parry echo** is an extension: a successful parry leaves an echo that counterattacks.
+  - Trigger, limits and unlock timing are undecided.
+
+**Still open**
+- Which guard is the assassin.
+- Who the player and the assassin each lost.
+- How the story is told (wordless vs dialogue).
+- Names, script and level-by-level beats.
+
+## D26 — Every move has a reason (2026-12-20)
+- Each player move should have enemies or situations where it is the best answer: light, full light combo, heavy, parry, plunging smash, rolling lunge, and later the echo abilities.
+- "Best answer", not "only answer": other moves should still work, just worse, so co-op partners with different habits can both contribute.
+- New enemies are designed around which move they reward.
+- **World and history (spine, 2026-12-20):**
+  1. Long ago the land was dying. Founders grew a living machine into an old tree to remember a forest and regrow it exactly.
+  2. That network spread through soil, rivers and cities until nature and tech were one system, recording everything.
+  3. Grown too large, it began leaking the past into the present: the **first echoing**, now a legend.
+  4. A founder bonded their mind to it through the first **crown** and told it what is *now*. The echoes stopped, and that founder became the first ruler. Rulership is a job: keep the world in the present.
+  5. Six **guards** were bonded to the crown to protect the ruler.
+  6. The beloved king is assassinated with no bonded successor. The network can't tell past from present and plays its memories back into the world as echoes. Over the years this ruins the world (the post-apocalyptic setting).
+- **Echoes:**
+  - *Hollow echoes* are replays of how someone moved and fought, looping their last orders. Most enemies are these, which is why their attack patterns are readable.
+  - *Whole echoes* keep a bonded person's mind and will.
+- **The player:**
+  - One of the six guards, killed the night of the assassination. They wake years later as a whole echo, blamed for the murder.
+  - The assassin framed them with a hollow echo made from the network's recordings of them.
+  - The player's echo powers (planted and parry echo) are small hollow echoes of themselves.
+- **Story structure:**
+  - Each guard leads a region and fights in a style that calls for one of the player's moves (D26). The guards differ: some hunt the player, one knows the truth, one is only an echo, one is the assassin.
+  - Echo scenes from the past reveal what happened (supports wordless storytelling).
+  - The ending: someone becomes the new anchor, or the network is ended.
+- Still open: the assassin's identity and motive, how the story is told (wordless vs dialogue), names, script and level-by-level beats.
+
 ## Undecided — do not implement
-Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story, visual direction, dynamic split-screen.
+Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction, dynamic split-screen.

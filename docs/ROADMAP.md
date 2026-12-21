@@ -17,6 +17,14 @@ Small playable increments. **A milestone from M1 onward is complete only after a
 | M10 | Defense | Hits only stagger you if you were mid-attack (then a short window to roll out); otherwise you keep control. Rolling never makes you invincible. Parry (L / B): a short window that negates a melee hit or a projectile and staggers the attacker; a missed parry leaves you briefly open. Controller roll moves to the left trigger. Playtested in the training ground. |
 | M11 | Attack polish | Smoother aerial and dash slashes; aerial heavy becomes an overhead downward smash; dash heavy becomes a roll into a sword lunge. Playtested. |
 | M12 | Player character | Original player character and sword built from simple shapes (concepts from 2026-12-20), with per-player colors for co-op. Settles the first part of visual direction. Playtested. |
+| M13 | Answer enemies I | Shieldbearer (a front shield deflects light hits; a heavy knocks it aside) and Duelist (blocks everything from the front; opens up briefly after a parry). In the training ground's spawn menu and used in encounters. D26. Playtested. |
+| M14 | Answer enemies II | Mender (its wounds close back up unless a full light combo lands), Flickers (fast packs that dodge a heavy's wind-up; lights win) and Warden (a caster that backs away and fires; a rolling lunge closes the gap). D26. Playtested. |
+| M15 | Plunge enemies and planted echo | Phalanx (a shield line you jump over and smash into) and Burrower (jump its shockwave, plunge onto its mound). Then the planted echo: leave an echo that repeats your next combo (D25), with a Two-faced guardian that needs two angles. Trigger and limits decided with the user first. Playtested. |
+| M16 | Parry echo | A successful parry leaves an echo that counterattacks (D25). Limits decided with the user first. Playtested. |
+| M17 | Echo scenes | Frozen or replaying echo moments of the past that the player walks into; the storytelling system. Needs the user's call on wordless vs dialogue. Playtested. |
+| M18 | Machine animal boss | The first of the founders' machine animals as a boss built around one or two player moves (D26). Playtested. |
+| M19 | Tangled zone slice | The opening level rebuilt as the first tangled zone: a flickering world, echo scenes of the sacrifice and the player's death, the machine animal boss, the first shard. Needs opening beats and names. Playtested. |
+| M20 | First guard | A guard-lord's kingdom border and a guard boss fight with a guard who doesn't trust the player. Needs the user's pick of guard and fighting style. Playtested. |
 
 ## Status
 - **M0:** complete (2026-12-19). EditMode 3/3 and PlayMode 2/2 pass in batch mode; Windows build succeeds.
