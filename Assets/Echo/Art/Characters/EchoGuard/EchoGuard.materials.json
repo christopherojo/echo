@@ -1,0 +1,112 @@
+{
+  "bandage": {
+    "kind": "toon",
+    "color": "#d6cfbd",
+    "shade": false
+  },
+  "bandage_dark_shade": {
+    "kind": "toon",
+    "color": "#b7ae99",
+    "shade": true
+  },
+  "bandage_shade": {
+    "kind": "toon",
+    "color": "#d6cfbd",
+    "shade": true
+  },
+  "cloak": {
+    "kind": "toon",
+    "color": "#ddd8cc",
+    "shade": false
+  },
+  "crest": {
+    "kind": "toon",
+    "color": "#a89260",
+    "shade": false
+  },
+  "echo_0.35": {
+    "kind": "glow",
+    "color": "#f2c14e",
+    "strength": 1.4,
+    "alpha": 0.35
+  },
+  "echo_0.45": {
+    "kind": "glow",
+    "color": "#f2c14e",
+    "strength": 2.0,
+    "alpha": 0.45
+  },
+  "echo_0.55": {
+    "kind": "glow",
+    "color": "#f2c14e",
+    "strength": 1.2,
+    "alpha": 0.55
+  },
+  "echo_0.85": {
+    "kind": "glow",
+    "color": "#f2c14e",
+    "strength": 2.4,
+    "alpha": 0.85
+  },
+  "echo_1.0": {
+    "kind": "glow",
+    "color": "#f2c14e",
+    "strength": 3.0,
+    "alpha": 1.0
+  },
+  "ivory": {
+    "kind": "toon",
+    "color": "#e7e2d6",
+    "shade": false
+  },
+  "leather_dark": {
+    "kind": "toon",
+    "color": "#2e2621",
+    "shade": false
+  },
+  "mask": {
+    "kind": "toon",
+    "color": "#eeebe2",
+    "shade": false
+  },
+  "metal": {
+    "kind": "toon",
+    "color": "#8e96a6",
+    "shade": false
+  },
+  "scarf": {
+    "kind": "toon",
+    "color": "#a8323a",
+    "shade": false
+  },
+  "scarf_shade": {
+    "kind": "toon",
+    "color": "#a8323a",
+    "shade": true
+  },
+  "shirt_shade": {
+    "kind": "toon",
+    "color": "#f1efe9",
+    "shade": true
+  },
+  "skin": {
+    "kind": "toon",
+    "color": "#9a6548",
+    "shade": false
+  },
+  "taint": {
+    "kind": "toon",
+    "color": "#2b2233",
+    "shade": false
+  },
+  "trousers_shade": {
+    "kind": "toon",
+    "color": "#2d303b",
+    "shade": true
+  },
+  "void": {
+    "kind": "toon",
+    "color": "#151319",
+    "shade": false
+  }
+}

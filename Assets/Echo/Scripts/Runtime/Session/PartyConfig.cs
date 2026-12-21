@@ -35,7 +35,7 @@ namespace Echo.Session
 
         [Header("Camera")]
         [Tooltip("Closest the shared camera gets to the players, e.g. when solo (m along the view direction).")]
-        [Min(1f)] public float CameraClosestDistance = 26f;
+        [Min(1f)] public float CameraClosestDistance = 16f;
 
         [Tooltip("Farthest the shared camera pulls back to keep every player in frame (m).")]
         [Min(1f)] public float CameraFarthestDistance = 58f;

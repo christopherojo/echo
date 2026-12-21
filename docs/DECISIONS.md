@@ -65,7 +65,7 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - **Date:** 2026-12-20
 - **Playtest finding (M1):** the original hard 16 m limit felt restrictive. Each player should be able to move freely.
 - **Now:** `SeparationLimit` in `Assets/Echo/Config/Party.asset` selects **Free** (default), **Soft** (moving apart slows from 18 m and stops at 30 m) or **Hard** (wall at 18 m). It can be switched during Play mode to compare.
-- The shared camera stays between 26 m (closest, e.g. solo) and 58 m (farthest) from the players; both are in `Party.asset` and tunable live.
+- The shared camera stays between 16 m (closest, e.g. solo) and 58 m (farthest) from the players; both are in `Party.asset` and tunable live. (Closest was 26 m for the capsule placeholder; brought in to 16 m once the detailed character arrived, after playtest feedback that solo was too far out.)
 - **Bug fixed 2026-12-20:** Cinemachine's group-framing dolly moves the camera *toward* the target for positive values (its tooltip says the opposite). Earlier builds therefore zoomed in far too close and could barely pull back. Covered by tests now.
 - In every mode, a coloured "P1/P2" bubble on the screen edge points at any player outside the camera view.
 - **Decision (2026-12-20, playtest 2):** **Free**. Players are never blocked; the camera pulls back to frame both, and the edge bubble covers anyone outside the view. Soft and Hard remain as config options for later level testing.
@@ -85,6 +85,7 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 - **Input:** J on keyboard (left mouse button as an optional alternative), X on the controller.
 - **Combo:** three swings (Slash 1, Slash 2, Finisher). Each has startup, active and recovery phases, a short forward lunge, and a box hitbox that hits each target once per swing. Attacks start only on the ground and not mid-roll. Movement, jumping and rolling are locked during a swing; a roll or jump pressed near the end fires when it ends.
 - **Timing over mashing:** each swing has a chain window near its end. A press inside it, or up to 0.1 s before it (buffered), continues the combo. With **Mash Lockout** on (default), an earlier press drops the combo, so mashing only lands the first swing. A drop also adds a 0.25 s **stumble** to that swing's recovery and shows "too early" (added after playtest 1, which found mashing still got a little through as repeated first swings). After a swing ends there is a 0.2 s grace in which a press still continues the combo.
+- **Readable swings (revised with the character model, M12):** each light swing lasts 0.7 s (0.2 s wind-up, 0.1 s cut, 0.4 s follow-through) and the next one chains from 0.42 s; the finisher lasts 1.0 s and the heavy 1.2 s (0.45 s wind-up). Slower than the first prototype on purpose, after playtest feedback that the swings looked rushed and spammable: you see every swing coming, and the combo flows right to left, left to right, then an overhead chop, each follow-through ending where the next wind-up starts. The animations are authored at these timings (`Art/Blender/sword_swings.py`), so retuning the config speeds or slows the clips to match.
 - **Feel:** 0.06 s hit stop that freezes only the attacker and the target, never the other co-op player. The dummy flashes, wobbles and shows a damage number coloured by combo step.
 - **Not included:** cancelling a swing into a roll, aerial attacks, heavy attacks, attacks out of a roll (M4); health, damage effects, enemies (M5).
 - Tuning in `Assets/Echo/Config/SwordAttacks.asset` (named LightCombo.asset until M4). Damage values are placeholders until health exists.
@@ -95,11 +96,11 @@ Newest last. Each entry: date, decision, why, and status. Undecided topics live 
 
 ## D17 — Attack set baseline (M4)
 - **Date:** 2026-12-20
-- **Heavy attack:** its own button: K on keyboard (right mouse as an alternative), Y on the controller. One slow, wide swing (0.28 s wind-up, 30 damage, 0.12 s hit stop). Starts from the ground, or replaces the next light swing when pressed in a light swing's chain window (same timing rules: an early press drops the combo). Always ends the combo. Tap only: no charging.
+- **Heavy attack:** its own button: K on keyboard (right mouse as an alternative), Y on the controller. One slow, wide swing (0.28 s wind-up, 30 damage, 0.12 s hit stop). Starts from the ground, or replaces the next light swing when pressed in a light swing's chain window (same timing rules: an early press drops the combo). Always ends the combo. Tap only: no charging. *(Superseded 2026-12-20 by the charged heavy in D29.)*
 - **Aerial attack:** the light button while airborne. One per jump. Sets a small upward hop and lightens gravity until its hitbox ends, so it hangs briefly. Keeps 60% of horizontal speed with no steering mid-swing. Landing after the hitbox cuts the recovery short. Ends the combo.
 - **Dash slash (attack out of a dodge):** the light button during a roll, or within 0.15 s after one. A press in the first half of the roll waits; the roll is cut short at its halfway point into a long-lunging slash (1.8 m). It can chain into the second light swing or the heavy, so roll → slash → slash → finisher works. The heavy button does nothing during a roll.
 - Each attack kind shows a different damage-number color on the dummy (heavy red, aerial blue, dash green).
-- Not included (still undecided): cancelling attacks into rolls, charge attacks, aerial combos, i-frames.
+- Not included (still undecided): cancelling attacks into rolls, aerial combos, i-frames. (Charge attacks: decided in D29.)
 - Tuning in `Assets/Echo/Config/SwordAttacks.asset` (renamed from LightCombo.asset now that it holds every attack).
 
 ## D18 — Enemies, health and respawn baseline (M5)
@@ -312,5 +313,49 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
   - The ending: someone becomes the new anchor, or the network is ended.
 - Still open: the assassin's identity and motive, how the story is told (wordless vs dialogue), names, script and level-by-level beats.
 
+## D27 — Player look: masked outcast echo guard, modelled in Blender (2026-12-20, revised)
+- **Style:** a masked outcast with echo-time tech. A teen build, lean and average height (about 1.7 m). Cel-shaded with ink outlines.
+- **Outfit:**
+  - A tattered off-white hood and capelet, with a long ragged back cloak. The hood drapes soft and rounded, never tall or pointed.
+  - A plain white mask: the guard's ceremonial mask, with the crest scratched off, cracked, and echo light glowing in the eye holes.
+  - A plain white sleeveless undershirt.
+  - The red guard sash tied at the waist.
+  - Very baggy dark trousers gathered above the shins.
+  - Bandaged forearms, upper arm, hands, shins and feet, in a rogue style, with sandal soles and loose bandage tails.
+- **Weapon:** a royal guard's white greatsword, broken in three and pieced back together. It is asymmetric: single-edged, with a clipped tip, a hooked spur on the back and a one-winged guard. Riveted brackets and a bandage binding hold the breaks; echo light glows in the cracks and fills a lost chunk near the tip as a translucent echo of the original blade. The surviving base keeps a crystal core with circuit lines and set gems.
+- **Echo:** glow in the echo colour (gold for player 1; player 2 gets another colour). Fading legs and afterimage trails are a runtime effect in Unity, not part of the model. Cloth (hood, cloak, sash tails, bandage tails) can later use Unity's built-in Cloth component.
+- **Known issue (playtest feedback, 2026-12-20):** the echo fragments by the cloak hem are modelled cubes bound to the pelvis, so they move rigidly with the body, which doesn't read as shedding echo. Replace them with a runtime effect in Unity (particles that spawn at the hem and drift up and fade in the player's echo colour, left behind in world space as the player moves), alongside the afterimages, and remove the cubes from the model.
+- **Originality:** the references are for mood and outfit language only. The guard has their own design, not a recreation of any character.
+- **Tools (user-approved 2026-12-20):**
+  - Blender 4.2 LTS (already installed) for modelling, rigging and animation.
+  - The model is built by scripts in `Art/Blender/`: `reshape_base_body.py` (the D28 base body slimmed to a 1.66 m teen build), `echo_art.py` (materials, mesh helpers, the greatsword) and `build_echo_guard.py` (clothes cut from the body's own surface so they keep its weights, hood, mask and cloak bound to the rig, the sword on the right hand, preview renders). It will be exported as FBX and imported with Unity's built-in importer. No new Unity packages.
+  - Rendering is our own URP toon shader with outlines.
+  - Previews are rendered from Blender for review.
+
+## D28 — Third-party art: Quaternius base characters and animations (approved 2026-12-20)
+- **Universal Base Characters [Standard]** and **Universal Animation Library [Standard]** by Quaternius, both **CC0 1.0** (public domain).
+  - Downloaded from quaternius.itch.io on 2026-12-20, free tier.
+  - Kept in `Art/ThirdParty/Quaternius/` with their licence files: `Superhero_Male_FullBody.fbx`, `Superhero_Female_FullBody.fbx`, `UAL1_Standard.fbx` (45 animations, humanoid rig, no root motion).
+- **Use:** the base body and rig for the player (D27). Our own clothing, mask and sword are built on top in Blender, and every clip the player uses (our swings and the library's moves) is baked onto the model's own skeleton in Blender and imported as a **Generic** rig, so Unity plays the bones exactly as authored. Humanoid retargeting was tried first, but it clamps the wrist and turned the sword round mid-swing.
+- The free tier only has Superhero proportions. The Teen body is in the paid Source tier ($19.99), which the user may buy later; until then the free body is slimmed in Blender (user approved the reshape, 2026-12-20).
+- The library's actions also key a half turn on the armature object; the build keeps only bone channels.
+
+## D29 — Charged heavy and a reference for every attack (2026-12-20)
+- **Why:** playtest feedback: the swings looked rushed, the light combo and heavy looked alike, and none of it felt like the reference video ("10 Games With the BEST Sword Combat", MojoPlays) or Hob.
+- **Charged heavy (user's call):** hold the heavy button to charge. The guard coils with the sword raised over his shoulder and can turn to aim, but not move. Releasing swings. A tap (under 0.5 s) is a weak swing (half damage); 0.5 s reaches level 1 (full damage) and 1.1 s level 2 (1.7× damage). The echo light flashes at each level. At 1.6 s it releases on its own. Getting hit while charging staggers you and loses the charge (charging counts as committed, D23). The heavy out of a roll and the plunging smash still fire on press. Numbers are in `SwordAttacks.asset`.
+- **Every attack has a named reference.** We take the shape, timing beats and weight from these, never their animation, characters or look (originality, D26/D27). Swings are keyed in `Art/Blender/sword_swings.py` with the reference noted beside each one.
+
+| Attack | Reference | What we take |
+|---|---|---|
+| Light 1 | Hob's opening light swing; the first light attack of an Elden Ring greatsword | A diagonal forehand from high over the right shoulder to low left. The body turns into it and the wind-up is clearly visible. |
+| Light 2 | 2B's large-sword light chain in NieR: Automata | The follow-through of one swing is the wind-up of the next: a rising backhand back across the body from where light 1 ended. |
+| Light 3 (finisher) | Geralt's spinning fast-attack sweeps in The Witcher 3 | A full turn of the body into a wide, flat sweep (matches its wide hitbox), ending square to the target. |
+| Heavy (charged) | The Great Sword Charged Slash in Monster Hunter (Wilds); the charged heavy of Elden Ring greatswords | Hold with the sword over the shoulder, visible charge levels, then release into an overhead slam that bites the ground and holds on impact. Weak if released early; being hit while charging cancels it. |
+| Dash slash (light out of a roll) | The Flying Swallow in Ninja Gaiden | One motion: a low burst forward with a flat cut that passes through the target. |
+| Rolling lunge (heavy out of a roll) | Thrusts in Kingdom Come: Deliverance 2 | A straight two-handed thrust with the whole body behind it, back leg driving. |
+| Aerial | 2B's air attacks in NieR: Automata | Hanging in the air for a downward diagonal cut. |
+| Plunging smash (aerial heavy) | The jumping heavy attack with a greatsword in Elden Ring | The sword goes overhead at the peak, then a dive and a slam on landing with a held impact. |
+| Parry | The deflect in Sekiro; the perfect parry in Ghost of Tsushima | Tight and crisp, with a spark and a short freeze on success. (No sword animation yet.) |
+
 ## Undecided — do not implement
-Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction, dynamic split-screen.
+Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27), dynamic split-screen.

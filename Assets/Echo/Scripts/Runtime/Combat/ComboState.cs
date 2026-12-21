@@ -53,6 +53,7 @@ namespace Echo.Combat
         AttackKind _dashPending;
         float _dashWindowTimer;
         bool _wasRolling;
+        bool _charging;
 
         public ComboState(ComboConfig config)
         {
@@ -147,6 +148,24 @@ namespace Echo.Combat
 
         public AttackStep CurrentStep => _step;
 
+        /// <summary>True while the heavy button is held before a ground heavy swings (rooted, can aim).</summary>
+        public bool IsCharging => _charging;
+
+        /// <summary>How long the current heavy has been charging, or was charged before it swung (s).</summary>
+        public float ChargeTime { get; private set; }
+
+        /// <summary>Charge level reached: 0 (a tap, weak), 1 or 2. Only meaningful for a ground heavy.</summary>
+        public int ChargeLevel { get; private set; }
+
+        /// <summary>True only on the tick a charge reaches a new level (for feedback).</summary>
+        public bool ChargeLevelUpThisTick { get; private set; }
+
+        /// <summary>True only on the tick a charged heavy is released into its swing.</summary>
+        public bool ReleasedThisTick { get; private set; }
+
+        /// <summary>Damage multiplier of the swing whose hitbox was live in the last tick.</summary>
+        public float HitboxDamageScale { get; private set; } = 1f;
+
         /// <summary>Upward speed to set when an aerial attack starts (m/s).</summary>
         public float AerialLaunchSpeed => _config.AerialLaunchSpeed;
 
@@ -165,7 +184,7 @@ namespace Echo.Combat
                     return AttackPhase.None;
                 }
 
-                if (Elapsed < _step.Startup || IsPlunging)
+                if (_charging || Elapsed < _step.Startup || IsPlunging)
                 {
                     return AttackPhase.Startup;
                 }
@@ -194,7 +213,7 @@ namespace Echo.Combat
         {
             get
             {
-                if (_step == null || Elapsed >= _step.ActiveEnd || _step.ActiveEnd <= 0f)
+                if (_step == null || _charging || Elapsed >= _step.ActiveEnd || _step.ActiveEnd <= 0f)
                 {
                     return 0f;
                 }
@@ -244,6 +263,8 @@ namespace Echo.Combat
             DroppedThisTick = false;
             StartedThisTick = false;
             LandedThisTick = false;
+            ChargeLevelUpThisTick = false;
+            ReleasedThisTick = false;
 
             if (input.IsGrounded)
             {
@@ -322,6 +343,11 @@ namespace Echo.Combat
                 return;
             }
 
+            if (_charging && !AdvanceCharge(deltaTime, input))
+            {
+                return;
+            }
+
             float previous = Elapsed;
             Elapsed += deltaTime;
             if (previous < _step.ActiveEnd && Elapsed >= _step.Startup)
@@ -331,6 +357,7 @@ namespace Echo.Combat
                 HitboxKind = Kind;
                 HitboxStepIndex = StepIndex;
                 HitboxSwingId = SwingId;
+                HitboxDamageScale = Kind == AttackKind.Heavy ? ChargeDamageScale(ChargeLevel) : 1f;
             }
 
             if (Kind == AttackKind.Aerial && input.IsGrounded && Elapsed >= _step.ActiveEnd)
@@ -377,6 +404,53 @@ namespace Echo.Combat
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Holds the heavy at the end of its coil while the button is down, raising the charge level; the stick turns
+        /// it. Returns true once released (the swing then runs from the start of its Startup).
+        /// </summary>
+        bool AdvanceCharge(float deltaTime, in ComboInput input)
+        {
+            if (input.Move.magnitude >= _config.AttackInputDeadzone)
+            {
+                AttackDirection = input.Move.normalized;
+            }
+
+            if (input.HeavyHeld && ChargeTime < _config.ChargeMaxTime)
+            {
+                ChargeTime += deltaTime;
+                int level = LevelFor(ChargeTime);
+                if (level > ChargeLevel)
+                {
+                    ChargeLevel = level;
+                    ChargeLevelUpThisTick = true;
+                }
+
+                return false;
+            }
+
+            _charging = false;
+            ReleasedThisTick = true;
+            return true;
+        }
+
+        int LevelFor(float time)
+        {
+            int level = 0;
+            float[] times = _config.ChargeLevelTimes;
+            while (times != null && level < times.Length && time >= times[level])
+            {
+                level++;
+            }
+
+            return level;
+        }
+
+        float ChargeDamageScale(int level)
+        {
+            float[] scale = _config.ChargeDamageScale;
+            return scale == null || scale.Length == 0 ? 1f : scale[Mathf.Clamp(level, 0, scale.Length - 1)];
         }
 
         void HandlePress(AttackKind button, in ComboInput input)
@@ -475,6 +549,9 @@ namespace Echo.Combat
                 : Vector2.zero;
             _plungeLanded = false;
             _plungeTime = 0f;
+            _charging = kind == AttackKind.Heavy;
+            ChargeTime = 0f;
+            ChargeLevel = 0;
             Kind = kind;
             _step = step;
             StepIndex = stepIndex;
@@ -501,6 +578,7 @@ namespace Echo.Combat
             _dropped = false;
             _plungeLanded = false;
             _plungeTime = 0f;
+            _charging = false;
         }
     }
 }

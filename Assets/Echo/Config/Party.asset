@@ -13,6 +13,8 @@ MonoBehaviour:
   m_Name: Party
   m_EditorClassIdentifier: Echo.Runtime::Echo.Session.PartyConfig
   JoinSpawnOffset: 2
+  CameraClosestDistance: 16
+  CameraFarthestDistance: 58
   CameraFramingRadius: 1.5
   PlayerColors:
   - {r: 0.95, g: 0.55, b: 0.2, a: 1}

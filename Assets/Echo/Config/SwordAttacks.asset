@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echo.Runtime::Echo.Combat.ComboConfig
   Steps:
   - Name: Slash 1
-    Startup: 0.1
-    Active: 0.08
-    Recovery: 0.3
-    ChainWindowOpen: 0.22
+    Startup: 0.2
+    Active: 0.1
+    Recovery: 0.4
+    ChainWindowOpen: 0.42
     Damage: 10
     LungeDistance: 0.6
     HitboxCenter: {x: 0, y: 0.9, z: 1}
@@ -25,25 +25,25 @@ MonoBehaviour:
     SwingStartYaw: 70
     SwingEndYaw: -70
   - Name: Slash 2
-    Startup: 0.09
-    Active: 0.08
-    Recovery: 0.32
-    ChainWindowOpen: 0.21
+    Startup: 0.18
+    Active: 0.1
+    Recovery: 0.42
+    ChainWindowOpen: 0.42
     Damage: 12
     LungeDistance: 0.6
     HitboxCenter: {x: 0, y: 0.9, z: 1}
-    HitboxSize: {x: 1.6, y: 1.2, z: 1.4}
+    HitboxSize: {x: 2.2, y: 1.2, z: 1.4}
     SwingStartYaw: -70
     SwingEndYaw: 70
   - Name: Finisher
-    Startup: 0.16
-    Active: 0.12
-    Recovery: 0.45
-    ChainWindowOpen: 0.73
+    Startup: 0.3
+    Active: 0.14
+    Recovery: 0.56
+    ChainWindowOpen: 1
     Damage: 20
     LungeDistance: 1
-    HitboxCenter: {x: 0, y: 0.9, z: 1.1}
-    HitboxSize: {x: 2.2, y: 1.2, z: 1.8}
+    HitboxCenter: {x: 0, y: 0.9, z: 0}
+    HitboxSize: {x: 3.6, y: 1.2, z: 3.6}
     SwingStartYaw: 110
     SwingEndYaw: -110
   EarlyPressBuffer: 0.1

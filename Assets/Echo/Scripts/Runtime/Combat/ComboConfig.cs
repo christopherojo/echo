@@ -65,19 +65,20 @@ namespace Echo.Combat
         {
             new AttackStep
             {
-                Name = "Slash 1", Startup = 0.10f, Active = 0.08f, Recovery = 0.30f, ChainWindowOpen = 0.22f,
+                Name = "Slash 1", Startup = 0.20f, Active = 0.10f, Recovery = 0.40f, ChainWindowOpen = 0.42f,
                 Damage = 10f, LungeDistance = 0.6f, SwingStartYaw = 70f, SwingEndYaw = -70f,
             },
             new AttackStep
             {
-                Name = "Slash 2", Startup = 0.09f, Active = 0.08f, Recovery = 0.32f, ChainWindowOpen = 0.21f,
-                Damage = 12f, LungeDistance = 0.6f, SwingStartYaw = -70f, SwingEndYaw = 70f,
+                Name = "Slash 2", Startup = 0.18f, Active = 0.10f, Recovery = 0.42f, ChainWindowOpen = 0.42f,
+                Damage = 12f, LungeDistance = 0.6f, HitboxSize = new Vector3(2.2f, 1.2f, 1.4f), SwingStartYaw = -70f,
+                SwingEndYaw = 70f,
             },
             new AttackStep
             {
-                Name = "Finisher", Startup = 0.16f, Active = 0.12f, Recovery = 0.45f, ChainWindowOpen = 0.73f,
-                Damage = 20f, LungeDistance = 1.0f, HitboxCenter = new Vector3(0f, 0.9f, 1.1f),
-                HitboxSize = new Vector3(2.2f, 1.2f, 1.8f), SwingStartYaw = 110f, SwingEndYaw = -110f,
+                Name = "Finisher", Startup = 0.30f, Active = 0.14f, Recovery = 0.56f, ChainWindowOpen = 1.0f,
+                Damage = 20f, LungeDistance = 1.0f, HitboxCenter = new Vector3(0f, 0.9f, 0f),
+                HitboxSize = new Vector3(3.6f, 1.2f, 3.6f), SwingStartYaw = 110f, SwingEndYaw = -110f,
             },
         };
 
@@ -85,10 +86,19 @@ namespace Echo.Combat
         [Tooltip("Slow, wide, hard-hitting swing. Starts from the ground or chains from a light swing's window; ends the combo. Its Chain Window Open is unused.")]
         public AttackStep Heavy = new AttackStep
         {
-            Name = "Heavy", Startup = 0.28f, Active = 0.12f, Recovery = 0.50f, ChainWindowOpen = 0.9f,
-            Damage = 30f, LungeDistance = 1.0f, HitboxCenter = new Vector3(0f, 0.9f, 1.2f),
-            HitboxSize = new Vector3(2.6f, 1.4f, 2.0f), SwingStartYaw = 140f, SwingEndYaw = -140f,
+            Name = "Heavy", Startup = 0.20f, Active = 0.14f, Recovery = 0.61f, ChainWindowOpen = 1.0f,
+            Damage = 30f, LungeDistance = 1.0f, HitboxCenter = new Vector3(0.1f, 0.9f, 1.2f),
+            HitboxSize = new Vector3(1.4f, 1.6f, 1.8f), SwingStartYaw = 140f, SwingEndYaw = -140f,
         };
+
+        [Tooltip("Holding the heavy button this long reaches charge level 1, then level 2 (s). Released sooner it is a weak swing (level 0).")]
+        public float[] ChargeLevelTimes = { 0.5f, 1.1f };
+
+        [Tooltip("Damage multiplier for a heavy released at charge level 0, 1 and 2.")]
+        public float[] ChargeDamageScale = { 0.5f, 1.0f, 1.7f };
+
+        [Tooltip("A charge held this long releases on its own (s).")]
+        [Min(0f)] public float ChargeMaxTime = 1.6f;
 
         [Tooltip("Hit stop when the heavy attack connects (s).")]
         [Min(0f)] public float HeavyHitStopDuration = 0.12f;
@@ -152,8 +162,8 @@ namespace Echo.Combat
         public AttackStep DashHeavy = new AttackStep
         {
             Name = "Rolling Lunge", Startup = 0.08f, Active = 0.16f, Recovery = 0.5f, ChainWindowOpen = 1f,
-            Damage = 26f, LungeDistance = 3.2f, HitboxCenter = new Vector3(0f, 0.9f, 1.4f),
-            HitboxSize = new Vector3(1.2f, 1.2f, 2.6f), SwingStartYaw = 12f, SwingEndYaw = -6f,
+            Damage = 26f, LungeDistance = 3.2f, HitboxCenter = new Vector3(0.15f, 0.9f, 1.2f),
+            HitboxSize = new Vector3(1.0f, 1.2f, 1.8f), SwingStartYaw = 12f, SwingEndYaw = -6f,
             SwingStartPitch = 10f, SwingEndPitch = 0f, BodyLean = 25f,
         };
 

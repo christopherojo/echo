@@ -75,10 +75,11 @@ namespace Echo.Tests.PlayMode
         {
             yield return LoadArenaFacingDummy(1.5f);
 
+            // Each press lands just after the previous swing's chain window opens (0.42 s); earlier counts as mashing.
             yield return Tap(_keyboard.jKey);
-            yield return new WaitForSeconds(0.38f);
+            yield return new WaitForSeconds(0.5f);
             yield return Tap(_keyboard.jKey);
-            yield return new WaitForSeconds(0.38f);
+            yield return new WaitForSeconds(0.5f);
             yield return Tap(_keyboard.jKey);
             yield return new WaitForSeconds(1f);
 

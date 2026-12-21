@@ -45,6 +45,7 @@ namespace Echo.Session
         public bool DodgePressedThisFrame => _dodge.WasPressedThisFrame();
         public bool AttackPressedThisFrame => PressedThisFrame(_attack);
         public bool HeavyAttackPressedThisFrame => PressedThisFrame(_heavyAttack);
+        public bool HeavyAttackHeld => _heavyAttack.IsPressed();
         public bool ParryPressedThisFrame => _parry.WasPressedThisFrame();
         /// <summary>Esc, or a short tap of Start (holding Start joins player 2 instead).</summary>
         public bool PausePressedThisFrame => _pause.WasPerformedThisFrame();

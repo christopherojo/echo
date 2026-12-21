@@ -7,6 +7,9 @@ namespace Echo.Combat
     {
         public readonly bool LightPressed;
         public readonly bool HeavyPressed;
+
+        /// <summary>The heavy button is down this tick (charges the heavy attack).</summary>
+        public readonly bool HeavyHeld;
         public readonly bool IsGrounded;
         public readonly bool IsRolling;
 
@@ -23,7 +26,7 @@ namespace Echo.Combat
         public readonly Vector2 HorizontalVelocity;
 
         public ComboInput(bool lightPressed, bool heavyPressed, bool isGrounded, bool isRolling, float rollProgress,
-            Vector2 move, Vector2 facing, Vector2 horizontalVelocity = default)
+            Vector2 move, Vector2 facing, Vector2 horizontalVelocity = default, bool heavyHeld = false)
         {
             LightPressed = lightPressed;
             HeavyPressed = heavyPressed;
@@ -33,6 +36,7 @@ namespace Echo.Combat
             Move = move;
             Facing = facing;
             HorizontalVelocity = horizontalVelocity;
+            HeavyHeld = heavyHeld;
         }
     }
 }

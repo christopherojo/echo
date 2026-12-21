@@ -86,7 +86,7 @@ namespace Echo.Combat
 
                 Vector3 direction = transform.forward;
                 direction.y = 0f;
-                target.ReceiveHit(new HitInfo(step.Damage, _combo.HitboxKind, _combo.HitboxStepIndex, direction.normalized, hitStop));
+                target.ReceiveHit(new HitInfo(step.Damage * _combo.HitboxDamageScale, _combo.HitboxKind, _combo.HitboxStepIndex, direction.normalized, hitStop));
                 landed = true;
             }
 

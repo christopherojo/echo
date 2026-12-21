@@ -57,6 +57,9 @@ namespace Echo.Editor
         [MenuItem("Echo/Build Arena Scene")]
         public static void Build()
         {
+            // Import the character model and its animations before anything holds asset references.
+            CharacterBuilder.Build();
+
             // Create the scene first: NewScene unloads unused assets, which would invalidate references loaded earlier.
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -187,22 +190,46 @@ namespace Echo.Editor
             visual.SetParent(root.transform, false);
             visual.localPosition = new Vector3(0f, PlayerHeight * 0.5f, 0f);
 
-            GameObject body = CreateVisual(PrimitiveType.Capsule, "Body", visual, material);
-            body.transform.localPosition = Vector3.zero;
-            body.transform.localScale = new Vector3(PlayerRadius * 2f, PlayerHeight * 0.5f, PlayerRadius * 2f);
+            // The echo guard model (D27) when it has been exported from Blender; otherwise the capsule placeholder.
+            GameObject model = CharacterBuilder.LoadModel();
+            RuntimeAnimatorController animatorController = CharacterBuilder.LoadController();
+            Animator animator = null;
+            if (model != null && animatorController != null)
+            {
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                instance.name = "Echo Guard";
+                instance.transform.SetParent(visual, false);
+                instance.transform.localPosition = new Vector3(0f, -PlayerHeight * 0.5f, 0f);
+                // The model is exported facing -Z (Blender's +Y); turn it to face the player's forward.
+                instance.transform.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                animator = instance.GetComponent<Animator>();
+                animator.runtimeAnimatorController = animatorController;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            }
+            else
+            {
+                GameObject body = CreateVisual(PrimitiveType.Capsule, "Body", visual, material);
+                body.transform.localPosition = Vector3.zero;
+                body.transform.localScale = new Vector3(PlayerRadius * 2f, PlayerHeight * 0.5f, PlayerRadius * 2f);
 
-            // Shows which way the character faces until there is a real model.
-            GameObject facing = CreateVisual(PrimitiveType.Cube, "Facing", visual, material);
-            facing.transform.localPosition = new Vector3(0f, PlayerHeight * 0.22f, PlayerRadius);
-            facing.transform.localScale = new Vector3(0.3f, 0.2f, 0.35f);
+                // Shows which way the character faces until there is a real model.
+                GameObject facing = CreateVisual(PrimitiveType.Cube, "Facing", visual, material);
+                facing.transform.localPosition = new Vector3(0f, PlayerHeight * 0.22f, PlayerRadius);
+                facing.transform.localScale = new Vector3(0.3f, 0.2f, 0.35f);
+            }
 
-            // Placeholder sword: pivot at the right hand, blade pointing forward; PlayerCombat swings its yaw.
+            // Sword pivot at the right hand; PlayerCombat swings its yaw. The placeholder blade shows the swing when
+            // there is no model (the model's own sword is animated by its clips).
             var swordPivot = new GameObject("Sword Pivot").transform;
             swordPivot.SetParent(visual, false);
             swordPivot.localPosition = new Vector3(PlayerRadius * 0.9f, 0.1f, 0.1f);
-            GameObject blade = CreateVisual(PrimitiveType.Cube, "Blade", swordPivot, material);
-            blade.transform.localPosition = new Vector3(0f, 0f, 0.6f);
-            blade.transform.localScale = new Vector3(0.08f, 0.05f, 1.1f);
+            if (animator == null)
+            {
+                GameObject blade = CreateVisual(PrimitiveType.Cube, "Blade", swordPivot, material);
+                blade.transform.localPosition = new Vector3(0f, 0f, 0.6f);
+                blade.transform.localScale = new Vector3(0.08f, 0.05f, 1.1f);
+            }
 
             var controller = root.AddComponent<PlayerController>();
             var serialized = new SerializedObject(controller);
@@ -210,6 +237,14 @@ namespace Echo.Editor
             serialized.FindProperty("_vitals").objectReferenceValue = vitals;
             serialized.FindProperty("_visual").objectReferenceValue = visual;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            if (animator != null)
+            {
+                var driver = root.AddComponent<PlayerAnimator>();
+                var serializedDriver = new SerializedObject(driver);
+                serializedDriver.FindProperty("_animator").objectReferenceValue = animator;
+                serializedDriver.ApplyModifiedPropertiesWithoutUndo();
+            }
 
             var combat = root.AddComponent<PlayerCombat>();
             var serializedCombat = new SerializedObject(combat);

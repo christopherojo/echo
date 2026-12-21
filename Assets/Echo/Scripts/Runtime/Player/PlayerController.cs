@@ -47,6 +47,9 @@ namespace Echo.Player
         Vector2 _knockback;
         Vector3 _spawnPosition;
         Vector3 _visualRestPosition;
+
+        // With an animated model the roll, death and flinch come from its clips, not the placeholder transforms.
+        bool _animated;
         float _flashTimer;
 
         public int PlayerIndex { get; private set; }
@@ -58,6 +61,26 @@ namespace Echo.Player
         public AttackKind CurrentAttack => _combat != null ? _combat.Combo.Kind : AttackKind.None;
         public bool IsDead => _life.IsDead;
         public bool IsStunned => _life.IsStunned;
+        public bool IsGrounded { get; private set; }
+        public float RollDuration => _config.RollDuration;
+
+        /// <summary>Changes each time a swing starts (0 before the first).</summary>
+        public int SwingId => _combat != null ? _combat.Combo.SwingId : 0;
+
+        /// <summary>Which swing of the light combo is playing (0-based), or -1.</summary>
+        public int ComboStepIndex => _combat != null ? _combat.Combo.StepIndex : -1;
+
+        /// <summary>Holding a charged heavy before it swings.</summary>
+        public bool IsCharging => _combat != null && _combat.Combo.IsCharging;
+
+        /// <summary>A plunging smash is diving.</summary>
+        public bool IsPlunging => _combat != null && _combat.Combo.IsPlunging;
+
+        /// <summary>Timing of the current attack, or null.</summary>
+        public AttackStep CurrentAttackStep => _combat != null ? _combat.Combo.CurrentStep : null;
+
+        /// <summary>Startup + active + recovery of the current attack, or 0 when not attacking.</summary>
+        public float CurrentAttackDuration => _combat != null && _combat.Combo.CurrentStep != null ? _combat.Combo.CurrentStep.Total : 0f;
 
         /// <summary>Health, stun and respawn state (read-only use, e.g. the HUD).</summary>
         public PlayerLife Life => _life;
@@ -86,6 +109,7 @@ namespace Echo.Player
             _combat = GetComponent<PlayerCombat>();
             _life = new PlayerLife(_vitals);
             _parry = new ParryState(_vitals);
+            _animated = GetComponent<PlayerAnimator>() != null;
             if (_visual != null)
             {
                 _visualRestPosition = _visual.localPosition;
@@ -200,6 +224,7 @@ namespace Echo.Player
             }
 
             bool grounded = _characterController.isGrounded;
+            IsGrounded = grounded;
 
             // Parry: only from neutral on the ground (not mid-attack or mid-roll); while busy, nothing else can start.
             _parry.Tick(deltaTime);
@@ -223,10 +248,17 @@ namespace Echo.Player
             {
                 Vector3 velocity = _motor.Velocity;
                 var comboInput = new ComboInput(_pendingAttack, _pendingHeavy, grounded, _motor.IsRolling, _motor.RollProgress,
-                    move, facing, new Vector2(velocity.x, velocity.z));
+                    move, facing, new Vector2(velocity.x, velocity.z), _input.HeavyAttackHeld);
                 hitStop = _combat.Tick(deltaTime, comboInput);
 
                 ComboState combo = _combat.Combo;
+                if (combo.ChargeLevelUpThisTick)
+                {
+                    // The echo light flashes at each charge level.
+                    _flashTimer = _vitals.HitFlashDuration;
+                    ApplyColor(Color.white);
+                }
+
                 if (combo.StartedThisTick)
                 {
                     _life.EndProtection();
@@ -293,7 +325,10 @@ namespace Echo.Player
             _pendingJump = _pendingDodge = _pendingAttack = _pendingHeavy = _pendingParry = false;
         }
 
-        /// <summary>Hit flash, then the parry window (cyan), then a flicker while protected after a stagger.</summary>
+        /// <summary>
+        /// Hit flash, then the parry window (cyan), then the heavy's charge building, then a flicker while protected
+        /// after a stagger.
+        /// </summary>
         void UpdateTint(float deltaTime)
         {
             if (_flashTimer > 0f)
@@ -309,6 +344,13 @@ namespace Echo.Player
             else if (_parry.Phase == ParryPhase.Active)
             {
                 target = ParryColor;
+            }
+            else if (IsCharging)
+            {
+                // The echo light builds while a heavy charges: brighter at each level, pulsing faster.
+                int level = _combat.Combo.ChargeLevel;
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 2f * (2f + 3f * level));
+                target = Color.Lerp(Color, Color.white, 0.2f + 0.3f * level + 0.15f * pulse);
             }
             else if (_life.IsProtected && Mathf.Repeat(Time.time, ProtectionFlickerPeriod) < ProtectionFlickerPeriod * 0.5f)
             {
@@ -348,7 +390,7 @@ namespace Echo.Player
         {
             _flashTimer = 0f;
             _characterController.enabled = false;
-            if (_visual != null)
+            if (_visual != null && !_animated)
             {
                 // Placeholder: lie flat until respawn.
                 _visual.localRotation = Quaternion.Euler(90f, 0f, 0f);
@@ -455,7 +497,11 @@ namespace Echo.Player
 
             // Placeholder: one forward tumble per roll, so the roll's timing is readable without animation. A roll cut
             // short finishes its turn quickly instead of snapping upright, so roll → attack reads as one motion.
-            if (_motor.IsRolling)
+            if (_animated)
+            {
+                _tumble = 0f;
+            }
+            else if (_motor.IsRolling)
             {
                 _tumble = 360f * _motor.RollProgress;
             }
