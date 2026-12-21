@@ -1,0 +1,247 @@
+using System.Collections.Generic;
+using Echo.CameraRig;
+using Echo.Player;
+using Echo.Session;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+namespace Echo.Awakening
+{
+    /// <summary>
+    /// Runs the Awakening opening: feeds the real players to <see cref="AwakeningProgress"/>, poses the past guard, leans
+    /// the shared camera toward the opening shot, shows the movement hint and, once the whole party is through the arch,
+    /// moves the checkpoint to the landing. A restart reloads the scene, which starts it all again; a join after the
+    /// party is through never resets it.
+    /// </summary>
+    public sealed class AwakeningDirector : MonoBehaviour
+    {
+        [SerializeField] AwakeningConfig _config;
+        [SerializeField] PlayerJoinManager _joinManager;
+        [SerializeField] AwakeningGuide _guide;
+        [SerializeField] SharedCameraRig _cameraRig;
+
+        [Tooltip("Shows the movement hint. Optional.")]
+        [SerializeField] Text _hint;
+
+        readonly List<PlayerSample> _samples = new List<PlayerSample>(PlayerDeviceRoster.MaxPlayers);
+        readonly Dictionary<int, int> _teleports = new Dictionary<int, int>();
+        AwakeningProgress _progress;
+        float _strikeTime;
+
+        public AwakeningProgress Progress => _progress;
+        public AwakeningGuide Guide => _guide;
+
+        /// <summary>Developer flag: the party went through the arch.</summary>
+        public bool IsComplete => _progress != null && _progress.IsComplete;
+
+        void Awake()
+        {
+            _progress = new AwakeningProgress(_config);
+            if (_cameraRig != null)
+            {
+                _cameraRig.transform.rotation = Quaternion.Euler(_config.CameraPitch, 0f, 0f);
+            }
+
+            if (_hint != null)
+            {
+                _hint.enabled = false;
+            }
+        }
+
+        void Start()
+        {
+            // Readable at the edge of the seal from the first visible frame.
+            _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, _guide.Look != null ? _guide.Look.IdleState : null);
+            _guide.SetFade(1f);
+            UpdateCamera();
+        }
+
+        void Update()
+        {
+            SamplePlayers();
+            float deltaTime = Time.deltaTime;
+            _progress.Tick(deltaTime, _samples);
+            UpdateGuide(deltaTime);
+            UpdateHint();
+            UpdateCamera();
+            if (_progress.CompletedThisTick)
+            {
+                _joinManager.SetCheckpoint(_config.LandingCheckpoint, 0);
+                Debug.Log("[Echo] Awakening: party through the arch.");
+            }
+        }
+
+        void SamplePlayers()
+        {
+            _samples.Clear();
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player == null)
+                {
+                    continue;
+                }
+
+                int id = player.GetInstanceID();
+                bool teleported = _teleports.TryGetValue(id, out int count) && count != player.TeleportCount;
+                _teleports[id] = player.TeleportCount;
+                bool moving = !GamePause.BlocksGameplayInput && player.InputSource != null && player.InputSource.Move.sqrMagnitude > 0.25f;
+                _samples.Add(new PlayerSample(id, player.transform.position, teleported, moving));
+            }
+        }
+
+        void UpdateGuide(float deltaTime)
+        {
+            AwakeningGuideLook look = _guide.Look;
+            if (look == null)
+            {
+                return;
+            }
+
+            if (_progress.RepeatedThisTick)
+            {
+                // Reforms ahead of whoever is behind.
+                _guide.SetFade(0f);
+            }
+
+            bool faint = _progress.Repeats > 0 || AnyoneCrossed();
+            float shown = faint ? _config.FaintAlpha : 1f;
+            switch (_progress.Mode)
+            {
+                case GuideMode.Waiting:
+                    _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, look.IdleState);
+                    _guide.FadeTowards(1f, _config.FadeSpeed, deltaTime);
+                    break;
+                case GuideMode.Running:
+                    _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, look.JogState);
+                    _guide.FadeTowards(shown, _config.FadeSpeed, deltaTime);
+                    break;
+                case GuideMode.Holding:
+                    _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, look.HoldState);
+                    _guide.FadeTowards(shown, _config.FadeSpeed, deltaTime);
+                    break;
+                case GuideMode.Done:
+                    // A second blade rings against theirs, then the memory cuts out.
+                    if (_progress.CompletedThisTick)
+                    {
+                        _strikeTime = 0f;
+                        _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, look.StrikeState);
+                    }
+
+                    _strikeTime += deltaTime;
+                    if (_strikeTime > 0.5f)
+                    {
+                        _guide.FadeTowards(0f, _config.FadeSpeed, deltaTime);
+                    }
+
+                    break;
+            }
+        }
+
+        bool AnyoneCrossed()
+        {
+            foreach (PlayerSample sample in _samples)
+            {
+                if (_progress.HasCrossed(sample.Id))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        void UpdateHint()
+        {
+            if (_hint == null)
+            {
+                return;
+            }
+
+            _hint.enabled = _progress.HintVisible;
+            if (_progress.HintVisible)
+            {
+                _hint.text = UsesGamepad(TrailingPlayer()) ? "Left stick to move" : "W A S D to move";
+            }
+        }
+
+        PlayerController TrailingPlayer()
+        {
+            PlayerController trailing = null;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != null && (trailing == null || player.transform.position.z < trailing.transform.position.z))
+                {
+                    trailing = player;
+                }
+            }
+
+            return trailing;
+        }
+
+        static bool UsesGamepad(PlayerController player)
+        {
+            if (player == null || player.InputSource == null)
+            {
+                return false;
+            }
+
+            bool keyboard = false;
+            bool gamepad = false;
+            foreach (InputDevice device in player.InputSource.Devices)
+            {
+                keyboard |= device is Keyboard;
+                gamepad |= device is Gamepad;
+            }
+
+            // Player 1 starts with every device: show the gamepad hint only when there is no keyboard.
+            return gamepad && !keyboard;
+        }
+
+        void UpdateCamera()
+        {
+            if (_cameraRig == null || _joinManager.Players.Count == 0)
+            {
+                return;
+            }
+
+            Vector3 centre = Vector3.zero;
+            int count = 0;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != null)
+                {
+                    centre += player.transform.position;
+                    count++;
+                }
+            }
+
+            if (count == 0)
+            {
+                return;
+            }
+
+            centre /= count;
+            float fade = Mathf.InverseLerp(_config.FocusFadeEndZ, _config.FocusFadeStartZ, centre.z);
+            Vector3 lean = (_config.OpeningFocus - centre) * (_config.OpeningFocusWeight * fade);
+            lean.y = 0f;
+            _cameraRig.SetSceneFraming(_config.CameraDistance, ScreenOffsetFor(lean));
+        }
+
+        /// <summary>
+        /// Where the group must sit in the frame for the view's centre to be <paramref name="lean"/> away from it, in
+        /// Cinemachine group-framing units (the same tangent terms it uses).
+        /// </summary>
+        Vector2 ScreenOffsetFor(Vector3 lean)
+        {
+            Transform view = _cameraRig.transform;
+            Camera camera = Camera.main;
+            float aspect = camera != null ? camera.aspect : 16f / 9f;
+            float halfFov = (camera != null ? camera.fieldOfView : 40f) * 0.5f * Mathf.Deg2Rad;
+            float depth = Mathf.Max(1f, _config.CameraDistance + Vector3.Dot(-lean, view.forward));
+            float x = -Vector3.Dot(lean, view.right) / (Mathf.Tan(halfFov * aspect) * depth);
+            float y = -Vector3.Dot(lean, view.up) / (Mathf.Tan(halfFov) * depth);
+            return new Vector2(Mathf.Clamp(x, -0.8f, 0.8f), Mathf.Clamp(y, -0.8f, 0.8f));
+        }
+    }
+}

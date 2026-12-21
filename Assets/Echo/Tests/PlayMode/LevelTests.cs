@@ -15,7 +15,11 @@ using UnityEngine.TestTools;
 
 namespace Echo.Tests.PlayMode
 {
-    /// <summary>Level 01: pits, checkpoints, one-time encounters and the boss room gate.</summary>
+    /// <summary>
+    /// Pits, checkpoints, one-time encounters and the boss room gate, on the old Level 01 map. It is no longer a build
+    /// scene (Awakening replaced it as the campaign entry), so it is loaded by path as a test setup until these checks
+    /// move to small dedicated setups.
+    /// </summary>
     public class LevelTests : InputTestFixture
     {
         PlayerJoinManager _manager;
@@ -25,7 +29,10 @@ namespace Echo.Tests.PlayMode
         IEnumerator LoadLevel()
         {
             InputSystem.AddDevice<Keyboard>();
-            yield return SceneManager.LoadSceneAsync("Level01", LoadSceneMode.Single);
+#if UNITY_EDITOR
+            yield return UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(LevelScenePath,
+                new LoadSceneParameters(LoadSceneMode.Single));
+#endif
             yield return null;
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             _hud = Object.FindAnyObjectByType<ArenaHud>();
@@ -153,7 +160,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(_hud.BannerText, Is.EqualTo("Level complete!"));
         }
 
-        // The PlayMode assembly cannot reference Echo.Editor; mirrors LevelSceneBuilder.PitPosition.
+        // The PlayMode assembly cannot reference Echo.Editor; mirrors LevelSceneBuilder.ScenePath and PitPosition.
+        const string LevelScenePath = "Assets/Echo/Scenes/Level01.unity";
         static readonly Vector3 LevelSceneBuilder_PitPosition = new Vector3(0f, 0.05f, 11.25f);
     }
 }

@@ -1,0 +1,311 @@
+{
+  "Farmer": {
+    "clip": "Farmer_Pick",
+    "frames": 121,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1296,
+    "bounds_m": [
+      [
+        -0.3931,
+        -0.513,
+        -0.003
+      ],
+      [
+        0.3931,
+        0.3931,
+        1.906
+      ]
+    ],
+    "materials": [
+      "faint",
+      "mist",
+      "ink",
+      "pearl",
+      "lilac"
+    ],
+    "position": [
+      -4.13,
+      0,
+      3.78
+    ],
+    "headingFromSouth": -55.57690612768985
+  },
+  "Carrier": {
+    "clip": "Carrier_Lift",
+    "frames": 121,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 2246,
+    "bounds_m": [
+      [
+        -0.3735,
+        -0.4925,
+        -0.0029
+      ],
+      [
+        0.5197,
+        0.287,
+        1.7654
+      ]
+    ],
+    "materials": [
+      "ghost",
+      "mist",
+      "ink",
+      "lilac",
+      "pearl",
+      "faint",
+      "wood",
+      "oak",
+      "bronze"
+    ],
+    "position": [
+      -3.39,
+      -1,
+      8.81
+    ],
+    "headingFromSouth": 29.220847551671984
+  },
+  "Merchant": {
+    "clip": "Merchant_Sort",
+    "frames": 91,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1384,
+    "bounds_m": [
+      [
+        -0.3813,
+        -0.5439,
+        -0.0029
+      ],
+      [
+        0.3813,
+        0.293,
+        1.8022
+      ]
+    ],
+    "materials": [
+      "mist",
+      "ink",
+      "pearl",
+      "lilac",
+      "faint"
+    ],
+    "position": [
+      6.55,
+      -1,
+      8.41
+    ],
+    "headingFromSouth": 11.459155902616466
+  },
+  "Elder": {
+    "clip": "Elder_Nod",
+    "frames": 121,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1236,
+    "bounds_m": [
+      [
+        -0.3543,
+        -0.2714,
+        -0.0027
+      ],
+      [
+        0.3591,
+        0.2714,
+        1.6735
+      ]
+    ],
+    "materials": [
+      "lilac",
+      "mist",
+      "ink",
+      "faint",
+      "pearl"
+    ],
+    "position": [
+      10.15,
+      -1,
+      7.64
+    ],
+    "headingFromSouth": -71.04676659622208
+  },
+  "Child": {
+    "clip": "Child_Run",
+    "frames": 25,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1264,
+    "bounds_m": [
+      [
+        -0.257,
+        -0.1969,
+        -0.002
+      ],
+      [
+        0.2569,
+        0.1969,
+        1.2137
+      ]
+    ],
+    "materials": [
+      "mist",
+      "ink",
+      "pearl",
+      "lilac",
+      "faint",
+      "ghost"
+    ],
+    "position": [
+      -3.33,
+      0,
+      4.51
+    ],
+    "headingFromSouth": 22.345354010102106
+  },
+  "Traveller": {
+    "clip": "Traveller_Walk",
+    "frames": 41,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1424,
+    "bounds_m": [
+      [
+        -0.401,
+        -0.3072,
+        -0.0031
+      ],
+      [
+        0.4009,
+        0.4192,
+        2.0466
+      ]
+    ],
+    "materials": [
+      "ghost",
+      "mist",
+      "ink",
+      "lilac",
+      "pearl",
+      "faint"
+    ],
+    "position": [
+      3.34,
+      -1,
+      9.17
+    ],
+    "headingFromSouth": 38.96113006889598
+  },
+  "Woodcutter": {
+    "clip": "Woodcutter_Haul",
+    "frames": 61,
+    "fps": 30,
+    "bones": 11,
+    "pivot": "actor origin",
+    "triangles": 1556,
+    "bounds_m": [
+      [
+        -0.4124,
+        -0.5438,
+        -0.0032
+      ],
+      [
+        0.4124,
+        0.7526,
+        1.9907
+      ]
+    ],
+    "materials": [
+      "lilac",
+      "mist",
+      "ink",
+      "pearl",
+      "faint"
+    ],
+    "position": [
+      6.1,
+      0,
+      2.05
+    ],
+    "headingFromSouth": -23.49126960036375
+  },
+  "Pipback": {
+    "clip": "Pipback_Forage",
+    "frames": 91,
+    "fps": 30,
+    "bones": 12,
+    "pivot": "actor origin",
+    "triangles": 1540,
+    "bounds_m": [
+      [
+        -0.5983,
+        -0.523,
+        -0.0115
+      ],
+      [
+        0.5983,
+        0.4143,
+        0.9917
+      ]
+    ],
+    "materials": [
+      "root",
+      "bronze",
+      "brass",
+      "ink",
+      "vein",
+      "pearl",
+      "chalk",
+      "pear",
+      "bark",
+      "wood"
+    ],
+    "position": [
+      -4.05,
+      0,
+      -1.32
+    ],
+    "headingFromSouth": 168.44959176846203
+  },
+  "Bellwing": {
+    "clip": "Bellwing_Hover",
+    "frames": 31,
+    "fps": 30,
+    "bones": 7,
+    "pivot": "actor origin",
+    "triangles": 896,
+    "bounds_m": [
+      [
+        -0.6718,
+        -0.2782,
+        -0.368
+      ],
+      [
+        0.6723,
+        0.3064,
+        0.199
+      ]
+    ],
+    "materials": [
+      "bronze",
+      "vein",
+      "brass",
+      "bright",
+      "pearl",
+      "oak"
+    ],
+    "position": [
+      -3.41,
+      2.04,
+      0.65
+    ],
+    "headingFromSouth": 30.36676314193363
+  }
+}

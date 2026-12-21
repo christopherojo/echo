@@ -1,0 +1,1377 @@
+{
+  "modules": {
+    "Pear": {
+      "pivot": "base centre",
+      "triangles": 136,
+      "bounds_m": [
+        [
+          -0.0999,
+          -0.095,
+          -0.001
+        ],
+        [
+          0.0904,
+          0.095,
+          0.3196
+        ]
+      ],
+      "materials": [
+        "pear",
+        "wood",
+        "moss"
+      ]
+    },
+    "Harvest": {
+      "pivot": "base centre",
+      "triangles": 1724,
+      "bounds_m": [
+        [
+          -0.3862,
+          -0.3862,
+          0.0
+        ],
+        [
+          0.3862,
+          0.3862,
+          0.6656
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "bronze",
+        "pear",
+        "moss"
+      ]
+    },
+    "Bucket": {
+      "pivot": "base centre",
+      "triangles": 892,
+      "bounds_m": [
+        [
+          -0.2479,
+          -0.2479,
+          0.0
+        ],
+        [
+          0.2479,
+          0.2479,
+          0.7084
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "bronze"
+      ]
+    },
+    "Barrel": {
+      "pivot": "base centre",
+      "triangles": 708,
+      "bounds_m": [
+        [
+          -0.401,
+          -0.401,
+          0.0
+        ],
+        [
+          0.401,
+          0.401,
+          0.986
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "bronze"
+      ]
+    },
+    "Crate": {
+      "pivot": "base centre",
+      "triangles": 968,
+      "bounds_m": [
+        [
+          -0.4525,
+          -0.44,
+          0.005
+        ],
+        [
+          0.4525,
+          0.44,
+          0.727
+        ]
+      ],
+      "materials": [
+        "oak",
+        "wood"
+      ]
+    },
+    "Wheel": {
+      "pivot": "hub X",
+      "triangles": 412,
+      "bounds_m": [
+        [
+          -0.12,
+          -0.5087,
+          -0.5143
+        ],
+        [
+          0.12,
+          0.5087,
+          0.5143
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "bronze"
+      ]
+    },
+    "Handcart": {
+      "pivot": "base centre",
+      "triangles": 1732,
+      "bounds_m": [
+        [
+          -0.88,
+          -2.38,
+          0.0
+        ],
+        [
+          0.88,
+          0.89,
+          1.255
+        ]
+      ],
+      "materials": [
+        "oak",
+        "wood",
+        "bronze"
+      ]
+    },
+    "Bench": {
+      "pivot": "base centre",
+      "triangles": 308,
+      "bounds_m": [
+        [
+          -1.0,
+          -0.278,
+          0.0
+        ],
+        [
+          1.0,
+          0.278,
+          0.5495
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak"
+      ]
+    },
+    "Fence": {
+      "pivot": "base centre",
+      "triangles": 256,
+      "bounds_m": [
+        [
+          -1.0799,
+          -0.1465,
+          0.0
+        ],
+        [
+          1.0799,
+          0.08,
+          1.322
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak"
+      ]
+    },
+    "Lantern": {
+      "pivot": "base centre",
+      "triangles": 328,
+      "bounds_m": [
+        [
+          -0.1932,
+          -0.1932,
+          0.0
+        ],
+        [
+          0.1932,
+          0.1932,
+          0.6542
+        ]
+      ],
+      "materials": [
+        "bronze",
+        "bright",
+        "wood",
+        "brass"
+      ]
+    },
+    "LanternPost": {
+      "pivot": "base centre",
+      "triangles": 432,
+      "bounds_m": [
+        [
+          -0.15,
+          -0.1932,
+          0.0
+        ],
+        [
+          0.8232,
+          0.1932,
+          2.42
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "bronze",
+        "bright",
+        "brass"
+      ]
+    },
+    "Cookfire": {
+      "pivot": "base centre",
+      "triangles": 604,
+      "bounds_m": [
+        [
+          -0.6868,
+          -0.6216,
+          -0.0201
+        ],
+        [
+          0.709,
+          0.6216,
+          1.9501
+        ]
+      ],
+      "materials": [
+        "wood",
+        "ash",
+        "bronze",
+        "ink",
+        "oak"
+      ]
+    },
+    "Stall": {
+      "pivot": "base centre",
+      "triangles": 1936,
+      "bounds_m": [
+        [
+          -1.5905,
+          -0.9925,
+          0.0
+        ],
+        [
+          1.5905,
+          0.9828,
+          2.8328
+        ]
+      ],
+      "materials": [
+        "wood",
+        "tile",
+        "petal",
+        "oak"
+      ]
+    },
+    "WashLine": {
+      "pivot": "base centre",
+      "triangles": 346,
+      "bounds_m": [
+        [
+          -1.75,
+          -0.0667,
+          0.0
+        ],
+        [
+          1.75,
+          0.0667,
+          2.24
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "tile",
+        "plaster",
+        "chalk"
+      ]
+    },
+    "Logs": {
+      "pivot": "base centre",
+      "triangles": 656,
+      "bounds_m": [
+        [
+          -0.3362,
+          -0.41,
+          -0.1221
+        ],
+        [
+          0.3362,
+          0.41,
+          0.5803
+        ]
+      ],
+      "materials": [
+        "bark",
+        "oak"
+      ]
+    },
+    "Bottles": {
+      "pivot": "base centre",
+      "triangles": 432,
+      "bounds_m": [
+        [
+          -0.3647,
+          -0.1047,
+          0.0
+        ],
+        [
+          0.3647,
+          0.1047,
+          0.506
+        ]
+      ],
+      "materials": [
+        "moss",
+        "oak"
+      ]
+    },
+    "Bowls": {
+      "pivot": "base centre",
+      "triangles": 108,
+      "bounds_m": [
+        [
+          -0.1877,
+          -0.1877,
+          0.0
+        ],
+        [
+          0.1877,
+          0.1877,
+          0.259
+        ]
+      ],
+      "materials": [
+        "chalk"
+      ]
+    },
+    "ToyHare": {
+      "pivot": "base centre",
+      "triangles": 316,
+      "bounds_m": [
+        [
+          -0.1721,
+          -0.198,
+          0.0
+        ],
+        [
+          0.1721,
+          0.2329,
+          0.7111
+        ]
+      ],
+      "materials": [
+        "oak",
+        "ink",
+        "wood",
+        "chalk"
+      ]
+    },
+    "ToySword": {
+      "pivot": "base centre",
+      "triangles": 200,
+      "bounds_m": [
+        [
+          -0.205,
+          -0.52,
+          -0.018
+        ],
+        [
+          0.205,
+          0.52,
+          0.098
+        ]
+      ],
+      "materials": [
+        "oak",
+        "wood",
+        "bark"
+      ]
+    },
+    "Waypost": {
+      "pivot": "base centre",
+      "triangles": 244,
+      "bounds_m": [
+        [
+          -0.9468,
+          -0.2009,
+          0.0
+        ],
+        [
+          0.9468,
+          0.091,
+          1.5296
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "chalk"
+      ]
+    },
+    "Conduit": {
+      "pivot": "base centre",
+      "triangles": 1448,
+      "bounds_m": [
+        [
+          -2.0337,
+          -0.323,
+          -0.0342
+        ],
+        [
+          2.0336,
+          0.3234,
+          0.5918
+        ]
+      ],
+      "materials": [
+        "root",
+        "vein",
+        "bark",
+        "bronze",
+        "brass"
+      ]
+    },
+    "RootHeart": {
+      "pivot": "base centre",
+      "triangles": 1376,
+      "bounds_m": [
+        [
+          -1.7255,
+          -1.7257,
+          -0.0287
+        ],
+        [
+          1.7257,
+          1.7258,
+          1.0287
+        ]
+      ],
+      "materials": [
+        "bronze",
+        "root",
+        "vein",
+        "brass"
+      ]
+    },
+    "NetworkFlower": {
+      "pivot": "base centre",
+      "triangles": 452,
+      "bounds_m": [
+        [
+          -0.3717,
+          -0.3245,
+          0.0312
+        ],
+        [
+          0.3717,
+          0.3245,
+          0.6348
+        ]
+      ],
+      "materials": [
+        "bark",
+        "pearl",
+        "bronze",
+        "vein"
+      ]
+    },
+    "Undercroft": {
+      "pivot": "top centre beneath a tile",
+      "triangles": 388,
+      "bounds_m": [
+        [
+          -0.862,
+          -0.9322,
+          -2.1411
+        ],
+        [
+          0.8357,
+          0.923,
+          0.0554
+        ]
+      ],
+      "materials": [
+        "pale",
+        "stone",
+        "cool",
+        "root",
+        "vein"
+      ]
+    },
+    "Aqueduct": {
+      "pivot": "left pier, repeat 6 m",
+      "triangles": 1056,
+      "bounds_m": [
+        [
+          -0.66,
+          -1.02,
+          0.005
+        ],
+        [
+          6.4974,
+          1.02,
+          8.555
+        ]
+      ],
+      "materials": [
+        "cool",
+        "pale",
+        "stone"
+      ]
+    },
+    "MemoryArch": {
+      "pivot": "spring point",
+      "triangles": 396,
+      "bounds_m": [
+        [
+          -0.245,
+          -0.325,
+          -0.207
+        ],
+        [
+          2.637,
+          0.325,
+          2.675
+        ]
+      ],
+      "materials": [
+        "ghost"
+      ]
+    },
+    "MemoryFacade": {
+      "pivot": "base centre",
+      "triangles": 428,
+      "bounds_m": [
+        [
+          -1.8679,
+          -0.1431,
+          0.0
+        ],
+        [
+          1.8841,
+          0.1431,
+          4.5754
+        ]
+      ],
+      "materials": [
+        "ghost"
+      ]
+    },
+    "RuinSteps": {
+      "pivot": "base centre",
+      "triangles": 616,
+      "bounds_m": [
+        [
+          -2.0,
+          -0.415,
+          -0.03
+        ],
+        [
+          2.0,
+          0.655,
+          2.46
+        ]
+      ],
+      "materials": [
+        "cool",
+        "pale",
+        "stone",
+        "ash"
+      ]
+    },
+    "Breach": {
+      "pivot": "base centre",
+      "triangles": 616,
+      "bounds_m": [
+        [
+          -1.8535,
+          -0.36,
+          0.005
+        ],
+        [
+          1.8535,
+          0.36,
+          2.615
+        ]
+      ],
+      "materials": [
+        "pale",
+        "stone"
+      ]
+    },
+    "RisingWater": {
+      "pivot": "base centre",
+      "triangles": 1068,
+      "bounds_m": [
+        [
+          -0.3861,
+          -0.2546,
+          -0.0211
+        ],
+        [
+          0.2688,
+          0.2197,
+          3.9747
+        ]
+      ],
+      "materials": [
+        "water"
+      ]
+    },
+    "MemoryThread": {
+      "pivot": "beam centre",
+      "triangles": 492,
+      "bounds_m": [
+        [
+          -3.4849,
+          -0.3929,
+          -0.7539
+        ],
+        [
+          3.4836,
+          0.3899,
+          0.7595
+        ]
+      ],
+      "materials": [
+        "mist",
+        "vein"
+      ]
+    },
+    "Splinters": {
+      "pivot": "cloud centre",
+      "triangles": 572,
+      "bounds_m": [
+        [
+          -0.8712,
+          -0.4375,
+          -0.5762
+        ],
+        [
+          1.0355,
+          0.4603,
+          0.6503
+        ]
+      ],
+      "materials": [
+        "cool",
+        "ash",
+        "vein"
+      ]
+    },
+    "BoundWall": {
+      "pivot": "base centre",
+      "triangles": 680,
+      "bounds_m": [
+        [
+          -1.9244,
+          -0.5929,
+          0.0
+        ],
+        [
+          1.7476,
+          0.295,
+          1.065
+        ]
+      ],
+      "materials": [
+        "cool",
+        "pale",
+        "bark",
+        "vein",
+        "root"
+      ]
+    }
+  },
+  "palette": {
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  },
+  "unity": [
+    {
+      "module": "AX_Pear",
+      "position": [
+        -3.84,
+        0,
+        -0.74
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Pear",
+      "position": [
+        -4.07,
+        0,
+        -0.85
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_ToyHare",
+      "position": [
+        -4.3,
+        0,
+        0.16
+      ],
+      "yaw": -38.38817227376516
+    },
+    {
+      "module": "AX_Harvest",
+      "position": [
+        -5.9,
+        0,
+        3.18
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Fence",
+      "position": [
+        -6,
+        0,
+        5.56
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Bench",
+      "position": [
+        -6.56,
+        0,
+        4.45
+      ],
+      "yaw": 31.51267873219528
+    },
+    {
+      "module": "AX_Lantern",
+      "position": [
+        -5.9,
+        0.55,
+        4.15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Handcart",
+      "position": [
+        5.91,
+        0,
+        4.46
+      ],
+      "yaw": -30.939720937064457
+    },
+    {
+      "module": "AX_Harvest",
+      "position": [
+        5.81,
+        0.64,
+        4.56
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Crate",
+      "position": [
+        6.92,
+        0,
+        3.31
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Barrel",
+      "position": [
+        6.9,
+        0,
+        4.26
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Waypost",
+      "position": [
+        2.88,
+        0,
+        5.47
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_LanternPost",
+      "position": [
+        -2.65,
+        0,
+        5.57
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Bucket",
+      "position": [
+        -4.86,
+        -1,
+        9
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_WashLine",
+      "position": [
+        -5.87,
+        -1,
+        11.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Stall",
+      "position": [
+        -6.34,
+        -1,
+        8.23
+      ],
+      "yaw": -11.459155902616466
+    },
+    {
+      "module": "AX_Bowls",
+      "position": [
+        -5.94,
+        -0.02,
+        7.93
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Bottles",
+      "position": [
+        7.43,
+        -0.05,
+        7.56
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Cookfire",
+      "position": [
+        9.34,
+        -1,
+        7.96
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Logs",
+      "position": [
+        10.43,
+        -1,
+        7.96
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Wheel",
+      "position": [
+        10.85,
+        -0.46,
+        8.55
+      ],
+      "yaw": -17.188733853924695
+    },
+    {
+      "module": "AX_Conduit",
+      "position": [
+        -7.49,
+        0,
+        1.56
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AX_BoundWall",
+      "position": [
+        5.34,
+        0,
+        5.81
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Breach",
+      "position": [
+        10,
+        -1,
+        11.7
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_MemoryFacade",
+      "position": [
+        -6.43,
+        -0.77,
+        12.45
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_MemoryFacade",
+      "position": [
+        6.55,
+        0.67,
+        13.89
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_RootHeart",
+      "position": [
+        -7.21,
+        -0.03,
+        -2.22
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_RisingWater",
+      "position": [
+        -8.32,
+        0.36,
+        -0.92
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_RisingWater",
+      "position": [
+        9.22,
+        -1.47,
+        1.08
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_MemoryThread",
+      "position": [
+        -8.73,
+        2.19,
+        2.04
+      ],
+      "yaw": -73.33859777674537
+    },
+    {
+      "module": "AX_MemoryThread",
+      "position": [
+        9.08,
+        2.27,
+        3.14
+      ],
+      "yaw": -105.99719209920231
+    },
+    {
+      "module": "AX_RuinSteps",
+      "position": [
+        -5,
+        -1.6,
+        16
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_MemoryArch",
+      "position": [
+        2.28,
+        3.35,
+        10
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AX_NetworkFlower",
+      "position": [
+        -4.9,
+        0,
+        -1.62
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_NetworkFlower",
+      "position": [
+        -5.1,
+        0,
+        -1.92
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_NetworkFlower",
+      "position": [
+        6.88,
+        0,
+        1.82
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_NetworkFlower",
+      "position": [
+        2.98,
+        0,
+        5.12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_NetworkFlower",
+      "position": [
+        -2.93,
+        0,
+        4.39
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        -7,
+        -0.4,
+        -5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        -7,
+        -0.4,
+        -3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        -7,
+        -0.4,
+        -1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        -7,
+        -0.4,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        -7,
+        -0.4,
+        3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        -7,
+        -0.4,
+        5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AX_Splinters",
+      "position": [
+        -9.0,
+        0.0,
+        0.0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Splinters",
+      "position": [
+        -9.89,
+        1.5651360317426877,
+        3.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Splinters",
+      "position": [
+        -10.78,
+        1.6912932138957681,
+        7.0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Splinters",
+      "position": [
+        -11.67,
+        0.262483214991353,
+        10.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Splinters",
+      "position": [
+        -12.56,
+        -1.4076526412727466,
+        14.0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        7,
+        -0.4,
+        -5
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        7,
+        -0.4,
+        -3
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        7,
+        -0.4,
+        -1
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        7,
+        -0.4,
+        1
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        7,
+        -0.4,
+        3
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AX_Undercroft",
+      "position": [
+        7,
+        -0.4,
+        5
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AX_Splinters",
+      "position": [
+        9.0,
+        0.0,
+        0.0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Splinters",
+      "position": [
+        9.89,
+        1.5651360317426877,
+        3.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Splinters",
+      "position": [
+        10.78,
+        1.6912932138957681,
+        7.0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Splinters",
+      "position": [
+        11.67,
+        0.262483214991353,
+        10.5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Splinters",
+      "position": [
+        12.56,
+        -1.4076526412727466,
+        14.0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Aqueduct",
+      "position": [
+        -21,
+        -7.5,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Aqueduct",
+      "position": [
+        -15,
+        -7.5,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Aqueduct",
+      "position": [
+        -9,
+        -7.5,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Aqueduct",
+      "position": [
+        -3,
+        -7.5,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Aqueduct",
+      "position": [
+        3,
+        -7.5,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Aqueduct",
+      "position": [
+        9,
+        -7.5,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AX_Aqueduct",
+      "position": [
+        15,
+        -7.5,
+        29
+      ],
+      "yaw": -0.0
+    }
+  ],
+  "props": [
+    "Pear",
+    "Harvest",
+    "Bucket",
+    "Barrel",
+    "Crate",
+    "Wheel",
+    "Handcart",
+    "Bench",
+    "Fence",
+    "Lantern",
+    "LanternPost",
+    "Cookfire",
+    "Stall",
+    "WashLine",
+    "Logs",
+    "Bottles",
+    "Bowls",
+    "ToyHare",
+    "ToySword",
+    "Waypost"
+  ],
+  "tangle": [
+    "Conduit",
+    "RootHeart",
+    "NetworkFlower",
+    "Undercroft",
+    "Aqueduct",
+    "MemoryArch",
+    "MemoryFacade",
+    "RuinSteps",
+    "Breach",
+    "RisingWater",
+    "MemoryThread",
+    "Splinters",
+    "BoundWall"
+  ]
+}

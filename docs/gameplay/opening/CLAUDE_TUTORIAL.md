@@ -1,0 +1,46 @@
+# Claude task • From the first arch to the Fractured Bridge
+
+Implement the next playable stretch of Echo in Unity. Start from the existing Awakening scene, its editor builder and runtime classes. Keep the current spawn, guide, shared camera, menus and checkpoint behaviour. Read docs/CONVENTIONS.md and docs/DECISIONS.md. Use the following as the proposed layout and acceptance criteria for this pass. Keep the changes rebuildable and testable.
+
+**The player should discover that the ghost is teaching them how they died.** Show one action, let them try it immediately, then put it to use. Let players move freely during demonstrations. The entire route is inside the First Tangle. No arena waves, training posts, exposition screens or Level01 encounters.
+
+## Connect to the existing build
+
+- Inspect AwakeningSceneBuilder and AwakeningDirector before editing. Today the arch is at Z 10, checkpoint order 0 at Z 12, and the old road ends at Z 20. Retire both Temporary End and Rail End at 19 when the extension is present. Preserve the road rails and close only exposed shoulders. Hand off once AwakeningDirector.IsComplete is true. Keep that flag scoped to the first arch. Dissolve the opening guide before the paired actors appear.
+- Use a separate serialized tutorial director and ScriptableObject for anchors, delays and hints. Keep sequencing and per-player lesson state in plain C#. Keep the builder responsible for scene wiring. Use the Blender extension or greybox the dimensions below. Everything is in Unity metres, +Z north, ground Y 0.
+- Visual references are docs/gameplay/opening/escape-02.png and escape-03.png. See Art/Blender/OpeningCast/Tutorial/README.md, timeline.json and Tutorial.mp4. Import **FBX/TutorialMemories.fbx** from that folder, with the Echo Guard and Assassin models in its parent’s FBX folder. Use Generic, preserve hierarchy and retain the root bone curves. Strip FBX prefixes from take names if needed.
+- Both actors start at the **same transform**, with identical axis correction. The clips contain both the offset and facing. Never add the old standalone parry offset. Keep Apply Root Motion off. Sample Guard and Assassin suffixes from one scaled clock at 30 fps, non-looping. Trigger cue crossings even if a frame is skipped. Preview each pair for correct direction. Pursuit runs north. Turn the entire pair together for later memories so the guard is left of the assassin and attacks screen-right.
+- These actors are a visual replay. No PlayerController, damaging EchoGhost, physical colliders, hit rewards, charge use, runtime cloth or camera target weight. Only physical players own rings. Give the past guard a bright ivory silhouette and the assassin a broken dark silhouette. Dim ambient loops during each demonstration. Do not interrupt movement or take over the camera.
+
+## Where and when
+
+Use the first eligible player crossing the trigger while the party is nearby. If someone sprints past, keep their progress and replay for the slower player. Check swept crossings, not exact positions. Times are relative to each memory, never elapsed minutes since launch.
+
+| Trigger Z | Shared replay origin (X,Y,Z) | Clip pair, duration | Lesson |
+|---|---|---|---|
+| 13, after the opening handoff | (0,0,25), facing north | Pursuit, 3 s | The guard begins at Z 16.24, chasing the other figure. The assassin turns at frame 59. Follow them through the narrow street. |
+| 32 | (−1,0,39), facing east | Combo, 3 s | Three blade contacts on local frames 16, 38 and 64. Learn a light attack, then chain it into a full combo. |
+| 50 | (−1,0,57), facing east | Dodge, 2.5 s | Wind-up on 9, lateral escape on 18, miss on 29. Read the thrust and leave its line. |
+| 68 | (−1,0,75), facing east | Parry, 1.5 s | Watch the blades meet on 18 and hold through 21. Stay in place and time a deflection. |
+| 82, after the parry court | (−1,0,88), facing east | Death, first 32 frames only | Repeat the dodge warning on 9. This time the guard freezes. Impact on 29. Break the picture at 32, leaving only a metallic echo. |
+
+The Death take recalls the pear tree where the guard actually died. Project a half-blooming tree and the brass flower over the street for a moment, then restore the street. The event did not happen at the bridge. Do not reveal the assassin or play the complete fall here. Keep the remaining frames available for the late return to the Lost Valley. First-visit interruption is a proposed story choice.
+
+## How players learn
+
+1. **Pursuit.** Teach direction through motion. No sprint button requirement. Leave the first 12 m clear. At Z 28 put one low broken course across the middle with a walk-around opening on each side. Let players jump it or go round. The supplied pursuit is a run, so do not require a jump over a pit. Only show a bound jump prompt if someone stops at the rubble. Crossing to Z 32 completes pursuit.
+2. **Combo.** After the demonstration, leave three faint notches on the floor seal. A real grounded light swing lights the first. Use fresh PlayerController.SwingId values and ComboStepIndex 0, 1 and 2 from the same player in the same light chain. Confirm CurrentAttack against the actual AttackKind enum. Follow existing SwordAttacks timing and buffering. Never score raw presses against the slower movie. A reset clears only the partial attempt. The finisher breaks a remembered obstruction into petals. Accept valid play during the demonstration. The 2.2 m combined lunge needs open space. If no one attacks, repeat once, then show the current device's light binding and “Chain three light strikes.”
+3. **Dodge.** After watching, stand in the southern half of the court. A harmless floor trace aims at each practising player, then locks orientation at the wind-up. Give each player their own trace and time it from the same move. Use a projected thrust along the locked line. At local frame 29 check that the player left the swept lane. Reward any clean sidestep, with stronger feedback for a real IsRolling transition. Walking out also worked in the memory. Do not add perfect dodge mechanics. If still inside, scatter a few petals, reset and try again. No health loss or forced stagger. Fade all traces on exit.
+4. **Parry.** Change the practice cue to a small raised blade and a closing ring. Keep the ghost demonstration harmless. Rehearse the impact once with no input required. Then offer a harmless timed contact to each practising player. Use PlayerController.Parry and the existing active window at the strike, not button-down alone. Use the actual parry logic or a read-only timing check. Never call an unguarded damage or stagger path with zero damage. Use visual and audio confirmation and reset immediately after a miss. No farming combat charges. If timing is unclear, replay at reduced demonstration speed, then restore the normal practice window.
+5. **Death.** No input test, damage, fake game over or forced character death. Let both players continue walking. After the cutoff a petal stream pulls right toward warm awnings. The left-hand ghost bridge shows several conflicting paths. Its routes are scenery only. Give the real broken lip a visible collision boundary. End this build at the village threshold with an obvious temporary stop and a checkpoint.
+
+## Co-op and pacing
+
+- At each court, demonstrate upstage while players practise in the open foreground, around X ±2 and Z 35, 53 or 71. These are suggested positions, never forced teleports. Keep actors, both players and cues readable at the shared camera's maximum spread. Small focus bias is fine. Avoid a cut or fixed camera lock.
+- One successful player opens the way. Give both individual feedback. Leave a replay point on the seal for anyone who wants to practise, including a late join. Never combine one player's attacks with the other's. A player who misses twice gets a binding-aware hint and an explicit continue option. Do not force a timed parry to progress. Use a visible fading memory seam before each court exit if needed to hold the next lesson. No invisible walls between lessons. Never let two demonstrations run at once.
+- Use existing player inputs. Pause suspends every clock. Clear stale events on leave, respawn and restart. Ignore teleports as legitimate crossings. Do not replay completed lessons automatically on backtrack. Use forward-only checkpoint orders after 0, for example Z 34, 52, 70 and 96. Ensure both players fit at each. Camera targets are real players only.
+- Treat the earlier 3–8 minute duel and 8–12 minute bridge notes as exploration estimates. At 7 m/s a direct run is much shorter. Measure new players before extending it. Do not add timers to fill minutes.
+
+## Build and test in increments
+
+First connect the street and implement pursuit and combo. Then add dodge and parry. Finally add the interrupted death and fork. Keep the Unity work local and preserve unrelated work. Rebuild from the editor builder, run EditMode tests for trigger skips, chain identity, missed timings, join/leave, pause and replay. Run PlayMode checks for both actor roots, safe co-op joins, controller response, checkpoint order and no damage or rewards. Verify a clean restart from Begin. Capture the first contact, dodge miss, parry, memory cutoff and both exit paths. Report test results and unresolved issues.

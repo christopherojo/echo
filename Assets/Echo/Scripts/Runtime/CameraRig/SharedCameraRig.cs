@@ -15,6 +15,22 @@ namespace Echo.CameraRig
         [SerializeField] CinemachineFollow _follow;
         [SerializeField] CinemachineGroupFraming _framing;
 
+        float _closestOverride;
+        Vector2 _centerOffset;
+
+        /// <summary>
+        /// A scene's own framing, without changing the shared Party asset: a closest distance (0 keeps the Party value)
+        /// and where the group sits in the frame (Cinemachine's group CenterOffset; 0 is the middle, 1 the edge).
+        /// </summary>
+        public void SetSceneFraming(float closestDistance, Vector2 centerOffset)
+        {
+            _closestOverride = closestDistance;
+            _centerOffset = centerOffset;
+            Apply();
+        }
+
+        public Vector2 CenterOffset => _centerOffset;
+
         void OnEnable()
         {
             Apply();
@@ -41,7 +57,7 @@ namespace Echo.CameraRig
                 return;
             }
 
-            float closest = _config.CameraClosestDistance;
+            float closest = _closestOverride > 0f ? _closestOverride : _config.CameraClosestDistance;
             float farthest = Mathf.Max(closest, _config.CameraFarthestDistance);
 
             // The camera's own rotation is fixed (no aim behaviour), so "back" is simply its reverse forward.
@@ -49,6 +65,7 @@ namespace Echo.CameraRig
 
             _framing.DollyRange = DollyRangeFor(closest, farthest);
             _framing.FramingSize = _config.CameraFramingSize;
+            _framing.CenterOffset = _centerOffset;
         }
     }
 }

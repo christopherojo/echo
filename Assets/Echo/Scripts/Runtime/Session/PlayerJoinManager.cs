@@ -100,11 +100,39 @@ namespace Echo.Session
             }
 
             Transform anchor = _players[0].transform;
-            Vector3 side = _cameraTransform != null
-                ? Vector3.ProjectOnPlane(_cameraTransform.right, Vector3.up).normalized
-                : Vector3.right;
-            SpawnPlayer(playerIndex, anchor.position + side * _partyConfig.JoinSpawnOffset, anchor.rotation);
+            Vector3 right = _cameraTransform != null ? _cameraTransform.right : Vector3.right;
+            Vector3 position = JoinPlacement.Choose(anchor.position, right, _partyConfig.JoinSpawnOffset, _spawnPoint.position,
+                candidate => IsSafeSpawn(candidate, anchor.position));
+            SpawnPlayer(playerIndex, position, anchor.rotation);
             RefreshDevices();
+        }
+
+        /// <summary>
+        /// Ground under the spot, room for a player's capsule, and nothing solid between it and player 1 (so a join
+        /// never lands behind a rail or wall, or over a drop).
+        /// </summary>
+        bool IsSafeSpawn(Vector3 candidate, Vector3 anchor)
+        {
+            var capsule = _playerPrefab.GetComponent<CharacterController>();
+            float radius = capsule != null ? capsule.radius : 0.4f;
+            float height = capsule != null ? capsule.height : 1.8f;
+            const float probe = 1f;
+            if (!Physics.Raycast(candidate + Vector3.up * probe, Vector3.down, out RaycastHit ground, probe + 1f,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) || ground.normal.y < 0.7f)
+            {
+                return false;
+            }
+
+            Vector3 feet = ground.point;
+            Vector3 bottom = feet + Vector3.up * (radius + 0.05f);
+            Vector3 top = feet + Vector3.up * Mathf.Max(radius + 0.05f, height - radius);
+            if (Physics.CheckCapsule(bottom, top, radius, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+
+            Vector3 eye = Vector3.up * (height * 0.5f);
+            return !Physics.Linecast(anchor + eye, feet + eye, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
         void OnLeave(InputAction.CallbackContext context)

@@ -16,17 +16,106 @@ namespace Echo.Tests.EditMode
     public class ProjectSetupTests
     {
         [Test]
-        public void BuildScenes_TitleLevelArenaTraining()
+        public void BuildScenes_TitleAwakeningArenaTraining()
         {
             string[] enabled = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
 
-            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, LevelSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath }));
+            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, AwakeningSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath }));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(TrainingSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Training));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(MenuSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.MainMenu));
-            Assert.That(System.IO.Path.GetFileNameWithoutExtension(LevelSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Level01));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(AwakeningSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Awakening));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(ArenaSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Arena));
-            Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(LevelSceneBuilder.ScenePath), Is.Not.Null);
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(LevelSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Level01));
+            Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(AwakeningSceneBuilder.ScenePath), Is.Not.Null);
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(ArenaSceneBuilder.ScenePath), Is.Not.Null);
+        }
+
+        [TestCase(typeof(PlayerJoinManager))]
+        [TestCase(typeof(OffscreenPlayerIndicators))]
+        [TestCase(typeof(Echo.CameraRig.SharedCameraRig))]
+        [TestCase(typeof(Echo.UI.PlayerHealthBars))]
+        [TestCase(typeof(Echo.Menus.PauseMenu))]
+        [TestCase(typeof(Echo.Awakening.AwakeningDirector))]
+        [TestCase(typeof(Echo.Awakening.AwakeningGuide))]
+        public void AwakeningScene_ComponentReferencesAreAllAssigned(Type componentType)
+        {
+            Scene scene = EditorSceneManager.OpenScene(AwakeningSceneBuilder.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                Component[] components = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren(componentType, true))
+                    .ToArray();
+                Assert.That(components, Is.Not.Empty, $"Awakening has no {componentType.Name}.");
+                foreach (Component component in components)
+                {
+                    AssertAllReferencesAssigned(component);
+                }
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
+        [Test]
+        public void AwakeningScene_LayoutsAppearOnce_InMetres_TreeLeftArchAhead_WithoutColliders()
+        {
+            Scene scene = EditorSceneManager.OpenScene(AwakeningSceneBuilder.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                GameObject[] roots = scene.GetRootGameObjects();
+                Assert.That(roots.Count(root => root.name == AwakeningSceneBuilder.LayoutRootName), Is.EqualTo(1));
+                Assert.That(roots.Count(root => root.name == AwakeningSceneBuilder.SceneryRootName), Is.EqualTo(1));
+                GameObject layout = roots.Single(root => root.name == AwakeningSceneBuilder.LayoutRootName);
+                GameObject scenery = roots.Single(root => root.name == AwakeningSceneBuilder.SceneryRootName);
+
+                Renderer flagstone = layout.GetComponentsInChildren<Renderer>().First(renderer => renderer.name.StartsWith("AW_Flagstone1"));
+                Assert.That(flagstone.bounds.size.x, Is.EqualTo(2f).Within(0.1f), "A flagstone spans 2 m.");
+                Assert.That(flagstone.bounds.size.z, Is.EqualTo(2f).Within(0.1f));
+
+                Bounds tree = AwakeningSceneBuilder.BoundsOf(layout, "AW_PearTree").Value;
+                Bounds arch = AwakeningSceneBuilder.BoundsOf(layout, "AW_ArchLeft").Value;
+                Assert.That(tree.center.x, Is.LessThan(-2f), "Tree on the left.");
+                Assert.That(arch.center.z, Is.GreaterThan(6f), "Arch ahead.");
+                Assert.That(layout.GetComponentsInChildren<Collider>(true), Is.Empty);
+                Assert.That(scenery.GetComponentsInChildren<Collider>(true), Is.Empty);
+
+                foreach (Renderer memory in layout.GetComponentsInChildren<Renderer>().Where(renderer => renderer.name.StartsWith("AW_HouseMemory")))
+                {
+                    Assert.That(memory.shadowCastingMode, Is.EqualTo(ShadowCastingMode.Off), "The memory house casts no shadow.");
+                }
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
+        [Test]
+        public void AwakeningRails_AreTallerThanAJump_AndTheRoadFitsTwoPlayers()
+        {
+            var movement = AssetDatabase.LoadAssetAtPath<Echo.Player.MovementConfig>(ArenaSceneBuilder.MovementConfigPath);
+            Assert.That(AwakeningSceneBuilder.RailHeight, Is.GreaterThan(movement.JumpHeight + 1.5f));
+            Assert.That(AwakeningSceneBuilder.RoadSize.x, Is.GreaterThanOrEqualTo(4f), "The 4 m opening stays clear.");
+        }
+
+        [Test]
+        public void AwakeningGuide_IsVisualOnly()
+        {
+            Scene scene = EditorSceneManager.OpenScene(AwakeningSceneBuilder.ScenePath, OpenSceneMode.Additive);
+            try
+            {
+                var guide = scene.GetRootGameObjects().Select(root => root.GetComponentInChildren<Echo.Awakening.AwakeningGuide>()).Single(found => found != null);
+                Assert.That(guide.GetComponentsInChildren<Collider>(true), Is.Empty);
+                Assert.That(guide.GetComponentInChildren<Echo.Echoes.EchoGhost>(true), Is.Null, "Not the combat echo.");
+                Assert.That(guide.Look.Model, Is.Not.Null);
+                Assert.That(guide.Look.Controller, Is.Not.Null);
+                Assert.That(guide.Look.Material, Is.Not.Null);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
         }
 
         [TestCase(typeof(PlayerJoinManager))]

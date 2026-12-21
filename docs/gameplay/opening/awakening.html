@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Echo · First steps</title>
+<style>
+*{box-sizing:border-box}body{background:#12131e;color:#f5ecd9;font:16px/1.52 system-ui;margin:0}main{width:min(95%,1500px);margin:3vh auto}a{color:#ace4de}header,nav{display:flex;gap:10px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}small{letter-spacing:2px;color:#ebbf86}h1,h2{font:normal clamp(26px,3vw,46px) Georgia;margin:8px 0 18px}h2{font-size:27px;margin:12px 0 5px}button{cursor:pointer;font:inherit;border:1px solid #525269;background:#222339;color:inherit;border-radius:7px;padding:8px 14px}button[aria-pressed=true]{background:#ebcd95;color:#141626}article{display:grid;grid-template-columns:minmax(0,2.7fr) minmax(310px,1fr);gap:2%;margin-top:20px}figure{position:relative;margin:0}img,svg{width:100%;display:block;border-radius:12px}#spot{position:absolute;border:2px solid #ffdf96;border-radius:50%;box-shadow:0 0 0 120vw #100f2055;pointer-events:none}figure{overflow:hidden}aside{background:#202234;border-radius:12px;padding:12px}p{margin:6px 0 16px}footer{margin-top:24px;color:#bbbacc}svg text{font:14px system-ui;fill:#f1e9d5}svg .tiny{font-size:12px;fill:#cdc4e0}svg .num{font-weight:bold;fill:#19152b}#planDot{transition:transform .24s} @media(max-width:840px){article{display:block}aside{max-width:480px;margin:auto}button{font-size:14px;padding:6px 8px}}
+</style>
+<main>
+<header><small>ECHO &nbsp; / &nbsp; AWAKENING &nbsp; / &nbsp; DESIGN STUDY</small><a href="AWAKENING.md">Unity brief and research ↗</a></header>
+<h1>From the pear tree to the arch</h1>
+<nav id="tabs" aria-label="Opening beats"></nav>
+<article><section>
+<figure><img id="art" src="escape-01.png" alt="Awakening gameplay target"><div id="spot"></div></figure>
+<div aria-live="polite"><h2 id="beat"></h2><p id="copy"></p></div>
+<nav><button id="compare">See Blender assembly</button><button id="toggle">Hide focus</button><button id="advance">Next beat →</button></nav>
+<footer id="caption"></footer>
+</section>
+<aside><small>BLOCKOUT &nbsp; / &nbsp; +Z UP</small>
+<svg viewBox="0 0 360 550" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Sixteen metre plaza below a four metre road. Follow the dotted path north.">
+<defs><pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse"><path d="M0 36V0H36" fill="none" stroke="#e7d3ad" stroke-opacity=".25"/></pattern></defs>
+<path id="land" d="M36 504V288H144V36H216V288H324V504Z" fill="#51475e" stroke="#a99ab6"/>
+<use href="#land" style="fill:url(#grid)"/>
+<path d="M36 504V288H144V36H216V288H324V504Z" fill="url(#grid)"/>
+<g fill="#373750"><rect x="26" y="163" width="107" height="105" rx="8"/><rect x="228" y="163" width="119" height="105" rx="8"/></g>
+<text x="36" y="191">Well</text><text x="36" y="212" class="tiny">Carrier loop</text><text x="237" y="191">Ruined house</text><text x="237" y="212" class="tiny">Merchant loop</text>
+<text x="180" y="24" text-anchor="middle">To the duel street</text>
+<path d="M144 54H216" stroke="#eaa094" stroke-width="4"/><text x="224" y="58" class="tiny">Test stop · Z 19</text>
+<circle cx="180" cy="180" r="4" fill="#bcf7e4"/><text x="224" y="145" class="tiny">Checkpoint · Z 12</text>
+<path d="M180 180L221 141" stroke="#bcf7e4" fill="none"/>
+<path d="M130 216H230" stroke="#f3ce80" stroke-dasharray="4 4" stroke-width="2"/><text x="231" y="239">Arch · Z 10</text>
+<path d="M144 270H216" stroke="#cdc4e0"/><text x="180" y="263" text-anchor="middle">4 m</text>
+<circle cx="81" cy="382" r="36" fill="#775675"/><circle cx="81" cy="382" r="14" fill="#332942"/><text x="45" y="334">Pear tree</text>
+<circle cx="180" cy="396" r="37" fill="none" stroke="#dcad68" stroke-width="2"/>
+<text x="224" y="399">Seal · 0, 0</text>
+<path d="M126 432L180 396V181" fill="none" stroke="#ffefc6" stroke-width="3" stroke-dasharray="5 6"/>
+<path d="M171 200L180 185L189 200" fill="none" stroke="#ffefc6" stroke-width="3"/>
+<circle cx="126" cy="432" r="12" fill="#ffbe63"/><circle cx="162" cy="432" r="12" fill="#82e3db"/>
+<text class="num" x="122" y="437">1</text><text class="num" x="158" y="437">2</text>
+<text x="48" y="478" class="tiny">P1 (−3, −2) · P2 joins beside P1</text>
+<text x="180" y="529" text-anchor="middle">16 × 12 m plaza · 2 m grid</text>
+<circle id="planDot" r="18" fill="none" stroke="#fff4bc" stroke-width="2.5"/>
+</svg>
+<span>Gold marks the current beat. The side islands are scenery. Only the central road leads out.</span>
+</aside></article>
+<footer>Concept frames and a Blender render. Focus circles are review annotations. <a href="index.html">Continue through the 30-minute map →</a></footer>
+</main>
+<script>
+const beats=[
+['01 Wake','Find your guard','Begin fades straight into the shared gameplay view. P1 wakes under the tree. Movement interrupts the rise. P2 appears only on join.',[30,75,16],[35,74,13],[126,432]],
+['02 Notice','One villager repeats','The bucket lifts twice at the well. Suspended drops and the doubled roof tell the same story. Keep this action quiet enough to miss.',[38,28,10],[39,28,12],[110,216]],
+['03 Follow','One memory moves forward','At first input or after a short pause, the guard beyond the seal runs north. Watch the torn cloak and loose petals. A player already ahead sees the memory reform at the arch.',[52,24,10],[50,43,10],[180,335]],
+['04 Cross','Hold the arch for the second player','A metal strike replaces the sound of steps. If the party separates, keep the road open and repeat the cue for the trailing player. Advance once everyone has crossed.',[51,16,21],[50,16,21],[180,216]],
+['05 Look ahead','The first blade meets yours','Next room preview only. The past guard parries a fractured figure. The first prototype ends on the safe landing before this lesson.',[51,46,25],null,[180,115]]]
+const el=id=>document.getElementById(id)
+let i=0,model=false,focus=true
+function show(){
+ const [label,title,copy,ref,mesh,[x,y]]=beats[i],useModel=model&&mesh
+ const [left,top,w]=useModel?mesh:ref
+ el('art').src=useModel?'../../../Art/Blender/Awakening/Expansion/AwakeningPopulated.png':i===4?'escape-02.png':'escape-01.png'
+ el('art').alt=useModel?'Blender environment without players':title
+ el('spot').style.cssText='display:'+(focus?'block':'none')+';width:'+w+'%;aspect-ratio:1;transform:translate(-50%,-50%);left:'+left+'%;top:'+top+'%'
+ el('beat').textContent=title;el('copy').textContent=copy
+ el('planDot').setAttribute('transform','translate('+x+' '+y+')')
+ el('caption').textContent=useModel?'Blender assembly • Placement reference. Players, guide and HUD are Unity work.':'Gameplay concept • The illustration shows two guards spread apart. Use the floor plan for actual join positions.'
+ el('compare').hidden=!mesh;el('compare').textContent=model?'See gameplay target':'See Blender assembly'
+ el('toggle').textContent=focus?'Hide focus':'Show focus';el('advance').textContent=i===4?'Back to start':'Next beat →'
+ Array.from(el('tabs').children).forEach((b,j)=>b.setAttribute('aria-pressed',String(j===i)))
+}
+beats.forEach(([label],j)=>{const b=document.createElement('button');b.textContent=label;b.onclick=()=>{i=j;show()};el('tabs').append(b)})
+el('compare').onclick=()=>{model=!model;show()}
+el('toggle').onclick=()=>{focus=!focus;show()}
+el('advance').onclick=()=>{i=(i+1)%beats.length;show()}
+show()
+</script></html>

@@ -422,5 +422,12 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - Numbers: `Assets/Echo/Config/PlantedEcho.asset`. Reasons: `docs/design/ECHO_CHARGES.md`, section 1.
 - Other uses for a charge are still only ideas.
 
+## D36 — Awakening replaces Level 01 as the campaign entry (2026-12-21, first pass, awaiting playtest)
+- **User's request:** build the opening from `docs/gameplay/opening/AWAKENING.md` and `READINESS.md`. Begin on the title screen loads the Awakening scene. Level 01 leaves the build list; its scene and builder stay as a test setup for falls, checkpoints and encounters.
+- **Approved assets:** the two Blender layouts, `Art/Blender/Awakening/AwakeningLayout.fbx` and `Expansion/Scenery.fbx`, are copied once into `Assets/Echo/Art/Environments/Awakening` and use flat URP palette materials. Collision is a separate invisible blockout. Villagers, creatures, sound, the wake-up animation and the duel are not in yet.
+- **Past guard (guide):** a visual-only actor with its own look asset (`AwakeningGuideLook.asset`: model, animator, material), kept apart from the combat echo (D34). It runs from the seal to the arch, waits there, repeats for whoever is behind, and plays the deflect once when the whole party is through. Timing and per-player crossing live in plain C# (`AwakeningProgress`); numbers are in `Awakening.asset`.
+- **Shared changes:** a joining player is placed beside, then on the other side of, then behind player 1, wherever there is ground, room and no wall in between. The shared camera accepts a per-scene distance and screen offset, so Awakening opens on the tree and arch without changing `Party.asset`.
+- The revised guard, cloth and assassin (`Art/Blender/OpeningCast`) wait for the user's handoff before touching the shared character pipeline.
+
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27), dynamic split-screen.

@@ -33,6 +33,12 @@ ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = os.path.abspath(next((a for a in ARGS if not a.startswith("--")), os.path.join(ROOT, "Art/Blender/out")))
 RENDER = "--no-render" not in ARGS
 EXPORT_DIR = os.path.join(ROOT, "Assets/Echo/Art/Characters/EchoGuard")
+OPENING = "--opening" in ARGS
+if OPENING:
+    import OpeningCast.cast as cast
+    OUT = os.path.join(ROOT, "Art/Blender/OpeningCast")
+    EXPORT_DIR = os.path.join(OUT, "FBX")
+    RENDER = False
 os.makedirs(OUT, exist_ok=True)
 ANIMATIONS = os.path.join(ROOT, "Art/ThirdParty/Quaternius/UAL1_Standard.fbx")
 
@@ -491,8 +497,8 @@ for v in bm.verts:
 
 def in_opening(p):
     """An upright oval framing the mask, a little pointed at the top like a drawn hood."""
-    dx = p.x / 0.072
-    dz = (p.z - face_c.z) / (0.078 if p.z > face_c.z else 0.115)
+    dx = p.x / (0.090 if OPENING else 0.072)
+    dz = (p.z - face_c.z) / ((0.108 if OPENING else 0.078) if p.z > face_c.z else 0.115)
     return p.y > hc.y + 0.02 and dx * dx + dz * dz < 1.0
 
 
@@ -635,6 +641,14 @@ def holding(name):
     return act
 
 
+if OPENING:
+    cast.upgrade(globals())
+    for item in guard_col.objects:
+        if item.type == "MESH":
+            item.hide_viewport = True
+    if "--fit" in ARGS:
+        import sword_swings
+        sword_swings.SWINGS = {"Guard_Idle": dict(keys=[(0, {}, "linear")])}
 armature.animation_data_create()
 swings = build_swings(armature, actions["Sword_Idle"])
 print("[Echo] swings:", ", ".join(swings))
@@ -712,6 +726,14 @@ def render_previews():
 
 if RENDER:
     render_previews()
+if OPENING:
+    for item in guard_col.objects:
+        item.hide_viewport = False
+    cast.preview(globals())
+    if "--fit" in ARGS:
+        pose(idle, 1)
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "Fitting.blend"))
+        sys.exit(0)
 pose(idle, 1)
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, "echo_guard.blend"))
 print("[Echo] Rendered turnaround, close-up and poses to", OUT)

@@ -77,16 +77,37 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Title_ShowsMenuWithFirstItemSelected_AndPlayLoadsTheLevel()
+        public IEnumerator Title_ShowsMenuWithBeginSelected_AndBeginLoadsAwakening()
         {
             yield return Load(SceneNames.MainMenu);
             var title = Object.FindAnyObjectByType<TitleMenu>();
             Assert.That(title.Stack.Current.Name, Is.EqualTo("Title"));
-            Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo("Play Level 01"));
+            Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo(TitleMenu.BeginLabel));
 
-            Click(title.Stack, "Play Level 01");
-            yield return WaitForScene(SceneNames.Level01);
+            Click(title.Stack, TitleMenu.BeginLabel);
+            yield return WaitForScene(SceneNames.Awakening);
             Assert.That(Object.FindAnyObjectByType<PlayerJoinManager>().Players.Count, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator BeginWithTheGamepad_DoesNotSwingOrJump_InAwakening()
+        {
+            yield return Load(SceneNames.MainMenu);
+            Assume.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo(TitleMenu.BeginLabel));
+
+            // Submit on the gamepad's south button, held through the load.
+            Press(_gamepad.buttonSouth);
+            yield return WaitForScene(SceneNames.Awakening);
+            PlayerController player = Object.FindAnyObjectByType<PlayerJoinManager>().Players[0];
+            float startY = player.transform.position.y;
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.That(player.IsAttacking, Is.False, "The menu confirm must not swing the sword.");
+                yield return null;
+            }
+
+            Release(_gamepad.buttonSouth);
+            Assert.That(player.transform.position.y, Is.LessThan(startY + 0.2f), "Nor jump.");
         }
 
         [UnityTest]
@@ -113,7 +134,7 @@ namespace Echo.Tests.PlayMode
         [UnityTest]
         public IEnumerator Esc_PausesEveryone_AndEscAgainResumes()
         {
-            yield return Load(SceneNames.Level01);
+            yield return Load(SceneNames.Awakening);
             var pause = Object.FindAnyObjectByType<PauseMenu>();
             PlayerController player = Object.FindAnyObjectByType<PlayerJoinManager>().Players[0];
 
@@ -165,7 +186,7 @@ namespace Echo.Tests.PlayMode
         [UnityTest]
         public IEnumerator Pause_Restart_ReloadsTheScene()
         {
-            yield return Load(SceneNames.Level01);
+            yield return Load(SceneNames.Awakening);
             var pause = Object.FindAnyObjectByType<PauseMenu>();
             pause.Open();
             yield return null;
@@ -174,7 +195,7 @@ namespace Echo.Tests.PlayMode
             yield return null;
             yield return null;
 
-            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneNames.Level01));
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneNames.Awakening));
             Assert.That(Object.FindAnyObjectByType<PauseMenu>(), Is.Not.SameAs(pause));
             Assert.That(Time.timeScale, Is.EqualTo(1f));
         }

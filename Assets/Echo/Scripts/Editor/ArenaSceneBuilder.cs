@@ -155,7 +155,10 @@ namespace Echo.Editor
             return (joinManager, hud);
         }
 
-        /// <summary>Build scenes: the title screen first (what the Windows build starts in), then the level, arena and training ground.</summary>
+        /// <summary>
+        /// Build scenes: the title screen first (what the Windows build starts in), then Awakening (the campaign's first
+        /// scene), the arena and the training ground. Level 01 is no longer built; its scene stays as a test setup.
+        /// </summary>
         internal static void RegisterBuildScenes()
         {
             var scenes = new System.Collections.Generic.List<EditorBuildSettingsScene>();
@@ -164,9 +167,9 @@ namespace Echo.Editor
                 scenes.Add(new EditorBuildSettingsScene(MenuSceneBuilder.ScenePath, true));
             }
 
-            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(LevelSceneBuilder.ScenePath) != null)
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(AwakeningSceneBuilder.ScenePath) != null)
             {
-                scenes.Add(new EditorBuildSettingsScene(LevelSceneBuilder.ScenePath, true));
+                scenes.Add(new EditorBuildSettingsScene(AwakeningSceneBuilder.ScenePath, true));
             }
 
             scenes.Add(new EditorBuildSettingsScene(ScenePath, true));

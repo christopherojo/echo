@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0624d6ba6e5e97b4a853bcaaf7c85a77, type: 3}
+  m_Name: Awakening
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Awakening.AwakeningConfig
+  GuidePath:
+  - {x: 0, y: 0, z: 1.5}
+  - {x: 0, y: 0, z: 6}
+  - {x: 0, y: 0, z: 10}
+  GuideSpeed: 5
+  IdleStartDelay: 1.5
+  PassMargin: 1
+  FadeSpeed: 3
+  FaintAlpha: 0.45
+  RepeatDelay: 6
+  ProgressStep: 1
+  RepeatLead: 2
+  HintAfterRepeats: 2
+  CrossingZ: 10
+  LandingCheckpoint: {x: 0, y: 0, z: 12}
+  CameraPitch: 29
+  CameraDistance: 20.5
+  OpeningFocus: {x: 0, y: 0, z: 3.9}
+  OpeningFocusWeight: 1
+  FocusFadeStartZ: -1
+  FocusFadeEndZ: 6

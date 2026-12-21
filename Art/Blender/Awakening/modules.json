@@ -1,0 +1,2884 @@
+{
+  "modules": {
+    "Flagstone1": {
+      "pivot": "top centre 2 x 2",
+      "triangles": 536,
+      "bounds_m": [
+        [
+          -1.0,
+          -1.0,
+          -0.435
+        ],
+        [
+          1.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "joint",
+        "pale",
+        "stone",
+        "cool"
+      ]
+    },
+    "Flagstone2": {
+      "pivot": "top centre 2 x 2",
+      "triangles": 536,
+      "bounds_m": [
+        [
+          -1.0,
+          -1.0,
+          -0.435
+        ],
+        [
+          1.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "joint",
+        "pale",
+        "stone",
+        "cool"
+      ]
+    },
+    "Flagstone3": {
+      "pivot": "top centre 2 x 2",
+      "triangles": 536,
+      "bounds_m": [
+        [
+          -1.0,
+          -1.0,
+          -0.435
+        ],
+        [
+          1.0,
+          1.0,
+          0.0
+        ]
+      ],
+      "materials": [
+        "joint",
+        "pale",
+        "cool",
+        "stone"
+      ]
+    },
+    "Rim": {
+      "pivot": "top centre, courses below floor",
+      "triangles": 308,
+      "bounds_m": [
+        [
+          -1.0,
+          -0.325,
+          -1.875
+        ],
+        [
+          1.0,
+          0.325,
+          -0.405
+        ]
+      ],
+      "materials": [
+        "pale",
+        "stone"
+      ]
+    },
+    "WallBreak": {
+      "pivot": "base centre",
+      "triangles": 132,
+      "bounds_m": [
+        [
+          -1.0,
+          -0.23,
+          0.0
+        ],
+        [
+          1.0,
+          0.23,
+          0.64
+        ]
+      ],
+      "materials": [
+        "pale"
+      ]
+    },
+    "Wall": {
+      "pivot": "base centre",
+      "triangles": 308,
+      "bounds_m": [
+        [
+          -1.0,
+          -0.23,
+          0.0
+        ],
+        [
+          1.0,
+          0.23,
+          0.96
+        ]
+      ],
+      "materials": [
+        "cool",
+        "stone",
+        "pale"
+      ]
+    },
+    "ArchLeft": {
+      "pivot": "base of pier, arch extends right",
+      "triangles": 748,
+      "bounds_m": [
+        [
+          -0.455,
+          -0.465,
+          0.0
+        ],
+        [
+          1.7805,
+          0.465,
+          6.1813
+        ]
+      ],
+      "materials": [
+        "cool",
+        "pale",
+        "stone",
+        "chalk"
+      ]
+    },
+    "ArchRight": {
+      "pivot": "base of shattered pier",
+      "triangles": 396,
+      "bounds_m": [
+        [
+          -0.425,
+          -0.42,
+          0.0
+        ],
+        [
+          0.425,
+          0.42,
+          3.7668
+        ]
+      ],
+      "materials": [
+        "pale",
+        "stone",
+        "cool",
+        "chalk",
+        "ash"
+      ]
+    },
+    "PearSeal": {
+      "pivot": "overlay at plaza origin",
+      "triangles": 2780,
+      "bounds_m": [
+        [
+          -2.101,
+          -2.101,
+          0.0012
+        ],
+        [
+          2.101,
+          2.101,
+          0.0288
+        ]
+      ],
+      "materials": [
+        "brass",
+        "bright"
+      ]
+    },
+    "PearTree": {
+      "pivot": "foot of trunk",
+      "triangles": 5200,
+      "bounds_m": [
+        [
+          -2.9058,
+          -2.7246,
+          -0.3696
+        ],
+        [
+          3.5993,
+          2.1786,
+          5.6751
+        ]
+      ],
+      "materials": [
+        "bark",
+        "wood",
+        "oak",
+        "pear"
+      ]
+    },
+    "PearBloom": {
+      "pivot": "align to PearTree origin",
+      "triangles": 18000,
+      "bounds_m": [
+        [
+          -3.2333,
+          -1.8212,
+          2.3652
+        ],
+        [
+          3.8155,
+          1.527,
+          5.7449
+        ]
+      ],
+      "materials": [
+        "moss",
+        "bloom",
+        "bright",
+        "petal",
+        "oak"
+      ]
+    },
+    "Petals": {
+      "pivot": "ground",
+      "triangles": 580,
+      "bounds_m": [
+        [
+          -0.8984,
+          -0.4659,
+          0.002
+        ],
+        [
+          0.8861,
+          0.4742,
+          0.036
+        ]
+      ],
+      "materials": [
+        "bright",
+        "petal",
+        "bloom"
+      ]
+    },
+    "Grass": {
+      "pivot": "ground",
+      "triangles": 180,
+      "bounds_m": [
+        [
+          -0.5246,
+          -0.1899,
+          -0.0287
+        ],
+        [
+          0.4503,
+          0.2054,
+          0.3002
+        ]
+      ],
+      "materials": [
+        "moss",
+        "leaf"
+      ]
+    },
+    "Marker": {
+      "pivot": "ground",
+      "triangles": 128,
+      "bounds_m": [
+        [
+          -0.2212,
+          -0.18,
+          0.0
+        ],
+        [
+          0.2212,
+          0.16,
+          0.9412
+        ]
+      ],
+      "materials": [
+        "pale",
+        "chalk",
+        "bronze",
+        "brass"
+      ]
+    },
+    "Well": {
+      "pivot": "ground",
+      "triangles": 1772,
+      "bounds_m": [
+        [
+          -1.265,
+          -1.0441,
+          0.0
+        ],
+        [
+          1.265,
+          1.0441,
+          2.97
+        ]
+      ],
+      "materials": [
+        "pale",
+        "stone",
+        "cool",
+        "wood",
+        "oak",
+        "brass"
+      ]
+    },
+    "HouseRuin": {
+      "pivot": "same centre, front faces south",
+      "triangles": 3892,
+      "bounds_m": [
+        [
+          -2.92,
+          -2.635,
+          0.0
+        ],
+        [
+          2.92,
+          2.635,
+          4.9947
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "root",
+        "tile"
+      ]
+    },
+    "HouseMemory": {
+      "pivot": "same centre, front faces south",
+      "triangles": 7108,
+      "bounds_m": [
+        [
+          -2.92,
+          -2.635,
+          0.0
+        ],
+        [
+          2.92,
+          2.635,
+          4.9947
+        ]
+      ],
+      "materials": [
+        "wood",
+        "oak",
+        "plaster",
+        "bright",
+        "root",
+        "tile"
+      ]
+    },
+    "Table": {
+      "pivot": "ground",
+      "triangles": 304,
+      "bounds_m": [
+        [
+          -1.05,
+          -0.485,
+          0.0
+        ],
+        [
+          1.05,
+          0.485,
+          1.1
+        ]
+      ],
+      "materials": [
+        "oak",
+        "wood",
+        "pale"
+      ]
+    },
+    "Drift": {
+      "pivot": "floating centre",
+      "triangles": 220,
+      "bounds_m": [
+        [
+          -0.6515,
+          -0.4146,
+          -0.3882
+        ],
+        [
+          0.5375,
+          0.4387,
+          0.5185
+        ]
+      ],
+      "materials": [
+        "stone",
+        "pale"
+      ]
+    },
+    "Drop": {
+      "pivot": "floating centre",
+      "triangles": 108,
+      "bounds_m": [
+        [
+          -0.1398,
+          -0.147,
+          -0.255
+        ],
+        [
+          0.1398,
+          0.147,
+          0.38
+        ]
+      ],
+      "materials": [
+        "water"
+      ]
+    }
+  },
+  "palette": {
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  },
+  "unity": [
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        -7,
+        0,
+        -5
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -7,
+        0,
+        -5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        -5,
+        0,
+        -5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -5,
+        0,
+        -5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -3,
+        0,
+        -5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -3,
+        0,
+        -5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        -1,
+        0,
+        -5
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -1,
+        0,
+        -5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        1,
+        0,
+        -5
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        1,
+        0,
+        -5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        3,
+        0,
+        -5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        3,
+        0,
+        -5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        5,
+        0,
+        -5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        5,
+        0,
+        -5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        7,
+        0,
+        -5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        7,
+        0,
+        -5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -7.68,
+        0,
+        -5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -7.3,
+        0,
+        -4.75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        7.68,
+        0,
+        -5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Wall",
+      "position": [
+        7.77,
+        0,
+        -5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        7.3,
+        0,
+        -4.75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -7,
+        0,
+        -3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -5,
+        0,
+        -3
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        -3,
+        0,
+        -3
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        -1,
+        0,
+        -3
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        1,
+        0,
+        -3
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        3,
+        0,
+        -3
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        5,
+        0,
+        -3
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        7,
+        0,
+        -3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -7.68,
+        0,
+        -3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        -7.53,
+        0,
+        -3.83
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -7.3,
+        0,
+        -2.75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        7.68,
+        0,
+        -3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_WallBreak",
+      "position": [
+        7.77,
+        0,
+        -3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        7.53,
+        0,
+        -3.83
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        7.3,
+        0,
+        -2.75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -7,
+        0,
+        -1
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -5,
+        0,
+        -1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -3,
+        0,
+        -1
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -1,
+        0,
+        -1
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        1,
+        0,
+        -1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        3,
+        0,
+        -1
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        5,
+        0,
+        -1
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        7,
+        0,
+        -1
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -7.68,
+        0,
+        -1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -7.3,
+        0,
+        -0.75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        7.68,
+        0,
+        -1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Wall",
+      "position": [
+        7.77,
+        0,
+        -1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        7.3,
+        0,
+        -0.75
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        -7,
+        0,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -5,
+        0,
+        1
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        -3,
+        0,
+        1
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -1,
+        0,
+        1
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        1,
+        0,
+        1
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        3,
+        0,
+        1
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        5,
+        0,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        7,
+        0,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -7.68,
+        0,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        -7.53,
+        0,
+        0.17000000000000004
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -7.3,
+        0,
+        1.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        7.68,
+        0,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_WallBreak",
+      "position": [
+        7.77,
+        0,
+        1
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        7.53,
+        0,
+        0.17000000000000004
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        7.3,
+        0,
+        1.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        -7,
+        0,
+        3
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -5,
+        0,
+        3
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -3,
+        0,
+        3
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        -1,
+        0,
+        3
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        1,
+        0,
+        3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        3,
+        0,
+        3
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        5,
+        0,
+        3
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        7,
+        0,
+        3
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -7.68,
+        0,
+        3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -7.3,
+        0,
+        3.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        7.68,
+        0,
+        3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Wall",
+      "position": [
+        7.77,
+        0,
+        3
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        7.3,
+        0,
+        3.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -7,
+        0,
+        5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -7,
+        0,
+        5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -5,
+        0,
+        5
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -5,
+        0,
+        5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -3,
+        0,
+        5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -3,
+        0,
+        5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -1,
+        0,
+        5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        1,
+        0,
+        5
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        3,
+        0,
+        5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        3,
+        0,
+        5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        5,
+        0,
+        5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        5,
+        0,
+        5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        7,
+        0,
+        5
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        7,
+        0,
+        5.68
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -7.68,
+        0,
+        5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_WallBreak",
+      "position": [
+        -7.77,
+        0,
+        5
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        -7.53,
+        0,
+        4.17
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -7.3,
+        0,
+        5.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        7.68,
+        0,
+        5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_WallBreak",
+      "position": [
+        7.77,
+        0,
+        5
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        7.53,
+        0,
+        4.17
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        7.3,
+        0,
+        5.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        -1,
+        0,
+        7
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        1,
+        0,
+        7
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -1.68,
+        0,
+        7
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Wall",
+      "position": [
+        -1.77,
+        0,
+        7
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -1.3,
+        0,
+        7.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        1.68,
+        0,
+        7
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Wall",
+      "position": [
+        1.77,
+        0,
+        7
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        1.3,
+        0,
+        7.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -1,
+        0,
+        9
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        1,
+        0,
+        9
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -1.68,
+        0,
+        9
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        -1.53,
+        0,
+        8.17
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -1.3,
+        0,
+        9.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        1.68,
+        0,
+        9
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        1.53,
+        0,
+        8.17
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        1.3,
+        0,
+        9.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -1,
+        0,
+        11
+      ],
+      "yaw": -270.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        1,
+        0,
+        11
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -1.68,
+        0,
+        11
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -1.3,
+        0,
+        11.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        1.68,
+        0,
+        11
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        1.3,
+        0,
+        11.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -1,
+        0,
+        13
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        1,
+        0,
+        13
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -1.68,
+        0,
+        13
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_WallBreak",
+      "position": [
+        -1.77,
+        0,
+        13
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        -1.53,
+        0,
+        12.17
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -1.3,
+        0,
+        13.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        1.68,
+        0,
+        13
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_WallBreak",
+      "position": [
+        1.77,
+        0,
+        13
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        1.53,
+        0,
+        12.17
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        1.3,
+        0,
+        13.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -1,
+        0,
+        15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone2",
+      "position": [
+        1,
+        0,
+        15
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -1.68,
+        0,
+        15
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Wall",
+      "position": [
+        -1.77,
+        0,
+        15
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -1.3,
+        0,
+        15.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        1.68,
+        0,
+        15
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Wall",
+      "position": [
+        1.77,
+        0,
+        15
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        1.3,
+        0,
+        15.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        -1,
+        0,
+        17
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        1,
+        0,
+        17
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -1.68,
+        0,
+        17
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_WallBreak",
+      "position": [
+        -1.77,
+        0,
+        17
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        -1.53,
+        0,
+        16.17
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -1.3,
+        0,
+        17.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        1.68,
+        0,
+        17
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_WallBreak",
+      "position": [
+        1.77,
+        0,
+        17
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Marker",
+      "position": [
+        1.53,
+        0,
+        16.17
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        1.3,
+        0,
+        17.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -1,
+        0,
+        19
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Flagstone3",
+      "position": [
+        1,
+        0,
+        19
+      ],
+      "yaw": -180.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -1.68,
+        0,
+        19
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Wall",
+      "position": [
+        -1.77,
+        0,
+        19
+      ],
+      "yaw": 90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -1.3,
+        0,
+        19.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        1.68,
+        0,
+        19
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Wall",
+      "position": [
+        1.77,
+        0,
+        19
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        1.3,
+        0,
+        19.25
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "AW_PearTree",
+      "position": [
+        -5.48,
+        0,
+        0.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_PearBloom",
+      "position": [
+        -5.48,
+        0,
+        0.8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_PearSeal",
+      "position": [
+        0,
+        0,
+        0
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Petals",
+      "position": [
+        -6.177110513380841,
+        0,
+        0.9484469276062519
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Petals",
+      "position": [
+        -4.08986581407474,
+        0,
+        -2.1054325049507594
+      ],
+      "yaw": -57.2958
+    },
+    {
+      "module": "AW_Petals",
+      "position": [
+        -5.711282213672511,
+        0,
+        0.7794593548793616
+      ],
+      "yaw": -114.5916
+    },
+    {
+      "module": "AW_Petals",
+      "position": [
+        -4.0387047686738775,
+        0,
+        0.5137010886868527
+      ],
+      "yaw": -171.8873
+    },
+    {
+      "module": "AW_Petals",
+      "position": [
+        -5.064507996268091,
+        0,
+        -2.265882345004808
+      ],
+      "yaw": -229.1831
+    },
+    {
+      "module": "AW_Petals",
+      "position": [
+        -2.957695883476017,
+        0,
+        -1.0741378859025859
+      ],
+      "yaw": -286.4789
+    },
+    {
+      "module": "AW_Petals",
+      "position": [
+        -2.966903640885204,
+        0,
+        2.444079311641473
+      ],
+      "yaw": -343.7747
+    },
+    {
+      "module": "AW_Petals",
+      "position": [
+        -3.524228784137484,
+        0,
+        2.4047138714190153
+      ],
+      "yaw": -401.0705
+    },
+    {
+      "module": "AW_Petals",
+      "position": [
+        -4.879351964928459,
+        0,
+        -1.1706178740356967
+      ],
+      "yaw": -458.3662
+    },
+    {
+      "module": "AW_Petals",
+      "position": [
+        -5.716247101656505,
+        0,
+        -2.252373913284898
+      ],
+      "yaw": -515.662
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        3.234603988808745,
+        0,
+        -5.6
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        5.838945673616383,
+        0,
+        5.6
+      ],
+      "yaw": -57.2958
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        5.090347605347917,
+        0,
+        -5.6
+      ],
+      "yaw": -114.5916
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -4.14000184200505,
+        0,
+        -5.6
+      ],
+      "yaw": -171.8873
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        4.468541891502241,
+        0,
+        5.6
+      ],
+      "yaw": -229.1831
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        2.719785849693979,
+        0,
+        5.6
+      ],
+      "yaw": -286.4789
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        0.6672315587068418,
+        0,
+        5.6
+      ],
+      "yaw": -343.7747
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -5.0415626911671225,
+        0,
+        5.6
+      ],
+      "yaw": -401.0705
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        0.5222212762770271,
+        0,
+        -5.6
+      ],
+      "yaw": -458.3662
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -1.0981044495818617,
+        0,
+        -5.6
+      ],
+      "yaw": -515.662
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -4.215554343456523,
+        0,
+        5.6
+      ],
+      "yaw": -572.9578
+    },
+    {
+      "module": "AW_Grass",
+      "position": [
+        -1.9665550467751167,
+        0,
+        -5.6
+      ],
+      "yaw": -630.2536
+    },
+    {
+      "module": "AW_ArchLeft",
+      "position": [
+        -2.32,
+        0,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_ArchRight",
+      "position": [
+        2.32,
+        0,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -3,
+        -1,
+        8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -3,
+        -1,
+        7.32
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -3,
+        -1,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -3,
+        -1,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -5,
+        -1,
+        8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -5,
+        -1,
+        7.32
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -5,
+        -1,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -5,
+        -1,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -7,
+        -1,
+        8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        -7,
+        -1,
+        7.32
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -7,
+        -1,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        -7,
+        -1,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        3,
+        -1,
+        8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        3,
+        -1,
+        7.32
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        3,
+        -1,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        3,
+        -1,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        5,
+        -1,
+        8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        5,
+        -1,
+        7.32
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        5,
+        -1,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        5,
+        -1,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        7,
+        -1,
+        8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        7,
+        -1,
+        7.32
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        7,
+        -1,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        7,
+        -1,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        9,
+        -1,
+        8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        9,
+        -1,
+        7.32
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        9,
+        -1,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        9,
+        -1,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        11,
+        -1,
+        8
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Rim",
+      "position": [
+        11,
+        -1,
+        7.32
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        11,
+        -1,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Flagstone1",
+      "position": [
+        11,
+        -1,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Well",
+      "position": [
+        -3.86,
+        -1,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_HouseRuin",
+      "position": [
+        7,
+        -1,
+        10
+      ],
+      "yaw": 13.751
+    },
+    {
+      "module": "AW_HouseMemory",
+      "position": [
+        8.25,
+        -0.76,
+        11.6
+      ],
+      "yaw": 13.751
+    },
+    {
+      "module": "AW_Table",
+      "position": [
+        6.8,
+        -1,
+        7.6
+      ],
+      "yaw": 13.751
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -10.584497092928384,
+        -1.1746675373204214,
+        12.864914975037465
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        13.493009899520388,
+        -0.5459125102850537,
+        1.4644877345052132
+      ],
+      "yaw": -57.2958
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        11.921665154399893,
+        0.32384777505285545,
+        9.431310786943195
+      ],
+      "yaw": -114.5916
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        10.912365023053459,
+        -0.8767366654965789,
+        8.004061515503459
+      ],
+      "yaw": -171.8873
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        9.208674991498196,
+        1.0549599237556748,
+        8.108313720447365
+      ],
+      "yaw": -229.1831
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        13.35364214703509,
+        -0.7818289427446503,
+        10.496705255270598
+      ],
+      "yaw": -286.4789
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -12.92935650192012,
+        -2.35857225755757,
+        4.957068196605402
+      ],
+      "yaw": -343.7747
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -9.007215085009097,
+        1.0601264278038016,
+        -3.501743391576721
+      ],
+      "yaw": -401.0705
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        11.410932732598383,
+        1.8459307259538393,
+        4.081828941492816
+      ],
+      "yaw": -458.3662
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -10.814643086508159,
+        1.3184586394261952,
+        0.618474453564759
+      ],
+      "yaw": -515.662
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        13.61778896896347,
+        -2.562985029564012,
+        13.080578176561037
+      ],
+      "yaw": -572.9578
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        8.931567018430638,
+        -2.9842160046794897,
+        -0.3995147365615206
+      ],
+      "yaw": -630.2536
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        10.970111018128947,
+        -0.9979145126081752,
+        11.761317518402675
+      ],
+      "yaw": -687.5494
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -13.723746087635064,
+        2.7432795688080143,
+        14.712839909026748
+      ],
+      "yaw": -744.8451
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        12.579655226001542,
+        -2.959365974595615,
+        -2.6049142074593785
+      ],
+      "yaw": -802.1409
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        9.743099861840877,
+        -2.6019732374824347,
+        4.261510531950492
+      ],
+      "yaw": -859.4367
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        12.11749509900859,
+        -2.4218676166398927,
+        3.010030401534329
+      ],
+      "yaw": -916.7325
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -11.65909109455262,
+        2.217763726228265,
+        -2.7979362867630826
+      ],
+      "yaw": -974.0283
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -9.892804571559015,
+        -2.36253252329834,
+        17.88436824667025
+      ],
+      "yaw": -1031.324
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        13.27246642036732,
+        -0.2833734429083563,
+        4.424444514984158
+      ],
+      "yaw": -1088.6198
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        9.54299506494997,
+        -0.642711239935359,
+        1.6250012198263404
+      ],
+      "yaw": -1145.9156
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        9.668855511510316,
+        -1.9696507802150638,
+        5.304557622228158
+      ],
+      "yaw": -1203.2114
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -9.28655171843651,
+        -2.809245974339727,
+        7.761543183464481
+      ],
+      "yaw": -1260.5071
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        13.356421113369674,
+        -2.6075704873298733,
+        -2.937532443182803
+      ],
+      "yaw": -1317.8029
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -12.451055678245954,
+        2.917094608276842,
+        2.876167008361546
+      ],
+      "yaw": -1375.0987
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        12.82387244030382,
+        0.9841836458902158,
+        12.823999048325206
+      ],
+      "yaw": -1432.3945
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        10.684398079816926,
+        1.563908506558314,
+        9.805064068890136
+      ],
+      "yaw": -1489.6903
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -12.003427506641653,
+        -2.1492077538081515,
+        11.500363545278473
+      ],
+      "yaw": -1546.986
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -10.330240570741942,
+        0.7094927372933237,
+        15.082114576618824
+      ],
+      "yaw": -1604.2818
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        10.73040736152082,
+        -1.0868079104984858,
+        -3.006793814228867
+      ],
+      "yaw": -1661.5776
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -9.798088023124825,
+        -1.6825219233337156,
+        11.162299750155313
+      ],
+      "yaw": -1718.8734
+    },
+    {
+      "module": "AW_Drift",
+      "position": [
+        -9.954446430832643,
+        0.4935466618931965,
+        2.23464039676988
+      ],
+      "yaw": -1776.1692
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        -8.269448028985881,
+        3.0473883223007725,
+        2.860891404167069
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        -8.066499909702136,
+        1.7767806199806029,
+        -1.4912196189486822
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        -8.408293123588427,
+        1.312517904326491,
+        5.387758351482798
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        -7.667064040088428,
+        2.7445254436317064,
+        3.7806954607775767
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        -8.056198900497343,
+        2.4112525745568973,
+        -1.8482001755079733
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        -8.313045025707515,
+        1.9828881921257602,
+        -2.1469681273158643
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        -8.276475098063935,
+        1.948266724564324,
+        0.6014129387540628
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        -9.105453176320726,
+        1.3605228035274886,
+        5.654889723800883
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        8.138152824584028,
+        2.141483683900644,
+        5.371718598434521
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        8.583336300770869,
+        3.0547296178231518,
+        -1.9936444748336304
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        -8.939705227164758,
+        3.6572459960679473,
+        -1.3289752238212855
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        9.202563426984582,
+        2.5071000207302516,
+        3.754953511276499
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_Drop",
+      "position": [
+        8.210359933502868,
+        1.5404554503521695,
+        0.9947057029480266
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_ArchLeft",
+      "position": [
+        -11,
+        0,
+        16
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_ArchLeft",
+      "position": [
+        -8,
+        -1,
+        15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_ArchLeft",
+      "position": [
+        10,
+        -1,
+        18
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "AW_ArchLeft",
+      "position": [
+        -4,
+        0,
+        21
+      ],
+      "yaw": -0.0
+    }
+  ]
+}

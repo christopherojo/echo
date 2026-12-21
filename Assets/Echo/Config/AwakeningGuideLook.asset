@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cc6b8f01c668e1046945d03afc7c0a91, type: 3}
+  m_Name: AwakeningGuideLook
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Awakening.AwakeningGuideLook
+  Model: {fileID: 919132149155446097, guid: d74c0b8c44752114b9d93c9a62cbb1ba, type: 3}
+  Controller: {fileID: 9100000, guid: 94a424fa5c90c2645a391496dc4aa6c9, type: 2}
+  Material: {fileID: 2100000, guid: 1f6f64ff0b99b5b40beed2abfd030e3d, type: 2}
+  ModelYaw: 180
+  Scale: 1
+  IdleState: Idle
+  JogState: Jog
+  HoldState: Hold
+  StrikeState: Strike
+  AlphaProperty: _Alpha
+  Alpha: 0.6
