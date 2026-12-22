@@ -27,6 +27,7 @@ Material:
     m_Floats:
     - _Alpha: 0.4
     - _DstBlend: 10
+    - _Shade: 1
     - _SrcBlend: 5
     - _Strength: 1.4
     - _ZWrite: 0

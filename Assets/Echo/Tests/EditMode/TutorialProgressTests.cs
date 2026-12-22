@@ -172,6 +172,23 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void Combo_BrokenChains_ShowTheHint_AndOpenTheWay_WithoutPassing()
+        {
+            Walk(30f, 32.5f);
+            Run(3.1f, At(1, 33f));
+            for (int i = 1; i < _config.ComboMissesForHint; i++)
+            {
+                Assert.That(_progress.ReportMiss(Lesson.Combo, 1), Is.False);
+            }
+
+            Assert.That(_progress.IsSeamOpen(Lesson.Combo), Is.False);
+            Assert.That(_progress.ReportMiss(Lesson.Combo, 1), Is.True);
+            Assert.That(_progress.HintVisible(Lesson.Combo), Is.True);
+            Assert.That(_progress.IsSeamOpen(Lesson.Combo), Is.True);
+            Assert.That(_progress.IsDone(Lesson.Combo), Is.False);
+        }
+
+        [Test]
         public void Reminder_ProgressResetsTheWait_MissesAndWanderingDoNot()
         {
             Walk(30f, 32.5f);

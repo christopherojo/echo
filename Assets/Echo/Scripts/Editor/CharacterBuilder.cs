@@ -20,6 +20,8 @@ namespace Echo.Editor
         public const string MaterialsJsonPath = Folder + "/EchoGuard.materials.json";
         public const string ControllerPath = Folder + "/EchoGuard.controller";
         public const string MaterialsFolder = Folder + "/Materials";
+        /// <summary>Where Blender writes the model; it is copied into the project on every build.</summary>
+        const string ModelSource = "Art/Blender/Claude/EchoGuard";
         /// <summary>Every clip the player plays, baked on the model's own skeleton in Blender.</summary>
         public const string AnimationsPath = Folder + "/EchoGuard_Animations.fbx";
 
@@ -40,6 +42,8 @@ namespace Echo.Editor
             public bool shade;
             public float strength;
             public float alpha = 1f;
+            /// <summary>How bright the shadow side is, 0 to 1; 0 keeps the shader's own. Set ones are also tinted violet.</summary>
+            public float shadow;
         }
 
         /// <summary>The imported character model, or null when it has not been exported from Blender yet.</summary>
@@ -110,6 +114,7 @@ namespace Echo.Editor
 
         static void ImportModel()
         {
+            CopyModel(ModelSource, Folder, "EchoGuard");
             var importer = (ModelImporter)AssetImporter.GetAtPath(ModelPath);
             importer.animationType = ModelImporterAnimationType.Generic;
             importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
@@ -119,6 +124,7 @@ namespace Echo.Editor
             importer.importLights = false;
             importer.importVisibility = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            ClearRemaps(importer);
             foreach (KeyValuePair<string, Material> pair in BuildMaterials(MaterialsJsonPath, MaterialsFolder))
             {
                 importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), pair.Key), pair.Value);
@@ -126,6 +132,29 @@ namespace Echo.Editor
 
             importer.SaveAndReimport();
             CheckAvatar(ModelPath);
+        }
+
+        /// <summary>Brings a character's files over from its Blender folder: the model, its materials list, and its clips when it has its own.</summary>
+        internal static void CopyModel(string source, string destination, string name)
+        {
+            foreach (string file in new[] { $"{name}.fbx", $"{name}.materials.json", $"{name}_Animations.fbx" })
+            {
+                if (File.Exists($"{source}/{file}"))
+                {
+                    ArenaSceneBuilder.EnsureFolder(destination);
+                    File.Copy($"{source}/{file}", $"{destination}/{file}", true);
+                    AssetDatabase.ImportAsset($"{destination}/{file}", ImportAssetOptions.ForceUpdate);
+                }
+            }
+        }
+
+        /// <summary>Forgets the material links of the model this one replaces.</summary>
+        internal static void ClearRemaps(ModelImporter importer)
+        {
+            foreach (AssetImporter.SourceAssetIdentifier old in new List<AssetImporter.SourceAssetIdentifier>(importer.GetExternalObjectMap().Keys))
+            {
+                importer.RemoveRemap(old);
+            }
         }
 
         static void CheckAvatar(string path)
@@ -172,6 +201,11 @@ namespace Echo.Editor
                 {
                     material.SetColor("_Albedo", color);
                     material.SetFloat("_UseShade", entry.shade ? 1f : 0f);
+                    if (entry.shadow > 0f)
+                    {
+                        material.SetFloat("_ShadowTint", entry.shadow);
+                        material.SetColor("_ShadowHue", new Color(0.9f, 0.84f, 1.05f));
+                    }
                 }
 
                 EditorUtility.SetDirty(material);

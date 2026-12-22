@@ -1,0 +1,14 @@
+{
+  "EG_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "EG_echo": {
+    "kind": "glow",
+    "color": "#f2c14e",
+    "strength": 2.4,
+    "alpha": 1.0
+  }
+}

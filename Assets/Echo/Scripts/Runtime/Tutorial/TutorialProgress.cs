@@ -432,7 +432,7 @@ namespace Echo.Tutorial
             State state = _states[(int)lesson];
             int misses = MissesOf(lesson, id) + 1;
             state.Misses[id] = misses;
-            if (misses != _config.MissesForHint)
+            if (misses != (lesson == Lesson.Combo ? _config.ComboMissesForHint : _config.MissesForHint))
             {
                 return false;
             }

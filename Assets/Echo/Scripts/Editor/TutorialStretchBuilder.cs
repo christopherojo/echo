@@ -331,8 +331,13 @@ namespace Echo.Editor
             int solid = SceneryCollision.Add(solidRoots, new HashSet<GameObject>(vision));
             Debug.Log($"[Echo] Scenery collision on {solid} pieces.");
 
-            GameObject mainCamera = GameObject.FindWithTag("MainCamera");
-            var fade = mainCamera.AddComponent<CameraOccluderFade>();
+            FadeOccluders(joinManager, scenery);
+        }
+
+        /// <summary>Scenery that comes between the camera and a player turns to shadow only.</summary>
+        internal static void FadeOccluders(PlayerJoinManager joinManager, List<Object> scenery)
+        {
+            var fade = GameObject.FindWithTag("MainCamera").AddComponent<CameraOccluderFade>();
             var fadeSettings = new SerializedObject(fade);
             fadeSettings.FindProperty("_joinManager").objectReferenceValue = joinManager;
             SetArray(fadeSettings.FindProperty("_sceneryRoots"), scenery);
@@ -374,7 +379,7 @@ namespace Echo.Editor
             }
         }
 
-        static void SetArray(SerializedProperty property, IReadOnlyList<Object> values)
+        internal static void SetArray(SerializedProperty property, IReadOnlyList<Object> values)
         {
             property.arraySize = values.Count;
             for (int i = 0; i < values.Count; i++)

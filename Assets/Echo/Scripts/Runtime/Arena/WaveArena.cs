@@ -36,6 +36,8 @@ namespace Echo.Arena
         readonly List<Enemy> _alive = new List<Enemy>();
         EncounterState _state;
         int _nextSpawnPoint;
+        readonly List<Vector3> _spots = new List<Vector3>();
+        readonly List<Vector3> _living = new List<Vector3>();
 
         public EncounterState State => _state;
         public WaveConfig Config => _config;
@@ -251,9 +253,24 @@ namespace Echo.Arena
                 return;
             }
 
-            Transform point = _spawnPoints[_nextSpawnPoint % _spawnPoints.Length];
-            _nextSpawnPoint++;
-            Spawn(prefab, point.position, point.rotation);
+            _spots.Clear();
+            foreach (Transform spot in _spawnPoints)
+            {
+                _spots.Add(spot.position);
+            }
+
+            _living.Clear();
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != null && !player.IsDead)
+                {
+                    _living.Add(player.transform.position);
+                }
+            }
+
+            int chosen = SpawnSpots.Choose(_spots, _living, _nextSpawnPoint, _config.SpawnClearance);
+            _nextSpawnPoint = chosen + 1;
+            Spawn(prefab, _spawnPoints[chosen].position, _spawnPoints[chosen].rotation);
         }
 
         Enemy Spawn(Enemy prefab, Vector3 position, Quaternion rotation)

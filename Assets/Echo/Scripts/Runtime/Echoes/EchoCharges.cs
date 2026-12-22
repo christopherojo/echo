@@ -48,6 +48,12 @@ namespace Echo.Echoes
             return true;
         }
 
+        /// <summary>Carried over from another stage.</summary>
+        public void Restore(int parts)
+        {
+            Parts = Math.Max(0, Math.Min(parts, Max * _config.PartsPerCharge));
+        }
+
         public void Fill()
         {
             Parts = Max * _config.PartsPerCharge;

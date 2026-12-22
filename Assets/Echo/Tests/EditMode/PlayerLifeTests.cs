@@ -48,6 +48,32 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void AThrowingBlow_ThrowsEvenAPlayerStandingIdle()
+        {
+            Assert.That(_life.TakeHit(10f, committed: false, throws: true), Is.EqualTo(HitResult.Thrown));
+            Assert.That(_life.IsThrown, Is.True);
+            Assert.That(_life.IsStunned, Is.True);
+            Assert.That(_life.TakeHit(10f, committed: false, throws: true), Is.EqualTo(HitResult.Ignored), "No juggling.");
+            Assert.That(_life.Health.Current, Is.EqualTo(_config.MaxHealth - 10f));
+
+            _life.Tick(_config.ThrownStunDuration + Dt);
+            Assert.That(_life.IsThrown, Is.False);
+            Assert.That(_life.IsStunned, Is.False);
+        }
+
+        [Test]
+        public void HittingAWall_KeepsAThrownPlayerDownLonger()
+        {
+            _life.TakeHit(10f, committed: false, throws: true);
+            _life.Tick(_config.ThrownStunDuration - 0.1f);
+            _life.SlamIntoWall();
+            _life.Tick(0.2f);
+            Assert.That(_life.IsStunned, Is.True);
+            _life.Tick(_config.WallSlamStunDuration);
+            Assert.That(_life.IsStunned, Is.False);
+        }
+
+        [Test]
         public void Attacking_EndsProtectionEarly()
         {
             _life.TakeHit(10f, committed: true);

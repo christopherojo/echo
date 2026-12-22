@@ -11,22 +11,26 @@ namespace Echo.Combat
         /// <summary>Horizontal direction the hit pushes the player (unit vector).</summary>
         public readonly Vector3 Direction;
 
-        /// <summary>Initial knockback speed (m/s), applied only if the hit staggers.</summary>
+        /// <summary>Initial knockback speed (m/s), applied only if the hit staggers or throws.</summary>
         public readonly float KnockbackSpeed;
 
         /// <summary>Whether a parry can negate it.</summary>
         public readonly bool Parryable;
 
-        /// <summary>Called on the attacker when the hit is parried (null: nothing reacts, e.g. a projectile).</summary>
+        /// <summary>Called on the attacker when the hit is parried (null: nothing reacts, e.g. a laser).</summary>
         public readonly Action Parried;
 
-        public IncomingHit(float damage, Vector3 direction, float knockbackSpeed, bool parryable = false, Action parried = null)
+        /// <summary>A heavy body blow (D41): it throws the player off their feet whatever they were doing.</summary>
+        public readonly bool Throws;
+
+        public IncomingHit(float damage, Vector3 direction, float knockbackSpeed, bool parryable = false, Action parried = null, bool throws = false)
         {
             Damage = damage;
             Direction = direction;
             KnockbackSpeed = knockbackSpeed;
             Parryable = parryable;
             Parried = parried;
+            Throws = throws;
         }
     }
 }

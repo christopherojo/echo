@@ -39,6 +39,9 @@ namespace Echo.Arena
         [Tooltip("A living player within this distance of the start circle's centre starts the encounter (m).")]
         [Min(0.1f)] public float StartPadRadius = 1.5f;
 
+        [Tooltip("Enemies skip a spawn point with a living player this close (m); if every point is that close, they take the farthest.")]
+        [Min(0f)] public float SpawnClearance = 5f;
+
         [Tooltip("Banner shown when the last wave is defeated.")]
         public string ClearedBanner = "Arena cleared!";
 

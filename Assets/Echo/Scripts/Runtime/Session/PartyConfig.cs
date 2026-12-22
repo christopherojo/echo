@@ -46,6 +46,12 @@ namespace Echo.Session
         [Tooltip("Radius each player contributes to camera framing (m).")]
         [Min(0f)] public float CameraFramingRadius = 1.5f;
 
+        [Tooltip("How far the hardest impact shakes the camera (m). 0 turns shaking off.")]
+        [Min(0f)] public float CameraShakeDistance = 0.35f;
+
+        [Tooltip("How long the hardest shake takes to die away (s).")]
+        [Min(0.01f)] public float CameraShakeTime = 0.45f;
+
         [Header("Off-screen bubble")]
         [Tooltip("Gap between an off-screen bubble and the screen edge (pixels at 1080p).")]
         [Min(0f)] public float OffscreenBubbleMargin = 48f;

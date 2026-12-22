@@ -66,6 +66,28 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EachPlayer_StandsInARingOfTheirOwnColour()
+        {
+            yield return LoadArena();
+            yield return HoldStartToJoin();
+            Assume.That(_manager.Players.Count, Is.EqualTo(2));
+
+            foreach (PlayerController player in _manager.Players)
+            {
+                Transform ring = player.transform.Find("Player Ring");
+                Assert.That(ring, Is.Not.Null, $"{player.name} has no ring");
+                Assert.That(Vector3.Dot(ring.forward, Vector3.down), Is.GreaterThan(0.99f), "The ring must lie flat on the ground");
+
+                var block = new MaterialPropertyBlock();
+                ring.GetComponent<LineRenderer>().GetPropertyBlock(block);
+                Color shown = block.GetColor("_BaseColor");
+                Assert.That(((Vector4)(shown - player.Color)).magnitude, Is.LessThan(0.01f), $"{player.name}'s ring is {shown}, not {player.Color}");
+            }
+
+            Assert.That(_manager.Players[0].Color, Is.Not.EqualTo(_manager.Players[1].Color));
+        }
+
+        [UnityTest]
         public IEnumerator Solo_KeyboardAndGamepad_BothMoveTheSamePlayer()
         {
             yield return LoadArena();

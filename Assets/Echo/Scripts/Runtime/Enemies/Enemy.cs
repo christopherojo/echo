@@ -18,6 +18,9 @@ namespace Echo.Enemies
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static readonly Color TelegraphColor = new Color(1f, 0.95f, 0.35f);
+        // On the toon models a yellow wash turns purple cloth olive, so they heat up red instead, or violet for the laser.
+        static readonly Color ToonSwingTint = new Color(1f, 0.22f, 0.2f);
+        static readonly Color ToonLaserTint = new Color(0.7f, 0.42f, 1f);
         const float Gravity = 30f;
         const float FlashDuration = 0.08f;
         const float DeathDuration = 0.5f;
@@ -40,8 +43,11 @@ namespace Echo.Enemies
         [Tooltip("Ranged only: thin aim line shown while aiming.")]
         [SerializeField] GameObject _aimLine;
 
-        [Tooltip("Ranged only: projectile material.")]
-        [SerializeField] Material _projectileMaterial;
+        [Tooltip("Ranged only: glow material for its star and laser.")]
+        [SerializeField] Material _laserMaterial;
+
+        [Tooltip("Ranged only: toon material with vertex colour, for chips where the laser lands.")]
+        [SerializeField] Material _debrisMaterial;
 
         [Tooltip("Boss only: flat circle marking where a slam will land.")]
         [SerializeField] GameObject _slamMarker;
@@ -95,6 +101,10 @@ namespace Echo.Enemies
         /// <summary>How fast it is walking or charging (m/s), not counting knockback.</summary>
         public float GroundSpeed { get; private set; }
 
+        /// <summary>True while its weapon is cutting (for the blade trail).</summary>
+        public bool IsSwinging => !IsDead && (_melee != null && _melee.State == MeleeState.Strike
+            || _boss != null && (_boss.State == BossState.Sweep || _boss.State == BossState.SlamLeap));
+
         /// <summary>True while a hit has frozen it.</summary>
         public bool InHitStop => _hitStopTimer > 0f;
 
@@ -142,6 +152,7 @@ namespace Echo.Enemies
 
             HideBossMarkers();
             CreateAttackZones();
+            CreateStar();
         }
 
         public bool ReceiveHit(in HitInfo hit)
@@ -280,11 +291,6 @@ namespace Echo.Enemies
                 Fire();
             }
 
-            if (_aimLine != null)
-            {
-                _aimLine.SetActive(_ranged != null && _ranged.IsTelegraphing);
-            }
-
             UpdateTurn();
             UpdateMotion();
             UpdateColor();
@@ -324,6 +330,8 @@ namespace Echo.Enemies
 
         void LateUpdate()
         {
+            ShowLaserTell();
+
             // Keep the bar square to the fixed-yaw camera instead of turning with the body.
             if (_healthBarFill != null)
             {
@@ -385,17 +393,9 @@ namespace Echo.Enemies
                     continue;
                 }
 
+                _hitStopTimer = Mathf.Max(_hitStopTimer, _config.HitLandedStop);
                 player.ReceiveHit(new IncomingHit(attack.Damage, transform.forward, attack.PlayerKnockbackSpeed, parryable: true, parried: OnParried));
             }
-        }
-
-        void Fire()
-        {
-            var config = (RangedEnemyConfig)_config;
-            Vector3 origin = _muzzle != null ? _muzzle.position : transform.position + Vector3.up;
-            Vector3 direction = transform.forward;
-            direction.y = 0f;
-            EnemyProjectile.Spawn(origin, direction.normalized, config, _projectileMaterial);
         }
 
         void Die()
@@ -407,11 +407,7 @@ namespace Echo.Enemies
             HideBossMarkers();
             HideAttackZones();
             _characterController.enabled = false;
-            if (_aimLine != null)
-            {
-                _aimLine.SetActive(false);
-            }
-
+            HideLaserTell();
             _deathTimer = 0f;
             ReleaseTurn();
             UpdateMotion();
@@ -556,11 +552,11 @@ namespace Echo.Enemies
             {
                 float progress = _melee.WindupProgress;
                 float pulse = 0.5f + 0.5f * Mathf.Sin(progress * progress * 40f);
-                flash = new Color(TelegraphColor.r, TelegraphColor.g, TelegraphColor.b, 0.25f * pulse * progress);
+                flash = Tint(ToonSwingTint, 0.25f * pulse * progress);
             }
             else if (_ranged != null && _ranged.IsTelegraphing)
             {
-                flash = new Color(TelegraphColor.r, TelegraphColor.g, TelegraphColor.b, 0.15f);
+                flash = Tint(ToonLaserTint, 0.28f * Mathf.Clamp01(_ranged.AimElapsed / Mathf.Max(0.01f, ((RangedEnemyConfig)_config).AimTime)));
             }
             else if (_boss != null)
             {
@@ -572,6 +568,12 @@ namespace Echo.Enemies
             {
                 meshRenderer.SetPropertyBlock(_block);
             }
+        }
+
+        static Color Tint(Color color, float amount)
+        {
+            color.a = amount;
+            return color;
         }
 
         void OnDrawGizmosSelected()

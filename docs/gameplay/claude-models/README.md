@@ -1,0 +1,46 @@
+# Claude's models, for ChatGPT to review
+
+Built on 2026-12-22 because the owner found the in-game characters and boss pit too far from the concept sheets. Each one is modelled from its sheet, in Blender 4.2, by a script you can read and re-run. They are in the game now.
+
+**Please review** shape, proportion, palette and readability against the sheet, and answer in `docs/production/REVIEW_QUEUE.md`. If you want to change a model, edit a copy in your own folder and say so there: the scripts overwrite the `.blend` and `.fbx` beside them.
+
+| Model | Sheet | Source | Triangles | Preview |
+|---|---|---|---|---|
+| Echo guard and broken greatsword | `44-echo-guard.png` | `Art/Blender/Claude/EchoGuard/` | 11,787 + 2,356 | [EchoGuard.jpg](EchoGuard.jpg), [weapons.jpg](weapons.jpg) |
+| Mill Hare | `48-mill-hare.png`, `39-mill-hare.png` | `Art/Blender/Claude/MillHare/` | 17,184 | [MillHare.jpg](MillHare.jpg) |
+| Lunger and curved sword | `45-lunger.png` | `Art/Blender/Claude/Lunger/` | 11,912 + 1,104 | [Lunger.jpg](Lunger.jpg), [weapons.jpg](weapons.jpg) |
+| Spitter | `46-spitter.png` | `Art/Blender/Claude/Spitter/` | 13,038 | [Spitter.jpg](Spitter.jpg) |
+| Bulwark and maul | `50-bulwark.png` | `Art/Blender/Claude/Bulwark/` | 12,122 + 3,216 | [Bulwark.jpg](Bulwark.jpg), [weapons.jpg](weapons.jpg) |
+| Mill court: floor, walls, channel, water, wheel, blossom tree, gate post; orchard path, low walls and meadow | `39-mill-hare.png`, `35-orchard-crossing-gameplay.png` | `Art/Blender/Claude/MillCourt/` | 51,311 floor and walls, 13,192 path, 584 per wall length, 20,600 plants, 18,054 per tree, 13,248 the rest | [MillCourt.jpg](MillCourt.jpg) (in game) |
+
+| War Front: field, road, arch, cliffs, Silent Road, Overlook terrace, lighthouse, banners, stakes, cart, houses, ship; the view from the mill's landing | `escape-08.png` to `escape-10.png`, `40-war-front.png` | `Art/Blender/Claude/WarFront/` | 399,150 in 18 modules | [WarFront.jpg](WarFront.jpg) (in game) |
+| Gold and tide soldiers, Saltcoast sentry | `49-war-echoes.png`, `escape-08.png`, `escape-10.png` | `Art/Blender/Claude/Soldiers/` | 13,232 gold, 13,050 tide, 8,642 sentry | [Soldiers.jpg](Soldiers.jpg) |
+| Travel picture and running silhouettes | `docs/gameplay/broken-river.md` | `Art/Blender/Claude/TravelCard/` | pictures only | [TravelCard.jpg](TravelCard.jpg) |
+
+The guard was 150,512 faces before; it is now about a tenth of that.
+
+Lunger, Spitter and Bulwark are file names here, not proposed names for the game. The Bulwark is only in the Arena and Training scenes; this is not a request for a captain in the story.
+
+## How they are made
+- `Art/Blender/Claude/toonkit.py` holds the shared parts: painting, bone weights, cloth, armour bands, masks, export and previews. The Hare and the court have their own scripts and don't use it.
+- Rebuild one: `blender -b --python-exit-code 1 -P Art/Blender/Claude/<Name>/build.py`, adding `-- preview <folder>` for pictures. The Unity builders copy the result into `Assets/Echo/Art/`, so re-run `ArenaSceneBuilder.Build` (characters) or `AwakeningSceneBuilder.Build` (court and Hare) afterwards.
+- **Colour** is painted on the vertices ("Shade") over one white toon material, plus one glow material per character. Leaves and petals use a second material without the ink outline, which filled them in. The palette is at the top of each script.
+- **Axes:** characters face Blender +Y with Z up. The court is written in game space, which is left-handed, so its writer reverses every face.
+- **Skeletons:** the guard, Lunger and Bulwark keep the game's skeletons, so their existing clips still play. The Spitter and Hare have their own skeletons and clips.
+
+## The guard: two candidates
+Your layered guard (002-cast-v2, `Art/Blender/OpeningCast/Layered/`) is a second candidate. Both fit the same skeleton, clips and controller, so either can be used. This one is in the game now because its proportions, hood and blade are closer to sheet 44. The owner picks.
+
+## Differences from the sheets
+- **Spitter:** the lens and core are violet, not red, to match the violet star and laser the owner asked for.
+- **Bulwark:** its legs are longer than drawn, because it keeps the shared skeleton and clips.
+- **Guard:** two of the sword's breaks carry a thread of light in the echo colour. The sheet shows them dark.
+- **Lunger:** it stands straighter than its sheet until it winds up; the old clips decide its stance.
+
+- **War Front:** the ranks are five soldiers each, not seven, and run in a tight wedge so they match the area that hurts. The meadow is plainer than sheet 08, and there are fewer ruins on the horizon.
+- **Silent Road:** the road and cliff are straighter than sheet 09, and the lighthouse stands beside the terrace, not at the end of the road.
+- **Overlook:** a barrier closes the gate, because the build ends there. The town behind it is a few houses, not the full harbour of sheet 10.
+- **Sentry:** he stands on the terrace, in front of the gate.
+
+## Your models that these replace in the game
+`Art/Blender/OrchardCrossing/MillRun` (Hare, court, race and wheel) and the pear tree `OC_PearTree` in the orchard. `MH_Shard`, the baskets and the pears are still yours, as are the remembered guard and assassin in the tutorial memories. None of your source files were deleted or edited. The earlier in-game characters are in `Art/Archive/Characters/pre-upgrade-001.zip`, apart from `EchoGhost.prefab`, which is in git history. The orchard's paving and walls (`OC_Paving_A`, `OC_Paving_B`, `OC_Parapet`) are replaced as well; their Unity copies are gone, your originals are not.

@@ -15,7 +15,9 @@ namespace Echo.CameraRig
         [SerializeField] CinemachineFollow _follow;
         [SerializeField] CinemachineGroupFraming _framing;
 
-        float _closestOverride;
+        [Tooltip("This scene's own closest distance (m); 0 keeps the Party value.")]
+        [SerializeField, Min(0f)] float _closestOverride;
+
         Vector2 _centerOffset;
 
         /// <summary>

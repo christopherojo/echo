@@ -14,7 +14,7 @@ using UnityEngine.TestTools;
 
 namespace Echo.Tests.PlayMode
 {
-    /// <summary>Stage 03 (CLAUDE_NEXT.md): the mill court and the Mill Hare, the crown shard, the First War Front, the Silent Road and Saltcoast Overlook.</summary>
+    /// <summary>Stage 03 (CLAUDE_NEXT.md): the mill court and the Mill Hare, the crown shard and the landing that leads on to the War Front (see StageFlowTests).</summary>
     public class MillRunTests : InputTestFixture
     {
         Keyboard _keyboard;
@@ -23,6 +23,12 @@ namespace Echo.Tests.PlayMode
         PlayerController _player;
         MillHareArena _arena;
         MillHare _hare;
+
+        public override void TearDown()
+        {
+            PartyHandoff.Clear();
+            base.TearDown();
+        }
 
         IEnumerator Load()
         {
@@ -219,6 +225,60 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Hare_NobodyWalksThroughItsLegs()
+        {
+            yield return Load();
+            foreach (Vector3 start in new[] { new Vector3(-3f, 0f, 0.9f), new Vector3(-3f, 0f, 0f), new Vector3(-3f, 0f, -0.9f) })
+            {
+                // Asleep before the fight, so it stays put.
+                Teleport(_player, _hare.transform.TransformPoint(start));
+                yield return null;
+                Vector3 across = _hare.transform.right;
+                float closest = float.MaxValue;
+                for (float t = 0f; t < 1.2f; t += Time.deltaTime)
+                {
+                    Set(_gamepad.leftStick, new Vector2(across.x, across.z));
+                    yield return null;
+                    Vector3 local = _hare.transform.InverseTransformPoint(Position);
+                    float spine = Mathf.Clamp(local.z, -_hare.Config.BodyBack, _hare.Config.BodyFront);
+                    closest = Mathf.Min(closest, new Vector2(local.x, local.z - spine).magnitude);
+                }
+
+                Set(_gamepad.leftStick, Vector2.zero);
+                Assert.That(closest, Is.GreaterThan(_hare.Config.BodyRadius), $"Walked into the body from {start}.");
+                Assert.That(closest, Is.LessThan(_hare.Config.BodyRadius + 1.5f), "And did reach it.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Hare_TheKickThrowsAnIdlePlayer_IntoTheWall()
+        {
+            yield return Load();
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = Position + new Vector3(0f, 1.5f, 3f);
+            wall.transform.localScale = new Vector3(6f, 3f, 0.5f);
+            yield return null;
+            float health = _player.Life.Health.Current;
+            Vector3 start = Position;
+            var kick = new IncomingHit(20f, Vector3.forward, _hare.Config.KickKnockback, parryable: true, throws: true);
+            _player.ReceiveHit(kick);
+            Assert.That(_player.IsThrown, Is.True, "Even standing still.");
+            float highest = 0f;
+            for (float t = 0f; t < 1f && _player.WallSlams == 0; t += Time.deltaTime)
+            {
+                highest = Mathf.Max(highest, Position.y - start.y);
+                yield return null;
+            }
+
+            Assert.That(_player.WallSlams, Is.EqualTo(1));
+            Assert.That(highest, Is.GreaterThan(0.3f), "Off its feet.");
+            Assert.That(_player.Life.IsStunned, Is.True, "Down after the wall.");
+            Assert.That(health - _player.Life.Health.Current, Is.EqualTo(20f), "The wall itself adds no damage.");
+            yield return WaitUntil(() => !_player.Life.IsStunned, 3f, "Gets up again");
+            Assert.That(_player.WallSlams, Is.EqualTo(1), "Once per throw.");
+        }
+
+        [UnityTest]
         public IEnumerator Hare_AWipeResetsTheFight_AndRetryStartsBeforeTheCourt_WithNoHitAfterDeath()
         {
             yield return Load();
@@ -265,11 +325,11 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => _arena.WheelSettled, 3f, "The wheel's afterimage settles");
 
             yield return WalkTo(new Vector3(13f, 0f, 220f), 0.6f, 6f, "Through the north opening");
-            yield return Walk(Vector2.up, () => _manager.CheckpointOrder == 9, 4f, "The mill exit checkpoint");
+            yield return Walk(Vector2.up, () => _manager.CheckpointOrder == 9, 4f, "The landing checkpoint");
 
             _player.ReceiveHit(new IncomingHit(100000f, Vector3.forward, 0f));
             yield return WaitUntil(() => !_player.IsDead, 8f, "Back on their feet");
-            Assert.That(Flat(Position, new Vector3(13f, 0f, 224f)), Is.LessThan(1.5f), $"At the mill exit (at {Position}).");
+            Assert.That(Flat(Position, new Vector3(13f, 0f, 219f)), Is.LessThan(1.5f), $"On the landing (at {Position}).");
             Assert.That(_arena.State, Is.EqualTo(MillFightState.Done), "The fight never comes back.");
             Assert.That(_arena.ShardsTaken, Is.EqualTo(1), "One reward, kept.");
             Assert.That(_arena.NorthOpen, Is.True);
@@ -277,70 +337,28 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator WarFront_TheGroundBetweenTheStripsIsSafe_OnlyACrossingFormationHits()
-        {
-            yield return Load();
-            var front = Object.FindAnyObjectByType<WarFront>();
-            Assert.That(front, Is.Not.Null);
-            Teleport(_player, new Vector3(13f, 0f, 244f));
-            float health = _player.Life.Health.Current;
-            yield return new WaitForSeconds(5.5f);
-            Assert.That(front.HitsDealt, Is.EqualTo(0), "A full cycle between the strips, never touched.");
-            Assert.That(_player.Life.Health.Current, Is.EqualTo(health));
-
-            // In the first strip: only once its formation is moving, and only once per charge.
-            Teleport(_player, new Vector3(13f, 0f, 238f));
-            yield return WaitUntil(() => front.HitsDealt > 0, 6f, "The charge hits a player in its strip");
-            Assert.That(front.Bands[0].PhaseAt(front.Time), Is.EqualTo(ChargePhase.Crossing));
-            Assert.That(front.HitsDealt, Is.EqualTo(1));
-        }
-
-        [UnityTest]
-        public IEnumerator SilentRoad_ToTheOverlook_TheSentrySpeaksOnce_TheCheckpointSaves_AndItStopsSafely()
-        {
-            yield return Load();
-            var front = Object.FindAnyObjectByType<WarFront>();
-            var sentry = Object.FindAnyObjectByType<SentryCue>();
-            Assert.That(sentry, Is.Not.Null);
-            Teleport(_player, new Vector3(12f, 0f, 262f));
-            yield return null;
-            yield return Walk(Vector2.up, () => sentry.Fired, 10f, "Up the Silent Road to the sentry");
-            Assert.That(front.Ended, Is.True, "The memory ends on the Silent Road.");
-            Assert.That(sentry.Speaking, Is.True, "That's him.");
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(10), "The Overlook checkpoint.");
-
-            // Movement is never taken away; the end of the build is a safe stop.
-            yield return Walk(new Vector2(0.3f, 1f).normalized, () => false || Position.z > 306f, 4f, "Still free to walk");
-            yield return new WaitForSeconds(0.1f);
-            for (float t = 0f; t < 1.5f; t += Time.deltaTime)
-            {
-                Set(_gamepad.leftStick, Vector2.up);
-                yield return null;
-            }
-
-            Set(_gamepad.leftStick, Vector2.zero);
-            Assert.That(Position.z, Is.LessThan(308f), "Stops at the end of this build.");
-            Assert.That(Position.y, Is.GreaterThan(-0.3f), "Still on the ground.");
-
-            yield return Walk(Vector2.down, () => Position.z < 292f, 5f, "Back down");
-            yield return Walk(Vector2.up, () => Position.z > 300f, 5f, "Up again");
-            Assert.That(sentry.TimesSpoken, Is.EqualTo(1), "A one-shot cue.");
-        }
-
-        [UnityTest]
-        public IEnumerator Route_FromTheOrchardPastTheHareToSaltcoast_IsOneWalk()
+        public IEnumerator Route_FromTheOrchardPastTheHareToSaltcoast_IsOneWalk_CarryingTheShard()
         {
             yield return Load();
             yield return WalkIntoTheFight();
             yield return Defeat();
             yield return WaitUntil(() => _arena.Shard.activeSelf, 3f, "The shard appears");
+            Assert.That(Object.FindAnyObjectByType<StageExit>().Gate.Phase, Is.EqualTo(GatePhase.Empty), "The kill does not end the stage.");
             yield return WalkTo(_arena.Shard.transform.position, 0.6f, 6f, "Walk to the shard");
             yield return WaitUntil(() => _arena.NorthOpen, 1f, "The way on opens");
+            yield return new WaitForSeconds(0.6f);
+            Assert.That(StageTravel.IsTravelling, Is.False, "Nor does the pickup.");
 
-            // Straight up X 13: the mill exit, across the War Front (its hits can't stop a walk), the Silent Road and the bend.
-            yield return Walk(Vector2.up, () => Position.z > 298f, 20f, "One walk to Saltcoast Overlook");
+            // Straight up X 13: the landing, the travel, across the War Front (its hits can't stop a walk) and the Silent Road.
+            yield return Walk(Vector2.up, () => SceneManager.GetActiveScene().name == SceneNames.WarFront, 20f, "On to the War Front");
+            yield return WaitUntil(() => !StageTravel.IsTravelling, 10f, "Arrived");
+            _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
+            _player = _manager.Players[0];
+            Assert.That(PartyHandoff.Current.Shards, Is.EqualTo(1), "One shard, carried on.");
+            Assert.That(Object.FindAnyObjectByType<MillHare>(), Is.Null, "The Hare stays behind.");
+            yield return Walk(Vector2.up, () => Position.z > 298f, 25f, "One walk to Saltcoast Overlook");
             Assert.That(_player.IsDead, Is.False);
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(10));
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(0));
         }
     }
 }

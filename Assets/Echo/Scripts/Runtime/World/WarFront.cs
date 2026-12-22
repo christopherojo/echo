@@ -8,9 +8,10 @@ namespace Echo.World
 {
     /// <summary>
     /// The First War Front: two remembered formations charge across their own strips of the road on a fixed cycle
-    /// (<see cref="ChargeBand"/>). Spears rise before any motion; only a formation that is moving can hit, once per
-    /// player per charge; the ground between the strips is always safe. No gates. Once every living player is past
-    /// <see cref="_endZ"/> (the Silent Road), the memory ends.
+    /// (<see cref="ChargeBand"/>). The ranks heave up their spears, level them and coil before any motion, while arrows
+    /// light across their strip the way they will run; only a formation that is moving can hit, once per player per charge;
+    /// the ground between the strips is always safe. No gates. Once every living player is past <see cref="_endZ"/> (the
+    /// Silent Road), the memory ends. The clock stands still until an arriving party has control.
     /// </summary>
     public sealed class WarFront : MonoBehaviour
     {
@@ -23,10 +24,13 @@ namespace Echo.World
             public float ToX = 21f;
             public float Delay;
 
-            [Tooltip("The formation (moved along X), and its spears (raised before the charge).")]
+            [Tooltip("The formation (moved along X) and the soldiers in it.")]
             public Transform Formation;
 
-            public Transform[] Spears = new Transform[0];
+            public Animator[] Soldiers = new Animator[0];
+
+            [Tooltip("Arrows on the ground, in the order they light up.")]
+            public Renderer[] Arrows = new Renderer[0];
         }
 
         [SerializeField] PlayerJoinManager _joinManager;
@@ -45,6 +49,28 @@ namespace Echo.World
         [Tooltip("The memory ends once every living player is past this Z.")]
         [SerializeField] float _endZ = 261f;
 
+        [Header("Look")]
+        [Tooltip("The warning: spear up, levelled, a coil back and the first push. Fitted to the warning's length.")]
+        [SerializeField] AnimationClip _ready;
+
+        [Tooltip("The run, one loop.")]
+        [SerializeField] AnimationClip _charge;
+
+        [Tooltip("Ground covered by one loop of the run (m).")]
+        [Min(0.1f)] [SerializeField] float _stride = 4.4f;
+
+        [Tooltip("They appear in this time at the start of the warning (s).")]
+        [Min(0.01f)] [SerializeField] float _appear = 0.3f;
+
+        [Tooltip("After crossing they run on, harmless, while they fade for this long (s).")]
+        [Min(0.01f)] [SerializeField] float _vanish = 0.35f;
+
+        static readonly int FadeId = Shader.PropertyToID("_Fade");
+
+        ClipPoser[][] _posers;
+        Renderer[][] _bodies;
+        MaterialPropertyBlock _block;
+        float _sinceEnd;
         ChargeBand[] _bands;
         float _time;
         readonly HashSet<(int strip, int player, int cycle)> _struck = new HashSet<(int, int, int)>();
@@ -56,26 +82,57 @@ namespace Echo.World
 
         void Awake()
         {
+            _block = new MaterialPropertyBlock();
+            _posers = new ClipPoser[_strips.Length][];
+            _bodies = new Renderer[_strips.Length][];
             _bands = new ChargeBand[_strips.Length];
             for (int i = 0; i < _strips.Length; i++)
             {
                 Strip s = _strips[i];
                 _bands[i] = new ChargeBand(s.Z, s.Depth, s.FromX, s.ToX, s.Delay, _cycle, _warning, _cross, _formationWidth);
+                _posers[i] = new ClipPoser[s.Soldiers.Length];
+                for (int k = 0; k < s.Soldiers.Length; k++)
+                {
+                    _posers[i][k] = new ClipPoser(s.Soldiers[k], $"{name} {i} {k}");
+                }
+
+                _bodies[i] = s.Formation != null ? s.Formation.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
             }
 
             Present();
         }
 
+        void OnDestroy()
+        {
+            foreach (ClipPoser[] rank in _posers)
+            {
+                foreach (ClipPoser poser in rank)
+                {
+                    poser.Destroy();
+                }
+            }
+        }
+
         void Update()
         {
-            if (GamePause.IsPaused || Ended)
+            if (GamePause.IsPaused || StageTravel.IsTravelling || (Ended && _sinceEnd > 1f))
             {
+                return;
+            }
+
+            if (Ended)
+            {
+                // The last ranks run out and fade; nothing hits any more.
+                _time += UnityEngine.Time.deltaTime;
+                _sinceEnd += UnityEngine.Time.deltaTime;
+                Present();
                 return;
             }
 
             _time += UnityEngine.Time.deltaTime;
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             bool anyoneBefore = false;
+            bool anyoneAlive = false;
             for (int p = 0; p < players.Count; p++)
             {
                 PlayerController player = players[p];
@@ -85,6 +142,7 @@ namespace Echo.World
                 }
 
                 Vector3 position = player.transform.position;
+                anyoneAlive = true;
                 anyoneBefore |= position.z < _endZ;
                 for (int i = 0; i < _bands.Length; i++)
                 {
@@ -99,7 +157,8 @@ namespace Echo.World
                 }
             }
 
-            if (!anyoneBefore && players.Count > 0)
+            // A wipe is not a crossing: the dead come back before the front.
+            if (anyoneAlive && !anyoneBefore)
             {
                 Ended = true;
             }
@@ -109,26 +168,66 @@ namespace Echo.World
 
         void Present()
         {
+            float left = Ended ? 1f - Mathf.Clamp01(_sinceEnd / 0.8f) : 1f;
             for (int i = 0; i < _strips.Length; i++)
             {
                 Strip strip = _strips[i];
+                ChargeBand band = _bands[i];
+                float t = band.CycleTime(_time);
+                float past = t - (_warning + _cross);
+                ShowArrows(strip, t, left);
                 if (strip.Formation == null)
                 {
                     continue;
                 }
 
-                ChargeBand band = _bands[i];
-                ChargePhase phase = band.PhaseAt(_time);
-                bool shown = !Ended && phase != ChargePhase.Waiting;
+                float fade = left * Mathf.Clamp01(t / _appear) * (1f - Mathf.Clamp01(past / _vanish));
+                bool shown = t >= 0f && past < _vanish && left > 0f;
                 strip.Formation.gameObject.SetActive(shown);
-                Vector3 at = strip.Formation.position;
-                strip.Formation.position = new Vector3(band.FormationX(_time), at.y, strip.Z);
-                foreach (Transform spear in strip.Spears)
+                if (!shown)
                 {
-                    // Spears rest low; they rise in the warning and stay up through the charge.
-                    float raise = phase == ChargePhase.Waiting ? 0f : Mathf.Clamp01(band.CycleTime(_time) / Mathf.Max(0.01f, _warning * 0.5f));
-                    spear.localRotation = Quaternion.Euler(Mathf.Lerp(70f, 0f, raise), 0f, 0f);
+                    continue;
                 }
+
+                float speed = (band.ToX - band.FromX) / _cross;
+                float run = Mathf.Max(0f, t - _warning);
+                strip.Formation.position = new Vector3(band.FormationX(_time) + speed * Mathf.Max(0f, past), strip.Formation.position.y, strip.Z);
+                for (int k = 0; k < _posers[i].Length; k++)
+                {
+                    if (run <= 0f && _ready != null)
+                    {
+                        // Not quite in step, but all of them set before the first one moves.
+                        _posers[i][k].Pose(_ready, _ready.length * Mathf.Clamp01((t - 0.03f * k) / (_warning - 0.03f * k)));
+                    }
+                    else if (_charge != null)
+                    {
+                        float loops = Mathf.Abs(speed) * run / _stride + 0.21f * k;
+                        _posers[i][k].Pose(_charge, _charge.length * Mathf.Repeat(loops, 1f));
+                    }
+                }
+
+                _block.Clear();
+                _block.SetFloat(FadeId, fade);
+                foreach (Renderer body in _bodies[i])
+                {
+                    body.SetPropertyBlock(_block);
+                }
+            }
+        }
+
+        /// <summary>Lights the arrows one after another through the warning; they go out behind the charge.</summary>
+        void ShowArrows(Strip strip, float t, float left)
+        {
+            for (int k = 0; k < strip.Arrows.Length; k++)
+            {
+                float place = (k + 0.5f) / strip.Arrows.Length;
+                float lit = Mathf.Clamp01((t / _warning - place * 0.75f) * 8f);
+                float passed = Mathf.Clamp01(((t - _warning) / _cross - place) * 8f);
+                float glow = t < 0f ? 0f : lit * (1f - passed) * left;
+                strip.Arrows[k].enabled = glow > 0.01f;
+                _block.Clear();
+                _block.SetFloat(FadeId, glow);
+                strip.Arrows[k].SetPropertyBlock(_block);
             }
         }
     }

@@ -116,6 +116,27 @@ namespace Echo.Tests.EditMode
             Assert.That(new EnemyMotion("Death").SpeedFor(1.5f, 0f), Is.EqualTo(1f));
         }
 
+        /// <summary>Rushing changes the shape of a swing, never when it ends.</summary>
+        [Test]
+        public void Rush_BendsTheClip_ButStillFinishesOnTime()
+        {
+            foreach (float rush in new[] { 0.9f, 0.6f, 0f, -0.5f })
+            {
+                var motion = new EnemyMotion("Windup", 0.5f, rush: rush);
+                float played = 0f, half = 0f;
+                const int steps = 1000;
+                for (int i = 0; i < steps; i++)
+                {
+                    float at = (i + 0.5f) / steps * 0.5f;
+                    played += motion.SpeedFor(1.2f, 0f, at) * 0.5f / steps;
+                    half = i < steps / 2 ? played : half;
+                }
+
+                Assert.That(played, Is.EqualTo(1.2f).Within(0.01f), $"rush {rush}");
+                Assert.That(half, rush > 0f ? Is.GreaterThan(0.75f) : rush < 0f ? Is.LessThan(0.5f) : Is.EqualTo(0.6f).Within(0.01f), $"rush {rush}");
+            }
+        }
+
         [Test]
         public void Afterimage_FadesInEarlyInTheWindup()
         {

@@ -7,33 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: ceramic
-    second: {fileID: 2100000, guid: b1204f670ffdfe94c979d1d479695a49, type: 2}
+      name: SP_echo
+    second: {fileID: 2100000, guid: 9fbaf89b992cd9142b5e4a8efd5c490f, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: danger
-    second: {fileID: 2100000, guid: c00a85210ccef514c85dd5ddefb15f7c, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: network_1.0
-    second: {fileID: 2100000, guid: 365641cb67c28684bb40fb5ef8c882dd, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: root
-    second: {fileID: 2100000, guid: c198f7f378299b349a189e32440176ff, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: root_dark
-    second: {fileID: 2100000, guid: 029010b1216fbe547bb8afc1163c6af7, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: wire
-    second: {fileID: 2100000, guid: 2a67228b8604bac4ebb62ea64b7ca2a4, type: 2}
+      name: SP_painted
+    second: {fileID: 2100000, guid: 6bb74a96800950746a6f19c4639e4e5a, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

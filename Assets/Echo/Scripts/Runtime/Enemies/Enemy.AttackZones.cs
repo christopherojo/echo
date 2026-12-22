@@ -3,8 +3,9 @@ using UnityEngine;
 namespace Echo.Enemies
 {
     /// <summary>
-    /// Light pink boxes showing where a melee enemy's or the Bulwark's attack will hit: faint during the wind-up,
-    /// stronger while the hit is live. Built from the same config values the hit checks use, so they always match.
+    /// Light pink patches on the ground showing where a melee enemy's or the Bulwark's attack will hit: faint during the
+    /// wind-up, stronger while the hit is live. Built from the same config values the hit checks use, so they always
+    /// match. Flat, because a box as tall as the attack hides the swing itself.
     /// </summary>
     public sealed partial class Enemy
     {
@@ -41,14 +42,20 @@ namespace Echo.Enemies
             zone.name = zoneName;
             Destroy(zone.GetComponent<Collider>());
             zone.transform.SetParent(transform, false);
-            zone.transform.localPosition = center;
-            zone.transform.localScale = size;
+            LayZone(zone.transform, center, size);
             var renderer = zone.GetComponent<MeshRenderer>();
             renderer.sharedMaterial = _attackZoneMaterial;
             renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             renderer.receiveShadows = false;
             zone.SetActive(false);
             return renderer;
+        }
+
+        /// <summary>The hit box's footprint, just clear of the ground.</summary>
+        static void LayZone(Transform zone, Vector3 center, Vector3 size)
+        {
+            zone.localPosition = new Vector3(center.x, 0.04f, center.z);
+            zone.localScale = new Vector3(size.x, 0.02f, size.z);
         }
 
         /// <summary>0 = hidden, 1 = winding up, 2 = live.</summary>
@@ -79,8 +86,7 @@ namespace Echo.Enemies
             if (_melee != null && _strikeZone != null && _melee.IsAttacking)
             {
                 MeleeAttack attack = ((MeleeEnemyConfig)_config).Attack(_melee.Attack);
-                _strikeZone.transform.localPosition = attack.HitboxCenter;
-                _strikeZone.transform.localScale = attack.HitboxSize;
+                LayZone(_strikeZone.transform, attack.HitboxCenter, attack.HitboxSize);
             }
 
             ShowZone(_strikeZone, StrikeZoneStage);
@@ -108,7 +114,7 @@ namespace Echo.Enemies
             ShowZone(_chargeZone, 0);
         }
 
-        /// <summary>The attack-zone box for the strike (melee) or sweep (boss); null if the enemy has none.</summary>
+        /// <summary>The attack-zone patch for the strike (melee) or sweep (boss); null if the enemy has none.</summary>
         public GameObject StrikeZone => _strikeZone != null ? _strikeZone.gameObject : null;
     }
 }

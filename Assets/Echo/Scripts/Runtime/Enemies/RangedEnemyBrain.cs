@@ -36,6 +36,9 @@ namespace Echo.Enemies
         /// <summary>True while aiming, for the telegraph.</summary>
         public bool IsTelegraphing => State == RangedState.Aim;
 
+        /// <summary>Seconds since it began aiming; 0 otherwise.</summary>
+        public float AimElapsed => State == RangedState.Aim ? _timer : 0f;
+
         /// <summary>True only on the tick it fires; the shot goes along <see cref="Facing"/>.</summary>
         public bool FiredThisTick { get; private set; }
 

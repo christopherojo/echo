@@ -25,11 +25,16 @@ MonoBehaviour:
   PreferredMinDistance: 6
   PreferredMaxDistance: 11
   AimTime: 0.7
+  GlintTime: 0.5
+  FlareTime: 0.1
+  StarSize: 1.15
+  ChargeSwell: 0.16
   AimLockTime: 0.2
   RecoverTime: 0.5
   ShotInterval: 2
-  ProjectileSpeed: 9
-  ProjectileDamage: 10
+  LaserDamage: 10
   PlayerKnockbackSpeed: 4
-  ProjectileRadius: 0.3
-  ProjectileLifetime: 3
+  LaserRadius: 0.22
+  LaserRange: 16
+  LaserActiveTime: 0.12
+  LaserFadeTime: 0.22

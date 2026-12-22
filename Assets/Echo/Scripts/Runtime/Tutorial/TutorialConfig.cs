@@ -31,7 +31,7 @@ namespace Echo.Tutorial
         [Tooltip("Last frame to play (30 fps). Negative plays the whole take.")]
         public int EndFrame = -1;
 
-        [Tooltip("Practice area, south part of the court (Z range). Unused for pursuit and death.")]
+        [Tooltip("Practice area, south part of the court (Z range), once the lesson is passed; until then it reaches the seam. Unused for pursuit and death.")]
         public Vector2 PracticeZ;
 
         [Tooltip("A visible memory seam closes the court's exit at this Z until the lesson is passed. Negative: no seam.")]
@@ -142,15 +142,18 @@ namespace Echo.Tutorial
         [Tooltip("Misses before a binding-aware hint and the way on opens anyway.")]
         [Min(1)] public int MissesForHint = 2;
 
+        [Tooltip("The same for the combo, where a miss is a broken chain. Higher, because loose swings break one easily.")]
+        [Min(1)] public int ComboMissesForHint = 4;
+
         [Header("Checkpoints")]
         [Tooltip("Forward-only checkpoints after the first arch (orders 1, 2, ...). Reached when a player crosses their Z: " +
             "the three courts, the fork, the village road, the pear gate, past the Orchard fight, before the mill court, " +
-            "the mill exit and Saltcoast Overlook.")]
+            "and the landing past the mill.")]
         public Vector3[] Checkpoints =
         {
             new Vector3(0f, 0f, 34f), new Vector3(0f, 0f, 52f), new Vector3(0f, 0f, 70f), new Vector3(2f, 0f, 96f),
             new Vector3(12f, 0f, 118f), new Vector3(13f, 0f, 150f), new Vector3(13f, 0f, 187f),
-            new Vector3(13f, 0f, 197.5f), new Vector3(13f, 0f, 224f), new Vector3(10f, 0f, 294f),
+            new Vector3(13f, 0f, 197.5f), new Vector3(13f, 0f, 219f),
         };
 
         public LessonSettings Settings(Lesson lesson)

@@ -41,17 +41,20 @@ namespace Echo.Session
             SetDevices(Array.Empty<InputDevice>());
         }
 
-        public Vector2 Move => Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
-        public bool JumpPressedThisFrame => _jump.WasPressedThisFrame();
-        public bool JumpHeld => _jump.IsPressed();
-        public bool DodgePressedThisFrame => _dodge.WasPressedThisFrame();
-        public bool AttackPressedThisFrame => PressedThisFrame(_attack);
-        public bool HeavyAttackPressedThisFrame => PressedThisFrame(_heavyAttack);
-        public bool HeavyAttackHeld => _heavyAttack.IsPressed();
-        public bool ParryPressedThisFrame => _parry.WasPressedThisFrame();
-        public bool EchoPressedThisFrame => _echo.WasPressedThisFrame();
+        /// <summary>While set, the player's stick is held here and their buttons do nothing (travelling between stages).</summary>
+        public Vector2? Scripted { get; set; }
+
+        public Vector2 Move => Scripted ?? Vector2.ClampMagnitude(_move.ReadValue<Vector2>(), 1f);
+        public bool JumpPressedThisFrame => PressedThisFrame(_jump);
+        public bool JumpHeld => Held(_jump);
+        public bool DodgePressedThisFrame => PressedThisFrame(_dodge);
+        public bool AttackPressedThisFrame => PressedThisFrame(_attack) && !ClickedElsewhere(_attack);
+        public bool HeavyAttackPressedThisFrame => PressedThisFrame(_heavyAttack) && !ClickedElsewhere(_heavyAttack);
+        public bool HeavyAttackHeld => Held(_heavyAttack);
+        public bool ParryPressedThisFrame => PressedThisFrame(_parry);
+        public bool EchoPressedThisFrame => PressedThisFrame(_echo);
         /// <summary>Esc, or a short tap of Start (holding Start joins player 2 instead).</summary>
-        public bool PausePressedThisFrame => _pause.WasPerformedThisFrame();
+        public bool PausePressedThisFrame => Scripted == null && _pause.WasPerformedThisFrame();
 
         public IReadOnlyList<InputDevice> Devices { get; private set; } = Array.Empty<InputDevice>();
 
@@ -72,16 +75,12 @@ namespace Echo.Session
             }
         }
 
-        /// <summary>A press, unless it was a mouse click meant for the UI or a tool (see <see cref="PointerGameplayBlock"/>).</summary>
-        static bool PressedThisFrame(InputAction action)
-        {
-            if (!action.WasPressedThisFrame())
-            {
-                return false;
-            }
+        bool PressedThisFrame(InputAction action) => Scripted == null && action.WasPressedThisFrame();
 
-            return !(action.activeControl?.device is Mouse) || !PointerGameplayBlock.Blocked;
-        }
+        bool Held(InputAction action) => Scripted == null && action.IsPressed();
+
+        /// <summary>A mouse click meant for the UI or a tool (see <see cref="PointerGameplayBlock"/>).</summary>
+        static bool ClickedElsewhere(InputAction action) => action.activeControl?.device is Mouse && PointerGameplayBlock.Blocked;
 
         public void Dispose()
         {

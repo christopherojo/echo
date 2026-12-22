@@ -11,19 +11,22 @@ using UnityEngine.UI;
 namespace Echo.Editor
 {
     /// <summary>
-    /// Stage 03 (docs/gameplay/opening/CLAUDE_NEXT.md): the mill court and the Mill Hare (Art/Blender/OrchardCrossing/MillRun),
-    /// its crown shard, then a greybox of the First War Front, the Silent Road and Saltcoast Overlook from
-    /// docs/gameplay/opening/mill-to-saltcoast.json. Floors and rails are invisible and simple; the court and race are
-    /// the art; everything past the mill is a stand-in. Called by <see cref="VillageOrchardBuilder"/>.
+    /// Stage 03 (docs/gameplay/opening/CLAUDE_NEXT.md): the mill court and the Mill Hare (Art/Blender/Claude/MillCourt and
+    /// MillHare), its crown shard, and a landing in front of the First War Front, where Awakening ends and the party
+    /// travels to that stage (<see cref="WarFrontSceneBuilder"/>). Floors and rails are invisible and simple. Called by
+    /// <see cref="VillageOrchardBuilder"/>.
     /// </summary>
     public static class MillToSaltcoastBuilder
     {
         public const string MillFolder = "Assets/Echo/Art/Environments/MillRun";
+        const string CourtSource = "Art/Blender/Claude/MillCourt";
+        internal const string CourtFolder = "Assets/Echo/Art/Environments/MillCourt";
+        internal const string BlossomModule = "MC_Blossom";
+        const string HareSource = "Art/Blender/Claude/MillHare";
         public const string HareFolder = "Assets/Echo/Art/Characters/MillHare";
         public const string HarePath = HareFolder + "/MillHare.fbx";
         public const string HareConfigPath = "Assets/Echo/Config/MillHare.asset";
         public const string MillRootName = "Mill Court";
-        public const string RouteRootName = "Mill to Saltcoast";
 
         const string MillSource = "Art/Blender/OrchardCrossing/MillRun";
 
@@ -36,64 +39,152 @@ namespace Echo.Editor
         public static readonly float CourtNorthZ = CourtCentre.z + Mathf.Sqrt(CourtRadius * CourtRadius - 4f);
 
         public static readonly Vector3 HareHome = new Vector3(13f, 0f, 210f);
-        public static readonly Vector3 WheelPosition = new Vector3(21.58f, 1.37f, 213f);
 
-        /// <summary>From mill-to-saltcoast.json: the mill exit, First War Front, Silent Road, its bend and Saltcoast Overlook.</summary>
-        public static readonly Rect[] Route =
-        {
-            Blockout.Area(11f, 15f, CourtNorthZ, 228f),
-            Blockout.Area(5f, 21f, 228f, 260f),
-            Blockout.Area(9f, 17f, 260f, 274f),
-            Blockout.Area(6f, 14f, 274f, 290f),
-            Blockout.Area(2f, 18f, 290f, 308f),
-        };
-
-        public const float StopZ = 308f;
-        public static readonly Vector3 SentryPosition = new Vector3(10f, 0f, 303f);
-        public static readonly Vector3 LighthousePosition = new Vector3(-10f, 0f, 316f);
+        /// <summary>Past the court: the road between its walls, then the landing that looks over the field.</summary>
+        static readonly Rect[] Landing = { Blockout.Area(11f, 15f, CourtNorthZ, 222f), Blockout.Area(9f, 17f, 222f, 229f) };
 
         public static void ImportAssets()
         {
-            foreach (string module in new[] { "MH_Court", "MH_Race", "MH_Shard" })
+            AwakeningSceneBuilder.ImportLayout($"{MillSource}/FBX/MH_Shard.fbx", $"{MillFolder}/MH_Shard.fbx");
+            ArenaSceneBuilder.EnsureFolder(CourtFolder);
+            var materials = new Dictionary<string, Material> { ["MC_painted"] = PaintedMaterial("MC_painted", outlined: true), ["MC_leafy"] = PaintedMaterial("MC_leafy", outlined: false), ["MC_water"] = WaterMaterial() };
+            foreach (string module in new[] { "MC_Court", "MC_Path", "MC_LowWall", "MC_Plants", "MC_Meadow", "MC_Water", "MC_Wheel", BlossomModule, "MC_GatePost" })
             {
-                AwakeningSceneBuilder.ImportLayout($"{MillSource}/FBX/{module}.fbx", $"{MillFolder}/{module}.fbx");
+                ImportModel($"{CourtSource}/FBX/{module}.fbx", $"{CourtFolder}/{module}.fbx", materials);
             }
 
-            string hare = $"{MillSource}/Actors/MillHare.fbx";
-            if (File.Exists(hare))
-            {
-                AwakeningSceneBuilder.ImportLayout(hare, HarePath);
-                TutorialStretchBuilder.ImportClips(HarePath, loop: false, keepMaterials: true);
-            }
+            ImportHare();
+            WarFrontSceneBuilder.ImportField();
         }
 
-        /// <summary>Builds the court, the Hare and the route; returns the scenery roots (for occlusion fading and collision).</summary>
-        internal static GameObject[] Build(SharedAssets assets, PlayerJoinManager joinManager, GameObject hud, Transform root)
+        /// <summary>White toon times the model's painted vertex colour, with cool shadows. Thin two-sided pieces go without the ink outline: it would fill them in.</summary>
+        internal static Material PaintedMaterial(string name, bool outlined, string folder = CourtFolder)
         {
-            Material memory = AwakeningSceneBuilder.MemoryMaterial();
-            var mill = new GameObject(MillRootName);
-            foreach (string module in new[] { "MH_Court", "MH_Race" })
+            Material material = ModelMaterial(name, "Echo/Toon", folder);
+            material.SetShaderPassEnabled("SRPDefaultUnlit", outlined);
+            material.SetColor("_Albedo", Color.white);
+            material.SetFloat("_UseShade", 1f);
+            material.SetFloat("_ShadowTint", 0.68f);
+            material.SetColor("_ShadowHue", new Color(0.9f, 0.84f, 1.05f));
+            material.SetFloat("_Threshold", 0.18f);
+            material.SetFloat("_OutlineWidth", 0.008f);
+            material.SetColor("_OutlineColor", new Color(0.13f, 0.09f, 0.13f));
+            return material;
+        }
+
+        static Material WaterMaterial() => ModelMaterial("MC_water", "Echo/Water", CourtFolder);
+
+        internal static Material ModelMaterial(string name, string shader, string folder)
+        {
+            string path = $"{folder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
             {
-                Place(module, mill.transform, CourtCentre, 0f);
+                material = new Material(Shader.Find(shader));
+                AssetDatabase.CreateAsset(material, path);
             }
 
-            GameObject wheel = Place("OC_MillWheel", mill.transform, WheelPosition, 0f, VillageOrchardBuilder.OrchardFolder);
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>Copies one of my models in and gives it these materials by name.</summary>
+        internal static void ImportModel(string source, string destination, IEnumerable<KeyValuePair<string, Material>> materials)
+        {
+            File.Copy(source, destination, true);
+            AssetDatabase.ImportAsset(destination, ImportAssetOptions.ForceUpdate);
+            var importer = (ModelImporter)AssetImporter.GetAtPath(destination);
+            importer.importBlendShapes = false;
+            importer.importCameras = false;
+            importer.importLights = false;
+            importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            CharacterBuilder.ClearRemaps(importer);
+            foreach (KeyValuePair<string, Material> pair in materials)
+            {
+                importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), pair.Key), pair.Value);
+            }
+
+            importer.SaveAndReimport();
+        }
+
+        /// <summary>The Hare modelled and animated in Art/Blender/Claude/MillHare: toon materials with painted shade, 60 samples a second.</summary>
+        static void ImportHare()
+        {
+            if (!File.Exists($"{HareSource}/MillHare.fbx"))
+            {
+                return;
+            }
+
+            ArenaSceneBuilder.EnsureFolder(HareFolder);
+            ImportModel($"{HareSource}/MillHare.fbx", HarePath,
+                CharacterBuilder.BuildMaterials($"{HareSource}/MillHare.materials.json", $"{HareFolder}/Materials"));
+            TutorialStretchBuilder.ImportClips(HarePath, loop: false, keepMaterials: true);
+        }
+
+        /// <summary>Builds the court, the Hare and the landing; returns the mill's scenery root (for occlusion fading and collision).</summary>
+        internal static GameObject Build(SharedAssets assets, PlayerJoinManager joinManager, GameObject hud, Transform root)
+        {
+            Material memory = AwakeningSceneBuilder.MemoryMaterial();
+            // The pit itself is one mesh, so it stays out of the scenery that hides when it covers a player; the wheel and the
+            // trees are in it. None of it is solid: the rail round the court already keeps players in.
+            var pit = new GameObject("Mill Pit");
+            Place("MC_Court", pit.transform, CourtCentre, 0f, CourtFolder);
+            Place("MC_Path", pit.transform, CourtCentre, 0f, CourtFolder);
+            Place("MC_Plants", pit.transform, CourtCentre, 0f, CourtFolder);
+            // Grass under and round the orchard. It shares the court's origin, so the two hills run into each other.
+            Place("MC_Meadow", pit.transform, CourtCentre, 0f, CourtFolder);
+            GameObject water = Place("MC_Water", pit.transform, CourtCentre, 0f, CourtFolder);
+            if (water != null)
+            {
+                water.GetComponentInChildren<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            var mill = new GameObject(MillRootName);
+            var placement = JsonUtility.FromJson<CourtPlacement>(File.ReadAllText($"{CourtSource}/placement.json"));
+            GameObject wheel = Place("MC_Wheel", mill.transform, CourtCentre + placement.wheel.At, placement.wheel.yaw, CourtFolder);
+            foreach (CourtPiece tree in placement.trees)
+            {
+                GameObject blossom = Place(BlossomModule, mill.transform, CourtCentre + tree.At, tree.yaw, CourtFolder);
+                if (blossom != null)
+                {
+                    blossom.transform.localScale *= tree.scale;
+                }
+            }
+
             // The afterimage sits outside the scenery root: never solid, never faded.
             GameObject wheelGhost = wheel != null ? WheelGhost(wheel, root, memory) : null;
 
-            Transform collision = new GameObject("Mill and Route Collision").transform;
+            Transform collision = new GameObject("Mill Collision").transform;
             collision.SetParent(root, false);
             BuildCourtCollision(collision);
 
             MillHare hare = BuildHare(root, joinManager, hud);
-            BuildArena(root, joinManager, hare, memory, wheel, wheelGhost);
-
-            var route = new GameObject(RouteRootName);
-            BuildRoute(route.transform, collision, joinManager, hud, memory);
-            return new[] { mill, route };
+            MillHareArena arena = BuildArena(root, joinManager, hare, memory, wheel, wheelGhost);
+            BuildLanding(root, collision, joinManager, hud, arena);
+            return mill;
         }
 
-        static GameObject Place(string module, Transform parent, Vector3 position, float yaw, string folder = MillFolder)
+        /// <summary>Written by Art/Blender/Claude/MillCourt/build.py, relative to the court's centre.</summary>
+        [System.Serializable]
+        sealed class CourtPlacement
+        {
+            public CourtPiece wheel;
+            public CourtPiece[] trees;
+        }
+
+        [System.Serializable]
+        sealed class CourtPiece
+        {
+            public float x;
+            public float y;
+            public float z;
+            public float yaw;
+            public float scale = 1f;
+
+            public Vector3 At => new Vector3(x, y, z);
+        }
+
+        internal static GameObject Place(string module, Transform parent, Vector3 position, float yaw, string folder = MillFolder)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{module}.fbx");
             if (model == null)
@@ -229,11 +320,12 @@ namespace Echo.Editor
                 block.transform.localScale = new Vector3(1.2f, 1.4f, 2f);
             }
 
-            // Swords find it; it never blocks movement (a landing on a player mustn't trap them).
+            // Swords find it. Players are kept out of the body and legs by MillHare itself (HareBody), not by this box: a
+            // landing on a player must push them aside, never trap them.
             var hitBox = wrapper.AddComponent<BoxCollider>();
             hitBox.isTrigger = true;
-            hitBox.center = new Vector3(0f, 0.8f, 0f);
-            hitBox.size = new Vector3(1.4f, 1.6f, 2.2f);
+            hitBox.center = new Vector3(0f, 1f, 0f);
+            hitBox.size = new Vector3(2f, 2f, 3.4f);
 
             Material warning = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("HareLanding", new Color(1f, 0.42f, 0.3f, 0.3f));
             Material line = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("HareLine", new Color(1f, 0.93f, 0.85f, 0.9f));
@@ -277,6 +369,8 @@ namespace Echo.Editor
 
             serialized.FindProperty("_body").objectReferenceValue = body;
             serialized.FindProperty("_coreMaterialIndex").intValue = core;
+            SetBones(serialized.FindProperty("_paws"), wrapper.transform, "ForePawL", "ForePawR", "HindPawL", "HindPawR");
+            serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
             serialized.FindProperty("_landingDisc").objectReferenceValue = disc.transform;
             serialized.FindProperty("_landingRing").objectReferenceValue = ring;
             serialized.FindProperty("_kickWedge").objectReferenceValue = wedgeObject.GetComponent<MeshFilter>();
@@ -291,6 +385,24 @@ namespace Echo.Editor
             return hare;
         }
 
+        static void SetBones(SerializedProperty list, Transform root, params string[] names)
+        {
+            var found = new List<Transform>();
+            foreach (Transform bone in root.GetComponentsInChildren<Transform>(true))
+            {
+                if (System.Array.IndexOf(names, bone.name) >= 0)
+                {
+                    found.Add(bone);
+                }
+            }
+
+            list.arraySize = found.Count;
+            for (int i = 0; i < found.Count; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = found[i];
+            }
+        }
+
         /// <summary>A see-through material whose colour is (re)set on every build, so a palette change reaches the asset.</summary>
         static Material Tinted(string name, Color color)
         {
@@ -300,7 +412,8 @@ namespace Echo.Editor
             return material;
         }
 
-        static LineRenderer Ring(string name, Transform parent, Material material)
+        /// <summary>A glowing line that lies flat on the ground; the caller sets its points.</summary>
+        internal static LineRenderer Ring(string name, Transform parent, Material material)
         {
             var ring = new GameObject(name).AddComponent<LineRenderer>();
             ring.transform.SetParent(parent, false);
@@ -355,7 +468,7 @@ namespace Echo.Editor
             return (bar, fill.rectTransform);
         }
 
-        static void BuildArena(Transform root, PlayerJoinManager joinManager, MillHare hare, Material memory, GameObject wheel, GameObject wheelGhost)
+        static MillHareArena BuildArena(Transform root, PlayerJoinManager joinManager, MillHare hare, Material memory, GameObject wheel, GameObject wheelGhost)
         {
             var arenaObject = new GameObject("Mill Court Fight");
             arenaObject.transform.SetParent(root, false);
@@ -393,6 +506,7 @@ namespace Echo.Editor
             serialized.FindProperty("_wheelGhost").objectReferenceValue = wheelGhost != null ? wheelGhost.transform : null;
             serialized.FindProperty("_wheel").objectReferenceValue = wheel != null ? wheel.transform : null;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return arena;
         }
 
         /// <summary>
@@ -414,197 +528,37 @@ namespace Echo.Editor
             panel.transform.localPosition = faint ? new Vector3(0f, -1.3f, 0f) : Vector3.zero;
             panel.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
 
-            Material stone = AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_stone.mat") ?? memory;
-            foreach (float x in new[] { -2.15f, 2.15f })
+            foreach (float x in new[] { -2.3f, 2.3f })
             {
-                GameObject post = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Edge Post", gate.transform, stone);
-                post.transform.localPosition = new Vector3(x, 0f, 0f);
-                post.transform.localScale = new Vector3(0.3f, 3f, 0.5f);
+                GameObject post = Place("MC_GatePost", gate.transform, new Vector3(13f + x, 0f, z), 0f, CourtFolder);
+                if (post != null)
+                {
+                    post.name = "Edge Post";
+                }
             }
 
             gate.SetActive(false);
             return gate;
         }
 
-        // ---- Mill exit to Saltcoast (greybox) -----------------------------------------------------------------------
+        // ---- The way out ------------------------------------------------------------------------------------------
 
-        static void BuildRoute(Transform route, Transform collision, PlayerJoinManager joinManager, GameObject hud, Material memory)
+        /// <summary>
+        /// A short safe landing past the court, in front of the war front's field, and the way on to its own scene. Players
+        /// can turn back until everyone stands at the far end of it.
+        /// </summary>
+        static void BuildLanding(Transform root, Transform collision, PlayerJoinManager joinManager, GameObject hud, MillHareArena arena)
         {
-            Material ground = ArenaSceneBuilder.LoadOrCreateMaterial("RouteGround", new Color(0.62f, 0.56f, 0.6f));
-            Material cliff = ArenaSceneBuilder.LoadOrCreateMaterial("RouteCliff", new Color(0.38f, 0.34f, 0.44f));
-            foreach (Rect floor in Route)
+            foreach (Rect floor in Landing)
             {
                 Blockout.Floor(collision, floor);
-                // A visible slab (the floors are invisible), sunk a hair so it never trips anyone.
-                GameObject slab = ArenaSceneBuilder.CreateBlock("Road", route, new Vector3(floor.center.x, -0.26f, floor.center.y),
-                    new Vector3(floor.width, 0.5f, floor.height), ground);
-                Object.DestroyImmediate(slab.GetComponent<Collider>());
-                GameObject under = ArenaSceneBuilder.CreateBlock("Cliff", route, new Vector3(floor.center.x, -3.5f, floor.center.y),
-                    new Vector3(floor.width - 0.4f, 6f, floor.height), cliff);
-                Object.DestroyImmediate(under.GetComponent<Collider>());
             }
 
-            Blockout.Outline(collision, Route, Blockout.Area(4f, 22f, 200f, CourtNorthZ), null);
-            Material plaster = AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_plaster.mat") ?? ground;
-            Rect last = Route[Route.Length - 1];
-            ArenaSceneBuilder.CreateBlock("Saltcoast (end of build)", route, new Vector3(last.center.x, 1.2f, StopZ + 0.3f),
-                new Vector3(last.width + 1f, 2.4f, 0.6f), plaster);
-
-            // Low parapets so the edges read (the rails are invisible).
-            Material wall = AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_stone.mat") ?? ground;
-            foreach (Rect floor in Route)
-            {
-                foreach (float x in new[] { floor.xMin + 0.15f, floor.xMax - 0.15f })
-                {
-                    GameObject lip = ArenaSceneBuilder.CreateBlock("Edge", route, new Vector3(x, 0.2f, floor.center.y), new Vector3(0.3f, 0.4f, floor.height), wall);
-                    Object.DestroyImmediate(lip.GetComponent<Collider>());
-                }
-            }
-
-            BuildWarFront(route, joinManager, memory);
-            BuildCoast(route);
-            BuildSentry(route, joinManager, hud);
-        }
-
-        static void BuildWarFront(Transform route, PlayerJoinManager joinManager, Material memory)
-        {
-            Material strip = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("ChargeStrip", new Color(1f, 0.5f, 0.45f, 0.22f));
-            Material spearMaterial = ArenaSceneBuilder.LoadOrCreateMaterial("SpearShaft", new Color(0.86f, 0.8f, 0.7f));
-            (float z, float from, float to, float delay)[] bands = { (238f, 5f, 21f, 0f), (250f, 21f, 5f, 2.4f) };
-            var front = new GameObject("First War Front");
-            front.transform.SetParent(route, false);
-            var strips = new List<WarFront.Strip>();
-            foreach ((float z, float from, float to, float delay) in bands)
-            {
-                GameObject lane = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, $"Charge Strip {z}", front.transform, strip);
-                lane.transform.position = new Vector3(13f, 0.02f, z);
-                lane.transform.localScale = new Vector3(16f, 0.02f, 3f);
-                lane.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-
-                var formation = new GameObject($"Formation {z}").transform;
-                formation.SetParent(front.transform, false);
-                formation.SetPositionAndRotation(new Vector3(from, 0f, z), Quaternion.LookRotation(new Vector3(Mathf.Sign(to - from), 0f, 0f)));
-                var spears = new List<Transform>();
-                for (int i = -1; i <= 1; i++)
-                {
-                    GameObject soldier = ArenaSceneBuilder.CreateVisual(PrimitiveType.Capsule, "Remembered Soldier", formation, memory);
-                    soldier.transform.localPosition = new Vector3(i * 1f, 0.95f, 0f);
-                    soldier.transform.localScale = new Vector3(0.7f, 0.95f, 0.7f);
-                    soldier.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-                    var pivot = new GameObject("Spear").transform;
-                    pivot.SetParent(formation, false);
-                    pivot.localPosition = new Vector3(i * 1f + 0.35f, 1.25f, 0.1f);
-                    GameObject shaft = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Shaft", pivot, spearMaterial);
-                    shaft.transform.localPosition = new Vector3(0f, 0f, 1.1f);
-                    shaft.transform.localScale = new Vector3(0.06f, 0.06f, 2.4f);
-                    spears.Add(pivot);
-                }
-
-                formation.gameObject.SetActive(false);
-                strips.Add(new WarFront.Strip { Z = z, Depth = 3f, FromX = from, ToX = to, Delay = delay, Formation = formation, Spears = spears.ToArray() });
-            }
-
-            // The arch onto the Silent Road, its opening clear of the road.
-            Material stone = AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_stone.mat") ?? memory;
-            foreach (float x in new[] { 8.2f, 17.8f })
-            {
-                ArenaSceneBuilder.CreateBlock("War Arch Pillar", front.transform, new Vector3(x, 1.8f, 258f), new Vector3(1f, 3.6f, 1f), stone);
-            }
-
-            GameObject lintel = ArenaSceneBuilder.CreateBlock("War Arch", front.transform, new Vector3(13f, 3.9f, 258f), new Vector3(10.6f, 0.6f, 1f), stone);
-            Object.DestroyImmediate(lintel.GetComponent<Collider>());
-
-            var warFront = front.AddComponent<WarFront>();
-            var serialized = new SerializedObject(warFront);
-            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            SerializedProperty list = serialized.FindProperty("_strips");
-            list.arraySize = strips.Count;
-            for (int i = 0; i < strips.Count; i++)
-            {
-                SerializedProperty element = list.GetArrayElementAtIndex(i);
-                element.FindPropertyRelative("Z").floatValue = strips[i].Z;
-                element.FindPropertyRelative("Depth").floatValue = strips[i].Depth;
-                element.FindPropertyRelative("FromX").floatValue = strips[i].FromX;
-                element.FindPropertyRelative("ToX").floatValue = strips[i].ToX;
-                element.FindPropertyRelative("Delay").floatValue = strips[i].Delay;
-                element.FindPropertyRelative("Formation").objectReferenceValue = strips[i].Formation;
-                SerializedProperty spears = element.FindPropertyRelative("Spears");
-                spears.arraySize = strips[i].Spears.Length;
-                for (int s = 0; s < strips[i].Spears.Length; s++)
-                {
-                    spears.GetArrayElementAtIndex(s).objectReferenceValue = strips[i].Spears[s];
-                }
-            }
-
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        static void BuildCoast(Transform route)
-        {
-            Material sea = ArenaSceneBuilder.LoadOrCreateMaterial("Sea", new Color(0.32f, 0.55f, 0.68f));
-            GameObject water = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Sea (west)", route, sea);
-            water.transform.position = new Vector3(-40f, -6f, 290f);
-            water.transform.localScale = new Vector3(90f, 0.2f, 90f);
-
-            Material white = ArenaSceneBuilder.LoadOrCreateMaterial("Lighthouse", new Color(0.95f, 0.94f, 0.9f));
-            Material rock = ArenaSceneBuilder.LoadOrCreateMaterial("RouteCliff", new Color(0.38f, 0.34f, 0.44f));
-            var lighthouse = new GameObject("White Lighthouse (stand-in)").transform;
-            lighthouse.SetParent(route, false);
-            lighthouse.position = LighthousePosition;
-            GameObject headland = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Headland", lighthouse, rock);
-            headland.transform.localPosition = new Vector3(0f, -3f, 0f);
-            headland.transform.localScale = new Vector3(9f, 3f, 9f);
-            GameObject tower = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Tower", lighthouse, white);
-            tower.transform.localPosition = new Vector3(0f, 6f, 0f);
-            tower.transform.localScale = new Vector3(2.6f, 6f, 2.6f);
-            GameObject lamp = ArenaSceneBuilder.CreateVisual(PrimitiveType.Sphere, "Lamp", lighthouse,
-                ArenaSceneBuilder.LoadOrCreateMaterial("LighthouseLamp", new Color(1f, 0.92f, 0.65f)));
-            lamp.transform.localPosition = new Vector3(0f, 12.8f, 0f);
-            lamp.transform.localScale = Vector3.one * 2f;
-        }
-
-        static void BuildSentry(Transform route, PlayerJoinManager joinManager, GameObject hud)
-        {
-            Material armour = ArenaSceneBuilder.LoadOrCreateMaterial("SentryArmour", new Color(0.36f, 0.44f, 0.56f));
-            Material skin = ArenaSceneBuilder.LoadOrCreateMaterial("SentrySkin", new Color(0.86f, 0.7f, 0.58f));
-            var sentry = new GameObject("Saltcoast Sentry (stand-in)").transform;
-            sentry.SetParent(route, false);
-            // Looking out to sea until the party arrives.
-            sentry.SetPositionAndRotation(SentryPosition, Quaternion.LookRotation(Vector3.left));
-            GameObject bodyPart = ArenaSceneBuilder.CreateVisual(PrimitiveType.Capsule, "Body", sentry, armour);
-            bodyPart.transform.localPosition = new Vector3(0f, 0.95f, 0f);
-            bodyPart.transform.localScale = new Vector3(0.75f, 0.95f, 0.6f);
-            GameObject head = ArenaSceneBuilder.CreateVisual(PrimitiveType.Sphere, "Head", sentry, skin);
-            head.transform.localPosition = new Vector3(0f, 2.05f, 0.05f);
-            head.transform.localScale = Vector3.one * 0.42f;
-            GameObject spear = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Spear", sentry, armour);
-            spear.transform.localPosition = new Vector3(0.45f, 1.3f, 0.1f);
-            spear.transform.localScale = new Vector3(0.06f, 2.6f, 0.06f);
-            var solid = sentry.gameObject.AddComponent<CapsuleCollider>();
-            solid.center = new Vector3(0f, 1f, 0f);
-            solid.radius = 0.4f;
-            solid.height = 2f;
-
-            Text subtitle = new GameObject("Subtitle", typeof(RectTransform)).AddComponent<Text>();
-            subtitle.transform.SetParent(hud.transform, false);
-            subtitle.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            subtitle.fontSize = 34;
-            subtitle.alignment = TextAnchor.LowerCenter;
-            subtitle.color = new Color(1f, 0.96f, 0.88f);
-            subtitle.raycastTarget = false;
-            subtitle.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
-            var rect = subtitle.rectTransform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 210f);
-            rect.sizeDelta = new Vector2(1400f, 80f);
-            subtitle.gameObject.SetActive(false);
-
-            var cue = sentry.gameObject.AddComponent<SentryCue>();
-            var serialized = new SerializedObject(cue);
-            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_sentry").objectReferenceValue = sentry;
-            serialized.FindProperty("_subtitle").objectReferenceValue = subtitle;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Blockout.Outline(collision, Landing, Blockout.Area(4f, 22f, 200f, CourtNorthZ), null);
+            var approach = new GameObject("War Front Approach").transform;
+            approach.SetParent(root, false);
+            WarFrontSceneBuilder.PlaceApproach(approach);
+            WarFrontSceneBuilder.CreateExit(root, joinManager, hud, Blockout.Area(9f, 17f, 224.5f, 230f), Echo.Menus.SceneNames.WarFront, arena);
         }
     }
 }

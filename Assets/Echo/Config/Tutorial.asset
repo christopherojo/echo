@@ -66,7 +66,8 @@ MonoBehaviour:
   RubbleZ: 28
   RubbleStuckTime: 2
   ComboLength: 3
-  ComboIdleRepeat: 4
+  ComboContactFrames: 100000002600000040000000
+  ReminderIdle: 5
   DodgeAimTime: 1.2
   DodgeStrikeDelay: 0.6666667
   DodgeLaneHalfWidth: 0.9
@@ -76,6 +77,7 @@ MonoBehaviour:
   ParrySlowFactor: 1.6
   ParryCooldown: 1
   MissesForHint: 2
+  ComboMissesForHint: 4
   Checkpoints:
   - {x: 0, y: 0, z: 34}
   - {x: 0, y: 0, z: 52}
@@ -85,5 +87,4 @@ MonoBehaviour:
   - {x: 13, y: 0, z: 150}
   - {x: 13, y: 0, z: 187}
   - {x: 13, y: 0, z: 197.5}
-  - {x: 13, y: 0, z: 224}
-  - {x: 10, y: 0, z: 294}
+  - {x: 13, y: 0, z: 219}

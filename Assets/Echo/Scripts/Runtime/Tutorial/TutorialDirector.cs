@@ -343,7 +343,9 @@ namespace Echo.Tutorial
             LessonSettings settings = _config.Settings(lesson);
             LessonPhase phase = _progress.PhaseOf(lesson);
             bool watched = phase == LessonPhase.Practising || phase == LessonPhase.Done;
-            return watched && position.z >= settings.PracticeZ.x && position.z <= settings.PracticeZ.y;
+            // Until it is passed the whole court counts: someone waiting at the shut barrier must get the drill too.
+            float north = phase == LessonPhase.Done ? settings.PracticeZ.y : settings.SeamZ;
+            return watched && position.z >= settings.PracticeZ.x && position.z <= north;
         }
 
         /// <summary>Returns this player's chain length so far (for the notches).</summary>
@@ -358,8 +360,12 @@ namespace Echo.Tutorial
             switch (result)
             {
                 case ComboEvent.Step:
-                case ComboEvent.Reset when state.Combo.Count > 0:
                     _progress.ReportActivity(Lesson.Combo);
+                    break;
+                case ComboEvent.Reset when !_progress.IsDone(Lesson.Combo):
+                    // Pressing too early drops the chain, so a masher only ever repeats the first slash: count the misses.
+                    _lastMiss[Lesson.Combo] = player;
+                    _progress.ReportMiss(Lesson.Combo, player.GetInstanceID());
                     break;
                 case ComboEvent.Finished:
                     _progress.ReportActivity(Lesson.Combo);
@@ -670,22 +676,25 @@ namespace Echo.Tutorial
 
             if (_progress.HintVisible(Lesson.Combo) && !_progress.IsDone(Lesson.Combo))
             {
-                Line((Gamepad(Lesson.Combo) ? "X" : "J or left click") + " — chain three light strikes");
+                Line((Gamepad(Lesson.Combo) ? "X" : "J or left click") + " — three light strikes, each as the last one ends" + OrWalkOn(Lesson.Combo));
             }
 
             if (_progress.HintVisible(Lesson.Dodge) && !_progress.IsDone(Lesson.Dodge))
             {
-                Line("Step or " + (Gamepad(Lesson.Dodge) ? "roll (left trigger)" : "roll (Shift)") + " out of the line — or walk on");
+                Line("Step or " + (Gamepad(Lesson.Dodge) ? "roll (left trigger)" : "roll (Shift)") + " out of the line" + OrWalkOn(Lesson.Dodge));
             }
 
             if (_progress.HintVisible(Lesson.Parry) && !_progress.IsDone(Lesson.Parry))
             {
-                Line("Parry (" + (Gamepad(Lesson.Parry) ? "B" : "L") + ") as the ring closes — or walk on");
+                Line("Parry (" + (Gamepad(Lesson.Parry) ? "B" : "L") + ") as the ring closes" + OrWalkOn(Lesson.Parry));
             }
 
             _hint.enabled = _text.Length > 0;
             _hint.text = _text.ToString();
         }
+
+        /// <summary>Only once the way really is open.</summary>
+        string OrWalkOn(Lesson lesson) => _progress.IsSeamOpen(lesson) ? " — or walk on" : "";
 
         void Line(string line)
         {

@@ -1,53 +1,14 @@
 {
-  "brass": {
+  "BW_painted": {
     "kind": "toon",
-    "color": "#8a7d62",
-    "shade": false
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
   },
-  "captain_cloth": {
-    "kind": "toon",
-    "color": "#463c48",
-    "shade": false
-  },
-  "danger": {
-    "kind": "toon",
-    "color": "#e8483a",
-    "shade": false
-  },
-  "husk": {
-    "kind": "toon",
-    "color": "#4f4a56",
-    "shade": false
-  },
-  "husk_cloth": {
-    "kind": "toon",
-    "color": "#77707a",
-    "shade": false
-  },
-  "husk_dark": {
-    "kind": "toon",
-    "color": "#2b2730",
-    "shade": false
-  },
-  "husk_mask": {
-    "kind": "toon",
-    "color": "#cfc8bd",
-    "shade": false
-  },
-  "husk_metal": {
-    "kind": "toon",
-    "color": "#8d8a94",
-    "shade": false
-  },
-  "network_1.0": {
+  "BW_echo": {
     "kind": "glow",
-    "color": "#d9c8ff",
-    "strength": 3.0,
+    "color": "#e8504a",
+    "strength": 2.4,
     "alpha": 1.0
-  },
-  "plate": {
-    "kind": "toon",
-    "color": "#5f5c66",
-    "shade": false
   }
 }

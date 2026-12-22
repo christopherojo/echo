@@ -1,5 +1,6 @@
 using Echo.Player;
 using Echo.Session;
+using Echo.World;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -45,6 +46,11 @@ namespace Echo.Menus
 
         void Update()
         {
+            if (StageTravel.IsTravelling)
+            {
+                return;
+            }
+
             bool pausePressed = AnyPlayerPressedPause();
             if (!GamePause.IsPaused)
             {

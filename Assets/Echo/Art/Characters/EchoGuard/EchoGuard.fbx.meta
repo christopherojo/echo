@@ -7,108 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: bandage
-    second: {fileID: 2100000, guid: 9e0685983a6309941876a96d0d56ede7, type: 2}
+      name: EG_echo
+    second: {fileID: 2100000, guid: 7b393282d11c1ae4bbff1ea0d2ba38c0, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: bandage_dark_shade
-    second: {fileID: 2100000, guid: c2003b54a9cb68b4aa558e27e8a5d67b, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: bandage_shade
-    second: {fileID: 2100000, guid: ca20f432338643843a66a2cf743045d7, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: cloak
-    second: {fileID: 2100000, guid: befe129aa3074d84b8a80bbf309675b8, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: crest
-    second: {fileID: 2100000, guid: 3aded5b19fba3a749a0e0e0daafab5a4, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: echo_0.35
-    second: {fileID: 2100000, guid: 344d1b2f066582e41875d331ee180f2a, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: echo_0.45
-    second: {fileID: 2100000, guid: 66c598f034d2e9549945a88e8c03917e, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: echo_0.55
-    second: {fileID: 2100000, guid: 96fd88a538b728946a27776344421157, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: echo_0.85
-    second: {fileID: 2100000, guid: 466c8f10d697988418a7af993a3e2cdb, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: echo_1.0
-    second: {fileID: 2100000, guid: 92aa0a5003412c940946eb41b2912a6b, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: ivory
-    second: {fileID: 2100000, guid: 6471c54a8284da44aab4f32df7e51964, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: leather_dark
-    second: {fileID: 2100000, guid: dd635f1a577e9494cbcc3456c4fdf17b, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: mask
-    second: {fileID: 2100000, guid: 5a54a49d900c992448c4628c44c696cb, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: metal
-    second: {fileID: 2100000, guid: 1b6ee65ab7d114846b79ffd1d31dd476, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: scarf
-    second: {fileID: 2100000, guid: ea48667cce864b243aeea16999ce82c2, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: scarf_shade
-    second: {fileID: 2100000, guid: f77aa0b2d38e371498202516c38f27f3, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: shirt_shade
-    second: {fileID: 2100000, guid: d819dc48996fffc4483d81436aec2bd8, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: skin
-    second: {fileID: 2100000, guid: 103e37e1ab2a7ba4a9e8f2ad320a41ef, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: taint
-    second: {fileID: 2100000, guid: a77da3d4f93e1d34d8d6f1e27d9338ca, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: trousers_shade
-    second: {fileID: 2100000, guid: 101facffd245a284cb917fd3ceadc927, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: void
-    second: {fileID: 2100000, guid: f57559cc58b08cf449e4cdcd180fd83b, type: 2}
+      name: EG_painted
+    second: {fileID: 2100000, guid: 4575ea61ea82d1b45b7e0d7001a23fa1, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

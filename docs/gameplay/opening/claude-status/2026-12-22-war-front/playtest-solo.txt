@@ -1,0 +1,52 @@
+   1.00  title screen
+   1.03  after pressing A: scene Awakening
+   1.05  lessons [pursuit combo dodge parry death] Waiting Waiting Waiting Waiting Waiting
+   1.05  orchard fight: Waiting, 0 alive
+   1.05  mill: Waiting  shards 0 wipes 0, hare 240
+   3.33  lessons [pursuit combo dodge parry death] Queued Waiting Waiting Waiting Waiting
+   3.72  lessons [pursuit combo dodge parry death] Demonstrating Waiting Waiting Waiting Waiting
+   6.05  lessons [pursuit combo dodge parry death] Done Queued Waiting Waiting Waiting
+   6.73  lessons [pursuit combo dodge parry death] Done Demonstrating Waiting Waiting Waiting
+   9.75  lessons [pursuit combo dodge parry death] Done Practising Waiting Waiting Waiting
+  10.72  lessons [pursuit combo dodge parry death] Done Done Waiting Waiting Waiting
+  14.25  lessons [pursuit combo dodge parry death] Done Done Demonstrating Waiting Waiting
+  16.77  lessons [pursuit combo dodge parry death] Done Done Practising Waiting Waiting
+  18.63  lessons [pursuit combo dodge parry death] Done Done Done Waiting Waiting
+  21.23  lessons [pursuit combo dodge parry death] Done Done Done Demonstrating Waiting
+  22.75  lessons [pursuit combo dodge parry death] Done Done Done Practising Waiting
+  26.18  lessons [pursuit combo dodge parry death] Done Done Done Done Waiting
+  28.32  lessons [pursuit combo dodge parry death] Done Done Done Done Demonstrating
+  29.40  lessons [pursuit combo dodge parry death] Done Done Done Done Done
+  40.08  orchard fight: Intermission, 0 alive
+  40.88  orchard fight: Fighting, 2 alive
+  43.40  P1 HIT -15 (hp 85) at 9.0,175.3 stunned [Lunger Strike Lunge 1.2 m][Lunger Chase Lunge 3.8 m]
+  45.82  orchard fight: Fighting, 1 alive
+  51.60  orchard fight: Intermission, 0 alive
+  53.62  orchard fight: Fighting, 2 alive
+  54.98  P1 HIT -15 (hp 70) at 11.1,177.2 stunned [Spitter Aim 5.5 m][Lunger Strike Lunge 1.1 m]
+  56.85  P1 HIT -12 (hp 58) at 13.4,177.3  [Spitter Reposition 8.0 m][Lunger Strike Cut 2.6 m]
+  58.05  P1 HIT -10 (hp 48) at 12.1,176.8 stunned [Spitter Recover 6.6 m][Lunger Windup Cut 1.4 m]
+  60.22  orchard fight: Fighting, 1 alive
+  60.77  P1 HIT -10 (hp 38) at 10.3,177.0  [Spitter Recover 5.8 m]
+  63.67  orchard fight: Cleared, 0 alive
+  67.68  orchard fight: Completed, 0 alive
+  69.08  mill: Fighting hare active shards 0 wipes 0, hare 240
+  98.94  P1 HIT -20 (hp 18) at 5.2,204.7 THROWN [Hare Recover 0.00s 1.5 m echo]
+ 103.99  P1 HIT -18 (hp 0) at 6.9,211.0  
+ 103.99  P1 DIED at 6.9,211.0
+ 103.99  mill: Waiting  shards 0 wipes 1, hare 240
+ 107.99  P1 back at 13.0,197.5
+ 107.99  P1 OFF CAMERA at 13.0,197.5
+ 108.03  P1 back on camera at 13.0,197.5
+ 108.49  mill: Fighting hare active shards 0 wipes 1, hare 240
+ 138.34  P1 HIT -20 (hp 80) at 7.8,211.6 THROWN [Hare Recover 0.00s 2.6 m echo]
+ 143.28  P1 HIT -20 (hp 60) at 7.3,204.0 THROWN [Hare Recover 0.00s 2.6 m]
+ 156.04  P1 HIT -20 (hp 40) at 7.2,209.6 THROWN [Hare Recover 0.00s 2.6 m echo]
+ 161.45  mill: Won  shards 0 wipes 1, hare 0
+ 163.37  mill: Done  shards 1 wipes 1, hare 0
+ 166.15  travelling from Awakening, hp 40
+ 169.86  arrived in WarFront after 3.7 s, hp 40, shards 1, war clock 0.00
+ 182.84  reached the end of the route
+ 186.84  sentry spoke 1
+ 186.84  SUMMARY P1: hits 10, deaths 1, stuck 0, waypoint 30/30, at (10.00, 0.04, 300.38), wall slams 0, parries 0
+ 186.84  FINISHED in 182 s

@@ -20,7 +20,7 @@ namespace Echo.Editor
             "AX_Barrel", "AX_Bench", "AX_BoundWall", "AX_Bucket", "AX_Cookfire", "AX_Crate", "AX_Fence", "AX_Handcart", "AX_Harvest",
             "AX_Logs", "AX_Wheel",
             "FV_Counter", "FV_Dough", "FV_Handcart", "FV_Hearth", "FV_Picket", "FV_Supper", "FV_Pears",
-            "OC_HarvestBasket", "OC_MillWheel", "OC_Parapet",
+            "OC_HarvestBasket", "OC_MillWheel", "MC_LowWall", "WF_Stakes", "WF_CartWheel",
         };
 
         /// <summary>Pieces with openings: their own mesh.</summary>
@@ -33,7 +33,8 @@ namespace Echo.Editor
         /// <summary>Trees and posts: a pole at the pivot (radius).</summary>
         static readonly (string Module, float Radius)[] Poles =
         {
-            ("AW_PearTree", 0.4f), ("OC_PearTree", 0.4f), ("AX_Waypost", 0.15f), ("AX_LanternPost", 0.15f), ("FB_MemoryPost", 0.2f),
+            ("AW_PearTree", 0.4f), ("MC_Blossom", 0.4f), ("AX_Waypost", 0.15f), ("AX_LanternPost", 0.15f), ("FB_MemoryPost", 0.2f),
+            ("WF_BannerGold", 0.12f), ("WF_BannerTide", 0.12f),
         };
 
         const float PoleHeight = 2.4f;

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
 using Echo.Session;
@@ -15,17 +16,26 @@ namespace Echo.Player
     public sealed class PlayerController : MonoBehaviour
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly Color DustColor = new Color(0.78f, 0.7f, 0.66f);
         static readonly Color ParryColor = new Color(0.35f, 0.95f, 1f);
         const float ProtectionFlickerPeriod = 0.12f;
 
         /// <summary>A roll cut short (e.g. into a dash attack) finishes its placeholder tumble at this speed (deg/s).</summary>
         const float TumbleFinishSpeed = 1800f;
 
+        // Knocked down: how far the body tips back (degrees) and drops (m), and how long getting up takes (s).
+        const float KnockdownAngle = 78f;
+        const float KnockdownDrop = 0.62f;
+        const float KnockdownGetUpTime = 0.22f;
+
         [SerializeField] MovementConfig _config;
         [SerializeField] PlayerVitalsConfig _vitals;
 
         [Tooltip("Placeholder body pivot (at mid-height) that tumbles forward during a roll.")]
         [SerializeField] Transform _visual;
+
+        [Tooltip("Toon material with vertex colour, for the chips when the player is slammed into a wall.")]
+        [SerializeField] Material _debrisMaterial;
 
         readonly List<Vector3> _otherPlayerPositions = new List<Vector3>(4);
         CharacterController _characterController;
@@ -46,6 +56,8 @@ namespace Echo.Player
         Color _appliedColor;
         float _tumble;
         Vector2 _knockback;
+        bool _slammed;
+        float _down;
         Vector3 _spawnPosition;
         Vector3 _visualRestPosition;
 
@@ -62,7 +74,16 @@ namespace Echo.Player
         public AttackKind CurrentAttack => _combat != null ? _combat.Combo.Kind : AttackKind.None;
         public bool IsDead => _life.IsDead;
         public bool IsStunned => _life.IsStunned;
+
+        /// <summary>Knocked off their feet by a heavy blow.</summary>
+        public bool IsThrown => _life.IsThrown;
+
+        /// <summary>How many times this player has been thrown into a wall.</summary>
+        public int WallSlams { get; private set; }
         public bool IsGrounded { get; private set; }
+
+        /// <summary>The body's radius on the ground (m).</summary>
+        public float BodyRadius => _characterController.radius;
 
         /// <summary>How many attacks this player has parried.</summary>
         public int ParriesLanded { get; private set; }
@@ -153,21 +174,36 @@ namespace Echo.Player
                 return;
             }
 
-            // Only a hit taken while committed (attacking, or recovering from a parry) staggers.
+            // Only a hit taken while committed (attacking, or recovering from a parry) staggers; a heavy blow always throws.
             bool committed = IsAttacking || _parry.Phase == ParryPhase.Recovering;
-            HitResult result = _life.TakeHit(hit.Damage, committed);
+            HitResult result = _life.TakeHit(hit.Damage, committed, hit.Throws);
             if (result == HitResult.Ignored)
             {
                 return;
             }
 
-            if (result == HitResult.Staggered)
+            if (result == HitResult.Staggered || result == HitResult.Thrown)
             {
                 _combat?.Interrupt();
                 _motor.CancelRoll();
                 _parry.Cancel();
                 _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * hit.KnockbackSpeed;
             }
+
+            if (result == HitResult.Thrown)
+            {
+                _slammed = false;
+                _motor.SetVerticalVelocity(_vitals.ThrownLift);
+                if (_knockback.sqrMagnitude > 0.01f)
+                {
+                    // Knocked onto their back: facing what hit them.
+                    FaceExactly(-_knockback.normalized);
+                }
+            }
+
+            float hitStop = result == HitResult.Thrown ? _vitals.ThrownHitStop : _vitals.HurtHitStop;
+            _hitStopTimer = Mathf.Max(_hitStopTimer, hitStop);
+            CameraShake.Add(result == HitResult.Thrown ? 0.75f : 0.3f);
 
             _flashTimer = _vitals.HitFlashDuration;
             ApplyColor(Color.white);
@@ -235,7 +271,8 @@ namespace Echo.Player
                 // Hit stun: no control, presses are dropped, knockback fades.
                 _parry.Cancel();
                 ClearPendingPresses();
-                _knockback = Vector2.MoveTowards(_knockback, Vector2.zero, _vitals.KnockbackDeceleration * deltaTime);
+                float fade = _life.IsThrown ? _vitals.ThrownDeceleration : _vitals.KnockbackDeceleration;
+                _knockback = Vector2.MoveTowards(_knockback, Vector2.zero, fade * deltaTime);
             }
 
             bool grounded = _characterController.isGrounded;
@@ -316,7 +353,13 @@ namespace Echo.Player
             Vector3 delta = _motor.Tick(motorInput, deltaTime);
             delta = ApplyLeash(delta);
 
+            Vector3 from = transform.position;
             CollisionFlags collisions = _characterController.Move(delta);
+            if (_life.IsThrown && !_slammed && (collisions & CollisionFlags.Sides) != 0)
+            {
+                CheckWallSlam(delta, transform.position - from);
+            }
+
             if ((collisions & CollisionFlags.Above) != 0)
             {
                 _motor.OnCeilingHit();
@@ -332,7 +375,38 @@ namespace Echo.Player
             }
 
             UpdateVisual(deltaTime);
-            _hitStopTimer = hitStop;
+            _hitStopTimer = Mathf.Max(_hitStopTimer, hitStop);
+        }
+
+        /// <summary>Thrown hard into something solid: they crumple there, with chips off the wall, and stay down longer.</summary>
+        void CheckWallSlam(Vector3 wanted, Vector3 moved)
+        {
+            Vector2 heading = _knockback.normalized;
+            float into = Vector2.Dot(new Vector2(wanted.x, wanted.z), heading);
+            float got = Vector2.Dot(new Vector2(moved.x, moved.z), heading);
+            if (_knockback.magnitude < _vitals.WallSlamSpeed || got > into * 0.5f || !_life.SlamIntoWall())
+            {
+                return;
+            }
+
+            _slammed = true;
+            WallSlams++;
+            _hitStopTimer = Mathf.Max(_hitStopTimer, _vitals.ThrownHitStop);
+            CameraShake.Add(0.9f);
+            var back = new Vector3(-heading.x, 0f, -heading.y);
+            ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up - back * _characterController.radius, back, DustColor, Color.white, 14, 6f, 0.22f);
+            _knockback *= -0.15f;
+        }
+
+        /// <summary>Shoved by something solid that moves (a boss's body). Slides along walls; never counts as walking.</summary>
+        public void Shove(Vector3 offset)
+        {
+            if (!IsDead && _characterController.enabled && offset.sqrMagnitude > 1e-8f)
+            {
+                // A little downward too, or the controller would report leaving the ground.
+                offset.y = IsGrounded ? -0.05f : 0f;
+                _characterController.Move(offset);
+            }
         }
 
         void ClearPendingPresses()
@@ -413,6 +487,13 @@ namespace Echo.Player
         void Die()
         {
             _flashTimer = 0f;
+            _down = 0f;
+            if (_visual != null)
+            {
+                _visual.localPosition = _visualRestPosition;
+                _visual.localRotation = Quaternion.identity;
+            }
+
             _characterController.enabled = false;
             if (_visual != null && !_animated)
             {
@@ -453,6 +534,7 @@ namespace Echo.Player
             }
 
             _tumble = 0f;
+            _down = 0f;
             UpdateVisual(0f);
             ApplyColor(Color);
         }
@@ -546,7 +628,16 @@ namespace Echo.Player
                 lean = _combat.Combo.CurrentStep.BodyLean * _combat.Combo.StrikeBlend;
             }
 
-            _visual.localRotation = Quaternion.Euler(_tumble + lean, 0f, 0f);
+            // Knocked down: flung onto the back at once, held there, then up again as control returns.
+            float down = _life.IsThrown ? Mathf.Clamp01(_life.StunLeft / KnockdownGetUpTime) : 0f;
+            _down = Mathf.MoveTowards(_down, down, deltaTime / (down > _down ? 0.09f : 0.2f));
+            float lie = _down * _down * (3f - 2f * _down);
+            if (_animated || lie > 0f)
+            {
+                _visual.localPosition = _visualRestPosition + Vector3.down * (KnockdownDrop * lie);
+            }
+
+            _visual.localRotation = Quaternion.Euler(_tumble + lean - KnockdownAngle * lie, 0f, 0f);
         }
 
         void ApplyColor(Color color)

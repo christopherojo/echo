@@ -54,6 +54,10 @@ namespace Echo.Enemies
         [Tooltip("Falling below this height kills it (m).")]
         public float KillHeight = -10f;
 
+        [Header("Landing a hit")]
+        [Tooltip("It freezes this long when a swing of its own connects (s), so the blow lands with weight.")]
+        [Min(0f)] public float HitLandedStop = 0.05f;
+
         [Header("Arena")]
         [Tooltip("Seconds after dying before the arena spawner brings it back.")]
         [Min(0f)] public float RespawnDelay = 6f;

@@ -64,7 +64,7 @@ ModelImporter:
       takeName: Armature|Death
       internalID: -982115091633673366
       firstFrame: 0
-      lastFrame: 26
+      lastFrame: 32
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -93,7 +93,7 @@ ModelImporter:
       takeName: Armature|Fire
       internalID: -5179785421388635773
       firstFrame: 0
-      lastFrame: 15
+      lastFrame: 18
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -122,7 +122,7 @@ ModelImporter:
       takeName: Armature|Idle
       internalID: -8945691123924629249
       firstFrame: 0
-      lastFrame: 40
+      lastFrame: 48
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -180,7 +180,7 @@ ModelImporter:
       takeName: Armature|Stagger
       internalID: 6993721297470045035
       firstFrame: 0
-      lastFrame: 12
+      lastFrame: 13
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -209,7 +209,7 @@ ModelImporter:
       takeName: Armature|Stagger_Heavy
       internalID: -5233899767047729922
       firstFrame: 0
-      lastFrame: 12
+      lastFrame: 16
       wrapMode: 0
       orientationOffsetY: 0
       level: 0

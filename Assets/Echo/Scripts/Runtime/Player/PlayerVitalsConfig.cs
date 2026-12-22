@@ -19,6 +19,32 @@ namespace Echo.Player
         [Tooltip("How fast knockback speed fades during hit stun (m/s per second).")]
         [Min(0f)] public float KnockbackDeceleration = 25f;
 
+        [Tooltip("The player and the attacker freeze this long when an attack connects (s), so it lands with weight.")]
+        [Min(0f)] public float HurtHitStop = 0.05f;
+
+        [Header("Thrown by a heavy blow (a boss's kick or landing)")]
+        [Tooltip("How long a heavy blow takes the player off their feet, whatever they were doing (s).")]
+        [Min(0f)] public float ThrownStunDuration = 0.7f;
+
+        [Tooltip("Upward speed when thrown (m/s).")]
+        [Min(0f)] public float ThrownLift = 6f;
+
+        [Tooltip("How fast a throw's speed fades (m/s per second). Lower flies further.")]
+        [Min(0f)] public float ThrownDeceleration = 16f;
+
+        [Tooltip("Enemy hits miss for this long after getting up (s). Attacking ends it early.")]
+        [Min(0f)] public float ThrownProtection = 0.6f;
+
+        [Tooltip("Hit stop when thrown (s).")]
+        [Min(0f)] public float ThrownHitStop = 0.1f;
+
+        [Tooltip("Hitting a wall while still thrown at least this fast is a slam (m/s).")]
+        [Min(0f)] public float WallSlamSpeed = 4f;
+
+        [Tooltip("Stun from the slam (s): it replaces what was left of the throw's.")]
+        [Min(0f)] public float WallSlamStunDuration = 0.8f;
+
+        [Header("Dying")]
         [Tooltip("Seconds between dying and respawning.")]
         [Min(0f)] public float RespawnDelay = 4f;
 

@@ -38,6 +38,40 @@ namespace Echo.Session
             _players.Add(playerOne);
         }
 
+        /// <summary>
+        /// Brings back an earlier party: each player keeps the devices they had that are still connected. Anything new goes
+        /// where it would if it had just been plugged in.
+        /// </summary>
+        public void Restore(IEnumerable<IReadOnlyList<InputDevice>> groups, IEnumerable<InputDevice> connected)
+        {
+            _players.Clear();
+            _unassigned.Clear();
+            var here = new List<InputDevice>(connected);
+            foreach (IReadOnlyList<InputDevice> group in groups)
+            {
+                if (_players.Count == MaxPlayers)
+                {
+                    break;
+                }
+
+                var devices = new List<InputDevice>();
+                foreach (InputDevice device in group)
+                {
+                    if (here.Contains(device) && PlayerIndexOf(device) < 0)
+                    {
+                        devices.Add(device);
+                    }
+                }
+
+                _players.Add(devices);
+            }
+
+            foreach (InputDevice device in here)
+            {
+                AddDevice(device);
+            }
+        }
+
         public int PlayerIndexOf(InputDevice device)
         {
             for (int i = 0; i < _players.Count; i++)

@@ -16,11 +16,12 @@ One runtime assembly until compile times or dependencies justify splitting.
 ```
 Assets/Echo/
   Scripts/Runtime/Player/    MovementConfig, CharacterMotor, CoopLeash, PlayerController
-  Scripts/Runtime/Session/   PartyConfig, PlayerDeviceRoster, PlayerInputSource, PlayerJoinManager, GamePause, PointerGameplayBlock
+  Scripts/Runtime/Session/   PartyConfig, PlayerDeviceRoster, PlayerInputSource, PlayerJoinManager, GamePause, PointerGameplayBlock,
+                             PartyHandoff (what the party keeps between stages)
   Scripts/Runtime/Combat/    ComboConfig, ComboState, ComboInput, PlayerCombat, HitInfo, IncomingHit, IHittable, Health,
                              TrainingDummy, FloatingText
   Scripts/Runtime/Enemies/   EnemyConfig (+ Melee/Ranged), MeleeEnemyBrain, RangedEnemyBrain, EnemySenses, Enemy,
-                             BossConfig, BossBrain, Enemy.Boss (partial), EnemyProjectile
+                             BossConfig, BossBrain, Enemy.Boss and Enemy.Laser (partials), LaserTell, LaserBeam
   Scripts/Runtime/Arena/     WaveConfig, EncounterState, WaveArena (also the level's one-time encounters and gates)
   Scripts/Runtime/Level/     LevelConfig, Checkpoint
   Scripts/Runtime/Training/  TrainingSpawner (click-to-place enemies), TrainingEnemy
@@ -71,7 +72,7 @@ PlayerJoinManager ── owns ──> PlayerDeviceRoster        (who owns which 
   enemy attacks call `PlayerController.ReceiveHit(IncomingHit)`, so players never hit each other.
 - `Enemy` is one component for both archetypes: its config type (`MeleeEnemyConfig` / `RangedEnemyConfig`) picks the
   pure brain (`MeleeEnemyBrain` / `RangedEnemyBrain`). The component senses the nearest living player, moves with a
-  CharacterController, checks the Lunger's hitbox or fires `EnemyProjectile`s, and draws telegraphs and its health bar.
+  CharacterController, checks the Lunger's hitbox or fires the Spitter's `LaserBeam`, and draws telegraphs and its health bar.
 - The Bulwark is the third archetype in the same `Enemy` component (`BossConfig` -> `BossBrain`); its attacks, leap,
   wall detection (`OnControllerColliderHit` during a charge) and markers live in the partial file `Enemy.Boss.cs`.
   Hits feed its poise instead of staggering it.
@@ -98,6 +99,12 @@ PlayerJoinManager ── owns ──> PlayerDeviceRoster        (who owns which 
 `ArenaSceneBuilder.Build` regenerates the arena scene, the player prefab and placeholder materials. Config assets are
 created only if missing, so inspector tuning survives a rebuild. The scene must be created before assets are
 loaded, because `NewScene` unloads unused assets.
+
+## Travelling between stages (D43)
+`StageExit` (scene) asks `StageGate` (pure) whether the whole party stands in its area, then calls `StageTravel.Begin`.
+`StageTravel` survives the scene load: it records the party in `PartyHandoff`, shows the picture, loads the next scene
+and runs the party in. The next scene's `PlayerJoinManager` reads `PartyHandoff.For(sceneName)` instead of starting solo.
+Numbers are in `StageTravelConfig`; `WarFrontSceneBuilder.CreateExit` places an exit.
 
 ## Batch-mode automation
 - Tests: `Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode|PlayMode -assemblyNames Echo.Tests.EditMode|Echo.Tests.PlayMode -testResults <file>`

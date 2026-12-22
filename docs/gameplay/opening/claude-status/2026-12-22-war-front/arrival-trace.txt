@@ -1,0 +1,654 @@
+6.837 travelling True | P1 scripted (0.00, 0.00) move (0.00, 0.00) v 0.00 z 225.000 x 12.000 | P2 scripted (0.00, 0.00) move (0.00, 0.00) v 0.00 z 225.000 x 14.000
+6.837 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 0.00 z 225.000 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 0.00 z 225.000 x 14.000
+6.857 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 0.60 z 225.012 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 0.60 z 225.012 x 14.000
+6.864 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 1.05 z 225.020 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 1.05 z 225.020 x 14.000
+6.866 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 1.16 z 225.022 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 1.16 z 225.022 x 14.000
+6.868 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 1.26 z 225.024 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 1.26 z 225.024 x 14.000
+6.869 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 1.36 z 225.026 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 1.36 z 225.026 x 14.000
+6.872 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 1.53 z 225.031 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 1.53 z 225.031 x 14.000
+6.874 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 1.63 z 225.033 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 1.63 z 225.033 x 14.000
+6.876 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 1.72 z 225.036 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 1.72 z 225.036 x 14.000
+6.878 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 1.87 z 225.041 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 1.87 z 225.041 x 14.000
+6.880 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 1.97 z 225.044 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 1.97 z 225.044 x 14.000
+6.881 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 2.07 z 225.047 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 2.07 z 225.047 x 14.000
+6.883 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 2.18 z 225.051 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 2.18 z 225.051 x 14.000
+6.885 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 2.29 z 225.055 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 2.29 z 225.055 x 14.000
+6.886 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 2.38 z 225.059 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 2.38 z 225.059 x 14.000
+6.888 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 2.48 z 225.063 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 2.48 z 225.063 x 14.000
+6.890 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 2.58 z 225.068 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 2.58 z 225.068 x 14.000
+6.891 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 2.68 z 225.072 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 2.68 z 225.072 x 14.000
+6.893 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 2.78 z 225.077 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 2.78 z 225.077 x 14.000
+6.895 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 2.88 z 225.082 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 2.88 z 225.082 x 14.000
+6.897 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 2.99 z 225.087 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 2.99 z 225.087 x 14.000
+6.898 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 3.09 z 225.092 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 3.09 z 225.092 x 14.000
+6.900 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 3.20 z 225.098 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 3.20 z 225.098 x 14.000
+6.902 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 3.33 z 225.105 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 3.33 z 225.105 x 14.000
+6.904 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 3.42 z 225.111 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 3.42 z 225.111 x 14.000
+6.906 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 3.53 z 225.117 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 3.53 z 225.117 x 14.000
+6.907 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 3.62 z 225.122 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 3.62 z 225.122 x 14.000
+6.909 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 3.71 z 225.128 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 3.71 z 225.128 x 14.000
+6.910 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 3.80 z 225.134 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 3.80 z 225.134 x 14.000
+6.912 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 3.91 z 225.141 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 3.91 z 225.141 x 14.000
+6.914 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 4.01 z 225.147 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 4.01 z 225.147 x 14.000
+6.916 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 4.14 z 225.157 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 4.14 z 225.157 x 14.000
+6.918 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 4.24 z 225.164 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 4.24 z 225.164 x 14.000
+6.919 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 4.34 z 225.171 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 4.34 z 225.171 x 14.000
+6.921 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 4.43 z 225.177 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 4.43 z 225.177 x 14.000
+6.923 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 4.54 z 225.186 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 4.54 z 225.186 x 14.000
+6.924 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 4.64 z 225.193 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 4.64 z 225.193 x 14.000
+6.926 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 4.74 z 225.202 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 4.74 z 225.202 x 14.000
+6.927 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 4.84 z 225.209 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 4.84 z 225.209 x 14.000
+6.929 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 4.94 z 225.218 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 4.94 z 225.218 x 14.000
+6.931 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 5.05 z 225.227 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 5.05 z 225.227 x 14.000
+6.932 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 5.13 z 225.234 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 5.13 z 225.234 x 14.000
+6.934 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 5.21 z 225.241 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 5.21 z 225.241 x 14.000
+6.935 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 5.30 z 225.249 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 5.30 z 225.249 x 14.000
+6.937 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 5.40 z 225.257 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 5.40 z 225.257 x 14.000
+6.938 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 5.48 z 225.265 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 5.48 z 225.265 x 14.000
+6.940 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 5.57 z 225.274 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 5.57 z 225.274 x 14.000
+6.941 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 5.65 z 225.281 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 5.65 z 225.281 x 14.000
+6.943 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 5.76 z 225.291 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 5.76 z 225.291 x 14.000
+6.947 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 5.99 z 225.315 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 5.99 z 225.315 x 14.000
+6.949 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 6.10 z 225.326 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 6.10 z 225.326 x 14.000
+6.950 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 6.21 z 225.337 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 6.21 z 225.337 x 14.000
+6.952 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 6.32 z 225.348 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 6.32 z 225.348 x 14.000
+6.954 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 6.43 z 225.360 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 6.43 z 225.360 x 14.000
+6.957 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 6.61 z 225.380 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 6.61 z 225.380 x 14.000
+6.959 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 6.73 z 225.394 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 6.73 z 225.394 x 14.000
+6.961 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 6.84 z 225.406 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 6.84 z 225.406 x 14.000
+6.963 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 6.96 z 225.420 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 6.96 z 225.420 x 14.000
+6.965 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.432 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.432 x 14.000
+6.966 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.445 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.445 x 14.000
+6.968 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.457 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.457 x 14.000
+6.970 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.470 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.470 x 14.000
+6.972 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.483 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.483 x 14.000
+6.973 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.494 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.494 x 14.000
+6.975 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.506 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.506 x 14.000
+6.977 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.517 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.517 x 14.000
+6.978 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.527 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.527 x 14.000
+6.980 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.539 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.539 x 14.000
+6.995 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.645 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.645 x 14.000
+6.997 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.661 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.661 x 14.000
+6.999 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.674 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.674 x 14.000
+7.001 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.686 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.686 x 14.000
+7.003 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.701 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.701 x 14.000
+7.005 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.713 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.713 x 14.000
+7.007 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.727 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.727 x 14.000
+7.009 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.741 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.741 x 14.000
+7.011 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.755 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.755 x 14.000
+7.013 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.769 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.769 x 14.000
+7.015 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.783 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.783 x 14.000
+7.022 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.831 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.831 x 14.000
+7.024 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.849 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.849 x 14.000
+7.026 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.863 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.863 x 14.000
+7.028 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.877 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.877 x 14.000
+7.030 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.891 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.891 x 14.000
+7.033 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.908 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.908 x 14.000
+7.035 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.922 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.922 x 14.000
+7.036 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.935 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.935 x 14.000
+7.038 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.947 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.947 x 14.000
+7.040 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.960 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.960 x 14.000
+7.042 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.972 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.972 x 14.000
+7.044 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.986 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.986 x 14.000
+7.045 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.998 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 225.998 x 14.000
+7.047 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.010 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.010 x 14.000
+7.049 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.023 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.023 x 14.000
+7.051 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.035 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.035 x 14.000
+7.052 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.047 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.047 x 14.000
+7.059 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.090 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.090 x 14.000
+7.061 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.105 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.105 x 14.000
+7.063 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.119 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.119 x 14.000
+7.064 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.131 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.131 x 14.000
+7.066 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.144 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.144 x 14.000
+7.068 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.156 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.156 x 14.000
+7.070 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.168 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.168 x 14.000
+7.071 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.180 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.180 x 14.000
+7.073 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.191 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.191 x 14.000
+7.075 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.202 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.202 x 14.000
+7.076 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.214 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.214 x 14.000
+7.078 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.225 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.225 x 14.000
+7.079 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.235 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.235 x 14.000
+7.081 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.245 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.245 x 14.000
+7.083 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.258 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.258 x 14.000
+7.084 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.268 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.268 x 14.000
+7.085 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.278 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.278 x 14.000
+7.087 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.289 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.289 x 14.000
+7.089 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.300 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.300 x 14.000
+7.090 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.312 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.312 x 14.000
+7.092 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.324 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.324 x 14.000
+7.094 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.335 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.335 x 14.000
+7.095 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.347 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.347 x 14.000
+7.097 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.359 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.359 x 14.000
+7.099 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.370 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.370 x 14.000
+7.100 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.381 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.381 x 14.000
+7.102 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.394 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.394 x 14.000
+7.104 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.406 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.406 x 14.000
+7.105 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.417 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.417 x 14.000
+7.107 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.428 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.428 x 14.000
+7.108 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.438 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.438 x 14.000
+7.110 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.449 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.449 x 14.000
+7.111 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.458 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.458 x 14.000
+7.113 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.469 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.469 x 14.000
+7.115 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.485 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.485 x 14.000
+7.118 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.505 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.505 x 14.000
+7.120 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.518 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.518 x 14.000
+7.121 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.529 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.529 x 14.000
+7.123 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.543 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.543 x 14.000
+7.125 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.556 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.556 x 14.000
+7.127 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.567 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.567 x 14.000
+7.128 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.579 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.579 x 14.000
+7.130 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.591 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.591 x 14.000
+7.132 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.602 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.602 x 14.000
+7.133 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.613 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.613 x 14.000
+7.135 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.625 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.625 x 14.000
+7.137 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.637 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.637 x 14.000
+7.138 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.649 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.649 x 14.000
+7.140 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.660 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.660 x 14.000
+7.142 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.674 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.674 x 14.000
+7.144 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.687 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.687 x 14.000
+7.146 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.700 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.700 x 14.000
+7.148 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.717 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.717 x 14.000
+7.150 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.729 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.729 x 14.000
+7.152 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.741 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.741 x 14.000
+7.153 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.754 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.754 x 14.000
+7.158 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.789 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.789 x 14.000
+7.160 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.801 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.801 x 14.000
+7.162 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.813 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.813 x 14.000
+7.163 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.823 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.823 x 14.000
+7.165 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.834 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.834 x 14.000
+7.166 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.845 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.845 x 14.000
+7.168 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.857 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.857 x 14.000
+7.170 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.868 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.868 x 14.000
+7.171 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.879 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.879 x 14.000
+7.173 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.890 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.890 x 14.000
+7.174 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.901 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.901 x 14.000
+7.176 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.912 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.912 x 14.000
+7.177 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.922 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.922 x 14.000
+7.179 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.933 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.933 x 14.000
+7.180 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.943 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.943 x 14.000
+7.182 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.955 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 226.955 x 14.000
+7.189 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.000 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.000 x 14.000
+7.190 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.012 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.012 x 14.000
+7.192 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.026 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.026 x 14.000
+7.194 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.037 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.037 x 14.000
+7.196 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.051 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.051 x 14.000
+7.198 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.064 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.064 x 14.000
+7.199 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.077 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.077 x 14.000
+7.201 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.090 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.090 x 14.000
+7.206 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.123 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.123 x 14.000
+7.208 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.134 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.134 x 14.000
+7.209 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.146 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.146 x 14.000
+7.214 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.180 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.180 x 14.000
+7.216 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.193 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.193 x 14.000
+7.218 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.206 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.206 x 14.000
+7.220 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.218 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.218 x 14.000
+7.222 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.231 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.231 x 14.000
+7.224 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.246 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.246 x 14.000
+7.225 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.258 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.258 x 14.000
+7.227 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.268 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.268 x 14.000
+7.228 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.278 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.278 x 14.000
+7.230 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.287 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.287 x 14.000
+7.231 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.297 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.297 x 14.000
+7.232 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.307 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.307 x 14.000
+7.234 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.318 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.318 x 14.000
+7.236 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.329 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.329 x 14.000
+7.237 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.339 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.339 x 14.000
+7.239 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.351 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.351 x 14.000
+7.240 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.361 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.361 x 14.000
+7.242 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.374 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.374 x 14.000
+7.244 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.385 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.385 x 14.000
+7.245 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.397 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.397 x 14.000
+7.247 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.409 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.409 x 14.000
+7.255 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.465 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.465 x 14.000
+7.257 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.479 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.479 x 14.000
+7.259 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.493 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.493 x 14.000
+7.261 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.506 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.506 x 14.000
+7.263 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.523 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.523 x 14.000
+7.265 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.538 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.538 x 14.000
+7.267 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.552 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.552 x 14.000
+7.269 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.564 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.564 x 14.000
+7.271 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.576 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.576 x 14.000
+7.273 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.592 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.592 x 14.000
+7.275 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.604 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.604 x 14.000
+7.276 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.615 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.615 x 14.000
+7.278 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.626 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.626 x 14.000
+7.280 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.637 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.637 x 14.000
+7.281 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.648 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.648 x 14.000
+7.283 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.660 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.660 x 14.000
+7.284 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.671 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.671 x 14.000
+7.286 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.682 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.682 x 14.000
+7.287 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.693 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.693 x 14.000
+7.293 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.731 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.731 x 14.000
+7.295 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.746 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.746 x 14.000
+7.297 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.758 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.758 x 14.000
+7.299 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.770 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.770 x 14.000
+7.301 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.784 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.784 x 14.000
+7.303 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.801 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.801 x 14.000
+7.305 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.812 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.812 x 14.000
+7.306 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.823 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.823 x 14.000
+7.308 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.833 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.833 x 14.000
+7.309 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.844 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.844 x 14.000
+7.311 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.855 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.855 x 14.000
+7.312 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.866 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.866 x 14.000
+7.314 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.876 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.876 x 14.000
+7.315 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.884 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.884 x 14.000
+7.316 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.896 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.896 x 14.000
+7.318 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.906 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.906 x 14.000
+7.320 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.918 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.918 x 14.000
+7.321 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.929 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.929 x 14.000
+7.323 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.942 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.942 x 14.000
+7.326 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.963 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.963 x 14.000
+7.329 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.986 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 227.986 x 14.000
+7.332 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.003 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.003 x 14.000
+7.334 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.017 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.017 x 14.000
+7.336 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.032 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.032 x 14.000
+7.338 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.044 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.044 x 14.000
+7.340 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.058 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.058 x 14.000
+7.342 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.073 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.073 x 14.000
+7.344 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.089 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.089 x 14.000
+7.346 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.104 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.104 x 14.000
+7.348 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.118 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.118 x 14.000
+7.350 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.133 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.133 x 14.000
+7.352 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.147 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.147 x 14.000
+7.355 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.162 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.162 x 14.000
+7.357 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.177 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.177 x 14.000
+7.359 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.192 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.192 x 14.000
+7.371 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.278 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.278 x 14.000
+7.373 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.292 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.292 x 14.000
+7.375 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.304 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.304 x 14.000
+7.377 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.320 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.320 x 14.000
+7.379 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.333 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.333 x 14.000
+7.381 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.344 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.344 x 14.000
+7.383 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.358 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.358 x 14.000
+7.385 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.372 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.372 x 14.000
+7.386 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.384 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.384 x 14.000
+7.388 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.397 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.397 x 14.000
+7.390 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.408 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.408 x 14.000
+7.391 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.419 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.419 x 14.000
+7.393 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.434 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.434 x 14.000
+7.396 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.449 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.449 x 14.000
+7.398 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.464 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.464 x 14.000
+7.399 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.476 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.476 x 14.000
+7.401 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.489 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.489 x 14.000
+7.403 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.502 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.502 x 14.000
+7.405 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.515 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.515 x 14.000
+7.407 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.528 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.528 x 14.000
+7.409 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.544 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.544 x 14.000
+7.411 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.558 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.558 x 14.000
+7.413 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.570 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.570 x 14.000
+7.415 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.582 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.582 x 14.000
+7.416 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.594 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.594 x 14.000
+7.422 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.631 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.631 x 14.000
+7.424 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.648 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.648 x 14.000
+7.426 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.660 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.660 x 14.000
+7.428 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.673 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.673 x 14.000
+7.429 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.686 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.686 x 14.000
+7.431 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.698 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.698 x 14.000
+7.433 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.710 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.710 x 14.000
+7.435 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.722 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.722 x 14.000
+7.436 travelling True | P1 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.735 x 12.000 | P2 scripted (0.00, 1.00) move (0.00, 1.00) v 7.00 z 228.735 x 14.000
+7.438 travelling True | P1 scripted - move (0.00, 0.00) v 7.00 z 228.748 x 12.000 | P2 scripted - move (0.00, 0.00) v 7.00 z 228.748 x 14.000
+-- travel over
+7.441 travelling False | P1 scripted - move (0.00, 0.00) v 6.77 z 228.768 x 12.000 | P2 scripted - move (0.00, 0.00) v 6.77 z 228.768 x 14.000
+7.446 travelling False | P1 scripted - move (0.00, 0.00) v 6.42 z 228.796 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.798 x 14.000
+7.457 travelling False | P1 scripted - move (0.00, 0.00) v 5.53 z 228.857 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.876 x 14.000
+7.459 travelling False | P1 scripted - move (0.00, 0.00) v 5.36 z 228.868 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.891 x 14.000
+7.461 travelling False | P1 scripted - move (0.00, 0.00) v 5.20 z 228.878 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.904 x 14.000
+7.463 travelling False | P1 scripted - move (0.00, 0.00) v 5.02 z 228.890 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.920 x 14.000
+7.465 travelling False | P1 scripted - move (0.00, 0.00) v 4.87 z 228.899 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.934 x 14.000
+7.467 travelling False | P1 scripted - move (0.00, 0.00) v 4.71 z 228.908 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.947 x 14.000
+7.469 travelling False | P1 scripted - move (0.00, 0.00) v 4.57 z 228.917 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.960 x 14.000
+7.470 travelling False | P1 scripted - move (0.00, 0.00) v 4.42 z 228.925 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.973 x 14.000
+7.472 travelling False | P1 scripted - move (0.00, 0.00) v 4.27 z 228.933 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.986 x 14.000
+7.474 travelling False | P1 scripted - move (0.00, 0.00) v 4.12 z 228.940 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 228.999 x 14.000
+7.476 travelling False | P1 scripted - move (0.00, 0.00) v 3.97 z 228.948 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.012 x 14.000
+7.478 travelling False | P1 scripted - move (0.00, 0.00) v 3.83 z 228.955 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.025 x 14.000
+7.480 travelling False | P1 scripted - move (0.00, 0.00) v 3.67 z 228.962 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.038 x 14.000
+7.482 travelling False | P1 scripted - move (0.00, 0.00) v 3.52 z 228.969 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.052 x 14.000
+7.484 travelling False | P1 scripted - move (0.00, 0.00) v 3.33 z 228.977 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.068 x 14.000
+7.486 travelling False | P1 scripted - move (0.00, 0.00) v 3.17 z 228.983 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.082 x 14.000
+7.488 travelling False | P1 scripted - move (0.00, 0.00) v 3.03 z 228.988 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.095 x 14.000
+7.492 travelling False | P1 scripted - move (0.00, 0.00) v 2.67 z 229.000 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.126 x 14.000
+7.495 travelling False | P1 scripted - move (0.00, 0.00) v 2.44 z 229.007 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.146 x 14.000
+7.498 travelling False | P1 scripted - move (0.00, 0.00) v 2.24 z 229.013 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.163 x 14.000
+7.500 travelling False | P1 scripted - move (0.00, 0.00) v 2.04 z 229.018 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.181 x 14.000
+7.502 travelling False | P1 scripted - move (0.00, 0.00) v 1.86 z 229.022 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.197 x 14.000
+7.505 travelling False | P1 scripted - move (0.00, 0.00) v 1.69 z 229.026 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.212 x 14.000
+7.507 travelling False | P1 scripted - move (0.00, 0.00) v 1.53 z 229.029 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.226 x 14.000
+7.509 travelling False | P1 scripted - move (0.00, 0.00) v 1.34 z 229.032 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.242 x 14.000
+7.511 travelling False | P1 scripted - move (0.00, 0.00) v 1.19 z 229.034 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.255 x 14.000
+7.514 travelling False | P1 scripted - move (0.00, 0.00) v 0.96 z 229.037 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.275 x 14.000
+7.516 travelling False | P1 scripted - move (0.00, 0.00) v 0.77 z 229.039 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.292 x 14.000
+7.519 travelling False | P1 scripted - move (0.00, 0.00) v 0.58 z 229.040 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.309 x 14.000
+7.521 travelling False | P1 scripted - move (0.00, 0.00) v 0.38 z 229.041 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.326 x 14.000
+7.523 travelling False | P1 scripted - move (0.00, 0.00) v 0.20 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.342 x 14.000
+7.527 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.367 x 14.000
+7.529 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.384 x 14.000
+7.532 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.400 x 14.000
+7.534 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.415 x 14.000
+7.536 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.434 x 14.000
+7.539 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.451 x 14.000
+7.541 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.470 x 14.000
+7.544 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.490 x 14.000
+7.547 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.506 x 14.000
+7.549 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.521 x 14.000
+7.551 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.536 x 14.000
+7.553 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.551 x 14.000
+7.555 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.567 x 14.000
+7.558 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.586 x 14.000
+7.583 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.762 x 14.000
+7.586 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.778 x 14.000
+7.588 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.793 x 14.000
+7.590 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.806 x 14.000
+7.592 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.820 x 14.000
+7.594 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.834 x 14.000
+7.596 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.849 x 14.000
+7.598 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.863 x 14.000
+7.600 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.877 x 14.000
+7.601 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.890 x 14.000
+7.603 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.904 x 14.000
+7.605 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.916 x 14.000
+7.607 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.929 x 14.000
+7.609 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.943 x 14.000
+7.611 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.958 x 14.000
+7.613 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.972 x 14.000
+7.616 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 229.989 x 14.000
+7.618 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.008 x 14.000
+7.622 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.031 x 14.000
+7.625 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.052 x 14.000
+7.627 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.069 x 14.000
+7.629 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.086 x 14.000
+7.632 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.102 x 14.000
+7.634 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.118 x 14.000
+7.637 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.136 x 14.000
+7.639 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.152 x 14.000
+7.641 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.168 x 14.000
+7.643 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.184 x 14.000
+7.646 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.198 x 14.000
+7.648 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.213 x 14.000
+7.650 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.230 x 14.000
+7.652 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.241 x 14.000
+7.653 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.252 x 14.000
+7.655 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.265 x 14.000
+7.657 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.278 x 14.000
+7.659 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.292 x 14.000
+7.661 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.307 x 14.000
+7.664 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.328 x 14.000
+7.666 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.345 x 14.000
+7.669 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.360 x 14.000
+7.670 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.372 x 14.000
+7.672 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.384 x 14.000
+7.674 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.397 x 14.000
+7.676 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.414 x 14.000
+7.679 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.431 x 14.000
+7.682 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.452 x 14.000
+7.685 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.472 x 14.000
+7.687 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.491 x 14.000
+7.690 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.511 x 14.000
+7.693 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.530 x 14.000
+7.695 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.548 x 14.000
+7.697 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.561 x 14.000
+7.699 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.575 x 14.000
+7.701 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.587 x 14.000
+7.703 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.603 x 14.000
+7.705 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.617 x 14.000
+7.707 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.629 x 14.000
+7.709 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.642 x 14.000
+7.711 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.653 x 14.000
+7.712 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.665 x 14.000
+7.715 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.687 x 14.000
+7.718 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.709 x 14.000
+7.721 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.729 x 14.000
+7.724 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.749 x 14.000
+7.727 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.768 x 14.000
+7.729 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.785 x 14.000
+7.732 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.802 x 14.000
+7.735 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.822 x 14.000
+7.737 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.840 x 14.000
+7.740 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.858 x 14.000
+7.742 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.877 x 14.000
+7.745 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.894 x 14.000
+7.747 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.910 x 14.000
+7.749 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.924 x 14.000
+7.751 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.939 x 14.000
+7.753 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.954 x 14.000
+7.756 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.968 x 14.000
+7.758 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.984 x 14.000
+7.760 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 230.999 x 14.000
+7.762 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.015 x 14.000
+7.764 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.030 x 14.000
+7.766 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.045 x 14.000
+7.769 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.060 x 14.000
+7.771 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.075 x 14.000
+7.773 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.088 x 14.000
+7.774 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.101 x 14.000
+7.776 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.113 x 14.000
+7.778 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.127 x 14.000
+7.780 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.140 x 14.000
+7.782 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.154 x 14.000
+7.784 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.167 x 14.000
+7.786 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.179 x 14.000
+7.788 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.192 x 14.000
+7.789 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.205 x 14.000
+7.791 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.219 x 14.000
+7.794 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.236 x 14.000
+7.796 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.250 x 14.000
+7.799 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.272 x 14.000
+7.801 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.288 x 14.000
+7.803 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.302 x 14.000
+7.805 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.316 x 14.000
+7.807 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.331 x 14.000
+7.809 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.346 x 14.000
+7.812 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.360 x 14.000
+7.814 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.375 x 14.000
+7.816 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.389 x 14.000
+7.818 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.404 x 14.000
+7.820 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.419 x 14.000
+7.822 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.435 x 14.000
+7.825 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.453 x 14.000
+7.827 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.467 x 14.000
+7.829 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.481 x 14.000
+7.831 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.495 x 14.000
+7.833 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.507 x 14.000
+7.834 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.520 x 14.000
+7.837 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.537 x 14.000
+7.839 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.554 x 14.000
+7.842 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.571 x 14.000
+7.844 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.589 x 14.000
+7.847 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.606 x 14.000
+7.849 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.622 x 14.000
+7.851 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.637 x 14.000
+7.853 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.651 x 14.000
+7.855 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.663 x 14.000
+7.857 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.676 x 14.000
+7.859 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.689 x 14.000
+7.860 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.702 x 14.000
+7.862 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.716 x 14.000
+7.864 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.728 x 14.000
+7.866 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.740 x 14.000
+7.868 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.753 x 14.000
+7.870 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.766 x 14.000
+7.871 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.780 x 14.000
+7.873 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.792 x 14.000
+7.875 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.804 x 14.000
+7.877 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.816 x 14.000
+7.878 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.829 x 14.000
+7.880 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.841 x 14.000
+7.882 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.855 x 14.000
+7.884 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.866 x 14.000
+7.886 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.878 x 14.000
+7.887 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.891 x 14.000
+7.889 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.905 x 14.000
+7.892 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.920 x 14.000
+7.893 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.934 x 14.000
+7.895 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.947 x 14.000
+7.898 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.964 x 14.000
+7.900 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.980 x 14.000
+7.902 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 231.995 x 14.000
+7.904 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.010 x 14.000
+7.906 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.023 x 14.000
+7.908 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.037 x 14.000
+7.910 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.051 x 14.000
+7.912 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.063 x 14.000
+7.914 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.076 x 14.000
+7.916 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.088 x 14.000
+7.917 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.101 x 14.000
+7.919 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.113 x 14.000
+7.921 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.126 x 14.000
+7.923 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.142 x 14.000
+7.926 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.159 x 14.000
+7.928 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.175 x 14.000
+7.930 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.192 x 14.000
+7.933 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.209 x 14.000
+7.935 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.224 x 14.000
+7.938 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.242 x 14.000
+7.940 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.260 x 14.000
+7.942 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.276 x 14.000
+7.945 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.293 x 14.000
+7.947 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.308 x 14.000
+7.949 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.324 x 14.000
+7.951 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.339 x 14.000
+7.954 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.355 x 14.000
+7.957 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.376 x 14.000
+7.959 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.391 x 14.000
+7.961 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.405 x 14.000
+7.963 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.422 x 14.000
+7.965 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.435 x 14.000
+7.968 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.457 x 14.000
+7.970 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.472 x 14.000
+7.972 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.484 x 14.000
+7.974 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.498 x 14.000
+7.976 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.514 x 14.000
+7.978 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.529 x 14.000
+7.980 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.542 x 14.000
+7.982 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.556 x 14.000
+7.984 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.571 x 14.000
+7.986 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.585 x 14.000
+7.989 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.600 x 14.000
+7.991 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.616 x 14.000
+7.993 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.633 x 14.000
+7.995 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.648 x 14.000
+7.997 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.662 x 14.000
+8.000 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.676 x 14.000
+8.002 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.690 x 14.000
+8.004 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.706 x 14.000
+8.006 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.720 x 14.000
+8.008 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.736 x 14.000
+8.010 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.752 x 14.000
+8.012 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.766 x 14.000
+8.014 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.781 x 14.000
+8.017 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.796 x 14.000
+8.019 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.810 x 14.000
+8.021 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.824 x 14.000
+8.023 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.841 x 14.000
+8.025 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.856 x 14.000
+8.028 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.872 x 14.000
+8.030 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.889 x 14.000
+8.035 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.921 x 14.000
+8.037 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.939 x 14.000
+8.039 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.955 x 14.000
+8.042 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.970 x 14.000
+8.044 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 232.987 x 14.000
+8.046 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.000 x 14.000
+8.048 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.012 x 14.000
+8.049 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.024 x 14.000
+8.051 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.037 x 14.000
+8.053 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.049 x 14.000
+8.054 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.061 x 14.000
+8.056 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.071 x 14.000
+8.058 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.083 x 14.000
+8.059 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.094 x 14.000
+8.061 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.108 x 14.000
+8.064 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.124 x 14.000
+8.066 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.142 x 14.000
+8.068 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.157 x 14.000
+8.070 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.171 x 14.000
+8.072 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.185 x 14.000
+8.074 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.197 x 14.000
+8.076 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.211 x 14.000
+8.078 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.224 x 14.000
+8.080 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.237 x 14.000
+8.082 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.250 x 14.000
+8.084 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.265 x 14.000
+8.086 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.279 x 14.000
+8.088 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.293 x 14.000
+8.090 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.307 x 14.000
+8.092 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.323 x 14.000
+8.094 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.337 x 14.000
+8.096 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.352 x 14.000
+8.098 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.368 x 14.000
+8.100 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.383 x 14.000
+8.103 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.399 x 14.000
+8.105 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.412 x 14.000
+8.106 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.424 x 14.000
+8.108 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.436 x 14.000
+8.110 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.448 x 14.000
+8.111 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.459 x 14.000
+8.113 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.472 x 14.000
+8.115 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.482 x 14.000
+8.117 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.496 x 14.000
+8.119 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.512 x 14.000
+8.121 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.525 x 14.000
+8.123 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.541 x 14.000
+8.125 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.556 x 14.000
+8.127 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.568 x 14.000
+8.128 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.579 x 14.000
+8.130 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.592 x 14.000
+8.132 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.604 x 14.000
+8.134 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.617 x 14.000
+8.136 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.632 x 14.000
+8.138 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.648 x 14.000
+8.140 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.663 x 14.000
+8.143 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.680 x 14.000
+8.145 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.695 x 14.000
+8.147 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.710 x 14.000
+8.149 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.723 x 14.000
+8.151 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.733 x 14.000
+8.152 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.743 x 14.000
+8.153 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.754 x 14.000
+8.155 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.765 x 14.000
+8.157 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.780 x 14.000
+8.159 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.795 x 14.000
+8.161 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.810 x 14.000
+8.164 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.825 x 14.000
+8.165 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.835 x 14.000
+8.167 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.846 x 14.000
+8.168 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.855 x 14.000
+8.169 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.864 x 14.000
+8.171 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.876 x 14.000
+8.173 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.889 x 14.000
+8.175 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.904 x 14.000
+8.177 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.921 x 14.000
+8.180 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.938 x 14.000
+8.182 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.954 x 14.000
+8.184 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.970 x 14.000
+8.186 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.985 x 14.000
+8.189 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 233.999 x 14.000
+8.191 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.014 x 14.000
+8.193 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.027 x 14.000
+8.194 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.041 x 14.000
+8.197 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.056 x 14.000
+8.199 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.069 x 14.000
+8.200 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.083 x 14.000
+8.203 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.097 x 14.000
+8.204 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.110 x 14.000
+8.206 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.123 x 14.000
+8.208 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.135 x 14.000
+8.210 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.148 x 14.000
+8.212 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.161 x 14.000
+8.213 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.173 x 14.000
+8.215 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.186 x 14.000
+8.217 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.197 x 14.000
+8.219 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.210 x 14.000
+8.220 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.222 x 14.000
+8.223 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.237 x 14.000
+8.225 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.252 x 14.000
+8.226 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.265 x 14.000
+8.228 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.279 x 14.000
+8.230 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.291 x 14.000
+8.232 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.302 x 14.000
+8.234 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.314 x 14.000
+8.235 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.324 x 14.000
+8.236 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.335 x 14.000
+8.238 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.346 x 14.000
+8.240 travelling False | P1 scripted - move (0.00, 0.00) v 0.00 z 229.042 x 12.000 | P2 scripted - move (0.00, 1.00) v 7.00 z 234.357 x 14.000

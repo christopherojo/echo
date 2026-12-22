@@ -7,43 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: danger
-    second: {fileID: 2100000, guid: 8a649346a59730844ab156eb50e2cd09, type: 2}
+      name: LG_echo
+    second: {fileID: 2100000, guid: 2e751041fa2ae32438199fe9d1e7af21, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: husk
-    second: {fileID: 2100000, guid: 7ab91cd6bec876e4b9c9f9bc134c6bfe, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: husk_cloth
-    second: {fileID: 2100000, guid: aae3b8648894111489e2e3897f468fa9, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: husk_dark
-    second: {fileID: 2100000, guid: e5d2101f988c2ec478a0c85ca90442da, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: husk_mask
-    second: {fileID: 2100000, guid: 0e26ab5835c946a48a36dbcc5d352552, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: husk_metal
-    second: {fileID: 2100000, guid: 215fd6b6e1494a64b83f239d9d5ac31a, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: network_0.6
-    second: {fileID: 2100000, guid: a5a8c57783b0c254093a91295a67765f, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: network_1.0
-    second: {fileID: 2100000, guid: 3c6e7d0743e3c0140be6e3b32784c64a, type: 2}
+      name: LG_painted
+    second: {fileID: 2100000, guid: 8eca8b293e35067478cf1624f9383eb1, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

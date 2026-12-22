@@ -4,7 +4,10 @@ using UnityEngine.SceneManagement;
 
 namespace Echo.Menus
 {
-    /// <summary>The title screen: begin the campaign, the arena or the training ground, settings, controls, quit.</summary>
+    /// <summary>
+    /// The title screen: begin the campaign, go straight to the War Front (for playtests), the arena or the training
+    /// ground, settings, controls, quit.
+    /// </summary>
     public sealed class TitleMenu : MonoBehaviour
     {
         static readonly Color Background = new Color(0.06f, 0.07f, 0.09f, 1f);
@@ -19,6 +22,7 @@ namespace Echo.Menus
         void Awake()
         {
             GamePause.Resume();
+            PartyHandoff.Clear();
             MenuUi.EnsureEventSystem();
             Canvas canvas = MenuUi.CreateCanvas("Title Menu", 0);
             canvas.transform.SetParent(transform, false);
@@ -33,6 +37,7 @@ namespace Echo.Menus
             _root.TitleText.fontSize = 120;
             _root.AddText("1–2 players. Player 2 joins in game: Enter, or hold Start on a controller.", 24, TextAnchor.MiddleCenter, 60f);
             _root.AddButton(BeginLabel, () => SceneManager.LoadScene(SceneNames.Awakening));
+            _root.AddButton("War Front", () => SceneManager.LoadScene(SceneNames.WarFront));
             _root.AddButton("Combat Arena", () => SceneManager.LoadScene(SceneNames.Arena));
             _root.AddButton("Training Ground", () => SceneManager.LoadScene(SceneNames.Training));
             _root.AddButton(SettingsPanel.Name, () => _stack.Push(settings));

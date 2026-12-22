@@ -84,7 +84,7 @@ namespace Echo.Editor
 
             (PlayerJoinManager joinManager, GameObject hud) = ArenaSceneBuilder.CreatePartyCameraAndHud(assets, SpawnPosition);
             SharedCameraRig rig = Object.FindAnyObjectByType<SharedCameraRig>();
-            AimOpeningCamera(rig, config);
+            AimCampaignCamera(rig, config, config.OpeningFocus);
 
             GameObject layout = PlaceLayout(LayoutPath, LayoutRootName);
             GameObject scenery = PlaceLayout(SceneryPath, SceneryRootName);
@@ -105,6 +105,7 @@ namespace Echo.Editor
             TutorialStretchBuilder.Build(assets, joinManager, director, hud, MemoryMaterial(),
                 AssetDatabase.LoadAssetAtPath<Material>(GuideMaterialPath), new[] { layout, scenery });
             hud.AddComponent<Echo.UI.SceneFadeIn>();
+            AtmosphereBuilder.Apply();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
@@ -119,13 +120,19 @@ namespace Echo.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>Matches the Blender view: from (0, 10, -14) toward (0, 0, 3.9), about 29 degrees down.</summary>
-        static void AimOpeningCamera(SharedCameraRig rig, AwakeningConfig config)
+        /// <summary>
+        /// The campaign's view, lower than the arena's: about 29 degrees down, as in the gameplay mockups. In Awakening it
+        /// opens like the Blender view, from (0, 10, -14) toward (0, 0, 3.9).
+        /// </summary>
+        internal static void AimCampaignCamera(SharedCameraRig rig, AwakeningConfig config, Vector3 focus)
         {
             Quaternion rotation = Quaternion.Euler(config.CameraPitch, 0f, 0f);
-            Vector3 position = config.OpeningFocus - rotation * Vector3.forward * config.CameraDistance;
+            Vector3 position = focus - rotation * Vector3.forward * config.CameraDistance;
             rig.transform.SetPositionAndRotation(position, rotation);
             GameObject.FindWithTag("MainCamera").transform.SetPositionAndRotation(position, rotation);
+            var serialized = new SerializedObject(rig);
+            serialized.FindProperty("_closestOverride").floatValue = config.CameraDistance;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---- Layouts ---------------------------------------------------------------------------------------------

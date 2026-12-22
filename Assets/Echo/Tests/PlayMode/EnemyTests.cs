@@ -102,7 +102,46 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(3.5f);
 
             var config = (RangedEnemyConfig)spitter.Config;
-            Assert.That(_player.Life.Health.Current, Is.LessThanOrEqualTo(_player.Life.Health.Max - config.ProjectileDamage));
+            Assert.That(_player.Life.Health.Current, Is.LessThanOrEqualTo(_player.Life.Health.Max - config.LaserDamage));
+        }
+
+        [UnityTest]
+        public IEnumerator Spitter_StarGlintsThenFlares_AndTheLaserStopsAtAWall()
+        {
+            yield return LoadArena();
+            Enemy spitter = SpawnEnemy(_arena.SpitterPrefab, new Vector3(0f, 0.05f, 16f));
+            Teleport(_player, spitter.transform.position + new Vector3(0f, 0.05f, -8f), Quaternion.identity);
+            var config = (RangedEnemyConfig)spitter.Config;
+            Assert.That(spitter.Star, Is.Not.Null);
+            yield return WaitFor(() => spitter.Ranged.IsTelegraphing, 3f, "aims");
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.transform.position = spitter.transform.position + new Vector3(0f, 1f, -4f);
+            wall.transform.localScale = new Vector3(6f, 3f, 0.4f);
+
+            float glint = 0f, flare = 0f;
+            LaserBeam beam = null;
+            for (float t = 0f; t < 2f && beam == null; t += Time.deltaTime)
+            {
+                if (spitter.Ranged.IsTelegraphing && spitter.Star.gameObject.activeSelf)
+                {
+                    float size = spitter.Star.transform.localScale.x / config.StarSize;
+                    bool late = config.AimTime - spitter.Ranged.AimElapsed <= config.FlareTime;
+                    glint = late ? glint : Mathf.Max(glint, size);
+                    flare = late ? Mathf.Max(flare, size) : flare;
+                }
+
+                yield return null;
+                beam = Object.FindAnyObjectByType<LaserBeam>();
+            }
+
+            Assert.That(beam, Is.Not.Null, "It fired.");
+            Assert.That(glint, Is.InRange(0.25f, 0.45f), "A small glint first, big enough to see from the wide camera.");
+            Assert.That(flare, Is.GreaterThan(0.6f), "Then a large star.");
+            Assert.That(beam.Length, Is.LessThan(4f), "Stopped by the wall.");
+            yield return new WaitForSeconds(0.5f);
+            Assert.That(beam == null, Is.True, "The beam is gone.");
+            Assert.That(spitter.Star.gameObject.activeSelf, Is.False, "So is the star.");
+            Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max), "Cover protects.");
         }
 
         /// <summary>Waits for a condition, failing the test instead of hanging if it never comes.</summary>

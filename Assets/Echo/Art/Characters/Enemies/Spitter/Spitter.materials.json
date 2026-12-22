@@ -1,33 +1,14 @@
 {
-  "ceramic": {
+  "SP_painted": {
     "kind": "toon",
-    "color": "#d8d2c4",
-    "shade": false
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
   },
-  "danger": {
-    "kind": "toon",
-    "color": "#e8483a",
-    "shade": false
-  },
-  "network_1.0": {
+  "SP_echo": {
     "kind": "glow",
-    "color": "#d9c8ff",
+    "color": "#b070ff",
     "strength": 2.6,
     "alpha": 1.0
-  },
-  "root": {
-    "kind": "toon",
-    "color": "#3a2e2a",
-    "shade": false
-  },
-  "root_dark": {
-    "kind": "toon",
-    "color": "#241c1a",
-    "shade": false
-  },
-  "wire": {
-    "kind": "toon",
-    "color": "#6d6a70",
-    "shade": false
   }
 }

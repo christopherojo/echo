@@ -188,6 +188,7 @@ namespace Echo.Enemies
                     continue;
                 }
 
+                _hitStopTimer = Mathf.Max(_hitStopTimer, _config.HitLandedStop);
                 player.ReceiveHit(new IncomingHit(damage, transform.forward, knockback, parryable, parryable ? OnParried : (System.Action)null));
             }
         }
@@ -237,7 +238,7 @@ namespace Echo.Enemies
 
             if (_boss.IsTelegraphing)
             {
-                return new Color(TelegraphColor.r, TelegraphColor.g, TelegraphColor.b, 0.25f * _boss.WindupProgress);
+                return Tint(ToonSwingTint, 0.25f * _boss.WindupProgress);
             }
 
             return new Color(1f, 1f, 1f, 0f);

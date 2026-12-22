@@ -1,0 +1,32 @@
+{
+  "fps": 30,
+  "frames": {
+    "Idle": 48,
+    "Tell": 30,
+    "Leap": 24,
+    "Recover": 44,
+    "BackKick": 96,
+    "Defeat": 50,
+    "Emerge": 54
+  },
+  "bones": [
+    "Root",
+    "Body",
+    "Head",
+    "EarL",
+    "ForeL",
+    "ForeShinL",
+    "ForePawL",
+    "HindL",
+    "HindShinL",
+    "HindPawL",
+    "EarR",
+    "ForeR",
+    "ForeShinR",
+    "ForePawR",
+    "HindR",
+    "HindShinR",
+    "HindPawR"
+  ],
+  "triangles": 17184
+}

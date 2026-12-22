@@ -1,8 +1,9 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Echo.Enemies
 {
-    /// <summary>The Spitter: keeps its distance, aims with a visible line, then fires a slow projectile.</summary>
+    /// <summary>The Spitter: keeps its distance, aims with a thin line while a violet star glints at its muzzle, then fires a laser.</summary>
     [CreateAssetMenu(menuName = "Echo/Ranged Enemy Config", fileName = "Spitter")]
     public sealed class RangedEnemyConfig : EnemyConfig
     {
@@ -21,8 +22,20 @@ namespace Echo.Enemies
         [Min(0f)] public float PreferredMaxDistance = 11f;
 
         [Header("Shot")]
-        [Tooltip("Aim telegraph before firing (s). An aim line shows during this time.")]
+        [Tooltip("Aim telegraph before firing (s). An aim line shows during this time. At least GlintTime + FlareTime.")]
         [Min(0f)] public float AimTime = 0.7f;
+
+        [Tooltip("The small star glints for this long (s)...")]
+        [Min(0f)] public float GlintTime = 0.5f;
+
+        [Tooltip("...then spins up to full size in this long (s), and it fires.")]
+        [Min(0f)] public float FlareTime = 0.1f;
+
+        [Tooltip("The star at full size, centre to tip (m).")]
+        [Min(0f)] public float StarSize = 1.15f;
+
+        [Tooltip("How much the body swells while it charges (0.16 = 16% bigger).")]
+        [Range(0f, 0.5f)] public float ChargeSwell = 0.16f;
 
         [Tooltip("It stops tracking the target this long before firing (s).")]
         [Min(0f)] public float AimLockTime = 0.2f;
@@ -33,19 +46,23 @@ namespace Echo.Enemies
         [Tooltip("Time from one shot to the next aim, at the earliest (s). The first shot comes half this long after it notices you.")]
         [Min(0f)] public float ShotInterval = 2f;
 
-        [Tooltip("Projectile speed (m/s). Slow enough to dodge or outrun.")]
-        [Min(0.1f)] public float ProjectileSpeed = 9f;
-
-        [Tooltip("Projectile damage to a player.")]
-        [Min(0f)] public float ProjectileDamage = 10f;
+        [Tooltip("Laser damage to a player.")]
+        [FormerlySerializedAs("ProjectileDamage")]
+        [Min(0f)] public float LaserDamage = 10f;
 
         [Tooltip("Knockback speed on the player (m/s).")]
         [Min(0f)] public float PlayerKnockbackSpeed = 4f;
 
-        [Tooltip("Projectile radius (m).")]
-        [Min(0.01f)] public float ProjectileRadius = 0.3f;
+        [Tooltip("The beam's radius (m): what hits is what shows.")]
+        [Min(0.01f)] public float LaserRadius = 0.22f;
 
-        [Tooltip("Projectile disappears after this long (s).")]
-        [Min(0.1f)] public float ProjectileLifetime = 3f;
+        [Tooltip("How far the beam reaches if nothing solid stops it (m).")]
+        [Min(0.1f)] public float LaserRange = 16f;
+
+        [Tooltip("How long the beam can hit (s). Each player at most once.")]
+        [Min(0f)] public float LaserActiveTime = 0.12f;
+
+        [Tooltip("How long it takes to thin away after that (s). Harmless.")]
+        [Min(0.01f)] public float LaserFadeTime = 0.22f;
     }
 }

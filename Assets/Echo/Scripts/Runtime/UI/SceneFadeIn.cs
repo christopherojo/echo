@@ -5,7 +5,7 @@ namespace Echo.UI
 {
     /// <summary>
     /// Fades the scene up from black once, on load, straight into the gameplay view. It never blocks input: players can
-    /// move on the first frame.
+    /// move on the first frame. A party arriving from another stage already has a picture fading over the scene.
     /// </summary>
     public sealed class SceneFadeIn : MonoBehaviour
     {
@@ -29,6 +29,7 @@ namespace Echo.UI
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
+            _cover.enabled = !Echo.World.StageTravel.IsTravelling;
         }
 
         void Update()

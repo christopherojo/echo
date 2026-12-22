@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace Echo.World
 {
     /// <summary>
-    /// Saltcoast Overlook: the first living witness. When a player comes near, the sentry turns toward the party once
-    /// and speaks one line. Movement is never taken away. Fires once per scene.
+    /// Saltcoast Overlook: the first living witness. When a player comes near, the sentry starts, turns toward the party
+    /// once, points and speaks one line. Movement is never taken away. Fires once per scene.
     /// </summary>
     public sealed class SentryCue : MonoBehaviour
     {
@@ -22,6 +22,14 @@ namespace Echo.World
         [SerializeField] float _turnTime = 0.8f;
         [SerializeField] float _showTime = 4.5f;
 
+        [Tooltip("Posed at his post, then noticing once and holding the last pose.")]
+        [SerializeField] Animator _animator;
+
+        [SerializeField] AnimationClip _watch;
+        [SerializeField] AnimationClip _notice;
+
+        ClipPoser _poser;
+        float _watched;
         float _elapsed;
         Quaternion _from;
         Quaternion _to;
@@ -38,6 +46,32 @@ namespace Echo.World
             }
         }
 
+        void Start()
+        {
+            if (_animator != null)
+            {
+                _poser = new ClipPoser(_animator, "Sentry");
+                Pose();
+            }
+        }
+
+        void OnDestroy()
+        {
+            _poser?.Destroy();
+        }
+
+        void Pose()
+        {
+            if (Fired)
+            {
+                _poser?.Pose(_notice, _elapsed);
+            }
+            else if (_watch != null)
+            {
+                _poser?.Pose(_watch, Mathf.Repeat(_watched, _watch.length));
+            }
+        }
+
         void Update()
         {
             if (GamePause.IsPaused)
@@ -45,6 +79,8 @@ namespace Echo.World
                 return;
             }
 
+            _watched += Time.deltaTime;
+            Pose();
             if (!Fired)
             {
                 PlayerController nearest = Nearest();

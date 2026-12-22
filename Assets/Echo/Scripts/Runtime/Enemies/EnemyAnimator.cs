@@ -18,6 +18,7 @@ namespace Echo.Enemies
         Enemy _enemy;
         EnemyMotion _current;
         bool _started;
+        float _elapsed;
 
         void Awake()
         {
@@ -53,11 +54,17 @@ namespace Echo.Enemies
             {
                 _started = true;
                 _current = motion;
+                _elapsed = 0f;
                 _animator.CrossFadeInFixedTime(motion.Clip, BlendInto(motion.Clip), 0, 0f);
             }
 
             _lengths.TryGetValue(motion.Clip, out float length);
-            float speed = motion.SpeedFor(length, _enemy.GroundSpeed);
+            float speed = motion.SpeedFor(length, _enemy.GroundSpeed, _elapsed);
+            if (!_enemy.InHitStop)
+            {
+                _elapsed += Time.deltaTime;
+            }
+
             _animator.SetFloat(SpeedId, _enemy.InHitStop ? 0f : speed);
         }
 
@@ -67,6 +74,7 @@ namespace Echo.Enemies
             switch (clip)
             {
                 case EnemyMotions.Strike:
+                case EnemyMotions.Cut:
                 case EnemyMotions.Sweep:
                 case EnemyMotions.Fire:
                     return 0.03f;

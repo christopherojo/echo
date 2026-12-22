@@ -16,18 +16,23 @@ namespace Echo.Player
         /// <summary>Took damage and lost control (hit mid-attack).</summary>
         Staggered,
 
+        /// <summary>Took damage and was knocked off their feet by a heavy blow.</summary>
+        Thrown,
+
         Killed,
     }
 
     /// <summary>
     /// Engine-independent player health, hit stun, death and respawn timing. Only a hit that lands while the player is
     /// committed (attacking, or recovering from a parry) staggers; a stagger is followed by a short protection window.
+    /// Heavy body blows are the exception: they always throw the player, and being thrown into a wall lasts longer.
     /// </summary>
     public sealed class PlayerLife
     {
         readonly PlayerVitalsConfig _config;
         float _stunTimer;
         float _protectionTimer;
+        bool _thrown;
 
         public PlayerLife(PlayerVitalsConfig config)
         {
@@ -39,14 +44,23 @@ namespace Echo.Player
         public bool IsDead => Health.IsDead;
         public bool IsStunned => !IsDead && _stunTimer > 0f;
 
+        /// <summary>Off their feet after a heavy blow, until the stun ends.</summary>
+        public bool IsThrown => IsStunned && _thrown;
+
+        /// <summary>Seconds of stun left.</summary>
+        public float StunLeft => IsStunned ? _stunTimer : 0f;
+
         /// <summary>After a stagger: enemy hits miss until this runs out or the player attacks.</summary>
         public bool IsProtected => !IsDead && _protectionTimer > 0f;
 
         /// <summary>Seconds until respawn while dead; 0 otherwise.</summary>
         public float RespawnTimeLeft { get; private set; }
 
-        /// <summary>An enemy hit. <paramref name="committed"/>: the player was mid-attack or recovering from a parry.</summary>
-        public HitResult TakeHit(float damage, bool committed)
+        /// <summary>
+        /// An enemy hit. <paramref name="committed"/>: the player was mid-attack or recovering from a parry.
+        /// <paramref name="throws"/>: a heavy blow that takes them off their feet either way.
+        /// </summary>
+        public HitResult TakeHit(float damage, bool committed, bool throws = false)
         {
             if (IsDead || IsProtected)
             {
@@ -58,14 +72,36 @@ namespace Echo.Player
                 return HitResult.Killed;
             }
 
+            if (throws)
+            {
+                _thrown = true;
+                _stunTimer = _config.ThrownStunDuration;
+                _protectionTimer = _config.ThrownStunDuration + _config.ThrownProtection;
+                return HitResult.Thrown;
+            }
+
             if (!committed)
             {
                 return HitResult.Hurt;
             }
 
+            _thrown = false;
             _stunTimer = _config.HitStunDuration;
             _protectionTimer = _config.StaggerProtection;
             return HitResult.Staggered;
+        }
+
+        /// <summary>Thrown into a wall: the stun starts over. Once per throw. Returns false if they weren't flying.</summary>
+        public bool SlamIntoWall()
+        {
+            if (!IsThrown)
+            {
+                return false;
+            }
+
+            _stunTimer = _config.WallSlamStunDuration;
+            _protectionTimer = _config.WallSlamStunDuration + _config.ThrownProtection;
+            return true;
         }
 
         /// <summary>Falling into a pit: always applies, never staggers.</summary>

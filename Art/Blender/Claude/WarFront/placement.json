@@ -1,0 +1,294 @@
+{
+ "pieces": [
+  {
+   "kind": "WF_BannerGold",
+   "x": 3.6,
+   "y": 0.069,
+   "z": 248.0,
+   "yaw": 6,
+   "scale": 1.25,
+   "pitch": 0.0,
+   "roll": 3
+  },
+  {
+   "kind": "WF_BannerGold",
+   "x": 2.4,
+   "y": -0.142,
+   "z": 235.2,
+   "yaw": -8,
+   "scale": 1.2,
+   "pitch": 0.0,
+   "roll": -5
+  },
+  {
+   "kind": "WF_BannerTide",
+   "x": 22.6,
+   "y": 0.12,
+   "z": 249.0,
+   "yaw": -6,
+   "scale": 1.25,
+   "pitch": 0.0,
+   "roll": -3
+  },
+  {
+   "kind": "WF_BannerTide",
+   "x": 23.2,
+   "y": 0.32,
+   "z": 234.4,
+   "yaw": 10,
+   "scale": 1.3,
+   "pitch": 0.0,
+   "roll": 6
+  },
+  {
+   "kind": "WF_BannerGold",
+   "x": 7.3,
+   "y": 0.0,
+   "z": 256.75,
+   "yaw": 0,
+   "scale": 1.15,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_BannerTide",
+   "x": 18.7,
+   "y": 0.0,
+   "z": 256.75,
+   "yaw": 0,
+   "scale": 1.15,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_Stakes",
+   "x": 2.6,
+   "y": 0.045,
+   "z": 241.6,
+   "yaw": 24,
+   "scale": 1.15,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_Stakes",
+   "x": 23.6,
+   "y": 0.494,
+   "z": 241.8,
+   "yaw": -24,
+   "scale": 1.15,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_Stakes",
+   "x": 2.9,
+   "y": 0.026,
+   "z": 231.2,
+   "yaw": -14,
+   "scale": 1.0,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_Stakes",
+   "x": 23.0,
+   "y": 0.305,
+   "z": 231.4,
+   "yaw": 18,
+   "scale": 1.0,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_Stakes",
+   "x": 3.4,
+   "y": -0.01,
+   "z": 253.4,
+   "yaw": 8,
+   "scale": 0.95,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_Stakes",
+   "x": 23.0,
+   "y": 0.282,
+   "z": 254.6,
+   "yaw": -12,
+   "scale": 0.95,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_CartWheel",
+   "x": 3.7,
+   "y": -0.014,
+   "z": 240.5,
+   "yaw": 18,
+   "scale": 1.1,
+   "pitch": -14,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_CartWheel",
+   "x": 24.4,
+   "y": 0.673,
+   "z": 255.9,
+   "yaw": -20,
+   "scale": 1.25,
+   "pitch": -16,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseA",
+   "x": 21.5,
+   "y": -1.813,
+   "z": 314,
+   "yaw": -28,
+   "scale": 1.0,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseB",
+   "x": 16.6,
+   "y": -3.062,
+   "z": 316.5,
+   "yaw": -12,
+   "scale": 1.0,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseA",
+   "x": 27.5,
+   "y": -1.286,
+   "z": 319,
+   "yaw": -36,
+   "scale": 1.05,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseB",
+   "x": 15.6,
+   "y": -4.882,
+   "z": 322.5,
+   "yaw": 8,
+   "scale": 1.1,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseA",
+   "x": 20.8,
+   "y": -4.832,
+   "z": 324,
+   "yaw": -20,
+   "scale": 1.0,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseB",
+   "x": 26.5,
+   "y": -4.043,
+   "z": 327,
+   "yaw": -30,
+   "scale": 1.1,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseA",
+   "x": 15.4,
+   "y": -7.189,
+   "z": 330.5,
+   "yaw": 4,
+   "scale": 1.0,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseB",
+   "x": 21.6,
+   "y": -6.809,
+   "z": 332,
+   "yaw": -15,
+   "scale": 1.0,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseA",
+   "x": 28,
+   "y": -5.965,
+   "z": 336,
+   "yaw": -28,
+   "scale": 1.1,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseB",
+   "x": 17,
+   "y": -9.396,
+   "z": 338,
+   "yaw": 6,
+   "scale": 1.1,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseA",
+   "x": 23,
+   "y": -9.76,
+   "z": 342,
+   "yaw": -10,
+   "scale": 1.0,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseA",
+   "x": 33.5,
+   "y": -1.898,
+   "z": 328,
+   "yaw": -40,
+   "scale": 1.1,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_HouseB",
+   "x": 5.2,
+   "y": -2.897,
+   "z": 316.5,
+   "yaw": 12,
+   "scale": 0.9,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_Ship",
+   "x": -9.0,
+   "y": -14.0,
+   "z": 338,
+   "yaw": 64,
+   "scale": 1.25,
+   "pitch": 0.0,
+   "roll": 0.0
+  },
+  {
+   "kind": "WF_Ship",
+   "x": -26.0,
+   "y": -14.0,
+   "z": 316,
+   "yaw": 20,
+   "scale": 1.0,
+   "pitch": 0.0,
+   "roll": 0.0
+  }
+ ]
+}

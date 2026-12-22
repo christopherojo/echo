@@ -16,11 +16,12 @@ namespace Echo.Tests.EditMode
     public class ProjectSetupTests
     {
         [Test]
-        public void BuildScenes_TitleAwakeningArenaTraining()
+        public void BuildScenes_TitleAwakeningWarFrontArenaTraining()
         {
             string[] enabled = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
 
-            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, AwakeningSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath }));
+            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, AwakeningSceneBuilder.ScenePath, WarFrontSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath }));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(WarFrontSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.WarFront));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(TrainingSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Training));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(MenuSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.MainMenu));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(AwakeningSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Awakening));
@@ -93,6 +94,49 @@ namespace Echo.Tests.EditMode
             {
                 EditorSceneManager.CloseScene(scene, removeScene: true);
             }
+        }
+
+        [TestCase(AwakeningSceneBuilder.ScenePath)]
+        [TestCase(WarFrontSceneBuilder.ScenePath)]
+        public void Rails_NeverStandInAFloor(string scenePath)
+        {
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            try
+            {
+                BoxCollider[] boxes = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<BoxCollider>()).ToArray();
+                BoxCollider[] floors = boxes.Where(box => box.name == "Floor").ToArray();
+                BoxCollider[] rails = boxes.Where(box => box.name == "Rail West" || box.name == "Rail East" || box.name == "Rail Shoulder").ToArray();
+                Assert.That(floors.Length, Is.GreaterThan(1));
+                Assert.That(rails.Length, Is.GreaterThan(3));
+                var lips = new System.Collections.Generic.List<string>();
+                foreach (BoxCollider rail in rails)
+                {
+                    foreach (BoxCollider floor in floors)
+                    {
+                        Rect a = Footprint(rail), b = Footprint(floor);
+                        float x = Mathf.Min(a.xMax, b.xMax) - Mathf.Max(a.xMin, b.xMin);
+                        float z = Mathf.Min(a.yMax, b.yMax) - Mathf.Max(a.yMin, b.yMin);
+                        if (x > 0.01f && z > 0.01f)
+                        {
+                            lips.Add($"{rail.name} {a} stands {x:0.00} x {z:0.00} m in the floor {b}");
+                        }
+                    }
+                }
+
+                Assert.That(lips, Is.Empty);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        static Rect Footprint(BoxCollider box)
+        {
+            Vector3 centre = box.transform.TransformPoint(box.center);
+            Vector3 size = box.transform.TransformVector(box.size);
+            size = new Vector3(Mathf.Abs(size.x), 0f, Mathf.Abs(size.z));
+            return new Rect(centre.x - size.x * 0.5f, centre.z - size.z * 0.5f, size.x, size.z);
         }
 
         [Test]
@@ -250,7 +294,7 @@ namespace Echo.Tests.EditMode
                 Assert.That(new SerializedObject(lunger).FindProperty(field).objectReferenceValue, Is.Not.Null, $"Lunger {field}");
             }
 
-            foreach (string field in new[] { "_config", "_visual", "_healthBarFill", "_muzzle", "_aimLine", "_projectileMaterial" })
+            foreach (string field in new[] { "_config", "_visual", "_healthBarFill", "_muzzle", "_aimLine", "_laserMaterial", "_debrisMaterial" })
             {
                 Assert.That(new SerializedObject(spitter).FindProperty(field).objectReferenceValue, Is.Not.Null, $"Spitter {field}");
             }

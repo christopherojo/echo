@@ -13,6 +13,12 @@ MonoBehaviour:
   m_Name: MillHare
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.MillHareConfig
   MaxHealth: 240
+  BodyRadius: 0.8
+  BodyFront: 0.9
+  BodyBack: 0.7
+  PawRadius: 0.32
+  BodyHeight: 1.7
+  ShoveSpeed: 18
   ArenaRadius: 9.1
   ArenaMargin: 1.6
   IdlePause: 0.6
@@ -23,17 +29,20 @@ MonoBehaviour:
   RecoverDuration: 1.4666667
   LandingRadius: 2.6
   LandingDamage: 20
-  LandingKnockback: 6
-  KickRange: 2.8
+  LandingKnockback: 9
+  KickRange: 3.5
   KickHalfAngle: 45
-  KickDuration: 1.8
-  KickHitTime: 0.73333335
+  KickDuration: 3.2
+  KickHitTime: 1
+  KickFlopTime: 1.3666667
   KickDamage: 16
-  KickKnockback: 8
+  KickKnockback: 15
+  ImpactHitStop: 0.1
   EchoEvery: 2
   EchoDelay: 0.9
   EchoRecoveryBonus: 0.9
   EchoDamage: 20
   DefeatDuration: 1.6666666
-  ShardDelay: 1
+  BurstTime: 1.55
+  ShardDelay: 1.9
   ShardPickupRadius: 1.3

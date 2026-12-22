@@ -116,19 +116,21 @@ namespace Echo.Enemies
                         Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
                     }
 
+                    // Gathers itself with a small step back over the first half.
+                    Velocity = Facing * -StepSpeed(_config.WindupStepBack, _timer, deltaTime, _attack.WindupTime * 0.5f);
                     if (_timer >= _attack.WindupTime)
                     {
                         Enter(MeleeState.Strike);
                         AttackId++;
                         StrikeLiveThisTick = true;
-                        Velocity = Facing * (_attack.StepDistance / _attack.StrikeTime);
+                        Velocity = Vector2.zero;
                     }
 
                     return;
 
                 case MeleeState.Strike:
                     StrikeLiveThisTick = true;
-                    Velocity = Facing * (_attack.StepDistance / _attack.StrikeTime);
+                    Velocity = Facing * StepSpeed(_attack.StepDistance, _timer, deltaTime, _attack.StrikeTime);
                     if (_timer >= _attack.StrikeTime)
                     {
                         Enter(MeleeState.Recover);
@@ -144,6 +146,26 @@ namespace Echo.Enemies
 
                     return;
             }
+        }
+
+        /// <summary>
+        /// Speed this tick of a step that bursts off the mark and slows into its end, covering exactly
+        /// <paramref name="distance"/> over <paramref name="duration"/> whatever the frame rate.
+        /// </summary>
+        static float StepSpeed(float distance, float elapsed, float deltaTime, float duration)
+        {
+            if (deltaTime <= 0f || duration <= 0f)
+            {
+                return 0f;
+            }
+
+            return distance * (StepProgress(elapsed / duration) - StepProgress((elapsed - deltaTime) / duration)) / deltaTime;
+        }
+
+        static float StepProgress(float t)
+        {
+            float left = 1f - Mathf.Clamp01(t);
+            return 1f - left * left * left;
         }
 
         /// <summary>

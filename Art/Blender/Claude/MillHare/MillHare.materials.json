@@ -1,0 +1,50 @@
+{
+  "MH2_core": {
+    "kind": "glow",
+    "color": "#b44dff",
+    "strength": 2.0,
+    "alpha": 1.0
+  },
+  "MH2_eye": {
+    "kind": "glow",
+    "color": "#ff3a34",
+    "strength": 2.0,
+    "alpha": 1.0
+  },
+  "MH2_gold": {
+    "kind": "toon",
+    "color": "#dda94f",
+    "shade": true
+  },
+  "MH2_iron": {
+    "kind": "toon",
+    "color": "#463739",
+    "shade": true
+  },
+  "MH2_lilac": {
+    "kind": "toon",
+    "color": "#9173b4",
+    "shade": true
+  },
+  "MH2_plate": {
+    "kind": "toon",
+    "color": "#d3c0b4",
+    "shade": true
+  },
+  "MH2_spark": {
+    "kind": "glow",
+    "color": "#ffe2f6",
+    "strength": 2.0,
+    "alpha": 1.0
+  },
+  "MH2_stone": {
+    "kind": "toon",
+    "color": "#a28f86",
+    "shade": true
+  },
+  "MH2_wood": {
+    "kind": "toon",
+    "color": "#7a564c",
+    "shade": true
+  }
+}

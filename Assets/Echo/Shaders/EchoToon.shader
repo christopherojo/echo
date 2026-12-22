@@ -7,6 +7,7 @@ Shader "Echo/Toon"
     {
         _Albedo ("Albedo", Color) = (1, 1, 1, 1)
         _ShadowTint ("Shadow Brightness", Range(0, 1)) = 0.42
+        _ShadowHue ("Shadow Hue", Color) = (1, 1, 1, 1)
         _Threshold ("Light Threshold", Range(0, 1)) = 0.25
         [Toggle] _UseShade ("Use Vertex Colour Shading", Float) = 0
         _OutlineWidth ("Outline Width (m)", Range(0, 0.02)) = 0.005
@@ -25,6 +26,7 @@ Shader "Echo/Toon"
         CBUFFER_START(UnityPerMaterial)
             half4 _Albedo;
             half _ShadowTint;
+            half4 _ShadowHue;
             half _Threshold;
             half _UseShade;
             float _OutlineWidth;
@@ -80,7 +82,7 @@ Shader "Echo/Toon"
                 half lit = saturate(dot(normalize(input.normalWS), light.direction)) * light.shadowAttenuation;
                 half band = step(_Threshold, lit);
                 half3 albedo = _Albedo.rgb * lerp(half3(1, 1, 1), input.color.rgb, _UseShade);
-                half3 color = albedo * lerp(_ShadowTint, 1.0h, band);
+                half3 color = albedo * lerp(_ShadowTint * _ShadowHue.rgb, half3(1, 1, 1), band);
                 color = lerp(color, _FlashColor.rgb, _FlashColor.a);
                 return half4(MixFog(color, input.fog), 1);
             }

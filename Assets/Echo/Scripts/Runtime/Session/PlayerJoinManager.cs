@@ -1,5 +1,8 @@
 using System.Collections.Generic;
+using System.Linq;
+using Echo.Echoes;
 using Echo.Player;
+using Echo.World;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,7 +11,8 @@ namespace Echo.Session
 {
     /// <summary>
     /// Owns the local party: spawns player 1 with every device, lets a second player join or leave from another
-    /// device, keeps each player's device list current and keeps the shared camera's target group in sync.
+    /// device, keeps each player's device list current and keeps the shared camera's target group in sync. A party that
+    /// travelled here from another stage (<see cref="PartyHandoff"/>) arrives as it left.
     /// </summary>
     public sealed class PlayerJoinManager : MonoBehaviour
     {
@@ -61,9 +65,39 @@ namespace Echo.Session
             _join = session.FindAction("Join", throwIfNotFound: true);
             _leave = session.FindAction("Leave", throwIfNotFound: true);
 
-            _roster.StartSolo(InputSystem.devices);
-            SpawnPlayer(0, _spawnPoint.position, _spawnPoint.rotation);
+            PartyState arriving = PartyHandoff.For(gameObject.scene.name);
+            if (arriving != null && arriving.Members.Count > 0)
+            {
+                Arrive(arriving);
+            }
+            else
+            {
+                _roster.StartSolo(InputSystem.devices);
+                SpawnPlayer(0, _spawnPoint.position, _spawnPoint.rotation);
+            }
+
             RefreshDevices();
+        }
+
+        /// <summary>Everyone who left the last stage, side by side, with the health, echoes and devices they had.</summary>
+        void Arrive(PartyState party)
+        {
+            _roster.Restore(party.Members.Select(member => (IReadOnlyList<InputDevice>)member.Devices), InputSystem.devices);
+            for (int i = 0; i < _roster.PlayerCount; i++)
+            {
+                Vector3 beside = _spawnPoint.right * ((i - (_roster.PlayerCount - 1) * 0.5f) * _partyConfig.JoinSpawnOffset);
+                PlayerController player = SpawnPlayer(i, _spawnPoint.position + beside, _spawnPoint.rotation);
+                PartyMember member = party.Members[i];
+                if (member.Health.HasValue)
+                {
+                    player.Life.Health.Set(member.Health.Value);
+                }
+
+                if (member.EchoParts.HasValue && player.TryGetComponent(out EchoCaster caster))
+                {
+                    caster.Charges.Restore(member.EchoParts.Value);
+                }
+            }
         }
 
         void OnEnable()
@@ -94,7 +128,7 @@ namespace Echo.Session
 
         void OnJoin(InputAction.CallbackContext context)
         {
-            if (GamePause.IsPaused || !_roster.TryJoin(context.control.device, out int playerIndex))
+            if (GamePause.IsPaused || StageTravel.IsTravelling || !_roster.TryJoin(context.control.device, out int playerIndex))
             {
                 return;
             }
@@ -138,7 +172,7 @@ namespace Echo.Session
         void OnLeave(InputAction.CallbackContext context)
         {
             int playerIndex = _roster.PlayerIndexOf(context.control.device);
-            if (GamePause.IsPaused || !_roster.TryLeave(playerIndex))
+            if (GamePause.IsPaused || StageTravel.IsTravelling || !_roster.TryLeave(playerIndex))
             {
                 return;
             }
@@ -167,12 +201,20 @@ namespace Echo.Session
             }
         }
 
-        void SpawnPlayer(int playerIndex, Vector3 position, Quaternion rotation)
+        PlayerController SpawnPlayer(int playerIndex, Vector3 position, Quaternion rotation)
         {
             PlayerController player = Instantiate(_playerPrefab, position, rotation);
-            player.Initialize(playerIndex, new PlayerInputSource(_controls), _cameraTransform, _players, _partyConfig, _spawnPoint.position);
+            var input = new PlayerInputSource(_controls);
+            if (StageTravel.IsTravelling)
+            {
+                // Still behind the picture: stand still until the run in.
+                input.Scripted = Vector2.zero;
+            }
+
+            player.Initialize(playerIndex, input, _cameraTransform, _players, _partyConfig, _spawnPoint.position);
             _players.Insert(playerIndex, player);
             _targetGroup.AddMember(player.transform, 1f, _partyConfig.CameraFramingRadius);
+            return player;
         }
 
         void RefreshDevices()
@@ -181,6 +223,8 @@ namespace Echo.Session
             {
                 _players[i].InputSource.SetDevices(_roster.DevicesFor(i));
             }
+
+            PartyHandoff.For(gameObject.scene.name)?.Follow(_roster);
         }
     }
 }

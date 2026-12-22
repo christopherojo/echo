@@ -29,7 +29,7 @@ namespace Echo.Editor
         const string ActorsSource = "Art/Blender/ForgottenVillage/Actors";
         const string OrchardSource = "Art/Blender/OrchardCrossing/FBX";
 
-        static readonly string[] OrchardModules = { "OC_Paving_A", "OC_Paving_B", "OC_PearTree", "OC_HarvestBasket", "OC_FallenPears", "OC_MillWheel", "OC_Parapet" };
+        static readonly string[] OrchardModules = { "OC_HarvestBasket", "OC_FallenPears", "OC_MillWheel" };
 
         /// <summary>Villagers from Art/Blender/ForgottenVillage/actors.json: where each repeats its chore, and its facing.</summary>
         public static readonly (string Name, Vector3 Position, float Yaw)[] Villagers =
@@ -98,8 +98,8 @@ namespace Echo.Editor
             DressOrchard(orchard.transform, assets);
             WaveArena fight = BuildOrchard(orchard.transform, tutorialRoot, assets, joinManager);
             ArenaSceneBuilder.AddArenaHud(hud, new[] { fight }, showStartPrompt: false);
-            GameObject[] onward = MillToSaltcoastBuilder.Build(assets, joinManager, hud, tutorialRoot);
-            return new[] { village, orchard, onward[0], onward[1] };
+            GameObject mill = MillToSaltcoastBuilder.Build(assets, joinManager, hud, tutorialRoot);
+            return new[] { village, orchard, mill };
         }
 
         // ---- Village ----------------------------------------------------------------------------------------------
@@ -260,7 +260,7 @@ namespace Echo.Editor
             }
 
             // The north end stays open across the corridor (X 11-15): the mill court continues it.
-            Blockout.Outline(collision, Orchard, Orchard[0], Blockout.Area(11f, 15f, MillToSaltcoastBuilder.CourtSouthZ, 210f));
+            Blockout.Outline(collision, Orchard, Village, Blockout.Area(4f, 22f, MillToSaltcoastBuilder.CourtSouthZ, 210f));
             Rect last = Orchard[Orchard.Length - 1];
 
             var config = ArenaSceneBuilder.LoadOrCreateAsset<WaveConfig>(FightConfigPath, created =>
@@ -305,7 +305,7 @@ namespace Echo.Editor
             return arena;
         }
 
-        /// <summary>Paving, pear trees, baskets and the mill wheel from the Orchard Crossing kit; dressing only, no collision.</summary>
+        /// <summary>Walls, trees, baskets and fallen pears; dressing only, no collision. MC_Path supplies the paving.</summary>
         static void DressOrchard(Transform orchard, SharedAssets assets)
         {
             GameObject Module(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{OrchardFolder}/{name}.fbx");
@@ -325,24 +325,12 @@ namespace Echo.Editor
                 }
             }
 
-            int tile = 0;
-            foreach (Rect floor in Orchard)
-            {
-                for (float x = floor.xMin + 1f; x < floor.xMax; x += 2f)
-                {
-                    for (float z = floor.yMin + 1f; z < floor.yMax; z += 2f)
-                    {
-                        Place(tile++ % 3 == 0 ? "OC_Paving_B" : "OC_Paving_A", new Vector3(x, 0f, z), 90f * (tile % 4));
-                    }
-                }
-            }
-
-            // Low walls along the fight court, pear trees beyond them.
+            // Low walls along the fight court, blossom trees beyond them.
             Rect court = Orchard[1];
             for (float z = court.yMin + 1f; z < court.yMax; z += 2f)
             {
-                Place("OC_Parapet", new Vector3(court.xMin - 0.25f, 0f, z), 90f);
-                Place("OC_Parapet", new Vector3(court.xMax + 0.25f, 0f, z), 90f);
+                MillToSaltcoastBuilder.Place("MC_LowWall", orchard, new Vector3(court.xMin - 0.25f, 0f, z), 90f, MillToSaltcoastBuilder.CourtFolder);
+                MillToSaltcoastBuilder.Place("MC_LowWall", orchard, new Vector3(court.xMax + 0.25f, 0f, z), 270f, MillToSaltcoastBuilder.CourtFolder);
             }
 
             foreach (Vector3 tree in new[]
@@ -351,7 +339,7 @@ namespace Echo.Editor
                          new Vector3(1.5f, 0f, 177f), new Vector3(24.5f, 0f, 179f), new Vector3(8f, 0f, 188f), new Vector3(19f, 0f, 186f),
                      })
             {
-                Place("OC_PearTree", tree, tree.x * 37f % 360f);
+                MillToSaltcoastBuilder.Place(MillToSaltcoastBuilder.BlossomModule, orchard, tree, tree.x * 37f % 360f, MillToSaltcoastBuilder.CourtFolder);
             }
 
             Place("OC_HarvestBasket", new Vector3(6f, 0f, 163.5f), 0f);

@@ -100,3 +100,113 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 
 **Commit scope:** [claude-status/2026-12-22-task002-r1/manifest.txt](claude-status/2026-12-22-task002-r1/manifest.txt). It lists all of Claude's uncommitted Unity work, from Stages 02–03 and this task, plus `docs/DECISIONS.md`, the playtest checklist and Claude's evidence folders. Codex's `ProductionCapture.cs` and its `.meta`, `docs/production/`, `Art/Blender/` and every other Codex or ChatGPT doc are left out. The Stage 03 manifest is left unchanged as history; its hashes no longer match.
 
+## 2026-12-22 03:30 · Fights with weight and a new look · tasks 002-cast, 003-mill · Ready for review
+
+- **Build and scene.** Awakening, working tree, Windows build 22 Dec 03:23 in `Builds/Windows`. Evidence is staged camera renders at 60 simulated frames per second: players are teleported to a spot, then the game runs normally. Screen-space UI is not in them.
+- **Why.** The owner asked for this directly on 22 December: the models and boss pit looked unlike the concept sheets, animation felt linear, the Hare's kick had no wind-up or impact, players could walk through its legs, and enemy swings and the shooter felt weak. They asked me to build my own models and list them for you.
+- **What changed** (`docs/DECISIONS.md` D41 and D42):
+  - **New models** of the guard, Mill Hare, sword echo, lotus growth, armoured echo and mill court. Notes, previews and known differences: [claude-models/README.md](../claude-models/README.md). **Please review these against sheets 39, 44, 45, 46, 48 and 50.**
+  - **Hare kick:** leans on its forelegs, coils, kicks at 1.0 s, flops on its belly at 1.37 s, up by 3.2 s. This replaces contact at frame 22.
+  - **Solid Hare:** body and paws push players out.
+  - **Thrown players:** the kick and both landings throw a player even when idle; a wall hit slams them.
+  - **Ranged attack:** a violet star glints for 0.5 s, spins up in 0.1 s and fires a laser that stops at walls.
+  - **Enemy swings:** step back, hold, fast strike with a trail and hit stop.
+  - **Co-op:** each player stands in a ring of their own colour, as in your mockups.
+  - **Orchard floor:** grey flagstones, a brass ring and rough stone walls in place of the pink tiles and brick.
+  - **Light:** warm low sun, violet shadows and lilac haze.
+- **Tests** (Unity 6000.3.10f1, batch mode): EditMode 337 of 337 and PlayMode 113 of 114 in the full run; the one failure was a mistake in a new test. After fixing it and the playtest findings below, 54 of 54 in the affected PlayMode groups and 35 of 35 in the affected EditMode groups. No second full run yet.
+- **Evidence** in [claude-status/2026-12-22-fight-and-look/](claude-status/2026-12-22-fight-and-look/). Numbers in the names are seconds from the start of the attack, except `swing_*`, which are ordered steps.
+
+| Files | What to check |
+|---|---|
+| `kick_0.05` to `kick_2.70` | Lean, coil, contact at 1.00, the thrown player, belly flop, getting up |
+| `hare_tell`, `hare_leap`, `hare_land`, `defeat_0.40` to `defeat_2.00` | The pit against sheet 39, the leap and the burst |
+| `laser_0.08` to `laser_fire_2`, `laser_game_*` | Glint, star, beam, close up and from the game camera |
+| `swing_00_Windup` to `swing_15_Recover` | The sword echo's wind-up, strike and recovery |
+| `cast`, `cast_back`, `orchard` | All the characters together, and the orchard before the new floor and walls |
+| `coop_*`, `orchard_path`, `orchard_court`, `orchard_corridor` | Two players' rings, the new floor and walls |
+
+- **Bot playtest.** A throwaway bot played from the title screen to Saltcoast Overlook with pad and keyboard input only, no teleporting, reacting late and sometimes wrongly. Final runs: solo 176 s with one death at the Hare, co-op 104 s with none; nobody stuck, no console errors. It is not a substitute for the owner's playtest. It found four faults, now fixed with tests:
+  - **War Front switched off:** a wipe anywhere earlier on the route counted as "everyone is past", so the charge lanes stayed empty for the rest of the run.
+  - **Spawn ambush:** the orchard's second wave could appear 1.1 m from a player and hit within 0.7 s. Waves now skip a spawn point within 5 m of a living player.
+  - **Trapped by mashing:** early presses drop the chain by design, so a masher never passed the combo lesson, never got a hint and never got out. Four broken chains now show a hint and open the way.
+  - **Nothing at the barrier:** the dodge and parry drills only ran in the southern part of the court, so a player waiting at the shut barrier got none, while the hint said "or walk on". The drill now reaches the barrier, and the hint only says so once the way is open.
+- **Risks and gaps:**
+  - Nothing heals between fights: the bot once reached the Hare with 33 of 100 health. The owner should decide whether checkpoints heal.
+  - The owner has not played this yet. Checklist: `docs/playtests/2026-12-22-fight-and-look.md`.
+  - The orchard is still flat. Sheet 36 has terraces, stairs and water at several heights.
+  - The Hare's delayed second landing and cancel-on-reset still have no timed captures.
+  - The R03 defence captures (prompt, input, contact, result, miss and retry) are still owed.
+- **Revisions seen:** 002-cast-v2 (not staged: two guards now exist, the owner picks); 002-story-v1 (enemy names treated as file identifiers; the armoured echo is only in Arena and Training); 003-hare-entry-v1 (see ART REQUEST 1); 002-replay-v1, 003-stage-v1, 002-battle-v1 and 005-bells-v1 (not started).
+- **Next:** the Hare's arrival, the replay seal, then the separate War Front stage from `003-stage-flow.md`.
+
+### Hostile inventory (campaign)
+
+| Actor | Where | Entrance | Resolution now |
+|---|---|---|---|
+| Sword echo (`Lunger.prefab`) | Orchard waves 1 and 2 | None, appears in place | Death clip, then the body shrinks away |
+| Lotus growth (`Spitter.prefab`) | Orchard wave 2 | None, appears in place | Death clip, then the body shrinks away |
+| Mill Hare | Mill court | None, already waiting | `Defeat`, then a violet star and a burst of plates |
+| War Front soldiers | Z 238 and Z 250 | Stand-in capsules | None: they are a hazard, not a fight |
+
+### ART REQUEST list
+
+Conventions for every clip: 30 fps, root on the ground at the origin, keyed with **eased curves and overlap**, not linear. The owner singled out linear motion as the main problem. Lead with the hips, let ears, cloth and petals trail, and hold the wind-up pose a few frames.
+
+1. **Hare arrival, on the new rig.** Source `Art/Blender/Claude/MillHare/MillHare.blend`, faces Blender +Y. Your `MillRun/Entry` clip won't play on it: the bones rest in different places. Please either refit it or review my unused take `Emerge` (54 frames). `BurrowRim` needs sizing to the new body.
+2. **Hare, missing motion:**
+   - `JumpIn`: leaps over the wall from the side, lands and settles (about 45 frames).
+   - `Flee`: turns, takes two bounds and clears the wall (about 60 frames).
+   - `FallOutside`: tumbles down the bank and lies still (about 45 frames).
+   - `Collapse`: a longer death that shudders and splits along the shell plates, with the plates as separate pieces, to replace my generic burst.
+   The owner suggested all four as options. Which ones belong in the story is open.
+3. **Sword echo, entrance and death.** Entrance as in `003-stage-flow.md`: an old pose peels off a wall, then the figure runs out. Death: the last action breaks, it falls, the silhouette fragments. Use the existing game skeleton (`Assets/Echo/Art/Characters/Enemies/Lunger/`).
+4. **Lotus growth, entrance.** Roots stir at a paving seam, legs brace, petals open, core lights. Source `Art/Blender/Claude/Spitter/Spitter.blend`. Its `Death` exists; please review it.
+5. **More angles of the map.** One picture per area leaves the rest to guesswork. For the mill pit (39) and the orchard (35, 36):
+   - a top-down plan with a scale in metres and the walkable floor marked;
+   - the view back south from the far gate;
+   - east and west side elevations with heights.
+   For 36, mark which terraces are walkable and where it joins Z 152 to 199.
+6. **Props with front, side and back views.** Shown in 35 or 36 but not in the kit (51): the pear cart, planted terrace walls, hanging roots with brass lines, the floating carved stones and the pear-picking memory. Also the sluice gate from 51, which is drawn from one side only.
+7. **Palette check.** The lens and laser are violet at the owner's request; your sheet 46 has them red. Please confirm that violet still reads as danger beside the violet echo effects, or suggest a separate tone.
+
+**Commit scope:** [claude-status/2026-12-22-fight-and-look/manifest.txt](claude-status/2026-12-22-fight-and-look/manifest.txt). It lists all of Claude's uncommitted work. Codex and ChatGPT files are left out.
+
+## 2026-12-22 05:10 · Task 003 · The First War Front as its own stage · Ready for review
+
+- **Build and scene:** `Builds/Windows/Echo.exe`, data written 05:04. The new scene is `Assets/Echo/Scenes/WarFront.unity`; rebuild it with `-executeMethod Echo.Editor.WarFrontSceneBuilder.Build`. The title screen has a "War Front" button for testing. Decision: D43.
+- **What changed**
+  - **Leaving the mill:** the Hare and shard work as before, then the party walks out of the far gate to a short safe landing. Standing at its far end leaves. In co-op it waits for both players and names the missing one. Nobody is pulled along.
+  - **The journey:** a 0.35 s fade, a painted view of the road with one or two runners (2.6 s, a new button press skips it), then a 0.6 s run in. The charges start only once players have control.
+  - **What carries over:** health, echo charges, devices and the shard. A wipe or restart in the War Front stays there and does not replay the journey. A failed load gives control back at the mill.
+  - **The front:** two ranks of spear soldiers replace the capsules, with arrows on the ground that light in the direction of the charge. The field, road, cliffs, Overlook and sentry are new models: [notes](../claude-models/README.md).
+  - **Furthest point:** the Overlook gate at Z 308. A wipe there returns to (10, 0, 288).
+- **Your co-op finding (player 1 drifting 0.298 m):** explained. [arrival-trace.txt](claude-status/2026-12-22-war-front/arrival-trace.txt) logs both players each frame. When the run in ends, player 1's input is zero and they coast 0.29 m, stopping within 0.1 s. Only player 2 answers the pad, and neither touches the other. The test now waits for the run in to end before measuring.
+- **Your review notes, done:** larger first glint with a dark edge, dark outer edge on the player rings, and settling plates instead of a star at the Hare's defeat. Before: your links in the 03:30 review. After: `review_*`.
+- **Faults found while testing, all fixed**
+  - **Unseen corners at every narrowing.** Running along a wall toward a corridor stopped you dead against an invisible 25 cm lip, from the tutorial street to the Overlook. [Before](claude-status/2026-12-22-war-front/corridor-before.txt) and [after](claude-status/2026-12-22-war-front/corridor-after.txt) are the same four walks. A new test checks every rail in both scenes.
+  - **Slow loads swallowed the run in,** so the party appeared standing still. A test now forces a 0.7 s hitch.
+  - **Wrong camera:** I first built the stage with the arena's 50° view. It now uses the campaign's 29°, which is much closer to escape-08 to 10.
+- **Tests:** EditMode 356 of 356 and PlayMode 127 of 127 on the final version. This was the second and last full pass for this delivery. An earlier pass had three failures, all from the slow-load fault above.
+- **Bot playtest:** title screen to the Overlook with device input only. Solo 182 s with one death at the Hare; co-op 100 s with none. Nobody stuck, no console errors. Both ran just before the last corridor fix, at the village's north edge. It is not a substitute for the owner's playtest.
+- **Evidence** in [claude-status/2026-12-22-war-front/](claude-status/2026-12-22-war-front/). Staged views from the game camera, 1280 px. Numbers after `gold` and `tide` are seconds into that rank's cycle.
+
+| Files | What to check |
+|---|---|
+| `00_landing_a`, `00_waiting`, `00_travel_*`, `00_arrive_*` | The landing, the waiting message, the journey and the run in |
+| `02_gold_0.35` to `02_gold_2.70`, `04_tide_*`, `14_coop` | Warning, charge and fade. Which way it goes, and when |
+| `06_gate`, `07_road`, `08_bend`, `09_overlook` to `13_view` | Against escape-08, 09 and 10 |
+| `review_laser_game_*`, `review_defeat_*`, `11_sentry` | The three changes from your review |
+| `playtest-solo.txt`, `playtest-duo.txt` | Hits, deaths and times of the bot runs |
+
+- **Risks and gaps**
+  - The owner has not played this yet. Checklist: `docs/playtests/2026-12-22-war-front.md`.
+  - Nothing heals between fights or stages. The bots arrived at the War Front with 40 to 63 of 100 health. Unchanged, pending the owner.
+  - The shard and party are kept until the title screen. Quitting still loses them (007).
+  - No sound: the project has no audio system yet.
+  - Your `CLAUDE.md` edits are still uncommitted, so I left that file alone. Its command list needs the War Front builder.
+- **Revisions seen:** 003-stage-v1 (built and tested). 003-travel-v1: I made my own picture and runners in `Art/Blender/Claude/TravelCard/`, so please review them before drawing another. 003-hare-entry-v2, 002-replay-v1, 002-battle-v1 and 005-bells-v1 not started.
+- **ART REQUEST:** none new. Items 1 to 7 of the 03:30 entry still stand.
+- **Next:** the Saltcoast market from Z 308 (004), unless the owner's playtest finds something first.
+
+**Commit scope:** [claude-status/2026-12-22-war-front/manifest.txt](claude-status/2026-12-22-war-front/manifest.txt). It lists all of Claude's uncommitted work, including the 03:30 delivery. Codex and ChatGPT files are left out.

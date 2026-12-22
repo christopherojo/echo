@@ -81,10 +81,20 @@ namespace Echo.Editor
             {
                 Rect floor = floors[i];
                 Vector3 inside = new Vector3(floor.center.x, 0f, floor.center.y);
-                Rail(parent, new Vector3(floor.xMin, 0f, floor.yMin), new Vector3(floor.xMin, 0f, floor.yMax), inside, "Rail West");
-                Rail(parent, new Vector3(floor.xMax, 0f, floor.yMin), new Vector3(floor.xMax, 0f, floor.yMax), inside, "Rail East");
                 Rect? south = i > 0 ? floors[i - 1] : before;
                 Rect? north = i < floors.Count - 1 ? floors[i + 1] : after;
+                Side(floor.xMin, "Rail West", other => other.xMin < floor.xMin - 0.01f);
+                Side(floor.xMax, "Rail East", other => other.xMax > floor.xMax + 0.01f);
+
+                // Half a rail past each end closes the corners, but beside a wider floor it would stand in that floor: an
+                // unseen lip that stops anyone running along its edge toward the opening.
+                void Side(float x, string name, System.Func<Rect, bool> wider)
+                {
+                    float from = floor.yMin - (south != null && wider(south.Value) ? 0f : RailThickness * 0.5f);
+                    float to = floor.yMax + (north != null && wider(north.Value) ? 0f : RailThickness * 0.5f);
+                    Rail(parent, new Vector3(x, 0f, from), new Vector3(x, 0f, to), inside, name, flush: true);
+                }
+
                 Edge(parent, floor, floor.yMin, south == null ? null : new[] { new Vector2(south.Value.xMin, south.Value.xMax) });
                 IEnumerable<Vector2> openings = north == null ? (i == floors.Count - 1 ? northOpenings : null) : new[] { new Vector2(north.Value.xMin, north.Value.xMax) };
                 Edge(parent, floor, floor.yMax, openings);

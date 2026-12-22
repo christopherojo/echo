@@ -17,12 +17,13 @@ namespace Echo.Enemies
     /// </summary>
     public readonly struct EnemyMotion : IEquatable<EnemyMotion>
     {
-        public EnemyMotion(string clip, float duration = 0f, float referenceSpeed = 0f, int take = 0)
+        public EnemyMotion(string clip, float duration = 0f, float referenceSpeed = 0f, int take = 0, float rush = 0f)
         {
             Clip = clip;
             Duration = duration;
             ReferenceSpeed = referenceSpeed;
             Take = take;
+            Rush = rush;
         }
 
         public string Clip { get; }
@@ -35,12 +36,23 @@ namespace Echo.Enemies
 
         public int Take { get; }
 
-        /// <summary>Playback speed that fits a clip of <paramref name="clipLength"/> seconds to the motion.</summary>
-        public float SpeedFor(float clipLength, float groundSpeed)
+        /// <summary>
+        /// Bends the clip's time over its duration without changing its length. Above 0 it starts fast and settles (a coil
+        /// that is reached early and held, a strike that is out at once); below 0 it hangs, then goes.
+        /// </summary>
+        public float Rush { get; }
+
+        /// <summary>
+        /// Playback speed that fits a clip of <paramref name="clipLength"/> seconds to the motion,
+        /// <paramref name="elapsed"/> seconds into it.
+        /// </summary>
+        public float SpeedFor(float clipLength, float groundSpeed, float elapsed = 0f)
         {
             if (Duration > 0f && clipLength > 0f)
             {
-                return clipLength / Duration;
+                float t = Mathf.Clamp01(elapsed / Duration);
+                float bend = Rush == 0f ? 1f : (1f + Mathf.Abs(Rush)) * Mathf.Pow(Rush > 0f ? 1f - t : t, Mathf.Abs(Rush));
+                return clipLength / Duration * bend;
             }
 
             if (ReferenceSpeed > 0f)
@@ -66,7 +78,8 @@ namespace Echo.Enemies
     /// <summary>
     /// Picks each enemy's animation from its brain's state. Clip names match the clips exported from
     /// Art/Blender/build_hollow_echoes.py and build_spitter.py. Every attack phase plays its own clip stretched to the
-    /// configured time, so tuning the numbers never breaks the animation.
+    /// configured time, so tuning the numbers never breaks the animation. Wind-ups rush to their coil and hold it,
+    /// strikes burst out, and recoveries hang before they gather themselves.
     /// </summary>
     public static class EnemyMotions
     {
@@ -111,6 +124,11 @@ namespace Echo.Enemies
         public const float BulwarkStride = 2.3f;
         public const float BulwarkChargeStride = 8.9f;
 
+        const float WindupRush = 0.9f;
+        const float StrikeRush = 0.6f;
+        const float RecoverRush = -0.5f;
+        const float AimRush = 0.5f;
+
         /// <param name="attack">Which attack it is making.</param>
         /// <param name="stagger">The current stagger's length (s).</param>
         public static EnemyMotion Melee(MeleeState state, MeleeAttackKind attack, float groundSpeed, MeleeEnemyConfig config,
@@ -120,11 +138,11 @@ namespace Echo.Enemies
             switch (state)
             {
                 case MeleeState.Windup:
-                    return new EnemyMotion(cut ? CutWindup : Windup, config.Attack(attack).WindupTime);
+                    return new EnemyMotion(cut ? CutWindup : Windup, config.Attack(attack).WindupTime, rush: WindupRush);
                 case MeleeState.Strike:
-                    return new EnemyMotion(cut ? Cut : Strike, config.Attack(attack).StrikeTime);
+                    return new EnemyMotion(cut ? Cut : Strike, config.Attack(attack).StrikeTime, rush: StrikeRush);
                 case MeleeState.Recover:
-                    return new EnemyMotion(cut ? CutRecover : Recover, config.Attack(attack).RecoverTime);
+                    return new EnemyMotion(cut ? CutRecover : Recover, config.Attack(attack).RecoverTime, rush: RecoverRush);
                 case MeleeState.Stagger:
                     return StaggerMotion(reaction, stagger, take, Parried);
                 case MeleeState.Dead:
@@ -139,7 +157,7 @@ namespace Echo.Enemies
             switch (state)
             {
                 case RangedState.Aim:
-                    return new EnemyMotion(Aim, config.AimTime);
+                    return new EnemyMotion(Aim, config.AimTime, rush: AimRush);
                 case RangedState.Recover:
                     // Fires on entering recovery: the snap forward and the settle are one clip.
                     return new EnemyMotion(Fire, config.RecoverTime);
@@ -161,20 +179,20 @@ namespace Echo.Enemies
             switch (state)
             {
                 case BossState.SweepWindup:
-                    return new EnemyMotion(SweepWindup, windup);
+                    return new EnemyMotion(SweepWindup, windup, rush: WindupRush);
                 case BossState.Sweep:
-                    return new EnemyMotion(Sweep, config.SweepActive);
+                    return new EnemyMotion(Sweep, config.SweepActive, rush: StrikeRush);
                 case BossState.SlamWindup:
-                    return new EnemyMotion(SlamWindup, windup);
+                    return new EnemyMotion(SlamWindup, windup, rush: WindupRush);
                 case BossState.SlamLeap:
                     return new EnemyMotion(SlamAir, config.SlamLeapTime);
                 case BossState.ChargeWindup:
-                    return new EnemyMotion(ChargeWindup, windup);
+                    return new EnemyMotion(ChargeWindup, windup, rush: WindupRush);
                 case BossState.Charge:
                     return new EnemyMotion(Charge, 0f, BulwarkChargeStride);
                 case BossState.Recover:
                     string clip = lastAttack == BossState.SlamLeap ? SlamLand : lastAttack == BossState.Charge ? ChargeRecover : SweepRecover;
-                    return new EnemyMotion(clip, recoverTime);
+                    return new EnemyMotion(clip, recoverTime, rush: lastAttack == BossState.SlamLeap ? 0f : RecoverRush);
                 case BossState.Stunned:
                     // Drops to a knee at its own pace and holds it.
                     return new EnemyMotion(Stunned);

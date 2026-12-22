@@ -33,6 +33,15 @@ namespace Echo.Combat
             return IsDead;
         }
 
+        /// <summary>Carried over from another stage: anything above zero, up to the maximum.</summary>
+        public void Set(float value)
+        {
+            if (value > 0f)
+            {
+                Current = Math.Min(value, Max);
+            }
+        }
+
         public void Restore()
         {
             Current = Max;

@@ -1,12 +1,14 @@
 using System.Collections.Generic;
 using Echo.Combat;
+using Echo.Enemies;
 using UnityEngine;
 
 namespace Echo.Player
 {
     /// <summary>
     /// Draws a fading ribbon behind the blade during each cut, so the shape of a swing reads from the game camera. The
-    /// ribbon glows in the player's echo colour (PlayerController's property block reaches it like the other glows).
+    /// ribbon glows in the player's echo colour (PlayerController's property block reaches it like the other glows). On an
+    /// enemy it follows that enemy's strikes, in its material's own colour.
     /// </summary>
     public sealed class SwordTrail : MonoBehaviour
     {
@@ -31,6 +33,7 @@ namespace Echo.Player
         readonly List<Color> _colors = new List<Color>();
         readonly List<int> _triangles = new List<int>();
         PlayerCombat _combat;
+        Enemy _enemy;
         SwordTrailBuffer _buffer;
         Transform _ribbon;
         Mesh _mesh;
@@ -38,6 +41,7 @@ namespace Echo.Player
         void Awake()
         {
             _combat = GetComponent<PlayerCombat>();
+            _enemy = GetComponent<Enemy>();
             _buffer = new SwordTrailBuffer(_lifetime);
             var ribbon = new GameObject("Sword Trail");
             _ribbon = ribbon.transform;
@@ -53,13 +57,13 @@ namespace Echo.Player
 
         void LateUpdate()
         {
-            if (_sword == null || _combat == null)
+            if (_sword == null || _combat == null && _enemy == null)
             {
                 return;
             }
 
             float now = Time.time;
-            if (SwordTrailBuffer.ShouldEmit(_combat.Combo))
+            if (_combat != null ? SwordTrailBuffer.ShouldEmit(_combat.Combo) : _enemy.IsSwinging)
             {
                 _buffer.Add(_sword.TransformPoint(_basePoint), _sword.TransformPoint(_tipPoint), now);
             }

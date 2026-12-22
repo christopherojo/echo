@@ -220,6 +220,40 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Combo_MashingForAWhile_GetsAHint_AndTheWayOpens()
+        {
+            yield return Load();
+            yield return WalkInto(32f);
+            yield return WaitForPractice(Lesson.Combo);
+            float until = Time.time + 12f;
+            while (Time.time < until && !_director.Progress.IsSeamOpen(Lesson.Combo))
+            {
+                yield return Tap(_keyboard.jKey);
+                yield return new WaitForSeconds(0.1f);
+            }
+
+            Assert.That(_director.Progress.IsSeamOpen(Lesson.Combo), Is.True, "Never trapped.");
+            Assert.That(_director.Progress.IsDone(Lesson.Combo), Is.False, "But mashing doesn't pass.");
+            Assert.That(Hint.enabled && Hint.text.Contains("each as the last one ends — or walk on"), Is.True, Hint.text);
+        }
+
+        [UnityTest]
+        public IEnumerator Drills_ReachAPlayerWaitingAtTheShutBarrier()
+        {
+            yield return Load();
+            yield return WalkInto(50f);
+            yield return WaitForPractice(Lesson.Dodge);
+            Teleport(_player, new Vector3(0f, 0f, 61f));
+            yield return WaitUntil(() => _director.Progress.IsSeamOpen(Lesson.Dodge), 14f, "Two misses at the barrier open the way.");
+            Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max), "No damage.");
+
+            yield return WalkInto(68f);
+            yield return WaitForPractice(Lesson.Parry);
+            Teleport(_player, new Vector3(0f, 0f, 79f));
+            yield return WaitUntil(() => _director.Progress.IsSeamOpen(Lesson.Parry), 24f, "And at the parry's.");
+        }
+
+        [UnityTest]
         public IEnumerator Dodge_RollingOutAfterTheTell_Passes()
         {
             yield return Load();

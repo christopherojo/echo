@@ -123,7 +123,6 @@ namespace Echo.Editor
 
             Material healthBack = LoadOrCreateMaterial("HealthBarBack", new Color(0.12f, 0.12f, 0.12f));
             Material healthFill = LoadOrCreateMaterial("HealthBarFill", new Color(0.4f, 0.9f, 0.4f));
-            Material projectile = LoadOrCreateMaterial("Projectile", new Color(1f, 0.35f, 0.85f));
             Material danger = LoadOrCreateMaterial("Danger", new Color(0.95f, 0.2f, 0.15f));
             Material attackZone = LoadOrCreateTransparentMaterial("AttackZone", new Color(1f, 0.72f, 0.85f, 0.3f));
             return new SharedAssets
@@ -136,7 +135,7 @@ namespace Echo.Editor
                 LungerPrefab = Saved<Enemy>(LungerPrefabPath, rebuildPrefabs)
                     ?? BuildLungerPrefab(lungerConfig, LoadOrCreateMaterial("Lunger", new Color(0.82f, 0.32f, 0.26f)), healthBack, healthFill, attackZone),
                 SpitterPrefab = Saved<Enemy>(SpitterPrefabPath, rebuildPrefabs)
-                    ?? BuildSpitterPrefab(spitterConfig, LoadOrCreateMaterial("Spitter", new Color(0.52f, 0.34f, 0.78f)), healthBack, healthFill, projectile),
+                    ?? BuildSpitterPrefab(spitterConfig, LoadOrCreateMaterial("Spitter", new Color(0.52f, 0.34f, 0.78f)), healthBack, healthFill),
                 BossPrefab = Saved<Enemy>(BossPrefabPath, rebuildPrefabs)
                     ?? BuildBossPrefab(bossConfig, LoadOrCreateMaterial("Bulwark", new Color(0.38f, 0.42f, 0.5f)), healthBack, healthFill, danger, attackZone),
                 Ground = LoadOrCreateMaterial("Ground", new Color(0.72f, 0.72f, 0.7f)),
@@ -150,7 +149,7 @@ namespace Echo.Editor
         internal static (PlayerJoinManager joinManager, GameObject hud) CreatePartyCameraAndHud(SharedAssets assets, Vector3 spawnPosition)
         {
             CreateLight();
-            (Transform mainCamera, CinemachineTargetGroup targetGroup) = CreateCameraRig(assets.Party);
+            (Transform mainCamera, CinemachineTargetGroup targetGroup) = CreateCameraRig(assets.Party, spawnPosition);
             Transform spawnPoint = new GameObject("Player Spawn").transform;
             spawnPoint.position = spawnPosition;
             PlayerJoinManager joinManager = CreateJoinManager(assets.PlayerPrefab, assets.Controls, assets.Party, spawnPoint, targetGroup, mainCamera);
@@ -165,7 +164,7 @@ namespace Echo.Editor
 
         /// <summary>
         /// Build scenes: the title screen first (what the Windows build starts in), then Awakening (the campaign's first
-        /// scene), the arena and the training ground. Level 01 is no longer built; its scene stays as a test setup.
+        /// scene), the War Front it leads to, the arena and the training ground. Level 01 is no longer built; its scene stays as a test setup.
         /// </summary>
         internal static void RegisterBuildScenes()
         {
@@ -178,6 +177,11 @@ namespace Echo.Editor
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(AwakeningSceneBuilder.ScenePath) != null)
             {
                 scenes.Add(new EditorBuildSettingsScene(AwakeningSceneBuilder.ScenePath, true));
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(WarFrontSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(WarFrontSceneBuilder.ScenePath, true));
             }
 
             scenes.Add(new EditorBuildSettingsScene(ScenePath, true));
@@ -252,6 +256,7 @@ namespace Echo.Editor
             var serialized = new SerializedObject(controller);
             serialized.FindProperty("_config").objectReferenceValue = movement;
             serialized.FindProperty("_vitals").objectReferenceValue = vitals;
+            serialized.FindProperty("_debrisMaterial").objectReferenceValue = DebrisMaterial();
             serialized.FindProperty("_visual").objectReferenceValue = visual;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
@@ -263,11 +268,13 @@ namespace Echo.Editor
                 serializedDriver.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            MeshFilter swordMesh = FindSword(animator);
+            MeshFilter swordMesh = FindWeapon(animator != null ? animator.transform : null, "Greatsword");
             if (swordMesh != null)
             {
-                AddSwordTrail(root, swordMesh);
+                AddSwordTrail(root, swordMesh, TrailMaterial(CharacterBuilder.MaterialsFolder + "/SwordTrail.mat"));
             }
+
+            AddPlayerRing(root.transform);
 
             var combat = root.AddComponent<PlayerCombat>();
             var serializedCombat = new SerializedObject(combat);
@@ -286,6 +293,38 @@ namespace Echo.Editor
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, PlayerPrefabPath);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<PlayerController>();
+        }
+
+        /// <summary>
+        /// The ring of light each player stands in, as in the gameplay mockups. It tells two hooded guards apart from any
+        /// angle. PlayerController gives it the player's colour along with the rest of the echo light.
+        /// </summary>
+        static void AddPlayerRing(Transform root)
+        {
+            var glow = AssetDatabase.LoadAssetAtPath<Material>(CharacterBuilder.MaterialsFolder + "/EG_echo.mat");
+            if (glow == null)
+            {
+                return;
+            }
+
+            // A wider dark ring underneath keeps the amber one readable on pale stone and brass.
+            Material edge = GlowMaterial("PlayerRingEdge", Color.white, 0.6f);
+            edge.SetFloat("_Shade", 0.12f);
+            Ring("Player Ring Edge", edge, 0.03f, 0.1f);
+            Ring("Player Ring", glow, 0.04f, 0.045f);
+
+            void Ring(string name, Material material, float height, float width)
+            {
+                LineRenderer ring = MillToSaltcoastBuilder.Ring(name, root, material);
+                ring.transform.localPosition = Vector3.up * height;
+                ring.widthMultiplier = width;
+                ring.positionCount = 40;
+                for (int i = 0; i < ring.positionCount; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / ring.positionCount;
+                    ring.SetPosition(i, new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * 0.55f);
+                }
+            }
         }
 
         /// <summary>
@@ -334,17 +373,17 @@ namespace Echo.Editor
             }
         }
 
-        /// <summary>The model's sword mesh, or null for the placeholder.</summary>
-        static MeshFilter FindSword(Animator animator)
+        /// <summary>The model's weapon mesh, or null for a placeholder.</summary>
+        static MeshFilter FindWeapon(Transform model, string name)
         {
-            if (animator == null)
+            if (model == null)
             {
                 return null;
             }
 
-            foreach (MeshFilter filter in animator.GetComponentsInChildren<MeshFilter>())
+            foreach (MeshFilter filter in model.GetComponentsInChildren<MeshFilter>())
             {
-                if (filter.name.StartsWith("Greatsword"))
+                if (filter.name.StartsWith(name))
                 {
                     return filter;
                 }
@@ -357,7 +396,7 @@ namespace Echo.Editor
         /// Swing trail from a third of the way up the blade to its tip. The tip is the end of the sword's long axis
         /// farther from the hand holding it.
         /// </summary>
-        static void AddSwordTrail(GameObject root, MeshFilter sword)
+        static void AddSwordTrail(GameObject root, MeshFilter sword, Material material)
         {
             Bounds bounds = sword.sharedMesh.bounds;
             Vector3 size = bounds.size;
@@ -372,14 +411,6 @@ namespace Echo.Editor
                 (tip, grip) = (grip, tip);
             }
 
-            string path = CharacterBuilder.MaterialsFolder + "/SwordTrail.mat";
-            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
-            {
-                material = new Material(Shader.Find("Echo/Trail"));
-                AssetDatabase.CreateAsset(material, path);
-            }
-
             var trail = root.AddComponent<SwordTrail>();
             var serialized = new SerializedObject(trail);
             serialized.FindProperty("_sword").objectReferenceValue = sword.transform;
@@ -387,6 +418,75 @@ namespace Echo.Editor
             serialized.FindProperty("_tipPoint").vector3Value = tip;
             serialized.FindProperty("_material").objectReferenceValue = material;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>An enemy's strikes leave a red-violet ribbon, so the arc of the swing reads.</summary>
+        static void AddEnemyTrail(GameObject root, Transform visual, string weapon)
+        {
+            MeshFilter blade = FindWeapon(visual, weapon);
+            if (blade == null)
+            {
+                return;
+            }
+
+            Material material = TrailMaterial(EnemyCharacterBuilder.Root + "/EnemyTrail.mat");
+            material.SetColor("_BaseColor", new Color(1f, 0.32f, 0.5f));
+            EditorUtility.SetDirty(material);
+            AddSwordTrail(root, blade, material);
+        }
+
+        static Material TrailMaterial(string path)
+        {
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = new Material(Shader.Find("Echo/Trail"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            return material;
+        }
+
+        /// <summary>Unlit, see-through light: the star, the laser and its aim line. Colour and strength are set again on every build.</summary>
+        internal static Material GlowMaterial(string name, Color color, float alpha)
+        {
+            string path = $"{MaterialsFolder}/{name}.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                EnsureFolder(MaterialsFolder);
+                material = new Material(Shader.Find("Echo/Glow"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.SetColor("_BaseColor", color);
+            material.SetFloat("_Strength", 2f);
+            material.SetFloat("_Alpha", alpha);
+            material.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            material.SetFloat("_ZWrite", 0f);
+            material.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+            EditorUtility.SetDirty(material);
+            return material;
+        }
+
+        /// <summary>White toon with vertex colour: chips and shards take each burst's own colours.</summary>
+        internal static Material DebrisMaterial()
+        {
+            string path = $"{MaterialsFolder}/Debris.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                EnsureFolder(MaterialsFolder);
+                material = new Material(Shader.Find("Echo/Toon"));
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            material.SetColor("_Albedo", Color.white);
+            material.SetFloat("_UseShade", 1f);
+            material.SetFloat("_ShadowTint", 0.62f);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         internal static void CreateTrainingDummy(string name, Vector3 position, Material material)
@@ -469,22 +569,28 @@ namespace Echo.Editor
             return block;
         }
 
-        static (Transform mainCamera, CinemachineTargetGroup targetGroup) CreateCameraRig(PartyConfig party)
+        /// <summary>The rig stands ready at the spawn: from anywhere else, the first seconds of a scene would be a swoop to the players.</summary>
+        static (Transform mainCamera, CinemachineTargetGroup targetGroup) CreateCameraRig(PartyConfig party, Vector3 spawn)
         {
             var cameraObject = new GameObject("Main Camera") { tag = "MainCamera" };
             cameraObject.AddComponent<Camera>().fieldOfView = CameraFieldOfView;
             cameraObject.AddComponent<AudioListener>();
             cameraObject.AddComponent<CinemachineBrain>();
+            var shake = cameraObject.AddComponent<CameraShake>();
+            var serializedShake = new SerializedObject(shake);
+            serializedShake.FindProperty("_config").objectReferenceValue = party;
+            serializedShake.ApplyModifiedPropertiesWithoutUndo();
 
             var groupObject = new GameObject("Player Group");
+            groupObject.transform.position = spawn;
             var targetGroup = groupObject.AddComponent<CinemachineTargetGroup>();
 
             Quaternion rotation = Quaternion.Euler(CameraPitch, 0f, 0f);
             Vector3 offset = rotation * new Vector3(0f, 0f, -party.CameraClosestDistance);
 
             var virtualCameraObject = new GameObject("Shared Camera");
-            virtualCameraObject.transform.SetPositionAndRotation(offset, rotation);
-            cameraObject.transform.SetPositionAndRotation(offset, rotation);
+            virtualCameraObject.transform.SetPositionAndRotation(spawn + offset, rotation);
+            cameraObject.transform.SetPositionAndRotation(spawn + offset, rotation);
 
             var virtualCamera = virtualCameraObject.AddComponent<CinemachineCamera>();
             virtualCamera.Follow = groupObject.transform;
@@ -640,6 +746,7 @@ namespace Echo.Editor
             chargeMarker.transform.localScale = new Vector3(2f, 0.02f, config.ChargeDistance);
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.5f, healthBack, healthFill);
 
+            AddEnemyTrail(root, visual, "Maul");
             Enemy prefab = SaveEnemyPrefab(root, BossPrefabPath, config, visual, fill, null, null, null, slamMarker, chargeMarker, attackZone);
             return prefab;
         }
@@ -661,35 +768,24 @@ namespace Echo.Editor
                 jaw.transform.localScale = new Vector3(0.8f, 0.3f, 0.4f);
             }
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.45f, healthBack, healthFill);
+            AddEnemyTrail(root, visual, "Blade");
 
             return SaveEnemyPrefab(root, LungerPrefabPath, config, visual, fill, null, null, null, null, null, attackZone);
         }
 
-        static Enemy BuildSpitterPrefab(RangedEnemyConfig config, Material material, Material healthBack, Material healthFill,
-            Material projectile)
+        static Enemy BuildSpitterPrefab(RangedEnemyConfig config, Material material, Material healthBack, Material healthFill)
         {
             bool modelled = EnemyCharacterBuilder.LoadModel("Spitter") != null;
             float height = modelled ? 1.5f : 2f;
             GameObject root = CreateEnemyRoot("Spitter", modelled ? 0.55f : 0.4f, height, out Transform visual);
             var muzzle = new GameObject("Muzzle").transform;
             Animator animator = AddEnemyModel(root, visual, "Spitter", 1f, afterimage: false);
-            Transform vent = animator != null ? FindChild(animator.transform, "head") : null;
-            if (vent != null)
+            Transform barrel = animator != null ? FindChild(animator.transform, "muzzle") : null;
+            if (barrel != null)
             {
-                // Shots leave from just in front of the plated vent, which rears and aims with the animation.
-                Vector3 centre = Vector3.zero;
-                int plates = 0;
-                foreach (Transform child in vent)
-                {
-                    if (child.name.StartsWith("plate_"))
-                    {
-                        centre += child.position;
-                        plates++;
-                    }
-                }
-
-                muzzle.SetParent(vent, false);
-                muzzle.position = (plates > 0 ? centre / plates : vent.position) + root.transform.forward * 0.15f;
+                // Shots leave from just in front of the barrel, which rears and aims with the animation.
+                muzzle.SetParent(barrel, false);
+                muzzle.position = barrel.position + root.transform.forward * 0.05f;
             }
             else
             {
@@ -705,14 +801,13 @@ namespace Echo.Editor
                 nozzle.transform.localScale = new Vector3(0.35f, 0.35f, 0.35f);
             }
 
-            // Aim telegraph: a thin level line from the muzzle's height pointing where the shot will go.
-            GameObject aimLine = CreateVisual(PrimitiveType.Cube, "Aim Line", root.transform, projectile);
-            Vector3 muzzleLocal = root.transform.InverseTransformPoint(muzzle.position);
-            aimLine.transform.localPosition = new Vector3(0f, muzzleLocal.y, muzzleLocal.z + 4f);
-            aimLine.transform.localScale = new Vector3(0.06f, 0.06f, 8f);
+            // Aim telegraph: a thin level line from the muzzle to whatever the laser will reach (Enemy.Laser places it).
+            GameObject aimLine = CreateVisual(PrimitiveType.Cube, "Aim Line", root.transform,
+                GlowMaterial("LaserAim", new Color(0.66f, 0.32f, 1f), 0.45f));
+            aimLine.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.45f, healthBack, healthFill);
 
-            return SaveEnemyPrefab(root, SpitterPrefabPath, config, visual, fill, muzzle, aimLine, projectile, null, null, null);
+            return SaveEnemyPrefab(root, SpitterPrefabPath, config, visual, fill, muzzle, aimLine, GlowMaterial("Laser", new Color(0.66f, 0.32f, 1f), 1f), null, null, null);
         }
 
         /// <summary>
@@ -842,7 +937,7 @@ namespace Echo.Editor
         }
 
         static Enemy SaveEnemyPrefab(GameObject root, string path, EnemyConfig config, Transform visual, Transform healthFill,
-            Transform muzzle, GameObject aimLine, Material projectile, GameObject slamMarker, GameObject chargeMarker,
+            Transform muzzle, GameObject aimLine, Material laser, GameObject slamMarker, GameObject chargeMarker,
             Material attackZone)
         {
             var enemy = root.AddComponent<Enemy>();
@@ -852,7 +947,8 @@ namespace Echo.Editor
             serialized.FindProperty("_healthBarFill").objectReferenceValue = healthFill;
             serialized.FindProperty("_muzzle").objectReferenceValue = muzzle;
             serialized.FindProperty("_aimLine").objectReferenceValue = aimLine;
-            serialized.FindProperty("_projectileMaterial").objectReferenceValue = projectile;
+            serialized.FindProperty("_laserMaterial").objectReferenceValue = laser;
+            serialized.FindProperty("_debrisMaterial").objectReferenceValue = laser != null ? DebrisMaterial() : null;
             serialized.FindProperty("_slamMarker").objectReferenceValue = slamMarker;
             serialized.FindProperty("_chargeMarker").objectReferenceValue = chargeMarker;
             serialized.FindProperty("_attackZoneMaterial").objectReferenceValue = attackZone;

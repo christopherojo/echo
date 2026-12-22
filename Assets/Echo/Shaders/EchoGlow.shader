@@ -8,6 +8,7 @@ Shader "Echo/Glow"
         _BaseColor ("Echo Colour", Color) = (0.89, 0.53, 0.07, 1)
         _Strength ("Strength", Range(0, 4)) = 2
         _Alpha ("Alpha", Range(0, 1)) = 1
+        _Shade ("Shade (below 1: a dark edge in the same colour)", Range(0, 1)) = 1
         [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
         [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
         [HideInInspector] _ZWrite ("Z Write", Float) = 1
@@ -34,6 +35,7 @@ Shader "Echo/Glow"
                 half4 _BaseColor;
                 half _Strength;
                 half _Alpha;
+                half _Shade;
             CBUFFER_END
 
             struct Attributes
@@ -58,7 +60,7 @@ Shader "Echo/Glow"
             half4 Frag(Varyings input) : SV_Target
             {
                 // Brighter than the palette, but kept short of white so the colour still reads without bloom.
-                half3 color = _BaseColor.rgb * lerp(1.0h, _Strength, 0.25h);
+                half3 color = _BaseColor.rgb * lerp(1.0h, _Strength, 0.25h) * _Shade;
                 return half4(MixFog(color, input.fog), _Alpha);
             }
             ENDHLSL

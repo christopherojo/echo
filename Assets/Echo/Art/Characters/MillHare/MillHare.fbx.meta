@@ -7,45 +7,50 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: MH_brass
-    second: {fileID: 2100000, guid: b084f62c21fac8a43b9ee36e5ed2feee, type: 2}
+      name: MH2_core
+    second: {fileID: 2100000, guid: 652a172ca1fe02240b36d734a0df62a0, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: MH_bright
-    second: {fileID: 2100000, guid: e499a8c0d976ca74a88606d1d6a61570, type: 2}
+      name: MH2_eye
+    second: {fileID: 2100000, guid: 529f2d9374e235f4aa68ecab4bbf6011, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: MH_bronze
-    second: {fileID: 2100000, guid: f3ccbcf67016b444eaf74de40764bad0, type: 2}
+      name: MH2_gold
+    second: {fileID: 2100000, guid: 87b52f7908c8ecf4a9fa9943af1b7c6a, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: MH_chalk
-    second: {fileID: 2100000, guid: 9ab0d6348d0bf2645b81de0514bd63fb, type: 2}
+      name: MH2_iron
+    second: {fileID: 2100000, guid: 09c6c6ebc44f7a243a455beebe101c9e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: MH_core
-    second: {fileID: 2100000, guid: 2fd501049c4d8984384ee5f78d861ccb, type: 2}
+      name: MH2_lilac
+    second: {fileID: 2100000, guid: f2702cb552d98264a920d7d4bb3ca5b7, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: MH_enamel
-    second: {fileID: 2100000, guid: 088069f655da3904dbd96634a42b80b9, type: 2}
+      name: MH2_plate
+    second: {fileID: 2100000, guid: 757936cdb46690a46ad9a06739df343e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: MH_iron
-    second: {fileID: 2100000, guid: a8b18a9dfebe0b34e916f24d8d8ce45e, type: 2}
+      name: MH2_spark
+    second: {fileID: 2100000, guid: 3f306ec17f321564b93835130f9447a1, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: MH_ruby
-    second: {fileID: 2100000, guid: 55c289ac67645734e8097b20c20f34e3, type: 2}
+      name: MH2_stone
+    second: {fileID: 2100000, guid: 7585323706d78b2439e4707021e0b400, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MH2_wood
+    second: {fileID: 2100000, guid: b95808464b31f594aa737ccda8efe7d0, type: 2}
   materials:
-    materialImportMode: 1
+    materialImportMode: 2
     materialName: 0
     materialSearch: 1
     materialLocation: 1
@@ -72,10 +77,10 @@ ModelImporter:
     clipAnimations:
     - serializedVersion: 16
       name: BackKick
-      takeName: MillHare|BackKick
-      internalID: -8025032717249174975
+      takeName: MillHareRig|BackKick
+      internalID: -1287565677121668775
       firstFrame: 0
-      lastFrame: 54
+      lastFrame: 96
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -101,8 +106,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Defeat
-      takeName: MillHare|Defeat
-      internalID: -7410706146840303708
+      takeName: MillHareRig|Defeat
+      internalID: 6666402784358389848
       firstFrame: 0
       lastFrame: 50
       wrapMode: 0
@@ -129,11 +134,40 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Idle
-      takeName: MillHare|Idle
-      internalID: -4575197388701353269
+      name: Emerge
+      takeName: MillHareRig|Emerge
+      internalID: -8290199801335520308
       firstFrame: 0
-      lastFrame: 40
+      lastFrame: 54
+      wrapMode: 0
+      orientationOffsetY: 0
+      level: 0
+      cycleOffset: 0
+      loop: 0
+      hasAdditiveReferencePose: 0
+      loopTime: 0
+      loopBlend: 0
+      loopBlendOrientation: 0
+      loopBlendPositionY: 0
+      loopBlendPositionXZ: 0
+      keepOriginalOrientation: 0
+      keepOriginalPositionY: 1
+      keepOriginalPositionXZ: 0
+      heightFromFeet: 0
+      mirror: 0
+      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
+      curves: []
+      events: []
+      transformMask: []
+      maskType: 3
+      maskSource: {instanceID: 0}
+      additiveReferencePoseFrame: 0
+    - serializedVersion: 16
+      name: Idle
+      takeName: MillHareRig|Idle
+      internalID: 7892366629232836478
+      firstFrame: 0
+      lastFrame: 48
       wrapMode: 0
       orientationOffsetY: 0
       level: 0
@@ -159,8 +193,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Leap
-      takeName: MillHare|Leap
-      internalID: -6721051161455755244
+      takeName: MillHareRig|Leap
+      internalID: -2894470211095192436
       firstFrame: 0
       lastFrame: 24
       wrapMode: 0
@@ -188,8 +222,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Recover
-      takeName: MillHare|Recover
-      internalID: -130370267885228743
+      takeName: MillHareRig|Recover
+      internalID: 2234840259424567078
       firstFrame: 0
       lastFrame: 44
       wrapMode: 0
@@ -217,8 +251,8 @@ ModelImporter:
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
       name: Tell
-      takeName: MillHare|Tell
-      internalID: -4795495727162041505
+      takeName: MillHareRig|Tell
+      internalID: -6801588715119354097
       firstFrame: 0
       lastFrame: 30
       wrapMode: 0

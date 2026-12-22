@@ -7,8 +7,9 @@ using UnityEngine;
 namespace Echo.Editor
 {
     /// <summary>
-    /// Sets up the enemy models exported from Blender (Art/Blender/build_hollow_echoes.py, build_spitter.py): for each
-    /// enemy in Assets/Echo/Art/Characters/Enemies/&lt;Name&gt;/ it imports the model and clips as a Generic rig, makes its
+    /// Sets up the enemy models exported from Blender (Art/Blender/Claude/&lt;Name&gt;/build.py; the Lunger's and Bulwark's clips
+    /// are still from Art/Blender/build_hollow_echoes.py): for each enemy it copies the files into
+    /// Assets/Echo/Art/Characters/Enemies/&lt;Name&gt;/, imports the model and clips as a Generic rig, makes its
     /// toon and glow materials and builds an Animator Controller with one state per clip. EnemyAnimator cross-fades
     /// between the states by name, so the controller needs no transitions. ArenaSceneBuilder calls this before it
     /// builds the enemy prefabs; an enemy that has not been exported keeps its placeholder shapes.
@@ -17,6 +18,7 @@ namespace Echo.Editor
     {
         public const string Root = "Assets/Echo/Art/Characters/Enemies";
         public const string SpeedParameter = "ClipSpeed";
+        const string Source = "Art/Blender/Claude";
         public static readonly string[] Names = { "Lunger", "Spitter", "Bulwark" };
 
         // Clips that loop; every other clip plays once and holds its last pose.
@@ -42,6 +44,7 @@ namespace Echo.Editor
         {
             foreach (string name in Names)
             {
+                CharacterBuilder.CopyModel($"{Source}/{name}", $"{Root}/{name}", name);
                 if (!File.Exists(ModelPath(name)) || !File.Exists(AnimationsPath(name)))
                 {
                     Debug.LogWarning($"[Echo] No model for the {name}; it keeps its placeholder.");
@@ -102,6 +105,7 @@ namespace Echo.Editor
             importer.importLights = false;
             importer.importVisibility = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
+            CharacterBuilder.ClearRemaps(importer);
             string folder = $"{Root}/{name}";
             foreach (KeyValuePair<string, Material> pair in CharacterBuilder.BuildMaterials($"{folder}/{name}.materials.json", $"{folder}/Materials"))
             {

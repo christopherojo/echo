@@ -7,53 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: brass
-    second: {fileID: 2100000, guid: 5925d56084f3e8e47b7d5a016866d801, type: 2}
+      name: BW_echo
+    second: {fileID: 2100000, guid: 51693058401b45943b04f70ef34d538b, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: captain_cloth
-    second: {fileID: 2100000, guid: 4445e110ee20f2b49bd4baca5cecfdaf, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: danger
-    second: {fileID: 2100000, guid: bb11a5809da742443bea23146b0c7989, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: husk
-    second: {fileID: 2100000, guid: 1dcf4dd25ad958647b3f86b016f59d9e, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: husk_cloth
-    second: {fileID: 2100000, guid: ab390cecf7fe0de4389b927a623daaaf, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: husk_dark
-    second: {fileID: 2100000, guid: 692940faca1589f43b2060d645db2e8f, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: husk_mask
-    second: {fileID: 2100000, guid: 3e2d821517dd1c8449902d0ccd02bec5, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: husk_metal
-    second: {fileID: 2100000, guid: 666f80f270704064fb00f0ecc477dd0a, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: network_1.0
-    second: {fileID: 2100000, guid: 6a57e435dbdd40b42aae747d210ffd7e, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: plate
-    second: {fileID: 2100000, guid: 19e856ee93dce0947902601d90a2d055, type: 2}
+      name: BW_painted
+    second: {fileID: 2100000, guid: f0df60a89ea0b944e87c43024ca73985, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
