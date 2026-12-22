@@ -1,14 +1,15 @@
 using System.Collections.Generic;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Echo.World
 {
     /// <summary>
     /// The way out of a stage: once every player stands in it, the party travels on (<see cref="StageTravel"/>). While
-    /// someone is missing it says who. With no next scene it is the end of this build, and only says so.
+    /// someone is missing it says who, and while the shard is still behind them it stays shut. With no next scene it is the
+    /// end of this build, and only says so.
     /// </summary>
     public sealed class StageExit : MonoBehaviour
     {
@@ -21,10 +22,12 @@ namespace Echo.World
         [Tooltip("Scene to travel to. Empty: the end of this build.")]
         [SerializeField] string _nextScene = "";
 
-        [SerializeField] Text _message;
+        [SerializeField] Caption _message;
         [SerializeField] string _endText = "";
 
-        [Tooltip("Counts the shard the party carries on (optional).")]
+        const string ShardText = "The crown shard is still in the mill.";
+
+        [Tooltip("Where the party earns the shard it carries on. Shut until they have it (optional).")]
         [SerializeField] Echo.Bosses.MillHareArena _arena;
 
         readonly List<Traveller> _party = new List<Traveller>();
@@ -32,7 +35,7 @@ namespace Echo.World
 
         public StageGate Gate => _gate;
         public string NextScene { get => _nextScene; set => _nextScene = value; }
-        public string Message => _message != null && _message.gameObject.activeSelf ? _message.text : "";
+        public string Message => _message != null ? _message.Shown : "";
 
         void Awake()
         {
@@ -55,13 +58,14 @@ namespace Echo.World
 
             if (_nextScene.Length == 0)
             {
-                bool anyone = false;
-                foreach (Traveller traveller in _party)
-                {
-                    anyone |= traveller.Alive && _gate.Contains(traveller.Position);
-                }
+                Say(AnyoneHere() ? _endText : "");
+                return;
+            }
 
-                Say(anyone ? _endText : "");
+            // The mill's north gate already stands in the way. This holds even if someone gets past it.
+            if (_arena != null && _arena.ShardsTaken == 0)
+            {
+                Say(AnyoneHere() ? ShardText : "");
                 return;
             }
 
@@ -74,6 +78,19 @@ namespace Echo.World
             }
         }
 
+        bool AnyoneHere()
+        {
+            foreach (Traveller traveller in _party)
+            {
+                if (traveller.Alive && _gate.Contains(traveller.Position))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         void Failed()
         {
             _gate.Rearm();
@@ -82,13 +99,10 @@ namespace Echo.World
 
         void Say(string text)
         {
-            if (_message == null)
+            if (_message != null && text != _message.Shown)
             {
-                return;
+                _message.Show(text);
             }
-
-            _message.text = text;
-            _message.gameObject.SetActive(text.Length > 0);
         }
     }
 }

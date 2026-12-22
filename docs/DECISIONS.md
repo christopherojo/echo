@@ -499,7 +499,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 
 ## D43 — The First War Front is its own stage (2026-12-22, awaiting art review and playtest)
 - **Source:** the owner's direction in `docs/production/tasks/003-stage-flow.md`. This replaces D39's direct walk from the mill to the coast. Awakening still holds the village, orchard and mill; the War Front, Silent Road and Saltcoast Overlook are in `Assets/Echo/Scenes/WarFront.unity`, at the same Z coordinates as before.
-- **The way out** (`StageGate`, `StageExit`): behind the mill is a short safe landing with a view of the coast. Standing at its far end for 0.4 s leaves. In co-op it waits for both players and says "Waiting for Player 2". Nobody is pulled along, and you can step back. A downed partner is waited for; one whose controller is gone is not, and comes along.
+- **The way out** (`StageGate`, `StageExit`): behind the mill is a short safe landing with a view of the coast. Standing at its far end for 0.4 s leaves. It stays shut until the party has the crown shard, and says so, even if someone gets past the mill's gate. In co-op it waits for both players and says "Waiting for Player 2". Nobody is pulled along, and you can step back. A downed partner is waited for; one whose controller is gone is not, and comes along.
 - **The journey** (`StageTravel`): a 0.35 s fade, then a painted view of the road with one or two runners for 2.6 s. Any new button press skips it; a button already held does not. The party runs in for 0.6 s and has control back before the first charge. Skipping ends in the same place. Pausing, joining and leaving are off on the way.
 - **What the party keeps** (`PartyHandoff`): health, echo charges, devices and the shard. Restarting or being wiped in the War Front brings them back there, without the journey. It lasts until the title screen: there is still no save on disk (task 007).
 - **If the stage can't load,** the players get control back where they were and can try again.
@@ -511,5 +511,17 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **End of the build:** the far gate of the Overlook, at Z 308. The market (task 004) starts there.
 - **Title screen:** a "War Front" button starts there directly, for testing.
 
+## D44 — Saltcoast's market (2026-12-22, awaiting art review and playtest)
+- **Source:** `docs/production/tasks/004-market.md`, sheets 41 and `saltcoast/01-market.png`, and the floor plan of ChatGPT's market kit. The market is part of the War Front scene, so there is no loading between the Overlook and the salt gate.
+- **The way in:** the Overlook's gate now stands open, 4 m wide. The sentry stands beside it at (13.3, 0, 306) instead of in the road. His line is unchanged.
+- **The street:** X 4 to 18, Z 309 to 333, with a fish stall and a salt stall on the left and the quay on the right. Stalls, cart, table, baskets, barrels and pots are solid. So are the quay's edge and the walls beside the steps.
+- **The steps** rise 0.75 m over Z 333 to 334.5 to a landing in front of the salt gate. The gate at Z 340 is shut: "The salt gate is shut. This is the end of the build." This replaces the stop at Z 308 (D43).
+- **People** (`Bystander`): the fishmonger and his customer look up as the party passes, and the porter raises a hand toward the watch. Each does it once per visit, without words, and nobody takes control away. A salt worker beyond the wall never looks up. The brief asks for two reactions; the fish stall is one shared between two people.
+- **Checkpoint:** (12, 0, 330), at the foot of the steps, order 1. The Overlook's stays.
+- **Roofs are blue,** as on sheet 41, and the War Front's distant houses now match.
+- **The harbour is held above the open sea** by its quay walls, because sheet 41 puts calm water beside the street while the sea to the west is far below. It fits the tide lock planned in task 005 but commits to nothing there.
+- **Subtitles** sit on a dark strip fitted to the text (`Caption`), because pale paving hid them.
+- **Not included:** interiors, buying, talking, combat, or any new story.
+
 ## Undecided — do not implement
-Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 and D43, dynamic split-screen.
+Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

@@ -17,7 +17,7 @@ namespace Echo.Editor
     /// <summary>
     /// Generates the First War Front, the stage after the mill (docs/production/tasks/003-stage-flow.md): two remembered
     /// armies charging across a ruined gate's field, the Silent Road along the cliffs and Saltcoast Overlook with its
-    /// living sentry. Art from Art/Blender/Claude/WarFront and Soldiers; floors and rails are invisible and simple. The
+    /// living sentry, and through its gate the market (<see cref="SaltcoastMarketBuilder"/>). Art from Art/Blender/Claude/WarFront and Soldiers; floors and rails are invisible and simple. The
     /// coordinates continue Awakening's, which ends at a landing in front of the same field
     /// (<see cref="PlaceApproach"/>) and travels here. Run with -executeMethod Echo.Editor.WarFrontSceneBuilder.Build.
     /// </summary>
@@ -40,7 +40,8 @@ namespace Echo.Editor
         /// <summary>The Silent Road's far end, where the road is narrow enough that nobody walks past it.</summary>
         public static readonly Vector3 OverlookCheckpoint = new Vector3(10f, 0f, 288f);
 
-        public static readonly Vector3 SentryPosition = new Vector3(10f, 0f, 303f);
+        /// <summary>Beside the open gate, out of the way through it.</summary>
+        public static readonly Vector3 SentryPosition = new Vector3(13.3f, 0f, 306f);
 
         /// <summary>The road in, the field, the Silent Road, its bend and Saltcoast Overlook (mill-to-saltcoast.json).</summary>
         static readonly Rect[] Floors =
@@ -50,9 +51,11 @@ namespace Echo.Editor
             Blockout.Area(9f, 17f, 260f, 274f),
             Blockout.Area(6f, 14f, 274f, 290f),
             Blockout.Area(2f, 18f, 290f, 307.2f),
+            SaltcoastMarketBuilder.Passage,
+            SaltcoastMarketBuilder.Street,
         };
 
-        static readonly string[] Ground = { "WF_Land", "WF_Stones", "WF_Arch", "WF_Timber", "WF_Terrace", "WF_Lighthouse", "WF_Plants", "WF_Straw", "WF_Sea" };
+        static readonly string[] Ground = { "WF_Land", "WF_Stones", "WF_Arch", "WF_Timber", "WF_Terrace", "WF_Lighthouse", "WF_GateWest", "WF_GateEast", "WF_Plants", "WF_Straw", "WF_Sea" };
         static readonly string[] Pieces = { "WF_BannerGold", "WF_BannerTide", "WF_Stakes", "WF_CartWheel", "WF_HouseA", "WF_HouseB", "WF_Ship" };
         static readonly string[] Approach = { "WF_Approach", "WF_ApproachPlants" };
 
@@ -67,6 +70,7 @@ namespace Echo.Editor
         {
             ImportField();
             ImportSoldiers();
+            SaltcoastMarketBuilder.Import();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -82,15 +86,21 @@ namespace Echo.Editor
 
             var pieces = new GameObject("War Front Pieces");
             PlacePieces(pieces.transform, _ => true);
+            Transform town = new GameObject("Saltcoast Market").transform;
+            var goods = new GameObject("Saltcoast Market Pieces");
+            SaltcoastMarketBuilder.Place(town, goods.transform);
             Transform collision = new GameObject("War Front Collision").transform;
             BuildCollision(collision);
-            SceneryCollision.Add(new[] { pieces });
-            TutorialStretchBuilder.FadeOccluders(joinManager, new List<Object> { field, pieces.transform });
+            SceneryCollision.Add(new[] { pieces, goods });
+            TutorialStretchBuilder.FadeOccluders(joinManager, new List<Object> { field, pieces.transform, town, goods.transform });
 
             BuildFront(joinManager);
             BuildSentry(joinManager, hud);
-            CreateCheckpoint(joinManager);
-            CreateExit(null, joinManager, hud, Blockout.Area(5f, 15f, 304.5f, 308f), "", null, "Saltcoast is still ahead. This is the end of the build.");
+            SaltcoastMarketBuilder.BuildPeople(joinManager);
+            CreateCheckpoint(joinManager, "Overlook Checkpoint", OverlookCheckpoint, 0);
+            CreateCheckpoint(joinManager, "Market Checkpoint", SaltcoastMarketBuilder.Checkpoint, 1);
+            CreateExit(null, joinManager, hud, Rect.MinMaxRect(SaltcoastMarketBuilder.Steps.xMin, 336.5f, SaltcoastMarketBuilder.Steps.xMax, 340.5f), "", null,
+                "The salt gate is shut. This is the end of the build.");
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.ApplyCoast();
 
@@ -153,23 +163,32 @@ namespace Echo.Editor
         }
 
         /// <summary>One centred line of the HUD, <paramref name="offset"/> from the top (1) or bottom (0) edge. Hidden until used.</summary>
-        static Text Caption(Transform hud, string name, float edge, float offset)
+        static Echo.UI.Caption Caption(Transform hud, string name, float edge, float offset)
         {
-            Text caption = new GameObject(name, typeof(RectTransform)).AddComponent<Text>();
-            caption.transform.SetParent(hud, false);
+            Image strip = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+            strip.transform.SetParent(hud, false);
+            strip.color = new Color(0.09f, 0.06f, 0.1f, 0.72f);
+            strip.raycastTarget = false;
+            RectTransform place = strip.rectTransform;
+            place.anchorMin = place.anchorMax = place.pivot = new Vector2(0.5f, edge);
+            place.anchoredPosition = new Vector2(0f, offset);
+
+            Text caption = new GameObject("Words", typeof(RectTransform)).AddComponent<Text>();
+            caption.transform.SetParent(strip.transform, false);
             caption.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             caption.fontSize = 36;
             caption.fontStyle = FontStyle.Bold;
             caption.alignment = TextAnchor.MiddleCenter;
             caption.color = new Color(1f, 0.96f, 0.88f);
             caption.raycastTarget = false;
-            caption.gameObject.AddComponent<Outline>().effectColor = new Color(0.1f, 0.06f, 0.12f, 0.8f);
-            RectTransform rect = caption.rectTransform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, edge);
-            rect.anchoredPosition = new Vector2(0f, offset);
-            rect.sizeDelta = new Vector2(1400f, 80f);
-            caption.gameObject.SetActive(false);
-            return caption;
+            caption.rectTransform.sizeDelta = new Vector2(1400f, 80f);
+
+            var line = strip.gameObject.AddComponent<Echo.UI.Caption>();
+            var serialized = new SerializedObject(line);
+            serialized.FindProperty("_text").objectReferenceValue = caption;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            strip.gameObject.SetActive(false);
+            return line;
         }
 
         static StageTravelConfig TravelConfig()
@@ -216,16 +235,16 @@ namespace Echo.Editor
 
         // ---- The field --------------------------------------------------------------------------------------------
 
-        static void PlaceGround(string module, Transform parent)
+        internal static void PlaceGround(string module, Transform parent, string folder = FieldFolder)
         {
-            GameObject placed = MillToSaltcoastBuilder.Place(module, parent, Vector3.zero, 0f, FieldFolder);
+            GameObject placed = MillToSaltcoastBuilder.Place(module, parent, Vector3.zero, 0f, folder);
             if (placed == null)
             {
                 return;
             }
 
             // Grass, straw and water light up but cast nothing: their shadows only make noise.
-            bool casts = !module.EndsWith("Plants") && module != "WF_Straw" && module != "WF_Sea";
+            bool casts = !module.EndsWith("Plants") && module != "WF_Straw" && module != "WF_Sea" && module != "SM_Water";
             foreach (Renderer renderer in placed.GetComponentsInChildren<Renderer>())
             {
                 renderer.shadowCastingMode = casts ? ShadowCastingMode.On : ShadowCastingMode.Off;
@@ -240,7 +259,7 @@ namespace Echo.Editor
         }
 
         [System.Serializable]
-        sealed class Piece
+        internal sealed class Piece
         {
             public string kind;
             public float x;
@@ -252,16 +271,16 @@ namespace Echo.Editor
             public float scale = 1f;
         }
 
-        static void PlacePieces(Transform parent, System.Predicate<Piece> wanted)
+        internal static void PlacePieces(Transform parent, System.Predicate<Piece> wanted, string source = FieldSource, string folder = FieldFolder)
         {
-            foreach (Piece piece in JsonUtility.FromJson<Placement>(File.ReadAllText($"{FieldSource}/placement.json")).pieces)
+            foreach (Piece piece in JsonUtility.FromJson<Placement>(File.ReadAllText($"{source}/placement.json")).pieces)
             {
                 if (!wanted(piece))
                 {
                     continue;
                 }
 
-                GameObject placed = MillToSaltcoastBuilder.Place(piece.kind, parent, new Vector3(piece.x, piece.y, piece.z), piece.yaw, FieldFolder);
+                GameObject placed = MillToSaltcoastBuilder.Place(piece.kind, parent, new Vector3(piece.x, piece.y, piece.z), piece.yaw, folder);
                 if (placed != null)
                 {
                     placed.transform.rotation = Quaternion.Euler(piece.pitch, piece.yaw, piece.roll);
@@ -277,7 +296,8 @@ namespace Echo.Editor
                 Blockout.Floor(collision, floor);
             }
 
-            Blockout.Outline(collision, Floors, null, null);
+            Blockout.Outline(collision, Floors, null, SaltcoastMarketBuilder.Steps);
+            SaltcoastMarketBuilder.BuildCollision(collision);
 
             // The ruined gate: open between its jambs, with the stumps of its outer posts in front.
             Blockout.Solid(collision, "Gate West", Blockout.Area(5f, 9.05f, 257.1f, 260f));
@@ -290,23 +310,23 @@ namespace Echo.Editor
             Blockout.Solid(collision, "Jar West", Blockout.Area(2f, 3.6f, 303.5f, 304.3f), 1.2f);
         }
 
-        static void CreateCheckpoint(PlayerJoinManager joinManager)
+        static void CreateCheckpoint(PlayerJoinManager joinManager, string name, Vector3 position, int order)
         {
             bool made = AssetDatabase.LoadAssetAtPath<LevelConfig>(LevelConfigPath) == null;
             var config = ArenaSceneBuilder.LoadOrCreateAsset<LevelConfig>(LevelConfigPath);
             if (made)
             {
-                // The road is 8 m wide here: nobody slips past.
+                // The road is 8 m wide at the first and the steps 6 m at the second: nobody slips past.
                 config.CheckpointRadius = 4.5f;
                 EditorUtility.SetDirty(config);
             }
 
-            var checkpoint = new GameObject("Overlook Checkpoint").AddComponent<Checkpoint>();
-            checkpoint.transform.position = OverlookCheckpoint;
+            var checkpoint = new GameObject(name).AddComponent<Checkpoint>();
+            checkpoint.transform.position = position;
             var serialized = new SerializedObject(checkpoint);
             serialized.FindProperty("_config").objectReferenceValue = config;
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_order").intValue = 0;
+            serialized.FindProperty("_order").intValue = order;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -317,13 +337,17 @@ namespace Echo.Editor
             ArenaSceneBuilder.EnsureFolder(SoldierFolder);
             Material sentry = MillToSaltcoastBuilder.PaintedMaterial("SD_painted", outlined: true, SoldierFolder);
             sentry.SetFloat("_OutlineWidth", 0.006f);
-            ImportSoldier("FrontGold", MemoryOf("MemoryGold", new Color(0.72f, 0.34f, 0.05f), new Color(1f, 0.83f, 0.42f), new Color(1f, 0.86f, 0.5f)));
-            ImportSoldier("FrontTide", MemoryOf("MemoryTide", new Color(0.08f, 0.2f, 0.55f), new Color(0.55f, 0.82f, 1f), new Color(0.6f, 0.85f, 1f)));
-            ImportSoldier("Sentry", sentry);
+            ImportPerson(SoldierSource, SoldierFolder, "FrontGold", "SD", MemoryOf("MemoryGold", new Color(0.72f, 0.34f, 0.05f), new Color(1f, 0.83f, 0.42f), new Color(1f, 0.86f, 0.5f)));
+            ImportPerson(SoldierSource, SoldierFolder, "FrontTide", "SD", MemoryOf("MemoryTide", new Color(0.08f, 0.2f, 0.55f), new Color(0.55f, 0.82f, 1f), new Color(0.6f, 0.85f, 1f)));
+            ImportPerson(SoldierSource, SoldierFolder, "Sentry", "SD", sentry);
+            ImportPersonClips($"{SoldierSource}/Soldier_Animations.fbx", ClipsPath);
+        }
 
-            File.Copy($"{SoldierSource}/Soldier_Animations.fbx", ClipsPath, true);
-            AssetDatabase.ImportAsset(ClipsPath, ImportAssetOptions.ForceUpdate);
-            TutorialStretchBuilder.ImportClips(ClipsPath, loop: false);
+        internal static void ImportPersonClips(string source, string destination)
+        {
+            File.Copy(source, destination, true);
+            AssetDatabase.ImportAsset(destination, ImportAssetOptions.ForceUpdate);
+            TutorialStretchBuilder.ImportClips(destination, loop: false);
         }
 
         static Material MemoryOf(string name, Color deep, Color bright, Color rim)
@@ -337,11 +361,12 @@ namespace Echo.Editor
             return material;
         }
 
-        static void ImportSoldier(string name, Material material)
+        /// <summary>One of my people, all in one material; <paramref name="prefix"/> starts its material names in Blender.</summary>
+        internal static void ImportPerson(string source, string folder, string name, string prefix, Material material)
         {
-            string path = $"{SoldierFolder}/{name}.fbx";
-            MillToSaltcoastBuilder.ImportModel($"{SoldierSource}/{name}.fbx", path,
-                new Dictionary<string, Material> { ["SD_painted"] = material, ["SD_echo"] = material });
+            string path = $"{folder}/{name}.fbx";
+            MillToSaltcoastBuilder.ImportModel($"{source}/{name}.fbx", path,
+                new Dictionary<string, Material> { [prefix + "_painted"] = material, [prefix + "_echo"] = material });
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
             importer.animationType = ModelImporterAnimationType.Generic;
             importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
@@ -350,9 +375,11 @@ namespace Echo.Editor
             importer.SaveAndReimport();
         }
 
-        static AnimationClip Clip(string name)
+        static AnimationClip Clip(string name) => Clip(ClipsPath, name);
+
+        internal static AnimationClip Clip(string path, string name)
         {
-            foreach (AnimationClip clip in TutorialStretchBuilder.LoadClips(ClipsPath))
+            foreach (AnimationClip clip in TutorialStretchBuilder.LoadClips(path))
             {
                 if (clip.name == name)
                 {
@@ -360,14 +387,19 @@ namespace Echo.Editor
                 }
             }
 
-            Debug.LogError($"[Echo] {ClipsPath} has no clip called {name}.");
+            Debug.LogError($"[Echo] {path} has no clip called {name}.");
             return null;
         }
 
-        /// <summary>A soldier with a bare Animator, checked against the clips: a renamed bone would leave them standing still.</summary>
-        static Animator PlaceSoldier(string name, Transform parent, Vector3 localPosition, bool shadows)
+        static Animator PlaceSoldier(string name, Transform parent, Vector3 localPosition, bool shadows) =>
+            PlacePerson(SoldierFolder, name, parent, localPosition, shadows, Clip("Ready"));
+
+        /// <summary>
+        /// Someone with a bare Animator, checked against one of their clips: a renamed bone would leave them standing still.
+        /// </summary>
+        internal static Animator PlacePerson(string folder, string name, Transform parent, Vector3 localPosition, bool shadows, AnimationClip check)
         {
-            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{SoldierFolder}/{name}.fbx");
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>($"{folder}/{name}.fbx");
             // Exported facing -Z, like the memories: turned on a wrapper the clips never touch.
             var axis = new GameObject(name + " Axis").transform;
             axis.SetParent(parent, false);
@@ -390,8 +422,7 @@ namespace Echo.Editor
                 }
             }
 
-            AnimationClip ready = Clip("Ready");
-            foreach (EditorCurveBinding binding in ready != null ? AnimationUtility.GetCurveBindings(ready) : new EditorCurveBinding[0])
+            foreach (EditorCurveBinding binding in check != null ? AnimationUtility.GetCurveBindings(check) : new EditorCurveBinding[0])
             {
                 if (binding.path.Length > 0 && instance.transform.Find(binding.path) == null)
                 {
@@ -491,16 +522,21 @@ namespace Echo.Editor
             return mesh;
         }
 
+        internal static void MakeSolid(GameObject person)
+        {
+            var solid = person.AddComponent<CapsuleCollider>();
+            solid.center = new Vector3(0f, 1f, 0f);
+            solid.radius = 0.4f;
+            solid.height = 2f;
+        }
+
         static void BuildSentry(PlayerJoinManager joinManager, GameObject hud)
         {
             // Looking out to sea until the party arrives.
             var sentry = new GameObject("Saltcoast Sentry").transform;
             sentry.SetPositionAndRotation(SentryPosition, Quaternion.LookRotation(Vector3.left));
             Animator animator = PlaceSoldier("Sentry", sentry, Vector3.zero, shadows: true);
-            var solid = sentry.gameObject.AddComponent<CapsuleCollider>();
-            solid.center = new Vector3(0f, 1f, 0f);
-            solid.radius = 0.4f;
-            solid.height = 2f;
+            MakeSolid(sentry.gameObject);
 
             var cue = sentry.gameObject.AddComponent<SentryCue>();
             var serialized = new SerializedObject(cue);

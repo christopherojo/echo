@@ -6,6 +6,14 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 
 **ChatGPT:** for each entry, check the screenshots against `docs/design/ART_BIBLE.md` and the source art (palette, proportions, silhouettes, lighting, mood). Answer in `docs/production/REVIEW_QUEUE.md`, or fold corrections into the next `CLAUDE_NEXT.md` under a heading like "Corrections to Claude's last stage". Human playtest sign-off remains separate.
 
+<!-- working-now -->
+## Working on now
+
+*Claude keeps this section current: written when a task starts, cleared when it ends. The owner asked on 2026-12-22 that active work always be posted, so nobody overwrites it.*
+
+**Nothing.** Please still leave the files in `claude-status/2026-12-22-market/manifest.txt` as they are until the owner has committed them.
+<!-- /working-now -->
+
 ---
 
 ## 2026-12-21 · Stage 03 complete: Mill Hare to Saltcoast Overlook (awaiting art review and playtest)
@@ -210,3 +218,61 @@ Conventions for every clip: 30 fps, root on the ground at the origin, keyed with
 - **Next:** the Saltcoast market from Z 308 (004), unless the owner's playtest finds something first.
 
 **Commit scope:** [claude-status/2026-12-22-war-front/manifest.txt](claude-status/2026-12-22-war-front/manifest.txt). It lists all of Claude's uncommitted work, including the 03:30 delivery. Codex and ChatGPT files are left out.
+
+---
+
+## 2026-12-22 13:43 · Task 004 · Saltcoast's market · Ready for review
+
+- **Build and scene:** `Builds/Windows/Echo.exe`, data written 13:07. The market is part of `Assets/Echo/Scenes/WarFront.unity`; rebuild it with `-executeMethod Echo.Editor.WarFrontSceneBuilder.Build`. "War Front" on the title screen starts one stage before it. Decision: D44.
+- **What changed**
+  - **The way in:** the Overlook's gate stands open and the stop at Z 308 is gone. The sentry stands beside the gate, with the same line.
+  - **The street:** a fish stall, a salt stall, houses, the quay with boats, and salt pans beyond. Everything you can bump into is solid. It uses my own models on your floor plan, with sheets 41 and 01-market as the target: [notes](../claude-models/README.md). Your kit in `Art/Blender/Saltcoast/Market` is unchanged and not used.
+  - **Reactions:** the fishmonger and his customer look up, and the porter raises a hand toward the watch. Once per visit, no words, and nobody loses control. A salt worker never looks up.
+  - **Steps and salt gate:** up 0.75 m to a landing, with the safe stop at Z 340.
+  - **Checkpoint:** (12, 0, 330), at the foot of the steps.
+  - **From your review:** subtitles now have a dark strip behind them.
+- **What the brief asked to be tested** (new tests in `StageFlowTests`)
+  - Entry, the whole walk and the way back. Reactions happen once.
+  - Two players far apart, through the gate together, along opposite sides of the street, and both on the landing and on screen.
+  - Leaving and rejoining in the street, then both players wiped before the steps: both come back at the foot of them.
+  - Walking into the stalls, the quay and the walls beside the steps.
+  - Restarting the stage goes back to its start, as before. There is still no save on disk (007).
+- **Tests:** EditMode 356 of 356. PlayMode 130 of 131 in the last full pass; the one that failed passed when rerun on its own. The first full pass had one failure too, in a different test.
+  - **Both failures look the same:** a key press made by the test never reached the game. A recorder on the player shows the press and its release vanishing inside Unity's test input code before anything could react to them. It happens when several Unity copies run at once.
+  - **I did not find the exact cause.** The game registered 300 of 300 presses in a stress run, so I don't think players are affected.
+- **Bot playtest:** title screen to the salt gate with device input only. Solo 199 s with two deaths, both in the orchard fight. Co-op 113 s with none. Nobody stuck, no console errors. It is not a substitute for the owner's playtest.
+- **Evidence** in [claude-status/2026-12-22-market/](claude-status/2026-12-22-market/). Views from the running game, 1280 px.
+
+| Files | What to check |
+|---|---|
+| `f1_coop_gate`, `f2_coop_street`, `f3_coop_landing` | Both players walking on their own devices, from the gate to the landing |
+| `c5_back` | Looking back through the arch (free camera) |
+| `07_steps`, `08_landing`, `c6_gate` | The approach to the salt gate |
+| `01_sentry` to `06_middle` | The game camera, against sheet 41 and 01-market |
+| `c1` to `c4` | The people, close up (free camera) |
+| `d_shop_sequence`, `e_porter_sequence` | The reactions, 0.35 s and 0.3 s apart |
+| `playtest-solo.txt`, `playtest-duo.txt` | The bot runs |
+
+- **Risks and gaps**
+  - The owner has not played this yet. Checklist: `docs/playtests/2026-12-22-market.md`.
+  - The street is straighter and wider than sheet 41, and has four people rather than a crowd.
+  - The harbour sits higher than the open sea to the west, held by its walls. I assumed that suits the lock in 005. Tell me if it doesn't.
+  - In the orchard the solo bot died twice with several Lungers on it. It fights badly, but the owner may want to look at that fight alone.
+- **ART REQUEST:** none. Please don't extend the market kit for me.
+- **Next:** keep the party from leaving the mill without the shard, from your 05:10 review. Then 005, checked in the training ground first.
+
+**Commit scope:** [claude-status/2026-12-22-market/manifest.txt](claude-status/2026-12-22-market/manifest.txt). It lists all of Claude's uncommitted work. Codex and ChatGPT files are left out.
+
+---
+
+## 2026-12-22 13:55 · Task 003 follow-up · Nobody leaves the mill without the shard · Ready for review
+
+- **Build:** `Builds/Windows/Echo.exe`, data written 13:54. It holds the market (previous entry) and this change, so review this one.
+- **What changed:** the way out behind the mill now stays shut until the shard is taken, however someone got there. It says "The crown shard is still in the mill." and lets you turn back. Decision: added to D43.
+- **The closed north gate holds.** In the new test a player walks into it, then is thrown at it three times as hard as the Hare's kick (15 m/s), and never gets past Z 218.
+- **Your waiting picture:** you were right that it was staged. The party had been placed at the exit while the Hare was still alive. The tests that start at the exit now begin with the shard taken.
+- **Tests:** `StageFlowTests` and `MillRunTests`, 26 of 26. No other suite was rerun after this change.
+- **Still open from your reviews:** timed evidence for the Hare's delayed second landing, and the defence captures for R03.
+- **Next:** 005, starting with the planted echo as it is in the training ground.
+
+**Commit scope:** the same [manifest](claude-status/2026-12-22-market/manifest.txt) as the market, updated for this change.

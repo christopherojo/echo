@@ -296,6 +296,24 @@ class Mask:
             else:
                 self.decal([(x0 - wide, z0 + .001), (x0 + wide, z0 + .001), (x1 + wide, z1 - .001), (x1 - wide, z1 - .001)], tint, .0022)
 
+def shell(profile, tint, n=14, cy=-.004, **kw):
+    """Rings round the skull: (height, half width, half depth)."""
+    rings([oval((0, cy, z), rx, ry, n, pi / n) for z, rx, ry in profile], tint, only("Head"), **{"bevel": .005, "edge": .18, **kw})
+
+def face(skin, hair, white, dark, moustache=True):
+    """A bare head: skull, nose, ears, open eyes, brows."""
+    head = only("Head")
+    shell(((1.375, .046, .060), (1.405, .078, .088), (1.460, .102, .108), (1.530, .112, .118), (1.600, .108, .116), (1.650, .070, .078)), skin, cy=.006, edge=.04, tone=(.86, 1.04), jitter=.015)
+    hull([V((sx * w, y, z)) for w, y, z in ((.010, .120, 1.548), (.020, .118, 1.478), (.014, .150, 1.490), (.007, .128, 1.545)) for sx in (-1, 1)], skin * 1.05, head, bevel=.004, edge=.05)
+    for s in (-1, 1):
+        hull([V((s * x, y, z)) for x, y, z in ((.108, .012, 1.540), (.108, -.022, 1.540), (.128, -.020, 1.545), (.126, .006, 1.535), (.110, .006, 1.478), (.116, -.016, 1.482))], skin * .96, head, bevel=.004, edge=.04)
+        eye = lambda r, y, dz=0.: [V((s * .045 + cos(a) * r, y, 1.530 + dz + sin(a) * r * 1.15)) for a in [2 * pi * k / 8 for k in range(8)]]
+        hull(eye(.019, .108) + eye(.017, .117), white * 1.08, head, bevel=0, edge=0, tone=(1, 1), jitter=0)
+        hull(eye(.0095, .114) + eye(.0085, .121), dark, head, bevel=0, tone=(1, 1), jitter=0)
+        hull([V((s * x, y, z)) for x, y, z in ((.020, .114, 1.562), (.022, .126, 1.570), (.072, .098, 1.580), (.070, .110, 1.590), (.046, .122, 1.586), (.045, .118, 1.572))], hair, head, bevel=0)
+        if moustache:
+            tube([(s * .006, .128, 1.466), (s * .034, .126, 1.462), (s * .062, .108, 1.442)], (.011, .014, .004), hair, head, n=6, bevel=0)
+
 # ---- one mesh each, bound, exported and previewed -------------------------------------------------------------------
 def joined(objects, name):
     bpy.ops.object.select_all(action="DESELECT")

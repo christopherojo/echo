@@ -21,6 +21,7 @@ namespace Echo.Editor
             "AX_Logs", "AX_Wheel",
             "FV_Counter", "FV_Dough", "FV_Handcart", "FV_Hearth", "FV_Picket", "FV_Supper", "FV_Pears",
             "OC_HarvestBasket", "OC_MillWheel", "MC_LowWall", "WF_Stakes", "WF_CartWheel",
+            "SM_Cart", "SM_Table", "SM_Baskets", "SM_Barrels", "SM_Pot",
         };
 
         /// <summary>Pieces with openings: their own mesh.</summary>

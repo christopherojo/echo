@@ -1,7 +1,7 @@
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Echo.World
 {
@@ -13,7 +13,7 @@ namespace Echo.World
     {
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] Transform _sentry;
-        [SerializeField] Text _subtitle;
+        [SerializeField] Caption _subtitle;
         [SerializeField] string _line = "That's him. That's the one who killed the king.";
 
         [Tooltip("The cue fires when a living player crosses this Z.")]
@@ -36,15 +36,7 @@ namespace Echo.World
 
         public bool Fired { get; private set; }
         public int TimesSpoken { get; private set; }
-        public bool Speaking => _subtitle != null && _subtitle.gameObject.activeSelf && _subtitle.text == _line;
-
-        void Awake()
-        {
-            if (_subtitle != null)
-            {
-                _subtitle.gameObject.SetActive(false);
-            }
-        }
+        public bool Speaking => _subtitle != null && _subtitle.Shown == _line;
 
         void Start()
         {
@@ -83,10 +75,10 @@ namespace Echo.World
             Pose();
             if (!Fired)
             {
-                PlayerController nearest = Nearest();
-                if (nearest != null && nearest.transform.position.z >= _triggerZ)
+                PlayerController first = Foremost(_joinManager);
+                if (first != null && first.transform.position.z >= _triggerZ)
                 {
-                    Fire(nearest);
+                    Fire(first);
                 }
 
                 return;
@@ -98,9 +90,9 @@ namespace Echo.World
                 _sentry.rotation = Quaternion.Slerp(_from, _to, Mathf.SmoothStep(0f, 1f, _elapsed / _turnTime));
             }
 
-            if (_subtitle != null && _elapsed >= _showTime)
+            if (Speaking && _elapsed >= _showTime)
             {
-                _subtitle.gameObject.SetActive(false);
+                _subtitle.Show("");
             }
         }
 
@@ -119,16 +111,16 @@ namespace Echo.World
 
             if (_subtitle != null)
             {
-                _subtitle.text = _line;
-                _subtitle.gameObject.SetActive(true);
+                _subtitle.Show(_line);
             }
         }
 
-        PlayerController Nearest()
+        /// <summary>The living player furthest along, or none.</summary>
+        internal static PlayerController Foremost(PlayerJoinManager joinManager)
         {
             PlayerController best = null;
             float bestZ = float.MinValue;
-            foreach (PlayerController player in _joinManager.Players)
+            foreach (PlayerController player in joinManager.Players)
             {
                 if (player != null && !player.IsDead && player.transform.position.z > bestZ)
                 {

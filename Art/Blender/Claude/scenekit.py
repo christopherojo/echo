@@ -1,4 +1,4 @@
-"""Shared modelling helpers for Claude's places (MillCourt, WarFront).
+"""Shared modelling helpers for Claude's places (MillCourt, WarFront, Market).
 
 Coordinates are the game's: x east, y up, z north, metres. Every solid is one white toon material times painted vertex
 colour ("Shade"). Leaves, cloth and petals are the same without the ink outline. Everything draws on Python's global random
@@ -29,6 +29,15 @@ BARK = [lin(h) for h in ("5d4140", "523838", "684a46")]
 FOAM = lin("eaf6f8")
 
 WHITE = V((1, 1, 1))
+
+# The coast: Saltcoast and the road to it.
+GRASS = [lin(h) for h in ("8f9b48", "7d8b41", "a3a855", "69793b")]
+ROCK = [lin(h) for h in ("b8aa98", "a99c8c", "c6b8a4", "9b9088")]
+CREAM = [lin(h) for h in ("ddd0ba", "d2c4af", "e6dac5")]
+TIMBER = [lin(h) for h in ("7d5a42", "6d4c38", "8c674c", "5f4232")]
+IVY = [lin("6f8a3c"), lin("87a049"), lin("567033")]
+BLOOM = [lin("d6489a"), lin("e566ae"), lin("bf3b88"), lin("ee86c0")]
+ROPE, IRON = lin("cdb488"), lin("4a4650")
 
 class Module:
     def __init__(self, name, material):
@@ -227,13 +236,12 @@ def flag(poly, tint, module, damp=lambda p: 0):
         faces.append([n + i, n + j, 2 * n + j, 2 * n + i]); colors.append([shade(points[n + i], .45)] * 2 + [shade(points[n + i], .7)] * 2)
     module.add(points, faces, colors)
 
-def paving(poly, across, **kw):
+def paving(poly, across, tints=FLAG, size=(.75, 2.3), askew=9, **kw):
     """Cuts the floor in two, and again, a little askew each time: courses of long stones, none of them alike."""
-    size = area(poly)
-    if size < random.uniform(.75, 2.3):
-        flag(poly, random.choice(FLAG), **kw)
+    if area(poly) < random.uniform(*size):
+        flag(poly, random.choice(tints), **kw)
         return
-    turn = radians(random.uniform(-9, 9)) + (pi / 2 if across else 0)
+    turn = radians(random.uniform(-askew, askew)) + (pi / 2 if across else 0)
     n = (cos(turn), sin(turn))
     reach = [p[0] * n[0] + p[1] * n[1] for p in poly]
     low, high = min(reach), max(reach)
@@ -242,7 +250,7 @@ def paving(poly, across, **kw):
         if len(half) >= 3 and area(half) > .02:
             wide = max(p[0] for p in half) - min(p[0] for p in half)
             deep = max(p[1] for p in half) - min(p[1] for p in half)
-            paving(half, across=deep * 1.35 > wide, **kw)
+            paving(half, across=deep * 1.35 > wide, tints=tints, size=size, askew=askew, **kw)
 
 def joint(p):
     return DIRT.lerp(MOSS, max(0, min(1, .3 + noise.noise(V((p.x * .5, 0, p.z * .5))) * 1.4 + math.hypot(p.x, p.z) / 30)))
@@ -303,6 +311,106 @@ def flower(module, at, size, up=V((0, 1, 0)), tint=None, cup=.25, both=False):
         if both:
             faces.append([n + 2, n + 1, n, 0]); colors.append(tint * .85)
     module.add(points, faces, colors)
+
+def wall(module, a, b, tall, deep=.75, tints=ROCK, course=.46, broken=.55, long=(.55, 1.05), **kw):
+    """A run of rough courses; tall is a height or a function of 0-1 along it. The top is ragged."""
+    a, b = V(a), V(b)
+    length = (b - a).length
+    d = (b - a) / length
+    yaw = degrees(math.atan2(d.x, d.z)) + 90
+    for level in range(24):
+        y0, at, placed = level * course, random.uniform(-.35, 0), False
+        while at < length:
+            wide = random.uniform(*long)
+            t = (at + wide / 2) / length
+            top = tall(max(0, min(1, t))) if callable(tall) else tall
+            if 0 <= t <= 1 and y0 + course * random.uniform(.3, .3 + broken) < top:
+                p = a + d * (at + wide / 2)
+                stone(module, (p.x, min(a.y, b.y) + y0 + course / 2, p.z), (wide * .97, course * random.uniform(.94, 1.04), deep * random.uniform(.88, 1.08)), yaw + random.uniform(-2.5, 2.5),
+                      rough=.05, chips=random.choice((1, 2, 2, 3)), tint=random.choice(tints), moss=.28 if level == 0 else .14, **kw)
+                placed = True
+            at += wide
+        if not placed:
+            return
+
+def pole(module, a, b, r, tint=None, n=7):
+    tube(module, a, b, r, r * .88, tint or random.choice(TIMBER), n=n, bevel=.008, ao=.12, jitter=.08)
+
+def lashing(module, at, axis, r, turns=4):
+    at, axis = V(at), V(axis).normalized()
+    for k in range(turns):
+        c = at + axis * (k - (turns - 1) / 2) * .045
+        tube(module, c - axis * .021, c + axis * .021, r, r, ROPE * random.uniform(.82, 1.05), n=8, bevel=.006, ao=0)
+
+def loft(sections, tint, module):
+    """A skin over a row of loops, seen from both sides."""
+    points, faces, colors, n = [V(p) for loop in sections for p in loop], [], [], len(sections[0])
+    for a in range(len(sections) - 1):
+        for i in range(n - 1):
+            q = [a * n + i, a * n + i + 1, (a + 1) * n + i + 1, (a + 1) * n + i]
+            faces += [q, q[::-1]]
+            colors += [tint * random.uniform(.9, 1.06)] * 2
+    module.add(points, faces, colors)
+
+def leaf(module, at, u, w, size, slim, tint):
+    """One four-cornered leaf in the plane of u and w, seen from both sides."""
+    turn = random.uniform(0, 2 * pi)
+    points = [at + (u * cos(turn + k * pi / 2) + w * sin(turn + k * pi / 2)) * size * (1 if k % 2 else slim) for k in range(4)]
+    module.add(points, [[0, 1, 2, 3], [3, 2, 1, 0]], [tint, tint])
+
+def preview(folder, solids, water, shots):
+    """Renders the scene from the game's camera height; shots are (name, x, z, pitch, distance)."""
+    scene = bpy.context.scene
+    for m in (*solids, water):
+        m.use_nodes = True
+        nt = m.node_tree
+        nt.nodes.clear()
+        attr, bsdf, end = nt.nodes.new("ShaderNodeVertexColor"), nt.nodes.new("ShaderNodeBsdfDiffuse"), nt.nodes.new("ShaderNodeOutputMaterial")
+        attr.layer_name = "Shade"
+        if m is water:
+            split, ramp = nt.nodes.new("ShaderNodeSeparateColor"), nt.nodes.new("ShaderNodeValToRGB")
+            ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (*lin("1f8c93"), 1), (1, 1, 1, 1)
+            ramp.color_ramp.elements[1].position = .9
+            nt.links.new(attr.outputs[0], split.inputs[0]); nt.links.new(split.outputs[0], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bsdf.inputs[0])
+        else:
+            nt.links.new(attr.outputs[0], bsdf.inputs[0])
+        nt.links.new(bsdf.outputs[0], end.inputs[0])
+    sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
+    sun.data.energy, sun.data.color = 3.6, (1, .93, .82)
+    sun.rotation_euler = (radians(42), radians(12), radians(28))
+    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
+    cam.data.sensor_fit, cam.data.angle, cam.data.clip_end = "VERTICAL", radians(40), 400
+    for o in (sun, cam):
+        scene.collection.objects.link(o)
+    scene.camera = cam
+    scene.world = bpy.data.worlds.new("World")
+    scene.world.use_nodes = True
+    scene.world.node_tree.nodes["Background"].inputs[0].default_value = (.45, .66, .88, 1)
+    scene.world.node_tree.nodes["Background"].inputs[1].default_value = .75
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+    scene.view_settings.view_transform = "Standard"
+    scene.render.resolution_x, scene.render.resolution_y = 1280, 720
+    for name, x, z, pitch, back in shots:
+        a = radians(pitch)
+        cam.location = V((-x, -z, .9)) + V((0, cos(a), sin(a))) * back
+        cam.rotation_euler = (radians(90) - a, 0, pi)
+        scene.render.filepath = str(folder / f"{name}.png")
+        bpy.ops.render.render(write_still=True)
+
+def set_out(objects, placed):
+    """Puts single pieces where the game will, for the .blend; placed as in placement.json."""
+    swap, used = Matrix(((-1, 0, 0), (0, 0, -1), (0, 1, 0))), set()   # the game's axes to Blender's
+    for p in placed:
+        o = objects[p["kind"]]
+        if p["kind"] in used:
+            o = o.copy()
+            bpy.context.scene.collection.objects.link(o)
+        used.add(p["kind"])
+        turn = Matrix.Rotation(radians(p["yaw"]), 3, "Y") @ Matrix.Rotation(radians(p["pitch"]), 3, "X") @ Matrix.Rotation(radians(p["roll"]), 3, "Z")
+        o.location = swap @ V((p["x"], p["y"], p["z"]))
+        o.rotation_mode = "QUATERNION"
+        o.rotation_quaternion = (swap @ turn @ swap.inverted()).to_quaternion()
+        o.scale = (p["scale"],) * 3
 
 def export(folder, modules):
     """Builds each module and writes it as its own FBX, one unit to a metre, facing the game's way."""

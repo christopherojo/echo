@@ -9,7 +9,8 @@ Coordinates are Unity's own (x east, y up, z north, metres), so the big modules 
   WF_Stones      cliffs, sea stacks, boulders, pebbles, broken field walls
   WF_Arch        the ruined gate at z 258 and its walls
   WF_Timber      fence, broken barricades, spears and arrows left in the ground
-  WF_Terrace     the overlook's paving, walls, gate and steps
+  WF_Terrace     the overlook's paving and walls
+  WF_GateWest, WF_GateEast   its gate: a post and an open leaf on each side, and the raised bar
   WF_Lighthouse  the light on its rock
   WF_Plants      grass, ivy, flowers          WF_Straw  the tall gold grass on the slope
   WF_Sea         the water, 14 m down
@@ -29,17 +30,14 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 painted, leafy, sea_mat = material("WF_painted", "ffffff"), material("WF_leafy", "ffffff"), material("WF_sea", "1f8c93")
 land = Module("WF_Land", leafy)   # no ink: seen edge-on, a fold in the ground would draw a black sliver
 stones, arch, timber, terrace, light = (Module(n, painted) for n in ("WF_Stones", "WF_Arch", "WF_Timber", "WF_Terrace", "WF_Lighthouse"))
+gate_west, gate_east = Module("WF_GateWest", painted), Module("WF_GateEast", painted)
 plants, straw = Module("WF_Plants", leafy), Module("WF_Straw", leafy)
 sea = Module("WF_Sea", sea_mat)
 gold, tide, stakes, cart, house_a, house_b, ship = (Module(n, painted) for n in ("WF_BannerGold", "WF_BannerTide", "WF_Stakes", "WF_CartWheel", "WF_HouseA", "WF_HouseB", "WF_Ship"))
 
-GRASS = [lin(h) for h in ("8f9b48", "7d8b41", "a3a855", "69793b")]
 EARTH = [lin(h) for h in ("b48862", "a57a57", "c0956d", "946b4c")]
-ROCK = [lin(h) for h in ("b8aa98", "a99c8c", "c6b8a4", "9b9088")]
 CHALK = [lin(h) for h in ("efe8da", "e4dccd", "f5efe3", "d8d2c8")]
-CREAM = [lin(h) for h in ("ddd0ba", "d2c4af", "e6dac5")]
-TIMBER = [lin(h) for h in ("7d5a42", "6d4c38", "8c674c", "5f4232")]
-ROPE, IRON, CREST = lin("cdb488"), lin("4a4650"), lin("f3e6c4")
+CREST = lin("f3e6c4")
 GOLD, TIDE, RED_BAR = lin("d9992f"), lin("4a6fae"), lin("b8463a")
 STRAW = [lin(h) for h in ("8d8a45", "cfae5c", "efd793")]
 SEA_LEVEL = -14.
@@ -61,18 +59,20 @@ def off_floor(x, z):
 
 def coast(z):
     """How far west the land reaches."""
-    shore = along(((200, -17), (250, -15), (262, 2.5), (268, 6.8), (274, 6.2), (278, 3.6), (287, 3.4), (291, .7), (308, .5), (314, 2.5), (324, 6), (336, 9), (352, 20), (380, 24)), z)
+    shore = along(((200, -17), (250, -15), (262, 2.5), (268, 6.8), (274, 6.2), (278, 3.6), (287, 3.4), (291, .7), (308, .5), (312, -4), (345, -4.4), (352, -6), (380, -9)), z)
     return shore + rough(0, z, .35, 4) * (.9 if z < 288 or z > 312 else .15)
 
 def height(x, z):
     d = off_floor(x, z)
+    town = smooth((z - 295) / 13)   # the hill comes down to the harbour, and stands again on its far side
+    far_side = max(0, x - 33.4) * .40
     if z > 308.2:
-        # Down to the harbour, with the hill still standing to the east.
-        return -.5 - (z - 308.2) * .30 + max(0, x - 20) * .34 + rough(x, z, .2, 3) * .5
+        return -.08 + far_side + rough(x, z, .2, 3) * .5 * min(1, far_side)
     t = smooth((d - .3) / 3.)
     roll = rough(x, z, .16, 9) * .9 + rough(x, z, .45, 2) * .25
     hill = max(0, d - .6) * (.36 if z > 262 else .12 + .24 * smooth((z - 252) / 12)) if x > 13 else 0
-    return -.035 + t * (.18 + roll * min(1, d / 4)) + hill * min(1, max(0, x - 14) / 3)
+    hill = hill * min(1, max(0, x - 14) / 3)
+    return -.035 + t * (.18 + roll * min(1, d / 4)) * (1 - town) + hill + (far_side - hill) * town
 
 def path_middle(z):
     return along(((215, 13), (262, 13), (272, 12.6), (280, 10.4), (292, 10)), z)
@@ -108,7 +108,8 @@ for z in rows:
         tints.append(ground_tint(p.x, p.z) * (1 + rough(p.x, p.z, 2.2, 13) * .10))
 n = columns + 1
 faces = [[k * n + i, (k + 1) * n + i, (k + 1) * n + i + 1, k * n + i + 1] for k in range(len(rows) - 1) for i in range(columns)
-         if not (290.4 < rows[k] < 307.2 and points[k * n + i].x > 2.6 and points[k * n + i + 1].x < 17.4)]
+         if not (290.4 < rows[k] < 307.2 and points[k * n + i].x > 2.6 and points[k * n + i + 1].x < 17.4)
+         and not (rows[k] > 309.4 and points[k * n + i].x > 3 and points[k * n + i + 1].x < 33.9)]   # the market and its harbour
 land.add(points, faces, [[tints[k] for k in f] for f in faces])
 
 def patch(module, x, z, size, tint, y=.0, squash=.6, turn=None):
@@ -205,27 +206,6 @@ faces = [[k * n + i, (k + 1) * n + i, (k + 1) * n + i + 1, k * n + i + 1] for k 
 sea.add(points, faces, [[colors[k] for k in f] for f in faces], uvs)
 
 # ---- walls, boulders, pebbles --------------------------------------------------------------------------------------------
-def wall(module, a, b, tall, deep=.75, tints=ROCK, course=.46, broken=.55, long=(.55, 1.05), **kw):
-    """A run of rough courses; tall is a height or a function of 0-1 along it. The top is ragged."""
-    a, b = V(a), V(b)
-    length = (b - a).length
-    d = (b - a) / length
-    yaw = degrees(math.atan2(d.x, d.z)) + 90
-    for level in range(24):
-        y0, at, placed = level * course, random.uniform(-.35, 0), False
-        while at < length:
-            wide = random.uniform(*long)
-            t = (at + wide / 2) / length
-            top = tall(max(0, min(1, t))) if callable(tall) else tall
-            if 0 <= t <= 1 and y0 + course * random.uniform(.3, .3 + broken) < top:
-                p = a + d * (at + wide / 2)
-                stone(module, (p.x, min(a.y, b.y) + y0 + course / 2, p.z), (wide * .97, course * random.uniform(.94, 1.04), deep * random.uniform(.88, 1.08)), yaw + random.uniform(-2.5, 2.5),
-                      rough=.05, chips=random.choice((1, 2, 2, 3)), tint=random.choice(tints), moss=.28 if level == 0 else .14, **kw)
-                placed = True
-            at += wide
-        if not placed:
-            return
-
 for a, b, tall in (((-9, .3, 255.5), (4.2, .1, 258), lambda t: 1.1 + 1.1 * t), ((21.8, .1, 258), (35, 1.2, 254.5), lambda t: 2.2 - 1.2 * t),
                    ((-10, .2, 232), (-4, .2, 236), 1.2), ((29, .9, 240), (36, 1.2, 245), 1.3)):
     wall(stones, a, b, tall)
@@ -280,17 +260,9 @@ for side in (-1, 1):
     wall(arch, (GX + side * (OPEN + 1.7), 0, GZ), (GX + side * 11.6, 0, GZ), lambda t: 3.6 - 1.9 * t, deep=1.0)
 
 # ---- banners, stakes, wheel: pieces with their origin at the foot -----------------------------------------------------------
-def pole(module, a, b, r, tint=None, n=7):
-    tube(module, a, b, r, r * .88, tint or random.choice(TIMBER), n=n, bevel=.008, ao=.12, jitter=.08)
 def spike(module, at, d, r, long, tint=IRON):
     at, d = V(at), V(d).normalized()
     hull(module, ring_points(at, at + d * long * .35, r * .55, r, 4) + [at + d * long], tint * 1.4, bevel=.006, ao=0)
-def lashing(module, at, axis, r, turns=4):
-    at, axis = V(at), V(axis).normalized()
-    for k in range(turns):
-        c = at + axis * (k - (turns - 1) / 2) * .045
-        tube(module, c - axis * .021, c + axis * .021, r, r, ROPE * random.uniform(.82, 1.05), n=8, bevel=.006, ao=0)
-
 def cloth_sheet(module, origin, wide, tall, tint, seed, crest):
     """A hanging banner in the x-y plane, facing -z: folds, a torn hem and a few holes; the crest lies on both faces."""
     across, down, ox, oy, oz = 14, 15, *origin
@@ -428,21 +400,7 @@ kept = random.getstate()
 random.seed(41)
 damp = lambda p: (.55 - min(p.x - 2, 18 - p.x, p.z - 290, 308 - p.z)) / .8
 FLAGS = [lin(h) for h in ("aca094", "a2978d", "b6aa9c", "9b918a", "a99e90")]
-def slabs(poly, across):
-    """Bigger, squarer stones than the mill's."""
-    if area(poly) < random.uniform(1.1, 3.4):
-        flag(poly, random.choice(FLAGS), module=terrace, damp=damp)
-        return
-    turn = radians(random.uniform(-5, 5)) + (pi / 2 if across else 0)
-    n = (cos(turn), sin(turn))
-    reach = [p[0] * n[0] + p[1] * n[1] for p in poly]
-    d = min(reach) + (max(reach) - min(reach)) * random.uniform(.38, .62)
-    for half in (clip(poly, n, d), clip(poly, (-n[0], -n[1]), -d)):
-        if len(half) >= 3 and area(half) > .02:
-            wide = max(p[0] for p in half) - min(p[0] for p in half)
-            deep = max(p[1] for p in half) - min(p[1] for p in half)
-            slabs(half, deep * 1.35 > wide)
-slabs([(2, 290), (18, 290), (18, 308), (2, 308)], False)
+paving([(2, 290), (18, 290), (18, 308), (2, 308)], False, tints=FLAGS, size=(1.1, 3.4), askew=5, module=terrace, damp=damp)   # bigger, squarer stones than the mill's
 bed = [V((2 + i, -.07, 290 + 18.2 * k / 18)) for k in range(19) for i in range(17)]
 terrace.add(bed, [[k * 17 + i, (k + 1) * 17 + i, (k + 1) * 17 + i + 1, k * 17 + i + 1] for k in range(18) for i in range(16)], [DIRT.lerp(MOSS, .4)] * 288)
 ring = Moved(terrace, (10, 0, 299.5))
@@ -455,7 +413,7 @@ for a0, a1 in ((18, 74), (106, 162)):
     for a in (a0, (a0 + a1) / 2, a1):
         hull(ring, ring_points(polar(a, 5.6, -.03), polar(a, 5.6, .026), .15, .14, 14), BRASS_LIT, bevel=.01, ao=0)
 
-def pillar(x, z, tall, wide=.95, cap=CREAM[2]):
+def pillar(x, z, tall, wide=.95, cap=CREAM[2], terrace=terrace):
     y = -.2
     while y < tall - .05:
         h = min(random.uniform(.42, .6), tall - y)
@@ -485,38 +443,35 @@ for x, z in CORNERS:
     pillar(x, z, 1.35 if z > 291 else .95)
 for side in (-1, 1):
     # The gate: two tall posts banded in gold, a blue pennant on each and an iron leaf standing open.
-    x = 10 + side * 2.65
-    pillar(x, 308.1, 3.1, 1.15, cap=GOLD * .95)
+    x, gate = 10 + side * 2.65, gate_west if side < 0 else gate_east
+    pillar(x, 308.1, 3.1, 1.15, terrace=gate)
+    hull(gate, [V((x + dx * r, y, 308.1 + dz * r)) for y, r in ((3.30, .42), (3.40, .42), (3.62, .10)) for dx in (-1, 1) for dz in (-1, 1)], GOLD * .95, bevel=.02, ao=.1)
     for y in (.35, 2.55):
-        box(terrace, (x, y, 308.1), (1.24, .1, 1.24), 0, tint=GOLD, bevel=.015)
+        box(gate, (x, y, 308.1), (1.24, .1, 1.24), 0, tint=GOLD, bevel=.015)
     w, top, bottom, face = .30, 2.42, 1.0, 308.1 - .60
     cloth = [V((x - w, top, face)), V((x + w, top, face)), V((x + w, bottom + .25, face - .02)), V((x, bottom, face - .03)), V((x - w, bottom + .25, face - .02))]
-    terrace.add(cloth, [[0, 1, 2, 3, 4]], [[TIDE * .92, TIDE * .92, TIDE * .8, TIDE * .74, TIDE * .8]])
+    gate.add(cloth, [[0, 1, 2, 3, 4]], [[TIDE * .92, TIDE * .92, TIDE * .8, TIDE * .74, TIDE * .8]])
     for k in range(5):
-        tube(terrace, cloth[k - 1], cloth[k], .022, .022, GOLD, n=5, bevel=0, ao=0)
+        tube(gate, cloth[k - 1], cloth[k], .022, .022, GOLD, n=5, bevel=0, ao=0)
     anchor = lambda px, py: V((x + px, 1.74 + py, face - .035))
     for a, b, ra, rb in ((anchor(0, -.26), anchor(0, .2), .022, .022), (anchor(-.1, .12), anchor(.1, .12), .018, .018),
                          (anchor(0, -.26), anchor(-.13, -.17), .02, .016), (anchor(-.13, -.17), anchor(-.17, -.05), .016, .008),
                          (anchor(0, -.26), anchor(.13, -.17), .02, .016), (anchor(.13, -.17), anchor(.17, -.05), .016, .008)):
-        tube(terrace, a, b, ra, rb, CREST, n=5, bevel=0, ao=0)
+        tube(gate, a, b, ra, rb, CREST, n=5, bevel=0, ao=0)
     hinge, out = V((10 + side * 2.0, 0, 308.4)), V((side * .30, 0, 1)).normalized()
     for k in range(7):
         p = hinge + out * (k * .27)
-        tube(terrace, p, p + V((0, 2.3 + .35 * sin(k / 6 * pi / 2), 0)), .022, .022, IRON, n=5, bevel=0, ao=0)
+        tube(gate, p, p + V((0, 2.3 + .35 * sin(k / 6 * pi / 2), 0)), .022, .022, IRON, n=5, bevel=0, ao=0)
     for y in (.25, 1.3, 2.2):
-        box(terrace, hinge + out * .81 + V((0, y, 0)), (.05, .07, 1.7), degrees(math.atan2(out.x, out.z)), tint=IRON, bevel=0, ao=0)
-# The town is shut to strangers: a painted bar across the gate, on two forked posts.
-for x in (8.15, 11.85):
-    box(terrace, (x, .5, 307.55), (.16, 1.1, .16), 0, tint=TIMBER[0], bevel=.015)
-    for s in (-1, 1):
-        box(terrace, (x, 1.08, 307.55 + s * .09), (.14, .2, .05), 0, tint=TIMBER[1], bevel=.008)
-for k in range(9):
-    tube(terrace, (7.85 + k * .4778, 1.04, 307.55), (7.85 + (k + 1) * .4778, 1.04, 307.55), .062, .062, RED_BAR if k % 2 else CREAM[2], n=8, bevel=.004, ao=0)
-box(terrace, (10, .80, 307.50), (.62, .34, .05), 0, tint=TIMBER[2], bevel=.01)
-box(terrace, (10, .80, 307.468), (.46, .06, .02), 0, tint=RED_BAR, bevel=0, ao=0)
-for k in range(26):
-    # Steps down to the harbour.
-    stone(terrace, (10 + random.uniform(-.04, .04), -.16 - k * .175, 308.9 + k * .56), (4.2 + .06 * k, .3, .62), random.uniform(-.6, .6), rough=.02, chips=0, tint=random.choice(CREAM) * random.uniform(.92, 1.02), bevel=.025)
+        box(gate, hinge + out * .81 + V((0, y, 0)), (.05, .07, 1.7), degrees(math.atan2(out.x, out.z)), tint=IRON, bevel=0, ao=0)
+# The painted bar that shuts the town at night stands raised beside the gate.
+box(gate_west, (7.62, .5, 307.42), (.16, 1.1, .16), 0, tint=TIMBER[0], bevel=.015)
+for s in (-1, 1):
+    box(gate_west, (7.62, 1.08, 307.42 + s * .09), (.14, .2, .05), 0, tint=TIMBER[1], bevel=.008)
+bar = lambda t: V((7.62 - .34 * t, 1.04 + 3.1 * t, 307.42))
+for k in range(8):
+    tube(gate_west, bar(k / 8 - .06), bar((k + 1) / 8 - .06), .062, .062, RED_BAR if k % 2 else CREAM[2], n=8, bevel=.004, ao=0)
+box(gate_west, bar(-.12), (.26, .3, .22), 0, tint=IRON, roll=6, bevel=.02)
 for x, z, s in ((16.7, 304.4, 1.), (17.0, 303.2, .82), (3.2, 303.9, .7)):
     # Oil jars.
     for a, b, ra, rb in ((0, .25, .20, .36), (.25, .62, .36, .33), (.62, .86, .33, .16), (.86, .96, .19, .21)):
@@ -538,7 +493,7 @@ for k in range(9):
     points = [V((LX + cos(a) * r + cos(2 * pi * j / 6 + k) * w, y, LZ + sin(a) * r + sin(2 * pi * j / 6 + k) * w)) for y, w in ((LY - random.uniform(0, 1.6), 1.5), (LY - 5, 2.1), (SEA_LEVEL - 1, 2.9)) for j in range(6)]
     hull(light, points, random.choice(ROCK) * .95, bevel=.07, ao=.2)
 lump(light, (LX, LY - .1, LZ), 4.6, GRASS[1], squash=.14, n=14, bevel=0, ao=0)
-WHITEWASH, ROOF, SHUTTER, RED = lin("f6efe2"), lin("d8763f"), lin("5f8f86"), lin("c9483c")
+WHITEWASH, ROOF, SHUTTER, RED = lin("f6efe2"), lin("4d6fb8"), lin("5b83b5"), lin("c9483c")
 for k in range(6):
     tube(light, (LX, LY + k * 1.35, LZ), (LX, LY + (k + 1) * 1.35, LZ), 1.45 - k * .10, 1.45 - (k + 1) * .10, WHITEWASH * (1 if k % 2 else .97), n=14, bevel=0, ao=0, jitter=.015)
 top = LY + 8.1
@@ -550,7 +505,7 @@ tube(light, (LX, top + .2, LZ), (LX, top + 1.35, LZ), .72, .72, lin("ffe7a8"), n
 hull(light, ring_points((LX, top + 1.35, LZ), (LX, top + 1.7, LZ), .98, .78, 12) + [V((LX, top + 2.4, LZ))], RED, bevel=.02, ao=0)
 
 def house(module, wide, deep, tall, floors, seed, chimney=True):
-    """White walls, a clay roof in rows of tiles, green shutters. Front faces -z."""
+    """White walls, a roof in rows of blue slates, blue shutters. Front faces -z."""
     kept = random.getstate()
     random.seed(seed)
     dark = lin("3d3a48")
@@ -585,15 +540,6 @@ def house(module, wide, deep, tall, floors, seed, chimney=True):
 house(house_a, 5.2, 4.4, 4.2, 2, 3)
 house(house_b, 3.4, 3.8, 2.6, 1, 6, chimney=False)
 
-def loft(sections, tint, module):
-    """A skin over a row of loops, seen from both sides."""
-    points, faces, colors, n = [V(p) for loop in sections for p in loop], [], [], len(sections[0])
-    for a in range(len(sections) - 1):
-        for i in range(n - 1):
-            q = [a * n + i, a * n + i + 1, (a + 1) * n + i + 1, (a + 1) * n + i]
-            faces += [q, q[::-1]]
-            colors += [tint * random.uniform(.9, 1.06)] * 2
-    module.add(points, faces, colors)
 HULLS = ((-4.6, .55, 2.2), (-3.2, 1.25, 1.5), (0, 1.5, 1.15), (3, 1.2, 1.4), (4.9, .1, 2.1))   # z, half width, deck height
 loft([[(w * k, y * h, z) for k, h in ((-1, 1), (-.92, .45), (-.55, .02), (0, -.12), (.55, .02), (.92, .45), (1, 1))] for z, w, y in HULLS], TIMBER[0], ship)
 ship.add([V((s * w, y - .3, z)) for z, w, y in HULLS for s in (-1, 1)], [[k * 2, k * 2 + 2, k * 2 + 3, k * 2 + 1] for k in range(4)], [TIMBER[2] * 1.2] * 4)
@@ -607,7 +553,7 @@ for z, tall, wide in ((-2.4, 5.2, 2.5), (.4, 6.6, 3.2), (3., 5.0, 2.4)):
 # ---- everything that grows ---------------------------------------------------------------------------------------------------
 def clear(x, z):
     """True off the bare road and off the terrace."""
-    return worn(x, z) < .25 and not (290 < z < 308.5 and 1.4 < x < 18.6) and x > coast(z) + .3
+    return worn(x, z) < .25 and not (290 < z < 308.5 and 1.4 < x < 18.6) and not (z > 308.5 and x < 35) and x > coast(z) + .3
 for _ in range(820):
     # Grass in clumps: one or two tall tufts with low ones round them.
     cx, cz = random.uniform(-9, 33), random.uniform(212, 312)
@@ -671,25 +617,18 @@ for z in [262 + .55 * k for k in range(50)]:
     if rough(0, z, .4, 31) > .02 and off_floor(x, z) > .3 and z < 289.5:
         sheaf(x, z, random.uniform(.55, .95), random.randint(7, 11))
 
-IVY = [lin("6f8a3c"), lin("87a049"), lin("567033")]
-def leaf(at, u, w, size, slim, tint):
-    """One four-cornered leaf in the plane of u and w, seen from both sides."""
-    turn = random.uniform(0, 2 * pi)
-    points = [at + (u * cos(turn + k * pi / 2) + w * sin(turn + k * pi / 2)) * size * (1 if k % 2 else slim) for k in range(4)]
-    plants.add(points, [[0, 1, 2, 3], [3, 2, 1, 0]], [tint, tint])
 for x, y, spread, drop, count in ((8.0, 5.2, 1.3, 2.6, 190), (17.9, 5.3, 1.3, 2.3, 170), (10.6, 6.2, .9, .8, 70), (15.2, 6.4, 1.0, .7, 70), (7.2, 2.9, .5, 1.9, 60), (18.9, 2.8, .5, 2.0, 60)):
     # Ivy down the face of the gate.
     for _ in range(count):
         at = V((x + random.gauss(0, .42) * spread, y - abs(random.gauss(0, .45)) * drop, GZ - .78 - random.uniform(.02, .16)))
-        leaf(at, V((1, 0, random.uniform(-.3, .3))), V((0, 1, random.uniform(-.3, .3))), random.uniform(.09, .17), .62, random.choice(IVY) * random.uniform(.8, 1.15))
-BLOOM = [lin("d6489a"), lin("e566ae"), lin("bf3b88"), lin("ee86c0")]
+        leaf(plants, at, V((1, 0, random.uniform(-.3, .3))), V((0, 1, random.uniform(-.3, .3))), random.uniform(.09, .17), .62, random.choice(IVY) * random.uniform(.8, 1.15))
 for x, z in ((1.95, 299.0), (1.95, 304.0), (17.9, 298.6)):
     # Bougainvillea over the overlook's walls.
     for _ in range(150):
         at = V((x + random.uniform(-.35, .35), 1.12 + random.gauss(0, .16) - .45 * random.random(), z + random.gauss(0, 1.0)))
         up = V((random.uniform(-.7, .7), 1, random.uniform(-.9, .1))).normalized()
         u = up.cross(V((0, 0, 1))).normalized()
-        leaf(at, u, up.cross(u), random.uniform(.08, .15), 1, random.choice(BLOOM if random.random() < .6 else IVY) * random.uniform(.85, 1.12))
+        leaf(plants, at, u, up.cross(u), random.uniform(.08, .15), 1, random.choice(BLOOM if random.random() < .6 else IVY) * random.uniform(.85, 1.12))
 for _ in range(90):
     # Weeds along the foot of the overlook's walls.
     x, z = random.choice(((random.uniform(2.1, 2.5), random.uniform(290.5, 302)), (random.uniform(17.5, 17.9), random.uniform(290.5, 302)), (random.choice((random.uniform(4.9, 7.), random.uniform(13, 15.1))), random.uniform(306.8, 307.2))))
@@ -702,8 +641,9 @@ PLACED = [spot("WF_BannerGold", 3.6, 248.0, 6, 1.25, roll=3), spot("WF_BannerGol
           spot("WF_BannerGold", 7.3, 256.75, 0, 1.15, y=.0), spot("WF_BannerTide", 18.7, 256.75, 0, 1.15, y=.0),
           spot("WF_Stakes", 2.6, 241.6, 24, 1.15), spot("WF_Stakes", 23.6, 241.8, -24, 1.15), spot("WF_Stakes", 2.9, 231.2, -14), spot("WF_Stakes", 23.0, 231.4, 18), spot("WF_Stakes", 3.4, 253.4, 8, .95), spot("WF_Stakes", 23.0, 254.6, -12, .95),
           spot("WF_CartWheel", 3.7, 240.5, 18, 1.1, pitch=-14), spot("WF_CartWheel", 24.4, 255.9, -20, 1.25, pitch=-16)]
-for kind, x, z, yaw, scale in (("WF_HouseA", 21.5, 314, -28, 1.), ("WF_HouseB", 16.6, 316.5, -12, 1.), ("WF_HouseA", 27.5, 319, -36, 1.05), ("WF_HouseB", 15.6, 322.5, 8, 1.1), ("WF_HouseA", 20.8, 324, -20, 1.), ("WF_HouseB", 26.5, 327, -30, 1.1),
-                               ("WF_HouseA", 15.4, 330.5, 4, 1.), ("WF_HouseB", 21.6, 332, -15, 1.), ("WF_HouseA", 28, 336, -28, 1.1), ("WF_HouseB", 17, 338, 6, 1.1), ("WF_HouseA", 23, 342, -10, 1.), ("WF_HouseA", 33.5, 328, -40, 1.1), ("WF_HouseB", 5.2, 316.5, 12, .9)):
+# The far side of the harbour, and the town above the salt gate.
+for kind, x, z, yaw, scale in (("WF_HouseB", 36.6, 313.5, -80, 1.05), ("WF_HouseA", 38.2, 319, -70, 1.), ("WF_HouseB", 36.4, 324.5, -84, 1.1), ("WF_HouseA", 39.2, 329.5, -66, 1.05), ("WF_HouseB", 36.8, 334.8, -76, 1.),
+                               ("WF_HouseA", 42.6, 324, -62, 1.), ("WF_HouseB", 42.8, 335.5, -58, 1.1), ("WF_HouseA", 38.6, 341, -50, 1.1), ("WF_HouseB", 42.4, 346.5, -46, 1.)):
     PLACED.append(spot(kind, x, z, yaw, scale))
 PLACED += [spot("WF_Ship", -9., 338, 64, 1.25, y=SEA_LEVEL), spot("WF_Ship", -26., 316, 20, 1.0, y=SEA_LEVEL)]
 
@@ -728,7 +668,7 @@ seen = lambda x, z: z < 264 and -6 < x < 34 and (z > 222.5 or z > 216.3 and abs(
 approach = cut(land, "WF_Approach", leafy, seen)
 approach_plants = cut(plants, "WF_ApproachPlants", leafy, lambda x, z: seen(x, z) and z < 260)
 
-modules = [approach, approach_plants, land, stones, arch, timber, terrace, light, plants, straw, sea, gold, tide, stakes, cart, house_a, house_b, ship]
+modules = [approach, approach_plants, land, stones, arch, timber, terrace, gate_west, gate_east, light, plants, straw, sea, gold, tide, stakes, cart, house_a, house_b, ship]
 objects = export(ROOT / "FBX", modules)
 print("WARFRONT", {m.name: m.tris() for m in modules}, "total", sum(m.tris() for m in modules))
 for name, least in (("WF_Land", 2500), ("WF_Terrace", 250), ("WF_Sea", 4000)):
@@ -736,59 +676,12 @@ for name, least in (("WF_Land", 2500), ("WF_Terrace", 250), ("WF_Sea", 4000)):
     assert up > least, f"{name} faces up: {up}"
 (ROOT / "placement.json").write_text(json.dumps(dict(pieces=PLACED), indent=1), encoding="utf-8")
 
-SWAP = Matrix(((-1, 0, 0), (0, 0, -1), (0, 1, 0)))   # the game's axes to Blender's
 for name in ("WF_Approach", "WF_ApproachPlants"):
     bpy.data.objects.remove(objects[name])   # the same ground twice: not wanted in the .blend
-used = set()
-for p in PLACED:
-    o = objects[p["kind"]]
-    if p["kind"] in used:
-        o = o.copy()
-        bpy.context.scene.collection.objects.link(o)
-    used.add(p["kind"])
-    turn = Matrix.Rotation(radians(p["yaw"]), 3, "Y") @ Matrix.Rotation(radians(p["pitch"]), 3, "X") @ Matrix.Rotation(radians(p["roll"]), 3, "Z")
-    o.location = SWAP @ V((p["x"], p["y"], p["z"]))
-    o.rotation_mode = "QUATERNION"
-    o.rotation_quaternion = (SWAP @ turn @ SWAP.inverted()).to_quaternion()
-    o.scale = (p["scale"],) * 3
+set_out(objects, PLACED)
 bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "WarFront.blend"), compress=True)
 
 if "preview" in sys.argv:
-    out = Path(sys.argv[sys.argv.index("preview") + 1])
-    scene = bpy.context.scene
-    for m in (painted, leafy, sea_mat):
-        m.use_nodes = True
-        nt = m.node_tree
-        nt.nodes.clear()
-        attr, bsdf, end = nt.nodes.new("ShaderNodeVertexColor"), nt.nodes.new("ShaderNodeBsdfDiffuse"), nt.nodes.new("ShaderNodeOutputMaterial")
-        attr.layer_name = "Shade"
-        if m is sea_mat:
-            split, ramp = nt.nodes.new("ShaderNodeSeparateColor"), nt.nodes.new("ShaderNodeValToRGB")
-            ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = (*lin("1f8c93"), 1), (1, 1, 1, 1)
-            ramp.color_ramp.elements[1].position = .9
-            nt.links.new(attr.outputs[0], split.inputs[0]); nt.links.new(split.outputs[0], ramp.inputs[0]); nt.links.new(ramp.outputs[0], bsdf.inputs[0])
-        else:
-            nt.links.new(attr.outputs[0], bsdf.inputs[0])
-        nt.links.new(bsdf.outputs[0], end.inputs[0])
-    sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
-    sun.data.energy, sun.data.color = 3.6, (1, .93, .82)
-    sun.rotation_euler = (radians(42), radians(12), radians(28))
-    cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
-    cam.data.sensor_fit, cam.data.angle, cam.data.clip_end = "VERTICAL", radians(40), 400
-    for o in (sun, cam):
-        scene.collection.objects.link(o)
-    scene.camera = cam
-    scene.world = bpy.data.worlds.new("World")
-    scene.world.use_nodes = True
-    scene.world.node_tree.nodes["Background"].inputs[0].default_value = (.45, .66, .88, 1)
-    scene.world.node_tree.nodes["Background"].inputs[1].default_value = .75
-    scene.render.engine = "BLENDER_EEVEE_NEXT"
-    scene.view_settings.view_transform = "Standard"
-    scene.render.resolution_x, scene.render.resolution_y = 1280, 720
-    for name, x, z, pitch, back in (("a_field", 13, 236, 42, 18), ("b_arch", 13, 250, 40, 18), ("c_road", 12, 268, 40, 18), ("d_bend", 10, 281, 38, 18), ("e_overlook", 10, 298, 38, 19), ("f_gate", 10, 303, 32, 20), ("g_wide", 12, 262, 38, 70)):
-        a = radians(pitch)
-        cam.location = V((-x, -z, .9)) + V((0, cos(a), sin(a))) * back
-        cam.rotation_euler = (radians(90) - a, 0, pi)
-        scene.render.filepath = str(out / f"{name}.png")
-        bpy.ops.render.render(write_still=True)
+    preview(Path(sys.argv[sys.argv.index("preview") + 1]), (painted, leafy), sea_mat, (
+        ("a_field", 13, 236, 42, 18), ("b_arch", 13, 250, 40, 18), ("c_road", 12, 268, 40, 18), ("d_bend", 10, 281, 38, 18), ("e_overlook", 10, 298, 29, 20.5), ("f_gate", 10, 306, 29, 20.5), ("g_wide", 12, 262, 38, 70)))

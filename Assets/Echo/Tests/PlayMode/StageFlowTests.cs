@@ -1,5 +1,7 @@
 using System.Collections;
 using System.Linq;
+using System.Reflection;
+using Echo.Bosses;
 using Echo.Combat;
 using Echo.Echoes;
 using Echo.Menus;
@@ -16,7 +18,7 @@ namespace Echo.Tests.PlayMode
 {
     /// <summary>
     /// The First War Front as its own stage (docs/production/tasks/003-stage-flow.md): the way there from the mill's landing,
-    /// alone and together, what the party keeps, and the front, the Silent Road and Saltcoast Overlook themselves.
+    /// alone and together, what the party keeps, and the front, the Silent Road, Saltcoast Overlook and its market themselves.
     /// </summary>
     public class StageFlowTests : InputTestFixture
     {
@@ -37,13 +39,18 @@ namespace Echo.Tests.PlayMode
             base.TearDown();
         }
 
-        IEnumerator Load(string scene)
+        IEnumerator Load(string scene, bool withShard = true)
         {
             _keyboard = InputSystem.AddDevice<Keyboard>();
             _gamepad = InputSystem.AddDevice<Gamepad>();
             yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
             yield return null;
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
+            if (withShard && scene == SceneNames.Awakening)
+            {
+                // The fight itself is MillRunTests' business: here the party starts with it won and the shard taken.
+                typeof(MillHareArena).GetMethod("TakeShard", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(Object.FindAnyObjectByType<MillHareArena>(), null);
+            }
         }
 
         static void Teleport(PlayerController player, Vector3 position)
@@ -139,6 +146,34 @@ namespace Echo.Tests.PlayMode
             float z = One.transform.position.z;
             yield return Walk(Vector2.up, () => One.transform.position.z > z + 1f, 3f, "They walk on");
             Assert.That(front.Time, Is.GreaterThan(0f));
+        }
+
+        [UnityTest]
+        public IEnumerator WithoutTheShard_TheWayOutStaysShut_AndSaysWhy_UntilTheyHaveIt()
+        {
+            yield return Load(SceneNames.Awakening, withShard: false);
+            var arena = Object.FindAnyObjectByType<MillHareArena>();
+            var exit = Object.FindAnyObjectByType<StageExit>();
+            Teleport(One, WayOut);
+            yield return new WaitForSeconds(1.2f);
+            Assert.That(StageTravel.IsTravelling, Is.False, "However they got here.");
+            Assert.That(exit.Message, Does.Contain("shard"));
+            yield return Walk(Vector2.down, () => One.transform.position.z < 223f, 4f, "Free to turn back");
+            Assert.That(exit.Message, Is.Empty);
+
+            // From the court, the gate itself holds: walked into, and thrown at.
+            Teleport(One, new Vector3(13f, 0f, 216.1f)); // close to the gate, too far from the centre to wake the Hare
+            yield return null;
+            Assert.That(arena.NorthOpen, Is.False);
+            yield return Push(Vector2.up, 1f);
+            Assert.That(One.transform.position.z, Is.LessThan(218f), "Walking into it.");
+            for (int i = 0; i < 3; i++)
+            {
+                One.Life.Health.Set(100f);
+                One.ReceiveHit(new IncomingHit(1f, Vector3.forward, 15f, throws: true));
+                yield return new WaitForSeconds(1.6f);
+                Assert.That(One.transform.position.z, Is.LessThan(218f), $"Throw {i + 1}, as hard as the Hare's kick");
+            }
         }
 
         [UnityTest]
@@ -351,7 +386,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SilentRoad_ToTheOverlook_TheSentrySpeaksOnce_TheCheckpointSaves_AndItStopsSafely()
+        public IEnumerator SilentRoad_ToTheOverlook_TheSentrySpeaksOnce_AndTheCheckpointSaves()
         {
             yield return Load(SceneNames.WarFront);
             var front = Object.FindAnyObjectByType<WarFront>();
@@ -367,20 +402,8 @@ namespace Echo.Tests.PlayMode
             toParty.y = 0f;
             Assert.That(Vector3.Dot(sentry.transform.forward, toParty.normalized), Is.GreaterThan(0.8f), "Turned to them.");
 
-            // Movement is never taken away; the end of the build is a safe stop.
-            yield return Walk(new Vector2(-0.35f, 1f).normalized, () => One.transform.position.z > 305.5f, 5f, "Still free to walk, past him");
-            for (float t = 0f; t < 1.5f; t += Time.deltaTime)
-            {
-                Set(_gamepad.leftStick, Vector2.up);
-                yield return null;
-            }
-
-            Set(_gamepad.leftStick, Vector2.zero);
-            Assert.That(One.transform.position.z, Is.LessThan(308f), "Stops at the gate.");
-            Assert.That(One.transform.position.y, Is.GreaterThan(-0.3f), "Still on the ground.");
-            Assert.That(Object.FindAnyObjectByType<StageExit>().Message, Does.Contain("end of the build"));
-            Assert.That(StageTravel.IsTravelling, Is.False);
-
+            // Movement is never taken away.
+            yield return Walk(new Vector2(-0.35f, 1f).normalized, () => One.transform.position.z > 303f, 5f, "Still free to walk, past him");
             yield return Walk(Vector2.down, () => One.transform.position.z < 292f, 6f, "Back down");
             yield return Walk(Vector2.up, () => One.transform.position.z > 300f, 5f, "Up again");
             Assert.That(sentry.TimesSpoken, Is.EqualTo(1), "A one-shot cue.");
@@ -412,5 +435,175 @@ namespace Echo.Tests.PlayMode
             yield return null;
             yield return Walk(Vector2.up, () => One.transform.position.z > 262f, 4f, "Through the gate");
         }
+
+        // ---- Saltcoast's market -------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Market_FromTheOverlookToTheSaltGate_IsOneWalk_PeopleLookUpOnce_AndItStopsSafely()
+        {
+            yield return Load(SceneNames.WarFront);
+            Bystander[] people = Object.FindObjectsByType<Bystander>(FindObjectsSortMode.None);
+            Assert.That(people.Length, Is.EqualTo(4));
+            Teleport(One, new Vector3(10f, 0f, 300f));
+            yield return null;
+            yield return Walk(Vector2.up, () => One.transform.position.z > 310f, 5f, "Through the open gate");
+            Assert.That(people.Count(person => person.Noticed), Is.EqualTo(0), "Nobody has seen them yet.");
+            yield return Walk(Vector2.up, () => One.transform.position.z > 316f, 4f, "Past the stall");
+            Assert.That(people.Count(person => person.Noticed), Is.EqualTo(3), "The fishmonger, his customer and the porter. The salt worker keeps working.");
+            Assert.That(_manager.CheckpointOrder, Is.LessThan(1));
+
+            yield return Walk(new Vector2(0.16f, 1f).normalized, () => One.transform.position.z > 331f, 7f, "Up the street");
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(1), "The market checkpoint.");
+            yield return Walk(Vector2.up, () => One.transform.position.z > 337f, 5f, "Up the steps");
+            Assert.That(One.transform.position.y, Is.EqualTo(0.75f).Within(0.15f), "On the landing.");
+            yield return Walk(Vector2.up, () => Object.FindAnyObjectByType<StageExit>().Message.Contains("end of the build"), 2f, "Says so at the salt gate");
+            yield return Push(Vector2.up, 1.5f);
+            Assert.That(One.transform.position.z, Is.LessThan(340f), "The salt gate stays shut.");
+            Assert.That(StageTravel.IsTravelling, Is.False);
+
+            yield return Walk(new Vector2(-0.08f, -1f).normalized, () => One.transform.position.z < 306f, 12f, "All the way back");
+            yield return Walk(Vector2.up, () => One.transform.position.z > 317f, 5f, "And in again");
+            Assert.That(people.Max(person => person.Reactions), Is.EqualTo(1), "They only look up once.");
+
+            One.ReceiveHit(new IncomingHit(1000f, Vector3.forward, 0f));
+            yield return WaitUntil(() => !One.IsDead, 8f, "Back on their feet");
+            Assert.That(One.transform.position.z, Is.EqualTo(330f).Within(1.5f), "At the foot of the steps.");
+            Assert.That(One.transform.position.y, Is.InRange(-0.1f, 0.4f));
+        }
+
+        [UnityTest]
+        public IEnumerator Market_TwoPlayersApart_BothGetThroughTheGate_AndUpTheSteps()
+        {
+            yield return Load(SceneNames.WarFront);
+            Teleport(One, new Vector3(13f, 0f, 296f));
+            yield return Join();
+            Teleport(One, new Vector3(3f, 0f, 301f));
+            Teleport(Two, new Vector3(17f, 0f, 299f));
+            yield return null;
+            yield return March(new Vector3(9f, 0f, 306f), new Vector3(11f, 0f, 304.5f), 8f, "To the gate from both sides");
+            yield return March(new Vector3(8.6f, 0f, 311f), new Vector3(11.4f, 0f, 311f), 5f, "Through it side by side");
+            yield return March(new Vector3(8.2f, 0f, 326f), new Vector3(16.2f, 0f, 326f), 9f, "Along the stalls, along the quay");
+            yield return March(new Vector3(9.6f, 0f, 338f), new Vector3(14.4f, 0f, 338f), 8f, "Up either side of the steps");
+            foreach (PlayerController player in _manager.Players)
+            {
+                Assert.That(player.transform.position.y, Is.EqualTo(0.75f).Within(0.15f));
+                Vector3 view = Camera.main.WorldToViewportPoint(player.transform.position + Vector3.up);
+                Assert.That(view.x > 0f && view.x < 1f && view.y > 0f && view.y < 1f, Is.True, $"On screen: {view}");
+            }
+
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(1));
+            Assert.That(Object.FindAnyObjectByType<StageExit>().Message, Does.Contain("end of the build"));
+        }
+
+        [UnityTest]
+        public IEnumerator Market_LeavingRejoiningAndAWipeBeforeTheSteps_LoseNobody()
+        {
+            yield return Load(SceneNames.WarFront);
+            Teleport(One, new Vector3(9f, 0f, 318f));
+            yield return Join();
+            Teleport(Two, new Vector3(13f, 0f, 316f));
+            yield return null;
+            Press(_gamepad.selectButton);
+            yield return null;
+            Release(_gamepad.selectButton);
+            yield return null;
+            Assert.That(_manager.Players.Count, Is.EqualTo(1), "Player 2 left.");
+
+            yield return Join();
+            Assert.That(Flat(Two.transform.position - One.transform.position).magnitude, Is.LessThan(4f), "Back beside player 1.");
+            Assert.That(Two.transform.position.y, Is.InRange(-0.1f, 0.4f), "On the street.");
+            yield return March(new Vector3(11f, 0f, 331f), new Vector3(13f, 0f, 331f), 8f, "On to the steps together");
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(1));
+
+            One.ReceiveHit(new IncomingHit(1000f, Vector3.forward, 0f));
+            Two.ReceiveHit(new IncomingHit(1000f, Vector3.forward, 0f));
+            yield return WaitUntil(() => !One.IsDead && !Two.IsDead, 10f, "Both back on their feet");
+            foreach (PlayerController player in _manager.Players)
+            {
+                Assert.That(player.transform.position.z, Is.EqualTo(330f).Within(2f), "At the market checkpoint.");
+                Assert.That(player.transform.position.x, Is.InRange(4f, 18f));
+            }
+
+            yield return March(new Vector3(11f, 0f, 338f), new Vector3(13f, 0f, 338f), 6f, "And up to the salt gate");
+        }
+
+        [UnityTest]
+        public IEnumerator Market_StallsWaterAndTheSidesOfTheSteps_StopThem()
+        {
+            yield return Load(SceneNames.WarFront);
+            foreach ((Vector3 from, Vector2 way, string what, System.Func<Vector3, bool> held) in new (Vector3, Vector2, string, System.Func<Vector3, bool>)[]
+            {
+                (new Vector3(8f, 0f, 315.6f), Vector2.left, "the fish stall", at => at.x > 6.3f),
+                (new Vector3(8f, 0f, 321.4f), Vector2.left, "the salt stall", at => at.x > 6.3f),
+                (new Vector3(6f, 0f, 327f), Vector2.left, "the shops", at => at.x > 3.9f),
+                (new Vector3(16f, 0f, 325f), Vector2.right, "the quay", at => at.x < 18.1f),
+                (new Vector3(6.6f, 0f, 331f), Vector2.up, "the wall left of the steps", at => at.z < 333.1f),
+                (new Vector3(15.7f, 0f, 326.5f), Vector2.up, "the wall right of the steps", at => at.z < 333.1f),
+                (new Vector3(10f, 0.75f, 336f), Vector2.left, "the left cheek of the steps", at => at.x > 8.9f),
+                (new Vector3(14f, 0.75f, 336f), Vector2.right, "the right cheek of the steps", at => at.x < 15.1f),
+                (new Vector3(6f, 0f, 305f), Vector2.up, "the wall left of the gate", at => at.z < 307.3f),
+            })
+            {
+                Teleport(One, from);
+                yield return null;
+                yield return Push(way, 1.5f);
+                Assert.That(held(One.transform.position), Is.True, $"{what} stops them (at {One.transform.position})");
+                Assert.That(One.transform.position.y, Is.InRange(-0.2f, 0.95f), what);
+            }
+        }
+
+        IEnumerator Push(Vector2 stick, float seconds)
+        {
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                Set(_gamepad.leftStick, stick);
+                yield return null;
+            }
+
+            Set(_gamepad.leftStick, Vector2.zero);
+        }
+
+        /// <summary>Both walk at once, player one on the keys and player two on the stick, each until close to their place.</summary>
+        IEnumerator March(Vector3 one, Vector3 two, float maxSeconds, string what)
+        {
+            bool There(PlayerController player, Vector3 place) => Flat(place - player.transform.position).magnitude < 0.6f;
+            float end = Time.realtimeSinceStartup + maxSeconds;
+            while (!(There(One, one) && There(Two, two)) && Time.realtimeSinceStartup < end)
+            {
+                Vector2 keys = There(One, one) ? Vector2.zero : Flat(one - One.transform.position);
+                Hold(_keyboard.wKey, keys.y > 0.25f);
+                Hold(_keyboard.sKey, keys.y < -0.25f);
+                Hold(_keyboard.dKey, keys.x > 0.25f);
+                Hold(_keyboard.aKey, keys.x < -0.25f);
+                Set(_gamepad.leftStick, There(Two, two) ? Vector2.zero : Flat(two - Two.transform.position).normalized);
+                yield return null;
+            }
+
+            foreach (UnityEngine.InputSystem.Controls.KeyControl key in new[] { _keyboard.wKey, _keyboard.sKey, _keyboard.dKey, _keyboard.aKey })
+            {
+                Hold(key, false);
+            }
+
+            Set(_gamepad.leftStick, Vector2.zero);
+            yield return null;
+            Assert.That(There(One, one) && There(Two, two), Is.True, () => $"{what} (at {One.transform.position} and {Two.transform.position})");
+        }
+
+        void Hold(UnityEngine.InputSystem.Controls.KeyControl key, bool down)
+        {
+            if (down != key.isPressed)
+            {
+                if (down)
+                {
+                    Press(key);
+                }
+                else
+                {
+                    Release(key);
+                }
+            }
+        }
+
+        static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);
     }
 }

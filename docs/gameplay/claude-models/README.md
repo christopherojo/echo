@@ -15,6 +15,8 @@ Built on 2026-12-22 because the owner found the in-game characters and boss pit 
 
 | War Front: field, road, arch, cliffs, Silent Road, Overlook terrace, lighthouse, banners, stakes, cart, houses, ship; the view from the mill's landing | `escape-08.png` to `escape-10.png`, `40-war-front.png` | `Art/Blender/Claude/WarFront/` | 399,150 in 18 modules | [WarFront.jpg](WarFront.jpg) (in game) |
 | Gold and tide soldiers, Saltcoast sentry | `49-war-echoes.png`, `escape-08.png`, `escape-10.png` | `Art/Blender/Claude/Soldiers/` | 13,232 gold, 13,050 tide, 8,642 sentry | [Soldiers.jpg](Soldiers.jpg) |
+| Saltcoast market: street, steps, houses, salt gate and its wheel, salt pans, harbour and boats, stalls and goods | `41-saltcoast-market.png`, `saltcoast/01-market.png` | `Art/Blender/Claude/Market/` | 277,342 in 17 modules | [Market.jpg](Market.jpg) (in game) |
+| Fishmonger, customer, porter and salt worker, with ten clips | `41-saltcoast-market.png`, `saltcoast/01-market.png` | `Art/Blender/Claude/Residents/` | 6,162, 7,094, 6,670 and 7,448 | [Residents.jpg](Residents.jpg) (in game) |
 | Travel picture and running silhouettes | `docs/gameplay/broken-river.md` | `Art/Blender/Claude/TravelCard/` | pictures only | [TravelCard.jpg](TravelCard.jpg) |
 
 The guard was 150,512 faces before; it is now about a tenth of that.
@@ -22,7 +24,7 @@ The guard was 150,512 faces before; it is now about a tenth of that.
 Lunger, Spitter and Bulwark are file names here, not proposed names for the game. The Bulwark is only in the Arena and Training scenes; this is not a request for a captain in the story.
 
 ## How they are made
-- `Art/Blender/Claude/toonkit.py` holds the shared parts: painting, bone weights, cloth, armour bands, masks, export and previews. The Hare and the court have their own scripts and don't use it.
+- `Art/Blender/Claude/toonkit.py` holds the shared parts: painting, bone weights, cloth, armour bands, masks, faces, export and previews. `scenekit.py` does the same for places, and `posekit.py` poses the soldiers and residents. The Hare and the court have their own scripts and don't use it.
 - Rebuild one: `blender -b --python-exit-code 1 -P Art/Blender/Claude/<Name>/build.py`, adding `-- preview <folder>` for pictures. The Unity builders copy the result into `Assets/Echo/Art/`, so re-run `ArenaSceneBuilder.Build` (characters) or `AwakeningSceneBuilder.Build` (court and Hare) afterwards.
 - **Colour** is painted on the vertices ("Shade") over one white toon material, plus one glow material per character. Leaves and petals use a second material without the ink outline, which filled them in. The palette is at the top of each script.
 - **Axes:** characters face Blender +Y with Z up. The court is written in game space, which is left-handed, so its writer reverses every face.
@@ -39,8 +41,9 @@ Your layered guard (002-cast-v2, `Art/Blender/OpeningCast/Layered/`) is a second
 
 - **War Front:** the ranks are five soldiers each, not seven, and run in a tight wedge so they match the area that hurts. The meadow is plainer than sheet 08, and there are fewer ruins on the horizon.
 - **Silent Road:** the road and cliff are straighter than sheet 09, and the lighthouse stands beside the terrace, not at the end of the road.
-- **Overlook:** a barrier closes the gate, because the build ends there. The town behind it is a few houses, not the full harbour of sheet 10.
-- **Sentry:** he stands on the terrace, in front of the gate.
+- **Overlook:** the gate stands open, with its barrier raised beside it.
+- **Sentry:** he stands on the terrace, beside the gate.
+- **Market:** the street is straighter and wider than sheet 41, so two players and the camera have room. There are four people, not a crowd. The salt gate is shut, because the build ends there.
 
 ## Your models that these replace in the game
 `Art/Blender/OrchardCrossing/MillRun` (Hare, court, race and wheel) and the pear tree `OC_PearTree` in the orchard. `MH_Shard`, the baskets and the pears are still yours, as are the remembered guard and assassin in the tutorial memories. None of your source files were deleted or edited. The earlier in-game characters are in `Art/Archive/Characters/pre-upgrade-001.zip`, apart from `EchoGhost.prefab`, which is in git history. The orchard's paving and walls (`OC_Paving_A`, `OC_Paving_B`, `OC_Parapet`) are replaced as well; their Unity copies are gone, your originals are not.

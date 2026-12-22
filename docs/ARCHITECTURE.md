@@ -106,6 +106,11 @@ loaded, because `NewScene` unloads unused assets.
 and runs the party in. The next scene's `PlayerJoinManager` reads `PartyHandoff.For(sceneName)` instead of starting solo.
 Numbers are in `StageTravelConfig`; `WarFrontSceneBuilder.CreateExit` places an exit.
 
+## Saltcoast's market (D44)
+`SaltcoastMarketBuilder` adds the market to the War Front scene; `WarFrontSceneBuilder.Build` calls it. Models come from
+`Art/Blender/Claude/Market` and `Residents`, and `placement.json` there says where each piece stands.
+`Bystander` plays a working loop, one reaction when the leading living player crosses its trigger Z, then a watching loop.
+
 ## Batch-mode automation
 - Tests: `Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode|PlayMode -assemblyNames Echo.Tests.EditMode|Echo.Tests.PlayMode -testResults <file>`
 - Build: `Unity.exe -batchmode -quit -projectPath . -executeMethod Echo.Editor.BuildScript.BuildWindows`

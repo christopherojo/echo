@@ -1,0 +1,50 @@
+   1.00  title screen
+   1.03  after pressing A: scene Awakening
+   1.05  lessons [pursuit combo dodge parry death] Waiting Waiting Waiting Waiting Waiting
+   1.05  orchard fight: Waiting, 0 alive
+   1.05  mill: Waiting  shards 0 wipes 0, hare 240
+   3.43  lessons [pursuit combo dodge parry death] Queued Waiting Waiting Waiting Waiting
+   3.80  lessons [pursuit combo dodge parry death] Demonstrating Waiting Waiting Waiting Waiting
+   3.87  P2 joined
+   6.17  lessons [pursuit combo dodge parry death] Done Queued Waiting Waiting Waiting
+   7.33  lessons [pursuit combo dodge parry death] Done Demonstrating Waiting Waiting Waiting
+  10.35  lessons [pursuit combo dodge parry death] Done Practising Waiting Waiting Waiting
+  11.32  lessons [pursuit combo dodge parry death] Done Done Waiting Waiting Waiting
+  13.68  lessons [pursuit combo dodge parry death] Done Done Demonstrating Waiting Waiting
+  16.20  lessons [pursuit combo dodge parry death] Done Done Practising Waiting Waiting
+  18.07  lessons [pursuit combo dodge parry death] Done Done Done Waiting Waiting
+  20.33  lessons [pursuit combo dodge parry death] Done Done Done Demonstrating Waiting
+  21.85  lessons [pursuit combo dodge parry death] Done Done Done Practising Waiting
+  25.28  lessons [pursuit combo dodge parry death] Done Done Done Done Waiting
+  27.28  lessons [pursuit combo dodge parry death] Done Done Done Done Demonstrating
+  28.37  lessons [pursuit combo dodge parry death] Done Done Done Done Done
+  39.27  orchard fight: Intermission, 0 alive
+  40.07  orchard fight: Fighting, 2 alive
+  43.43  P2 HIT -12 (hp 88) at 16.7,174.2 stunned [Lunger Strike Cut 0.9 m][Lunger Windup Cut 7.6 m]
+  43.50  P1 HIT -12 (hp 88) at 9.2,173.6 stunned [Lunger Strike Cut 8.0 m][Lunger Strike Cut 0.9 m]
+  45.68  orchard fight: Fighting, 1 alive
+  46.40  orchard fight: Intermission, 0 alive
+  48.42  orchard fight: Fighting, 2 alive
+  49.58  P1 HIT -15 (hp 73) at 15.7,177.6 stunned [Lunger Strike Lunge 1.2 m][Spitter Aim 5.0 m]
+  49.58  P2 HIT -15 (hp 73) at 16.2,178.2 stunned [Lunger Strike Lunge 1.1 m][Spitter Aim 4.7 m]
+  51.12  orchard fight: Fighting, 1 alive
+  53.17  P2 HIT -10 (hp 63) at 19.9,174.1  [Spitter Recover 1.0 m]
+  54.88  orchard fight: Cleared, 0 alive
+  58.90  orchard fight: Completed, 0 alive
+  59.55  mill: Fighting hare active shards 0 wipes 0, hare 240
+  64.47  P2 HIT -16 (hp 47) at 11.2,205.8 THROWN [Hare BackKick 1.02s 1.9 m]
+  85.94  mill: Fighting  shards 0 wipes 0, hare 0
+  85.95  mill: Won  shards 0 wipes 0, hare 0
+  88.25  mill: Done  shards 1 wipes 0, hare 0
+  91.89  travelling from Awakening, hp 73 47
+  96.06  arrived in WarFront after 4.2 s, hp 73 47, shards 1, war clock 0.00
+ 114.52  reached the end of the route
+ 118.52  sentry spoke 1
+ 118.52  Fishmonger reacted 1
+ 118.52  Salter reacted 0
+ 118.52  Customer reacted 1
+ 118.52  Porter reacted 1
+ 118.52  checkpoint 1, message "The salt gate is shut. This is the end of the build."
+ 118.52  SUMMARY P1: hits 2, deaths 0, stuck 0, waypoint 34/34, at (10.90, 0.79, 337.39), wall slams 0, parries 0
+ 118.52  SUMMARY P2: hits 4, deaths 0, stuck 0, waypoint 34/34, at (12.79, 0.79, 337.33), wall slams 0, parries 0
+ 118.52  FINISHED in 113 s
