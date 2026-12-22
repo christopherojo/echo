@@ -111,6 +111,15 @@ Numbers are in `StageTravelConfig`; `WarFrontSceneBuilder.CreateExit` places an 
 `Art/Blender/Claude/Market` and `Residents`, and `placement.json` there says where each piece stands.
 `Bystander` plays a working loop, one reaction when the leading living player crosses its trigger Z, then a watching loop.
 
+## The twin bells (D45, test stage)
+`TideLockSceneBuilder` builds `TideLock.unity`: `-executeMethod Echo.Editor.TideLockSceneBuilder.Build`.
+- `StrikeBell` is an `IHittable` that reports each strike. `PairedBells` (pure) keeps how long each bell still sounds and
+  opens for good when both do. `TideLock` joins them to the dials, the gate and the messages.
+- `IHittable.IsFoe` is false for things that aren't fought. They pay no echo charge and echoes don't turn toward them.
+- `EchoSpring` gives a charge to a player standing by it who has none (`EchoCharges.Refill`).
+- `ShieldedDummy` (training ground) turns to the nearest player; `FacingGuard` (pure) decides which blows it stops.
+- `TestControls` and `HandsOnTests` play a scene through a keyboard or pad, sending the device's whole state every frame.
+
 ## Batch-mode automation
 - Tests: `Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode|PlayMode -assemblyNames Echo.Tests.EditMode|Echo.Tests.PlayMode -testResults <file>`
 - Build: `Unity.exe -batchmode -quit -projectPath . -executeMethod Echo.Editor.BuildScript.BuildWindows`

@@ -31,7 +31,7 @@ namespace Echo.Combat
         public ComboState Combo => _combo;
         public bool IsAttacking => _combo.IsAttacking;
 
-        /// <summary>How many combo finishers have hit something; each swing counts once.</summary>
+        /// <summary>How many combo finishers have hit a foe; each swing counts once.</summary>
         public int FinishersLanded { get; private set; }
 
         /// <summary>How many heavies have stopped an enemy's attack; each swing counts once.</summary>
@@ -87,8 +87,8 @@ namespace Echo.Combat
             var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale, kind, _combo.HitboxStepIndex, direction.normalized, hitStop, finisher);
             _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
             _liveHitboxFrame = Time.frameCount;
-            bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool stoppedAttack);
-            if (!_swingCounted && landed && finisher)
+            bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack);
+            if (!_swingCounted && hitFoe && finisher)
             {
                 _swingCounted = true;
                 FinishersLanded++;

@@ -49,7 +49,7 @@ namespace Echo.Tests.PlayMode
 
             yield return null;
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(SceneNames.Training));
-            Assert.That(Object.FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None).Length, Is.EqualTo(3));
+            Assert.That(Object.FindObjectsByType<TrainingDummy>(FindObjectsSortMode.None).Length, Is.EqualTo(4), "Three in the open, one behind a shield.");
         }
 
         [UnityTest]

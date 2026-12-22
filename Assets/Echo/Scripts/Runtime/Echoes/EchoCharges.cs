@@ -54,6 +54,17 @@ namespace Echo.Echoes
             Parts = Math.Max(0, Math.Min(parts, Max * _config.PartsPerCharge));
         }
 
+        /// <summary>One more charge for a player who has none; whatever they had earned toward the next stays. False if they had one.</summary>
+        public bool Refill()
+        {
+            if (Ready > 0)
+            {
+                return false;
+            }
+
+            return Earn(_config.PartsPerCharge);
+        }
+
         public void Fill()
         {
             Parts = Max * _config.PartsPerCharge;

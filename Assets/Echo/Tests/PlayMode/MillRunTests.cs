@@ -304,6 +304,106 @@ namespace Echo.Tests.PlayMode
             yield return Walk(Vector2.up, () => _arena.State == MillFightState.Fighting, 5f, "The retry starts");
         }
 
+        /// <summary>Below half health with two players: lets it leap at them, clear of every landing, until one leaves an echo.</summary>
+        IEnumerator FightUntilALandingRepeats()
+        {
+            yield return WalkIntoTheFight();
+            yield return HoldStartToJoin();
+            Assert.That(_manager.Players.Count, Is.EqualTo(2));
+            _hare.ReceiveHit(new HitInfo(_hare.Config.MaxHealth * 0.55f, AttackKind.Heavy, 0, Vector3.forward, 0f));
+            MillHareBrain brain = _hare.Brain;
+            float end = Time.time + 20f;
+            while (!brain.EchoPending && Time.time < end)
+            {
+                if (brain.TargetLocked && brain.Phase == HarePhase.Tell || brain.Phase == HarePhase.Idle && _hare.Brain.Leaps == 0)
+                {
+                    // Opposite sides of the court, at least 5 m from where it lands.
+                    float side = brain.MarkerCentre.x < 13f ? 1f : -1f;
+                    Teleport(_player, new Vector3(13f + side * 5.5f, 0f, 211f));
+                    Teleport(_manager.Players[1], new Vector3(13f + side * 5.5f, 0f, 205f));
+                }
+
+                yield return null;
+            }
+
+            Assert.That(brain.EchoPending, Is.True, "A landing left an echo.");
+        }
+
+        static bool Shown(string name) => GameObject.Find(name) != null;
+
+        [UnityTest]
+        public IEnumerator Hare_BelowHalf_ALandingRepeats_AfterItsWarning_OnlyOnWhoeverStepsBackIn()
+        {
+            yield return Load();
+            yield return FightUntilALandingRepeats();
+            MillHareBrain brain = _hare.Brain;
+            PlayerController partner = _manager.Players[1];
+            Assert.That(brain.Leaps, Is.EqualTo(2), "The second leap below half health.");
+            Assert.That(_hare.HitsDealt, Is.Zero, "Both were clear of every landing.");
+            float landed = Time.time;
+            Vector3 circle = brain.EchoCentre;
+            Assert.That(Flat(partner.transform.position, circle), Is.GreaterThan(_hare.Config.LandingRadius));
+
+            // One steps back in to strike it; the other stays out.
+            Teleport(_player, circle + Vector3.back * 1.8f);
+            float one = _player.Life.Health.Current;
+            float two = partner.Life.Health.Current;
+            yield return null;
+            Assert.That(Shown("Echo Ring") && Shown("Echo Boundary"), Is.True, "The warning is drawn.");
+            yield return WaitUntil(() => !brain.EchoPending, 2f, "It repeats");
+            float warned = Time.time - landed;
+            Debug.Log($"[Echo] The Hare's landing repeated after {warned:0.00} s; player 1 lost {one - _player.Life.Health.Current}, player 2 {two - partner.Life.Health.Current}.");
+            Assert.That(warned, Is.EqualTo(_hare.Config.EchoDelay).Within(0.1f));
+            Assert.That(_hare.HitsDealt, Is.EqualTo(1));
+            Assert.That(one - _player.Life.Health.Current, Is.EqualTo(_hare.Config.EchoDamage).Within(0.01f));
+            Assert.That(_player.IsThrown, Is.True, "Thrown clear, like the landing itself.");
+            Assert.That(partner.Life.Health.Current, Is.EqualTo(two), "Outside the circle.");
+            Assert.That(brain.Phase, Is.EqualTo(HarePhase.Recover), "Still winded: the opening outlasts the repeat.");
+
+            yield return new WaitForSeconds(0.5f);
+            Assert.That(_hare.HitsDealt, Is.EqualTo(1), "Once.");
+            Assert.That(Shown("Echo Ring") || Shown("Echo Boundary"), Is.False, "The warning is gone.");
+        }
+
+        [UnityTest]
+        public IEnumerator Hare_AWaitingRepeat_IsCancelled_ByAWipeAndByItsDefeat([Values(false, true)] bool wipe)
+        {
+            yield return Load();
+            yield return FightUntilALandingRepeats();
+            Vector3 circle = _hare.Brain.EchoCentre;
+            Teleport(_player, circle + Vector3.back * 1.8f);
+            yield return null;
+            Assert.That(_hare.Brain.EchoRemaining, Is.GreaterThan(0.5f), "Still on its way.");
+            if (wipe)
+            {
+                _player.ReceiveHit(new IncomingHit(100000f, Vector3.forward, 0f));
+                _manager.Players[1].ReceiveHit(new IncomingHit(100000f, Vector3.forward, 0f));
+            }
+            else
+            {
+                _hare.ReceiveHit(new HitInfo(100000f, AttackKind.Heavy, 0, Vector3.forward, 0f));
+            }
+
+            float health = _player.Life.Health.Current;
+            yield return null;
+            yield return null;
+            Assert.That(_hare.Brain.EchoPending, Is.False);
+            Assert.That(Shown("Echo Ring") || Shown("Echo Boundary") || Shown("Landing Ring"), Is.False, "No warning left on the floor.");
+            yield return new WaitForSeconds(_hare.Config.EchoDelay + 0.3f);
+            Assert.That(_hare.HitsDealt, Is.Zero, "It never lands.");
+            Assert.That(_player.Life.Health.Current, Is.GreaterThanOrEqualTo(health));
+            if (!wipe)
+            {
+                yield break;
+            }
+
+            // The retry starts from nothing.
+            yield return WaitUntil(() => !_player.IsDead && !_manager.Players[1].IsDead, 8f, "Both back on their feet");
+            Assert.That(_arena.State, Is.EqualTo(MillFightState.Waiting));
+            Assert.That(_hare.Brain.Leaps, Is.Zero);
+            Assert.That(_hare.HitsDealt, Is.Zero, "Nor after they are back.");
+        }
+
         [UnityTest]
         public IEnumerator Hare_DefeatLeavesOneShard_TakingItOpensTheWayOn_AndARetryKeepsIt()
         {

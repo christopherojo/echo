@@ -14,5 +14,8 @@ namespace Echo.Menus
         public const string Level01 = "Level01";
         public const string Arena = "Arena";
         public const string Training = "Training";
+
+        /// <summary>The twin bells on their own, to test the planted echo as a puzzle. Not part of the campaign.</summary>
+        public const string TideLock = "TideLock";
     }
 }

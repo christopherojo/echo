@@ -17,6 +17,7 @@ Built on 2026-12-22 because the owner found the in-game characters and boss pit 
 | Gold and tide soldiers, Saltcoast sentry | `49-war-echoes.png`, `escape-08.png`, `escape-10.png` | `Art/Blender/Claude/Soldiers/` | 13,232 gold, 13,050 tide, 8,642 sentry | [Soldiers.jpg](Soldiers.jpg) |
 | Saltcoast market: street, steps, houses, salt gate and its wheel, salt pans, harbour and boats, stalls and goods | `41-saltcoast-market.png`, `saltcoast/01-market.png` | `Art/Blender/Claude/Market/` | 277,342 in 17 modules | [Market.jpg](Market.jpg) (in game) |
 | Fishmonger, customer, porter and salt worker, with ten clips | `41-saltcoast-market.png`, `saltcoast/01-market.png` | `Art/Blender/Claude/Residents/` | 6,162, 7,094, 6,670 and 7,448 | [Residents.jpg](Residents.jpg) (in game) |
+| Echo spring: stone basin, pool and brass bowl | none; made to match your tide lock kit and sheet `03-twin-bells` | `Art/Blender/Claude/Spring/` | 3,160 + 312 water | [Spring.jpg](Spring.jpg) (in game) |
 | Travel picture and running silhouettes | `docs/gameplay/broken-river.md` | `Art/Blender/Claude/TravelCard/` | pictures only | [TravelCard.jpg](TravelCard.jpg) |
 
 The guard was 150,512 faces before; it is now about a tenth of that.

@@ -1,0 +1,9 @@
+shot,seconds_after_landing,repeat_due_in,phase,hits_dealt,player1_health,player2_health
+b0_landing,0.000,0.900,Recover,0,100,100
+b1_warning_0.3,0.317,0.583,Recover,0,100,100
+b2_warning_0.6,0.617,0.283,Recover,0,100,100
+b3_defeated,0.650,-1.000,Defeated,0,100,100
+b4_at_0.85,0.867,-1.000,Defeated,0,100,100
+b5_at_0.94,0.950,-1.000,Defeated,0,100,100
+b6_at_1.25,1.250,-1.000,Defeated,0,100,100
+b7_at_2.2,2.217,-1.000,Defeated,0,100,100

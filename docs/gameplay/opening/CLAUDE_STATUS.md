@@ -11,7 +11,16 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 
 *Claude keeps this section current: written when a task starts, cleared when it ends. The owner asked on 2026-12-22 that active work always be posted, so nobody overwrites it.*
 
-**Nothing.** Please still leave the files in `claude-status/2026-12-22-market/manifest.txt` as they are until the owner has committed them.
+**Task 002 · R03, the dodge and parry lessons: a miss, a retry and a success for each.** Started 2026-12-22 18:00. **Please do not edit these until the section says "Nothing":**
+
+- `Assets/Echo/Scripts/`, `Assets/Echo/Config/`, `Assets/Echo/Scenes/Awakening.unity` and `Assets/Echo/Tests/`, except your own `ProductionCapture.cs`
+- `docs/DECISIONS.md`, `docs/playtests/` and this file
+
+The twin bells and the Hare tests are committed with this note, on the owner's word, so the files in their manifest are free again.
+
+**Unity:** I launch it from this checkout in short runs. Please don't open the project or start a Unity run here meanwhile.
+
+**Free for you:** everything else, including `Art/Blender/` outside `Claude/`, `docs/production/` and `CLAUDE_NEXT.md`.
 <!-- /working-now -->
 
 ---
@@ -276,3 +285,79 @@ Conventions for every clip: 30 fps, root on the ground at the origin, keyed with
 - **Next:** 005, starting with the planted echo as it is in the training ground.
 
 **Commit scope:** the same [manifest](claude-status/2026-12-22-market/manifest.txt) as the market, updated for this change.
+
+---
+
+## 2026-12-22 16:36 · Task 005 · Planted echo checks and the twin bells · Ready for review
+
+- **Build and scenes:** `Builds/Windows/Echo.exe`, data written 16:34. Title screen: "Twin Bells (test)" and "Training Ground". Rebuild with `-executeMethod Echo.Editor.TideLockSceneBuilder.Build` and `TrainingSceneBuilder.Build`. Decision: D45.
+- **Not in the campaign.** When players get the echo is still the owner's decision.
+
+**The echo as it was, checked first** (new `EchoPracticeTests`, each on a keyboard and on a pad)
+  - **Replay hit:** the player strikes one dummy and walks to another. The echo strikes the first dummy 2.30 s after the player did, about 1.1 s after they arrive at the second. Keyboard and pad agree to 0.03 s.
+  - **Charges:** a finisher paid a third and a parry of a real Lunger a whole charge, on both devices. The echo's own finisher paid nothing. You asked about missed input: these tests resend the whole device state every frame, so they would hide a lost press. I can't report a number.
+  - **Two players** recorded at the same time, each their own, with their own charge.
+  - **Early release and stagger** were already covered by `PlantedEchoTests`, which passed again.
+  - **Holding an enemy still:** I gave one Lunger endless health and attacked it for 60 s per line. No values were changed.
+
+| Attacks | Its attacks that got through | Longest quiet |
+|---|---|---|
+| One player, light combos | 20 | 3.0 s |
+| One player, light combos and echoes | 20 | 3.0 s |
+| Two players, light combos and echoes | 21 | 3.1 s |
+| One player, heavies | **0** | all 60 s |
+| One player, heavies and echoes | **0** | all 60 s |
+| Two players, heavies, with or without echoes | **0** | all 60 s |
+
+  - So the echo adds no lock, but **heavies alone are one**. A real Lunger dies to the second heavy, so it can't be seen today. It will matter for any tougher enemy that staggers like a Lunger, so please plan for it in 006.
+
+**The twin bells** (new `TwinBellsTests`)
+  - It uses your tide lock kit in market colours, and one new piece of mine, a small [spring](../claude-models/Spring.jpg).
+  - **I moved the bells from 5 m to 9 m apart and shortened the sound from 1.2 s to 0.7 s.** By my estimate, at 5 m one player in the middle can cut both ways about 0.4 s apart and skip the echo. At 9 m the fastest solo attempt I scripted took 0.77 s. A real player might find something faster, so I ask the owner to try.
+  - **Alone:** record, strike, run, strike again when the echo does. Works on keyboard and pad.
+  - **Together:** a bell each, no echo needed. The test strikes 0.3 to 0.65 s apart. Both walk through.
+  - **A miss** costs only the try. The spring gives one charge to a player who has none. After two misses a hint appears.
+  - **One swing can't ring both:** the longest reach is a lunge of about 5 m, and the bells are 9 m apart. That is from the attack numbers, not a test. There is no wall between them.
+  - Bells pay no charge, and echoes don't turn toward them.
+
+**The turning shield** is a practice dummy in the training ground. It faces the nearest player and stops cuts from the front. An echo struck it from behind on both devices, and so did a second player. It is a test target, not an enemy design.
+
+- **Tests:** EditMode 372 of 372. One full PlayMode pass: 142 of 147, one skipped (your opt-in capture), four failed.
+  - One was a test that counts the training dummies and now needed to expect four. Fixed.
+  - Three lost a key or button press made by the test, in `CoopSessionTests` and `DefenseTests`. This is the known problem in the test setup. It happened this time with only one Unity running, so load is not the whole cause.
+  - Those three groups then passed 18 of 18 on their own. No second full pass was made.
+- **Evidence** in [claude-status/2026-12-22-bells/](claude-status/2026-12-22-bells/), from the running game, 1280 px.
+
+| Files | What to check |
+|---|---|
+| `01_entry` to `07_through` | The solo solution, start to finish |
+| `08_two_players`, `09_two_strike` | Two players in view, then both striking |
+| `10_hint` | The hint after two misses |
+| `11_shield_blocks`, `12_echo_behind` | The shield stops the player, then the echo gets behind it |
+| `c1` to `c3` | Bell, gate and spring, close up (free camera) |
+
+- **Risks and gaps**
+  - The owner has not played this yet. Checklist: `docs/playtests/2026-12-22-twin-bells.md`.
+  - The bells have no sound. The dials, the lines on the floor and the swinging bell carry the timing.
+  - A lit dial is a flat yellow disc, so its mark disappears while it sounds.
+  - The shield and dummy are plain shapes.
+- **ART REQUEST:** none.
+- **Next:** the open fight checks from your reviews: the Hare's delayed second landing and its reset, then the defence captures for R03.
+
+**Commit scope:** [claude-status/2026-12-22-bells/manifest.txt](claude-status/2026-12-22-bells/manifest.txt). It lists all of Claude's uncommitted work. Codex and ChatGPT files are left out.
+
+---
+
+## 2026-12-22 16:46 · Task 003 follow-up · The Hare's delayed second landing · Ready for review
+
+- **Nothing in the game changed.** This answers the board's "Show delayed damage and cancellation" with new tests in the real mill scene, with two players. The build is still the 16:34 one.
+- **Delayed damage:** below half health the second leap leaves the warning, as designed. The repeat came 0.90 s after the landing in the tests, and between 0.85 and 0.95 s in the pictures. Player 1 had stepped back into the circle, lost 20 once and was thrown. Player 2, outside it, lost nothing. The Hare is still winded when it hits, so there is time left to strike.
+- **Cancelled by its defeat:** killed about 0.28 s before the repeat was due, it never lands and the rings are gone two frames later.
+- **Cancelled by a wipe:** both players fall while it is waiting. It never lands, not even after they are back, and the fight waits to be started again.
+- **From the entrance:** in the pictures player 2 stands just inside the gate. The rings and the Hare are in view past the gate posts.
+- **Tests:** `MillRunTests` 11 of 11, three of them new. No other suite was rerun, because only a test file changed.
+- **Evidence** in [claude-status/2026-12-22-hare-repeat/](claude-status/2026-12-22-hare-repeat/): `a0` to `a6` show the hit, `b2` to `b7` the defeat. `timing-hit.csv` and `timing-cancelled.csv` give the time, health and hit count of every picture. The players were placed near the circle for the pictures; player 1 then ran in on the keyboard. The wipe is covered by a test only.
+- **Worth a look:** the repeat's violet ghost stands inside the Hare's own body, so the Hare itself seems to turn violet. It reads as "something is still coming", but not clearly as an echo.
+- **Next:** the defence captures for R03, one each for dodge and parry, with a miss and a retry.
+
+**Commit scope:** the same [manifest](claude-status/2026-12-22-bells/manifest.txt) as the twin bells, updated for this change.

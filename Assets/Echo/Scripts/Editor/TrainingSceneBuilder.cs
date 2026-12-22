@@ -1,3 +1,4 @@
+using Echo.Combat;
 using Echo.Session;
 using Echo.Training;
 using UnityEditor;
@@ -8,7 +9,7 @@ using UnityEngine.SceneManagement;
 namespace Echo.Editor
 {
     /// <summary>
-    /// Generates the training ground: a walled floor with training dummies, pillars to bait the Bulwark's charge into,
+    /// Generates the training ground: a walled floor with training dummies, one behind a turning shield, pillars to bait the Bulwark's charge into,
     /// and the click-to-place enemy panel (<see cref="TrainingSpawner"/>).
     /// Run with -executeMethod Echo.Editor.TrainingSceneBuilder.Build (it also rebuilds the shared prefabs).
     /// </summary>
@@ -44,6 +45,8 @@ namespace Echo.Editor
             ArenaSceneBuilder.CreateTrainingDummy("Training Dummy B", new Vector3(0f, 0f, -10f), dummyMaterial);
             ArenaSceneBuilder.CreateTrainingDummy("Training Dummy C", new Vector3(4f, 0f, -10f), dummyMaterial);
 
+            CreateShieldedDummy(joinManager, new Vector3(10f, 0f, -7f), dummyMaterial);
+
             var spawnerObject = new GameObject("Training Spawner");
             GameObject marker = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Placement Marker", spawnerObject.transform, assets.StartCircle);
             marker.transform.localScale = new Vector3(1.4f, 0.02f, 1.4f);
@@ -63,6 +66,30 @@ namespace Echo.Editor
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Training ground written to {ScenePath}");
+        }
+
+        /// <summary>A dummy behind a shield that turns to face you: something to strike from behind with an echo or a partner.</summary>
+        static void CreateShieldedDummy(PlayerJoinManager joinManager, Vector3 position, Material material)
+        {
+            var root = new GameObject("Shielded Dummy");
+            root.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, -90f, 0f));
+            TrainingDummy dummy = ArenaSceneBuilder.CreateTrainingDummy("Dummy", position, material);
+            Object.DestroyImmediate(dummy.GetComponent<Collider>());
+            dummy.transform.SetParent(root.transform, true);
+            var body = root.AddComponent<CapsuleCollider>();
+            body.radius = 0.5f;
+            body.height = 1.8f;
+            body.center = new Vector3(0f, 0.9f, 0f);
+
+            Material plate = ArenaSceneBuilder.LoadOrCreateMaterial("Dummy Shield", new Color(0.2f, 0.32f, 0.6f));
+            GameObject shield = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Shield", root.transform, plate);
+            shield.transform.localPosition = new Vector3(0f, 0.85f, 0.6f);
+            shield.transform.localScale = new Vector3(1.15f, 1.3f, 0.12f);
+
+            var serialized = new SerializedObject(root.AddComponent<ShieldedDummy>());
+            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            serialized.FindProperty("_dummy").objectReferenceValue = dummy;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

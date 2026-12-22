@@ -1,0 +1,61 @@
+using System;
+using Echo.Combat;
+using UnityEngine;
+
+namespace Echo.World
+{
+    /// <summary>A bell that a sword, or an echo's sword, can ring. Swings away from the blow and settles.</summary>
+    public sealed class StrikeBell : MonoBehaviour, IHittable
+    {
+        [Tooltip("Turns about its local X at the axle.")]
+        [SerializeField] Transform _bell;
+
+        [Tooltip("First swing after a strike (degrees).")]
+        [SerializeField] float _swing = 26f;
+
+        [Tooltip("Swings per second.")]
+        [SerializeField] float _rate = 1.5f;
+
+        [Tooltip("How long until it hangs still (s).")]
+        [SerializeField] float _settleTime = 2.2f;
+
+        Quaternion _rest;
+        float _sinceStrike = float.MaxValue;
+        float _side = 1f;
+
+        /// <summary>Raised once per swing that reaches it.</summary>
+        public event Action<StrikeBell> Struck;
+
+        public int Strikes { get; private set; }
+
+        /// <summary>Not a foe: it earns no echo charge, and an echo keeps to its recorded path beside it.</summary>
+        public bool IsFoe => false;
+
+        void Awake()
+        {
+            _rest = _bell.localRotation;
+        }
+
+        public bool ReceiveHit(in HitInfo hit)
+        {
+            Strikes++;
+            _sinceStrike = 0f;
+            _side = Vector3.Dot(hit.Direction, transform.forward) >= 0f ? -1f : 1f;
+            Struck?.Invoke(this);
+            return false;
+        }
+
+        void Update()
+        {
+            if (_sinceStrike >= _settleTime)
+            {
+                return;
+            }
+
+            _sinceStrike += Time.deltaTime;
+            float left = Mathf.Clamp01(1f - _sinceStrike / _settleTime);
+            float angle = _side * _swing * left * left * Mathf.Sin(_sinceStrike * _rate * Mathf.PI * 2f);
+            _bell.localRotation = _rest * Quaternion.Euler(angle, 0f, 0f);
+        }
+    }
+}

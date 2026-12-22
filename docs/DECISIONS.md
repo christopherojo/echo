@@ -523,5 +523,14 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Subtitles** sit on a dark strip fitted to the text (`Caption`), because pale paving hid them.
 - **Not included:** interiors, buying, talking, combat, or any new story.
 
+## D45 — Twin bells: a test stage for the planted echo (2026-12-22, awaiting playtest)
+- **Source:** `docs/production/tasks/005-lock.md`, sheets `saltcoast/03-twin-bells.png` and `04-pincer.png`, and ChatGPT's tide lock kit. It is its own scene, `Assets/Echo/Scenes/TideLock.unity`, opened from the title screen. It is **not in the campaign**. When players get the echo there is still the owner's decision.
+- **The rule:** each bell sounds for 0.7 s after a strike. When both sound at once the gate opens for good. Alone, your echo strikes the first bell while you strike the second. With two players, take a bell each; no echo needed.
+- **Bells 9 m apart with 0.7 s, not the brief's 5 m with 1.2 s.** By my estimate, at 5 m one player standing between the bells can cut both ways in about 0.4 s and never needs the echo. At 9 m the fastest solo attempt I scripted took 0.77 s (a jumping cut, then a roll into a lunge). Moving the bells or changing attack speeds means measuring again.
+- **A miss costs only the try.** A spring in the court gives a charge to a player who has none, so nobody gets stuck. After two misses a hint explains the echo, or tells two players to take a bell each.
+- **Bells are not foes** (`IHittable.IsFoe`): striking them earns no charge, and an echo doesn't turn toward them.
+- **Turning shield:** a practice dummy in the training ground turns its shield to the nearest player. An echo or a partner can strike it from behind. It is a test target, not an enemy design.
+- **Holding an enemy still, measured before changing anything:** one Lunger with its health made endless for the test, 60 s each. Heavy attacks alone stop every attack it tries, with or without echoes. Light combos let about 20 attacks through: one player without echoes, one with, and two with. So the echo adds no lock of its own. A real Lunger dies to the second heavy, so this matters only for a tougher enemy that staggers the same way. No values were changed.
+
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

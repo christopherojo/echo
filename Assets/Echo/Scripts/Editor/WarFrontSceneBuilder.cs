@@ -157,13 +157,13 @@ namespace Echo.Editor
             serialized.FindProperty("_nextScene").stringValue = nextScene;
             serialized.FindProperty("_arena").objectReferenceValue = arena;
             serialized.FindProperty("_endText").stringValue = endText;
-            serialized.FindProperty("_message").objectReferenceValue = Caption(hud.transform, "Stage Exit Message", 1f, -150f);
+            serialized.FindProperty("_message").objectReferenceValue = CreateCaption(hud.transform, "Stage Exit Message", 1f, -150f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return exit;
         }
 
         /// <summary>One centred line of the HUD, <paramref name="offset"/> from the top (1) or bottom (0) edge. Hidden until used.</summary>
-        static Echo.UI.Caption Caption(Transform hud, string name, float edge, float offset)
+        internal static Echo.UI.Caption CreateCaption(Transform hud, string name, float edge, float offset)
         {
             Image strip = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
             strip.transform.SetParent(hud, false);
@@ -542,7 +542,7 @@ namespace Echo.Editor
             var serialized = new SerializedObject(cue);
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serialized.FindProperty("_sentry").objectReferenceValue = sentry;
-            serialized.FindProperty("_subtitle").objectReferenceValue = Caption(hud.transform, "Subtitle", 0f, 210f);
+            serialized.FindProperty("_subtitle").objectReferenceValue = CreateCaption(hud.transform, "Subtitle", 0f, 210f);
             serialized.FindProperty("_animator").objectReferenceValue = animator;
             serialized.FindProperty("_watch").objectReferenceValue = Clip("Watch");
             serialized.FindProperty("_notice").objectReferenceValue = Clip("Notice");

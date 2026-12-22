@@ -23,12 +23,13 @@ namespace Echo.Combat
         }
 
         /// <summary>Hits every target inside that is not in <paramref name="alreadyHit"/> yet. True if any was hit.</summary>
+        /// <param name="hitFoe">True if any of them was a foe.</param>
         /// <param name="stoppedAttack">True if that stopped any target's attack.</param>
-        public bool Apply(Collider[] buffer, HashSet<IHittable> alreadyHit, out bool stoppedAttack)
+        public bool Apply(Collider[] buffer, HashSet<IHittable> alreadyHit, out bool hitFoe, out bool stoppedAttack)
         {
             int count = Physics.OverlapBoxNonAlloc(Center, Size * 0.5f, buffer, Rotation, Physics.AllLayers, QueryTriggerInteraction.Collide);
             bool landed = false;
-            stoppedAttack = false;
+            hitFoe = stoppedAttack = false;
             for (int i = 0; i < count; i++)
             {
                 var target = buffer[i].GetComponentInParent<IHittable>();
@@ -38,6 +39,7 @@ namespace Echo.Combat
                 }
 
                 stoppedAttack |= target.ReceiveHit(Hit);
+                hitFoe |= target.IsFoe;
                 landed = true;
             }
 

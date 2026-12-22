@@ -190,6 +190,11 @@ namespace Echo.Editor
                 scenes.Add(new EditorBuildSettingsScene(TrainingSceneBuilder.ScenePath, true));
             }
 
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(TideLockSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(TideLockSceneBuilder.ScenePath, true));
+            }
+
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
@@ -489,7 +494,7 @@ namespace Echo.Editor
             return material;
         }
 
-        internal static void CreateTrainingDummy(string name, Vector3 position, Material material)
+        internal static TrainingDummy CreateTrainingDummy(string name, Vector3 position, Material material)
         {
             var root = new GameObject(name);
             root.transform.position = position;
@@ -514,6 +519,7 @@ namespace Echo.Editor
             var serialized = new SerializedObject(dummy);
             serialized.FindProperty("_visual").objectReferenceValue = visual;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return dummy;
         }
 
         internal static GameObject CreateVisual(PrimitiveType shape, string name, Transform parent, Material material)

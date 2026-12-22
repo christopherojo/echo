@@ -158,7 +158,7 @@ namespace Echo.Echoes
             HitInfo hit = recorded.Hit;
             var weaker = new HitInfo(hit.Damage * _config.DamageScale, hit.Kind, hit.StepIndex, hit.Direction, hit.HitStop, hit.IsFinisher);
             var hitbox = new SwingHitbox(recorded.SwingId, recorded.Center + _slide, recorded.Rotation, recorded.Size, weaker);
-            hitbox.Apply(_overlaps, _hitThisSwing, out _);
+            hitbox.Apply(_overlaps, _hitThisSwing, out _, out _);
         }
 
         /// <summary>Aim help: drift toward an enemy just before and during a swing, and back to the recorded path after it.</summary>
@@ -190,7 +190,8 @@ namespace Echo.Echoes
             float best = float.MaxValue;
             for (int i = 0; i < count; i++)
             {
-                if (_overlaps[i].GetComponentInParent<IHittable>() == null)
+                var candidate = _overlaps[i].GetComponentInParent<IHittable>();
+                if (candidate == null || !candidate.IsFoe)
                 {
                     continue;
                 }

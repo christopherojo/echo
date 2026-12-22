@@ -125,6 +125,23 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void Refill_GivesOneToAPlayerWithNone_AndKeepsWhatTheyHadEarned()
+        {
+            _config.StartCharges = 1;
+            _config.MaxCharges = 2;
+            _config.PartsPerCharge = 3;
+            var charges = new EchoCharges(_config);
+            Assert.That(charges.Refill(), Is.False, "They still have one.");
+            Assert.That(charges.Parts, Is.EqualTo(3));
+
+            charges.TrySpend();
+            charges.Earn(2);
+            Assert.That(charges.Refill(), Is.True);
+            Assert.That(charges.Parts, Is.EqualTo(5));
+            Assert.That(charges.Refill(), Is.False);
+        }
+
+        [Test]
         public void Charges_ThreeThirdsMakeOne_AndStopAtTheLimit()
         {
             _config.StartCharges = 0;
