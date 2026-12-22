@@ -1,0 +1,315 @@
+fileFormatVersion: 2
+guid: 9cfc739627e93634da401444fdbfdeb6
+ModelImporter:
+  serializedVersion: 24200
+  internalIDToNameTable: []
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_bark
+    second: {fileID: 2100000, guid: 68c232f8be35c1f438a744fb52f4efbe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_bloom
+    second: {fileID: 2100000, guid: 826575e2d92b1074d83302d2b37a3417, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_brass
+    second: {fileID: 2100000, guid: b084f62c21fac8a43b9ee36e5ed2feee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_bright
+    second: {fileID: 2100000, guid: e499a8c0d976ca74a88606d1d6a61570, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_bronze
+    second: {fileID: 2100000, guid: f3ccbcf67016b444eaf74de40764bad0, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_chalk
+    second: {fileID: 2100000, guid: 9ab0d6348d0bf2645b81de0514bd63fb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_cool
+    second: {fileID: 2100000, guid: 763f53b2465e3044d8814fbf86497726, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_joint
+    second: {fileID: 2100000, guid: 7b086c16729c48745aeb4faafc931f22, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_leaf
+    second: {fileID: 2100000, guid: a758bd0b1fd758947a97ba39a3786287, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_moss
+    second: {fileID: 2100000, guid: 2bc6234c80cf43b439dee3281466a78d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_oak
+    second: {fileID: 2100000, guid: 569e6e5a5929cb740aecef79ad5b8649, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_pale
+    second: {fileID: 2100000, guid: 8065eb97023ab2343b8fbc22b6c99a05, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_pear
+    second: {fileID: 2100000, guid: 5b8d0d8d0d301324facc61fffcea0bfc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_petal
+    second: {fileID: 2100000, guid: 551d279aea063914a8bb25081fe03df7, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_stone
+    second: {fileID: 2100000, guid: fc515c59a0de2774da1fe8bb971d0ebe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AW_wood
+    second: {fileID: 2100000, guid: 146b24d5ec14de640b1ab34495c9e134, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AX_chalk
+    second: {fileID: 2100000, guid: 9ab0d6348d0bf2645b81de0514bd63fb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AX_cool
+    second: {fileID: 2100000, guid: 763f53b2465e3044d8814fbf86497726, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AX_oak
+    second: {fileID: 2100000, guid: 569e6e5a5929cb740aecef79ad5b8649, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AX_pale
+    second: {fileID: 2100000, guid: 8065eb97023ab2343b8fbc22b6c99a05, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AX_stone
+    second: {fileID: 2100000, guid: fc515c59a0de2774da1fe8bb971d0ebe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AX_water
+    second: {fileID: 2100000, guid: 264dd5d495efa3043bbb0817261f74b8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: AX_wood
+    second: {fileID: 2100000, guid: 146b24d5ec14de640b1ab34495c9e134, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_brass
+    second: {fileID: 2100000, guid: b084f62c21fac8a43b9ee36e5ed2feee, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_bright
+    second: {fileID: 2100000, guid: e499a8c0d976ca74a88606d1d6a61570, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_chalk
+    second: {fileID: 2100000, guid: 9ab0d6348d0bf2645b81de0514bd63fb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_cliff
+    second: {fileID: 2100000, guid: a2131e48df736af40a1e39225aaffa15, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_cool
+    second: {fileID: 2100000, guid: 763f53b2465e3044d8814fbf86497726, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_dawn
+    second: {fileID: 2100000, guid: 1246f9e6886160f45b14df23ffeae85a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_goldcloth
+    second: {fileID: 2100000, guid: 5ecb01295852eca4a9d2113e52a41315, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_ice
+    second: {fileID: 2100000, guid: 06b22071a654dd145a8a8db7174c18c3, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_meadow
+    second: {fileID: 2100000, guid: e77e25342ccf36e45b2a4130dfce09eb, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_moss
+    second: {fileID: 2100000, guid: 2bc6234c80cf43b439dee3281466a78d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_oak
+    second: {fileID: 2100000, guid: 569e6e5a5929cb740aecef79ad5b8649, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_pale
+    second: {fileID: 2100000, guid: 8065eb97023ab2343b8fbc22b6c99a05, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_pear
+    second: {fileID: 2100000, guid: 5b8d0d8d0d301324facc61fffcea0bfc, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_pearl
+    second: {fileID: 2100000, guid: 18aa4c2a451f2604fadd5bf33c291571, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_root
+    second: {fileID: 2100000, guid: db5dbc013db24a0449055d4d2c06400c, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_stone
+    second: {fileID: 2100000, guid: fc515c59a0de2774da1fe8bb971d0ebe, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_violet
+    second: {fileID: 2100000, guid: 5884f22fa239ff04f9aba8e92364c104, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: FB_wood
+    second: {fileID: 2100000, guid: 146b24d5ec14de640b1ab34495c9e134, type: 2}
+  materials:
+    materialImportMode: 1
+    materialName: 0
+    materialSearch: 1
+    materialLocation: 1
+  animations:
+    legacyGenerateAnimations: 4
+    bakeSimulation: 0
+    resampleCurves: 1
+    optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
+    motionNodeName: 
+    animationImportErrors: 
+    animationImportWarnings: 
+    animationRetargetingWarnings: 
+    animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
+    animationCompression: 1
+    animationRotationError: 0.5
+    animationPositionError: 0.5
+    animationScaleError: 0.5
+    animationWrapMode: 0
+    extraExposedTransformPaths: []
+    extraUserProperties: []
+    clipAnimations: []
+    isReadable: 0
+  meshes:
+    lODScreenPercentages: []
+    globalScale: 1
+    meshCompression: 0
+    addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 1
+    importVisibility: 1
+    importBlendShapes: 0
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 1
+    fileIdsGeneration: 2
+    swapUVChannels: 0
+    generateSecondaryUV: 0
+    useFileUnits: 1
+    keepQuads: 0
+    weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 0
+    secondaryUVAngleDistortion: 8
+    secondaryUVAreaDistortion: 15.000001
+    secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 1
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
+    secondaryUVPackMargin: 4
+    useFileScale: 1
+    strictVertexDataChecks: 0
+  tangentSpace:
+    normalSmoothAngle: 60
+    normalImportMode: 0
+    tangentImportMode: 3
+    normalCalculationMode: 4
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 0
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
+  importAnimation: 0
+  humanDescription:
+    serializedVersion: 3
+    human: []
+    skeleton: []
+    armTwist: 0.5
+    foreArmTwist: 0.5
+    upperLegTwist: 0.5
+    legTwist: 0.5
+    armStretch: 0.05
+    legStretch: 0.05
+    feetSpacing: 0
+    globalScale: 1
+    rootMotionBoneName: 
+    hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 1
+  lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
+  animationType: 0
+  humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 1
+  importBlendShapeDeformPercent: 1
+  remapMaterialsIfMaterialImportModeIsNone: 0
+  additionalBone: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

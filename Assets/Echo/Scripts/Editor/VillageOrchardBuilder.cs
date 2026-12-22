@@ -1,0 +1,363 @@
+using System.Collections.Generic;
+using System.IO;
+using Echo.Arena;
+using Echo.Session;
+using Echo.World;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Echo.Editor
+{
+    /// <summary>
+    /// The road past the Fractured Bridge (docs/gameplay/opening/CLAUDE_NEXT.md): the Forgotten Village
+    /// (Art/Blender/ForgottenVillage) with its looping villagers and the open cottage, then the entry to Orchard Crossing
+    /// with one fight against the existing enemies and a safe end before the mill. Collision is invisible and simple;
+    /// the art is the picture. Called by <see cref="TutorialStretchBuilder"/>.
+    /// </summary>
+    public static class VillageOrchardBuilder
+    {
+        public const string VillageFolder = "Assets/Echo/Art/Environments/ForgottenVillage";
+        public const string VillagePath = VillageFolder + "/Village.fbx";
+        public const string VillagersFolder = "Assets/Echo/Art/Characters/Villagers";
+        public const string OrchardFolder = "Assets/Echo/Art/Environments/OrchardCrossing";
+        public const string FightConfigPath = "Assets/Echo/Config/Orchard/OrchardFight.asset";
+        public const string VillageRootName = "Forgotten Village";
+        public const string OrchardRootName = "Orchard Crossing";
+
+        const string VillageSource = "Art/Blender/ForgottenVillage/Village.fbx";
+        const string ActorsSource = "Art/Blender/ForgottenVillage/Actors";
+        const string OrchardSource = "Art/Blender/OrchardCrossing/FBX";
+
+        static readonly string[] OrchardModules = { "OC_Paving_A", "OC_Paving_B", "OC_PearTree", "OC_HarvestBasket", "OC_FallenPears", "OC_MillWheel", "OC_Parapet" };
+
+        /// <summary>Villagers from Art/Blender/ForgottenVillage/actors.json: where each repeats its chore, and its facing.</summary>
+        public static readonly (string Name, Vector3 Position, float Yaw)[] Villagers =
+        {
+            ("PearSeller", new Vector3(9.88f, 0f, 130.1f), 90f),
+            ("Baker", new Vector3(16.14f, 0f, 129f), -90f),
+            ("Gardener", new Vector3(16.55f, 0f, 141f), -90f),
+            ("Host", new Vector3(20.79f, 0.04f, 137.73f), -90f),
+            ("Visitor", new Vector3(17.28f, 0.045f, 137f), -90f),
+        };
+
+        /// <summary>The market street, ground X 3-23, Z 120-152.</summary>
+        public static readonly Rect Village = Blockout.Area(3f, 23f, 120f, 152f);
+
+        /// <summary>The open cottage on the right; its interior runs east to the rear wall.</summary>
+        public static readonly Rect Cottage = Blockout.Area(18.6f, 24.6f, 133.93f, 140.07f);
+
+        /// <summary>Orchard Crossing's first stretch: a walled path, the fight court, and the way on toward the mill.</summary>
+        public static readonly Rect[] Orchard =
+        {
+            Blockout.Area(9f, 17f, 152f, 162f),
+            Blockout.Area(5f, 21f, 162f, 182f),
+            Blockout.Area(11f, 15f, 182f, MillToSaltcoastBuilder.CourtSouthZ), // on into the mill court
+        };
+
+        public static readonly Vector3 FightCentre = new Vector3(13f, 0f, 167f);
+
+        /// <summary>Where Stage 02's orchard ended; the corridor (X 11-15) now runs on into the mill court.</summary>
+        public const float OrchardEndZ = 197f;
+
+        public static void ImportAssets()
+        {
+            MillToSaltcoastBuilder.ImportAssets();
+            AwakeningSceneBuilder.ImportLayout(VillageSource, VillagePath);
+            if (Directory.Exists(ActorsSource))
+            {
+                foreach (string source in Directory.GetFiles(ActorsSource, "*.fbx"))
+                {
+                    string destination = $"{VillagersFolder}/{Path.GetFileName(source)}";
+                    if (TutorialStretchBuilder.CopyIfChanged(source.Replace('\\', '/'), destination))
+                    {
+                        TutorialStretchBuilder.ImportClips(destination, loop: true);
+                    }
+                }
+            }
+
+            foreach (string module in OrchardModules)
+            {
+                string source = $"{OrchardSource}/{module}.fbx";
+                if (File.Exists(source))
+                {
+                    AwakeningSceneBuilder.ImportLayout(source, $"{OrchardFolder}/{module}.fbx");
+                }
+            }
+        }
+
+        /// <summary>Builds the village and the Orchard entry; returns their scenery roots (for the camera's occlusion fade).</summary>
+        internal static GameObject[] Build(SharedAssets assets, PlayerJoinManager joinManager, GameObject hud, Transform tutorialRoot)
+        {
+            GameObject village = AwakeningSceneBuilder.PlaceLayout(VillagePath, VillageRootName);
+            DressVillage(village, joinManager);
+            BuildVillageCollision(tutorialRoot);
+            PlaceVillagers(tutorialRoot);
+
+            GameObject orchard = new GameObject(OrchardRootName);
+            DressOrchard(orchard.transform, assets);
+            WaveArena fight = BuildOrchard(orchard.transform, tutorialRoot, assets, joinManager);
+            ArenaSceneBuilder.AddArenaHud(hud, new[] { fight }, showStartPrompt: false);
+            GameObject[] onward = MillToSaltcoastBuilder.Build(assets, joinManager, hud, tutorialRoot);
+            return new[] { village, orchard, onward[0], onward[1] };
+        }
+
+        // ---- Village ----------------------------------------------------------------------------------------------
+
+        static void DressVillage(GameObject village, PlayerJoinManager joinManager)
+        {
+            Material memory = AwakeningSceneBuilder.MemoryMaterial();
+            var reveal = new List<Object>();
+            foreach (Renderer renderer in village.GetComponentsInChildren<Renderer>(true))
+            {
+                Vector3 centre = renderer.bounds.center;
+                bool roof = renderer.name.StartsWith("FV_Roof");
+
+                // The one impossible roof over the western ruin is a memory.
+                if (roof && Mathf.Abs(centre.z - 141f) < 3.5f && centre.x < 12f)
+                {
+                    var materials = new Material[renderer.sharedMaterials.Length];
+                    for (int i = 0; i < materials.Length; i++)
+                    {
+                        materials[i] = memory;
+                    }
+
+                    renderer.sharedMaterials = materials;
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                bool overCottage = centre.x > Cottage.xMin - 0.8f && centre.x < Cottage.xMax + 0.8f
+                    && centre.z > Cottage.yMin && centre.z < Cottage.yMax;
+                if (overCottage && (roof || renderer.name.StartsWith("FV_BlueArch")))
+                {
+                    reveal.Add(renderer);
+                }
+            }
+
+            var interior = village.AddComponent<InteriorReveal>();
+            var serialized = new SerializedObject(interior);
+            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            serialized.FindProperty("_interior").boundsValue = new Bounds(
+                new Vector3(Cottage.center.x, 1f, Cottage.center.y), new Vector3(Cottage.width, 4f, Cottage.height));
+            SerializedProperty list = serialized.FindProperty("_hideWhileInside");
+            list.arraySize = reveal.Count;
+            for (int i = 0; i < reveal.Count; i++)
+            {
+                list.GetArrayElementAtIndex(i).objectReferenceValue = reveal[i];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            if (reveal.Count == 0)
+            {
+                Debug.LogWarning("[Echo] No cottage roof or arch found over the open cottage; nothing fades when players go in.");
+            }
+        }
+
+        static void BuildVillageCollision(Transform root)
+        {
+            Transform collision = new GameObject("Village Collision").transform;
+            collision.SetParent(root, false);
+            Blockout.Floor(collision, Village);
+            Blockout.Floor(collision, Blockout.Area(Village.xMax, Cottage.xMax, Cottage.yMin, Cottage.yMax), "Cottage Floor");
+
+            Vector3 inside = new Vector3(Village.center.x, 0f, Village.center.y);
+            Blockout.Edge(collision, Village, Village.yMin, new[] { new Vector2(11f, 15f) });
+            Blockout.Edge(collision, Village, Village.yMax, new[] { new Vector2(Orchard[0].xMin, Orchard[0].xMax) });
+            Blockout.Rail(collision, new Vector3(Village.xMin, 0f, Village.yMin), new Vector3(Village.xMin, 0f, Village.yMax), inside, "Rail West");
+            Blockout.Rail(collision, new Vector3(Village.xMax, 0f, Village.yMin), new Vector3(Village.xMax, 0f, Cottage.yMin), inside, "Rail East");
+            Blockout.Rail(collision, new Vector3(Village.xMax, 0f, Cottage.yMax), new Vector3(Village.xMax, 0f, Village.yMax), inside, "Rail East");
+
+            // Closed homes, the ruin, the backs of the stalls and the handcart.
+            Blockout.Solid(collision, "House West 125", Blockout.Area(3f, 7.4f, 121.93f, 128.07f));
+            Blockout.Solid(collision, "House West 133", Blockout.Area(3f, 7.4f, 129.93f, 136.07f));
+            Blockout.Solid(collision, "Ruin West 141", Blockout.Area(3f, 7.4f, 137.96f, 144.04f));
+            Blockout.Solid(collision, "House East 125", Blockout.Area(18.6f, Village.xMax, 121.93f, 128.07f));
+            Blockout.Solid(collision, "House East 145", Blockout.Area(18.6f, Village.xMax, 141.93f, 148.07f));
+            Blockout.Solid(collision, "Pear Stalls", Blockout.Area(7.4f, 9.7f, 125.6f, 131.4f), 1.2f);
+            Blockout.Solid(collision, "Ruin Counter", Blockout.Area(7.4f, 9.7f, 136.2f, 137.8f), 1.2f);
+            Blockout.Solid(collision, "Baker Stall", Blockout.Area(16.5f, 18.6f, 127.8f, 130.2f), 1.2f);
+            Blockout.Solid(collision, "Handcart", Blockout.Area(8.3f, 9.9f, 123.3f, 124.7f), 1.2f);
+
+            // The open cottage: walls round its interior, a doorway under the blue arch, the table and hearth inside.
+            Vector3 room = new Vector3(Cottage.center.x, 0f, Cottage.center.y);
+            Blockout.Rail(collision, new Vector3(Cottage.xMin, 0f, Cottage.yMin), new Vector3(Cottage.xMax, 0f, Cottage.yMin), room, "Cottage South");
+            Blockout.Rail(collision, new Vector3(Cottage.xMin, 0f, Cottage.yMax), new Vector3(Cottage.xMax, 0f, Cottage.yMax), room, "Cottage North");
+            Blockout.Rail(collision, new Vector3(Cottage.xMax, 0f, Cottage.yMin), new Vector3(Cottage.xMax, 0f, Cottage.yMax), room, "Cottage Back");
+            Vector3 street = room + Vector3.left * 10f;
+            Blockout.Rail(collision, new Vector3(Cottage.xMin, 0f, Cottage.yMin), new Vector3(Cottage.xMin, 0f, 135.9f), street, "Cottage Front");
+            Blockout.Rail(collision, new Vector3(Cottage.xMin, 0f, 138.1f), new Vector3(Cottage.xMin, 0f, Cottage.yMax), street, "Cottage Front");
+            Blockout.Solid(collision, "Supper Table", Blockout.Area(21.5f, 22.5f, 136.1f, 137.9f), 0.8f);
+            Blockout.Solid(collision, "Hearth", Blockout.Area(23.5f, Cottage.xMax, 136.2f, 137.8f), 1.2f);
+
+            // The pear gate: pickets either side of the baskets.
+            Vector3 north = new Vector3(13f, 0f, 146f);
+            Blockout.Rail(collision, new Vector3(Village.xMin, 0f, 148f), new Vector3(10.6f, 0f, 148f), north, "Picket West");
+            Blockout.Rail(collision, new Vector3(15.4f, 0f, 148f), new Vector3(Village.xMax, 0f, 148f), north, "Picket East");
+        }
+
+        static void PlaceVillagers(Transform root)
+        {
+            Material lilac = VillagerMaterial();
+            var parent = new GameObject("Villagers").transform;
+            parent.SetParent(root, false);
+            for (int i = 0; i < Villagers.Length; i++)
+            {
+                (string name, Vector3 position, float yaw) = Villagers[i];
+                string path = $"{VillagersFolder}/{name}.fbx";
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                AnimationClip[] clips = TutorialStretchBuilder.LoadClips(path);
+                if (model == null || clips.Length == 0)
+                {
+                    Debug.LogWarning($"[Echo] Villager {name} missing ({path}); skipped.");
+                    continue;
+                }
+
+                // A stationary wrapper; the clip's root bone carries any walking (the visitor's trip to the door and back).
+                var wrapper = new GameObject(name).transform;
+                wrapper.SetParent(parent, false);
+                wrapper.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+                // Exported facing -Z, like the memories: one turn on an axis wrapper the clip never touches.
+                var axis = new GameObject(name + " Axis").transform;
+                axis.SetParent(wrapper, false);
+                axis.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                GameObject instance = TutorialStretchBuilder.InstantiateVisual(model, axis, name + " Model", lilac);
+                Animator animator = instance.AddComponent<Animator>();
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var actor = wrapper.gameObject.AddComponent<LoopingActor>();
+                var serialized = new SerializedObject(actor);
+                serialized.FindProperty("_animator").objectReferenceValue = animator;
+                serialized.FindProperty("_clip").objectReferenceValue = clips[0];
+                serialized.FindProperty("_phase").floatValue = 0.23f * i % 1f;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        static Material VillagerMaterial()
+        {
+            string path = $"{VillagersFolder}/Villager.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material == null)
+            {
+                material = AwakeningSceneBuilder.TransparentLit(new Color(0.64f, 0.5f, 0.77f, 0.72f));
+                material.name = "Villager";
+                ArenaSceneBuilder.EnsureFolder(VillagersFolder);
+                AssetDatabase.CreateAsset(material, path);
+            }
+
+            return material;
+        }
+
+        // ---- Orchard Crossing ---------------------------------------------------------------------------------------
+
+        static WaveArena BuildOrchard(Transform orchard, Transform root, SharedAssets assets, PlayerJoinManager joinManager)
+        {
+            Transform collision = new GameObject("Orchard Collision").transform;
+            collision.SetParent(root, false);
+            foreach (Rect floor in Orchard)
+            {
+                Blockout.Floor(collision, floor);
+            }
+
+            // The north end stays open across the corridor (X 11-15): the mill court continues it.
+            Blockout.Outline(collision, Orchard, Orchard[0], Blockout.Area(11f, 15f, MillToSaltcoastBuilder.CourtSouthZ, 210f));
+            Rect last = Orchard[Orchard.Length - 1];
+
+            var config = ArenaSceneBuilder.LoadOrCreateAsset<WaveConfig>(FightConfigPath, created =>
+            {
+                created.Waves = new[] { new Wave { Lungers = 2 }, new Wave { Lungers = 1, Spitters = 1 } };
+                created.FirstWaveDelay = 0.8f;
+                created.IntermissionTime = 2f;
+                created.StartPadRadius = 5f;
+                created.ClearedBanner = "The orchard is quiet";
+                created.RestartAfterClear = false;
+            });
+
+            var fightRoot = new GameObject("Orchard Fight");
+            fightRoot.transform.SetParent(orchard, false);
+            fightRoot.transform.position = FightCentre;
+            var pad = new GameObject("Trigger").transform;
+            pad.SetParent(fightRoot.transform, false);
+
+            // While the fight runs, the way back and the way on close; they open when it is won.
+            Material gateMaterial = AwakeningSceneBuilder.MemoryMaterial();
+            GameObject entry = ArenaSceneBuilder.CreateBlock("Gate Behind", fightRoot.transform, Vector3.zero, new Vector3(Orchard[0].width, 3f, 0.4f), gateMaterial);
+            entry.transform.position = new Vector3(Orchard[0].center.x, 1.5f, Orchard[1].yMin - 0.3f);
+            GameObject exit = ArenaSceneBuilder.CreateBlock("Gate Ahead", fightRoot.transform, Vector3.zero, new Vector3(last.width, 3f, 0.4f), gateMaterial);
+            exit.transform.position = new Vector3(last.center.x, 1.5f, Orchard[1].yMax + 0.3f);
+            foreach (GameObject gate in new[] { entry, exit })
+            {
+                Blockout.ClearStatic(gate);
+                gate.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                gate.SetActive(false);
+            }
+
+            Vector3[] spawns =
+            {
+                new Vector3(8f, 0f, 177f), new Vector3(18f, 0f, 177f), new Vector3(13f, 0f, 179.5f), new Vector3(10.5f, 0f, 174f),
+            };
+
+            WaveArena arena = ArenaSceneBuilder.CreateEncounter(fightRoot, config, joinManager, assets, pad, spawns, null, new[] { entry, exit });
+            Rect court = Orchard[1];
+            var serialized = new SerializedObject(arena);
+            serialized.FindProperty("_area").boundsValue = new Bounds(new Vector3(court.center.x, 1f, court.center.y), new Vector3(court.width, 4f, court.height));
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return arena;
+        }
+
+        /// <summary>Paving, pear trees, baskets and the mill wheel from the Orchard Crossing kit; dressing only, no collision.</summary>
+        static void DressOrchard(Transform orchard, SharedAssets assets)
+        {
+            GameObject Module(string name) => AssetDatabase.LoadAssetAtPath<GameObject>($"{OrchardFolder}/{name}.fbx");
+            void Place(string module, Vector3 position, float yaw)
+            {
+                GameObject model = Module(module);
+                if (model == null)
+                {
+                    return;
+                }
+
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(model, orchard);
+                instance.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+                foreach (Collider collider in instance.GetComponentsInChildren<Collider>(true))
+                {
+                    Object.DestroyImmediate(collider);
+                }
+            }
+
+            int tile = 0;
+            foreach (Rect floor in Orchard)
+            {
+                for (float x = floor.xMin + 1f; x < floor.xMax; x += 2f)
+                {
+                    for (float z = floor.yMin + 1f; z < floor.yMax; z += 2f)
+                    {
+                        Place(tile++ % 3 == 0 ? "OC_Paving_B" : "OC_Paving_A", new Vector3(x, 0f, z), 90f * (tile % 4));
+                    }
+                }
+            }
+
+            // Low walls along the fight court, pear trees beyond them.
+            Rect court = Orchard[1];
+            for (float z = court.yMin + 1f; z < court.yMax; z += 2f)
+            {
+                Place("OC_Parapet", new Vector3(court.xMin - 0.25f, 0f, z), 90f);
+                Place("OC_Parapet", new Vector3(court.xMax + 0.25f, 0f, z), 90f);
+            }
+
+            foreach (Vector3 tree in new[]
+                     {
+                         new Vector3(6f, 0f, 155f), new Vector3(20f, 0f, 157f), new Vector3(1.5f, 0f, 166f), new Vector3(24.5f, 0f, 168f),
+                         new Vector3(1.5f, 0f, 177f), new Vector3(24.5f, 0f, 179f), new Vector3(8f, 0f, 188f), new Vector3(19f, 0f, 186f),
+                     })
+            {
+                Place("OC_PearTree", tree, tree.x * 37f % 360f);
+            }
+
+            Place("OC_HarvestBasket", new Vector3(6f, 0f, 163.5f), 0f);
+            Place("OC_HarvestBasket", new Vector3(20f, 0f, 180.5f), 30f);
+            Place("OC_FallenPears", new Vector3(7f, 0f, 164.5f), 0f);
+            Place("OC_FallenPears", new Vector3(18.5f, 0f, 172f), 120f);
+        }
+    }
+}

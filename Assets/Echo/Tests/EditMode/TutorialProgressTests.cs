@@ -1,0 +1,459 @@
+using System.Collections.Generic;
+using Echo.Combat;
+using Echo.Tutorial;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace Echo.Tests.EditMode
+{
+    /// <summary>The stretch from the first arch to the Fractured Bridge: sequencing, chains and drills.</summary>
+    public class TutorialProgressTests
+    {
+        const float Dt = 1f / 60f;
+        static readonly float[] Durations = { 3f, 3f, 2.5f, 1.5f, 3f };
+
+        TutorialConfig _config;
+        TutorialProgress _progress;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _config = ScriptableObject.CreateInstance<TutorialConfig>();
+            _progress = new TutorialProgress(_config, Durations);
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            Object.DestroyImmediate(_config);
+        }
+
+        static TutorialPlayer At(int id, float z, bool teleported = false) => new TutorialPlayer(id, new Vector3(0f, 0f, z), teleported);
+
+        void Tick(params TutorialPlayer[] players) => _progress.Tick(Dt, players, true, false);
+
+        void Run(float seconds, params TutorialPlayer[] players)
+        {
+            for (float t = 0f; t < seconds; t += Dt)
+            {
+                Tick(players);
+            }
+        }
+
+        /// <summary>Walks player 1 from one Z to another in small steps.</summary>
+        void Walk(float from, float to, params TutorialPlayer[] others)
+        {
+            var players = new List<TutorialPlayer>(others);
+            players.Insert(0, At(1, from));
+            for (float z = from; z <= to; z += 0.1f)
+            {
+                players[0] = At(1, z);
+                _progress.Tick(Dt, players, true, false);
+            }
+
+            players[0] = At(1, to);
+            _progress.Tick(Dt, players, true, false);
+        }
+
+        [Test]
+        public void Pursuit_WaitsForTheFirstArch()
+        {
+            _progress.Tick(Dt, new[] { At(1, 12f) }, false, false);
+            _progress.Tick(Dt, new[] { At(1, 14f) }, false, false);
+            Assert.That(_progress.PhaseOf(Lesson.Pursuit), Is.EqualTo(LessonPhase.Waiting));
+
+            // The partner comes through the arch later: the leader, already past 13, still starts it.
+            _progress.Tick(Dt, new[] { At(1, 14f) }, true, false);
+            Assert.That(_progress.PhaseOf(Lesson.Pursuit), Is.Not.EqualTo(LessonPhase.Waiting));
+        }
+
+        [Test]
+        public void Pursuit_StartsOnCrossing_PlaysOnce_ThenCompletesAt32()
+        {
+            Walk(12f, 13.5f);
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Pursuit));
+            Assert.That(_progress.DemoCount(Lesson.Pursuit), Is.EqualTo(1));
+            Run(3.2f, At(1, 13.5f));
+            Assert.That(_progress.Demo, Is.Null, "Non-looping.");
+            Assert.That(_progress.DemoCount(Lesson.Pursuit), Is.EqualTo(1));
+
+            Walk(13.5f, 32.5f);
+            Assert.That(_progress.IsDone(Lesson.Pursuit), Is.True);
+        }
+
+        [Test]
+        public void Stage_IsHeld_WhileTheOpeningGuideFades()
+        {
+            _progress.Tick(Dt, new[] { At(1, 12f) }, true, true);
+            _progress.Tick(Dt, new[] { At(1, 13.5f) }, true, true);
+            _progress.Tick(Dt, new[] { At(1, 13.5f) }, true, true);
+            Assert.That(_progress.Demo, Is.Null);
+            Tick(At(1, 13.5f));
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Pursuit), "Starts once the guide has gone.");
+        }
+
+        [Test]
+        public void TeleportPastATrigger_IsNotACrossing()
+        {
+            Tick(At(1, 12f));
+            Tick(At(1, 40f, teleported: true));
+            Assert.That(_progress.PhaseOf(Lesson.Pursuit), Is.EqualTo(LessonPhase.Waiting));
+            Assert.That(_progress.PhaseOf(Lesson.Combo), Is.EqualTo(LessonPhase.Waiting));
+            Assert.That(_progress.CheckpointReached, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void LongTick_SkippingTriggers_StillCountsThem()
+        {
+            Tick(At(1, 12f));
+            Tick(At(1, 35f));
+            Assert.That(_progress.PhaseOf(Lesson.Pursuit), Is.Not.EqualTo(LessonPhase.Waiting));
+            Assert.That(_progress.PhaseOf(Lesson.Combo), Is.Not.EqualTo(LessonPhase.Waiting));
+            Assert.That(_progress.IsDone(Lesson.Pursuit), Is.True);
+            Assert.That(_progress.CheckpointReached, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void NeverTwoMemoriesAtOnce_TheNextWaitsItsTurn()
+        {
+            Walk(12f, 13.5f);
+            Tick(At(1, 33f));
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Pursuit));
+            Assert.That(_progress.PhaseOf(Lesson.Combo), Is.EqualTo(LessonPhase.Queued));
+            Run(3.1f, At(1, 33f));
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Combo), "The combo memory follows the pursuit.");
+            Assert.That(_progress.IsDone(Lesson.Pursuit), Is.True);
+        }
+
+        [Test]
+        public void Memory_WaitsBrieflyForAFarPartner()
+        {
+            Walk(30f, 32.5f, At(2, 14f));
+            Assert.That(_progress.Demo, Is.Null, "Partner far behind.");
+            Run(_config.PartyWait + 0.1f, At(1, 32.5f), At(2, 14f));
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Combo), "But not for long.");
+            Assert.That(_progress.HasWatched(Lesson.Combo, 1), Is.True);
+            Assert.That(_progress.HasWatched(Lesson.Combo, 2), Is.False);
+        }
+
+        [Test]
+        public void SlowerPlayer_GetsAReplay_WhenTheyArrive()
+        {
+            Walk(30f, 32.5f, At(2, 14f));
+            Run(_config.PartyWait + 3.2f, At(1, 32.5f), At(2, 14f));
+            Assert.That(_progress.Demo, Is.Null);
+            Tick(At(1, 32.5f), At(2, 31.9f, teleported: true));
+            Tick(At(1, 32.5f), At(2, 32.1f));
+            Tick(At(1, 32.5f), At(2, 32.1f));
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Combo));
+            Assert.That(_progress.DemoCount(Lesson.Combo), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Combo_IdleAfterTheMemory_ComesBackAfterFiveSeconds_ThenHint()
+        {
+            Walk(30f, 32.5f);
+            while (_progress.Demo != null)
+            {
+                Tick(At(1, 33f));
+            }
+
+            Assert.That(_progress.PhaseOf(Lesson.Combo), Is.EqualTo(LessonPhase.Practising));
+            Assert.That(_config.ReminderIdle, Is.EqualTo(5f));
+            Run(_config.ReminderIdle - 0.2f, At(1, 33f));
+            Assert.That(_progress.Demo, Is.Null, "Not before five seconds.");
+            Run(0.3f, At(1, 33f));
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Combo), "Plays once more.");
+            Run(3.1f + _config.ReminderIdle + 0.1f, At(1, 33f));
+            Assert.That(_progress.HintVisible(Lesson.Combo), Is.True);
+            _progress.ReportActivity(Lesson.Combo);
+            Assert.That(_progress.HintVisible(Lesson.Combo), Is.False);
+        }
+
+        [Test]
+        public void Reminder_ProgressResetsTheWait_MissesAndWanderingDoNot()
+        {
+            Walk(30f, 32.5f);
+            Run(3.1f, At(1, 33f));
+            Run(3f, At(1, 33f));
+            _progress.ReportActivity(Lesson.Combo); // a new combo step
+            Run(3f, At(1, 34f));
+            Assert.That(_progress.Demo, Is.Null, "The step restarted the five seconds.");
+            Run(2.1f, At(1, 36f));
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Combo), "Moving about is not progress.");
+        }
+
+        [Test]
+        public void Reminder_WaitsForACommittedStrike_AndStopsWhenPassedOrAway()
+        {
+            Walk(30f, 32.5f);
+            Run(3.1f, At(1, 33f));
+            _progress.HoldReplays = true;
+            Run(_config.ReminderIdle + 1f, At(1, 33f));
+            Assert.That(_progress.Demo, Is.Null, "Held while a strike is committed.");
+            _progress.HoldReplays = false;
+            Tick(At(1, 33f));
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Combo), "Then it plays.");
+            Run(3.2f, At(1, 33f));
+            _progress.ReportSuccess(Lesson.Combo);
+            Run(_config.ReminderIdle * 2f, At(1, 33f));
+            Assert.That(_progress.Demo, Is.Null, "No reminders once passed.");
+        }
+
+        [Test]
+        public void OneSuccess_OpensTheWay()
+        {
+            Walk(30f, 32.5f);
+            Assert.That(_progress.IsSeamOpen(Lesson.Combo), Is.False);
+            _progress.ReportSuccess(Lesson.Combo);
+            Assert.That(_progress.IsSeamOpen(Lesson.Combo), Is.True);
+            Assert.That(_progress.IsDone(Lesson.Combo), Is.True);
+        }
+
+        [Test]
+        public void SuccessBeforeTheTrigger_DoesNothing()
+        {
+            _progress.ReportSuccess(Lesson.Dodge);
+            Assert.That(_progress.IsSeamOpen(Lesson.Dodge), Is.False);
+        }
+
+        [Test]
+        public void TwoMisses_HintAndOpenTheWay_WithoutPassing()
+        {
+            Walk(30f, 68.5f);
+            Assert.That(_progress.ReportMiss(Lesson.Parry, 1), Is.False);
+            Assert.That(_progress.IsSeamOpen(Lesson.Parry), Is.False);
+            Assert.That(_progress.ReportMiss(Lesson.Parry, 1), Is.True);
+            Assert.That(_progress.HintVisible(Lesson.Parry), Is.True);
+            Assert.That(_progress.IsSeamOpen(Lesson.Parry), Is.True, "A timed parry is never forced.");
+            Assert.That(_progress.IsDone(Lesson.Parry), Is.False);
+        }
+
+        [Test]
+        public void MissedParries_ReplayTheMemorySlower()
+        {
+            Walk(30f, 68.5f);
+            Run(30f, At(1, 70f));
+            Assert.That(_progress.Demo, Is.Null);
+            _progress.ReportMiss(Lesson.Parry, 1);
+            _progress.ReportMiss(Lesson.Parry, 1);
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Parry));
+            Assert.That(_progress.DemoSpeed, Is.LessThan(1f));
+        }
+
+        [Test]
+        public void MissesAreCountedPerPlayer_AndForgottenOnLeave()
+        {
+            Walk(30f, 50.5f, At(2, 50.5f));
+            _progress.ReportMiss(Lesson.Dodge, 1);
+            _progress.ReportMiss(Lesson.Dodge, 2);
+            Assert.That(_progress.IsSeamOpen(Lesson.Dodge), Is.False);
+            Tick(At(1, 51f));
+            Assert.That(_progress.MissesOf(Lesson.Dodge, 2), Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Checkpoints_MoveForwardInOrder_AndNeverBack()
+        {
+            Walk(30f, 60f);
+            Assert.That(_progress.CheckpointReached, Is.EqualTo(1));
+            Walk(40f, 45f);
+            Assert.That(_progress.CheckpointReached, Is.EqualTo(1));
+            Walk(60f, 97f);
+            Assert.That(_progress.CheckpointReached, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void Death_PlaysToTheCutOnly_ThenIsDone()
+        {
+            Walk(80f, 82.5f);
+            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Death));
+            bool impact = false;
+            for (int i = 0; i < 200 && _progress.Demo != null; i++)
+            {
+                Tick(At(1, 82.5f));
+                impact |= _progress.CrossedFrame(29);
+            }
+
+            Assert.That(impact, Is.True);
+            Assert.That(_progress.DemoEndedThisTick, Is.EqualTo(Lesson.Death));
+            Assert.That(_progress.DemoTime, Is.EqualTo(32f / 30f).Within(0.001f), "Cut at frame 32; the death never plays through.");
+            Assert.That(_progress.IsDone(Lesson.Death), Is.True);
+        }
+
+        [Test]
+        public void ZeroDeltaTime_FreezesTheMemory()
+        {
+            Walk(12f, 13.5f);
+            float time = _progress.DemoTime;
+            _progress.Tick(0f, new[] { At(1, 13.5f) }, true, false);
+            Assert.That(_progress.DemoTime, Is.EqualTo(time));
+        }
+
+        [Test]
+        public void CrossedFrame_SeesSkippedFrames()
+        {
+            Walk(12f, 13.5f);
+            _progress.Tick(1f, new[] { At(1, 13.5f) }, true, false);
+            Assert.That(_progress.CrossedFrame(16), Is.True);
+            Assert.That(_progress.CrossedFrame(59), Is.False);
+        }
+
+        // ---- Combo chain ------------------------------------------------------------------------------------------
+
+        [Test]
+        public void Chain_ThreeFreshGroundedLightSwings_InOrder_Finishes()
+        {
+            var chain = new ComboChain(3, 0);
+            Assert.That(chain.Observe(1, AttackKind.Light, 0, true), Is.EqualTo(ComboEvent.Step));
+            Assert.That(chain.Observe(1, AttackKind.Light, 0, true), Is.EqualTo(ComboEvent.None), "Same swing counted once.");
+            Assert.That(chain.Observe(2, AttackKind.Light, 1, true), Is.EqualTo(ComboEvent.Step));
+            Assert.That(chain.Observe(3, AttackKind.Light, 2, true), Is.EqualTo(ComboEvent.Finished));
+        }
+
+        [Test]
+        public void Chain_RestartedChain_ResetsOnlyThePartialChain()
+        {
+            var chain = new ComboChain(3, 0);
+            chain.Observe(1, AttackKind.Light, 0, true);
+            chain.Observe(2, AttackKind.Light, 1, true);
+            Assert.That(chain.Observe(3, AttackKind.Light, 0, true), Is.EqualTo(ComboEvent.Reset));
+            Assert.That(chain.Count, Is.EqualTo(1), "The new swing starts the next chain.");
+            chain.Observe(4, AttackKind.Light, 1, true);
+            Assert.That(chain.Observe(5, AttackKind.Light, 2, true), Is.EqualTo(ComboEvent.Finished));
+        }
+
+        [Test]
+        public void Chain_HeavyOrAirSwings_BreakIt()
+        {
+            var chain = new ComboChain(3, 0);
+            chain.Observe(1, AttackKind.Light, 0, true);
+            Assert.That(chain.Observe(2, AttackKind.Heavy, 0, true), Is.EqualTo(ComboEvent.Reset));
+            chain.Observe(3, AttackKind.Light, 0, true);
+            Assert.That(chain.Observe(4, AttackKind.Light, 1, false), Is.EqualTo(ComboEvent.Reset));
+            Assert.That(chain.Count, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Chain_IgnoresTheSwingInProgressWhenCreated()
+        {
+            var chain = new ComboChain(3, 7);
+            Assert.That(chain.Observe(7, AttackKind.Light, 2, true), Is.EqualTo(ComboEvent.None));
+        }
+
+        [Test]
+        public void ChainLength_MatchesTheSwordsLightCombo()
+        {
+            var sword = AssetDatabase.LoadAssetAtPath<ComboConfig>("Assets/Echo/Config/SwordAttacks.asset");
+            Assert.That(sword, Is.Not.Null);
+            Assert.That(_config.ComboLength, Is.EqualTo(sword.Steps.Length));
+        }
+
+        // ---- Drills -----------------------------------------------------------------------------------------------
+
+        [Test]
+        public void DodgeDrill_ProgressRestartsAtEachPhase_SoTheAttackerNeverJumpsToTheThrust()
+        {
+            var drill = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f));
+            var player = new Vector3(0f, 0f, 53f);
+            while (drill.Phase == DrillPhase.Aiming)
+            {
+                drill.Tick(Dt, player, false);
+            }
+
+            Assert.That(drill.Phase, Is.EqualTo(DrillPhase.Locked));
+            Assert.That(drill.PhaseProgress, Is.LessThan(0.1f), "The lock's first tick is the start of the thrust, not its end.");
+            while (drill.Phase == DrillPhase.Locked)
+            {
+                drill.Tick(Dt, player, false);
+            }
+
+            Assert.That(drill.PhaseProgress, Is.EqualTo(0f), "Cooldown starts from zero.");
+        }
+
+        static DrillResult RunDodge(DodgeDrill drill, System.Func<float, Vector3> playerAt, System.Func<float, bool> rollingAt)
+        {
+            for (float t = 0f; t < 5f; t += Dt)
+            {
+                DrillResult result = drill.Tick(Dt, playerAt(t), rollingAt(t));
+                if (result != DrillResult.None)
+                {
+                    return result;
+                }
+            }
+
+            return DrillResult.None;
+        }
+
+        [Test]
+        public void Dodge_StandingInTheLine_Misses()
+        {
+            var drill = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f));
+            Assert.That(RunDodge(drill, _ => new Vector3(0f, 0f, 53f), _ => false), Is.EqualTo(DrillResult.Missed));
+        }
+
+        [Test]
+        public void Dodge_StepOutAfterTheLock_Passes_RollPassesWell()
+        {
+            float lockAt = _config.DodgeAimTime;
+            Vector3 Step(float t) => t < lockAt + 0.1f ? new Vector3(0f, 0f, 53f) : new Vector3(3f, 0f, 53f);
+
+            var walk = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f));
+            Assert.That(RunDodge(walk, Step, _ => false), Is.EqualTo(DrillResult.Passed));
+
+            var roll = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f));
+            Assert.That(RunDodge(roll, Step, t => t > lockAt && t < lockAt + 0.4f), Is.EqualTo(DrillResult.PassedWell));
+        }
+
+        [Test]
+        public void Dodge_MovingBeforeTheLock_StillGetsFollowed()
+        {
+            var drill = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f));
+            float lockAt = _config.DodgeAimTime;
+            Assert.That(RunDodge(drill, t => t < lockAt - 0.2f ? new Vector3(0f, 0f, 53f) : new Vector3(3f, 0f, 53f), _ => false),
+                Is.EqualTo(DrillResult.Missed), "The trace follows until the tell.");
+        }
+
+        [Test]
+        public void Parry_FirstContactIsARehearsal_ThenTheWindowCounts()
+        {
+            var drill = new ParryDrill(_config, rehearse: true);
+            DrillResult first = DrillResult.None;
+            while (first == DrillResult.None)
+            {
+                first = drill.Tick(Dt, false);
+            }
+
+            Assert.That(first, Is.EqualTo(DrillResult.Rehearsed));
+            DrillResult second = DrillResult.None;
+            while (second == DrillResult.None)
+            {
+                second = drill.Tick(Dt, false);
+            }
+
+            Assert.That(second, Is.EqualTo(DrillResult.Missed));
+            DrillResult third = DrillResult.None;
+            while (third == DrillResult.None)
+            {
+                third = drill.Tick(Dt, true);
+            }
+
+            Assert.That(third, Is.EqualTo(DrillResult.Passed));
+        }
+
+        [Test]
+        public void Parry_SlowNext_ClosesTheRingMoreSlowly_Once()
+        {
+            var drill = new ParryDrill(_config, rehearse: false);
+            drill.SlowNext();
+            float t = 0f;
+            while (drill.Tick(Dt, false) == DrillResult.None)
+            {
+                t += Dt;
+            }
+
+            Assert.That(t, Is.EqualTo(_config.ParryWindup * _config.ParrySlowFactor).Within(0.05f));
+        }
+    }
+}

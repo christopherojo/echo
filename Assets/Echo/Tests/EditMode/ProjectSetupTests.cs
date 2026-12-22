@@ -58,7 +58,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void AwakeningScene_LayoutsAppearOnce_InMetres_TreeLeftArchAhead_WithoutColliders()
+        public void AwakeningScene_LayoutsAppearOnce_InMetres_TreeLeftArchAhead_OnlyPropsSolid()
         {
             Scene scene = EditorSceneManager.OpenScene(AwakeningSceneBuilder.ScenePath, OpenSceneMode.Additive);
             try
@@ -77,8 +77,12 @@ namespace Echo.Tests.EditMode
                 Bounds arch = AwakeningSceneBuilder.BoundsOf(layout, "AW_ArchLeft").Value;
                 Assert.That(tree.center.x, Is.LessThan(-2f), "Tree on the left.");
                 Assert.That(arch.center.z, Is.GreaterThan(6f), "Arch ahead.");
-                Assert.That(layout.GetComponentsInChildren<Collider>(true), Is.Empty);
-                Assert.That(scenery.GetComponentsInChildren<Collider>(true), Is.Empty);
+                // Solid props get collision; the walkable paving, petals and memories never do.
+                Collider[] solid = layout.GetComponentsInChildren<Collider>(true).Concat(scenery.GetComponentsInChildren<Collider>(true)).ToArray();
+                Assert.That(solid.Any(c => c.name.StartsWith("AW_Well")), Is.True, "The well is solid.");
+                Assert.That(solid.Any(c => c.name.StartsWith("AX_Handcart")), Is.True, "The handcart is solid.");
+                Assert.That(solid.Where(c => c.name.StartsWith("AW_Flagstone") || c.name.StartsWith("AW_Petals") || c.name.StartsWith("AW_HouseMemory")
+                    || c.name.StartsWith("AX_Aqueduct") || c.name.StartsWith("AW_Marker")), Is.Empty, "Paving, petals, memories, the aqueduct and edge markers stay open.");
 
                 foreach (Renderer memory in layout.GetComponentsInChildren<Renderer>().Where(renderer => renderer.name.StartsWith("AW_HouseMemory")))
                 {

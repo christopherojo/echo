@@ -29,6 +29,10 @@ namespace Echo.Arena
         [Tooltip("Optional blockers shown while the encounter runs (e.g. a gate that closes behind the players).")]
         [SerializeField] GameObject[] _gates = System.Array.Empty<GameObject>();
 
+        [Tooltip("With gates: the floor they close in (X and Z). When the fight starts, a living partner outside it is brought " +
+            "in beside a player who is inside, so nobody is shut out. Zero size: nobody is moved.")]
+        [SerializeField] Bounds _area;
+
         readonly List<Enemy> _alive = new List<Enemy>();
         EncounterState _state;
         int _nextSpawnPoint;
@@ -84,6 +88,7 @@ namespace Echo.Arena
             if (_state.Phase == EncounterPhase.Waiting && AnyLivingPlayerOnPad())
             {
                 _state.Begin();
+                GatherStragglers();
             }
 
             _state.Tick(Time.deltaTime, _alive.Count, AllPlayersDown());
@@ -115,6 +120,54 @@ namespace Echo.Arena
                 {
                     gate.SetActive(running);
                 }
+            }
+        }
+
+        /// <summary>True when the position is on the gated floor (always true without an area).</summary>
+        public bool IsInside(Vector3 position)
+        {
+            if (_area.size.x <= 0f || _area.size.z <= 0f)
+            {
+                return true;
+            }
+
+            return position.x >= _area.min.x && position.x <= _area.max.x && position.z >= _area.min.z && position.z <= _area.max.z;
+        }
+
+        void GatherStragglers()
+        {
+            if (_joinManager == null || _area.size.x <= 0f || _area.size.z <= 0f)
+            {
+                return;
+            }
+
+            PlayerController anchor = null;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != null && !player.IsDead && IsInside(player.transform.position))
+                {
+                    anchor = player;
+                    break;
+                }
+            }
+
+            Vector3 centre = anchor != null ? anchor.transform.position : _startPad.position;
+            int placed = 0;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player == null || player.IsDead || IsInside(player.transform.position))
+                {
+                    continue;
+                }
+
+                // Beside the player who walked in, on the side nearer the middle of the floor.
+                placed++;
+                float side = centre.x <= _area.center.x ? 1f : -1f;
+                Vector3 spot = centre + new Vector3(side * 1.4f * placed, 0f, 0f);
+                spot.x = Mathf.Clamp(spot.x, _area.min.x + 0.8f, _area.max.x - 0.8f);
+                spot.z = Mathf.Clamp(spot.z, _area.min.z + 0.8f, _area.max.z - 0.8f);
+                spot.y = centre.y;
+                player.PlaceAt(spot);
             }
         }
 

@@ -1,0 +1,20 @@
+image,time_s,note
+pursuit_f50,4.041,Pursuit local frame 50.0; rubble top Y 0.63 at Z 27.66-28.35
+pursuit_f58,4.375,Pursuit local frame 60.0; rubble top Y 0.63 at Z 27.66-28.35
+pursuit_f63,4.475,Pursuit local frame 63.0; rubble top Y 0.63 at Z 27.66-28.35
+pursuit_f68,4.641,Pursuit local frame 68.0; rubble top Y 0.63 at Z 27.66-28.35
+pursuit_f75,4.875,Pursuit local frame 75.0; rubble top Y 0.63 at Z 27.66-28.35
+pursuit_f85,5.208,Pursuit local frame 85.0; rubble top Y 0.63 at Z 27.66-28.35
+combo_f00,5.795,Combo local frame 4.3; dots lit 0
+combo_f16,6.184,Combo local frame 16.0; dots lit 1
+combo_f38,6.917,Combo local frame 38.0; dots lit 2
+combo_f64,7.784,Combo local frame 64.0; dots lit 3
+combo_f88,8.584,Combo local frame 88.0; dots lit 3
+combo_after_fade,9.262,after the memory; dots visible False lit 0
+combo_idle_replay_start,13.587,replay after 4.33 s idle; frame 0.0; dots lit 0
+dodge_aim,19.752,attacker DodgeAssassin frame 5.0 (aiming)
+dodge_locked,20.286,attacker frame 29.0 (locked, tell)
+dodge_thrust,20.381,attacker frame 11.9 (thrust)
+parry_windup,22.639,attacker frame 6.0
+parry_contact,23.305,attacker frame 16.0 (contact 18)
+mill_gate_two_players,26.000,players 2; south gate closed True; hare Tell

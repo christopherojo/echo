@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0a683986882f6324eb6acfb6126a3eef, type: 3}
+  m_Name: Tutorial
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Tutorial.TutorialConfig
+  Fps: 30
+  Pursuit:
+    Take: Pursuit
+    TriggerZ: 13
+    Origin: {x: 0, y: 0, z: 25}
+    Yaw: 0
+    EndFrame: -1
+    PracticeZ: {x: 0, y: 0}
+    SeamZ: -1
+    ReplaySeal: {x: 0, y: 0, z: 0}
+  Combo:
+    Take: Combo
+    TriggerZ: 32
+    Origin: {x: -1, y: 0, z: 39}
+    Yaw: 90
+    EndFrame: -1
+    PracticeZ: {x: 33, y: 37}
+    SeamZ: 44
+    ReplaySeal: {x: -5.5, y: 0, z: 34.5}
+  Dodge:
+    Take: Dodge
+    TriggerZ: 50
+    Origin: {x: -1, y: 0, z: 57}
+    Yaw: 90
+    EndFrame: -1
+    PracticeZ: {x: 51, y: 56}
+    SeamZ: 62
+    ReplaySeal: {x: -5.5, y: 0, z: 52.5}
+  Parry:
+    Take: Parry
+    TriggerZ: 68
+    Origin: {x: -1, y: 0, z: 75}
+    Yaw: 90
+    EndFrame: -1
+    PracticeZ: {x: 69, y: 74}
+    SeamZ: 80
+    ReplaySeal: {x: -5.5, y: 0, z: 70.5}
+  Death:
+    Take: Death
+    TriggerZ: 82
+    Origin: {x: -1, y: 0, z: 88}
+    Yaw: 90
+    EndFrame: 32
+    PracticeZ: {x: 0, y: 0}
+    SeamZ: -1
+    ReplaySeal: {x: 0, y: 0, z: 0}
+  PartyNearby: 10
+  PartyWait: 3
+  ReplaySealTime: 1
+  ReplaySealRadius: 0.9
+  PursuitDoneZ: 32
+  RubbleZ: 28
+  RubbleStuckTime: 2
+  ComboLength: 3
+  ComboIdleRepeat: 4
+  DodgeAimTime: 1.2
+  DodgeStrikeDelay: 0.6666667
+  DodgeLaneHalfWidth: 0.9
+  DodgeOvershoot: 1.5
+  DodgeCooldown: 1.2
+  ParryWindup: 1.2
+  ParrySlowFactor: 1.6
+  ParryCooldown: 1
+  MissesForHint: 2
+  Checkpoints:
+  - {x: 0, y: 0, z: 34}
+  - {x: 0, y: 0, z: 52}
+  - {x: 0, y: 0, z: 70}
+  - {x: 2, y: 0, z: 96}
+  - {x: 12, y: 0, z: 118}
+  - {x: 13, y: 0, z: 150}
+  - {x: 13, y: 0, z: 187}
+  - {x: 13, y: 0, z: 197.5}
+  - {x: 13, y: 0, z: 224}
+  - {x: 10, y: 0, z: 294}

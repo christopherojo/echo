@@ -1,0 +1,473 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echo.Tutorial
+{
+    public enum LessonPhase
+    {
+        /// <summary>Nobody has reached the trigger yet.</summary>
+        Waiting,
+
+        /// <summary>Triggered; its memory waits for the party, or for another memory to finish.</summary>
+        Queued,
+
+        /// <summary>Its memory is playing.</summary>
+        Demonstrating,
+
+        /// <summary>Players can practise (they also may while it plays).</summary>
+        Practising,
+
+        Done,
+    }
+
+    /// <summary>One player as the tutorial sees them this tick.</summary>
+    public readonly struct TutorialPlayer
+    {
+        public readonly int Id;
+        public readonly Vector3 Position;
+
+        /// <summary>Moved without walking (respawn, test teleport): never a crossing.</summary>
+        public readonly bool Teleported;
+
+        public TutorialPlayer(int id, Vector3 position, bool teleported)
+        {
+            Id = id;
+            Position = position;
+            Teleported = teleported;
+        }
+    }
+
+    /// <summary>
+    /// The order of the stretch from the first arch to the Fractured Bridge, in plain C#: which memory plays when, on
+    /// one clock (never two at once), who has seen it, when each lesson is passed, which seams are open, which
+    /// checkpoints were reached and when the lesson hints show. Per-player drills report to it.
+    /// </summary>
+    public sealed class TutorialProgress
+    {
+        static readonly Lesson[] Order = { Lesson.Pursuit, Lesson.Combo, Lesson.Dodge, Lesson.Parry, Lesson.Death };
+
+        sealed class State
+        {
+            public LessonPhase Phase;
+            public bool SeamOpen;
+            public bool Hint;
+            public int Demos;
+            public float IdleTime;
+            public float QueuedTime;
+            public bool Replay;
+            public readonly HashSet<int> Watched = new HashSet<int>();
+            public readonly Dictionary<int, int> Misses = new Dictionary<int, int>();
+        }
+
+        readonly TutorialConfig _config;
+        readonly float[] _durations;
+        readonly State[] _states;
+        readonly Dictionary<int, Vector3> _last = new Dictionary<int, Vector3>();
+        readonly List<int> _gone = new List<int>();
+        readonly List<int> _reachedThisTick = new List<int>();
+        float _demoTime;
+        float _previousDemoFrame = -1f;
+        bool _pursuitPending;
+
+        /// <param name="durations">Length of each lesson's take (s), indexed by <see cref="Lesson"/>.</param>
+        public TutorialProgress(TutorialConfig config, float[] durations)
+        {
+            _config = config;
+            _durations = durations;
+            _states = new State[Order.Length];
+            for (int i = 0; i < _states.Length; i++)
+            {
+                _states[i] = new State();
+            }
+        }
+
+        /// <summary>The memory playing now, or null.</summary>
+        public Lesson? Demo { get; private set; }
+
+        /// <summary>Local time of the playing memory (s).</summary>
+        public float DemoTime => _demoTime;
+
+        public float DemoFrame => _demoTime * _config.Fps;
+
+        /// <summary>Speed of the playing memory (slower for a replay after missed parries).</summary>
+        public float DemoSpeed { get; private set; } = 1f;
+
+        /// <summary>The playing memory just ended (this tick).</summary>
+        public Lesson? DemoEndedThisTick { get; private set; }
+
+        /// <summary>A memory started this tick.</summary>
+        public Lesson? DemoStartedThisTick { get; private set; }
+
+        /// <summary>Highest checkpoint index reached (0-based into the config list), -1 for none.</summary>
+        public int CheckpointReached { get; private set; } = -1;
+
+        /// <summary>Checkpoint indices reached this tick, in order.</summary>
+        public IReadOnlyList<int> CheckpointsReachedThisTick => _reachedThisTick;
+
+        public LessonPhase PhaseOf(Lesson lesson) => _states[(int)lesson].Phase;
+        public bool IsDone(Lesson lesson) => _states[(int)lesson].Phase == LessonPhase.Done;
+
+        /// <summary>The lesson's way on is open (passed, or the player chose to go on after missing).</summary>
+        public bool IsSeamOpen(Lesson lesson) => _states[(int)lesson].SeamOpen;
+
+        public bool HintVisible(Lesson lesson) => _states[(int)lesson].Hint;
+
+        /// <summary>Set while a practice strike is committed: an idle reminder waits until it has finished.</summary>
+        public bool HoldReplays { get; set; }
+        public int DemoCount(Lesson lesson) => _states[(int)lesson].Demos;
+        public bool HasWatched(Lesson lesson, int id) => _states[(int)lesson].Watched.Contains(id);
+        public int MissesOf(Lesson lesson, int id) => _states[(int)lesson].Misses.TryGetValue(id, out int misses) ? misses : 0;
+
+        /// <summary>Practice runs for this lesson: triggered, not the pursuit or the death.</summary>
+        public bool IsPractising(Lesson lesson)
+        {
+            LessonPhase phase = PhaseOf(lesson);
+            return lesson != Lesson.Pursuit && lesson != Lesson.Death && phase != LessonPhase.Waiting;
+        }
+
+        /// <summary>True if the playing memory crossed <paramref name="frame"/> this tick (skipped frames still count).</summary>
+        public bool CrossedFrame(int frame)
+        {
+            return Demo != null && _previousDemoFrame < frame && DemoFrame >= frame;
+        }
+
+        /// <param name="openingComplete">The first arch is done (Awakening's flag).</param>
+        /// <param name="stageBusy">Something else is still on stage (the opening guide fading out).</param>
+        public void Tick(float deltaTime, IReadOnlyList<TutorialPlayer> players, bool openingComplete, bool stageBusy)
+        {
+            DemoEndedThisTick = null;
+            DemoStartedThisTick = null;
+            _reachedThisTick.Clear();
+            if (deltaTime <= 0f)
+            {
+                return;
+            }
+
+            for (int i = 0; i < players.Count; i++)
+            {
+                TutorialPlayer player = players[i];
+                bool known = _last.TryGetValue(player.Id, out Vector3 previous);
+                if (known && !player.Teleported)
+                {
+                    CheckCrossings(player.Id, previous.z, player.Position.z, openingComplete);
+                }
+
+                _last[player.Id] = player.Position;
+            }
+
+            if (openingComplete && _pursuitPending && PhaseOf(Lesson.Pursuit) == LessonPhase.Waiting)
+            {
+                // Someone walked past the trigger before the whole party was through the first arch.
+                _states[(int)Lesson.Pursuit].Phase = LessonPhase.Queued;
+            }
+
+            ForgetLeavers(players);
+            AdvanceDemo(deltaTime);
+            StartQueued(deltaTime, players, stageBusy);
+            AdvanceIdle(deltaTime, players);
+        }
+
+        void CheckCrossings(int id, float from, float to, bool openingComplete)
+        {
+            if (to <= from)
+            {
+                return;
+            }
+
+            foreach (Lesson lesson in Order)
+            {
+                State state = _states[(int)lesson];
+                float trigger = _config.Settings(lesson).TriggerZ;
+                if (from >= trigger || to < trigger)
+                {
+                    continue;
+                }
+
+                if (lesson == Lesson.Pursuit && !openingComplete)
+                {
+                    _pursuitPending = true;
+                    continue;
+                }
+
+                if (state.Phase == LessonPhase.Waiting)
+                {
+                    state.Phase = LessonPhase.Queued;
+                }
+                else if (state.Phase != LessonPhase.Queued && Demo != lesson && !state.Watched.Contains(id) && !state.Replay)
+                {
+                    // Someone sprinted ahead: replay for the slower player when they arrive.
+                    state.Replay = true;
+                }
+            }
+
+            if (from < _config.PursuitDoneZ && to >= _config.PursuitDoneZ && IsTriggered(Lesson.Pursuit))
+            {
+                Complete(Lesson.Pursuit);
+            }
+
+            for (int i = CheckpointReached + 1; i < _config.Checkpoints.Length; i++)
+            {
+                float z = _config.Checkpoints[i].z;
+                if (from < z && to >= z)
+                {
+                    CheckpointReached = i;
+                    _reachedThisTick.Add(i);
+                }
+            }
+        }
+
+        bool IsTriggered(Lesson lesson) => PhaseOf(lesson) != LessonPhase.Waiting;
+
+        void ForgetLeavers(IReadOnlyList<TutorialPlayer> players)
+        {
+            _gone.Clear();
+            foreach (int id in _last.Keys)
+            {
+                bool present = false;
+                for (int i = 0; i < players.Count; i++)
+                {
+                    present |= players[i].Id == id;
+                }
+
+                if (!present)
+                {
+                    _gone.Add(id);
+                }
+            }
+
+            foreach (int id in _gone)
+            {
+                _last.Remove(id);
+                foreach (State state in _states)
+                {
+                    state.Misses.Remove(id);
+                }
+            }
+        }
+
+        void AdvanceDemo(float deltaTime)
+        {
+            if (Demo == null)
+            {
+                return;
+            }
+
+            Lesson lesson = Demo.Value;
+            _previousDemoFrame = DemoFrame;
+            _demoTime += deltaTime * DemoSpeed;
+            if (_demoTime < DurationOf(lesson))
+            {
+                return;
+            }
+
+            _demoTime = DurationOf(lesson);
+            DemoEndedThisTick = lesson;
+            Demo = null;
+            DemoSpeed = 1f;
+            State state = _states[(int)lesson];
+            if (lesson == Lesson.Death)
+            {
+                Complete(Lesson.Death);
+            }
+            else if (state.Phase == LessonPhase.Demonstrating)
+            {
+                state.Phase = LessonPhase.Practising;
+            }
+
+            state.IdleTime = 0f;
+        }
+
+        void StartQueued(float deltaTime, IReadOnlyList<TutorialPlayer> players, bool stageBusy)
+        {
+            foreach (Lesson lesson in Order)
+            {
+                State state = _states[(int)lesson];
+                bool wantsFirst = state.Phase == LessonPhase.Queued;
+                bool wantsReplay = state.Replay && state.Phase != LessonPhase.Queued;
+                if (!wantsFirst && !wantsReplay || !wantsFirst && HoldReplays)
+                {
+                    continue;
+                }
+
+                if (Demo != null || stageBusy)
+                {
+                    // Never two memories at once.
+                    return;
+                }
+
+                state.QueuedTime += deltaTime;
+                float trigger = _config.Settings(lesson).TriggerZ;
+                if (wantsFirst && state.QueuedTime < _config.PartyWait && Trailing(players) < trigger - _config.PartyNearby)
+                {
+                    // Wait for the party to come close, but not for long.
+                    return;
+                }
+
+                state.Replay = false;
+                state.QueuedTime = 0f;
+                if (wantsFirst)
+                {
+                    state.Phase = LessonPhase.Demonstrating;
+                }
+
+                Begin(lesson, players, 1f);
+                return;
+            }
+        }
+
+        void Begin(Lesson lesson, IReadOnlyList<TutorialPlayer> players, float speed)
+        {
+            State state = _states[(int)lesson];
+            Demo = lesson;
+            DemoStartedThisTick = lesson;
+            DemoSpeed = speed;
+            _demoTime = 0f;
+            _previousDemoFrame = -1f;
+            state.Demos++;
+            float trigger = _config.Settings(lesson).TriggerZ;
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (players[i].Position.z >= trigger - _config.PartyNearby)
+                {
+                    state.Watched.Add(players[i].Id);
+                }
+            }
+        }
+
+        static readonly Lesson[] Practised = { Lesson.Combo, Lesson.Dodge, Lesson.Parry };
+
+        /// <summary>
+        /// Reminders: while someone is in a court still being practised and nothing has progressed for
+        /// <see cref="TutorialConfig.ReminderIdle"/> seconds (counted from the end of the last viewing), the memory comes
+        /// back. Only real progress (a new combo step) resets the wait; idling, wandering and misses never put it off.
+        /// After two viewings the hint shows too. It stops once the lesson is passed or nobody is in the court.
+        /// </summary>
+        void AdvanceIdle(float deltaTime, IReadOnlyList<TutorialPlayer> players)
+        {
+            foreach (Lesson lesson in Practised)
+            {
+                State state = _states[(int)lesson];
+                if (state.Phase != LessonPhase.Practising || Demo != null || state.Replay)
+                {
+                    continue;
+                }
+
+                if (!AnyoneInCourt(lesson, players))
+                {
+                    state.IdleTime = 0f;
+                    continue;
+                }
+
+                state.IdleTime += deltaTime;
+                if (state.IdleTime < _config.ReminderIdle)
+                {
+                    continue;
+                }
+
+                state.IdleTime = 0f;
+                state.Replay = true;
+                if (state.Demos >= 2)
+                {
+                    state.Hint = true;
+                }
+            }
+        }
+
+        bool AnyoneInCourt(Lesson lesson, IReadOnlyList<TutorialPlayer> players)
+        {
+            LessonSettings settings = _config.Settings(lesson);
+            for (int i = 0; i < players.Count; i++)
+            {
+                float z = players[i].Position.z;
+                if (z >= settings.TriggerZ && (settings.SeamZ < 0f || z < settings.SeamZ))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        static float Trailing(IReadOnlyList<TutorialPlayer> players)
+        {
+            float trailing = float.PositiveInfinity;
+            for (int i = 0; i < players.Count; i++)
+            {
+                trailing = Mathf.Min(trailing, players[i].Position.z);
+            }
+
+            return trailing;
+        }
+
+        float DurationOf(Lesson lesson)
+        {
+            float full = _durations != null && (int)lesson < _durations.Length ? _durations[(int)lesson] : 1f;
+            int end = _config.Settings(lesson).EndFrame;
+            return end >= 0 ? Mathf.Min(full, end / _config.Fps) : full;
+        }
+
+        /// <summary>A player did something real toward the lesson (a light swing for the combo).</summary>
+        public void ReportActivity(Lesson lesson)
+        {
+            State state = _states[(int)lesson];
+            state.IdleTime = 0f;
+            state.Hint = false;
+        }
+
+        /// <summary>One player passed: the way on opens for everyone.</summary>
+        public void ReportSuccess(Lesson lesson)
+        {
+            if (IsTriggered(lesson))
+            {
+                Complete(lesson);
+            }
+        }
+
+        /// <summary>
+        /// A player missed. After enough misses they get a hint and the way on opens anyway; a missed parry also replays
+        /// the memory once, slower. Returns true when this miss showed the hint.
+        /// </summary>
+        public bool ReportMiss(Lesson lesson, int id)
+        {
+            State state = _states[(int)lesson];
+            int misses = MissesOf(lesson, id) + 1;
+            state.Misses[id] = misses;
+            if (misses != _config.MissesForHint)
+            {
+                return false;
+            }
+
+            state.Hint = true;
+            state.SeamOpen = true;
+            if (lesson == Lesson.Parry && Demo == null)
+            {
+                Begin(lesson, System.Array.Empty<TutorialPlayer>(), 1f / _config.ParrySlowFactor);
+            }
+
+            return true;
+        }
+
+        /// <summary>Someone stood on the lesson's replay seal.</summary>
+        public void RequestReplay(Lesson lesson)
+        {
+            if (IsTriggered(lesson) && Demo == null)
+            {
+                _states[(int)lesson].Replay = true;
+            }
+        }
+
+        /// <summary>The hint was acted on (progress made).</summary>
+        public void ClearHint(Lesson lesson)
+        {
+            _states[(int)lesson].Hint = false;
+        }
+
+        void Complete(Lesson lesson)
+        {
+            State state = _states[(int)lesson];
+            state.Phase = LessonPhase.Done;
+            state.SeamOpen = true;
+            state.Hint = false;
+        }
+    }
+}

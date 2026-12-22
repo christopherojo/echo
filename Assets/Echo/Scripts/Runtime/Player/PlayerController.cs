@@ -393,6 +393,14 @@ namespace Echo.Player
             }
         }
 
+        /// <summary>Moves the player instantly (counted as a teleport, never as walking past anything).</summary>
+        public void PlaceAt(Vector3 position)
+        {
+            _motor.Stop();
+            _knockback = Vector2.zero;
+            Teleport(position);
+        }
+
         void Teleport(Vector3 position)
         {
             TeleportCount++;

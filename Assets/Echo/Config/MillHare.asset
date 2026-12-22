@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c85265fd51bd68f4bae39bcc6c121231, type: 3}
+  m_Name: MillHare
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.MillHareConfig
+  MaxHealth: 240
+  ArenaRadius: 9.1
+  ArenaMargin: 1.6
+  IdlePause: 0.6
+  TellDuration: 1
+  LockTime: 0.7
+  LeapDuration: 0.8
+  LeapHeight: 2.4
+  RecoverDuration: 1.4666667
+  LandingRadius: 2.6
+  LandingDamage: 20
+  LandingKnockback: 6
+  KickRange: 2.8
+  KickHalfAngle: 45
+  KickDuration: 1.8
+  KickHitTime: 0.73333335
+  KickDamage: 16
+  KickKnockback: 8
+  EchoEvery: 2
+  EchoDelay: 0.9
+  EchoRecoveryBonus: 0.9
+  EchoDamage: 20
+  DefeatDuration: 1.6666666
+  ShardDelay: 1
+  ShardPickupRadius: 1.3

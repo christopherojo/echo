@@ -35,7 +35,12 @@ namespace Echo.Editor
 
         const string LayoutSource = "Art/Blender/Awakening/AwakeningLayout.fbx";
         const string ScenerySource = "Art/Blender/Awakening/Expansion/Scenery.fbx";
-        static readonly string[] PaletteSources = { "Art/Blender/Awakening/modules.json", "Art/Blender/Awakening/Expansion/modules.json" };
+        static readonly string[] PaletteSources =
+        {
+            "Art/Blender/Awakening/modules.json", "Art/Blender/Awakening/Expansion/modules.json", "Art/Blender/FracturedBridge/modules.json",
+            "Art/Blender/ForgottenVillage/modules.json", "Art/Blender/OrchardCrossing/modules.json",
+            "Art/Blender/OrchardCrossing/MillRun/modules.json",
+        };
 
         public const string LayoutRootName = "Awakening Layout";
         public const string SceneryRootName = "Awakening Scenery";
@@ -51,7 +56,9 @@ namespace Echo.Editor
         public static readonly Vector3 RoadSize = new Vector3(4f, 0.4f, 14f);
         public static readonly Vector3 TreeTrunk = new Vector3(-5.48f, 0f, 0.8f);
         public const float TrunkRadius = 0.8f;
-        public const float EndZ = 19f;
+        /// <summary>The first arch's road, as a floor rectangle (x, z). The tutorial street continues from its north end.</summary>
+        public static Rect RoadArea => Rect.MinMaxRect(RoadCentre.x - RoadSize.x * 0.5f, RoadCentre.z - RoadSize.z * 0.5f,
+            RoadCentre.x + RoadSize.x * 0.5f, RoadCentre.z + RoadSize.z * 0.5f);
 
         /// <summary>Invisible rails along every edge; taller than any jump.</summary>
         public const float RailHeight = 4f;
@@ -68,9 +75,10 @@ namespace Echo.Editor
             ImportLayout(LayoutSource, LayoutPath);
             ImportLayout(ScenerySource, SceneryPath);
             BuildGuideAssets();
+            TutorialStretchBuilder.ImportAssets();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets();
+            SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
             var config = ArenaSceneBuilder.LoadOrCreateAsset<AwakeningConfig>(ConfigPath);
             AwakeningGuideLook look = LoadOrCreateGuideLook();
 
@@ -81,6 +89,7 @@ namespace Echo.Editor
             GameObject layout = PlaceLayout(LayoutPath, LayoutRootName);
             GameObject scenery = PlaceLayout(SceneryPath, SceneryRootName);
             OrientLayouts(layout, scenery);
+            CutAqueductOverTheRoad(layout, scenery);
             CreateCollision(assets);
 
             var guideObject = new GameObject("Awakening Guide");
@@ -93,6 +102,8 @@ namespace Echo.Editor
             Set(director, "_guide", guide);
             Set(director, "_cameraRig", rig);
             Set(director, "_hint", CreateHint(hud.transform));
+            TutorialStretchBuilder.Build(assets, joinManager, director, hud, MemoryMaterial(),
+                AssetDatabase.LoadAssetAtPath<Material>(GuideMaterialPath), new[] { layout, scenery });
             hud.AddComponent<Echo.UI.SceneFadeIn>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -120,7 +131,7 @@ namespace Echo.Editor
         // ---- Layouts ---------------------------------------------------------------------------------------------
 
         /// <summary>Copies a Blender layout into the project (when it changed) and imports it in metres, without colliders.</summary>
-        static void ImportLayout(string source, string destination)
+        internal static void ImportLayout(string source, string destination)
         {
             if (!File.Exists(source))
             {
@@ -194,11 +205,11 @@ namespace Echo.Editor
                     continue;
                 }
 
-                // "palette": { "stone": "a08c92", ... }
-                Match block = Regex.Match(File.ReadAllText(path), "\"palette\"\\s*:\\s*\\{([^}]*)\\}");
+                // "palette": { "stone": "a08c92", ... } (Orchard Crossing calls it "colors_sRGB"). The first kit to name a colour wins.
+                Match block = Regex.Match(File.ReadAllText(path), "\"(?:palette|colors_sRGB)\"\\s*:\\s*\\{([^}]*)\\}");
                 foreach (Match entry in Regex.Matches(block.Groups[1].Value, "\"(\\w+)\"\\s*:\\s*\"([0-9a-fA-F]{6})\""))
                 {
-                    if (ColorUtility.TryParseHtmlString("#" + entry.Groups[2].Value, out Color color))
+                    if (!palette.ContainsKey(entry.Groups[1].Value) && ColorUtility.TryParseHtmlString("#" + entry.Groups[2].Value, out Color color))
                     {
                         palette[entry.Groups[1].Value] = color;
                     }
@@ -211,7 +222,7 @@ namespace Echo.Editor
         /// <summary>AW_stone, AX_stone and so on all share one material per palette name.</summary>
         static Material PaletteMaterial(string blenderName, Dictionary<string, Color> palette)
         {
-            string key = Regex.Replace(blenderName, "^A[WX]_", "");
+            string key = Regex.Replace(blenderName, "^(A[WX]|FB|FV|OC|MH)_", "");
             key = Regex.Replace(key, "\\.\\d+$", "");
             string path = $"{MaterialsFolder}/AW_{key}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -242,7 +253,7 @@ namespace Echo.Editor
             return material;
         }
 
-        static Material TransparentLit(Color color)
+        internal static Material TransparentLit(Color color)
         {
             var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
             material.SetColor("_BaseColor", color);
@@ -260,7 +271,7 @@ namespace Echo.Editor
             return material;
         }
 
-        static Material MemoryMaterial()
+        internal static Material MemoryMaterial()
         {
             string path = $"{MaterialsFolder}/AW_Memory.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -276,7 +287,40 @@ namespace Echo.Editor
         }
 
         /// <summary>One instance of a layout at the origin. Memory architecture turns translucent; small drifting bits cast no shadow.</summary>
-        static GameObject PlaceLayout(string path, string name)
+        /// <summary>
+        /// The expansion's aqueduct crosses the street at Z 29 with its tops above the paving: a false wall in the
+        /// pursuit lane (tutorial review R02). The two spans over the road (centres within 4 m of X 0) go; the outer
+        /// arches stay. No collider or second jump replaces them.
+        /// </summary>
+        static void CutAqueductOverTheRoad(params GameObject[] roots)
+        {
+            var cut = new List<GameObject>();
+            foreach (GameObject root in roots)
+            {
+                foreach (Transform piece in root.GetComponentsInChildren<Transform>(true))
+                {
+                    if (!piece.name.StartsWith("AX_Aqueduct") || !piece.TryGetComponent(out Renderer renderer))
+                    {
+                        continue;
+                    }
+
+                    Vector3 centre = renderer.bounds.center;
+                    if (Mathf.Abs(centre.x) < 4f && Mathf.Abs(centre.z - 29f) < 3f)
+                    {
+                        cut.Add(piece.gameObject);
+                    }
+                }
+            }
+
+            foreach (GameObject piece in cut)
+            {
+                Object.DestroyImmediate(piece);
+            }
+
+            Debug.Log($"[Echo] Aqueduct spans cut over the road: {cut.Count}.");
+        }
+
+        internal static GameObject PlaceLayout(string path, string name)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
@@ -403,10 +447,7 @@ namespace Echo.Editor
             Collider("Road Rail West", root, new Vector3(roadWest - half, railY, roadMid), new Vector3(RailThickness, RailHeight, roadLength + RailThickness));
             Collider("Road Rail East", root, new Vector3(roadEast + half, railY, roadMid), new Vector3(RailThickness, RailHeight, roadLength + RailThickness));
 
-            // Visible temporary end of the test slice, with an invisible rail above it.
-            GameObject end = ArenaSceneBuilder.CreateBlock("Temporary End", root, new Vector3(RoadCentre.x, 0.5f, EndZ + half), new Vector3(RoadSize.x, 1f, RailThickness), assets.Obstacle);
-            end.isStatic = true;
-            Collider("Rail End", root, new Vector3(RoadCentre.x, railY, EndZ + half), new Vector3(RoadSize.x, RailHeight, RailThickness));
+            // The road continues into the tutorial street (TutorialStretchBuilder); the old temporary end at Z 19 is gone.
 
             var trunk = new GameObject("Tree Trunk");
             trunk.transform.SetParent(root, false);

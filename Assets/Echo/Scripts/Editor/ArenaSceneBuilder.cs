@@ -101,7 +101,12 @@ namespace Echo.Editor
         /// Loads (or creates) the shared configs, materials and prefabs. Call after creating the new scene: NewScene unloads
         /// unused assets, which would invalidate references loaded earlier.
         /// </summary>
-        internal static SharedAssets LoadSharedAssets()
+        /// <param name="rebuildPrefabs">
+        /// True (the arena builder, which owns them): regenerate the shared player and enemy prefabs. False: load the saved
+        /// ones and only build a missing one, so a scene builder leaves them untouched (Unity re-saves some with new
+        /// internal IDs even when nothing changed).
+        /// </param>
+        internal static SharedAssets LoadSharedAssets(bool rebuildPrefabs = true)
         {
             var movement = LoadOrCreateAsset<MovementConfig>(MovementConfigPath);
             var combo = LoadOrCreateAsset<ComboConfig>(ComboConfigPath);
@@ -126,11 +131,14 @@ namespace Echo.Editor
                 Party = LoadOrCreateAsset<PartyConfig>(PartyConfigPath),
                 Controls = controls,
                 PlantedEcho = echo,
-                PlayerPrefab = BuildPlayerPrefab(movement, combo, vitals, echo, LoadOrCreateMaterial("Player", Color.white)),
-                LungerPrefab = BuildLungerPrefab(lungerConfig, LoadOrCreateMaterial("Lunger", new Color(0.82f, 0.32f, 0.26f)), healthBack, healthFill, attackZone),
-                SpitterPrefab = BuildSpitterPrefab(spitterConfig, LoadOrCreateMaterial("Spitter", new Color(0.52f, 0.34f, 0.78f)),
-                    healthBack, healthFill, projectile),
-                BossPrefab = BuildBossPrefab(bossConfig, LoadOrCreateMaterial("Bulwark", new Color(0.38f, 0.42f, 0.5f)), healthBack, healthFill, danger, attackZone),
+                PlayerPrefab = Saved<PlayerController>(PlayerPrefabPath, rebuildPrefabs)
+                    ?? BuildPlayerPrefab(movement, combo, vitals, echo, LoadOrCreateMaterial("Player", Color.white)),
+                LungerPrefab = Saved<Enemy>(LungerPrefabPath, rebuildPrefabs)
+                    ?? BuildLungerPrefab(lungerConfig, LoadOrCreateMaterial("Lunger", new Color(0.82f, 0.32f, 0.26f)), healthBack, healthFill, attackZone),
+                SpitterPrefab = Saved<Enemy>(SpitterPrefabPath, rebuildPrefabs)
+                    ?? BuildSpitterPrefab(spitterConfig, LoadOrCreateMaterial("Spitter", new Color(0.52f, 0.34f, 0.78f)), healthBack, healthFill, projectile),
+                BossPrefab = Saved<Enemy>(BossPrefabPath, rebuildPrefabs)
+                    ?? BuildBossPrefab(bossConfig, LoadOrCreateMaterial("Bulwark", new Color(0.38f, 0.42f, 0.5f)), healthBack, healthFill, danger, attackZone),
                 Ground = LoadOrCreateMaterial("Ground", new Color(0.72f, 0.72f, 0.7f)),
                 Obstacle = LoadOrCreateMaterial("Obstacle", new Color(0.42f, 0.47f, 0.55f)),
                 StartCircle = LoadOrCreateMaterial("StartCircle", new Color(0.35f, 0.85f, 1f)),
@@ -854,6 +862,17 @@ namespace Echo.Editor
             GameObject prefab = PrefabUtility.SaveAsPrefabAsset(root, path);
             Object.DestroyImmediate(root);
             return prefab.GetComponent<Enemy>();
+        }
+
+        static T Saved<T>(string path, bool rebuild) where T : Component
+        {
+            if (rebuild)
+            {
+                return null;
+            }
+
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            return prefab != null ? prefab.GetComponent<T>() : null;
         }
 
         internal static T LoadOrCreateAsset<T>(string path) where T : ScriptableObject

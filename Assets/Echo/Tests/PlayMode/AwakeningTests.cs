@@ -118,11 +118,11 @@ namespace Echo.Tests.PlayMode
             Press(_keyboard.wKey);
             yield return WaitUntil(() => _player.transform.position.z > 12f, 5f, "Ran through the arch without an invisible barrier.");
             yield return WaitUntil(() => _player.transform.position.z > 17f, 3f, "Reached the landing.");
+            yield return WaitUntil(() => _player.transform.position.z > 21f, 3f, "The road runs on into the street (no temporary end at Z 19).");
             Release(_keyboard.wKey);
 
             Assert.That(_director.IsComplete, Is.True);
             Assert.That(_manager.CheckpointOrder, Is.EqualTo(0), "Checkpoint on the landing.");
-            Assert.That(_player.transform.position.z, Is.LessThan(19.2f), "Stopped by the temporary end.");
             Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max), "Nothing in the opening hurts.");
         }
 

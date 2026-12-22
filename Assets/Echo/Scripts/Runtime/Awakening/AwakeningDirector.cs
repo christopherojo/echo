@@ -179,7 +179,8 @@ namespace Echo.Awakening
             return trailing;
         }
 
-        static bool UsesGamepad(PlayerController player)
+        /// <summary>True when the player plays on a gamepad only (player 1 starts with every device, keyboard included).</summary>
+        public static bool UsesGamepad(PlayerController player)
         {
             if (player == null || player.InputSource == null)
             {
