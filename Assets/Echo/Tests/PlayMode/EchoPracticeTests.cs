@@ -169,6 +169,34 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator ThreeHeavyBlows_BreakTheShield_AndItComesBack([Values(false, true)] bool pad)
+        {
+            yield return LoadTraining();
+            TestControls hands = pad ? Pad : Keys;
+            Put(One, _shielded.transform.position + Vector3.left * 1.7f);
+            yield return For(1.5f);
+            for (int blow = 1; blow <= 3; blow++)
+            {
+                Assert.That(_shielded.Guard.IsBroken, Is.False, $"Whole before blow {blow}");
+                int before = _shielded.Blocked;
+                hands.Stick = Vector2.right;
+                yield return Do(hands, Act.Heavy, () => One.IsAttacking, $"Heavy {blow}");
+                hands.Stick = Vector2.zero;
+                yield return Until(() => _shielded.Blocked == before + 1, 1f, $"The shield takes blow {blow}");
+                yield return Until(() => !One.IsAttacking, 2f, "The swing ends");
+            }
+
+            Assert.That(_shielded.Guard.IsBroken, Is.True, "The third breaks it.");
+            Assert.That(_shielded.Landed, Is.Zero, "The shield took all three.");
+            yield return Cut(hands, One, Vector2.right);
+            yield return Until(() => _shielded.Landed == 1, 0.6f, "Now even a light cut from the front lands");
+            yield return Until(() => !_shielded.Guard.IsBroken, 5f, "Whole again");
+            yield return For(1f);
+            yield return Cut(hands, One, Vector2.right);
+            yield return Until(() => _shielded.Blocked == 4, 0.6f, "And it stops cuts again");
+        }
+
+        [UnityTest]
         public IEnumerator ATurningShield_CannotFaceTwoPlayers()
         {
             yield return LoadTraining();

@@ -26,21 +26,6 @@ namespace Echo.Bosses
         EchoImpact,
     }
 
-    /// <summary>A player as the Hare sees them.</summary>
-    public readonly struct HareTarget
-    {
-        public readonly int Id;
-        public readonly Vector3 Position;
-        public readonly bool Alive;
-
-        public HareTarget(int id, Vector3 position, bool alive)
-        {
-            Id = id;
-            Position = position;
-            Alive = alive;
-        }
-    }
-
     public readonly struct HareEvent
     {
         public readonly HareEventKind Kind;
@@ -168,7 +153,7 @@ namespace Echo.Bosses
         }
 
         /// <summary>Advances by <paramref name="dt"/>; returns what resolved this tick (valid until the next call).</summary>
-        public IReadOnlyList<HareEvent> Tick(float dt, IReadOnlyList<HareTarget> players)
+        public IReadOnlyList<HareEvent> Tick(float dt, IReadOnlyList<BossTarget> players)
         {
             _events.Clear();
             if (Phase == HarePhase.Dormant || Phase == HarePhase.Defeated)
@@ -258,7 +243,7 @@ namespace Echo.Bosses
             return _events;
         }
 
-        void TickEcho(float dt, IReadOnlyList<HareTarget> players)
+        void TickEcho(float dt, IReadOnlyList<BossTarget> players)
         {
             if (!EchoPending)
             {
@@ -279,7 +264,7 @@ namespace Echo.Bosses
             PhaseTime = 0f;
         }
 
-        bool PickTarget(IReadOnlyList<HareTarget> players)
+        bool PickTarget(IReadOnlyList<BossTarget> players)
         {
             // Take turns between the living players, so neither is ignored in co-op.
             for (int step = 0; step < players.Count; step++)
@@ -297,9 +282,9 @@ namespace Echo.Bosses
             return false;
         }
 
-        void TrackTarget(IReadOnlyList<HareTarget> players)
+        void TrackTarget(IReadOnlyList<BossTarget> players)
         {
-            foreach (HareTarget player in players)
+            foreach (BossTarget player in players)
             {
                 if (player.Id == _targetId && player.Alive)
                 {
@@ -350,7 +335,7 @@ namespace Echo.Bosses
             Enter(HarePhase.Leap);
         }
 
-        void Touchdown(IReadOnlyList<HareTarget> players)
+        void Touchdown(IReadOnlyList<BossTarget> players)
         {
             Position = MarkerCentre;
             Height = 0f;
@@ -369,10 +354,10 @@ namespace Echo.Bosses
             Enter(HarePhase.Recover);
         }
 
-        List<int> Inside(IReadOnlyList<HareTarget> players, Vector3 centre)
+        List<int> Inside(IReadOnlyList<BossTarget> players, Vector3 centre)
         {
             var hits = new List<int>();
-            foreach (HareTarget player in players)
+            foreach (BossTarget player in players)
             {
                 if (player.Alive && (Flat(player.Position) - centre).magnitude <= _config.LandingRadius)
                 {
@@ -383,14 +368,14 @@ namespace Echo.Bosses
             return hits;
         }
 
-        bool AnyoneBehind(IReadOnlyList<HareTarget> players) => Behind(players).Count > 0;
+        bool AnyoneBehind(IReadOnlyList<BossTarget> players) => Behind(players).Count > 0;
 
         /// <summary>Players within kick range inside the rear cone; the flanks and the front are safe.</summary>
-        public List<int> Behind(IReadOnlyList<HareTarget> players)
+        public List<int> Behind(IReadOnlyList<BossTarget> players)
         {
             var hits = new List<int>();
             Vector3 back = -Facing;
-            foreach (HareTarget player in players)
+            foreach (BossTarget player in players)
             {
                 Vector3 offset = Flat(player.Position) - Position;
                 if (!player.Alive || offset.magnitude > _config.KickRange)

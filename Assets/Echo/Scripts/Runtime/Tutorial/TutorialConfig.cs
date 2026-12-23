@@ -138,6 +138,17 @@ namespace Echo.Tutorial
 
         [Min(0f)] public float ParryCooldown = 1f;
 
+        [Tooltip("The blade glints this long before the contact (s). A test checks it matches the enemies' own glint, so the lesson " +
+            "teaches the timing of a real fight.")]
+        [Min(0f)] public float ParryCueTime = 0.3f;
+
+        [Tooltip("A press up to this long after the contact is told it was late (s).")]
+        [Min(0f)] public float ParryLateTime = 0.35f;
+
+        [Header("Two players")]
+        [Tooltip("The second player's dodge attacker stands this far to the right of the first's (m).")]
+        [Min(0f)] public float PartnerSpacing = 2.4f;
+
         [Header("Hints")]
         [Tooltip("Misses before a binding-aware hint and the way on opens anyway.")]
         [Min(1)] public int MissesForHint = 2;

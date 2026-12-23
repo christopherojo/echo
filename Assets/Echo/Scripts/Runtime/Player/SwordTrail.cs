@@ -38,6 +38,9 @@ namespace Echo.Player
         Transform _ribbon;
         Mesh _mesh;
 
+        /// <summary>The blade's tip in the world, as posed this frame.</summary>
+        public Vector3 Tip => _sword != null ? _sword.TransformPoint(_tipPoint) : transform.position;
+
         void Awake()
         {
             _combat = GetComponent<PlayerCombat>();

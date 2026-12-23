@@ -465,12 +465,82 @@ namespace Echo.Tests.EditMode
             var drill = new ParryDrill(_config, rehearse: false);
             drill.SlowNext();
             float t = 0f;
-            while (drill.Tick(Dt, false) == DrillResult.None)
+            while (drill.Tick(Dt, true) == DrillResult.None)
             {
                 t += Dt;
             }
 
             Assert.That(t, Is.EqualTo(_config.ParryWindup * _config.ParrySlowFactor).Within(0.05f));
+        }
+
+        /// <summary>Ticks one contact, with the parry window open from <paramref name="from"/> to <paramref name="to"/> seconds after the start.</summary>
+        DrillResult Contact(ParryDrill drill, float from, float to)
+        {
+            float t = 0f;
+            while (t < _config.ParryWindup + _config.ParryCooldown)
+            {
+                t += Dt;
+                DrillResult result = drill.Tick(Dt, t >= from && t < to);
+                if (result != DrillResult.None)
+                {
+                    return result;
+                }
+            }
+
+            return DrillResult.None;
+        }
+
+        [Test]
+        public void Parry_WindowOverBeforeTheBladeLands_IsTooEarly()
+        {
+            var drill = new ParryDrill(_config, rehearse: false);
+            Assert.That(Contact(drill, _config.ParryWindup - 0.5f, _config.ParryWindup - 0.35f), Is.EqualTo(DrillResult.TooEarly));
+        }
+
+        [Test]
+        public void Parry_JustAfterTheBladeLands_IsTooLate_AndLongAfterIsAPlainMiss()
+        {
+            Assert.That(Contact(new ParryDrill(_config, rehearse: false), _config.ParryWindup + 0.1f, _config.ParryWindup + 0.25f),
+                Is.EqualTo(DrillResult.TooLate));
+            float after = _config.ParryWindup + _config.ParryLateTime + 0.1f;
+            Assert.That(Contact(new ParryDrill(_config, rehearse: false), after, after + 0.15f), Is.EqualTo(DrillResult.Missed));
+        }
+
+        [Test]
+        public void Parry_EachContactIsJudgedOnce_AndALatePressIsNotEarlyForTheNext()
+        {
+            var drill = new ParryDrill(_config, rehearse: false);
+            int late = 0, missed = 0, other = 0;
+            float length = _config.ParryWindup + _config.ParryCooldown;
+            for (float t = Dt; t < length * 2f - 0.1f; t += Dt)
+            {
+                switch (drill.Tick(Dt, t >= _config.ParryWindup + 0.1f && t < _config.ParryWindup + 0.25f))
+                {
+                    case DrillResult.None: break;
+                    case DrillResult.TooLate: late++; break;
+                    case DrillResult.Missed: missed++; break;
+                    default: other++; break;
+                }
+            }
+
+            Assert.That((late, missed, other), Is.EqualTo((1, 1, 0)));
+        }
+
+        [Test]
+        public void Parry_InTheRehearsal_CountsWhenItIsRight_AndCostsNothingWhenItIsnt()
+        {
+            Assert.That(Contact(new ParryDrill(_config, rehearse: true), _config.ParryWindup - 0.1f, _config.ParryWindup + 0.05f),
+                Is.EqualTo(DrillResult.Passed));
+            Assert.That(Contact(new ParryDrill(_config, rehearse: true), 0.2f, 0.35f), Is.EqualTo(DrillResult.Rehearsed));
+        }
+
+        [Test]
+        public void Parry_TimeToContact_CountsDownInSeconds_EvenOnASlowRing()
+        {
+            var drill = new ParryDrill(_config, rehearse: false);
+            drill.SlowNext();
+            drill.Tick(0.5f, false);
+            Assert.That(drill.TimeToContact, Is.EqualTo(_config.ParryWindup * _config.ParrySlowFactor - 0.5f).Within(0.001f));
         }
     }
 }

@@ -26,11 +26,11 @@ namespace Echo.Tests.EditMode
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_config);
 
-        static HareTarget[] At(params Vector3[] positions) =>
-            positions.Select((p, i) => new HareTarget(i, p, true)).ToArray();
+        static BossTarget[] At(params Vector3[] positions) =>
+            positions.Select((p, i) => new BossTarget(i, p, true)).ToArray();
 
         /// <summary>Ticks until the condition holds; returns every event on the way.</summary>
-        List<HareEvent> RunUntil(System.Func<bool> condition, HareTarget[] players, float maxSeconds = 10f)
+        List<HareEvent> RunUntil(System.Func<bool> condition, BossTarget[] players, float maxSeconds = 10f)
         {
             var events = new List<HareEvent>();
             for (float t = 0f; t < maxSeconds && !condition(); t += Dt)
@@ -42,7 +42,7 @@ namespace Echo.Tests.EditMode
             return events;
         }
 
-        List<HareEvent> Run(float seconds, HareTarget[] players)
+        List<HareEvent> Run(float seconds, BossTarget[] players)
         {
             var events = new List<HareEvent>();
             for (float t = 0f; t < seconds; t += Dt)
@@ -54,7 +54,7 @@ namespace Echo.Tests.EditMode
         }
 
         /// <summary>Through one full leap, from the start of a Tell to the start of the Recover.</summary>
-        List<HareEvent> OneLeap(HareTarget[] players)
+        List<HareEvent> OneLeap(BossTarget[] players)
         {
             RunUntil(() => _brain.Phase == HarePhase.Tell, players);
             return RunUntil(() => _brain.Phase == HarePhase.Recover, players);
@@ -63,7 +63,7 @@ namespace Echo.Tests.EditMode
         [Test]
         public void Dormant_UntilBegun_ThenTheFirstAttackIsTheLeap_EvenWithAPlayerRightBehind()
         {
-            HareTarget[] players = At(Home + Vector3.forward * 1f); // behind: the Hare faces back (south)
+            BossTarget[] players = At(Home + Vector3.forward * 1f); // behind: the Hare faces back (south)
             Assert.That(_brain.Tick(1f, players), Is.Empty);
             Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Dormant));
 
@@ -112,7 +112,7 @@ namespace Echo.Tests.EditMode
             var a = new Vector3(13f, 0f, 204f);
             var b = a + Vector3.right * (_config.LandingRadius - 0.05f);
             var outside = a + Vector3.left * (_config.LandingRadius + 0.05f);
-            HareTarget[] players = { new HareTarget(0, a, true), new HareTarget(1, b, true), new HareTarget(2, outside, true) };
+            BossTarget[] players = { new BossTarget(0, a, true), new BossTarget(1, b, true), new BossTarget(2, outside, true) };
             _brain.Begin();
             RunUntil(() => _brain.Phase == HarePhase.Leap, players);
 
@@ -144,7 +144,7 @@ namespace Echo.Tests.EditMode
             _brain.Begin();
             OneLeap(At(spot));
             // The Hare landed facing south (toward the target). Stand right behind it.
-            HareTarget[] behind = At(_brain.Position - _brain.Facing * 1.5f);
+            BossTarget[] behind = At(_brain.Position - _brain.Facing * 1.5f);
             List<HareEvent> events = Run(_config.RecoverDuration - 0.05f, behind);
             Assert.That(events, Is.Empty, "Nothing resolves during recovery.");
             Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Recover));
@@ -159,11 +159,11 @@ namespace Echo.Tests.EditMode
             Vector3 back = -_brain.Facing;
             Vector3 hare = _brain.Position;
             Vector3 Rotate(float degrees) => Quaternion.Euler(0f, degrees, 0f) * back;
-            HareTarget[] players =
+            BossTarget[] players =
             {
-                new HareTarget(0, hare + Rotate(40f) * 2.5f, true),            // inside the cone
-                new HareTarget(1, hare + Rotate(50f) * 2f, true),              // just outside the cone (flank)
-                new HareTarget(2, hare + back * (_config.KickRange + 0.1f), true), // just out of range
+                new BossTarget(0, hare + Rotate(40f) * 2.5f, true),            // inside the cone
+                new BossTarget(1, hare + Rotate(50f) * 2f, true),              // just outside the cone (flank)
+                new BossTarget(2, hare + back * (_config.KickRange + 0.1f), true), // just out of range
             };
 
             RunUntil(() => _brain.Phase != HarePhase.Recover, players);
@@ -185,10 +185,10 @@ namespace Echo.Tests.EditMode
             var spot = new Vector3(13f, 0f, 204f);
             _brain.Begin();
             OneLeap(At(spot));
-            HareTarget[] behind = At(_brain.Position - _brain.Facing * 1.5f);
+            BossTarget[] behind = At(_brain.Position - _brain.Facing * 1.5f);
             RunUntil(() => _brain.Phase == HarePhase.BackKick, behind);
 
-            HareTarget[] gone = At(_brain.Position + _brain.Facing * 4f);
+            BossTarget[] gone = At(_brain.Position + _brain.Facing * 4f);
             List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Idle, gone);
             Assert.That(events.Single(e => e.Kind == HareEventKind.Kick).Hits, Is.Empty);
 
@@ -274,7 +274,7 @@ namespace Echo.Tests.EditMode
         {
             var a = new Vector3(10f, 0f, 204f);
             var b = new Vector3(16f, 0f, 212f);
-            HareTarget[] both = { new HareTarget(0, a, true), new HareTarget(1, b, true) };
+            BossTarget[] both = { new BossTarget(0, a, true), new BossTarget(1, b, true) };
             _brain.Begin();
             RunUntil(() => _brain.Phase == HarePhase.Tell, both);
             Assert.That(_brain.MarkerCentre, Is.EqualTo(a));
@@ -282,7 +282,7 @@ namespace Echo.Tests.EditMode
             RunUntil(() => _brain.Phase == HarePhase.Tell, both);
             Assert.That(_brain.MarkerCentre, Is.EqualTo(_brain.ClampToCourt(b)), "Then the other player.");
 
-            HareTarget[] oneDead = { new HareTarget(0, a, false), new HareTarget(1, b, true) };
+            BossTarget[] oneDead = { new BossTarget(0, a, false), new BossTarget(1, b, true) };
             RunUntil(() => _brain.Phase == HarePhase.Recover, oneDead);
             RunUntil(() => _brain.Phase == HarePhase.Tell, oneDead);
             Assert.That(_brain.MarkerCentre, Is.EqualTo(_brain.ClampToCourt(b)));

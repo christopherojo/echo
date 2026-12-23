@@ -98,6 +98,12 @@ namespace Echo.Tutorial
         PassedWell,
 
         Missed,
+
+        /// <summary>A parry, but its window was over before the blade landed.</summary>
+        TooEarly,
+
+        /// <summary>A parry, just after the blade landed.</summary>
+        TooLate,
     }
 
     /// <summary>
@@ -208,8 +214,8 @@ namespace Echo.Tutorial
 
     /// <summary>
     /// A harmless timed contact for one player: a ring closes over the wind-up and the blade arrives as it closes. The
-    /// first contact is a rehearsal. At the contact, only the player's real parry window counts (read-only); nothing
-    /// is dealt or rewarded.
+    /// first contact is a rehearsal: a parry counts, a miss doesn't. At the contact, only the player's real parry window
+    /// counts (read-only); nothing is dealt or rewarded. A miss says whether the press came early or late.
     /// </summary>
     public sealed class ParryDrill
     {
@@ -217,6 +223,8 @@ namespace Echo.Tutorial
         float _time;
         bool _rehearsed;
         float _windup;
+        bool _wasActive;
+        bool _pressed;
 
         public ParryDrill(TutorialConfig config, bool rehearse)
         {
@@ -232,12 +240,20 @@ namespace Echo.Tutorial
 
         public bool IsRehearsal => !_rehearsed;
 
+        /// <summary>Until the blade lands (s); 0 between rings.</summary>
+        public float TimeToContact => Phase == DrillPhase.Aiming ? Mathf.Max(0f, _windup - _time) : 0f;
+
+        /// <summary>The blade has landed, and a late press would still be told so.</summary>
+        public bool IsJudging { get; private set; }
+
         /// <summary>Back to the start of a ring (after a memory interrupted it); a pending slower ring stays slower.</summary>
         public void Restart()
         {
             _time = 0f;
             Phase = DrillPhase.Aiming;
             PhaseProgress = 0f;
+            _pressed = false;
+            IsJudging = false;
         }
 
         /// <summary>The next ring closes more slowly, once.</summary>
@@ -253,19 +269,23 @@ namespace Echo.Tutorial
                 return DrillResult.None;
             }
 
+            bool pressed = parryActive && !_wasActive;
+            _wasActive = parryActive;
             _time += deltaTime;
             if (Phase == DrillPhase.Cooldown)
             {
                 PhaseProgress = 0f;
+                DrillResult verdict = Judge(pressed);
                 if (_time >= _config.ParryCooldown)
                 {
                     _time = 0f;
                     Phase = DrillPhase.Aiming;
                 }
 
-                return DrillResult.None;
+                return verdict;
             }
 
+            _pressed |= pressed;
             PhaseProgress = Mathf.Clamp01(_time / _windup);
             if (_time < _windup)
             {
@@ -276,13 +296,50 @@ namespace Echo.Tutorial
             _time = 0f;
             Phase = DrillPhase.Cooldown;
             _windup = _config.ParryWindup;
-            if (!_rehearsed)
+            bool early = _pressed;
+            bool rehearsal = !_rehearsed;
+            _pressed = false;
+            _rehearsed = true;
+            if (parryActive)
             {
-                _rehearsed = true;
+                return DrillResult.Passed;
+            }
+
+            if (rehearsal)
+            {
                 return DrillResult.Rehearsed;
             }
 
-            return parryActive ? DrillResult.Passed : DrillResult.Missed;
+            if (early)
+            {
+                return DrillResult.TooEarly;
+            }
+
+            IsJudging = true;
+            return DrillResult.None;
+        }
+
+        /// <summary>After an unanswered contact: a press soon after was late; none was a plain miss.</summary>
+        DrillResult Judge(bool pressed)
+        {
+            if (!IsJudging)
+            {
+                return DrillResult.None;
+            }
+
+            if (pressed)
+            {
+                IsJudging = false;
+                return DrillResult.TooLate;
+            }
+
+            if (_time < Mathf.Min(_config.ParryLateTime, _config.ParryCooldown))
+            {
+                return DrillResult.None;
+            }
+
+            IsJudging = false;
+            return DrillResult.Missed;
         }
     }
 }

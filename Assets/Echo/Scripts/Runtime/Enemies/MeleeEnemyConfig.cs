@@ -104,6 +104,9 @@ namespace Echo.Enemies
         [Tooltip("It gathers itself with a step back this far during a wind-up (m).")]
         [Min(0f)] public float WindupStepBack = 0.2f;
 
+        [Tooltip("Its blade glints gold this long before either attack lands (s): the moment to parry. 0 for no glint.")]
+        [Min(0f)] public float ParryCueTime = 0.3f;
+
         [Header("Light hits")]
         [Tooltip("On: light hits never interrupt an attack; only heavies, the combo finisher and parries do. Off: every hit interrupts it.")]
         public bool ResistLightHits = true;

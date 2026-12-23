@@ -15,8 +15,8 @@ namespace Echo.Editor
 {
     /// <summary>
     /// Generates the twin-bell test stage (docs/production/tasks/005-lock.md): a bridge, a flat court with two bells and a
-    /// spring, and a gate that both bells open. Uses the kit in Art/Blender/Saltcoast/TideLock at the kit's own X and Z, so it can
-    /// follow the market's salt gate later, but with its floor at Y 0. Not part of the campaign.
+    /// spring, and a gate that both bells open. Uses the kit in Art/Blender/Saltcoast/TideLock at the kit's own X and Z. This
+    /// scene has its floor at Y 0; the same lock stands behind the market's salt gate (<see cref="SaltcoastUpperBuilder"/>).
     /// Run with -executeMethod Echo.Editor.TideLockSceneBuilder.Build.
     /// </summary>
     public static class TideLockSceneBuilder
@@ -24,7 +24,7 @@ namespace Echo.Editor
         public const string ScenePath = "Assets/Echo/Scenes/TideLock.unity";
         const string ConfigPath = "Assets/Echo/Config/TideLock.asset";
         const string Source = "Art/Blender/Saltcoast/TideLock/FBX";
-        const string Folder = "Assets/Echo/Art/Environments/TideLock";
+        internal const string Folder = "Assets/Echo/Art/Environments/TideLock";
         const string SpringSource = "Art/Blender/Claude/Spring/FBX";
 
         public static readonly Vector3 SpawnPosition = new Vector3(12f, 0.05f, 341.5f);
@@ -43,9 +43,9 @@ namespace Echo.Editor
         const float BellDrop = 0.59f;
         const float BellRadius = 0.44f;
 
-        static readonly Rect Bridge = Blockout.Area(10f, 14f, 339.5f, 343.5f);
-        static readonly Rect Court = Blockout.Area(6.46f, 17.54f, 343.5f, 355.2f);
-        static readonly Rect Passage = Blockout.Area(10f, 14f, 355.2f, 359.4f);
+        internal static readonly Rect Bridge = Blockout.Area(10f, 14f, 339.5f, 343.5f);
+        internal static readonly Rect Court = Blockout.Area(6.46f, 17.54f, 343.5f, 355.2f);
+        internal static readonly Rect Passage = Blockout.Area(10f, 14f, 355.2f, 359.4f);
 
         static readonly string[] Modules =
         {
@@ -53,7 +53,7 @@ namespace Echo.Editor
         };
 
         /// <summary>The kit's colour names in the market's colours: limewash, warm paving, blue cloth and slate.</summary>
-        static readonly Dictionary<string, string> Colors = new Dictionary<string, string>
+        internal static readonly Dictionary<string, string> Colors = new Dictionary<string, string>
         {
             ["plaster"] = "f0e4d2", ["sand"] = "d8c3a4", ["chalk"] = "bfb3ad", ["lime"] = "f6ecdc", ["pearl"] = "efe2cd", ["turquoise"] = "4f6fb0",
             ["navy"] = "2f4f9c", ["wood"] = "744636", ["oak"] = "935e40", ["bronze"] = "9a6134", ["brass"] = "dca956", ["bright"] = "ffe097",
@@ -64,20 +64,14 @@ namespace Echo.Editor
         {
             Import();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            var config = ArenaSceneBuilder.LoadOrCreateAsset<TideLockConfig>(ConfigPath); // after the new scene, which unloads fresh assets
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
             (PlayerJoinManager joinManager, GameObject hud) = ArenaSceneBuilder.CreatePartyCameraAndHud(assets, SpawnPosition);
             AwakeningSceneBuilder.AimCampaignCamera(Object.FindAnyObjectByType<SharedCameraRig>(),
                 ArenaSceneBuilder.LoadOrCreateAsset<AwakeningConfig>(AwakeningSceneBuilder.ConfigPath), SpawnPosition);
 
-            Transform court = new GameObject("Tide Lock").transform;
-            BuildCourt(court);
-            BuildCollision(new GameObject("Tide Lock Collision").transform);
-            Transform pieces = new GameObject("Tide Lock Pieces").transform;
-            BuildLock(pieces, config, joinManager, hud);
-            BuildSpring(config, joinManager);
+            List<Object> scenery = BuildLock(0f, new[] { Bridge, Court, Passage }, null, null, joinManager, hud);
             BuildSea();
-            TutorialStretchBuilder.FadeOccluders(joinManager, new List<Object> { court, pieces });
+            TutorialStretchBuilder.FadeOccluders(joinManager, scenery);
 
             WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(Passage.xMin, 357f, Passage.xMax, Passage.yMax + 0.5f), "", null,
                 "The lock is open. This is the end of the test.");
@@ -90,7 +84,33 @@ namespace Echo.Editor
             Debug.Log($"[Echo] Twin-bell test stage written to {ScenePath}");
         }
 
-        static void Import()
+        internal static TideLockConfig Config() => ArenaSceneBuilder.LoadOrCreateAsset<TideLockConfig>(ConfigPath);
+
+        /// <summary>
+        /// The whole lock with its floor at this height: court, bells, gate and spring. Call it after opening a new scene, which
+        /// unloads fresh assets. Returns the scenery that may hide a player.
+        /// </summary>
+        /// <param name="before">The floor it joins in the south, if any.</param>
+        /// <param name="after">The floor it joins in the north, if any.</param>
+        internal static List<Object> BuildLock(float height, Rect[] floors, Rect? before, Rect? after, PlayerJoinManager joinManager, GameObject hud)
+        {
+            TideLockConfig config = Config();
+            Transform court = new GameObject("Tide Lock").transform;
+            BuildCourt(court);
+            Transform collision = new GameObject("Tide Lock Collision").transform;
+            BuildCollision(collision, floors, before, after);
+            Transform pieces = new GameObject("Tide Lock Pieces").transform;
+            BuildBells(pieces, config, joinManager, hud);
+            Transform spring = BuildSpring(SpringPosition, config, joinManager);
+            foreach (Transform root in new[] { court, collision, pieces, spring })
+            {
+                root.position += Vector3.up * height;
+            }
+
+            return new List<Object> { court, pieces };
+        }
+
+        internal static void Import()
         {
             ArenaSceneBuilder.EnsureFolder(Folder);
             var materials = new Dictionary<string, Material>();
@@ -150,37 +170,30 @@ namespace Echo.Editor
             }
         }
 
-        static void BuildCollision(Transform collision)
+        static void BuildCollision(Transform collision, Rect[] floors, Rect? before, Rect? after)
         {
-            var floors = new[] { Bridge, Court, Passage };
             foreach (Rect floor in floors)
             {
                 Blockout.Floor(collision, floor);
             }
 
-            Blockout.Outline(collision, floors, null, null);
+            Blockout.Outline(collision, floors, before, after);
             foreach (Vector3 bell in Bells)
             {
-                Blockout.Solid(collision, "Bell Stand", Blockout.Area(bell.x - 0.92f, bell.x + 0.92f, bell.z - 0.32f, bell.z + 0.32f));
-            }
-
-            // Round enough: an eight-sided basin.
-            foreach (float turn in new[] { 0f, 45f })
-            {
-                Blockout.Box(collision, "Spring", SpringPosition + Vector3.up * 0.3f, new Vector3(1.95f, 0.6f, 0.8f), Quaternion.Euler(0f, turn, 0f));
-                Blockout.Box(collision, "Spring", SpringPosition + Vector3.up * 0.3f, new Vector3(0.8f, 0.6f, 1.95f), Quaternion.Euler(0f, turn, 0f));
+                StandBlock(collision, bell);
             }
         }
 
-        static void BuildLock(Transform pieces, TideLockConfig config, PlayerJoinManager joinManager, GameObject hud)
+        internal static void StandBlock(Transform collision, Vector3 bell) =>
+            Blockout.Solid(collision, "Bell Stand", Blockout.Area(bell.x - 0.92f, bell.x + 0.92f, bell.z - 0.32f, bell.z + 0.32f));
+
+        static void BuildBells(Transform pieces, TideLockConfig config, PlayerJoinManager joinManager, GameObject hud)
         {
             GameObject gate = Place("TL_LiftGate", pieces, Gate);
-            var block = Blockout.Solid(null, "Lift Gate Block", Blockout.Area(Bridge.xMin, Bridge.xMax, Gate.z - 0.4f, Gate.z + 0.3f));
+            var block = Blockout.Solid(pieces, "Lift Gate Block", Blockout.Area(Bridge.xMin, Bridge.xMax, Gate.z - 0.4f, Gate.z + 0.3f));
             Blockout.ClearStatic(block);
 
-            Material glow = MillToSaltcoastBuilder.ModelMaterial("TL_glow", "Echo/Glow", Folder);
-            glow.SetColor("_BaseColor", new Color(1f, 0.72f, 0.24f));
-            glow.SetFloat("_Strength", 1.8f);
+            Material glow = Glow();
             var bells = new Object[PairedBells.Count];
             var dials = new Object[PairedBells.Count];
             var lines = new Object[PairedBells.Count];
@@ -199,14 +212,7 @@ namespace Echo.Editor
                 float yaw = Quaternion.LookRotation(along).eulerAngles.y;
                 GameObject line = Place("TL_Conduit", pieces, (from + to) * 0.5f, yaw);
                 line.transform.localScale = Vector3.Scale(line.transform.localScale, new Vector3(1f, 1f, along.magnitude / 4.69f));
-                var lit = new GameObject("Lit Line").transform;
-                lit.SetParent(pieces, false);
-                lit.SetPositionAndRotation(to + Vector3.up * 0.04f, Quaternion.Euler(0f, yaw, 0f));
-                GameObject strip = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Strip", lit, glow);
-                strip.transform.localPosition = Vector3.back * along.magnitude * 0.5f;
-                strip.transform.localScale = new Vector3(0.2f, 0.03f, along.magnitude);
-                strip.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-                lines[i] = lit;
+                lines[i] = LitLine(pieces, from, to, glow);
             }
 
             var tideLock = new GameObject("Twin Bells").AddComponent<TideLock>();
@@ -222,7 +228,29 @@ namespace Echo.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static StrikeBell Bell(Transform pieces, Vector3 stand, string name)
+        internal static Material Glow()
+        {
+            Material glow = MillToSaltcoastBuilder.ModelMaterial("TL_glow", "Echo/Glow", Folder);
+            glow.SetColor("_BaseColor", new Color(1f, 0.72f, 0.24f));
+            glow.SetFloat("_Strength", 1.8f);
+            return glow;
+        }
+
+        /// <summary>A lit strip on the floor with its pivot at <paramref name="to"/>, so that it draws in toward it as its Z scale shrinks.</summary>
+        internal static Transform LitLine(Transform parent, Vector3 from, Vector3 to, Material glow)
+        {
+            float length = (to - from).magnitude;
+            var lit = new GameObject("Lit Line").transform;
+            lit.SetParent(parent, false);
+            lit.SetPositionAndRotation(to + Vector3.up * 0.04f, Quaternion.LookRotation(to - from));
+            GameObject strip = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Strip", lit, glow);
+            strip.transform.localPosition = Vector3.back * length * 0.5f;
+            strip.transform.localScale = new Vector3(0.2f, 0.03f, length);
+            strip.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            return lit;
+        }
+
+        internal static StrikeBell Bell(Transform pieces, Vector3 stand, string name)
         {
             var root = new GameObject(name);
             root.transform.SetParent(pieces, false);
@@ -244,16 +272,26 @@ namespace Echo.Editor
             return bell;
         }
 
-        static void BuildSpring(TideLockConfig config, PlayerJoinManager joinManager)
+        /// <summary>A solid basin that gives a charge to whoever has none. Its place is on the floor at Y 0; move the result up.</summary>
+        internal static Transform BuildSpring(Vector3 place, TideLockConfig config, PlayerJoinManager joinManager)
         {
             var spring = new GameObject("Echo Spring");
-            spring.transform.position = SpringPosition;
-            Place("SP_Basin", spring.transform, SpringPosition);
-            Place("SP_Water", spring.transform, SpringPosition).GetComponentInChildren<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            spring.transform.position = place;
+            Place("SP_Basin", spring.transform, place);
+            Place("SP_Water", spring.transform, place).GetComponentInChildren<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            // Round enough: eight sides.
+            foreach (float turn in new[] { 0f, 45f })
+            {
+                Blockout.Box(spring.transform, "Spring", place + Vector3.up * 0.3f, new Vector3(1.95f, 0.6f, 0.8f), Quaternion.Euler(0f, turn, 0f));
+                Blockout.Box(spring.transform, "Spring", place + Vector3.up * 0.3f, new Vector3(0.8f, 0.6f, 1.95f), Quaternion.Euler(0f, turn, 0f));
+            }
+
             var serialized = new SerializedObject(spring.AddComponent<EchoSpring>());
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serialized.FindProperty("_config").objectReferenceValue = config;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return spring.transform;
         }
 
         /// <summary>The market's harbour, brought down to this floor, so the court stands in water and not in the sky.</summary>

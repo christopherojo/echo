@@ -9,7 +9,8 @@ Coordinates are Unity's own (x east, y up, z north, metres). Big modules are pla
   SM_Street    paving, kerb and bollards, steps and landing      SM_Houses   the row of shops on the west side
   SM_Gate      the salt gate, its walls and banners              SM_Pans     salt pans and quay walls past the harbour
   SM_Plants    flowers, leaves, petals, weeds                    SM_Water    the harbour, 1.5 m below the quay
-  SM_Town      houses above the street and beyond the pans
+  SM_GatePlants  the flowers on the salt gate
+  SM_Town      houses above the street      SM_Portcullis  the salt gate's bars, which lift
 Pieces with their origin on the ground, placed by placement.json (see goods.py):
   SM_StallFish, SM_StallSalt, SM_Cart, SM_Table, SM_Baskets, SM_Barrels, SM_Pot, SM_Boat, SM_Winch, SM_Gull
 A shop front, and every piece with a front, faces local -z.
@@ -25,8 +26,9 @@ random.seed(41)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 from parts import *
 painted, leafy, water_mat = material("SM_painted", "ffffff"), material("SM_leafy", "ffffff"), material("SM_water", "1f8c93")
-street, houses, gate, pans = (Module(n, painted) for n in ("SM_Street", "SM_Houses", "SM_Gate", "SM_Pans"))
+street, houses, gate, pans, bars = (Module(n, painted) for n in ("SM_Street", "SM_Houses", "SM_Gate", "SM_Pans", "SM_Portcullis"))
 plants, water, town = Module("SM_Plants", leafy), Module("SM_Water", water_mat), Module("SM_Town", painted)
+gate_plants = Module("SM_GatePlants", leafy)   # on the salt gate: hidden together with it when it stands before a player
 
 # ---- the row of shops -----------------------------------------------------------------------------------------------
 fishmonger = shop(houses, (4, 0, 309.8), 8.6, 6.6, 4.3, 2.4, chimney=(1.6, 2.2))
@@ -210,6 +212,7 @@ for side in (-1, 1):
     faces = [[j * (cols + 1) + i, j * (cols + 1) + i + 1, (j + 1) * (cols + 1) + i + 1, (j + 1) * (cols + 1) + i] for j in range(down) for i in range(cols)]
     gate.add([at(i, j) for j in range(down + 1) for i in range(cols + 1)], faces,
              [(NAVY if (i // 2) % 2 == 0 else SAIL) * (1 - .12 * j / down + (.05 if i % 2 else -.03)) for j in range(down) for i in range(cols)])
+g = Spot(bars)   # its own piece: it lifts into the wall above
 BARS = [CX - OPENING + .24 + k * (2 * OPENING - .48) / 8 for k in range(9)]
 for k, x in enumerate(BARS):
     # The portcullis, down.
@@ -222,14 +225,7 @@ for y in (LAND + .7, LAND + 1.55, LAND + 2.4, LAND + 3.25, LAND + 4.05):
     for x in BARS:
         if abs(x - CX) < half:
             g.tube((x, y, FRONT + .37), (x, y, FRONT + .31), .05, .035, BRASS_LIT, n=6, bevel=0, ao=0)
-# The street beyond, in shade.
-g.box((CX, .70, 345.5), (5.4, .1, 11), QUOIN[1] * .55, bevel=0, ao=0)
-for side in (-1, 1):
-    g.box((CX + side * 3.0, 3.0, 346), (.5, 5.0, 9), LIME[1] * .42, bevel=0, ao=0)
-    for z in (343.6, 347.4):
-        g.hull([V((CX + side * x, y - dy, z + dz)) for x, y in ((2.75, 3.1), (1.5, 2.55)) for dy in (0, .08) for dz in (-1.1, 1.1)], (NAVY if z < 345 else SAIL) * .55, bevel=0, ao=0)
-        g.box((CX + side * 2.1, 1.2, z), (.9, .85, 1.8), TIMBER[1] * .6, bevel=0, ao=0)
-g.box((CX, 3.0, 351), (6, 5, .4), lin("5a5c78"), bevel=0, ao=0)
+g = Spot(gate)
 for k in range(15):
     # A coping along the top, with slates behind it.
     g.stone((4.15 + .95 * k, TOP + .1, FRONT + .6), (.93, .24, 1.9), rough=.02, chips=0, tint=QUOIN[2], bevel=.03, ao=0)
@@ -284,7 +280,7 @@ def rim(a, b, top, tall=.42):
         p = a + d * (at + w / 2)
         stone(pans, (p.x, top - tall / 2, p.z), (w * .97, tall, .46), degrees(math.atan2(d.x, d.z)) + 90, rough=.02, chips=random.choice((0, 0, 1)), tint=random.choice(QUOIN) * 1.03, bevel=.03, ao=.14)
         at += w
-TIERS, SPLIT = ((334.9, 340.6, .42), (341.2, 347.2, 1.15), (347.8, 354.4, 1.9)), (17.4, 21.8, 26.0, 30.4, 34.6)
+TIERS, SPLIT = ((334.9, 340.6, .42), (341.2, 347.2, 1.15), (347.8, 354.4, 1.9)), (19.0, 22.4, 26.4, 30.6, 34.6)
 for t, (z0, z1, top) in enumerate(TIERS):
     for k, (x0, x1) in enumerate(zip(SPLIT, SPLIT[1:])):
         pan(x0, x1, z0, z1, top - .16, (k + (t == 1)) % 2 == 0)
@@ -295,7 +291,7 @@ for t, (z0, z1, top) in enumerate(TIERS):
     for k in range(4 if t else 0):
         # Steps from tier to tier.
         stone(pans, (24.0, top - .73 + .19 * k, z0 - 1.0 + .24 * k), (1.5, .24, .34), rough=.015, chips=0, tint=QUOIN[2], bevel=.025)
-wall(pans, (16.6, 1.2, 354.9), (35, 1.2, 354.9), 2.4, deep=.8, tints=LIME + QUOIN, course=.42)
+wall(pans, (18.7, 1.2, 354.9), (35, 1.2, 354.9), 2.4, deep=.8, tints=LIME + QUOIN, course=.42)
 
 # ---- the town above and beyond -----------------------------------------------------------------------------------------------------
 above = shop(town, (-5.2, 0, 335.6), 8.9, 6.5, 6.4, 2.3, chimney=(2.0, 2.4), yaw=0)
@@ -308,30 +304,13 @@ bare(side, (0, 0, 0), (1, 0, 0), ((3.6, 4.6), (.9, 3.2), (4.2, 2.6)))
 far = shop(town, (-14.5, 0, 329.5), 8.2, 6.5, 4.6, 2.3, yaw=0)
 for x in (2.0, 4.4, 6.6):
     window(far, x, 3.4, .7, 1.0)
-for x, z, wide, deep, tall, roof in ((17.5, 357.0, 5.2, 5, 3.6, "slate"), (23.2, 358.2, 4.4, 5, 4.6, "dome"), (28.2, 356.8, 5.6, 5, 3.4, "slate"), (34.5, 358.0, 5.0, 5, 4.4, "flat"), (40.0, 356.6, 5.4, 5, 3.8, "slate")):
-    # White houses beyond the pans, half lost in the haze.
-    s = Spot(town, (x, 1.6, z))
-    plaster(s, (0, 0, 0), (1, 0, 0), wide, tall)
-    s.box((wide / 2, tall / 2, deep / 2 + .02), (wide, tall, deep - .02), LIME[1] * .95, bevel=0, ao=0)
-    for k in range(2):
-        s.box((wide * (.3 + .4 * k), tall * .55, -.02), (.62, .95, .08), DARK, bevel=0, ao=0)
-        s.box((wide * (.3 + .4 * k) + .46, tall * .55, -.05), (.30, 1.0, .06), DOOR, bevel=.01, ao=0)
-    if roof == "slate":
-        slates(s, (-.25, tall + 1.6, 2.4), (wide + .25, tall + 1.6, 2.4), (0, -1.75, -2.7), 6, across=.6)
-    elif roof == "dome":
-        s.box((wide / 2, tall + .1, deep / 2), (wide + .3, .24, deep + .3), QUOIN[2], bevel=.03, ao=0)
-        s.hull([V((wide / 2 + cos(a) * cos(b) * 1.75, tall + .2 + sin(b) * 1.75, deep / 2 + sin(a) * cos(b) * 1.75)) for a in [2 * pi * k / 14 for k in range(14)] for b in (0, .35, .7, 1.05, 1.35)], SLATE[1], bevel=0, ao=.1)
-    else:
-        s.box((wide / 2, tall + .1, deep / 2), (wide + .3, .3, deep + .3), QUOIN[2], bevel=.03, ao=0)
-        s.box((wide / 2, tall + .9, deep / 2 + .6), (wide * .55, 1.5, 2.4), LIME[0], bevel=.03, ao=.1)
 def cypress(x, y, z, tall):
     for k in range(4):
         a, b = k / 4.6, (k + 1.35) / 4.6
         r = tall * .15 * (.75, 1., .86, .5)[k]
         tube(town, (x, y + tall * a, z), (x + random.uniform(-.05, .05), y + tall * min(1.05, b), z), r, r * (.72 if k < 3 else .05), IVY[2] * random.uniform(.62, .8), n=9, bevel=0, ao=.25, jitter=.12)
-for x, y, z, tall in ((-6.6, 0, 334.2, 7.6), (-7.9, 0, 336.0, 6.4), (22.3, 1.6, 356.6, 5.0), (27.6, 1.6, 356.4, 4.2), (33.9, 1.6, 356.8, 5.2), (39.5, 1.6, 356.0, 4.4), (-1.2, 0, 334.6, 5.2)):
+for x, y, z, tall in ((-6.6, 0, 334.2, 7.6), (-7.9, 0, 336.0, 6.4), (-1.2, 0, 334.6, 5.2)):
     cypress(x, y, z, tall)
-town.add([V((x, 1.62, z)) for z in (355.0, 366.0) for x in (15.0, 48.0)], [[0, 2, 3, 1]], [GRASS[1]])
 
 # ---- the harbour -----------------------------------------------------------------------------------------------------------------
 BOATS = ((21.9, 315.6, 4, 1.), (23.6, 326.6, 176, 1.), (29.6, 319.8, 24, .9))
@@ -357,20 +336,21 @@ pieces = goods.make(painted)
 
 # ---- everything that grows --------------------------------------------------------------------------------------------------------
 WHITE_BLOOM = [lin("fbf6ee"), lin("f3e6e4"), lin("fffdf7")]
+on = lambda p: gate_plants if p.z > 339.0 and p.y > 2.8 else plants
 def foliage(p, up, lit, bloom, tints, petal=(.085, .14)):
     """A flower or a leaf."""
     if bloom:
-        flower(plants, p, random.uniform(*petal), up, random.choice(tints) * lit, cup=.35, both=True)
+        flower(on(p), p, random.uniform(*petal), up, random.choice(tints) * lit, cup=.35, both=True)
     else:
         u = up.cross(V((0, 0, 1))).normalized()
-        leaf(plants, p, u, up.cross(u), random.uniform(.09, .16), .6, random.choice(IVY) * lit)
+        leaf(on(p), p, u, up.cross(u), random.uniform(.09, .16), .6, random.choice(IVY) * lit)
 ball = lambda: V([random.gauss(0, 1) for _ in range(3)]).normalized()
 def bush(at, size, leaves, blooms, tints=MAGENTA, core=True, petal=(.085, .14)):
     """A mound of leaves with flowers on the side the camera sees."""
     at, size = V(at), V(size)
     grow = lambda d, k: at + V((d.x * size.x, d.y * size.y, d.z * size.z)) * k
     if core:
-        hull(plants, [grow(ball(), .80) for _ in range(18)], (tints[2] if blooms > leaves * 1.8 else IVY[2]) * .55, bevel=0, ao=.25)
+        hull(on(at), [grow(ball(), .80) for _ in range(18)], (tints[2] if blooms > leaves * 1.8 else IVY[2]) * .55, bevel=0, ao=.25)
     for k in range(leaves + blooms):
         d = ball()
         d = V((d.x, abs(d.y) if random.random() < .7 else d.y, -abs(d.z) if random.random() < .75 else d.z))
@@ -416,7 +396,7 @@ for _ in range(150):
     tuft(plants, (x, -.02, random.uniform(309, 332.6)), random.uniform(.08, .24) * (.7 if side >= .72 else 1), random.randint(4, 7), (GRASS[3], GRASS[2]))
 for _ in range(60):
     tier = random.choice(TIERS)
-    tuft(plants, (random.uniform(17.5, 34), tier[2] - .02, tier[0] - .2 + random.uniform(-.2, .2)), random.uniform(.12, .3), 6, (GRASS[3], GRASS[2]))
+    tuft(plants, (random.uniform(19.1, 34), tier[2] - .02, tier[0] - .2 + random.uniform(-.2, .2)), random.uniform(.12, .3), 6, (GRASS[3], GRASS[2]))
 
 # ---- where the single pieces stand -------------------------------------------------------------------------------------------------
 def place(kind, x, z, yaw=0., scale=1., y=0.):
@@ -426,7 +406,7 @@ PLACED = [place("StallFish", 5.45, 314.6, -90), place("StallSalt", 5.45, 321.4, 
           place("Gull", 18.42, 316.0, 250, 1.1, 1.12), place("Gull", 18.45, 327.6, 120, 1.1, .36), place("Gull", 18.42, 309.95, 200, 1.1, .36), place("Gull", 1.8, 311.4, 60, 1.15, 4.3 + 2.4 * (2.2 / 3.3) + 1.40)]
 PLACED += [place("Boat", x, z, yaw, k, WATER_LEVEL) for x, z, yaw, k in BOATS] + [place("Pot", x, z, random.uniform(0, 360), k, y) for x, y, z, k, _ in POTS]
 
-modules = [street, houses, gate, pans, town, plants, water, *pieces]
+modules = [street, houses, gate, bars, pans, town, plants, gate_plants, water, *pieces]
 objects = export(ROOT / "FBX", modules)
 print("MARKET", {m.name: m.tris() for m in modules}, "total", sum(m.tris() for m in modules))
 for name, least in (("SM_Street", 300), ("SM_Water", 300), ("SM_Pans", 250)):

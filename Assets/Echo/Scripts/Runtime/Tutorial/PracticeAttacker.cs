@@ -15,6 +15,9 @@ namespace Echo.Tutorial
         [SerializeField] Animator _animator;
         [SerializeField] AnimationClip[] _clips = new AnimationClip[0];
 
+        [Tooltip("The blade's tip, relative to the hand that holds it.")]
+        [SerializeField] Vector3 _bladeTip;
+
         sealed class Calibration
         {
             public float Yaw;
@@ -32,6 +35,9 @@ namespace Echo.Tutorial
 
         /// <summary>Where the body stands (hips, on the ground).</summary>
         public Vector3 Body => _hips != null ? new Vector3(_hips.position.x, transform.position.y, _hips.position.z) : transform.position;
+
+        /// <summary>The blade's tip in the world, as posed.</summary>
+        public Vector3 BladeTip => _hand != null ? _hand.TransformPoint(_bladeTip) : transform.position + Vector3.up * 1.5f;
 
         void Awake()
         {

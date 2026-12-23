@@ -17,7 +17,8 @@ namespace Echo.Editor
     /// <summary>
     /// Generates the First War Front, the stage after the mill (docs/production/tasks/003-stage-flow.md): two remembered
     /// armies charging across a ruined gate's field, the Silent Road along the cliffs and Saltcoast Overlook with its
-    /// living sentry, and through its gate the market (<see cref="SaltcoastMarketBuilder"/>). Art from Art/Blender/Claude/WarFront and Soldiers; floors and rails are invisible and simple. The
+    /// living sentry, through its gate the market (<see cref="SaltcoastMarketBuilder"/>), and past the salt gate the upper
+    /// quay and the Guard-lord's court (<see cref="SaltcoastUpperBuilder"/>). Art from Art/Blender/Claude/WarFront and Soldiers; floors and rails are invisible and simple. The
     /// coordinates continue Awakening's, which ends at a landing in front of the same field
     /// (<see cref="PlaceApproach"/>) and travels here. Run with -executeMethod Echo.Editor.WarFrontSceneBuilder.Build.
     /// </summary>
@@ -71,6 +72,8 @@ namespace Echo.Editor
             ImportField();
             ImportSoldiers();
             SaltcoastMarketBuilder.Import();
+            TideLockSceneBuilder.Import();
+            SaltcoastUpperBuilder.Import();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -92,15 +95,16 @@ namespace Echo.Editor
             Transform collision = new GameObject("War Front Collision").transform;
             BuildCollision(collision);
             SceneryCollision.Add(new[] { pieces, goods });
-            TutorialStretchBuilder.FadeOccluders(joinManager, new List<Object> { field, pieces.transform, town, goods.transform });
+            var scenery = new List<Object> { field, pieces.transform, goods.transform };
+            scenery.AddRange(SaltcoastMarketBuilder.MayHide(town));
+            scenery.AddRange(SaltcoastUpperBuilder.Build(joinManager, hud));
+            TutorialStretchBuilder.FadeOccluders(joinManager, scenery);
 
             BuildFront(joinManager);
             BuildSentry(joinManager, hud);
             SaltcoastMarketBuilder.BuildPeople(joinManager);
             CreateCheckpoint(joinManager, "Overlook Checkpoint", OverlookCheckpoint, 0);
             CreateCheckpoint(joinManager, "Market Checkpoint", SaltcoastMarketBuilder.Checkpoint, 1);
-            CreateExit(null, joinManager, hud, Rect.MinMaxRect(SaltcoastMarketBuilder.Steps.xMin, 336.5f, SaltcoastMarketBuilder.Steps.xMax, 340.5f), "", null,
-                "The salt gate is shut. This is the end of the build.");
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.ApplyCoast();
 
@@ -310,14 +314,14 @@ namespace Echo.Editor
             Blockout.Solid(collision, "Jar West", Blockout.Area(2f, 3.6f, 303.5f, 304.3f), 1.2f);
         }
 
-        static void CreateCheckpoint(PlayerJoinManager joinManager, string name, Vector3 position, int order)
+        /// <param name="configPath">Decides how near is near enough. The default suits the wide road and the market's steps.</param>
+        internal static void CreateCheckpoint(PlayerJoinManager joinManager, string name, Vector3 position, int order, string configPath = LevelConfigPath, float radius = 4.5f)
         {
-            bool made = AssetDatabase.LoadAssetAtPath<LevelConfig>(LevelConfigPath) == null;
-            var config = ArenaSceneBuilder.LoadOrCreateAsset<LevelConfig>(LevelConfigPath);
+            bool made = AssetDatabase.LoadAssetAtPath<LevelConfig>(configPath) == null;
+            var config = ArenaSceneBuilder.LoadOrCreateAsset<LevelConfig>(configPath);
             if (made)
             {
-                // The road is 8 m wide at the first and the steps 6 m at the second: nobody slips past.
-                config.CheckpointRadius = 4.5f;
+                config.CheckpointRadius = radius;
                 EditorUtility.SetDirty(config);
             }
 
@@ -491,7 +495,7 @@ namespace Echo.Editor
         }
 
         /// <summary>A broad flat arrowhead pointing +Z, 2.3 m across.</summary>
-        static Mesh Chevron()
+        internal static Mesh Chevron()
         {
             const string path = FieldFolder + "/ChargeArrow.asset";
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);

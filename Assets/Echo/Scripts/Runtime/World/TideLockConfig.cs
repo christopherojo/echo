@@ -22,6 +22,9 @@ namespace Echo.World
         [Tooltip("Misses before the hint about the echo.")]
         [Min(1)] public int HintAfterMisses = 2;
 
+        [Tooltip("What to do is only said while somebody is this close to the gate (m).")]
+        [Min(0f)] public float HintRange = 15f;
+
         [Tooltip("Glow on a sounding bell's dial. Above 1 it blooms.")]
         [ColorUsage(false, true)] public Color Light = new Color(1.9f, 1.2f, 0.4f);
 

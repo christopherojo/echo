@@ -515,7 +515,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Source:** `docs/production/tasks/004-market.md`, sheets 41 and `saltcoast/01-market.png`, and the floor plan of ChatGPT's market kit. The market is part of the War Front scene, so there is no loading between the Overlook and the salt gate.
 - **The way in:** the Overlook's gate now stands open, 4 m wide. The sentry stands beside it at (13.3, 0, 306) instead of in the road. His line is unchanged.
 - **The street:** X 4 to 18, Z 309 to 333, with a fish stall and a salt stall on the left and the quay on the right. Stalls, cart, table, baskets, barrels and pots are solid. So are the quay's edge and the walls beside the steps.
-- **The steps** rise 0.75 m over Z 333 to 334.5 to a landing in front of the salt gate. The gate at Z 340 is shut: "The salt gate is shut. This is the end of the build." This replaces the stop at Z 308 (D43).
+- **The steps** rise 0.75 m over Z 333 to 334.5 to a landing in front of the salt gate. The gate at Z 340 was shut and ended the build; since D47 it lifts. This replaces the stop at Z 308 (D43).
 - **People** (`Bystander`): the fishmonger and his customer look up as the party passes, and the porter raises a hand toward the watch. Each does it once per visit, without words, and nobody takes control away. A salt worker beyond the wall never looks up. The brief asks for two reactions; the fish stall is one shared between two people.
 - **Checkpoint:** (12, 0, 330), at the foot of the steps, order 1. The Overlook's stays.
 - **Roofs are blue,** as on sheet 41, and the War Front's distant houses now match.
@@ -524,13 +524,47 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Not included:** interiors, buying, talking, combat, or any new story.
 
 ## D45 — Twin bells: a test stage for the planted echo (2026-12-22, awaiting playtest)
-- **Source:** `docs/production/tasks/005-lock.md`, sheets `saltcoast/03-twin-bells.png` and `04-pincer.png`, and ChatGPT's tide lock kit. It is its own scene, `Assets/Echo/Scenes/TideLock.unity`, opened from the title screen. It is **not in the campaign**. When players get the echo there is still the owner's decision.
+- **Source:** `docs/production/tasks/005-lock.md`, sheets `saltcoast/03-twin-bells.png` and `04-pincer.png`, and ChatGPT's tide lock kit. It is its own scene, `Assets/Echo/Scenes/TideLock.unity`, opened from the title screen. It is not in the campaign itself; since D47 the same lock stands behind the salt gate.
 - **The rule:** each bell sounds for 0.7 s after a strike. When both sound at once the gate opens for good. Alone, your echo strikes the first bell while you strike the second. With two players, take a bell each; no echo needed.
 - **Bells 9 m apart with 0.7 s, not the brief's 5 m with 1.2 s.** By my estimate, at 5 m one player standing between the bells can cut both ways in about 0.4 s and never needs the echo. At 9 m the fastest solo attempt I scripted took 0.77 s (a jumping cut, then a roll into a lunge). Moving the bells or changing attack speeds means measuring again.
 - **A miss costs only the try.** A spring in the court gives a charge to a player who has none, so nobody gets stuck. After two misses a hint explains the echo, or tells two players to take a bell each.
 - **Bells are not foes** (`IHittable.IsFoe`): striking them earns no charge, and an echo doesn't turn toward them.
 - **Turning shield:** a practice dummy in the training ground turns its shield to the nearest player. An echo or a partner can strike it from behind. It is a test target, not an enemy design.
 - **Holding an enemy still, measured before changing anything:** one Lunger with its health made endless for the test, 60 s each. Heavy attacks alone stop every attack it tries, with or without echoes. Light combos let about 20 attacks through: one player without echoes, one with, and two with. So the echo adds no lock of its own. A real Lunger dies to the second heavy, so this matters only for a tougher enemy that staggers the same way. No values were changed.
+
+## D46 — Clearer dodge and parry lessons, a parry glint in fights, and shields that break (2026-12-22, awaiting playtest)
+- **Source:** the review comments on R03 in `docs/production/`, and the owner on 2026-12-22: "for the shield enemy you might be able to break their shield with 3 heavy attacks or something."
+- **The key is named from the first try**, for the devices in use: "Shift — roll out of the line", "L — parry on the flash". With two players both keys are shown.
+- **A miss says why:** "Still in the line", "Too early", "Too late" or "Missed". A parry pressed too late still counts as a try, up to 0.35 s after the blow.
+- **When to parry:** a gold glint opens on the blade 0.3 s before it lands. The lesson adds arrows that close on it. **The same glint now shows in real fights**, on the Lunger's lunge and cut and the Bulwark's sweep, because the lesson has to teach something the game goes on using. Attacks that can't be parried don't glint. This makes parrying easier to read; no timing changed.
+- **Two pupils get an attacker each,** and each comes from the side away from the other pupil.
+- **Shields** (`ShieldGuard`, `Assets/Echo/Config/Shield.asset`): three heavy blows from the front break a shield, from players or their echoes. Light blows never do. It is whole again after 4 s. Blows from behind still get through as before. Today only the training ground's shield dummy has one.
+- **Small words over a fight** (damage, "Parry!") now have a dark edge and draw over everything.
+- **Still silent:** there is no sound for the glint.
+
+## D47 — Saltcoast past the salt gate: lock, customs machine, dry tide, the Guard-lord (2026-12-22, awaiting playtest)
+- **Source:** the owner on 2026-12-22: "focus on progressing the stage as much as possible. building out salt cove and its boss fight and its enemies and stage." Design from `docs/gameplay/saltcoast/README.md` beats 03 to 06 and `docs/production/tasks/005-lock.md`, `006-lord.md`, with ChatGPT's kits in `Art/Blender/Saltcoast/`.
+- **One walk, no loading.** All of it is in `WarFront.unity`, straight on from the market. The salt gate (Z 340) lifts as the party comes up the steps. This replaces the stop there (D44).
+- **The echo is now used in the campaign.** The lock (Z 341 to 357) is D45's twin bells with the same rule and numbers. Players have had their echo since Awakening, so nothing new is unlocked. The separate test scene stays.
+- **Customs machine** (yard, Z 358 to 371; `CustomsMachine.asset`, `MachineShield.asset`). It never leaves its spot. Three ways past its shield: three heavy blows (D46), a parried shove, or a blow on the bell on its back. It stays on one player while they are within 8 m, so a partner can go round, and picks the nearest again after each opening. **The gate behind it opens when it is down.**
+- **Dry tide** (Z 372 to 387; `DryTide.asset`). A wave crosses the channel every 5.4 s, and only while somebody is near. The first is harmless. It takes 10 health, never the last point, and carries only the player it catches back to the ledge they came from. Run across behind it, or jump it.
+- **The Guard-lord** (court, Z 388 to 399; `GuardLord.asset`). She holds the middle and never dies: at the end she is disarmed. She gives no shard, and whose side she is on stays open, as the brief asks.
+  - *Thrust* (hook up): can be parried, or step aside. *Sweep* (hook down on the stones): jump it or back off.
+  - *Ward*, first at half her resolve and again every four attacks: no blow lands until both court bells sound together, or 7 s pass. So missing the bells never blocks the fight.
+  - With two players she turns to each in turn.
+- **Court bells 9 m apart with 0.7 s,** not the brief's 6 m, for the reason in D45.
+- **Checkpoints:** lock (Z 341.8), yard (358.2), refuge outside the court (385.6). A wipe starts only that fight over.
+- **The wave is drawn at 65% of its modelled height,** so that jumping it looks possible.
+- **Danger marks** in Saltcoast are a stronger red with a pale rim, because the mill's mark was lost on pale paving.
+- **Not built:** the Mirror Ray, the salt pans, any reward, the shortcut back to the quay, and people watching the duel. The way on ends with "This is the end of the build."
+- **Still silent,** like the rest of the game.
+
+## D48 — No single move may beat every enemy (2026-12-22, rule from the owner, not built yet)
+- **The owner:** "you shouldn't be able to spam jump heavy attack to kill all enemies always." This sharpens D26: every move is the best answer somewhere, and none is the best answer everywhere.
+- **Why the jumping heavy (plunging smash, D24) wins now:** 30 damage in an area 3 m wide and 2.8 m deep, and it interrupts like any heavy. A Spitter has 30 health and a Lunger 40, so one or two smashes end them, several at once. The only cost is 0.42 s of recovery on landing.
+- **It should stay good** against groups and for breaking guards (D26).
+- **Every new enemy and boss** is checked by repeating only this move. If that wins without trouble, the enemy isn't finished.
+- **How to fix it is still open.** Change one thing at a time and playtest it.
 
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

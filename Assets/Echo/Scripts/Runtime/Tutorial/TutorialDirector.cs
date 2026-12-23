@@ -4,8 +4,8 @@ using Echo.Awakening;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Echo.Tutorial
 {
@@ -42,9 +42,11 @@ namespace Echo.Tutorial
         [Tooltip("One per player.")]
         [SerializeField] Transform[] _dodgeTraces = new Transform[2];
 
-        [Tooltip("One per player: a closing ring and a small raised blade.")]
-        [SerializeField] Transform[] _parryRings = new Transform[2];
-        [SerializeField] Transform[] _parryBlades = new Transform[2];
+        [Tooltip("One per player: two halves, left then right, that close on the incoming blade.")]
+        [SerializeField] Transform[] _parryChevrons = new Transform[2];
+
+        [Tooltip("The gold glint on the blade as it is about to land.")]
+        [SerializeField] Material _glintMaterial;
 
         [Header("Death")]
         [Tooltip("The pear tree, bloom and seal where the guard really died: hidden until the death memory.")]
@@ -52,7 +54,7 @@ namespace Echo.Tutorial
         [SerializeField] ParticleSystem _petalStream;
         [SerializeField] ParticleSystem _petalBurst;
 
-        [SerializeField] Text _hint;
+        [SerializeField] Caption _hint;
 
         sealed class PlayerState
         {
@@ -60,6 +62,9 @@ namespace Echo.Tutorial
             public DodgeDrill Dodge;
             public ParryDrill Parry;
             public bool ParryRehearsed;
+
+            /// <summary>Which side the parry attacker comes from: 1 right, -1 left. Chosen between contacts, never during one.</summary>
+            public float ParrySide = 1f;
             public int Teleports;
             public float SealTime;
             public bool SealUsed;
@@ -76,6 +81,7 @@ namespace Echo.Tutorial
         Lesson? _shown;
         bool _petalsStarted;
         bool _jumpHint;
+        StarFlash[] _glints;
 
         public TutorialProgress Progress => _progress;
         public MemoryReplay Replay => _replay;
@@ -98,10 +104,16 @@ namespace Echo.Tutorial
             }
 
             ShowDeathVision(false);
+            _glints = new StarFlash[_parryChevrons.Length];
+            for (int i = 0; i < _glints.Length; i++)
+            {
+                _glints[i] = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+            }
+
             HideCues();
             if (_hint != null)
             {
-                _hint.enabled = false;
+                _hint.Show("");
             }
         }
 
@@ -279,7 +291,7 @@ namespace Echo.Tutorial
         {
             int best = 0;
             int trace = 0;
-            int ring = 0;
+            int chevrons = 0;
             int attacker = 0;
             bool committed = false;
             _jumpHint = false;
@@ -293,9 +305,9 @@ namespace Echo.Tutorial
                 Vector3 position = player.transform.position;
                 best = Mathf.Max(best, PracticeCombo(player, state, position));
                 PracticeDodge(player, state, position, deltaTime, ref trace, ref attacker);
-                PracticeParry(player, state, position, deltaTime, ref ring, ref attacker);
+                PracticeParry(player, state, position, deltaTime, ref chevrons, ref attacker);
                 committed |= state.Dodge != null && state.Dodge.Phase == DrillPhase.Locked;
-                committed |= state.Parry != null && state.Parry.Phase == DrillPhase.Aiming && state.Parry.PhaseProgress > 0.6f;
+                committed |= state.Parry != null && (state.Parry.IsJudging || state.Parry.PhaseProgress > 0.6f);
                 UseReplaySeals(state, position, deltaTime);
                 WatchRubble(player, state, position, deltaTime);
             }
@@ -316,10 +328,9 @@ namespace Echo.Tutorial
                 }
             }
 
-            for (int i = ring; i < _parryRings.Length; i++)
+            for (int i = chevrons; i < _parryChevrons.Length; i++)
             {
-                SetActive(_parryRings[i], false);
-                SetActive(_parryBlades[i], false);
+                HideParryCue(i);
             }
 
             for (int i = 0; i < _comboNotches.Length; i++)
@@ -396,7 +407,8 @@ namespace Echo.Tutorial
 
             if (state.Dodge == null)
             {
-                state.Dodge = new DodgeDrill(_config, _config.Dodge.Origin);
+                // Each player's attacker has its own place, so two never strike out of one body.
+                state.Dodge = new DodgeDrill(_config, _config.Dodge.Origin + Vector3.right * (player.PlayerIndex * _config.PartnerSpacing));
             }
 
             if (_progress.Demo == Lesson.Dodge)
@@ -419,6 +431,7 @@ namespace Echo.Tutorial
                     break;
                 case DrillResult.Missed:
                     Burst(position + Vector3.up, 12);
+                    FloatingText.Spawn(position + Vector3.up * 2.4f, "Still in the line", Miss);
                     _lastMiss[Lesson.Dodge] = player;
                     _progress.ReportMiss(Lesson.Dodge, player.GetInstanceID());
                     break;
@@ -458,7 +471,7 @@ namespace Echo.Tutorial
         const int DodgeThrustFrame = 29;
         const int ParryContactFrame = 18;
 
-        void PracticeParry(PlayerController player, PlayerState state, Vector3 position, float deltaTime, ref int ring, ref int attacker)
+        void PracticeParry(PlayerController player, PlayerState state, Vector3 position, float deltaTime, ref int chevrons, ref int attacker)
         {
             if (!InPractice(Lesson.Parry, position))
             {
@@ -469,6 +482,7 @@ namespace Echo.Tutorial
             if (state.Parry == null)
             {
                 state.Parry = new ParryDrill(_config, rehearse: !state.ParryRehearsed);
+                state.ParrySide = OpenSide(player);
             }
 
             if (_progress.Demo == Lesson.Parry)
@@ -486,11 +500,20 @@ namespace Echo.Tutorial
                     FloatingText.Spawn(position + Vector3.up * 2.4f, "Like this", Ivory);
                     break;
                 case DrillResult.Passed:
+                    state.ParryRehearsed = true;
                     FloatingText.Spawn(position + Vector3.up * 2.4f, "Deflected!", Ivory);
+                    if (attacker < _attackers.Length && _attackers[attacker] != null)
+                    {
+                        StarFlash.Spawn(_glintMaterial, _attackers[attacker].BladeTip, 1.2f, 0.3f, StarHue.Gold);
+                    }
+
                     _progress.ReportSuccess(Lesson.Parry);
                     break;
+                case DrillResult.TooEarly:
+                case DrillResult.TooLate:
                 case DrillResult.Missed:
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, "Not yet", Miss);
+                    FloatingText.Spawn(position + Vector3.up * 2.4f, result == DrillResult.TooEarly ? "Too early"
+                        : result == DrillResult.TooLate ? "Too late" : "Missed", Miss);
                     _lastMiss[Lesson.Parry] = player;
                     if (_progress.ReportMiss(Lesson.Parry, player.GetInstanceID()))
                     {
@@ -500,37 +523,70 @@ namespace Echo.Tutorial
                     break;
             }
 
-            if (ring >= _parryRings.Length)
+            if (attacker >= _attackers.Length || _attackers[attacker] == null || chevrons >= _parryChevrons.Length)
             {
                 return;
             }
 
-            Transform circle = _parryRings[ring];
-            Transform blade = _parryBlades[ring];
-            ring++;
+            // The attacker comes in from the side, as in the memory, so the player's body never hides the blade. It meets
+            // them at contact (frame 18 of the take).
+            PracticeAttacker who = _attackers[attacker++];
             bool visible = state.Parry.Phase != DrillPhase.Cooldown;
-            SetActive(circle, visible);
-            SetActive(blade, visible);
-            if (visible)
+            if (!visible && state.Parry.PhaseProgress <= 0f && !state.Parry.IsJudging)
             {
-                float size = Mathf.Lerp(3f, 0.9f, state.Parry.PhaseProgress);
-                circle.position = position + Vector3.up * 0.04f;
-                circle.localScale = new Vector3(size, 0.01f, size);
-                blade.position = position + Vector3.up * 2.5f;
-                blade.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(-35f, 0f, state.Parry.PhaseProgress));
+                state.ParrySide = OpenSide(player);
             }
 
-            // The attacker faces the player from the memory's side of the court and swings as the ring closes: its
-            // blade meets where the player stands at contact (frame 18 of the Parry take).
-            if (attacker < _attackers.Length && _attackers[attacker] != null)
+            Vector3 toward = new Vector3(ParryApproach.x * state.ParrySide, 0f, ParryApproach.y).normalized;
+            float frame = visible ? Mathf.Lerp(0f, ParryContactFrame, state.Parry.PhaseProgress) : ParryContactFrame + 6f;
+            who.Show(who.Clip("ParryAssassin"), frame, ParryContactFrame, position + toward * 1.7f, -toward);
+            ShowParryCue(chevrons++, visible, who.BladeTip, state.Parry);
+        }
+
+        /// <summary>The side away from a partner, so two attackers never crowd in between; the right for someone alone.</summary>
+        float OpenSide(PlayerController player)
+        {
+            foreach (PlayerController other in _joinManager.Players)
             {
-                PracticeAttacker who = _attackers[attacker++];
-                Vector3 toward = _config.Parry.Origin - position;
-                toward.y = 0f;
-                toward = toward.sqrMagnitude > 0.25f ? toward.normalized : Vector3.forward;
-                float frame = visible ? Mathf.Lerp(0f, ParryContactFrame, state.Parry.PhaseProgress) : ParryContactFrame + 6f;
-                who.Show(who.Clip("ParryAssassin"), frame, ParryContactFrame, position + toward * 1.7f, -toward);
+                if (other != null && other != player && InPractice(Lesson.Parry, other.transform.position))
+                {
+                    float apart = player.transform.position.x - other.transform.position.x;
+                    return Mathf.Abs(apart) > 0.01f ? Mathf.Sign(apart) : player.PlayerIndex == 0 ? -1f : 1f;
+                }
             }
+
+            return 1f;
+        }
+
+        /// <summary>Where the parry attacker comes from: mostly the side, a little behind (x, z).</summary>
+        static readonly Vector2 ParryApproach = new Vector2(0.85f, 0.5f);
+
+        /// <summary>Two chevrons close on the blade over the wind-up, then it glints: that is the moment to parry.</summary>
+        void ShowParryCue(int index, bool visible, Vector3 blade, ParryDrill drill)
+        {
+            if (!visible)
+            {
+                HideParryCue(index);
+                return;
+            }
+
+            Transform cue = _parryChevrons[index];
+            SetActive(cue, true);
+            Camera view = Camera.main;
+            cue.SetPositionAndRotation(blade, view != null ? view.transform.rotation : Quaternion.identity);
+            float gap = Mathf.Lerp(ChevronGap.x, ChevronGap.y, drill.PhaseProgress);
+            cue.GetChild(0).localPosition = Vector3.left * gap;
+            cue.GetChild(1).localPosition = Vector3.right * gap;
+            ParryCue.Show(_glints[index], blade, drill.TimeToContact, _config.ParryCueTime);
+        }
+
+        /// <summary>From the blade to each chevron, as the wind-up starts and at contact (m).</summary>
+        static readonly Vector2 ChevronGap = new Vector2(1.7f, 0.45f);
+
+        void HideParryCue(int index)
+        {
+            SetActive(_parryChevrons[index], false);
+            _glints[index].Hide();
         }
 
         void UseReplaySeals(PlayerState state, Vector3 position, float deltaTime)
@@ -640,14 +696,9 @@ namespace Echo.Tutorial
                 SetActive(cue, false);
             }
 
-            foreach (Transform cue in _parryRings)
+            for (int i = 0; i < _parryChevrons.Length; i++)
             {
-                SetActive(cue, false);
-            }
-
-            foreach (Transform cue in _parryBlades)
-            {
-                SetActive(cue, false);
+                HideParryCue(i);
             }
         }
 
@@ -679,18 +730,72 @@ namespace Echo.Tutorial
                 Line((Gamepad(Lesson.Combo) ? "X" : "J or left click") + " — three light strikes, each as the last one ends" + OrWalkOn(Lesson.Combo));
             }
 
+            // Dodge and parry name their key from the first try; after two misses they say more.
             if (_progress.HintVisible(Lesson.Dodge) && !_progress.IsDone(Lesson.Dodge))
             {
-                Line("Step or " + (Gamepad(Lesson.Dodge) ? "roll (left trigger)" : "roll (Shift)") + " out of the line" + OrWalkOn(Lesson.Dodge));
+                Line("Step or roll (" + KeyFor(Lesson.Dodge, "Shift", "left trigger") + ") out of the line" + OrWalkOn(Lesson.Dodge));
+            }
+            else if (IsBeingPractised(Lesson.Dodge))
+            {
+                Line(KeyFor(Lesson.Dodge, "Shift", "Left trigger") + " — roll out of the line");
             }
 
             if (_progress.HintVisible(Lesson.Parry) && !_progress.IsDone(Lesson.Parry))
             {
-                Line("Parry (" + (Gamepad(Lesson.Parry) ? "B" : "L") + ") as the ring closes" + OrWalkOn(Lesson.Parry));
+                Line("Parry (" + KeyFor(Lesson.Parry, "L", "B") + ") on the flash, just before the blade lands" + OrWalkOn(Lesson.Parry));
+            }
+            else if (IsBeingPractised(Lesson.Parry))
+            {
+                Line(KeyFor(Lesson.Parry, "L", "B") + " — parry on the flash");
             }
 
-            _hint.enabled = _text.Length > 0;
-            _hint.text = _text.ToString();
+            string words = _text.ToString();
+            if (_hint.Shown != words)
+            {
+                _hint.Show(words);
+            }
+        }
+
+        /// <summary>Someone is at this lesson's drill, it isn't passed yet, and its memory isn't playing.</summary>
+        bool IsBeingPractised(Lesson lesson)
+        {
+            if (!_progress.IsPractising(lesson) || _progress.Demo == lesson)
+            {
+                return false;
+            }
+
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != null && InPractice(lesson, player.transform.position))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The key or button for everyone at this lesson's drill; both when they use different devices.</summary>
+        string KeyFor(Lesson lesson, string keyboard, string gamepad)
+        {
+            bool anyKeyboard = false;
+            bool anyGamepad = false;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != null && InPractice(lesson, player.transform.position))
+                {
+                    bool pad = AwakeningDirector.UsesGamepad(player);
+                    anyGamepad |= pad;
+                    anyKeyboard |= !pad;
+                }
+            }
+
+            if (anyKeyboard && anyGamepad)
+            {
+                return keyboard + " / " + gamepad;
+            }
+
+            return anyGamepad || !anyKeyboard && Gamepad(lesson) ? gamepad : keyboard;
         }
 
         /// <summary>Only once the way really is open.</summary>

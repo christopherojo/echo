@@ -439,7 +439,7 @@ namespace Echo.Tests.PlayMode
         // ---- Saltcoast's market -------------------------------------------------------------------------------------
 
         [UnityTest]
-        public IEnumerator Market_FromTheOverlookToTheSaltGate_IsOneWalk_PeopleLookUpOnce_AndItStopsSafely()
+        public IEnumerator Market_FromTheOverlookToTheSaltGate_IsOneWalk_PeopleLookUpOnce_AndTheSaltGateLifts()
         {
             yield return Load(SceneNames.WarFront);
             Bystander[] people = Object.FindObjectsByType<Bystander>(FindObjectsSortMode.None);
@@ -456,10 +456,9 @@ namespace Echo.Tests.PlayMode
             Assert.That(_manager.CheckpointOrder, Is.EqualTo(1), "The market checkpoint.");
             yield return Walk(Vector2.up, () => One.transform.position.z > 337f, 5f, "Up the steps");
             Assert.That(One.transform.position.y, Is.EqualTo(0.75f).Within(0.15f), "On the landing.");
-            yield return Walk(Vector2.up, () => Object.FindAnyObjectByType<StageExit>().Message.Contains("end of the build"), 2f, "Says so at the salt gate");
-            yield return Push(Vector2.up, 1.5f);
-            Assert.That(One.transform.position.z, Is.LessThan(340f), "The salt gate stays shut.");
-            Assert.That(StageTravel.IsTravelling, Is.False);
+            var gate = GameObject.Find("Salt Gate").GetComponent<LiftGate>();
+            yield return WaitUntil(() => gate.WayClear, 2f, "The salt gate lifts for them");
+            Assert.That(Object.FindAnyObjectByType<StageExit>(), Is.Null, "Nothing says the build ends here.");
 
             yield return Walk(new Vector2(-0.08f, -1f).normalized, () => One.transform.position.z < 306f, 12f, "All the way back");
             yield return Walk(Vector2.up, () => One.transform.position.z > 317f, 5f, "And in again");
@@ -492,7 +491,8 @@ namespace Echo.Tests.PlayMode
             }
 
             Assert.That(_manager.CheckpointOrder, Is.EqualTo(1));
-            Assert.That(Object.FindAnyObjectByType<StageExit>().Message, Does.Contain("end of the build"));
+            yield return March(new Vector3(11f, 0f, 345f), new Vector3(13f, 0f, 345f), 8f, "Through the salt gate side by side");
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(2), "The lock.");
         }
 
         [UnityTest]

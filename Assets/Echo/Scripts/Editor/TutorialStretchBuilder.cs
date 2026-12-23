@@ -7,7 +7,6 @@ using Echo.World;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.UI;
 
 namespace Echo.Editor
 {
@@ -167,8 +166,75 @@ namespace Echo.Editor
             var serialized = new SerializedObject(attacker);
             serialized.FindProperty("_animator").objectReferenceValue = animator;
             SetArray(serialized.FindProperty("_clips"), LoadClips(MemoriesPath));
+            serialized.FindProperty("_bladeTip").vector3Value = animator != null ? BladeTip(wrapper, "hand_r") : Vector3.zero;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return attacker;
+        }
+
+        /// <summary>
+        /// The tip of a blade skinned to <paramref name="handName"/>, in that bone's space: of everything that moves only with
+        /// the hand, the point farthest from it.
+        /// </summary>
+        static Vector3 BladeTip(GameObject model, string handName)
+        {
+            Vector3 tip = Vector3.zero;
+            foreach (SkinnedMeshRenderer skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
+            {
+                int hand = System.Array.FindIndex(skin.bones, bone => bone != null && bone.name == handName);
+                if (hand < 0)
+                {
+                    continue;
+                }
+
+                Vector3[] vertices = skin.sharedMesh.vertices;
+                BoneWeight[] weights = skin.sharedMesh.boneWeights;
+                Matrix4x4 toHand = skin.sharedMesh.bindposes[hand];
+                for (int i = 0; i < vertices.Length; i++)
+                {
+                    Vector3 point = toHand.MultiplyPoint3x4(vertices[i]);
+                    if (weights[i].boneIndex0 == hand && weights[i].weight0 > 0.99f && point.sqrMagnitude > tip.sqrMagnitude)
+                    {
+                        tip = point;
+                    }
+                }
+            }
+
+            if (tip == Vector3.zero)
+            {
+                throw new System.InvalidOperationException($"{model.name}: nothing is held by {handName}.");
+            }
+
+            return tip;
+        }
+
+        /// <summary>Two pairs of gold chevrons with a dark edge, pointing in at the blade between them. The director closes them.</summary>
+        static Transform Chevrons(Transform root, int number, Material edge, Material gold)
+        {
+            Transform cue = new GameObject($"Parry Chevrons {number}").transform;
+            cue.SetParent(root, false);
+            foreach (int side in new[] { -1, 1 })
+            {
+                Transform half = new GameObject(side < 0 ? "Left" : "Right").transform;
+                half.SetParent(cue, false);
+                foreach ((Material material, float width, float depth, int order) in new[] { (edge, 0.2f, 0.01f, 0), (gold, 0.1f, 0f, 1) })
+                {
+                    for (int i = 0; i < 2; i++)
+                    {
+                        LineRenderer line = MillToSaltcoastBuilder.Ring("Chevron", half, material);
+                        line.transform.localRotation = Quaternion.identity;
+                        line.transform.localPosition = new Vector3(side * 0.26f * i, 0f, depth);
+                        line.loop = false;
+                        line.widthMultiplier = width;
+                        line.numCornerVertices = 2;
+                        line.numCapVertices = 2;
+                        line.sortingOrder = order;
+                        line.positionCount = 3;
+                        line.SetPositions(new[] { new Vector3(side * 0.22f, 0.28f, 0f), Vector3.zero, new Vector3(side * 0.22f, -0.28f, 0f) });
+                    }
+                }
+            }
+
+            return cue;
         }
 
         /// <summary>The three pink lesson dots over the remembered guard in the combo memory (built at runtime).</summary>
@@ -265,21 +331,33 @@ namespace Echo.Editor
             }
 
             Material trace = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("TutorialTrace", new Color(1f, 0.82f, 0.88f, 0.45f));
-            Material ring = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("TutorialRing", new Color(1f, 0.96f, 0.86f, 0.35f));
+            Material traceEdge = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("TutorialTraceEdge", new Color(0.72f, 0.1f, 0.3f, 0.9f));
+            Material glint = ArenaSceneBuilder.ParryGlintMaterial();
+            Material cueEdge = ArenaSceneBuilder.GlowMaterial("ParryCueEdge", new Color(1f, 0.6f, 0.3f), 0.75f);
+            cueEdge.SetFloat("_Shade", 0.1f);
             var traces = new Transform[2];
-            var rings = new Transform[2];
-            var blades = new Transform[2];
+            var chevrons = new Transform[2];
             for (int i = 0; i < 2; i++)
             {
                 traces[i] = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, $"Dodge Trace {i + 1}", root, trace).transform;
-                rings[i] = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, $"Parry Ring {i + 1}", root, ring).transform;
-                Transform blade = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, $"Parry Blade {i + 1}", root, ivory).transform;
-                blade.localScale = new Vector3(0.07f, 0.8f, 0.07f);
-                blades[i] = blade;
-                foreach (Transform cue in new[] { traces[i], rings[i], blade })
+                // Its sides and its end are drawn, so the safe ground beside it is plain on any paving.
+                foreach ((Vector3 at, Vector3 size) in new[]
                 {
-                    cue.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                    (new Vector3(-0.5f, 0.2f, 0f), new Vector3(0.04f, 1f, 1f)), (new Vector3(0.5f, 0.2f, 0f), new Vector3(0.04f, 1f, 1f)),
+                    (new Vector3(0f, 0.2f, 0.5f), new Vector3(1.04f, 1f, 0.015f)),
+                })
+                {
+                    Transform side = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Edge", traces[i], traceEdge).transform;
+                    side.localPosition = at;
+                    side.localScale = size;
                 }
+
+                foreach (Renderer part in traces[i].GetComponentsInChildren<Renderer>())
+                {
+                    part.shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                chevrons[i] = Chevrons(root, i + 1, cueEdge, glint);
             }
 
             MemoryReplay replay = BuildMemoryPair(root, ivory);
@@ -301,12 +379,12 @@ namespace Echo.Editor
             serialized.FindProperty("_notchOff").objectReferenceValue = memory;
             serialized.FindProperty("_notchOn").objectReferenceValue = ivory;
             SetArray(serialized.FindProperty("_dodgeTraces"), traces);
-            SetArray(serialized.FindProperty("_parryRings"), rings);
-            SetArray(serialized.FindProperty("_parryBlades"), blades);
+            SetArray(serialized.FindProperty("_parryChevrons"), chevrons);
+            serialized.FindProperty("_glintMaterial").objectReferenceValue = glint;
             SetArray(serialized.FindProperty("_deathVision"), vision);
             serialized.FindProperty("_petalStream").objectReferenceValue = stream;
             serialized.FindProperty("_petalBurst").objectReferenceValue = burst;
-            serialized.FindProperty("_hint").objectReferenceValue = Hint(hud.transform);
+            serialized.FindProperty("_hint").objectReferenceValue = WarFrontSceneBuilder.CreateCaption(hud.transform, "Tutorial Hint", 0f, 150f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             GameObject[] villageScenery = VillageOrchardBuilder.Build(assets, joinManager, hud, root);
@@ -642,26 +720,6 @@ namespace Echo.Editor
             }
 
             return material;
-        }
-
-        static Text Hint(Transform hud)
-        {
-            var text = new GameObject("Tutorial Hint", typeof(RectTransform)).AddComponent<Text>();
-            text.transform.SetParent(hud, false);
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = 32;
-            text.alignment = TextAnchor.LowerCenter;
-            text.color = new Color(1f, 0.97f, 0.9f, 0.92f);
-            text.raycastTarget = false;
-            text.gameObject.AddComponent<Shadow>().effectDistance = new Vector2(2f, -2f);
-            var rect = (RectTransform)text.transform;
-            rect.anchorMin = new Vector2(0.5f, 0f);
-            rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 150f);
-            rect.sizeDelta = new Vector2(1200f, 120f);
-            text.text = "";
-            return text;
         }
     }
 }

@@ -16,6 +16,7 @@ namespace Echo.Editor
     public static class TrainingSceneBuilder
     {
         public const string ScenePath = "Assets/Echo/Scenes/Training.unity";
+        internal const string ShieldConfigPath = "Assets/Echo/Config/Shield.asset";
 
         const float Size = 36f;
         const float WallHeight = 2f;
@@ -68,7 +69,7 @@ namespace Echo.Editor
             Debug.Log($"[Echo] Training ground written to {ScenePath}");
         }
 
-        /// <summary>A dummy behind a shield that turns to face you: something to strike from behind with an echo or a partner.</summary>
+        /// <summary>A dummy behind a shield that turns to face you: something to strike from behind, or to break.</summary>
         static void CreateShieldedDummy(PlayerJoinManager joinManager, Vector3 position, Material material)
         {
             var root = new GameObject("Shielded Dummy");
@@ -89,6 +90,9 @@ namespace Echo.Editor
             var serialized = new SerializedObject(root.AddComponent<ShieldedDummy>());
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serialized.FindProperty("_dummy").objectReferenceValue = dummy;
+            serialized.FindProperty("_config").objectReferenceValue = ArenaSceneBuilder.LoadOrCreateAsset<ShieldConfig>(ShieldConfigPath);
+            serialized.FindProperty("_shield").objectReferenceValue = shield.transform;
+            serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }

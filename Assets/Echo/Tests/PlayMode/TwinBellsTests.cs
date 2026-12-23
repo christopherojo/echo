@@ -73,6 +73,7 @@ namespace Echo.Tests.PlayMode
             yield return Strike(hands, One, East);
             Debug.Log($"[Echo] {(pad ? "Pad" : "Keyboard")}: echo rang {echoed - first:0.00} s after the player, second bell {_struckAt[East] - echoed:0.00} s after that.");
             Assert.That(_lock.Bells.IsOpen, Is.True, "Both sounding.");
+            yield return Frame();
             Assert.That(_lock.Message, Is.Empty);
             yield return Until(() => _lock.WayClear, 3f, "The gate sinks");
             yield return For(0.5f);

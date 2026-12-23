@@ -1,0 +1,7 @@
+shot,time,attacker_frame,cue_size,rolling,parry_phase,misses,done,health
+d1_aim,12.53,6.6,0.15,False,Idle,0,False,100
+d2_locked,12.96,12.3,1.80,False,Idle,0,False,100
+d3_before_thrust,13.41,25.8,1.80,False,Idle,0,False,100
+d4_missed,13.58,29.0,0.00,False,Idle,1,False,100
+d5_retry_roll,16.39,22.5,1.80,True,Idle,1,False,100
+d6_cleared,16.71,29.0,0.00,False,Idle,1,True,100

@@ -1,0 +1,15 @@
+shot,time,attacker_frame,cue_size,rolling,parry_phase,misses,done,health
+d1_aim,12.53,6.6,0.15,False,Idle,0,False,100
+d2_locked,12.96,12.3,1.80,False,Idle,0,False,100
+d3_before_thrust,13.41,25.8,1.80,False,Idle,0,False,100
+d4_missed,13.58,29.0,0.00,False,Idle,1,False,100
+d5_retry_roll,16.39,22.5,1.80,True,Idle,1,False,100
+d6_cleared,16.71,29.0,0.00,False,Idle,1,True,100
+p1_rehearsal,33.97,8.7,1.10,False,Idle,0,False,100
+p2_like_this,34.65,24.0,0.00,False,Idle,0,False,100
+p3_early_press,36.18,8.5,1.11,False,Active,0,False,100
+p4_almost_closed,36.68,16.0,0.59,False,Idle,0,False,100
+p5_missed,36.88,24.0,0.00,False,Idle,1,False,100
+p6_late_press,38.53,7.3,0.00,False,Active,1,False,100
+p7_cue,40.83,14.8,0.68,False,Idle,1,False,100
+p8_deflected,41.10,24.0,0.00,False,Active,1,True,100

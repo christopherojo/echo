@@ -12,6 +12,8 @@ Shader "Echo/Toon"
         [Toggle] _UseShade ("Use Vertex Colour Shading", Float) = 0
         _OutlineWidth ("Outline Width (m)", Range(0, 0.02)) = 0.005
         _OutlineColor ("Outline Colour", Color) = (0.06, 0.05, 0.07, 1)
+        // Off shows both sides, for thin open sheets (the tide's wave). Turn their outline pass off too.
+        [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Hide Faces", Float) = 2
         // Hit flashes and tints set through a property block: rgb is the colour, alpha how much of it.
         _FlashColor ("Flash Colour", Color) = (1, 1, 1, 0)
     }
@@ -31,6 +33,7 @@ Shader "Echo/Toon"
             half _UseShade;
             float _OutlineWidth;
             half4 _OutlineColor;
+            half _Cull;
             half4 _FlashColor;
         CBUFFER_END
 
@@ -46,6 +49,7 @@ Shader "Echo/Toon"
         {
             Name "ForwardToon"
             Tags { "LightMode" = "UniversalForward" }
+            Cull [_Cull]
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -76,10 +80,16 @@ Shader "Echo/Toon"
                 return output;
             }
 
-            half4 Frag(Varyings input) : SV_Target
+            half4 Frag(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
+                float3 normal = normalize(input.normalWS);
+                if (_Cull < 0.5)
+                {
+                    normal = IS_FRONT_VFACE(face, normal, -normal);
+                }
+
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
-                half lit = saturate(dot(normalize(input.normalWS), light.direction)) * light.shadowAttenuation;
+                half lit = saturate(dot(normal, light.direction)) * light.shadowAttenuation;
                 half band = step(_Threshold, lit);
                 half3 albedo = _Albedo.rgb * lerp(half3(1, 1, 1), input.color.rgb, _UseShade);
                 half3 color = albedo * lerp(_ShadowTint * _ShadowHue.rgb, half3(1, 1, 1), band);
@@ -169,6 +179,7 @@ Shader "Echo/Toon"
         {
             Name "DepthOnly"
             Tags { "LightMode" = "DepthOnly" }
+            Cull [_Cull]
             ZWrite On
             ColorMask R
 

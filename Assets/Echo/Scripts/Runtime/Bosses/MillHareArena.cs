@@ -86,10 +86,10 @@ namespace Echo.Bosses
             switch (State)
             {
                 case MillFightState.Waiting:
-                    if (AnyoneWithin(_startRadius))
+                    if (PartyFight.Anyone(_joinManager.Players, position => IsWithin(position, _startRadius)))
                     {
                         State = MillFightState.Fighting;
-                        BringEveryoneIn();
+                        PartyFight.BringEveryoneIn(_joinManager.Players, IsOnCourt, _centre);
                         SetGates(south: true, north: true);
                         _hare.Begin();
                     }
@@ -103,7 +103,7 @@ namespace Echo.Bosses
                         _wonTime = 0f;
                         SetGates(south: false, north: true);
                     }
-                    else if (EveryoneDown())
+                    else if (PartyFight.EveryoneDown(_joinManager.Players))
                     {
                         Wipes++;
                         _hare.ResetFight();
@@ -113,7 +113,7 @@ namespace Echo.Bosses
                     else
                     {
                         // A partner who joins or drops back mid-fight is never stuck behind the closed gate.
-                        BringEveryoneIn();
+                        PartyFight.BringEveryoneIn(_joinManager.Players, IsOnCourt, _centre);
                     }
 
                     break;
@@ -205,90 +205,13 @@ namespace Echo.Bosses
         }
 
         /// <summary>True when the position is on the court (within its radius).</summary>
-        public bool IsOnCourt(Vector3 position)
+        public bool IsOnCourt(Vector3 position) => IsWithin(position, _courtRadius);
+
+        bool IsWithin(Vector3 position, float radius)
         {
             Vector3 offset = position - _centre;
             offset.y = 0f;
-            return offset.magnitude <= _courtRadius;
-        }
-
-        bool AnyoneWithin(float radius)
-        {
-            foreach (PlayerController player in _joinManager.Players)
-            {
-                if (player == null || player.IsDead)
-                {
-                    continue;
-                }
-
-                Vector3 offset = player.transform.position - _centre;
-                offset.y = 0f;
-                if (offset.magnitude <= radius)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        bool EveryoneDown()
-        {
-            if (_joinManager.Players.Count == 0)
-            {
-                return false;
-            }
-
-            foreach (PlayerController player in _joinManager.Players)
-            {
-                if (player != null && !player.IsDead)
-                {
-                    return false;
-                }
-            }
-
-            return true;
-        }
-
-        void BringEveryoneIn()
-        {
-            PlayerController anchor = null;
-            foreach (PlayerController player in _joinManager.Players)
-            {
-                if (player != null && !player.IsDead && IsOnCourt(player.transform.position))
-                {
-                    anchor = player;
-                    break;
-                }
-            }
-
-            if (anchor == null)
-            {
-                return;
-            }
-
-            int placed = 0;
-            foreach (PlayerController player in _joinManager.Players)
-            {
-                if (player == null || player.IsDead || IsOnCourt(player.transform.position))
-                {
-                    continue;
-                }
-
-                // Beside the player who is in, toward the middle of the court.
-                placed++;
-                Vector3 toCentre = _centre - anchor.transform.position;
-                toCentre.y = 0f;
-                Vector3 side = toCentre.sqrMagnitude > 0.01f ? Vector3.Cross(Vector3.up, toCentre.normalized) : Vector3.right;
-                Vector3 spot = anchor.transform.position + (toCentre.normalized * 0.8f + side) * (1.2f * placed);
-                if (!IsOnCourt(spot))
-                {
-                    spot = Vector3.MoveTowards(spot, _centre, (spot - _centre).magnitude - (_courtRadius - 1.2f));
-                }
-
-                spot.y = anchor.transform.position.y;
-                player.PlaceAt(spot);
-            }
+            return offset.magnitude <= radius;
         }
     }
 }

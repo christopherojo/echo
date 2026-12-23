@@ -452,6 +452,9 @@ namespace Echo.Editor
             return material;
         }
 
+        /// <summary>The gold of "parry now": the glint on a blade about to land, and the lesson's chevrons.</summary>
+        internal static Material ParryGlintMaterial() => GlowMaterial("ParryGlint", new Color(1f, 0.74f, 0.22f), 1f);
+
         /// <summary>Unlit, see-through light: the star, the laser and its aim line. Colour and strength are set again on every build.</summary>
         internal static Material GlowMaterial(string name, Color color, float alpha)
         {
@@ -954,6 +957,7 @@ namespace Echo.Editor
             serialized.FindProperty("_muzzle").objectReferenceValue = muzzle;
             serialized.FindProperty("_aimLine").objectReferenceValue = aimLine;
             serialized.FindProperty("_laserMaterial").objectReferenceValue = laser;
+            serialized.FindProperty("_glintMaterial").objectReferenceValue = root.GetComponent<SwordTrail>() != null ? ParryGlintMaterial() : null;
             serialized.FindProperty("_debrisMaterial").objectReferenceValue = laser != null ? DebrisMaterial() : null;
             serialized.FindProperty("_slamMarker").objectReferenceValue = slamMarker;
             serialized.FindProperty("_chargeMarker").objectReferenceValue = chargeMarker;

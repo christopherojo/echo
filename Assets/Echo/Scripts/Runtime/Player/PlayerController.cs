@@ -455,13 +455,28 @@ namespace Echo.Player
         void RecoverFromFall()
         {
             // Back to the last checkpoint (never next to a partner, who may be standing at the edge of the pit).
-            Teleport(_spawnPosition);
+            CarryTo(_spawnPosition, _vitals.FallDamage);
+        }
+
+        /// <summary>A pit or a flood takes them and puts them down somewhere safe, hurt. Whatever they were doing is over.</summary>
+        public void CarryTo(Vector3 position, float damage)
+        {
+            if (IsDead)
+            {
+                return;
+            }
+
+            Teleport(position);
             _motor.Stop();
             _combat?.Interrupt();
             _parry.Cancel();
             _knockback = Vector2.zero;
-            FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(_vitals.FallDamage)}", new Color(1f, 0.3f, 0.3f));
-            if (_life.TakeFallDamage(_vitals.FallDamage) == HitResult.Killed)
+            if (damage >= 0.5f)
+            {
+                FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(damage)}", new Color(1f, 0.3f, 0.3f));
+            }
+
+            if (_life.TakeFallDamage(damage) == HitResult.Killed)
             {
                 Die();
             }

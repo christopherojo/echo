@@ -3,8 +3,15 @@ using UnityEngine.Rendering;
 
 namespace Echo.Combat
 {
+    /// <summary>What the star warns of: violet is a laser about to fire, gold a blade about to land (parry now).</summary>
+    public enum StarHue
+    {
+        Violet,
+        Gold,
+    }
+
     /// <summary>
-    /// The four-pointed violet star: flat stars in one (a soft halo, a dark edge so it reads on pale stone, the violet body and a pale
+    /// The four-pointed star: flat stars in one (a soft halo, a dark edge so it reads on pale stone, the coloured body and a pale
     /// heart) that turn to face the camera. Its owner sets size, spin and strength each frame; <see cref="Spawn"/> makes one that flares and
     /// is gone.
     /// </summary>
@@ -12,7 +19,8 @@ namespace Echo.Combat
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int AlphaId = Shader.PropertyToID("_Alpha");
-        static readonly Color[] Colors = { new Color(0.5f, 0.2f, 1f), new Color(0.14f, 0.03f, 0.26f), new Color(0.66f, 0.32f, 1f), new Color(1f, 0.93f, 1f) };
+        static readonly Color[] Violet = { new Color(0.5f, 0.2f, 1f), new Color(0.14f, 0.03f, 0.26f), new Color(0.66f, 0.32f, 1f), new Color(1f, 0.93f, 1f) };
+        static readonly Color[] Gold = { new Color(1f, 0.62f, 0.2f), new Color(0.3f, 0.13f, 0.03f), new Color(1f, 0.74f, 0.22f), new Color(1f, 0.97f, 0.86f) };
         static readonly float[] Sizes = { 1.3f, 1.12f, 1f, 0.52f };
         static readonly float[] Alphas = { 0.35f, 0.85f, 0.95f, 1f };
 
@@ -25,17 +33,19 @@ namespace Echo.Combat
 
         readonly Renderer[] _layers = new Renderer[Sizes.Length];
         MaterialPropertyBlock _block;
+        Color[] _colors;
         float _flareSize;
         float _flareTime;
         float _age;
 
         /// <summary>A star under <paramref name="parent"/>, hidden until <see cref="Show"/>.</summary>
-        public static StarFlash Create(Transform parent, Material material)
+        public static StarFlash Create(Transform parent, Material material, StarHue hue = StarHue.Violet)
         {
             var root = new GameObject("Star");
             root.transform.SetParent(parent, false);
             var star = root.AddComponent<StarFlash>();
             star._block = new MaterialPropertyBlock();
+            star._colors = hue == StarHue.Gold ? Gold : Violet;
             for (int i = 0; i < star._layers.Length; i++)
             {
                 var layer = new GameObject("Layer " + i, typeof(MeshFilter), typeof(MeshRenderer));
@@ -57,14 +67,14 @@ namespace Echo.Combat
         }
 
         /// <summary>A free star that bursts to <paramref name="size"/> (tip to centre, m) and collapses.</summary>
-        public static void Spawn(Material material, Vector3 position, float size, float duration)
+        public static void Spawn(Material material, Vector3 position, float size, float duration, StarHue hue = StarHue.Violet)
         {
             if (material == null)
             {
                 return;
             }
 
-            StarFlash star = Create(null, material);
+            StarFlash star = Create(null, material, hue);
             star._flareSize = size;
             star._flareTime = duration;
             star.Show(position, 0.01f, 0f, 1f);
@@ -81,7 +91,7 @@ namespace Echo.Combat
             transform.SetPositionAndRotation(position, facing * Quaternion.Euler(0f, 0f, spin));
             for (int i = 0; i < _layers.Length; i++)
             {
-                _block.SetColor(BaseColorId, Colors[i]);
+                _block.SetColor(BaseColorId, _colors[i]);
                 _block.SetFloat(AlphaId, Alphas[i] * Mathf.Clamp01(alpha));
                 _layers[i].SetPropertyBlock(_block);
             }

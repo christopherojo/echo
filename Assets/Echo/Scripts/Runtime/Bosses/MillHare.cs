@@ -70,7 +70,7 @@ namespace Echo.Bosses
         Health _health;
         ClipPoser _poser;
         ClipPoser _ghostPoser;
-        readonly List<HareTarget> _targets = new List<HareTarget>();
+        readonly List<BossTarget> _targets = new List<BossTarget>();
         readonly Dictionary<string, AnimationClip> _byTake = new Dictionary<string, AnimationClip>();
         MaterialPropertyBlock _coreBlock;
         Vector3 _echoFacing;
@@ -125,7 +125,7 @@ namespace Echo.Bosses
             _shownFacing = _brain.Facing;
             if (_kickWedge != null)
             {
-                _kickWedge.sharedMesh = Wedge(_config.KickRange, _config.KickHalfAngle);
+                _kickWedge.sharedMesh = GroundFan.Create(_config.KickRange, -_config.KickHalfAngle, _config.KickHalfAngle);
             }
 
             SetCircle(_landingRing, _config.LandingRadius);
@@ -205,7 +205,7 @@ namespace Echo.Bosses
             {
                 if (players[i] != null)
                 {
-                    _targets.Add(new HareTarget(i, players[i].transform.position, !players[i].IsDead));
+                    _targets.Add(new BossTarget(i, players[i].transform.position, !players[i].IsDead));
                 }
             }
 
@@ -544,32 +544,6 @@ namespace Echo.Bosses
                 float angle = Mathf.Lerp(-halfAngle, halfAngle, i / (float)steps) * Mathf.Deg2Rad;
                 line.SetPosition(i + 1, new Vector3(Mathf.Sin(angle) * radius, Mathf.Cos(angle) * radius, 0f));
             }
-        }
-
-        /// <summary>A flat fan along +Z: the rear cone the kick covers.</summary>
-        static Mesh Wedge(float radius, float halfAngle)
-        {
-            const int steps = 16;
-            var vertices = new Vector3[steps + 2];
-            var triangles = new int[steps * 3];
-            vertices[0] = Vector3.zero;
-            for (int i = 0; i <= steps; i++)
-            {
-                float angle = Mathf.Lerp(-halfAngle, halfAngle, i / (float)steps) * Mathf.Deg2Rad;
-                vertices[i + 1] = new Vector3(Mathf.Sin(angle), 0f, Mathf.Cos(angle)) * radius;
-            }
-
-            for (int i = 0; i < steps; i++)
-            {
-                triangles[i * 3] = 0;
-                triangles[i * 3 + 1] = i + 1;
-                triangles[i * 3 + 2] = i + 2;
-            }
-
-            var mesh = new Mesh { name = "Kick Wedge", vertices = vertices, triangles = triangles };
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            return mesh;
         }
     }
 }

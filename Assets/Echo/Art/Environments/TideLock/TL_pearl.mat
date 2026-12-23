@@ -25,6 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Cull: 2
     - _OutlineWidth: 0.008
     - _ShadowTint: 0.68
     - _Threshold: 0.18

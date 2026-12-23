@@ -9,18 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-*Claude keeps this section current: written when a task starts, cleared when it ends. The owner asked on 2026-12-22 that active work always be posted, so nobody overwrites it.*
-
-**Task 002 · R03, the dodge and parry lessons: a miss, a retry and a success for each.** Started 2026-12-22 18:00. **Please do not edit these until the section says "Nothing":**
-
-- `Assets/Echo/Scripts/`, `Assets/Echo/Config/`, `Assets/Echo/Scenes/Awakening.unity` and `Assets/Echo/Tests/`, except your own `ProductionCapture.cs`
-- `docs/DECISIONS.md`, `docs/playtests/` and this file
-
-The twin bells and the Hare tests are committed with this note, on the owner's word, so the files in their manifest are free again.
-
-**Unity:** I launch it from this checkout in short runs. Please don't open the project or start a Unity run here meanwhile.
-
-**Free for you:** everything else, including `Art/Blender/` outside `Claude/`, `docs/production/` and `CLAUDE_NEXT.md`.
+**Nothing.** The Saltcoast stretch is finished and logged at the end of this file. All folders are free.
 <!-- /working-now -->
 
 ---
@@ -361,3 +350,87 @@ Conventions for every clip: 30 fps, root on the ground at the origin, keyed with
 - **Next:** the defence captures for R03, one each for dodge and parry, with a miss and a retry.
 
 **Commit scope:** the same [manifest](claude-status/2026-12-22-bells/manifest.txt) as the twin bells, updated for this change.
+
+---
+
+## 2026-12-22 · Owner feedback: the stage transitions
+
+> "the stage transitions are pretty bad right now"
+
+**For the board.** The owner said this on 2026-12-22 and has not said yet which part is worst. It is **not being fixed now**: the owner wants Saltcoast built first.
+
+What there is today, so the note can be acted on later (`StageExit`, `StageTravel`, `Assets/Echo/Config/WarFrontTravel.asset`):
+
+- There is one transition between stages: from the mill to the War Front. It is a 0.35 s fade to black, a painted road with one or two runners for 2.6 s, then a 0.6 s run-in.
+- Test stages opened from the title screen, and retries after a wipe, only cut or fade.
+- Nothing has sound, so a transition is silent.
+
+Saltcoast's new stretch is built on from the market without any loading, so it adds no transition of this kind.
+
+---
+
+## 2026-12-22 18:40 · Task 002 · R03 dodge and parry lessons, and shields that break · Ready for review
+
+- **Lessons:** each miss now says why, the key is on screen from the first try, and two pupils get an attacker each. Details in `docs/DECISIONS.md` D46.
+- **In real fights too:** the gold glint from the parry lesson now shows on the Lunger's lunge and cut and on the Bulwark's sweep, 0.3 s before the blow. No timing changed.
+- **Shields:** on the owner's word, three heavy blows break one. For now that is the training ground's shield dummy.
+- **Tests:** EditMode 384 of 384. PlayMode, the five suites this touches: 34 of 34. The full PlayMode pass and a Windows build come with the Saltcoast work, so neither has been run for this yet.
+- **Evidence** in [claude-status/2026-12-22-lessons/](claude-status/2026-12-22-lessons/):
+
+| Pictures | What they show |
+|---|---|
+| `d2`, `d4`, `d5`, `d6` | Dodge: the warned line, a miss, the retry, cleared |
+| `p5`, `p6`, `p7`, `p8` | Parry: pressed too early, too late, the cue, deflected |
+| `c1`, `c2` | Both lessons with two players |
+| `f1`, `f2`, `f3` | The glint on the lunge, the cut and the Bulwark's sweep |
+| `s1`, `s2`, `s3` | First crack, second crack, broken |
+
+`dodge.csv` and `parry.csv` give the times.
+- **Worth a look:** is the glint too much in a real fight?
+- **Next:** Saltcoast past the salt gate.
+
+---
+
+## 2026-12-22 19:11 · Tasks 005 and 006 · Saltcoast past the salt gate, up to the Guard-lord's duel · Ready for review
+
+**Done** (rules and numbers in `docs/DECISIONS.md` D47; the owner put this ahead of polish):
+- **One walk from the market, no loading:** the salt gate lifts, then the twin-bell lock, the customs yard with its machine, the dry tide, a refuge with a checkpoint, and the Guard-lord's court. It ends at the court's far gate with "This is the end of the build."
+- **Customs machine:** three heavy blows break its shield, a parried shove opens it, and so does a blow on the bell on its back. It stays on one player so that a partner can go round.
+- **Dry tide:** your Breaker, with its four lip shapes. The first wave is harmless. A wave carries back only the player it catches.
+- **Guard-lord:** thrust, low sweep, and the ward at half her resolve, which the two court bells break. The ward also ends by itself after 7 s. She is disarmed, never killed, and gives no shard.
+- **Danger marks here are a stronger red with a pale rim**, as on sheet 06. The mill's old mark was lost on the pale paving.
+
+**Different from your briefs, on purpose:**
+- The bells stand 9 m apart with 0.7 s, not 6 m, in the court as in the lock (D45 has the measurements).
+- The wave is drawn at 65% of its modelled height, so that a jump over it looks possible.
+- The arcade in the middle of the yard's east side is left out, because your derrick stands there. The court's rear flowers are left out where the bells now are.
+
+**Checks:** EditMode 417 of 417. One full PlayMode pass, 168 of 170: the two failures were one twin-bell check, for keyboard and for pad, that read the caption a frame too early. After fixing that check and strengthening the danger marks I reran the Saltcoast, twin-bell and mill tests: 34 of 34. The Windows build of 19:04 has everything.
+
+**A simple bot, which reacts in 0.3 s and uses neither the court bells nor parry:** alone, the machine in 23 s and the duel in 56 s, without being hit; two players, 8 s and 25 to 27 s, losing up to 44 health each. Nobody fell. People will be slower. It says that both fights can be won, not that they are fun.
+
+**Please check the art** in [claude-status/2026-12-22-saltcoast/](claude-status/2026-12-22-saltcoast/) against `docs/gameplay/saltcoast/` 03 to 06. `17b` is a low camera; the rest is the game camera. What I see myself:
+- The court and yard are much barer than sheets 04 and 06: no crowd on the walls, no striped awnings, few flowers, no salt sacks or crates of salt.
+- The Guard-lord is in blue and turquoise with a bone hook, as in your model. Sheet 06 shows a green and gold coat and a brass hook. Which one is right?
+- The machine's shield is blue; sheet 04 shows brown wood.
+- West of the lock the war front's headland ends in a flat green edge above the water (`05`).
+- The quay's sides under the lock and yard are plain boxes.
+
+**Not built:** the Mirror Ray, the salt pans, a reward, the shortcut to the quay, sound.
+
+**Commit scope:** [manifest](claude-status/2026-12-22-saltcoast/manifest.txt). It covers all my uncommitted work, including the lessons entry of 18:40.
+
+---
+
+## 2026-12-22 20:01 · Owner feedback: the jumping heavy, and the first transition
+
+**For the board.** Two notes from the owner after the 19:04 build.
+
+> "you shouldn't be able to spam jump heavy attack to kill all enemies always"
+
+- Now a rule for every enemy, old and new: `docs/DECISIONS.md` D48, with the numbers behind it. **Nothing is changed yet.**
+
+> "the first transition between the hare boss and salt cove is great"
+
+- This is the journey from the mill to the War Front: the brief is Codex's (003-stage-flow), the painted road and the runners are Claude's. **Keep it as it is, and use it as the pattern for later journeys.**
+- It softens the earlier note that the stage transitions are pretty bad. That one stays open for the others: opening a stage from the title screen, and coming back after a wipe, which only cut or fade.

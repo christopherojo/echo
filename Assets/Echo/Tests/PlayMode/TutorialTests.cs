@@ -5,13 +5,13 @@ using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
 using Echo.Tutorial;
+using Echo.UI;
 using NUnit.Framework;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
 
 namespace Echo.Tests.PlayMode
 {
@@ -101,7 +101,8 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => _director.Progress.PhaseOf(lesson) == LessonPhase.Practising, 20f, $"{lesson} memory played.");
         }
 
-        Text Hint => GameObject.Find("Tutorial Hint").GetComponent<Text>();
+        /// <summary>The words on the lesson strip, or nothing.</summary>
+        string Hint => Object.FindObjectsByType<Caption>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(c => c.name == "Tutorial Hint").Shown;
 
         /// <summary>Practice cues start hidden, so GameObject.Find can't see them.</summary>
         static Transform Cue(string name) => GameObject.Find("Tutorial Stretch").transform.Find(name);
@@ -215,7 +216,7 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => _director.Progress.MissesOf(Lesson.Dodge, _player.GetInstanceID()) >= 2, 12f, "Two harmless misses.");
             Assert.That(_director.Progress.IsSeamOpen(Lesson.Dodge), Is.True, "Never forced.");
             Assert.That(_director.Progress.IsDone(Lesson.Dodge), Is.False);
-            Assert.That(Hint.enabled && Hint.text.Contains("Shift"), Is.True, Hint.text);
+            Assert.That(Hint, Does.Contain("Step or roll (Shift)").And.Contain("walk on"));
             Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max), "No damage.");
         }
 
@@ -234,7 +235,7 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(_director.Progress.IsSeamOpen(Lesson.Combo), Is.True, "Never trapped.");
             Assert.That(_director.Progress.IsDone(Lesson.Combo), Is.False, "But mashing doesn't pass.");
-            Assert.That(Hint.enabled && Hint.text.Contains("each as the last one ends — or walk on"), Is.True, Hint.text);
+            Assert.That(Hint, Does.Contain("each as the last one ends — or walk on"));
         }
 
         [UnityTest]
@@ -262,6 +263,7 @@ namespace Echo.Tests.PlayMode
             Teleport(_player, new Vector3(0f, 0f, 53f));
             Transform trace = Cue("Dodge Trace 1");
             yield return WaitUntil(() => trace.gameObject.activeSelf && trace.localScale.x > 1f, 6f, "The line locks (the tell).");
+            Assert.That(Hint, Is.EqualTo("Shift — roll out of the line"), "The key is named from the first try.");
 
             Press(_keyboard.dKey);
             yield return new WaitForSeconds(0.1f);
@@ -281,15 +283,17 @@ namespace Echo.Tests.PlayMode
             yield return WalkInto(68f);
             yield return WaitForPractice(Lesson.Parry);
             Teleport(_player, new Vector3(0f, 0f, 71f));
-            Transform ring = Cue("Parry Ring 1");
+            Transform cue = Cue("Parry Chevrons 1");
+            float Gap() => cue.GetChild(1).localPosition.x;
 
-            // First ring: a rehearsal, nothing asked.
-            yield return WaitUntil(() => ring.gameObject.activeSelf, 3f, "The ring appears.");
-            yield return WaitUntil(() => !ring.gameObject.activeSelf, 3f, "The rehearsal contact.");
+            // First contact: a rehearsal, nothing asked.
+            yield return WaitUntil(() => cue.gameObject.activeSelf, 3f, "The chevrons appear.");
+            Assert.That(Hint, Is.EqualTo("L — parry on the flash"), "The key is named from the first try.");
+            yield return WaitUntil(() => !cue.gameObject.activeSelf, 3f, "The rehearsal contact.");
             Assert.That(_director.Progress.MissesOf(Lesson.Parry, _player.GetInstanceID()), Is.EqualTo(0));
 
-            // Second ring: parry as it closes.
-            yield return WaitUntil(() => ring.gameObject.activeSelf && ring.localScale.x < 1.05f, 4f, "The ring nearly closed.");
+            // Second: parry as they close.
+            yield return WaitUntil(() => cue.gameObject.activeSelf && Gap() < 0.54f, 4f, "The chevrons nearly closed.");
             yield return Tap(_keyboard.lKey);
             yield return WaitUntil(() => _director.Progress.IsDone(Lesson.Parry), 1f, "Deflected.");
             Assert.That(_director.IsSeamClosed(Lesson.Parry), Is.False);
@@ -305,7 +309,7 @@ namespace Echo.Tests.PlayMode
             Teleport(_player, new Vector3(0f, 0f, 71f));
             yield return WaitUntil(() => _director.Progress.MissesOf(Lesson.Parry, _player.GetInstanceID()) >= 2, 12f, "Two missed contacts.");
             Assert.That(_director.Progress.IsSeamOpen(Lesson.Parry), Is.True);
-            Assert.That(Hint.enabled && Hint.text.Contains("Parry (L)"), Is.True, Hint.text);
+            Assert.That(Hint, Does.Contain("Parry (L)").And.Contain("walk on"));
             yield return WaitUntil(() => !_director.IsSeamClosed(Lesson.Parry), 1f, "The seam lets them on.");
         }
 

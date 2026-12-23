@@ -46,6 +46,9 @@ namespace Echo.Enemies
         [Tooltip("Ranged only: glow material for its star and laser.")]
         [SerializeField] Material _laserMaterial;
 
+        [Tooltip("The gold glint on its blade just before a hit that can be parried.")]
+        [SerializeField] Material _glintMaterial;
+
         [Tooltip("Ranged only: toon material with vertex colour, for chips where the laser lands.")]
         [SerializeField] Material _debrisMaterial;
 
@@ -153,6 +156,7 @@ namespace Echo.Enemies
             HideBossMarkers();
             CreateAttackZones();
             CreateStar();
+            CreateGlint();
         }
 
         public bool ReceiveHit(in HitInfo hit)
@@ -331,6 +335,7 @@ namespace Echo.Enemies
         void LateUpdate()
         {
             ShowLaserTell();
+            ShowGlint();
 
             // Keep the bar square to the fixed-yaw camera instead of turning with the body.
             if (_healthBarFill != null)

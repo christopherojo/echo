@@ -404,7 +404,7 @@ namespace Echo.Editor
         }
 
         /// <summary>A see-through material whose colour is (re)set on every build, so a palette change reaches the asset.</summary>
-        static Material Tinted(string name, Color color)
+        internal static Material Tinted(string name, Color color)
         {
             Material material = ArenaSceneBuilder.LoadOrCreateTransparentMaterial(name, color);
             material.SetColor("_BaseColor", color);
@@ -428,9 +428,9 @@ namespace Echo.Editor
             return ring;
         }
 
-        static (RectTransform, RectTransform) BossBar(Transform hud, string label)
+        internal static (RectTransform, RectTransform) BossBar(Transform hud, string label)
         {
-            var bar = new GameObject("Mill Hare Bar", typeof(RectTransform)).GetComponent<RectTransform>();
+            var bar = new GameObject(label + " Bar", typeof(RectTransform)).GetComponent<RectTransform>();
             bar.SetParent(hud, false);
             bar.anchorMin = bar.anchorMax = bar.pivot = new Vector2(0.5f, 0f);
             bar.anchoredPosition = new Vector2(0f, 60f);

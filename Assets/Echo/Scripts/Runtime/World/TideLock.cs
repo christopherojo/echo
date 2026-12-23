@@ -1,3 +1,4 @@
+using Echo.Player;
 using Echo.Session;
 using Echo.UI;
 using UnityEngine;
@@ -55,11 +56,6 @@ namespace Echo.World
             Show();
         }
 
-        void Start()
-        {
-            _message.Show("Ring both bells together");
-        }
-
         void OnDestroy()
         {
             foreach (StrikeBell bell in _bells)
@@ -70,10 +66,7 @@ namespace Echo.World
 
         void OnStruck(StrikeBell bell)
         {
-            if (_logic.Strike(System.Array.IndexOf(_bells, bell)))
-            {
-                _message.Show("");
-            }
+            _logic.Strike(System.Array.IndexOf(_bells, bell));
         }
 
         void Update()
@@ -92,15 +85,31 @@ namespace Echo.World
             }
             else
             {
-                int misses = _logic.Misses;
                 _logic.Tick(Time.deltaTime);
-                if (misses < _config.HintAfterMisses && _logic.Misses >= _config.HintAfterMisses)
-                {
-                    _message.Show(Hint());
-                }
+            }
+
+            string words = _logic.IsOpen || !AnyoneNear() ? "" : _logic.Misses >= _config.HintAfterMisses ? Hint() : "Ring both bells together";
+            if (words != _message.Shown)
+            {
+                _message.Show(words);
             }
 
             Show();
+        }
+
+        bool AnyoneNear()
+        {
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                Vector3 offset = player.transform.position - _gateBlock.transform.position;
+                offset.y = 0f;
+                if (!player.IsDead && offset.magnitude <= _config.HintRange)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         string Hint()

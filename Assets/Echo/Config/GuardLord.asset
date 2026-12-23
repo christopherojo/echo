@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: adec30349d8d9a04f887e56d414ec72f, type: 3}
+  m_Name: GuardLord
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.GuardLordConfig
+  MaxResolve: 260
+  TurnSpeed: 170
+  GuardPause: 0.8
+  GuardPauseLate: 0.55
+  Aim: 14
+  NoticeRange: 3.6
+  SweepInside: 1.9
+  SameInARow: 2
+  ThrustLock: 0.6333
+  ThrustTurnSpeed: 90
+  ThrustFrom: 0.7333
+  ThrustTo: 0.8
+  ThrustTime: 1.8333
+  ThrustReach: 3.2
+  ThrustHalfWidth: 0.4
+  ThrustDamage: 18
+  ThrustKnockback: 9
+  ParryCueTime: 0.3
+  SweepFrom: 0.7333
+  SweepAngles:
+  - 75.6
+  - 67.8
+  - 48
+  - 24.3
+  - 5.8
+  - -1.4
+  - -5.7
+  - -16.4
+  - -30.6
+  - -44.9
+  - -56
+  - -60.4
+  SweepRate: 30
+  SweepTime: 1.8
+  SweepReach: 2.85
+  SweepHeight: 0.5
+  SweepDamage: 22
+  SweepKnockback: 11
+  WardAt: 0.5
+  WardEvery: 4
+  WardTime: 7
+  WardRaise: 0.4333
+  WardLower: 0.4667
+  BellRingTime: 0.7
+  BellOpenTime: 3.6
+  ParryOpenTime: 1.7
+  ReelTime: 0.2
+  RecoverTime: 0.6333
+  DisarmTime: 1.7667

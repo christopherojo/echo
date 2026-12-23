@@ -9,7 +9,7 @@ namespace Echo.Editor
 {
     /// <summary>
     /// Saltcoast's market, the street behind the Overlook's gate (docs/production/tasks/004-saltcoast-market.md): shops and
-    /// stalls on the west, the harbour on the east, steps up to the shut salt gate, and the first living people. Art from
+    /// stalls on the west, the harbour on the east, steps up to the salt gate, and the first living people. Art from
     /// Art/Blender/Claude/Market and Residents. Part of the War Front scene; built by <see cref="WarFrontSceneBuilder"/>.
     /// </summary>
     internal static class SaltcoastMarketBuilder
@@ -26,13 +26,16 @@ namespace Echo.Editor
         public static readonly Rect Steps = Blockout.Area(9f, 15f, 333f, 339.9f);
         public const float LandingHeight = 0.75f;
 
+        /// <summary>The salt gate's opening (X from, to).</summary>
+        public static readonly Vector2 GateOpening = new Vector2(10f, 14f);
+
         /// <summary>At the foot of the steps, which everybody climbs.</summary>
         public static readonly Vector3 Checkpoint = new Vector3(12f, 0f, 330f);
 
-        static readonly string[] Ground = { "SM_Street", "SM_Houses", "SM_Gate", "SM_Pans", "SM_Town", "SM_Plants", "SM_Water" };
+        static readonly string[] Ground = { "SM_Street", "SM_Houses", "SM_Gate", "SM_GatePlants", "SM_Pans", "SM_Town", "SM_Plants", "SM_Water" };
         static readonly string[] Pieces =
         {
-            "SM_StallFish", "SM_StallSalt", "SM_Cart", "SM_Table", "SM_Baskets", "SM_Barrels", "SM_Pot", "SM_Boat", "SM_Winch", "SM_Gull",
+            "SM_StallFish", "SM_StallSalt", "SM_Cart", "SM_Table", "SM_Baskets", "SM_Barrels", "SM_Pot", "SM_Boat", "SM_Winch", "SM_Gull", "SM_Portcullis",
         };
 
         readonly struct Person
@@ -99,6 +102,18 @@ namespace Echo.Editor
             WarFrontSceneBuilder.PlacePieces(pieces, _ => true, Source, Folder);
         }
 
+        /// <summary>What may hide a player: not the street, whose side stair makes the whole of it tall.</summary>
+        public static IEnumerable<Object> MayHide(Transform town)
+        {
+            foreach (Transform module in town)
+            {
+                if (module.name != "SM_Street")
+                {
+                    yield return module;
+                }
+            }
+        }
+
         /// <summary>Everything past the street's own floor and rails: the steps, the landing, the stalls and the flower box.</summary>
         public static void BuildCollision(Transform collision)
         {
@@ -116,12 +131,23 @@ namespace Echo.Editor
                 Blockout.Rail(collision, new Vector3(x, 0f, Steps.yMin), new Vector3(x, 0f, Steps.yMax), middle, "Steps Rail", flush: true);
             }
 
-            Blockout.Rail(collision, new Vector3(Steps.xMin, 0f, Steps.yMax), new Vector3(Steps.xMax, 0f, Steps.yMax), middle, "Salt Gate");
+            Blockout.Edge(collision, Steps, Steps.yMax, new[] { GateOpening });
 
             // Counters and poles; the awnings reach a little further, overhead.
             Blockout.Solid(collision, "Fish Stall", Blockout.Area(3.5f, 6.35f, 312.4f, 316.8f));
             Blockout.Solid(collision, "Salt Stall", Blockout.Area(3.5f, 6.35f, 319.2f, 323.6f));
             Blockout.Solid(collision, "Flower Box", Blockout.Area(16.6f, 17.7f, 317.1f, 319.1f), 1.2f);
+        }
+
+        /// <summary>The salt gate's bars. They lift into the wall as the first player comes up the steps.</summary>
+        public static Transform BuildGate(PlayerJoinManager joinManager)
+        {
+            Transform root = new GameObject("Salt Gate").transform;
+            GameObject bars = MillToSaltcoastBuilder.Place("SM_Portcullis", root, Vector3.zero, 0f, Folder);
+            GameObject block = Blockout.Solid(root, "Salt Gate Block", Blockout.Area(GateOpening.x, GateOpening.y, Steps.yMax, Steps.yMax + 0.6f));
+            Blockout.ClearStatic(block);
+            SaltcoastUpperBuilder.Gate(root.gameObject, bars.transform, block.GetComponent<Collider>(), Vector3.up * 2.75f, joinManager, 334.6f);
+            return root;
         }
 
         public static void BuildPeople(PlayerJoinManager joinManager)

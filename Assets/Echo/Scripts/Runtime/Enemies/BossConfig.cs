@@ -45,6 +45,8 @@ namespace Echo.Enemies
         [Tooltip("Sweeps when the target is this close (m).")]
         [Min(0f)] public float SweepRange = 3.5f;
         [Min(0f)] public float SweepWindup = 0.9f;
+        [Tooltip("Its maul glints gold this long before the sweep lands (s): the moment to parry. Its other attacks can't be parried and don't glint.")]
+        [Min(0f)] public float ParryCueTime = 0.3f;
         [Min(0.01f)] public float SweepActive = 0.2f;
         [Min(0f)] public float SweepRecover = 0.9f;
         [Min(0f)] public float SweepDamage = 20f;
