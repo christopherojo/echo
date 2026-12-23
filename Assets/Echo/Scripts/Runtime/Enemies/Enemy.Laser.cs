@@ -29,6 +29,12 @@ namespace Echo.Enemies
         void Fire()
         {
             _sinceShot = 0f;
+            if (((RangedEnemyConfig)_config).ShardCount > 0)
+            {
+                ThrowShards();
+                return;
+            }
+
             Vector3 direction = transform.forward;
             direction.y = 0f;
             LaserBeam.Spawn(MuzzlePosition, direction, (RangedEnemyConfig)_config, _laserMaterial, _debrisMaterial);

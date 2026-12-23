@@ -1,0 +1,429 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using Echo.Awakening;
+using Echo.CameraRig;
+using Echo.Enemies;
+using Echo.Session;
+using Echo.UI;
+using Echo.World;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using static Echo.Editor.HighmarchSceneBuilder;
+using Object = UnityEngine.Object;
+
+namespace Echo.Editor
+{
+    /// <summary>
+    /// Generates Saltcoast's salt pans (docs/design/levels/saltpans.md): one sculpted field that a tide still runs over, with
+    /// three seals to break in any order and the Mirror Ray's pool behind the gate they hold. The land is
+    /// Art/Blender/Claude/SaltPansLand, at Unity's own coordinates; its places.json says where the moving parts go.
+    /// Run with -executeMethod Echo.Editor.SaltPansSceneBuilder.Build.
+    /// </summary>
+    public static class SaltPansSceneBuilder
+    {
+        public const string ScenePath = "Assets/Echo/Scenes/SaltPans.unity";
+        const string Source = "Art/Blender/Claude/SaltPansLand/FBX";
+        const string Folder = "Assets/Echo/Art/Environments/SaltPansLand";
+        const string LandName = "Salt Pans Land";
+
+        static readonly string[] Modules = { "SP_Land", "SP_Salt", "SP_Stone", "SP_Plants", "SP_Light", "SP_Glow", "SP_Water", "SP_Far", "SP_Sky", "SP_Cloud", "SP_Rail", "SP_GateHouse", "SP_GateGlow" };
+        const string Gate = "SP_Gate", SealLight = "SP_Seal", Basket = "SP_Basket", Sails = "SP_Sails", Bell = "SP_Bell", Valve = "SP_Valve", Lever = "SP_Lever", Float = "SP_Float";
+        static readonly string[] Parts = { Gate, SealLight, Basket, Sails, Bell, Valve, Lever, Float };
+
+        public static readonly Vector3 SpawnPosition = new Vector3(-0.4f, 6.05f, 0f);
+
+        /// <summary>The tide's ground: all of it this side of the gate.</summary>
+        static readonly Rect Field = Rect.MinMaxRect(-50f, 11f, 47f, 83.6f);
+
+        [Serializable]
+        sealed class Places
+        {
+            public SolidPlace[] solids;
+            public Spot[] seals, valves;
+            public Rope[] ropes;
+            public Spot bell;
+            public float[] sails, lever;
+        }
+
+        [Serializable]
+        sealed class Spot
+        {
+            public float[] at;
+            public float yaw;
+        }
+
+        [Serializable]
+        sealed class Rope
+        {
+            public float[] from, to;
+        }
+
+        static Vector3 Land(float x, float z) => OnLand(x, z, LandName);
+
+        [MenuItem("Echo/Build Salt Pans")]
+        public static void Build()
+        {
+            Import();
+            PansFoeBuilder.Build();
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
+            (PlayerJoinManager joinManager, GameObject hud) = ArenaSceneBuilder.CreatePartyCameraAndHud(assets, SpawnPosition);
+            AwakeningSceneBuilder.AimCampaignCamera(Object.FindAnyObjectByType<SharedCameraRig>(),
+                ArenaSceneBuilder.LoadOrCreateAsset<AwakeningConfig>(AwakeningSceneBuilder.ConfigPath), SpawnPosition);
+
+            var places = JsonUtility.FromJson<Places>(File.ReadAllText($"{Source}/places.json"));
+            var config = ArenaSceneBuilder.LoadOrCreateAsset<SaltPansConfig>("Assets/Echo/Config/SaltPans.asset");
+            Transform land = new GameObject(LandName).transform;
+            PlaceModules(land, Modules, "SP_Land", "SP_Rail", new[] { "SP_Sky", "SP_Cloud", "SP_Far", "SP_Light", "SP_Glow", "SP_Water", "SP_GateGlow" }, places.solids, Folder);
+            Physics.SyncTransforms();
+
+            View("Landing", joinManager, SpawnPosition, 2f, 23f, 0.6f, "SaltPans");
+            View("Refuge", joinManager, Land(6f, 90.4f), 4f, 21f, 0.56f, "SaltPans");
+            foreach ((string name, float x, float z, int order, bool again) in new[]
+            {
+                ("Landing", 0f, 0f, 1, false), ("Apron", 6.6f, 18f, 2, true), ("Tide House", 0f, 43f, 2, true), ("Wreck", -23.4f, 38.4f, 2, true),
+                ("Mill", -25.6f, 79.4f, 2, true), ("Store", 36.4f, 63.4f, 2, true), ("Gate", 6f, 77.6f, 2, true), ("Refuge", 6f, 89.4f, 3, false),
+            })
+            {
+                WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), order, again: again);
+            }
+
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-31.6f, 120f, -28f, 126f), "", null, "The skiff is ready. This is the end of the build.");
+
+            Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Pans Message", 1f, -225f);
+            Transform parts = new GameObject("Salt Pans Parts").transform;
+            var posts = new Guards(new GameObject("Salt Pans Guards").transform, joinManager);
+            posts.PostAll();
+            Ropeway ropeway = BuildRopeway(parts, places, joinManager, config);
+            SealedGate gate = BuildGate(parts, land, places, joinManager, config, words,
+                BuildBell(parts, places, joinManager, config, posts.Boarders), BuildValves(parts, places, joinManager, config, posts.Roused), BuildLever(parts, places, joinManager, config));
+            BuildTide(parts, joinManager, config, gate);
+            BuildFloats(parts, joinManager, words);
+            MirrorRayBuilder.Build(joinManager, hud, words);
+
+            var deep = new SerializedObject(Child("Deep Water", parts, Land(6.6f, 18f)).AddComponent<DeepWater>());
+            deep.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            deep.FindProperty("_config").objectReferenceValue = config;
+            deep.FindProperty("_ropeway").objectReferenceValue = ropeway;
+            deep.ApplyModifiedPropertiesWithoutUndo();
+
+            hud.AddComponent<SceneFadeIn>();
+            AtmosphereBuilder.ApplyPans();
+            Camera camera = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
+            camera.farClipPlane = 1400f;
+            BuildMirror(camera);
+
+            // Over the open field one should see further than between walls.
+            var haze = new SerializedObject(camera.GetComponent<CameraHaze>());
+            haze.FindProperty("_start").floatValue = 12f;
+            haze.FindProperty("_depth").floatValue = 105f;
+            haze.ApplyModifiedPropertiesWithoutUndo();
+
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            ArenaSceneBuilder.RegisterBuildScenes();
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[Echo] The salt pans written to {ScenePath}");
+        }
+
+        static void Import()
+        {
+            ArenaSceneBuilder.EnsureFolder(Folder);
+            var materials = new Dictionary<string, Material>
+            {
+                ["SP_painted"] = MillToSaltcoastBuilder.PaintedMaterial("SP_painted", outlined: true, Folder),
+                ["SP_ground"] = MillToSaltcoastBuilder.PaintedMaterial("SP_ground", outlined: false, Folder),
+                ["SP_leafy"] = MillToSaltcoastBuilder.PaintedMaterial("SP_leafy", outlined: false, Folder),
+                ["SP_far"] = MillToSaltcoastBuilder.PaintedMaterial("SP_far", outlined: false, Folder),
+                ["SP_cloud"] = MillToSaltcoastBuilder.PaintedMaterial("SP_cloud", outlined: false, Folder),
+                ["SP_sky"] = Unshaded("SP_sky", Color.white, Folder),
+                ["SP_light"] = Unshaded("SP_light", new Color(2.1f, 1.3f, 0.75f), Folder),
+                ["SP_glow"] = Unshaded("SP_glow", new Color(1.9f, 1.5f, 2.3f), Folder),
+                ["SP_water"] = MillToSaltcoastBuilder.ModelMaterial("SP_water", "Echo/Water", Folder),
+            };
+            materials["SP_unseen"] = materials["SP_ground"];
+            foreach (string name in new[] { "SP_painted", "SP_ground", "SP_leafy", "SP_far" })
+            {
+                // Shade out here is lilac, and never dark.
+                materials[name].SetFloat("_ShadowTint", 0.66f);
+                materials[name].SetColor("_ShadowHue", new Color(0.86f, 0.82f, 1.14f));
+            }
+
+            materials["SP_cloud"].SetFloat("_ShadowTint", 0.92f);
+            materials["SP_cloud"].SetColor("_ShadowHue", new Color(0.96f, 0.9f, 1.08f));
+            foreach (string name in new[] { "SP_far", "SP_sky" })
+            {
+                materials[name].SetFloat("_Haze", 0f);
+            }
+
+            materials["SP_cloud"].SetFloat("_Haze", 0.3f);
+            materials["SP_water"].SetFloat("_Painted", 1f);
+            materials["SP_water"].SetFloat("_Speed", 0.12f);
+            materials["SP_water"].SetFloat("_Calm", 1f);
+            materials["SP_water"].SetFloat("_Mirror", 0.62f);
+            foreach (string module in Modules.Concat(Parts))
+            {
+                MillToSaltcoastBuilder.ImportModel($"{Source}/{module}.fbx", $"{Folder}/{module}.fbx", materials);
+            }
+        }
+
+        static void Wire(SerializedObject part, PlayerJoinManager joinManager, SaltPansConfig config)
+        {
+            part.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            part.FindProperty("_config").objectReferenceValue = config;
+        }
+
+        // ---- The three seals ---------------------------------------------------------------------------------------
+
+        static Seal BuildBell(Transform parts, Places places, PlayerJoinManager joinManager, SaltPansConfig config, GuardPost[] boarders)
+        {
+            GameObject root = Child("Wreck Bell", parts, At(places.bell.at), Quaternion.Euler(0f, places.bell.yaw, 0f));
+            GameObject swing = Child("Bell", root.transform, root.transform.position, root.transform.rotation);
+            Model(Bell, swing.transform, Folder);
+            var solid = root.AddComponent<BoxCollider>();
+            solid.center = Vector3.down * 1.1f;
+            solid.size = new Vector3(1.3f, 2f, 1.3f);
+            var bell = root.AddComponent<StrikeBell>();
+            var swings = new SerializedObject(bell);
+            swings.FindProperty("_bell").objectReferenceValue = swing.transform;
+            swings.FindProperty("_settleTime").floatValue = 6.5f;
+            swings.ApplyModifiedPropertiesWithoutUndo();
+
+            var seal = root.AddComponent<BellSeal>();
+            var serialized = new SerializedObject(seal);
+            Wire(serialized, joinManager, config);
+            serialized.FindProperty("_bell").objectReferenceValue = bell;
+            Fill(serialized.FindProperty("_boarders"), boarders);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return seal;
+        }
+
+        static Seal BuildValves(Transform parts, Places places, PlayerJoinManager joinManager, SaltPansConfig config, GuardPost[] roused)
+        {
+            GameObject root = Child("Pump Mill", parts, At(places.sails));
+            GameObject sails = Child("Sails", root.transform, root.transform.position);
+            Model(Sails, sails.transform, Folder);
+            var valves = new List<Object>();
+            foreach (Spot place in places.valves)
+            {
+                GameObject valve = Child("Valve", root.transform, At(place.at));
+                Model(Valve, valve.transform, Folder);
+                valves.Add(valve.transform);
+            }
+
+            var seal = root.AddComponent<ValveSeal>();
+            var serialized = new SerializedObject(seal);
+            Wire(serialized, joinManager, config);
+            Fill(serialized.FindProperty("_valves"), valves);
+            serialized.FindProperty("_sails").objectReferenceValue = sails.transform;
+            Fill(serialized.FindProperty("_roused"), roused);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return seal;
+        }
+
+        static Seal BuildLever(Transform parts, Places places, PlayerJoinManager joinManager, SaltPansConfig config)
+        {
+            GameObject root = Child("Store Lever", parts, At(places.lever));
+            GameObject arm = Child("Arm", root.transform, root.transform.position, Quaternion.Euler(-48f, 0f, 0f));
+            Model(Lever, arm.transform, Folder);
+            root.AddComponent<BoxCollider>().size = new Vector3(1.4f, 2.6f, 1.3f);
+            var lever = root.AddComponent<WinchLever>();
+            var arms = new SerializedObject(lever);
+            arms.FindProperty("_arm").objectReferenceValue = arm.transform;
+            arms.ApplyModifiedPropertiesWithoutUndo();
+
+            var seal = root.AddComponent<LeverSeal>();
+            var serialized = new SerializedObject(seal);
+            Wire(serialized, joinManager, config);
+            serialized.FindProperty("_lever").objectReferenceValue = lever;
+            serialized.FindProperty("_hint").stringValue = "Strike the lever";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return seal;
+        }
+
+        static SealedGate BuildGate(Transform parts, Transform land, Places places, PlayerJoinManager joinManager, SaltPansConfig config, Caption words, params Seal[] seals)
+        {
+            GameObject root = Child("Sealed Gate", parts, Vector3.zero);
+            GameObject holder = Child("Gate Leaf", root.transform, Vector3.zero);
+            Model(Gate, holder.transform, Folder);
+            GameObject block = Block("Gate Block", root.transform, new Vector3(3.2f, 0f, 84.2f), new Vector3(8.8f, 9f, 85f));
+            LiftGate slide = SaltcoastUpperBuilder.Gate(Child("Gate Slide", root.transform, Vector3.zero), holder.transform, block.GetComponent<Collider>(), Vector3.down * 6.4f);
+            var lights = new List<Object>();
+            var hidden = new List<Object>(holder.GetComponentsInChildren<Renderer>());
+            foreach (Spot place in places.seals)
+            {
+                GameObject light = Child("Seal Light", root.transform, At(place.at));
+                Model(SealLight, light.transform, Folder);
+                lights.Add(light);
+                hidden.AddRange(light.GetComponentsInChildren<Renderer>());
+            }
+
+            foreach (string module in new[] { "SP_GateHouse", "SP_GateGlow" })
+            {
+                hidden.AddRange(land.Find(module).GetComponentsInChildren<Renderer>());
+            }
+
+            var gate = root.AddComponent<SealedGate>();
+            var serialized = new SerializedObject(gate);
+            Wire(serialized, joinManager, config);
+            Fill(serialized.FindProperty("_seals"), seals);
+            Fill(serialized.FindProperty("_lights"), lights);
+            serialized.FindProperty("_gate").objectReferenceValue = slide;
+            serialized.FindProperty("_before").rectValue = Rect.MinMaxRect(2.4f, 79f, 9.6f, 84.4f);
+            serialized.FindProperty("_message").objectReferenceValue = words;
+            serialized.FindProperty("_openWords").stringValue = "The last seal breaks. The gate is open, and the tide lies still.";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            var reveal = new SerializedObject(root.AddComponent<InteriorReveal>());
+            reveal.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            reveal.FindProperty("_interior").boundsValue = new Bounds(new Vector3(6f, 0f, 104f), new Vector3(90f, 30f, 38.4f));
+            Fill(reveal.FindProperty("_hideWhileInside"), hidden);
+            reveal.ApplyModifiedPropertiesWithoutUndo();
+            return gate;
+        }
+
+        /// <summary>The camera that sees what the pans mirror. It needs no shadows and no grade: the water has its own, and the picture is graded once.</summary>
+        static void BuildMirror(Camera main)
+        {
+            var camera = new GameObject("Mirror Camera").AddComponent<Camera>();
+            camera.depth = main.depth - 1f;
+            camera.clearFlags = CameraClearFlags.SolidColor;
+            UniversalAdditionalCameraData data = camera.GetUniversalAdditionalCameraData();
+            data.renderShadows = false;
+            data.renderPostProcessing = false;
+            data.requiresColorOption = CameraOverrideOption.Off;
+            data.requiresDepthOption = CameraOverrideOption.Off;
+            var view = new SerializedObject(camera.gameObject.AddComponent<MirrorView>());
+            view.FindProperty("_main").objectReferenceValue = main;
+            view.FindProperty("_level").floatValue = 0.1f;
+            view.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ---- Water and rope ----------------------------------------------------------------------------------------
+
+        static void BuildTide(Transform parts, PlayerJoinManager joinManager, SaltPansConfig config, SealedGate gate)
+        {
+            var serialized = new SerializedObject(Child("Pans Tide", parts, Vector3.zero).AddComponent<PansTide>());
+            Wire(serialized, joinManager, config);
+            serialized.FindProperty("_gate").objectReferenceValue = gate;
+            serialized.FindProperty("_field").rectValue = Field;
+            serialized.FindProperty("_water").objectReferenceValue = SaltcoastUpperBuilder.Painted("SP_tide", "8f74e6", Folder, sheet: true);
+            serialized.FindProperty("_foam").objectReferenceValue = SaltcoastUpperBuilder.Painted("SP_foam", "fbf3ff", Folder, sheet: true);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static Ropeway BuildRopeway(Transform parts, Places places, PlayerJoinManager joinManager, SaltPansConfig config)
+        {
+            GameObject root = Child("Ropeway", parts, Vector3.zero);
+            var corners = new[] { At(places.ropes[0].from), At(places.ropes[0].to), At(places.ropes[1].to), At(places.ropes[1].from) };
+            var baskets = new List<Object>();
+            for (int i = 0; i < 4; i++)
+            {
+                GameObject basket = Child("Basket", root.transform, corners[i]);
+                Model(Basket, basket.transform, Folder);
+                foreach (Transform part in basket.GetComponentsInChildren<Transform>())
+                {
+                    Blockout.ClearStatic(part.gameObject);
+                }
+
+                var floor = basket.AddComponent<BoxCollider>();
+                floor.center = Vector3.down * 0.15f;
+                floor.size = new Vector3(2.3f, 0.3f, 2.3f);
+                basket.AddComponent<Rigidbody>().isKinematic = true;
+                baskets.Add(basket.transform);
+            }
+
+            var ropeway = root.AddComponent<Ropeway>();
+            var serialized = new SerializedObject(ropeway);
+            Wire(serialized, joinManager, config);
+            Fill(serialized.FindProperty("_corners"), corners.Length, (corner, i) => corner.vector3Value = corners[i]);
+            Fill(serialized.FindProperty("_baskets"), baskets);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return ropeway;
+        }
+
+        /// <summary>Seven glass floats the tide has carried to where nobody has to go. They follow the lost parcels' rules.</summary>
+        static void BuildFloats(Transform parts, PlayerJoinManager joinManager, Caption words)
+        {
+            GameObject root = Child("Glass Floats", parts, Vector3.zero);
+            var floats = new List<Object>();
+            foreach (Vector2 place in new[]
+            {
+                new Vector2(-29.6f, 20.6f), new Vector2(-37f, 27f), new Vector2(-40.6f, 56.4f), new Vector2(29.7f, 51.6f), new Vector2(21.8f, 75.3f), new Vector2(-39.6f, 68f), new Vector2(17.6f, 28f),
+            })
+            {
+                GameObject one = Child("Glass Float", root.transform, Land(place.x, place.y) + Vector3.up * 0.75f);
+                Model(Float, one.transform, Folder);
+                floats.Add(one.transform);
+            }
+
+            var serialized = new SerializedObject(root.AddComponent<LostParcels>());
+            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            serialized.FindProperty("_config").objectReferenceValue = ArenaSceneBuilder.LoadOrCreateAsset<HighmarchConfig>("Assets/Echo/Config/Highmarch.asset");
+            Fill(serialized.FindProperty("_parcels"), floats);
+            serialized.FindProperty("_message").objectReferenceValue = words;
+            serialized.FindProperty("_one").stringValue = "Glass float";
+            serialized.FindProperty("_many").stringValue = "glass floats";
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        // ---- Who is in the way -------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Everybody in the pans. Crabs and skates keep to the low ground, rakers to what stays dry, and shooters stand on the
+        /// floes and towers around both. Each list has those who are always there, then those who join them while two play.
+        /// </summary>
+        sealed class Guards
+        {
+            readonly Transform _parent;
+            readonly PlayerJoinManager _joinManager;
+
+            public Guards(Transform parent, PlayerJoinManager joinManager)
+            {
+                _parent = parent;
+                _joinManager = joinManager;
+            }
+
+            public GuardPost[] Boarders { get; private set; }
+            public GuardPost[] Roused { get; private set; }
+
+            public void PostAll()
+            {
+                (Enemy r, Enemy k, Enemy c, Enemy s, Enemy l) = PansFoeBuilder.Load();
+                var none = new (Enemy, float, float, float)[0];
+                Post("Apron", new[] { (c, -1.6f, 23.4f, 130f), (c, -6.4f, 20.8f, 110f) }, new[] { (s, 13.2f, 32.4f, 200f), (c, -3.2f, 34f, 170f), (k, 3.6f, 31.4f, 180f) });
+                Post("Causeway", new[] { (r, -1.6f, 30.4f, 170f), (s, -12.6f, 35.6f, 120f) }, new[] { (r, -1.6f, 39.4f, 180f), (k, 6f, 37.6f, 200f) });
+                Post("Tide House", new[] { (r, 2.8f, 50.2f, 190f), (r, -3f, 49.6f, 170f), (s, 0.2f, 50.8f, 180f) }, new[] { (r, 4.4f, 46f, 200f), (k, 8.8f, 44.6f, 220f), (k, -8.6f, 43.8f, 140f), (s, 13.4f, 43.6f, 250f) });
+                Post("South Flats", new[] { (s, -21.4f, 28.6f, 110f), (c, -17f, 31f, 110f) }, new[] { (k, -16f, 24f, 100f), (c, -25f, 26f, 90f) });
+                Post("West Flats", new[] { (k, -14f, 42f, 90f), (k, -19.4f, 46.4f, 90f) }, new[] { (s, -20f, 52f, 130f), (c, -20f, 41f, 90f), (k, -14.4f, 53f, 120f) });
+                Post("Wreck", new[] { (r, -32.4f, 40.9f, 120f), (l, -29.4f, 43.2f, 140f) }, new[] { (r, -25f, 36.4f, 130f), (s, -27.2f, 44.9f, 150f), (l, -34.4f, 39.3f, 120f) });
+                Post("Mill Flats", new[] { (c, -26.4f, 66f, 150f), (c, -21f, 70f, 140f), (s, -22f, 62f, 140f) }, new[] { (k, -24.4f, 75f, 150f), (s, -30.6f, 57f, 130f), (k, -34.4f, 64f, 130f) });
+                Post("North Flats", new[] { (k, 12.6f, 62.4f, 200f), (c, 17f, 61f, 220f) }, new[] { (k, 6.4f, 64.4f, 190f), (s, 15.4f, 56f, 230f), (c, 2.6f, 73f, 180f) });
+                Post("Crane", new[] { (r, 27.2f, 28.6f, 220f) }, new[] { (r, 29.2f, 26.2f, 240f) });
+                Post("Racks", new[] { (s, 27.3f, 40f, 160f), (s, 29.7f, 51.6f, 170f) }, none);
+                Post("Store", new[] { (r, 35f, 66f, 190f), (r, 39.8f, 67f, 200f), (s, 40.6f, 70f, 200f) }, new[] { (l, 37.4f, 64.6f, 180f), (l, 33.4f, 68.4f, 170f), (s, 33.6f, 71f, 170f), (r, 37f, 68.6f, 180f) });
+                Post("Gate", new[] { (r, 3.8f, 78f, 170f), (r, 8.4f, 78.4f, 190f), (s, 6f, 81.4f, 180f) }, new[] { (l, 6f, 76f, 180f), (r, 6.4f, 79.4f, 180f), (s, 2.6f, 80.6f, 170f), (k, 13f, 75f, 200f) });
+
+                Boarders = new[]
+                {
+                    Post("First Boarders", new[] { (l, -27f, 43.2f, 230f), (l, -28.6f, 45f, 230f) }, new[] { (r, -26.4f, 45f, 230f), (l, -36.8f, 39.4f, 60f) }, called: true),
+                    Post("Second Boarders", new[] { (r, -27f, 43.2f, 230f), (s, -26.2f, 45.4f, 230f) }, new[] { (r, -28.6f, 45f, 230f), (l, -30f, 40.4f, 230f), (l, -33f, 43.6f, 180f) }, called: true),
+                    Post("Third Boarders", new[] { (r, -27f, 43.2f, 230f), (r, -28.6f, 45f, 230f) }, new[] { (s, -26.2f, 45.4f, 230f), (l, -36.8f, 39.4f, 60f), (r, -31f, 39.8f, 250f), (l, -33f, 43.6f, 180f) }, called: true),
+                };
+                Roused = new[]
+                {
+                    Post("First Roused", new[] { (k, -40f, 66f, 90f), (k, -11.4f, 69.6f, 270f) }, new[] { (c, -26f, 81f, 170f), (k, -36f, 61.4f, 60f) }, called: true),
+                    Post("Second Roused", new[] { (c, -38f, 73f, 90f), (c, -14f, 79.6f, 200f) }, new[] { (c, -25f, 63f, 20f), (k, -20f, 82f, 180f), (s, -11.4f, 76.6f, 260f) }, called: true),
+                    Post("Third Roused", new[] { (k, -40f, 66f, 90f), (c, -26f, 81f, 170f) }, new[] { (k, -11.4f, 69.6f, 270f), (c, -36f, 62f, 60f), (k, -25f, 63f, 20f), (s, -25.6f, 79.4f, 180f) }, called: true),
+                };
+            }
+
+            GuardPost Post(string name, (Enemy, float, float, float)[] always, (Enemy, float, float, float)[] forTwo, bool called = false) =>
+                PostGuard(name, _parent, _joinManager, always, forTwo, called, Land, called ? ArenaSceneBuilder.DebrisMaterial() : null);
+        }
+    }
+}

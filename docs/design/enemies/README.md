@@ -8,6 +8,8 @@ provisional until the tangled zone palette is picked (see [../palettes.svg](../p
 | [Lunger](lunger.md) | Hollow echo | Teaches dodging a telegraphed lunge and punishing the recovery |
 | [Spitter](spitter.md) | Network growth | Teaches closing distance and dodging a slow shot |
 | [Bulwark](bulwark.md) | Hollow echo (mini-boss) | Tests reading three different wind-ups, poise and baiting |
+| [Ramkin, Wayguard, Rimebell](highmarch.md) | Machine animal, hollow echo, network growth | Highmarch's own: a charge to sidestep, a lance to get inside, a fan of ice to stand between |
+| [Raker, Pan Skate, the Mirror Ray](saltpans.md) | Hollow echo, machine animal, boss | The salt pans' own: a hook that pulls you in, a glide to jump, and a boss that never lands |
 
 ## What the research said, and what we do about it
 

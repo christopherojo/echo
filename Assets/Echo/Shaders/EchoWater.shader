@@ -10,6 +10,8 @@ Shader "Echo/Water"
         _Speed ("Speed (m/s)", Float) = 2.4
         _ShadowTint ("Shadow Brightness", Range(0, 1)) = 0.66
         [Toggle] _Painted ("Colours painted on the model (a sea: no foam, streaks by world position)", Float) = 0
+        _Mirror ("Mirrors what a MirrorView sees (painted water only)", Range(0, 1)) = 0
+        _Calm ("Calm: long thin ripples in place of streaks", Range(0, 1)) = 0
     }
 
     SubShader
@@ -26,6 +28,8 @@ Shader "Echo/Water"
             float _Speed;
             half _ShadowTint;
             half _Painted;
+            half _Mirror;
+            half _Calm;
         CBUFFER_END
         ENDHLSL
 
@@ -42,6 +46,10 @@ Shader "Echo/Water"
             #pragma multi_compile_fragment _ _SHADOWS_SOFT _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
             #pragma multi_compile_fog
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+
+            TEXTURE2D(_EchoMirror);
+            SAMPLER(sampler_EchoMirror);
+            half _EchoMirrorOn;
 
             struct Attributes
             {
@@ -98,6 +106,19 @@ Shader "Echo/Water"
                 half3 deep = lerp(_Deep.rgb, input.color.rgb, _Painted);
                 half3 bright = lerp(_Bright.rgb, input.color.rgb * 1.16 + 0.02, _Painted);
                 half3 color = lerp(deep, bright, smoothstep(0.42, 0.5, pattern));
+
+                // Calm water: thin lines across the view, slowly closing and opening, in broad fields that come and go.
+                float2 place = input.positionWS.xz;
+                float warp = Noise(place * 0.35 + run * 0.4) * 1.7;
+                float lines = abs(frac(place.y * 0.62 + warp + run * 0.25) - 0.5) * 2;
+                float field = Noise(place * float2(0.16, 0.3) + 40 - run * 0.15);
+                half glint = smoothstep(0.9, 0.955, lines) * smoothstep(0.5, 0.66, field);
+                half3 calm = lerp(deep * (0.97 + 0.06 * field), bright * 1.12 + 0.05, glint * 0.8);
+                color = lerp(color, calm, _Calm);
+                float2 screen = GetNormalizedScreenSpaceUV(input.positionCS);
+                screen = float2(1 - screen.x, screen.y) + (float2(Noise(place * float2(0.9, 2.2) + run * 1.3), Noise(place * float2(0.7, 1.8) - run + 9)) - 0.5) * float2(0.012, 0.022);
+                half3 seen = SAMPLE_TEXTURE2D(_EchoMirror, sampler_EchoMirror, screen).rgb;
+                color = lerp(color, seen * (0.35 + 0.65 * saturate(input.color.rgb * 1.5)), _Mirror * _EchoMirrorOn * (1 - glint * 0.6));
                 half foam = smoothstep(0.02, 0.07, pattern - (1.02 - input.color.r)) * (1 - _Painted);
                 color = lerp(color, _Foam.rgb, foam);
 

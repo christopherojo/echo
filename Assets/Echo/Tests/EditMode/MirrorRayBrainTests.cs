@@ -1,0 +1,345 @@
+using System.Collections.Generic;
+using System.Linq;
+using Echo.Bosses;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Echo.Tests.EditMode
+{
+    /// <summary>The Mirror Ray over an oval pool round the origin, as large as in the scene, at height 0.</summary>
+    public class MirrorRayBrainTests
+    {
+        const float Step = 1f / 60f;
+
+        static readonly PoolShape Pool = new PoolShape(Vector2.zero, new Vector2(17f, 13.2f));
+
+        MirrorRayConfig _config;
+        MirrorRayBrain _brain;
+        readonly List<RayHit> _hits = new List<RayHit>();
+
+        [SetUp]
+        public void SetUp()
+        {
+            _config = ScriptableObject.CreateInstance<MirrorRayConfig>();
+            _brain = new MirrorRayBrain(_config, Pool, 0f);
+            _hits.Clear();
+        }
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(_config);
+
+        static List<BossTarget> Players(params Vector3[] positions) => positions.Select((at, i) => new BossTarget(i, at, true)).ToList();
+
+        void Tick(List<BossTarget> players) => _hits.AddRange(_brain.Tick(Step, players));
+
+        /// <summary>Runs until something is so. Fails after a while.</summary>
+        void Until(System.Func<bool> so, List<BossTarget> players, float longest = 30f)
+        {
+            for (float t = 0f; t < longest; t += Step)
+            {
+                if (so())
+                {
+                    return;
+                }
+
+                Tick(players);
+            }
+
+            Assert.Fail($"It didn't happen in {longest} s ({_brain.Phase}, {_brain.Attack}).");
+        }
+
+        void UntilStrike(RayAttack attack, List<BossTarget> players) => Until(() => _brain.Phase == RayPhase.Strike && _brain.Flight.Attack == attack, players, 60f);
+
+        static Vector3 At(Vector2 at, float up = 0f) => new Vector3(at.x, up, at.y);
+
+        // ---- One strike -----------------------------------------------------------------------------------------------
+
+        [Test]
+        public void Rake_CatchesOnlyWhatItsLowWingSweepsOver()
+        {
+            RayFlight flight = RayFlight.Rake(_config, Vector2.zero, 0f, 1, 14f);
+            bool Caught(Vector3 player, out RayBlow blow)
+            {
+                blow = RayBlow.Body;
+                for (float t = 0f; t < flight.Length; t += Step)
+                {
+                    if (flight.Catches(t, t + Step, player, 0f, out blow))
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+
+            Assert.That(Caught(new Vector3(4.3f, 0f, 8f), out RayBlow blow), Is.True, "in the way of the low wing");
+            Assert.That(blow, Is.EqualTo(RayBlow.Wing));
+            Assert.That(Caught(new Vector3(-4.3f, 0f, 8f), out _), Is.False, "under the raised one");
+            Assert.That(Caught(new Vector3(4.3f, 1.1f, 8f), out _), Is.False, "above the low one");
+            Assert.That(Caught(new Vector3(9f, 0f, 8f), out _), Is.False, "beyond its tip");
+            Assert.That(Caught(new Vector3(0.5f, 0f, 8f), out blow), Is.True, "in front of its body");
+            Assert.That(blow, Is.EqualTo(RayBlow.Body));
+        }
+
+        [Test]
+        public void Rake_KnowsWhenItsWingArrives()
+        {
+            RayFlight flight = RayFlight.Rake(_config, Vector2.zero, 90f, -1, 15f); // toward +X; its left is +Z
+            var player = new Vector3(10f, 0f, 4.3f);
+            float said = flight.WingReaches(player);
+            Assert.That(said, Is.GreaterThan(0f));
+            float caught = -1f;
+            for (float t = 0f; t < flight.Length && caught < 0f; t += Step)
+            {
+                caught = flight.Catches(t, t + Step, player, 0f, out _) ? t : -1f;
+            }
+
+            Assert.That(caught, Is.EqualTo(said).Within(0.06f));
+            Assert.That(flight.WingReaches(new Vector3(10f, 0f, -4.3f)), Is.EqualTo(-1f));
+        }
+
+        [Test]
+        public void Skip_TouchesTheWaterOnItsWayAndAtItsEnd()
+        {
+            RayFlight flight = RayFlight.Skip(_config, new Vector2(-15f, 0f), 90f, 28f);
+            Assert.That(flight.Touches, Is.EqualTo(5));
+            Assert.That(flight.TouchesBy(0f), Is.EqualTo(0));
+            Assert.That(flight.TouchesBy(flight.Length), Is.EqualTo(5));
+            Assert.That((flight.End - new Vector2(13f, 0f)).magnitude, Is.LessThan(0.01f));
+        }
+
+        // ---- The fight ------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void ItNeverStandsStill_AndNeverGoesFarFromItsPool()
+        {
+            var players = Players(new Vector3(3f, 0f, -4f));
+            _brain.Begin();
+            float furthest = 0f;
+            for (float t = 0f; t < 60f; t += Step)
+            {
+                Tick(players);
+                furthest = Mathf.Max(furthest, Pool.Share(_brain.Pose.Position));
+            }
+
+            Assert.That(furthest, Is.LessThan(1.6f));
+            Assert.That(_brain.Attacks(RayAttack.Rake), Is.GreaterThan(1));
+            Assert.That(_brain.Attacks(RayAttack.Breach), Is.GreaterThan(1));
+            Assert.That(_brain.Attacks(RayAttack.Skip), Is.GreaterThan(0));
+            Assert.That(_hits.Count, Is.GreaterThan(5), "someone who never moves is hit by nearly everything");
+        }
+
+        [Test]
+        public void EveryOpeningEndsWithinReach()
+        {
+            // Wherever they stand, what they must strike comes down inside the pool.
+            foreach (Vector3 place in new[] { Vector3.zero, new Vector3(14f, 0f, 3f), new Vector3(-13f, 0f, -5f), new Vector3(0f, 0f, 12f), new Vector3(2f, 0f, -11.5f) })
+            {
+                _brain.Reset();
+                var players = Players(place);
+                _brain.Begin();
+                for (float t = 0f; t < 40f; t += Step)
+                {
+                    Tick(players);
+                    if (_brain.Phase == RayPhase.Drift && _brain.PhaseTime > 0.3f)
+                    {
+                        Vector2 rear = _brain.Pose.Position - _brain.Pose.Forward * 2.35f;
+                        Assert.That(Pool.Share(rear), Is.LessThan(1.05f), $"player at {place}, after {_brain.Attack}");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void ARake_OpensTheRelayOfTheSideItUsed_AParryOpensBoth()
+        {
+            var players = Players(new Vector3(2f, 0f, -3f));
+            _brain.Begin();
+            UntilStrike(RayAttack.Rake, players);
+            int side = _brain.Side;
+            Until(() => _brain.Phase == RayPhase.Drift, players);
+            Assert.That(_brain.IsOpen(MirrorRayBrain.Right), Is.EqualTo(side > 0));
+            Assert.That(_brain.IsOpen(MirrorRayBrain.Left), Is.EqualTo(side < 0));
+
+            Until(() => _brain.Phase == RayPhase.Glide, players);
+            UntilStrike(RayAttack.Rake, players);
+            _brain.Parried();
+            Tick(players);
+            Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Drift));
+            Assert.That(_brain.IsOpen(MirrorRayBrain.Left) && _brain.IsOpen(MirrorRayBrain.Right), Is.True);
+        }
+
+        [Test]
+        public void ARelay_TakesOnlySoMuchInOneOpening()
+        {
+            var players = Players(new Vector3(2f, 0f, -3f), new Vector3(-2f, 0f, -3f));
+            _brain.Together = true;
+            _brain.Begin();
+            Assert.That(_brain.HurtRelay(0, 10f), Is.False, "shut while it glides");
+            UntilStrike(RayAttack.Breach, players);
+            Until(() => _brain.Phase == RayPhase.Drift, players);
+            Assert.That(_brain.HurtRelay(0, _config.RelayRoomTogether), Is.True);
+            Assert.That(_brain.IsOpen(0), Is.False, "full");
+            Assert.That(_brain.IsOpen(1), Is.True, "the other flank still counts");
+            _brain.HurtRelay(1, _config.RelayRoomTogether);
+            Until(() => _brain.Phase != RayPhase.Drift, players, 1f);
+        }
+
+        [Test]
+        public void ItsRing_StartsWhereItLands()
+        {
+            var players = Players(new Vector3(1f, 0f, 1f));
+            _brain.Begin();
+            UntilStrike(RayAttack.Breach, players);
+            Vector2 end = _brain.Flight.End;
+            Until(() => _brain.Splashes.Any(splash => splash.Big), players, 2f);
+            Assert.That((_brain.Splashes.First(splash => splash.Big).At - end).magnitude, Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void KeepingToTheEdge_DrawsASkip()
+        {
+            var players = Players(new Vector3(0f, 0f, -12f));
+            _brain.Begin();
+            Until(() => _brain.Phase == RayPhase.Strike, players);
+            Until(() => _brain.Phase == RayPhase.Glide, players);
+            Until(() => _brain.Phase == RayPhase.Strike, players);
+            Assert.That(_brain.Attacks(RayAttack.Skip), Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void StayingBehindIt_MeetsTheTail_AndAJumpClearsIt()
+        {
+            foreach (float up in new[] { 0f, 1.2f })
+            {
+                _brain.Reset();
+                _hits.Clear();
+                var players = Players(new Vector3(1f, 0f, 1f));
+                _brain.Begin();
+                Until(() => _brain.Phase == RayPhase.Drift, players);
+                Until(() =>
+                {
+                    players[0] = new BossTarget(0, At(_brain.Pose.Position - _brain.Pose.Forward * 4.5f + _brain.Pose.Right), true);
+                    return _brain.Phase == RayPhase.Lash;
+                }, players);
+                _hits.Clear();
+                for (float t = 0f; t < _config.LashTell + _config.LashTime + 0.2f; t += Step)
+                {
+                    players[0] = new BossTarget(0, players[0].Position + Vector3.up * (up - players[0].Position.y), true);
+                    Tick(players);
+                }
+
+                Assert.That(_hits.Count(hit => hit.Blow == RayBlow.Tail), Is.EqualTo(up > 0f ? 0 : 1), $"{up} m up");
+            }
+        }
+
+        [Test]
+        public void Together_ItGoesAfterEachInTurn()
+        {
+            var players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, -3f));
+            _brain.Together = true;
+            _brain.Begin();
+            var targets = new List<int>();
+            for (int i = 0; i < 4; i++)
+            {
+                Until(() => _brain.Phase == RayPhase.Strike, players);
+                targets.Add(_brain.TargetId);
+                Until(() => _brain.Phase == RayPhase.Glide, players);
+            }
+
+            Assert.That(targets, Is.EqualTo(new[] { 0, 1, 0, 1 }));
+        }
+
+        // ---- Its reflection -------------------------------------------------------------------------------------------
+
+        [Test]
+        public void ItsReflection_RepeatsTheAttack_OnTheOtherPlayer_FromTheOtherSide()
+        {
+            var players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f));
+            _brain.Together = true;
+            _brain.Begin();
+            Until(() => _brain.Phase == RayPhase.Drift, players);
+            Assert.That(_brain.EchoUp, Is.False, "not while it is whole");
+            _brain.ChargeLeft = 0.7f;
+            Until(() => _brain.Phase == RayPhase.Glide, players);
+            Until(() => _brain.EchoUp, players);
+            RayAttack attack = _brain.Attack;
+            int target = _brain.TargetId;
+            Assert.That(_brain.EchoAttack, Is.EqualTo(attack));
+            _hits.Clear();
+            Until(() => !_brain.EchoUp, players, 6f);
+            Assert.That(_hits.Any(hit => hit.ByEcho && hit.Id != target), Is.True);
+        }
+
+        [Test]
+        public void ItNeverStrikesAgain_WhileItsReflectionIsStillComing()
+        {
+            var players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f));
+            _brain.Together = true;
+            _brain.Begin();
+            _brain.ChargeLeft = 0.7f;
+            for (float t = 0f; t < 60f; t += Step)
+            {
+                Tick(players);
+                Assert.That(_brain.EchoUp && (_brain.Phase == RayPhase.Aim || _brain.Phase == RayPhase.Strike || _brain.Phase == RayPhase.Dive), Is.False, $"{_brain.Phase} at {t:F2} s");
+            }
+
+            Assert.That(_brain.Echoes, Is.GreaterThan(3));
+        }
+
+        [Test]
+        public void ParryingTheReflection_BreaksIt()
+        {
+            var players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f));
+            _brain.Together = true;
+            _brain.Begin();
+            _brain.ChargeLeft = 0.7f;
+            Until(() => _brain.EchoUp, players);
+            _brain.EchoParried();
+            Assert.That(_brain.EchoUp, Is.False);
+        }
+
+        [Test]
+        public void Settling_ClearsEverythingItHadBegun()
+        {
+            var players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f));
+            _brain.Together = true;
+            _brain.Begin();
+            _brain.ChargeLeft = 0.7f;
+            Until(() => _brain.EchoUp, players);
+            _brain.Settle();
+            _hits.Clear();
+            for (float t = 0f; t < 6f; t += Step)
+            {
+                Tick(players);
+                Assert.That(_brain.Splashes, Is.Empty);
+            }
+
+            Assert.That(_brain.EchoUp, Is.False);
+            Assert.That(_hits, Is.Empty);
+            Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Settled));
+            Assert.That(_brain.Pose.Height, Is.LessThan(0.1f), "it lies on the water");
+        }
+
+        [Test]
+        public void AfterAWipe_ItIsWholeAndWaits()
+        {
+            var players = Players(new Vector3(4f, 0f, -3f));
+            _brain.Begin();
+            Until(() => _brain.Phase == RayPhase.Drift, players);
+            _brain.ChargeLeft = 0.2f;
+            _brain.Reset();
+            _hits.Clear();
+            Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Waiting));
+            Assert.That(_brain.ChargeLeft, Is.EqualTo(1f));
+            for (float t = 0f; t < 20f; t += Step)
+            {
+                Tick(players);
+            }
+
+            Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Waiting));
+            Assert.That(_brain.Pose.Height, Is.GreaterThan(2f));
+            Assert.That(_hits, Is.Empty);
+        }
+    }
+}

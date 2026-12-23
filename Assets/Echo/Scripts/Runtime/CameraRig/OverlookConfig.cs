@@ -7,7 +7,7 @@ namespace Echo.CameraRig
     public sealed class OverlookConfig : ScriptableObject
     {
         [Tooltip("How far the camera looks down at the overlook (degrees); elsewhere it keeps its own angle.")]
-        [Range(5f, 60f)] public float Pitch = 11.5f;
+        [Range(0f, 60f)] public float Pitch = 11.5f;
 
         [Tooltip("The camera's distance there (m).")]
         [Min(5f)] public float Distance = 22f;

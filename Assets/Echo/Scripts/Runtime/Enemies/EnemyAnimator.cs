@@ -82,6 +82,8 @@ namespace Echo.Enemies
                 case EnemyMotions.StaggerHeavy:
                 case EnemyMotions.Parried:
                 case EnemyMotions.SlamLand:
+                case EnemyMotions.Dazed:
+                case EnemyMotions.Catch:
                     return 0.05f;
                 case EnemyMotions.Idle:
                 case EnemyMotions.Move:

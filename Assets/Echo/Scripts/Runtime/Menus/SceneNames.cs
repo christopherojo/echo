@@ -17,5 +17,8 @@ namespace Echo.Menus
 
         /// <summary>The twin bells on their own, to test the planted echo as a puzzle. Not part of the campaign.</summary>
         public const string TideLock = "TideLock";
+
+        /// <summary>Saltcoast's salt pans and the Mirror Ray; the Guard-lord's court leads into it.</summary>
+        public const string SaltPans = "SaltPans";
     }
 }

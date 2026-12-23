@@ -21,6 +21,11 @@ Built on 2026-12-22 because the owner found the in-game characters and boss pit 
 | Saltcoast's land past the salt gate, as one piece (D51): ground, cliffs, old road, court and yard floors, town, plants and sea | `saltcoast/03` to `06` | `Art/Blender/Claude/SaltcoastLand/` | about 417,000 in 6 modules | [SaltcoastLand.jpg](SaltcoastLand.jpg) (in game) |
 | Guard-lord: your model with thirteen new takes | `saltcoast/06-guard-lord.png` | `Art/Blender/Claude/GuardLord/` | yours, unchanged | [GuardLord.jpg](GuardLord.jpg) (in game) |
 | Quay crab with fifteen clips | none; made to match your customs machine | `Art/Blender/Claude/QuayCrab/` | 11,960 | [QuayCrab.jpg](QuayCrab.jpg) (in game) |
+| Highmarch's road as one land (D52): ground, cliffs, road, bridges, camp and lift, watch rock, ice cave and winch, gatehouse, yard, plants, frozen fall, keep, viaducts, peaks, clouds and cable car | `highmarch/01`, `splashart/14` | `Art/Blender/Claude/HighmarchLand/` | about 1,017,000 in 24 modules, clouds and far land included | [HighmarchLand.jpg](HighmarchLand.jpg) (in game) |
+| Highmarch's enemies: Ramkin, Wayguard with its lance, Rimebell and its shard | `highmarch/01`, `highmarch/02`, `splashart/14`, `splashart/15`; no sheet of their own | `Art/Blender/Claude/HighmarchFoes/` | 27,390, 16,947 and 10,080 | [HighmarchFoes.jpg](HighmarchFoes.jpg) (in game) |
+| Saltcoast's salt pans as one land (D54): pans, causeways, floes, wreck, pump mill, crane and store, gate, pool, far aqueducts, town, sky and sea | `saltcoast/05-salt-pans.png`, `saltcoast/07-mirror-ray.png` | `Art/Blender/Claude/SaltPansLand/` | about 957,000 in 21 modules, far land and sky included | [SaltPansLand.jpg](SaltPansLand.jpg) (in game) |
+| Mirror Ray, moved by code on 28 joints | `saltcoast/07-mirror-ray.png` | `Art/Blender/Claude/MirrorRay/` | 29,374 | [MirrorRay.jpg](MirrorRay.jpg) (in game) |
+| Raker with its salt rake, and Pan Skate | none of their own; made to match `saltcoast/05` and `07` | `Art/Blender/Claude/PansFoes/` | about 11,000 and 8,300 | [PansFoes.jpg](PansFoes.jpg) (in game) |
 | Travel picture and running silhouettes | `docs/gameplay/broken-river.md` | `Art/Blender/Claude/TravelCard/` | pictures only | [TravelCard.jpg](TravelCard.jpg) |
 
 The guard was 150,512 faces before; it is now about a tenth of that.
@@ -48,6 +53,9 @@ Your layered guard (002-cast-v2, `Art/Blender/OpeningCast/Layered/`) is a second
 - **Overlook:** the gate stands open, with its barrier raised beside it.
 - **Sentry:** he stands on the terrace, beside the gate.
 - **Saltcoast's land:** the salt pans of sheet 05 are only at the market's side; the flats here are sand and wet rock. The court is a square terrace with round tile rings, not a round one, and there is no red wedge on it (the owner has ruled those out, D49).
+- **Highmarch's road:** the keep stands behind the gate, not beside it, and its walls are plain at this distance. The cable car runs along the west side and can't be boarded. The rock is one family of grey-lavender, with less variety than the splash art.
+- **Salt pans:** the pans lie in a grid of salt banks as on sheet 05, with round salt floes to stand on that the sheet doesn't have. The town and its aqueducts are plain at this distance.
+- **Mirror Ray:** its two flank relays are larger than on sheet 07, because they are what players must see and hit. The crown floats over its head.
 - **Quay crab, weak spots:** its upper legs cut into the rim of the shell in some clips, the hook is partly hidden in the wide cut's wind-up, and its brass is cleaner than your machine's.
 - **Market:** the street is straighter and wider than sheet 41, so two players and the camera have room. There are four people, not a crowd. The salt gate is shut, because the build ends there.
 

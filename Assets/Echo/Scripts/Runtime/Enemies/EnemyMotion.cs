@@ -103,6 +103,10 @@ namespace Echo.Enemies
         public const string Flipped = "Flipped";
         public const string Right = "Right";
 
+        // The Ramkin run into a wall, and the Wayguard under a smash.
+        public const string Dazed = "Dazed";
+        public const string Catch = "Catch";
+
         // The Spitter.
         public const string Aim = "Aim";
         public const string Fire = "Fire";
@@ -143,16 +147,19 @@ namespace Echo.Enemies
             HitReaction reaction, float stagger, int take)
         {
             bool cut = attack == MeleeAttackKind.Cut;
+            bool charge = config.Charges && !cut;
             switch (state)
             {
                 case MeleeState.Windup:
-                    return new EnemyMotion(cut ? CutWindup : Windup, config.Attack(attack).WindupTime, rush: WindupRush);
+                    return new EnemyMotion(cut ? CutWindup : Windup, config.Attack(attack).WindupTime, rush: charge ? 0f : WindupRush);
                 case MeleeState.Strike:
-                    return new EnemyMotion(cut ? Cut : Strike, config.Attack(attack).StrikeTime, rush: StrikeRush);
+                    return charge ? new EnemyMotion(Charge, 0f, config.ChargeStride) : new EnemyMotion(cut ? Cut : Strike, config.Attack(attack).StrikeTime, rush: StrikeRush);
                 case MeleeState.Recover:
                     return new EnemyMotion(cut ? CutRecover : Recover, config.Attack(attack).RecoverTime, rush: RecoverRush);
                 case MeleeState.Stagger:
                     return StaggerMotion(reaction, stagger, take, Parried);
+                case MeleeState.Catch:
+                    return new EnemyMotion(Catch, config.CatchTime, 0f, take);
                 case MeleeState.Dead:
                     return new EnemyMotion(Death);
                 default:

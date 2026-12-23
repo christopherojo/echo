@@ -1,0 +1,95 @@
+using Echo.World;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Echo.Tests.EditMode
+{
+    /// <summary>A weak board: it holds whoever runs over it, warns whoever stops, and breaks under whoever stays.</summary>
+    public class PlankWearTests
+    {
+        const float Step = 0.01f;
+
+        HighmarchConfig _config;
+        PlankWear _board;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _config = ScriptableObject.CreateInstance<HighmarchConfig>();
+            _config.BoardHold = 1f;
+            _config.BoardMend = 0.5f;
+            _config.BoardCreakFrom = 0.2f;
+            _board = new PlankWear(_config);
+        }
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(_config);
+
+        /// <summary>How many times it broke meanwhile.</summary>
+        int For(float seconds, int standing)
+        {
+            int broke = 0;
+            int steps = Mathf.RoundToInt(seconds / Step);
+            for (int i = 0; i < steps; i++)
+            {
+                broke += _board.Tick(standing, Step) ? 1 : 0;
+            }
+
+            return broke;
+        }
+
+        [Test]
+        public void RunningOver_LeavesItWhole()
+        {
+            For(0.25f, 1);
+            Assert.That(_board.Wear, Is.EqualTo(0.25f).Within(0.01f));
+            Assert.That(_board.IsBroken, Is.False);
+        }
+
+        [Test]
+        public void Standing_ShakesItFirst_ThenBreaksItOnce()
+        {
+            For(0.1f, 1);
+            Assert.That(_board.IsCreaking, Is.False);
+            For(0.2f, 1);
+            Assert.That(_board.IsCreaking, Is.True);
+            Assert.That(For(0.6f, 1), Is.Zero);
+            Assert.That(For(1f, 1), Is.EqualTo(1), "Reports the break on one tick only.");
+            Assert.That(_board.IsBroken, Is.True);
+            Assert.That(_board.IsCreaking, Is.False, "Gone, not shaking.");
+        }
+
+        [Test]
+        public void Two_WearItOutTwiceAsFast()
+        {
+            For(0.4f, 2);
+            Assert.That(_board.Wear, Is.EqualTo(0.8f).Within(0.01f));
+            Assert.That(For(0.15f, 2), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void SteppingOff_MendsIt_ButNeverABrokenOne()
+        {
+            For(0.6f, 1);
+            For(0.4f, 0);
+            Assert.That(_board.Wear, Is.EqualTo(0.4f).Within(0.01f));
+            For(5f, 0);
+            Assert.That(_board.Wear, Is.Zero);
+            Assert.That(_board.IsCreaking, Is.False);
+
+            For(1.2f, 1);
+            For(5f, 0);
+            Assert.That(_board.IsBroken, Is.True);
+        }
+
+        [Test]
+        public void Restoring_MakesItWholeAgain()
+        {
+            For(1.2f, 1);
+            _board.Restore();
+            Assert.That(_board.IsBroken, Is.False);
+            Assert.That(_board.Wear, Is.Zero);
+            Assert.That(For(0.5f, 1), Is.Zero);
+        }
+    }
+}

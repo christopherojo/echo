@@ -249,25 +249,45 @@ namespace Echo.Tests.PlayMode
             Enemy crab = _ledge.Alive[0];
             float whole = crab.Health.Current;
 
-            // Out of the air: it only rings.
-            Put(One, At(38f, 386.5f));
-            Place(crab, At(38f, 391f)); // too far to strike before the jump
+            // Out of the air: it only rings. The crab is alive and may get under a jump, so it is held off until the smash has begun.
+            Put(One, At(39.6f, 387f));
+            Place(crab, At(39.6f, 391.5f));
             yield return Face(Keys, One, crab.transform.position);
-            yield return Do(Keys, Act.Jump, () => One.transform.position.y > Floor + 0.9f, "Jumps");
-            yield return Do(Keys, Act.Heavy, () => One.CurrentAttack == AttackKind.AerialHeavy, "A plunging smash");
+            Assert.That(One.transform.position.y, Is.EqualTo(Floor).Within(0.15f), "On the floor, not on somebody's baskets.");
+            IEnumerator HeldOff(Act act, System.Func<bool> done, string what)
+            {
+                yield return Do(Keys, act, () =>
+                {
+                    Place(crab, At(39.6f, 391.5f));
+                    return done();
+                }, what);
+            }
+
+            yield return HeldOff(Act.Jump, () => !One.IsGrounded && One.transform.position.y > Floor + 0.9f, "Jumps");
+            yield return HeldOff(Act.Heavy, () => One.CurrentAttack == AttackKind.AerialHeavy, "A plunging smash");
             Place(crab, One.transform.position + Vector3.forward * 1.1f + Vector3.down * (One.transform.position.y - Floor));
             yield return Until(() => crab.Health.Current < whole, 1.5f, "It lands on the lid");
             Assert.That(crab.Health.Current, Is.GreaterThan(whole * 0.8f));
             Assert.That(crab.IsTipped, Is.False);
 
             // With both feet on the ground: over it goes, and its belly is soft.
-            yield return Until(() => !One.IsAttacking && !One.IsStunned, 2f, "Ready");
-            Put(One, At(38f, 386.5f));
-            Place(crab, At(38f, 387.9f));
-            One.Life.Health.Restore();
-            yield return Face(Keys, One, crab.transform.position);
-            yield return Do(Keys, Act.Heavy, () => One.IsAttacking, "A heavy blow");
-            yield return Until(() => crab.IsTipped, 1f, "It goes over");
+            for (int attempt = 0; attempt < 4 && !crab.IsTipped; attempt++)
+            {
+                // Its own blow may come first; then once more.
+                Place(crab, At(39.6f, 391.5f));
+                yield return Until(() => !One.IsAttacking && !One.IsStunned, 2f, "Ready");
+                Put(One, At(39.6f, 387f));
+                One.Life.Health.Restore();
+                yield return Face(Keys, One, crab.transform.position);
+                Place(crab, At(39.6f, 388.4f));
+                yield return Tap(Keys, Act.Heavy, () => One.IsAttacking || One.IsStunned, 1f, "A heavy blow");
+                for (float t = 0f; t < 1f && !crab.IsTipped; t += Time.deltaTime)
+                {
+                    yield return Frame();
+                }
+            }
+
+            Assert.That(crab.IsTipped, Is.True, "It goes over");
             float tipped = crab.Health.Current;
             crab.ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f));
             Assert.That(tipped - crab.Health.Current, Is.EqualTo(15f).Within(0.1f));
@@ -760,7 +780,11 @@ namespace Echo.Tests.PlayMode
             Assert.That(_lord.gameObject.activeInHierarchy, Is.True, "And still there.");
             Put(One, At(26.5f, 431.6f));
             yield return WalkTo(Keys, One, At(25f, 435.7f));
-            Assert.That(Object.FindAnyObjectByType<StageExit>().Message, Does.Contain("end of the build"));
+            yield return Until(() => StageTravel.IsTravelling, 2f, "The party goes on");
+            yield return Until(() => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == Echo.Menus.SceneNames.SaltPans && !StageTravel.IsTravelling, 20f, "To the salt pans");
+            yield return For(0.3f);
+            PlayerController there = Object.FindAnyObjectByType<Echo.Session.PlayerJoinManager>().Players.Single();
+            Assert.That(there.transform.position.y, Is.EqualTo(6f).Within(0.6f), "On the landing.");
         }
     }
 }

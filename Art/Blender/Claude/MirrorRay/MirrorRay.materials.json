@@ -1,0 +1,14 @@
+{
+  "MR_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.62
+  },
+  "MR_echo": {
+    "kind": "glow",
+    "color": "#b27bff",
+    "strength": 2.2,
+    "alpha": 1.0
+  }
+}

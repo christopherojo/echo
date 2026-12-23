@@ -1,0 +1,206 @@
+using System.Collections.Generic;
+using Echo.Bosses;
+using Echo.World;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Echo.Tests.EditMode
+{
+    /// <summary>The salt pans' engine-free parts: the tide over the field, the bell, the valves and the ropeway.</summary>
+    public class SaltPansWorkTests
+    {
+        const float Step = 0.01f;
+
+        SaltPansConfig _config;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _config = ScriptableObject.CreateInstance<SaltPansConfig>();
+            _config.TideSpeed = 8f;
+            _config.TideEvery = 12f;
+            _config.TideEveryTogether = 6f;
+            _config.TideQuicken = 0.5f;
+            _config.TideHalfWidth = 0.8f;
+            _config.TideHeight = 1f;
+            _config.TideRise = 4f;
+            _config.Tolls = 3;
+            _config.TollsTogether = 4;
+            _config.TollRest = 5f;
+            _config.ValveTimeTogether = 10f;
+            _config.ValveRunBack = 0.5f;
+            _config.ValveTime = 3f;
+        }
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(_config);
+
+        FieldTide Tide() => new FieldTide(_config, Rect.MinMaxRect(-40f, 0f, 40f, 60f), 0f);
+
+        /// <summary>Runs one wave over the field and counts how often it caught each player.</summary>
+        static Dictionary<int, int> Run(FieldTide tide, params BossTarget[] players)
+        {
+            var caught = new Dictionary<int, int>();
+            bool first = true;
+            for (int i = 0; i < 2000 && (first || tide.Count > 0); i++)
+            {
+                foreach (int id in tide.Tick(Step, players, false, 0, wanted: first))
+                {
+                    caught[id] = caught.TryGetValue(id, out int before) ? before + 1 : 1;
+                }
+
+                first = false;
+            }
+
+            Assert.That(tide.Count, Is.Zero, "It has run out.");
+            return caught;
+        }
+
+        [Test]
+        public void Tide_CatchesWhoeverStandsLow_Once_AndPassesUnderTheHighGround()
+        {
+            Dictionary<int, int> caught = Run(Tide(), new BossTarget(0, new Vector3(3f, 0f, 20f), true), new BossTarget(1, new Vector3(3f, 1.3f, 20f), true),
+                new BossTarget(2, new Vector3(-10f, 0f, 45f), false), new BossTarget(3, new Vector3(3f, 0f, 70f), true));
+            Assert.That(caught, Is.EquivalentTo(new Dictionary<int, int> { [0] = 1 }), "Not the one up high, the dead one, or the one off the field.");
+        }
+
+        [Test]
+        public void Tide_ReachesEveryPartOfTheFieldAtSomeTime_WhereItsCrestIs()
+        {
+            FieldTide tide = Tide();
+            var none = new BossTarget[0];
+            var place = new Vector3(6f, 0f, 33f);
+            bool covered = false;
+            tide.Tick(Step, none, false, 0, true);
+            while (tide.Count > 0)
+            {
+                if (tide.Covers(place))
+                {
+                    covered = true;
+                    Assert.That(Mathf.Abs(tide.Crest(0, place.z) - place.x), Is.LessThanOrEqualTo(_config.TideHalfWidth + 0.001f));
+                    Assert.That(tide.Covers(place + Vector3.up * 1.2f), Is.False, "Over it.");
+                }
+
+                tide.Tick(Step, none, false, 0, false);
+            }
+
+            Assert.That(covered, Is.True);
+        }
+
+        [Test]
+        public void Tide_ComesQuickerForTwo_AndWithEverySeal_AndStopsWhenNoLongerWanted()
+        {
+            FieldTide tide = Tide();
+            Assert.That(tide.Every(false, 0), Is.EqualTo(12f));
+            Assert.That(tide.Every(true, 0), Is.EqualTo(6f));
+            Assert.That(tide.Every(true, 2), Is.EqualTo(1.5f).Within(0.001f));
+
+            var none = new BossTarget[0];
+            tide.Tick(Step, none, true, 0, true);
+            for (int i = 0; i < 650; i++)
+            {
+                tide.Tick(Step, none, true, 0, true);
+            }
+
+            Assert.That(tide.Count, Is.EqualTo(2));
+            Assert.That(tide.Number(1), Is.EqualTo(tide.Number(0) + 1));
+            for (int i = 0; i < 1100; i++)
+            {
+                tide.Tick(Step, none, true, 3, false);
+            }
+
+            Assert.That(tide.Count, Is.Zero);
+        }
+
+        [Test]
+        public void Bell_CountsOnlyBlowsOnceItHangsStill_AndNeedsOneMoreForTwo()
+        {
+            var bell = new TollWork(_config);
+            Assert.That(bell.Strike(false), Is.True);
+            Assert.That(bell.Strike(false), Is.False, "It still swings.");
+            bell.Tick(4.9f);
+            Assert.That(bell.Strike(false), Is.False);
+            bell.Tick(0.2f);
+            Assert.That(bell.Strike(false), Is.True);
+            bell.Tick(5f);
+            Assert.That(bell.IsDone, Is.False);
+            Assert.That(bell.Strike(false), Is.True);
+            Assert.That(bell.IsDone, Is.True);
+            Assert.That(bell.Needed(true), Is.EqualTo(4));
+        }
+
+        [Test]
+        public void Bell_AfterAWipe_KeepsOnlyTheTollsWhoseBoardersWereBeaten()
+        {
+            var bell = new TollWork(_config);
+            bell.Strike(true);
+            bell.Tick(5f);
+            bell.Strike(true);
+            bell.FallBackTo(1);
+            Assert.That(bell.Tolls, Is.EqualTo(1));
+            Assert.That(bell.IsStill, Is.True);
+            bell.FallBackTo(3);
+            Assert.That(bell.Tolls, Is.EqualTo(1), "Never forward.");
+        }
+
+        [Test]
+        public void Valves_ForTwo_OpenOnlyWhileBothAreHeld_AndRunBackOtherwise()
+        {
+            var valves = new ValveWork(_config);
+            valves.Tick(5f, true, false, true);
+            Assert.That(valves.Share(true), Is.Zero);
+            valves.Tick(4f, true, true, true);
+            valves.Tick(4f, true, false, true);
+            Assert.That(valves.Share(true), Is.EqualTo(0.2f).Within(0.001f), "4 s, less half of 4 s.");
+            valves.Tick(8f, true, true, true);
+            Assert.That(valves.IsDone, Is.True);
+        }
+
+        [Test]
+        public void Valves_Alone_AreHeldOneAfterTheOther_AndStayWhereTheyWereLeft()
+        {
+            var valves = new ValveWork(_config);
+            valves.Tick(3f, true, false, false);
+            Assert.That(valves.Share(0, false), Is.EqualTo(1f));
+            Assert.That(valves.Share(false), Is.EqualTo(0.5f).Within(0.001f));
+            valves.Tick(30f, false, false, false);
+            Assert.That(valves.Share(false), Is.EqualTo(0.5f).Within(0.001f));
+            valves.Tick(2f, true, true, false);
+            Assert.That(valves.IsDone, Is.False);
+            valves.Tick(1.1f, false, true, false);
+            Assert.That(valves.IsDone, Is.True);
+        }
+
+        [Test]
+        public void Ropeway_ABasketRestsAtTheFirstCorner_EveryTurn_AndNoneEverJumps()
+        {
+            var corners = new[] { new Vector3(0f, 5f, 0f), new Vector3(0f, 5f, 30f), new Vector3(4f, 5f, 30f), new Vector3(4f, 5f, 0f) };
+            var loop = new RopeLoop(corners, 4, 5f, 2f);
+            Assert.That(loop.Length, Is.EqualTo(68f).Within(0.001f));
+            Assert.That(loop.At(0), Is.EqualTo(corners[0]));
+            Assert.That(loop.IsResting, Is.True);
+            var last = new Vector3[4];
+            for (int i = 0; i < 4; i++)
+            {
+                last[i] = loop.At(i);
+            }
+
+            for (int step = 1; step <= 2900; step++)
+            {
+                loop.Tick(Step);
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 now = loop.At(i);
+                    Assert.That(Vector3.Distance(now, last[i]), Is.LessThan(0.08f), $"Basket {i} at {step * Step} s");
+                    last[i] = now;
+                }
+
+                if (step % 700 == 100)
+                {
+                    int turns = step / 700;
+                    Assert.That(Vector3.Distance(loop.At((4 - turns % 4) % 4), corners[0]), Is.LessThan(0.01f), $"Turn {turns}: one is there to step into.");
+                }
+            }
+        }
+    }
+}

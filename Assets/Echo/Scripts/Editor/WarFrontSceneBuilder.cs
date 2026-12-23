@@ -149,14 +149,14 @@ namespace Echo.Editor
 
         /// <summary>The way out of a stage, with its message at the top of the HUD.</summary>
         internal static StageExit CreateExit(Transform parent, PlayerJoinManager joinManager, GameObject hud, Rect area, string nextScene,
-            Echo.Bosses.MillHareArena arena, string endText = "")
+            Echo.Bosses.MillHareArena arena, string endText = "", StageTravelConfig travel = null)
         {
             var exit = new GameObject("Stage Exit").AddComponent<StageExit>();
             exit.transform.SetParent(parent, false);
             exit.transform.position = new Vector3(area.center.x, 0f, area.center.y);
             var serialized = new SerializedObject(exit);
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_config").objectReferenceValue = TravelConfig();
+            serialized.FindProperty("_config").objectReferenceValue = travel != null ? travel : TravelConfig(TravelConfigPath);
             serialized.FindProperty("_area").rectValue = area;
             serialized.FindProperty("_nextScene").stringValue = nextScene;
             serialized.FindProperty("_arena").objectReferenceValue = arena;
@@ -195,16 +195,24 @@ namespace Echo.Editor
             return line;
         }
 
-        static StageTravelConfig TravelConfig()
+        /// <param name="stage">Folder of the picture and its road, for every stage after the first. The runners are the same.</param>
+        internal static StageTravelConfig TravelConfig(string path, string stage = "", string title = "")
         {
-            var config = ArenaSceneBuilder.LoadOrCreateAsset<StageTravelConfig>(TravelConfigPath);
-            if (!File.Exists($"{PictureSource}/road.png"))
+            var config = ArenaSceneBuilder.LoadOrCreateAsset<StageTravelConfig>(path);
+            string road = $"{stage}road.png";
+            if (!File.Exists($"{PictureSource}/{road}"))
             {
                 return config;
             }
 
             ArenaSceneBuilder.EnsureFolder(PictureFolder);
-            config.Picture = ImportPicture("road.png", 2048);
+            if (stage.Length > 0)
+            {
+                ArenaSceneBuilder.EnsureFolder($"{PictureFolder}/{stage}".TrimEnd('/'));
+                config.Title = title;
+            }
+
+            config.Picture = ImportPicture(road, 2048);
             var frames = new List<Texture2D>();
             for (int i = 0; File.Exists($"{PictureSource}/run_{i:00}.png"); i++)
             {
@@ -212,7 +220,7 @@ namespace Echo.Editor
             }
 
             config.Runner = frames.ToArray();
-            config.Path = JsonUtility.FromJson<Road>(File.ReadAllText($"{PictureSource}/road.json")).path;
+            config.Path = JsonUtility.FromJson<Road>(File.ReadAllText($"{PictureSource}/{stage}road.json")).path;
             EditorUtility.SetDirty(config);
             return config;
         }
@@ -315,7 +323,7 @@ namespace Echo.Editor
         }
 
         /// <param name="configPath">Decides how near is near enough. The default suits the wide road and the market's steps.</param>
-        internal static void CreateCheckpoint(PlayerJoinManager joinManager, string name, Vector3 position, int order, string configPath = LevelConfigPath, float radius = 4.5f)
+        internal static void CreateCheckpoint(PlayerJoinManager joinManager, string name, Vector3 position, int order, string configPath = LevelConfigPath, float radius = 4.5f, bool again = false)
         {
             bool made = AssetDatabase.LoadAssetAtPath<LevelConfig>(configPath) == null;
             var config = ArenaSceneBuilder.LoadOrCreateAsset<LevelConfig>(configPath);
@@ -331,6 +339,7 @@ namespace Echo.Editor
             serialized.FindProperty("_config").objectReferenceValue = config;
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serialized.FindProperty("_order").intValue = order;
+            serialized.FindProperty("_again").boolValue = again;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

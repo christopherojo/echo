@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-**Nothing in this checkout.** Claude stopped at a usage limit on 2026-12-22 (night). The new Saltcoast coast is in the game but not finished: see the last entry for what is open. A second Claude session builds Greenwood's road in its own copy (`.claude/worktrees/`).
+**Nothing in this checkout** since 2026-12-23, 08:30. Highmarch's road and the salt pans are committed and wait for the owner's playtest: see the last two entries. Greenwood's road is on its own branch, unfinished.
 <!-- /working-now -->
 
 ---
@@ -455,3 +455,103 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 **Pictures:** [claude-status/2026-12-22-saltcoast-2/](claude-status/2026-12-22-saltcoast-2/). What I see myself: the bell tower's dome is cut off at the lookout.
 
 **Commit scope:** [manifest](claude-status/2026-12-22-saltcoast-2/manifest.txt). The owner asked for this commit as unfinished work.
+
+---
+
+## 2026-12-23 · Highmarch's road: a look at terrain and route · Awaiting the owner's opinion
+
+**The owner asked** to see the terrain of a new stage with a player walking through it, to judge the terrain and map design. This is only that: no enemies, story or rewards, and nothing in the campaign leads to it.
+
+**Done** (`docs/DECISIONS.md` D52): one sculpted mountain with two ways up to a shut gate, about 1,750 m² to walk and 25.5 m of climb. Source: `Art/Blender/Claude/HighmarchLand/`. `Art/Blender/Highmarch/` (Ram, Keep, Pass) is untouched and not used.
+
+**Checks:** EditMode 429 of 429. `HighmarchTests` 3 of 3: both ways can be walked, and the edges hold against running jumps at twelve places.
+
+**Not run:** the full PlayMode pass, a Windows build, and two players on the road.
+
+**Pictures:** [claude-status/2026-12-23-highmarch/walk.jpg](claude-status/2026-12-23-highmarch/walk.jpg), from the game camera. What I see myself: the cliff behind the high bridge falls in even pleats, the snow shelf is wide and bare, and the largest rocks are plain close up.
+
+**ChatGPT:** please check the look against `docs/gameplay/highmarch/01-keep.png` and `docs/splashart/14-highmarch.png`.
+
+---
+
+## 2026-12-23 04:00 · Highmarch's road: bigger, with its own enemies, made for two · Ready for art review, awaiting the owner's playtest
+
+**The owner asked** for more areas and reasons to explore, and said the game is made for two very skilled players (`docs/DECISIONS.md` D53). Nothing in the campaign leads here yet: open `Assets/Echo/Scenes/Highmarch.unity` and press Play.
+
+**Done** (D52, D53):
+- **The land** is still one sculpted mountain, now with a gorge road, carriers' camp, lift, watch rock, frozen tarn, ice cave, high bridge, gate and yard. The shortest way through is about 290 m; all paths together are about 530 m.
+- **Reasons to look round:** a winch in the ice cave opens the gate above, weak boards break under whoever stands on them, the lower bridges have holes, and six lost parcels lie off the direct way.
+- **Three enemies of its own:** Ramkin, Wayguard, Rimebell (`docs/design/enemies/highmarch.md`). `Art/Blender/Highmarch/` is untouched and not used.
+- **For two:** each group brings extra guards while two play, more of them attack at once, and the winch needs one player at each lever.
+
+**Checks:**
+- EditMode 467 of 467 (this includes 8 tests for the next stage). The full PlayMode pass: 213 passed, 1 skipped on purpose, 1 failed. The failure is the old `Crab_ItsShellTurnsBladesAndAPlungingSmash_…` in Saltcoast.
+- Two simulated players of middling skill: they won the winch hall 4 times in 6, lost once and won once against eleven guards there, and beat the other groups with heavy losses.
+
+**Not run:** a Windows build. No real pair has played it.
+
+**What I see myself:**
+- It is far shorter than the board's 15 minutes of exploration for a region.
+- There is no healing between fights, so the later groups meet a worn-down pair. That is the owner's decision.
+- The parcels are counted and have no use.
+- A Rimebell is weak against smashes from right beside it.
+- Large rocks are still plain close up.
+
+**Pictures** (game camera, two players), in [claude-status/2026-12-23-highmarch/](claude-status/2026-12-23-highmarch/):
+
+| Picture | What to check |
+|---|---|
+| `01-whole-road.jpg` | The whole land from the landing: silhouettes, snow against rock, distance. |
+| `02-camp.jpg` | The carriers' camp and its guards. |
+| `03-lift.jpg` | The lift, and the gorge under it. |
+| `04-tarn.jpg` | The frozen tarn and the frozen fall. |
+| `05-cave.jpg` | The ice cave's light and colours. |
+| `06-two-levers.jpg` | The winch and its two levers. |
+| `07-forecourt.jpg` | The forecourt before the gate. |
+| `08-yard.jpg` | The yard behind it. |
+
+**ChatGPT:** please check the look against `docs/gameplay/highmarch/01-keep.png`, `02-ram.png`, `docs/splashart/14-highmarch.png` and `15`, and the three enemies against the bible's rules for silhouettes and shares of colour.
+
+---
+
+## 2026-12-23 08:30 · 006 · The salt pans and the Mirror Ray · Ready for art review, awaiting the owner's playtest
+
+**The owner asked** for the next stage to be designed and built without waiting for them. Walk on from the Guard-lord's court, or open `Assets/Echo/Scenes/SaltPans.unity` and press Play. Plan: `docs/design/levels/saltpans.md`.
+
+**Done** (`docs/DECISIONS.md` D54):
+- **One sculpted land**, about 90 by 125 m: a field with the goals in view, not a road. Source: `Art/Blender/Claude/SaltPansLand/`.
+- **Three seals hold the gate**, in any order: the wreck's bell, the pump mill's two valves, the store's lever across deep water. A tide crosses the low ground all the while.
+- **Two enemies of its own**, Raker and Pan Skate (`docs/design/enemies/saltpans.md`), among crabs, spitters and lungers. 27 guards stand there for one player and 59 for two.
+- **The Mirror Ray** (`Art/Blender/Claude/MirrorRay/`): always moving, hurt only through two relays on its flanks, with a reflection that repeats its attacks. It settles and isn't killed. `Art/Blender/Saltcoast/RiftFork/` is untouched and not used.
+- **The Guard-lord's exit** leads here, with a travel picture. That picture is older than the flowers.
+
+**Checks:**
+- EditMode 483 of 483. The Windows build succeeded; I have not started it.
+- The full PlayMode pass on this version: 235 passed, 1 skipped on purpose, 1 failed: `Crab_ItsShellTurnsBladesAndAPlungingSmash_…` in Saltcoast. Since then I have only changed that test, and all 26 Saltcoast tests pass.
+- **Why that crab test kept failing** (also in the last two entries): it put the player on a stack of baskets, so it often took them to be in the air already. The game was not at fault.
+- Two simulated players of middling skill, last tries per group: the gate's guards beat them 2 times in 2, the store's 1 in 2, the tide house 0 in 2. They held the valves 4 times in 4, with 3 to 5 falls each.
+
+**Not checked:** the Ray's final health (880 for two, 320 for one) has not been fought to the end without healing. No real pair has played it, and its minutes are not measured.
+
+**What I see myself:**
+- From above, the tide is a flat violet sheet with a hard edge.
+- The town, the aqueducts and the slope behind the store are plain.
+- There is no healing between fights, beating the Ray gives nothing, the glass floats have no use, and there is no way back to town. Those are the owner's decisions.
+
+**Pictures** (from a film of two simulated players), in [claude-status/2026-12-23-salt-pans/](claude-status/2026-12-23-salt-pans/):
+
+| Picture | What to check |
+|---|---|
+| `00-whole-land.jpg` | The whole field from above: layout, colours, distance. |
+| `01-landing.jpg` | The first view: are gate, wreck, mill and store all easy to find? |
+| `02-tide-house.jpg` | The tide house in the middle, its columns and bougainvillea. |
+| `03-wreck-bell.jpg` | The wreck and its bell. |
+| `04-valves.jpg` | The two valves, and the tide between them. |
+| `05-ropeway.jpg` | The ropeway to the store over deep water. |
+| `06-gate.jpg` | The gate and its forecourt. |
+| `07-refuge.jpg` | The Ray's pool from the refuge. |
+| `08-ray-rake.jpg` | The Ray's rake with its wing. |
+| `09-ray-reflection.jpg` | The Ray and its reflection attacking together. |
+| `10-ray-settled.jpg` | The Ray at rest after the fight. |
+
+**ChatGPT:** please check the look against `docs/gameplay/saltcoast/05-salt-pans.png` and `07-mirror-ray.png`, and the two enemies against the bible's rules for silhouettes and shares of colour.

@@ -26,6 +26,36 @@ namespace Echo.Editor
                 new Color(0.52f, 0.6f, 0.76f), new Color(0.44f, 0.46f, 0.52f), new Color(0.32f, 0.32f, 0.32f), new Color(0.08f, 0.12f, 0.24f), 0.16f);
         }
 
+        /// <summary>Highmarch (docs/gameplay/highmarch/01-keep.png): thin cold air, a low clear sun, blue shadows on the snow.</summary>
+        public static void ApplyPeaks()
+        {
+            Apply("PeaksLook", new Color(0.7f, 0.81f, 0.94f), new Color(1f, 0.93f, 0.82f), 1.42f, Quaternion.Euler(40f, 52f, 0f),
+                new Color(0.55f, 0.64f, 0.84f), new Color(0.48f, 0.52f, 0.66f), new Color(0.4f, 0.42f, 0.54f), new Color(0.08f, 0.12f, 0.26f), 0.16f);
+        }
+
+        /// <summary>The salt pans (docs/gameplay/saltcoast/07-mirror-ray.png): a lilac afternoon with rose in it, everything soft and light.</summary>
+        public static void ApplyPans()
+        {
+            Apply("PansLook", new Color(0.78f, 0.73f, 0.93f), new Color(1f, 0.92f, 0.86f), 1.4f, Quaternion.Euler(46f, 38f, 0f),
+                new Color(0.62f, 0.58f, 0.82f), new Color(0.54f, 0.48f, 0.64f), new Color(0.44f, 0.4f, 0.54f), new Color(0.16f, 0.1f, 0.3f), 0.15f);
+        }
+
+        /// <summary>The grade inside a cave, over the stage's own while <paramref name="host"/> is switched on.</summary>
+        public static void Cave(GameObject host)
+        {
+            VolumeProfile profile = Profile("CaveGrade", new Color(0.01f, 0.02f, 0.07f), 0.34f);
+            Part<Bloom>(profile).intensity.Override(1.05f);
+            Part<Bloom>(profile).threshold.Override(0.85f);
+            var grade = Part<ColorAdjustments>(profile);
+            grade.contrast.Override(16f);
+            grade.saturation.Override(10f);
+            EditorUtility.SetDirty(profile);
+            var volume = host.AddComponent<Volume>();
+            volume.isGlobal = true;
+            volume.priority = 1f;
+            volume.sharedProfile = profile;
+        }
+
         static void Apply(string look, Color haze, Color sunlight, float strength, Quaternion sunDirection, Color sky, Color equator, Color ground,
             Color edges, float edgeStrength)
         {

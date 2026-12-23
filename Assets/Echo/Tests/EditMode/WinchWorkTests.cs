@@ -1,0 +1,124 @@
+using Echo.World;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Echo.Tests.EditMode
+{
+    /// <summary>The winch's two levers: struck in turn, a race against the wheel for two players and a plain chore for one.</summary>
+    public class WinchWorkTests
+    {
+        const float Step = 0.01f;
+
+        HighmarchConfig _config;
+        WinchWork _work;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _config = ScriptableObject.CreateInstance<HighmarchConfig>();
+            _config.WinchStrokes = 4;
+            _config.WinchStrokesTogether = 10;
+            _config.WinchHold = 1f;
+            _config.WinchRunBack = 2f;
+            _work = new WinchWork(_config);
+        }
+
+        [TearDown]
+        public void TearDown() => Object.DestroyImmediate(_config);
+
+        void Wait(float seconds, bool together)
+        {
+            for (int i = 0; i < Mathf.RoundToInt(seconds / Step); i++)
+            {
+                _work.Tick(Step, together);
+            }
+        }
+
+        [Test]
+        public void EitherLeverMayBeFirst_ThenTheyGoInTurn()
+        {
+            Assert.That(_work.IsUp(0) && _work.IsUp(1), Is.True);
+            Assert.That(_work.Strike(1, false), Is.True);
+            Assert.That(_work.Strike(1, false), Is.False, "It is down.");
+            Assert.That(_work.Strokes, Is.EqualTo(1f));
+            Assert.That(_work.IsUp(0), Is.True);
+            Assert.That(_work.Strike(0, false), Is.True);
+            Assert.That(_work.IsUp(1), Is.True, "Throwing one lifts the other.");
+        }
+
+        [Test]
+        public void Alone_ItTakesAFewStrokes_AndNeverRunsBack()
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Assert.That(_work.IsDone, Is.False);
+                Wait(20f, false);
+                _work.Strike(i % 2, false);
+            }
+
+            Assert.That(_work.IsDone, Is.True);
+            Assert.That(_work.Share(false), Is.EqualTo(1f));
+            Assert.That(_work.Strike(0, false), Is.False, "Wound for good.");
+        }
+
+        [Test]
+        public void Together_AQuickPairWindsIt_WithoutLosingAStroke()
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                Assert.That(_work.IsDone, Is.False);
+                _work.Strike(i % 2, true);
+                Wait(0.8f, true);
+            }
+
+            Assert.That(_work.IsDone, Is.True);
+        }
+
+        [Test]
+        public void Together_ItRunsBackOnceLeft_AndComesToRestWithBothLeversUp()
+        {
+            _work.Strike(0, true);
+            _work.Strike(1, true);
+            Wait(1f, true);
+            Assert.That(_work.Strokes, Is.EqualTo(2f).Within(0.05f), "Holds for a moment.");
+            Wait(0.5f, true);
+            Assert.That(_work.Strokes, Is.EqualTo(1f).Within(0.05f));
+            Wait(1f, true);
+            Assert.That(_work.Strokes, Is.Zero);
+            Assert.That(_work.IsUp(0) && _work.IsUp(1), Is.True);
+        }
+
+        [Test]
+        public void Together_OnePlayerRunningBetweenTheLevers_GetsNowhere()
+        {
+            var real = ScriptableObject.CreateInstance<HighmarchConfig>();
+            var work = new WinchWork(real);
+            for (int i = 0; i < 40; i++)
+            {
+                // 5 m to run between them at 7 m/s, and a swing at each end.
+                work.Strike(i % 2, true);
+                for (float t = 0f; t < 1.1f; t += Step)
+                {
+                    work.Tick(Step, true);
+                }
+            }
+
+            Object.DestroyImmediate(real);
+            Assert.That(work.IsDone, Is.False);
+        }
+
+        [Test]
+        public void WhatIsWoundCounts_WhenAPartnerJoinsOrLeaves()
+        {
+            _work.Strike(0, false);
+            _work.Strike(1, false);
+            Assert.That(_work.Share(false), Is.EqualTo(0.5f));
+            Assert.That(_work.Share(true), Is.EqualTo(0.2f));
+            Wait(0.5f, true);
+            _work.Strike(0, true);
+            Assert.That(_work.IsDone, Is.False);
+            _work.Strike(1, false);
+            Assert.That(_work.IsDone, Is.True);
+        }
+    }
+}

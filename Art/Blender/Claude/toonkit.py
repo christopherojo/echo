@@ -432,7 +432,7 @@ class Preview:
     def shot(self, name, yaw, focus=(0, 0, .87), scale=1.95, lift=.06):
         a = radians(yaw)
         d = V((sin(a), cos(a), lift)).normalized()
-        self.cam.location = V(focus) + d * 6
+        self.cam.location = V(focus) + d * max(6, scale)
         self.cam.rotation_euler = (-d).to_track_quat("-Z", "Y").to_euler()
         self.cam.data.ortho_scale = scale
         s = V((sin(a + .7), cos(a + .7), .9)).normalized()

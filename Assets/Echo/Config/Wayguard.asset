@@ -1,0 +1,75 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73148becc259a6f43ace1594bc5b768e, type: 3}
+  m_Name: Wayguard
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
+  MaxHealth: 55
+  MoveSpeed: 2.2
+  TurnSpeed: 200
+  AggroRange: 9
+  DisengageRange: 16
+  MaxAttackers: 1
+  ExtraAttackersTogether: 1
+  AttackSpacing: 0.35
+  AttackTurnGap: 0.5
+  TurnGapTogether: 0.4
+  StaggerDuration: 0.4
+  ParriedStaggerDuration: 1
+  ParriedHitStop: 0.08
+  KnockbackSpeed: 3
+  HeavyKnockbackMultiplier: 2
+  KnockbackDeceleration: 20
+  KillHeight: -30
+  HitLandedStop: 0.05
+  RespawnDelay: 6
+  AttackRange: 3.9
+  WindupTime: 0.95
+  WindupLockTime: 0.3
+  StrikeTime: 0.167
+  StrikeLungeDistance: 0.35
+  RecoverTime: 1
+  Damage: 16
+  PlayerKnockbackSpeed: 7
+  HitboxCenter: {x: 0, y: 1, z: 2.7}
+  HitboxSize: {x: 0.5, y: 1.3, z: 2}
+  RecoverStep: 0
+  CutRange: 1.5
+  SameAttackLimit: 0
+  Cut:
+    WindupTime: 0.467
+    WindupLockTime: 0.12
+    StrikeTime: 0.167
+    StepDistance: 0.2
+    RecoverTime: 0.733
+    Damage: 6
+    PlayerKnockbackSpeed: 10
+    HitboxCenter: {x: 0, y: 1, z: 0.75}
+    HitboxSize: {x: 1.8, y: 1.3, z: 1.1}
+    RecoverStep: -1.1
+  WindupStepBack: 0.15
+  ParryCueTime: 0.3
+  ResistLightHits: 1
+  LightFlinchDuration: 0.2
+  Charges: 0
+  ChargeStride: 10.5
+  WallDazeTime: 1.8
+  CatchTime: 0.45
+  GuardCover: 180
+  WatchesItsStep: 1
+  RestTime: 0.6
+  WaitDistance: 3.6
+  CircleSpeed: 1.2
+  Stride: 1.904
+  ShellDamage: 1
+  TippedTime: 2.8
+  RightingTime: 0.5
+  BellyDamage: 1.5

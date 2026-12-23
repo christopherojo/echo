@@ -1,4 +1,5 @@
 using System;
+using Echo.Combat;
 using UnityEngine;
 
 namespace Echo.Enemies
@@ -12,6 +13,9 @@ namespace Echo.Enemies
         Recover,
         Stagger,
         Dead,
+
+        /// <summary>Braced under a blow it has caught on its weapon.</summary>
+        Catch,
     }
 
     /// <summary>Engine-independent Lunger behaviour: chase, wait for a turn, telegraphed wind-up, lunge or wide cut, recover.</summary>
@@ -21,14 +25,20 @@ namespace Echo.Enemies
         float _timer;
         MeleeAttack _attack;
         int _attackRepeats;
+        float _rest;
+        bool _slides;
 
         const float WaitBand = 0.4f;
+
+        /// <summary>The share of a recovery in which it slides on or steps back.</summary>
+        const float SlideShare = 0.5f;
 
         public MeleeEnemyBrain(MeleeEnemyConfig config, Vector2 facing)
         {
             _config = config != null ? config : throw new ArgumentNullException(nameof(config));
             Facing = facing.sqrMagnitude > 1e-6f ? facing.normalized : Vector2.up;
             _attack = config.Lunge;
+            _rest = config.RestTime * 0.5f;
         }
 
         public MeleeState State { get; private set; } = MeleeState.Idle;
@@ -39,6 +49,12 @@ namespace Echo.Enemies
 
         /// <summary>True from the start of a wind-up until the hitbox ends: it holds the turn, and light hits don't stop it.</summary>
         public bool IsAttacking => State == MeleeState.Windup || State == MeleeState.Strike;
+
+        /// <summary>It is running at you with its horns down.</summary>
+        public bool IsCharging => State == MeleeState.Strike && _config.Charges && Attack == MeleeAttackKind.Lunge;
+
+        /// <summary>Its charge ended against something solid.</summary>
+        public bool IsDazed { get; private set; }
 
         /// <summary>How long the current stagger lasts in all (s).</summary>
         public float CurrentStagger { get; private set; }
@@ -87,6 +103,7 @@ namespace Echo.Enemies
                     if (_timer >= CurrentStagger)
                     {
                         IsTipped = false;
+                        IsDazed = false;
                         Enter(MeleeState.Chase);
                     }
 
@@ -101,8 +118,18 @@ namespace Echo.Enemies
                     }
 
                     State = MeleeState.Chase;
+                    _rest -= deltaTime;
+                    // Someone inside its cut's range is dealt with at once, rested or not.
+                    bool waits = !senses.MayAttack || _rest > 0f && senses.ToTarget.magnitude > _config.CutRange;
+                    if (waits && _config.Charges)
+                    {
+                        Facing = EnemySenses.TurnToward(Facing, Roam(senses.ToTarget), turn);
+                        Velocity = Facing * _config.CircleSpeed;
+                        return;
+                    }
+
                     Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
-                    if (!senses.MayAttack)
+                    if (waits)
                     {
                         Velocity = WaitVelocity(senses.ToTarget);
                     }
@@ -138,22 +165,39 @@ namespace Echo.Enemies
 
                 case MeleeState.Strike:
                     StrikeLiveThisTick = true;
-                    Velocity = Facing * StepSpeed(_attack.StepDistance, _timer, deltaTime, _attack.StrikeTime);
+                    Velocity = Facing * (IsCharging ? RunSpeed(deltaTime) : StepSpeed(_attack.StepDistance, _timer, deltaTime, _attack.StrikeTime));
                     if (_timer >= _attack.StrikeTime)
                     {
+                        _slides = true;
                         Enter(MeleeState.Recover);
                     }
 
                     return;
 
                 case MeleeState.Recover:
+                    Velocity = _slides ? Facing * StepSpeed(_attack.RecoverStep, _timer, deltaTime, _attack.RecoverTime * SlideShare) : Vector2.zero;
                     if (_timer >= _attack.RecoverTime)
                     {
                         Enter(MeleeState.Chase);
                     }
 
                     return;
+
+                case MeleeState.Catch:
+                    if (_timer >= _config.CatchTime)
+                    {
+                        Enter(MeleeState.Chase);
+                    }
+
+                    return;
             }
+        }
+
+        /// <summary>The even speed of a charge; its last tick covers only what is left of the distance.</summary>
+        float RunSpeed(float deltaTime)
+        {
+            float left = _attack.StrikeTime - (_timer - deltaTime);
+            return deltaTime <= 0f ? 0f : _attack.StepDistance / _attack.StrikeTime * Mathf.Clamp01(left / deltaTime);
         }
 
         /// <summary>
@@ -188,6 +232,12 @@ namespace Echo.Enemies
                 return false;
             }
 
+            if (IsDazed)
+            {
+                // Already as open as it gets; a blow neither lengthens nor shortens it.
+                return interrupts;
+            }
+
             float opening = State == MeleeState.Recover ? _attack.RecoverTime - _timer
                 : State == MeleeState.Stagger ? CurrentStagger - _timer
                 : 0f;
@@ -216,6 +266,43 @@ namespace Echo.Enemies
             }
         }
 
+        /// <summary>Its charge ran into something solid: a long opening.</summary>
+        public void ChargeBlocked()
+        {
+            if (IsCharging)
+            {
+                IsDazed = true;
+                CurrentStagger = _config.WallDazeTime;
+                Enter(MeleeState.Stagger);
+            }
+        }
+
+        /// <summary>It stops where it is: a charge that has struck someone, or anything that would take it over a drop.</summary>
+        public void StopShort()
+        {
+            _slides = false;
+            if (IsCharging)
+            {
+                Enter(MeleeState.Recover);
+            }
+        }
+
+        /// <summary>Whether a blow from there ends on its lowered horns or its raised weapon, and does nothing.</summary>
+        /// <param name="blow">Horizontal direction the blow travels (x, z).</param>
+        /// <param name="plunging">A smash from the air.</param>
+        public bool Stops(Vector2 blow, bool plunging)
+        {
+            bool ready = State == MeleeState.Idle || State == MeleeState.Chase || State == MeleeState.Windup || State == MeleeState.Catch;
+            return (IsCharging || plunging && ready && _config.CatchTime > 0f) && FacingGuard.Stops(Facing, blow, _config.GuardCover);
+        }
+
+        /// <summary>It takes a smash on its weapon, drops whatever it was winding up, and may strike back straight after.</summary>
+        public void Catch()
+        {
+            _rest = 0f;
+            Enter(MeleeState.Catch);
+        }
+
         /// <summary>Throws a shelled one onto its back, whatever it was doing. Not while it already lies there.</summary>
         public void Tip()
         {
@@ -232,11 +319,11 @@ namespace Echo.Enemies
             Enter(MeleeState.Dead);
         }
 
-        /// <summary>Wide cut up close, lunge from further out, but never the same one three times in a row.</summary>
+        /// <summary>Wide cut up close, lunge from further out, but never the same one too often in a row.</summary>
         void ChooseAttack(float distance)
         {
             MeleeAttackKind choice = distance <= _config.CutRange ? MeleeAttackKind.Cut : MeleeAttackKind.Lunge;
-            if (choice == Attack && _attackRepeats >= 2)
+            if (choice == Attack && _config.SameAttackLimit > 0 && _attackRepeats >= _config.SameAttackLimit)
             {
                 choice = choice == MeleeAttackKind.Cut ? MeleeAttackKind.Lunge : MeleeAttackKind.Cut;
             }
@@ -244,6 +331,15 @@ namespace Echo.Enemies
             _attackRepeats = choice == Attack ? _attackRepeats + 1 : 1;
             Attack = choice;
             _attack = _config.Attack(choice);
+            _rest = _config.RestTime;
+        }
+
+        /// <summary>The way an animal goes that keeps its eye on you: round you, drifting to its waiting distance.</summary>
+        Vector2 Roam(Vector2 toTarget)
+        {
+            Vector2 toward = toTarget.normalized;
+            float off = Mathf.Clamp(toTarget.magnitude - _config.WaitDistance, -1f, 1f);
+            return new Vector2(-toward.y, toward.x) * (CircleDirection * (1f - 0.7f * Mathf.Abs(off))) + toward * off;
         }
 
         /// <summary>Closes to the waiting distance, backs off if too close, and circles there.</summary>

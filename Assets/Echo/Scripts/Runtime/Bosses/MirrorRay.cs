@@ -1,0 +1,645 @@
+using System.Collections.Generic;
+using Echo.CameraRig;
+using Echo.Combat;
+using Echo.Player;
+using Echo.Session;
+using Echo.UI;
+using Echo.World;
+using UnityEngine;
+
+namespace Echo.Bosses
+{
+    /// <summary>
+    /// The Mirror Ray in the scene: runs the <see cref="MirrorRayBrain"/>, holds its model and its reflection's the way they
+    /// fly, and hits through the players' normal defence. Nothing is drawn on the ground to show where it will strike (D49):
+    /// water runs off the wing it raises, spray flies where a wing or its belly touches, its shadow shows it under water, and
+    /// the water swells where it will come out. Only the open relays on its flanks can be hurt.
+    /// </summary>
+    public sealed class MirrorRay : MonoBehaviour, IHittable
+    {
+        static readonly int FadeId = Shader.PropertyToID("_Fade");
+
+        [SerializeField] MirrorRayConfig _config;
+        [SerializeField] PlayerJoinManager _joinManager;
+
+        [Tooltip("The oval pool: middle and half its width and depth (x, z).")]
+        [SerializeField] Vector2 _middle;
+        [SerializeField] Vector2 _radii = new Vector2(17f, 13.2f);
+
+        [Header("Models, each held by a root that this moves")]
+        [SerializeField] Transform _body;
+        [SerializeField] Transform _reflection;
+
+        [Tooltip("The same model, flat and dark: what shows of it under water.")]
+        [SerializeField] Transform _shadow;
+
+        [Tooltip("What a sword can touch of it: its shell and its relays.")]
+        [SerializeField] Collider[] _touchable = new Collider[0];
+
+        [Header("What it stirs up")]
+        [SerializeField] Material _debrisMaterial;
+        [SerializeField] Material _glintMaterial;
+        [SerializeField] Material _waterMaterial;
+        [SerializeField] Material _foamMaterial;
+        [SerializeField] BossBar _bar;
+
+        [Tooltip("The foam its low wing leaves on the water.")]
+        [SerializeField] TrailRenderer _wake;
+
+        // A ring of water is drawn a little higher than it reaches, as its crest is thin.
+        const float CrestOver = 1.15f;
+        const float LidTime = 0.16f;
+
+        static readonly Color Gold = new Color(1f, 0.85f, 0.3f);
+        static readonly Color Spray = new Color(0.86f, 0.93f, 1f);
+        static readonly Color SprayShade = new Color(0.66f, 0.68f, 0.96f);
+        static readonly Color Mote = new Color(0.78f, 0.56f, 1f);
+        static readonly Color MoteShade = new Color(0.55f, 0.3f, 0.95f);
+
+        readonly List<BossTarget> _targets = new List<BossTarget>();
+        readonly List<WaterRing> _rings = new List<WaterRing>();
+        readonly float[] _lids = new float[2];
+        MirrorRayBrain _brain;
+        RingWaves _waves;
+        RingWaves _ripples;
+        Health _charge;
+        RayBody _own;
+        RayBody _echo;
+        RayBody _dark;
+        Renderer[] _echoRenderers;
+        Renderer[] _darkRenderers;
+        MaterialPropertyBlock _block;
+        StarFlash _glint;
+        StarFlash _echoGlint;
+        DustCloud _spray;
+        DustCloud _motes;
+        HitReel _reel;
+        WaterRing _swell;
+        float _floor;
+        float _sprayClock;
+        float _phaseBefore;
+        float _shadowShown;
+        bool _glanced;
+        bool _relayStruck;
+        Vector3 _glancedAt;
+
+        public MirrorRayBrain Brain => _brain;
+        public MirrorRayConfig Config => _config;
+        public PoolShape Pool => new PoolShape(_middle, _radii);
+        public RingWaves Waves => _waves;
+        public RingWaves Ripples => _ripples;
+        public Transform Body => _body;
+        public Transform Reflection => _reflection;
+
+        /// <summary>What its relays still hold. Nothing means it settles.</summary>
+        public Health Charge => _charge;
+        public bool IsSettled => _brain.Phase == RayPhase.Settled;
+
+        /// <summary>Players it has caught, itself or its water or its reflection, for tests and tuning.</summary>
+        public int HitsDealt { get; private set; }
+
+        /// <summary>The shell is not worth a swing: it earns no echo charge.</summary>
+        public bool IsFoe => false;
+
+        void Awake()
+        {
+            _floor = transform.position.y;
+            _brain = new MirrorRayBrain(_config, Pool, _floor);
+            _waves = new RingWaves(_config.WaveSpeed, _config.WaveHalfWidth, _config.WaveHeight, _config.WaveReach, _floor);
+            _ripples = new RingWaves(_config.WaveSpeed, _config.WaveHalfWidth, _config.WaveHeight, _config.RippleReach, _floor);
+            _charge = new Health(_config.MaxCharge);
+            _own = new RayBody(_body);
+            _echo = new RayBody(_reflection);
+            _dark = new RayBody(_shadow);
+            _echoRenderers = _reflection.GetComponentsInChildren<Renderer>(true);
+            _darkRenderers = _shadow.GetComponentsInChildren<Renderer>(true);
+            _block = new MaterialPropertyBlock();
+            _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+            _echoGlint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+            _spray = new DustCloud(transform, _debrisMaterial, Spray, SprayShade, 700);
+            _motes = new DustCloud(transform, _debrisMaterial, Mote, MoteShade);
+            _reel = new HitReel(_body.gameObject, white: 0.3f);
+            _swell = new WaterRing(transform, _waterMaterial, _foamMaterial, new Rect(_middle - _radii, _radii * 2f), _floor, 1.1f);
+            _bar.Hide();
+            Present(0f);
+        }
+
+        void OnDestroy()
+        {
+            _swell?.Destroy();
+            foreach (WaterRing ring in _rings)
+            {
+                ring.Destroy();
+            }
+        }
+
+        public void Begin()
+        {
+            int partners = Mathf.Max(0, _joinManager.Players.Count - 1);
+            _charge = new Health(_config.MaxCharge + _config.PartnerCharge * partners);
+            _brain.Together = partners > 0;
+            _brain.Begin();
+            _bar.Show(_charge.Fraction);
+        }
+
+        /// <summary>After a wipe: its charge is whole and it circles again.</summary>
+        public void ResetFight()
+        {
+            _brain.Reset();
+            _waves.Clear();
+            _ripples.Clear();
+            _charge.Restore();
+            _reel.Clear();
+            _bar.Hide();
+            Present(0f);
+        }
+
+        // ---- Swords ---------------------------------------------------------------------------------------------------------
+
+        /// <summary>A blow on its shell only rings.</summary>
+        public bool ReceiveHit(in HitInfo hit)
+        {
+            if (_brain.Phase != RayPhase.Waiting && !IsSettled)
+            {
+                _glanced = true;
+                _glancedAt = _body.position + Vector3.up * 1.2f - hit.Direction * 1.2f;
+            }
+
+            return false;
+        }
+
+        /// <summary>A blow on a relay: it counts while the lid is up.</summary>
+        public bool StrikeRelay(int side, in HitInfo hit)
+        {
+            if (_brain.Phase == RayPhase.Waiting || IsSettled)
+            {
+                return false;
+            }
+
+            Vector3 at = _touchable[side].transform.position;
+            if (!_brain.HurtRelay(side, hit.Damage))
+            {
+                _glanced = true;
+                _glancedAt = at;
+                return false;
+            }
+
+            _relayStruck = true;
+            _charge.Damage(hit.Damage);
+            _brain.ChargeLeft = _charge.Fraction;
+            _reel.Hit(hit.HitStop);
+            FloatingText.Spawn(at + Vector3.up * 1f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
+            ShardBurst.Spawn(_debrisMaterial, at, at - _body.position + Vector3.up, Gold, Mote, hit.IsHeavy ? 12 : 6, 5f, 0.16f);
+            _bar.Show(_charge.Fraction);
+            if (_charge.IsDead)
+            {
+                _brain.Settle();
+                _waves.Clear();
+                _ripples.Clear();
+                _bar.Hide();
+                CameraShake.Add(0.8f);
+                ShardBurst.Spawn(_debrisMaterial, _body.position + Vector3.up * 1.6f, Vector3.up, Mote, Color.white, 40, 9f, 0.26f);
+            }
+
+            return false;
+        }
+
+        /// <summary>One word for all that only rang this frame, and none if the same swing also reached an open relay.</summary>
+        void ShowGlance()
+        {
+            if (_glanced && !_relayStruck)
+            {
+                FloatingText.Spawn(_glancedAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
+                ShardBurst.Spawn(_debrisMaterial, _glancedAt, Vector3.up + Random.insideUnitSphere * 0.4f, Gold, Color.white, 6, 4f, 0.1f);
+            }
+
+            _glanced = _relayStruck = false;
+        }
+
+        // ---- Time -----------------------------------------------------------------------------------------------------------
+
+        void Update()
+        {
+            if (GamePause.IsPaused)
+            {
+                return;
+            }
+
+            ShowGlance();
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            PartyFight.Collect(players, _targets);
+            float dt = _reel.Tick(Time.deltaTime);
+            RayPhase phase = _brain.Phase;
+            _phaseBefore = _brain.PhaseTime;
+            foreach (RayHit hit in _brain.Tick(dt, _targets))
+            {
+                Strike(players[hit.Id], hit);
+            }
+
+            foreach (RaySplash splash in _brain.Splashes)
+            {
+                (splash.Big ? _waves : _ripples).Send(splash.At, splash.Big ? 1.6f : 0.8f);
+                Vector3 at = Ground(splash.At);
+                _spray.Ring(at, splash.Big ? _config.LandRadius : 1.8f, splash.Big ? 46 : 18, splash.Big ? 0.6f : 0.4f);
+                ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.15f, Vector3.up, Spray, Color.white, splash.Big ? 22 : 9, splash.Big ? 7f : 5f, 0.2f);
+                CameraShake.Add(splash.Big ? 0.6f : 0.25f);
+            }
+
+            foreach (int id in _waves.Tick(dt, _targets))
+            {
+                Drench(players[id], _waves);
+            }
+
+            foreach (int id in _ripples.Tick(dt, _targets))
+            {
+                Drench(players[id], _ripples);
+            }
+
+            Present(dt);
+            KeepClear(players);
+            Stir(phase, dt);
+        }
+
+        void Strike(PlayerController player, in RayHit hit)
+        {
+            HitsDealt++;
+            (float damage, float knockback) = hit.Blow switch
+            {
+                RayBlow.Tail => (_config.LashDamage, _config.LashKnockback),
+                RayBlow.Burst => (_config.BreachDamage, _config.BreachKnockback),
+                RayBlow.Landing => (_config.BreachDamage, _config.BreachKnockback),
+                RayBlow.Body when (hit.ByEcho ? _brain.EchoAttack : _brain.Attack) == RayAttack.Skip => (_config.SkipDamage, _config.SkipKnockback),
+                _ => (_config.RakeDamage, _config.RakeKnockback),
+            };
+            bool wing = hit.Blow == RayBlow.Wing;
+            System.Action parried = !wing ? null : hit.ByEcho ? _brain.EchoParried : _brain.Parried;
+            var push = new Vector3(hit.Push.x, 0f, hit.Push.y);
+            player.ReceiveHit(new IncomingHit(damage * (hit.ByEcho ? _config.EchoDamage : 1f), push, knockback, parryable: wing, parried: parried, throws: true));
+        }
+
+        void Drench(PlayerController player, RingWaves waves)
+        {
+            HitsDealt++;
+            Vector2 from = _brain.Pose.Position;
+            float nearest = float.MaxValue;
+            for (int i = 0; i < waves.Count; i++)
+            {
+                Vector3 off = player.transform.position - Ground(waves.Centre(i));
+                float gap = Mathf.Abs(new Vector2(off.x, off.z).magnitude - waves.Radius(i));
+                if (gap < nearest)
+                {
+                    nearest = gap;
+                    from = waves.Centre(i);
+                }
+            }
+
+            Vector3 away = player.transform.position - Ground(from);
+            away.y = 0f;
+            player.ReceiveHit(new IncomingHit(_config.WaveDamage, away.sqrMagnitude > 0.01f ? away.normalized : Vector3.back, _config.WaveKnockback, throws: true));
+        }
+
+        /// <summary>Nobody stands inside its body while it is down.</summary>
+        void KeepClear(IReadOnlyList<PlayerController> players)
+        {
+            RayPose pose = _brain.Pose;
+            if (!_brain.IsLow || pose.Height > 1.3f)
+            {
+                return;
+            }
+
+            foreach (PlayerController player in players)
+            {
+                if (player == null || player.IsDead)
+                {
+                    continue;
+                }
+
+                Vector3 at = player.transform.position;
+                Vector2 seen = pose.Seen(new Vector2(at.x, at.z));
+                float along = Mathf.Clamp(seen.y, -_config.BodyBack, _config.BodyFront);
+                var off = new Vector2(seen.x, seen.y - along);
+                float inside = _config.BodyRadius + player.BodyRadius - off.magnitude;
+                if (inside > 0f)
+                {
+                    off = off.sqrMagnitude > 0.0004f ? off.normalized : Vector2.right;
+                    Vector2 way = pose.Right * off.x + pose.Forward * off.y;
+                    player.Shove(new Vector3(way.x, 0f, way.y) * Mathf.Min(inside, 9f * Time.deltaTime));
+                }
+            }
+        }
+
+        // ---- Water ------------------------------------------------------------------------------------------------------------
+
+        void Stir(RayPhase before, float dt)
+        {
+            bool began = _brain.Phase != before;
+            float t = _brain.PhaseTime;
+            float was = began ? 0f : _phaseBefore;
+            bool Passed(float at) => was < at && t >= at;
+            bool puff = Every(0.03f);
+            RayPose pose = _brain.Pose;
+            Vector3 under = Ground(pose.Position);
+            var ahead = new Vector3(pose.Forward.x, 0f, pose.Forward.y);
+            var right = new Vector3(pose.Right.x, 0f, pose.Right.y);
+            switch (_brain.Phase)
+            {
+                case RayPhase.Aim:
+                    if (puff && _brain.Attack == RayAttack.Rake)
+                    {
+                        // Water runs off the wing that will come down.
+                        int wing = _brain.Side > 0 ? 1 : 0;
+                        Vector3 from = Vector3.Lerp(_own.WingMiddle(wing), _own.WingEdge(wing), Random.value);
+                        _spray.Throw(from, new Vector3(from.x, _floor + 0.1f, from.z) - ahead * 0.3f, 0.26f, 0.5f);
+                    }
+                    else if (puff)
+                    {
+                        // Its belly already skims the water.
+                        _spray.Throw(under - ahead * 2f, under - ahead * Random.Range(3f, 4.5f) + right * Random.Range(-1.4f, 1.4f) + Vector3.up * 0.3f, 0.3f, 0.5f);
+                    }
+
+                    break;
+
+                case RayPhase.Strike when _brain.Flight.Attack == RayAttack.Rake:
+                    Scrape(_brain.Flight, pose, _spray);
+                    if (began)
+                    {
+                        CameraShake.Add(0.2f);
+                    }
+
+                    break;
+
+                case RayPhase.Strike when _brain.Flight.Attack == RayAttack.Breach:
+                    if (began)
+                    {
+                        Burst(_brain.Flight.From, _spray);
+                    }
+                    else if (puff && t < 0.6f)
+                    {
+                        _spray.Throw(_body.position + Random.insideUnitSphere, under + Random.insideUnitSphere * 2f, 0.3f, 0.5f);
+                    }
+
+                    break;
+
+                case RayPhase.Dive:
+                    if (Passed(_config.DiveTime * 0.72f))
+                    {
+                        _spray.Ring(under + ahead * 1.5f, 2.4f, 26, 0.5f);
+                        CameraShake.Add(0.2f);
+                    }
+
+                    break;
+
+                case RayPhase.Under:
+                    if (puff)
+                    {
+                        // A wake opens behind its shadow.
+                        float aside = Random.value < 0.5f ? -1f : 1f;
+                        _spray.Throw(under + ahead * 2.4f, under - ahead * 0.6f + right * (aside * Random.Range(1.6f, 2.2f)) + Vector3.up * 0.1f, 0.24f, 0.5f);
+                    }
+
+                    break;
+
+                case RayPhase.Swell:
+                    _spray.Gust(under, _config.BurstRadius, Mathf.Clamp01(t / _config.SwellTime), dt);
+                    break;
+
+                case RayPhase.Lash:
+                    if (_brain.LashShare >= 0f && _brain.LashShare < 1f)
+                    {
+                        for (int i = 0; i < 3; i++)
+                        {
+                            float way = (_brain.TailAngle + Random.Range(-8f, 8f)) * Mathf.Deg2Rad;
+                            Vector3 out_ = right * Mathf.Sin(way) - ahead * Mathf.Cos(way);
+                            _spray.Throw(under + out_ * Random.Range(2f, 5f), under + out_ * (_config.LashReach * Random.Range(0.85f, 1f)) + Vector3.up * Random.Range(0.1f, 0.5f), 0.4f, 0.6f);
+                        }
+                    }
+                    else if (puff && _brain.LashShare < 0f)
+                    {
+                        Vector3 tip = _own.TailTip;
+                        _spray.Throw(tip, new Vector3(tip.x, _floor + 0.1f, tip.z), 0.24f, 0.45f);
+                    }
+
+                    if (Passed(_config.LashTell))
+                    {
+                        CameraShake.Add(0.15f);
+                    }
+
+                    break;
+
+                case RayPhase.Drift:
+                    for (int side = 0; side < 2 && puff; side++)
+                    {
+                        // Sparks fall out of an open relay.
+                        if (_brain.IsOpen(side) && Random.value < 0.3f)
+                        {
+                            Vector3 at = _touchable[side].transform.position;
+                            _motes.Throw(at, at + right * (side == 0 ? -0.9f : 0.9f) + Random.insideUnitSphere * 0.5f, 0.16f, 0.5f);
+                        }
+                    }
+
+                    break;
+            }
+
+            StirEcho(puff, dt);
+        }
+
+        void StirEcho(bool puff, float dt)
+        {
+            if (!_brain.EchoUp)
+            {
+                return;
+            }
+
+            RayFlight flight = _brain.EchoFlight;
+            if (flight == null)
+            {
+                Vector3 at = Ground(_brain.EchoFrom);
+                if (_brain.EchoAttack == RayAttack.Breach)
+                {
+                    _motes.DrawIn(at, _config.BurstRadius, _brain.EchoRise, dt);
+                }
+                else if (puff && _brain.EchoRise < 0.7f)
+                {
+                    _motes.Scuff(at, 2.4f, 2, 0.4f);
+                }
+
+                return;
+            }
+
+            if (flight.Attack == RayAttack.Rake)
+            {
+                Scrape(flight, _brain.EchoPose, _motes);
+            }
+            else if (puff)
+            {
+                Vector3 at = Ground(_brain.EchoPose.Position);
+                _motes.Scuff(at, 1.2f, 3, 0.4f);
+            }
+        }
+
+        /// <summary>A wall of spray along the low wing.</summary>
+        void Scrape(RayFlight flight, in RayPose pose, DustCloud cloud)
+        {
+            var ahead = new Vector3(pose.Forward.x, 0f, pose.Forward.y);
+            Vector3 out_ = new Vector3(pose.Right.x, 0f, pose.Right.y) * flight.Side;
+            for (int i = 0; i < 5; i++)
+            {
+                Vector3 at = Ground(pose.Position) + out_ * Mathf.Lerp(1.8f, _config.RakeReach, (i + Random.value) / 5f) + ahead * 0.6f;
+                cloud.Throw(at, at - ahead * Random.Range(0.2f, 1f) + Vector3.up * Random.Range(0.15f, 0.7f), 0.42f, 0.7f);
+            }
+        }
+
+        void Burst(Vector2 from, DustCloud cloud)
+        {
+            Vector3 at = Ground(from);
+            cloud.Ring(at, _config.BurstRadius, 40, 0.6f);
+            ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.2f, Vector3.up, Spray, Color.white, 26, 9f, 0.24f);
+            CameraShake.Add(0.5f);
+        }
+
+        bool Every(float seconds)
+        {
+            _sprayClock += Time.deltaTime;
+            if (_sprayClock < seconds)
+            {
+                return false;
+            }
+
+            _sprayClock = 0f;
+            return true;
+        }
+
+        // ---- Looks ------------------------------------------------------------------------------------------------------------
+
+        Vector3 Ground(Vector2 at) => new Vector3(at.x, _floor, at.y);
+
+        void Present(float dt)
+        {
+            RayPose pose = _brain.Pose;
+            RayPhase phase = _brain.Phase;
+            bool under = phase == RayPhase.Under || phase == RayPhase.Swell;
+            _body.gameObject.SetActive(!under);
+            for (int side = 0; side < 2; side++)
+            {
+                _lids[side] = Mathf.MoveTowards(_lids[side], _brain.IsOpen(side) || IsSettled ? 1f : 0f, dt / LidTime);
+            }
+
+            float lively = phase == RayPhase.Glide || phase == RayPhase.Waiting ? 1f : phase == RayPhase.Drift ? 0.5f : phase == RayPhase.Settled ? 0.15f : 0f;
+            _own.Show(pose, _floor, _lids[0], _lids[1], lively, dt);
+            bool near = pose.Height < 1.8f && !under;
+            foreach (Collider one in _touchable)
+            {
+                one.enabled = near;
+            }
+
+            ShowShadow(pose, phase, dt);
+            ShowEcho(dt);
+            ShowSwell(pose, phase);
+            ShowWake(pose, phase);
+            Cue(_glint, _own, _brain.Side, player => _brain.TimeToWing(player));
+            Cue(_echoGlint, _echo, _brain.EchoFlight != null ? _brain.EchoFlight.Side : 1, player => _brain.EchoTimeToWing(player));
+            int shown = ShowRings(_waves, 0);
+            for (int i = ShowRings(_ripples, shown); i < _rings.Count; i++)
+            {
+                _rings[i].Hide();
+            }
+        }
+
+        /// <summary>A flat, dark copy of it lies on the water from its dive until it comes out.</summary>
+        void ShowShadow(in RayPose pose, RayPhase phase, float dt)
+        {
+            bool wanted = phase == RayPhase.Under || phase == RayPhase.Swell || phase == RayPhase.Dive && pose.Height < 0f;
+            _shadowShown = Mathf.MoveTowards(_shadowShown, wanted ? 1f : 0f, dt * 5f);
+            _shadow.gameObject.SetActive(_shadowShown > 0f);
+            if (_shadowShown > 0f)
+            {
+                RayPose flat = pose;
+                flat.Pitch = flat.Roll = 0f;
+                flat.WingL = flat.WingR = flat.CurlL = flat.CurlR = 0f;
+                flat.Height = -0.86f;
+                _dark.Show(flat, _floor, 0f, 0f, 1f, dt);
+                Fade(_darkRenderers, _shadowShown);
+            }
+        }
+
+        void ShowEcho(float dt)
+        {
+            float shown = _brain.EchoUp ? _brain.EchoShown : 0f;
+            _reflection.gameObject.SetActive(shown > 0.01f);
+            if (shown > 0.01f)
+            {
+                _echo.Show(_brain.EchoPose, _floor, 0f, 0f, 0f, dt);
+                Fade(_echoRenderers, shown);
+            }
+        }
+
+        void Fade(Renderer[] renderers, float shown)
+        {
+            _block.SetFloat(FadeId, shown);
+            foreach (Renderer renderer in renderers)
+            {
+                renderer.SetPropertyBlock(_block);
+            }
+        }
+
+        /// <summary>The water is pushed up and outward where it is about to burst out, as far as that reaches.</summary>
+        void ShowSwell(in RayPose pose, RayPhase phase)
+        {
+            if (phase == RayPhase.Swell)
+            {
+                float u = Mathf.Clamp01(_brain.PhaseTime / _config.SwellTime);
+                _swell.Show(pose.Position, _config.BurstRadius * Mathf.Lerp(0.55f, 0.95f, u), Mathf.Lerp(0.15f, 1f, u));
+            }
+            else
+            {
+                _swell.Hide();
+            }
+        }
+
+        void ShowWake(in RayPose pose, RayPhase phase)
+        {
+            bool cuts = phase == RayPhase.Strike && _brain.Flight.Attack == RayAttack.Rake && _brain.PhaseTime > 0.1f;
+            if (cuts)
+            {
+                _wake.transform.position = Ground(pose.Position + pose.Right * (_brain.Side * (_config.RakeReach - 1.2f)) - pose.Forward * 0.6f) + Vector3.up * 0.14f;
+                if (!_wake.emitting)
+                {
+                    _wake.Clear();
+                }
+            }
+
+            _wake.emitting = cuts;
+        }
+
+        /// <summary>A glint on the low wing just before it can be parried.</summary>
+        void Cue(StarFlash glint, RayBody body, int side, System.Func<Vector3, float> reaches)
+        {
+            float soonest = 0f;
+            foreach (BossTarget target in _targets)
+            {
+                float time = target.Alive ? reaches(target.Position) : -1f;
+                if (time > 0f && (soonest <= 0f || time < soonest))
+                {
+                    soonest = time;
+                }
+            }
+
+            ParryCue.Show(glint, body.WingEdge(side > 0 ? 1 : 0), soonest, _config.ParryCueTime);
+        }
+
+        int ShowRings(RingWaves waves, int from)
+        {
+            while (_rings.Count < from + waves.Count)
+            {
+                _rings.Add(new WaterRing(transform, _waterMaterial, _foamMaterial, new Rect(_middle - _radii, _radii * 2f), _floor, _config.WaveHeight * CrestOver));
+            }
+
+            for (int i = 0; i < waves.Count; i++)
+            {
+                _rings[from + i].Show(waves.Centre(i), waves.Radius(i), waves.Strength(i));
+            }
+
+            return from + waves.Count;
+        }
+    }
+}

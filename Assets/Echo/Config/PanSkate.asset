@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73148becc259a6f43ace1594bc5b768e, type: 3}
+  m_Name: PanSkate
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
+  MaxHealth: 35
+  MoveSpeed: 4.4
+  TurnSpeed: 320
+  AggroRange: 12
+  DisengageRange: 19
+  MaxAttackers: 1
+  ExtraAttackersTogether: 1
+  AttackSpacing: 0.35
+  AttackTurnGap: 0.8
+  TurnGapTogether: 0.4
+  StaggerDuration: 0.4
+  ParriedStaggerDuration: 1
+  ParriedHitStop: 0.08
+  KnockbackSpeed: 5
+  HeavyKnockbackMultiplier: 2
+  KnockbackDeceleration: 20
+  KillHeight: -10
+  HopHeight: 0
+  TideProof: 1
+  HitLandedStop: 0.08
+  RespawnDelay: 6
+  AttackRange: 7
+  WindupTime: 0.7
+  WindupLockTime: 0.2
+  StrikeTime: 0.8
+  StrikeLungeDistance: 8.8
+  RecoverTime: 1
+  Damage: 14
+  PlayerKnockbackSpeed: 7
+  HitboxCenter: {x: 0, y: 0.26, z: 0.3}
+  HitboxSize: {x: 2.2, y: 0.44, z: 0.8}
+  RecoverStep: 1.4
+  Hooks: 0
+  CutRange: 0
+  SameAttackLimit: 0
+  Cut:
+    WindupTime: 0.75
+    WindupLockTime: 0.15
+    StrikeTime: 0.2
+    StepDistance: 0.3
+    RecoverTime: 0.7
+    Damage: 12
+    PlayerKnockbackSpeed: 6
+    HitboxCenter: {x: 0, y: 0.8, z: 0.7}
+    HitboxSize: {x: 3.4, y: 1.2, z: 1.9}
+    RecoverStep: 0
+  WindupStepBack: 0.25
+  ParryCueTime: 0
+  ResistLightHits: 1
+  LightFlinchDuration: 0.2
+  Charges: 1
+  ChargeStride: 11
+  WallDazeTime: 1.867
+  CatchTime: 0.6
+  GuardCover: 120
+  WatchesItsStep: 1
+  RestTime: 1.2
+  WaitDistance: 6
+  CircleSpeed: 3.6
+  Stride: 3.8
+  ShellDamage: 1
+  TippedTime: 2.8
+  RightingTime: 0.5
+  BellyDamage: 1.5

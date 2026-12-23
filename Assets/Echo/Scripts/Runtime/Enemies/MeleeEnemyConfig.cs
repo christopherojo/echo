@@ -43,6 +43,9 @@ namespace Echo.Enemies
 
         [Tooltip("Hitbox size (m).")]
         public Vector3 HitboxSize;
+
+        [Tooltip("It moves this far early in the recovery (m): above 0 it slides on, below 0 it steps back.")]
+        public float RecoverStep;
     }
 
     /// <summary>
@@ -83,9 +86,18 @@ namespace Echo.Enemies
         [Tooltip("Hitbox size (m).")]
         public Vector3 HitboxSize = new Vector3(1.4f, 1.2f, 1.4f);
 
+        [Tooltip("It moves this far early in the recovery (m): above 0 it slides on, below 0 it steps back.")]
+        public float RecoverStep = 0f;
+
+        [Tooltip("Its lunge is a hook: it pulls a player toward it at that speed, and always, whatever they were doing.")]
+        public bool Hooks;
+
         [Header("Wide cut")]
-        [Tooltip("Prefers the wide cut when the target is this close (m), and the lunge beyond it. Never the same attack three times in a row.")]
+        [Tooltip("Prefers the wide cut when the target is this close (m), and the lunge beyond it.")]
         [Min(0f)] public float CutRange = 1.7f;
+
+        [Tooltip("It never makes the same attack more often than this in a row. 0: no limit, only the distance decides.")]
+        [Min(0)] public int SameAttackLimit = 2;
 
         public MeleeAttack Cut = new MeleeAttack
         {
@@ -114,7 +126,33 @@ namespace Echo.Enemies
         [Tooltip("With ResistLightHits: how long a light hit makes it flinch when it isn't attacking (s).")]
         [Min(0f)] public float LightFlinchDuration = 0.2f;
 
+        [Header("Charge")]
+        [Tooltip("Its lunge is a charge: an even run that can't be parried, throws a player and ends there. Blows from the front glance " +
+            "off its horns, and running into a wall dazes it. While it waits it trots round you, looking where it goes.")]
+        public bool Charges;
+
+        [Tooltip("Ground speed at which its gallop keeps pace (m/s).")]
+        [Min(0.1f)] public float ChargeStride = 10.5f;
+
+        [Tooltip("Running into something solid leaves it dazed this long (s).")]
+        [Min(0f)] public float WallDazeTime = 1.8f;
+
+        [Header("Guard")]
+        [Tooltip("It catches a plunging smash from the front on its weapon, and stands braced this long (s). 0: it can't. " +
+            "Never while it recovers or staggers.")]
+        [Min(0f)] public float CatchTime = 0f;
+
+        [Tooltip("The angle in front of it that its horns or its raised weapon cover (degrees).")]
+        [Range(0f, 360f)] public float GuardCover = 170f;
+
+        [Header("Footing")]
+        [Tooltip("It won't walk, step or charge over a drop, and turns round when a wall is in its way.")]
+        public bool WatchesItsStep;
+
         [Header("Waiting for its turn")]
+        [Tooltip("After an attack it keeps its distance this long before the next (s); before its first, half as long. Not from someone within CutRange.")]
+        [Min(0f)] public float RestTime = 0f;
+
         [Tooltip("While another enemy is attacking the same player, it circles at about this distance (m).")]
         [Min(0f)] public float WaitDistance = 3.4f;
 
@@ -151,6 +189,7 @@ namespace Echo.Enemies
             PlayerKnockbackSpeed = PlayerKnockbackSpeed,
             HitboxCenter = HitboxCenter,
             HitboxSize = HitboxSize,
+            RecoverStep = RecoverStep,
         };
 
         public MeleeAttack Attack(MeleeAttackKind kind) => kind == MeleeAttackKind.Cut ? Cut : Lunge;

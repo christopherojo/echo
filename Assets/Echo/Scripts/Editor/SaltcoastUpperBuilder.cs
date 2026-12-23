@@ -213,7 +213,7 @@ namespace Echo.Editor
             }
         }
 
-        static Material Painted(string name, string hex, string folder, bool sheet = false)
+        internal static Material Painted(string name, string hex, string folder, bool sheet = false)
         {
             Material material = MillToSaltcoastBuilder.PaintedMaterial(name, !sheet, folder);
             material.SetFloat("_Cull", (float)(sheet ? CullMode.Off : CullMode.Back));
@@ -629,7 +629,7 @@ namespace Echo.Editor
             return null;
         }
 
-        static BossBar Bar(GameObject hud, string label)
+        internal static BossBar Bar(GameObject hud, string label)
         {
             (RectTransform bar, RectTransform fill) = MillToSaltcoastBuilder.BossBar(hud.transform, label);
             var component = bar.gameObject.AddComponent<BossBar>();
@@ -813,7 +813,7 @@ namespace Echo.Editor
         }
 
         /// <summary>A low line of light, solid as high as anyone can jump, so it never hides anybody: the camera looks over it.</summary>
-        static GameObject Barrier(string name, Transform parent, Vector3 position, float width, float yaw, Material glow)
+        internal static GameObject Barrier(string name, Transform parent, Vector3 position, float width, float yaw, Material glow)
         {
             var barrier = new GameObject(name);
             barrier.transform.SetParent(parent, false);
@@ -877,8 +877,8 @@ namespace Echo.Editor
 
             var beyond = new GameObject("Beyond the Court");
             beyond.transform.SetParent(court, false);
-            WarFrontSceneBuilder.CreateExit(beyond.transform, joinManager, hud, Rect.MinMaxRect(22f, 434.5f, 27f, 438.1f), "", null,
-                "The way on isn't built yet. This is the end of the build.");
+            WarFrontSceneBuilder.CreateExit(beyond.transform, joinManager, hud, Rect.MinMaxRect(22f, 434.5f, 27f, 438.1f), Echo.Menus.SceneNames.SaltPans, null,
+                travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/SaltPansTravel.asset", "SaltPans/", "The Salt Pans"));
 
             var fight = new SerializedObject(new GameObject("Guard-lord Fight").AddComponent<GuardLordCourt>());
             fight.FindProperty("_joinManager").objectReferenceValue = joinManager;

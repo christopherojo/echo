@@ -1,0 +1,14 @@
+{
+  "RR_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "RR_echo": {
+    "kind": "glow",
+    "color": "#c08aff",
+    "strength": 2.2,
+    "alpha": 1.0
+  }
+}

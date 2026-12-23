@@ -24,6 +24,9 @@ namespace Echo.CameraRig
         /// <summary>0: the ordinary view. 1: the overlook's.</summary>
         public float Blend { get; private set; }
 
+        /// <summary>False: the ordinary view even here, until it is wanted again (a boss's arena before and after its fight).</summary>
+        public bool On { get; set; } = true;
+
         void Start()
         {
             _level = _rig.transform.rotation;
@@ -33,7 +36,7 @@ namespace Echo.CameraRig
 
         void LateUpdate()
         {
-            float wanted = Wanted(_joinManager.Players);
+            float wanted = On ? Wanted(_joinManager.Players) : 0f;
             if (wanted <= 0f && Blend <= 0f)
             {
                 return;
@@ -52,6 +55,19 @@ namespace Echo.CameraRig
             if (_haze != null)
             {
                 _haze.Further = _config.ClearAir * Blend;
+            }
+        }
+
+        /// <summary>The ordinary view at once: the party has been put somewhere else.</summary>
+        public void Stop()
+        {
+            On = false;
+            Blend = _speed = 0f;
+            _rig.transform.rotation = _level;
+            _rig.SetSceneFraming(_distance, Vector2.zero);
+            if (_haze != null)
+            {
+                _haze.Further = 0f;
             }
         }
 

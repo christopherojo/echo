@@ -33,6 +33,9 @@ namespace Echo.CameraRig
 
         public Vector2 CenterOffset => _centerOffset;
 
+        /// <summary>The party has been put somewhere else: be there at once instead of travelling the distance.</summary>
+        public void Cut() => GetComponent<CinemachineVirtualCameraBase>().PreviousStateIsValid = false;
+
         /// <summary>The closest distance in use (m).</summary>
         public float Closest => _closestOverride > 0f ? _closestOverride : _config.CameraClosestDistance;
 

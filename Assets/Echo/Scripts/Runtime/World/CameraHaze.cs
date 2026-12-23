@@ -16,16 +16,33 @@ namespace Echo.World
         [Tooltip("Everything is haze this much further on (m).")]
         [SerializeField] float _depth = 46f;
 
+        [Tooltip("Height of the lowest ground people walk on (m). Below it the haze would close in on them.")]
+        [SerializeField] float _ground;
+
         /// <summary>The haze reaches this much further than usual (m): a view across the bay.</summary>
         public float Further { get; set; }
 
+        /// <summary>The air of a place indoors: the height of its floor, and how far past it the haze starts and hides all (m).</summary>
+        public (float Level, float Start, float Depth)? Indoors { get; set; }
+
         void LateUpdate()
         {
-            // The ground in the middle of the view, taking the road as height 0. Looking level or up, keep the last one.
+            // The ground in the middle of the view, at the road's lowest height. Looking level or up, keep the last one.
             float down = -transform.forward.y;
-            if (down > 0.1f && transform.position.y > 0f)
+            if (Indoors is { } air)
             {
-                float ground = transform.position.y / down;
+                if (down > 0.1f)
+                {
+                    RenderSettings.fogStartDistance = (transform.position.y - air.Level) / down + air.Start;
+                    RenderSettings.fogEndDistance = RenderSettings.fogStartDistance + air.Depth;
+                }
+
+                return;
+            }
+
+            if (down > 0.1f && transform.position.y > _ground)
+            {
+                float ground = (transform.position.y - _ground) / down;
                 RenderSettings.fogStartDistance = ground + _start;
                 RenderSettings.fogEndDistance = ground + _start + _depth + Further;
             }

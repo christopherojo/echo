@@ -23,5 +23,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Echo/Scenes/TideLock.unity
     guid: 0bd6826550c6df2498acd8c50dc5b171
+  - enabled: 1
+    path: Assets/Echo/Scenes/Highmarch.unity
+    guid: 4a0f307d1a9de4f439f1cc1f13c8bef6
+  - enabled: 1
+    path: Assets/Echo/Scenes/SaltPans.unity
+    guid: 74786e1dc6cf0614086fcec3d6809e85
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

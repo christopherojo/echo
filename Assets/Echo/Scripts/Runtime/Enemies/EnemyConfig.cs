@@ -26,11 +26,17 @@ namespace Echo.Enemies
         [Tooltip("How many of its kind (melee or ranged) may attack the same player at once.")]
         [Min(1)] public int MaxAttackers = 1;
 
+        [Tooltip("How many more may do so while two or more players are standing.")]
+        [Min(0)] public int ExtraAttackersTogether = 0;
+
         [Tooltip("When several may attack at once, their attacks start at least this far apart (s), so they can be read one by one.")]
         [Min(0f)] public float AttackSpacing = 0.3f;
 
         [Tooltip("After this enemy's attack ends, its turn stays empty this long before another of its kind may take it (s).")]
         [Min(0f)] public float AttackTurnGap = 0.5f;
+
+        [Tooltip("That time is multiplied by this while two or more players are standing.")]
+        [Range(0f, 1f)] public float TurnGapTogether = 1f;
 
         [Header("Getting hit")]
         [Tooltip("A hit that interrupts it staggers it for this long (s), cancelling any attack it was winding up.")]
@@ -53,6 +59,12 @@ namespace Echo.Enemies
 
         [Tooltip("Falling below this height kills it (m).")]
         public float KillHeight = -10f;
+
+        [Tooltip("While it is after somebody it jumps up a ledge no higher than this (m). 0: never.")]
+        [Min(0f)] public float HopHeight = 0f;
+
+        [Tooltip("The salt pans' tide runs over it and does nothing.")]
+        public bool TideProof;
 
         [Header("Landing a hit")]
         [Tooltip("It freezes this long when a swing of its own connects (s), so the blow lands with weight.")]

@@ -16,6 +16,9 @@ namespace Echo.World
         [Tooltip("Interior area, world space (y is ignored).")]
         [SerializeField] Bounds _interior;
 
+        [Tooltip("Further areas that count as inside, for a place that isn't one rectangle.")]
+        [SerializeField] Bounds[] _more = new Bounds[0];
+
         [SerializeField] Renderer[] _hideWhileInside = new Renderer[0];
 
         ShadowCastingMode[] _original;
@@ -41,9 +44,7 @@ namespace Echo.World
                     continue;
                 }
 
-                Vector3 position = player.transform.position;
-                inside |= position.x >= _interior.min.x && position.x <= _interior.max.x
-                    && position.z >= _interior.min.z && position.z <= _interior.max.z;
+                inside |= IsInside(player.transform.position);
             }
 
             if (inside == AnyoneInside)
@@ -60,5 +61,19 @@ namespace Echo.World
                 }
             }
         }
+
+        bool IsInside(Vector3 position)
+        {
+            bool inside = Covers(_interior, position);
+            foreach (Bounds area in _more)
+            {
+                inside |= Covers(area, position);
+            }
+
+            return inside;
+        }
+
+        static bool Covers(Bounds area, Vector3 position) =>
+            position.x >= area.min.x && position.x <= area.max.x && position.z >= area.min.z && position.z <= area.max.z;
     }
 }

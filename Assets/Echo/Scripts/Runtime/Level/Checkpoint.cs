@@ -7,7 +7,8 @@ namespace Echo.Level
 {
     /// <summary>
     /// When any living player reaches it, the whole party respawns here from then on (and after falling into a pit).
-    /// Checkpoints only move forward: reaching an earlier one again does nothing.
+    /// Checkpoints only move forward: reaching an earlier one again does nothing. On open ground, those that share an order may
+    /// be marked to count again: then the party returns to the last of them it was at.
     /// </summary>
     public sealed class Checkpoint : MonoBehaviour
     {
@@ -21,10 +22,14 @@ namespace Echo.Level
         [Tooltip("Position along the level; higher is further. The level start counts as -1.")]
         [SerializeField] int _order;
 
+        [Tooltip("Coming back to it counts again, unless a later one was reached since.")]
+        [SerializeField] bool _again;
+
         [Tooltip("Placeholder marker that lights up once reached.")]
         [SerializeField] Renderer _marker;
 
         MaterialPropertyBlock _block;
+        bool _wasHere;
 
         public int Order => _order;
         public bool IsReached { get; private set; }
@@ -37,11 +42,22 @@ namespace Echo.Level
 
         void Update()
         {
-            if (IsReached || _joinManager == null)
+            if (IsReached && !_again || _joinManager == null)
             {
                 return;
             }
 
+            bool here = AnyoneHere();
+            if (here && !_wasHere)
+            {
+                Reach();
+            }
+
+            _wasHere = here;
+        }
+
+        bool AnyoneHere()
+        {
             foreach (PlayerController player in _joinManager.Players)
             {
                 if (player == null || player.IsDead)
@@ -54,16 +70,17 @@ namespace Echo.Level
                     && new Vector2(offset.x, offset.z).magnitude <= _config.CheckpointRadius;
                 if (inRange)
                 {
-                    Reach();
-                    return;
+                    return true;
                 }
             }
+
+            return false;
         }
 
         void Reach()
         {
             IsReached = true;
-            if (_joinManager.SetCheckpoint(transform.position, _order))
+            if (_joinManager.SetCheckpoint(transform.position, _order, _again))
             {
                 FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Checkpoint", ActiveColor);
             }

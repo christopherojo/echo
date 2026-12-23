@@ -14,6 +14,10 @@ Shader "Echo/Toon"
         _OutlineColor ("Outline Colour", Color) = (0.06, 0.05, 0.07, 1)
         // Off shows both sides, for thin open sheets (the tide's wave). Turn their outline pass off too.
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Hide Faces", Float) = 2
+        // 0 for what is painted with its own distance on it: a far country, the sky.
+        [Toggle] _Haze ("Fades Into The Haze", Float) = 1
+        // 0 for what shines by itself.
+        [Toggle] _Gloom ("Goes Dark In A Cave", Float) = 1
         // Hit flashes and tints set through a property block: rgb is the colour, alpha how much of it.
         _FlashColor ("Flash Colour", Color) = (1, 1, 1, 0)
     }
@@ -35,7 +39,50 @@ Shader "Echo/Toon"
             half4 _OutlineColor;
             half _Cull;
             half4 _FlashColor;
+            half _Haze;
+            half _Gloom;
         CBUFFER_END
+
+        // Mist that fills a gorge (GorgeMist sets it): x is the height of its top, y how deep it takes to hide everything. No depth, no mist.
+        half4 _EchoMistColor;
+        float2 _EchoMist;
+
+        // The dark of a cave (CavePassage sets it): rgb is the light left in it, alpha how much it holds. Lamps push it back: where
+        // each hangs and how far it reaches, and its light. Everywhere else alpha is 0.
+        #define ECHO_LAMPS 24
+        half4 _EchoGloom;
+        float _EchoLampCount;
+        float4 _EchoLamps[ECHO_LAMPS];
+        half4 _EchoLampLight[ECHO_LAMPS];
+
+        half3 Lamplit(half3 color, float3 positionWS, float3 normalWS)
+        {
+            UNITY_BRANCH
+            if (_EchoGloom.a * _Gloom <= 0)
+            {
+                return color;
+            }
+
+            half3 light = _EchoGloom.rgb;
+            for (int i = 0; i < min(ECHO_LAMPS, (int)_EchoLampCount); i++)
+            {
+                float3 to = _EchoLamps[i].xyz - positionWS;
+                float far = dot(to, to);
+                half near = saturate(1 - far / (_EchoLamps[i].w * _EchoLamps[i].w));
+                half faced = saturate(dot(normalWS, to) * rsqrt(max(far, 0.0001)) * 0.6 + 0.4);
+                light += _EchoLampLight[i].rgb * (near * near * faced);
+            }
+
+            return color * lerp(half3(1, 1, 1), light, _EchoGloom.a);
+        }
+
+        half3 Aired(half3 color, half fog, float3 positionWS)
+        {
+            color = lerp(color, MixFog(color, fog), _Haze);
+            float swell = sin(positionWS.x * 0.21 + _Time.y * 0.24) * sin(positionWS.z * 0.17 - _Time.y * 0.19);
+            float depth = _EchoMist.y > 0 ? saturate((_EchoMist.x + swell * 0.7 - positionWS.y) / _EchoMist.y) : 0;
+            return lerp(color, _EchoMistColor.rgb, depth * depth * (3 - 2 * depth));
+        }
 
         struct Attributes
         {
@@ -93,8 +140,9 @@ Shader "Echo/Toon"
                 half band = step(_Threshold, lit);
                 half3 albedo = _Albedo.rgb * lerp(half3(1, 1, 1), input.color.rgb, _UseShade);
                 half3 color = albedo * lerp(_ShadowTint * _ShadowHue.rgb, half3(1, 1, 1), band);
+                color = Lamplit(color, input.positionWS, normal);
                 color = lerp(color, _FlashColor.rgb, _FlashColor.a);
-                return half4(MixFog(color, input.fog), 1);
+                return half4(Aired(color, input.fog, input.positionWS), 1);
             }
             ENDHLSL
         }
@@ -114,6 +162,7 @@ Shader "Echo/Toon"
             {
                 float4 positionCS : SV_POSITION;
                 half fog : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
             };
 
             Varyings Vert(Attributes input)
@@ -123,12 +172,13 @@ Shader "Echo/Toon"
                 positionWS += TransformObjectToWorldNormal(input.normalOS) * _OutlineWidth;
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.fog = ComputeFogFactor(output.positionCS.z);
+                output.positionWS = positionWS;
                 return output;
             }
 
             half4 Frag(Varyings input) : SV_Target
             {
-                return half4(MixFog(_OutlineColor.rgb, input.fog), 1);
+                return half4(Aired(_OutlineColor.rgb, input.fog, input.positionWS), 1);
             }
             ENDHLSL
         }

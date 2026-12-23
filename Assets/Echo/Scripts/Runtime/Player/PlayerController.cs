@@ -174,8 +174,8 @@ namespace Echo.Player
                 return;
             }
 
-            // Only a hit taken while committed (attacking, or recovering from a parry) staggers; a heavy blow always throws.
-            bool committed = IsAttacking || _parry.Phase == ParryPhase.Recovering;
+            // Only a hit taken while committed (attacking, or recovering from a parry) staggers; a heavy blow always throws, a hook always drags.
+            bool committed = hit.Drags || IsAttacking || _parry.Phase == ParryPhase.Recovering;
             HitResult result = _life.TakeHit(hit.Damage, committed, hit.Throws);
             if (result == HitResult.Ignored)
             {
@@ -406,6 +406,15 @@ namespace Echo.Player
                 // A little downward too, or the controller would report leaving the ground.
                 offset.y = IsGrounded ? -0.05f : 0f;
                 _characterController.Move(offset);
+            }
+        }
+
+        /// <summary>Moved along with the platform they stand on (a lift). They keep their own movement; never counts as a teleport.</summary>
+        public void Ride(Vector3 delta)
+        {
+            if (!IsDead && _characterController.enabled && delta.sqrMagnitude > 1e-10f)
+            {
+                _characterController.Move(delta);
             }
         }
 

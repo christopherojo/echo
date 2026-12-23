@@ -10,11 +10,14 @@ namespace Echo.Bosses
 
         readonly Renderer[] _renderers;
         readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
+        readonly float _white;
         float _flash;
         float _still;
 
-        public HitReel(GameObject model)
+        /// <param name="white">How white it goes (0 to 1). A very large body takes less, or it blots out the fight.</param>
+        public HitReel(GameObject model, float white = 0.8f)
         {
+            _white = white;
             _renderers = model.GetComponentsInChildren<Renderer>(true);
         }
 
@@ -23,7 +26,7 @@ namespace Echo.Bosses
         {
             _flash = FlashTime;
             _still = Mathf.Max(_still, still);
-            Show(0.8f);
+            Show(_white);
         }
 
         /// <summary>Returns the time the body may move by this frame: none while it holds still.</summary>
@@ -32,7 +35,7 @@ namespace Echo.Bosses
             if (_flash > 0f)
             {
                 _flash -= deltaTime;
-                Show(_flash > 0f ? 0.8f : 0f);
+                Show(_flash > 0f ? _white : 0f);
             }
 
             float held = Mathf.Min(_still, deltaTime);

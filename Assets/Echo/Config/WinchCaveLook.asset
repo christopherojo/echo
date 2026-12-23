@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5301b547c9f1651419a362af431ed5fd, type: 3}
+  m_Name: WinchCaveLook
+  m_EditorClassIdentifier: Echo.Runtime::Echo.World.CaveLook
+  GatherTime: 0.2
+  FadeTime: 0.35
+  DarkTime: 0.35
+  NameTime: 2.6
+  Gloom: {r: 0.2, g: 0.29, b: 0.52, a: 1}
+  Fire: {r: 1.95, g: 0.88, b: 0.32, a: 1}
+  Ice: {r: 0.16, g: 0.72, b: 1.05, a: 1}
+  Day: {r: 0.62, g: 0.8, b: 1, a: 1}
+  Player: {r: 0.62, g: 0.62, b: 0.66, a: 1}
+  PlayerReach: 4.6
+  LightAngles: {x: 64, y: 24}
+  Haze: {r: 0.028, g: 0.05, b: 0.11, a: 1}
+  HazeStart: 5
+  HazeDepth: 20
+  Level: 11.5
+  Closest: 14.5

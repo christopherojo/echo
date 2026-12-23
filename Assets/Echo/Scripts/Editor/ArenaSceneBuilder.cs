@@ -199,6 +199,16 @@ namespace Echo.Editor
                 scenes.Add(new EditorBuildSettingsScene(TideLockSceneBuilder.ScenePath, true));
             }
 
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(HighmarchSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(HighmarchSceneBuilder.ScenePath, true));
+            }
+
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(SaltPansSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(SaltPansSceneBuilder.ScenePath, true));
+            }
+
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
@@ -430,7 +440,7 @@ namespace Echo.Editor
         }
 
         /// <summary>An enemy's strikes leave a red-violet ribbon, so the arc of the swing reads.</summary>
-        static void AddEnemyTrail(GameObject root, Transform visual, string weapon)
+        internal static void AddEnemyTrail(GameObject root, Transform visual, string weapon)
         {
             MeshFilter blade = FindWeapon(visual, weapon);
             if (blade == null)
@@ -884,7 +894,7 @@ namespace Echo.Editor
         /// and for hollow echoes a second, ghostly copy for <see cref="EnemyAfterimage"/>. Returns the model's Animator,
         /// or null when the model has not been exported (the caller then builds placeholder shapes).
         /// </summary>
-        static Animator AddEnemyModel(GameObject root, Transform visual, string name, float scale, bool afterimage)
+        internal static Animator AddEnemyModel(GameObject root, Transform visual, string name, float scale, bool afterimage)
         {
             GameObject model = EnemyCharacterBuilder.LoadModel(name);
             RuntimeAnimatorController controller = EnemyCharacterBuilder.LoadController(name);
@@ -955,7 +965,7 @@ namespace Echo.Editor
             return material;
         }
 
-        static Transform FindChild(Transform parent, string name)
+        internal static Transform FindChild(Transform parent, string name)
         {
             foreach (Transform child in parent)
             {
@@ -974,7 +984,7 @@ namespace Echo.Editor
             return null;
         }
 
-        static GameObject CreateEnemyRoot(string name, float radius, float height, out Transform visual)
+        internal static GameObject CreateEnemyRoot(string name, float radius, float height, out Transform visual)
         {
             var root = new GameObject(name);
             var characterController = root.AddComponent<CharacterController>();
@@ -990,7 +1000,7 @@ namespace Echo.Editor
             return root;
         }
 
-        static Transform CreateEnemyHealthBar(Transform root, float height, Material back, Material fill)
+        internal static Transform CreateEnemyHealthBar(Transform root, float height, Material back, Material fill)
         {
             var bar = new GameObject("Health Bar").transform;
             bar.SetParent(root, false);
@@ -1005,7 +1015,7 @@ namespace Echo.Editor
             return fillObject.transform;
         }
 
-        static Enemy SaveEnemyPrefab(GameObject root, string path, EnemyConfig config, Transform visual, Transform healthFill,
+        internal static Enemy SaveEnemyPrefab(GameObject root, string path, EnemyConfig config, Transform visual, Transform healthFill,
             Transform muzzle, GameObject aimLine, Material laser, Material attackZone, Transform[] claws = null)
         {
             var enemy = root.AddComponent<Enemy>();

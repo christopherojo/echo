@@ -40,9 +40,10 @@ namespace Echo.Session
         /// Moves the party's spawn point to a checkpoint, for every current and future player. Ignored unless
         /// <paramref name="order"/> is further along than the current checkpoint. Returns true if it moved.
         /// </summary>
-        public bool SetCheckpoint(Vector3 position, int order)
+        /// <param name="again">Another one just as far along will do too: open ground without a first and a last.</param>
+        public bool SetCheckpoint(Vector3 position, int order, bool again = false)
         {
-            if (order <= CheckpointOrder)
+            if (order < CheckpointOrder || order == CheckpointOrder && (!again || _spawnPoint.position == position))
             {
                 return false;
             }

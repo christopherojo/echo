@@ -608,5 +608,41 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
   - The lock keeps ChatGPT's kit floor, because the twin-bell test scene shares it. The yard and the court are flat floors set into the land, for the fights.
 - **The lookout:** while everybody stands there, the camera sinks from 50 to 11.5 degrees and pulls back, and the haze opens, so you see the court and its bell tower across the water (`SaltcoastOverlook.asset`). With a partner further off, it stays as it is.
 
+## D52 — Highmarch's road (2026-12-23, awaiting the owner's playtest)
+- **Why:** the owner first asked to see the terrain of a new stage with a player walking through it, then for more areas and reasons to explore: something in an ice cave that opens the door above, guards, weak planks, holes in the lower bridges, a collectable, and a bigger map. It has no story or reward, and nothing in the campaign leads to it. Open `Assets/Echo/Scenes/Highmarch.unity` and press Play.
+- **The way through:** landing, walled ramp over the gorge, a turn with a view of the gate, snow shelf, frozen tarn. There the road goes on over the high bridge and up the grand stair to a gate that is barred. Its chains lead to the frozen fall, behind which lies the winch cave. Winding the winch there opens the gate, and the cave's back door leads out onto a ledge at the high bridge. Behind the gate are a yard and the keep's inner door, where the build ends.
+- **Other ways:** the low road crosses the gorge on a bridge with holes. From it a path goes down to a carriers' camp, over the worst bridge, and a lift goes from there up to the landing. The watch rock is a shortcut from the turn to the high bridge over two weak bridges.
+- **Weak boards** break under whoever stands on them too long. They hold at a run. Falling costs health and puts you back on the side you came from.
+- **The cave has its own entrance** (the owner's idea): its doorways are black from outside. The whole party goes through a short dark together, and inside it has its own light, haze and closer camera (`CavePassage`, `CaveLook`).
+- **Lost parcels:** six, off the direct way. They are counted, and have no use yet.
+- **Its own enemies** (the owner's request): Ramkin, Wayguard and Rimebell, in `docs/design/enemies/highmarch.md`. They stand guard from the start (`GuardPost`), come back after a wipe unless all of a group are beaten, and are not on any other stage.
+- **The winch is a job for two** (`WinchWork`, `Highmarch.asset`): two levers 7.8 m apart, struck in turn. With two players it takes 14 strokes, and the wheel starts to run back 0.75 s after the last one, faster than one player can run between the levers. The noise calls guards twice, from both ways into the hall. One player needs 4 strokes, nothing runs back, and nobody comes.
+- **The winch was chosen over a bribe.** The owner offered both; an item from the cave for a guard at the gate is still possible.
+- **The land:** `Art/Blender/Claude/HighmarchLand/` (`land.py` is the shape, `build.py` the models), with shared helpers in `Art/Blender/Claude/landkit.py`. One ground mesh is both what you see and what you stand on (D51). The cave is a cut in that same ground under a lid, and the lid is hidden while you are inside.
+- **The camera** sinks at the landing, the turn and the forecourt, as at Saltcoast's lookout (`Highmarch*View.asset`). An overlook's pitch may now go down to 0 degrees.
+- **The toon shader** can fill a gorge with mist (`GorgeMist`), a material can opt out of the haze (`Fades Into The Haze`), and a place can be dark with up to 24 lamps in it. All of it is off, or unchanged, in every other scene.
+
+## D53 — Two very skilled players come first (2026-12-23, rule from the owner)
+- **The owner:** "ultimately the game is meant to be 2 players, and the battles and challenge should reflect that." And: "its 2 very skilled players."
+- **Fights and jobs are made for two,** then made lighter for one. This does not change that everything can be played alone.
+- **Harder means more to deal with, not more health:** more guards of different kinds, more of them attacking at once, and jobs under pressure that need both players.
+- **First built on Highmarch's road, awaiting playtest:**
+  - Every guard post has extra guards while two play (`GuardPost`). They come and go only where nobody can see them. 27 guards stand there for one player, and about twice as many for two.
+  - One more enemy of a kind may attack the same player, and turns pass on faster, while both players are standing (`ExtraAttackersTogether`, `TurnGapTogether`). When one is down, it is back to the rules for one.
+  - The winch, see D52.
+- **How it is measured:** two simulated players of middling skill should lose most of their health in a big fight, and sometimes lose it. If they win easily, it is too easy. The numbers are final only after the two real players have played it.
+- **Stages before Highmarch** were made for one player first and are unchanged, apart from the Guard-lord's extra resolve (D50).
+
+## D54 — The salt pans and the Mirror Ray (2026-12-23, awaiting the owner's playtest)
+- **Why:** the owner asked for the next stage to be designed and built without waiting for them. It is board task 006: the pans, the Ray, and a way on. Plan: `docs/design/levels/saltpans.md`.
+- **Its own scene,** `SaltPans.unity`. The exit of the Guard-lord's court now leads there, with a travel picture of its own. It ends at a skiff on the quay behind the pool. The way back to town isn't built.
+- **A field, not a road** (D50, D51): one sculpted land about 90 by 125 m. From the landing you see every goal at once and choose the order.
+- **Three seals hold the gate,** each a job under pressure: ring out the wreck's bell, hold the pump mill's two valves, throw the store's lever across deep water. Two players hold both valves at once; one player holds one after the other (D53: made for two, lighter for one).
+- **The tide** crosses all the low ground every 11 s for two players (15 s for one) and quicker with each broken seal. It is jumped, or avoided on raised ground, and it hits enemies too. There are no marks on the ground (D49): you see the wave.
+- **Deep water** costs 12 health and puts you back on the last firm ground. Enemies drown in it.
+- **Enemies of its own:** Raker (its hook pulls you in) and Pan Skate (a wide, low glide you jump). Neither falls to a smash from the air alone (D48): the skate dives under it. Crabs, spitters and lungers stand among them. `docs/design/enemies/saltpans.md`.
+- **The Mirror Ray** is modelled from sheet `saltcoast/07-mirror-ray.png` by me; ChatGPT's `Art/Blender/Saltcoast/RiftFork/` is untouched and not used. It never stops moving, only its two flank relays can be hurt, and its reflection repeats its attacks. It settles and isn't killed.
+- **Still the owner's:** what the Ray's defeat gives (nothing now), what the glass floats are for (only counted), healing between fights, and the return to town.
+
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

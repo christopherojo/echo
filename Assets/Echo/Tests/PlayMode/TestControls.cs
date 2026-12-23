@@ -93,6 +93,13 @@ namespace Echo.Tests.PlayMode
         protected PlayerController Two => Party.Players[1];
         protected static EchoCaster Echoes(PlayerController player) => player.GetComponent<EchoCaster>();
 
+        /// <summary>Forgets who travelled to a stage: the next test that loads it would start with that party, in twos if they were two.</summary>
+        public override void TearDown()
+        {
+            PartyHandoff.Clear();
+            base.TearDown();
+        }
+
         protected IEnumerator Load(string scene)
         {
             Keys = new TestControls(InputSystem.AddDevice<Keyboard>());
@@ -124,14 +131,33 @@ namespace Echo.Tests.PlayMode
                 yield return Frame();
             }
 
-            Assert.That(done(), Is.True, () => $"{what} (player 1 at {One.transform.position})");
+            Assert.That(done(), Is.True, () => $"{what} (player 1: {State(One)})");
         }
+
+        /// <summary>What a player is up to, for a failed test's message.</summary>
+        protected static string State(PlayerController player) =>
+            $"at {player.transform.position}, health {player.Life.Health.Current:F0}{(player.IsDead ? ", dead" : "")}{(player.IsStunned ? ", stunned" : "")}, " +
+            $"{(player.IsGrounded ? "grounded" : "in the air")}, velocity {player.Velocity}, attack {(player.IsAttacking ? player.CurrentAttack.ToString() : "none")}, " +
+            $"controller {(player.GetComponent<CharacterController>().enabled ? "on" : "OFF")}, script {(player.isActiveAndEnabled ? "on" : "OFF")}, paused {GamePause.IsPaused}, time x{Time.timeScale}, devices {player.InputSource?.Devices.Count}";
 
         /// <summary>Holds a button until it has done its work, then lets go for a frame.</summary>
         internal IEnumerator Do(TestControls hands, Act act, System.Func<bool> done, string what)
         {
             hands.Held = act;
             yield return Until(done, 1f, what);
+            hands.Held = Act.None;
+            yield return Frame();
+        }
+
+        /// <summary>Taps a button again and again until it has done its work, as anybody would whose first press came too early.</summary>
+        internal IEnumerator Tap(TestControls hands, Act act, System.Func<bool> done, float maxSeconds, string what)
+        {
+            int frame = 0;
+            yield return Until(() =>
+            {
+                hands.Held = frame++ % 6 < 3 ? act : Act.None;
+                return done();
+            }, maxSeconds, what);
             hands.Held = Act.None;
             yield return Frame();
         }

@@ -192,14 +192,20 @@ namespace Echo.Enemies
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
             // A charge that runs into a wall or obstacle (not a player, enemy or the floor) stuns the boss.
-            if (_boss == null || _boss.State != BossState.Charge || Mathf.Abs(hit.normal.y) > 0.5f)
+            bool minds = _boss != null ? _boss.State == BossState.Charge : WatchesItsStep;
+            if (!minds || Mathf.Abs(hit.normal.y) > 0.5f
+                || hit.collider.GetComponentInParent<PlayerController>() != null || hit.collider.GetComponentInParent<Enemy>() != null)
             {
                 return;
             }
 
-            if (hit.collider.GetComponentInParent<PlayerController>() == null && hit.collider.GetComponentInParent<Enemy>() == null)
+            if (_boss != null)
             {
                 _boss.ChargeBlocked();
+            }
+            else
+            {
+                RunInto(hit.normal);
             }
         }
 

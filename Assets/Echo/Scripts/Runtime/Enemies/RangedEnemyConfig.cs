@@ -3,7 +3,7 @@ using UnityEngine.Serialization;
 
 namespace Echo.Enemies
 {
-    /// <summary>The Spitter: keeps its distance, aims with a thin line while a violet star glints at its muzzle, then fires a laser.</summary>
+    /// <summary>The Spitter: keeps its distance, aims with a thin line while a violet star glints at its muzzle, then fires a laser. With shards, the Rimebell: rooted, it throws a fan of them instead.</summary>
     [CreateAssetMenu(menuName = "Echo/Ranged Enemy Config", fileName = "Spitter")]
     public sealed class RangedEnemyConfig : EnemyConfig
     {
@@ -46,7 +46,7 @@ namespace Echo.Enemies
         [Tooltip("Time from one shot to the next aim, at the earliest (s). The first shot comes half this long after it notices you.")]
         [Min(0f)] public float ShotInterval = 2f;
 
-        [Tooltip("Laser damage to a player.")]
+        [Tooltip("Damage of its laser, or of each of its shards, to a player.")]
         [FormerlySerializedAs("ProjectileDamage")]
         [Min(0f)] public float LaserDamage = 10f;
 
@@ -64,5 +64,24 @@ namespace Echo.Enemies
 
         [Tooltip("How long it takes to thin away after that (s). Harmless.")]
         [Min(0.01f)] public float LaserFadeTime = 0.22f;
+
+        [Header("Shards")]
+        [Tooltip("How many shards it throws in a fan instead of the laser. 0: the laser.")]
+        [Min(0)] public int ShardCount = 0;
+
+        [Tooltip("Angle between one shard and the next (degrees): wide enough to stand between them.")]
+        [Min(0f)] public float ShardSpread = 22f;
+
+        [Tooltip("How fast they fly (m/s). Players run at 7.")]
+        [Min(0.1f)] public float ShardSpeed = 6.2f;
+
+        [Tooltip("A shard hits within this distance of its middle (m).")]
+        [Min(0.01f)] public float ShardRadius = 0.26f;
+
+        [Tooltip("How far they fly before they fall to pieces (m).")]
+        [Min(0.1f)] public float ShardRange = 13f;
+
+        [Tooltip("Its closed bell is hard: a plunging smash only lands while it is open (aiming, or just after it threw).")]
+        public bool ClosedTurnsSmashes;
     }
 }

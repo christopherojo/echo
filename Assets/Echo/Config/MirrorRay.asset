@@ -1,0 +1,87 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2210dd0dc7fb3e4dbd8e0782d856da6, type: 3}
+  m_Name: MirrorRay
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.MirrorRayConfig
+  MaxCharge: 320
+  PartnerCharge: 560
+  RelayRoom: 105
+  RelayRoomTogether: 85
+  Stages:
+  - 0.6
+  - 0.3
+  GlideSpeed: 9
+  GlideHeight: 2.7
+  TurnSpeed: 115
+  GlideTime: 1.2
+  GlideTimeLate: 0.5
+  GlideMost: 3.2
+  RakeTell: 0.9
+  SecondTell: 0.95
+  AimLock: 0.28
+  RakeSpeed: 18
+  RakeBeyond: 4.5
+  RakeAim: 4.3
+  RakeReach: 7.1
+  RakeHalfDepth: 0.75
+  RakeHeight: 0.62
+  RakeDamage: 24
+  RakeKnockback: 13
+  RakeOpen: 2.5
+  CrashOpen: 3.2
+  DiveTime: 0.55
+  UnderSpeed: 7.4
+  UnderLead: 0.32
+  UnderLeast: 1.1
+  UnderMost: 2.4
+  SwellTime: 0.48
+  BurstRadius: 2.7
+  BreachTime: 0.95
+  BreachDistance: 3.4
+  BreachHeight: 3.6
+  LandRadius: 3
+  BreachDamage: 28
+  BreachKnockback: 12
+  BreachOpen: 2.5
+  SkipTell: 1
+  SkipSpeed: 16
+  SkipStep: 5.6
+  SkipHalfWidth: 2
+  SkipDamage: 28
+  SkipKnockback: 15
+  SkipOpen: 2.4
+  CampTime: 3
+  LashTell: 0.5
+  LashTime: 0.34
+  LashRest: 0.45
+  LashInner: 1.4
+  LashReach: 8.6
+  LashAngle: 95
+  LashHeight: 0.6
+  LashDamage: 18
+  LashKnockback: 11
+  WaveSpeed: 7.5
+  WaveHalfWidth: 0.3
+  WaveHeight: 0.45
+  WaveReach: 26
+  RippleReach: 7
+  WaveDamage: 12
+  WaveKnockback: 8
+  EchoFrom: 0.5
+  EchoFromTogether: 0.82
+  TogetherFrom: 0.42
+  EchoTell: 1.15
+  EchoDamage: 0.75
+  BodyRadius: 1.25
+  BodyFront: 3.4
+  BodyBack: 3
+  ParryCueTime: 0.5
