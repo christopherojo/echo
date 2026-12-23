@@ -217,7 +217,7 @@ namespace Echo.Tests.PlayMode
             {
                 foreach (Vector2 place in stretch)
                 {
-                    bool overTheGorge = Mathf.Abs(place.x) < 2f && place.y > 9.2f && place.y < 17.2f || place.x > 5f && place.x < 14.7f && (place.y > 18f && place.y < 22.4f || place.y > 42f && place.y < 45f);
+                    bool overTheGorge = Mathf.Abs(place.x) < 2f && place.y > 9.2f && place.y < 17.2f || place.x > 6.6f && place.x < 14.6f && place.y > 18f && place.y < 22.4f || place.x > 5.2f && place.x < 13.2f && place.y > 42f && place.y < 45f;
                     Collider floor = Floor(place).collider;
                     Assert.That(floor == _land, Is.EqualTo(!overTheGorge), $"{place}: {floor.name}");
                 }

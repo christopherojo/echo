@@ -585,7 +585,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
   - **No red mark.** His body draws back, the gold glint counts down, and the stroke throws earth and chips up as far as it reaches.
   - **The jumping heavy alone doesn't beat him (D48).** On the hunt his axe is up: he catches any heavy blow ("caught!") and swings back within 0.25 s. From the front, a test that does only this loses, with him at 80 of 110 health. **Open:** starting with an unseen blow from behind, the same test still wins.
   - The kit has no walking takes for him, so I made four on the same bones (`Art/Blender/Claude/Greenwood/steps.py`). Its README says not to turn him; that is for the Root Hall.
-- **Known problems (2026-12-22):** in one test run a player who ran and jumped got off the terrace at the head of the main rise (X -1.5, Z 38), though the edge has no gap there. With two players he didn't turn to player 2 within 5 s after a cut in his back.
+- **Known problems (2026-12-22):** in two test runs out of two, a player who ran and jumped got off the terrace at the head of the main rise (X -1.5, Z 38), though the edge has no gap there. With two players he didn't turn to player 2 within 5 s after a cut in his back.
 - **Not built:** the lift rescue, the Root Hall, the Stag, any story text or reward, people, sound.
 
 ## Undecided — do not implement
