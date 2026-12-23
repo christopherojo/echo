@@ -11,18 +11,52 @@ namespace Echo.Greenwood
     {
         [Min(1f)] public float MaxHealth = 110f;
 
-        [Header("Between strokes")]
-        [Tooltip("He takes shape once somebody is this near (m).")]
-        [Min(0f)] public float AppearRange = 8.5f;
+        [Header("At work")]
+        [Tooltip("He takes shape once somebody is this near (m): early enough to be seen from below.")]
+        [Min(0f)] public float AppearRange = 14f;
 
-        [Tooltip("He turns to anyone this near (m). Beyond it he goes on cutting at his stump.")]
-        [Min(0f)] public float NoticeRange = 3.2f;
-
-        [Tooltip("At least this long between two strokes at a player (s).")]
-        [Min(0f)] public float Pause = 0.9f;
-
-        [Tooltip("The same while nobody is near (s).")]
+        [Tooltip("Between two strokes at his stump (s).")]
         [Min(0f)] public float LoopPause = 1.4f;
+
+        [Tooltip("He notices anyone this near (m) ...")]
+        [Min(0f)] public float SightRange = 6.5f;
+
+        [Tooltip("... and this far to either side of where he looks (degrees). Behind that a blow finds him unprepared.")]
+        [Range(0f, 180f)] public float SightAngle = 95f;
+
+        [Tooltip("Nearer than this he notices anyone (m).")]
+        [Min(0f)] public float BumpRange = 1f;
+
+        [Tooltip("He turns round to whoever stays at his back this long (s).")]
+        [Min(0f)] public float LingerTime = 5f;
+
+        [Header("On the hunt")]
+        [Tooltip("From noticing somebody to his first step at them (s).")]
+        [Min(0f)] public float NoticePause = 0.6f;
+
+        [Tooltip("Toward somebody (m/s).")]
+        [Min(0f)] public float StalkSpeed = 3f;
+
+        [Tooltip("He strikes from this near (m).")]
+        [Min(0f)] public float StrikeRange = 1.9f;
+
+        [Tooltip("After a stroke he goes round them for this long (s) ...")]
+        [Min(0f)] public float CircleTime = 1.1f;
+
+        [Tooltip("... this far away (m) ...")]
+        [Min(0f)] public float CircleRadius = 2.9f;
+
+        [Tooltip("... this fast (m/s).")]
+        [Min(0f)] public float CircleSpeed = 2f;
+
+        [Tooltip("Players this near take turns (m); further off he takes the nearest.")]
+        [Min(0f)] public float TurnRange = 6f;
+
+        [Tooltip("With nobody on his ground for this long he goes back to work (s).")]
+        [Min(0f)] public float LoseTime = 1.2f;
+
+        [Tooltip("Back to his stump (m/s).")]
+        [Min(0f)] public float ReturnSpeed = 2.4f;
 
         [Tooltip("How fast he turns between strokes (degrees per second).")]
         [Min(0f)] public float TurnSpeed = 200f;
@@ -64,6 +98,12 @@ namespace Echo.Greenwood
         [Tooltip("Reach from his middle (m). The blade itself gets to 1.7.")]
         [Min(0f)] public float Reach = 2.2f;
 
+        [Tooltip("While he draws back he steps this far after somebody (m) ...")]
+        [Min(0f)] public float DrawStep = 0.9f;
+
+        [Tooltip("... but no nearer than this (m).")]
+        [Min(0f)] public float StepStop = 1.35f;
+
         [Tooltip("The blade passes under feet higher than this (m).")]
         [Min(0f)] public float ClearHeight = 1.1f;
 
@@ -80,7 +120,7 @@ namespace Echo.Greenwood
         [Tooltip("Turning to whoever struck (degrees per second).")]
         [Min(0f)] public float AnswerTurnSpeed = 900f;
 
-        [Header("Parried: out of his loop")]
+        [Header("Parried, or struck unawares: out of his loop")]
         [Tooltip("How long he can do nothing (s).")]
         [Min(0f)] public float BrokenTime = 1.9f;
 
@@ -89,6 +129,14 @@ namespace Echo.Greenwood
 
         [Tooltip("... held until here (s), then he finds his grip again.")]
         [Min(0f)] public float BreakTo = 0.5333f;
+
+        [Header("Walking")]
+        [Tooltip("Takes: the speeds at which his feet don't slide, forward and sideways (m/s; Art/Blender/Claude/Greenwood/steps.py).")]
+        [Min(0.1f)] public float StalkTakeSpeed = 2.4f;
+        [Min(0.1f)] public float SideTakeSpeed = 1.7f;
+
+        [Tooltip("From one take to the next (s).")]
+        [Min(0f)] public float BlendTime = 0.14f;
 
         [Header("Coming and going")]
         [Tooltip("Take: he takes shape (s).")]

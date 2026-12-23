@@ -12,9 +12,9 @@ namespace Echo.Greenwood
 {
     /// <summary>
     /// The woodcutter's echo in the scene: runs the <see cref="WoodcutterBrain"/>, poses the model from its takes and hits
-    /// through the players' normal defence. No mark on the ground says where the axe goes (D49): his body draws back, the
-    /// chips of his long work lie as far as it reaches, and the stroke throws them up along its way. He takes shape out of
-    /// light and fades back into it. After a wipe he starts over, unless he was already put to rest.
+    /// through the players' normal defence. No mark on the ground says where the axe goes (D49): his body draws back, and
+    /// the stroke throws earth and chips up along its way, as far as it reaches. He takes shape out of light and fades back
+    /// into it. After a wipe, or when he has gone back to work, he starts over, unless he was already put to rest.
     /// </summary>
     public sealed class Woodcutter : MonoBehaviour, IHittable
     {
@@ -24,6 +24,12 @@ namespace Echo.Greenwood
         [SerializeField] WoodcutterConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] Collider _body;
+
+        [Tooltip("Where he may go: discs of x, z and radius. From placement.json.")]
+        [SerializeField] Vector3[] _roams;
+
+        [Tooltip("What he stands on.")]
+        [SerializeField] Collider[] _ground;
 
         [Header("Model")]
         [SerializeField] Animator _animator;
@@ -36,6 +42,10 @@ namespace Echo.Greenwood
         [SerializeField] AnimationClip _fell;
         [SerializeField] AnimationClip _break;
         [SerializeField] AnimationClip _release;
+        [SerializeField] AnimationClip _stalk;
+        [SerializeField] AnimationClip _back;
+        [SerializeField] AnimationClip _stepLeft;
+        [SerializeField] AnimationClip _stepRight;
 
         [Tooltip("Follows the middle of the axe's edge.")]
         [SerializeField] Transform _edge;
@@ -70,6 +80,11 @@ namespace Echo.Greenwood
         bool _isLight;
         float _flash;
         float _chipsAt;
+        int _returns;
+        float _stride;
+        Transform[] _bones;
+        (Vector3 Position, Quaternion Rotation, Vector3 Scale)[] _left;
+        float _blend;
 
         public WoodcutterBrain Brain => _brain;
         public Health Health => _health;
@@ -86,7 +101,7 @@ namespace Echo.Greenwood
 
         void Awake()
         {
-            _brain = new WoodcutterBrain(_config, transform.position, transform.forward);
+            _brain = new WoodcutterBrain(_config, transform.position, transform.forward, _roams);
             _health = new Health(_config.MaxHealth);
             _poser = new ClipPoser(_animator, "Woodcutter");
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
@@ -94,6 +109,8 @@ namespace Echo.Greenwood
             _solid = _skin.sharedMaterials;
             _remembered = new Material[_solid.Length];
             System.Array.Fill(_remembered, _memory);
+            _bones = _skin.bones;
+            _left = new (Vector3, Quaternion, Vector3)[_bones.Length];
             Present();
         }
 
@@ -110,7 +127,11 @@ namespace Echo.Greenwood
             }
 
             Vector3 over = transform.position + Vector3.up * 2.4f;
-            if (hit.IsHeavy && _brain.TryCatch(new Vector2(hit.Direction.x, hit.Direction.z)))
+            if (_brain.TryStartle())
+            {
+                Opened(transform.position + Vector3.up * 1.2f);
+            }
+            else if (hit.IsHeavy && _brain.TryCatch(new Vector2(hit.Direction.x, hit.Direction.z)))
             {
                 FloatingText.Spawn(over, "caught!", Gold);
                 ShardBurst.Spawn(_debrisMaterial, transform.position - hit.Direction * 0.5f + Vector3.up * 1.4f, Vector3.up * 0.6f - hit.Direction, Gold, Color.white, 12, 6f, 0.14f);
@@ -148,10 +169,24 @@ namespace Echo.Greenwood
             }
 
             PartyFight.Collect(players, _targets);
-            bool wasWarning = _brain.Warning, wasSwinging = _brain.Swinging;
+            bool wasWarning = _brain.Warning, wasSwinging = _brain.Swinging, wasHunting = _brain.Hunting;
             foreach (int id in _brain.Tick(Time.deltaTime, _targets))
             {
                 Strike(players[id]);
+            }
+
+            transform.position = OnGround(_brain.Position);
+            _brain.Floor = transform.position.y;
+            if (!wasHunting && _brain.Hunting)
+            {
+                FloatingText.Spawn(transform.position + Vector3.up * 2.4f, "!", Violet);
+            }
+
+            if (_returns != _brain.Returns)
+            {
+                // Back in his loop, from the beginning.
+                _returns = _brain.Returns;
+                _health.Restore();
             }
 
             if (!wasWarning && _brain.Warning)
@@ -173,6 +208,23 @@ namespace Echo.Greenwood
 
             _flash = Mathf.Max(0f, _flash - Time.deltaTime);
             Present();
+        }
+
+        /// <summary>This place, at the height of the ground there; low steps are taken smoothly.</summary>
+        Vector3 OnGround(Vector2 place)
+        {
+            float y = float.MinValue;
+            var down = new Ray(new Vector3(place.x, transform.position.y + 1.5f, place.y), Vector3.down);
+            foreach (Collider ground in _ground)
+            {
+                if (ground.Raycast(down, out RaycastHit hit, 4f))
+                {
+                    y = Mathf.Max(y, hit.point.y);
+                }
+            }
+
+            float now = transform.position.y;
+            return new Vector3(place.x, y > float.MinValue ? Mathf.MoveTowards(now, y, 3f * Time.deltaTime) : now, place.y);
         }
 
         /// <summary>The blade drags up what lies at the end of its reach, as far round as it has come.</summary>
@@ -202,8 +254,13 @@ namespace Echo.Greenwood
         void Parried()
         {
             _brain.Break();
-            FloatingText.Spawn(transform.position + Vector3.up * 2.4f, "OPEN!", Gold);
-            ShardBurst.Spawn(_debrisMaterial, _edge.position, transform.forward + Vector3.up * 0.5f, Timber, Bark, 14, 5.5f, 0.18f);
+            Opened(_edge.position);
+        }
+
+        void Opened(Vector3 at)
+        {
+            FloatingText.Spawn(transform.position + Vector3.up * 2.75f, "OPEN!", Gold);
+            ShardBurst.Spawn(_debrisMaterial, at, transform.forward + Vector3.up * 0.5f, Timber, Bark, 14, 5.5f, 0.18f);
         }
 
         void Present()
@@ -256,23 +313,66 @@ namespace Echo.Greenwood
             switch (_brain.Phase)
             {
                 case WoodcutterPhase.Away:
-                    _poser.Pose(_remember, 0f);
+                    Show(_remember, 0f);
                     break;
                 case WoodcutterPhase.Forming:
-                    _poser.Pose(_remember, t);
+                    Show(_remember, t);
                     break;
                 case WoodcutterPhase.Hone:
-                    _poser.Pose(_hone, t % _hone.length);
+                    Show(_hone, t % _hone.length);
+                    break;
+                case WoodcutterPhase.Walk:
+                    Walk();
                     break;
                 case WoodcutterPhase.Stroke:
-                    _poser.Pose(_fell, CustomsMachine.HeldTime(t, _config.StrokeTime, _config.SwingTo, _config.FollowThroughTo, _fell.length));
+                    Show(_fell, CustomsMachine.HeldTime(t, _config.StrokeTime, _config.SwingTo, _config.FollowThroughTo, _fell.length));
                     break;
                 case WoodcutterPhase.Broken:
-                    _poser.Pose(_break, CustomsMachine.HeldTime(t, _config.BrokenTime, _config.BreakFrom, _config.BreakTo, _break.length));
+                    Show(_break, CustomsMachine.HeldTime(t, _config.BrokenTime, _config.BreakFrom, _config.BreakTo, _break.length));
                     break;
                 case WoodcutterPhase.Resting:
-                    _poser.Pose(_release, t);
+                    Show(_release, t);
                     break;
+            }
+        }
+
+        /// <summary>The take that goes his way, as fast as he goes.</summary>
+        void Walk()
+        {
+            Vector3 way = transform.InverseTransformDirection(new Vector3(_brain.Velocity.x, 0f, _brain.Velocity.y));
+            bool sideways = Mathf.Abs(way.x) > Mathf.Abs(way.z);
+            AnimationClip take = sideways ? way.x < 0f ? _stepLeft : _stepRight : way.z < -0.05f ? _back : _stalk;
+            float pace = way.magnitude / (take == _stalk ? _config.StalkTakeSpeed : _config.SideTakeSpeed);
+            _stride = Mathf.Repeat(_stride + pace * Time.deltaTime / take.length, 1f);
+            Show(take, _stride * take.length);
+        }
+
+        /// <summary>A take at a time, coming out of whatever pose he was in.</summary>
+        void Show(AnimationClip take, float time)
+        {
+            if (take != _poser.Clip && _poser.Clip != null)
+            {
+                for (int i = 0; i < _bones.Length; i++)
+                {
+                    _left[i] = (_bones[i].localPosition, _bones[i].localRotation, _bones[i].localScale);
+                }
+
+                _blend = _config.BlendTime;
+            }
+
+            _poser.Pose(take, time);
+            if (_blend <= 0f)
+            {
+                return;
+            }
+
+            _blend -= Time.deltaTime;
+            float old = Mathf.Clamp01(_blend / _config.BlendTime);
+            for (int i = 0; i < _bones.Length; i++)
+            {
+                _bones[i].localPosition = Vector3.Lerp(_bones[i].localPosition, _left[i].Position, old);
+                _bones[i].localRotation = Quaternion.Slerp(_bones[i].localRotation, _left[i].Rotation, old);
+                _bones[i].localScale = Vector3.Lerp(_bones[i].localScale, _left[i].Scale, old);
             }
         }
     }

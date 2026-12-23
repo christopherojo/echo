@@ -13,10 +13,21 @@ MonoBehaviour:
   m_Name: Woodcutter
   m_EditorClassIdentifier: Echo.Runtime::Echo.Greenwood.WoodcutterConfig
   MaxHealth: 110
-  AppearRange: 8.5
-  NoticeRange: 3.2
-  Pause: 0.9
+  AppearRange: 14
   LoopPause: 1.4
+  SightRange: 6.5
+  SightAngle: 95
+  BumpRange: 1
+  LingerTime: 5
+  NoticePause: 0.6
+  StalkSpeed: 3
+  StrikeRange: 1.9
+  CircleTime: 1.1
+  CircleRadius: 2.9
+  CircleSpeed: 2
+  TurnRange: 6
+  LoseTime: 1.2
+  ReturnSpeed: 2.4
   TurnSpeed: 200
   Aim: 12
   TurnUntil: 0.6667
@@ -41,6 +52,8 @@ MonoBehaviour:
   HangTime: 0.7
   StrokeTake: 1.9333
   Reach: 2.2
+  DrawStep: 0.9
+  StepStop: 1.35
   ClearHeight: 1.1
   Damage: 24
   Knockback: 10
@@ -50,5 +63,8 @@ MonoBehaviour:
   BrokenTime: 1.9
   BreakFrom: 0.3667
   BreakTo: 0.5333
+  StalkTakeSpeed: 2.4
+  SideTakeSpeed: 1.7
+  BlendTime: 0.14
   FormTime: 1.2667
   RestTime: 1.4333

@@ -7,6 +7,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: GD_ground
+    second: {fileID: 2100000, guid: f69a29430cccbef4dba357f347c3f8e2, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: GD_leafy
     second: {fileID: 2100000, guid: 4103c490ff431be46a341a9ddbf89715, type: 2}
   - first:
