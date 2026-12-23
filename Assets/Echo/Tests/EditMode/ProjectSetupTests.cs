@@ -32,6 +32,15 @@ namespace Echo.Tests.EditMode
             Assert.That(AssetDatabase.LoadAssetAtPath<SceneAsset>(ArenaSceneBuilder.ScenePath), Is.Not.Null);
         }
 
+        [Test]
+        public void LevelSelector_OffersEveryBuildSceneOnce()
+        {
+            string[] built = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => System.IO.Path.GetFileNameWithoutExtension(scene.path))
+                .Where(scene => scene != Echo.Menus.SceneNames.MainMenu).ToArray();
+            string[] offered = Echo.Menus.LevelsPanel.Stages.Concat(Echo.Menus.LevelsPanel.Practice).Select(level => level.Scene).ToArray();
+            Assert.That(offered, Is.EquivalentTo(built));
+        }
+
         [TestCase(typeof(PlayerJoinManager))]
         [TestCase(typeof(OffscreenPlayerIndicators))]
         [TestCase(typeof(Echo.CameraRig.SharedCameraRig))]

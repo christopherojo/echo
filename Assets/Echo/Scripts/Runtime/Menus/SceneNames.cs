@@ -4,7 +4,7 @@ namespace Echo.Menus
     public static class SceneNames
     {
         public const string MainMenu = "MainMenu";
-        /// <summary>The campaign's first scene (Begin).</summary>
+        /// <summary>The campaign's first scene.</summary>
         public const string Awakening = "Awakening";
 
         /// <summary>The road from the mill to Saltcoast; Awakening leads into it.</summary>
@@ -20,5 +20,8 @@ namespace Echo.Menus
 
         /// <summary>Saltcoast's salt pans and the Mirror Ray; the Guard-lord's court leads into it.</summary>
         public const string SaltPans = "SaltPans";
+
+        /// <summary>The mountain road up to Highmarch's gate. Only the level selector leads there so far.</summary>
+        public const string Highmarch = "Highmarch";
     }
 }

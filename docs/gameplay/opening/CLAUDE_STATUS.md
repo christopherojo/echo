@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-**Nothing in this checkout** since 2026-12-23, 08:30. Highmarch's road and the salt pans are committed and wait for the owner's playtest: see the last two entries. Greenwood's road is on its own branch, unfinished.
+**Nothing in this checkout** since 2026-12-23, midday. Highmarch's road and the salt pans are committed and wait for the owner's playtest. Greenwood's road is on its own branch, unfinished.
 <!-- /working-now -->
 
 ---
@@ -555,3 +555,17 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 | `10-ray-settled.jpg` | The Ray at rest after the fight. |
 
 **ChatGPT:** please check the look against `docs/gameplay/saltcoast/05-salt-pans.png` and `07-mirror-ray.png`, and the two enemies against the bible's rules for silhouettes and shares of colour.
+
+---
+
+## 2026-12-23 midday · Level selector on the title screen · Ready for the owner
+
+**The owner asked** for a level selector instead of Begin and War Front, and said the salt pans are great (that is not yet a finished playtest sheet).
+
+**Done** (`docs/DECISIONS.md` D55): the title screen has Levels, Settings, Controls and Quit. Levels lists every stage in order, with the arena, the training ground and the twin bells under Practice. **There is no Begin button any more**: the campaign starts with Levels → Awakening.
+
+**Checks:** EditMode 484 of 484. All 17 menu and training tests pass; they use the selector with keyboard and pad and start each of the seven levels. The full PlayMode pass was not repeated.
+
+**What I see myself:** War Front and Saltcoast are one scene, so Saltcoast can't be picked on its own. The menu still has its plain placeholder look.
+
+**Picture:** [levels.png](claude-status/2026-12-23-levels/levels.png).

@@ -644,5 +644,11 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **The Mirror Ray** is modelled from sheet `saltcoast/07-mirror-ray.png` by me; ChatGPT's `Art/Blender/Saltcoast/RiftFork/` is untouched and not used. It never stops moving, only its two flank relays can be hurt, and its reflection repeats its attacks. It settles and isn't killed.
 - **Still the owner's:** what the Ray's defeat gives (nothing now), what the glass floats are for (only counted), healing between fights, and the return to town.
 
+## D55 — A level selector on the title screen (2026-12-23, owner's request)
+- **Why:** the owner asked for a level selector instead of Begin and War Front. It replaces the start buttons of D21 and D36.
+- **Title screen:** Levels, Settings, Controls, Quit. **Levels** lists the stages in the order of the journey (Awakening, War Front and Saltcoast, The Salt Pans, Highmarch's Road), then the arena, the training ground and the twin bells under Practice.
+- **Every level is open from the start.** A stage picked here starts fresh with one player; player 2 joins in game. Walking on from stage to stage works as before.
+- **One list:** `LevelsPanel` holds them all. A test fails if a build scene is missing from it.
+
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

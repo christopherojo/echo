@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
@@ -69,6 +70,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(name));
         }
 
+        static string Selected => EventSystem.current.currentSelectedGameObject.name;
+
         static void Click(MenuStack stack, string label)
         {
             var button = (Button)stack.Current.Find(label);
@@ -77,23 +80,50 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Title_ShowsMenuWithBeginSelected_AndBeginLoadsAwakening()
+        public IEnumerator Title_LevelsIsSelected_AndOpensTheSelectorOnTheFirstStage()
         {
             yield return Load(SceneNames.MainMenu);
             var title = Object.FindAnyObjectByType<TitleMenu>();
             Assert.That(title.Stack.Current.Name, Is.EqualTo("Title"));
-            Assert.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo(TitleMenu.BeginLabel));
+            Assert.That(Selected, Is.EqualTo(LevelsPanel.Name));
 
-            Click(title.Stack, TitleMenu.BeginLabel);
-            yield return WaitForScene(SceneNames.Awakening);
-            Assert.That(Object.FindAnyObjectByType<PlayerJoinManager>().Players.Count, Is.EqualTo(1));
+            yield return Tap(_keyboard.enterKey);
+            Assert.That(title.Stack.Current.Name, Is.EqualTo(LevelsPanel.Name));
+            Assert.That(Selected, Is.EqualTo(LevelsPanel.Stages[0].Title), "One press opens the list and starts nothing.");
+
+            yield return Tap(_keyboard.downArrowKey);
+            Assert.That(Selected, Is.EqualTo(LevelsPanel.Stages[1].Title));
+            yield return Tap(_keyboard.escapeKey);
+            Assert.That(title.Stack.Current.Name, Is.EqualTo("Title"));
+            Assert.That(Selected, Is.EqualTo(LevelsPanel.Name));
+        }
+
+        static readonly string[] AllLevels = LevelsPanel.Stages.Concat(LevelsPanel.Practice).Select(level => level.Title).ToArray();
+
+        [UnityTest]
+        public IEnumerator EveryLevel_StartsWithOnePlayer([ValueSource(nameof(AllLevels))] string level)
+        {
+            yield return Load(SceneNames.MainMenu);
+            var title = Object.FindAnyObjectByType<TitleMenu>();
+            Click(title.Stack, LevelsPanel.Name);
+            Click(title.Stack, level);
+            yield return WaitForScene(LevelsPanel.Stages.Concat(LevelsPanel.Practice).Single(entry => entry.Title == level).Scene);
+            PlayerController player = Object.FindAnyObjectByType<PlayerJoinManager>().Players.Single();
+            for (float t = 0f; t < 1f; t += Time.deltaTime)
+            {
+                yield return null;
+            }
+
+            Assert.That(player.IsGrounded, Is.True, "On their feet.");
+            Assert.That(player.IsDead, Is.False);
         }
 
         [UnityTest]
-        public IEnumerator BeginWithTheGamepad_DoesNotSwingOrJump_InAwakening()
+        public IEnumerator StartingALevelWithTheGamepad_DoesNotSwingOrJump()
         {
             yield return Load(SceneNames.MainMenu);
-            Assume.That(EventSystem.current.currentSelectedGameObject.name, Is.EqualTo(TitleMenu.BeginLabel));
+            yield return Tap(_gamepad.buttonSouth);
+            Assume.That(Selected, Is.EqualTo(LevelsPanel.Stages[0].Title));
 
             // Submit on the gamepad's south button, held through the load.
             Press(_gamepad.buttonSouth);

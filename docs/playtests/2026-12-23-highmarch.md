@@ -1,6 +1,6 @@
 # Playtest: Highmarch's road (D52)
 
-Open `Assets/Echo/Scenes/Highmarch.unity` and press Play. Nothing in the campaign leads there yet. The landing is safe.
+Pick **Levels → Highmarch's Road** on the title screen. Nothing in the campaign leads there yet. The landing is safe.
 **It is made for two players**: let the second one join on the landing. Alone there are about half as many guards.
 
 ## Finding your way
