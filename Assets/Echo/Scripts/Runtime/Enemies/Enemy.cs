@@ -21,6 +21,7 @@ namespace Echo.Enemies
         // On the toon models a yellow wash turns purple cloth olive, so they heat up red instead, or violet for the laser.
         static readonly Color ToonSwingTint = new Color(1f, 0.22f, 0.2f);
         static readonly Color ToonLaserTint = new Color(0.7f, 0.42f, 1f);
+        static readonly Color ShellColor = new Color(0.78f, 0.8f, 0.86f);
         const float Gravity = 30f;
         const float FlashDuration = 0.08f;
         const float DeathDuration = 0.5f;
@@ -49,19 +50,17 @@ namespace Echo.Enemies
         [Tooltip("The gold glint on its blade just before a hit that can be parried.")]
         [SerializeField] Material _glintMaterial;
 
-        [Tooltip("Ranged only: toon material with vertex colour, for chips where the laser lands.")]
+        [Tooltip("Toon material with vertex colour: chips where the laser lands, sparks off a shell.")]
         [SerializeField] Material _debrisMaterial;
 
-        [Tooltip("Boss only: flat circle marking where a slam will land.")]
-        [SerializeField] GameObject _slamMarker;
+        [Tooltip("Melee only: the ends of its claws, for the lunge and the cut, if it holds no blade.")]
+        [SerializeField] Transform[] _claws = new Transform[0];
 
-        [Tooltip("Boss only: flat strip marking a charge's path while it winds up.")]
-        [SerializeField] GameObject _chargeMarker;
-
-        [Tooltip("Melee enemies and the boss: see-through material for boxes showing where their attacks hit. None = no boxes.")]
+        [Tooltip("Melee only: see-through material for boxes showing where its attacks hit. None = no boxes.")]
         [SerializeField] Material _attackZoneMaterial;
 
         readonly Collider[] _overlaps = new Collider[8];
+        int _rung;
         readonly HashSet<PlayerController> _hitThisAttack = new HashSet<PlayerController>();
         CharacterController _characterController;
         Renderer[] _renderers;
@@ -94,6 +93,9 @@ namespace Echo.Enemies
         public EnemyConfig Config => _config;
         public Health Health { get; private set; }
         public bool IsDead => Health.IsDead;
+
+        /// <summary>It has a shell and lies on its back.</summary>
+        public bool IsTipped => _melee != null && _melee.IsTipped;
         public MeleeEnemyBrain Melee => _melee;
         public RangedEnemyBrain Ranged => _ranged;
         public BossBrain Boss => _boss;
@@ -153,7 +155,7 @@ namespace Echo.Enemies
                 _aimLine.SetActive(false);
             }
 
-            HideBossMarkers();
+            CreateBossDust();
             CreateAttackZones();
             CreateStar();
             CreateGlint();
@@ -167,12 +169,24 @@ namespace Echo.Enemies
             }
 
             bool wasAttacking = (_melee != null && _melee.IsAttacking) || (_ranged != null && _ranged.IsTelegraphing);
-            bool killed = Health.Damage(hit.Damage);
+            bool shelled = _melee != null && ((MeleeEnemyConfig)_config).HasShell;
+            bool onItsShell = shelled && !_melee.IsTipped;
+            float damage = !shelled ? hit.Damage : hit.Damage * (onItsShell ? ((MeleeEnemyConfig)_config).ShellDamage : ((MeleeEnemyConfig)_config).BellyDamage);
+            bool killed = Health.Damage(damage);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.4f),
-                Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
-            // A light hit it shrugs off (mid-attack) still hurts and flashes, but neither moves nor stops it.
-            bool reacts = _melee == null || _melee.TakeHit(hit.Interrupts);
-            if (reacts || hit.IsHeavy)
+                Mathf.RoundToInt(damage).ToString(), onItsShell ? ShellColor : hit.DisplayColor);
+            bool reacts;
+            if (onItsShell)
+            {
+                reacts = Shell(hit);
+            }
+            else
+            {
+                // A light hit it shrugs off (mid-attack) still hurts and flashes, but neither moves nor stops it.
+                reacts = _melee == null || _melee.TakeHit(hit.Interrupts);
+            }
+
+            if (reacts || hit.IsHeavy && !onItsShell)
             {
                 float knockback = _config.KnockbackSpeed * (hit.IsHeavy ? _config.HeavyKnockbackMultiplier : 1f);
                 _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * knockback;
@@ -207,6 +221,50 @@ namespace Echo.Enemies
             return broken || (wasAttacking && !stillAttacking);
         }
 
+        /// <summary>
+        /// A blow on a shelled one's lid: a heavy one from the ground gets under the rim and tips it over; anything else, a
+        /// plunging smash above all, rings on it and stops nothing.
+        /// </summary>
+        /// <returns>True if it went over.</returns>
+        bool Shell(in HitInfo hit)
+        {
+            _rung++;
+            Vector3 lid = transform.position + Vector3.up * (_characterController.height * 0.8f);
+            if (hit.IsHeavy && hit.Kind != AttackKind.AerialHeavy)
+            {
+                _rung = 0;
+                Tip();
+                return true;
+            }
+
+            if (_debrisMaterial != null)
+            {
+                ShardBurst.Spawn(_debrisMaterial, lid, Vector3.up, ShellColor, Color.white, hit.IsHeavy ? 12 : 5, 4f, 0.1f);
+            }
+
+            if (_rung % 3 == 0)
+            {
+                // Said every third time, for whoever hasn't found out yet.
+                string answer = hit.IsHeavy ? "from the ground!" : "try a heavy blow!";
+                FloatingText.Spawn(lid + Vector3.up * 0.9f, answer, new Color(1f, 0.85f, 0.3f));
+            }
+
+            return false;
+        }
+
+        void Tip()
+        {
+            _melee.Tip();
+            _reactionTake++;
+            FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.9f), "TIPPED!", new Color(1f, 0.85f, 0.3f));
+        }
+
+        /// <summary>A wave caught it: thrown along, hurt, and over on its back if it has a shell.</summary>
+        public void Wash(Vector3 direction, float damage)
+        {
+            ReceiveHit(new HitInfo(damage, AttackKind.Heavy, 0, direction, 0.05f));
+        }
+
         /// <summary>A player parried one of its attacks: a long stagger, or for the Bulwark a chunk of poise.</summary>
         void OnParried()
         {
@@ -218,7 +276,15 @@ namespace Echo.Enemies
             _hitStopTimer = Mathf.Max(_hitStopTimer, _config.ParriedHitStop);
             _reaction = HitReaction.Parried;
             _reactionTake++;
-            _melee?.Stagger(_config.ParriedStaggerDuration);
+            if (_melee != null && ((MeleeEnemyConfig)_config).HasShell)
+            {
+                Tip();
+            }
+            else
+            {
+                _melee?.Stagger(_config.ParriedStaggerDuration);
+            }
+
             _ranged?.Stagger(_config.ParriedStaggerDuration);
             if (_boss != null && _boss.TakePoiseDamage(((BossConfig)_config).ParryPoiseDamage))
             {
@@ -409,7 +475,6 @@ namespace Echo.Enemies
             _ranged?.Kill();
             _boss?.Kill();
             FinishLeap();
-            HideBossMarkers();
             HideAttackZones();
             _characterController.enabled = false;
             HideLaserTell();
@@ -459,8 +524,10 @@ namespace Echo.Enemies
             if (_melee != null)
             {
                 GroundSpeed = _melee.Velocity.magnitude;
-                Motion = EnemyMotions.Melee(_melee.State, _melee.Attack, GroundSpeed, (MeleeEnemyConfig)_config,
-                    _reaction, _melee.CurrentStagger, _reactionTake);
+                var melee = (MeleeEnemyConfig)_config;
+                Motion = _melee.IsTipped && !IsDead
+                    ? EnemyMotions.Tipped(_melee.StaggerTime, _melee.StaggerLeft, melee.RightingTime, _reactionTake)
+                    : EnemyMotions.Melee(_melee.State, _melee.Attack, GroundSpeed, melee, _reaction, _melee.CurrentStagger, _reactionTake);
             }
             else if (_ranged != null)
             {

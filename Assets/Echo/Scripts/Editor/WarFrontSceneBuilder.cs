@@ -97,7 +97,7 @@ namespace Echo.Editor
             SceneryCollision.Add(new[] { pieces, goods });
             var scenery = new List<Object> { field, pieces.transform, goods.transform };
             scenery.AddRange(SaltcoastMarketBuilder.MayHide(town));
-            scenery.AddRange(SaltcoastUpperBuilder.Build(joinManager, hud));
+            scenery.AddRange(SaltcoastUpperBuilder.Build(joinManager, hud, assets));
             TutorialStretchBuilder.FadeOccluders(joinManager, scenery);
 
             BuildFront(joinManager);

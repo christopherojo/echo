@@ -98,6 +98,11 @@ namespace Echo.Enemies
         public const string Cut = "Cut";
         public const string CutRecover = "Cut_Recover";
 
+        // The quay crab, thrown on its back.
+        public const string Tip = "Tip";
+        public const string Flipped = "Flipped";
+        public const string Right = "Right";
+
         // The Spitter.
         public const string Aim = "Aim";
         public const string Fire = "Fire";
@@ -124,6 +129,9 @@ namespace Echo.Enemies
         public const float BulwarkStride = 2.3f;
         public const float BulwarkChargeStride = 8.9f;
 
+        // How long the crab takes to land on its shell (s).
+        const float TipTime = 0.4f;
+
         const float WindupRush = 0.9f;
         const float StrikeRush = 0.6f;
         const float RecoverRush = -0.5f;
@@ -148,8 +156,18 @@ namespace Echo.Enemies
                 case MeleeState.Dead:
                     return new EnemyMotion(Death);
                 default:
-                    return Locomotion(groundSpeed, LungerStride);
+                    return Locomotion(groundSpeed, config.Stride);
             }
+        }
+
+        /// <summary>A crab on its back: it goes over, lies there rowing, and rocks up again at the end.</summary>
+        /// <param name="time">Since it was tipped (s).</param>
+        /// <param name="left">Until it stands (s).</param>
+        public static EnemyMotion Tipped(float time, float left, float righting, int take)
+        {
+            return left <= righting ? new EnemyMotion(Right, righting, 0f, take)
+                : time < TipTime ? new EnemyMotion(Tip, TipTime, 0f, take)
+                : new EnemyMotion(Flipped);
         }
 
         public static EnemyMotion Ranged(RangedState state, float groundSpeed, RangedEnemyConfig config, HitReaction reaction, int take)

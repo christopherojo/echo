@@ -327,31 +327,6 @@ namespace Echo.Editor
             hitBox.center = new Vector3(0f, 1f, 0f);
             hitBox.size = new Vector3(2f, 2f, 3.4f);
 
-            Material warning = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("HareLanding", new Color(1f, 0.42f, 0.3f, 0.3f));
-            Material line = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("HareLine", new Color(1f, 0.93f, 0.85f, 0.9f));
-            Material echoLine = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("HareEchoLine", new Color(0.85f, 0.65f, 1f, 0.95f));
-            // Red for the kick, with its own outline (pink is kept for the tutorial's lesson dots).
-            Material wedge = Tinted("HareKick", new Color(0.9f, 0.22f, 0.18f, 0.32f));
-            Material wedgeLine = Tinted("HareKickLine", new Color(1f, 0.42f, 0.36f, 0.95f));
-
-            Transform warnings = new GameObject("Mill Hare Warnings").transform;
-            warnings.SetParent(root, false);
-            GameObject disc = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Landing Circle", warnings, warning);
-            disc.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            LineRenderer ring = Ring("Landing Ring", warnings, line);
-            LineRenderer echoRing = Ring("Echo Ring", warnings, echoLine);
-            LineRenderer echoBoundary = Ring("Echo Boundary", warnings, echoLine);
-            echoBoundary.widthMultiplier = 0.06f;
-            var wedgeObject = new GameObject("Kick Wedge", typeof(MeshFilter), typeof(MeshRenderer));
-            wedgeObject.transform.SetParent(warnings, false);
-            var wedgeRenderer = wedgeObject.GetComponent<MeshRenderer>();
-            wedgeRenderer.sharedMaterial = wedge;
-            wedgeRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            LineRenderer wedgeOutline = Ring("Kick Outline", wedgeObject.transform, wedgeLine);
-            wedgeOutline.transform.localPosition = Vector3.up * 0.01f;
-            wedgeOutline.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-            wedgeOutline.widthMultiplier = 0.08f;
-
             (RectTransform bar, RectTransform fill) = BossBar(hud.transform, "The Mill Hare");
 
             var hare = wrapper.AddComponent<MillHare>();
@@ -371,12 +346,6 @@ namespace Echo.Editor
             serialized.FindProperty("_coreMaterialIndex").intValue = core;
             SetBones(serialized.FindProperty("_paws"), wrapper.transform, "ForePawL", "ForePawR", "HindPawL", "HindPawR");
             serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
-            serialized.FindProperty("_landingDisc").objectReferenceValue = disc.transform;
-            serialized.FindProperty("_landingRing").objectReferenceValue = ring;
-            serialized.FindProperty("_kickWedge").objectReferenceValue = wedgeObject.GetComponent<MeshFilter>();
-            serialized.FindProperty("_echoRing").objectReferenceValue = echoRing;
-            serialized.FindProperty("_echoBoundary").objectReferenceValue = echoBoundary;
-            serialized.FindProperty("_kickOutline").objectReferenceValue = wedgeOutline;
             serialized.FindProperty("_echoGhost").objectReferenceValue = ghost;
             serialized.FindProperty("_echoGhostAnimator").objectReferenceValue = ghostAnimator;
             serialized.FindProperty("_bar").objectReferenceValue = bar;

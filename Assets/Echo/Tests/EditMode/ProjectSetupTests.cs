@@ -328,7 +328,7 @@ namespace Echo.Tests.EditMode
 
             var boss = AssetDatabase.LoadAssetAtPath<GameObject>(ArenaSceneBuilder.BossPrefabPath).GetComponent<Echo.Enemies.Enemy>();
             Assert.That(boss.Config, Is.InstanceOf<Echo.Enemies.BossConfig>());
-            foreach (string field in new[] { "_config", "_visual", "_healthBarFill", "_slamMarker", "_chargeMarker" })
+            foreach (string field in new[] { "_config", "_visual", "_healthBarFill", "_debrisMaterial" })
             {
                 Assert.That(new SerializedObject(boss).FindProperty(field).objectReferenceValue, Is.Not.Null, $"Bulwark {field}");
             }

@@ -17,6 +17,7 @@ namespace Echo.Editor
         public Enemy LungerPrefab;
         public Enemy SpitterPrefab;
         public Enemy BossPrefab;
+        public Enemy CrabPrefab;
         public Material Ground;
         public Material Obstacle;
         public Material StartCircle;

@@ -98,7 +98,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_chalk
-    second: {fileID: 2100000, guid: e01a23c582939ef4aa5846270a734940, type: 2}
+    second: {fileID: 2100000, guid: b2f0f95b89e0a1744931d3726663f616, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -163,7 +163,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_plaster
-    second: {fileID: 2100000, guid: c9fe6d1afee0df446842bc65403a9f47, type: 2}
+    second: {fileID: 2100000, guid: cc4783a9886249f409b6ed6dcdb00736, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -178,7 +178,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_sand
-    second: {fileID: 2100000, guid: 53784d7e76a565d44a54c53f8518243e, type: 2}
+    second: {fileID: 2100000, guid: 10493ef590dc42b44ad2cac1574a6875, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

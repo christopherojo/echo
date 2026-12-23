@@ -11,8 +11,8 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// The Mill Hare in the scene: runs the <see cref="MillHareBrain"/>, carries the wrapper along the leap, poses the
-    /// model from its takes, draws the warnings (landing circle, rear wedge, echo ring and ghost), keeps players out of
-    /// its body and legs, and applies each resolved hit through the players' normal defence. Its landing and kick throw
+    /// model from its takes, stirs up the dust that shows where it lands and kicks (no marks on the ground, D49), shows the
+    /// echo of its landing as a violet ghost, keeps players out of its body and legs, and applies each resolved hit through the players' normal defence. Its landing and kick throw
     /// whoever they catch; the kick can be parried.
     /// </summary>
     public sealed class MillHare : MonoBehaviour, IHittable
@@ -37,23 +37,13 @@ namespace Echo.Bosses
 
         [Tooltip("Glow material for the star that bursts out of it.")]
 
-        [Header("Warnings")]
-        [SerializeField] Transform _landingDisc;
-        [SerializeField] LineRenderer _landingRing;
-        [SerializeField] MeshFilter _kickWedge;
-        [SerializeField] LineRenderer _kickOutline;
-        [SerializeField] LineRenderer _echoRing;
-
-        [Tooltip("A still outline of the echo's circle, so the shrinking ring reads as timing and this as the area.")]
-        [SerializeField] LineRenderer _echoBoundary;
+        [Header("The echo of its landing")]
         [SerializeField] Transform _echoGhost;
         [SerializeField] Animator _echoGhostAnimator;
 
         [Header("HUD")]
         [SerializeField] RectTransform _bar;
         [SerializeField] RectTransform _barFill;
-
-        const int RingPoints = 48;
 
         /// <summary>A paw lower than this is on the ground (m).</summary>
         const float PlantedHeight = 0.55f;
@@ -65,6 +55,9 @@ namespace Echo.Bosses
         static readonly Color Dust = new Color(0.66f, 0.58f, 0.6f);
         static readonly Color Brass = new Color(0.87f, 0.66f, 0.31f);
         static readonly Color Violet = new Color(0.62f, 0.28f, 1f);
+
+        static readonly Color PaleDust = new Color(0.9f, 0.84f, 0.8f);
+        static readonly Color PaleViolet = new Color(0.86f, 0.72f, 1f);
 
         MillHareBrain _brain;
         Health _health;
@@ -80,9 +73,16 @@ namespace Echo.Bosses
         float _hitFlash;
         float _hitStop;
         bool _flopped;
+        DustCloud _dust;
+        DustCloud _violet;
+        HitReel _reel;
 
         public MillHareBrain Brain => _brain;
         public Health Health => _health;
+
+        /// <summary>The dust of its leaps and kicks, and the violet of its echo.</summary>
+        public DustCloud LandingDust => _dust;
+        public DustCloud EchoDust => _violet;
         public MillHareConfig Config => _config;
         public bool IsDefeated => _brain.Phase == HarePhase.Defeated;
         public bool IsActive => _brain.Phase != HarePhase.Dormant && !IsDefeated;
@@ -123,14 +123,9 @@ namespace Echo.Bosses
 
             _coreBlock = new MaterialPropertyBlock();
             _shownFacing = _brain.Facing;
-            if (_kickWedge != null)
-            {
-                _kickWedge.sharedMesh = GroundFan.Create(_config.KickRange, -_config.KickHalfAngle, _config.KickHalfAngle);
-            }
-
-            SetCircle(_landingRing, _config.LandingRadius);
-            SetCircle(_echoBoundary, _config.LandingRadius);
-            SetWedgeOutline(_kickOutline, _config.KickRange, _config.KickHalfAngle);
+            _dust = new DustCloud(transform.parent, _debrisMaterial, PaleDust, Dust);
+            _violet = new DustCloud(transform.parent, _debrisMaterial, PaleViolet, Violet, 250);
+            _reel = _animator != null ? new HitReel(_animator.gameObject) : null;
             HideWarnings();
             ShowBar(false);
             Apply();
@@ -154,6 +149,7 @@ namespace Echo.Bosses
         {
             _brain.Reset();
             _health.Restore();
+            _reel?.Clear();
             _hitStop = 0f;
             _flopped = false;
             _shownFacing = _brain.Facing;
@@ -173,6 +169,7 @@ namespace Echo.Bosses
             _health.Damage(hit.Damage);
             FloatingText.Spawn(transform.position + Vector3.up * 2f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
             _hitFlash = 0.12f;
+            _reel?.Hit(hit.HitStop);
             _brain.BelowHalf = _health.Fraction <= 0.5f;
             if (_health.IsDead)
             {
@@ -192,6 +189,7 @@ namespace Echo.Bosses
                 return;
             }
 
+            float dt = _reel != null ? _reel.Tick(Time.deltaTime) : Time.deltaTime;
             if (_hitStop > 0f)
             {
                 // Its own blow connecting stops it for a moment, mid-pose.
@@ -210,7 +208,7 @@ namespace Echo.Bosses
             }
 
             HarePhase before = _brain.Phase;
-            IReadOnlyList<HareEvent> events = _brain.Tick(Time.deltaTime, _targets);
+            IReadOnlyList<HareEvent> events = _brain.Tick(dt, _targets);
             foreach (HareEvent hareEvent in events)
             {
                 Resolve(hareEvent, players);
@@ -220,7 +218,8 @@ namespace Echo.Bosses
             {
                 _impactFlash = 0.18f;
                 CameraShake.Add(0.7f);
-                Chips(_brain.Position, Vector3.up, Dust, Stone, 26, 7f, 0.26f);
+                Chips(_brain.Position, Vector3.up, Dust, Stone, 16, 6f, 0.2f);
+                _dust.Ring(_brain.Position, _config.LandingRadius, 56, 0.85f);
             }
 
             if (_brain.Phase != HarePhase.BackKick)
@@ -231,7 +230,7 @@ namespace Echo.Bosses
             {
                 _flopped = true;
                 CameraShake.Add(0.5f);
-                Chips(_brain.Position, Vector3.up, Dust, Stone, 16, 4.5f, 0.2f);
+                _dust.Ring(_brain.Position, 1.6f, 22, 0.6f);
             }
 
             if (IsDefeated && !HasBurst && _brain.PhaseTime >= _config.BurstTime)
@@ -315,11 +314,12 @@ namespace Echo.Bosses
                 case HareEventKind.EchoImpact:
                     _impactFlash = 0.18f;
                     CameraShake.Add(0.5f);
-                    Chips(hareEvent.Centre, Vector3.up, Violet, new Color(0.9f, 0.75f, 1f), 18, 6f, 0.2f);
+                    Chips(hareEvent.Centre, Vector3.up, Violet, new Color(0.9f, 0.75f, 1f), 12, 6f, 0.2f);
+                    _violet.Ring(hareEvent.Centre, _config.LandingRadius, 52, 0.8f);
                     break;
                 case HareEventKind.Kick:
                     CameraShake.Add(0.35f);
-                    Chips(hareEvent.Centre - _brain.Facing * 2.4f, Vector3.up, Dust, Stone, 10, 5f, 0.18f);
+                    _dust.Fan(_brain.Position, -_brain.Facing, _config.KickHalfAngle, _config.KickRange, 40, 0.75f);
                     break;
             }
 
@@ -357,46 +357,26 @@ namespace Echo.Bosses
             transform.SetPositionAndRotation(_brain.Position + Vector3.up * _brain.Height, Quaternion.LookRotation(_shownFacing, Vector3.up));
             PoseModel();
 
-            bool marker = _brain.MarkerVisible;
-            if (_landingDisc != null)
+            float dt = Time.deltaTime;
+            if (_brain.MarkerVisible && _brain.TargetLocked)
             {
-                _landingDisc.gameObject.SetActive(marker || _impactFlash > 0f);
-                _landingDisc.position = _brain.MarkerCentre + Vector3.up * 0.03f;
-                // Before the lock the circle breathes; once locked it stays still and full.
-                float pulse = _brain.TargetLocked || !marker ? 1f : 0.92f + 0.08f * Mathf.Sin(Time.time * 18f);
-                _landingDisc.localScale = new Vector3(_config.LandingRadius * 2f * pulse, 0.01f, _config.LandingRadius * 2f * pulse);
+                // On its way down: the air it pushes ahead of it.
+                float near = _brain.Phase == HarePhase.Leap ? Mathf.Clamp01(_brain.PhaseTime / Mathf.Max(0.01f, _config.LeapDuration)) : 0f;
+                _dust.Gust(_brain.MarkerCentre, _config.LandingRadius, near, dt);
             }
 
-            if (_landingRing != null)
+            if (_brain.KickWarningVisible && Random.value < dt * 26f)
             {
-                _landingRing.gameObject.SetActive(marker);
-                _landingRing.transform.position = _brain.MarkerCentre + Vector3.up * 0.05f;
-                _landingRing.widthMultiplier = _brain.TargetLocked ? 0.18f : 0.07f;
-            }
-
-            if (_kickWedge != null)
-            {
-                _kickWedge.gameObject.SetActive(_brain.KickWarningVisible);
-                _kickWedge.transform.SetPositionAndRotation(_brain.Position + Vector3.up * 0.04f, Quaternion.LookRotation(-_brain.Facing, Vector3.up));
+                // The hind feet scrape before they fly out.
+                Vector3 hind = _brain.Position - _brain.Facing * 1.1f;
+                _dust.Throw(hind, hind - _brain.Facing * Random.Range(0.5f, 1.4f) + Vector3.Cross(Vector3.up, _brain.Facing) * Random.Range(-0.8f, 0.8f) + Vector3.up * 0.2f, 0.32f, 0.5f);
             }
 
             bool echo = _brain.EchoPending;
-            if (_echoBoundary != null)
+            if (echo)
             {
-                _echoBoundary.gameObject.SetActive(echo);
-                _echoBoundary.transform.position = _brain.EchoCentre + Vector3.up * 0.05f;
-            }
-
-            if (_echoRing != null)
-            {
-                _echoRing.gameObject.SetActive(echo);
-                if (echo)
-                {
-                    // Shrinks onto the landing circle as the echo comes due: a moving cue, not just a colour.
-                    float left = Mathf.Clamp01(_brain.EchoRemaining / Mathf.Max(0.01f, _config.EchoDelay));
-                    _echoRing.transform.position = _brain.EchoCentre + Vector3.up * 0.06f;
-                    SetCircle(_echoRing, _config.LandingRadius * (1f + 0.8f * left));
-                }
+                // Drawn in from the edge of the coming blow, thicker as it comes due.
+                _violet.DrawIn(_brain.EchoCentre, _config.LandingRadius, 1f - Mathf.Clamp01(_brain.EchoRemaining / Mathf.Max(0.01f, _config.EchoDelay)), dt);
             }
 
             if (_echoGhost != null)
@@ -409,7 +389,6 @@ namespace Echo.Bosses
                 }
             }
 
-            float dt = Time.deltaTime;
             _impactFlash = Mathf.Max(0f, _impactFlash - dt);
             _hitFlash = Mathf.Max(0f, _hitFlash - dt);
             FlashCores(_brain.KickWarningVisible || _hitFlash > 0f || IsDefeated);
@@ -475,12 +454,9 @@ namespace Echo.Bosses
         void HideWarnings()
         {
             _impactFlash = 0f;
-            foreach (Component part in new Component[] { _landingDisc, _landingRing, _kickWedge, _echoRing, _echoBoundary, _echoGhost })
+            if (_echoGhost != null)
             {
-                if (part != null)
-                {
-                    part.gameObject.SetActive(false);
-                }
+                _echoGhost.gameObject.SetActive(false);
             }
         }
 
@@ -504,45 +480,6 @@ namespace Echo.Bosses
             if (_bar != null && IsDefeated)
             {
                 _bar.gameObject.SetActive(false);
-            }
-        }
-
-        static void SetCircle(LineRenderer ring, float radius)
-        {
-            if (ring == null)
-            {
-                return;
-            }
-
-            // The ring's transform is turned 90° about X (lying on the floor, facing up), so its local XY plane is the
-            // ground.
-            ring.useWorldSpace = false;
-            ring.loop = true;
-            ring.positionCount = RingPoints;
-            for (int i = 0; i < RingPoints; i++)
-            {
-                float angle = i * Mathf.PI * 2f / RingPoints;
-                ring.SetPosition(i, new Vector3(Mathf.Cos(angle) * radius, Mathf.Sin(angle) * radius, 0f));
-            }
-        }
-
-        /// <summary>The kick wedge's edge (apex, arc, back to apex), on a child of the wedge turned like the rings.</summary>
-        static void SetWedgeOutline(LineRenderer line, float radius, float halfAngle)
-        {
-            if (line == null)
-            {
-                return;
-            }
-
-            const int steps = 16;
-            line.useWorldSpace = false;
-            line.loop = true;
-            line.positionCount = steps + 2;
-            line.SetPosition(0, Vector3.zero);
-            for (int i = 0; i <= steps; i++)
-            {
-                float angle = Mathf.Lerp(-halfAngle, halfAngle, i / (float)steps) * Mathf.Deg2Rad;
-                line.SetPosition(i + 1, new Vector3(Mathf.Sin(angle) * radius, Mathf.Cos(angle) * radius, 0f));
             }
         }
     }

@@ -73,12 +73,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_blue
-    second: {fileID: 2100000, guid: bd77fa67dc18fd842b3d641b0afd8e25, type: 2}
+    second: {fileID: 2100000, guid: 0487391b8a5589f4ea337c910977ccbd, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_brass
-    second: {fileID: 2100000, guid: 831477974c8568842bb9fdd0dec75dc3, type: 2}
+    second: {fileID: 2100000, guid: 69da9dc00b1eb684dadd854f98f7bce0, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -88,7 +88,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_bronze
-    second: {fileID: 2100000, guid: bf978541422756b4c975e220b17b42bd, type: 2}
+    second: {fileID: 2100000, guid: 69d7b93f7a40d3f45a131b32985ed415, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -98,7 +98,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_chalk
-    second: {fileID: 2100000, guid: e01a23c582939ef4aa5846270a734940, type: 2}
+    second: {fileID: 2100000, guid: 55726a44188f83349be22ebcfee83dec, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -123,7 +123,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_lime
-    second: {fileID: 2100000, guid: b2a2389a8c20dc241b2690dcd28c53df, type: 2}
+    second: {fileID: 2100000, guid: 308fa71990b6e01458aa063fdafb99aa, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -133,7 +133,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_navy
-    second: {fileID: 2100000, guid: 977dfcc2e90f6184b8b9204fae8f94c7, type: 2}
+    second: {fileID: 2100000, guid: f5599c559f9cd8e439b0ca9d517d19bc, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -178,7 +178,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_sand
-    second: {fileID: 2100000, guid: 53784d7e76a565d44a54c53f8518243e, type: 2}
+    second: {fileID: 2100000, guid: 15a57eb36819a944ca4a8fbf9d83c93e, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -188,7 +188,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: TL_turquoise
-    second: {fileID: 2100000, guid: dfe29c43b29f3794493fa0898354af6d, type: 2}
+    second: {fileID: 2100000, guid: de615bf26a383a241bda2ee0db3739c3, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

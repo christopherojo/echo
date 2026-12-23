@@ -182,17 +182,13 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Hare_TheCircleTracksThenLocks_TheLandingHitsOnce_AndMovingClearDodgesIt()
+        public IEnumerator Hare_ItsAimFollowsThenLocks_TheLandingHitsOnce_AndMovingClearDodgesIt()
         {
             yield return Load();
             yield return WalkIntoTheFight();
             MillHareBrain brain = _hare.Brain;
             yield return WaitUntil(() => brain.Phase == HarePhase.Tell, 3f, "The Hare tells its leap");
-            Assert.That(brain.MarkerVisible, Is.True, "The circle shows as the ears fold.");
             yield return null;
-            Renderer ring = GameObject.Find("Landing Ring").GetComponent<Renderer>();
-            Assert.That(ring.bounds.size.y, Is.LessThan(0.4f), $"The ring lies on the floor ({ring.bounds.size}).");
-            Assert.That(ring.bounds.size.x, Is.EqualTo(_hare.Config.LandingRadius * 2f).Within(0.4f), "As wide as the hit.");
             Assert.That(brain.TargetLocked, Is.False);
 
             // Facing: the nose (head bone) points at the party, not away.
@@ -206,6 +202,8 @@ namespace Echo.Tests.PlayMode
             Vector3 locked = brain.MarkerCentre;
             Assert.That(Flat(locked, Position), Is.LessThan(_hare.Config.LandingRadius), "Locked where the player stood.");
             float before = _player.Life.Health.Current;
+            yield return WaitUntil(() => brain.Phase == HarePhase.Leap && brain.PhaseTime > _hare.Config.LeapDuration - 0.1f, 2f, "It comes down");
+            Assert.That(_hare.LandingDust.Count, Is.GreaterThan(10), "The air it pushes ahead of it moves the dust.");
             yield return WaitUntil(() => brain.Phase == HarePhase.Recover, 2f, "It lands");
             Assert.That(_hare.HitsDealt, Is.EqualTo(1), "One landing hit.");
             Assert.That(_player.Life.Health.Current, Is.EqualTo(before - _hare.Config.LandingDamage).Within(0.01f));
@@ -348,8 +346,8 @@ namespace Echo.Tests.PlayMode
             Teleport(_player, circle + Vector3.back * 1.8f);
             float one = _player.Life.Health.Current;
             float two = partner.Life.Health.Current;
-            yield return null;
-            Assert.That(Shown("Echo Ring") && Shown("Echo Boundary"), Is.True, "The warning is drawn.");
+            yield return WaitUntil(() => _hare.EchoDust.Count > 0, 0.5f, "Violet dust draws in");
+            Assert.That(Shown("Mill Hare Echo"), Is.True, "Its ghost is there.");
             yield return WaitUntil(() => !brain.EchoPending, 2f, "It repeats");
             float warned = Time.time - landed;
             Debug.Log($"[Echo] The Hare's landing repeated after {warned:0.00} s; player 1 lost {one - _player.Life.Health.Current}, player 2 {two - partner.Life.Health.Current}.");
@@ -362,7 +360,7 @@ namespace Echo.Tests.PlayMode
 
             yield return new WaitForSeconds(0.5f);
             Assert.That(_hare.HitsDealt, Is.EqualTo(1), "Once.");
-            Assert.That(Shown("Echo Ring") || Shown("Echo Boundary"), Is.False, "The warning is gone.");
+            Assert.That(Shown("Mill Hare Echo"), Is.False, "The ghost is gone.");
         }
 
         [UnityTest]
@@ -388,7 +386,7 @@ namespace Echo.Tests.PlayMode
             yield return null;
             yield return null;
             Assert.That(_hare.Brain.EchoPending, Is.False);
-            Assert.That(Shown("Echo Ring") || Shown("Echo Boundary") || Shown("Landing Ring"), Is.False, "No warning left on the floor.");
+            Assert.That(Shown("Mill Hare Echo"), Is.False, "No ghost left behind.");
             yield return new WaitForSeconds(_hare.Config.EchoDelay + 0.3f);
             Assert.That(_hare.HitsDealt, Is.Zero, "It never lands.");
             Assert.That(_player.Life.Health.Current, Is.GreaterThanOrEqualTo(health));

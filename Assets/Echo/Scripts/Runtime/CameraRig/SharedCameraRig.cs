@@ -33,6 +33,9 @@ namespace Echo.CameraRig
 
         public Vector2 CenterOffset => _centerOffset;
 
+        /// <summary>The closest distance in use (m).</summary>
+        public float Closest => _closestOverride > 0f ? _closestOverride : _config.CameraClosestDistance;
+
         void OnEnable()
         {
             Apply();
@@ -59,10 +62,10 @@ namespace Echo.CameraRig
                 return;
             }
 
-            float closest = _closestOverride > 0f ? _closestOverride : _config.CameraClosestDistance;
+            float closest = Closest;
             float farthest = Mathf.Max(closest, _config.CameraFarthestDistance);
 
-            // The camera's own rotation is fixed (no aim behaviour), so "back" is simply its reverse forward.
+            // Nothing aims the camera (only a CameraOverlook tilts it), so "back" is simply its reverse forward.
             _follow.FollowOffset = -transform.forward * closest;
 
             _framing.DollyRange = DollyRangeFor(closest, farthest);

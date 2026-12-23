@@ -1,0 +1,14 @@
+{
+  "QC_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "QC_echo": {
+    "kind": "glow",
+    "color": "#ffe2a6",
+    "strength": 2.2,
+    "alpha": 1.0
+  }
+}

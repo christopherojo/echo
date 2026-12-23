@@ -16,7 +16,8 @@ MonoBehaviour:
   SweepTime: 1.6
   FallTime: 0.4
   DryTime: 2.6
-  HarmlessSweeps: 1
+  HarmlessSweeps: 0
   CrestHalfWidth: 0.15
   CrestHeight: 0.6
   Damage: 10
+  EnemyDamage: 20

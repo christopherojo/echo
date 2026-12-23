@@ -43,6 +43,13 @@ namespace Echo.Enemies
         /// <summary>How long the current stagger lasts in all (s).</summary>
         public float CurrentStagger { get; private set; }
 
+        /// <summary>It has a shell and lies on its back.</summary>
+        public bool IsTipped { get; private set; }
+
+        /// <summary>Seconds of the current stagger that have passed, and that are left.</summary>
+        public float StaggerTime => State == MeleeState.Stagger ? _timer : 0f;
+        public float StaggerLeft => State == MeleeState.Stagger ? Mathf.Max(0f, CurrentStagger - _timer) : 0f;
+
         /// <summary>1 or -1: which way it circles while waiting.</summary>
         public float CircleDirection { get; set; } = 1f;
 
@@ -79,6 +86,7 @@ namespace Echo.Enemies
                 case MeleeState.Stagger:
                     if (_timer >= CurrentStagger)
                     {
+                        IsTipped = false;
                         Enter(MeleeState.Chase);
                     }
 
@@ -175,7 +183,7 @@ namespace Echo.Enemies
         /// <returns>True if the hit staggered it or made it flinch.</returns>
         public bool TakeHit(bool interrupts)
         {
-            if (IsDead)
+            if (IsDead || IsTipped)
             {
                 return false;
             }
@@ -201,9 +209,20 @@ namespace Echo.Enemies
         /// <summary>Interrupts it for <paramref name="duration"/> seconds (longer when its attack was parried).</summary>
         public void Stagger(float duration)
         {
-            if (!IsDead)
+            if (!IsDead && !IsTipped)
             {
                 CurrentStagger = duration;
+                Enter(MeleeState.Stagger);
+            }
+        }
+
+        /// <summary>Throws a shelled one onto its back, whatever it was doing. Not while it already lies there.</summary>
+        public void Tip()
+        {
+            if (!IsDead && !IsTipped)
+            {
+                IsTipped = true;
+                CurrentStagger = _config.TippedTime;
                 Enter(MeleeState.Stagger);
             }
         }

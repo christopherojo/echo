@@ -9,11 +9,15 @@ namespace Echo.Bosses
         public readonly Vector3 Position;
         public readonly bool Alive;
 
-        public BossTarget(int id, Vector3 position, bool alive)
+        /// <summary>In the air with a plunging smash on its way down.</summary>
+        public readonly bool Plunging;
+
+        public BossTarget(int id, Vector3 position, bool alive, bool plunging = false)
         {
             Id = id;
             Position = position;
             Alive = alive;
+            Plunging = plunging;
         }
     }
 }

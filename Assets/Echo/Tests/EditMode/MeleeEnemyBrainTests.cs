@@ -236,5 +236,30 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.State, Is.EqualTo(MeleeState.Chase), "Even in range.");
             Assert.That(_brain.Velocity.y, Is.LessThan(0f), "Backs off.");
         }
+
+        [Test]
+        public void AShelledOneOnItsBackLiesThereUntilItRights_WhateverHitsIt()
+        {
+            _brain.Tick(Dt, Target(new Vector2(0f, 2f)));
+            Assert.That(_brain.State, Is.EqualTo(MeleeState.Windup));
+            _brain.Tip();
+            Assert.That(_brain.IsTipped, Is.True);
+            Run(_config.TippedTime * 0.5f, Target(new Vector2(0f, 1f)));
+            Assert.That(_brain.TakeHit(interrupts: true), Is.False);
+            _brain.Stagger(5f);
+            _brain.Tip();
+            Assert.That(_brain.StaggerLeft, Is.EqualTo(_config.TippedTime * 0.5f).Within(0.05f), "Nothing keeps it down longer.");
+            Assert.That(_brain.Velocity, Is.EqualTo(Vector2.zero));
+            Run(_config.TippedTime * 0.5f + 0.05f, EnemySenses.None);
+            Assert.That(_brain.IsTipped, Is.False);
+        }
+
+        [Test]
+        public void TheTippedClipsFollowOneAnother()
+        {
+            Assert.That(EnemyMotions.Tipped(0.1f, 2.7f, 0.5f, 1).Clip, Is.EqualTo(EnemyMotions.Tip));
+            Assert.That(EnemyMotions.Tipped(1f, 1.8f, 0.5f, 1).Clip, Is.EqualTo(EnemyMotions.Flipped));
+            Assert.That(EnemyMotions.Tipped(2.5f, 0.3f, 0.5f, 1).Clip, Is.EqualTo(EnemyMotions.Right));
+        }
     }
 }

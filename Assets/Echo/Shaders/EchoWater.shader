@@ -9,6 +9,7 @@ Shader "Echo/Water"
         _Foam ("Foam", Color) = (0.92, 0.96, 0.98, 1)
         _Speed ("Speed (m/s)", Float) = 2.4
         _ShadowTint ("Shadow Brightness", Range(0, 1)) = 0.66
+        [Toggle] _Painted ("Colours painted on the model (a sea: no foam, streaks by world position)", Float) = 0
     }
 
     SubShader
@@ -24,6 +25,7 @@ Shader "Echo/Water"
             half4 _Foam;
             float _Speed;
             half _ShadowTint;
+            half _Painted;
         CBUFFER_END
         ENDHLSL
 
@@ -87,13 +89,16 @@ Shader "Echo/Water"
 
             half4 Frag(Varyings input) : SV_Target
             {
-                float run = _Time.y * _Speed * input.color.g;
+                float run = _Time.y * _Speed * lerp(input.color.g, 1, _Painted);
+                float2 uv = lerp(input.uv, input.positionWS.xz * float2(0.34, 0.6), _Painted);
                 // Long streaks with a finer, faster layer over them.
-                float streaks = Noise(float2(input.uv.x * 3.2, (input.uv.y - run) * 0.7));
-                float ripple = Noise(float2(input.uv.x * 8, (input.uv.y - run * 1.35) * 2.1) + 17);
+                float streaks = Noise(float2(uv.x * 3.2, (uv.y - run) * 0.7));
+                float ripple = Noise(float2(uv.x * 8, (uv.y - run * 1.35) * 2.1) + 17);
                 float pattern = streaks * 0.62 + ripple * 0.38;
-                half3 color = lerp(_Deep.rgb, _Bright.rgb, smoothstep(0.42, 0.5, pattern));
-                half foam = smoothstep(0.02, 0.07, pattern - (1.02 - input.color.r));
+                half3 deep = lerp(_Deep.rgb, input.color.rgb, _Painted);
+                half3 bright = lerp(_Bright.rgb, input.color.rgb * 1.16 + 0.02, _Painted);
+                half3 color = lerp(deep, bright, smoothstep(0.42, 0.5, pattern));
+                half foam = smoothstep(0.02, 0.07, pattern - (1.02 - input.color.r)) * (1 - _Painted);
                 color = lerp(color, _Foam.rgb, foam);
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));

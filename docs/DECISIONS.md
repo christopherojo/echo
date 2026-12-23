@@ -547,24 +547,66 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **One walk, no loading.** All of it is in `WarFront.unity`, straight on from the market. The salt gate (Z 340) lifts as the party comes up the steps. This replaces the stop there (D44).
 - **The echo is now used in the campaign.** The lock (Z 341 to 357) is D45's twin bells with the same rule and numbers. Players have had their echo since Awakening, so nothing new is unlocked. The separate test scene stays.
 - **Customs machine** (yard, Z 358 to 371; `CustomsMachine.asset`, `MachineShield.asset`). It never leaves its spot. Three ways past its shield: three heavy blows (D46), a parried shove, or a blow on the bell on its back. It stays on one player while they are within 8 m, so a partner can go round, and picks the nearest again after each opening. **The gate behind it opens when it is down.**
-- **Dry tide** (Z 372 to 387; `DryTide.asset`). A wave crosses the channel every 5.4 s, and only while somebody is near. The first is harmless. It takes 10 health, never the last point, and carries only the player it catches back to the ledge they came from. Run across behind it, or jump it.
-- **The Guard-lord** (court, Z 388 to 399; `GuardLord.asset`). She holds the middle and never dies: at the end she is disarmed. She gives no shard, and whose side she is on stays open, as the brief asks.
-  - *Thrust* (hook up): can be parried, or step aside. *Sweep* (hook down on the stones): jump it or back off.
-  - *Ward*, first at half her resolve and again every four attacks: no blow lands until both court bells sound together, or 7 s pass. So missing the bells never blocks the fight.
-  - With two players she turns to each in turn.
-- **Court bells 9 m apart with 0.7 s,** not the brief's 6 m, for the reason in D45.
-- **Checkpoints:** lock (Z 341.8), yard (358.2), refuge outside the court (385.6). A wipe starts only that fight over.
+- **Dry tide:** a wave crosses a channel, and only while somebody is near. It takes 10 health, never the last point, and carries only the player it catches back to the ledge they came from. Run across behind it, or jump it. D50 says where the channels are now.
+- **The Guard-lord** never dies: at the end she is disarmed. She gives no shard, and whose side she is on stays open, as the brief asks. With two players she turns to each in turn. Her fight was rebuilt after the first playtest: see D49.
+- **Checkpoints:** lock, yard, the cliff path, the strand, the refuge behind the second channel, and the terrace under the court. A wipe starts only that fight over.
 - **The wave is drawn at 65% of its modelled height,** so that jumping it looks possible.
-- **Danger marks** in Saltcoast are a stronger red with a pale rim, because the mill's mark was lost on pale paving.
 - **Not built:** the Mirror Ray, the salt pans, any reward, the shortcut back to the quay, and people watching the duel. The way on ends with "This is the end of the build."
 - **Still silent,** like the rest of the game.
 
-## D48 — No single move may beat every enemy (2026-12-22, rule from the owner, not built yet)
+## D48 — No single move may beat every enemy (2026-12-22, rule from the owner; first answers built, awaiting playtest)
 - **The owner:** "you shouldn't be able to spam jump heavy attack to kill all enemies always." This sharpens D26: every move is the best answer somewhere, and none is the best answer everywhere.
 - **Why the jumping heavy (plunging smash, D24) wins now:** 30 damage in an area 3 m wide and 2.8 m deep, and it interrupts like any heavy. A Spitter has 30 health and a Lunger 40, so one or two smashes end them, several at once. The only cost is 0.42 s of recovery on landing.
 - **It should stay good** against groups and for breaking guards (D26).
 - **Every new enemy and boss** is checked by repeating only this move. If that wins without trouble, the enemy isn't finished.
-- **How to fix it is still open.** Change one thing at a time and playtest it.
+- **Built first:**
+  - The plunging smash does 18, not 30 (`ComboConfig.AerialHeavy`). A Lunger takes three, a Spitter two. It still breaks a shield in three (D46).
+  - It reaches 2.1 m ahead, not 2.4 m. From that distance the customs machine could be smashed without ever answering.
+  - Quay crabs (D50) shrug it off: it only rings on their shell.
+  - The Guard-lord falls for it once. For 9 s after that she hops out from under the next one and strikes back.
+- **If Lungers are still too easy with it:** next, let it no longer interrupt a wind-up. One change at a time.
+
+## D49 — How a boss must behave and show its attacks (2026-12-22, rules from the owner)
+- **The owner, after playing the Guard-lord:** "its just staying the same place, shes a human, she should move around more … its unclear what the 2 bells do in the boss fight and the boss fight is boring if she can be avoided by just standing in the middle." And: "I don't want any of these bosses to have red line boxes to show where they will land, look at games like hobs and dark souls where they use dust to show the radius they attacked in or another way to show where the area of effect is without obviously highlighting it."
+- **No red shapes on the ground for any boss:** no box, fan, circle or outline. What shows the danger is the body's wind-up, the path of the weapon, and dust, stones or water that the attack itself moves. This replaces the danger marks in D40 and D47.
+- **A boss moves.** It closes the distance, circles and backs away. One that is a person moves like one.
+- **No safe spot.** Before a boss is called finished, check that a player who stands still anywhere, or stays right beside it, gets hit.
+- **Whatever is in the arena explains itself.** A player must be able to see what it does before needing it.
+- **Built, awaiting playtest** (`GuardLord.asset`, takes in `Art/Blender/Claude/GuardLord/`):
+  - **She hunts.** She walks at you, circles, backs off, and uses the whole court, now 13.9 by 14.2 m. Someone far away gets the shortest pause.
+  - *Reap:* the hook drags on the stones, then goes round. Jump it or get back. From two thirds of her resolve a second swing follows.
+  - *Lunge:* hook high, then a long step. Step aside, or parry on the gold glint.
+  - *Dash:* coiled low, then right past you with the hook out to her right. Go to her left, or jump.
+  - *Leap:* up, and the hook comes down where you stood. Move once she is in the air.
+  - After every attack she is slow for 0.7 to 1 s. That is when to hit her.
+  - Hit too much outside an opening (40 damage), she hops away and strikes back at once.
+  - *Ward,* at two thirds and at one third of her resolve: she leaps to the middle, and two half cages of light close round her, one fed by each bell. Both bells swing and glow, and light runs along the floor from each to her. No blow lands, and she sends out rings of water to jump.
+  - **The bells:** strike one and it goes quiet for 3 s: its light stops and its half of the cage is gone. Both quiet at once break the ward, and she is open for 4 s. 11.5 m apart, so two players take one each, and one player runs across or leaves an echo. Left alone the ward sinks after 13 s.
+  - Every blow throws dust as far as it reaches. There is nothing red on the ground.
+- **The Mill Hare, the customs machine and the Bulwark** lost their red marks too. A landing pushes dust ahead of it to the edge of the blow, the kick scrapes first, and the Hare's echo draws violet motes in.
+- **The Lunger's pink patch stays** for now (D24): the rule is about bosses.
+
+## D50 — Every stretch needs a point, and a stage isn't a straight line (2026-12-22, rules from the owner)
+- **The owner:** "the salt cove is literally a straightline, which is not good. the wave section seems kind of pointless." And "do we not have any minor enemies?"
+- A stage bends, climbs or splits, and has small enemies between its big fights.
+- A stretch that asks nothing of the player and shows nothing new gets a purpose or is cut.
+- **Saltcoast now, awaiting playtest:** north through the lock and the yard as before, then round a cove in a horseshoe: up a cliff path to a lookout, down to a strand, east over the first channel to an islet, north over the second to a beach, and west up the headland to a terrace and the court (D51).
+- **Quay crab** (`QuayCrab.asset`, `Art/Blender/Claude/QuayCrab/`), a small customs machine with a lid: 45 health, a thrust and a wide cut, both parryable. On its feet only 30% of a blow gets through. A heavy blow from the ground, a parry or a wave tips it on its back for 2.8 s, and then blows do half as much again. One waits on the strand, two pairs on the islet, and one pair on the headland's path. While they live, a low line of light shuts the way on; for the first two fights it lies behind the next channel.
+- **What the waves are for:** they throw crabs over (20 damage), so leading a crab into the channel pays off. And they teach the jump that the Guard-lord's rings of water ask for later. The second channel's waves come quicker. The channels lie 35 cm lower than the rest, so you can see what floods.
+- **An echo spring** on the terrace tops up charges before the duel.
+- **The Guard-lord's resolve grows by 130 with a partner** (`GuardLord.asset`, `PartnerResolve`), because two players who took a bell each ended the duel in 30 to 47 seconds.
+
+## D51 — A stage's land is one sculpted model, not repeated tiles (2026-12-22, rule from the owner)
+- **The owner:** "we have been designing terrain wrong. we should generate whole terrain models not block by block … when we generate a stage we have to create the entire path of the stage not just assets repeated. think about how dark souls generates their terrain to keep their world expansive. or how breath of the wild does it. we need to generate it like that."
+- **First the land, then the things on it.** A stage starts as one continuous landscape for its whole path: rises, slopes, cliffs, shoreline, and the far land you look out on. Walls, steps, houses and props are set into it afterwards. No floor is made of a tile placed again and again.
+- **The path belongs to the land.** Its edges are cliffs, water, banks and walls that you can see, not an invisible rail beside a flat slab.
+- **You can see where you are going and where you have been.** Each stage shows its goal from far off, hides it behind the land, and shows it again nearer.
+- **It applies to** every stage not yet built (Greenwood first), and to Saltcoast past the salt gate, whose ground is built again this way. Awakening, the orchard, the mill and the war front stay as they are until the owner says otherwise.
+- **Saltcoast's land, awaiting playtest:** `Art/Blender/Claude/SaltcoastLand/`.
+  - `land.py` is the shape: one height for every point of the coast. `build.py` turns it into the ground, cliffs, stones, plants, town and sea. Unity uses the same ground mesh as the floor.
+  - The path climbs from 0.75 m to 4.2 m at the lookout, drops to 0.4 m in the channels, and ends at 6.5 m in the court.
+  - The lock keeps ChatGPT's kit floor, because the twin-bell test scene shares it. The yard and the court are flat floors set into the land, for the fights.
+- **The lookout:** while everybody stands there, the camera sinks from 50 to 11.5 degrees and pulls back, and the haze opens, so you see the court and its bell tower across the water (`SaltcoastOverlook.asset`). With a partner further off, it stays as it is.
 
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

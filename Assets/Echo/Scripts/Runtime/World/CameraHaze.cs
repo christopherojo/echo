@@ -16,6 +16,9 @@ namespace Echo.World
         [Tooltip("Everything is haze this much further on (m).")]
         [SerializeField] float _depth = 46f;
 
+        /// <summary>The haze reaches this much further than usual (m): a view across the bay.</summary>
+        public float Further { get; set; }
+
         void LateUpdate()
         {
             // The ground in the middle of the view, taking the road as height 0. Looking level or up, keep the last one.
@@ -24,7 +27,7 @@ namespace Echo.World
             {
                 float ground = transform.position.y / down;
                 RenderSettings.fogStartDistance = ground + _start;
-                RenderSettings.fogEndDistance = ground + _start + _depth;
+                RenderSettings.fogEndDistance = ground + _start + _depth + Further;
             }
         }
     }

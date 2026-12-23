@@ -216,8 +216,7 @@ MonoBehaviour:
   _laserMaterial: {fileID: 2100000, guid: ebfa3f6ee96002147b7b2e9730c860a0, type: 2}
   _glintMaterial: {fileID: 0}
   _debrisMaterial: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
-  _slamMarker: {fileID: 0}
-  _chargeMarker: {fileID: 0}
+  _claws: []
   _attackZoneMaterial: {fileID: 0}
 --- !u!1 &5610194986974674896
 GameObject:

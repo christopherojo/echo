@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-**Nothing.** The Saltcoast stretch is finished and logged at the end of this file. All folders are free.
+**Nothing in this checkout.** Claude stopped at a usage limit on 2026-12-22 (night). The new Saltcoast coast is in the game but not finished: see the last entry for what is open. A second Claude session builds Greenwood's road in its own copy (`.claude/worktrees/`).
 <!-- /working-now -->
 
 ---
@@ -434,3 +434,24 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 
 - This is the journey from the mill to the War Front: the brief is Codex's (003-stage-flow), the painted road and the runners are Claude's. **Keep it as it is, and use it as the pattern for later journeys.**
 - It softens the earlier note that the stage transitions are pretty bad. That one stays open for the others: opening a stage from the title screen, and coming back after a wipe, which only cut or fade.
+
+---
+
+## 2026-12-22 (night) · Owner feedback on Saltcoast · One sculpted coast, a Guard-lord who moves, quay crabs · In progress, not ready for review
+
+**Done** (`docs/DECISIONS.md` D47 to D51):
+- **Saltcoast past the salt gate is one sculpted land**, not repeated blocks: cliff path, lookout, strand, two tidal channels with an islet, headland, terrace, court. Source: `Art/Blender/Claude/SaltcoastLand/`. The lock still has the kit's floor.
+- **The Guard-lord moves**, and her bells feed her ward. Dust and water show her reach; there are no red marks.
+- **Quay crabs** in three places: strand, islet, headland.
+
+**Checks:** EditMode 427 of 427, run before the last changes to the rail and the lookout camera. The last SaltcoastTests run: 24 of 26. **Two fail, cause not found:**
+- `Crab_ItsShellTurnsBladesAndAPlungingSmash_AHeavyBlowFromTheGroundTipsIt`: the plunging smash does not start within a second. One earlier run got past this and failed at the tipping blow instead, with the player on top of the crab.
+- `Duel_Together_BothBellsSilencedBreakTheWard`: the pad player's cut at the east bell did not count. It passed in the two runs before.
+
+**Not run on this version:** the full PlayMode pass, a Windows build, and the other scenes, which share the changed camera rig and water shader.
+
+**A simple bot:** standing still or repeating the jumping heavy loses to the Guard-lord. Careful play wins in 118 to 138 s alone and 66 to 94 s with a partner.
+
+**Pictures:** [claude-status/2026-12-22-saltcoast-2/](claude-status/2026-12-22-saltcoast-2/). What I see myself: the bell tower's dome is cut off at the lookout.
+
+**Commit scope:** [manifest](claude-status/2026-12-22-saltcoast-2/manifest.txt). The owner asked for this commit as unfinished work.

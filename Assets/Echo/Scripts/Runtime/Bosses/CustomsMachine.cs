@@ -35,13 +35,12 @@ namespace Echo.Bosses
         [SerializeField] Material _debrisMaterial;
         [SerializeField] Material _glintMaterial;
 
-        [Tooltip("The ground in front that a bash covers.")]
-        [SerializeField] GameObject _warning;
         [SerializeField] BossBar _bar;
 
         static readonly Color Navy = new Color(0.18f, 0.31f, 0.61f);
         static readonly Color Brass = new Color(0.87f, 0.66f, 0.31f);
         static readonly Color Dust = new Color(0.72f, 0.64f, 0.56f);
+        static readonly Color Sand = new Color(0.93f, 0.86f, 0.74f);
         static readonly Color Gold = new Color(1f, 0.85f, 0.3f);
 
         readonly List<BossTarget> _targets = new List<BossTarget>();
@@ -50,8 +49,11 @@ namespace Echo.Bosses
         Health _health;
         ClipPoser _poser;
         StarFlash _glint;
+        DustCloud _dust;
+        HitReel _reel;
         Vector3 _shieldScale;
         float _bellSwing;
+        int _blocked;
 
         public CustomsMachineBrain Brain => _brain;
         public ShieldGuard Guard => _guard;
@@ -73,6 +75,8 @@ namespace Echo.Bosses
             _health = new Health(_config.MaxHealth);
             _poser = new ClipPoser(_animator, "Customs Machine");
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+            _dust = new DustCloud(transform.parent, _debrisMaterial, Sand, Dust, 150);
+            _reel = new HitReel(_animator.gameObject);
             _shieldScale = _shieldBone.localScale;
             _bar.Hide();
             Present();
@@ -96,6 +100,7 @@ namespace Echo.Bosses
             _brain.Reset();
             _guard = new ShieldGuard(_shield);
             _health.Restore();
+            _reel.Clear();
             _bar.Hide();
         }
 
@@ -117,6 +122,7 @@ namespace Echo.Bosses
             }
 
             _health.Damage(hit.Damage);
+            _reel.Hit(hit.HitStop);
             FloatingText.Spawn(transform.position + Vector3.up * 2.9f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
             _bar.Show(_health.Fraction);
             if (_health.IsDead)
@@ -145,8 +151,10 @@ namespace Echo.Bosses
         bool Stop(GuardResult result)
         {
             bool broken = result == GuardResult.Broken;
+            _blocked = result == GuardResult.Blocked ? _blocked + 1 : 0;
             FloatingText.Spawn(transform.position + Vector3.up * 2.9f,
-                broken ? "BREAK!" : result == GuardResult.Cracked ? $"crack {_guard.Cracks}/{_shield.HeaviesToBreak}" : "blocked",
+                broken ? "BREAK!" : result == GuardResult.Cracked ? $"crack {_guard.Cracks}/{_shield.HeaviesToBreak}"
+                : _blocked % 3 == 0 ? "try a heavy blow!" : "blocked",
                 result == GuardResult.Blocked ? new Color(0.8f, 0.8f, 0.8f) : Gold);
             if (result != GuardResult.Blocked)
             {
@@ -170,15 +178,22 @@ namespace Echo.Bosses
                 return;
             }
 
-            _guard.Tick(Time.deltaTime);
+            float dt = _reel.Tick(Time.deltaTime);
+            _guard.Tick(dt);
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             PartyFight.Collect(players, _targets);
             bool coming = _brain.TimeToBash > 0f;
-            IReadOnlyList<int> struck = _brain.Tick(Time.deltaTime, _targets);
+            IReadOnlyList<int> struck = _brain.Tick(dt, _targets);
             if (coming && _brain.Phase == MachinePhase.Bashing && _brain.TimeToBash <= 0f)
             {
                 CameraShake.Add(0.35f);
-                ShardBurst.Spawn(_debrisMaterial, transform.position + transform.forward * _config.BashReach * 0.8f, Vector3.up, Dust, Color.white, 12, 4.5f, 0.2f);
+                _dust.Line(transform.position + transform.forward * 0.9f, transform.position + transform.forward * _config.BashReach, _config.BashHalfWidth, 30, 0.6f);
+            }
+            else if (_brain.TimeToBash > 0f && Random.value < Time.deltaTime * 16f)
+            {
+                // It digs in behind the shield.
+                Vector3 foot = transform.position + transform.right * (Random.value < 0.5f ? -0.7f : 0.7f);
+                _dust.Throw(foot, foot - transform.forward * Random.Range(0.5f, 1.1f) + Vector3.up * 0.15f, 0.28f, 0.5f);
             }
 
             foreach (int id in struck)
@@ -202,7 +217,6 @@ namespace Echo.Bosses
             _bellSwing = Mathf.Max(0f, _bellSwing - Time.deltaTime * 0.7f);
             _bellBone.localRotation *= Quaternion.Euler(28f * _bellSwing * Mathf.Sin(Time.time * 15f), 0f, 0f);
 
-            _warning.SetActive(_brain.TimeToBash > 0f);
             ParryCue.Show(_glint, transform.position + transform.forward * 1.5f + Vector3.up * 1.7f, _brain.TimeToBash, _config.ParryCueTime);
         }
 

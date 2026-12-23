@@ -1,0 +1,63 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73148becc259a6f43ace1594bc5b768e, type: 3}
+  m_Name: QuayCrab
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
+  MaxHealth: 45
+  MoveSpeed: 3.7
+  TurnSpeed: 300
+  AggroRange: 9
+  DisengageRange: 16
+  MaxAttackers: 1
+  AttackSpacing: 0.3
+  AttackTurnGap: 0.5
+  StaggerDuration: 0.4
+  ParriedStaggerDuration: 1
+  ParriedHitStop: 0.08
+  KnockbackSpeed: 3
+  HeavyKnockbackMultiplier: 2
+  KnockbackDeceleration: 20
+  KillHeight: -10
+  HitLandedStop: 0.05
+  RespawnDelay: 6
+  AttackRange: 2.5
+  WindupTime: 0.6
+  WindupLockTime: 0.2
+  StrikeTime: 0.167
+  StrikeLungeDistance: 1
+  RecoverTime: 0.8
+  Damage: 14
+  PlayerKnockbackSpeed: 7
+  HitboxCenter: {x: 0, y: 0.45, z: 1.1}
+  HitboxSize: {x: 0.9, y: 0.9, z: 1.8}
+  CutRange: 1.8
+  Cut:
+    WindupTime: 0.733
+    WindupLockTime: 0.2
+    StrikeTime: 0.2
+    StepDistance: 0.3
+    RecoverTime: 0.7
+    Damage: 11
+    PlayerKnockbackSpeed: 6
+    HitboxCenter: {x: 0, y: 0.4, z: 0.6}
+    HitboxSize: {x: 3.1, y: 0.8, z: 2.1}
+  WindupStepBack: 0.2
+  ParryCueTime: 0.3
+  ResistLightHits: 1
+  LightFlinchDuration: 0.2
+  WaitDistance: 3
+  CircleSpeed: 1.6
+  Stride: 4.95
+  ShellDamage: 0.3
+  TippedTime: 2.8
+  RightingTime: 0.5
+  BellyDamage: 1.5

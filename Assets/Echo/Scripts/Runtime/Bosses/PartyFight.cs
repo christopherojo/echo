@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Echo.Combat;
 using Echo.Player;
 using UnityEngine;
 
@@ -77,7 +78,8 @@ namespace Echo.Bosses
             {
                 if (players[i] != null)
                 {
-                    targets.Add(new BossTarget(i, players[i].transform.position, !players[i].IsDead));
+                    targets.Add(new BossTarget(i, players[i].transform.position, !players[i].IsDead,
+                        !players[i].IsGrounded && players[i].CurrentAttack == AttackKind.AerialHeavy));
                 }
             }
         }

@@ -143,8 +143,8 @@ namespace Echo.Combat
         public AttackStep AerialHeavy = new AttackStep
         {
             Name = "Plunge Smash", Startup = 0.32f, Active = 0.08f, Recovery = 0.42f, ChainWindowOpen = 1f,
-            Damage = 30f, LungeDistance = 0f, HitboxCenter = new Vector3(0f, 0.5f, 1.0f),
-            HitboxSize = new Vector3(3.0f, 1.6f, 2.8f), SwingStartYaw = 0f, SwingEndYaw = 0f,
+            Damage = 18f, LungeDistance = 0f, HitboxCenter = new Vector3(0f, 0.5f, 0.85f),
+            HitboxSize = new Vector3(3.0f, 1.6f, 2.5f), SwingStartYaw = 0f, SwingEndYaw = 0f,
             SwingStartPitch = -150f, SwingEndPitch = 70f, BodyLean = 30f,
         };
 

@@ -25,6 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Painted: 0
     - _ShadowTint: 0.66
     - _Speed: 2.4
     m_Colors:

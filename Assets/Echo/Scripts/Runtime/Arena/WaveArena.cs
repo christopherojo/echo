@@ -14,6 +14,7 @@ namespace Echo.Arena
     {
         [SerializeField] WaveConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
+        [Tooltip("The small enemy that fights up close: a Lunger, or a quay crab in Saltcoast. A wave's Lungers counts them.")]
         [SerializeField] Enemy _lungerPrefab;
         [SerializeField] Enemy _spitterPrefab;
         [SerializeField] Enemy _bossPrefab;

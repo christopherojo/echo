@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Echo.World
 {
-    /// <summary>The remembered tide that sweeps the dry channel (docs/gameplay/saltcoast, beat 05).</summary>
+    /// <summary>The remembered tide that sweeps the dry channels between Saltcoast's islands (docs/gameplay/saltcoast, beat 05).</summary>
     [CreateAssetMenu(menuName = "Echo/Dry Tide Config", fileName = "DryTide")]
     public sealed class DryTideConfig : ScriptableObject
     {
@@ -29,5 +29,8 @@ namespace Echo.World
 
         [Tooltip("Lost when it carries a player back. It never kills.")]
         [Min(0f)] public float Damage = 10f;
+
+        [Tooltip("What it does to an enemy it throws over.")]
+        [Min(0f)] public float EnemyDamage = 20f;
     }
 }

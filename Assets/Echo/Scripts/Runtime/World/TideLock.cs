@@ -128,7 +128,7 @@ namespace Echo.World
             }
 
             string button = pad && keyboard ? "E or RB" : pad ? "RB" : "E";
-            return $"{button}, strike a bell, then run to the other: your echo strikes the first again";
+            return $"{button}, strike a bell, run to the other, and strike as your echo rings the first";
         }
 
         void Show()

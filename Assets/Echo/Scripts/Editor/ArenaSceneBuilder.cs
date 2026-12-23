@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using Echo.Arena;
 using Echo.CameraRig;
@@ -40,6 +41,8 @@ namespace Echo.Editor
         public const string BossConfigPath = "Assets/Echo/Config/Bulwark.asset";
         public const string WaveConfigPath = "Assets/Echo/Config/Waves.asset";
         public const string BossPrefabPath = "Assets/Echo/Prefabs/Bulwark.prefab";
+        public const string CrabConfigPath = "Assets/Echo/Config/QuayCrab.asset";
+        public const string CrabPrefabPath = "Assets/Echo/Prefabs/QuayCrab.prefab";
         public static readonly Vector3 StartPadPosition = new Vector3(0f, 0.02f, 6f);
         public const string ControlsPath = "Assets/Echo/Input/EchoControls.inputactions";
         public const string GroundName = "Ground";
@@ -137,7 +140,8 @@ namespace Echo.Editor
                 SpitterPrefab = Saved<Enemy>(SpitterPrefabPath, rebuildPrefabs)
                     ?? BuildSpitterPrefab(spitterConfig, LoadOrCreateMaterial("Spitter", new Color(0.52f, 0.34f, 0.78f)), healthBack, healthFill),
                 BossPrefab = Saved<Enemy>(BossPrefabPath, rebuildPrefabs)
-                    ?? BuildBossPrefab(bossConfig, LoadOrCreateMaterial("Bulwark", new Color(0.38f, 0.42f, 0.5f)), healthBack, healthFill, danger, attackZone),
+                    ?? BuildBossPrefab(bossConfig, LoadOrCreateMaterial("Bulwark", new Color(0.38f, 0.42f, 0.5f)), healthBack, healthFill),
+                CrabPrefab = Saved<Enemy>(CrabPrefabPath, rebuildPrefabs) ?? BuildCrabPrefab(healthBack, healthFill),
                 Ground = LoadOrCreateMaterial("Ground", new Color(0.72f, 0.72f, 0.7f)),
                 Obstacle = LoadOrCreateMaterial("Obstacle", new Color(0.42f, 0.47f, 0.55f)),
                 StartCircle = LoadOrCreateMaterial("StartCircle", new Color(0.35f, 0.85f, 1f)),
@@ -675,13 +679,13 @@ namespace Echo.Editor
         /// Adds a <see cref="WaveArena"/> to <paramref name="root"/> with its spawn points, optional boss spawn and gates.
         /// </summary>
         internal static WaveArena CreateEncounter(GameObject root, WaveConfig config, PlayerJoinManager joinManager, SharedAssets assets,
-            Transform startPad, Vector3[] spawnPositions, Vector3? bossPosition, GameObject[] gates)
+            Transform startPad, Vector3[] spawnPositions, Vector3? bossPosition, GameObject[] gates, Enemy small = null)
         {
             var arena = root.AddComponent<WaveArena>();
             var serialized = new SerializedObject(arena);
             serialized.FindProperty("_config").objectReferenceValue = config;
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_lungerPrefab").objectReferenceValue = assets.LungerPrefab;
+            serialized.FindProperty("_lungerPrefab").objectReferenceValue = small != null ? small : assets.LungerPrefab;
             serialized.FindProperty("_spitterPrefab").objectReferenceValue = assets.SpitterPrefab;
             serialized.FindProperty("_bossPrefab").objectReferenceValue = assets.BossPrefab;
             serialized.FindProperty("_startPad").objectReferenceValue = startPad;
@@ -727,8 +731,7 @@ namespace Echo.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        static Enemy BuildBossPrefab(BossConfig config, Material material, Material healthBack, Material healthFill, Material danger,
-            Material attackZone)
+        static Enemy BuildBossPrefab(BossConfig config, Material material, Material healthBack, Material healthFill)
         {
             const float height = 2.8f;
             GameObject root = CreateEnemyRoot("Bulwark", 1f, height, out Transform visual);
@@ -749,14 +752,10 @@ namespace Echo.Editor
                 }
             }
 
-            GameObject slamMarker = CreateVisual(PrimitiveType.Cylinder, "Slam Marker", root.transform, danger);
-            GameObject chargeMarker = CreateVisual(PrimitiveType.Cube, "Charge Marker", root.transform, danger);
-            chargeMarker.transform.localPosition = new Vector3(0f, 0.04f, config.ChargeDistance * 0.5f);
-            chargeMarker.transform.localScale = new Vector3(2f, 0.02f, config.ChargeDistance);
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.5f, healthBack, healthFill);
 
             AddEnemyTrail(root, visual, "Maul");
-            Enemy prefab = SaveEnemyPrefab(root, BossPrefabPath, config, visual, fill, null, null, null, slamMarker, chargeMarker, attackZone);
+            Enemy prefab = SaveEnemyPrefab(root, BossPrefabPath, config, visual, fill, null, null, null, null);
             return prefab;
         }
 
@@ -779,7 +778,68 @@ namespace Echo.Editor
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.45f, healthBack, healthFill);
             AddEnemyTrail(root, visual, "Blade");
 
-            return SaveEnemyPrefab(root, LungerPrefabPath, config, visual, fill, null, null, null, null, null, attackZone);
+            return SaveEnemyPrefab(root, LungerPrefabPath, config, visual, fill, null, null, null, attackZone);
+        }
+
+        /// <summary>
+        /// The quay crab: a small customs machine with a shell (Art/Blender/Claude/QuayCrab). It fights by the Lunger's
+        /// rules with its own numbers; its press thrusts and its pincer cuts wide. No patches on the ground: its claws are
+        /// plain to see.
+        /// </summary>
+        static Enemy BuildCrabPrefab(Material healthBack, Material healthFill)
+        {
+            const float scale = 1.5f;
+            var config = LoadOrCreateAsset<MeleeEnemyConfig>(CrabConfigPath, made =>
+            {
+                made.MaxHealth = 45f;
+                made.MoveSpeed = 3.7f;
+                made.TurnSpeed = 300f;
+                made.Stride = 3.3f * scale;
+                made.AttackRange = 2.5f;
+                made.WindupTime = 0.6f;
+                made.WindupLockTime = 0.2f;
+                made.StrikeTime = 0.167f;
+                made.StrikeLungeDistance = 1f;
+                made.RecoverTime = 0.8f;
+                made.Damage = 14f;
+                made.HitboxCenter = new Vector3(0f, 0.45f, 1.1f);
+                made.HitboxSize = new Vector3(0.9f, 0.9f, 1.8f);
+                made.CutRange = 1.8f;
+                made.Cut = new MeleeAttack
+                {
+                    WindupTime = 0.733f, WindupLockTime = 0.2f, StrikeTime = 0.2f, StepDistance = 0.3f, RecoverTime = 0.7f, Damage = 11f,
+                    PlayerKnockbackSpeed = 6f, HitboxCenter = new Vector3(0f, 0.4f, 0.6f), HitboxSize = new Vector3(3.1f, 0.8f, 2.1f),
+                };
+                made.WaitDistance = 3f;
+                made.KnockbackSpeed = 3f;
+                made.ShellDamage = 0.3f;
+            });
+
+            const float height = 1.1f;
+            GameObject root = CreateEnemyRoot("Quay Crab", 0.54f, height, out Transform visual);
+            Animator animator = AddEnemyModel(root, visual, "QuayCrab", scale, afterimage: false);
+            var claws = new List<Transform>();
+            if (animator != null)
+            {
+                // The rest pose, in the model's own space: its press ahead on the right, its pincer ahead on the left.
+                foreach ((string bone, Vector3 at) in new[] { ("press", new Vector3(0.34f, 0.33f, 0.845f)), ("pincer", new Vector3(-0.22f, 0.32f, 0.945f)) })
+                {
+                    Transform claw = new GameObject(bone + " tip").transform;
+                    claw.SetParent(FindChild(animator.transform, bone), false);
+                    claw.position = root.transform.TransformPoint(at * scale);
+                    var trail = claw.gameObject.AddComponent<TrailRenderer>();
+                    trail.sharedMaterial = GlowMaterial("HookTrail", new Color(1f, 0.93f, 0.8f), 0.6f);
+                    trail.time = 0.14f;
+                    trail.widthCurve = AnimationCurve.Linear(0f, 0.26f, 1f, 0f);
+                    trail.minVertexDistance = 0.05f;
+                    trail.emitting = false;
+                    trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    claws.Add(claw);
+                }
+            }
+
+            Transform fill = CreateEnemyHealthBar(root.transform, height + 0.55f, healthBack, healthFill);
+            return SaveEnemyPrefab(root, CrabPrefabPath, config, visual, fill, null, null, null, null, claws.ToArray());
         }
 
         static Enemy BuildSpitterPrefab(RangedEnemyConfig config, Material material, Material healthBack, Material healthFill)
@@ -816,7 +876,7 @@ namespace Echo.Editor
             aimLine.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.45f, healthBack, healthFill);
 
-            return SaveEnemyPrefab(root, SpitterPrefabPath, config, visual, fill, muzzle, aimLine, GlowMaterial("Laser", new Color(0.66f, 0.32f, 1f), 1f), null, null, null);
+            return SaveEnemyPrefab(root, SpitterPrefabPath, config, visual, fill, muzzle, aimLine, GlowMaterial("Laser", new Color(0.66f, 0.32f, 1f), 1f), null);
         }
 
         /// <summary>
@@ -946,8 +1006,7 @@ namespace Echo.Editor
         }
 
         static Enemy SaveEnemyPrefab(GameObject root, string path, EnemyConfig config, Transform visual, Transform healthFill,
-            Transform muzzle, GameObject aimLine, Material laser, GameObject slamMarker, GameObject chargeMarker,
-            Material attackZone)
+            Transform muzzle, GameObject aimLine, Material laser, Material attackZone, Transform[] claws = null)
         {
             var enemy = root.AddComponent<Enemy>();
             var serialized = new SerializedObject(enemy);
@@ -957,10 +1016,9 @@ namespace Echo.Editor
             serialized.FindProperty("_muzzle").objectReferenceValue = muzzle;
             serialized.FindProperty("_aimLine").objectReferenceValue = aimLine;
             serialized.FindProperty("_laserMaterial").objectReferenceValue = laser;
-            serialized.FindProperty("_glintMaterial").objectReferenceValue = root.GetComponent<SwordTrail>() != null ? ParryGlintMaterial() : null;
-            serialized.FindProperty("_debrisMaterial").objectReferenceValue = laser != null ? DebrisMaterial() : null;
-            serialized.FindProperty("_slamMarker").objectReferenceValue = slamMarker;
-            serialized.FindProperty("_chargeMarker").objectReferenceValue = chargeMarker;
+            serialized.FindProperty("_glintMaterial").objectReferenceValue = root.GetComponent<SwordTrail>() != null || claws != null ? ParryGlintMaterial() : null;
+            serialized.FindProperty("_debrisMaterial").objectReferenceValue = DebrisMaterial();
+            TutorialStretchBuilder.SetArray(serialized.FindProperty("_claws"), claws ?? new Transform[0]);
             serialized.FindProperty("_attackZoneMaterial").objectReferenceValue = attackZone;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 

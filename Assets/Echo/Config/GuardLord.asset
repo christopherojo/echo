@@ -13,51 +13,136 @@ MonoBehaviour:
   m_Name: GuardLord
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.GuardLordConfig
   MaxResolve: 260
-  TurnSpeed: 170
-  GuardPause: 0.8
-  GuardPauseLate: 0.55
-  Aim: 14
-  NoticeRange: 3.6
-  SweepInside: 1.9
+  PartnerResolve: 130
+  Stages:
+  - 0.66
+  - 0.33
+  Pauses:
+  - 0.8
+  - 0.6
+  - 0.42
+  FarPause: 0.5
+  TurnSpeed: 260
+  Aim: 16
+  WalkSpeed: 2.5
+  HurrySpeed: 3.7
+  SideSpeed: 1.6
+  TooNear: 1.5
+  TooFar: 3
   SameInARow: 2
-  ThrustLock: 0.6333
-  ThrustTurnSpeed: 90
-  ThrustFrom: 0.7333
-  ThrustTo: 0.8
-  ThrustTime: 1.8333
-  ThrustReach: 3.2
-  ThrustHalfWidth: 0.4
-  ThrustDamage: 18
-  ThrustKnockback: 9
+  ReapRange: 3
+  Reap:
+    Lock: 0.6
+    TurnSpeed: 130
+    MoveFrom: 0.6
+    MoveTo: 0.87
+    Distance: 1.1
+    HitFrom: 0.6333
+    HitTo: 0.9
+    Length: 1.7
+    Damage: 20
+    Knockback: 11
+  ReapAngles:
+  - 101
+  - 95.2
+  - 77
+  - 45.6
+  - 4.4
+  - -26.3
+  - -49.4
+  - -63.4
+  - -68
+  ReapAgainAt: 1.1
+  ReapBack:
+    Lock: 0.27
+    TurnSpeed: 110
+    MoveFrom: 0.3
+    MoveTo: 0.55
+    Distance: 1.1
+    HitFrom: 0.3
+    HitTo: 0.5667
+    Length: 1.4333
+    Damage: 20
+    Knockback: 11
+  ReapBackAngles:
+  - -98.1
+  - -92
+  - -73.7
+  - -43.7
+  - -4.7
+  - 27.6
+  - 51.9
+  - 66.4
+  - 71.1
+  ReapReach: 2.9
+  ReapHeight: 0.5
+  LungeRange: 5
+  Lunge:
+    Lock: 0.5333
+    TurnSpeed: 200
+    MoveFrom: 0.55
+    MoveTo: 0.7333
+    Distance: 2.4
+    HitFrom: 0.6667
+    HitTo: 0.8
+    Length: 1.5
+    Damage: 18
+    Knockback: 9
+  LungeReach: 3.2
+  LungeHalfWidth: 0.45
   ParryCueTime: 0.3
-  SweepFrom: 0.7333
-  SweepAngles:
-  - 75.6
-  - 67.8
-  - 48
-  - 24.3
-  - 5.8
-  - -1.4
-  - -5.7
-  - -16.4
-  - -30.6
-  - -44.9
-  - -56
-  - -60.4
-  SweepRate: 30
-  SweepTime: 1.8
-  SweepReach: 2.85
-  SweepHeight: 0.5
-  SweepDamage: 22
-  SweepKnockback: 11
-  WardAt: 0.5
-  WardEvery: 4
-  WardTime: 7
-  WardRaise: 0.4333
-  WardLower: 0.4667
-  BellRingTime: 0.7
-  BellOpenTime: 3.6
-  ParryOpenTime: 1.7
+  Dash:
+    Lock: 0.6
+    TurnSpeed: 220
+    MoveFrom: 0.6667
+    MoveTo: 1.0667
+    Distance: 8
+    HitFrom: 0.6667
+    HitTo: 1.0667
+    Length: 1.8333
+    Damage: 20
+    Knockback: 12
+  DashPast: 2.6
+  DashRight: 2.6
+  DashLeft: 0.6
+  DashHeight: 0.9
+  Leap:
+    Lock: 0.7
+    TurnSpeed: 300
+    MoveFrom: 0.4667
+    MoveTo: 1.1
+    Distance: 11
+    HitFrom: 1.1
+    HitTo: 1.1667
+    Length: 2.1667
+    Damage: 24
+    Knockback: 12
+  LeapHeight: 2.6
+  LeapAhead: 2
+  LeapRadius: 2.1
+  LeapClear: 0.5
+  Patience: 40
+  PatienceBack: 9
+  PlungeMemory: 9
+  HopFrom: 0.1
+  HopTo: 0.3667
+  HopLength: 0.7
+  HopDistance: 3.4
+  HopPause: 0.12
+  WaveFirst: 1.8
+  WaveEvery: 2
+  CallLoop: 0.4667
+  WardTime: 13
+  WaveSpeed: 5
+  WaveHalfWidth: 0.35
+  WaveHeight: 0.42
+  WaveReach: 10.5
+  WaveDamage: 12
+  WaveKnockback: 7
+  BellQuietTime: 3
+  BellOpenTime: 4
+  ParryOpenTime: 1.8
   ReelTime: 0.2
   RecoverTime: 0.6333
-  DisarmTime: 1.7667
+  BodyRadius: 0.55
+  BodyHeight: 2.2

@@ -1,9 +1,11 @@
 ﻿using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using Echo.Arena;
 using Echo.Bosses;
 using Echo.Combat;
 using Echo.Echoes;
+using Echo.Enemies;
 using Echo.Menus;
 using Echo.Player;
 using Echo.World;
@@ -15,35 +17,41 @@ namespace Echo.Tests.PlayMode
 {
     /// <summary>
     /// Saltcoast past the salt gate (docs/production/tasks/006), played with the players' own devices: the customs machine,
-    /// the dry tide and the Guard-lord's duel, alone and together.
+    /// the coast's path, the quay crabs, the dry tide's two channels and the Guard-lord's duel, alone and together.
     /// </summary>
     public class SaltcoastTests : HandsOnTests
     {
         const float Floor = 0.75f;
+        const float Terrace = 5.5f;
+        const float CourtFloor = 6.5f;
         const int West = 0;
         const int East = 1;
 
         CustomsMachine _machine;
         CustomsYard _yard;
-        DryTide _tide;
+        DryTide[] _tides;
+        WaveArena _ledge;
+        WaveArena _island;
         GuardLord _lord;
         GuardLordCourt _court;
         StrikeBell[] _bells;
 
-        static Vector3 At(float x, float z) => new Vector3(x, Floor, z);
+        static Vector3 At(float x, float z) => new Vector3(x, z > 423.4f ? CourtFloor : z > 415f ? Terrace : Floor, z);
 
-        static readonly Vector3 InFrontOfHer = At(12f, 390.8f);
-        static readonly Vector3[] BesideBell = { At(9.3f, 396.8f), At(14.7f, 396.8f) };
+        static readonly Vector3 AtTheDoor = At(24.5f, 425f);
+        static readonly Vector3[] BesideBell = { At(20.4f, 435.8f), At(28.6f, 435.8f) };
 
         IEnumerator Load()
         {
             yield return Load(SceneNames.WarFront);
             _machine = Object.FindAnyObjectByType<CustomsMachine>();
             _yard = Object.FindAnyObjectByType<CustomsYard>();
-            _tide = Object.FindAnyObjectByType<DryTide>();
+            _tides = Object.FindObjectsByType<DryTide>(FindObjectsSortMode.None).OrderBy(tide => tide.transform.position.x).ToArray();
+            _ledge = GameObject.Find("Ledge Crab").GetComponent<WaveArena>();
+            _island = GameObject.Find("Island Crabs").GetComponent<WaveArena>();
             _lord = Object.FindAnyObjectByType<GuardLord>();
             _court = Object.FindAnyObjectByType<GuardLordCourt>();
-            _bells = Object.FindObjectsByType<StrikeBell>(FindObjectsSortMode.None).Where(bell => bell.transform.position.z > 380f).OrderBy(bell => bell.transform.position.x).ToArray();
+            _bells = Object.FindObjectsByType<StrikeBell>(FindObjectsSortMode.None).Where(bell => bell.transform.position.z > 420f).OrderBy(bell => bell.transform.position.x).ToArray();
             yield return For(0.2f);
         }
 
@@ -60,9 +68,8 @@ namespace Echo.Tests.PlayMode
         IEnumerator Strike(TestControls hands, PlayerController player, int bell)
         {
             int before = _bells[bell].Strikes;
-            hands.Stick = bell == West ? Vector2.left : Vector2.right;
+            yield return Face(hands, player, _bells[bell].transform.position);
             yield return Do(hands, Act.Light, () => player.IsAttacking, "A cut");
-            hands.Stick = Vector2.zero;
             yield return Until(() => _bells[bell].Strikes == before + 1, 0.6f, $"Strikes court bell {bell}");
         }
 
@@ -216,64 +223,277 @@ namespace Echo.Tests.PlayMode
             Assert.That(_machine.Brain.Phase, Is.EqualTo(MachinePhase.Waking), "And it can be tried again.");
         }
 
-        // ---- The dry tide -----------------------------------------------------------------------------------------
+        // ---- Quay crabs -------------------------------------------------------------------------------------------
 
-        [UnityTest]
-        public IEnumerator Tide_TheFirstWaveIsHarmless_TheSecondCarriesOnlyWhoItCatches_BackToTheirOwnLedge()
+        IEnumerator MeetTheLedgeCrab()
         {
-            yield return Load();
-            yield return Join();
-            Put(One, At(12f, 373.5f));
-            Put(Two, At(12f, 385.5f));
-            yield return Until(() => _tide.Cycle.Phase == TidePhase.Rising, 1f, "It starts when they come");
-            Put(One, At(12f, 379.5f));
-            Put(Two, At(12f, 385.5f));
-            float health = One.Life.Health.Current;
-            yield return Until(() => _tide.Cycle.Sweeps == 1, 4f, "The first wave passes");
-            Assert.That(_tide.Caught, Is.Zero);
-            Assert.That(One.transform.position.z, Is.EqualTo(379.5f).Within(0.3f));
+            Put(One, At(38.6f, 388f));
+            yield return Until(() => _ledge.Alive.Count == 1, 3f, "A crab comes");
+        }
 
-            Vector3 partner = Two.transform.position;
-            yield return Until(() => _tide.Caught == 1, 6f, "The second one catches them");
-            yield return Frame();
-            Assert.That(One.transform.position.z, Is.EqualTo(373.9f).Within(0.3f), "The south ledge, where they came from.");
-            Assert.That(One.Life.Health.Current, Is.EqualTo(health - 10f).Within(0.1f));
-            Assert.That(Vector3.Distance(Two.transform.position, partner), Is.LessThan(0.1f), "Their partner stays.");
-
-            // From the north ledge they go back north.
-            Put(Two, At(12f, 380f));
-            yield return Until(() => _tide.Caught == 2, 8f, "Player 2, from the north");
-            yield return Frame();
-            Assert.That(Two.transform.position.z, Is.EqualTo(385.1f).Within(0.3f));
+        /// <summary>Holds a crab in front of player 1, who faces it.</summary>
+        static void Place(Enemy enemy, Vector3 position)
+        {
+            var body = enemy.GetComponent<CharacterController>();
+            body.enabled = false;
+            enemy.transform.position = position + Vector3.up * 0.05f;
+            body.enabled = true;
         }
 
         [UnityTest]
-        public IEnumerator Tide_ARunInTheDryTime_OrAJumpOverTheCrest_GetsAcross()
+        public IEnumerator Crab_ItsShellTurnsBladesAndAPlungingSmash_AHeavyBlowFromTheGroundTipsIt()
         {
             yield return Load();
-            Put(One, At(12f, 374f));
-            yield return Until(() => _tide.Cycle.Sweeps == 1, 5f, "The first wave passes");
-            yield return Until(() => _tide.Cycle.Sweeps == 2, 7f, "And one more");
-            yield return WalkTo(Keys, One, At(12f, 385.6f));
-            Assert.That(_tide.Caught, Is.Zero, "Straight across behind it.");
-            Assert.That(Party.CheckpointOrder, Is.EqualTo(4), "The refuge.");
+            yield return MeetTheLedgeCrab();
+            Assert.That(_ledge.GatesClosed, Is.True, "The way over the channel is shut.");
+            Enemy crab = _ledge.Alive[0];
+            float whole = crab.Health.Current;
 
-            Put(One, At(12f, 379.5f));
-            yield return Until(() => _tide.Cycle.Phase == TidePhase.Sweeping && _tide.Cycle.CrestX > 10.6f, 7f, "The next one comes");
-            yield return Do(Keys, Act.Jump, () => One.transform.position.y > Floor + 1.4f, "Jumps");
-            yield return Until(() => _tide.Cycle.Phase == TidePhase.Falling, 3f, "It passes under them");
-            Assert.That(_tide.Caught, Is.Zero, "Over the crest.");
+            // Out of the air: it only rings.
+            Put(One, At(38f, 386.5f));
+            Place(crab, At(38f, 391f)); // too far to strike before the jump
+            yield return Face(Keys, One, crab.transform.position);
+            yield return Do(Keys, Act.Jump, () => One.transform.position.y > Floor + 0.9f, "Jumps");
+            yield return Do(Keys, Act.Heavy, () => One.CurrentAttack == AttackKind.AerialHeavy, "A plunging smash");
+            Place(crab, One.transform.position + Vector3.forward * 1.1f + Vector3.down * (One.transform.position.y - Floor));
+            yield return Until(() => crab.Health.Current < whole, 1.5f, "It lands on the lid");
+            Assert.That(crab.Health.Current, Is.GreaterThan(whole * 0.8f));
+            Assert.That(crab.IsTipped, Is.False);
+
+            // With both feet on the ground: over it goes, and its belly is soft.
+            yield return Until(() => !One.IsAttacking && !One.IsStunned, 2f, "Ready");
+            Put(One, At(38f, 386.5f));
+            Place(crab, At(38f, 387.9f));
+            One.Life.Health.Restore();
+            yield return Face(Keys, One, crab.transform.position);
+            yield return Do(Keys, Act.Heavy, () => One.IsAttacking, "A heavy blow");
+            yield return Until(() => crab.IsTipped, 1f, "It goes over");
+            float tipped = crab.Health.Current;
+            crab.ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f));
+            Assert.That(tipped - crab.Health.Current, Is.EqualTo(15f).Within(0.1f));
+            yield return Until(() => !crab.IsTipped, 4f, "And up again");
+
+            crab.ReceiveHit(new HitInfo(1000f, AttackKind.Light, 0, Vector3.forward, 0f));
+            yield return Until(() => !_ledge.GatesClosed, 2f, "The way is open");
+        }
+
+        [UnityTest]
+        public IEnumerator Crab_TheTideThrowsItOver()
+        {
+            yield return Load();
+            yield return MeetTheLedgeCrab();
+            Put(One, At(40.4f, 388f));
+            Enemy crab = _ledge.Alive[0];
+            float whole = crab.Health.Current;
+            for (float t = 0f; t < 8f && _tides[West].Washed == 0; t += Time.deltaTime)
+            {
+                if (crab.transform.position.x < 44f)
+                {
+                    Place(crab, new Vector3(46f, 0.4f, 388f));
+                }
+
+                yield return Frame();
+            }
+
+            Assert.That(_tides[West].Washed, Is.EqualTo(1));
+            Assert.That(crab.IsTipped, Is.True);
+            Assert.That(crab.Health.Current, Is.LessThan(whole));
+        }
+
+        [UnityTest]
+        public IEnumerator Crabs_HoldTheIslandInTwos_AndOnceBeatenTheyAreGone()
+        {
+            yield return Load();
+            Put(One, At(54.6f, 388f));
+            for (int wave = 0; wave < 2; wave++)
+            {
+                yield return Until(() => _island.Alive.Count == 2, 4f, $"Pair {wave + 1}");
+                Assert.That(_island.GatesClosed, Is.True);
+                foreach (Enemy crab in _island.Alive.ToArray())
+                {
+                    crab.ReceiveHit(new HitInfo(1000f, AttackKind.Light, 0, Vector3.forward, 0f));
+                }
+
+                yield return Until(() => _island.Alive.Count == 0, 1f, "Beaten");
+            }
+
+            yield return Until(() => !_island.GatesClosed, 3f, "The way on is open");
+            yield return For(2f);
+            Assert.That(_island.Alive, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator Crabs_APairHoldsTheHeadlandsPath()
+        {
+            yield return Load();
+            var headland = GameObject.Find("Headland Crabs").GetComponent<WaveArena>();
+            Put(One, new Vector3(43.5f, 3.6f, 414f));
+            yield return Until(() => headland.Alive.Count == 2, 3f, "Two come down");
+            Assert.That(headland.GatesClosed, Is.True);
+            yield return For(1f);
+            foreach (Enemy crab in headland.Alive.ToArray())
+            {
+                Assert.That(crab.transform.position.y, Is.InRange(2f, 5.6f), "On the slope.");
+                crab.ReceiveHit(new HitInfo(1000f, AttackKind.Light, 0, Vector3.forward, 0f));
+            }
+
+            yield return Until(() => !headland.GatesClosed, 3f, "The way up is open");
+        }
+
+        // ---- The coast ---------------------------------------------------------------------------------------------
+
+        void NoFights()
+        {
+            foreach (WaveArena arena in Object.FindObjectsByType<WaveArena>(FindObjectsSortMode.None))
+            {
+                arena.gameObject.SetActive(false);
+            }
+
+            foreach (DryTide tide in _tides)
+            {
+                tide.gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>The trail's middle line with its height, as in Art/Blender/Claude/SaltcoastLand/land.py.</summary>
+        static readonly Vector3[] Trail =
+        {
+            new Vector3(12f, 0.75f, 374.6f), new Vector3(9.3f, 1.5f, 380f), new Vector3(8.3f, 2.9f, 385.6f), new Vector3(11.3f, 3.9f, 391.2f), new Vector3(17.6f, 4.2f, 395f),
+            new Vector3(24.6f, 4f, 394f), new Vector3(30.1f, 2.7f, 391.4f), new Vector3(34.7f, 1.4f, 388.9f), new Vector3(39f, 0.75f, 388f), new Vector3(46f, 0.4f, 388f),
+            new Vector3(56.5f, 0.75f, 388f), new Vector3(57f, 0.4f, 399f), new Vector3(57f, 0.75f, 407f), new Vector3(52.8f, 0.85f, 410.5f), new Vector3(45f, 3.05f, 413.8f),
+            new Vector3(39.2f, 4.2f, 414.6f), new Vector3(32f, 5.2f, 416.4f), new Vector3(25f, 5.5f, 418f), new Vector3(24.5f, 6.5f, 424.2f),
+        };
+
+        [UnityTest]
+        public IEnumerator Coast_ThePathIsSolidGround_FromTheYardToTheCourt()
+        {
+            yield return Load();
+            NoFights();
+            Put(One, new Vector3(12f, Floor, 373f));
+            float health = One.Life.Health.Current;
+            foreach (Vector3 place in Trail)
+            {
+                yield return WalkTo(Keys, One, place);
+                Assert.That(One.transform.position.y, Is.EqualTo(place.y).Within(0.35f), $"The ground at {place}");
+            }
+
+            Assert.That(One.Life.Health.Current, Is.EqualTo(health), "Nobody fell.");
+            Assert.That(_court.State, Is.EqualTo(CourtState.Waiting));
+        }
+
+        [UnityTest]
+        public IEnumerator Coast_ItsEdgeHolds()
+        {
+            yield return Load();
+            NoFights();
+            foreach (Vector3 place in Trail.Take(Trail.Length - 1))
+            {
+                foreach (Vector2 way in new[] { Vector2.up, Vector2.down, Vector2.left, Vector2.right })
+                {
+                    Put(One, place + Vector3.up * 0.1f);
+                    Keys.Stick = way;
+                    yield return For(1f);
+                    Keys.Held = Act.Jump;
+                    yield return For(0.5f);
+                    Keys.Held = Act.None;
+                    Keys.Stick = Vector2.zero;
+                    yield return For(0.25f);
+                    Assert.That(One.transform.position.y, Is.GreaterThan(0.3f), $"From {place} toward {way} to {One.transform.position}");
+                    Assert.That(One.IsGrounded, Is.True, $"From {place} toward {way} to {One.transform.position}");
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Coast_FromTheLookoutTheCourtIsSeen_ButOnlyOnceBothAreThere()
+        {
+            yield return Load();
+            yield return Join();
+            NoFights();
+            var overlook = Object.FindAnyObjectByType<Echo.CameraRig.CameraOverlook>();
+            Vector3 lookout = overlook.transform.position;
+            float level = Camera.main.transform.eulerAngles.x;
+            Put(One, lookout);
+            Put(Two, new Vector3(9.3f, 1.5f, 380f));
+            yield return For(1.5f);
+            Assert.That(overlook.Blend, Is.EqualTo(0f).Within(0.01f), "Their partner still needs the ordinary view.");
+            Put(Two, lookout + Vector3.right * 1.5f);
+            yield return For(3f);
+            Assert.That(overlook.Blend, Is.GreaterThan(0.95f));
+            foreach (Vector3 seen in new[] { One.transform.position, One.transform.position + Vector3.up * 1.8f, Two.transform.position, _lord.transform.position + Vector3.up })
+            {
+                Vector3 view = Camera.main.WorldToViewportPoint(seen);
+                Assert.That(view.z > 0f && view.x > 0f && view.x < 1f && view.y > 0f && view.y < 1f, Is.True, $"On screen: {seen} at {view}");
+            }
+
+            Put(One, new Vector3(39f, Floor, 388f));
+            Put(Two, new Vector3(38f, Floor, 387f));
+            yield return For(4f);
+            Assert.That(overlook.Blend, Is.EqualTo(0f));
+            Assert.That(Camera.main.transform.eulerAngles.x, Is.EqualTo(level).Within(0.5f));
+        }
+
+        // ---- The dry tide -----------------------------------------------------------------------------------------
+
+        [UnityTest]
+        public IEnumerator Tide_CarriesOnlyWhoItCatches_BackToTheirOwnLedge()
+        {
+            yield return Load();
+            yield return Join();
+            DryTide tide = _tides[West];
+            Put(Two, At(50.7f, 385.8f));
+            Put(One, At(41.5f, 390.3f));
+            yield return Until(() => tide.Cycle.Phase == TidePhase.Rising, 1f, "It starts when they come");
+            float health = One.Life.Health.Current;
+            Vector3 partner = Two.transform.position;
+            Put(One, new Vector3(46f, 0.4f, 388f));
+            yield return Until(() => tide.Caught == 1, 5f, "It catches them");
+            yield return Frame();
+            Assert.That(One.transform.position.x, Is.LessThan(42f), "The ledge they came from.");
+            Assert.That(One.transform.position.y, Is.EqualTo(Floor).Within(0.15f));
+            Assert.That(One.Life.Health.Current, Is.EqualTo(health - 10f).Within(0.1f));
+            Assert.That(Vector3.Distance(Two.transform.position, partner), Is.LessThan(0.1f), "Their partner stays.");
+
+            // From the island they go back to the island.
+            Put(Two, new Vector3(46f, 0.4f, 388f));
+            yield return Until(() => tide.Caught == 2, 6f, "Player 2, from the other side");
+            yield return Frame();
+            Assert.That(Two.transform.position.x, Is.GreaterThan(50f));
+        }
+
+        [UnityTest]
+        public IEnumerator Tide_ARunInTheDryTime_OrAJumpOverTheCrest_GetsAcrossEither()
+        {
+            yield return Load();
+            for (int channel = 0; channel < 2; channel++)
+            {
+                DryTide tide = _tides[channel];
+                Vector3 middle = tide.transform.position;
+
+                // The first is crossed eastward, the second northward; both beside the rail, short of the crabs.
+                Vector3 Place(float along, float height) => channel == West ? new Vector3(middle.x + along, height, 385.7f) : new Vector3(54.7f, height, middle.z + along);
+                Put(One, Place(-4.6f, Floor));
+                int sweeps = tide.Cycle.Sweeps;
+                yield return Until(() => tide.Cycle.Sweeps == sweeps + 1, 5f, "A wave passes");
+                yield return WalkTo(Keys, One, Place(4.3f, Floor));
+                Assert.That(tide.Caught, Is.Zero, "Straight across behind it.");
+
+                Put(One, new Vector3(middle.x, 0.4f, middle.z));
+                yield return Until(() => tide.Cycle.Phase == TidePhase.Sweeping && tide.Cycle.CrestX > -1.5f, 7f, "The next one comes");
+                yield return Do(Keys, Act.Jump, () => One.transform.position.y > 0.4f + 1.4f, "Jumps");
+                yield return Until(() => tide.Cycle.Phase == TidePhase.Falling, 3f, "It passes under them");
+                Assert.That(tide.Caught, Is.Zero, "Over the crest.");
+            }
         }
 
         [UnityTest]
         public IEnumerator Tide_NeverKills()
         {
             yield return Load();
-            Put(One, At(12f, 374f));
-            yield return Until(() => _tide.Cycle.Sweeps == 1, 5f, "The first wave passes");
+            Put(One, At(41.5f, 390.3f));
             One.Life.TakeFallDamage(One.Life.Health.Current - 3f);
-            Put(One, At(12f, 379.5f));
-            yield return Until(() => _tide.Caught == 1, 7f, "Caught");
+            Put(One, new Vector3(46f, 0.4f, 388f));
+            yield return Until(() => _tides[West].Caught == 1, 7f, "Caught");
             yield return For(0.3f);
             Assert.That(One.IsDead, Is.False);
             Assert.That(One.Life.Health.Current, Is.EqualTo(1f).Within(0.01f));
@@ -281,20 +501,57 @@ namespace Echo.Tests.PlayMode
 
         // ---- The Guard-lord ---------------------------------------------------------------------------------------
 
+        IEnumerator BeginDuel()
+        {
+            Put(One, AtTheDoor);
+            yield return Until(() => _court.State == CourtState.Fighting, 1f, "It begins");
+        }
+
+        /// <summary>Where someone stands who is this far from her, on the side where there is most room.</summary>
+        Vector3 FromHer(float metres)
+        {
+            Vector3 her = _lord.transform.position;
+            Vector3 way = At(24.5f, 429.6f) - her;
+            way.y = 0f;
+            way = way.magnitude > 0.5f ? way.normalized : Vector3.back;
+            Vector3 place = her + way * metres;
+            place.y = CourtFloor;
+            return place;
+        }
+
+        /// <summary>Keeps player 1 this far from her until she makes this attack; then they are on their own.</summary>
+        IEnumerator Bait(LordPhase attack, float metres)
+        {
+            for (float t = 0f; t < 25f && _lord.Brain.Phase != attack; t += Time.deltaTime)
+            {
+                if (_lord.Brain.Phase == LordPhase.Stalk)
+                {
+                    Put(One, FromHer(metres));
+                }
+
+                One.Life.Health.Restore();
+                yield return Frame();
+            }
+
+            Assert.That(_lord.Brain.Phase, Is.EqualTo(attack));
+        }
+
         [UnityTest]
-        public IEnumerator Duel_WalkingInStartsIt_ShutsTheWayBack_AndBringsThePartnerIn()
+        public IEnumerator Duel_WalkingUpTheStepsStartsIt_ShutsTheWayBack_AndBringsThePartnerIn()
         {
             yield return Load();
             yield return Join();
-            Put(One, At(12f, 386f));
-            Put(Two, At(10f, 385f));
+            Put(One, At(24.5f, 419.2f));
+            Put(Two, At(26.5f, 418f));
             yield return For(0.5f);
             Assert.That(_court.State, Is.EqualTo(CourtState.Waiting));
-            yield return WalkTo(Keys, One, At(12f, 389.8f));
+            yield return WalkTo(Keys, One, AtTheDoor);
+            yield return Frame();
+            Assert.That(One.transform.position.y, Is.EqualTo(CourtFloor).Within(0.1f), "Up the steps.");
             Assert.That(_court.State, Is.EqualTo(CourtState.Fighting));
             Assert.That(_court.Closed, Is.True);
-            Assert.That(_court.Words, Does.StartWith("Clear the quay"));
-            Assert.That(Two.transform.position.z, Is.GreaterThan(388f), "Not shut out.");
+            Assert.That(_court.Words, Is.Not.Empty);
+            Assert.That(Two.transform.position.z, Is.GreaterThan(423.7f), "Not shut out.");
             Assert.That(Vector3.Distance(One.transform.position, Two.transform.position), Is.GreaterThan(0.7f));
             foreach (PlayerController player in Party.Players)
             {
@@ -304,98 +561,110 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Duel_AParriedThrust_LeavesHerOpen_AndAStepAsideMissesIt()
+        public IEnumerator Duel_NobodyIsLeftInPeace_InTheMiddleOrAnywhereElse()
         {
             yield return Load();
-            Put(One, At(12f, 389.8f));
-            yield return Until(() => _court.State == CourtState.Fighting, 1f, "It begins");
-            Put(One, InFrontOfHer);
-            yield return Until(() => _lord.Brain.Phase == LordPhase.Thrust, 4f, "She raises the hook");
+            yield return BeginDuel();
+            foreach (Vector3 place in new[] { At(24.5f, 430.6f), At(18.5f, 424.3f), At(30.5f, 424.3f), BesideBell[West], At(24.5f, 437.1f), At(30.8f, 431.1f) })
+            {
+                Put(One, place);
+                One.Life.Health.Restore();
+                int dealt = _lord.HitsDealt;
+                yield return Until(() => _lord.HitsDealt > dealt, 10f, $"She comes to {place}");
+                yield return Until(() => !One.IsStunned, 3f, "Up again");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Duel_AParriedLunge_LeavesHerOpen()
+        {
+            yield return Load();
+            yield return BeginDuel();
+            yield return Bait(LordPhase.Lunge, 4.3f);
+            yield return Until(() => _lord.Brain.TimeToLunge < 0.1f, 1f, "About to land");
             yield return Face(Keys, One, _lord.transform.position);
-            yield return Until(() => _lord.Brain.TimeToThrust < 0.1f, 1f, "About to land");
             float health = One.Life.Health.Current;
+            int dealt = _lord.HitsDealt;
             Keys.Held = Act.Parry;
-            yield return Until(() => _lord.HitsDealt == 1, 0.5f, "It lands");
+            yield return Until(() => _lord.HitsDealt == dealt + 1, 0.5f, "It lands");
             Keys.Held = Act.None;
             Assert.That(One.Life.Health.Current, Is.EqualTo(health));
             Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Open));
 
             float resolve = _lord.Resolve.Current;
-            yield return Until(() => !One.IsAttacking, 1f, "Free");
-            yield return WalkTo(Keys, One, At(12f, 391.9f));
+            yield return For(0.5f);
+            Put(One, FromHer(1.5f));
             yield return Face(Keys, One, _lord.transform.position);
             yield return Do(Keys, Act.Light, () => One.IsAttacking, "A cut");
             yield return For(0.4f);
             Assert.That(_lord.Resolve.Current, Is.LessThan(resolve));
-
-            for (int tries = 0; tries < 4 && _lord.Brain.Thrusts < 2; tries++)
-            {
-                Put(One, InFrontOfHer);
-                LordPhase was = _lord.Brain.Phase;
-                yield return Until(() => _lord.Brain.Phase == LordPhase.Guard, 5f, $"Guards again after {was}");
-                yield return Until(() => _lord.Brain.Phase != LordPhase.Guard, 4f, "Her next attack");
-            }
-
-            Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Thrust));
-            int dealt = _lord.HitsDealt;
-            yield return For(0.45f);
-            yield return WalkTo(Keys, One, One.transform.position + Vector3.right * 1.6f);
-            yield return Until(() => _lord.Brain.Phase == LordPhase.Guard, 3f, "It is over");
-            Assert.That(_lord.HitsDealt, Is.EqualTo(dealt), "Stepped aside.");
         }
 
         [UnityTest]
-        public IEnumerator Duel_TheSweepPassesUnderAJump_AndHitsWhoeverStands()
+        public IEnumerator Duel_TheHookPassesUnderAJump()
         {
             yield return Load();
-            Put(One, At(12f, 389.8f));
-            yield return Until(() => _court.State == CourtState.Fighting, 1f, "It begins");
-            Put(One, At(12f, 392.1f));
-            yield return Until(() => _lord.Brain.Phase == LordPhase.Sweep, 6f, "The hook goes down");
+            yield return BeginDuel();
+            yield return Bait(LordPhase.Reap, 2f);
             float health = One.Life.Health.Current;
-            yield return Until(() => _lord.Brain.PhaseTime > _lord.Config.SweepFrom - 0.12f, 1f, "It starts round");
-            yield return Do(Keys, Act.Jump, () => One.transform.position.y > Floor + 1.4f, "Jumps");
-            yield return Until(() => _lord.Brain.Phase == LordPhase.Guard, 2f, "It is over");
-            Assert.That(One.Life.Health.Current, Is.EqualTo(health), "It passed under them.");
-
-            One.Life.Health.Restore();
-            for (int tries = 0; tries < 4 && _lord.Brain.Sweeps < 2; tries++)
-            {
-                Put(One, At(12f, 392.1f));
-                yield return Until(() => _lord.Brain.Phase == LordPhase.Guard, 5f, "Guards again");
-                yield return Until(() => _lord.Brain.Phase != LordPhase.Guard, 4f, "Her next attack");
-                One.Life.Health.Restore();
-            }
-
-            Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Sweep));
-            yield return Until(() => _lord.Brain.PhaseTime > _lord.Config.SweepFrom + _lord.Config.SweepLength, 2f, "It has gone round");
-            Assert.That(One.Life.Health.Current, Is.LessThan(100f));
+            int dealt = _lord.HitsDealt;
+            yield return Until(() => _lord.Brain.PhaseTime > _lord.Config.Reap.HitFrom - 0.1f, 1f, "It starts round");
+            yield return Do(Keys, Act.Jump, () => One.transform.position.y > CourtFloor + 1.4f, "Jumps");
+            yield return Until(() => _lord.Brain.Phase != LordPhase.Reap, 2f, "It is over");
+            Assert.That(_lord.HitsDealt, Is.EqualTo(dealt), "It passed under them.");
+            Assert.That(One.Life.Health.Current, Is.EqualTo(health));
         }
 
         IEnumerator ToTheWard()
         {
-            Put(One, At(12f, 389.8f));
-            yield return Until(() => _court.State == CourtState.Fighting, 1f, "It begins");
+            yield return BeginDuel();
             Put(One, BesideBell[West]);
-            _lord.ReceiveHit(new HitInfo(_lord.Resolve.Current * 0.55f, AttackKind.Light, 0, Vector3.forward, 0f));
-            yield return Until(() => _lord.IsWarded, 5f, "The ward goes up");
+            _lord.ReceiveHit(new HitInfo(_lord.Resolve.Current * 0.4f, AttackKind.Light, 0, Vector3.forward, 0f));
+            yield return Until(() => _lord.IsWarded, 6f, "The ward goes up");
+            One.Life.Health.Restore();
+            yield return Until(() => !One.IsStunned && !One.IsAttacking, 2f, "On their feet");
+            Put(One, BesideBell[West]);
             float resolve = _lord.Resolve.Current;
             _lord.ReceiveHit(new HitInfo(50f, AttackKind.Heavy, 0, Vector3.forward, 0f));
             Assert.That(_lord.Resolve.Current, Is.EqualTo(resolve), "No blow lands.");
         }
 
         [UnityTest]
-        public IEnumerator Duel_Together_BothBellsBreakTheWard()
+        public IEnumerator Duel_BehindTheWard_HerRingsOfWaterMustBeJumped()
+        {
+            yield return Load();
+            yield return ToTheWard();
+            var place = At(24.5f, 426.3f);
+            Put(One, place);
+            int dealt = _lord.HitsDealt;
+            yield return Until(() => _lord.HitsDealt == dealt + 1, 5f, "Whoever stands is caught");
+            yield return Until(() => !One.IsStunned, 2f, "Up again");
+            Put(One, place);
+            dealt = _lord.HitsDealt;
+            RingWaves waves = _lord.Waves;
+            bool Coming() => Enumerable.Range(0, waves.Count).Any(i => waves.Radius(i) > 2.7f && waves.Radius(i) < 3.3f);
+            yield return Until(Coming, 5f, "The next one");
+            Keys.Held = Act.Jump; // held: as high and long as it goes
+            yield return For(0.5f);
+            Keys.Held = Act.None;
+            Assert.That(_lord.HitsDealt, Is.EqualTo(dealt), "It runs through under them.");
+        }
+
+        [UnityTest]
+        public IEnumerator Duel_Together_BothBellsSilencedBreakTheWard()
         {
             yield return Load();
             yield return Join();
             yield return ToTheWard();
             Put(Two, BesideBell[East]);
-            yield return For(0.3f);
-            Assert.That(_court.Words, Does.Contain("both bells"));
+            yield return For(0.1f);
+            Assert.That(_court.Feeds(West) && _court.Feeds(East), Is.True);
+            Assert.That(_court.Words, Does.Contain("both"));
             yield return Strike(Keys, One, West);
+            yield return Frame();
+            Assert.That(_court.Feeds(West), Is.False, "It has gone quiet.");
+            Assert.That(_court.Words, Does.Contain("other bell"));
             Assert.That(_lord.IsWarded, Is.True, "One is not enough.");
-            yield return For(0.15f);
             yield return Strike(Pad, Two, East);
             Assert.That(_lord.IsWarded, Is.False);
             Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Open));
@@ -405,51 +674,69 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Duel_Alone_AnEchoRingsTheOtherBell()
+        public IEnumerator Duel_Alone_ARunFromBellToBell_OrAnEchoAtTheOther()
         {
             yield return Load();
             yield return ToTheWard();
-            yield return For(0.3f);
-            yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
             yield return Strike(Keys, One, West);
             yield return Until(() => !One.IsAttacking, 1f, "The cut ends");
             yield return WalkTo(Keys, One, BesideBell[East]);
-            yield return Until(() => _bells[West].Strikes == 2, 4f, "The echo rings it again");
-            yield return For(0.2f);
+            yield return Strike(Keys, One, East);
+            Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Open), "Run.");
+
+            _lord.ReceiveHit(new HitInfo(_lord.Config.MaxResolve * 0.3f, AttackKind.Light, 0, Vector3.forward, 0f));
+            yield return Until(() => _lord.IsWarded, 8f, "Again");
+            One.Life.Health.Restore();
+            yield return Until(() => !One.IsStunned, 2f, "On their feet");
+            Put(One, BesideBell[West]);
+            int before = _bells[West].Strikes;
+            yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
+            yield return Strike(Keys, One, West);
+            yield return Until(() => !One.IsAttacking, 1f, "The cut ends");
+            Put(One, BesideBell[East]);
+            yield return Until(() => _bells[West].Strikes == before + 2, 4f, "The echo rings it again");
             Assert.That(_lord.IsWarded, Is.True, "In time.");
             yield return Strike(Keys, One, East);
-            Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Open));
+            Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Open), "Echo.");
         }
 
         [UnityTest]
-        public IEnumerator Duel_TheWardEndsByItself()
+        public IEnumerator Duel_TheWardSinksByItself()
         {
             yield return Load();
             yield return ToTheWard();
-            yield return Until(() => !_lord.IsWarded, _lord.Config.WardTime + 0.5f, "Nobody has to know about the bells");
-            Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Guard));
+            for (float t = 0f; t < _lord.Config.WardTime + 0.5f && _lord.IsWarded; t += Time.deltaTime)
+            {
+                One.Life.Health.Restore();
+                yield return Frame();
+            }
+
+            Assert.That(_lord.IsWarded, Is.False, "Nobody has to know about the bells.");
             float resolve = _lord.Resolve.Current;
             _lord.ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f));
             Assert.That(_lord.Resolve.Current, Is.LessThan(resolve));
         }
 
         [UnityTest]
-        public IEnumerator Duel_AWipe_StartsHerOver_AndThePartyInTheRefuge()
+        public IEnumerator Duel_AWipe_StartsHerOver_AndThePartyAtTheFootOfTheSteps()
         {
             yield return Load();
-            Put(One, At(12f, 385.6f));
+            Put(One, At(24.5f, 418f));
             yield return For(0.3f);
-            yield return WalkTo(Keys, One, At(12f, 389.8f));
+            Assert.That(Party.CheckpointOrder, Is.EqualTo(7));
+            yield return WalkTo(Keys, One, AtTheDoor);
+            yield return Until(() => _court.State == CourtState.Fighting, 1f, "It begins");
             _lord.ReceiveHit(new HitInfo(60f, AttackKind.Light, 0, Vector3.forward, 0f));
             yield return Fall(One);
             Assert.That(_court.State, Is.EqualTo(CourtState.Waiting));
             Assert.That(_court.Closed, Is.False);
             yield return Until(() => !One.IsDead, 8f, "Back on their feet");
-            Assert.That(One.transform.position.z, Is.EqualTo(385.6f).Within(1f));
+            Assert.That(One.transform.position.z, Is.EqualTo(418f).Within(1f));
             Assert.That(_lord.Resolve.Fraction, Is.EqualTo(1f));
+            Assert.That(_lord.transform.position.z, Is.EqualTo(430.6f).Within(0.1f), "Back in the middle.");
             Assert.That(_court.Wipes, Is.EqualTo(1));
-            yield return WalkTo(Keys, One, At(12f, 389.8f));
-            Assert.That(_court.State, Is.EqualTo(CourtState.Fighting), "And it can be tried again.");
+            yield return WalkTo(Keys, One, AtTheDoor);
+            yield return Until(() => _court.State == CourtState.Fighting, 1f, "And it can be tried again");
         }
 
         [UnityTest]
@@ -457,12 +744,10 @@ namespace Echo.Tests.PlayMode
         {
             yield return Load();
             Assert.That(Object.FindAnyObjectByType<StageExit>(), Is.Null);
-            Put(One, At(12f, 389.8f));
-            yield return Until(() => _court.State == CourtState.Fighting, 1f, "It begins");
+            yield return ToTheWard();
+            _lord.SilenceBells();
             _lord.ReceiveHit(new HitInfo(_lord.Resolve.Current - 1f, AttackKind.Light, 0, Vector3.forward, 0f));
-            yield return Until(() => _lord.IsWarded, 5f, "The ward goes up");
-            Assert.That(_lord.RingBells(), Is.True);
-            Put(One, At(12f, 391.9f));
+            Put(One, FromHer(1.5f));
             yield return Face(Keys, One, _lord.transform.position);
             yield return Do(Keys, Act.Light, () => One.IsAttacking, "The last cut");
             yield return Until(() => _lord.IsDisarmed, 0.6f, "Disarmed");
@@ -473,8 +758,8 @@ namespace Echo.Tests.PlayMode
             yield return For(3f);
             Assert.That(One.Life.Health.Current, Is.EqualTo(health), "She is done.");
             Assert.That(_lord.gameObject.activeInHierarchy, Is.True, "And still there.");
-            yield return WalkTo(Keys, One, At(14f, 394f));
-            yield return WalkTo(Keys, One, At(12.5f, 397.4f));
+            Put(One, At(26.5f, 431.6f));
+            yield return WalkTo(Keys, One, At(25f, 435.7f));
             Assert.That(Object.FindAnyObjectByType<StageExit>().Message, Does.Contain("end of the build"));
         }
     }

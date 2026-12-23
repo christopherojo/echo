@@ -1,9 +1,10 @@
 using Echo.Combat;
 using Echo.Player;
+using UnityEngine;
 
 namespace Echo.Enemies
 {
-    /// <summary>The gold glint on a melee enemy's or the Bulwark's blade just before a hit that can be parried.</summary>
+    /// <summary>The gold glint on a melee enemy's or the Bulwark's blade (or claw) just before a hit that can be parried.</summary>
     public sealed partial class Enemy
     {
         StarFlash _glint;
@@ -15,7 +16,7 @@ namespace Echo.Enemies
         void CreateGlint()
         {
             _blade = GetComponent<SwordTrail>();
-            if (_glintMaterial != null && _blade != null)
+            if (_glintMaterial != null && (_blade != null || _claws.Length > 0))
             {
                 _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
             }
@@ -44,7 +45,14 @@ namespace Echo.Enemies
                 lead = ((BossConfig)_config).ParryCueTime;
             }
 
-            ParryCue.Show(_glint, _blade.Tip, timeToHit, lead);
+            ParryCue.Show(_glint, _blade != null ? _blade.Tip : _claws[Mathf.Min((int)_melee.Attack, _claws.Length - 1)].position, timeToHit, lead);
+            for (int i = 0; i < _claws.Length; i++)
+            {
+                if (_claws[i].TryGetComponent(out TrailRenderer trail))
+                {
+                    trail.emitting = IsSwinging && i == (int)_melee.Attack;
+                }
+            }
         }
     }
 }

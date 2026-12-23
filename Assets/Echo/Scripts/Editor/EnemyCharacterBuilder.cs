@@ -19,10 +19,10 @@ namespace Echo.Editor
         public const string Root = "Assets/Echo/Art/Characters/Enemies";
         public const string SpeedParameter = "ClipSpeed";
         const string Source = "Art/Blender/Claude";
-        public static readonly string[] Names = { "Lunger", "Spitter", "Bulwark" };
+        public static readonly string[] Names = { "Lunger", "Spitter", "Bulwark", "QuayCrab" };
 
         // Clips that loop; every other clip plays once and holds its last pose.
-        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Move", "Charge" };
+        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Move", "Charge", "Flipped" };
 
         static string ModelPath(string name) => $"{Root}/{name}/{name}.fbx";
         static string AnimationsPath(string name) => $"{Root}/{name}/{name}_Animations.fbx";

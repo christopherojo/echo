@@ -1,0 +1,108 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Echo.Bosses
+{
+    /// <summary>
+    /// Shows one ring of <see cref="RingWaves"/>: a low breaker with a foam lip running outward. Its mesh is laid out anew
+    /// every frame, and it ends at the court's walls.
+    /// </summary>
+    public sealed class WaterRing
+    {
+        const int Segments = 72;
+
+        // Across the wave from its front to its trail: metres ahead of the crest, and height as a share of the crest's.
+        static readonly Vector2[] Profile =
+        {
+            new Vector2(0.42f, 0f), new Vector2(0.30f, 0.42f), new Vector2(0.16f, 0.86f), new Vector2(0f, 1f),
+            new Vector2(-0.18f, 0.72f), new Vector2(-0.55f, 0.22f), new Vector2(-1.15f, 0.03f),
+        };
+
+        // The strips from the second to the fifth point are foam.
+        const int FoamFrom = 1, FoamTo = 4;
+
+        readonly GameObject _object;
+        readonly Mesh _mesh;
+        readonly Vector3[] _points = new Vector3[(Segments + 1) * Profile.Length];
+        readonly Rect _ground;
+        readonly float _floor;
+        readonly float _crest;
+
+        /// <param name="ground">It is only shown inside this (x, z).</param>
+        /// <param name="crest">Height of the crest (m).</param>
+        public WaterRing(Transform parent, Material water, Material foam, Rect ground, float floor, float crest)
+        {
+            _ground = ground;
+            _floor = floor;
+            _crest = crest;
+            _mesh = new Mesh { name = "Water Ring" };
+            _mesh.MarkDynamic();
+            _mesh.vertices = _points;
+            _mesh.subMeshCount = 2;
+            var body = new List<int>();
+            var lip = new List<int>();
+            int across = Profile.Length;
+            for (int s = 0; s < Segments; s++)
+            {
+                for (int p = 0; p < across - 1; p++)
+                {
+                    int a = s * across + p, b = a + across;
+                    (p >= FoamFrom && p < FoamTo ? lip : body).AddRange(new[] { a, a + 1, b, b, a + 1, b + 1 });
+                }
+            }
+
+            _mesh.SetTriangles(body, 0);
+            _mesh.SetTriangles(lip, 1);
+            _object = new GameObject("Water Ring", typeof(MeshFilter), typeof(MeshRenderer));
+            _object.transform.SetParent(parent, false);
+            _object.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            _object.GetComponent<MeshFilter>().sharedMesh = _mesh;
+            var renderer = _object.GetComponent<MeshRenderer>();
+            renderer.sharedMaterials = new[] { water, foam };
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            _object.SetActive(false);
+        }
+
+        public bool Shown => _object.activeSelf;
+        public void Hide() => _object.SetActive(false);
+
+        /// <param name="strength">1 full height, 0 flat.</param>
+        public void Show(Vector2 centre, float radius, float strength)
+        {
+            int across = Profile.Length;
+            for (int s = 0; s <= Segments; s++)
+            {
+                float angle = s * Mathf.PI * 2f / Segments;
+                var way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
+
+                // The lip runs a little ahead here and behind there, so it reads as water.
+                float ragged = 0.09f * Mathf.Sin(angle * 9f + radius * 2f) + 0.06f * Mathf.Sin(angle * 17f - radius * 3f);
+                float edge = Edge(centre, way);
+                for (int p = 0; p < across; p++)
+                {
+                    float out_ = Mathf.Clamp(radius + Profile[p].x + ragged, 0.05f, edge);
+                    float high = radius + ragged >= edge ? 0f : Profile[p].y * _crest * strength * (0.9f + ragged);
+                    _points[s * across + p] = new Vector3(centre.x + way.x * out_, _floor + 0.03f + high, centre.y + way.y * out_);
+                }
+            }
+
+            _mesh.vertices = _points;
+            _mesh.RecalculateNormals();
+            _mesh.RecalculateBounds();
+            _object.SetActive(true);
+        }
+
+        float Edge(Vector2 from, Vector2 way)
+        {
+            float x = way.x > 0.001f ? (_ground.xMax - from.x) / way.x : way.x < -0.001f ? (_ground.xMin - from.x) / way.x : float.MaxValue;
+            float y = way.y > 0.001f ? (_ground.yMax - from.y) / way.y : way.y < -0.001f ? (_ground.yMin - from.y) / way.y : float.MaxValue;
+            return Mathf.Max(0f, Mathf.Min(x, y));
+        }
+
+        public void Destroy()
+        {
+            Object.Destroy(_mesh);
+        }
+    }
+}

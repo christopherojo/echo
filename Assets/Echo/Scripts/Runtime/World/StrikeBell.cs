@@ -28,6 +28,9 @@ namespace Echo.World
 
         public int Strikes { get; private set; }
 
+        /// <summary>It swings by itself, as if somebody pulled its rope.</summary>
+        public bool Tolling { get; set; }
+
         /// <summary>Not a foe: it earns no echo charge, and an echo keeps to its recorded path beside it.</summary>
         public bool IsFoe => false;
 
@@ -47,6 +50,13 @@ namespace Echo.World
 
         void Update()
         {
+            if (Tolling)
+            {
+                _bell.localRotation = _rest * Quaternion.Euler(_swing * Mathf.Sin(Time.time * _rate * Mathf.PI * 2f), 0f, 0f);
+                _sinceStrike = Mathf.Min(_sinceStrike, _settleTime * 0.5f); // settles once it stops
+                return;
+            }
+
             if (_sinceStrike >= _settleTime)
             {
                 return;

@@ -1,19 +1,21 @@
+using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
 using UnityEngine;
 
 namespace Echo.Enemies
 {
-    /// <summary>The Bulwark's half of <see cref="Enemy"/>: its attacks, leap, wall detection and markers.</summary>
+    /// <summary>The Bulwark's half of <see cref="Enemy"/>: its attacks, leap, wall detection and the dust they raise.</summary>
     public sealed partial class Enemy
     {
         static readonly Color StunnedTint = new Color(0.25f, 0.25f, 0.3f);
-        const float MarkerHeight = 0.03f;
 
         bool _leaping;
         Vector3 _leapStart;
         Vector3 _leapLanding;
         BossState _lastBossState;
+        DustCloud _dust;
+        bool _swept;
 
         void TickBoss(float dt, in EnemySenses senses)
         {
@@ -47,11 +49,7 @@ namespace Echo.Enemies
                 {
                     float t = _boss.LeapProgress;
                     transform.position = Vector3.Lerp(_leapStart, _leapLanding, t) + Vector3.up * (config.SlamLeapHeight * 4f * t * (1f - t));
-                    if (_slamMarker != null)
-                    {
-                        // The marker is a child, so pin it to the landing spot as the body moves.
-                        _slamMarker.transform.SetPositionAndRotation(_leapLanding + Vector3.up * MarkerHeight, Quaternion.identity);
-                    }
+                    _dust?.Gust(_leapLanding, config.SlamRadius, t, dt);
                 }
                 else
                 {
@@ -60,6 +58,8 @@ namespace Echo.Enemies
                     FinishLeap();
                     if (landed)
                     {
+                        _dust?.Ring(_leapLanding, config.SlamRadius, 60, 0.95f);
+                        CameraShake.Add(0.7f);
                         SlamImpact(config);
                     }
                 }
@@ -81,10 +81,7 @@ namespace Echo.Enemies
                 HitPlayersInBox(config.ChargeHitboxCenter, config.ChargeHitboxSize, config.ChargeDamage, config.ChargeKnockback, parryable: false);
             }
 
-            if (_chargeMarker != null)
-            {
-                _chargeMarker.SetActive(_boss.State == BossState.ChargeWindup);
-            }
+            StirDust(config, dt);
 
             if (_visual != null && !_animated)
             {
@@ -105,12 +102,6 @@ namespace Echo.Enemies
 
             _leaping = true;
             _characterController.enabled = false;
-            if (_slamMarker != null)
-            {
-                _slamMarker.SetActive(true);
-                _slamMarker.transform.SetPositionAndRotation(_leapLanding + Vector3.up * MarkerHeight, Quaternion.identity);
-                _slamMarker.transform.localScale = new Vector3(config.SlamRadius * 2f, 0.02f, config.SlamRadius * 2f);
-            }
         }
 
         void FinishLeap()
@@ -130,10 +121,6 @@ namespace Echo.Enemies
 
             transform.position = position;
             _characterController.enabled = true;
-            if (_slamMarker != null)
-            {
-                _slamMarker.SetActive(false);
-            }
         }
 
         bool LandingBlocked(Vector3 landing)
@@ -216,17 +203,45 @@ namespace Echo.Enemies
             }
         }
 
-        void HideBossMarkers()
+        void CreateBossDust()
         {
-            if (_slamMarker != null)
+            if (_boss != null && _debrisMaterial != null)
             {
-                _slamMarker.SetActive(false);
+                _dust = new DustCloud(null, _debrisMaterial, new Color(0.92f, 0.87f, 0.8f), new Color(0.66f, 0.6f, 0.56f));
+            }
+        }
+
+        /// <summary>Its weight on the ground: feet that scrape before a charge, the trail of the charge, the maul's sweep (D49).</summary>
+        void StirDust(BossConfig config, float dt)
+        {
+            if (_dust == null)
+            {
+                return;
             }
 
-            if (_chargeMarker != null)
+            Vector3 feet = transform.position;
+            Vector3 ahead = transform.forward, right = transform.right;
+            if (_boss.State == BossState.ChargeWindup && UnityEngine.Random.value < dt * 24f)
             {
-                _chargeMarker.SetActive(false);
+                Vector3 foot = feet + right * UnityEngine.Random.Range(-0.6f, 0.6f);
+                _dust.Throw(foot, foot - ahead * UnityEngine.Random.Range(1f, 2.2f) + Vector3.up * 0.2f, 0.6f, 0.6f);
             }
+            else if (_boss.State == BossState.Charge)
+            {
+                float half = config.ChargeHitboxSize.x * 0.5f;
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector3 at = feet + right * UnityEngine.Random.Range(-half, half);
+                    _dust.Throw(at, at - ahead * UnityEngine.Random.Range(0.2f, 0.9f) + Vector3.up * UnityEngine.Random.Range(0.1f, 0.4f), 0.75f, 0.8f);
+                }
+            }
+            else if (_boss.State == BossState.Sweep && !_swept)
+            {
+                float reach = config.SweepHitboxCenter.z + config.SweepHitboxSize.z * 0.5f;
+                _dust.Fan(feet, ahead, Mathf.Min(85f, Mathf.Atan2(config.SweepHitboxSize.x * 0.5f, reach) * Mathf.Rad2Deg), reach, 40, 0.75f);
+            }
+
+            _swept = _boss.State == BossState.Sweep;
         }
 
         Color BossFlash()

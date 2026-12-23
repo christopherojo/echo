@@ -18,6 +18,9 @@ Built on 2026-12-22 because the owner found the in-game characters and boss pit 
 | Saltcoast market: street, steps, houses, salt gate and its wheel, salt pans, harbour and boats, stalls and goods | `41-saltcoast-market.png`, `saltcoast/01-market.png` | `Art/Blender/Claude/Market/` | 277,342 in 17 modules | [Market.jpg](Market.jpg) (in game) |
 | Fishmonger, customer, porter and salt worker, with ten clips | `41-saltcoast-market.png`, `saltcoast/01-market.png` | `Art/Blender/Claude/Residents/` | 6,162, 7,094, 6,670 and 7,448 | [Residents.jpg](Residents.jpg) (in game) |
 | Echo spring: stone basin, pool and brass bowl | none; made to match your tide lock kit and sheet `03-twin-bells` | `Art/Blender/Claude/Spring/` | 3,160 + 312 water | [Spring.jpg](Spring.jpg) (in game) |
+| Saltcoast's land past the salt gate, as one piece (D51): ground, cliffs, old road, court and yard floors, town, plants and sea | `saltcoast/03` to `06` | `Art/Blender/Claude/SaltcoastLand/` | about 417,000 in 6 modules | [SaltcoastLand.jpg](SaltcoastLand.jpg) (in game) |
+| Guard-lord: your model with thirteen new takes | `saltcoast/06-guard-lord.png` | `Art/Blender/Claude/GuardLord/` | yours, unchanged | [GuardLord.jpg](GuardLord.jpg) (in game) |
+| Quay crab with fifteen clips | none; made to match your customs machine | `Art/Blender/Claude/QuayCrab/` | 11,960 | [QuayCrab.jpg](QuayCrab.jpg) (in game) |
 | Travel picture and running silhouettes | `docs/gameplay/broken-river.md` | `Art/Blender/Claude/TravelCard/` | pictures only | [TravelCard.jpg](TravelCard.jpg) |
 
 The guard was 150,512 faces before; it is now about a tenth of that.
@@ -44,6 +47,8 @@ Your layered guard (002-cast-v2, `Art/Blender/OpeningCast/Layered/`) is a second
 - **Silent Road:** the road and cliff are straighter than sheet 09, and the lighthouse stands beside the terrace, not at the end of the road.
 - **Overlook:** the gate stands open, with its barrier raised beside it.
 - **Sentry:** he stands on the terrace, beside the gate.
+- **Saltcoast's land:** the salt pans of sheet 05 are only at the market's side; the flats here are sand and wet rock. The court is a square terrace with round tile rings, not a round one, and there is no red wedge on it (the owner has ruled those out, D49).
+- **Quay crab, weak spots:** its upper legs cut into the rim of the shell in some clips, the hook is partly hidden in the wide cut's wind-up, and its brass is cleaner than your machine's.
 - **Market:** the street is straighter and wider than sheet 41, so two players and the camera have room. There are four people, not a crowd. The salt gate is shut, because the build ends there.
 
 ## Your models that these replace in the game

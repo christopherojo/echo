@@ -25,13 +25,13 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Alpha: 0.55
+    - _Alpha: 0.6
     - _DstBlend: 10
     - _Shade: 1
     - _SrcBlend: 5
     - _Strength: 2
     - _ZWrite: 0
     m_Colors:
-    - _BaseColor: {r: 1, g: 0.5, b: 0.42, a: 1}
+    - _BaseColor: {r: 1, g: 0.93, b: 0.8, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

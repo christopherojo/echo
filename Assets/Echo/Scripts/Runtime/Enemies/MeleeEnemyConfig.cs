@@ -121,6 +121,25 @@ namespace Echo.Enemies
         [Tooltip("Speed while circling or backing off (m/s).")]
         [Min(0f)] public float CircleSpeed = 1.6f;
 
+        [Tooltip("Ground speed at which its walking take keeps pace (m/s).")]
+        [Min(0.1f)] public float Stride = EnemyMotions.LungerStride;
+
+        [Header("Shell")]
+        [Tooltip("Share of a blow's damage that gets through while it is on its feet. 1: it has no shell. A heavy blow from the ground, " +
+            "a parry or a wave tips a shelled one over; a plunging smash only lands on its lid.")]
+        [Range(0f, 1f)] public float ShellDamage = 1f;
+
+        [Tooltip("How long it lies on its back, rocking up again included (s).")]
+        [Min(0f)] public float TippedTime = 2.8f;
+
+        [Tooltip("The last part of that: rocking back onto its feet (s).")]
+        [Min(0f)] public float RightingTime = 0.5f;
+
+        [Tooltip("Blows on its belly do this many times their damage.")]
+        [Min(0f)] public float BellyDamage = 1.5f;
+
+        public bool HasShell => ShellDamage < 1f;
+
         public MeleeAttack Lunge => new MeleeAttack
         {
             WindupTime = WindupTime,
