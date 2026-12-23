@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9f53813463a23c346a0633293108db9d, type: 3}
+  m_Name: Woodcutter
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Greenwood.WoodcutterConfig
+  MaxHealth: 110
+  AppearRange: 8.5
+  NoticeRange: 3.2
+  Pause: 0.9
+  LoopPause: 1.4
+  TurnSpeed: 200
+  Aim: 12
+  TurnUntil: 0.6667
+  DrawTurnSpeed: 90
+  SwingFrom: 0.8667
+  SwingAngles:
+  - 63.8
+  - 56.1
+  - 37.9
+  - 16.4
+  - -1.2
+  - -8.6
+  - -15
+  - -30.5
+  - -49.2
+  - -65.2
+  - -72
+  SwingRate: 30
+  CentreTime: 1
+  ParryCueTime: 0.3
+  FollowThroughTo: 1.4
+  HangTime: 0.7
+  StrokeTake: 1.9333
+  Reach: 2.2
+  ClearHeight: 1.1
+  Damage: 24
+  Knockback: 10
+  AnswerTime: 0.25
+  AnswerFrom: 0.3667
+  AnswerTurnSpeed: 900
+  BrokenTime: 1.9
+  BreakFrom: 0.3667
+  BreakTo: 0.5333
+  FormTime: 1.2667
+  RestTime: 1.4333

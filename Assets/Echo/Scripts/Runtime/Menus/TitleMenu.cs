@@ -41,6 +41,7 @@ namespace Echo.Menus
             _root.AddButton("Combat Arena", () => SceneManager.LoadScene(SceneNames.Arena));
             _root.AddButton("Training Ground", () => SceneManager.LoadScene(SceneNames.Training));
             _root.AddButton("Twin Bells (test)", () => SceneManager.LoadScene(SceneNames.TideLock));
+            _root.AddButton("Greenwood (test)", () => SceneManager.LoadScene(SceneNames.Greenwood));
             _root.AddButton(SettingsPanel.Name, () => _stack.Push(settings));
             _root.AddButton(ControlsPanel.Name, () => _stack.Push(controls));
             _root.AddButton("Quit", Quit);

@@ -17,5 +17,8 @@ namespace Echo.Menus
 
         /// <summary>The twin bells on their own, to test the planted echo as a puzzle. Not part of the campaign.</summary>
         public const string TideLock = "TideLock";
+
+        /// <summary>Greenwood's settlement road (D60). Not part of the campaign.</summary>
+        public const string Greenwood = "Greenwood";
     }
 }

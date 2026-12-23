@@ -566,5 +566,18 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Every new enemy and boss** is checked by repeating only this move. If that wins without trouble, the enemy isn't finished.
 - **How to fix it is still open.** Change one thing at a time and playtest it.
 
+## D60 — Greenwood's settlement road, a test stage with one enemy (2026-12-22, awaiting art review and playtest)
+- **Source:** the task "first playable piece of Greenwood", with ChatGPT's brief in `docs/gameplay/greenwood/` and its kits `Art/Blender/Greenwood/Approach` and `Cutter`. Pictures from the game: `docs/playtests/greenwood/`.
+- **Its own scene, not the campaign.** `Assets/Echo/Scenes/Greenwood.unity`, on the title screen as "Greenwood (test)". The order of the regions stays open. Rebuild it with `-executeMethod Echo.Editor.GreenwoodSceneBuilder.Build`.
+- **The road:** entry (Z 0), log court (Z 8 to 16), then two ways up to the stump court (Z 24 to 32): the main stairs, or the east loop past the waterwheel. The shut gate to the Root Hall stands at Z 39 and says that the build ends there. Checkpoints: lower court (Z 11.5) and head of the stairs (Z 25.4).
+- **Every open edge has a rail** and an invisible wall 0.2 m inside it. A test runs and jumps at each one.
+- **The woodcutter** (`Woodcutter.asset`) is an echo of one moment: he goes on felling a tree that is long gone, whether or not anyone is there. He never leaves his spot. You can walk past him on the court's east side, and nothing asks you to beat him.
+  - He turns to whoever comes within 3.2 m, one player after the other. The kit's README says he should not turn; that is for the Root Hall. Here, an enemy who only hits the air beside you would be no enemy.
+  - His stroke takes 0.87 s to draw back and reaches 2.2 m. Step out of it, jump it or parry it. A miss leaves him hanging over it for a little over a second. A parry throws him open for 1.9 s.
+  - **No red mark (D49).** His body draws back, the gold glint counts down, the chips of his long work lie as far as the axe reaches, and the stroke throws them up along its way. D49 is a rule for bosses; it is used here because the reason is the same.
+  - **The jumping heavy alone doesn't beat him (D48).** While his axe is up he catches any heavy blow ("caught!") and swings back within 0.25 s, before the striker can move. Light cuts get through. Heavy blows land after a miss or a parry. A test that only jumps and strikes heavily loses with him at 80 of 110 health; one that steps back and cuts beats him in three openings.
+- **The forest is my own kit** (`Art/Blender/Claude/Greenwood/build.py`): ground, running stream, rocks, plants, rails, flume, lanterns, banners, gate, broken light and sun shafts. It replaces the settlement kit's rails, flat stream and whole cedars. The kit's wheel is 1.35 times its size and stands higher, because only its rim showed over the road. Its four plank colours are nearer to each other.
+- **Not built:** the lift rescue, the Root Hall, the Stag, any story text or reward, people, sound.
+
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

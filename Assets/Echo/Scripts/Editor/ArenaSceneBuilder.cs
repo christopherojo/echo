@@ -195,6 +195,11 @@ namespace Echo.Editor
                 scenes.Add(new EditorBuildSettingsScene(TideLockSceneBuilder.ScenePath, true));
             }
 
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(GreenwoodSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(GreenwoodSceneBuilder.ScenePath, true));
+            }
+
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 

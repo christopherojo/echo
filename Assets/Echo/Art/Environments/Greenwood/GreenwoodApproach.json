@@ -1,0 +1,793 @@
+{
+  "unity": [
+    {
+      "module": "GW_Stream",
+      "position": [
+        1,
+        -4.6,
+        17
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Span",
+      "position": [
+        0,
+        0,
+        4
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rise",
+      "position": [
+        0,
+        0,
+        20
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Span",
+      "position": [
+        0,
+        2,
+        36
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        -1.93,
+        0,
+        2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        -1.93,
+        0,
+        6
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        -1.93,
+        2,
+        34
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        -1.93,
+        2,
+        38
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        1.93,
+        0,
+        2
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        1.93,
+        0,
+        6
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        1.93,
+        2,
+        34
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        1.93,
+        2,
+        38
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Court",
+      "position": [
+        0,
+        0,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Landing",
+      "position": [
+        6,
+        0,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Step",
+      "position": [
+        9,
+        0,
+        12
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "GW_Landing",
+      "position": [
+        12,
+        0,
+        12
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Lodge",
+      "position": [
+        -6.07,
+        0,
+        12
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        7,
+        0,
+        10.08
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        13.94,
+        0,
+        10
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        7,
+        0,
+        13.92
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        13.94,
+        0,
+        14
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Step",
+      "position": [
+        12,
+        0,
+        15
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Court",
+      "position": [
+        0,
+        2,
+        28
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Landing",
+      "position": [
+        6,
+        2,
+        28
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Step",
+      "position": [
+        9,
+        2,
+        28
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "GW_Landing",
+      "position": [
+        12,
+        2,
+        28
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Lodge",
+      "position": [
+        -6.07,
+        2,
+        28
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        7,
+        2,
+        26.08
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        13.94,
+        2,
+        26
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        7,
+        2,
+        29.92
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "GW_Rail",
+      "position": [
+        13.94,
+        2,
+        30
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Step",
+      "position": [
+        12,
+        2,
+        25
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Rise",
+      "position": [
+        12,
+        0,
+        20
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Wheel",
+      "position": [
+        6,
+        -1.66,
+        16.35
+      ],
+      "yaw": -90.0
+    },
+    {
+      "module": "GW_Logs",
+      "position": [
+        -2.7,
+        0,
+        14
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Stump",
+      "position": [
+        -2.42,
+        2,
+        29
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        -6,
+        0,
+        3
+      ],
+      "yaw": 96.2569095819783
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        6,
+        0,
+        4
+      ],
+      "yaw": -96.2569095819783
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        -5,
+        0,
+        20
+      ],
+      "yaw": 80.21409131831525
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        6,
+        0,
+        22
+      ],
+      "yaw": -96.2569095819783
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        -6,
+        0,
+        36
+      ],
+      "yaw": 96.2569095819783
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        5,
+        0,
+        36
+      ],
+      "yaw": -80.21409131831525
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        17,
+        0,
+        18
+      ],
+      "yaw": -272.7279104822719
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        16,
+        0,
+        32
+      ],
+      "yaw": -256.6850922186088
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        -13,
+        0,
+        15
+      ],
+      "yaw": 208.55663742761968
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        -12,
+        0,
+        30
+      ],
+      "yaw": 192.5138191639566
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        0,
+        0,
+        48
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        10,
+        0,
+        45
+      ],
+      "yaw": -160.4281826366305
+    },
+    {
+      "module": "GW_Cedar",
+      "position": [
+        -10,
+        0,
+        44
+      ],
+      "yaw": 160.4281826366305
+    },
+    {
+      "module": "GW_Lodge",
+      "position": [
+        10,
+        2,
+        40
+      ],
+      "yaw": -0.0
+    },
+    {
+      "module": "GW_Lodge",
+      "position": [
+        -9,
+        3,
+        39
+      ],
+      "yaw": -0.0
+    }
+  ],
+  "modules": {
+    "Span": {
+      "pivot": "base centre",
+      "triangles": 2920,
+      "bounds_m": [
+        [
+          -1.994,
+          -4.0,
+          -7.0
+        ],
+        [
+          1.994,
+          4.0,
+          0.012
+        ]
+      ],
+      "materials": [
+        "plaster",
+        "bronze",
+        "oak",
+        "sand",
+        "bark",
+        "wood"
+      ]
+    },
+    "Court": {
+      "pivot": "base centre",
+      "triangles": 2920,
+      "bounds_m": [
+        [
+          -3.994,
+          -4.0,
+          -7.0
+        ],
+        [
+          3.994,
+          4.0,
+          0.012
+        ]
+      ],
+      "materials": [
+        "oak",
+        "bronze",
+        "plaster",
+        "sand",
+        "bark",
+        "wood"
+      ]
+    },
+    "Landing": {
+      "pivot": "base centre",
+      "triangles": 1576,
+      "bounds_m": [
+        [
+          -1.994,
+          -2.0,
+          -7.0
+        ],
+        [
+          1.994,
+          2.0,
+          0.012
+        ]
+      ],
+      "materials": [
+        "plaster",
+        "bronze",
+        "sand",
+        "oak",
+        "bark",
+        "wood"
+      ]
+    },
+    "Step": {
+      "pivot": "base centre",
+      "triangles": 904,
+      "bounds_m": [
+        [
+          -1.994,
+          -1.0,
+          -7.0
+        ],
+        [
+          1.994,
+          1.0,
+          0.012
+        ]
+      ],
+      "materials": [
+        "sand",
+        "bronze",
+        "oak",
+        "bark",
+        "wood"
+      ]
+    },
+    "Rise": {
+      "pivot": "base centre",
+      "triangles": 2240,
+      "bounds_m": [
+        [
+          -2.09,
+          -4.1175,
+          -0.4949
+        ],
+        [
+          2.09,
+          4.1175,
+          3.15
+        ]
+      ],
+      "materials": [
+        "plaster",
+        "sand",
+        "oak",
+        "bark",
+        "wood"
+      ]
+    },
+    "Rail": {
+      "pivot": "base centre",
+      "triangles": 584,
+      "bounds_m": [
+        [
+          -0.1314,
+          -2.1314,
+          -0.3
+        ],
+        [
+          0.1314,
+          2.1314,
+          1.14
+        ]
+      ],
+      "materials": [
+        "bark",
+        "sand"
+      ]
+    },
+    "Cedar": {
+      "pivot": "base centre",
+      "triangles": 4992,
+      "bounds_m": [
+        [
+          -7.5888,
+          -8.6526,
+          -14.0
+        ],
+        [
+          7.4579,
+          7.2035,
+          23.0
+        ]
+      ],
+      "materials": [
+        "bark",
+        "leaf",
+        "meadow",
+        "moss",
+        "pear",
+        "oak",
+        "wood"
+      ]
+    },
+    "Lodge": {
+      "pivot": "base centre",
+      "triangles": 9752,
+      "bounds_m": [
+        [
+          -3.6593,
+          -2.5793,
+          -6.0
+        ],
+        [
+          3.6593,
+          2.5793,
+          5.4792
+        ]
+      ],
+      "materials": [
+        "bark",
+        "oak",
+        "wood",
+        "brass",
+        "dawn",
+        "bronze",
+        "ink",
+        "lime",
+        "leaf",
+        "moss",
+        "meadow"
+      ]
+    },
+    "Wheel": {
+      "pivot": "axle X",
+      "triangles": 3068,
+      "bounds_m": [
+        [
+          -1.6,
+          -2.15,
+          -2.15
+        ],
+        [
+          1.6,
+          2.15,
+          2.15
+        ]
+      ],
+      "materials": [
+        "oak",
+        "wood",
+        "plaster",
+        "bronze"
+      ]
+    },
+    "Stream": {
+      "pivot": "base centre",
+      "triangles": 4844,
+      "bounds_m": [
+        [
+          -29.0,
+          -33.0,
+          -0.73
+        ],
+        [
+          29.0,
+          33.0,
+          0.0135
+        ]
+      ],
+      "materials": [
+        "river",
+        "foam",
+        "water",
+        "turquoise"
+      ]
+    },
+    "Logs": {
+      "pivot": "base centre",
+      "triangles": 1260,
+      "bounds_m": [
+        [
+          -1.105,
+          -1.45,
+          0.015
+        ],
+        [
+          1.105,
+          1.45,
+          1.985
+        ]
+      ],
+      "materials": [
+        "bark",
+        "sand",
+        "oak"
+      ]
+    },
+    "Stump": {
+      "pivot": "base centre",
+      "triangles": 520,
+      "bounds_m": [
+        [
+          -1.7,
+          -1.7,
+          -5.6
+        ],
+        [
+          1.7,
+          1.7,
+          0.291
+        ]
+      ],
+      "materials": [
+        "plaster",
+        "sand",
+        "bark",
+        "moss"
+      ]
+    }
+  },
+  "palette": {
+    "turquoise": "238e99",
+    "slate": "42557b",
+    "salmon": "cb664b",
+    "sand": "d8b383",
+    "ocean": "367da3",
+    "navy": "264567",
+    "skin": "ad6d47",
+    "blue": "47799b",
+    "lime": "f4d8ac",
+    "red": "ad5541",
+    "dawn": "ffd785",
+    "ice": "9ce8ed",
+    "violet": "d6a1ff",
+    "meadow": "899059",
+    "goldcloth": "d6923a",
+    "cliff": "615678",
+    "pearl": "efe2cd",
+    "ink": "48384c",
+    "lilac": "a480c5",
+    "mist": "dac0ee",
+    "faint": "b7a6d6",
+    "ghost": "c697ff",
+    "water": "93dafa",
+    "tile": "735168",
+    "plaster": "d6a77f",
+    "chalk": "c3ada4",
+    "stone": "a08c92",
+    "pale": "ac9898",
+    "cool": "908293",
+    "ash": "908481",
+    "joint": "716769",
+    "brass": "dca956",
+    "bright": "ffe097",
+    "bronze": "905a33",
+    "oak": "935e40",
+    "wood": "744636",
+    "bark": "4c3330",
+    "moss": "84904b",
+    "leaf": "b1b94e",
+    "pear": "ead069",
+    "bud": "c4677c",
+    "bloom": "ed939e",
+    "petal": "ffc7be",
+    "root": "412d45",
+    "vein": "d3a1ff",
+    "river": "4e969c",
+    "foam": "bde0d9"
+  }
+}
