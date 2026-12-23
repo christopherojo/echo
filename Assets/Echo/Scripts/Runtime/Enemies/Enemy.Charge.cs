@@ -11,8 +11,6 @@ namespace Echo.Enemies
     /// </summary>
     public sealed partial class Enemy
     {
-        static readonly Color SnowLight = new Color(0.98f, 0.99f, 1f);
-        static readonly Color SnowShade = new Color(0.78f, 0.86f, 0.96f);
         static readonly Color SparkColor = new Color(1f, 0.82f, 0.42f);
         static readonly Color HintColor = new Color(1f, 0.85f, 0.3f);
 
@@ -112,7 +110,7 @@ namespace Echo.Enemies
 
             _melee.ChargeBlocked();
             Vector3 horns = transform.position + transform.forward * (_characterController.radius + 0.3f) + Vector3.up * 0.8f;
-            ShardBurst.Spawn(_debrisMaterial, horns, -transform.forward, SnowLight, SnowShade, 18, 6f, 0.18f);
+            ShardBurst.Spawn(_debrisMaterial, horns, -transform.forward, ((MeleeEnemyConfig)_config).DustLight, ((MeleeEnemyConfig)_config).DustShade, 18, 6f, 0.18f);
             _snow?.Ring(transform.position, 1.6f, 24, 0.6f);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.9f), "DAZED!", HintColor);
             CameraShake.Add(0.4f);
@@ -129,9 +127,9 @@ namespace Echo.Enemies
 
         void CreateSnow()
         {
-            if (_config is MeleeEnemyConfig { Charges: true } && _debrisMaterial != null)
+            if (_config is MeleeEnemyConfig { Charges: true } config && _debrisMaterial != null)
             {
-                _snow = new DustCloud(transform, _debrisMaterial, SnowLight, SnowShade, 160);
+                _snow = new DustCloud(transform, _debrisMaterial, config.DustLight, config.DustShade, 160);
             }
         }
 

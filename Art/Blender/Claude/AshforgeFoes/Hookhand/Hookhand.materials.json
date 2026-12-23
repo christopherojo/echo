@@ -1,0 +1,14 @@
+{
+  "HH_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "HH_echo": {
+    "kind": "glow",
+    "color": "#c79bff",
+    "strength": 1.9,
+    "alpha": 1.0
+  }
+}

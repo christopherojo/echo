@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da5c877b039d7754ab3e37dec38e6eef, type: 3}
+  m_Name: ClockhornRam
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.RamConfig
+  MaxHealth: 560
+  PartnerHealth: 700
+  Stages:
+  - 0.66
+  - 0.33
+  FrontAngle: 58
+  FlankShare: 0.6
+  JamShare: 1.4
+  Temper: 62
+  TrotSpeed: 6.5
+  WalkSpeed: 2.6
+  TurnSpeed: 170
+  StalkTime: 1.1
+  StalkTimeLate: 0.45
+  StalkMost: 2.8
+  RunFrom: 9.5
+  RunLeast: 5.5
+  FirstClick: 1
+  ClickEvery: 0.3333
+  MostRuns: 3
+  AimLock: 0.3
+  AimTurn: 250
+  Lead: 0.16
+  LeadMore: 0.08
+  RunSpeed: 17
+  RunHalfWidth: 1.5
+  RunBeyond: 4.6
+  RunShortest: 8
+  RunDamage: 26
+  RunKnockback: 15
+  WheelTime: 0.78
+  WheelTurn: 520
+  WheelLock: 0.24
+  BrakeTime: 0.38
+  SkidOpen: 2.1
+  JamOpen: 3.3
+  WaryTime: 9
+  BurstRadius: 2.1
+  BurstDamage: 12
+  SweepReach: 4.9
+  SweepAngle: 82
+  SweepDamage: 20
+  SweepKnockback: 11
+  ReelOpen: 2.2
+  ParryCueTime: 0.5
+  StampAhead: 1.4
+  StampRadius: 3.4
+  StampDamage: 24
+  StampKnockback: 12
+  CloseRange: 3.6
+  CloseTime: 1.7
+  KickReach: 5
+  KickAngle: 52
+  KickDamage: 22
+  KickKnockback: 17
+  BehindTime: 0.45
+  RingSpeed: 8
+  RingHalfWidth: 0.3
+  RingHeight: 0.45
+  RingReach: 15
+  RingDamage: 12
+  RingKnockback: 8
+  Slides: 0200000003000000
+  SlideWarning: 2.4
+  SlideEvery: 3.1
+  SlideSpeed: 11
+  SlideDepth: 2.6
+  SlideDamage: 30
+  SlideKnockback: 12
+  LeeDepth: 3.2
+  LeeMargin: 0.25
+  LeaveSpeed: 12
+  LeapTime: 1
+  LeapHeight: 4
+  LandRadius: 3.6
+  LandDamage: 26
+  BodyRadius: 1.05
+  BodyFront: 2.1
+  BodyBack: 2
+  HornReach: 3
+  EdgeKeep: 3.1

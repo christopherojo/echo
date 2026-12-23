@@ -147,6 +147,7 @@ namespace Echo.Editor
             serialized.FindProperty("_entryView").objectReferenceValue = GameObject.Find("Refuge Overlook").GetComponent<CameraOverlook>();
             serialized.FindProperty("_group").objectReferenceValue = Object.FindAnyObjectByType<CinemachineTargetGroup>();
             serialized.FindProperty("_words").objectReferenceValue = words;
+            serialized.FindProperty("_hint").stringValue = "Its shell turns every blade. Strike a relay on its flank while the lid is up.";
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

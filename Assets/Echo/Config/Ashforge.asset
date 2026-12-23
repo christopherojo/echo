@@ -1,0 +1,60 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 706594c338ae584429358cb023ccbbaf, type: 3}
+  m_Name: Ashforge
+  m_EditorClassIdentifier: Echo.Runtime::Echo.World.AshforgeConfig
+  ValveReach: 1.7
+  HoldTogether: 2
+  HoldAlone: 4.4
+  PressureShare: 1.6
+  ThawTime: 0.9
+  SlagDamage: 20
+  FirmReach: 0.7
+  WheelTime: 2.4
+  LightPush: 34
+  HeavyPush: 82
+  FastestSpin: 130
+  Friction: 0.42
+  Drag: 7
+  AloneBrake: 1.6
+  SettleSpeed: 17
+  SettleAngle: 15
+  WrongAngle: 8
+  SettlePull: 12
+  PourDelay: 0.8
+  FillTime: 1.8
+  PourTime: 1.6
+  Pours: 2
+  PoursAlone: 2
+  LadleBites: 3.2
+  LadleRadius: 1.15
+  LadleDamage: 14
+  LadleKnockback: 11
+  LadleCrush: 60
+  PressPeriod: 3.3
+  PressPeriodAlone: 4.2
+  PressShiver: 0.55
+  PressFall: 0.16
+  PressRest: 0.5
+  PressRise: 0.8
+  PressDamage: 38
+  PressKnockback: 9
+  GearSpeed: 6.5
+  GearLead: 13
+  QuenchTime: 2.2
+  GearDamage: 45
+  HoistSpeed: 3.4
+  CrowdedShare: 0.3
+  WeightedShare: 0.8
+  HoistHold: 0.8
+  HoistFallDamage: 16
+  AloneDamage: 0.7

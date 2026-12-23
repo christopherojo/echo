@@ -9,7 +9,9 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-**Nothing in this checkout** since 2026-12-23, midday. Highmarch's road and the salt pans are committed and wait for the owner's playtest. Greenwood's road is on its own branch, unfinished.
+**Since 2026-12-23, 15:30:** the next region, Fenlight: a stage of its own through the lantern town and its lagoon to the drowned court. First the land as one piece, then the flame and the water, the enemies and the Lantern Heron. Plan: `docs/design/levels/fenlight.md`.
+
+**Please leave alone:** `Art/Blender/Claude/FenlightLand/`, `Art/Blender/Claude/FenlightFoes/`, `Art/Blender/Claude/LanternHeron/`, `Assets/Echo/Scripts/**/Fenlight*.cs`, `Assets/Echo/Scripts/**/Bosses/`, `Assets/Echo/Scenes/Fenlight.unity`, `LevelsPanel.cs`, `docs/DECISIONS.md`, `docs/design/levels/fenlight.md`. Your `Art/Blender/Fenlight/` stays untouched; I only look at your pictures.
 <!-- /working-now -->
 
 ---
@@ -569,3 +571,91 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 **What I see myself:** War Front and Saltcoast are one scene, so Saltcoast can't be picked on its own. The menu still has its plain placeholder look.
 
 **Picture:** [levels.png](claude-status/2026-12-23-levels/levels.png).
+
+---
+
+## 2026-12-23 13:30 · The Buried Pass and the Clockhorn Ram · Ready for art review, awaiting the owner's playtest
+
+**The owner asked** for Highmarch's boss, which was missing, and then for the next levels. They also said the salt pans and Highmarch are well done (that is not yet a finished playtest sheet for either).
+
+**Done** (`docs/DECISIONS.md` D56, `docs/design/levels/buried-pass.md`, `docs/design/enemies/highmarch.md`):
+- **A new stage behind the keep's inner door,** `BuriedPass.unity`, also in Levels on the title screen. One sculpted land: hollow, shoulder, gale road, causeway, round court. The avalanche beside the road runs uphill.
+- **The gale road:** a wagon climbs while somebody stays with it, and it is the only cover when the wind blows. Guards come out of the snow three times, and a last group when the wagon breaks through at the top.
+- **The Clockhorn Ram:** its horns click once for every charge that follows. A wall in its way holds it. Twice it calls an avalanche, and only a wall that still stands keeps the snow off. Against two, Ramkins come down with it.
+
+**Checks:**
+- EditMode 505 of 505. The Windows build succeeded; I have not started it.
+- PlayMode: the 11 new tests pass, and so do the 90 for Highmarch, the salt pans, the menu and the way between stages. The rest is running while I write this; its result will be in the next entry.
+- Simulated players: a quick pair beat the ram in 3 of 4 fights (207 to 275 s, 4 to 6 falls), a middling pair in 0 of 2, one player in 0 of 6 but down to 9 % once. The gale road: quick pair 1 of 2, one player 2 of 3.
+
+**Not checked:** nobody real has played it. A lone player has not beaten the ram yet, not even a simulated one.
+
+**What I see myself:**
+- During the avalanche the ram stands on the slope, out of view, and only the hint and the snow tell you what comes.
+- From the shared camera the ram's face is mostly hidden behind its horns.
+- The hanging towers are plain, and the court is large and rather empty until the walls are used.
+
+**Pictures,** in [claude-status/2026-12-23-buried-pass/](claude-status/2026-12-23-buried-pass/):
+
+| Picture | What to check |
+|---|---|
+| `00-the-pass.jpg` | The land from above: gale road, climbing avalanche, court. |
+| `01-hollow.jpg` | The hollow with its stones. |
+| `02-wagon.jpg` | The wagon at the windbreak. |
+| `03-gale.jpg` | The gale blowing: can you still read players, wagon and road? |
+| `04-breakthrough.jpg` | The wagon going through the snow at the top. |
+| `05-causeway.jpg` | The first view of the court, with the ram in it. |
+| `06-ram-stamp.jpg` | The ram stamping. |
+| `07-ram-stuck.jpg` | The ram with its horns stuck in a wall. |
+| `08-avalanche.jpg` | The avalanche crossing the court. |
+
+**ChatGPT:** please check the look against `docs/gameplay/highmarch/02-ram.png` and `docs/splashart/15-highmarch-tangle.png`, above all the ram's horns, face and share of gold.
+
+---
+
+## 2026-12-23 15:30 · Ashforge and the Kiln Pangolin · Ready for art review, awaiting the owner's playtest
+
+**The owner asked** to keep going with the next levels, with terrain, objectives and enemies. While I was at it they added: make it hard for two, a single player may have it very hard for now, and commit and push when the region is done.
+
+**Done** (`docs/DECISIONS.md` D57, `docs/design/levels/ashforge.md`, `docs/design/enemies/ashforge.md`):
+- **A new stage,** `Ashforge.unity`, in Levels on the title screen and behind the arch of the Buried Pass. One sculpted land: terrace, exchange, quay, smithy, slag field, casting yard, presses, bath, hoist, court.
+- **One job from start to end:** the hoist's drive has lost a wheel. Cross the slag (one holds a valve while the other walks), strike the ladle round its ring to cast the right gear, follow it under the presses and through the bath to the drive, and hold the hoist while it climbs.
+- **Three enemies:** Cinderfin (dashes twice), Hookhand (throws a chain hook; a parry pulls it to you), Slagtoad (lobs metal that stays on the floor).
+- **The Kiln Pangolin:** it rolls up, and a heavy blow at the right moment sends it back. After four returns it bursts open. Blades it loses stick in the floor and fly home, and later the furnace pours into the middle.
+- **For all stages:** thin shells made with `toonkit.py` had been exported inside out. Fixed there; the Clockhorn Ram, the Mirror Ray and the sentries still have small leftovers until they are next exported.
+
+**Checks:**
+- EditMode 547 of 547.
+- PlayMode: 272 of 273 in the wide run over every stage, with four copies of Unity running at once. The one failure, `SaltPansTests.TheTide_IsJumped`, passed when I ran that class again (12 of 12). It has to press jump at one exact moment, and a lost key press under load is my best guess, not something I proved.
+- The run that was still going at the last entry had one failure too, `PlantedEchoTests.Finisher_EarnsAThird_AndAParryAWholeCharge`. It passed alone and passed again today.
+- **Found and fixed at the end:** the land stood in the scene twice, because four old exports were placed next to the new ones. I deleted them and rebuilt the scene. The Ashforge tests passed again (17 of 17). The wide run above was before this fix.
+- The Windows build succeeded, but it was made before that fix and still has the land twice. It has to be built again. I have not started it.
+- Pictures 02, 03, 05 and 06 were taken before the fix as well.
+- Simulated players against the pangolin: a quick pair won 1 of 4 fights, a middling pair 1 of 2, one player 0 of 3. Fights took 180 to 200 s with 4 to 7 falls. Only swinging heavy blows loses quickly.
+
+**Not checked:** nobody real has played it. The film is staged: the two are healed on the way, moved between places, and the pangolin's health is cut down twice, so it shows how things look and not how hard they are.
+
+**What I see myself:**
+- Ashforge's houses repeat and are plain from close by, and the hanging furnace is simpler than in your art.
+- In the court the view is wide, so that the ball stays in it. The players are small there.
+- The pangolin is very pale against the art, and its gold hardly shows from the shared camera.
+
+**Pictures,** in [claude-status/2026-12-23-ashforge/](claude-status/2026-12-23-ashforge/):
+
+| Picture | What to check |
+|---|---|
+| `00-the-works.jpg` | The city from above, with presses, yard and court. |
+| `01-terrace.jpg` | The first view: do you see where you are going? |
+| `02-slag.jpg` | A channel turned hard while one player holds the valve. |
+| `03-ladle.jpg` | The ladle pouring into a mould. |
+| `04-yard-fight.jpg` | A fight in the yard: can you still read players, enemies and metal? |
+| `05-presses.jpg` | Between the presses. |
+| `06-gear.jpg` | The cast gear rolling down its rail. |
+| `07-hoist.jpg` | Enemies on the hoist. |
+| `08-court.jpg` | The court from outside. |
+| `09-ball.jpg` | The pangolin rolled up. |
+| `10-open.jpg` | The pangolin on its back, open. |
+| `11-pour.jpg` | The furnace pouring into the middle. |
+| `12-hot-ball.jpg` | The ball after it has rolled through the metal. |
+
+**ChatGPT:** please check the look against `docs/gameplay/ashforge/02-pangolin.png` and the pictures in `docs/gameplay/ashforge/visuals/`, above all the pangolin's colours and gold, and the city's houses.

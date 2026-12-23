@@ -23,5 +23,11 @@ namespace Echo.Menus
 
         /// <summary>The mountain road up to Highmarch's gate. Only the level selector leads there so far.</summary>
         public const string Highmarch = "Highmarch";
+
+        /// <summary>The pass behind Highmarch's keep, and the Clockhorn Ram; the road leads into it.</summary>
+        public const string BuriedPass = "BuriedPass";
+
+        /// <summary>Ashforge's cold works, from the customs terrace up to the Kiln Pangolin's court; the pass leads there.</summary>
+        public const string Ashforge = "Ashforge";
     }
 }

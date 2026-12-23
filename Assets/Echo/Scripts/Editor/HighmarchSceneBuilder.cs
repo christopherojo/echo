@@ -142,7 +142,7 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", place, ++order);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(28.4f, 149.2f, 35.6f, 151.4f), "", null, "The keep's inner door. This is the end of the road for now.");
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(28.4f, 149.2f, 35.6f, 151.4f), Echo.Menus.SceneNames.BuriedPass, null);
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Road Message", 1f, -225f);
             Transform parts = new GameObject("Highmarch Parts").transform;
@@ -266,7 +266,8 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.PlaceGround(module, land, folder);
             }
 
-            foreach (string module in new[] { ground, rail })
+            // Large ground comes in tiles: the module itself, and others with a number behind its name.
+            foreach (string module in modules.Where(name => name == rail || name == ground || name.StartsWith(ground + "_")))
             {
                 foreach (MeshFilter filter in land.Find(module).GetComponentsInChildren<MeshFilter>())
                 {
@@ -703,7 +704,7 @@ namespace Echo.Editor
             return motes.gameObject;
         }
 
-        static ParticleSystem Flakes(string name, Transform camera, float rate, ParticleSystem.MinMaxCurve size, ParticleSystem.MinMaxCurve aside, ParticleSystem.MinMaxCurve down)
+        internal static ParticleSystem Flakes(string name, Transform camera, float rate, ParticleSystem.MinMaxCurve size, ParticleSystem.MinMaxCurve aside, ParticleSystem.MinMaxCurve down)
         {
             var snow = new GameObject(name).AddComponent<ParticleSystem>();
             snow.transform.SetParent(camera, false);

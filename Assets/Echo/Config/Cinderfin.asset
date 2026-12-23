@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73148becc259a6f43ace1594bc5b768e, type: 3}
+  m_Name: Cinderfin
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
+  MaxHealth: 44
+  MoveSpeed: 4
+  TurnSpeed: 460
+  AggroRange: 11
+  DisengageRange: 18
+  MaxAttackers: 1
+  ExtraAttackersTogether: 1
+  AttackSpacing: 0.4
+  AttackTurnGap: 0.8
+  TurnGapTogether: 0.4
+  StaggerDuration: 0.4
+  ParriedStaggerDuration: 1
+  ParriedHitStop: 0.08
+  KnockbackSpeed: 4
+  HeavyKnockbackMultiplier: 2
+  KnockbackDeceleration: 20
+  KillHeight: -30
+  HopHeight: 0
+  TideProof: 0
+  HitLandedStop: 0.08
+  RespawnDelay: 6
+  AttackRange: 6
+  WindupTime: 0.8
+  WindupLockTime: 0.2
+  StrikeTime: 0.5
+  StrikeLungeDistance: 6.5
+  RecoverTime: 1.1
+  Damage: 13
+  PlayerKnockbackSpeed: 7
+  HitboxCenter: {x: 0, y: 0.5, z: 0.7}
+  HitboxSize: {x: 0.9, y: 0.9, z: 1.1}
+  RecoverStep: 0.8
+  Hooks: 0
+  CutRange: 0
+  SameAttackLimit: 0
+  Cut:
+    WindupTime: 0.75
+    WindupLockTime: 0.15
+    StrikeTime: 0.2
+    StepDistance: 0.3
+    RecoverTime: 0.7
+    Damage: 12
+    PlayerKnockbackSpeed: 6
+    HitboxCenter: {x: 0, y: 0.8, z: 0.7}
+    HitboxSize: {x: 3.4, y: 1.2, z: 1.9}
+    RecoverStep: 0
+  WindupStepBack: 0.2
+  ParryCueTime: 0
+  ResistLightHits: 1
+  LightFlinchDuration: 0.2
+  Charges: 1
+  ChargeStride: 9.3
+  WallDazeTime: 1.867
+  ChargeRuns: 2
+  ExtraRunsTogether: 1
+  NextRunWindupTime: 0.5
+  DustLight: {r: 0.66, g: 0.55, b: 0.52, a: 1}
+  DustShade: {r: 0.45, g: 0.35, b: 0.36, a: 1}
+  WakeRadius: 0.8
+  WakeSpacing: 1.05
+  WakeTime: 1.7
+  WakeDamage: 5
+  Casts: 0
+  CastRadius: 0.55
+  CatchTime: 0.45
+  GuardCover: 120
+  WatchesItsStep: 1
+  RestTime: 1.3
+  WaitDistance: 5
+  CircleSpeed: 2.6
+  Stride: 2.6
+  ShellDamage: 1
+  TippedTime: 2.8
+  RightingTime: 0.5
+  BellyDamage: 1.5

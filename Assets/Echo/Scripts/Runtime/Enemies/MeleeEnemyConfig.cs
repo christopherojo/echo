@@ -137,6 +137,39 @@ namespace Echo.Enemies
         [Tooltip("Running into something solid leaves it dazed this long (s).")]
         [Min(0f)] public float WallDazeTime = 1.8f;
 
+        [Tooltip("A run that ends free, on neither a player nor a wall, is followed by another at once, up to this many in a row.")]
+        [Min(1)] public int ChargeRuns = 1;
+
+        [Tooltip("That many more while two or more players are standing.")]
+        [Min(0)] public int ExtraRunsTogether = 0;
+
+        [Tooltip("The wind-up before each further run (s).")]
+        [Min(0f)] public float NextRunWindupTime = 0.45f;
+
+        [Tooltip("What its feet throw up, in the light and in the shade.")]
+        public Color DustLight = new Color(0.98f, 0.99f, 1f);
+        public Color DustShade = new Color(0.78f, 0.86f, 0.96f);
+
+        [Header("Burning wake")]
+        [Tooltip("A run leaves burning patches this big (m). 0: none.")]
+        [Min(0f)] public float WakeRadius = 0f;
+
+        [Tooltip("One patch for so much of the way (m).")]
+        [Min(0.1f)] public float WakeSpacing = 1.1f;
+
+        [Tooltip("How long they burn (s).")]
+        [Min(0f)] public float WakeTime = 1.6f;
+
+        [Min(0f)] public float WakeDamage = 5f;
+
+        [Header("Cast")]
+        [Tooltip("Its lunge is a throw: it stays where it is and what it holds flies out on a chain, as far as StrikeLungeDistance in StrikeTime. " +
+            "Coming back, it hurts nobody. A parry pulls the thrower to whoever parried.")]
+        public bool Casts;
+
+        [Tooltip("What flies out hits within this distance of its middle (m).")]
+        [Min(0f)] public float CastRadius = 0.55f;
+
         [Header("Guard")]
         [Tooltip("It catches a plunging smash from the front on its weapon, and stands braced this long (s). 0: it can't. " +
             "Never while it recovers or staggers.")]

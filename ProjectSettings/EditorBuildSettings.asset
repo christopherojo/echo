@@ -29,5 +29,11 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Echo/Scenes/SaltPans.unity
     guid: 74786e1dc6cf0614086fcec3d6809e85
+  - enabled: 1
+    path: Assets/Echo/Scenes/BuriedPass.unity
+    guid: 8f5cc3fc521604c4bbe9654690bf7ae2
+  - enabled: 1
+    path: Assets/Echo/Scenes/Ashforge.unity
+    guid: 27bdce81834af314baee7d183aca05f8
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

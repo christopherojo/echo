@@ -25,6 +25,9 @@ namespace Echo.World
         /// <summary>The air of a place indoors: the height of its floor, and how far past it the haze starts and hides all (m).</summary>
         public (float Level, float Start, float Depth)? Indoors { get; set; }
 
+        /// <summary>A storm that closes in: the height of the ground it blows over, how far one still sees past it (m), and how strong it is (0 to 1).</summary>
+        public (float Level, float Sight, float Strength) Storm { get; set; }
+
         void LateUpdate()
         {
             // The ground in the middle of the view, at the road's lowest height. Looking level or up, keep the last one.
@@ -43,8 +46,16 @@ namespace Echo.World
             if (down > 0.1f && transform.position.y > _ground)
             {
                 float ground = (transform.position.y - _ground) / down;
-                RenderSettings.fogStartDistance = ground + _start;
-                RenderSettings.fogEndDistance = ground + _start + _depth + Further;
+                float near = ground + _start, far = near + _depth + Further;
+                if (Storm.Strength > 0f)
+                {
+                    float over = (transform.position.y - Storm.Level) / down;
+                    near = Mathf.Lerp(near, over - 1f, Storm.Strength);
+                    far = Mathf.Lerp(far, over + Storm.Sight, Storm.Strength);
+                }
+
+                RenderSettings.fogStartDistance = near;
+                RenderSettings.fogEndDistance = far;
             }
         }
     }

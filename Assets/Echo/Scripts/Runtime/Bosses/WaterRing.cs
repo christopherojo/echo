@@ -26,14 +26,17 @@ namespace Echo.Bosses
         readonly Mesh _mesh;
         readonly Vector3[] _points = new Vector3[(Segments + 1) * Profile.Length];
         readonly Rect _ground;
+        readonly bool _round;
         readonly float _floor;
         readonly float _crest;
 
         /// <param name="ground">It is only shown inside this (x, z).</param>
         /// <param name="crest">Height of the crest (m).</param>
-        public WaterRing(Transform parent, Material water, Material foam, Rect ground, float floor, float crest)
+        /// <param name="round">The ground is the circle in that square.</param>
+        public WaterRing(Transform parent, Material water, Material foam, Rect ground, float floor, float crest, bool round = false)
         {
             _ground = ground;
+            _round = round;
             _floor = floor;
             _crest = crest;
             _mesh = new Mesh { name = "Water Ring" };
@@ -95,6 +98,13 @@ namespace Echo.Bosses
 
         float Edge(Vector2 from, Vector2 way)
         {
+            if (_round)
+            {
+                Vector2 off = from - _ground.center;
+                float half = Vector2.Dot(off, way), radius = _ground.width * 0.5f;
+                return Mathf.Max(0f, Mathf.Sqrt(Mathf.Max(0f, half * half - off.sqrMagnitude + radius * radius)) - half);
+            }
+
             float x = way.x > 0.001f ? (_ground.xMax - from.x) / way.x : way.x < -0.001f ? (_ground.xMin - from.x) / way.x : float.MaxValue;
             float y = way.y > 0.001f ? (_ground.yMax - from.y) / way.y : way.y < -0.001f ? (_ground.yMin - from.y) / way.y : float.MaxValue;
             return Mathf.Max(0f, Mathf.Min(x, y));

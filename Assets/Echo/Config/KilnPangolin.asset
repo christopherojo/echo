@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: aae37d48b7e73aa4499e290212294f6f, type: 3}
+  m_Name: KilnPangolin
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.PangolinConfig
+  MaxHealth: 480
+  PartnerHealth: 880
+  Stages:
+  - 0.64
+  - 0.32
+  AloneDamage: 0.62
+  CoatShare: 0.3
+  BareShare: 0.85
+  BladesToBare: 16
+  BackShare: 1.5
+  Temper: 58
+  WalkSpeed: 3
+  ChaseSpeed: 5.4
+  TurnSpeed: 150
+  StalkTime: 0.8
+  StalkTimeLate: 0.3
+  StalkMost: 2.4
+  Round: 6.5
+  RakeReach: 4.7
+  RakeAngle: 68
+  RakeStep: 3.6
+  RakeDamage: 20
+  RakeKnockback: 11
+  ReelOpen: 2.2
+  ParryCueTime: 0.5
+  TailReach: 5.5
+  TailHeight: 0.85
+  TailDamage: 22
+  TailKnockback: 14
+  CloseRange: 4.4
+  CloseTime: 0.75
+  BallRadius: 1.76
+  RollSpeed: 12.6
+  RollSpeedAlone: 9.6
+  RollFaster: 1.4
+  Rolls: 4
+  RollsAlone: 2
+  MoreRolls: 1
+  DigTime: 0.26
+  Lead: 0.16
+  Swerve: 16
+  RollDamage: 24
+  RollKnockback: 15
+  Returns: 4
+  ReturnsAlone: 2
+  ReturnFaster: 1.13
+  FastestRoll: 19
+  BackOpen: 3.4
+  UncurlOpen: 1.3
+  Blades: 8
+  BladesAlone: 5
+  BladeSpread: 24
+  BladeSpeed: 17
+  BladeStands: 2.5
+  BladeRattles: 0.75
+  BladeHomeSpeed: 15
+  BladeHalfWidth: 0.62
+  BladeHeight: 0.9
+  BladeDamage: 12
+  BladeKnockback: 7
+  BladeHealth: 20
+  PourWarning: 1.7
+  PourTime: 6
+  PourRest: 7
+  PourRadius: 4.2
+  PourDamage: 10
+  AlightTime: 3.4
+  TrailSpacing: 1.5
+  TrailRadius: 1
+  TrailTime: 2.4
+  TrailDamage: 7
+  BodyRadius: 1.15
+  BodyFront: 1.5
+  BodyBack: 1.7
+  EdgeKeep: 3.2

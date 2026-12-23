@@ -29,6 +29,12 @@ namespace Echo.Enemies
         void Fire()
         {
             _sinceShot = 0f;
+            if (((RangedEnemyConfig)_config).Lobs)
+            {
+                Lob();
+                return;
+            }
+
             if (((RangedEnemyConfig)_config).ShardCount > 0)
             {
                 ThrowShards();

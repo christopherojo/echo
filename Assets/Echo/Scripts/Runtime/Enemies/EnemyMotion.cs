@@ -143,15 +143,16 @@ namespace Echo.Enemies
 
         /// <param name="attack">Which attack it is making.</param>
         /// <param name="stagger">The current stagger's length (s).</param>
+        /// <param name="windup">The current wind-up's length (s); 0: the config's.</param>
         public static EnemyMotion Melee(MeleeState state, MeleeAttackKind attack, float groundSpeed, MeleeEnemyConfig config,
-            HitReaction reaction, float stagger, int take)
+            HitReaction reaction, float stagger, int take, float windup = 0f)
         {
             bool cut = attack == MeleeAttackKind.Cut;
             bool charge = config.Charges && !cut;
             switch (state)
             {
                 case MeleeState.Windup:
-                    return new EnemyMotion(cut ? CutWindup : Windup, config.Attack(attack).WindupTime, rush: charge ? 0f : WindupRush);
+                    return new EnemyMotion(cut ? CutWindup : Windup, windup > 0f ? windup : config.Attack(attack).WindupTime, rush: charge ? 0f : WindupRush);
                 case MeleeState.Strike:
                     return charge ? new EnemyMotion(Charge, 0f, config.ChargeStride) : new EnemyMotion(cut ? Cut : Strike, config.Attack(attack).StrikeTime, rush: StrikeRush);
                 case MeleeState.Recover:

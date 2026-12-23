@@ -35,6 +35,8 @@ namespace Echo.Menus
             new LevelEntry("War Front and Saltcoast", "The road to the Guard-lord", SceneNames.WarFront),
             new LevelEntry("The Salt Pans", "Three seals and the Mirror Ray", SceneNames.SaltPans),
             new LevelEntry("Highmarch's Road", "Up the mountain to the shut gate", SceneNames.Highmarch),
+            new LevelEntry("The Buried Pass", "The gale and the Clockhorn Ram", SceneNames.BuriedPass),
+            new LevelEntry("Ashforge", "The cold works and the Kiln Pangolin", SceneNames.Ashforge),
         };
 
         public static readonly IReadOnlyList<LevelEntry> Practice = new[]

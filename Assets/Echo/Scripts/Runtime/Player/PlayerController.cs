@@ -398,6 +398,13 @@ namespace Echo.Player
             _knockback *= -0.15f;
         }
 
+        /// <summary>How fast a hit has to send them off for them to get this far before they are in control again (m/s).</summary>
+        public float SpeedToSend(float metres)
+        {
+            float time = _vitals.HitStunDuration, fade = _vitals.KnockbackDeceleration, slides = 0.5f * fade * time * time;
+            return metres >= slides ? metres / time + 0.5f * fade * time : Mathf.Sqrt(2f * fade * Mathf.Max(0f, metres));
+        }
+
         /// <summary>Shoved by something solid that moves (a boss's body). Slides along walls; never counts as walking.</summary>
         public void Shove(Vector3 offset)
         {

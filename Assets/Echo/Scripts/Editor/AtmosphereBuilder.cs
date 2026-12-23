@@ -40,6 +40,20 @@ namespace Echo.Editor
                 new Color(0.62f, 0.58f, 0.82f), new Color(0.54f, 0.48f, 0.64f), new Color(0.44f, 0.4f, 0.54f), new Color(0.16f, 0.1f, 0.3f), 0.15f);
         }
 
+        /// <summary>The Buried Pass (docs/gameplay/highmarch/02-ram.png): a violet evening over snow, with the last warm light on it.</summary>
+        public static void ApplyPass()
+        {
+            Apply("PassLook", new Color(0.69f, 0.66f, 0.93f), new Color(1f, 0.86f, 0.84f), 1.34f, Quaternion.Euler(38f, 46f, 0f),
+                new Color(0.58f, 0.58f, 0.88f), new Color(0.5f, 0.48f, 0.7f), new Color(0.4f, 0.38f, 0.56f), new Color(0.12f, 0.08f, 0.3f), 0.16f);
+        }
+
+        /// <summary>Ashforge (docs/splashart/16-ashforge.png): a rose-coloured evening over red brick, with violet in its shade.</summary>
+        public static void ApplyForge()
+        {
+            Apply("ForgeLook", new Color(0.86f, 0.66f, 0.8f), new Color(1f, 0.84f, 0.68f), 1.42f, Quaternion.Euler(36f, 52f, 0f),
+                new Color(0.7f, 0.58f, 0.78f), new Color(0.6f, 0.46f, 0.58f), new Color(0.46f, 0.32f, 0.38f), new Color(0.24f, 0.06f, 0.2f), 0.16f);
+        }
+
         /// <summary>The grade inside a cave, over the stage's own while <paramref name="host"/> is switched on.</summary>
         public static void Cave(GameObject host)
         {

@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f39399f529d2e7e4eb6ea102b4cff8f2, type: 3}
+  m_Name: Slagtoad
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.RangedEnemyConfig
+  MaxHealth: 48
+  MoveSpeed: 1.5
+  TurnSpeed: 150
+  AggroRange: 13
+  DisengageRange: 18
+  MaxAttackers: 2
+  ExtraAttackersTogether: 1
+  AttackSpacing: 0.8
+  AttackTurnGap: 0.5
+  TurnGapTogether: 0.4
+  StaggerDuration: 0.4
+  ParriedStaggerDuration: 1
+  ParriedHitStop: 0.08
+  KnockbackSpeed: 1.5
+  HeavyKnockbackMultiplier: 2
+  KnockbackDeceleration: 20
+  KillHeight: -30
+  HopHeight: 0
+  TideProof: 0
+  HitLandedStop: 0.05
+  RespawnDelay: 6
+  PreferredMinDistance: 3.5
+  PreferredMaxDistance: 10.5
+  AimTime: 0.9
+  GlintTime: 0.5
+  FlareTime: 0.1
+  StarSize: 1.15
+  ChargeSwell: 0.1
+  AimLockTime: 0.2
+  RecoverTime: 0.8
+  ShotInterval: 3.4
+  LaserDamage: 12
+  PlayerKnockbackSpeed: 5
+  LaserRadius: 0.22
+  LaserRange: 16
+  LaserActiveTime: 0.12
+  LaserFadeTime: 0.22
+  ShardCount: 0
+  ShardSpread: 22
+  ShardSpeed: 6.2
+  ShardRadius: 0.26
+  ShardRange: 13
+  Lobs: 1
+  LobTime: 0.95
+  LobHeight: 3.2
+  LobLead: 0.4
+  LobRadius: 1.2
+  PoolRadius: 1.35
+  PoolTime: 3.6
+  PoolDamage: 6
+  SpillRadius: 1.6
+  ClosedTurnsSmashes: 0

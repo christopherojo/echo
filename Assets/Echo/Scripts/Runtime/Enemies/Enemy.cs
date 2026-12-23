@@ -108,7 +108,7 @@ namespace Echo.Enemies
         public float GroundSpeed { get; private set; }
 
         /// <summary>True while its weapon is cutting (for the blade trail).</summary>
-        public bool IsSwinging => !IsDead && (_melee != null && _melee.State == MeleeState.Strike
+        public bool IsSwinging => !IsDead && (_melee != null && _melee.State == MeleeState.Strike && !_melee.IsCasting
             || _boss != null && (_boss.State == BossState.Sweep || _boss.State == BossState.SlamLeap));
 
         /// <summary>True while a hit has frozen it.</summary>
@@ -161,6 +161,7 @@ namespace Echo.Enemies
             CreateAttackZones();
             CreateStar();
             CreateGlint();
+            CreateChain();
         }
 
         public bool ReceiveHit(in HitInfo hit)
@@ -281,6 +282,7 @@ namespace Echo.Enemies
                 return;
             }
 
+            YankIn();
             _hitStopTimer = Mathf.Max(_hitStopTimer, _config.ParriedHitStop);
             _reaction = HitReaction.Parried;
             _reactionTake++;
@@ -370,6 +372,7 @@ namespace Echo.Enemies
             }
 
             StirSnow(dt);
+            LeaveWake();
             UpdateTurn();
             UpdateMotion();
             UpdateColor();
@@ -411,6 +414,7 @@ namespace Echo.Enemies
         {
             ShowLaserTell();
             ShowGlint();
+            ShowChain();
 
             // Keep the bar square to the fixed-yaw camera instead of turning with the body.
             if (_healthBarFill != null)
@@ -452,6 +456,11 @@ namespace Echo.Enemies
             }
 
             Vector3 offset = _target.transform.position - transform.position;
+            if (_melee != null)
+            {
+                _melee.ExtraRuns = _standing > 1 ? ((MeleeEnemyConfig)_config).ExtraRunsTogether : 0;
+            }
+
             AttackTurns turns = TurnsOf(_target);
             int limit = _config.MaxAttackers + (_standing > 1 ? _config.ExtraAttackersTogether : 0);
             return new EnemySenses(true, new Vector2(offset.x, offset.z), turns == null || turns.MayAttack(this, Time.time, limit, _config.AttackSpacing));
@@ -462,6 +471,12 @@ namespace Echo.Enemies
             NewAttack(_melee.AttackId);
 
             MeleeAttack attack = ((MeleeEnemyConfig)_config).Attack(_melee.Attack);
+            if (_melee.IsCasting)
+            {
+                Cast(attack);
+                return;
+            }
+
             Vector3 center = transform.TransformPoint(attack.HitboxCenter);
             int count = Physics.OverlapBoxNonAlloc(center, attack.HitboxSize * 0.5f, _overlaps, transform.rotation,
                 Physics.AllLayers, QueryTriggerInteraction.Ignore);
@@ -504,6 +519,7 @@ namespace Echo.Enemies
         void UpdateDeath(float dt)
         {
             _deathTimer += dt;
+            SpillOut();
             float duration = _animated ? AnimatedDeathDuration : DeathDuration;
             float t = Mathf.Clamp01(_deathTimer / duration);
             if (_visual != null)
@@ -545,7 +561,7 @@ namespace Echo.Enemies
                 Motion = _melee.IsTipped && !IsDead
                     ? EnemyMotions.Tipped(_melee.StaggerTime, _melee.StaggerLeft, melee.RightingTime, _reactionTake)
                     : _melee.IsDazed && !IsDead ? new EnemyMotion(EnemyMotions.Dazed, melee.WallDazeTime)
-                    : EnemyMotions.Melee(_melee.State, _melee.Attack, GroundSpeed, melee, _reaction, _melee.CurrentStagger, _reactionTake);
+                    : EnemyMotions.Melee(_melee.State, _melee.Attack, GroundSpeed, melee, _reaction, _melee.CurrentStagger, _reactionTake, _melee.CurrentWindup);
             }
             else if (_ranged != null)
             {

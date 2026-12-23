@@ -35,7 +35,7 @@ namespace Echo.Enemies
             if (!IsDead && _melee != null && _melee.IsTelegraphing)
             {
                 var config = (MeleeEnemyConfig)_config;
-                timeToHit = config.Attack(_melee.Attack).WindupTime * (1f - _melee.WindupProgress);
+                timeToHit = _melee.CurrentWindup * (1f - _melee.WindupProgress);
                 lead = config.ParryCueTime;
             }
             else if (!IsDead && _boss != null && _boss.State == BossState.SweepWindup)

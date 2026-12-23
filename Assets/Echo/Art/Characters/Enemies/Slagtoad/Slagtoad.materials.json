@@ -1,0 +1,14 @@
+{
+  "ST_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "ST_echo": {
+    "kind": "glow",
+    "color": "#ffa63c",
+    "strength": 2.4,
+    "alpha": 1.0
+  }
+}

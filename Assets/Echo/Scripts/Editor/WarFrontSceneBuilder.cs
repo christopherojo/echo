@@ -256,7 +256,7 @@ namespace Echo.Editor
             }
 
             // Grass, straw and water light up but cast nothing: their shadows only make noise.
-            bool casts = !module.EndsWith("Plants") && module != "WF_Straw" && module != "WF_Sea" && module != "SM_Water";
+            bool casts = !module.Contains("Plants") && module != "WF_Straw" && module != "WF_Sea" && module != "SM_Water";
             foreach (Renderer renderer in placed.GetComponentsInChildren<Renderer>())
             {
                 renderer.shadowCastingMode = casts ? ShadowCastingMode.On : ShadowCastingMode.Off;

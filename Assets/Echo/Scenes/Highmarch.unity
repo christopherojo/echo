@@ -13986,9 +13986,9 @@ MonoBehaviour:
     y: 149.2
     width: 7.199999
     height: 2.199997
-  _nextScene: 
+  _nextScene: BuriedPass
   _message: {fileID: 1513162215}
-  _endText: The keep's inner door. This is the end of the road for now.
+  _endText: 
   _arena: {fileID: 0}
 --- !u!4 &894453137
 Transform:

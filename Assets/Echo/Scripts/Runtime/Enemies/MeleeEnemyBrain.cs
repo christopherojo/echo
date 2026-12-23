@@ -27,6 +27,7 @@ namespace Echo.Enemies
         int _attackRepeats;
         float _rest;
         bool _slides;
+        int _runs;
 
         const float WaitBand = 0.4f;
 
@@ -52,6 +53,18 @@ namespace Echo.Enemies
 
         /// <summary>It is running at you with its horns down.</summary>
         public bool IsCharging => State == MeleeState.Strike && _config.Charges && Attack == MeleeAttackKind.Lunge;
+
+        /// <summary>What it holds is flying out on its chain.</summary>
+        public bool IsCasting => State == MeleeState.Strike && _config.Casts && Attack == MeleeAttackKind.Lunge;
+
+        /// <summary>0 to 1 through the time the hitbox is live; 0 otherwise.</summary>
+        public float StrikeProgress => State == MeleeState.Strike ? Mathf.Clamp01(_timer / _attack.StrikeTime) : 0f;
+
+        /// <summary>How long the current wind-up is, or the last one was (s).</summary>
+        public float CurrentWindup => _attack.WindupTime;
+
+        /// <summary>It may run this many times more in a row than its config says.</summary>
+        public int ExtraRuns { get; set; }
 
         /// <summary>Its charge ended against something solid.</summary>
         public bool IsDazed { get; private set; }
@@ -165,9 +178,19 @@ namespace Echo.Enemies
 
                 case MeleeState.Strike:
                     StrikeLiveThisTick = true;
-                    Velocity = Facing * (IsCharging ? RunSpeed(deltaTime) : StepSpeed(_attack.StepDistance, _timer, deltaTime, _attack.StrikeTime));
+                    Velocity = IsCasting ? Vector2.zero
+                        : Facing * (IsCharging ? RunSpeed(deltaTime) : StepSpeed(_attack.StepDistance, _timer, deltaTime, _attack.StrikeTime));
                     if (_timer >= _attack.StrikeTime)
                     {
+                        if (IsCharging && senses.HasTarget && _runs < _config.ChargeRuns + ExtraRuns)
+                        {
+                            _runs++;
+                            _attack.WindupTime = _config.NextRunWindupTime;
+                            _attack.WindupLockTime = Mathf.Min(_attack.WindupLockTime, _config.NextRunWindupTime * 0.5f);
+                            Enter(MeleeState.Windup);
+                            return;
+                        }
+
                         _slides = true;
                         Enter(MeleeState.Recover);
                     }
@@ -331,6 +354,7 @@ namespace Echo.Enemies
             _attackRepeats = choice == Attack ? _attackRepeats + 1 : 1;
             Attack = choice;
             _attack = _config.Attack(choice);
+            _runs = 1;
             _rest = _config.RestTime;
         }
 

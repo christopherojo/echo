@@ -26,6 +26,11 @@ Built on 2026-12-22 because the owner found the in-game characters and boss pit 
 | Saltcoast's salt pans as one land (D54): pans, causeways, floes, wreck, pump mill, crane and store, gate, pool, far aqueducts, town, sky and sea | `saltcoast/05-salt-pans.png`, `saltcoast/07-mirror-ray.png` | `Art/Blender/Claude/SaltPansLand/` | about 957,000 in 21 modules, far land and sky included | [SaltPansLand.jpg](SaltPansLand.jpg) (in game) |
 | Mirror Ray, moved by code on 28 joints | `saltcoast/07-mirror-ray.png` | `Art/Blender/Claude/MirrorRay/` | 29,374 | [MirrorRay.jpg](MirrorRay.jpg) (in game) |
 | Raker with its salt rake, and Pan Skate | none of their own; made to match `saltcoast/05` and `07` | `Art/Blender/Claude/PansFoes/` | about 11,000 and 8,300 | [PansFoes.jpg](PansFoes.jpg) (in game) |
+| The Buried Pass as one land (D56): ground, cliffs, keep's wall, gale road, causeway, court, arch, the climbing avalanche, hanging towers, peaks and cloud; wagon and court walls as pieces | `highmarch/02-ram.png`, `splashart/15` | `Art/Blender/Claude/BuriedPassLand/`, with `highland.py` | about 708,000 in 15 modules, far land and cloud included | [BuriedPassLand.jpg](BuriedPassLand.jpg) (in game) |
+| Clockhorn Ram on 25 bones | `highmarch/02-ram.png` | `Art/Blender/Claude/ClockhornRam/` | 66,500 | [ClockhornRam.jpg](ClockhornRam.jpg) (in game) |
+| Ashforge as one land (D57): ground, cliffs, walls, city, slag field, casting yard, presses, bath, hoist, court, hanging furnace, river and far country; ladle, gear, valves and presses as pieces | `splashart/16`, `splashart/17`, `ashforge/01`, `ashforge/02`, `ashforge/visuals` | `Art/Blender/Claude/AshforgeLand/` | about 1,265,000 in 40 modules, far country and clouds included | [AshforgeLand.jpg](AshforgeLand.jpg) (in game) |
+| Kiln Pangolin on 29 bones with eleven clips, itself rolled up, and one of its blades | `ashforge/02-pangolin.png` | `Art/Blender/Claude/KilnPangolin/` | 70,034, 17,380 and 372 | [KilnPangolin.jpg](KilnPangolin.jpg) (in game) |
+| Ashforge's enemies: Cinderfin, Hookhand with its hook, Slagtoad and its lump of metal | none of their own; made to match `ashforge/visuals` and `ashforge/roster` | `Art/Blender/Claude/AshforgeFoes/` | 27,128, 17,934 and 15,672 | [AshforgeFoes.jpg](AshforgeFoes.jpg) (in game) |
 | Travel picture and running silhouettes | `docs/gameplay/broken-river.md` | `Art/Blender/Claude/TravelCard/` | pictures only | [TravelCard.jpg](TravelCard.jpg) |
 
 The guard was 150,512 faces before; it is now about a tenth of that.
@@ -56,6 +61,10 @@ Your layered guard (002-cast-v2, `Art/Blender/OpeningCast/Layered/`) is a second
 - **Highmarch's road:** the keep stands behind the gate, not beside it, and its walls are plain at this distance. The cable car runs along the west side and can't be boarded. The rock is one family of grey-lavender, with less variety than the splash art.
 - **Salt pans:** the pans lie in a grid of salt banks as on sheet 05, with round salt floes to stand on that the sheet doesn't have. The town and its aqueducts are plain at this distance.
 - **Mirror Ray:** its two flank relays are larger than on sheet 07, because they are what players must see and hit. The crown floats over its head.
+- **Clockhorn Ram:** its horns are plain coiled clocks with one hand each, with less small brass than on sheet 02. Its legs are longer, so that two players can see each other past it.
+- **Buried Pass:** the towers that hang upside down stand far off and are plain. The court has three low walls the sheet doesn't show; the fight needs them.
+- **Kiln Pangolin:** its blades are smoother and more even than on sheet 02, with fewer cracks and less gold. It has no loose ring of blades floating round it; they stand up on its back before it throws them.
+- **Ashforge:** the city is a few kinds of house, repeated, and plain up close. The hanging furnace is simpler than on `splashart/17`. The court's rail is lower than on sheet 02, so that nothing hides the players.
 - **Quay crab, weak spots:** its upper legs cut into the rim of the shell in some clips, the hook is partly hidden in the wide cut's wind-up, and its brass is cleaner than your machine's.
 - **Market:** the street is straighter and wider than sheet 41, so two players and the camera have room. There are four people, not a crowd. The salt gate is shut, because the build ends there.
 

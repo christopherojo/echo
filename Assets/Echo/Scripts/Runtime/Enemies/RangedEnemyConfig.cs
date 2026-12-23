@@ -81,6 +81,31 @@ namespace Echo.Enemies
         [Tooltip("How far they fly before they fall to pieces (m).")]
         [Min(0.1f)] public float ShardRange = 13f;
 
+        [Header("Lob")]
+        [Tooltip("It throws a lump of molten metal in an arc instead of the laser, to where its target stands. With two players standing, one at each.")]
+        public bool Lobs;
+
+        [Tooltip("How long a lump is in the air (s).")]
+        [Min(0.1f)] public float LobTime = 0.95f;
+
+        [Tooltip("How high it goes above the straight line (m).")]
+        [Min(0f)] public float LobHeight = 3.2f;
+
+        [Tooltip("It aims this share of the way ahead of a running target. 0: at where they are.")]
+        [Range(0f, 1f)] public float LobLead = 0.4f;
+
+        [Tooltip("Coming down it hurts within this distance (m), as much as LaserDamage...")]
+        [Min(0f)] public float LobRadius = 1.2f;
+
+        [Tooltip("...and leaves a pool this big (m) that burns this long (s) and bites this hard.")]
+        [Min(0f)] public float PoolRadius = 1.35f;
+        [Min(0f)] public float PoolTime = 3.6f;
+        [Min(0f)] public float PoolDamage = 6f;
+
+        [Tooltip("Dying, it runs out into a pool this big (m).")]
+        [Min(0f)] public float SpillRadius = 1.6f;
+
+        [Header("Guard")]
         [Tooltip("Its closed bell is hard: a plunging smash only lands while it is open (aiming, or just after it threw).")]
         public bool ClosedTurnsSmashes;
     }

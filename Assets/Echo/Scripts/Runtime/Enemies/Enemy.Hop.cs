@@ -27,6 +27,15 @@ namespace Echo.Enemies
             }
         }
 
+        /// <summary>Moved along with the platform it stands on.</summary>
+        public void Ride(Vector3 delta)
+        {
+            if (!IsDead && _characterController.enabled)
+            {
+                _characterController.Move(delta);
+            }
+        }
+
         /// <summary>The speed upward that takes it onto the ledge in its way; 0 if there is none, or none it can jump.</summary>
         float HopSpeed(Vector2 velocity)
         {

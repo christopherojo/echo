@@ -1,0 +1,85 @@
+using System.Collections.Generic;
+using Echo.Enemies;
+using UnityEngine;
+
+namespace Echo.Bosses
+{
+    /// <summary>
+    /// The round court the Clockhorn Ram lies buried in. Against two players a few of its herd come down with it after each
+    /// avalanche; it runs them over like anybody else who is in its way.
+    /// </summary>
+    public sealed class RamArena : BossGround
+    {
+        [SerializeField] ClockhornRam _ram;
+
+        [Tooltip("What comes down with it while two play, and where; so many the first time, one more each time after.")]
+        [SerializeField] Enemy _calf;
+        [SerializeField] Vector3[] _places = new Vector3[0];
+        [Min(0)] [SerializeField] int _first = 2;
+
+        [Tooltip("What its horns do to one of them.")]
+        [Min(0f)] [SerializeField] float _trample = 60f;
+        [SerializeField] Material _shards;
+        [SerializeField] string _slideHint = "It calls the avalanche back up. Get behind a wall.";
+
+        BossHerd _herd;
+        int _calls;
+
+        public ClockhornRam Ram => _ram;
+        public IReadOnlyList<Enemy> Herd => _herd.Living;
+
+        /// <summary>How many of its own it has run over, for tests.</summary>
+        public int Trampled => _herd.Trampled;
+
+        protected override Vector3 Middle => new Vector3(_ram.Court.Middle.x, _ram.Floor, _ram.Court.Middle.y);
+        protected override bool IsBeaten => _ram.IsFolded;
+        protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _ram.Court.Middle).magnitude < _ram.Court.Radius - 0.1f;
+        protected override void StartFight() => _ram.Begin();
+
+        /// <summary>The first avalanche is announced; after that the party knows it.</summary>
+        protected override string Hint => _ram.Brain.Avalanches == 0 && (_ram.Brain.Phase == RamPhase.Leave || _ram.Brain.Phase == RamPhase.Above) ? _slideHint : "";
+
+        protected override void Awake()
+        {
+            base.Awake();
+            _herd = new BossHerd(_calf, _places, _shards);
+        }
+
+        protected override void ResetFight()
+        {
+            _ram.ResetFight();
+            _herd.Dismiss();
+            _calls = 0;
+        }
+
+        void OnEnable() => _ram.Happened += Follow;
+        void OnDisable() => _ram.Happened -= Follow;
+
+        void Follow(RamEvent one)
+        {
+            if (one.Kind == RamEventKind.Launch)
+            {
+                _herd.NextRun();
+            }
+            else if (one.Kind == RamEventKind.Landed && Party.Players.Count > 1)
+            {
+                _herd.Call(_first + _calls++, Party.Players);
+            }
+        }
+
+        void LateUpdate()
+        {
+            if (_ram.IsFolded && _herd.Living.Count > 0)
+            {
+                _herd.Dismiss();
+            }
+
+            _herd.ForgetDead();
+            RamBrain brain = _ram.Brain;
+            if (brain.Phase == RamPhase.Drive)
+            {
+                _herd.Trample(brain.Position, brain.Forward, _ram.Config.HornReach, _ram.Config.RunHalfWidth, _trample);
+            }
+        }
+    }
+}

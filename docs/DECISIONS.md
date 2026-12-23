@@ -646,9 +646,30 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 
 ## D55 — A level selector on the title screen (2026-12-23, owner's request)
 - **Why:** the owner asked for a level selector instead of Begin and War Front. It replaces the start buttons of D21 and D36.
-- **Title screen:** Levels, Settings, Controls, Quit. **Levels** lists the stages in the order of the journey (Awakening, War Front and Saltcoast, The Salt Pans, Highmarch's Road), then the arena, the training ground and the twin bells under Practice.
+- **Title screen:** Levels, Settings, Controls, Quit. **Levels** lists the stages in the order of the journey (Awakening, War Front and Saltcoast, The Salt Pans, Highmarch's Road, and each new stage after them), then the arena, the training ground and the twin bells under Practice.
 - **Every level is open from the start.** A stage picked here starts fresh with one player; player 2 joins in game. Walking on from stage to stage works as before.
 - **One list:** `LevelsPanel` holds them all. A test fails if a build scene is missing from it.
+
+## D56 — The Buried Pass and the Clockhorn Ram (2026-12-23, awaiting the owner's playtest)
+- **Why:** the owner asked for Highmarch's boss, and then for the next regions. Plan: `docs/design/levels/buried-pass.md`.
+- **Its own scene,** `BuriedPass.unity`. The keep's inner door at the end of Highmarch's road now leads there. The arch behind the court leads on to Ashforge (D57).
+- **One idea, used twice:** cover. On the gale road the cover rolls (a wagon that climbs while somebody stays with it), in the court it breaks (three low walls).
+- **The Clockhorn Ram** is modelled by me from sheet `highmarch/02-ram.png`; ChatGPT's own ram is untouched and not used. Its horns click once for every charge that follows. It never waits in one place, twice it calls an avalanche that runs uphill, and it folds up at the end instead of dying.
+- **Tuned for two** (D53): a quick simulated pair wins about three fights in four, in 200 to 280 s with four to six falls. A middling pair loses. One simulated player loses narrowly.
+- **The last guards of the gale road** come only when the wagon breaks the snow at the top, because ordinary enemies can strike through thin things.
+- **Shared by bosses now:** `BossGround` holds what the Ray's pool and the ram's court have in common (doors, camera, words, wipes).
+- **Still the owner's:** what beating the ram gives (nothing now), and healing between fights.
+
+## D57 — Ashforge and the Kiln Pangolin (2026-12-23, awaiting the owner's playtest)
+- **Why:** the owner asked for the next levels "with terrain and objectives and enemies and such". Plan: `docs/design/levels/ashforge.md`. Enemies: `docs/design/enemies/ashforge.md`.
+- **Its own scene,** `Ashforge.unity`. The arch at the end of the Buried Pass leads there. It ends at an arch behind the court.
+- **One goal, seen from the start:** the hoist up to the hanging furnace lacks a gear. The party casts it, follows it home and rides up. Everything on the way uses heat: slag you cool to cross, a ladle you drive with your sword, presses that also fall on enemies.
+- **Two side ways** pay off later on the same stage, not in items: the water main makes the slag stay hard longer, the counterweight keeps the hoist fast.
+- **Three enemies of its own:** Cinderfin, Hookhand and Slagtoad. None falls to a smash from the air alone (D48).
+- **The Kiln Pangolin** is modelled by me from sheet `ashforge/02-pangolin.png`; ChatGPT's files in `Art/Blender/Ashforge/` are untouched and not used. The fight is a rally: parries and heavy blows send the ball back, and four in one go burst it open.
+- **Tuned for two only** (the owner: "make it so that its difficult for 2, and in the one player case, its fine if its very difficult"). Simulated pairs won two of six fights, in about 190 s with five to seven falls; three of the four they lost were close. A simulated single player loses every time. Easing solo is a later pass.
+- **A hook now hauls you right up to its thrower,** however far away you were. That is only the Hookhand's; the Raker is unchanged.
+- **Still the owner's:** what beating the pangolin gives (nothing now), and healing between fights.
 
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

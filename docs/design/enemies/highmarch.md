@@ -36,8 +36,36 @@ Models and clips: `Art/Blender/Claude/HighmarchFoes/`.
 - Ramkins and Wayguards stop at a drop. They never walk or charge off it.
 - No marks on the ground (D49).
 
+## Boss: the Clockhorn Ram
+Highmarch's machine animal, fought in the round court of the [Buried Pass](../levels/buried-pass.md). Numbers in
+`Assets/Echo/Config/ClockhornRam.asset`, model in `Art/Blender/Claude/ClockhornRam/`, from
+[sheet 02](../../gameplay/highmarch/02-ram.png).
+
+![The Clockhorn Ram](../../gameplay/claude-models/ClockhornRam.jpg)
+
+**The idea:** its horns are clocks. It lowers its head, and they click: once for every charge that follows. Count, and you know how often to
+get out of the way. Three low walls stand in the court. A charge that meets one sticks the horns in it, and the wall is gone.
+
+| It does | You see and hear | You answer |
+|---|---|---|
+| **Charges**, one to three in a row | head down, one click each | step aside late, or stand so that a wall is between you |
+| **Sweep** with its horns, there and back | gold glint on the horns | parry: it goes to its knees for 2.2 s |
+| **Stamp** with both fore hooves | it rears up | get away, then jump the ring of snow |
+| **Kick** backwards | a hind leg lifts | don't stand behind it for long |
+| **The avalanche**, at two thirds and at one third of its health | it leaps onto the slope and calls | get behind a wall that still stands; each wave of snow breaks the walls it meets |
+
+- **Openings:** horns stuck in a wall (3.3 s, blows count 1.4 times), swaying after its last charge (2.1 s), on its knees after a parry (2.2 s).
+- **On its guard:** blows from the front ring on its horns. Blows on the flank do 60 %, and too many of them make it answer at once.
+- **The walls** stand again before each avalanche, so using them up is a choice.
+- **For two** (D53): 1,260 health instead of 560, one more charge in a row, and one more wave in each avalanche. After each avalanche two or three Ramkins come
+  down with it. Its charge tramples them too. **For one,** its blows do 70 %.
+- **No spot is safe:** it goes for whoever keeps away, the snow crosses the whole court, and its body pushes you off.
+- **Smashes from the air** (D48): a simulated player who does nothing else loses in 25 s and takes off 2 %.
+- It folds up and is not killed. What its defeat gives is the owner's.
+
 ## Status
 - [x] Behaviour, models and animations
-- [x] Placed on Highmarch's road
+- [x] Placed on Highmarch's road and in the Buried Pass
+- [x] The Clockhorn Ram, with its court
 - [ ] Art review
 - [ ] Playtested by two

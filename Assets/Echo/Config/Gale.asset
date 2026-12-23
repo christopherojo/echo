@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 963fb2dffa8d4c541b7cf5eb41ede98e, type: 3}
+  m_Name: Gale
+  m_EditorClassIdentifier: Echo.Runtime::Echo.World.GaleConfig
+  LullTime: 4.6
+  RiseTime: 1.4
+  BlowTime: 4
+  Push: 6
+  BiteEvery: 0.8
+  BiteDamage: 5
+  RollSpeed: 1.9
+  RollSpeedInWind: 1.15
+  Company: 6.5
+  LeeLength: 5.4
+  LeeHalfWidth: 1.7
+  HalfLength: 1.9
+  CallAt:
+  - 0.16
+  - 0.46
+  - 0.74
+  - 1

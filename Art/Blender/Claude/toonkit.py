@@ -107,6 +107,9 @@ def commit(bm, tint, weight, into=None, bevel=.004, tone=(.80, 1.), jitter=.035,
     bm.normal_update()
     if not keep:
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        # That guesses, and guesses wrong on thin shells that are nearly flat: inside out, a game draws only their black outline.
+        if all(e.is_manifold for e in bm.edges) and bm.calc_volume(signed=True) < 0:
+            bmesh.ops.reverse_faces(bm, faces=bm.faces)
     worn = set()
     if bevel > 0:
         sharp = [e for e in bm.edges if e.is_manifold and e.calc_face_angle(0) > radians(24)]

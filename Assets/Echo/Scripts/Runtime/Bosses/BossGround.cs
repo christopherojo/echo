@@ -1,0 +1,168 @@
+using Echo.CameraRig;
+using Echo.Session;
+using Echo.UI;
+using Echo.World;
+using Unity.Cinemachine;
+using UnityEngine;
+
+namespace Echo.Bosses
+{
+    /// <summary>
+    /// Open ground a boss is fought on: coming far enough onto it starts the fight, brings a partner along and shuts both ways
+    /// off it, while the shared camera takes in all of it. A wipe opens the way back and starts it over; once the boss is
+    /// beaten the way on is open.
+    /// </summary>
+    public abstract class BossGround : MonoBehaviour
+    {
+        [SerializeField] PlayerJoinManager _joinManager;
+
+        [Tooltip("The fight starts once a living player on the ground is past this Z.")]
+        [SerializeField] float _startZ;
+
+        [Tooltip("Shut while the fight runs.")]
+        [SerializeField] GameObject _wayBack;
+
+        [Tooltip("Shut until the boss is beaten.")]
+        [SerializeField] GameObject _wayOn;
+
+        [Tooltip("The camera's view of the ground, used only while the fight runs.")]
+        [SerializeField] CameraOverlook _view;
+
+        [Tooltip("The view just outside, which would fight with it over the camera.")]
+        [SerializeField] CameraOverlook _entryView;
+        [SerializeField] CinemachineTargetGroup _group;
+
+        [Tooltip("The middle of the ground counts this much as a player for the camera's aim.")]
+        [Min(0f)] [SerializeField] float _middleWeight = 1f;
+
+        [SerializeField] Caption _words;
+        [SerializeField] string _hint = "";
+        [Min(0f)] [SerializeField] float _hintTime = 7f;
+
+        [Tooltip("Once the boss is beaten, the way on opens after this long (s).")]
+        [Min(0f)] [SerializeField] float _endTime = 2.4f;
+
+        float _stateTime;
+        Transform _centre;
+
+        public CourtState State { get; private set; }
+        public bool Closed => _wayBack.activeSelf;
+        public bool WayOnOpen => !_wayOn.activeSelf;
+        public int Wipes { get; private set; }
+        protected PlayerJoinManager Party => _joinManager;
+
+        protected abstract Vector3 Middle { get; }
+        protected abstract bool IsBeaten { get; }
+        protected abstract bool IsInside(Vector3 position);
+        protected abstract void StartFight();
+        protected abstract void ResetFight();
+
+        /// <summary>What to say later in the fight, at the moment it is needed ("": nothing).</summary>
+        protected virtual string Hint => "";
+
+        protected virtual void Awake()
+        {
+            _wayBack.SetActive(false);
+            _wayOn.SetActive(true);
+            _view.On = false;
+            _centre = new GameObject("Middle").transform;
+            _centre.SetParent(transform, false);
+        }
+
+        void Update()
+        {
+            if (GamePause.IsPaused)
+            {
+                return;
+            }
+
+            _stateTime += Time.deltaTime;
+            if (State != CourtState.Waiting)
+            {
+                _centre.position = Vector3.MoveTowards(_centre.position, Watched, WatchSpeed * Time.deltaTime);
+            }
+
+            switch (State)
+            {
+                case CourtState.Waiting:
+                    if (PartyFight.Anyone(_joinManager.Players, position => IsInside(position) && position.z >= _startZ))
+                    {
+                        Enter(CourtState.Fighting);
+                        _wayBack.SetActive(true);
+                        PartyFight.BringEveryoneIn(_joinManager.Players, IsInside, Middle);
+                        StartFight();
+                        See(true);
+                    }
+
+                    break;
+
+                case CourtState.Fighting:
+                    if (IsBeaten)
+                    {
+                        Enter(CourtState.Won);
+                        _wayBack.SetActive(false);
+                        _words.Show("");
+                    }
+                    else if (PartyFight.EveryoneDown(_joinManager.Players))
+                    {
+                        Wipes++;
+                        ResetFight();
+                        _wayBack.SetActive(false);
+                        _words.Show("");
+                        Enter(CourtState.Waiting);
+                        See(false);
+                        _view.Stop();
+                    }
+                    else
+                    {
+                        PartyFight.BringEveryoneIn(_joinManager.Players, IsInside, Middle);
+                        string wanted = _stateTime < _hintTime ? _hint : Hint;
+                        if (_words.Shown != wanted)
+                        {
+                            _words.Show(wanted);
+                        }
+                    }
+
+                    break;
+
+                case CourtState.Won:
+                    if (_stateTime >= _endTime && _wayOn.activeSelf)
+                    {
+                        // The camera stays for its end.
+                        _wayOn.SetActive(false);
+                        See(false);
+                    }
+
+                    break;
+            }
+        }
+
+        /// <summary>What the camera keeps in view besides the players. A boss that crosses the whole ground may pull this along.</summary>
+        protected virtual Vector3 Watched => Middle;
+
+        /// <summary>That point moves no faster than this (m/s), so that the picture doesn't sway.</summary>
+        const float WatchSpeed = 5f;
+
+        /// <summary>The camera draws back over the ground and keeps its middle in view, so that the boss is seen coming.</summary>
+        void See(bool ground)
+        {
+            _view.On = ground;
+            _entryView.On = !ground;
+            if (ground)
+            {
+                _centre.position = Middle;
+                _group.AddMember(_centre, _middleWeight, 2f);
+            }
+            else
+            {
+                _group.RemoveMember(_centre);
+            }
+        }
+
+        void Enter(CourtState state)
+        {
+            State = state;
+            _stateTime = 0f;
+        }
+    }
+}

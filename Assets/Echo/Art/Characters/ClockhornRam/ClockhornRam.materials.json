@@ -1,0 +1,14 @@
+{
+  "CR_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "CR_echo": {
+    "kind": "glow",
+    "color": "#c8a2ff",
+    "strength": 2.4,
+    "alpha": 1.0
+  }
+}
