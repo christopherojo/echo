@@ -1,0 +1,43 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 372fbfe7ccf187b49900a4e2ae77f9b1, type: 3}
+  m_Name: Fenlight
+  m_EditorClassIdentifier: Echo.Runtime::Echo.World.FenlightConfig
+  TakeReach: 1.35
+  TakeTime: 0.22
+  RestTime: 0.9
+  CarrySpeed: 0.66
+  ThrowReach: 8
+  ThrowSpeed: 11
+  ThrowHeight: 1.5
+  CatchReach: 1.7
+  AimAngle: 38
+  AimReach: 10.5
+  BurnTime: 6
+  BurnTimeAlone: 13
+  Touches: 2
+  TouchesAlone: 3
+  TouchRest: 1
+  OutTime: 1.4
+  LightReach: 2.5
+  ReedReach: 2.6
+  ReedTime: 1.6
+  WheelReach: 1.8
+  WheelTime: 3
+  WheelHold: 1.5
+  WheelHoldAlone: 16
+  RiseTime: 9
+  WadeDepth: 0.75
+  WaterDamage: 16
+  FirmReach: 0.6
+  FloatDip: 0.16
+  AloneDamage: 0.7

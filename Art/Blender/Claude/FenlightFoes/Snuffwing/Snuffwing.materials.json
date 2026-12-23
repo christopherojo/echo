@@ -1,0 +1,14 @@
+{
+  "SW_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "SW_echo": {
+    "kind": "glow",
+    "color": "#b79cff",
+    "strength": 2.0,
+    "alpha": 1.0
+  }
+}

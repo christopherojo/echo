@@ -1,0 +1,78 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5585228a566ea9842b994bbd34aefec9, type: 3}
+  m_Name: LanternHeron
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.HeronConfig
+  MaxHealth: 580
+  PartnerHealth: 580
+  Stages:
+  - 0.62
+  - 0.3
+  AloneDamage: 0.8
+  LegShare: 0.3
+  StuckShare: 1.35
+  Temper: 48
+  WalkSpeed: 3.4
+  TurnSpeed: 170
+  StalkTime: 0.9
+  StalkTimeLate: 0.35
+  Round: 8
+  Reach: 7.99
+  SpearWindup: 1.05
+  SpearNext: 0.62
+  SpearQuicker: 0.92
+  LightSpeed: 4.6
+  LightStands: 0.32
+  CloseRadius: 0.95
+  SpearRadius: 1.3
+  SpearHeight: 3
+  SpearDamage: 28
+  SpearKnockback: 12
+  SpearHold: 0.13
+  ExtraStrikes: 1
+  MoreStrikes: 1
+  MoreStrikesAlone: 1
+  ParryCueTime: 0.5
+  Misses: 1
+  StuckTime: 2.9
+  StuckBriefly: 1.4
+  RepeatDelay: 0.9
+  RepeatRadius: 1.25
+  RepeatHeight: 2.4
+  RepeatDamage: 16
+  RepeatKnockback: 7
+  WaterEvery: 1.1
+  FreedWarning: 0.7
+  UnderRange: 3.4
+  UnderTime: 0.85
+  BuffetReach: 5.4
+  BuffetHeight: 1
+  BuffetDamage: 16
+  BuffetKnockback: 16
+  FlySpeed: 17
+  SkimSpeed: 14.5
+  FlyHeight: 4
+  WingFrom: 0.9
+  WingTo: 6.8
+  WingHeight: 0.95
+  WingDamage: 22
+  WingKnockback: 15
+  Passes: 1
+  PassesTogether: 2
+  DarkStrikes: 6
+  DarkStrikesAlone: 4
+  DarkWindup: 0.66
+  DarkAnswers: 3
+  DarkAnswersAlone: 2
+  LampReach: 10.5
+  FootRadius: 0.5
+  EdgeKeep: 1.6

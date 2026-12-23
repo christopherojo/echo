@@ -357,7 +357,7 @@ namespace Echo.Enemies
             _knockback = Vector2.MoveTowards(_knockback, Vector2.zero, _config.KnockbackDeceleration * dt);
             velocity += _knockback;
             float hop = HopSpeed(velocity);
-            _verticalSpeed = hop > 0f ? hop : _characterController.isGrounded ? -2f : _verticalSpeed - Gravity * dt;
+            _verticalSpeed = Flies ? Climb(dt) : hop > 0f ? hop : _characterController.isGrounded ? -2f : _verticalSpeed - Gravity * dt;
             _characterController.Move(new Vector3(velocity.x, _verticalSpeed, velocity.y) * dt);
             transform.rotation = Quaternion.LookRotation(new Vector3(facing.x, 0f, facing.y), Vector3.up);
 
@@ -412,6 +412,7 @@ namespace Echo.Enemies
 
         void LateUpdate()
         {
+            ShowBar();
             ShowLaserTell();
             ShowGlint();
             ShowChain();
@@ -427,6 +428,11 @@ namespace Echo.Enemies
         {
             _target = null;
             _standing = 0;
+            if (SenseLure(out EnemySenses light))
+            {
+                return light;
+            }
+
             float best = float.MaxValue;
             if (_players != null)
             {
@@ -477,13 +483,14 @@ namespace Echo.Enemies
                 return;
             }
 
+            StrikeLure(attack);
             Vector3 center = transform.TransformPoint(attack.HitboxCenter);
             int count = Physics.OverlapBoxNonAlloc(center, attack.HitboxSize * 0.5f, _overlaps, transform.rotation,
                 Physics.AllLayers, QueryTriggerInteraction.Ignore);
             for (int i = 0; i < count; i++)
             {
                 var player = _overlaps[i].GetComponentInParent<PlayerController>();
-                if (player == null || player.IsDead || !_hitThisAttack.Add(player))
+                if (player == null || player.IsDead || _luring && player.Load != null || !_hitThisAttack.Add(player))
                 {
                     continue;
                 }

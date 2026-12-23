@@ -25,6 +25,13 @@ namespace Echo.World
         Camera _camera;
         RenderTexture _picture;
 
+        /// <summary>The water's height (m).</summary>
+        public float Level
+        {
+            get => _level;
+            set => _level = value;
+        }
+
         void Awake()
         {
             _camera = GetComponent<Camera>();

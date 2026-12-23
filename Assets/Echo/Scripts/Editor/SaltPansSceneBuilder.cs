@@ -287,7 +287,7 @@ namespace Echo.Editor
         }
 
         /// <summary>The camera that sees what the pans mirror. It needs no shadows and no grade: the water has its own, and the picture is graded once.</summary>
-        static void BuildMirror(Camera main)
+        internal static MirrorView BuildMirror(Camera main)
         {
             var camera = new GameObject("Mirror Camera").AddComponent<Camera>();
             camera.depth = main.depth - 1f;
@@ -301,6 +301,7 @@ namespace Echo.Editor
             view.FindProperty("_main").objectReferenceValue = main;
             view.FindProperty("_level").floatValue = 0.1f;
             view.ApplyModifiedPropertiesWithoutUndo();
+            return camera.GetComponent<MirrorView>();
         }
 
         // ---- Water and rope ----------------------------------------------------------------------------------------

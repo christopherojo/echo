@@ -1,0 +1,14 @@
+{
+  "WB_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "WB_echo": {
+    "kind": "glow",
+    "color": "#a9c6ff",
+    "strength": 1.9,
+    "alpha": 1.0
+  }
+}

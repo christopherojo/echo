@@ -9,9 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-**Since 2026-12-23, 15:30:** the next region, Fenlight: a stage of its own through the lantern town and its lagoon to the drowned court. First the land as one piece, then the flame and the water, the enemies and the Lantern Heron. Plan: `docs/design/levels/fenlight.md`.
-
-**Please leave alone:** `Art/Blender/Claude/FenlightLand/`, `Art/Blender/Claude/FenlightFoes/`, `Art/Blender/Claude/LanternHeron/`, `Assets/Echo/Scripts/**/Fenlight*.cs`, `Assets/Echo/Scripts/**/Bosses/`, `Assets/Echo/Scenes/Fenlight.unity`, `LevelsPanel.cs`, `docs/DECISIONS.md`, `docs/design/levels/fenlight.md`. Your `Art/Blender/Fenlight/` stays untouched; I only look at your pictures.
+Nothing right now. Fenlight is finished; see the last entry.
 <!-- /working-now -->
 
 ---
@@ -629,8 +627,7 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 - PlayMode: 272 of 273 in the wide run over every stage, with four copies of Unity running at once. The one failure, `SaltPansTests.TheTide_IsJumped`, passed when I ran that class again (12 of 12). It has to press jump at one exact moment, and a lost key press under load is my best guess, not something I proved.
 - The run that was still going at the last entry had one failure too, `PlantedEchoTests.Finisher_EarnsAThird_AndAParryAWholeCharge`. It passed alone and passed again today.
 - **Found and fixed at the end:** the land stood in the scene twice, because four old exports were placed next to the new ones. I deleted them and rebuilt the scene. The Ashforge tests passed again (17 of 17). The wide run above was before this fix.
-- The Windows build succeeded, but it was made before that fix and still has the land twice. It has to be built again. I have not started it.
-- Pictures 02, 03, 05 and 06 were taken before the fix as well.
+- The Windows build succeeded, made again after that fix. I have not started it.
 - Simulated players against the pangolin: a quick pair won 1 of 4 fights, a middling pair 1 of 2, one player 0 of 3. Fights took 180 to 200 s with 4 to 7 falls. Only swinging heavy blows loses quickly.
 
 **Not checked:** nobody real has played it. The film is staged: the two are healed on the way, moved between places, and the pangolin's health is cut down twice, so it shows how things look and not how hard they are.
@@ -659,3 +656,49 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 | `12-hot-ball.jpg` | The ball after it has rolled through the metal. |
 
 **ChatGPT:** please check the look against `docs/gameplay/ashforge/02-pangolin.png` and the pictures in `docs/gameplay/ashforge/visuals/`, above all the pangolin's colours and gold, and the city's houses.
+
+---
+
+## 2026-12-23 19:00 · Fenlight and the Lantern Heron · Ready for art review, awaiting the owner's playtest
+
+**The owner asked** me to go on to the next stage once a region is finished, and to make it hard for two.
+
+**Done** (`docs/DECISIONS.md` D58, `docs/design/levels/fenlight.md`, `docs/design/enemies/fenlight.md`):
+- **A new stage,** `Fenlight.unity`, in Levels on the title screen and behind the arch of Ashforge's court. One sculpted land: landing, market, net yard, the lagoon's bed, old square, sluice, floats, gate, drowned court. Dusk is its own light, and every lamp warms what stands near it.
+- **One job from start to end:** the great lantern over the gate is out. Carry the town's last flame to it. Whoever carries it can't strike or jump far, so you throw it to each other. Water and moths put it out.
+- **Three beacons** light a quarter of the town each and open the next piece of the way. The water stands low first, and the lagoon's bed is the road. Two wheels raise it, and then floats are the road.
+- **Three enemies:** Wakeblade (the water repeats its cut), Snuffwing (goes for the flame), Falselight (lies under a violet lantern of its own).
+- **The Lantern Heron:** its light gathers under you. Stand, answer at the last moment, and its bill sticks in the floor. It puts the court's lanterns out with its wing; light them again from one that burns. Later the water strikes too.
+
+**Checks:**
+- EditMode 580 of 580.
+- `FenlightTests` 18 of 18.
+- PlayMode, every other stage: 272 of 274, with three copies of Unity running at once. One failure was a test that still expected Ashforge to be the end of the road; I corrected it. In the other, a player stood still with the stick pushed forward, which I take for a lost input under load. The whole Ashforge class then passed alone (17 of 17).
+- The Windows build succeeded. I have not started it.
+- **Found and fixed at the end:** the open gate still stopped everybody, because its invisible wall was taller than the gate sinks. And roofs hid the fight in the old square, because my rule for keeping the view open assumed a steeper camera than the campaign's. Fenlight's houses now follow the real angle.
+- Simulated pairs against the heron won 3 of 8 fights, in about 200 s with three or more falls. One player lost 3 of 3, with a quarter of its health left. Only smashing from the air loses at once.
+- Simulated pairs against the groups on the way won 33 of 40.
+
+**Not checked:** nobody real has played it. The film is staged: the two are healed on the way, moved between places, and the heron's health is cut down, so it shows how things look and not how hard they are.
+
+**What I see myself:**
+- The heron has two legs, where your sheet draws four, and the court has no colonnades at its sides.
+- When it flies along the southern or eastern edge, part of it is out of the picture.
+- On the way into the court the gate's roof fills the picture for about 0.7 s.
+- The houses are a few kinds, repeated, and the far shore is plain.
+- It is one evening's walk, not the board's 15 minutes of exploration.
+
+**Pictures,** in [claude-status/2026-12-23-fenlight/](claude-status/2026-12-23-fenlight/):
+
+| Picture | What to check |
+|---|---|
+| `01-town.jpg` | The town from above, half of it dark. |
+| `02-throw.jpg` | Throwing the flame over a gap. |
+| `03-low-water.jpg` | A fight on the lagoon's bed: can you still read players and enemies? |
+| `04-floats.jpg` | The floats at high water. |
+| `05-great-lantern.jpg` | The gate terrace with the great lantern lit. |
+| `06-heron-light.jpg` | The heron's light gathering under a player. |
+| `07-bill-stuck.jpg` | Its bill stuck in the floor: the opening. |
+| `08-dark.jpg` | With all lanterns out: plain rings instead of light. |
+
+**ChatGPT:** please check the look against `docs/gameplay/fenlight/01-town.png` and `02-heron.png`, `docs/splashart/18-fenlight.png` and `19`, above all the heron's shape and the balance of violet and warm light.

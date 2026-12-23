@@ -182,6 +182,23 @@ namespace Echo.Enemies
         [Tooltip("It won't walk, step or charge over a drop, and turns round when a wall is in its way.")]
         public bool WatchesItsStep;
 
+        [Header("Dusk")]
+        [Tooltip("It hangs in the air: it goes to the height of what it is after, and water means nothing to it.")]
+        public bool Flies;
+
+        [Tooltip("It goes for the party's light, not for the party, whenever that burns within LightRange (m).")]
+        public bool SeeksLight;
+        [Min(0f)] public float LightRange = 14f;
+
+        [Tooltip("It lies hidden: nothing shows its health until somebody has roused it or hit it.")]
+        public bool Lurks;
+
+        [Tooltip("In water, its attack comes a second time, in the same place, so long after the first is over (s). 0: it doesn't.")]
+        [Min(0f)] public float WakeDelay = 0f;
+
+        [Tooltip("The share of the attack's damage that the second one does.")]
+        [Range(0f, 2f)] public float WakeStrength = 0.8f;
+
         [Header("Waiting for its turn")]
         [Tooltip("After an attack it keeps its distance this long before the next (s); before its first, half as long. Not from someone within CutRange.")]
         [Min(0f)] public float RestTime = 0f;

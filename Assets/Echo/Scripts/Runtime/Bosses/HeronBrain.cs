@@ -1,0 +1,1096 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echo.Bosses
+{
+    public enum HeronPhase
+    {
+        /// <summary>On one leg in the middle of its court.</summary>
+        Asleep,
+        Rise,
+
+        /// <summary>On its feet, round its target.</summary>
+        Stalk,
+
+        /// <summary>A round of strikes with its bill, at one player after the other.</summary>
+        Spear,
+
+        /// <summary>The bill comes out of the floor by itself.</summary>
+        Withdraw,
+
+        /// <summary>The bill sits fast in the floor.</summary>
+        Stuck,
+
+        /// <summary>Both wings come down on whoever stands under it.</summary>
+        Buffet,
+        TakeOff,
+
+        /// <summary>Round to where its next pass begins, or to where it lands.</summary>
+        Fly,
+
+        /// <summary>Across the court, one wing low over the water.</summary>
+        Skim,
+        Land,
+        Folded,
+    }
+
+    public enum HeronAttack
+    {
+        Spear,
+        Skim,
+        Buffet,
+
+        /// <summary>Every lantern is out: it strikes from the dark, several times running.</summary>
+        Dark,
+    }
+
+    public enum HeronBlow
+    {
+        Spear,
+        Wing,
+        Buffet,
+
+        /// <summary>The water did it, where the bill was before.</summary>
+        Repeat,
+    }
+
+    public readonly struct HeronHit
+    {
+        public readonly int Id;
+        public readonly HeronBlow Blow;
+        public readonly Vector2 Push;
+
+        public HeronHit(int id, HeronBlow blow, Vector2 push)
+        {
+            Id = id;
+            Blow = blow;
+            Push = push;
+        }
+    }
+
+    public enum HeronEventKind
+    {
+        /// <summary>Its bill met the floor there.</summary>
+        Struck,
+
+        /// <summary>Somebody parried that, or left it to the last moment. Index: how often this round.</summary>
+        Answered,
+
+        /// <summary>The bill sits fast.</summary>
+        Stuck,
+        Buffeted,
+        LeftGround,
+
+        /// <summary>It is down over the court with one wing at the water.</summary>
+        WingDown,
+
+        /// <summary>Its wing put out that lantern (index).</summary>
+        PutOut,
+
+        /// <summary>A spark of its crown lit that lantern again (index).</summary>
+        Rekindled,
+        Touched,
+
+        /// <summary>The water struck where the bill was before.</summary>
+        Repeated,
+    }
+
+    public readonly struct HeronEvent
+    {
+        public readonly HeronEventKind Kind;
+        public readonly Vector2 At;
+        public readonly int Index;
+
+        public HeronEvent(HeronEventKind kind, Vector2 at, int index = 0)
+        {
+            Kind = kind;
+            At = at;
+            Index = index;
+        }
+    }
+
+    /// <summary>Its light, gathering in the water where its bill will strike.</summary>
+    public sealed class HeronMark
+    {
+        /// <summary>Whom it follows.</summary>
+        public int Target;
+        public Vector2 At;
+
+        /// <summary>Seconds until the strike, and how many there were at first.</summary>
+        public float Left, Whole;
+
+        /// <summary>It stands still now.</summary>
+        public bool Locked;
+
+        /// <summary>Whoever it was meant for was there when it stopped.</summary>
+        public bool Close;
+    }
+
+    /// <summary>A place in the water that is about to repeat a strike.</summary>
+    public sealed class HeronRepeat
+    {
+        public Vector2 At;
+        public float Left;
+    }
+
+    /// <summary>
+    /// The Lantern Heron's timing, movement and decisions, engine-free. Its light gathers in the water under a player, and there its bill
+    /// comes down: whoever runs is left alone, but only whoever stands and answers it makes the bill sit fast in the floor. Its wing puts
+    /// out the court's lanterns, one pass after another, and where none burns its light can't be seen. Later the water repeats its strikes.
+    /// </summary>
+    public sealed class HeronBrain
+    {
+        // From the clips of Art/Blender/Claude/LanternHeron (30 frames a second).
+        public const float RiseTime = 90 / 30f, WithdrawTime = 14 / 30f, BuffetTime = 38 / 30f, TakeOffTime = 28 / 30f, LandTime = 28 / 30f;
+        const float BuffetAt = 18 / 30f, LiftsAt = 17 / 30f, TouchesAt = 13 / 30f;
+
+        /// <summary>The bill is still on its way out for this long at the end (s).</summary>
+        const float Freeing = 0.45f;
+
+        static readonly HeronAttack[] Order = { HeronAttack.Spear, HeronAttack.Skim, HeronAttack.Spear, HeronAttack.Spear, HeronAttack.Skim };
+
+        /// <summary>A pass begins and ends this far outside the court, and it is down after this far (m).</summary>
+        const float Beyond = 4f, Descent = 6f;
+
+        /// <summary>Half the depth of its wing (m), and how high its wing still bites (m).</summary>
+        const float WingDeep = 1.05f, Low = 0.8f;
+        const int Headings = 16, Samples = 24;
+
+        readonly HeronConfig _config;
+        readonly RamCourt _court;
+        readonly Vector2[] _lanterns;
+        readonly bool[] _burning;
+        readonly List<HeronHit> _hits = new List<HeronHit>();
+        readonly List<HeronEvent> _events = new List<HeronEvent>();
+
+        /// <summary>What parries set off between two ticks.</summary>
+        readonly List<HeronEvent> _between = new List<HeronEvent>();
+        readonly List<HeronMark> _marks = new List<HeronMark>();
+        readonly List<HeronRepeat> _repeats = new List<HeronRepeat>();
+        readonly HashSet<int> _struck = new HashSet<int>();
+        readonly int[] _attacks = new int[System.Enum.GetValues(typeof(HeronAttack)).Length];
+
+        int _targetId = -1;
+        int _cursor;
+        int _step;
+        int _circling = 1;
+        int _passes;
+        float _speed;
+        float _under;
+        float _temper;
+        float _since;
+        float _sinceWater;
+        bool _buffeted;
+        bool _answered;
+        bool _lands;
+        bool _down;
+
+        // The way it flies: from a, leaving along u, to b, arriving along v.
+        Vector2 _a, _u, _b, _v;
+        float _length;
+        float _flown;
+        Vector2 _passWay;
+
+        public HeronBrain(HeronConfig config, RamCourt court, IReadOnlyList<Vector2> lanterns)
+        {
+            _config = config;
+            _court = court;
+            _lanterns = new Vector2[lanterns.Count];
+            _burning = new bool[lanterns.Count];
+            for (int i = 0; i < lanterns.Count; i++)
+            {
+                _lanterns[i] = lanterns[i];
+            }
+
+            Reset();
+        }
+
+        public HeronPhase Phase { get; private set; }
+
+        /// <summary>Seconds into the current phase.</summary>
+        public float PhaseTime { get; private set; }
+
+        /// <summary>The middle of its body (x, z), and how high its feet are over the floor.</summary>
+        public Vector2 Position { get; private set; }
+        public float Height { get; private set; }
+
+        /// <summary>Degrees; 0 looks north, 90 east.</summary>
+        public float Heading { get; private set; }
+        public Vector2 Forward => Way(Heading);
+        public float Speed => _speed;
+        public HeronAttack Attack { get; private set; }
+        public int TargetId => _targetId;
+
+        /// <summary>Set by the owner from what is left of its health.</summary>
+        public float HealthLeft { get; set; }
+
+        /// <summary>Set by the owner as the fight begins: two play.</summary>
+        public bool Together { get; set; }
+        public IReadOnlyList<HeronEvent> Events => _events;
+        public int Attacks(HeronAttack kind) => _attacks[(int)kind];
+
+        /// <summary>The strikes still to come in this round, the next one first.</summary>
+        public IReadOnlyList<HeronMark> Marks => _marks;
+        public IReadOnlyList<HeronRepeat> Repeats => _repeats;
+
+        /// <summary>Which strike of the round this is, how long since it began to draw back for it, and since the last one fell (-1: none yet).</summary>
+        public int Strike { get; private set; }
+        public float StrikeTime { get; private set; }
+        public float SinceStrike => _since;
+
+        /// <summary>The last strike was parried: its head flies up.</summary>
+        public bool Recoils { get; private set; }
+
+        /// <summary>Answers this round, and how many hold its bill.</summary>
+        public int Answers { get; private set; }
+        public int AnswersNeeded { get; private set; } = 1;
+
+        /// <summary>How long its bill sits fast this time, and how often it has done so for long.</summary>
+        public float StuckFor { get; private set; }
+        public int Catches { get; private set; }
+
+        /// <summary>The wing that is low: 1 its right, -1 its left.</summary>
+        public int LowWing { get; private set; } = 1;
+
+        /// <summary>It turns so fast in the air (degrees a second, to its right).</summary>
+        public float Banks { get; private set; }
+
+        /// <summary>Its bill sits fast: every blow counts.</summary>
+        public bool IsOpen => Phase == HeronPhase.Stuck && PhaseTime < StuckFor - Freeing;
+
+        /// <summary>It is up, and can be struck.</summary>
+        public bool IsThere => Phase != HeronPhase.Asleep && Phase != HeronPhase.Rise && Phase != HeronPhase.Folded;
+        public bool IsFlying => Phase == HeronPhase.Fly || Phase == HeronPhase.Skim || Height > 0.4f;
+
+        /// <summary>How many of <see cref="HeronConfig.Stages"/> are behind it.</summary>
+        public int Stage
+        {
+            get
+            {
+                int stage = 0;
+                while (stage < _config.Stages.Length && HealthLeft <= _config.Stages[stage])
+                {
+                    stage++;
+                }
+
+                return stage;
+            }
+        }
+
+        public int Burning
+        {
+            get
+            {
+                int count = 0;
+                foreach (bool burns in _burning)
+                {
+                    count += burns ? 1 : 0;
+                }
+
+                return count;
+            }
+        }
+
+        static Vector2 Way(float heading) => new Vector2(Mathf.Sin(heading * Mathf.Deg2Rad), Mathf.Cos(heading * Mathf.Deg2Rad));
+        static float Toward(Vector2 way) => Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg;
+        static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);
+        static Vector2 Right(Vector2 way) => new Vector2(way.y, -way.x);
+
+        // ---- The owner's calls ----------------------------------------------------------------------------------------------
+
+        /// <summary>Asleep in the middle again.</summary>
+        public void Reset()
+        {
+            _events.Clear();
+            _between.Clear();
+            _hits.Clear();
+            _struck.Clear();
+            _marks.Clear();
+            _repeats.Clear();
+            System.Array.Clear(_attacks, 0, _attacks.Length);
+            System.Array.Fill(_burning, true);
+            Position = _court.Middle;
+            Heading = 180f;
+            HealthLeft = 1f;
+            Height = Banks = 0f;
+            Answers = Catches = Strike = 0;
+            Recoils = _buffeted = _answered = _lands = _down = false;
+            _targetId = -1;
+            _cursor = _step = _passes = 0;
+            _speed = _under = _temper = 0f;
+            _since = -1f;
+            _passWay = Vector2.zero;
+            Enter(HeronPhase.Asleep);
+        }
+
+        public void Begin()
+        {
+            if (Phase == HeronPhase.Asleep)
+            {
+                Enter(HeronPhase.Rise);
+            }
+        }
+
+        /// <summary>Its health is gone.</summary>
+        public void Fold()
+        {
+            _marks.Clear();
+            _repeats.Clear();
+            _speed = Height = Banks = 0f;
+            Position = _court.Inside(Position, _config.EdgeKeep + 3f);
+            Enter(HeronPhase.Folded);
+        }
+
+        /// <summary>Whether that lantern burns: players light them again.</summary>
+        public void Lit(int lantern, bool burns) => _burning[lantern] = burns;
+
+        /// <summary>A lantern that burns shows its light in the water there.</summary>
+        public bool IsLit(Vector2 at)
+        {
+            for (int i = 0; i < _lanterns.Length; i++)
+            {
+                if (_burning[i] && (_lanterns[i] - at).magnitude < _config.LampReach)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The share of a blow's damage that counts: 0 if it only rings.</summary>
+        /// <param name="fromAbove">A smash from the air: it glances off its stilts.</param>
+        public float Share(bool fromAbove) => !IsThere || IsFlying ? 0f : IsOpen ? _config.StuckShare : fromAbove ? 0f : _config.LegShare;
+
+        /// <summary>It lost so much health. On its feet, it puts up with only so much.</summary>
+        public void Hurt(float damage)
+        {
+            if (Phase == HeronPhase.Stalk)
+            {
+                _temper += damage;
+            }
+        }
+
+        /// <summary>Somebody parried its bill, or rolled through under it.</summary>
+        public void Answer(bool parried)
+        {
+            if (Phase == HeronPhase.Spear && _since >= 0f && _since < _config.SpearHold && !_answered)
+            {
+                _answered = true;
+                Recoils = parried;
+                Answers++;
+                _between.Add(new HeronEvent(HeronEventKind.Answered, Position + Forward * _config.Reach, Answers));
+            }
+        }
+
+        /// <summary>How soon its bill reaches a player there; -1 for not at all.</summary>
+        public float TimeToBlow(Vector3 player) =>
+            Phase == HeronPhase.Spear && _marks.Count > 0 && _marks[0].Left > 0f && (Flat(player) - _marks[0].At).magnitude < _config.SpearRadius + 0.3f ? _marks[0].Left : -1f;
+
+        // ---- Time -----------------------------------------------------------------------------------------------------------
+
+        /// <summary>Advances it. Returns whom it caught; <see cref="Events"/> says what else happened (both until the next call).</summary>
+        public IReadOnlyList<HeronHit> Tick(float dt, IReadOnlyList<BossTarget> players)
+        {
+            _hits.Clear();
+            _events.Clear();
+            _events.AddRange(_between);
+            _between.Clear();
+            PhaseTime += dt;
+            if (Phase == HeronPhase.Asleep || Phase == HeronPhase.Folded || dt <= 0f)
+            {
+                return _hits;
+            }
+
+            Watch(dt, players);
+            TickRepeats(dt, players);
+            Rain(dt, players);
+            switch (Phase)
+            {
+                case HeronPhase.Rise:
+                    if (PhaseTime >= RiseTime)
+                    {
+                        Stalk(players);
+                    }
+
+                    break;
+                case HeronPhase.Stalk:
+                    TickStalk(dt, players);
+                    break;
+                case HeronPhase.Spear:
+                    TickSpear(dt, players);
+                    break;
+                case HeronPhase.Withdraw:
+                    if (PhaseTime >= WithdrawTime)
+                    {
+                        Stalk(players);
+                    }
+
+                    break;
+                case HeronPhase.Stuck:
+                    if (Stage >= 1 && Passed(StuckFor - _config.FreedWarning, dt))
+                    {
+                        // As it comes free, the water strikes there once more.
+                        _repeats.Add(new HeronRepeat { At = Position + Forward * _config.Reach, Left = _config.FreedWarning });
+                    }
+
+                    if (PhaseTime >= StuckFor)
+                    {
+                        Stalk(players);
+                    }
+
+                    break;
+                case HeronPhase.Buffet:
+                    TickBuffet(dt, players);
+                    break;
+                case HeronPhase.TakeOff:
+                    TickTakeOff(dt, players);
+                    break;
+                case HeronPhase.Fly:
+                    TickFly(dt, players);
+                    break;
+                case HeronPhase.Skim:
+                    TickSkim(dt, players);
+                    break;
+                case HeronPhase.Land:
+                    Height = _config.FlyHeight * Mathf.Clamp01(1f - PhaseTime / TouchesAt);
+                    if (Passed(TouchesAt, dt))
+                    {
+                        _events.Add(new HeronEvent(HeronEventKind.Touched, Position));
+                    }
+
+                    if (PhaseTime >= LandTime)
+                    {
+                        Stalk(players);
+                    }
+
+                    break;
+            }
+
+            return _hits;
+        }
+
+        bool Passed(float at, float dt) => PhaseTime >= at && PhaseTime - dt < at;
+
+        void Enter(HeronPhase phase)
+        {
+            Phase = phase;
+            PhaseTime = 0f;
+        }
+
+        /// <summary>For how long somebody has stayed under it.</summary>
+        void Watch(float dt, IReadOnlyList<BossTarget> players)
+        {
+            bool under = false;
+            foreach (BossTarget player in players)
+            {
+                under |= player.Alive && (Flat(player.Position) - Position).magnitude < _config.UnderRange;
+            }
+
+            _under = under && Phase == HeronPhase.Stalk ? _under + dt : Mathf.Max(0f, _under - dt);
+        }
+
+        void TickRepeats(float dt, IReadOnlyList<BossTarget> players)
+        {
+            for (int i = _repeats.Count - 1; i >= 0; i--)
+            {
+                HeronRepeat repeat = _repeats[i];
+                repeat.Left -= dt;
+                if (repeat.Left > 0f)
+                {
+                    continue;
+                }
+
+                _repeats.RemoveAt(i);
+                _events.Add(new HeronEvent(HeronEventKind.Repeated, repeat.At));
+                foreach (BossTarget player in players)
+                {
+                    Vector2 off = Flat(player.Position) - repeat.At;
+                    if (player.Alive && off.magnitude < _config.RepeatRadius && player.Position.y - Floor < _config.RepeatHeight)
+                    {
+                        _hits.Add(new HeronHit(player.Id, HeronBlow.Repeat, off.sqrMagnitude > 0.01f ? off.normalized : Forward));
+                    }
+                }
+            }
+        }
+
+        /// <summary>
+        /// The water strikes where they stand: after its first stage while it is in the air, and always at whoever is left
+        /// while their partner is down.
+        /// </summary>
+        void Rain(float dt, IReadOnlyList<BossTarget> players)
+        {
+            int living = 0;
+            foreach (BossTarget player in players)
+            {
+                living += player.Alive ? 1 : 0;
+            }
+
+            bool flies = Phase == HeronPhase.Fly || Phase == HeronPhase.Skim, hunts = living > 0 && living < players.Count && Phase != HeronPhase.Rise;
+            if (!hunts && !(flies && Stage >= 1))
+            {
+                return;
+            }
+
+            _sinceWater += dt;
+            if (_sinceWater < _config.WaterEvery)
+            {
+                return;
+            }
+
+            _sinceWater = 0f;
+            foreach (BossTarget player in players)
+            {
+                if (player.Alive)
+                {
+                    _repeats.Add(new HeronRepeat { At = InCourt(Flat(player.Position)), Left = _config.RepeatDelay });
+                }
+            }
+        }
+
+        /// <summary>The height of the court's floor, set by the owner.</summary>
+        public float Floor { get; set; }
+
+        bool Find(IReadOnlyList<BossTarget> players, int id, out BossTarget target)
+        {
+            foreach (BossTarget player in players)
+            {
+                if (player.Id == id && player.Alive)
+                {
+                    target = player;
+                    return true;
+                }
+            }
+
+            target = default;
+            return false;
+        }
+
+        /// <summary>Everyone living has their turn.</summary>
+        void Next(IReadOnlyList<BossTarget> players)
+        {
+            _targetId = -1;
+            for (int i = 0; i < players.Count; i++)
+            {
+                int index = (_cursor + i) % players.Count;
+                if (players[index].Alive)
+                {
+                    _targetId = players[index].Id;
+                    _cursor = index + 1;
+                    return;
+                }
+            }
+        }
+
+        void Turn(Vector2 way, float speed, float dt)
+        {
+            if (way.sqrMagnitude > 0.01f)
+            {
+                Heading = Mathf.MoveTowardsAngle(Heading, Toward(way), speed * dt);
+            }
+        }
+
+        // ---- On its feet ------------------------------------------------------------------------------------------------------
+
+        void Stalk(IReadOnlyList<BossTarget> players)
+        {
+            _speed = _temper = Height = Banks = 0f;
+            _marks.Clear();
+            Recoils = false;
+            Next(players);
+            Attack = Burning == 0 && _lanterns.Length > 0 ? HeronAttack.Dark : Order[_step++ % Order.Length];
+            _circling = _step % 2 == 0 ? -_circling : _circling;
+            Position = _court.Inside(Position, _config.EdgeKeep);
+            Enter(HeronPhase.Stalk);
+        }
+
+        void TickStalk(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (!Find(players, _targetId, out BossTarget target))
+            {
+                Next(players);
+                Pace(Position + Forward * 3f, dt);
+                return;
+            }
+
+            // Whoever stays under it meets its wings, but not twice running: then its next attack comes first.
+            if (_under >= _config.UnderTime && !_buffeted || _temper >= _config.Temper)
+            {
+                _buffeted = true;
+                _under = _temper = _speed = 0f;
+                _attacks[(int)HeronAttack.Buffet]++;
+                Enter(HeronPhase.Buffet);
+                return;
+            }
+
+            float share = _config.Stages.Length > 0 ? (float)Stage / _config.Stages.Length : 0f;
+            if (PhaseTime >= Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, share))
+            {
+                _buffeted = false;
+                _attacks[(int)Attack]++;
+                if (Attack == HeronAttack.Skim)
+                {
+                    _passes = (Together ? _config.PassesTogether : _config.Passes) + (Stage >= 2 ? 1 : 0);
+                    _sinceWater = 0f;
+                    PlanPass(players);
+                    Enter(HeronPhase.TakeOff);
+                }
+                else
+                {
+                    Spear(players);
+                }
+
+                return;
+            }
+
+            Vector2 at = Flat(target.Position), off = at - Position;
+            Pace(_court.Inside(at + Way(Toward(-off) + 42f * _circling) * _config.Round, _config.EdgeKeep), dt);
+        }
+
+        /// <summary>Walks there, the way its breast points.</summary>
+        void Pace(Vector2 to, float dt)
+        {
+            Vector2 way = to - Position;
+            if (way.magnitude > 0.3f)
+            {
+                Turn(way, _config.TurnSpeed, dt);
+            }
+
+            float straight = Mathf.Clamp01(Vector2.Dot(way.normalized, Forward));
+            _speed = Mathf.MoveTowards(_speed, _config.WalkSpeed * Mathf.Lerp(0.35f, 1f, straight), 14f * dt);
+            Position = _court.Inside(Position + Forward * (_speed * dt), _config.EdgeKeep);
+        }
+
+        void TickBuffet(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (Passed(BuffetAt, dt))
+            {
+                _events.Add(new HeronEvent(HeronEventKind.Buffeted, Position));
+                foreach (BossTarget player in players)
+                {
+                    Vector2 off = Flat(player.Position) - Position;
+                    if (player.Alive && off.magnitude < _config.BuffetReach && player.Position.y - Floor < _config.BuffetHeight)
+                    {
+                        _hits.Add(new HeronHit(player.Id, HeronBlow.Buffet, off.sqrMagnitude > 0.01f ? off.normalized : Forward));
+                    }
+                }
+            }
+
+            if (PhaseTime >= BuffetTime)
+            {
+                Stalk(players);
+            }
+        }
+
+        // ---- The bill ----------------------------------------------------------------------------------------------------------
+
+        /// <summary>A round of strikes, one at everybody who lives, beginning with its target. More of them later on, and in the dark.</summary>
+        void Spear(IReadOnlyList<BossTarget> players)
+        {
+            bool dark = Attack == HeronAttack.Dark;
+            var living = new List<BossTarget>();
+            int first = 0;
+            foreach (BossTarget player in players)
+            {
+                if (player.Alive)
+                {
+                    first = player.Id == _targetId ? living.Count : first;
+                    living.Add(player);
+                }
+            }
+
+            int count = dark ? (Together ? _config.DarkStrikes : _config.DarkStrikesAlone) : living.Count + (Together ? _config.ExtraStrikes + _config.MoreStrikes * Stage : _config.MoreStrikesAlone * Stage);
+            float quicker = Mathf.Pow(_config.SpearQuicker, Stage);
+            float windup = (dark ? _config.DarkWindup + 0.3f : _config.SpearWindup) * quicker, next = (dark ? _config.DarkWindup : _config.SpearNext) * quicker;
+            _marks.Clear();
+            for (int i = 0; i < count; i++)
+            {
+                BossTarget who = living[(first + i) % living.Count];
+                float left = windup + (_config.SpearHold + next) * i;
+                _marks.Add(new HeronMark { Target = who.Id, At = InCourt(Flat(who.Position)), Left = left, Whole = left });
+            }
+
+            AnswersNeeded = Mathf.Clamp(dark ? (Together ? _config.DarkAnswers : _config.DarkAnswersAlone) : count - _config.Misses, 1, count);
+            Answers = Strike = 0;
+            StrikeTime = 0f;
+            _speed = 0f;
+            _since = -1f;
+            Recoils = false;
+            Enter(HeronPhase.Spear);
+        }
+
+        Vector2 InCourt(Vector2 at) => _court.Inside(at, 0.4f);
+
+        void TickSpear(float dt, IReadOnlyList<BossTarget> players)
+        {
+            foreach (HeronMark mark in _marks)
+            {
+                mark.Left -= dt;
+                Follow(mark, dt, players);
+            }
+
+            if (_since >= 0f)
+            {
+                // The bill is in the floor.
+                _since += dt;
+                if (_since < _config.SpearHold)
+                {
+                    return;
+                }
+
+                _since = -1f;
+                if (_marks.Count == 0)
+                {
+                    EndRound();
+                    return;
+                }
+
+                Strike++;
+                StrikeTime = 0f;
+            }
+
+            StrikeTime += dt;
+            HeronMark now = _marks[0];
+            Stand(now, dt);
+            if (now.Left <= 0f)
+            {
+                Down(now, players);
+            }
+        }
+
+        /// <summary>The light goes after whoever it is meant for, slower than they run, until it stands.</summary>
+        void Follow(HeronMark mark, float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (mark.Locked)
+            {
+                return;
+            }
+
+            bool there = Find(players, mark.Target, out BossTarget target);
+            if (there)
+            {
+                mark.At = InCourt(Vector2.MoveTowards(mark.At, Flat(target.Position), _config.LightSpeed * dt));
+            }
+
+            if (mark.Left <= _config.LightStands)
+            {
+                mark.Locked = true;
+                mark.Close = there && (Flat(target.Position) - mark.At).magnitude < _config.CloseRadius;
+            }
+        }
+
+        /// <summary>It hops to where its bill reaches the light, wherever that leaves it inside the court.</summary>
+        void Stand(HeronMark mark, float dt)
+        {
+            Vector2 way = mark.At - Position;
+            float toward = way.sqrMagnitude > 0.04f ? Toward(way) : Heading;
+            Vector2 stand = Position;
+            for (int i = 0; i < 24; i++)
+            {
+                stand = mark.At - Way(toward + 15f * ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1)) * _config.Reach;
+                if ((stand - _court.Middle).magnitude < _court.Radius - _config.EdgeKeep)
+                {
+                    break;
+                }
+            }
+
+            float left = Mathf.Max(dt, mark.Left - 0.1f);
+            Vector2 step = (stand - Position) * Mathf.Clamp01(1.7f * dt / left);
+            _speed = step.magnitude / dt;
+            Position = _court.Inside(Position + step, _config.EdgeKeep);
+            way = mark.At - Position;
+            if (way.sqrMagnitude > 0.04f)
+            {
+                Heading = Mathf.LerpAngle(Heading, Toward(way), mark.Left <= 0.1f ? 1f : Mathf.Clamp01(2.4f * dt / left));
+            }
+        }
+
+        void Down(HeronMark mark, IReadOnlyList<BossTarget> players)
+        {
+            _marks.RemoveAt(0);
+            _since = 0f;
+            _speed = 0f;
+            _answered = false;
+            Recoils = false;
+
+            // The bill is as long as it is: it stands where that takes it to the light.
+            Position = _court.Inside(mark.At - Forward * _config.Reach, 0f);
+            _events.Add(new HeronEvent(HeronEventKind.Struck, mark.At, Strike));
+            bool caught = false;
+            foreach (BossTarget player in players)
+            {
+                Vector2 off = Flat(player.Position) - mark.At;
+                if (player.Alive && off.magnitude < _config.SpearRadius && player.Position.y - Floor < _config.SpearHeight)
+                {
+                    caught |= player.Id == mark.Target;
+                    _hits.Add(new HeronHit(player.Id, HeronBlow.Spear, off.sqrMagnitude > 0.04f ? off.normalized : Forward));
+                }
+            }
+
+            if (mark.Close && !caught && Find(players, mark.Target, out _))
+            {
+                Answer(parried: false);
+            }
+
+            if (Stage >= 1)
+            {
+                _repeats.Add(new HeronRepeat { At = mark.At, Left = _config.RepeatDelay });
+            }
+        }
+
+        void EndRound()
+        {
+            if (Attack == HeronAttack.Dark)
+            {
+                Rekindle();
+            }
+
+            bool held = Answers >= AnswersNeeded;
+            if (held || _answered)
+            {
+                Catches += held ? 1 : 0;
+                StuckFor = held ? _config.StuckTime : _config.StuckBriefly;
+                _events.Add(new HeronEvent(HeronEventKind.Stuck, Position + Forward * _config.Reach, held ? 1 : 0));
+                Enter(HeronPhase.Stuck);
+            }
+            else
+            {
+                Enter(HeronPhase.Withdraw);
+            }
+        }
+
+        /// <summary>A spark falls from its crown into the lantern nearest to its bill.</summary>
+        void Rekindle()
+        {
+            Vector2 bill = Position + Forward * _config.Reach;
+            int nearest = -1;
+            for (int i = 0; i < _lanterns.Length; i++)
+            {
+                if (!_burning[i] && (nearest < 0 || (_lanterns[i] - bill).sqrMagnitude < (_lanterns[nearest] - bill).sqrMagnitude))
+                {
+                    nearest = i;
+                }
+            }
+
+            if (Burning == 0 && nearest >= 0)
+            {
+                _burning[nearest] = true;
+                _events.Add(new HeronEvent(HeronEventKind.Rekindled, _lanterns[nearest], nearest));
+            }
+        }
+
+        // ---- In the air --------------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// Chooses the next way across the court: past somebody, with its low wing over them, and over a lantern that burns.
+        /// </summary>
+        void PlanPass(IReadOnlyList<BossTarget> players)
+        {
+            if (!Find(players, _targetId, out BossTarget target))
+            {
+                Next(players);
+                Find(players, _targetId, out target);
+            }
+
+            Vector2 at = Flat(target.Position) - _court.Middle;
+            float best = float.MinValue, half = _court.Radius + Beyond, middle = (_config.WingFrom + _config.WingTo) * 0.5f;
+            for (int i = 0; i < Headings * 2; i++)
+            {
+                Vector2 way = Way(360f / Headings * (i / 2)), right = Right(way);
+                int side = i % 2 == 0 ? 1 : -1;
+                float line = Vector2.Dot(at, right) - side * middle;
+                if (Mathf.Abs(line) > _court.Radius * 0.75f)
+                {
+                    continue;
+                }
+
+                float along = Mathf.Sqrt(half * half - line * line);
+                Vector2 from = _court.Middle + right * line - way * along;
+                int lanterns = 0, more = 0;
+                for (int l = 0; l < _lanterns.Length; l++)
+                {
+                    lanterns += _burning[l] && UnderWing((Vector2.Dot(_lanterns[l] - _court.Middle, right) - line) * side) ? 1 : 0;
+                }
+
+                foreach (BossTarget player in players)
+                {
+                    more += player.Alive && player.Id != _targetId && UnderWing((Vector2.Dot(Flat(player.Position) - _court.Middle, right) - line) * side) ? 1 : 0;
+                }
+
+                float score = (lanterns == 1 ? 3f : lanterns > 1 ? 1.5f : 0f) + more - (from - Position).magnitude * 0.05f - Vector2.Angle(Forward, from - Position) * 0.004f
+                              - (Vector2.Dot(way, _passWay) > 0.9f ? 1.5f : 0f);
+                if (score > best)
+                {
+                    best = score;
+                    LowWing = side;
+                    _passWay = way;
+                    _b = from;
+                }
+            }
+
+            _v = _passWay;
+        }
+
+        bool UnderWing(float beside) => beside > _config.WingFrom && beside < _config.WingTo;
+
+        /// <summary>Lays its way through the air from where it is to where the plan says.</summary>
+        void FlyOn()
+        {
+            _a = Position;
+            _u = Forward;
+            float far = (_b - _a).magnitude;
+            _u *= Mathf.Max(6f, far);
+            _v = _v.normalized * Mathf.Max(6f, far);
+            _length = 0f;
+            Vector2 last = _a;
+            for (int i = 1; i <= Samples; i++)
+            {
+                Vector2 now = Curve((float)i / Samples);
+                _length += (now - last).magnitude;
+                last = now;
+            }
+
+            _flown = 0f;
+            Enter(HeronPhase.Fly);
+        }
+
+        Vector2 Curve(float t)
+        {
+            float t2 = t * t, t3 = t2 * t;
+            return _a * (2f * t3 - 3f * t2 + 1f) + _u * (t3 - 2f * t2 + t) + _b * (-2f * t3 + 3f * t2) + _v * (t3 - t2);
+        }
+
+        void TickTakeOff(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (Passed(LiftsAt, dt))
+            {
+                _events.Add(new HeronEvent(HeronEventKind.LeftGround, Position));
+            }
+
+            if (PhaseTime < LiftsAt)
+            {
+                Turn(_b - Position, _config.TurnSpeed * 1.2f, dt);
+                return;
+            }
+
+            float up = Mathf.Clamp01((PhaseTime - LiftsAt) / (TakeOffTime - LiftsAt));
+            Height = _config.FlyHeight * Mathf.SmoothStep(0f, 1f, up);
+            _speed = _config.FlySpeed * up;
+            Position += Forward * (_speed * dt);
+            if (PhaseTime >= TakeOffTime)
+            {
+                _lands = false;
+                FlyOn();
+            }
+        }
+
+        void TickFly(float dt, IReadOnlyList<BossTarget> players)
+        {
+            Height = _config.FlyHeight;
+            _speed = _config.FlySpeed;
+            _flown += _speed * dt / Mathf.Max(1f, _length);
+            Vector2 was = Position, now = Curve(Mathf.Min(1f, _flown));
+            Go(was, now, dt);
+            if (_flown < 1f)
+            {
+                return;
+            }
+
+            if (_lands)
+            {
+                Banks = 0f;
+                _speed = 0f;
+                Enter(HeronPhase.Land);
+                return;
+            }
+
+            Heading = Toward(_passWay);
+            Banks = 0f;
+            _struck.Clear();
+            _down = false;
+            _flown = 0f;
+            Enter(HeronPhase.Skim);
+        }
+
+        void Go(Vector2 was, Vector2 now, float dt)
+        {
+            Position = now;
+            if ((now - was).sqrMagnitude > 0.0001f)
+            {
+                float heading = Toward(now - was);
+                Banks = Mathf.Lerp(Banks, Mathf.DeltaAngle(Heading, heading) / dt, 1f - Mathf.Exp(-8f * dt));
+                Heading = heading;
+            }
+        }
+
+        void TickSkim(float dt, IReadOnlyList<BossTarget> players)
+        {
+            Vector2 way = _passWay, right = Right(way);
+            float line = Vector2.Dot(_b - _court.Middle, right), half = _court.Radius + Beyond, whole = 2f * Mathf.Sqrt(half * half - line * line);
+            float was = _flown;
+            _speed = _config.SkimSpeed;
+            _flown += _speed * dt;
+            Position = _b + way * _flown;
+            Height = _config.FlyHeight * (1f - Mathf.SmoothStep(0f, 1f, Mathf.Min(_flown, whole - _flown) / Descent));
+            if (Height < Low)
+            {
+                if (!_down)
+                {
+                    _down = true;
+                    _events.Add(new HeronEvent(HeronEventKind.WingDown, Position, LowWing));
+                }
+
+                Sweep(was, right, players);
+            }
+
+            if (_flown < whole)
+            {
+                return;
+            }
+
+            _passes--;
+            Next(players);
+            _lands = _passes <= 0 || _targetId < 0;
+            if (_lands)
+            {
+                // Down again some way in front of somebody.
+                Vector2 to = Find(players, _targetId, out BossTarget target) ? Flat(target.Position) : _court.Middle;
+                Vector2 from = to - Position;
+                _b = _court.Inside(to - from.normalized * _config.Reach, _config.EdgeKeep + 2f);
+                _v = to - _b;
+                _v = _v.sqrMagnitude > 0.01f ? _v : Forward;
+            }
+            else
+            {
+                PlanPass(players);
+            }
+
+            FlyOn();
+        }
+
+        /// <summary>What its low wing went over since the last frame.</summary>
+        void Sweep(float was, Vector2 right, IReadOnlyList<BossTarget> players)
+        {
+            foreach (BossTarget player in players)
+            {
+                Vector2 off = Flat(player.Position) - _b;
+                float along = Vector2.Dot(off, _passWay);
+                if (player.Alive && along > was - WingDeep && along < _flown + WingDeep && UnderWing(Vector2.Dot(off, right) * LowWing) && player.Position.y - Floor < _config.WingHeight && _struck.Add(player.Id))
+                {
+                    _hits.Add(new HeronHit(player.Id, HeronBlow.Wing, _passWay));
+                }
+            }
+
+            for (int i = 0; i < _lanterns.Length; i++)
+            {
+                Vector2 off = _lanterns[i] - _b;
+                float along = Vector2.Dot(off, _passWay);
+                if (_burning[i] && along > was && along <= _flown && UnderWing(Vector2.Dot(off, right) * LowWing))
+                {
+                    _burning[i] = false;
+                    _events.Add(new HeronEvent(HeronEventKind.PutOut, _lanterns[i], i));
+                }
+            }
+        }
+    }
+}

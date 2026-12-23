@@ -29,5 +29,8 @@ namespace Echo.Menus
 
         /// <summary>Ashforge's cold works, from the customs terrace up to the Kiln Pangolin's court; the pass leads there.</summary>
         public const string Ashforge = "Ashforge";
+
+        /// <summary>Fenlight, the lantern town in its lagoon, up to the Lantern Heron's court; Ashforge's arch leads there.</summary>
+        public const string Fenlight = "Fenlight";
     }
 }

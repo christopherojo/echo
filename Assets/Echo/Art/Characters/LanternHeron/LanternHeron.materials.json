@@ -1,0 +1,14 @@
+{
+  "LH_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.62
+  },
+  "LH_echo": {
+    "kind": "glow",
+    "color": "#b884ff",
+    "strength": 2.4,
+    "alpha": 1.0
+  }
+}

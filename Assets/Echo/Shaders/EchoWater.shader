@@ -10,8 +10,9 @@ Shader "Echo/Water"
         _Speed ("Speed (m/s)", Float) = 2.4
         _ShadowTint ("Shadow Brightness", Range(0, 1)) = 0.66
         [Toggle] _Painted ("Colours painted on the model (a sea: no foam, streaks by world position)", Float) = 0
-        _Mirror ("Mirrors what a MirrorView sees (painted water only)", Range(0, 1)) = 0
+        _Mirror ("Mirrors what a MirrorView sees", Range(0, 1)) = 0
         _Calm ("Calm: long thin ripples in place of streaks", Range(0, 1)) = 0
+        _Cover ("Cover: how much it hides of what lies under it (below 1: put it in the transparent queue)", Range(0, 1)) = 1
     }
 
     SubShader
@@ -30,6 +31,7 @@ Shader "Echo/Water"
             half _Painted;
             half _Mirror;
             half _Calm;
+            half _Cover;
         CBUFFER_END
         ENDHLSL
 
@@ -38,6 +40,7 @@ Shader "Echo/Water"
             Name "ForwardWater"
             Tags { "LightMode" = "UniversalForward" }
             Cull Off
+            Blend SrcAlpha OneMinusSrcAlpha
 
             HLSLPROGRAM
             #pragma vertex Vert
@@ -118,13 +121,13 @@ Shader "Echo/Water"
                 float2 screen = GetNormalizedScreenSpaceUV(input.positionCS);
                 screen = float2(1 - screen.x, screen.y) + (float2(Noise(place * float2(0.9, 2.2) + run * 1.3), Noise(place * float2(0.7, 1.8) - run + 9)) - 0.5) * float2(0.012, 0.022);
                 half3 seen = SAMPLE_TEXTURE2D(_EchoMirror, sampler_EchoMirror, screen).rgb;
-                color = lerp(color, seen * (0.35 + 0.65 * saturate(input.color.rgb * 1.5)), _Mirror * _EchoMirrorOn * (1 - glint * 0.6));
+                color = lerp(color, seen * (0.35 + 0.65 * saturate(deep * 1.5)), _Mirror * _EchoMirrorOn * (1 - glint * 0.6));
                 half foam = smoothstep(0.02, 0.07, pattern - (1.02 - input.color.r)) * (1 - _Painted);
                 color = lerp(color, _Foam.rgb, foam);
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 color *= lerp(_ShadowTint, 1, step(0.5, light.shadowAttenuation));
-                return half4(MixFog(color, input.fog), 1);
+                return half4(MixFog(color, input.fog), lerp(_Cover, 1, max(foam, glint * _Calm)));
             }
             ENDHLSL
         }

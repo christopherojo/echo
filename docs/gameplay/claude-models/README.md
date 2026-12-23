@@ -31,6 +31,9 @@ Built on 2026-12-22 because the owner found the in-game characters and boss pit 
 | Ashforge as one land (D57): ground, cliffs, walls, city, slag field, casting yard, presses, bath, hoist, court, hanging furnace, river and far country; ladle, gear, valves and presses as pieces | `splashart/16`, `splashart/17`, `ashforge/01`, `ashforge/02`, `ashforge/visuals` | `Art/Blender/Claude/AshforgeLand/` | about 1,265,000 in 40 modules, far country and clouds included | [AshforgeLand.jpg](AshforgeLand.jpg) (in game) |
 | Kiln Pangolin on 29 bones with eleven clips, itself rolled up, and one of its blades | `ashforge/02-pangolin.png` | `Art/Blender/Claude/KilnPangolin/` | 70,034, 17,380 and 372 | [KilnPangolin.jpg](KilnPangolin.jpg) (in game) |
 | Ashforge's enemies: Cinderfin, Hookhand with its hook, Slagtoad and its lump of metal | none of their own; made to match `ashforge/visuals` and `ashforge/roster` | `Art/Blender/Claude/AshforgeFoes/` | 27,128, 17,934 and 15,672 | [AshforgeFoes.jpg](AshforgeFoes.jpg) (in game) |
+| Fenlight as one land (D58): lagoon bed, boardwalks, quays, market, town on stilts, sluice, dam and gate, drowned court, cliffs and far country; floats, wheels, beacons, lanterns, reeds, footbridge and gate as pieces | `splashart/18`, `splashart/19`, `fenlight/01`, `fenlight/visuals` | `Art/Blender/Claude/FenlightLand/`, with `highland.py` | about 1,332,000 in 141 modules, far country and sky included | [FenlightLand.jpg](FenlightLand.jpg) (in game) |
+| Lantern Heron on 49 bones with fourteen clips | `fenlight/02-heron.png` | `Art/Blender/Claude/LanternHeron/` | 45,122 | [LanternHeron.jpg](LanternHeron.jpg) (in game) |
+| Fenlight's enemies: Wakeblade, Snuffwing, Falselight | none of their own; made to match `fenlight/visuals` and `fenlight/roster` | `Art/Blender/Claude/FenlightFoes/` | 10,726, 7,094 and 8,014 | [FenlightFoes.jpg](FenlightFoes.jpg) (in game) |
 | Travel picture and running silhouettes | `docs/gameplay/broken-river.md` | `Art/Blender/Claude/TravelCard/` | pictures only | [TravelCard.jpg](TravelCard.jpg) |
 
 The guard was 150,512 faces before; it is now about a tenth of that.
@@ -65,6 +68,8 @@ Your layered guard (002-cast-v2, `Art/Blender/OpeningCast/Layered/`) is a second
 - **Buried Pass:** the towers that hang upside down stand far off and are plain. The court has three low walls the sheet doesn't show; the fight needs them.
 - **Kiln Pangolin:** its blades are smoother and more even than on sheet 02, with fewer cracks and less gold. It has no loose ring of blades floating round it; they stand up on its back before it throws them.
 - **Ashforge:** the city is a few kinds of house, repeated, and plain up close. The hanging furnace is simpler than on `splashart/17`. The court's rail is lower than on sheet 02, so that nothing hides the players.
+- **Lantern Heron:** its feathers are broader and fewer than on sheet 02, and the lantern in its breast is a gold cage with a violet light, plainer than drawn. It stands on two legs, where the sheet draws four, so that a player can tell which one is in reach. The court has no colonnades at its sides.
+- **Fenlight:** the houses are a few kinds, repeated. They stand farther from the ways than on `splashart/18`, because the camera looks over them from the south. The lagoon's far shore is plain.
 - **Quay crab, weak spots:** its upper legs cut into the rim of the shell in some clips, the hook is partly hidden in the wide cut's wind-up, and its brass is cleaner than your machine's.
 - **Market:** the street is straighter and wider than sheet 41, so two players and the camera have room. There are four people, not a crowd. The salt gate is shut, because the build ends there.
 

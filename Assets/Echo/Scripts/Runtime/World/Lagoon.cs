@@ -1,0 +1,271 @@
+using System;
+using System.Collections.Generic;
+using Echo.Bosses;
+using Echo.CameraRig;
+using Echo.Combat;
+using Echo.Enemies;
+using Echo.Player;
+using Echo.Session;
+using UnityEngine;
+
+namespace Echo.World
+{
+    /// <summary>
+    /// The lagoon's one water and the sluice that raises it (<see cref="LagoonWork"/>). Low, the bed between the piles is a road and the
+    /// floats lie in the mud; high, the floats are the road. Whoever goes under is put back, hurt, on the last dry ground they stood on;
+    /// enemies are gone.
+    /// </summary>
+    public sealed class Lagoon : MonoBehaviour, IWaterside
+    {
+        const float EnemyCheck = 0.25f;
+
+        /// <summary>A float's boards lie this high over the water, and its drums reach this far under them (m).</summary>
+        const float Freeboard = 0.45f, Draught = 0.74f;
+        const float Bob = 0.035f;
+        const float DampHeight = 0.6f;
+
+        static readonly Color Spray = new Color(0.72f, 0.8f, 1f), SprayShade = new Color(0.42f, 0.48f, 0.86f);
+
+        [SerializeField] PlayerJoinManager _joinManager;
+        [SerializeField] FenlightConfig _config;
+        [SerializeField] StageNotes _notes;
+
+        [Tooltip("Go up and down with it: the surface, and what floats on it. Built with the water at 0.")]
+        [SerializeField] Transform[] _afloat = Array.Empty<Transform>();
+
+        [Tooltip("The floats people cross on, their boards at their origins, and the ground under each.")]
+        [SerializeField] Transform[] _floats = Array.Empty<Transform>();
+        [SerializeField] float[] _beds = Array.Empty<float>();
+
+        [SerializeField] float _low = -2.38f;
+        [SerializeField] float _high = 0.1f;
+
+        [Tooltip("The sluice's wheels, which turn round their z.")]
+        [SerializeField] Transform[] _wheels = Array.Empty<Transform>();
+
+        [Tooltip("Called when the sluice opens.")]
+        [SerializeField] GuardPost[] _ambush = Array.Empty<GuardPost>();
+
+        [Tooltip("Ground under water of its own: middle (x, z), reach, and height.")]
+        [SerializeField] Vector4 _pool;
+        [SerializeField] Material _debrisMaterial;
+        [SerializeField] MirrorView _mirror;
+
+        readonly Dictionary<PlayerController, Vector3> _firm = new Dictionary<PlayerController, Vector3>(), _dry = new Dictionary<PlayerController, Vector3>();
+        readonly Dictionary<PlayerController, int> _falls = new Dictionary<PlayerController, int>();
+        bool[] _held;
+        float[] _dip;
+        DustCloud _spray;
+        float _sinceCheck;
+
+        public LagoonWork Work { get; private set; }
+        public float Surface => Mathf.Lerp(_low, _high, Work.Level);
+        public Vector3 Wheel(int wheel) => _wheels[wheel].position;
+        public IReadOnlyList<Transform> Floats => _floats;
+
+        /// <summary>How often the water has taken this player, and how many enemies.</summary>
+        public int Falls(PlayerController player) => _falls.TryGetValue(player, out int count) ? count : 0;
+        public int Drowned { get; private set; }
+        public event Action Risen;
+
+        void Awake()
+        {
+            Work = new LagoonWork(_wheels.Length, _config.WheelTime, _config.RiseTime);
+            _held = new bool[_wheels.Length];
+            _dip = new float[_floats.Length];
+            _spray = new DustCloud(transform, _debrisMaterial, Spray, SprayShade, 500);
+            Settle();
+        }
+
+        /// <summary>Whether something at that place is in water.</summary>
+        public bool IsWet(Vector3 at)
+        {
+            bool pool = new Vector2(at.x - _pool.x, at.z - _pool.y).sqrMagnitude < _pool.z * _pool.z;
+            return at.y < (pool ? _pool.w : Surface);
+        }
+
+        /// <summary>A float's boards are awash too, so that there is no dry place out on the water.</summary>
+        public bool IsDamp(Vector3 feet) => IsWet(feet + Vector3.down * DampHeight);
+
+        void OnEnable() => Enemy.Water = this;
+
+        void OnDisable()
+        {
+            if (ReferenceEquals(Enemy.Water, this))
+            {
+                Enemy.Water = null;
+            }
+        }
+
+        /// <summary>High at once, for whoever begins further on.</summary>
+        public void Flood()
+        {
+            Work.Flood();
+            Settle();
+        }
+
+        void Update()
+        {
+            if (GamePause.IsPaused)
+            {
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            Work.Hold = players.Count > 1 ? _config.WheelHold : _config.WheelHoldAlone;
+            for (int i = 0; i < _wheels.Length; i++)
+            {
+                Vector3 wheel = _wheels[i].position;
+                float before = Work.Turned(i);
+                _held[i] = PartyFight.Anyone(players, at => Mathf.Abs(at.y - wheel.y) < 2.4f && new Vector2(at.x - wheel.x, at.z - wheel.z).magnitude < _config.WheelReach);
+                if (before >= 1f && !_held[i] && !Work.IsOpen)
+                {
+                    // It shivers while it holds, so that they see it won't for long.
+                    _wheels[i].localRotation = Quaternion.Euler(0f, 0f, 2.5f * Mathf.Sin(Time.time * 34f));
+                }
+            }
+
+            bool wasHigh = Work.IsHigh;
+            if (Work.Tick(dt, _held))
+            {
+                CameraShake.Add(0.6f);
+                _notes.Say("The water comes. The floats will bear you.", 5f);
+                foreach (GuardPost post in _ambush)
+                {
+                    post.Call();
+                }
+            }
+
+            for (int i = 0; i < _wheels.Length; i++)
+            {
+                if (Work.IsOpen || _held[i] || Work.Turned(i) < 1f)
+                {
+                    _wheels[i].localRotation = Quaternion.Euler(0f, 0f, -Work.Turned(i) * 540f);
+                }
+            }
+
+            if (!wasHigh && Work.IsHigh)
+            {
+                Risen?.Invoke();
+            }
+
+            Load(dt, players);
+            Settle();
+            Take(players);
+            Drown(dt);
+        }
+
+        /// <summary>A float goes down a little under whoever stands on it.</summary>
+        void Load(float dt, IReadOnlyList<PlayerController> players)
+        {
+            for (int i = 0; i < _floats.Length; i++)
+            {
+                Vector3 place = _floats[i].position;
+                bool loaded = PartyFight.Anyone(players, at => Mathf.Abs(at.y - place.y) < 0.6f && Mathf.Abs(at.x - place.x) < 2.4f && Mathf.Abs(at.z - place.z) < 2.4f);
+                _dip[i] = Mathf.MoveTowards(_dip[i], loaded ? _config.FloatDip : 0f, dt * 0.5f);
+            }
+        }
+
+        void Settle()
+        {
+            float surface = Surface;
+            foreach (Transform thing in _afloat)
+            {
+                Vector3 at = thing.position;
+                thing.position = new Vector3(at.x, surface, at.z);
+            }
+
+            for (int i = 0; i < _floats.Length; i++)
+            {
+                float swims = surface + Freeboard - _dip[i] + Bob * Mathf.Sin(Time.time * 1.1f + i * 1.7f), lies = _beds[i] + Draught;
+                Vector3 at = _floats[i].position;
+                at.y = Mathf.Max(swims, lies);
+                float before = _floats[i].position.y;
+                _floats[i].position = at;
+                float up = at.y - before;
+                if (_joinManager != null && Mathf.Abs(up) > 1e-5f)
+                {
+                    foreach (PlayerController player in _joinManager.Players)
+                    {
+                        Vector3 off = _floats[i].InverseTransformPoint(player.transform.position);
+                        if (Mathf.Abs(off.y) < 0.35f && Mathf.Abs(off.x) < 2.3f && Mathf.Abs(off.z) < 2.3f && player.IsGrounded)
+                        {
+                            player.Ride(Vector3.up * up);
+                        }
+                    }
+                }
+            }
+
+            if (_mirror != null)
+            {
+                _mirror.Level = surface;
+            }
+        }
+
+        bool IsUnder(Vector3 at) => at.y < Surface - _config.WadeDepth;
+
+        void Take(IReadOnlyList<PlayerController> players)
+        {
+            foreach (PlayerController player in players)
+            {
+                if (player.IsDead)
+                {
+                    continue;
+                }
+
+                Vector3 at = player.transform.position;
+                if (IsUnder(at))
+                {
+                    _falls[player] = Falls(player) + 1;
+                    CameraShake.Add(0.3f);
+                    _spray.Ring(new Vector3(at.x, Surface, at.z), 0.8f, 22, 0.7f);
+                    Vector3 back = _firm.TryGetValue(player, out Vector3 last) && !IsUnder(last) ? last : _dry.TryGetValue(player, out Vector3 dry) ? dry : transform.position;
+                    player.CarryTo(back, _config.WaterDamage * (players.Count > 1 ? 1f : _config.AloneDamage));
+                }
+                else if (player.IsGrounded && IsFirm(at))
+                {
+                    _firm[player] = at;
+                    if (at.y > _high)
+                    {
+                        _dry[player] = at;
+                    }
+                }
+            }
+        }
+
+        void Drown(float dt)
+        {
+            _sinceCheck += dt;
+            if (_sinceCheck < EnemyCheck)
+            {
+                return;
+            }
+
+            _sinceCheck = 0f;
+            foreach (Enemy enemy in FindObjectsByType<Enemy>(FindObjectsSortMode.None))
+            {
+                if (!enemy.IsDead && !enemy.Flies && IsUnder(enemy.transform.position))
+                {
+                    Drowned++;
+                    _spray.Ring(enemy.transform.position, 0.8f, 14, 0.7f);
+                    enemy.Drown();
+                }
+            }
+        }
+
+        bool IsFirm(Vector3 at)
+        {
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 aside = Quaternion.Euler(0f, i * 90f + 45f, 0f) * Vector3.forward * _config.FirmReach;
+                if (!Physics.Raycast(at + aside + Vector3.up * 0.6f, Vector3.down, 1.1f, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    }
+}

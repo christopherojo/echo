@@ -29,16 +29,19 @@ namespace Echo.Bosses
         readonly bool _round;
         readonly float _floor;
         readonly float _crest;
+        readonly float _width;
 
         /// <param name="ground">It is only shown inside this (x, z).</param>
         /// <param name="crest">Height of the crest (m).</param>
         /// <param name="round">The ground is the circle in that square.</param>
-        public WaterRing(Transform parent, Material water, Material foam, Rect ground, float floor, float crest, bool round = false)
+        /// <param name="width">1 for a breaker, less for a ripple.</param>
+        public WaterRing(Transform parent, Material water, Material foam, Rect ground, float floor, float crest, bool round = false, float width = 1f)
         {
             _ground = ground;
             _round = round;
             _floor = floor;
             _crest = crest;
+            _width = width;
             _mesh = new Mesh { name = "Water Ring" };
             _mesh.MarkDynamic();
             _mesh.vertices = _points;
@@ -80,11 +83,11 @@ namespace Echo.Bosses
                 var way = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle));
 
                 // The lip runs a little ahead here and behind there, so it reads as water.
-                float ragged = 0.09f * Mathf.Sin(angle * 9f + radius * 2f) + 0.06f * Mathf.Sin(angle * 17f - radius * 3f);
+                float ragged = (0.09f * Mathf.Sin(angle * 9f + radius * 2f) + 0.06f * Mathf.Sin(angle * 17f - radius * 3f)) * _width;
                 float edge = Edge(centre, way);
                 for (int p = 0; p < across; p++)
                 {
-                    float out_ = Mathf.Clamp(radius + Profile[p].x + ragged, 0.05f, edge);
+                    float out_ = Mathf.Clamp(radius + Profile[p].x * _width + ragged, 0.05f, edge);
                     float high = radius + ragged >= edge ? 0f : Profile[p].y * _crest * strength * (0.9f + ragged);
                     _points[s * across + p] = new Vector3(centre.x + way.x * out_, _floor + 0.03f + high, centre.y + way.y * out_);
                 }

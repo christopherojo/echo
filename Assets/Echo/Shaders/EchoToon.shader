@@ -17,7 +17,7 @@ Shader "Echo/Toon"
         // 0 for what is painted with its own distance on it: a far country, the sky.
         [Toggle] _Haze ("Fades Into The Haze", Float) = 1
         // 0 for what shines by itself.
-        [Toggle] _Gloom ("Goes Dark In A Cave", Float) = 1
+        _Gloom ("Goes dark in a cave (less than 1: keeps some of its own light)", Range(0, 1)) = 1
         // Hit flashes and tints set through a property block: rgb is the colour, alpha how much of it.
         _FlashColor ("Flash Colour", Color) = (1, 1, 1, 0)
     }
@@ -73,7 +73,7 @@ Shader "Echo/Toon"
                 light += _EchoLampLight[i].rgb * (near * near * faced);
             }
 
-            return color * lerp(half3(1, 1, 1), light, _EchoGloom.a);
+            return color * lerp(half3(1, 1, 1), light, _EchoGloom.a * _Gloom);
         }
 
         half3 Aired(half3 color, half fog, float3 positionWS)

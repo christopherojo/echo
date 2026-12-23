@@ -1,0 +1,80 @@
+using UnityEngine;
+
+namespace Echo.World
+{
+    /// <summary>Fenlight's works: the flame the party carries, what it lights and burns, and the lagoon's water.</summary>
+    [CreateAssetMenu(menuName = "Echo/Fenlight Config", fileName = "Fenlight")]
+    public sealed class FenlightConfig : ScriptableObject
+    {
+        [Header("Taking the flame")]
+        [Tooltip("Whoever stands this near it with free hands (m) for this long (s) takes it.")]
+        [Min(0.1f)] public float TakeReach = 1.35f;
+        [Min(0f)] public float TakeTime = 0.22f;
+
+        [Tooltip("Whoever let go of it can't take it again for so long (s).")]
+        [Min(0f)] public float RestTime = 0.9f;
+
+        [Tooltip("The share of their speed that is left to whoever carries it.")]
+        [Range(0.1f, 1f)] public float CarrySpeed = 0.66f;
+
+        [Header("Throwing it")]
+        [Tooltip("How far (m), how fast (m/s) and how high above a straight line (m) it flies.")]
+        [Min(0f)] public float ThrowReach = 8f;
+        [Min(0.1f)] public float ThrowSpeed = 11f;
+        [Min(0f)] public float ThrowHeight = 1.5f;
+
+        [Tooltip("A partner this near its way catches it (m).")]
+        [Min(0f)] public float CatchReach = 1.7f;
+
+        [Tooltip("Thrown within this angle of a partner (degrees) and no further off than that (m), it goes to them.")]
+        [Range(0f, 180f)] public float AimAngle = 38f;
+        [Min(0f)] public float AimReach = 10.5f;
+
+        [Header("Keeping it alight")]
+        [Tooltip("It burns so long on the ground (s).")]
+        [Min(0f)] public float BurnTime = 6f;
+        [Min(0f)] public float BurnTimeAlone = 13f;
+
+        [Tooltip("So many touches of a Snuffwing put it out, no two of them closer together than that (s).")]
+        [Min(1)] public int Touches = 2;
+        [Min(1)] public int TouchesAlone = 3;
+        [Min(0f)] public float TouchRest = 1f;
+
+        [Tooltip("Once out, it burns again at the last beacon after so long (s).")]
+        [Min(0f)] public float OutTime = 1.4f;
+
+        [Header("What it does")]
+        [Tooltip("It lights a beacon, and sets dry reeds on fire, from this near (m).")]
+        [Min(0f)] public float LightReach = 2.5f;
+        [Min(0f)] public float ReedReach = 2.6f;
+
+        [Tooltip("Reeds are gone after so long (s).")]
+        [Min(0.1f)] public float ReedTime = 1.6f;
+
+        [Header("Water")]
+        [Tooltip("Someone has to stay this near a wheel (m) for so long (s).")]
+        [Min(0.1f)] public float WheelReach = 1.8f;
+        [Min(0.1f)] public float WheelTime = 3f;
+
+        [Tooltip("Left alone, a wheel holds for so long before it runs back (s).")]
+        [Min(0f)] public float WheelHold = 1.5f;
+        [Min(0f)] public float WheelHoldAlone = 16f;
+
+        [Tooltip("The water takes so long from low to high (s).")]
+        [Min(0.1f)] public float RiseTime = 9f;
+
+        [Tooltip("Deeper than this it takes whoever is in it (m), and that costs them so much.")]
+        [Min(0f)] public float WadeDepth = 0.75f;
+        [Min(0f)] public float WaterDamage = 16f;
+
+        [Tooltip("Firm ground reaches at least this far round whoever stands on it (m).")]
+        [Min(0f)] public float FirmReach = 0.6f;
+
+        [Tooltip("A float dips so far under whoever stands on it (m), and goes down after so long (s); 0: it never does.")]
+        [Min(0f)] public float FloatDip = 0.16f;
+
+        [Header("One alone")]
+        [Tooltip("Share of all this damage that somebody playing alone takes.")]
+        [Range(0f, 1f)] public float AloneDamage = 0.7f;
+    }
+}

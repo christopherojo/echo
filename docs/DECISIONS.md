@@ -671,5 +671,20 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **A hook now hauls you right up to its thrower,** however far away you were. That is only the Hookhand's; the Raker is unchanged.
 - **Still the owner's:** what beating the pangolin gives (nothing now), and healing between fights.
 
+## D58 — Fenlight and the Lantern Heron (2026-12-23, awaiting the owner's playtest)
+- **Why:** the owner asked to move on to the next stage once a region is finished. Plan: `docs/design/levels/fenlight.md`. Enemies: `docs/design/enemies/fenlight.md`.
+- **Its own scene,** `Fenlight.unity`. The arch at the end of Ashforge now leads there. It ends at an arch behind the drowned court.
+- **One goal, seen from the start:** the great lantern over the gate is out. The party carries the town's last flame to it.
+- **One flame for the whole party** (`Flame`, `FlameWork`). Its bearer walks slower, can't strike and can't jump the wide gaps, so it is thrown from hand to hand with the attack button. Water and Snuffwings put it out; then it burns again at the last beacon.
+- **What you carry takes the place of the sword** (`ILoad`): attack uses it, dodging sets it down. Nothing else changes in the controls.
+- **Beacons** are checkpoints. Each lights its quarter of the town and opens the next piece of the way.
+- **One water at two heights.** Low, the lagoon's bed is the road; high, the floats are. Two wheels raise it, once and for good.
+- **Three enemies of its own:** Wakeblade, Snuffwing and Falselight.
+- **The Lantern Heron** is modelled by me from sheet `fenlight/02-heron.png`; ChatGPT's files in `Art/Blender/Fenlight/` are untouched and not used. Running from its light is safe and gains nothing; answering it makes the bill stick. Its wing puts lanterns out, and the players' own flame lights them again.
+- **Its light on the water** is no painted mark (D49): rings that run inward and follow you, and in the dark only plain ripples.
+- **Tuned for two only,** as in D57. Simulated pairs that use every move won three of eight fights, in about 200 s with three or more falls; most of the others ended with 40 to 55 % of its health left. While one player is down, the water hunts the other. A simulated single player lost all three, close to the end. Smashes from the air alone take 7 % off it. Of the guard groups on the way, a simulated pair wins about five in six.
+- **Dusk:** the stage has its own light, in which every lamp warms what stands near it (`Dusk`, `SmallLight`). It is off in every other scene.
+- **Still the owner's:** what beating the heron gives (nothing now), and healing between fights.
+
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

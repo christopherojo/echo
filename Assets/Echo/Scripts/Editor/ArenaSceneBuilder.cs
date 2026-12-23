@@ -219,6 +219,11 @@ namespace Echo.Editor
                 scenes.Add(new EditorBuildSettingsScene(AshforgeSceneBuilder.ScenePath, true));
             }
 
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(FenlightSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(FenlightSceneBuilder.ScenePath, true));
+            }
+
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
@@ -933,7 +938,7 @@ namespace Echo.Editor
             return animator;
         }
 
-        static Animator PlaceEnemyModel(GameObject model, Transform parent, string name, float scale, RuntimeAnimatorController controller)
+        internal static Animator PlaceEnemyModel(GameObject model, Transform parent, string name, float scale, RuntimeAnimatorController controller)
         {
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
             instance.name = name;

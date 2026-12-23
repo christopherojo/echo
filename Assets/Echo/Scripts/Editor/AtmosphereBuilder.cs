@@ -54,6 +54,13 @@ namespace Echo.Editor
                 new Color(0.7f, 0.58f, 0.78f), new Color(0.6f, 0.46f, 0.58f), new Color(0.46f, 0.32f, 0.38f), new Color(0.24f, 0.06f, 0.2f), 0.16f);
         }
 
+        /// <summary>Fenlight (docs/splashart/18-fenlight.png): the last rose in the sky, blue half dark below it. Lamps do the rest.</summary>
+        public static void ApplyFen()
+        {
+            Apply("FenLook", new Color(0.46f, 0.46f, 0.76f), new Color(1f, 0.88f, 0.86f), 1.3f, Quaternion.Euler(34f, 48f, 0f),
+                new Color(0.56f, 0.54f, 0.86f), new Color(0.5f, 0.42f, 0.66f), new Color(0.36f, 0.3f, 0.52f), new Color(0.1f, 0.05f, 0.28f), 0.2f);
+        }
+
         /// <summary>The grade inside a cave, over the stage's own while <paramref name="host"/> is switched on.</summary>
         public static void Cave(GameObject host)
         {

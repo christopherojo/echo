@@ -1,0 +1,95 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73148becc259a6f43ace1594bc5b768e, type: 3}
+  m_Name: Snuffwing
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
+  MaxHealth: 22
+  MoveSpeed: 4.6
+  TurnSpeed: 420
+  AggroRange: 12
+  DisengageRange: 20
+  MaxAttackers: 2
+  ExtraAttackersTogether: 1
+  AttackSpacing: 0.35
+  AttackTurnGap: 0.5
+  TurnGapTogether: 0.4
+  StaggerDuration: 0.4
+  ParriedStaggerDuration: 1
+  ParriedHitStop: 0.08
+  KnockbackSpeed: 6
+  HeavyKnockbackMultiplier: 2
+  KnockbackDeceleration: 20
+  KillHeight: -20
+  HopHeight: 0
+  TideProof: 0
+  HitLandedStop: 0.05
+  RespawnDelay: 6
+  AttackRange: 2.6
+  WindupTime: 0.7
+  WindupLockTime: 0.12
+  StrikeTime: 0.26
+  StrikeLungeDistance: 2.7
+  RecoverTime: 1.1
+  Damage: 8
+  PlayerKnockbackSpeed: 4
+  HitboxCenter: {x: 0, y: 1.05, z: 0.5}
+  HitboxSize: {x: 1.2, y: 1.6, z: 1.5}
+  RecoverStep: -1.2
+  Hooks: 0
+  CutRange: 0
+  SameAttackLimit: 0
+  Cut:
+    WindupTime: 0.75
+    WindupLockTime: 0.15
+    StrikeTime: 0.2
+    StepDistance: 0.3
+    RecoverTime: 0.7
+    Damage: 12
+    PlayerKnockbackSpeed: 6
+    HitboxCenter: {x: 0, y: 0.8, z: 0.7}
+    HitboxSize: {x: 3.4, y: 1.2, z: 1.9}
+    RecoverStep: 0
+  WindupStepBack: 0.5
+  ParryCueTime: 0
+  ResistLightHits: 0
+  LightFlinchDuration: 0.2
+  Charges: 0
+  ChargeStride: 10.5
+  WallDazeTime: 1.8
+  ChargeRuns: 1
+  ExtraRunsTogether: 0
+  NextRunWindupTime: 0.45
+  DustLight: {r: 0.98, g: 0.99, b: 1, a: 1}
+  DustShade: {r: 0.78, g: 0.86, b: 0.96, a: 1}
+  WakeRadius: 0
+  WakeSpacing: 1.1
+  WakeTime: 1.6
+  WakeDamage: 5
+  Casts: 0
+  CastRadius: 0.55
+  CatchTime: 0
+  GuardCover: 170
+  WatchesItsStep: 0
+  Flies: 1
+  SeeksLight: 1
+  LightRange: 16
+  Lurks: 0
+  WakeDelay: 0
+  WakeStrength: 0.8
+  RestTime: 1
+  WaitDistance: 3.2
+  CircleSpeed: 2.8
+  Stride: 4.6
+  ShellDamage: 1
+  TippedTime: 2.8
+  RightingTime: 0.5
+  BellyDamage: 1.5

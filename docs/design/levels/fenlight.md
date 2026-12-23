@@ -1,6 +1,6 @@
 # Level plan: Fenlight
 
-**Planned, not built yet.** Scene `Assets/Echo/Scenes/Fenlight.unity`, reached through the arch behind Ashforge's kiln court, or
+**Built, awaiting the owner's playtest** (`docs/DECISIONS.md` D58). Scene `Assets/Echo/Scenes/Fenlight.unity`, reached through the arch behind Ashforge's kiln court, or
 from Levels on the title screen. Drawn toward [the town](../../gameplay/fenlight/01-town.png),
 [the drowned court](../../gameplay/fenlight/02-heron.png), [low water](../../gameplay/fenlight/visuals/04-low.png),
 [high water](../../gameplay/fenlight/visuals/05-high.png) and `docs/splashart/18-fenlight.png`, `19-fenlight-tangle.png`.
@@ -53,14 +53,14 @@ leads back from the sluice to the market.
 
 ## The Lantern Heron
 A bird on stilts in ankle-deep water, among four lit lanterns.
-- **Spear.** Its light gathers in the water where it will strike, and stays there. A parry, or a dodge at the last moment, leaves the
-  bill stuck in the floor: the opening. Running away early leaves nothing.
+- **Spear.** Its light gathers in the water where it will strike, follows you, and then stands still. A parry, or a dodge at the last
+  moment, leaves the bill stuck in the floor: the opening. Running away early leaves nothing.
 - **Skim.** It takes off and sweeps the court with one wing, low over the water.
 - **Buffet.** For those who stay under it.
 - **It puts lanterns out.** Where it is dark you see the rings on the water, but not its light. Carry the flame from a lantern that
   still burns to one that doesn't. With all four out it strikes from the dark, several times running.
-- **Below half,** the water repeats its strikes once in the old place.
-- Against two it spears both in one go, and Snuffwings come for the lanterns.
+- **From 62 % of its health on** the water strikes too: where the bill was, under you while it flies, and where the bill comes free.
+- Against two it spears both in one go, Snuffwings come for the lanterns, and while one is down the water hunts the other.
 
 ## Camera and co-op
 Standard shared camera. It sinks at the landing and at the gate, and draws back in the court. Made for two (D53): carrying and guarding
@@ -68,5 +68,5 @@ are two jobs at once. Alone everything is possible and very hard for now (D57).
 
 ## Status
 - [x] Planned
-- [ ] Built
+- [x] Built
 - [ ] Playtested by two

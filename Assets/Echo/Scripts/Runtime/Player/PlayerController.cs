@@ -121,6 +121,9 @@ namespace Echo.Player
         /// <summary>How long a parry that catches nothing keeps the player busy (s): window plus whiff recovery.</summary>
         public float ParryDuration => _vitals.ParryWindow + _vitals.ParryWhiffRecovery;
         public PlayerInputSource InputSource => _input;
+
+        /// <summary>What they carry in both hands, or null.</summary>
+        public ILoad Load { get; private set; }
         public Color Color { get; private set; } = Color.white;
 
         public void Initialize(int playerIndex, PlayerInputSource input, Transform cameraTransform,
@@ -149,6 +152,24 @@ namespace Echo.Player
             {
                 _visualRestPosition = _visual.localPosition;
             }
+        }
+
+        /// <summary>Puts something into their hands.</summary>
+        public void Take(ILoad load) => Load = load;
+
+        /// <summary>It is out of their hands again.</summary>
+        public void LetGo(ILoad load)
+        {
+            if (ReferenceEquals(Load, load))
+            {
+                Load = null;
+            }
+        }
+
+        /// <summary>Drops a swing they are in the middle of, for something that needs their hands now.</summary>
+        public void CutShort()
+        {
+            _combat?.Interrupt();
         }
 
         /// <summary>Where this player comes back when no partner is alive, and after falling into a pit.</summary>
@@ -182,6 +203,7 @@ namespace Echo.Player
                 return;
             }
 
+            Load = null;
             if (result == HitResult.Staggered || result == HitResult.Thrown)
             {
                 _combat?.Interrupt();
@@ -277,6 +299,24 @@ namespace Echo.Player
 
             bool grounded = _characterController.isGrounded;
             IsGrounded = grounded;
+
+            if (Load != null && !stunned)
+            {
+                if (_pendingDodge || _pendingParry || _pendingHeavy)
+                {
+                    Load = null;
+                }
+                else
+                {
+                    move *= Load.SpeedShare;
+                    if (_pendingAttack)
+                    {
+                        Load.Use(this, move);
+                    }
+                }
+
+                _pendingAttack = false;
+            }
 
             // Parry: only from neutral on the ground (not mid-attack or mid-roll); while busy, nothing else can start.
             _parry.Tick(deltaTime);

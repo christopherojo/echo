@@ -1,0 +1,386 @@
+using System.Collections.Generic;
+using Echo.CameraRig;
+using Echo.Combat;
+using Echo.Enemies;
+using Echo.Player;
+using Echo.Session;
+using UnityEngine;
+
+namespace Echo.World
+{
+    /// <summary>
+    /// The one lantern the party has (<see cref="FlameWork"/>). It is lit at any fire that burns, and whoever carries it can't strike:
+    /// Attack throws it, to a partner if one stands that way, and anything else they do with their hands sets it down.
+    /// </summary>
+    public sealed class Flame : MonoBehaviour, ILure, ILoad
+    {
+        static readonly Color Spark = new Color(1f, 0.72f, 0.28f), Smoke = new Color(0.72f, 0.72f, 0.86f), SmokeShade = new Color(0.45f, 0.44f, 0.62f);
+
+        // Held out in front, by the left hand; and hanging over the ground where it lies (m).
+        static readonly Vector3 InHand = new Vector3(-0.34f, 1.42f, 0.42f);
+        const float LanternTall = 0.78f;
+
+        /// <summary>Whoever runs past doesn't want it (m/s).</summary>
+        const float StillSpeed = 2.5f;
+        const string Wet = "The water put it out. Fetch a light from a fire that burns.";
+
+        [SerializeField] PlayerJoinManager _joinManager;
+        [SerializeField] FenlightConfig _config;
+        [SerializeField] StageNotes _notes;
+
+        [Tooltip("The lantern, hanging from its origin, with its fire in it.")]
+        [SerializeField] Transform _model;
+        [SerializeField] Transform _fire;
+        [SerializeField] Material _debrisMaterial;
+
+        [Tooltip("How far its light reaches (m).")]
+        [SerializeField, Min(0f)] float _reach = 8.5f;
+
+        [Tooltip("The water it must not touch (optional).")]
+        [SerializeField] Lagoon _lagoon;
+
+        DustCloud _smoke;
+        PlayerController _bearer;
+        Vector3 _from, _to;
+        float _flight;
+        Vector3 _size;
+        int _drownings;
+
+        public FlameWork Work { get; private set; }
+        public float Reach => _reach;
+
+        /// <summary>The middle of its fire.</summary>
+        public Vector3 Position => _model.position + Vector3.down * (LanternTall * 0.6f);
+        public bool Shines => Work.Phase == FlamePhase.Carried || Work.Phase == FlamePhase.Flying || Work.Phase == FlamePhase.Lying;
+        public PlayerController Bearer => _bearer;
+
+        // What a moth sees in it.
+        public bool Tempts => Shines;
+
+        // What it is to whoever carries it.
+        public float SpeedShare => _config.CarrySpeed;
+
+        void Awake()
+        {
+            Work = new FlameWork(_config);
+            _size = _fire.localScale;
+            _smoke = new DustCloud(transform, _debrisMaterial, Smoke, SmokeShade, 200);
+            _model.gameObject.SetActive(false);
+        }
+
+        void OnEnable() => Enemy.Lure = this;
+
+        void OnDisable()
+        {
+            if (ReferenceEquals(Enemy.Lure, this))
+            {
+                Enemy.Lure = null;
+            }
+        }
+
+        void Update()
+        {
+            if (GamePause.IsPaused)
+            {
+                return;
+            }
+
+            float dt = Time.deltaTime;
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            Work.Alone = players.Count < 2;
+            if (_bearer != null && _lagoon != null && _lagoon.Falls(_bearer) != _drownings)
+            {
+                Splash();
+            }
+            else if (_bearer != null && (_bearer.IsDead || !ReferenceEquals(_bearer.Load, this)))
+            {
+                Drop();
+            }
+
+            FlamePhase before = Work.Phase;
+            Work.Tick(dt);
+            if (before == FlamePhase.Lying && Work.Phase == FlamePhase.Out)
+            {
+                Gone("");
+            }
+
+            switch (Work.Phase)
+            {
+                case FlamePhase.Flying:
+                    Fly(dt, players);
+                    break;
+                case FlamePhase.Carried:
+                    Light();
+                    break;
+                case FlamePhase.Home:
+                case FlamePhase.Lying:
+                    PlayerController near = Nearest(players);
+                    if (Work.Offer(near != null ? near.PlayerIndex : -1, dt))
+                    {
+                        Give(near);
+                    }
+
+                    break;
+            }
+        }
+
+        void LateUpdate()
+        {
+            _model.gameObject.SetActive(Shines);
+            if (_bearer != null)
+            {
+                _model.position = _bearer.transform.TransformPoint(InHand);
+                _model.rotation = Quaternion.Euler(8f * Mathf.Sin(Time.time * 6f) * Mathf.Clamp01(_bearer.Velocity.magnitude * 0.2f), _bearer.transform.eulerAngles.y, 0f);
+            }
+
+            FireSpot.Dance(_fire, _size * (0.45f + 0.55f * Work.Life) * (Work.Strength < Work.Full ? 0.75f : 1f), 3f);
+        }
+
+        /// <summary>Whoever stands nearest to it, or to a fire that burns, with nothing in their hands.</summary>
+        PlayerController Nearest(IReadOnlyList<PlayerController> players)
+        {
+            PlayerController best = null;
+            float least = _config.TakeReach;
+            foreach (PlayerController player in players)
+            {
+                if (player.IsDead || player.IsStunned || player.IsAttacking || player.IsRolling || player.Load != null || player.Velocity.sqrMagnitude > StillSpeed * StillSpeed)
+                {
+                    continue;
+                }
+
+                float far = Work.Phase == FlamePhase.Lying ? Gap(player, Position) : ToFire(player);
+                if (far < least)
+                {
+                    least = far;
+                    best = player;
+                }
+            }
+
+            return best;
+        }
+
+        static float Gap(PlayerController player, Vector3 at)
+        {
+            Vector3 off = player.transform.position - at;
+            return Mathf.Abs(off.y) > 2.6f ? float.MaxValue : new Vector2(off.x, off.z).magnitude;
+        }
+
+        /// <summary>Fires stand on something: its foot counts as part of the way to them.</summary>
+        static float ToFire(PlayerController player)
+        {
+            float least = float.MaxValue;
+            foreach (FireSpot spot in FireSpot.Everywhere)
+            {
+                if (spot.Burns && spot.Gives)
+                {
+                    least = Mathf.Min(least, Gap(player, spot.Heart) - spot.Foot);
+                }
+            }
+
+            return least;
+        }
+
+        void Give(PlayerController player)
+        {
+            _bearer = player;
+            _drownings = _lagoon != null ? _lagoon.Falls(player) : 0;
+            player.Take(this);
+            ShardBurst.Spawn(_debrisMaterial, player.transform.TransformPoint(InHand), Vector3.up, Spark, Color.white, 8, 2.5f, 0.09f);
+        }
+
+        /// <summary>It lights what it comes near, and burns well again at a fire.</summary>
+        void Light()
+        {
+            Vector3 at = Position;
+            foreach (FireSpot spot in FireSpot.Everywhere)
+            {
+                Vector3 off = spot.Heart - at;
+                if (new Vector2(off.x, off.z).magnitude < _config.LightReach && Mathf.Abs(off.y) < 3f)
+                {
+                    Work.Kindle();
+                    spot.Kindle();
+                }
+            }
+        }
+
+        /// <summary>Attack: away with it.</summary>
+        public void Use(PlayerController player, Vector2 way)
+        {
+            if (player != _bearer)
+            {
+                return;
+            }
+
+            _from = _model.position;
+            _to = Aim(player, way.sqrMagnitude > 0.01f ? way.normalized : new Vector2(player.transform.forward.x, player.transform.forward.z));
+            _flight = 0f;
+            _bearer = null;
+            player.LetGo(this);
+            Work.Throw();
+        }
+
+        /// <summary>To a partner who stands about that way, or as far as it goes.</summary>
+        Vector3 Aim(PlayerController from, Vector2 way)
+        {
+            Vector3 here = from.transform.position;
+            PlayerController to = null;
+            float best = _config.AimAngle;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                Vector3 off = player.transform.position - here;
+                var flat = new Vector2(off.x, off.z);
+                if (player == from || player.IsDead || flat.magnitude > _config.AimReach || flat.magnitude < 1f)
+                {
+                    continue;
+                }
+
+                float angle = Vector2.Angle(way, flat);
+                if (angle < best)
+                {
+                    best = angle;
+                    to = player;
+                }
+            }
+
+            if (to != null)
+            {
+                Vector3 off = to.transform.position - here;
+                float time = new Vector2(off.x, off.z).magnitude / _config.ThrowSpeed;
+                return to.transform.position + new Vector3(to.Velocity.x, 0f, to.Velocity.z) * time + Vector3.up * LanternTall;
+            }
+
+            return here + new Vector3(way.x, 0f, way.y) * _config.ThrowReach + Vector3.up * LanternTall;
+        }
+
+        void Fly(float dt, IReadOnlyList<PlayerController> players)
+        {
+            float far = Mathf.Max(0.5f, new Vector2(_to.x - _from.x, _to.z - _from.z).magnitude);
+            _flight += dt * _config.ThrowSpeed / far;
+            Vector3 before = _model.position;
+            float u = _flight;
+            Vector3 at = Vector3.LerpUnclamped(_from, _to, u) + Vector3.up * (4f * _config.ThrowHeight * u * (1f - u));
+            foreach (PlayerController player in players)
+            {
+                if (!player.IsDead && player.Load == null && player.PlayerIndex != Work.Last && Mathf.Abs(player.transform.position.y + 1f - at.y) < 2.4f
+                    && Gap(player, at) < _config.CatchReach && Work.Catch(player.PlayerIndex))
+                {
+                    player.CutShort();
+                    Give(player);
+                    FloatingText.Spawn(player.transform.position + Vector3.up * 2.3f, "caught!", Spark);
+                    return;
+                }
+            }
+
+            // A wall sends it back a little and down.
+            Vector3 step = at - before;
+            if (Physics.SphereCast(before, 0.2f, step.normalized, out RaycastHit wall, step.magnitude, Physics.AllLayers, QueryTriggerInteraction.Ignore)
+                && wall.collider.GetComponentInParent<PlayerController>() == null && wall.collider.GetComponentInParent<Enemy>() == null)
+            {
+                if (wall.normal.y > 0.5f)
+                {
+                    Land(wall.point);
+                    return;
+                }
+
+                _from = before + wall.normal * 0.2f;
+                _to = _from + new Vector3(wall.normal.x, 0f, wall.normal.z) * 0.8f + Vector3.down * 1.2f;
+                _flight = 0.5f;
+                return;
+            }
+
+            _model.position = at;
+            Light();
+            if (_lagoon != null && _lagoon.IsWet(at + Vector3.down * LanternTall) || at.y < -12f)
+            {
+                Douse();
+            }
+        }
+
+        void Land(Vector3 ground)
+        {
+            _model.position = ground + Vector3.up * (LanternTall + 0.02f);
+            _model.rotation = Quaternion.identity;
+            Work.Lie();
+            if (_lagoon != null && _lagoon.IsWet(ground))
+            {
+                Douse();
+            }
+        }
+
+        /// <summary>Set down at their feet, or knocked out of their hand.</summary>
+        void Drop()
+        {
+            PlayerController player = _bearer;
+            _bearer = null;
+            player.LetGo(this);
+            Vector3 at = player.transform.position + player.transform.forward * 0.5f + Vector3.up;
+            if (Physics.Raycast(at, Vector3.down, out RaycastHit hit, 6f, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+            {
+                Land(hit.point);
+            }
+            else
+            {
+                Work.Lie();
+                Douse();
+            }
+        }
+
+        /// <summary>They went into the water with it.</summary>
+        void Splash()
+        {
+            _drownings = _lagoon.Falls(_bearer);
+            if (!_bearer.IsDead && !Work.Drench())
+            {
+                _notes.Say("The second lantern kept it dry. It won't again.", 4f);
+                return;
+            }
+
+            _bearer.LetGo(this);
+            _bearer = null;
+            Work.Drench();
+            Gone(Wet);
+        }
+
+        void Douse()
+        {
+            if (Work.Drench())
+            {
+                Gone(Wet);
+            }
+        }
+
+        public void Touch(Enemy by)
+        {
+            PlayerController player = _bearer;
+            int before = Work.Strength;
+            if (Work.Touch())
+            {
+                if (player != null)
+                {
+                    _bearer = null;
+                    player.LetGo(this);
+                }
+
+                Gone("They ate the light. Fetch another from a fire that burns.");
+            }
+            else if (Work.Strength < before)
+            {
+                CameraShake.Add(0.15f);
+                ShardBurst.Spawn(_debrisMaterial, Position, Vector3.up, Spark, Smoke, 14, 3f, 0.12f);
+            }
+        }
+
+        void Gone(string words)
+        {
+            _smoke.Scuff(Position, 0.4f, 12, 0.5f);
+            CameraShake.Add(0.2f);
+            if (words.Length > 0)
+            {
+                _notes.Say(words, 4.5f);
+            }
+        }
+
+        /// <summary>A second lantern round it, from the boat house.</summary>
+        public void Shield() => Work.Spare = true;
+    }
+}
