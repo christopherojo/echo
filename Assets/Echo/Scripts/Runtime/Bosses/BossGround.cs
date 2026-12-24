@@ -52,11 +52,17 @@ namespace Echo.Bosses
         public int Wipes { get; private set; }
         protected PlayerJoinManager Party => _joinManager;
 
-        /// <summary>Raised whenever any boss fight begins, so leftover road guards can leave cleanly.</summary>
+        /// <summary>Raised whenever any boss fight begins, so leftover road guards can leave cleanly and music shifts to the boss theme.</summary>
         public static event Action FightStarted;
+
+        /// <summary>Raised whenever any boss fight ends (victory or party wipe), so music can glide back to the biome theme.</summary>
+        public static event Action FightEnded;
 
         /// <summary>Notifies listeners that a boss fight has begun.</summary>
         public static void NotifyFightStarted() => FightStarted?.Invoke();
+
+        /// <summary>Notifies listeners that a boss fight has ended.</summary>
+        public static void NotifyFightEnded() => FightEnded?.Invoke();
 
         protected abstract Vector3 Middle { get; }
         protected abstract bool IsBeaten { get; }
@@ -110,6 +116,7 @@ namespace Echo.Bosses
                         Enter(CourtState.Won);
                         _wayBack.SetActive(false);
                         _words.Show("");
+                        NotifyFightEnded();
                     }
                     else if (PartyFight.EveryoneDown(_joinManager.Players))
                     {
@@ -120,6 +127,7 @@ namespace Echo.Bosses
                         Enter(CourtState.Waiting);
                         See(false);
                         _view.Stop();
+                        NotifyFightEnded();
                     }
                     else
                     {

@@ -104,6 +104,7 @@ namespace Echo.Bosses
                         State = MillFightState.Won;
                         _wonTime = 0f;
                         SetGates(south: false, north: true);
+                        BossGround.NotifyFightEnded();
                     }
                     else if (PartyFight.EveryoneDown(_joinManager.Players))
                     {
@@ -111,6 +112,7 @@ namespace Echo.Bosses
                         _hare.ResetFight();
                         SetGates(south: false, north: true);
                         State = MillFightState.Waiting;
+                        BossGround.NotifyFightEnded();
                     }
                     else
                     {

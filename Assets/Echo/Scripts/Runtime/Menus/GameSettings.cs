@@ -29,6 +29,12 @@ namespace Echo.Menus
         [Tooltip("Master volume, 0–100 in steps of 10.")]
         public int MasterVolume = 80;
 
+        [Tooltip("Sound effects volume, 0–100 in steps of 10.")]
+        public int SfxVolume = 100;
+
+        [Tooltip("Music volume, 0–100 in steps of 10.")]
+        public int MusicVolume = 70;
+
         [Tooltip("In co-op, automatically return after 4 s when down instead of waiting for a partner revive (D63).")]
         public bool AutoReturnOnDown;
 
@@ -37,7 +43,9 @@ namespace Echo.Menus
         /// <summary>Fixes anything out of range (e.g. a hand-edited or older saved file).</summary>
         public void Sanitize()
         {
-            MasterVolume = Mathf.Clamp(Mathf.RoundToInt(MasterVolume / (float)VolumeStep) * VolumeStep, 0, 100);
+            MasterVolume = ClampVolume(MasterVolume);
+            SfxVolume = ClampVolume(SfxVolume);
+            MusicVolume = ClampVolume(MusicVolume);
             if (Array.IndexOf(FrameCapOptions, FrameCap) < 0)
             {
                 FrameCap = 0;
@@ -54,6 +62,18 @@ namespace Echo.Menus
         {
             MasterVolume = Mathf.Clamp(MasterVolume + Math.Sign(direction) * VolumeStep, 0, 100);
         }
+
+        public void StepSfxVolume(int direction)
+        {
+            SfxVolume = Mathf.Clamp(SfxVolume + Math.Sign(direction) * VolumeStep, 0, 100);
+        }
+
+        public void StepMusicVolume(int direction)
+        {
+            MusicVolume = Mathf.Clamp(MusicVolume + Math.Sign(direction) * VolumeStep, 0, 100);
+        }
+
+        static int ClampVolume(int value) => Mathf.Clamp(Mathf.RoundToInt(value / (float)VolumeStep) * VolumeStep, 0, 100);
 
         public void StepFrameCap(int direction)
         {

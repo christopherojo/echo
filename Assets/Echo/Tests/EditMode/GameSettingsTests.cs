@@ -59,7 +59,7 @@ namespace Echo.Tests.EditMode
         [Test]
         public void Json_RoundTrips()
         {
-            var settings = new GameSettings { Fullscreen = false, Width = 1280, Height = 720, VSync = false, FrameCap = 144, MasterVolume = 30 };
+            var settings = new GameSettings { Fullscreen = false, Width = 1280, Height = 720, VSync = false, FrameCap = 144, MasterVolume = 30, SfxVolume = 80, MusicVolume = 50 };
 
             GameSettings loaded = GameSettings.FromJson(settings.ToJson());
 
@@ -69,6 +69,8 @@ namespace Echo.Tests.EditMode
             Assert.That(loaded.VSync, Is.False);
             Assert.That(loaded.FrameCap, Is.EqualTo(144));
             Assert.That(loaded.MasterVolume, Is.EqualTo(30));
+            Assert.That(loaded.SfxVolume, Is.EqualTo(80));
+            Assert.That(loaded.MusicVolume, Is.EqualTo(50));
         }
 
         [Test]

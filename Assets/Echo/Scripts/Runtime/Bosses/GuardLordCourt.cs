@@ -148,6 +148,7 @@ namespace Echo.Bosses
                         Enter(CourtState.Won);
                         _barrier.SetActive(false);
                         _words.Show("");
+                        BossGround.NotifyFightEnded();
                     }
                     else if (PartyFight.EveryoneDown(_joinManager.Players))
                     {
@@ -156,6 +157,7 @@ namespace Echo.Bosses
                         _barrier.SetActive(false);
                         _words.Show("");
                         Enter(CourtState.Waiting);
+                        BossGround.NotifyFightEnded();
                     }
                     else
                     {
