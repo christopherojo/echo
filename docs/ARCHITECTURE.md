@@ -28,17 +28,25 @@ Assets/Echo/
   Scripts/Runtime/Level/       LevelConfig, Checkpoint
   Scripts/Runtime/Menus/       TitleMenu, PauseMenu, LevelsPanel, TestingPanel, SettingsPanel, ControlsPanel, MenuStack/MenuPanel/MenuUi
   Scripts/Runtime/Player/      MovementConfig, CharacterMotor, CoopLeash, PlayerController, PlayerLife
-  Scripts/Runtime/Progression/ SharedProgression, PlayerUpgrades, ProgressionHud, MemoryOrb, JourneyProgression, JourneyFlasks
+  Scripts/Runtime/Progression/ SharedProgression, PlayerUpgrades, MemoryOrb, JourneyProgression, JourneyFlasks, JourneySave*
   Scripts/Runtime/Session/     PartyConfig, PlayerDeviceRoster, PlayerInputSource, PlayerJoinManager, GamePause,
-                               PartyHandoff, JourneySave, StageStats, GoldenHare*
+                               PartyHandoff, StageStats
   Scripts/Runtime/Training/    TrainingSpawner, TrainingEnemy, ShieldedDummy
-  Scripts/Runtime/Tutorial/    TutorialDirector, AbilityGuide*, SentryCue
-  Scripts/Runtime/UI/          PlayerHealthBars, BossBar*, BossVictoryOverlay*, LowHealthVignette, OffscreenPlayerIndicators
-  Scripts/Runtime/Vfx/         ShardBurst, DustCloud, StarFlash, ReviveRingVfx, TangleDrift, LocalLampRig
-  Scripts/Runtime/World/       StageExit, StageTravel, EchoVignette*, StrikeBell, PairedBells, TideLock, Bystander
-  Scripts/Editor/              *SceneBuilder, AudioLibraryBuilder, ProgressionBuilder, GoldenHareBuilder, BuildScript
-  Tests/EditMode/              pure logic tests + 8-stage visual/perf audit
-  Tests/PlayMode/              scene integration tests with virtual devices
+  Scripts/Runtime/Tutorial/    TutorialDirector, AbilityGuide* (editorial ribbon with auto-suppression)
+  Scripts/Runtime/UI/          PlayerHealthBars, ProgressionHud, BossBar*, BossVictoryOverlay*, LowHealthVignette,
+                               OffscreenPlayerIndicators, SceneFadeIn, StageSummaryPanel, Caption*, ReviveIndicator
+  Scripts/Runtime/Vfx/         BiomeAtmosphereProfile, BiomeAtmosphereVfx (9 biome profiles), SunShaftRig,
+                               CombatImpactVfx (blade flashes, co-op dash ribbons, GuardBreak shockwaves),
+                               CheckpointRefugeVfx (golden shrine spire + flask-refill shimmer),
+                               ReviveRingVfx, EchoSynergy*, CoopTetherVfx
+  Scripts/Runtime/World/       StageExit, StageTravel, EchoVignette*, StrikeBell, PairedBells, TideLock, Bystander,
+                               GoldenHare*, LocalLampRig, SmallLight, TangleDrift, GorgeMist, CameraHaze, SentryCue
+  Scripts/Editor/              *SceneBuilder, ScenePerfOptimizer, CampaignVisualAudit, AudioLibraryBuilder,
+                               ProgressionBuilder, GoldenHareBuilder, EchoFlaskBuilder, BuildScript
+  Tests/EditMode/              pure logic tests, PerformanceBudgetTests, AtmosphereAndImpactVfxTests,
+                               CombatJuiceAndShrineVfxTests, AbilityGuideTests
+  Tests/PlayMode/              scene integration tests with virtual devices (including ExpandedCoopCampaignTests &
+                               CoopBossEdgeCaseTests)
   Config/                      ScriptableObject tuning assets (PlayerMovement, Party, SwordAttacks, PlayerVitals, Progression, GoldenHare, enemy/boss/stage configs)
   Input/                       EchoControls.inputactions
   Audio/                       91 procedural WAVs (Combat, Music, Saltcoast, UI) + Resources/AudioLibrary.asset
@@ -126,6 +134,16 @@ Numbers are in `StageTravelConfig`; `WarFrontSceneBuilder.CreateExit` places an 
 - `EchoSpring` gives a charge to a player standing by it who has none (`EchoCharges.Refill`).
 - `ShieldedDummy` (training ground) turns to the nearest player; `FacingGuard` (pure) decides which blows it stops.
 - `TestControls` and `HandsOnTests` play a scene through a keyboard or pad, sending the device's whole state every frame.
+
+## Atmosphere, VFX, UI & Performance Tooling (Waves 5–6)
+- **`BiomeAtmosphereVfx` + `BiomeAtmosphereProfile`:** 9 biome air particle profiles (petals, salt spray, snow flurries, forge embers, dusk fireflies, cedar pollen, etc.) attached cleanly per stage without modifying camera or player singletons.
+- **`SunShaftRig`:** Directional light shafts tuned per biome palette and fog range.
+- **`CombatImpactVfx`:** Pooled directional blade hit flashes, co-op dash ribbons, and Wave 6 dual radial gold-white `GuardBreak` shockwaves on shield/guard shatters (`Enemy`, `ShieldedDummy`).
+- **`CheckpointRefugeVfx`:** Golden shrine spire aura and flask-refill shimmer on `Checkpoint` shrines.
+- **`AbilityGuide` (editorial ribbon):** Feathered dark-ink and warm-gold editorial ribbon with automatic suppression during boss fights, boss entrances, pause, and stage travel (`AbilityGuideState`).
+- **Co-op input isolation (`ProgressionHud`):** Removed an undocumented `<Gamepad>/select` upgrade-drawer binding that conflicted with P2's `Session/Leave` (`Back` / `View`); verified via `CoopBossEdgeCaseTests` (`4` PlayMode scenarios) alongside `ExpandedCoopCampaignTests`.
+- **Shader & warning hygiene:** `EchoVignette._lightReach` wired to `SmallLight`, `EchoToon.shader` `Lamplit` fixed; verified at **0 C# compiler warnings and 0 shader warnings** (`918/918` EditMode + PlayMode tests green on `gemini/integrated-wave6` @ `8955218`).
+- **`ScenePerfOptimizer` + `PerformanceBudgetTests`:** Reusable Editor scene optimization pass invoked by campaign scene builders (`Greenwood`, `WarFront`, `Fenlight`, `Awakening`, `Ashforge`) to disable shadow casting on distant backdrops/foliage shells while preserving `ShadowsOnly` canopy dapples, deduplicate identical palette materials (`0` duplicate groups), enable GPU instancing on `112+` environment materials, and flag non-dynamic static scenery with `BatchingStatic` while protecting all animated/moving roots (`-1,689,711` shadow-pass triangles and `-393` shadow casters saved across 5 stages).
 
 ## Batch-mode automation
 - Tests: `Unity.exe -batchmode -projectPath . -runTests -testPlatform EditMode|PlayMode -assemblyNames Echo.Tests.EditMode|Echo.Tests.PlayMode -testResults <file>`

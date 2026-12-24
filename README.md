@@ -2,7 +2,7 @@
 
 A stylized 3D action-adventure built around fluid sword combat, timing, movement, wordless echo memories, and local couch co-op.
 
-**Current build status (`gemini/integrated-wave4` @ `fffa3b3`):** Eight playable campaign stages (`Awakening`, `WarFront`/Saltcoast, `SaltPans`, `Highmarch`, `BuriedPass`, `Ashforge`, `Fenlight`, `Greenwood`) plus practice scenes (`TideLock`, `Training`, `Arena`, and the original `Level01` slice), living painted menus with persistent `Continue`/save, 91-clip procedural SFX and original Echo-motif biome/boss music, Dark Souls–inspired Echo Flask healing, partner revive, and shared levelling. Verified with **791/791 EditMode** and **94/94 PlayMode** tests (`1316 MB` Windows `Echo.exe`). **Built & automated-verified (awaiting owner playtest, human audio listening, and OFL font sign-off).** Lost Valley and Old Capital finale stages are in active development.
+**Current build status (`gemini/integrated-wave6` @ `8955218`):** Eight playable campaign stages (`Awakening`, `WarFront`/Saltcoast, `SaltPans`, `Highmarch`, `BuriedPass`, `Ashforge`, `Fenlight`, `Greenwood`) plus practice scenes (`TideLock`, `Training`, `Arena`, and the original `Level01` slice), living painted menus with persistent `Continue`/save, 91-clip procedural SFX and original Echo-motif biome/boss music, Dark Souls–inspired Echo Flask healing, partner revive, shared levelling, biome atmosphere VFX, sun shafts, combat impact/guard-break VFX, checkpoint shrine auras, and an editorial auto-suppressing `AbilityGuide` ribbon. All P0 & P1 visual defects are fixed and URP-verified across all 8 campaign stages, and the 5-stage performance pass cut `-1,689,711` shadow-pass triangles and `-393` shadow casters with `112+` GPU-instanced environment materials (`0` duplicate material groups). Verified with **918/918 automated tests green** (**818/818 EditMode** + **100/100 PlayMode**: `94` core regression + `6` Expanded 2P Campaign, Live Capture & Boss Edge-Case tests), **0 C# compiler warnings, 0 shader warnings**, and a clean standalone Windows release build (`Builds/Windows/Echo.exe`). **Built & automated-verified (awaiting owner playtest, human audio listening, and OFL font sign-off).** Lost Valley and Old Capital finale stages are in active development.
 
 ## Requirements
 - Windows 10/11
@@ -63,7 +63,9 @@ Use `PlayMode` and `Echo.Tests.PlayMode` for the PlayMode suite, and `-executeMe
 - [Architecture](docs/ARCHITECTURE.md)
 - [Conventions](docs/CONVENTIONS.md)
 - [Typography / OFL font proposal](docs/design/FONT_PROPOSAL.md)
-- [8-stage visual & performance audit](docs/playtests/campaign-tour/REPORT.md)
+- [8-stage visual & performance audit](docs/playtests/campaign-tour/REPORT.md) (with Wave 5–6 P0/P1 & perf resolution)
+- [Performance optimization reports](docs/playtests/perf-pass/PERF_REPORT.md) & [Wave 6 perf pass](docs/playtests/w6-perf/PERF_REPORT.md)
+- [Live 2P co-op gameplay captures](docs/playtests/gameplay-live/)
 - [Playtest template](docs/playtests/TEMPLATE.md)
 
 ## License
