@@ -64,6 +64,9 @@ namespace Echo.Player
         // With an animated model the roll, death and flinch come from its clips, not the placeholder transforms.
         bool _animated;
         float _flashTimer;
+        DustCloud _dust;
+        bool _wasGrounded;
+        bool _wasRolling;
 
         public int PlayerIndex { get; private set; }
         public Vector3 Velocity => _motor.Velocity;
@@ -152,6 +155,11 @@ namespace Echo.Player
             {
                 _visualRestPosition = _visual.localPosition;
             }
+
+            if (_debrisMaterial != null)
+            {
+                _dust = new DustCloud(null, _debrisMaterial, DustColor, new Color(0.55f, 0.5f, 0.56f), 140);
+            }
         }
 
         /// <summary>Puts something into their hands.</summary>
@@ -191,6 +199,13 @@ namespace Echo.Player
                 ParriesLanded++;
                 hit.Parried?.Invoke();
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _vitals.ParryHitStop);
+                CameraShake.Add(0.32f);
+                if (_debrisMaterial != null)
+                {
+                    Vector3 sparkAt = transform.position + transform.forward * 0.55f + Vector3.up * 1.1f;
+                    ShardBurst.Spawn(_debrisMaterial, sparkAt, transform.forward + Vector3.up * 0.6f, new Color(1f, 0.82f, 0.3f), Color.white, 14, 6.2f, 0.12f);
+                }
+
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "Parry!", ParryColor);
                 return;
             }
@@ -346,9 +361,19 @@ namespace Echo.Player
                 ComboState combo = _combat.Combo;
                 if (combo.ChargeLevelUpThisTick)
                 {
-                    // The echo light flashes at each charge level.
+                    // The echo light flashes and bursts echo sparks at each charge level.
                     _flashTimer = _vitals.HitFlashDuration;
                     ApplyColor(Color.white);
+                    if (_debrisMaterial != null)
+                    {
+                        ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.15f, Vector3.up, Color, Color.white, 10, 4.2f, 0.11f);
+                    }
+                }
+
+                if (combo.LandedThisTick && _dust != null)
+                {
+                    _dust.Ring(transform.position + transform.forward * 0.8f, 2.2f, 22, 0.48f);
+                    CameraShake.Add(0.38f);
                 }
 
                 if (combo.StartedThisTick)
@@ -415,7 +440,30 @@ namespace Echo.Player
             }
 
             UpdateVisual(deltaTime);
+            UpdateMovementDust(grounded);
             _hitStopTimer = Mathf.Max(_hitStopTimer, hitStop);
+        }
+
+        void UpdateMovementDust(bool grounded)
+        {
+            if (_dust != null)
+            {
+                if (!_wasRolling && _motor.IsRolling)
+                {
+                    _dust.Scuff(transform.position, 0.45f, 7, 0.34f);
+                }
+                else if (!_wasGrounded && grounded)
+                {
+                    _dust.Ring(transform.position, 0.75f, 8, 0.28f);
+                }
+                else if (_wasGrounded && !grounded && _motor.Velocity.y > 1.5f)
+                {
+                    _dust.Ring(transform.position, 0.6f, 6, 0.24f);
+                }
+            }
+
+            _wasGrounded = grounded;
+            _wasRolling = _motor.IsRolling;
         }
 
         /// <summary>Thrown hard into something solid: they crumple there, with chips off the wall, and stay down longer.</summary>

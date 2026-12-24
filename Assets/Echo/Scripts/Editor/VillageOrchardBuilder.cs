@@ -79,9 +79,10 @@ namespace Echo.Editor
             foreach (string module in OrchardModules)
             {
                 string source = $"{OrchardSource}/{module}.fbx";
-                if (File.Exists(source))
+                string destination = $"{OrchardFolder}/{module}.fbx";
+                if (File.Exists(source) || File.Exists(destination))
                 {
-                    AwakeningSceneBuilder.ImportLayout(source, $"{OrchardFolder}/{module}.fbx");
+                    AwakeningSceneBuilder.ImportLayout(source, destination);
                 }
             }
         }
@@ -237,12 +238,22 @@ namespace Echo.Editor
         {
             string path = $"{VillagersFolder}/Villager.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
+            bool created = material == null;
+            if (created)
             {
-                material = AwakeningSceneBuilder.TransparentLit(new Color(0.64f, 0.5f, 0.77f, 0.72f));
-                material.name = "Villager";
                 ArenaSceneBuilder.EnsureFolder(VillagersFolder);
+                material = new Material(Shader.Find("Echo/Memory"));
+                material.name = "Villager";
+            }
+
+            AwakeningSceneBuilder.ConfigureMemoryMaterial(material, new Color(0.42f, 0.24f, 0.68f), new Color(0.86f, 0.74f, 1f), 0.74f);
+            if (created)
+            {
                 AssetDatabase.CreateAsset(material, path);
+            }
+            else
+            {
+                EditorUtility.SetDirty(material);
             }
 
             return material;
