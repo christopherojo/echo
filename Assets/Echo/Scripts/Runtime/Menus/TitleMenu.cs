@@ -15,6 +15,8 @@ namespace Echo.Menus
     public sealed class TitleMenu : MonoBehaviour
     {
         public const string PlayLabel = "Play";
+        public const string ContinueLabel = "Continue";
+        public const string NewJourneyLabel = "New Journey";
 
         MenuStack _stack;
         MenuPanel _root;
@@ -49,7 +51,17 @@ namespace Echo.Menus
             var colRect = (RectTransform)_root.Column;
             colRect.sizeDelta = new Vector2(540f, 0f);
 
-            _root.AddButton(PlayLabel, () => SceneManager.LoadScene(SceneNames.Awakening));
+            bool showContinue = JourneySave.CanUseDisk && JourneySave.HasActiveRun;
+            if (showContinue)
+            {
+                _root.AddButton(ContinueLabel, ContinueJourney);
+                _root.AddButton(NewJourneyLabel, StartNewJourney);
+            }
+            else
+            {
+                _root.AddButton(PlayLabel, StartNewJourney);
+            }
+
             _root.AddButton(SettingsPanel.Name, () => _stack.Push(settings));
             _root.AddButton(ControlsPanel.Name, () => _stack.Push(controls));
             _root.AddButton("Quit", Quit);
@@ -58,7 +70,39 @@ namespace Echo.Menus
             Button testingButton = _root.AddButton(TestingPanel.Name, () => _stack.Push(testing));
             TuckToBottomRight(testingButton, _root.Root.transform);
 
+            int haresCaught = JourneySave.CanUseDisk ? JourneySave.Current.GoldenHaresCaughtTotal : 0;
+            if (haresCaught > 0)
+            {
+                CreateHareBadge(_root.Root.transform, haresCaught);
+            }
+
             _stack.Push(_root);
+        }
+
+        static void ContinueJourney()
+        {
+            JourneySaveData save = JourneySave.Current;
+            JourneySave.ApplyToProgression(JourneyProgression.Current);
+            SceneManager.LoadScene(save.CurrentStageScene);
+        }
+
+        static void StartNewJourney()
+        {
+            JourneySave.StartNewJourney();
+            PartyHandoff.Clear();
+            JourneyProgression.Clear();
+            JourneyFlasks.Clear();
+            SceneManager.LoadScene(SceneNames.Awakening);
+        }
+
+        static void CreateHareBadge(Transform panelRoot, int count)
+        {
+            Text badge = MenuUi.CreateText(panelRoot, "Golden Hare Badge", $"◆ Hares: {count}", 20, TextAnchor.LowerLeft, 0f);
+            badge.color = new Color(MenuUi.GoldAccent.r, MenuUi.GoldAccent.g, MenuUi.GoldAccent.b, 0.88f);
+            RectTransform rect = badge.rectTransform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0f);
+            rect.anchoredPosition = new Vector2(34f, 32f);
+            rect.sizeDelta = new Vector2(280f, 40f);
         }
 
         void Update()

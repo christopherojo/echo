@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Echo.Echoes;
 using Echo.Player;
+using Echo.Progression;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -65,6 +66,10 @@ namespace Echo.Session
         public static void Set(PartyState state)
         {
             Current = state;
+            if (state != null)
+            {
+                JourneySave.OnPartyHandoff(state.Stage);
+            }
         }
 
         /// <summary>The party that entered this stage, or null when it was started some other way.</summary>
