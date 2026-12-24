@@ -11,6 +11,7 @@ using Echo.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using static Echo.Editor.HighmarchSceneBuilder;
@@ -29,6 +30,10 @@ namespace Echo.Editor
         public const string ScenePath = "Assets/Echo/Scenes/SaltPans.unity";
         const string Source = "Art/Blender/Claude/SaltPansLand/FBX";
         const string Folder = "Assets/Echo/Art/Environments/SaltPansLand";
+        const string PolishSource = "Art/Blender/Antigravity/SaltHighPolish/FBX";
+        const string PolishFolder = "Assets/Echo/Art/Environments/SaltHighPolish";
+        const string PolishStone = "SP_Polish_Stone";
+        const string PolishFoam = "SP_Polish_Foam";
         const string LandName = "Salt Pans Land";
 
         static readonly string[] Modules = { "SP_Land", "SP_Salt", "SP_Stone", "SP_Plants", "SP_Light", "SP_Glow", "SP_Water", "SP_Far", "SP_Sky", "SP_Cloud", "SP_Rail", "SP_GateHouse", "SP_GateGlow" };
@@ -81,6 +86,7 @@ namespace Echo.Editor
             Transform land = new GameObject(LandName).transform;
             PlaceModules(land, Modules, "SP_Land", "SP_Rail", new[] { "SP_Sky", "SP_Cloud", "SP_Far", "SP_Light", "SP_Glow", "SP_Water", "SP_GateGlow" }, places.solids, Folder);
             Physics.SyncTransforms();
+            PlacePolishOverlays(land);
 
             View("Landing", joinManager, SpawnPosition, 2f, 23f, 0.6f, "SaltPans");
             View("Refuge", joinManager, Land(6f, 90.4f), 4f, 21f, 0.56f, "SaltPans");
@@ -170,6 +176,160 @@ namespace Echo.Editor
             {
                 MillToSaltcoastBuilder.ImportModel($"{Source}/{module}.fbx", $"{Folder}/{module}.fbx", materials);
             }
+
+            ImportPolish(materials["SP_painted"]);
+        }
+
+        static void ImportPolish(Material spPainted)
+        {
+            ArenaSceneBuilder.EnsureFolder(PolishFolder);
+            Material foam = MillToSaltcoastBuilder.PaintedMaterial("SP_polish_foam", outlined: false, PolishFolder);
+            foam.SetFloat("_ShadowTint", 0.96f);
+            foam.SetColor("_ShadowHue", new Color(0.92f, 0.90f, 1.08f));
+            MillToSaltcoastBuilder.ImportModel(
+                $"{PolishSource}/{PolishStone}.fbx",
+                $"{PolishFolder}/{PolishStone}.fbx",
+                new Dictionary<string, Material> { ["SP_painted"] = spPainted });
+            MillToSaltcoastBuilder.ImportModel(
+                $"{PolishSource}/{PolishFoam}.fbx",
+                $"{PolishFolder}/{PolishFoam}.fbx",
+                new Dictionary<string, Material> { ["SP_polish_foam"] = foam });
+        }
+
+        static void PlacePolishOverlays(Transform land)
+        {
+            WarFrontSceneBuilder.PlaceGround(PolishStone, land, PolishFolder);
+            WarFrontSceneBuilder.PlaceGround(PolishFoam, land, PolishFolder);
+            Transform foam = land.Find(PolishFoam);
+            if (foam != null)
+            {
+                foreach (Renderer renderer in foam.GetComponentsInChildren<Renderer>())
+                {
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    renderer.receiveShadows = false;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Rebuilds both SaltPans and Highmarch with Wave 5 P1 visual fixes and captures pixel-aligned URP after screenshots
+        /// into <c>docs/playtests/p1-fixes/</c> matching CampaignVisualAudit framing (1280x720, FOV 40, offset (0, 11, -18)).
+        /// Run in batchmode WITHOUT <c>-nographics</c>: <c>-executeMethod Echo.Editor.SaltPansSceneBuilder.RebuildAndCaptureP1Fixes</c>.
+        /// </summary>
+        public static void RebuildAndCaptureP1Fixes()
+        {
+            Build();
+            HighmarchSceneBuilder.Build();
+            CaptureP1Fixes();
+        }
+
+        /// <summary>Captures only the SaltPans & Highmarch P1 after screenshots into <c>docs/playtests/p1-fixes/</c>.</summary>
+        public static void CaptureP1Fixes()
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string outDir = Path.Combine(root, "docs", "playtests", "p1-fixes");
+            Directory.CreateDirectory(outDir);
+
+            CaptureSceneShots(ScenePath, outDir, new[]
+            {
+                ("03_saltpans_spawn_after.png", new Vector3(-0.4f, 6.1f, 0.0f)),
+                ("03_saltpans_landmark_after.png", new Vector3(6.0f, 0.0f, 107.0f)),
+            });
+            CaptureSceneShots(HighmarchSceneBuilder.ScenePath, outDir, new[]
+            {
+                ("04_highmarch_landmark_after.png", new Vector3(32.0f, 25.5f, 123.0f)),
+            });
+            Debug.Log($"[Echo] P1 after screenshots saved to {outDir}");
+        }
+
+        static void CaptureSceneShots(string scenePath, string outDir, (string file, Vector3 target)[] shots)
+        {
+            EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                canvas.enabled = false;
+            }
+
+            foreach (GorgeMist mist in Object.FindObjectsByType<GorgeMist>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+            {
+                mist.enabled = false;
+                mist.enabled = true;
+            }
+
+            Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>() ?? Object.FindAnyObjectByType<Camera>();
+            foreach (MonoBehaviour mb in cam.GetComponents<MonoBehaviour>())
+            {
+                if (mb != null && mb.GetType().Name.Contains("Cinemachine"))
+                {
+                    mb.enabled = false;
+                }
+            }
+
+            cam.fieldOfView = 40f;
+            cam.farClipPlane = Mathf.Max(cam.farClipPlane, 1200f);
+            CameraHaze haze = cam.GetComponent<CameraHaze>();
+            float origFogStart = RenderSettings.fogStartDistance;
+            float origFogEnd = RenderSettings.fogEndDistance;
+            Vector3 offset = new Vector3(0f, 11f, -18f);
+
+            var rt = new RenderTexture(1280, 720, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var tex = new Texture2D(1280, 720, TextureFormat.RGB24, false);
+            RenderTexture prevActive = RenderTexture.active;
+            RenderTexture prevTarget = cam.targetTexture;
+            try
+            {
+                cam.targetTexture = rt;
+                RenderTexture.active = rt;
+                for (int w = 0; w < 2 && shots.Length > 0; w++)
+                {
+                    AimAndHaze(cam, shots[0].target, offset, haze, origFogStart, origFogEnd);
+                    cam.Render();
+                }
+
+                foreach ((string file, Vector3 target) in shots)
+                {
+                    AimAndHaze(cam, target, offset, haze, origFogStart, origFogEnd);
+                    cam.Render();
+                    tex.ReadPixels(new Rect(0, 0, 1280, 720), 0, 0);
+                    tex.Apply();
+                    string path = Path.Combine(outDir, file);
+                    File.WriteAllBytes(path, tex.EncodeToPNG());
+                    Debug.Log($"[Echo] Saved P1 after shot {path} (pitch={cam.transform.eulerAngles.x:F1})");
+                }
+            }
+            finally
+            {
+                RenderSettings.fogStartDistance = origFogStart;
+                RenderSettings.fogEndDistance = origFogEnd;
+                cam.targetTexture = prevTarget;
+                RenderTexture.active = prevActive;
+                Object.DestroyImmediate(rt);
+                Object.DestroyImmediate(tex);
+            }
+        }
+
+        static void AimAndHaze(Camera cam, Vector3 target, Vector3 offset, CameraHaze haze, float origFogStart, float origFogEnd)
+        {
+            Vector3 pos = target + offset;
+            cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(target - pos, Vector3.up));
+            if (haze != null)
+            {
+                var so = new SerializedObject(haze);
+                float start = so.FindProperty("_start")?.floatValue ?? 3f;
+                float depth = so.FindProperty("_depth")?.floatValue ?? 46f;
+                float groundLevel = so.FindProperty("_ground")?.floatValue ?? 0f;
+                float down = -cam.transform.forward.y;
+                if (down > 0.1f && cam.transform.position.y > groundLevel)
+                {
+                    float ground = (cam.transform.position.y - groundLevel) / down;
+                    RenderSettings.fogStartDistance = ground + start;
+                    RenderSettings.fogEndDistance = RenderSettings.fogStartDistance + depth;
+                    return;
+                }
+            }
+
+            RenderSettings.fogStartDistance = origFogStart;
+            RenderSettings.fogEndDistance = origFogEnd;
         }
 
         static void Wire(SerializedObject part, PlayerJoinManager joinManager, SaltPansConfig config)

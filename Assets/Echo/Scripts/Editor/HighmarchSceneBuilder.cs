@@ -28,6 +28,10 @@ namespace Echo.Editor
         public const string ScenePath = "Assets/Echo/Scenes/Highmarch.unity";
         const string Source = "Art/Blender/Claude/HighmarchLand/FBX";
         const string Folder = "Assets/Echo/Art/Environments/HighmarchLand";
+        const string PolishSource = "Art/Blender/Antigravity/SaltHighPolish/FBX";
+        const string PolishFolder = "Assets/Echo/Art/Environments/SaltHighPolish";
+        const string PolishGate = "HM_Polish_Gate";
+        const string SeatedGateMeshPath = PolishFolder + "/HM_GateHouse_Seated.asset";
 
         static readonly string[] Modules = { "HM_Land", "HM_Cliff", "HM_Stone", "HM_Plants", "HM_Light", "HM_Far", "HM_Sky", "HM_Cloud", "HM_Cable", "HM_Rail",
             "HM_Glow", "HM_Day", "HM_CaveTop", "HM_GateHouse", "HM_GateCloth", "HM_GateLight" };
@@ -227,6 +231,12 @@ namespace Echo.Editor
             {
                 MillToSaltcoastBuilder.ImportModel($"{Source}/{part}.fbx", $"{Folder}/{part}.fbx", materials);
             }
+
+            ArenaSceneBuilder.EnsureFolder(PolishFolder);
+            MillToSaltcoastBuilder.ImportModel(
+                $"{PolishSource}/{PolishGate}.fbx",
+                $"{PolishFolder}/{PolishGate}.fbx",
+                new Dictionary<string, Material> { ["HM_painted"] = materials["HM_painted"] });
         }
 
         internal static Material Unshaded(string name, Color color, string folder = Folder)
@@ -241,6 +251,8 @@ namespace Echo.Editor
         static void PlaceLand(Transform land, Transform cars, Places places)
         {
             PlaceModules(land, Modules, "HM_Land", "HM_Rail", new[] { "HM_Sky", "HM_Cloud", "HM_Far", "HM_Light", "HM_Cable", "HM_Glow", "HM_Day", "HM_GateLight" }, places.solids, Folder);
+            SeatProtrudingArchJambStone(land);
+            WarFrontSceneBuilder.PlaceGround(PolishGate, land, PolishFolder);
 
             // The cable hangs between the second and the third of its points: the two pylons.
             Vector3 lower = At(places.cablePoints[1].at);
@@ -256,6 +268,58 @@ namespace Echo.Editor
                 serialized.FindProperty("_start").floatValue = 0.12f + 0.5f * i;
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
+        }
+
+        /// <summary>
+        /// Seats the single masonry wall block that protrudes past the right arch jamb (x in [34.16, 34.72], y in [28.06, 28.71])
+        /// cleanly flush into the right arch jamb without mutating HM_GateHouse.fbx.
+        /// </summary>
+        static void SeatProtrudingArchJambStone(Transform land)
+        {
+            Transform gateHouse = land.Find("HM_GateHouse");
+            if (gateHouse == null)
+            {
+                return;
+            }
+
+            MeshFilter mf = gateHouse.GetComponentInChildren<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null)
+            {
+                return;
+            }
+
+            Mesh seated = Object.Instantiate(mf.sharedMesh);
+            seated.name = "HM_GateHouse_Seated";
+            Vector3[] verts = seated.vertices;
+            int moved = 0;
+            for (int i = 0; i < verts.Length; i++)
+            {
+                Vector3 w = mf.transform.TransformPoint(verts[i]);
+                if (w.x > 34.0f && w.x < 34.72f && w.y > 27.95f && w.y < 28.80f && w.z > 118.85f && w.z < 119.75f)
+                {
+                    w.x = 34.72f;
+                    verts[i] = mf.transform.InverseTransformPoint(w);
+                    moved++;
+                }
+            }
+
+            if (moved == 0)
+            {
+                Object.DestroyImmediate(seated);
+                return;
+            }
+
+            seated.vertices = verts;
+            seated.RecalculateBounds();
+            ArenaSceneBuilder.EnsureFolder(PolishFolder);
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(SeatedGateMeshPath) != null)
+            {
+                AssetDatabase.DeleteAsset(SeatedGateMeshPath);
+            }
+
+            AssetDatabase.CreateAsset(seated, SeatedGateMeshPath);
+            mf.sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(SeatedGateMeshPath);
+            Debug.Log($"[Echo] Seated protruding Highmarch right arch jamb block ({moved} verts -> {SeatedGateMeshPath})");
         }
 
         /// <summary>A sculpted land: its modules at the origin, a mesh for its ground and its unseen edge, boxes for what stands on it.</summary>
@@ -451,9 +515,13 @@ namespace Echo.Editor
                 hidden.AddRange(holder.GetComponentsInChildren<Renderer>());
             }
 
-            foreach (string module in new[] { "HM_GateHouse", "HM_GateCloth", "HM_GateLight" })
+            foreach (string module in new[] { "HM_GateHouse", "HM_GateCloth", "HM_GateLight", PolishGate })
             {
-                hidden.AddRange(land.Find(module).GetComponentsInChildren<Renderer>());
+                Transform found = land.Find(module);
+                if (found != null)
+                {
+                    hidden.AddRange(found.GetComponentsInChildren<Renderer>());
+                }
             }
 
             var reveal = new SerializedObject(root.AddComponent<InteriorReveal>());
