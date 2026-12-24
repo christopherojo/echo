@@ -86,6 +86,7 @@ namespace Echo.Editor
             var running = stream.AddComponent<MeshRenderer>();
             running.sharedMaterial = molten;
             running.shadowCastingMode = ShadowCastingMode.Off;
+            stream.SetActive(false);
 
             var pangolin = holder.AddComponent<KilnPangolin>();
             var serialized = new SerializedObject(pangolin);

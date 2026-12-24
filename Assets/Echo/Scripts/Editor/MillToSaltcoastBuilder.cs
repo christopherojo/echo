@@ -316,6 +316,7 @@ namespace Echo.Editor
                 ghostAxis.SetParent(ghostRoot, false);
                 GameObject ghostModel = TutorialStretchBuilder.InstantiateVisual(model, ghostAxis, "Echo Model", violet);
                 ghostAnimator = ghostModel.AddComponent<Animator>();
+                ghostRoot.gameObject.SetActive(false);
                 ghost = ghostRoot;
             }
             else
@@ -498,11 +499,88 @@ namespace Echo.Editor
             var solid = gate.AddComponent<BoxCollider>();
             solid.size = new Vector3(4.6f, 3f, 0.4f);
 
-            Material panelMaterial = faint ? ArenaSceneBuilder.LoadOrCreateTransparentMaterial("GatePanelFaint", new Color(0.78f, 0.7f, 1f, 0.12f)) : memory;
-            GameObject panel = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Panel", gate.transform, panelMaterial);
-            panel.transform.localScale = faint ? new Vector3(4f, 0.25f, 0.1f) : new Vector3(4f, 3f, 0.3f);
-            panel.transform.localPosition = faint ? new Vector3(0f, -1.3f, 0f) : Vector3.zero;
-            panel.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Material panelMaterial = faint
+                ? ArenaSceneBuilder.LoadOrCreateTransparentMaterial("GatePanelFaint", new Color(0.78f, 0.7f, 1f, 0.12f))
+                : memory;
+            if (!faint)
+            {
+                // Framed translucent violet-gold echo veil (replaces the flat pale-lavender cube while preserving exact collider).
+                panelMaterial = ModelMaterial("MillExitVeil", "Echo/Memory", CourtFolder);
+                AwakeningSceneBuilder.ConfigureMemoryMaterial(panelMaterial, new Color(0.28f, 0.14f, 0.58f), new Color(0.84f, 0.64f, 1f), 0.44f);
+                panelMaterial.SetColor("_Rim", new Color(1f, 0.86f, 0.46f, 1f));
+                panelMaterial.SetFloat("_RimStrength", 1.85f);
+                EditorUtility.SetDirty(panelMaterial);
+
+                Material frameStone = AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_stone.mat")
+                    ?? ModelMaterial("MillGateStone", "Echo/Toon", CourtFolder);
+                Material frameGold = ModelMaterial("MillGateGold", "Echo/Toon", CourtFolder);
+                frameGold.SetColor("_Albedo", new Color(0.92f, 0.72f, 0.30f));
+                frameGold.SetFloat("_ShadowTint", 0.58f);
+                frameGold.SetColor("_ShadowHue", new Color(0.85f, 0.68f, 0.48f));
+                frameGold.SetFloat("_OutlineWidth", 0.004f);
+                frameGold.SetColor("_OutlineColor", new Color(0.24f, 0.14f, 0.06f));
+                frameGold.SetFloat("_RimStrength", 0.22f);
+                frameGold.SetColor("_RimColor", new Color(1f, 0.90f, 0.58f));
+                EditorUtility.SetDirty(frameGold);
+
+                Material veilGoldRibbon = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("MillGateGoldVeil", new Color(1f, 0.84f, 0.38f, 0.42f));
+                veilGoldRibbon.SetColor("_BaseColor", new Color(1f, 0.84f, 0.38f, 0.42f));
+                EditorUtility.SetDirty(veilGoldRibbon);
+
+                GameObject panel = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Panel", gate.transform, panelMaterial);
+                panel.transform.localScale = new Vector3(3.84f, 2.74f, 0.14f);
+                panel.transform.localPosition = Vector3.zero;
+                panel.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+                // Vertical translucent gold echo shimmer bands inside the veil.
+                foreach (float rx in new[] { -1.35f, -0.45f, 0.45f, 1.35f })
+                {
+                    GameObject ribbon = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Veil Ribbon", gate.transform, veilGoldRibbon);
+                    ribbon.transform.localPosition = new Vector3(rx, 0f, -0.02f);
+                    ribbon.transform.localScale = new Vector3(0.09f, 2.66f, 0.18f);
+                    ribbon.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                // Stone threshold sill + top cross-lintel bridging the existing MC_GatePost pillars.
+                GameObject lintel = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Frame Lintel", gate.transform, frameStone);
+                lintel.transform.localPosition = new Vector3(0f, 1.50f, 0f);
+                lintel.transform.localScale = new Vector3(4.55f, 0.32f, 0.50f);
+                GameObject sill = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Frame Sill", gate.transform, frameStone);
+                sill.transform.localPosition = new Vector3(0f, -1.42f, 0f);
+                sill.transform.localScale = new Vector3(4.30f, 0.18f, 0.46f);
+
+                // Inner antique-gold frame bars + corner brackets + diamond keystone crest.
+                foreach ((string part, Vector3 pos, Vector3 scale) in new[]
+                {
+                    ("Gold Bar Top", new Vector3(0f, 1.34f, 0f), new Vector3(4.06f, 0.10f, 0.28f)),
+                    ("Gold Bar Bottom", new Vector3(0f, -1.32f, 0f), new Vector3(4.06f, 0.08f, 0.26f)),
+                    ("Gold Bar Left", new Vector3(-1.98f, 0.01f, 0f), new Vector3(0.10f, 2.74f, 0.28f)),
+                    ("Gold Bar Right", new Vector3(1.98f, 0.01f, 0f), new Vector3(0.10f, 2.74f, 0.28f)),
+                    ("Corner TL", new Vector3(-1.86f, 1.22f, -0.04f), new Vector3(0.32f, 0.32f, 0.32f)),
+                    ("Corner TR", new Vector3(1.86f, 1.22f, -0.04f), new Vector3(0.32f, 0.32f, 0.32f)),
+                    ("Corner BL", new Vector3(-1.86f, -1.20f, -0.04f), new Vector3(0.28f, 0.28f, 0.30f)),
+                    ("Corner BR", new Vector3(1.86f, -1.20f, -0.04f), new Vector3(0.28f, 0.28f, 0.30f)),
+                })
+                {
+                    GameObject trim = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, part, gate.transform, frameGold);
+                    trim.transform.localPosition = pos;
+                    trim.transform.localScale = scale;
+                    trim.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                GameObject keystone = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Keystone Crest", gate.transform, frameGold);
+                keystone.transform.localPosition = new Vector3(0f, 1.48f, -0.18f);
+                keystone.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                keystone.transform.localScale = new Vector3(0.42f, 0.42f, 0.22f);
+                keystone.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+            else
+            {
+                GameObject panel = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Panel", gate.transform, panelMaterial);
+                panel.transform.localScale = new Vector3(4f, 0.25f, 0.1f);
+                panel.transform.localPosition = new Vector3(0f, -1.3f, 0f);
+                panel.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
 
             foreach (float x in new[] { -2.3f, 2.3f })
             {
