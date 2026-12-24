@@ -1,46 +1,64 @@
+using System;
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
+using Echo.Valley;
+using Echo.World;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.UI;
 
 namespace Echo.Bosses
 {
     /// <summary>
-    /// Glowing floating Crown Piece dropped by mid-campaign bosses (Clockhorn Ram, Kiln Pangolin, Lantern Heron,
-    /// Belfry Stag) on defeat, matching Mill Hare's shard pickup. Walking over it collects the piece, plays the shard
-    /// chime, bursts golden-violet motes, and shows a brief non-blocking Crown Progress animation filling the newly
-    /// recovered shard slot into place before fading smoothly away.
+    /// Unified glowing floating Crown Piece dropped by defeated campaign bosses (Clockhorn Ram #4, Kiln Pangolin #5,
+    /// Lantern Heron #6, Belfry Stag #7, Valley Hounds #8, Lantern Keeper #9). Supports both scene-serialized
+    /// <see cref="Reveal"/> drops and runtime <see cref="Spawn"/> drops, and triggers the painted 9-spire
+    /// <see cref="CrownProgressOverlay"/> on collection.
     /// </summary>
     public sealed class BossCrownDrop : MonoBehaviour
     {
         const float PickupRadius = 2.4f;
-        const float FloatHeight = 1.25f;
-        const float TotalCrownShards = 9f;
+        const float BobSpeed = 2.6f;
+        const float BobHeight = 0.22f;
+        const float SpinSpeed = 78f;
 
-        static readonly Color GoldColor = new Color(1f, 0.84f, 0.34f, 1f);
-        static readonly Color VioletColor = new Color(0.68f, 0.42f, 1f, 1f);
+        static readonly Color CrownGold = new Color(1f, 0.86f, 0.34f, 1f);
+        static readonly Color CrownBright = new Color(1f, 0.96f, 0.72f, 1f);
+        static readonly Color CrownViolet = new Color(0.76f, 0.48f, 1f, 1f);
 
-        static Material _crownMat;
-        static Material _haloMat;
+        [SerializeField] PlayerJoinManager _joinManager;
+        [SerializeField] Material _debrisMaterial;
+        [SerializeField] string _pieceTitle = "CROWN PIECE RECOVERED";
+        [SerializeField] string _pieceSubtitle = "Another fragment of the shattered crown returns.";
+        [SerializeField, Min(1)] int _filledShards = 8;
+        [SerializeField, Min(1)] int _totalShards = 9;
 
-        IReadOnlyList<PlayerController> _players;
+        IReadOnlyList<PlayerController> _playersOverride;
         string _bossName = "";
-        int _shardIndex = 1;
-        Vector3 _basePos;
-        Transform _crystal;
+        Transform _visualRoot;
         Transform _ring;
-        float _age;
-        float _appearDelay;
-        bool _shown;
+        SmallLight _light;
+        Material _goldMat;
+        Material _auraMat;
+        Mesh _haloMesh;
+        Vector3 _basePos;
+
+        float _pendingDelay = -1f;
+        bool _revealed;
         bool _collected;
+        float _revealTime;
 
+        public bool IsRevealed => _revealed;
+        public bool IsShown => _revealed && !_collected;
         public bool IsCollected => _collected;
-        public bool IsShown => _shown && !_collected;
 
+        public event Action Collected;
+
+        /// <summary>Spawns a glowing floating Crown Piece at runtime after a short delay.</summary>
         public static BossCrownDrop Spawn(
             Vector3 worldPos,
             IReadOnlyList<PlayerController> players,
@@ -52,277 +70,250 @@ namespace Echo.Bosses
             var host = new GameObject($"Crown Piece ({bossName})");
             host.transform.position = worldPos;
             var drop = host.AddComponent<BossCrownDrop>();
-            drop._players = players;
-            drop._bossName = bossName;
-            drop._shardIndex = Mathf.Clamp(shardNumber, 1, (int)TotalCrownShards);
+            drop._playersOverride = players;
+            drop._bossName = bossName ?? string.Empty;
+            drop._pieceTitle = string.IsNullOrEmpty(bossName) ? "CROWN PIECE RECOVERED" : bossName.ToUpperInvariant();
+            drop._filledShards = Mathf.Clamp(shardNumber, 1, CrownProgressOverlay.TotalCrownPieces);
+            drop._totalShards = CrownProgressOverlay.TotalCrownPieces;
+            drop._debrisMaterial = debrisMaterial;
             drop._basePos = worldPos;
-            drop._appearDelay = Mathf.Max(0f, delay);
-            drop.BuildVisuals(debrisMaterial);
+            drop._pendingDelay = Mathf.Max(0f, delay);
+            if (drop._pendingDelay <= 0f)
+            {
+                drop.Reveal(worldPos);
+            }
+
             return drop;
         }
 
-        void BuildVisuals(Material debrisMaterial)
+        void Awake()
         {
-            _crystal = new GameObject("Shard Crystal").transform;
-            _crystal.SetParent(transform, false);
-            _crystal.localPosition = Vector3.up * FloatHeight;
+            _basePos = transform.position;
+            BuildVisual();
+            SetVisualActive(false);
+        }
 
-            // Faceted tall crown-shard prism built from two overlapping rotated cubes for crisp silhouette.
-            for (int i = 0; i < 2; i++)
+        void OnDestroy()
+        {
+            DestroySafe(_goldMat);
+            DestroySafe(_auraMat);
+            DestroySafe(_haloMesh);
+        }
+
+        /// <summary>Reveals the floating Crown Piece at <paramref name="worldPosition"/> with a celebratory burst.</summary>
+        public void Reveal(Vector3 worldPosition)
+        {
+            if (_collected)
             {
-                GameObject facet = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                facet.name = i == 0 ? "Core Facet" : "Outer Facet";
-                Destroy(facet.GetComponent<Collider>());
-                facet.transform.SetParent(_crystal, false);
-                facet.transform.localRotation = Quaternion.Euler(45f, i * 45f, 45f);
-                facet.transform.localScale = i == 0 ? new Vector3(0.42f, 0.78f, 0.42f) : new Vector3(0.28f, 1.05f, 0.28f);
-                var r = facet.GetComponent<Renderer>();
-                r.sharedMaterial = i == 0 ? CrownMaterial() : HaloMaterial();
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.receiveShadows = false;
+                return;
             }
 
-            _ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder).transform;
-            _ring.name = "Halo Ring";
-            Destroy(_ring.GetComponent<Collider>());
-            _ring.SetParent(transform, false);
-            _ring.localPosition = Vector3.up * 0.14f;
-            _ring.localScale = new Vector3(1.9f, 0.02f, 1.9f);
-            var ringRenderer = _ring.GetComponent<Renderer>();
-            ringRenderer.sharedMaterial = HaloMaterial();
-            ringRenderer.shadowCastingMode = ShadowCastingMode.Off;
-            ringRenderer.receiveShadows = false;
+            _pendingDelay = -1f;
+            _basePos = worldPosition;
+            transform.position = _basePos;
+            _revealed = true;
+            _revealTime = 0f;
+            SetVisualActive(true);
 
-            var lightHost = new GameObject("Crown Beacon Light");
-            lightHost.transform.SetParent(_crystal, false);
-            var point = lightHost.AddComponent<Light>();
-            point.type = LightType.Point;
-            point.color = GoldColor;
-            point.intensity = 2.8f;
-            point.range = 6.5f;
-            point.shadows = LightShadows.None;
-
-            _crystal.gameObject.SetActive(false);
-            _ring.gameObject.SetActive(false);
-
-            if (debrisMaterial != null)
+            SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.75f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _basePos);
+            Material debris = _debrisMaterial != null ? _debrisMaterial : ShardBurst.DefaultMaterial;
+            if (debris != null)
             {
-                _cachedDebris = debrisMaterial;
+                ShardBurst.Spawn(debris, _basePos + Vector3.up * 0.9f, Vector3.up, CrownGold, CrownViolet, 24, 5.5f, 0.18f);
             }
         }
 
-        Material _cachedDebris;
+        /// <summary>Hides and resets the drop (e.g. on boss fight reset).</summary>
+        public void ResetDrop()
+        {
+            _pendingDelay = -1f;
+            _revealed = false;
+            _collected = false;
+            _revealTime = 0f;
+            SetVisualActive(false);
+        }
 
         void Update()
         {
-            if (_collected || GamePause.IsPaused)
+            if (GamePause.IsPaused)
             {
                 return;
             }
 
-            _age += Time.deltaTime;
-            if (!_shown)
+            if (_pendingDelay >= 0f && !_revealed && !_collected)
             {
-                if (_age < _appearDelay)
+                _pendingDelay -= Time.deltaTime;
+                if (_pendingDelay <= 0f)
                 {
-                    return;
+                    Reveal(_basePos);
                 }
 
-                _shown = true;
-                _crystal.gameObject.SetActive(true);
-                _ring.gameObject.SetActive(true);
-                if (_cachedDebris != null)
-                {
-                    ShardBurst.Spawn(_cachedDebris, _basePos + Vector3.up * FloatHeight, Vector3.up, GoldColor, VioletColor, 20, 5.5f, 0.18f);
-                }
+                return;
             }
 
-            float bob = Mathf.Sin((_age - _appearDelay) * 2.8f) * 0.22f;
-            _crystal.localPosition = Vector3.up * (FloatHeight + bob);
-            _crystal.localRotation = Quaternion.Euler(0f, (_age - _appearDelay) * 65f, 0f);
-            float pulse = 1.75f + 0.35f * Mathf.Sin((_age - _appearDelay) * 3.5f);
-            _ring.localScale = new Vector3(pulse, 0.02f, pulse);
-
-            if (_players == null)
+            if (!_revealed || _collected)
             {
                 return;
             }
 
-            for (int i = 0; i < _players.Count; i++)
+            _revealTime += Time.deltaTime;
+            float rise = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_revealTime / 0.65f));
+            float bob = Mathf.Sin(_revealTime * BobSpeed) * BobHeight;
+            if (_visualRoot != null)
             {
-                PlayerController player = _players[i];
+                _visualRoot.localPosition = new Vector3(0f, Mathf.Lerp(0.25f, 1.15f, rise) + bob, 0f);
+                _visualRoot.localRotation = Quaternion.Euler(0f, _revealTime * SpinSpeed, 0f);
+                float scale = Mathf.Lerp(0.2f, 1f, rise);
+                _visualRoot.localScale = Vector3.one * scale;
+            }
+
+            if (_ring != null)
+            {
+                float pulse = 1f + 0.12f * Mathf.Sin(_revealTime * 4.2f);
+                _ring.localScale = new Vector3(1.35f * pulse, 1f, 1.35f * pulse);
+                _ring.localRotation = Quaternion.Euler(0f, -_revealTime * 42f, 0f);
+            }
+
+            if (_revealTime >= 0.45f && AnyLivingPlayerNear())
+            {
+                Collect();
+            }
+        }
+
+        bool AnyLivingPlayerNear()
+        {
+            IReadOnlyList<PlayerController> players = _playersOverride ?? (_joinManager != null ? _joinManager.Players : null);
+            if (players == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < players.Count; i++)
+            {
+                PlayerController player = players[i];
                 if (player == null || player.IsDead)
                 {
                     continue;
                 }
 
-                Vector3 offset = player.transform.position - _basePos;
-                offset.y = 0f;
-                if (offset.magnitude <= PickupRadius)
+                Vector3 off = player.transform.position - _basePos;
+                if (Mathf.Abs(off.y) < 2.8f && new Vector2(off.x, off.z).magnitude <= PickupRadius)
                 {
-                    Collect(player);
-                    return;
+                    return true;
                 }
             }
+
+            return false;
         }
 
-        void Collect(PlayerController collector)
+        /// <summary>Collects the crown piece immediately (also callable from tests).</summary>
+        public void Collect()
         {
+            if (_collected)
+            {
+                return;
+            }
+
             _collected = true;
-            _crystal.gameObject.SetActive(false);
-            _ring.gameObject.SetActive(false);
-            SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.95f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _basePos, duckAmbience: true);
-            if (_cachedDebris != null)
+            _revealed = false;
+            _pendingDelay = -1f;
+            SetVisualActive(false);
+
+            SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.98f, pitchJitter: 0f, cooldown: 0.08f, worldPos: _basePos, duckAmbience: true);
+            CameraShake.Add(0.32f);
+
+            Material debris = _debrisMaterial != null ? _debrisMaterial : ShardBurst.DefaultMaterial;
+            if (debris != null)
             {
-                ShardBurst.Spawn(_cachedDebris, collector.transform.position + Vector3.up * 1.1f, Vector3.up, GoldColor, Color.white, 28, 7f, 0.2f);
+                ShardBurst.Spawn(debris, _basePos + Vector3.up * 1.1f, Vector3.up, CrownGold, CrownViolet, 36, 7.2f, 0.22f);
             }
 
-            CrownProgressBanner.Show(_bossName, _shardIndex, (int)TotalCrownShards);
-            Destroy(gameObject, 0.1f);
+            string label = !string.IsNullOrEmpty(_bossName) ? _bossName : _pieceTitle;
+            CrownProgressOverlay.ShowShardRecovered(Mathf.Clamp(_filledShards, 1, CrownProgressOverlay.TotalCrownPieces), label);
+            Collected?.Invoke();
         }
 
-        static Material CrownMaterial()
+        void BuildVisual()
         {
-            if (_crownMat != null)
+            Shader glow = Shader.Find("Echo/Glow") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            if (glow != null)
             {
-                return _crownMat;
-            }
-
-            Shader shader = Shader.Find("Echo/Glow") ?? Shader.Find("Unlit/Color");
-            _crownMat = new Material(shader) { name = "BossCrownGold" };
-            SetColor(_crownMat, GoldColor, 2.2f, 0.96f);
-            return _crownMat;
-        }
-
-        static Material HaloMaterial()
-        {
-            if (_haloMat != null)
-            {
-                return _haloMat;
-            }
-
-            Shader shader = Shader.Find("Echo/Glow") ?? Shader.Find("Unlit/Color");
-            _haloMat = new Material(shader) { name = "BossCrownViolet" };
-            SetColor(_haloMat, VioletColor, 1.5f, 0.55f);
-            return _haloMat;
-        }
-
-        static void SetColor(Material mat, Color color, float strength, float alpha)
-        {
-            if (mat.HasProperty("_BaseColor"))
-            {
-                mat.SetColor("_BaseColor", color);
-            }
-            else
-            {
-                mat.color = color;
-            }
-
-            if (mat.HasProperty("_Strength"))
-            {
-                mat.SetFloat("_Strength", strength);
-            }
-
-            if (mat.HasProperty("_Alpha"))
-            {
-                mat.SetFloat("_Alpha", alpha);
-            }
-        }
-
-        sealed class CrownProgressBanner : MonoBehaviour
-        {
-            const float ShowDuration = 3.1f;
-
-            CanvasGroup _group;
-            Image _newSlot;
-            float _elapsed;
-
-            public static void Show(string bossName, int shardNumber, int total)
-            {
-                var canvasGo = new GameObject("Crown Progress Toast");
-                var canvas = canvasGo.AddComponent<Canvas>();
-                canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-                canvas.sortingOrder = 85;
-                var scaler = canvasGo.AddComponent<CanvasScaler>();
-                scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-                scaler.referenceResolution = new Vector2(1920f, 1080f);
-
-                var group = canvasGo.AddComponent<CanvasGroup>();
-                group.blocksRaycasts = false;
-                group.interactable = false;
-
-                var panel = new GameObject("Panel", typeof(RectTransform), typeof(Image));
-                panel.transform.SetParent(canvasGo.transform, false);
-                var bg = panel.GetComponent<Image>();
-                bg.color = new Color(0.04f, 0.03f, 0.09f, 0.88f);
-                var pRect = (RectTransform)panel.transform;
-                pRect.anchorMin = pRect.anchorMax = pRect.pivot = new Vector2(0.5f, 0.82f);
-                pRect.sizeDelta = new Vector2(560f, 118f);
-
-                var titleGo = new GameObject("Title", typeof(RectTransform), typeof(Text));
-                titleGo.transform.SetParent(panel.transform, false);
-                var title = titleGo.GetComponent<Text>();
-                title.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                title.text = $"CROWN PIECE RECOVERED · {bossName.ToUpperInvariant()}";
-                title.fontSize = 20;
-                title.fontStyle = FontStyle.Bold;
-                title.color = new Color(1f, 0.90f, 0.56f, 1f);
-                title.alignment = TextAnchor.MiddleCenter;
-                var tRect = title.rectTransform;
-                tRect.anchorMin = new Vector2(0f, 0.56f);
-                tRect.anchorMax = new Vector2(1f, 0.96f);
-                tRect.offsetMin = tRect.offsetMax = Vector2.zero;
-
-                // Arc of 9 crown shard pips filling the newly recovered slot.
-                Image newSlot = null;
-                float spacing = 48f;
-                float startX = -spacing * (total - 1) * 0.5f;
-                for (int i = 0; i < total; i++)
+                _goldMat = new Material(glow) { name = "BossCrownGold", hideFlags = HideFlags.DontSave };
+                if (_goldMat.HasProperty("_BaseColor"))
                 {
-                    var pipGo = new GameObject($"Shard {i + 1}", typeof(RectTransform), typeof(Image));
-                    pipGo.transform.SetParent(panel.transform, false);
-                    var pip = pipGo.GetComponent<Image>();
-                    bool filledBefore = i < shardNumber - 1;
-                    bool isNew = i == shardNumber - 1;
-                    pip.color = filledBefore ? GoldColor : new Color(0.28f, 0.24f, 0.36f, 0.72f);
-                    var r = pip.rectTransform;
-                    r.anchorMin = r.anchorMax = r.pivot = new Vector2(0.5f, 0.3f);
-                    float archY = Mathf.Cos((i - (total - 1) * 0.5f) / (total * 0.5f) * 1.15f) * 14f - 6f;
-                    r.anchoredPosition = new Vector2(startX + i * spacing, archY);
-                    r.sizeDelta = new Vector2(22f, 22f);
-                    r.localRotation = Quaternion.Euler(0f, 0f, 45f);
-                    if (isNew)
-                    {
-                        newSlot = pip;
-                    }
+                    _goldMat.SetColor("_BaseColor", CrownGold);
+                    if (_goldMat.HasProperty("_Strength")) _goldMat.SetFloat("_Strength", 2.2f);
                 }
-
-                var banner = canvasGo.AddComponent<CrownProgressBanner>();
-                banner._group = group;
-                banner._newSlot = newSlot;
-            }
-
-            void Update()
-            {
-                _elapsed += Time.unscaledDeltaTime;
-                if (_elapsed >= ShowDuration)
+                else
                 {
-                    Destroy(gameObject);
-                    return;
-                }
-
-                float fadeIn = Mathf.Clamp01(_elapsed / 0.28f);
-                float fadeOut = Mathf.Clamp01((ShowDuration - _elapsed) / 0.55f);
-                _group.alpha = Mathf.Min(fadeIn, fadeOut);
-
-                if (_newSlot != null)
-                {
-                    float fillT = Mathf.Clamp01((_elapsed - 0.35f) / 0.65f);
-                    _newSlot.color = Color.Lerp(new Color(0.32f, 0.26f, 0.42f, 0.75f), GoldColor, fillT);
-                    float pop = 1f + 0.48f * Mathf.Sin(fillT * Mathf.PI);
-                    _newSlot.rectTransform.localScale = Vector3.one * pop;
+                    _goldMat.color = CrownGold;
                 }
             }
+
+            _auraMat = ValleyQuestPrompts.CreateMemoryHaloMaterial("BossCrownAura",
+                new Color(0.76f, 0.50f, 0.16f), CrownGold, CrownBright, alpha: 0.34f);
+            _haloMesh = ValleyQuestPrompts.CreateHaloRingMesh(innerRadius: 0.72f, outerRadius: 1.0f, segments: 32);
+
+            _visualRoot = new GameObject("Crown Visual").transform;
+            _visualRoot.SetParent(transform, false);
+            _visualRoot.localPosition = new Vector3(0f, 1.15f, 0f);
+
+            // Sculpted golden shard core + 3-prong crown crest.
+            CreateFacet("Core Shard", _visualRoot, Vector3.zero, Quaternion.Euler(45f, 0f, 45f), new Vector3(0.38f, 0.62f, 0.38f), _goldMat);
+            CreateFacet("Outer Prong L", _visualRoot, new Vector3(-0.26f, 0.18f, 0f), Quaternion.Euler(0f, 0f, 18f), new Vector3(0.14f, 0.44f, 0.14f), _goldMat);
+            CreateFacet("Outer Prong R", _visualRoot, new Vector3(0.26f, 0.18f, 0f), Quaternion.Euler(0f, 0f, -18f), new Vector3(0.14f, 0.44f, 0.14f), _goldMat);
+            CreateFacet("Center Spire", _visualRoot, new Vector3(0f, 0.28f, 0f), Quaternion.identity, new Vector3(0.16f, 0.56f, 0.16f), _goldMat);
+
+            GameObject ringGo = new GameObject("Crown Halo");
+            ringGo.transform.SetParent(transform, false);
+            ringGo.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+            ringGo.AddComponent<MeshFilter>().sharedMesh = _haloMesh;
+            MeshRenderer ringRenderer = ringGo.AddComponent<MeshRenderer>();
+            ringRenderer.sharedMaterial = _auraMat;
+            ringRenderer.shadowCastingMode = ShadowCastingMode.Off;
+            ringRenderer.receiveShadows = false;
+            _ring = ringGo.transform;
+
+            GameObject lightGo = new GameObject("Crown Light");
+            lightGo.transform.SetParent(transform, false);
+            lightGo.transform.localPosition = new Vector3(0f, 1.2f, 0f);
+            _light = lightGo.AddComponent<SmallLight>();
+            _light.SetColor(new Color(1.5f, 1.15f, 0.45f));
+            _light.SetReach(6.5f);
+            _light.Glow = 1f;
+        }
+
+        static void CreateFacet(string name, Transform parent, Vector3 localPos, Quaternion localRot, Vector3 scale, Material mat)
+        {
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            go.name = name;
+            DestroySafe(go.GetComponent<Collider>());
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            go.transform.localScale = scale;
+            Renderer r = go.GetComponent<Renderer>();
+            if (mat != null)
+            {
+                r.sharedMaterial = mat;
+            }
+
+            r.shadowCastingMode = ShadowCastingMode.Off;
+            r.receiveShadows = false;
+        }
+
+        void SetVisualActive(bool active)
+        {
+            if (_visualRoot != null) _visualRoot.gameObject.SetActive(active);
+            if (_ring != null) _ring.gameObject.SetActive(active);
+            if (_light != null) _light.enabled = active;
+        }
+
+        static void DestroySafe(UnityEngine.Object obj)
+        {
+            if (obj == null) return;
+            if (Application.isPlaying) Destroy(obj);
+            else DestroyImmediate(obj);
         }
     }
 }

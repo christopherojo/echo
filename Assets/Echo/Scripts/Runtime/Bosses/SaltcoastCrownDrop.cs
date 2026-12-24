@@ -170,6 +170,9 @@ namespace Echo.Bosses
             }
 
             FloatingText.Spawn(transform.position + Vector3.up * 0.9f, _pickupLabel, CrownGold);
+            string sceneName = UnityEngine.SceneManagement.SceneManager.GetActiveScene().name;
+            bool isMirrorRay = sceneName == Echo.Menus.SceneNames.SaltPans;
+            Echo.UI.CrownProgressOverlay.ShowShardRecovered(isMirrorRay ? 3 : 2, isMirrorRay ? "MIRROR RAY" : "GUARD-LORD");
             Collected?.Invoke();
         }
     }

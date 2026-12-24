@@ -5,6 +5,7 @@ using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
+using Echo.Valley;
 using Echo.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -65,6 +66,7 @@ namespace Echo.Bosses
         readonly Dictionary<string, AnimationClip> _byName = new Dictionary<string, AnimationClip>();
         readonly List<GameObject> _waveVisuals = new List<GameObject>();
         readonly List<GameObject> _echoVisuals = new List<GameObject>();
+        readonly List<GameObject> _echoRings = new List<GameObject>();
         Renderer[] _modelRenderers = new Renderer[0];
 
         LanternKeeperBrain _brain;
@@ -75,6 +77,14 @@ namespace Echo.Bosses
         BossBodyMarks _marks;
         Material _waveMaterial;
         Material _echoMaterial;
+        Material _telegraphGoldMat;
+        Material _telegraphVioletMat;
+        Mesh _crescentWaveMesh;
+        Mesh _haloRingMesh;
+        Mesh _ribbonMesh;
+        Transform _slamTelegraph;
+        Transform _waveLeftTelegraph;
+        Transform _waveRightTelegraph;
         float _floor;
         int _appliedLook = -1;
         bool _victoryTriggered;
@@ -112,12 +122,22 @@ namespace Echo.Bosses
                 _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
             }
 
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            if (unlit != null)
-            {
-                _waveMaterial = new Material(unlit) { name = "LK_WaveMat", color = new Color(0.84f, 0.56f, 1f, 0.85f), hideFlags = HideFlags.DontSave };
-                _echoMaterial = new Material(unlit) { name = "LK_EchoMat", color = new Color(0.56f, 0.34f, 0.96f, 0.72f), hideFlags = HideFlags.DontSave };
-            }
+            _crescentWaveMesh = CreateCrescentWaveMesh();
+            _haloRingMesh = ValleyQuestPrompts.CreateHaloRingMesh(innerRadius: 0.78f, outerRadius: 1.0f, segments: 36);
+            _ribbonMesh = CreateTaperedRibbonMesh();
+
+            _waveMaterial = CreateTranslucentGlowMaterial("LK_WaveMat", new Color(0.88f, 0.56f, 1f), strength: 2.2f, alpha: 0.84f);
+            _echoMaterial = ValleyQuestPrompts.CreateMemoryHaloMaterial("LK_EchoMat",
+                new Color(0.36f, 0.16f, 0.78f), new Color(0.76f, 0.50f, 1f), new Color(0.96f, 0.88f, 1f), alpha: 0.55f);
+            _telegraphGoldMat = ValleyQuestPrompts.CreateMemoryHaloMaterial("LK_TeleGold",
+                new Color(0.88f, 0.54f, 0.14f), new Color(1f, 0.84f, 0.36f), new Color(1f, 0.96f, 0.78f), alpha: 0.34f);
+            _telegraphVioletMat = ValleyQuestPrompts.CreateMemoryHaloMaterial("LK_TeleViolet",
+                new Color(0.46f, 0.22f, 0.88f), new Color(0.78f, 0.48f, 1f), new Color(0.95f, 0.86f, 1f), alpha: 0.32f);
+
+            _slamTelegraph = CreateMeshObject("LanternSlamTelegraph", _haloRingMesh, _telegraphGoldMat);
+            _waveLeftTelegraph = CreateMeshObject("LanternWaveLeftTelegraph", _ribbonMesh, _telegraphVioletMat);
+            _waveRightTelegraph = CreateMeshObject("LanternWaveRightTelegraph", _ribbonMesh, _telegraphVioletMat);
+            HideTelegraphs();
 
             if (_bar != null)
             {
@@ -133,8 +153,17 @@ namespace Echo.Bosses
             _poser?.Destroy();
             ClearPool(_waveVisuals);
             ClearPool(_echoVisuals);
+            ClearPool(_echoRings);
+            DestroySafe(_slamTelegraph != null ? _slamTelegraph.gameObject : null);
+            DestroySafe(_waveLeftTelegraph != null ? _waveLeftTelegraph.gameObject : null);
+            DestroySafe(_waveRightTelegraph != null ? _waveRightTelegraph.gameObject : null);
             DestroySafe(_waveMaterial);
             DestroySafe(_echoMaterial);
+            DestroySafe(_telegraphGoldMat);
+            DestroySafe(_telegraphVioletMat);
+            DestroySafe(_crescentWaveMesh);
+            DestroySafe(_haloRingMesh);
+            DestroySafe(_ribbonMesh);
         }
 
         public void Begin()
@@ -159,6 +188,8 @@ namespace Echo.Bosses
             _victoryTriggered = false;
             ClearPool(_waveVisuals);
             ClearPool(_echoVisuals);
+            ClearPool(_echoRings);
+            HideTelegraphs();
             if (_bar != null)
             {
                 _bar.Hide();
@@ -224,12 +255,20 @@ namespace Echo.Bosses
 
             ClearPool(_waveVisuals);
             ClearPool(_echoVisuals);
+            ClearPool(_echoRings);
+            HideTelegraphs();
             ApplyLook(3);
-            CameraShake.Add(0.85f);
-            SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: transform.position);
+            CameraShake.Add(1.0f);
+            SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.98f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: transform.position);
             if (_debrisMaterial != null)
             {
-                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.5f, Vector3.up, Gold, Violet, 44, 7.5f, 0.22f);
+                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.5f, Vector3.up, Gold, Violet, 52, 8.2f, 0.24f);
+                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2.2f, Vector3.up, Pale, Gold, 32, 6.8f, 0.18f);
+            }
+
+            if (_glintMaterial != null)
+            {
+                StarFlash.Spawn(_glintMaterial, transform.position + Vector3.up * 1.7f, 2.2f, 0.45f, StarHue.Gold);
             }
 
             BossVictoryOverlay.Trigger("THE LANTERN KEEPER", gameObject);
@@ -488,59 +527,271 @@ namespace Echo.Bosses
 
         void SyncVisualPools()
         {
-            SyncPool(_waveVisuals, _brain.Waves.Count, _waveMaterial, "LanternWave", new Vector3(1.5f, 1.9f, 0.45f));
+            SyncMeshPool(_waveVisuals, _brain.Waves.Count, _crescentWaveMesh, _waveMaterial, "LanternCrescentWave", Vector3.one);
             for (int i = 0; i < _brain.Waves.Count; i++)
             {
                 LanternWave wave = _brain.Waves[i];
                 Transform tr = _waveVisuals[i].transform;
-                tr.position = new Vector3(wave.Position.x, _floor + 0.95f, wave.Position.y);
+                float ageScale = 1f + 0.16f * Mathf.Clamp01(wave.Traveled / Mathf.Max(1f, wave.MaxDistance));
+                tr.position = new Vector3(wave.Position.x, _floor + 0.88f, wave.Position.y);
                 tr.rotation = Quaternion.LookRotation(new Vector3(wave.Direction.x, 0f, wave.Direction.y), Vector3.up);
+                tr.localScale = new Vector3(ageScale, 1f, ageScale);
             }
 
-            SyncPool(_echoVisuals, _brain.Afterimages.Count, _echoMaterial, "EchoAfterimage", new Vector3(0.95f, 1.9f, 0.95f));
+            SyncGhostAfterimagePool(_echoVisuals, _brain.Afterimages.Count);
+            SyncMeshPool(_echoRings, _brain.Afterimages.Count, _haloRingMesh, _telegraphVioletMat, "EchoAfterimageHalo", Vector3.one);
             for (int i = 0; i < _brain.Afterimages.Count; i++)
             {
                 LanternAfterimage echo = _brain.Afterimages[i];
                 Transform tr = _echoVisuals[i].transform;
-                float pulse = 1f + 0.28f * (1f - Mathf.Clamp01(echo.TimeLeft / Mathf.Max(0.05f, echo.Duration)));
-                tr.position = new Vector3(echo.Position.x, _floor + 0.95f, echo.Position.y);
-                tr.localScale = new Vector3(0.95f * pulse, 1.9f, 0.95f * pulse);
+                float charge = 1f - Mathf.Clamp01(echo.TimeLeft / Mathf.Max(0.05f, echo.Duration));
+                float pulse = 1f + 0.14f * charge;
+                tr.position = new Vector3(echo.Position.x, _floor, echo.Position.y);
+                tr.rotation = Quaternion.LookRotation(new Vector3(echo.Forward.x, 0f, echo.Forward.y), Vector3.up);
+                tr.localScale = Vector3.one * pulse;
+
+                Transform ring = _echoRings[i].transform;
+                float ringRad = _config.AfterimageRadius * Mathf.Lerp(0.45f, 1.02f, charge);
+                ring.position = new Vector3(echo.Position.x, _floor + 0.08f, echo.Position.y);
+                ring.localScale = new Vector3(ringRad, 1f, ringRad);
+            }
+
+            SyncAttackTelegraphs();
+        }
+
+        void SyncAttackTelegraphs()
+        {
+            bool slamWarn = _brain.Phase == LanternKeeperPhase.SlamWindup || _brain.Phase == LanternKeeperPhase.SlamStrike;
+            if (_slamTelegraph != null)
+            {
+                _slamTelegraph.gameObject.SetActive(slamWarn);
+                if (slamWarn)
+                {
+                    float frac = _brain.Phase == LanternKeeperPhase.SlamStrike
+                        ? 1f
+                        : Mathf.Clamp01(_brain.PhaseTime / Mathf.Max(0.05f, _config.SlamWindup));
+                    Vector2 impact = _brain.Position + _brain.Forward * _config.SlamReach;
+                    float rad = _config.SlamRadius * Mathf.Lerp(0.38f, 1.02f, frac);
+                    _slamTelegraph.position = new Vector3(impact.x, _floor + 0.08f, impact.y);
+                    _slamTelegraph.localScale = new Vector3(rad, 1f, rad);
+                }
+            }
+
+            bool waveWarn = _brain.Phase == LanternKeeperPhase.WaveWindup;
+            if (_waveLeftTelegraph != null && _waveRightTelegraph != null)
+            {
+                _waveLeftTelegraph.gameObject.SetActive(waveWarn);
+                _waveRightTelegraph.gameObject.SetActive(waveWarn);
+                if (waveWarn)
+                {
+                    float frac = Mathf.Clamp01(_brain.PhaseTime / Mathf.Max(0.05f, _config.WaveWindup));
+                    float len = Mathf.Lerp(2.8f, Mathf.Min(12.5f, _config.WaveRange * 0.72f), frac);
+                    PositionBeam(_waveLeftTelegraph, -18f, len);
+                    PositionBeam(_waveRightTelegraph, 18f, len);
+                }
             }
         }
 
-        void SyncPool(List<GameObject> pool, int needed, Material mat, string label, Vector3 scale)
+        void PositionBeam(Transform beam, float angleOffsetDeg, float length)
+        {
+            float rad = (_brain.Heading + angleOffsetDeg) * Mathf.Deg2Rad;
+            Vector3 dir = new Vector3(Mathf.Sin(rad), 0f, Mathf.Cos(rad));
+            beam.position = new Vector3(_brain.Position.x, _floor + 0.09f, _brain.Position.y) + dir * 0.85f;
+            beam.rotation = Quaternion.LookRotation(dir, Vector3.up);
+            beam.localScale = new Vector3(_config.WaveHalfWidth * 1.15f, 1f, length);
+        }
+
+        void HideTelegraphs()
+        {
+            if (_slamTelegraph != null) _slamTelegraph.gameObject.SetActive(false);
+            if (_waveLeftTelegraph != null) _waveLeftTelegraph.gameObject.SetActive(false);
+            if (_waveRightTelegraph != null) _waveRightTelegraph.gameObject.SetActive(false);
+        }
+
+        Transform CreateMeshObject(string label, Mesh mesh, Material mat)
+        {
+            var obj = new GameObject(label);
+            obj.transform.SetParent(transform.parent, false);
+            var mf = obj.AddComponent<MeshFilter>();
+            mf.sharedMesh = mesh;
+            var mr = obj.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            return obj.transform;
+        }
+
+        void SyncMeshPool(List<GameObject> pool, int needed, Mesh mesh, Material mat, string label, Vector3 scale)
         {
             while (pool.Count < needed)
             {
-                GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                obj.name = label;
-                obj.transform.SetParent(transform.parent, false);
-                obj.transform.localScale = scale;
-                Collider col = obj.GetComponent<Collider>();
-                if (col != null)
-                {
-                    Destroy(col);
-                }
-
-                Renderer r = obj.GetComponent<Renderer>();
-                if (r != null)
-                {
-                    if (mat != null)
-                    {
-                        r.sharedMaterial = mat;
-                    }
-
-                    r.shadowCastingMode = ShadowCastingMode.Off;
-                    r.receiveShadows = false;
-                }
-
-                pool.Add(obj);
+                Transform tr = CreateMeshObject(label, mesh, mat);
+                tr.localScale = scale;
+                pool.Add(tr.gameObject);
             }
 
             for (int i = 0; i < pool.Count; i++)
             {
                 pool[i].SetActive(i < needed);
             }
+        }
+
+        void SyncGhostAfterimagePool(List<GameObject> pool, int needed)
+        {
+            while (pool.Count < needed)
+            {
+                GameObject ghostRoot = new GameObject("KeeperEchoGhost");
+                ghostRoot.transform.SetParent(transform.parent, false);
+
+                if (_animator != null)
+                {
+                    GameObject clone = Instantiate(_animator.gameObject, ghostRoot.transform, false);
+                    clone.name = "GhostSilhouette";
+                    clone.transform.localPosition = Vector3.zero;
+                    clone.transform.localRotation = _animator.transform.localRotation;
+                    clone.transform.localScale = _animator.transform.localScale;
+                    foreach (Animator anim in clone.GetComponentsInChildren<Animator>(true))
+                    {
+                        Destroy(anim);
+                    }
+
+                    foreach (Collider col in clone.GetComponentsInChildren<Collider>(true))
+                    {
+                        Destroy(col);
+                    }
+
+                    foreach (Renderer r in clone.GetComponentsInChildren<Renderer>(true))
+                    {
+                        string baseName = r.gameObject.name;
+                        int dot = baseName.IndexOf('.');
+                        if (dot > 0) baseName = baseName.Substring(0, dot);
+                        bool keep = CrownLook.Contains(baseName);
+                        r.enabled = keep;
+                        if (keep && _echoMaterial != null)
+                        {
+                            var mats = new Material[Mathf.Max(1, r.sharedMaterials.Length)];
+                            for (int m = 0; m < mats.Length; m++) mats[m] = _echoMaterial;
+                            r.sharedMaterials = mats;
+                            r.shadowCastingMode = ShadowCastingMode.Off;
+                            r.receiveShadows = false;
+                        }
+                    }
+                }
+                else
+                {
+                    Transform fallback = CreateMeshObject("GhostArc", _crescentWaveMesh, _echoMaterial);
+                    fallback.SetParent(ghostRoot.transform, false);
+                    fallback.localPosition = Vector3.up * 1.05f;
+                }
+
+                pool.Add(ghostRoot);
+            }
+
+            for (int i = 0; i < pool.Count; i++)
+            {
+                pool[i].SetActive(i < needed);
+            }
+        }
+
+        static Material CreateTranslucentGlowMaterial(string matName, Color color, float strength, float alpha)
+        {
+            Shader shader = Shader.Find("Echo/Glow") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            var mat = new Material(shader) { name = matName, hideFlags = HideFlags.DontSave };
+            if (mat.HasProperty("_BaseColor"))
+            {
+                mat.SetColor("_BaseColor", color);
+                if (mat.HasProperty("_Strength")) mat.SetFloat("_Strength", strength);
+                if (mat.HasProperty("_Alpha")) mat.SetFloat("_Alpha", alpha);
+                if (mat.HasProperty("_SrcBlend")) mat.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                if (mat.HasProperty("_DstBlend")) mat.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                if (mat.HasProperty("_ZWrite")) mat.SetFloat("_ZWrite", 0f);
+                mat.renderQueue = (int)RenderQueue.Transparent;
+            }
+            else
+            {
+                mat.color = new Color(color.r, color.g, color.b, alpha);
+            }
+
+            return mat;
+        }
+
+        /// <summary>Builds a sweeping crescent energy wave mesh facing +Z with tapered glowing horns.</summary>
+        static Mesh CreateCrescentWaveMesh()
+        {
+            const int segs = 16;
+            const float halfSpanDeg = 68f;
+            const float radius = 1.65f;
+            const float maxThick = 0.42f;
+            const float maxHeight = 1.45f;
+            var verts = new Vector3[(segs + 1) * 4];
+            var tris = new List<int>(segs * 24);
+
+            for (int i = 0; i <= segs; i++)
+            {
+                float u = (float)i / segs;
+                float taper = Mathf.Sin(u * Mathf.PI);
+                float angle = Mathf.Lerp(-halfSpanDeg, halfSpanDeg, u) * Mathf.Deg2Rad;
+                float s = Mathf.Sin(angle);
+                float c = Mathf.Cos(angle);
+                float rOuter = radius;
+                float rInner = radius - maxThick * (0.25f + 0.75f * taper);
+                float halfH = maxHeight * 0.5f * (0.18f + 0.82f * taper);
+
+                int b = i * 4;
+                verts[b] = new Vector3(s * rOuter, -halfH, c * rOuter - radius * 0.65f);
+                verts[b + 1] = new Vector3(s * rOuter, halfH, c * rOuter - radius * 0.65f);
+                verts[b + 2] = new Vector3(s * rInner, halfH * 0.6f, c * rInner - radius * 0.65f);
+                verts[b + 3] = new Vector3(s * rInner, -halfH * 0.6f, c * rInner - radius * 0.65f);
+
+                if (i < segs)
+                {
+                    int n = (i + 1) * 4;
+                    // Front/outer crescent face + top + bottom + back ribbon (double-sided visual read from overhead camera).
+                    AddQuad(tris, b, b + 1, n + 1, n);
+                    AddQuad(tris, b + 1, b + 2, n + 2, n + 1);
+                    AddQuad(tris, b + 2, b + 3, n + 3, n + 2);
+                    AddQuad(tris, b + 3, b, n, n + 3);
+                }
+            }
+
+            var mesh = new Mesh { name = "LanternCrescentWave", hideFlags = HideFlags.DontSave };
+            mesh.vertices = verts;
+            mesh.triangles = tris.ToArray();
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        /// <summary>Builds a soft tapered forward ground ribbon along +Z (0..1) for Twin Wave windup telegraphs.</summary>
+        static Mesh CreateTaperedRibbonMesh()
+        {
+            var mesh = new Mesh { name = "LanternWaveRibbon", hideFlags = HideFlags.DontSave };
+            mesh.vertices = new[]
+            {
+                new Vector3(-0.35f, 0f, 0f),
+                new Vector3(0.35f, 0f, 0f),
+                new Vector3(-0.62f, 0f, 0.78f),
+                new Vector3(0.62f, 0f, 0.78f),
+                new Vector3(0f, 0f, 1.0f),
+            };
+            mesh.normals = new[] { Vector3.up, Vector3.up, Vector3.up, Vector3.up, Vector3.up };
+            mesh.colors = new[]
+            {
+                new Color(0.5f, 0.95f, 0.5f, 1f),
+                new Color(0.5f, 0.95f, 0.5f, 1f),
+                new Color(0.5f, 0.65f, 0.5f, 1f),
+                new Color(0.5f, 0.65f, 0.5f, 1f),
+                new Color(0.5f, 0.3f, 0.5f, 1f),
+            };
+            mesh.triangles = new[] { 0, 2, 1, 1, 2, 3, 2, 4, 3 };
+            mesh.RecalculateBounds();
+            return mesh;
+        }
+
+        static void AddQuad(List<int> tris, int a, int b, int c, int d)
+        {
+            tris.Add(a); tris.Add(b); tris.Add(c);
+            tris.Add(a); tris.Add(c); tris.Add(d);
         }
 
         void KeepClear(IReadOnlyList<PlayerController> players)

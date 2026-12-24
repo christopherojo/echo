@@ -10,6 +10,7 @@ namespace Echo.Bosses
     public sealed class HoundsHill : BossGround
     {
         [SerializeField] ValleyHounds _hounds;
+        [SerializeField] BossCrownDrop _crownDrop;
 
         [Tooltip("The light of the court at night, and how strong it is then (a share of its own).")]
         [SerializeField] Light _sun;
@@ -20,21 +21,33 @@ namespace Echo.Bosses
         Color _dayLight;
         float _dayStrength;
         float _night;
+        bool _crownSpawned;
 
         public ValleyHounds Hounds => _hounds;
+        public BossCrownDrop CrownDrop => _crownDrop;
 
         /// <summary>0 by day, 1 at night.</summary>
         public float Nightfall => _night;
 
         protected override Vector3 Middle => _hounds.Middle;
-        protected override bool IsBeaten => _hounds.AreAtRest;
+        protected override bool IsBeaten => _hounds.AreAtRest && (_crownDrop == null || _crownDrop.IsCollected);
         protected override string BossTitle => "THE TWO HOUNDS";
+        protected override string Hint => _crownSpawned && _crownDrop != null && !_crownDrop.IsCollected
+            ? "Collect the Crown Piece in the court to open the road to the Old Capital."
+            : "";
         protected override bool IsInside(Vector3 position) => (new Vector2(position.x - _hounds.Middle.x, position.z - _hounds.Middle.z)).magnitude < _hounds.Radius - 0.1f;
-        protected override void StartFight() => _hounds.Begin();
+        protected override void StartFight()
+        {
+            _crownSpawned = false;
+            _crownDrop?.ResetDrop();
+            _hounds.Begin();
+        }
 
         protected override void ResetFight()
         {
             _hounds.ResetFight();
+            _crownSpawned = false;
+            _crownDrop?.ResetDrop();
             _night = 0f;
             Shine(0f);
         }
@@ -51,6 +64,12 @@ namespace Echo.Bosses
 
         void LateUpdate()
         {
+            if (!_crownSpawned && _hounds != null && _hounds.IsBeaten && _crownDrop != null)
+            {
+                _crownSpawned = true;
+                _crownDrop.Reveal(Middle);
+            }
+
             float wanted = _hounds.Brain.Night ? 1f : 0f;
             if (!Mathf.Approximately(_night, wanted))
             {

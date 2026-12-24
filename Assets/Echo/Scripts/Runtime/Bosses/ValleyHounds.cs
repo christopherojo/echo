@@ -42,7 +42,8 @@ namespace Echo.Bosses
         [SerializeField] Material _memory;
         [SerializeField] BossBar _bar;
 
-        const float DrawnRun = 11f, DrawnWalk = 1.5f, DrawnCreep = 0.9f, BodyBack = 0.75f, BodyFront = 0.85f, BodyRadius = 0.45f, DrawsIn = 10f;
+        const float DrawnRun = 11f, DrawnWalk = 1.5f, DrawnCreep = 0.9f, BodyBack = 1.24f, BodyFront = 1.40f, BodyRadius = 0.74f, DrawsIn = 10f;
+        const float BossScale = 1.65f;
         static readonly Color Dust = new Color(0.9f, 0.86f, 0.82f), DustShade = new Color(0.62f, 0.54f, 0.66f);
 
         sealed class Dog
@@ -150,7 +151,7 @@ namespace Echo.Bosses
             Vector3 toward = -hit.Direction;
             float damage = hit.Damage;
             HoundStrike result = _brain.Strike(index, new Vector2(toward.x, toward.z), hit.Kind == AttackKind.AerialHeavy, ref damage, hit.AttackerIndex);
-            Vector3 at = _holders[index].position + Vector3.up * 1.1f + toward.normalized * 0.4f;
+            Vector3 at = _holders[index].position + Vector3.up * 1.65f + toward.normalized * 0.65f;
             switch (result)
             {
                 case HoundStrike.Rang:
@@ -174,7 +175,7 @@ namespace Echo.Bosses
             StageStats.Current?.RecordDamageDone(hit.AttackerIndex, damage, hound.IsDown);
             SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
             dog.Reel.Hit(hit.HitStop);
-            FloatingText.Spawn(at + Vector3.up * 1.2f, Mathf.RoundToInt(damage).ToString(), hit.DisplayColor);
+            FloatingText.Spawn(at + Vector3.up * 1.6f, Mathf.RoundToInt(damage).ToString(), hit.DisplayColor);
             ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - hit.Direction, _lights[index], Color.white, hit.IsHeavy ? 12 : 6, 5f, 0.16f);
             _bar.Show(_brain.LifeLeft);
             return false;
@@ -401,8 +402,16 @@ namespace Echo.Bosses
                     break;
                 case HoundEventKind.Beaten:
                     _bar.Hide();
-                    CameraShake.Add(0.8f);
-                    SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: at);
+                    CameraShake.Add(0.95f);
+                    SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.98f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: at);
+                    for (int h = 0; h < 2; h++)
+                    {
+                        Vector3 houndAt = Ground(_brain.Dogs[h].Position) + Vector3.up * 1.4f;
+                        ShardBurst.Spawn(_debrisMaterial, houndAt, Vector3.up, _lights[h], Color.white, 36, 7.6f, 0.24f);
+                        StarFlash.Spawn(_glintMaterial, houndAt, 1.8f, 0.38f, StarHue.Gold);
+                    }
+
+                    BossVictoryOverlay.Trigger("THE TWO HOUNDS", gameObject);
                     break;
             }
 
@@ -631,7 +640,7 @@ namespace Echo.Bosses
                 }
             }
 
-            Vector3 jaws = _holders[i].position + _holders[i].forward * 1f + Vector3.up * 0.95f;
+            Vector3 jaws = _holders[i].position + _holders[i].forward * (1f * BossScale) + Vector3.up * (0.95f * BossScale);
             ParryCue.Show(_dogs[i].Glint, jaws, soonest, 0.35f);
         }
 
@@ -656,14 +665,14 @@ namespace Echo.Bosses
         void PrepareZones(int i)
         {
             Dog dog = _dogs[i];
-            dog.Zones = BossHitZones.Create(_holders[i], _animators[i].gameObject, _debrisMaterial, _lights[i], core: 0.32f);
-            dog.RibsLeft = dog.Zones.Weak("ribs_l", "heart", new Vector3(-0.24f, 1.16f, -0.02f), 0.62f);
-            dog.RibsRight = dog.Zones.Weak("ribs_r", "heart", new Vector3(0.24f, 1.16f, -0.02f), 0.62f);
+            dog.Zones = BossHitZones.Create(_holders[i], _animators[i].gameObject, _debrisMaterial, _lights[i], core: 0.48f);
+            dog.RibsLeft = dog.Zones.Weak("ribs_l", "heart", new Vector3(-0.24f, 1.16f, -0.02f) * BossScale, 0.92f);
+            dog.RibsRight = dog.Zones.Weak("ribs_r", "heart", new Vector3(0.24f, 1.16f, -0.02f) * BossScale, 0.92f);
             dog.Plates = new[]
             {
-                dog.Zones.Plate("head", "head", new Vector3(0f, 1.45f, 0.95f)),
-                dog.Zones.Plate("chest", "chest", new Vector3(0f, 1.05f, 0.55f)),
-                dog.Zones.Plate("back", "rump", new Vector3(0f, 1.3f, -0.55f)),
+                dog.Zones.Plate("head", "head", new Vector3(0f, 1.45f, 0.95f) * BossScale),
+                dog.Zones.Plate("chest", "chest", new Vector3(0f, 1.05f, 0.55f) * BossScale),
+                dog.Zones.Plate("back", "rump", new Vector3(0f, 1.3f, -0.55f) * BossScale),
             };
         }
 

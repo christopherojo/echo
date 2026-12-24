@@ -9,18 +9,19 @@ namespace Echo.Editor
 {
     /// <summary>
     /// Captures real URP gameplay-camera screenshots of the Lost Valley and Old Capital final stages into
-    /// <c>docs/playtests/w8-final-stages/</c>. Must be run WITHOUT <c>-nographics</c>.
+    /// <c>docs/playtests/w9-final/</c>. Must be run WITHOUT <c>-nographics</c>.
     /// </summary>
     public static class FinalStagesCapture
     {
         const int Width = 1280;
         const int Height = 720;
         const float Fov = 40f;
-        const string OutputDir = "docs/playtests/w8-final-stages";
+        const string OutputDir = "docs/playtests/w9-final";
 
         public static void BuildAndCaptureAll()
         {
-            OldCapitalSceneBuilder.BuildAllFinalStages();
+            LostValleySceneBuilder.Build();
+            OldCapitalSceneBuilder.Build();
             CaptureAll();
         }
 
@@ -28,25 +29,45 @@ namespace Echo.Editor
         {
             Directory.CreateDirectory(OutputDir);
 
-            // 1. Lost Valley: spawn vista + Ring Tower Hounds court.
+            // 1. Lost Valley: unblocked north bridge mouth (PT-46), Mill & Ferris Wheel crank area, and scaled forward-facing Hounds (PT-47).
             EditorSceneManager.OpenScene(LostValleySceneBuilder.ScenePath, OpenSceneMode.Single);
-            RenderView(Path.Combine(OutputDir, "01_lostvalley_spawn.png"),
-                LostValleySceneBuilder.SpawnPosition + new Vector3(0f, 1.4f, 6f),
-                new Vector3(0f, 11.5f, -18.5f));
-            RenderView(Path.Combine(OutputDir, "02_lostvalley_court.png"),
-                LostValleySceneBuilder.Court + new Vector3(0f, 1.6f, 0f),
-                new Vector3(0f, 16.5f, -22.5f));
+            RenderView(Path.Combine(OutputDir, "01_lostvalley_bridge_unblocked.png"),
+                new Vector3(0f, 12.6f, 154.5f),
+                new Vector3(0f, 7.5f, -11.5f));
+            RenderView(Path.Combine(OutputDir, "02_lostvalley_mill_ferris.png"),
+                new Vector3(-53.5f, 5.5f, 54.0f),
+                new Vector3(4.5f, 12.5f, -17.5f));
 
-            // 2. Old Capital: hollow root spawn looking over the mirror lake + Lantern Keeper's grand hall.
+            // Temporarily spread the two scaled hounds in the court for a clear side-by-side inspection shot (scene is NOT saved).
+            Transform morningHound = GameObject.Find("Hound of the Morning")?.transform;
+            Transform nightHound = GameObject.Find("Hound of the Night")?.transform;
+            if (morningHound != null && nightHound != null)
+            {
+                morningHound.SetPositionAndRotation(LostValleySceneBuilder.Court + new Vector3(-3.4f, 0f, 1.5f), Quaternion.Euler(0f, 160f, 0f));
+                nightHound.SetPositionAndRotation(LostValleySceneBuilder.Court + new Vector3(3.4f, 0f, 1.5f), Quaternion.Euler(0f, 200f, 0f));
+            }
+
+            RenderView(Path.Combine(OutputDir, "03_lostvalley_hounds_scaled.png"),
+                LostValleySceneBuilder.Court + new Vector3(0f, 1.8f, 1.5f),
+                new Vector3(0f, 8.2f, -13.5f));
+
+            // 2. Old Capital: King's Square sculpted Twin Echo Bells + props, Drowned Hand locked lake gates,
+            // Lantern Keeper Grand Hall with all 15 physical lanterns, and Step of Choice finale altar (PT-48).
             EditorSceneManager.OpenScene(OldCapitalSceneBuilder.ScenePath, OpenSceneMode.Single);
-            RenderView(Path.Combine(OutputDir, "03_oldcapital_spawn.png"),
-                OldCapitalSceneBuilder.SpawnPosition + new Vector3(-2f, 0.8f, 16f),
-                new Vector3(0f, 12.5f, -21f));
-            RenderView(Path.Combine(OutputDir, "04_oldcapital_lanternkeeper_court.png"),
-                OldCapitalSceneBuilder.HallCentre + new Vector3(0f, 1.8f, 3f),
-                new Vector3(0f, 13.5f, -21.5f));
+            RenderView(Path.Combine(OutputDir, "04_oldcapital_kings_square.png"),
+                new Vector3(0f, 12.8f, 54.5f),
+                new Vector3(0f, 13.5f, -20.5f));
+            RenderView(Path.Combine(OutputDir, "05_oldcapital_drowned_hand.png"),
+                new Vector3(0f, 1.2f, 120.0f),
+                new Vector3(0f, 15.0f, -24.0f));
+            RenderView(Path.Combine(OutputDir, "06_oldcapital_lanternkeeper_hall.png"),
+                OldCapitalSceneBuilder.HallCentre + new Vector3(0f, 2.2f, 4.5f),
+                new Vector3(0f, 12.5f, -21.5f));
+            RenderView(Path.Combine(OutputDir, "07_oldcapital_step_of_choice_altar.png"),
+                new Vector3(0f, 3.2f, 227.0f),
+                new Vector3(0f, 9.5f, -18.0f));
 
-            Debug.Log($"[Echo] Final stages URP screenshots captured in {OutputDir}");
+            Debug.Log($"[Echo] Wave 9 final stages URP screenshots captured in {OutputDir}");
         }
 
         static void RenderView(string outputPath, Vector3 lookTarget, Vector3 cameraOffset)

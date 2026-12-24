@@ -18,7 +18,8 @@ namespace Echo.Valley
     {
         /// <summary>A seat's boards hang this far under its pin (m).</summary>
         const float Boards = 0.55f;
-        const float HalfWide = 1.2f, HalfDeep = 1.15f, Press = 0.03f;
+        const float HalfWide = 1.32f, HalfDeep = 1.28f, Press = 0.05f;
+        const float RideWindow = 0.62f, ContinueRideWindow = 0.85f;
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] ValleyConfig _config;
@@ -50,8 +51,11 @@ namespace Echo.Valley
         [Min(0f)] [SerializeField] float _linger = 14f;
 
         readonly HashSet<PlayerController> _riders = new HashSet<PlayerController>();
-        readonly List<PlayerController> _seatRiders = new List<PlayerController>();
-        readonly List<PlayerController> _settleQueue = new List<PlayerController>();
+        readonly HashSet<PlayerController> _previousRiders = new HashSet<PlayerController>();
+        readonly List<(PlayerController player, Vector3 carry, float settleDepth)> _ascendingRiders = new List<(PlayerController, Vector3, float)>(4);
+        readonly List<(PlayerController player, Vector3 carry, float settleDepth)> _descendingRiders = new List<(PlayerController, Vector3, float)>(4);
+        Vector3[] _nextPins;
+        Quaternion[] _nextRots;
         Collider[] _floors;
         float _left;
         float _lever;
@@ -70,6 +74,8 @@ namespace Echo.Valley
         {
             Wheel = new WheelWork(_config);
             _floors = Array.ConvertAll(_seats, seat => seat.GetComponent<Collider>());
+            _nextPins = new Vector3[_seats.Length];
+            _nextRots = new Quaternion[_seats.Length];
             _crank.Found += Call;
             Turn(ride: false);
         }
@@ -155,111 +161,145 @@ namespace Echo.Valley
             _brake.localRotation = Quaternion.Euler(Mathf.Lerp(-34f, 38f, _lever), 0f, 0f);
         }
 
-        /// <summary>Seats hang from the rim, and whoever stands on one goes with it, unless the wheel throws them.</summary>
+        /// <summary>
+        /// Unified 2P-safe wheel tick combining <see cref="MovingPlatformPhysics"/> jump safety with two-pass atomic
+        /// seat movement and continuous descent riding (<see cref="ContinueRideWindow"/>).
+        /// </summary>
         void Turn(bool ride)
         {
             _wheel.localRotation = Quaternion.Euler(0f, 0f, -Wheel.Angle);
             bool throws = Wheel.Throws;
+            _previousRiders.Clear();
+            foreach (PlayerController prev in _riders)
+            {
+                _previousRiders.Add(prev);
+            }
+
             _riders.Clear();
+            _ascendingRiders.Clear();
+            _descendingRiders.Clear();
+
+            IReadOnlyList<PlayerController> players = _joinManager != null ? _joinManager.Players : Array.Empty<PlayerController>();
+
+            // Pass 1: compute target poses and evaluate ALL players against unmoved pre-move seat poses.
             for (int i = 0; i < _seats.Length; i++)
             {
                 float angle = (360f / _seats.Length * i - Wheel.Angle) * Mathf.Deg2Rad;
                 Vector3 pin = _wheel.position + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * _reach;
-                Vector3 step = pin - _seats[i].position;
+                Vector3 oldPin = _seats[i].position;
+                Vector3 step = pin - oldPin;
+                _nextPins[i] = pin;
+                _nextRots[i] = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.7f + i) * Mathf.Min(10f, Wheel.Speed * 0.09f));
+
                 if (_floors[i].enabled == throws)
                 {
                     _floors[i].enabled = !throws;
                 }
 
-                Vector3 oldPin = _seats[i].position;
-                float oldDeckY = oldPin.y - Boards;
-                float newDeckY = pin.y - Boards;
-                Quaternion seatRot = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.7f + i) * Mathf.Min(14f, Wheel.Speed * 0.12f));
-
-                // Collect all riders aboard this seat against its pre-move pose (2P-safe).
-                _seatRiders.Clear();
-                _settleQueue.Clear();
-                if (ride && !throws)
+                if (!ride || throws)
                 {
-                    foreach (PlayerController player in _joinManager.Players)
-                    {
-                        if (player != null && !player.IsDead && Aboard(oldPin, player.transform.position))
-                        {
-                            _seatRiders.Add(player);
-                        }
-                    }
-                }
-
-                if (_seatRiders.Count == 0)
-                {
-                    _seats[i].SetPositionAndRotation(pin, seatRot);
                     continue;
                 }
 
-                if (step.y > 0f)
-                {
-                    // Pass 1 (rising): carry all riders before moving the seat upward.
-                    for (int r = 0; r < _seatRiders.Count; r++)
-                    {
-                        PlayerController player = _seatRiders[r];
-                        Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
-                            player, step, oldDeckY, newDeckY, carryHorizontalWhileAirborne: false, out bool shouldSettle);
-                        if (shouldSettle)
-                        {
-                            _riders.Add(player);
-                            _settleQueue.Add(player);
-                        }
-
-                        if (carry.sqrMagnitude > 1e-10f)
-                        {
-                            player.Ride(carry);
-                        }
-                    }
-
-                    // Pass 2: move seat + sync transforms once for all riders.
-                    _seats[i].SetPositionAndRotation(pin, seatRot);
-                    Physics.SyncTransforms();
-                }
-                else
-                {
-                    // Pass 1 (level/descending): move seat + sync transforms first.
-                    _seats[i].SetPositionAndRotation(pin, seatRot);
-                    Physics.SyncTransforms();
-
-                    // Pass 2: carry all riders cleanly.
-                    for (int r = 0; r < _seatRiders.Count; r++)
-                    {
-                        PlayerController player = _seatRiders[r];
-                        Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
-                            player, step, oldDeckY, newDeckY, carryHorizontalWhileAirborne: false, out bool shouldSettle);
-                        if (shouldSettle)
-                        {
-                            _riders.Add(player);
-                            _settleQueue.Add(player);
-                        }
-
-                        if (carry.sqrMagnitude > 1e-10f)
-                        {
-                            player.Ride(carry);
-                        }
-                    }
-                }
-
-                // Pass 3: settle all queued riders onto the updated seat deck.
+                float oldDeckY = oldPin.y - Boards;
+                float newDeckY = pin.y - Boards;
                 float settleDepth = Mathf.Max(Press, MovingPlatformPhysics.SettleDepthFor(step.y));
-                for (int r = 0; r < _settleQueue.Count; r++)
+
+                for (int p = 0; p < players.Count; p++)
                 {
-                    _settleQueue[r].SettleOnPlatform(settleDepth);
+                    PlayerController player = players[p];
+                    if (player == null || player.IsDead || _riders.Contains(player))
+                    {
+                        continue;
+                    }
+
+                    bool wasAboard = _previousRiders.Contains(player);
+                    if (!Aboard(oldPin, player.transform.position, wasAboard))
+                    {
+                        continue;
+                    }
+
+                    // Respect upward jump velocity: never trap or suspend a jumping player!
+                    if (player.Velocity.y > 0.05f)
+                    {
+                        continue;
+                    }
+
+                    Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                        player, step, oldDeckY, newDeckY, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                    if (!shouldSettle && wasAboard && player.Velocity.y <= 0.05f)
+                    {
+                        // Continuous descent riding when feet momentarily lose ground contact on a downward seat.
+                        carry = step;
+                        shouldSettle = true;
+                    }
+
+                    if (!shouldSettle && carry.sqrMagnitude <= 1e-10f)
+                    {
+                        continue;
+                    }
+
+                    if (shouldSettle)
+                    {
+                        _riders.Add(player);
+                    }
+
+                    if (step.y >= 0f)
+                    {
+                        _ascendingRiders.Add((player, carry, shouldSettle ? settleDepth : 0f));
+                    }
+                    else
+                    {
+                        _descendingRiders.Add((player, carry, shouldSettle ? settleDepth : 0f));
+                    }
                 }
             }
 
+            // Pass 2a: lift all ascending riders first so rising seats never clip through feet.
+            for (int i = 0; i < _ascendingRiders.Count; i++)
+            {
+                if (_ascendingRiders[i].carry.sqrMagnitude > 1e-10f)
+                {
+                    _ascendingRiders[i].player.Ride(_ascendingRiders[i].carry);
+                }
+            }
+
+            // Pass 2b: apply every seat transform atomically, then sync physics once.
+            for (int i = 0; i < _seats.Length; i++)
+            {
+                _seats[i].SetPositionAndRotation(_nextPins[i], _nextRots[i]);
+            }
+
             Physics.SyncTransforms();
+
+            // Pass 2c: settle ascending riders and carry/settle descending riders onto updated seats.
+            for (int i = 0; i < _ascendingRiders.Count; i++)
+            {
+                if (_ascendingRiders[i].settleDepth > 0f)
+                {
+                    _ascendingRiders[i].player.SettleOnPlatform(_ascendingRiders[i].settleDepth);
+                }
+            }
+
+            for (int i = 0; i < _descendingRiders.Count; i++)
+            {
+                if (_descendingRiders[i].carry.sqrMagnitude > 1e-10f)
+                {
+                    _descendingRiders[i].player.Ride(_descendingRiders[i].carry);
+                }
+
+                if (_descendingRiders[i].settleDepth > 0f)
+                {
+                    _descendingRiders[i].player.SettleOnPlatform(_descendingRiders[i].settleDepth);
+                }
+            }
         }
 
-        static bool Aboard(Vector3 pin, Vector3 at)
+        static bool Aboard(Vector3 pin, Vector3 at, bool wasAboard)
         {
             Vector3 off = at - pin;
-            return Mathf.Abs(off.y + Boards) < 0.42f && Mathf.Abs(off.x) < HalfWide && Mathf.Abs(off.z) < HalfDeep;
+            float yWindow = wasAboard ? ContinueRideWindow : RideWindow;
+            return Mathf.Abs(off.y + Boards) < yWindow && Mathf.Abs(off.x) < HalfWide && Mathf.Abs(off.z) < HalfDeep;
         }
     }
 }
