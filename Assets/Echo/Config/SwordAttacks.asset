@@ -16,8 +16,10 @@ MonoBehaviour:
   - Name: Slash 1
     Startup: 0.2
     Active: 0.1
-    Recovery: 0.4
-    ChainWindowOpen: 0.42
+    Recovery: 0.3
+    DefenseCancelDelay: 0
+    MoveCancelDelay: 0.16
+    ChainWindowOpen: 0.38
     Damage: 10
     LungeDistance: 0.6
     HitboxCenter: {x: 0, y: 0.9, z: 1}
@@ -27,8 +29,10 @@ MonoBehaviour:
   - Name: Slash 2
     Startup: 0.18
     Active: 0.1
-    Recovery: 0.42
-    ChainWindowOpen: 0.42
+    Recovery: 0.3
+    DefenseCancelDelay: 0
+    MoveCancelDelay: 0.16
+    ChainWindowOpen: 0.36
     Damage: 12
     LungeDistance: 0.6
     HitboxCenter: {x: 0, y: 0.9, z: 1}
@@ -38,7 +42,9 @@ MonoBehaviour:
   - Name: Finisher
     Startup: 0.3
     Active: 0.14
-    Recovery: 0.56
+    Recovery: 0.3
+    DefenseCancelDelay: 0
+    MoveCancelDelay: 0.16
     ChainWindowOpen: 1
     Damage: 20
     LungeDistance: 1

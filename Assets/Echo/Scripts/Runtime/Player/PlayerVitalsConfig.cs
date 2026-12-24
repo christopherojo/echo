@@ -72,5 +72,8 @@ namespace Echo.Player
 
         [Tooltip("Hit stop on a successful parry, for both the player and the attacker (s).")]
         [Min(0f)] public float ParryHitStop = 0.08f;
+
+        [Tooltip("A parry pressed this soon before the player can parry is remembered and fires as soon as they can (s).")]
+        [Min(0f)] public float ParryBufferTime = 0.15f;
     }
 }

@@ -342,5 +342,79 @@ namespace Echo.Tests.EditMode
 
             Assert.That(highestStep, Is.EqualTo(_config.Steps.Length - 1));
         }
+
+        [Test]
+        public void CanDefenseCancel_OnlyAfterHitLands()
+        {
+            Press();
+            Assert.That(_combo.CanDefenseCancel, Is.False, "Wind-up stays committed.");
+
+            WaitUntilElapsed(Step(0).Startup + Step(0).Active * 0.5f);
+            Assert.That(_combo.CanDefenseCancel, Is.False, "Active strike stays committed.");
+
+            WaitUntilElapsed(Step(0).ActiveEnd + 0.01f);
+            Assert.That(_combo.CanDefenseCancel, Is.True, "Recovery can be broken by a roll or parry.");
+        }
+
+        [Test]
+        public void MoveInput_EndsLateRecoverySooner_ButNeverWindupOrDroppedStumble()
+        {
+            // Finisher: walking during wind-up or active does nothing; after MoveCancelDelay it ends recovery early.
+            Press();
+            WaitUntilElapsed(Step(0).ChainWindowOpen + 0.02f);
+            Press();
+            WaitUntilElapsed(Step(1).ChainWindowOpen + 0.02f);
+            Press();
+            Assume.That(_combo.StepIndex, Is.EqualTo(2));
+
+            while (_combo.IsAttacking && _combo.Elapsed < Step(2).ActiveEnd + Step(2).MoveCancelDelay - 0.02f)
+            {
+                _combo.Tick(Dt, In(move: Vector2.up));
+            }
+
+            Assert.That(_combo.IsAttacking, Is.True, "Wind-up, hit and early follow-through are not cut short by walking.");
+
+            float cancelElapsed = 0f;
+            while (_combo.IsAttacking)
+            {
+                cancelElapsed = _combo.Elapsed;
+                _combo.Tick(Dt, In(move: Vector2.up));
+            }
+
+            Assert.That(cancelElapsed, Is.LessThan(Step(2).Total - 0.05f), "Walking resumes sooner than full recovery.");
+
+            // Dropped combo stumble still blocks walk-cancel so mashing keeps its penalty.
+            Press();
+            WaitUntilElapsed(Step(0).Startup);
+            Press();
+            Assume.That(_combo.IsDropped, Is.True);
+            float stumbled = 0f;
+            while (_combo.IsAttacking)
+            {
+                stumbled = _combo.Elapsed;
+                _combo.Tick(Dt, In(move: Vector2.up));
+            }
+
+            Assert.That(stumbled, Is.GreaterThanOrEqualTo(Step(0).Total + _config.DropStumbleTime - 0.02f));
+        }
+
+        [Test]
+        public void Finisher_RemembersPressMadeSlightlyBeforeRecoveryEnds()
+        {
+            Press();
+            WaitUntilElapsed(Step(0).ChainWindowOpen + 0.02f);
+            Press();
+            WaitUntilElapsed(Step(1).ChainWindowOpen + 0.02f);
+            Press();
+            Assume.That(_combo.StepIndex, Is.EqualTo(2));
+
+            WaitUntilElapsed(Step(2).Total - _config.EarlyPressBuffer * 0.5f);
+            Press();
+            Assert.That(_combo.StepIndex, Is.EqualTo(2), "Waits for finisher recovery to end.");
+
+            Wait(_config.EarlyPressBuffer);
+            Assert.That(_combo.IsAttacking, Is.True, "Buffered press started the next swing.");
+            Assert.That(_combo.StepIndex, Is.EqualTo(0), "Starts a fresh combo.");
+        }
     }
 }

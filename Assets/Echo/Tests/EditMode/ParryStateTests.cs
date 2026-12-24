@@ -75,6 +75,25 @@ namespace Echo.Tests.EditMode
             _parry.Cancel();
 
             Assert.That(_parry.IsBusy, Is.False);
+            Assert.That(_parry.HasBufferedPress, Is.False);
+        }
+
+        [Test]
+        public void BufferPress_RemembersPressForWindow_AndClearsOnStart()
+        {
+            _parry.BufferPress();
+            Assert.That(_parry.HasBufferedPress, Is.True);
+
+            _parry.Tick(_config.ParryBufferTime * 0.5f);
+            Assert.That(_parry.HasBufferedPress, Is.True);
+
+            Assert.That(_parry.TryStart(), Is.True);
+            Assert.That(_parry.HasBufferedPress, Is.False, "Starting parry consumes the buffer.");
+
+            _parry.Cancel();
+            _parry.BufferPress();
+            _parry.Tick(_config.ParryBufferTime + Dt);
+            Assert.That(_parry.HasBufferedPress, Is.False, "Buffer expires after its window.");
         }
     }
 }

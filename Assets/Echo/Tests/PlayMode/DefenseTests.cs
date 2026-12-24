@@ -150,5 +150,53 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(_player.IsRolling, Is.True);
         }
+
+        [UnityTest]
+        public IEnumerator Roll_BreaksOffHeavyRecovery_AndRemembersEarlyPress()
+        {
+            yield return LoadTraining();
+            yield return Tap(_keyboard.kKey);
+            Assume.That(_player.CurrentAttack, Is.EqualTo(AttackKind.Heavy));
+
+            // Press roll slightly before the active hit finishes; it must wait through the hit, then roll at once.
+            yield return new WaitForSeconds(0.26f);
+            Assume.That(_player.IsAttacking, Is.True);
+            yield return Tap(_keyboard.leftShiftKey);
+
+            yield return WaitUntil(() => _player.IsRolling, 0.3f, "Buffered roll breaks off heavy recovery once hit lands.");
+            Assert.That(_player.IsAttacking, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Parry_BreaksOffHeavyRecovery_AndRemembersEarlyPress()
+        {
+            yield return LoadTraining();
+            yield return Tap(_keyboard.kKey);
+            Assume.That(_player.CurrentAttack, Is.EqualTo(AttackKind.Heavy));
+
+            yield return new WaitForSeconds(0.26f);
+            Assume.That(_player.IsAttacking, Is.True);
+            yield return Tap(_keyboard.lKey);
+
+            yield return WaitUntil(() => _player.Parry.Phase == ParryPhase.Active, 0.3f, "Buffered parry breaks off heavy recovery once hit lands.");
+            Assert.That(_player.IsAttacking, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator Walking_ResumesSoonerAfterHeavyHit()
+        {
+            yield return LoadTraining();
+            Vector3 start = _player.transform.position;
+            yield return Tap(_keyboard.kKey);
+            Assume.That(_player.CurrentAttack, Is.EqualTo(AttackKind.Heavy));
+
+            // Hold forward throughout; movement should return well before the old 0.95 s lock.
+            Press(_keyboard.wKey, queueEventOnly: true);
+            yield return new WaitForSeconds(0.65f);
+            Release(_keyboard.wKey, queueEventOnly: true);
+
+            Assert.That(_player.IsAttacking, Is.False, "Walking cancelled late recovery.");
+            Assert.That(_player.transform.position.z - start.z, Is.GreaterThan(1.4f), "Player already walked onward.");
+        }
     }
 }

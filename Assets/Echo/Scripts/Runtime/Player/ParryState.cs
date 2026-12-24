@@ -22,6 +22,7 @@ namespace Echo.Player
     {
         readonly PlayerVitalsConfig _config;
         float _timer;
+        float _bufferTimer;
 
         public ParryState(PlayerVitalsConfig config)
         {
@@ -36,6 +37,14 @@ namespace Echo.Player
         /// <summary>The last parry caught a hit (stays true through its recovery).</summary>
         public bool Succeeded { get; private set; }
 
+        /// <summary>True while a recent parry press is waiting for the player to become free.</summary>
+        public bool HasBufferedPress => _bufferTimer > 0f;
+
+        public void BufferPress()
+        {
+            _bufferTimer = _config.ParryBufferTime;
+        }
+
         public bool TryStart()
         {
             if (IsBusy)
@@ -46,11 +55,13 @@ namespace Echo.Player
             Phase = ParryPhase.Active;
             Succeeded = false;
             _timer = _config.ParryWindow;
+            _bufferTimer = 0f;
             return true;
         }
 
         public void Tick(float deltaTime)
         {
+            _bufferTimer = Mathf.Max(0f, _bufferTimer - deltaTime);
             if (!IsBusy)
             {
                 return;
@@ -98,6 +109,7 @@ namespace Echo.Player
         {
             Phase = ParryPhase.Idle;
             _timer = 0f;
+            _bufferTimer = 0f;
         }
     }
 }

@@ -195,6 +195,10 @@ namespace Echo.Combat
 
         public bool IsHitboxActive => Phase == AttackPhase.Active;
 
+        /// <summary>True once the hit has landed and a roll or parry may break off the rest of the recovery.</summary>
+        public bool CanDefenseCancel => IsAttacking && !_charging && !IsPlunging
+            && Phase == AttackPhase.Recovery && Elapsed >= _step.ActiveEnd + _step.DefenseCancelDelay;
+
         /// <summary>
         /// True if a swing's active window overlapped the last tick, even if the tick was long enough to skip over it.
         /// Hit detection should use this rather than <see cref="IsHitboxActive"/> so no swing can miss at low frame rates.
@@ -365,12 +369,24 @@ namespace Echo.Combat
                 // Landing cuts an aerial attack's recovery short.
                 EndSwing();
             }
-            else if (_queued != AttackKind.None && Elapsed >= _step.ChainWindowOpen)
+            else if (_queued != AttackKind.None && !IsFinalStep && Elapsed >= _step.ChainWindowOpen)
             {
                 StartChained(_queued, input);
             }
             else if (Elapsed >= _step.Total + (_dropped ? _config.DropStumbleTime : 0f))
             {
+                AttackKind queued = IsFinalStep ? _queued : AttackKind.None;
+                EndSwing();
+                if (queued != AttackKind.None)
+                {
+                    StartFromIdle(queued, input);
+                }
+            }
+            else if (!_dropped && _queued == AttackKind.None && _step.MoveCancelDelay > 0f && input.IsGrounded
+                && Phase == AttackPhase.Recovery && Elapsed >= _step.ActiveEnd + _step.MoveCancelDelay
+                && input.Move.magnitude >= _config.AttackInputDeadzone)
+            {
+                // Walking out of late recovery returns control sooner while keeping wind-up and hit impact intact.
                 EndSwing();
             }
         }
@@ -461,8 +477,20 @@ namespace Echo.Combat
                 return;
             }
 
-            if (IsFinalStep || _dropped || _queued != AttackKind.None)
+            if (_dropped || _queued != AttackKind.None)
             {
+                return;
+            }
+
+            if (IsFinalStep)
+            {
+                // A press made slightly before a finisher or heavy ends is remembered and starts a fresh swing on finish.
+                if (!_charging && !IsPlunging && Phase == AttackPhase.Recovery
+                    && Elapsed >= _step.Total - _config.EarlyPressBuffer)
+                {
+                    _queued = button;
+                }
+
                 return;
             }
 

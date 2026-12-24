@@ -32,6 +32,15 @@ namespace Echo.Player
         /// <summary>0 at the start of a roll to 1 at its end; 0 when not rolling.</summary>
         public float RollProgress => IsRolling ? Mathf.Clamp01(_rollElapsed / _config.RollDuration) : 0f;
 
+        /// <summary>True while a recent dodge press is waiting for the player to become free to roll.</summary>
+        public bool HasBufferedRoll => _rollBufferTimer > 0f;
+
+        /// <summary>Remembers a dodge press so it can fire as soon as an attack or landing lets go.</summary>
+        public void BufferRoll()
+        {
+            _rollBufferTimer = _config.RollBufferTime;
+        }
+
         public Vector3 Tick(in MotorInput input, float deltaTime)
         {
             MovementConfig c = _config;
@@ -130,6 +139,8 @@ namespace Echo.Player
             CancelRoll();
             Velocity = Vector3.zero;
             _jumpAscending = false;
+            _rollBufferTimer = 0f;
+            _jumpBufferTimer = 0f;
         }
 
         /// <summary>Sets vertical speed directly (e.g. the small hop of an aerial attack). Cancels the jump's variable height.</summary>
