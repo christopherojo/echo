@@ -24,16 +24,22 @@ namespace Echo.Tests.PlayMode
         Keyboard _keyboard;
         Gamepad _gamepad;
         PlayerJoinManager _manager;
+        GameSettings _savedSettings;
 
         public override void Setup()
         {
             base.Setup();
+            _savedSettings = SettingsService.Current.Clone();
+            GameSettings autoReturn = _savedSettings.Clone();
+            autoReturn.AutoReturnOnDown = true;
+            SettingsService.Set(autoReturn);
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         }
 
         public override void TearDown()
         {
+            SettingsService.Set(_savedSettings);
             foreach (GameObject item in _created)
             {
                 if (item != null)
