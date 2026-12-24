@@ -379,6 +379,8 @@ namespace Echo.Editor
             Color warmLantern = new Color(1.5f, 0.94f, 0.46f);
             (string Name, Vector3 At, float Reach)[] pools =
             {
+                ("Orchard Entry Lantern W", new Vector3(8.65f, 1.7f, 154f), 8f),
+                ("Orchard Entry Lantern E", new Vector3(17.35f, 1.7f, 154f), 8f),
                 ("Orchard Wall Lantern SW", new Vector3(5.2f, 1.5f, 164f), 8f),
                 ("Orchard Wall Lantern SE", new Vector3(20.8f, 1.5f, 164f), 8f),
                 ("Orchard Wall Lantern NW", new Vector3(5.2f, 1.5f, 179f), 8f),
