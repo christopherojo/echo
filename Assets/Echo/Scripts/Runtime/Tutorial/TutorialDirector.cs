@@ -115,6 +115,8 @@ namespace Echo.Tutorial
             {
                 _hint.Show("");
             }
+
+            ExpandedMechanicsTrials.AttachIfAwakening(this, _joinManager, _hint);
         }
 
         void Update()
