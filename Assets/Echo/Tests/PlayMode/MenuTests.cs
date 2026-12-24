@@ -236,18 +236,22 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Pause_StageStatsButton_AndTabToggle_ShowLiveStageStatsAnytime()
+        public IEnumerator Pause_StageStatsButton_AndQuickStatsToggle_ShowLiveStageStatsWithoutTabCollision()
         {
             yield return Load(SceneNames.Awakening);
             var pause = Object.FindAnyObjectByType<PauseMenu>();
             Assert.That(pause.IsStatsOverlayOpen, Is.False);
 
-            // Tab toggles non-blocking live mid-stage stats HUD.
+            // Tab belongs to ProgressionHud, so Tab must NOT open Quick Stage Stats.
             yield return Tap(_keyboard.tabKey);
-            Assert.That(pause.IsStatsOverlayOpen, Is.True, "Tab opens live Stage Stats HUD.");
+            Assert.That(pause.IsStatsOverlayOpen, Is.False, "Tab must remain reserved for ProgressionHud.");
+
+            // I (Keyboard) and L3 (Gamepad leftStickButton) toggle the centered non-blocking live Stage Stats HUD.
+            yield return Tap(_keyboard.iKey);
+            Assert.That(pause.IsStatsOverlayOpen, Is.True, "I opens live Stage Stats HUD.");
             Assert.That(GamePause.IsPaused, Is.False, "Quick stats HUD does not pause gameplay.");
-            yield return Tap(_keyboard.tabKey);
-            Assert.That(pause.IsStatsOverlayOpen, Is.False, "Tab again closes live Stage Stats HUD.");
+            yield return Tap(_gamepad.leftStickButton);
+            Assert.That(pause.IsStatsOverlayOpen, Is.False, "L3 closes live Stage Stats HUD.");
 
             // Pause menu Stage Stats button opens full Stage Stats screen and Esc returns to Pause root.
             pause.Open();
@@ -258,6 +262,15 @@ namespace Echo.Tests.PlayMode
 
             yield return Tap(_keyboard.escapeKey);
             Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"));
+
+            // MenuStack J key submit works on CycleRow across Pause/Title Settings menus.
+            Click(pause.Stack, SettingsPanel.Name);
+            yield return null;
+            SettingsService.Set(new GameSettings { MasterVolume = 50 });
+            EventSystem.current.SetSelectedGameObject(pause.Stack.Current.Find("Master volume").gameObject);
+            yield return null;
+            yield return Tap(_keyboard.jKey);
+            Assert.That(SettingsService.Current.MasterVolume, Is.EqualTo(60), "J submits CycleRow in MenuStack.");
             pause.Close();
         }
     }

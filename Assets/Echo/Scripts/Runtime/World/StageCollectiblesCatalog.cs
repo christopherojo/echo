@@ -106,12 +106,14 @@ namespace Echo.World
         }
 
         /// <summary>
-        /// Resolves the authoritative collectible total for a stage: prefers the live registered count in the
-        /// scene when positive, otherwise falls back to the catalog's expected count.
+        /// Resolves the authoritative collectible total for a stage: when a live scene count is provided
+        /// (<paramref name="liveRegisteredCount"/> >= 0), trusts the live scene count directly (so stages with 0
+        /// spawned collectibles display <c>None</c> instead of fabricating missing secrets); otherwise falls back
+        /// to the catalog's expected count.
         /// </summary>
         public static int ResolveTotal(string sceneName, int liveRegisteredCount = -1)
         {
-            if (liveRegisteredCount > 0)
+            if (liveRegisteredCount >= 0)
             {
                 return liveRegisteredCount;
             }

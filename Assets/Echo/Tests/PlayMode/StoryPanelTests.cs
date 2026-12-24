@@ -159,7 +159,7 @@ namespace Echo.Tests.PlayMode
             StoryPanelOverlay overlay = StoryPanelOverlay.ShowForStage(SceneNames.Greenwood);
             Assert.That(overlay, Is.Not.Null);
             Assert.That(overlay.IsNextFocused, Is.True, "NEXT starts focused.");
-            Assert.That(overlay.CurrentCaption, Does.Contain("6 of 8"));
+            Assert.That(overlay.CurrentCaption, Does.Contain("6 of 9"));
 
             // Wait past input grace period and verify folio scale/position stay rock-steady (zero Ken Burns page jump).
             yield return new WaitForSecondsRealtime(0.3f);
@@ -241,7 +241,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(collected, Is.True);
             Assert.That(CrownProgressOverlay.IsShowing, Is.True, "Collecting CrownPiecePickup shows CrownProgressOverlay.");
             Assert.That(CrownProgressOverlay.IsShardRecovered(4), Is.True);
-            Assert.That(CrownProgressOverlay.Current.DisplayedHeadline, Does.Contain("OF 8"));
+            Assert.That(CrownProgressOverlay.Current.DisplayedHeadline, Does.Contain("OF 9"));
 
             // Wait for the CrownProgressOverlay to lock in and auto-fade cleanly (~2.4s default).
             float end = Time.realtimeSinceStartup + 3.5f;

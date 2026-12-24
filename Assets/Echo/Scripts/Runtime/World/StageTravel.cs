@@ -20,8 +20,8 @@ namespace Echo.World
     /// and waits cleanly until ready is confirmed before advancing into the next stage (optionally showing the chapter's
     /// illustrated <see cref="StoryPanelOverlay"/>).
     /// Supports full zero-mouse keyboard/gamepad navigation (<c>A/D</c>, Arrows, Stick/D-pad between <c>CHAPTER PAGE</c>
-    /// and <c>READY →</c>; <c>J/Enter/Space/A/X/Start</c> confirms) and per-player 2P Ready confirmation (<c>P1 READY ✓</c>
-    /// + <c>P2 READY ✓</c>) when two players are in the party.
+    /// and <c>READY →</c>; <c>J/Enter/Space/A/X/Start</c> confirms), same-frame StoryPanel re-open protection, and
+    /// independent per-player 2P Ready confirmation (<c>P1 READY ✓</c> + <c>P2 READY ✓</c>) with disconnect safety.
     /// </summary>
     public sealed class StageTravel : MonoBehaviour
     {
@@ -63,17 +63,15 @@ namespace Echo.World
         Image _storyBg;
         Text _storyLabel;
 
-        // 2P per-player ready state & status pips.
+        // 2P per-player ready state, per-player focus, & status pips.
         bool _twoPlayerReadyMode;
         readonly bool[] _playerReady = new bool[2];
+        readonly int[] _playerFocus = { 1, 1 }; // 0 = CHAPTER PAGE, 1 = READY -> (default)
+        readonly int[] _stickNavLatch = { 0, 0 };
         readonly List<InputDevice>[] _playerDevices = { new List<InputDevice>(), new List<InputDevice>() };
         readonly Image[] _pipBgs = new Image[2];
         readonly Text[] _pipLabels = new Text[2];
         readonly List<Image>[] _pipBorders = { new List<Image>(), new List<Image>() };
-
-        // Horizontal button focus: 0 = CHAPTER PAGE (when present), 1 = READY -> (default).
-        int _focusIndex = 1;
-        int _stickNavLatch;
 
         bool _canConfirm;
         bool _reachedDestination;
@@ -101,11 +99,11 @@ namespace Echo.World
         /// <summary>The live CHAPTER PAGE UI button on the current transition screen, if present.</summary>
         public static Button StoryButton => _current != null ? _current._storyButton : null;
 
-        /// <summary>True when the READY button currently holds keyboard/gamepad focus.</summary>
-        public static bool IsReadyButtonFocused => _current != null && _current._focusIndex == 1;
+        /// <summary>True when Player 1 currently has keyboard/gamepad focus on READY.</summary>
+        public static bool IsReadyButtonFocused => _current != null && _current._playerFocus[0] == 1;
 
-        /// <summary>True when the CHAPTER PAGE button currently holds keyboard/gamepad focus.</summary>
-        public static bool IsChapterPageFocused => _current != null && _current._storyButton != null && _current._focusIndex == 0;
+        /// <summary>True when Player 1 currently has keyboard/gamepad focus on CHAPTER PAGE.</summary>
+        public static bool IsChapterPageFocused => _current != null && _current._storyButton != null && _current._playerFocus[0] == 0;
 
         /// <summary>True when 2 players are travelling together and both must confirm Ready.</summary>
         public static bool IsTwoPlayerReadyMode => _current != null && _current._twoPlayerReadyMode;
@@ -134,8 +132,9 @@ namespace Echo.World
         }
 
         /// <summary>
-        /// Confirms Ready for the whole party (used for solo runs, clicking the single READY button with a mouse,
-        /// and single-call test helpers).
+        /// Confirms Ready for the whole party (used for solo runs and explicit test helpers).
+        /// In 2P co-op UI clicks, <see cref="OnReadyButtonClicked"/> routes through <see cref="ConfirmReady(int)"/>
+        /// so clicking with a mouse never bypasses Player 2.
         /// </summary>
         public static bool ConfirmReady()
         {
@@ -153,7 +152,7 @@ namespace Echo.World
 
         /// <summary>
         /// Confirms Ready for one specific player (<c>0</c> = Player 1, <c>1</c> = Player 2).
-        /// In 2P co-op, the transition will not advance until BOTH players have confirmed Ready.
+        /// In 2P co-op, the transition will not advance until BOTH connected players have confirmed Ready.
         /// </summary>
         public static bool ConfirmReady(int playerIndex)
         {
@@ -187,7 +186,7 @@ namespace Echo.World
             return true;
         }
 
-        /// <summary>Sets keyboard/gamepad focus directly to CHAPTER PAGE (when available) or READY.</summary>
+        /// <summary>Sets keyboard/gamepad focus directly to CHAPTER PAGE (when available) or READY for Player 1.</summary>
         public static void SetFocus(bool chapterPage)
         {
             if (_current == null)
@@ -196,9 +195,9 @@ namespace Echo.World
             }
 
             int target = chapterPage && _current._storyButton != null ? 0 : 1;
-            if (_current._focusIndex != target)
+            if (_current._playerFocus[0] != target)
             {
-                _current._focusIndex = target;
+                _current._playerFocus[0] = target;
                 MenuUi.PlaySelectSfx();
             }
         }
@@ -233,12 +232,27 @@ namespace Echo.World
             return true;
         }
 
+        void OnReadyButtonClicked()
+        {
+            if (_twoPlayerReadyMode)
+            {
+                ConfirmReady(ResolvePlayerIndexForDevice(Mouse.current));
+                return;
+            }
+
+            ConfirmReady();
+        }
+
         void CapturePartyDevices(IReadOnlyList<PlayerController> players)
         {
             _playerDevices[0].Clear();
             _playerDevices[1].Clear();
             _playerReady[0] = false;
             _playerReady[1] = false;
+            _playerFocus[0] = 1;
+            _playerFocus[1] = 1;
+            _stickNavLatch[0] = 0;
+            _stickNavLatch[1] = 0;
             _twoPlayerReadyMode = players != null && players.Count >= 2;
 
             if (players == null)
@@ -281,6 +295,12 @@ namespace Echo.World
                 return _playerReady[0];
             }
 
+            // Require at least one actual player confirmation, and every connected player must be ready.
+            if (!_playerReady[0] && !_playerReady[1])
+            {
+                return false;
+            }
+
             bool p1Ready = _playerReady[0] || !PlayerHasConnectedDevice(0);
             bool p2Ready = _playerReady[1] || !PlayerHasConnectedDevice(1);
             return p1Ready && p2Ready;
@@ -301,8 +321,7 @@ namespace Echo.World
                 }
             }
 
-            // Fallback if a freshly attached keyboard/gamepad wasn't in the initial snapshot.
-            if (device is Keyboard)
+            if (device is Keyboard || device is Mouse)
             {
                 return 0;
             }
@@ -346,8 +365,11 @@ namespace Echo.World
             _reachedDestination = false;
             _waitingForReady = false;
             _readyConfirmed = false;
-            _focusIndex = 1;
-            _stickNavLatch = 0;
+            _playerFocus[0] = 1;
+            _playerFocus[1] = 1;
+            _stickNavLatch[0] = 0;
+            _stickNavLatch[1] = 0;
+            bool wasShowingStory = false;
 
             // Never auto-advance when CardTime expires: hold at destination until Ready is confirmed (both players in 2P).
             while (!_readyConfirmed || load.progress < 0.9f)
@@ -362,11 +384,23 @@ namespace Echo.World
                 _canConfirm = canReady;
                 _waitingForReady = canReady && arrived;
 
-                if (canReady && !StoryPanelOverlay.IsShowing)
+                bool showingStory = StoryPanelOverlay.IsShowing;
+
+                // Continuously re-check 2P readiness so unplugging a partner mid-screen never softlocks.
+                if (canReady && _twoPlayerReadyMode && !_readyConfirmed && AllPlayersReady())
+                {
+                    _readyConfirmed = true;
+                }
+
+                // Skip polling on the exact frame StoryPanelOverlay closed so pressing J/Enter/Space/A/X to close
+                // CHAPTER PAGE never leaks through and re-opens StoryPanelOverlay in an infinite loop!
+                bool storyClosedThisFrame = wasShowingStory || StoryPanelOverlay.LastClosedFrame == Time.frameCount;
+                if (canReady && !showingStory && !storyClosedThisFrame && !_readyConfirmed)
                 {
                     PollNavigationAndConfirm();
                 }
 
+                wasShowingStory = showingStory || StoryPanelOverlay.IsShowing;
                 UpdateReadyVisuals(canReady, arrived, shown);
                 yield return null;
             }
@@ -422,24 +456,30 @@ namespace Echo.World
         {
             if (_storyButton != null)
             {
-                int dir = ReadHorizontalNavDirection();
-                if (dir < 0 && _focusIndex != 0)
+                int playerCount = _twoPlayerReadyMode ? 2 : 1;
+                for (int p = 0; p < playerCount; p++)
                 {
-                    _focusIndex = 0;
-                    MenuUi.PlaySelectSfx();
-                }
-                else if (dir > 0 && _focusIndex != 1)
-                {
-                    _focusIndex = 1;
-                    MenuUi.PlaySelectSfx();
+                    int dir = ReadHorizontalNavDirectionForPlayer(p);
+                    if (dir < 0 && _playerFocus[p] != 0)
+                    {
+                        _playerFocus[p] = 0;
+                        MenuUi.PlaySelectSfx();
+                    }
+                    else if (dir > 0 && _playerFocus[p] != 1)
+                    {
+                        _playerFocus[p] = 1;
+                        MenuUi.PlaySelectSfx();
+                    }
                 }
             }
             else
             {
-                _focusIndex = 1;
+                _playerFocus[0] = 1;
+                _playerFocus[1] = 1;
             }
 
-            // Check every connected device independently so P1 and P2 can confirm on the same frame too.
+            // Check every connected device independently so P1 and P2 can confirm independently on the same frame
+            // and P2 can always ready up even if P1 moved P1's cursor onto CHAPTER PAGE!
             for (int i = 0; i < InputSystem.devices.Count; i++)
             {
                 InputDevice device = InputSystem.devices[i];
@@ -448,7 +488,10 @@ namespace Echo.World
                     continue;
                 }
 
-                if (_focusIndex == 0 && _storyButton != null)
+                int owner = _twoPlayerReadyMode ? ResolvePlayerIndexForDevice(device) : 0;
+                int ownerFocus = _playerFocus[owner];
+
+                if (ownerFocus == 0 && _storyButton != null)
                 {
                     MenuUi.PlayConfirmSfx();
                     StoryPanelOverlay.ShowForStage(_scene);
@@ -457,7 +500,6 @@ namespace Echo.World
 
                 if (_twoPlayerReadyMode)
                 {
-                    int owner = ResolvePlayerIndexForDevice(device);
                     ConfirmReady(owner);
                 }
                 else
@@ -467,7 +509,7 @@ namespace Echo.World
             }
         }
 
-        int ReadHorizontalNavDirection()
+        int ReadHorizontalNavDirectionForPlayer(int playerIndex)
         {
             bool leftPressed = false;
             bool rightPressed = false;
@@ -476,6 +518,11 @@ namespace Echo.World
             for (int i = 0; i < InputSystem.devices.Count; i++)
             {
                 InputDevice device = InputSystem.devices[i];
+                if (_twoPlayerReadyMode && ResolvePlayerIndexForDevice(device) != playerIndex)
+                {
+                    continue;
+                }
+
                 if (device is Keyboard keyboard)
                 {
                     if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame)
@@ -510,23 +557,23 @@ namespace Echo.World
 
             if (maxStickX < -0.55f)
             {
-                if (_stickNavLatch != -1)
+                if (_stickNavLatch[playerIndex] != -1)
                 {
-                    _stickNavLatch = -1;
+                    _stickNavLatch[playerIndex] = -1;
                     leftPressed = true;
                 }
             }
             else if (maxStickX > 0.55f)
             {
-                if (_stickNavLatch != 1)
+                if (_stickNavLatch[playerIndex] != 1)
                 {
-                    _stickNavLatch = 1;
+                    _stickNavLatch[playerIndex] = 1;
                     rightPressed = true;
                 }
             }
             else if (Mathf.Abs(maxStickX) < 0.35f)
             {
-                _stickNavLatch = 0;
+                _stickNavLatch[playerIndex] = 0;
             }
 
             if (leftPressed && !rightPressed) return -1;
@@ -589,7 +636,8 @@ namespace Echo.World
 
             float pulse = 0.5f + 0.5f * Mathf.Sin(shown * 4.6f);
             Color focusGold = Color.Lerp(GoldBorderActive, GoldBorderPulse, pulse);
-            bool readyFocused = _focusIndex == 1 || _storyButton == null;
+            bool readyFocused = _storyButton == null || _playerFocus[0] == 1 || (_twoPlayerReadyMode && _playerFocus[1] == 1);
+            bool storyFocused = _storyButton != null && (_playerFocus[0] == 0 || (_twoPlayerReadyMode && _playerFocus[1] == 0));
 
             _readyBg.color = readyFocused ? ReadyBgFocused : ReadyBgActive;
             _readyLabel.color = readyFocused ? GoldBorderPulse : IvoryText;
@@ -617,7 +665,6 @@ namespace Echo.World
 
             if (_storyButton != null && _storyBg != null)
             {
-                bool storyFocused = _focusIndex == 0;
                 _storyBg.color = storyFocused ? ReadyBgFocused : ReadyBgActive;
                 _storyLabel.color = storyFocused ? GoldBorderPulse : IvoryText;
                 SetBorderStyle(_storyBorders, storyFocused ? focusGold : GoldBorderMuted, storyFocused ? 3.5f : 1.5f);
@@ -818,7 +865,7 @@ namespace Echo.World
             colors.selectedColor = colors.highlightedColor;
             colors.disabledColor = new Color(0.75f, 0.75f, 0.78f, 0.85f);
             _readyButton.colors = colors;
-            _readyButton.onClick.AddListener(() => ConfirmReady());
+            _readyButton.onClick.AddListener(OnReadyButtonClicked);
             go.AddComponent<HoverFocusRelay>().Init(() => SetFocus(chapterPage: false));
 
             _readyLabel = Child<Text>("Label", go.transform);

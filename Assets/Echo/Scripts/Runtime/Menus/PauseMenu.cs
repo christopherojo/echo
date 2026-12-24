@@ -3,7 +3,6 @@ using Echo.Session;
 using Echo.UI;
 using Echo.World;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -11,13 +10,15 @@ using UnityEngine.UI;
 namespace Echo.Menus
 {
     /// <summary>
-    /// In-game pause menu with full keyboard/gamepad navigation (including Attack confirm <c>J</c> / Gamepad <c>X</c>),
-    /// an on-demand <c>Stage Stats</c> screen inside the pause menu, and an optional live <c>Tab</c> stats overlay
-    /// toggle so players can inspect live stage stats anytime mid-run.
+    /// In-game pause menu with full keyboard/gamepad navigation (including Attack confirm <c>J</c> / Gamepad <c>X</c>
+    /// via <see cref="MenuStack"/>), an on-demand <c>Stage Stats</c> screen inside the pause menu, and a non-blocking
+    /// centered live Stage Stats HUD toggle bound to <c>I</c> (Keyboard) / <c>L3</c> (Gamepad left-stick click) so it
+    /// never collides with <see cref="ProgressionHud"/>'s <c>Tab</c> / <c>D-pad Down</c> upgrade drawer.
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour
     {
         public const string StageStatsLabel = "Stage Stats";
+        const float QuickStatsRefreshInterval = 0.25f;
         static readonly Color Background = new Color(0f, 0f, 0f, 0.75f);
 
         [SerializeField] PlayerJoinManager _joinManager;
@@ -28,6 +29,7 @@ namespace Echo.Menus
         MenuPanel _statsPanel;
         RectTransform _statsCardHolder;
         GameObject _quickStatsOverlay;
+        float _quickStatsRefreshTimer;
 
         public bool IsOpen => GamePause.IsPaused;
         public bool IsStatsOverlayOpen => _quickStatsOverlay != null && _quickStatsOverlay.activeSelf;
@@ -73,9 +75,19 @@ namespace Echo.Menus
             bool pausePressed = AnyPlayerPressedPause();
             if (!GamePause.IsPaused)
             {
-                if (FreshTabPress())
+                if (FreshQuickStatsTogglePress())
                 {
                     ToggleStatsOverlay();
+                }
+
+                if (IsStatsOverlayOpen)
+                {
+                    _quickStatsRefreshTimer += Time.unscaledDeltaTime;
+                    if (_quickStatsRefreshTimer >= QuickStatsRefreshInterval)
+                    {
+                        _quickStatsRefreshTimer = 0f;
+                        RebuildQuickStatsCard();
+                    }
                 }
 
                 if (pausePressed)
@@ -99,12 +111,6 @@ namespace Echo.Menus
             }
 
             _stack.Tick();
-
-            // Support Attack (J / Gamepad X) as zero-mouse menu confirm alongside Enter / Space / Gamepad A.
-            if (FreshAttackConfirmPress())
-            {
-                InvokeSelectedButton();
-            }
         }
 
         void OnDestroy()
@@ -138,7 +144,7 @@ namespace Echo.Menus
             _stack.Push(_statsPanel);
         }
 
-        /// <summary>Toggles the non-blocking live mid-stage Stats HUD overlay (Tab shortcut).</summary>
+        /// <summary>Toggles the non-blocking centered live mid-stage Stats HUD overlay (<c>I</c> / <c>L3</c>).</summary>
         public void ToggleStatsOverlay()
         {
             if (IsStatsOverlayOpen)
@@ -167,7 +173,8 @@ namespace Echo.Menus
             rootRect.offsetMin = Vector2.zero;
             rootRect.offsetMax = Vector2.zero;
 
-            StageSummaryPanel.Build(_quickStatsOverlay.transform, snapshot, SceneManager.GetActiveScene().name, GoldenHareTracker.TotalInStage);
+            _quickStatsRefreshTimer = 0f;
+            RebuildQuickStatsCard();
         }
 
         public void HideQuickStatsOverlay()
@@ -176,6 +183,39 @@ namespace Echo.Menus
             {
                 Destroy(_quickStatsOverlay);
                 _quickStatsOverlay = null;
+            }
+
+            _quickStatsRefreshTimer = 0f;
+        }
+
+        void RebuildQuickStatsCard()
+        {
+            if (_quickStatsOverlay == null)
+            {
+                return;
+            }
+
+            for (int i = _quickStatsOverlay.transform.childCount - 1; i >= 0; i--)
+            {
+                Destroy(_quickStatsOverlay.transform.GetChild(i).gameObject);
+            }
+
+            StageStatsSnapshot snapshot = CaptureLiveSnapshot();
+            if (snapshot == null)
+            {
+                return;
+            }
+
+            // Center cleanly so it never overlaps P1/P2 health/flask bars or ProgressionHud drawers.
+            RectTransform card = StageSummaryPanel.Build(
+                _quickStatsOverlay.transform,
+                snapshot,
+                SceneManager.GetActiveScene().name,
+                GoldenHareTracker.TotalInStage);
+            if (card != null)
+            {
+                card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
+                card.anchoredPosition = new Vector2(0f, -12f);
             }
         }
 
@@ -249,49 +289,23 @@ namespace Echo.Menus
             return false;
         }
 
-        static bool FreshTabPress()
+        static bool FreshQuickStatsTogglePress()
         {
-            foreach (InputDevice device in InputSystem.devices)
+            for (int i = 0; i < InputSystem.devices.Count; i++)
             {
-                if (device is Keyboard keyboard && keyboard.tabKey.wasPressedThisFrame)
+                InputDevice device = InputSystem.devices[i];
+                if (device is Keyboard keyboard && keyboard.iKey.wasPressedThisFrame)
+                {
+                    return true;
+                }
+
+                if (device is Gamepad pad && pad.leftStickButton.wasPressedThisFrame)
                 {
                     return true;
                 }
             }
 
             return false;
-        }
-
-        static bool FreshAttackConfirmPress()
-        {
-            foreach (InputDevice device in InputSystem.devices)
-            {
-                if (device is Keyboard keyboard && keyboard.jKey.wasPressedThisFrame)
-                {
-                    return true;
-                }
-
-                if (device is Gamepad pad && pad.buttonWest.wasPressedThisFrame)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        static void InvokeSelectedButton()
-        {
-            GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-            if (selected == null || !selected.activeInHierarchy)
-            {
-                return;
-            }
-
-            if (selected.TryGetComponent(out Button button) && button.interactable)
-            {
-                button.onClick.Invoke();
-            }
         }
 
         static void LoadScene(string sceneName)

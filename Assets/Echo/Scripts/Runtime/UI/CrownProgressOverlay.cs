@@ -10,14 +10,21 @@ namespace Echo.UI
 {
     /// <summary>
     /// Atmospheric, non-blocking Crown Progress animation displayed whenever a player collects a boss's Crown Piece
-    /// (from Mill Hare or any universal <see cref="Echo.World.CrownPiecePickup"/>). Shows a sculpted golden Crown
-    /// silhouette with 8 shard slots, animates the newly recovered piece glowing and locking into its slot with a
-    /// resonant chime and post-boss memory flash, then fades cleanly back to gameplay after ~2.4 s without blocking.
+    /// (from Mill Hare or any universal <see cref="Echo.World.CrownPiecePickup"/>). Displays an illustrated sculpted
+    /// golden gothic Crown with 9 boss-shard spires, animates the newly recovered shard descending and locking into its
+    /// spire slot with a radiant starburst bloom, resonant chime, and post-boss memory flash, then fades cleanly back
+    /// to gameplay after ~2.4 s without blocking.
     /// </summary>
     public sealed class CrownProgressOverlay : MonoBehaviour
     {
-        public const int TotalCrownPieces = 8;
+        public const int TotalCrownPieces = 9;
         public const float DefaultDisplayDuration = 2.4f;
+
+        const string CrownBaseResource = "UI/Crown/CrownBase";
+        const string CrownSpireLitResource = "UI/Crown/CrownSpireLit";
+        const string CrownSpireEmptyResource = "UI/Crown/CrownSpireEmpty";
+        const string CrownShardResource = "UI/Crown/CrownShardSprite";
+        const string CrownStarburstResource = "UI/Crown/CrownStarburst";
 
         public readonly struct BossShardInfo
         {
@@ -44,56 +51,41 @@ namespace Echo.UI
             new BossShardInfo(3, SceneNames.SaltPans, "MIRROR RAY",
                 "Memory clears: a masked shadow fled north across the salt mirrors toward the peaks."),
             new BossShardInfo(4, SceneNames.BuriedPass, "CLOCKHORN RAM",
-                "Half the past returns: you were sent to warn the realms, never to betray the throne."),
+                "Memory breaks through: you were sent to warn the realms, never to betray the throne."),
             new BossShardInfo(5, SceneNames.Ashforge, "KILN PANGOLIN",
-                "Memory deepens: whoever broke the Crown knew the royal forges and lanterns by name."),
+                "Over half the past returns: whoever broke the Crown knew the royal forges by name."),
             new BossShardInfo(6, SceneNames.Fenlight, "LANTERN HERON",
                 "Memory glows: two silhouettes reflected in dusk water — you and a quiet keeper."),
             new BossShardInfo(7, SceneNames.Greenwood, "BELFRY STAG",
-                "Memory nears whole: eight wardens once sang beneath the cedar belfries in peace."),
+                "Memory nears whole: nine wardens once stood beneath the cedar belfries in peace."),
             new BossShardInfo(8, SceneNames.LostValley, "VALLEY HOUNDS",
-                "Every memory returns: the Lantern Keeper broke the Crown to freeze the realm in echo."),
+                "The final veil lifts: the Lantern Keeper broke the Crown to freeze the realm in echo."),
+            new BossShardInfo(9, SceneNames.OldCapital, "LANTERN KEEPER",
+                "The Crown stands whole once more — the endless echo breaks, and dawn reaches the capital."),
         };
 
-        static readonly Color32 BackdropInk = new Color32(0x05, 0x0A, 0x16, 0xD8);
-        static readonly Color32 GoldBright = new Color32(0xFF, 0xE2, 0x92, 0xFF);
+        static readonly Color32 BackdropInk = new Color32(0x05, 0x0A, 0x16, 0xDC);
+        static readonly Color32 GoldBright = new Color32(0xFF, 0xE6, 0x9A, 0xFF);
         static readonly Color32 GoldBurnished = new Color32(0xDE, 0xB7, 0x78, 0xF5);
         static readonly Color32 GoldRule = new Color32(0xDE, 0xB7, 0x78, 0xB8);
-        static readonly Color32 VioletGlow = new Color32(0xB8, 0x74, 0xFF, 0xFF);
-        static readonly Color32 EmptySlotFill = new Color32(0x1D, 0x18, 0x30, 0xC8);
-        static readonly Color32 EmptySlotBorder = new Color32(0x74, 0x67, 0x8F, 0xA8);
         static readonly Color32 IvoryText = new Color32(0xFF, 0xF3, 0xD8, 0xFF);
-        static readonly Color32 SubtitleColor = new Color32(0xE8, 0xD8, 0xB8, 0xF0);
         static readonly Color32 OutlineInk = new Color32(0x04, 0x06, 0x0E, 0xEE);
-
-        // 8 symmetrical crown spire positions (x offset, height, width) forming a regal sculpted crown silhouette.
-        static readonly (float X, float Height, float Width)[] SpireLayout =
-        {
-            (-168f, 44f, 22f),
-            (-120f, 56f, 24f),
-            (-72f, 68f, 26f),
-            (-24f, 80f, 28f),
-            (24f, 80f, 28f),
-            (72f, 68f, 26f),
-            (120f, 56f, 24f),
-            (168f, 44f, 22f),
-        };
 
         static readonly HashSet<int> RecoveredShards = new HashSet<int>();
         static CrownProgressOverlay _current;
 
         CanvasGroup _rootGroup;
-        readonly Image[] _slotFills = new Image[TotalCrownPieces];
-        readonly Image[] _slotGems = new Image[TotalCrownPieces];
+        readonly RawImage[] _spireImages = new RawImage[TotalCrownPieces];
         RectTransform _incomingShard;
-        Image _incomingGlow;
-        Image _lockBurstRing;
+        RawImage _starburstImage;
+        Texture2D _spireLitTex;
         Text _headline;
         Text _guardianText;
         Text _memoryText;
 
         int _targetSlotIndex;
         Vector2 _targetSlotPos;
+        float _targetSlotAngle;
         float _duration;
         float _elapsed;
         bool _lockedIn;
@@ -106,10 +98,10 @@ namespace Echo.UI
         /// <summary>Currently active overlay instance, if any.</summary>
         public static CrownProgressOverlay Current => _current;
 
-        /// <summary>Total distinct Crown Pieces recovered in the current play session (0..8).</summary>
+        /// <summary>Total distinct Crown Pieces recovered in the current play session (0..9).</summary>
         public static int RecoveredCount => RecoveredShards.Count;
 
-        /// <summary>All 8 boss shard entries in campaign order.</summary>
+        /// <summary>All 9 boss shard entries in campaign order.</summary>
         public static IReadOnlyList<BossShardInfo> AllShards => ShardCatalog;
 
         public int DisplayedShardNumber => _targetSlotIndex + 1;
@@ -142,7 +134,7 @@ namespace Echo.UI
             DismissImmediate();
         }
 
-        /// <summary>True if shard <paramref name="shardNumber"/> (1..8) has been recovered.</summary>
+        /// <summary>True if shard <paramref name="shardNumber"/> (1..9) has been recovered.</summary>
         public static bool IsShardRecovered(int shardNumber) => RecoveredShards.Contains(shardNumber);
 
         /// <summary>Resets recovered shard state (for fresh journeys and tests).</summary>
@@ -152,14 +144,14 @@ namespace Echo.UI
             DismissImmediate();
         }
 
-        /// <summary>Looks up the canonical shard metadata for a 1-based shard number (1..8).</summary>
+        /// <summary>Looks up the canonical shard metadata for a 1-based shard number (1..9).</summary>
         public static BossShardInfo InfoForShard(int shardNumber)
         {
             int clamped = Mathf.Clamp(shardNumber, 1, ShardCatalog.Length);
             return ShardCatalog[clamped - 1];
         }
 
-        /// <summary>Looks up the canonical shard metadata for a stage scene name, or falls back to shard 1.</summary>
+        /// <summary>Looks up the canonical shard metadata for a stage scene name.</summary>
         public static bool TryInfoForScene(string sceneName, out BossShardInfo info)
         {
             if (!string.IsNullOrEmpty(sceneName))
@@ -172,16 +164,6 @@ namespace Echo.UI
                         return true;
                     }
                 }
-
-                if (string.Equals(sceneName, SceneNames.OldCapital, StringComparison.Ordinal))
-                {
-                    info = new BossShardInfo(
-                        TotalCrownPieces,
-                        SceneNames.OldCapital,
-                        "LANTERN KEEPER",
-                        "The Crown stands whole once more — the endless echo breaks, and dawn reaches the capital.");
-                    return true;
-                }
             }
 
             info = ShardCatalog[0];
@@ -189,7 +171,7 @@ namespace Echo.UI
         }
 
         /// <summary>
-        /// Records recovery of <paramref name="shardNumber"/> (1..8) and plays the sleek Crown Progress Animation.
+        /// Records recovery of <paramref name="shardNumber"/> (1..9) and plays the illustrated Crown Progress Animation.
         /// Non-blocking and auto-fades cleanly after <paramref name="displayDuration"/> seconds.
         /// </summary>
         public static CrownProgressOverlay ShowShardRecovered(
@@ -290,10 +272,9 @@ namespace Echo.UI
 
             float fadeInEnd = Mathf.Min(0.24f, _duration * 0.14f);
             float approachEnd = Mathf.Min(0.50f, _duration * 0.26f);
-            float lockFlashEnd = Mathf.Min(0.95f, _duration * 0.45f);
+            float lockFlashEnd = Mathf.Min(1.05f, _duration * 0.48f);
             float fadeOutStart = Mathf.Max(lockFlashEnd + 0.25f, _duration - 0.40f);
 
-            // Fade-in & clean fade-out on root CanvasGroup.
             if (_rootGroup != null)
             {
                 if (_elapsed < fadeInEnd)
@@ -311,21 +292,22 @@ namespace Echo.UI
                 }
             }
 
-            // Phase 1: Radiant shard glides smoothly down into its exact Crown spire slot.
+            // Phase 1: Sculpted glowing Crown Shard glides gracefully into its exact spire socket.
             if (_elapsed < approachEnd)
             {
                 float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_elapsed / Mathf.Max(0.01f, approachEnd)));
                 if (_incomingShard != null)
                 {
                     _incomingShard.gameObject.SetActive(true);
-                    _incomingShard.anchoredPosition = Vector2.Lerp(_targetSlotPos + new Vector2(0f, 96f), _targetSlotPos, t);
-                    float scale = Mathf.Lerp(1.38f, 1.05f, t);
+                    _incomingShard.anchoredPosition = Vector2.Lerp(_targetSlotPos + new Vector2(0f, 92f), _targetSlotPos, t);
+                    float scale = Mathf.Lerp(1.42f, 1.04f, t);
                     _incomingShard.localScale = new Vector3(scale, scale, 1f);
+                    _incomingShard.localEulerAngles = new Vector3(0f, 0f, Mathf.Lerp(0f, _targetSlotAngle, t));
                 }
             }
             else
             {
-                // Phase 2: Lock-in snap with chime & golden-violet bloom ring.
+                // Phase 2: Lock-in snap with crystalline chime, starburst halo & metallic bounce.
                 if (!_lockedIn)
                 {
                     _lockedIn = true;
@@ -334,33 +316,35 @@ namespace Echo.UI
                         _incomingShard.gameObject.SetActive(false);
                     }
 
-                    if (_slotFills[_targetSlotIndex] != null)
+                    RawImage targetSpire = _spireImages[_targetSlotIndex];
+                    if (targetSpire != null)
                     {
-                        _slotFills[_targetSlotIndex].color = GoldBright;
-                    }
+                        if (_spireLitTex != null)
+                        {
+                            targetSpire.texture = _spireLitTex;
+                        }
 
-                    if (_slotGems[_targetSlotIndex] != null)
-                    {
-                        _slotGems[_targetSlotIndex].color = VioletGlow;
+                        targetSpire.color = Color.white;
                     }
 
                     SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.72f, pitchJitter: 0.02f, cooldown: 0.05f);
                 }
 
                 float flashT = Mathf.Clamp01((_elapsed - approachEnd) / Mathf.Max(0.01f, lockFlashEnd - approachEnd));
-                if (_slotFills[_targetSlotIndex] != null)
+                RawImage spire = _spireImages[_targetSlotIndex];
+                if (spire != null)
                 {
-                    float bounce = 1f + 0.28f * Mathf.Sin(flashT * Mathf.PI) * (1f - flashT);
-                    _slotFills[_targetSlotIndex].rectTransform.localScale = new Vector3(bounce, bounce, 1f);
-                    _slotFills[_targetSlotIndex].color = Color.Lerp(GoldBright, GoldBurnished, flashT * 0.45f);
+                    float bounce = 1f + 0.30f * Mathf.Sin(flashT * Mathf.PI) * (1f - flashT);
+                    spire.rectTransform.localScale = new Vector3(bounce, bounce, 1f);
                 }
 
-                if (_lockBurstRing != null)
+                if (_starburstImage != null)
                 {
-                    _lockBurstRing.gameObject.SetActive(flashT < 1f);
-                    float ringScale = Mathf.Lerp(0.55f, 2.35f, flashT);
-                    _lockBurstRing.rectTransform.localScale = new Vector3(ringScale, ringScale, 1f);
-                    _lockBurstRing.color = new Color(1f, 0.88f, 0.56f, (1f - flashT) * 0.82f);
+                    _starburstImage.gameObject.SetActive(flashT < 1f);
+                    float ringScale = Mathf.Lerp(0.45f, 1.85f, flashT);
+                    _starburstImage.rectTransform.localScale = new Vector3(ringScale, ringScale, 1f);
+                    _starburstImage.rectTransform.localEulerAngles = new Vector3(0f, 0f, flashT * 42f);
+                    _starburstImage.color = new Color(1f, 0.94f, 0.76f, (1f - flashT) * 0.92f);
                 }
             }
 
@@ -404,13 +388,18 @@ namespace Echo.UI
             _rootGroup.interactable = false;
 
             Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            Texture2D crownBaseTex = Resources.Load<Texture2D>(CrownBaseResource);
+            _spireLitTex = Resources.Load<Texture2D>(CrownSpireLitResource);
+            Texture2D spireEmptyTex = Resources.Load<Texture2D>(CrownSpireEmptyResource);
+            Texture2D shardTex = Resources.Load<Texture2D>(CrownShardResource);
+            Texture2D starburstTex = Resources.Load<Texture2D>(CrownStarburstResource);
 
             // Sleek centered-upper editorial ribbon card (non-blocking).
             Image card = CreateImage("Crown Progress Card", transform, BackdropInk);
             RectTransform cardRect = card.rectTransform;
-            cardRect.anchorMin = cardRect.anchorMax = cardRect.pivot = new Vector2(0.5f, 0.78f);
+            cardRect.anchorMin = cardRect.anchorMax = cardRect.pivot = new Vector2(0.5f, 0.76f);
             cardRect.anchoredPosition = Vector2.zero;
-            cardRect.sizeDelta = new Vector2(820f, 276f);
+            cardRect.sizeDelta = new Vector2(840f, 304f);
 
             AddRule(card.transform, "Top Gold Rule", GoldBurnished, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 2.5f));
             AddRule(card.transform, "Bottom Gold Rule", GoldBurnished, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 2.5f));
@@ -419,93 +408,72 @@ namespace Echo.UI
             AddCrest(card.transform, "Crest TL", new Vector2(0f, 1f), new Vector2(12f, -12f));
             AddCrest(card.transform, "Crest TR", new Vector2(1f, 1f), new Vector2(-12f, -12f));
 
-            // Sculpted Crown diagram container.
+            // Sculpted illustrated 9-spire gothic Crown container.
             var crownGo = new GameObject("Crown Diagram", typeof(RectTransform));
             crownGo.transform.SetParent(card.transform, false);
             var crownRect = (RectTransform)crownGo.transform;
             crownRect.anchorMin = crownRect.anchorMax = crownRect.pivot = new Vector2(0.5f, 1f);
-            crownRect.anchoredPosition = new Vector2(0f, -108f);
-            crownRect.sizeDelta = new Vector2(440f, 112f);
+            crownRect.anchoredPosition = new Vector2(0f, -140f);
+            crownRect.sizeDelta = new Vector2(520f, 140f);
 
-            // Crown base circlet band.
-            Image band = CreateImage("Crown Circlet Band", crownRect, GoldBurnished);
-            RectTransform bandRect = band.rectTransform;
-            bandRect.anchorMin = bandRect.anchorMax = bandRect.pivot = new Vector2(0.5f, 0f);
-            bandRect.anchoredPosition = new Vector2(0f, 10f);
-            bandRect.sizeDelta = new Vector2(396f, 16f);
-
-            Image bandTrim = CreateImage("Crown Circlet Trim", band.transform, GoldBright);
-            RectTransform trimRect = bandTrim.rectTransform;
-            trimRect.anchorMin = new Vector2(0f, 1f);
-            trimRect.anchorMax = new Vector2(1f, 1f);
-            trimRect.pivot = new Vector2(0.5f, 1f);
-            trimRect.anchoredPosition = Vector2.zero;
-            trimRect.sizeDelta = new Vector2(0f, 2.5f);
-
-            // 8 Crown spire slots arranged symmetrically across the band.
+            // 9 symmetrical gothic spires fanning softly across the arched circlet.
+            const float halfSpan = 188f;
             for (int i = 0; i < TotalCrownPieces; i++)
             {
-                (float x, float h, float w) = SpireLayout[i];
+                float u = (i / (float)(TotalCrownPieces - 1)) * 2f - 1f; // -1 .. +1
+                float x = u * halfSpan;
+                float archDrop = (u * u) * 20f;
+                float spireHeight = 96f - 30f * Mathf.Abs(u);
+                float spireWidth = spireHeight * 0.50f;
+                float angle = -u * 10.5f;
+
                 int slotNumber = i + 1;
                 bool isTarget = i == _targetSlotIndex;
                 bool filledBefore = !isTarget ? (RecoveredShards.Contains(slotNumber) || slotNumber < shardNumber) : alreadyHad;
 
-                Image border = CreateImage($"Crown Slot {slotNumber}", crownRect, filledBefore ? GoldBurnished : EmptySlotBorder);
-                RectTransform borderRect = border.rectTransform;
-                borderRect.anchorMin = borderRect.anchorMax = borderRect.pivot = new Vector2(0.5f, 0f);
-                borderRect.anchoredPosition = new Vector2(x, 26f);
-                borderRect.sizeDelta = new Vector2(w + 4f, h + 4f);
-
-                Image fill = CreateImage("Fill", border.transform, filledBefore ? GoldBurnished : EmptySlotFill);
-                RectTransform fillRect = fill.rectTransform;
-                fillRect.anchorMin = Vector2.zero;
-                fillRect.anchorMax = Vector2.one;
-                fillRect.offsetMin = new Vector2(2f, 2f);
-                fillRect.offsetMax = new Vector2(-2f, -2f);
-                _slotFills[i] = fill;
-
-                // Faceted diamond crown tip gem on each spire.
-                Image gem = CreateImage("Gem", border.transform, filledBefore ? VioletGlow : EmptySlotBorder);
-                RectTransform gemRect = gem.rectTransform;
-                gemRect.anchorMin = gemRect.anchorMax = new Vector2(0.5f, 1f);
-                gemRect.pivot = new Vector2(0.5f, 0.5f);
-                gemRect.anchoredPosition = new Vector2(0f, 3f);
-                gemRect.sizeDelta = new Vector2(10f, 10f);
-                gemRect.localEulerAngles = new Vector3(0f, 0f, 45f);
-                _slotGems[i] = gem;
+                RawImage spire = CreateRawImage($"Crown Spire {slotNumber}", crownRect, filledBefore ? _spireLitTex : spireEmptyTex);
+                spire.color = filledBefore ? Color.white : new Color(0.90f, 0.88f, 0.98f, 0.92f);
+                RectTransform sRt = spire.rectTransform;
+                sRt.anchorMin = sRt.anchorMax = new Vector2(0.5f, 0f);
+                sRt.pivot = new Vector2(0.5f, 0.08f);
+                sRt.anchoredPosition = new Vector2(x, 42f - archDrop);
+                sRt.sizeDelta = new Vector2(spireWidth, spireHeight);
+                sRt.localEulerAngles = new Vector3(0f, 0f, angle);
+                _spireImages[i] = spire;
 
                 if (isTarget)
                 {
-                    _targetSlotPos = new Vector2(x, 26f + h * 0.5f);
+                    _targetSlotPos = new Vector2(x, 42f - archDrop);
+                    _targetSlotAngle = angle;
                 }
             }
 
-            // Lock-in expanding flash ring centered on the target slot.
-            _lockBurstRing = CreateImage("Lock Burst Ring", crownRect, new Color(1f, 0.9f, 0.6f, 0f));
-            RectTransform ringRect = _lockBurstRing.rectTransform;
-            ringRect.anchorMin = ringRect.anchorMax = ringRect.pivot = new Vector2(0.5f, 0f);
-            ringRect.anchoredPosition = _targetSlotPos;
-            ringRect.sizeDelta = new Vector2(46f, 46f);
-            ringRect.localEulerAngles = new Vector3(0f, 0f, 45f);
-            _lockBurstRing.gameObject.SetActive(false);
+            // Ornate curved metallic golden CrownBase circlet layered in front of spire bases.
+            RawImage bandImg = CreateRawImage("Crown Circlet Base", crownRect, crownBaseTex);
+            bandImg.color = Color.white;
+            RectTransform bandRect = bandImg.rectTransform;
+            bandRect.anchorMin = bandRect.anchorMax = bandRect.pivot = new Vector2(0.5f, 0f);
+            bandRect.anchoredPosition = new Vector2(0f, -6f);
+            bandRect.sizeDelta = new Vector2(490f, 102f);
 
-            // Descending glowing incoming shard piece.
-            Image incoming = CreateImage("Incoming Crown Piece", crownRect, GoldBright);
+            // Radiant starburst lock-in bloom centered over the target spire.
+            _starburstImage = CreateRawImage("Lock Starburst", crownRect, starburstTex);
+            RectTransform burstRt = _starburstImage.rectTransform;
+            burstRt.anchorMin = burstRt.anchorMax = burstRt.pivot = new Vector2(0.5f, 0f);
+            burstRt.anchoredPosition = _targetSlotPos + new Vector2(0f, 38f);
+            burstRt.sizeDelta = new Vector2(150f, 150f);
+            _starburstImage.gameObject.SetActive(false);
+
+            // Descending glowing sculpted Crown Shard sprite.
+            RawImage incoming = CreateRawImage("Incoming Crown Piece", crownRect, shardTex != null ? shardTex : _spireLitTex);
             _incomingShard = incoming.rectTransform;
-            _incomingShard.anchorMin = _incomingShard.anchorMax = _incomingShard.pivot = new Vector2(0.5f, 0f);
-            _incomingShard.anchoredPosition = _targetSlotPos + new Vector2(0f, 96f);
-            _incomingShard.sizeDelta = new Vector2(28f, 52f);
+            _incomingShard.anchorMin = _incomingShard.anchorMax = new Vector2(0.5f, 0f);
+            _incomingShard.pivot = new Vector2(0.5f, 0.08f);
+            _incomingShard.anchoredPosition = _targetSlotPos + new Vector2(0f, 92f);
+            _incomingShard.sizeDelta = new Vector2(74f, 102f);
 
-            _incomingGlow = CreateImage("Incoming Core", incoming.transform, VioletGlow);
-            RectTransform coreRect = _incomingGlow.rectTransform;
-            coreRect.anchorMin = coreRect.anchorMax = coreRect.pivot = new Vector2(0.5f, 0.5f);
-            coreRect.anchoredPosition = Vector2.zero;
-            coreRect.sizeDelta = new Vector2(14f, 14f);
-            coreRect.localEulerAngles = new Vector3(0f, 0f, 45f);
-
-            // Headline, guardian subtitle, and HLD-style Memory Flash caption.
-            string headlineText = shardNumber >= TotalCrownPieces && RecoveredShards.Count >= TotalCrownPieces
-                ? $"CROWN PIECE RECLAIMED  ·  {TotalCrownPieces} OF {TotalCrownPieces}"
+            string headlineText = DisplayedRecoveredCount >= TotalCrownPieces
+                ? $"THE CROWN STANDS WHOLE  ·  {TotalCrownPieces} OF {TotalCrownPieces}"
                 : $"CROWN PIECE RECLAIMED  ·  {DisplayedRecoveredCount} OF {TotalCrownPieces}";
 
             _headline = CreateText("Headline", card.transform, font, headlineText, 26, FontStyle.Bold, GoldBright, TextAnchor.MiddleCenter);
@@ -531,8 +499,8 @@ namespace Echo.UI
             memRect.anchorMin = new Vector2(0.06f, 0f);
             memRect.anchorMax = new Vector2(0.94f, 0f);
             memRect.pivot = new Vector2(0.5f, 0f);
-            memRect.anchoredPosition = new Vector2(0f, 18f);
-            memRect.sizeDelta = new Vector2(0f, 62f);
+            memRect.anchoredPosition = new Vector2(0f, 16f);
+            memRect.sizeDelta = new Vector2(0f, 64f);
         }
 
         static Image CreateImage(string name, Transform parent, Color color)
@@ -541,6 +509,16 @@ namespace Echo.UI
             go.transform.SetParent(parent, false);
             Image img = go.GetComponent<Image>();
             img.color = color;
+            img.raycastTarget = false;
+            return img;
+        }
+
+        static RawImage CreateRawImage(string name, Transform parent, Texture2D texture)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(RawImage));
+            go.transform.SetParent(parent, false);
+            RawImage img = go.GetComponent<RawImage>();
+            img.texture = texture;
             img.raycastTarget = false;
             return img;
         }

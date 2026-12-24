@@ -11,23 +11,23 @@ using UnityEngine.UI;
 namespace Echo.Tests.EditMode
 {
     /// <summary>
-    /// Verifies Wave 9 Track 2 comic story panel chapters (01-10, accurate 1..8 Crown Shard counts including Greenwood
-    /// 6->7 of 8), editorial StageSummaryPanel 2P MVP & per-stage collectibles, StageCollectiblesCatalog,
-    /// CrownProgressOverlay catalog, and SaltPans -> Highmarch / Fenlight -> Greenwood scene exit links.
+    /// Verifies all 10 illustrated comic story panel chapters (30 plates at 1280x720, accurate 0..9 Crown Shard
+    /// progression including Greenwood 6->7 of 9), illustrated CrownProgressOverlay sprites, StageCollectiblesCatalog
+    /// live-count honesty, StageSummaryPanel 2P MVP card, and SaltPans -> Highmarch / Fenlight -> Greenwood links.
     /// </summary>
     public class StoryPanelEditTests
     {
         [Test]
-        public void AllTenStoryChapters_HaveValidTitlesMemoryCountsCaptionsAndPlates()
+        public void AllTenStoryChapters_HaveValidComicPlatesTitlesMemoryCountsAndCaptions()
         {
             Assert.That(StoryPanelOverlay.AllChapters.Count, Is.EqualTo(10));
 
-            int illustratedChapters = 0;
             foreach (StoryPanelOverlay.ChapterSpec spec in StoryPanelOverlay.AllChapters)
             {
                 Assert.That(spec.StageScene, Is.Not.Null.And.Not.Empty);
                 Assert.That(spec.ChapterTitle, Is.Not.Null.And.Not.Empty);
                 Assert.That(spec.MemoryStatusLabel, Is.Not.Null.And.Not.Empty);
+                Assert.That(spec.MemoryStatusLabel, Does.Contain("OF 9"), $"{spec.StageScene} uses 9-boss Crown count.");
                 Assert.That(spec.PostBossMemoryFlash, Is.Not.Null.And.Not.Empty);
                 Assert.That(spec.Captions, Is.Not.Null.And.Length.EqualTo(3));
                 for (int c = 0; c < spec.Captions.Length; c++)
@@ -36,28 +36,22 @@ namespace Echo.Tests.EditMode
                 }
 
                 Texture2D[] plates = StoryPanelOverlay.LoadPlates(spec);
-                if (plates.Length > 0)
+                Assert.That(plates.Length, Is.EqualTo(3), $"{spec.StageScene} must load 3 genuine illustrated comic plates.");
+                for (int i = 0; i < plates.Length; i++)
                 {
-                    illustratedChapters++;
-                    Assert.That(plates.Length, Is.EqualTo(3), $"{spec.StageScene} should load 3 sequential comic plates.");
-                    for (int i = 0; i < plates.Length; i++)
-                    {
-                        Assert.That(plates[i], Is.Not.Null);
-                        Assert.That(plates[i].width, Is.GreaterThanOrEqualTo(1280), $"{spec.ResourcePrefix}_{i + 1:00} width.");
-                        Assert.That(plates[i].height, Is.GreaterThanOrEqualTo(720), $"{spec.ResourcePrefix}_{i + 1:00} height.");
-                    }
+                    Assert.That(plates[i], Is.Not.Null);
+                    Assert.That(plates[i].width, Is.GreaterThanOrEqualTo(1280), $"{spec.ResourcePrefix}_{i + 1:00} width.");
+                    Assert.That(plates[i].height, Is.GreaterThanOrEqualTo(720), $"{spec.ResourcePrefix}_{i + 1:00} height.");
                 }
             }
 
-            Assert.That(illustratedChapters, Is.EqualTo(8), "Chapters 01-08 have 3 high-res illustrated comic plates each.");
-
-            // Verify Greenwood's corrected Crown Shard count (6 of 8 held on entry, seeking 7 of 8) and 09-10 coverage.
+            // Verify Greenwood's corrected 9-boss Crown Shard count (6 of 9 held on entry, seeking 7 of 9) and 09-10 progression.
             StoryPanelOverlay.ChapterSpec greenwood = StoryPanelOverlay.FindChapter(SceneNames.Greenwood);
             Assert.That(greenwood, Is.Not.Null);
             Assert.That(greenwood.ShardsHeldOnEntry, Is.EqualTo(6));
             Assert.That(greenwood.ShardsTargetAfterStage, Is.EqualTo(7));
-            Assert.That(greenwood.MemoryStatusLabel, Does.Contain("6 OF 8"));
-            Assert.That(greenwood.Captions[2], Does.Contain("7 of 8"));
+            Assert.That(greenwood.MemoryStatusLabel, Does.Contain("6 OF 9"));
+            Assert.That(greenwood.Captions[2], Does.Contain("7 of 9"));
 
             StoryPanelOverlay.ChapterSpec lostValley = StoryPanelOverlay.FindChapter(SceneNames.LostValley);
             Assert.That(lostValley, Is.Not.Null);
@@ -67,7 +61,7 @@ namespace Echo.Tests.EditMode
             StoryPanelOverlay.ChapterSpec oldCapital = StoryPanelOverlay.FindChapter(SceneNames.OldCapital);
             Assert.That(oldCapital, Is.Not.Null);
             Assert.That(oldCapital.ShardsHeldOnEntry, Is.EqualTo(8));
-            Assert.That(oldCapital.ShardsTargetAfterStage, Is.EqualTo(8));
+            Assert.That(oldCapital.ShardsTargetAfterStage, Is.EqualTo(9));
         }
 
         [Test]
@@ -106,7 +100,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void StageCollectiblesCatalog_MapsAllTenCampaignStages_AndFormatsZeroAsNone()
+        public void StageCollectiblesCatalog_MapsAllTenCampaignStages_AndTrustsLiveZeroCount()
         {
             Assert.That(StageCollectiblesCatalog.CampaignStages.Count, Is.EqualTo(10));
             foreach (StageCollectibleInfo info in StageCollectiblesCatalog.CampaignStages)
@@ -118,15 +112,19 @@ namespace Echo.Tests.EditMode
 
             Assert.That(StageCollectiblesCatalog.ForStage(SceneNames.Awakening).ExpectedCount, Is.EqualTo(3));
             Assert.That(StageCollectiblesCatalog.ForStage(SceneNames.Arena).ExpectedCount, Is.EqualTo(0));
+            // When liveRegisteredCount == 0 in a live stage, NEVER fabricate 0 / 1!
+            Assert.That(StageCollectiblesCatalog.ResolveTotal(SceneNames.Greenwood, liveRegisteredCount: 0), Is.EqualTo(0));
+            Assert.That(StageCollectiblesCatalog.ResolveTotal(SceneNames.Greenwood, liveRegisteredCount: -1), Is.EqualTo(1));
             Assert.That(StageCollectiblesCatalog.FormatProgress(0, 0), Is.EqualTo("None"));
             Assert.That(StageCollectiblesCatalog.FormatProgress(2, 3), Is.EqualTo("2 / 3"));
         }
 
         [Test]
-        public void CrownProgressOverlay_CoversAllEightShards_AndTracksRecoveryCleanly()
+        public void CrownProgressOverlay_CoversAllNineBossShards_AndHasIllustratedCrownSprites()
         {
             CrownProgressOverlay.ResetProgress();
-            Assert.That(CrownProgressOverlay.AllShards.Count, Is.EqualTo(CrownProgressOverlay.TotalCrownPieces));
+            Assert.That(CrownProgressOverlay.TotalCrownPieces, Is.EqualTo(9));
+            Assert.That(CrownProgressOverlay.AllShards.Count, Is.EqualTo(9));
             Assert.That(CrownProgressOverlay.RecoveredCount, Is.EqualTo(0));
 
             Assert.That(CrownProgressOverlay.TryInfoForScene(SceneNames.Greenwood, out CrownProgressOverlay.BossShardInfo gw), Is.True);
@@ -136,6 +134,16 @@ namespace Echo.Tests.EditMode
             Assert.That(CrownProgressOverlay.TryInfoForScene(SceneNames.LostValley, out CrownProgressOverlay.BossShardInfo lv), Is.True);
             Assert.That(lv.ShardNumber, Is.EqualTo(8));
             Assert.That(lv.GuardianName, Is.EqualTo("VALLEY HOUNDS"));
+
+            Assert.That(CrownProgressOverlay.TryInfoForScene(SceneNames.OldCapital, out CrownProgressOverlay.BossShardInfo oc), Is.True);
+            Assert.That(oc.ShardNumber, Is.EqualTo(9));
+            Assert.That(oc.GuardianName, Is.EqualTo("LANTERN KEEPER"));
+
+            foreach (string res in new[] { "UI/Crown/CrownBase", "UI/Crown/CrownSpireLit", "UI/Crown/CrownSpireEmpty", "UI/Crown/CrownShardSprite", "UI/Crown/CrownStarburst" })
+            {
+                Texture2D tex = Resources.Load<Texture2D>(res);
+                Assert.That(tex, Is.Not.Null, $"Illustrated Crown UI sprite missing: Resources/{res}");
+            }
         }
 
         [Test]
