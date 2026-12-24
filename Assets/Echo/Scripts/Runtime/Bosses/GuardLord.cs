@@ -176,7 +176,9 @@ namespace Echo.Bosses
                 return false;
             }
 
-            _resolve.Damage(hit.Damage);
+            float beforeResolve = _resolve.Current;
+            bool disarmed = _resolve.Damage(hit.Damage);
+            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeResolve - _resolve.Current, disarmed);
             _brain.ResolveLeft = _resolve.Fraction;
             _brain.Hurt(hit.Damage);
             _reelOnHit.Hit(hit.HitStop);

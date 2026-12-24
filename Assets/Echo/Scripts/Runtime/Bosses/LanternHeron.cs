@@ -204,7 +204,9 @@ namespace Echo.Bosses
             }
 
             _counted = true;
-            _health.Damage(damage);
+            float beforeHealth = _health.Current;
+            bool folded = _health.Damage(damage);
+            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded);
             _brain.Hurt(damage);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);

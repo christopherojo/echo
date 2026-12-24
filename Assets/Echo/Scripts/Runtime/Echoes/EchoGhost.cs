@@ -156,7 +156,7 @@ namespace Echo.Echoes
             }
 
             HitInfo hit = recorded.Hit;
-            var weaker = new HitInfo(hit.Damage * _config.DamageScale, hit.Kind, hit.StepIndex, hit.Direction, hit.HitStop, hit.IsFinisher);
+            var weaker = new HitInfo(hit.Damage * _config.DamageScale, hit.Kind, hit.StepIndex, hit.Direction, hit.HitStop, hit.IsFinisher, hit.AttackerIndex);
             var hitbox = new SwingHitbox(recorded.SwingId, recorded.Center + _slide, recorded.Rotation, recorded.Size, weaker);
             hitbox.Apply(_overlaps, _hitThisSwing, out _, out _);
         }

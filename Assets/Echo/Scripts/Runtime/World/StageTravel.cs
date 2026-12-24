@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -54,7 +55,10 @@ namespace Echo.World
             _current._config = config;
             _current._scene = scene;
             _current._failed = failed;
-            _current.BuildCard(joinManager.Players);
+            StageStatsSnapshot summary = joinManager != null && joinManager.Stats != null
+                ? joinManager.Stats.Snapshot(joinManager.PartyConfig)
+                : null;
+            _current.BuildCard(joinManager.Players, summary);
             _current.StartCoroutine(_current.Travel(joinManager, shards));
             return true;
         }
@@ -173,7 +177,7 @@ namespace Echo.World
             return false;
         }
 
-        void BuildCard(IReadOnlyList<PlayerController> players)
+        void BuildCard(IReadOnlyList<PlayerController> players, StageStatsSnapshot summary)
         {
             var canvas = gameObject.AddComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -208,6 +212,11 @@ namespace Echo.World
                         _runners.Add(runner);
                     }
                 }
+            }
+
+            if (summary != null)
+            {
+                StageSummaryPanel.Build(card, summary);
             }
 
             Text title = Label("Title", card, _config.Title, 54, new Vector2(0f, 0f), new Vector2(90f, 74f), TextAnchor.LowerLeft);

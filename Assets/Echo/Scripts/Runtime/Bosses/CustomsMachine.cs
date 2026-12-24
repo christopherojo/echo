@@ -121,7 +121,9 @@ namespace Echo.Bosses
                 }
             }
 
-            _health.Damage(hit.Damage);
+            float beforeHealth = _health.Current;
+            bool defeated = _health.Damage(hit.Damage);
+            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, defeated);
             _reel.Hit(hit.HitStop);
             FloatingText.Spawn(transform.position + Vector3.up * 2.9f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
             _bar.Show(_health.Fraction);

@@ -185,7 +185,9 @@ namespace Echo.Bosses
             }
 
             _relayStruck = true;
-            _charge.Damage(hit.Damage);
+            float beforeCharge = _charge.Current;
+            bool settled = _charge.Damage(hit.Damage);
+            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeCharge - _charge.Current, settled);
             _brain.ChargeLeft = _charge.Fraction;
             _reel.Hit(hit.HitStop);
             FloatingText.Spawn(at + Vector3.up * 1f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);

@@ -137,6 +137,11 @@ namespace Echo.Player
             _partyConfig = partyConfig;
             name = $"Player {playerIndex + 1}";
             Color = partyConfig.ColorFor(playerIndex);
+            if (_combat != null)
+            {
+                _combat.PlayerIndex = playerIndex;
+            }
+
             ApplyColor(Color);
         }
 
@@ -197,11 +202,14 @@ namespace Echo.Player
 
             // Only a hit taken while committed (attacking, or recovering from a parry) staggers; a heavy blow always throws, a hook always drags.
             bool committed = hit.Drags || IsAttacking || _parry.Phase == ParryPhase.Recovering;
+            float beforeHealth = _life.Health.Current;
             HitResult result = _life.TakeHit(hit.Damage, committed, hit.Throws);
             if (result == HitResult.Ignored)
             {
                 return;
             }
+
+            StageStats.Current?.RecordDamageTaken(PlayerIndex, beforeHealth - _life.Health.Current, result == HitResult.Killed);
 
             Load = null;
             if (result == HitResult.Staggered || result == HitResult.Thrown)
@@ -532,7 +540,14 @@ namespace Echo.Player
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(damage)}", new Color(1f, 0.3f, 0.3f));
             }
 
-            if (_life.TakeFallDamage(damage) == HitResult.Killed)
+            float beforeHealth = _life.Health.Current;
+            HitResult fallResult = _life.TakeFallDamage(damage);
+            if (fallResult != HitResult.Ignored)
+            {
+                StageStats.Current?.RecordDamageTaken(PlayerIndex, beforeHealth - _life.Health.Current, fallResult == HitResult.Killed);
+            }
+
+            if (fallResult == HitResult.Killed)
             {
                 Die();
             }

@@ -32,10 +32,12 @@ namespace Echo.World
 
         readonly List<Traveller> _party = new List<Traveller>();
         StageGate _gate;
+        GameObject _endSummary;
 
         public StageGate Gate => _gate;
         public string NextScene { get => _nextScene; set => _nextScene = value; }
         public string Message => _message != null ? _message.Shown : "";
+        public bool ShowingSummary => _endSummary != null && _endSummary.activeSelf;
 
         void Awake()
         {
@@ -58,7 +60,9 @@ namespace Echo.World
 
             if (_nextScene.Length == 0)
             {
-                Say(AnyoneHere() ? _endText : "");
+                bool here = AnyoneHere();
+                Say(here ? _endText : "");
+                ShowEndSummary(here);
                 return;
             }
 
@@ -103,6 +107,34 @@ namespace Echo.World
             {
                 _message.Show(text);
             }
+        }
+
+        void ShowEndSummary(bool show)
+        {
+            if (!show)
+            {
+                if (_endSummary != null)
+                {
+                    Destroy(_endSummary);
+                    _endSummary = null;
+                }
+
+                return;
+            }
+
+            if (_endSummary != null || _joinManager == null || _joinManager.Stats == null)
+            {
+                return;
+            }
+
+            _endSummary = new GameObject("End Summary Canvas");
+            var canvas = _endSummary.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 90;
+            var scaler = _endSummary.AddComponent<UnityEngine.UI.CanvasScaler>();
+            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            StageSummaryPanel.Build(_endSummary.transform, _joinManager.Stats.Snapshot(_joinManager.PartyConfig));
         }
     }
 }
