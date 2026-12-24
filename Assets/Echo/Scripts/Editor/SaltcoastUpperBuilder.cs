@@ -381,7 +381,6 @@ namespace Echo.Editor
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Strand Checkpoint", StrandCheckpoint, 5, LevelConfigPath);
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Refuge Checkpoint", RefugeCheckpoint, 6, LevelConfigPath);
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Terrace Checkpoint", TerraceCheckpoint, 7, LevelConfigPath);
-            BuildPostCustomsBeacon(upper);
             scenery.Add(upper);
             scenery.Add(saltGate);
             scenery.Add(yardGate.transform);
@@ -573,26 +572,6 @@ namespace Echo.Editor
                 block.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
                 block.isStatic = true;
             }
-        }
-
-        /// <summary>Visible stone cairn & glowing beacon marking the checkpoint right behind CustomsMachine's gate (PT-23).</summary>
-        static void BuildPostCustomsBeacon(Transform upper)
-        {
-            Material wall = Painted("QuayWall", "e6d8c2", Folder);
-            Material glow = TideLockSceneBuilder.Glow();
-            Vector3 at = LedgeCheckpoint + new Vector3(-1.9f, 0f, 0.2f);
-            GameObject plinth = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Post-Customs Cairn", upper, wall);
-            plinth.transform.position = at + Vector3.up * 0.35f;
-            plinth.transform.localScale = new Vector3(0.7f, 0.35f, 0.7f);
-            plinth.AddComponent<CapsuleCollider>();
-            plinth.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            plinth.isStatic = true;
-
-            GameObject orb = ArenaSceneBuilder.CreateVisual(PrimitiveType.Sphere, "Post-Customs Beacon", upper, glow);
-            orb.transform.position = at + Vector3.up * 1.15f;
-            orb.transform.localScale = Vector3.one * 0.38f;
-            orb.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-            orb.isStatic = true;
         }
 
         /// <summary>What the land itself doesn't do: the flat floors of the yard and the court, the court's steps, and what stands on them.</summary>
@@ -899,7 +878,9 @@ namespace Echo.Editor
         /// </summary>
         static void BuildCrabFights(PlayerJoinManager joinManager, SharedAssets assets)
         {
-            Material waterMat = Painted("Breaker_water", OwnColors["Breaker"]["water"], Folder, sheet: true);
+            // Reuse existing scrolling Echo/Water (SP_water) + Breaker_foam so zero extra unique materials are added (PT-28).
+            Material waterMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Echo/Art/Environments/TideLock/SP_water.mat")
+                ?? Painted("Breaker_water", OwnColors["Breaker"]["water"], Folder, sheet: true);
             Material foamMat = Painted("Breaker_foam", OwnColors["Breaker"]["foam"], Folder, sheet: true);
             Fight("Ledge Crab", LedgeFightPath, new Vector3(39.4f, Height, 388f), 2.4f, new[] { new Wave { Lungers = 1 } },
                 new[] { OnLand(41.2f, 390.2f), OnLand(41.2f, 385.8f) }, new Vector3(WestChannel.xMax - 1.0f, Height - 0.1f, WestChannel.center.y), WestChannel.height, 90f, 1f);
@@ -929,7 +910,10 @@ namespace Echo.Editor
             }
         }
 
-        /// <summary>Continuously flowing rapid water across a crossing that pushes players laterally off the edge until waves clear (PT-28).</summary>
+        /// <summary>
+        /// Continuously flowing sculpted Echo/Water torrent across a crossing with a downward waterfall drop over the
+        /// seaward lip, curling sculpted whitewater foam crest, and spray motes (PT-28; zero flat primitive cubes).
+        /// </summary>
         static GameObject WaterBarrier(string name, Transform parent, Vector3 position, float width, float yaw, float flowSign,
             PlayerJoinManager joinManager, Material waterMat, Material foamMat)
         {
@@ -937,21 +921,36 @@ namespace Echo.Editor
             barrier.transform.SetParent(parent, false);
             barrier.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
 
-            // Backstop collider prevents cheesing over the torrent while the crabs live.
+            // Backstop collider prevents cheesing forward over the torrent while the crabs live.
             var solid = barrier.AddComponent<BoxCollider>();
-            solid.center = new Vector3(0f, 1.4f, 0.75f);
+            solid.center = new Vector3(0f, 1.4f, 0.78f);
             solid.size = new Vector3(width + 0.4f, 3.2f, 0.45f);
 
-            // Rushing turquoise water body + rolling white foam crest (zero ugly yellow lines!).
-            GameObject stream = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Rushing Stream", barrier.transform, waterMat);
-            stream.transform.localPosition = new Vector3(0f, 0.24f, 0f);
-            stream.transform.localScale = new Vector3(width + 0.6f, 0.46f, 2.2f);
-            stream.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Mesh streamMesh = BuildTorrentStreamMesh();
+            Mesh crestMesh = BuildTorrentCrestMesh();
 
-            GameObject crest = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Foam Crest", barrier.transform, foamMat);
-            crest.transform.localPosition = new Vector3(0f, 0.36f, -0.35f);
-            crest.transform.localScale = new Vector3(width * 0.88f, 0.22f, 0.55f);
-            crest.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            // Sculpted cambered rapids chute with curved seaward waterfall drop (scaled by crossing width & flowSign).
+            var stream = new GameObject("Rushing Stream", typeof(MeshFilter), typeof(MeshRenderer));
+            stream.transform.SetParent(barrier.transform, false);
+            stream.transform.localPosition = new Vector3(0f, 0.08f, -0.05f);
+            stream.transform.localScale = new Vector3(width * flowSign, 1f, 2.35f);
+            stream.GetComponent<MeshFilter>().sharedMesh = streamMesh;
+            var streamRen = stream.GetComponent<MeshRenderer>();
+            streamRen.sharedMaterial = waterMat;
+            streamRen.shadowCastingMode = ShadowCastingMode.Off;
+
+            // Sculpted curling whitewater foam crest surging across the rushing rapids.
+            var crest = new GameObject("Foam Crest", typeof(MeshFilter), typeof(MeshRenderer));
+            crest.transform.SetParent(barrier.transform, false);
+            crest.transform.localPosition = new Vector3(0f, 0.36f, -0.25f);
+            crest.transform.localScale = new Vector3(width * 0.92f * flowSign, 1f, 1.15f);
+            crest.GetComponent<MeshFilter>().sharedMesh = crestMesh;
+            var crestRen = crest.GetComponent<MeshRenderer>();
+            crestRen.sharedMaterial = foamMat;
+            crestRen.shadowCastingMode = ShadowCastingMode.Off;
+
+            // Continuous foaming spray particle stream pouring toward the seaward edge.
+            BuildTorrentSpray(barrier.transform, width, flowSign);
 
             var flow = barrier.AddComponent<FlowingWaterBarrier>();
             var so = new SerializedObject(flow);
@@ -960,9 +959,186 @@ namespace Echo.Editor
             so.FindProperty("_crestVisual").objectReferenceValue = crest.transform;
             so.FindProperty("_width").floatValue = width + 0.6f;
             so.FindProperty("_depth").floatValue = 2.6f;
+            so.FindProperty("_lateralPushSpeed").floatValue = 16.5f;
+            so.FindProperty("_backPushSpeed").floatValue = 0.8f;
             so.FindProperty("_flowSign").floatValue = flowSign;
             so.ApplyModifiedPropertiesWithoutUndo();
             return barrier;
+        }
+
+        /// <summary>
+        /// Subdivided cambered waterfall/rapids surface mesh authored for Echo/Water (u across channel, v downstream,
+        /// vertex R = foaminess, vertex G = flow speed, curving down -1.7 m over the seaward lip at u = +0.5..+0.68).
+        /// </summary>
+        static Mesh BuildTorrentStreamMesh()
+        {
+            const string path = Folder + "/SC_TorrentStream.asset";
+            const int cols = 20;
+            const int rows = 8;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var colors = new List<Color>();
+            var tris = new List<int>();
+
+            for (int ix = 0; ix <= cols; ix++)
+            {
+                float tx = ix / (float)cols; // 0 = upstream, 1 = seaward waterfall plunge
+                float lx = Mathf.Lerp(-0.62f, 0.88f, tx);
+                // Smoothly arch over the crossing, then plunge smoothly downward off the seaward edge into the cove!
+                float drop = tx > 0.72f ? Mathf.Pow((tx - 0.72f) / 0.28f, 1.85f) * 2.15f : 0f;
+                float upstreamTaper = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(tx / 0.14f));
+                float waveCrest = 0.28f * upstreamTaper + 0.08f * Mathf.Sin(tx * Mathf.PI * 5f) * upstreamTaper;
+
+                for (int iz = 0; iz <= rows; iz++)
+                {
+                    float tz = iz / (float)rows;
+                    float lz = Mathf.Lerp(-0.5f, 0.5f, tz);
+                    float edgeCrown = Mathf.Sin(tz * Mathf.PI); // arched cross-section, zero flat vertical box walls!
+                    float ripple = 0.055f * Mathf.Sin(tx * 16f + tz * 9f);
+                    float ly = (waveCrest + ripple) * (0.25f + 0.75f * edgeCrown) - drop;
+
+                    verts.Add(new Vector3(lx, ly, lz));
+                    // Echo/Water scrolls along UV.y downstream; map lx -> UV.y so streaks rush smoothly toward +lx!
+                    uvs.Add(new Vector2(lz * 2.4f, tx * 6.5f));
+                    // High vertex R foam along the turbulent rapids crest & waterfall lip, fast flow G = 0.95.
+                    float foam = Mathf.Clamp01(0.32f + 0.45f * edgeCrown * (0.5f + 0.5f * Mathf.Sin(tx * 14f)) + (tx > 0.70f ? 0.55f : 0f));
+                    colors.Add(new Color(foam, 0.95f, 0.85f, 1f));
+                }
+            }
+
+            int stride = rows + 1;
+            for (int ix = 0; ix < cols; ix++)
+            {
+                for (int iz = 0; iz < rows; iz++)
+                {
+                    int a = ix * stride + iz;
+                    int b = a + 1;
+                    int c = (ix + 1) * stride + iz;
+                    int d = c + 1;
+                    tris.Add(a);
+                    tris.Add(b);
+                    tris.Add(d);
+                    tris.Add(a);
+                    tris.Add(d);
+                    tris.Add(c);
+                }
+            }
+
+            return SaveTorrentMesh(path, "SC_TorrentStream", verts, uvs, colors, tris);
+        }
+
+        /// <summary>Sculpted undulating curling whitewater foam ridge riding across the rushing torrent.</summary>
+        static Mesh BuildTorrentCrestMesh()
+        {
+            const string path = Folder + "/SC_TorrentCrest.asset";
+            const int cols = 18;
+            const int rows = 5;
+            var verts = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var colors = new List<Color>();
+            var tris = new List<int>();
+
+            for (int ix = 0; ix <= cols; ix++)
+            {
+                float tx = ix / (float)cols;
+                float lx = Mathf.Lerp(-0.52f, 0.58f, tx);
+                float envelope = Mathf.Sin(tx * Mathf.PI);
+                float billows = 0.14f + 0.12f * Mathf.Abs(Mathf.Sin(tx * Mathf.PI * 3.5f));
+                float drop = tx > 0.78f ? Mathf.Pow((tx - 0.78f) / 0.22f, 1.8f) * 0.85f : 0f;
+
+                for (int iz = 0; iz <= rows; iz++)
+                {
+                    float tz = iz / (float)rows;
+                    float arc = tz * Mathf.PI; // curled foam lip arch
+                    float lz = Mathf.Cos(arc) * 0.36f + 0.12f * Mathf.Sin(tx * 12f);
+                    float ly = Mathf.Sin(arc) * billows * (0.35f + 0.65f * envelope) - drop;
+                    verts.Add(new Vector3(lx, ly, lz));
+                    uvs.Add(new Vector2(tx, tz));
+                    float shade = 0.82f + 0.18f * Mathf.Sin(arc);
+                    colors.Add(new Color(shade, shade, 1f, 1f));
+                }
+            }
+
+            int stride = rows + 1;
+            for (int ix = 0; ix < cols; ix++)
+            {
+                for (int iz = 0; iz < rows; iz++)
+                {
+                    int a = ix * stride + iz;
+                    int b = a + 1;
+                    int c = (ix + 1) * stride + iz;
+                    int d = c + 1;
+                    tris.Add(a);
+                    tris.Add(c);
+                    tris.Add(d);
+                    tris.Add(a);
+                    tris.Add(d);
+                    tris.Add(b);
+                }
+            }
+
+            return SaveTorrentMesh(path, "SC_TorrentCrest", verts, uvs, colors, tris);
+        }
+
+        static Mesh SaveTorrentMesh(string path, string name, List<Vector3> verts, List<Vector2> uvs, List<Color> colors, List<int> tris)
+        {
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool created = mesh == null;
+            if (created)
+            {
+                mesh = new Mesh { name = name };
+            }
+
+            mesh.Clear();
+            mesh.SetVertices(verts);
+            mesh.SetUVs(0, uvs);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            if (created)
+            {
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+        }
+
+        static void BuildTorrentSpray(Transform barrier, float width, float flowSign)
+        {
+            var go = new GameObject("Torrent Spray");
+            go.transform.SetParent(barrier, false);
+            go.transform.localPosition = new Vector3(0f, 0.26f, 0f);
+            var ps = go.AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = ps.main;
+            main.loop = true;
+            main.playOnAwake = true;
+            main.simulationSpace = ParticleSystemSimulationSpace.Local;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.45f, 0.85f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 1.0f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.10f, 0.24f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.95f, 0.99f, 1f, 0.9f), new Color(0.55f, 0.90f, 0.96f, 0.75f));
+            main.maxParticles = 48;
+
+            ParticleSystem.EmissionModule emission = ps.emission;
+            emission.rateOverTime = 28f;
+
+            ParticleSystem.ShapeModule shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Box;
+            shape.scale = new Vector3(width * 0.85f, 0.25f, 1.5f);
+
+            ParticleSystem.VelocityOverLifetimeModule vel = ps.velocityOverLifetime;
+            vel.enabled = true;
+            vel.space = ParticleSystemSimulationSpace.Local;
+            vel.x = new ParticleSystem.MinMaxCurve(5.2f * flowSign);
+            vel.y = new ParticleSystem.MinMaxCurve(0.6f);
+            vel.z = new ParticleSystem.MinMaxCurve(0f);
+
+            var renderer = go.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = ArenaSceneBuilder.DebrisMaterial();
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         /// <summary>Floating glowing golden Crown Piece dropped on boss defeat (PT-29), reusing existing glow material.</summary>

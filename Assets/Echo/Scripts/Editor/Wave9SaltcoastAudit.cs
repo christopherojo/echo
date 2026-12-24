@@ -42,6 +42,9 @@ namespace Echo.Editor
                 ("06_warfront_battlefield.png", new Vector3(13.0f, 0.5f, 244.0f), new Vector3(0f, 11.5f, -18.5f)),
             });
 
+            // 03b: Live active FlowingWaterBarrier shot across Island Crabs' EastChannel crossing (PT-28).
+            CaptureActiveWaterBarrierShot(WarFrontSceneBuilder.ScenePath, outDir);
+
             // 04: Expanded Twin Bells court + floating glowing purple Echo Essence orb (unobstructed in TideLock!)
             CaptureSceneShots(TideLockSceneBuilder.ScenePath, outDir, new[]
             {
@@ -66,9 +69,47 @@ namespace Echo.Editor
             Debug.Log($"[Echo] Wave 9 Saltcoast verification screenshots saved to {outDir}");
         }
 
+        static void CaptureActiveWaterBarrierShot(string scenePath, string outDir)
+        {
+            EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            foreach (Echo.World.FlowingWaterBarrier b in Object.FindObjectsByType<Echo.World.FlowingWaterBarrier>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                b.gameObject.SetActive(true);
+            }
+
+            CaptureCurrentSceneShots(outDir, new[]
+            {
+                ("03b_flowing_water_barrier_active.png", new Vector3(57.2f, 0.8f, 396.1f), new Vector3(-3.5f, 8.2f, -12.8f)),
+            });
+        }
+
         static void CaptureSceneShots(string scenePath, string outDir, (string file, Vector3 target, Vector3 offset)[] shots, bool dumpMats = false)
         {
             Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            CaptureCurrentSceneShots(outDir, shots);
+
+            var stats = ScenePerfOptimizer.MeasureScene(scene);
+            Debug.Log($"[EchoPerf] {scene.name}: {ScenePerfOptimizer.FormatStats(stats)}");
+            if (dumpMats)
+            {
+                var names = new System.Collections.Generic.SortedSet<string>();
+                foreach (GameObject r in scene.GetRootGameObjects())
+                {
+                    foreach (Renderer ren in r.GetComponentsInChildren<Renderer>(false))
+                    {
+                        if (!ren.enabled || (!(ren is MeshRenderer) && !(ren is SkinnedMeshRenderer))) continue;
+                        foreach (Material m in ren.sharedMaterials)
+                        {
+                            if (m != null) names.Add($"{m.name} ({AssetDatabase.GetAssetPath(m)})");
+                        }
+                    }
+                }
+                Debug.Log($"[EchoMats] {scene.name} ({names.Count}): " + string.Join(" | ", names));
+            }
+        }
+
+        static void CaptureCurrentSceneShots(string outDir, (string file, Vector3 target, Vector3 offset)[] shots)
+        {
             foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
             {
                 canvas.enabled = false;
@@ -129,25 +170,6 @@ namespace Echo.Editor
                 RenderTexture.active = prevActive;
                 Object.DestroyImmediate(rt);
                 Object.DestroyImmediate(tex);
-            }
-
-            var stats = ScenePerfOptimizer.MeasureScene(scene);
-            Debug.Log($"[EchoPerf] {scene.name}: {ScenePerfOptimizer.FormatStats(stats)}");
-            if (dumpMats)
-            {
-                var names = new System.Collections.Generic.SortedSet<string>();
-                foreach (GameObject r in scene.GetRootGameObjects())
-                {
-                    foreach (Renderer ren in r.GetComponentsInChildren<Renderer>(false))
-                    {
-                        if (!ren.enabled || (!(ren is MeshRenderer) && !(ren is SkinnedMeshRenderer))) continue;
-                        foreach (Material m in ren.sharedMaterials)
-                        {
-                            if (m != null) names.Add($"{m.name} ({AssetDatabase.GetAssetPath(m)})");
-                        }
-                    }
-                }
-                Debug.Log($"[EchoMats] {scene.name} ({names.Count}): " + string.Join(" | ", names));
             }
         }
     }

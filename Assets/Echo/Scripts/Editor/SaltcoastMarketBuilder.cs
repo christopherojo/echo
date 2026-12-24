@@ -104,40 +104,174 @@ namespace Echo.Editor
         }
 
         /// <summary>
-        /// Sturdy stone cliff/quay foundation piers underneath all west-row cliffside market houses so zero houses
-        /// float over the water edge from any angle (PT-25).
+        /// Sculpted battered ashlar masonry and limestone cliff buttresses underneath all west-row cliffside market houses
+        /// (PT-25): tapered beveled stone courses, projecting sloped buttress ribs, and faceted coastal rock footings with
+        /// vertex-colored Echo/Toon shading and real URP shadows (zero flat untextured cubes, zero extra materials).
         /// </summary>
         static void BuildHouseFoundations(Transform town)
         {
-            Transform foundations = new GameObject("Market Cliff Foundations").transform;
-            foundations.SetParent(town, false);
-            Material wallMat = SaltcoastUpperBuilder.Painted("QuayWall", "e6d8c2", "Assets/Echo/Art/Environments/Saltcoast");
-            Material footMat = SaltcoastUpperBuilder.Painted("QuayFoot", "a89684", "Assets/Echo/Art/Environments/Saltcoast");
+            const string meshPath = "Assets/Echo/Art/Environments/Saltcoast/SM_CliffButtresses.asset";
+            Material stoneMat = AssetDatabase.LoadAssetAtPath<Material>("Assets/Echo/Art/Environments/SaltcoastLand/SL_painted.mat")
+                ?? MillToSaltcoastBuilder.PaintedMaterial("SL_painted", outlined: true, "Assets/Echo/Art/Environments/SaltcoastLand");
 
-            // Under fishmonger (-2.6..4.0, z 309.8..318.4), weaver (-1.6..4.0, z 318.7..324.9),
-            // chandler (-2.4..4.0, z 325.2..332.6), and upper town (-14.5..3.8, z 329.5..342.1).
-            (Rect footprint, float topY, float midY, float botY)[] piers =
+            Mesh mesh = BuildCliffButtressMesh(meshPath);
+            var go = new GameObject("Market Cliff Foundations", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.SetParent(town, false);
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.GetComponent<MeshRenderer>();
+            renderer.sharedMaterial = stoneMat;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+            renderer.receiveShadows = true;
+            go.isStatic = true;
+        }
+
+        static Mesh BuildCliffButtressMesh(string assetPath)
+        {
+            var verts = new List<Vector3>();
+            var colors = new List<Color>();
+            var tris = new List<int>();
+
+            Color copingCol = new Color(0.92f, 0.87f, 0.78f, 1f);
+            Color upperStoneA = new Color(0.86f, 0.80f, 0.70f, 1f);
+            Color upperStoneB = new Color(0.80f, 0.73f, 0.63f, 1f);
+            Color mortarBand = new Color(0.68f, 0.61f, 0.52f, 1f);
+            Color buttressTop = new Color(0.84f, 0.77f, 0.67f, 1f);
+            Color buttressSide = new Color(0.75f, 0.68f, 0.58f, 1f);
+            Color rockMid = new Color(0.60f, 0.56f, 0.49f, 1f);
+            Color rockDeep = new Color(0.46f, 0.45f, 0.42f, 1f);
+
+            // West-row fishmonger, weaver, chandler, and upper-town cliffside houses.
+            (Rect footprint, bool southButtresses)[] piers =
             {
-                (Blockout.Area(-2.75f, 4.10f, 309.65f, 318.55f), 0.12f, -4.8f, -15.5f),
-                (Blockout.Area(-1.85f, 4.10f, 318.55f, 325.05f), 0.12f, -4.8f, -15.5f),
-                (Blockout.Area(-2.55f, 4.10f, 325.05f, 332.85f), 0.12f, -4.8f, -15.5f),
-                (Blockout.Area(-5.40f, 3.90f, 332.85f, 342.30f), 0.12f, -4.8f, -15.5f),
-                (Blockout.Area(-14.65f, -5.20f, 329.35f, 336.15f), 0.12f, -4.8f, -15.5f),
+                (Blockout.Area(-2.72f, 4.05f, 309.72f, 318.50f), true),
+                (Blockout.Area(-1.82f, 4.05f, 318.50f, 325.02f), false),
+                (Blockout.Area(-2.50f, 4.05f, 325.02f, 332.80f), false),
+                (Blockout.Area(-5.35f, 3.85f, 332.80f, 342.25f), false),
+                (Blockout.Area(-14.60f, -5.20f, 329.40f, 336.10f), true),
             };
 
-            foreach ((Rect slab, float topY, float midY, float botY) in piers)
+            foreach ((Rect f, bool southButtresses) in piers)
             {
-                AddPierBlock("Cliff Pier Upper", slab, 0.0f, midY, topY, wallMat);
-                AddPierBlock("Cliff Pier Foot", slab, -0.35f, botY, midY, footMat);
+                // 1. Projecting beveled stone coping ledge right under the house sill.
+                AddFrustum(f.xMin - 0.14f, f.xMax + 0.04f, f.yMin - 0.14f, f.yMax + 0.10f,
+                           f.xMin - 0.04f, f.xMax + 0.04f, f.yMin - 0.04f, f.yMax + 0.04f,
+                           0.12f, -0.26f, copingCol, upperStoneA);
+
+                // 2. Three battered ashlar masonry tiers with subtle recessed mortar shadow bands.
+                AddFrustum(f.xMin - 0.02f, f.xMax + 0.02f, f.yMin - 0.02f, f.yMax + 0.02f,
+                           f.xMin - 0.18f, f.xMax + 0.06f, f.yMin - 0.16f, f.yMax + 0.12f,
+                           -0.26f, -1.55f, upperStoneA, upperStoneB);
+                AddFrustum(f.xMin - 0.13f, f.xMax + 0.04f, f.yMin - 0.11f, f.yMax + 0.08f,
+                           f.xMin - 0.24f, f.xMax + 0.08f, f.yMin - 0.22f, f.yMax + 0.16f,
+                           -1.55f, -1.80f, mortarBand, mortarBand);
+                AddFrustum(f.xMin - 0.24f, f.xMax + 0.08f, f.yMin - 0.22f, f.yMax + 0.16f,
+                           f.xMin - 0.46f, f.xMax + 0.14f, f.yMin - 0.40f, f.yMax + 0.28f,
+                           -1.80f, -3.55f, upperStoneB, buttressSide);
+                AddFrustum(f.xMin - 0.40f, f.xMax + 0.12f, f.yMin - 0.34f, f.yMax + 0.24f,
+                           f.xMin - 0.56f, f.xMax + 0.18f, f.yMin - 0.48f, f.yMax + 0.34f,
+                           -3.55f, -4.45f, mortarBand, rockMid);
+
+                // 3. Projecting sloped stone buttress ribs bracing the west cliff face.
+                int ribCount = Mathf.Max(2, Mathf.RoundToInt(f.height / 2.6f));
+                for (int i = 0; i < ribCount; i++)
+                {
+                    float tz = (i + 0.5f) / ribCount;
+                    float cz = Mathf.Lerp(f.yMin + 0.9f, f.yMax - 0.9f, tz);
+                    float hw = 0.44f;
+                    AddFrustum(f.xMin - 0.38f, f.xMin + 0.12f, cz - hw * 0.85f, cz + hw * 0.85f,
+                               f.xMin - 1.18f, f.xMin + 0.05f, cz - hw * 1.18f, cz + hw * 1.18f,
+                               -0.18f, -4.55f, buttressTop, buttressSide);
+                    // Tapered bedrock spur beneath each rib.
+                    AddFrustum(f.xMin - 1.08f, f.xMin + 0.05f, cz - hw * 1.12f, cz + hw * 1.12f,
+                               f.xMin - 1.85f, f.xMin + 0.05f, cz - hw * 1.55f, cz + hw * 1.55f,
+                               -4.55f, -10.5f, rockMid, rockDeep);
+                }
+
+                // South-facing corner buttresses on exposed headland gable walls (directly visible from the Overlook).
+                if (southButtresses)
+                {
+                    int sCount = Mathf.Max(2, Mathf.RoundToInt(f.width / 2.8f));
+                    for (int i = 0; i < sCount; i++)
+                    {
+                        float tx = (i + 0.5f) / sCount;
+                        float cx = Mathf.Lerp(f.xMin + 0.85f, f.xMax - 0.85f, tx);
+                        float hw = 0.44f;
+                        AddFrustum(cx - hw * 0.85f, cx + hw * 0.85f, f.yMin - 0.36f, f.yMin + 0.12f,
+                                   cx - hw * 1.18f, cx + hw * 1.18f, f.yMin - 1.12f, f.yMin + 0.05f,
+                                   -0.18f, -4.55f, buttressTop, buttressSide);
+                        AddFrustum(cx - hw * 1.12f, cx + hw * 1.12f, f.yMin - 1.02f, f.yMin + 0.05f,
+                                   cx - hw * 1.52f, cx + hw * 1.52f, f.yMin - 1.75f, f.yMin + 0.05f,
+                                   -4.55f, -10.5f, rockMid, rockDeep);
+                    }
+                }
+
+                // 4. Stepped faceted limestone cliff bedrock footing plunging cleanly to Y = -15.5.
+                AddFrustum(f.xMin - 0.52f, f.xMax + 0.18f, f.yMin - 0.46f, f.yMax + 0.34f,
+                           f.xMin - 1.15f, f.xMax + 0.42f, f.yMin - 0.96f, f.yMax + 0.65f,
+                           -4.45f, -9.8f, rockMid, rockDeep);
+                AddFrustum(f.xMin - 1.15f, f.xMax + 0.42f, f.yMin - 0.96f, f.yMax + 0.65f,
+                           f.xMin - 1.65f, f.xMax + 0.65f, f.yMin - 1.35f, f.yMax + 0.90f,
+                           -9.8f, -15.5f, rockDeep, rockDeep * 0.88f);
             }
 
-            void AddPierBlock(string name, Rect slab, float inset, float bottom, float top, Material mat)
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
+            bool created = mesh == null;
+            if (created)
             {
-                GameObject block = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, name, foundations, mat);
-                block.transform.position = new Vector3(slab.center.x, (bottom + top) * 0.5f, slab.center.y);
-                block.transform.localScale = new Vector3(slab.width - inset * 2f, top - bottom, slab.height - inset * 2f);
-                block.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                block.isStatic = true;
+                mesh = new Mesh { name = "SM_CliffButtresses" };
+            }
+
+            mesh.Clear();
+            mesh.SetVertices(verts);
+            mesh.SetColors(colors);
+            mesh.SetTriangles(tris, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            if (created)
+            {
+                AssetDatabase.CreateAsset(mesh, assetPath);
+            }
+
+            EditorUtility.SetDirty(mesh);
+            return mesh;
+
+            void AddFrustum(float tx0, float tx1, float tz0, float tz1, float bx0, float bx1, float bz0, float bz1,
+                float topY, float botY, Color topC, Color botC)
+            {
+                Vector3 t00 = new Vector3(tx0, topY, tz0);
+                Vector3 t10 = new Vector3(tx1, topY, tz0);
+                Vector3 t11 = new Vector3(tx1, topY, tz1);
+                Vector3 t01 = new Vector3(tx0, topY, tz1);
+                Vector3 b00 = new Vector3(bx0, botY, bz0);
+                Vector3 b10 = new Vector3(bx1, botY, bz0);
+                Vector3 b11 = new Vector3(bx1, botY, bz1);
+                Vector3 b01 = new Vector3(bx0, botY, bz1);
+
+                // Flat-shaded quads so every stone course & beveled buttress face catches crisp toon lighting.
+                AddQuad(t00, t01, t11, t10, topC * 1.03f, topC * 1.03f);  // Top cap
+                AddQuad(t00, t10, b10, b00, topC * 0.96f, botC * 0.94f);  // South face
+                AddQuad(t10, t11, b11, b10, topC * 0.92f, botC * 0.90f);  // East face
+                AddQuad(t11, t01, b01, b11, topC * 0.94f, botC * 0.92f);  // North face
+                AddQuad(t01, t00, b00, b01, topC, botC);                  // West cliff face
+            }
+
+            void AddQuad(Vector3 a, Vector3 b, Vector3 c, Vector3 d, Color topCol, Color botCol)
+            {
+                int i = verts.Count;
+                verts.Add(a);
+                verts.Add(b);
+                verts.Add(c);
+                verts.Add(d);
+                colors.Add(topCol);
+                colors.Add(topCol);
+                colors.Add(botCol);
+                colors.Add(botCol);
+                tris.Add(i);
+                tris.Add(i + 1);
+                tris.Add(i + 2);
+                tris.Add(i);
+                tris.Add(i + 2);
+                tris.Add(i + 3);
             }
         }
 

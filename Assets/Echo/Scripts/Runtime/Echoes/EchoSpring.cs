@@ -15,19 +15,21 @@ namespace Echo.Echoes
     [ExecuteAlways]
     public sealed class EchoSpring : MonoBehaviour
     {
-        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-        static readonly int StrengthId = Shader.PropertyToID("_Strength");
-        static readonly Color EssenceViolet = new Color(0.76f, 0.30f, 1f);
-        static readonly Color EssencePale = new Color(0.94f, 0.80f, 1f);
+        static readonly int RimStrengthId = Shader.PropertyToID("_RimStrength");
+        static readonly int AlphaId = Shader.PropertyToID("_Alpha");
+        static readonly Color EssenceViolet = new Color(0.68f, 0.34f, 1f);
+        static readonly Color EssencePale = new Color(0.95f, 0.82f, 1f);
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] TideLockConfig _config;
         [SerializeField] Transform _essenceOrb;
         [SerializeField] Transform _essenceOrbit;
+        [SerializeField] Renderer _essenceCore;
+        [SerializeField] Renderer _essenceRing;
         [SerializeField] Light _essenceLight;
 
-        MaterialPropertyBlock _orbBlock;
-        Renderer[] _orbRenderers;
+        MaterialPropertyBlock _coreBlock;
+        MaterialPropertyBlock _ringBlock;
         Vector3 _orbRestLocal;
         bool _hasOrbRest;
         float _flare;
@@ -40,36 +42,35 @@ namespace Echo.Echoes
                 _hasOrbRest = true;
             }
 
-            ApplyEssenceTint();
+            ApplyCrystalVisuals(2.5f);
         }
 
-        void OnEnable() => ApplyEssenceTint();
+        void OnEnable() => ApplyCrystalVisuals(2.5f);
 
-        void ApplyEssenceTint()
+        void ApplyCrystalVisuals(float rimStrength)
         {
-            if (_essenceOrb == null)
+            if (_essenceCore != null)
             {
-                return;
-            }
-
-            if (_orbBlock == null)
-            {
-                _orbBlock = new MaterialPropertyBlock();
-            }
-
-            if (_orbRenderers == null || _orbRenderers.Length == 0)
-            {
-                _orbRenderers = _essenceOrb.GetComponentsInChildren<Renderer>(true);
-            }
-
-            _orbBlock.SetColor(BaseColorId, EssenceViolet);
-            _orbBlock.SetFloat(StrengthId, 3.0f);
-            foreach (Renderer r in _orbRenderers)
-            {
-                if (r != null)
+                if (_coreBlock == null)
                 {
-                    r.SetPropertyBlock(_orbBlock);
+                    _coreBlock = new MaterialPropertyBlock();
                 }
+
+                _coreBlock.SetFloat(RimStrengthId, rimStrength);
+                _coreBlock.SetFloat(AlphaId, 0.88f);
+                _essenceCore.SetPropertyBlock(_coreBlock);
+            }
+
+            if (_essenceRing != null)
+            {
+                if (_ringBlock == null)
+                {
+                    _ringBlock = new MaterialPropertyBlock();
+                }
+
+                _ringBlock.SetFloat(RimStrengthId, rimStrength * 0.85f);
+                _ringBlock.SetFloat(AlphaId, 0.42f);
+                _essenceRing.SetPropertyBlock(_ringBlock);
             }
         }
 
@@ -77,7 +78,7 @@ namespace Echo.Echoes
         {
             if (!Application.isPlaying)
             {
-                ApplyEssenceTint();
+                ApplyCrystalVisuals(2.5f);
                 return;
             }
 
@@ -156,6 +157,9 @@ namespace Echo.Echoes
             {
                 _essenceLight.intensity = (beckon ? 3.2f : 2.2f) + 0.5f * Mathf.Sin(t * 3.5f) + 2.0f * _flare;
             }
+
+            float rim = (beckon ? 3.1f : 2.45f) + 0.35f * Mathf.Sin(t * 3.2f) + 1.4f * _flare;
+            ApplyCrystalVisuals(rim);
         }
     }
 }

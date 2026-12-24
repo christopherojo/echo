@@ -496,6 +496,24 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator FlowingWaterBarrier_WashesGroundedPlayerOffEdgeIntoOcean()
+        {
+            yield return Load();
+            NoFights();
+            var hazard = Object.FindAnyObjectByType<OceanWaterHazard>();
+            Assert.That(hazard, Is.Not.Null);
+            FlowingWaterBarrier barrier = Object.FindObjectsByType<FlowingWaterBarrier>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .First(b => b.transform.parent != null && b.transform.parent.name == "Island Crabs");
+            // Detach from disabled encounter root so only the active flowing water barrier runs for this physics test.
+            barrier.transform.SetParent(null, true);
+            barrier.gameObject.SetActive(true);
+            // Place grounded player right inside the rushing EastChannel crossing torrent.
+            Put(One, new Vector3(57.0f, Floor + 0.05f, 395.6f));
+            yield return Until(() => barrier.PushesApplied > 0 && barrier.WashedOverEdge >= 1 && One.IsDead && hazard.Drownings >= 1, 5f,
+                "Active FlowingWaterBarrier washes a grounded player over the seaward lip into OceanWaterHazard");
+        }
+
+        [UnityTest]
         public IEnumerator Coast_FromTheLookoutTheCourtIsSeen_ButOnlyOnceBothAreThere()
         {
             yield return Load();
@@ -772,6 +790,7 @@ namespace Echo.Tests.PlayMode
             yield return Strike(Keys, One, West);
             yield return Until(() => !One.IsAttacking, 1f, "The cut ends");
             yield return WalkTo(Keys, One, BesideBell[East]);
+            yield return Until(() => !One.IsStunned, 2f, "On their feet at east bell");
             yield return Strike(Keys, One, East);
             Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Open), "Run.");
 
