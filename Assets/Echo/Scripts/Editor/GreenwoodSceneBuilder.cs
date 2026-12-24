@@ -32,6 +32,8 @@ namespace Echo.Editor
         const string WoodcutterConfigPath = "Assets/Echo/Config/Woodcutter.asset";
         const string LookoutConfigPath = "Assets/Echo/Config/GreenwoodLookout.asset";
         const string LookPath = "Assets/Echo/Config/GreenwoodLook.asset";
+        static readonly string[] BackdropShadowExclusions = { "Far Cedars", "GD_Plants", "GU_Plants" };
+        static readonly string[] InstancedFolders = { "Assets/Echo/Art/Environments/Greenwood/" };
 
         [MenuItem("Echo/Build Greenwood")]
         public static void Build()
@@ -73,11 +75,30 @@ namespace Echo.Editor
             WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Blockout.Area(on.x - 3f, on.x + 3f, on.z - 0.6f, on.z + 4f), "", null, "Beyond the arch the wood goes on. This is the end of the road for now.");
             hud.AddComponent<SceneFadeIn>();
             ApplyForestLight();
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Greenwood written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            Transform[] rootTransforms = System.Array.ConvertAll(roots, go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int batched = 0;
+            foreach (Transform root in rootTransforms)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] Greenwood optimized: shadowsOff={shadowsOff}, dedupedMatSlots={deduped}, instancedMats={instanced}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         // ---- The road ---------------------------------------------------------------------------------------------

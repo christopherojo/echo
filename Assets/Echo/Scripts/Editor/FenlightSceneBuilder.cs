@@ -34,6 +34,13 @@ namespace Echo.Editor
         /// <summary>Ground, cliffs, stone and plants come in tiles, so that what is far off screen isn't drawn.</summary>
         static readonly string[] Tiled = { "FL_Land", "FL_Cliff", "FL_Stone", "FL_Plants" };
         static readonly string[] Whole = { "FL_Light0", "FL_Light1", "FL_Light2", "FL_Light3", "FL_Far", "FL_Sky", "FL_Cloud", "FL_Glow", "FL_Water", "FL_Pool", "FL_Falls", "FL_Afloat", "FL_Deck", "FL_Rail" };
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "FL_Far", "FL_Sky", "FL_Cloud", "FL_Glow",
+            "FL_Water", "FL_Pool", "FL_Falls", "FL_Afloat",
+            "FL_Cliff", "FL_Plants",
+        };
+        static readonly string[] InstancedFolders = { "Assets/Echo/Art/Environments/FenlightLand/" };
 
         // From Art/Blender/Claude/FenlightLand/land.py.
         const float Deck = 1f, Bank = 0.74f;
@@ -113,11 +120,30 @@ namespace Echo.Editor
             BuildTown(places, land, joinManager, hud, camera, mirror);
             hud.AddComponent<SceneFadeIn>();
             Fireflies(camera.transform);
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Fenlight written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            Transform[] rootTransforms = Array.ConvertAll(roots, go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int batched = 0;
+            foreach (Transform root in rootTransforms)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] Fenlight optimized: shadowsOff={shadowsOff}, dedupedMatSlots={deduped}, instancedMats={instanced}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static string[] Import()
