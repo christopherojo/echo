@@ -132,5 +132,83 @@ namespace Echo.Tests.EditMode
             Assert.That(PlayerLife.ChooseRespawnPosition(new List<Vector3>(), spawn, 2f), Is.EqualTo(spawn));
             Assert.That(PlayerLife.ChooseRespawnPosition(new List<Vector3> { partner }, spawn, 2f), Is.EqualTo(new Vector3(7f, 0f, 3f)));
         }
+
+        [Test]
+        public void SafeRespawn_TriesAroundPartner_WhenRightSideIsBlocked()
+        {
+            var spawn = Vector3.zero;
+            var partner = new RespawnPartner(new Vector3(5f, 0f, 3f), new Vector3(1f, 0f, 1f), grounded: true, onMovingPlatform: false);
+
+            // Right (+X) is over a cliff; left (-X) is safe walkable ground.
+            Vector3 chosen = PlayerLife.ChooseRespawnPosition(
+                new[] { partner },
+                spawn,
+                2f,
+                (candidate, _) => candidate.x <= 5.1f ? candidate : (Vector3?)null,
+                candidate => candidate);
+
+            Assert.That(chosen, Is.EqualTo(new Vector3(3f, 0f, 3f)));
+        }
+
+        [Test]
+        public void SafeRespawn_OnNarrowBridge_PicksAlongBridge_OrTightOffset()
+        {
+            var spawn = Vector3.zero;
+            var partner = new RespawnPartner(new Vector3(0f, 0f, 10f), new Vector3(0f, 0f, 2f), grounded: true, onMovingPlatform: false);
+
+            // Bridge only exists within |x| <= 0.8: left and right fail, back (-Z) succeeds.
+            Vector3 chosen = PlayerLife.ChooseRespawnPosition(
+                new[] { partner },
+                spawn,
+                2f,
+                (candidate, _) => Mathf.Abs(candidate.x) <= 0.8f ? candidate : (Vector3?)null,
+                candidate => candidate);
+
+            Assert.That(chosen, Is.EqualTo(new Vector3(0f, 0f, 8f)));
+        }
+
+        [Test]
+        public void SafeRespawn_PartnerInAirOrOnMovingPlatform_UsesLastSafeGround()
+        {
+            var spawn = Vector3.zero;
+            var safeShore = new Vector3(2f, 0f, 4f);
+            var airborne = new RespawnPartner(new Vector3(10f, 3f, 10f), safeShore, grounded: false, onMovingPlatform: false);
+            var onRaft = new RespawnPartner(new Vector3(12f, 0f, 12f), safeShore, grounded: true, onMovingPlatform: true);
+
+            bool checkedAround = false;
+            Vector3 airChosen = PlayerLife.ChooseRespawnPosition(
+                new[] { airborne },
+                spawn,
+                2f,
+                (c, _) => { checkedAround = true; return c; },
+                c => c);
+            Assert.That(checkedAround, Is.False, "Should not place beside an airborne partner.");
+            Assert.That(airChosen, Is.EqualTo(safeShore));
+
+            Vector3 raftChosen = PlayerLife.ChooseRespawnPosition(
+                new[] { onRaft },
+                spawn,
+                2f,
+                (c, _) => { checkedAround = true; return c; },
+                c => c);
+            Assert.That(checkedAround, Is.False, "Should not place beside a partner on a moving platform.");
+            Assert.That(raftChosen, Is.EqualTo(safeShore));
+        }
+
+        [Test]
+        public void SafeRespawn_FallsBackToCheckpoint_WhenNothingNearPartnerIsSafe()
+        {
+            var checkpoint = new Vector3(-4f, 0f, -4f);
+            var partner = new RespawnPartner(new Vector3(10f, 0f, 10f), new Vector3(9f, 0f, 9f), grounded: true, onMovingPlatform: false);
+
+            Vector3 chosen = PlayerLife.ChooseRespawnPosition(
+                new[] { partner },
+                checkpoint,
+                2f,
+                (_, __) => null,
+                _ => null);
+
+            Assert.That(chosen, Is.EqualTo(checkpoint));
+        }
     }
 }

@@ -38,6 +38,9 @@ namespace Echo.Player
         [SerializeField] Material _debrisMaterial;
 
         readonly List<Vector3> _otherPlayerPositions = new List<Vector3>(4);
+        readonly List<RespawnPartner> _respawnPartners = new List<RespawnPartner>(4);
+        readonly Collider[] _respawnOverlaps = new Collider[16];
+        readonly RaycastHit[] _respawnHits = new RaycastHit[16];
         CharacterController _characterController;
         CharacterMotor _motor;
         PlayerInputSource _input;
@@ -59,6 +62,12 @@ namespace Echo.Player
         bool _slammed;
         float _down;
         Vector3 _spawnPosition;
+        Vector3 _lastSafeGround;
+        int _lastRideFrame = -10;
+        Transform _groundTransform;
+        Vector3 _lastGroundTransformPos;
+        int _stillGroundFrames;
+        bool _groundMoved;
         Vector3 _visualRestPosition;
 
         // With an animated model the roll, death and flinch come from its clips, not the placeholder transforms.
@@ -81,6 +90,12 @@ namespace Echo.Player
         /// <summary>How many times this player has been thrown into a wall.</summary>
         public int WallSlams { get; private set; }
         public bool IsGrounded { get; private set; }
+
+        /// <summary>True while carried by a moving platform such as a lift or raft.</summary>
+        public bool IsRidingPlatform => Time.frameCount - _lastRideFrame <= 2 || _groundMoved;
+
+        /// <summary>Last firm static walkable ground this player stood on.</summary>
+        public Vector3 LastSafeGround => _lastSafeGround;
 
         /// <summary>The body's radius on the ground (m).</summary>
         public float BodyRadius => _characterController.radius;
@@ -130,6 +145,7 @@ namespace Echo.Player
             IReadOnlyList<PlayerController> party, PartyConfig partyConfig, Vector3 spawnPosition)
         {
             _spawnPosition = spawnPosition;
+            _lastSafeGround = spawnPosition;
             PlayerIndex = playerIndex;
             _input = input;
             _cameraTransform = cameraTransform;
@@ -299,6 +315,7 @@ namespace Echo.Player
 
             bool grounded = _characterController.isGrounded;
             IsGrounded = grounded;
+            UpdateSafeGround(grounded);
 
             if (Load != null && !stunned)
             {
@@ -461,6 +478,7 @@ namespace Echo.Player
         {
             if (!IsDead && _characterController.enabled && delta.sqrMagnitude > 1e-10f)
             {
+                _lastRideFrame = Time.frameCount;
                 _characterController.Move(delta);
             }
         }
@@ -578,20 +596,27 @@ namespace Echo.Player
 
         void Respawn()
         {
-            _otherPlayerPositions.Clear();
+            _respawnPartners.Clear();
             if (_party != null)
             {
                 for (int i = 0; i < _party.Count; i++)
                 {
-                    if (_party[i] != this && _party[i] != null && !_party[i].IsDead)
+                    PlayerController other = _party[i];
+                    if (other != this && other != null && !other.IsDead)
                     {
-                        _otherPlayerPositions.Add(_party[i].transform.position);
+                        _respawnPartners.Add(new RespawnPartner(other.transform.position, other.LastSafeGround, other.IsGrounded, other.IsRidingPlatform));
                     }
                 }
             }
 
             float offset = _vitals.RespawnOffset;
-            transform.position = PlayerLife.ChooseRespawnPosition(_otherPlayerPositions, _spawnPosition, offset) + Vector3.up * 0.05f;
+            Vector3 chosen = PlayerLife.ChooseRespawnPosition(
+                _respawnPartners,
+                _spawnPosition,
+                offset,
+                TrySnapRespawnAroundPartner,
+                TrySnapRespawnStanding);
+            transform.position = chosen + Vector3.up * 0.05f;
             TeleportCount++;
             _characterController.enabled = true;
             _life.Respawn();
@@ -608,6 +633,218 @@ namespace Echo.Player
             _down = 0f;
             UpdateVisual(0f);
             ApplyColor(Color);
+        }
+
+        Vector3? TrySnapRespawnAroundPartner(Vector3 candidate, Vector3 anchor)
+        {
+            if (!TryFindFirmGround(candidate, out Vector3 ground))
+            {
+                return null;
+            }
+
+            // Must stay near the partner's elevation so we never drop down a cliff or climb onto a roof.
+            if (Mathf.Abs(ground.y - anchor.y) > 1.2f)
+            {
+                return null;
+            }
+
+            if (!HasRespawnClearance(ground) || !IsWalkableBetween(anchor, ground))
+            {
+                return null;
+            }
+
+            return ground;
+        }
+
+        Vector3? TrySnapRespawnStanding(Vector3 candidate)
+        {
+            if (!TryFindFirmGround(candidate, out Vector3 ground) || !HasRespawnClearance(ground))
+            {
+                return null;
+            }
+
+            return ground;
+        }
+
+        void UpdateSafeGround(bool grounded)
+        {
+            if (!grounded || !TryFindFirmGround(transform.position, out Vector3 safeGround, out Transform groundTransform))
+            {
+                _groundTransform = null;
+                _stillGroundFrames = 0;
+                _groundMoved = false;
+                return;
+            }
+
+            if (groundTransform != _groundTransform)
+            {
+                _groundTransform = groundTransform;
+                _lastGroundTransformPos = groundTransform.position;
+                _stillGroundFrames = 0;
+                _groundMoved = false;
+                return;
+            }
+
+            Vector3 currentPos = groundTransform.position;
+            _groundMoved = (currentPos - _lastGroundTransformPos).sqrMagnitude > 1e-6f;
+            _lastGroundTransformPos = currentPos;
+            if (_groundMoved || Time.frameCount - _lastRideFrame <= 2)
+            {
+                _stillGroundFrames = 0;
+                return;
+            }
+
+            _stillGroundFrames++;
+            if (_stillGroundFrames >= 3)
+            {
+                _lastSafeGround = safeGround;
+            }
+        }
+
+        bool TryFindFirmGround(Vector3 candidate, out Vector3 groundPoint)
+        {
+            return TryFindFirmGround(candidate, out groundPoint, out _);
+        }
+
+        bool TryFindFirmGround(Vector3 candidate, out Vector3 groundPoint, out Transform groundTransform)
+        {
+            const float probeUp = 1.2f;
+            const float probeDistance = 2.4f;
+            const float minWalkableNormalY = 0.7f;
+            if (!TryRaycastWorldGround(candidate + Vector3.up * probeUp, probeDistance, out RaycastHit centerHit)
+                || centerHit.normal.y < minWalkableNormalY)
+            {
+                groundPoint = default;
+                groundTransform = null;
+                return false;
+            }
+
+            groundPoint = centerHit.point;
+            groundTransform = centerHit.collider.transform;
+            float footprint = Mathf.Max(0.25f, _characterController.radius * 0.7f);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 aside = Quaternion.Euler(0f, i * 90f + 45f, 0f) * Vector3.forward * footprint;
+                if (!TryRaycastWorldGround(groundPoint + aside + Vector3.up * 0.6f, 1.15f, out RaycastHit edgeHit)
+                    || edgeHit.normal.y < minWalkableNormalY
+                    || Mathf.Abs(edgeHit.point.y - groundPoint.y) > 0.55f)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        bool HasRespawnClearance(Vector3 feet)
+        {
+            float radius = _characterController.radius * 0.92f;
+            float height = _characterController.height;
+            Vector3 bottom = feet + Vector3.up * (radius + 0.08f);
+            Vector3 top = feet + Vector3.up * Mathf.Max(radius + 0.08f, height - radius);
+            int count = Physics.OverlapCapsuleNonAlloc(bottom, top, radius, _respawnOverlaps, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (!IsPlayerCollider(_respawnOverlaps[i]))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        bool IsWalkableBetween(Vector3 anchor, Vector3 target)
+        {
+            Vector3 flat = target - anchor;
+            flat.y = 0f;
+            float distance = flat.magnitude;
+            if (distance < 0.05f)
+            {
+                return true;
+            }
+
+            // Check both waist and chest height so walls, fences and low rails block spawning across them.
+            if (HasBlockingObstacle(anchor + Vector3.up * 0.55f, target + Vector3.up * 0.55f)
+                || HasBlockingObstacle(anchor + Vector3.up * 1.15f, target + Vector3.up * 1.15f))
+            {
+                return false;
+            }
+
+            // Also verify ground exists at the midpoint so we never spawn across a gap or river channel.
+            Vector3 midpoint = Vector3.Lerp(anchor, target, 0.5f);
+            if (!TryRaycastWorldGround(midpoint + Vector3.up * 1f, 2f, out RaycastHit midHit)
+                || midHit.normal.y < 0.7f
+                || Mathf.Abs(midHit.point.y - midpoint.y) > 1f)
+            {
+                return false;
+            }
+
+            return true;
+        }
+
+        bool HasBlockingObstacle(Vector3 from, Vector3 to)
+        {
+            Vector3 delta = to - from;
+            float distance = delta.magnitude;
+            if (distance < 1e-4f)
+            {
+                return false;
+            }
+
+            int hits = Physics.RaycastNonAlloc(from, delta / distance, _respawnHits, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < hits; i++)
+            {
+                if (!IsPlayerCollider(_respawnHits[i].collider))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        bool TryRaycastWorldGround(Vector3 origin, float maxDistance, out RaycastHit nearest)
+        {
+            int hits = Physics.RaycastNonAlloc(origin, Vector3.down, _respawnHits, maxDistance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            nearest = default;
+            float best = float.MaxValue;
+            bool found = false;
+            for (int i = 0; i < hits; i++)
+            {
+                RaycastHit hit = _respawnHits[i];
+                if (IsPlayerCollider(hit.collider) || hit.distance >= best)
+                {
+                    continue;
+                }
+
+                best = hit.distance;
+                nearest = hit;
+                found = true;
+            }
+
+            return found;
+        }
+
+        bool IsPlayerCollider(Collider collider)
+        {
+            if (collider == null || collider == _characterController)
+            {
+                return true;
+            }
+
+            if (_party != null)
+            {
+                for (int i = 0; i < _party.Count; i++)
+                {
+                    if (_party[i] != null && collider.transform.IsChildOf(_party[i].transform))
+                    {
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         void OnDestroy()
