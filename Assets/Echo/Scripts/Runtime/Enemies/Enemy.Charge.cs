@@ -29,9 +29,15 @@ namespace Echo.Enemies
         bool WatchesItsStep => _melee != null && ((MeleeEnemyConfig)_config).WatchesItsStep;
 
         /// <summary>Whether a blow does nothing to it now: on a charging ram's horns, a raised lance or a closed bell.</summary>
-        bool TurnsAway(in HitInfo hit)
+        bool TurnsAway(in HitInfo hit, in HitMatchupResult matchup)
         {
             bool plunging = hit.Kind == AttackKind.AerialHeavy;
+            // D48: Plunging Smash never bypasses any neutral anti-plunge guard.
+            if (!plunging && matchup.PiercesFrontGuard)
+            {
+                return false;
+            }
+
             if (_melee != null)
             {
                 return _melee.Stops(new Vector2(hit.Direction.x, hit.Direction.z), plunging);

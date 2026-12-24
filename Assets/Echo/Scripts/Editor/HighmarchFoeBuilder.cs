@@ -95,6 +95,8 @@ namespace Echo.Editor
                 made.WaitDistance = 5.5f;
                 made.CircleSpeed = 3.2f;
                 made.RestTime = 1.4f;
+                made.FlankDashBonus = 1.7f;
+                made.DashInterruptsTelegraph = true;
             });
 
             const float height = 1.2f;
@@ -148,6 +150,9 @@ namespace Echo.Editor
                 made.WaitDistance = 3.6f;
                 made.CircleSpeed = 1.2f;
                 made.RestTime = 0.6f;
+                made.LungePierceBonus = 1.5f;
+                made.LungeBreaksGuard = true;
+                made.ChargedBonusDamage = 1.25f;
             });
 
             const float height = 1.9f;
@@ -185,6 +190,8 @@ namespace Echo.Editor
                 made.PlayerKnockbackSpeed = 4f;
                 made.ShardCount = 3;
                 made.ClosedTurnsSmashes = true;
+                made.LungePierceBonus = 1.55f;
+                made.OpenSmashBonus = 2.2f;
             });
 
             const float scale = 1.1f;

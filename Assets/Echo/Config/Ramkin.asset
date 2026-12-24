@@ -31,6 +31,8 @@ MonoBehaviour:
   KillHeight: -30
   HitLandedStop: 0.08
   RespawnDelay: 6
+  FlankDashBonus: 1.7
+  DashInterruptsTelegraph: 1
   AttackRange: 6.5
   WindupTime: 0.7
   WindupLockTime: 0.2

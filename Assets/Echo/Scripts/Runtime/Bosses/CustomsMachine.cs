@@ -114,7 +114,8 @@ namespace Echo.Bosses
             bool attacking = _brain.TimeToBash > 0f;
             if (_brain.Phase != MachinePhase.Open)
             {
-                GuardResult result = _guard.Take(_brain.Facing, new Vector2(hit.Direction.x, hit.Direction.z), hit.IsHeavy);
+                int heavyPower = hit.IsHeavy ? (hit.IsChargedHeavy ? 2 : 1) : 0;
+                GuardResult result = _guard.Take(_brain.Facing, new Vector2(hit.Direction.x, hit.Direction.z), heavyPower);
                 if (result != GuardResult.Through)
                 {
                     return Stop(result) && attacking;

@@ -41,19 +41,27 @@ namespace Echo.Combat
 
         /// <param name="facing">Horizontal direction the shield faces (x, z).</param>
         /// <param name="blow">Horizontal direction the blow travels (x, z).</param>
-        public GuardResult Take(Vector2 facing, Vector2 blow, bool heavy)
+        public GuardResult Take(Vector2 facing, Vector2 blow, bool heavy) => Take(facing, blow, heavy ? 1 : 0);
+
+        /// <summary>
+        /// Evaluates a blow with explicit heavy power (0 = light/blocked, 1 = normal heavy, 2+ = charged heavy cracking multiple times).
+        /// </summary>
+        /// <param name="facing">Horizontal direction the shield faces (x, z).</param>
+        /// <param name="blow">Horizontal direction the blow travels (x, z).</param>
+        /// <param name="heavyPower">Number of shield cracks this blow inflicts if it hits the front.</param>
+        public GuardResult Take(Vector2 facing, Vector2 blow, int heavyPower)
         {
             if (IsBroken || !FacingGuard.Stops(facing, blow, _config.Cover))
             {
                 return GuardResult.Through;
             }
 
-            if (!heavy)
+            if (heavyPower <= 0)
             {
                 return GuardResult.Blocked;
             }
 
-            Cracks++;
+            Cracks += heavyPower;
             if (Cracks < _config.HeaviesToBreak)
             {
                 return GuardResult.Cracked;

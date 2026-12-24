@@ -73,5 +73,39 @@ namespace Echo.Enemies
         [Header("Arena")]
         [Tooltip("Seconds after dying before the arena spawner brings it back.")]
         [Min(0f)] public float RespawnDelay = 6f;
+
+        [Header("Move matchups")]
+        [Tooltip("Damage multiplier when struck by an Aerial Slash (1 = none).")]
+        [Min(0.1f)] public float AerialBonusDamage = 1f;
+
+        [Tooltip("Aerial Slash knocks this enemy down / staggers it out of the air or a charge.")]
+        public bool AerialKnocksDown;
+
+        [Tooltip("Damage multiplier when struck by a Dash Slash from the flank or while retreating, recovering or aiming (1 = none).")]
+        [Min(0.1f)] public float FlankDashBonus = 1f;
+
+        [Tooltip("Dash Slash from the flank or during a telegraph interrupts this enemy's attack.")]
+        public bool DashInterruptsTelegraph;
+
+        [Tooltip("Damage multiplier when struck by a Rolling Lunge while aiming, winding up, recovering or holding a front guard (1 = none).")]
+        [Min(0.1f)] public float LungePierceBonus = 1f;
+
+        [Tooltip("Rolling Lunge pierces this enemy's frontal guard (never applies to Plunging Smash).")]
+        public bool LungeBreaksGuard;
+
+        [Tooltip("A Lv2 Charged Heavy cracks this enemy's shell directly for full belly damage and tips it.")]
+        public bool ChargedArmorBreak;
+
+        [Tooltip("Damage multiplier when struck by a Lv2 Charged Heavy (1 = none).")]
+        [Min(0.1f)] public float ChargedBonusDamage = 1f;
+
+        [Tooltip("Damage multiplier when struck by a Plunging Smash while already open (tipped, dazed, recovering, staggered or unroused lurker). Never bypasses D48 guards.")]
+        [Min(0.1f)] public float OpenSmashBonus = 1f;
+
+        [Tooltip("Seconds within which a Player hit and an Echo hit in either order trigger Echo Crossfire (0 = disabled).")]
+        [Min(0f)] public float EchoCrossfireWindow = 1.2f;
+
+        [Tooltip("Damage multiplier when Echo Crossfire triggers.")]
+        [Min(1f)] public float EchoCrossfireMultiplier = 1.5f;
     }
 }

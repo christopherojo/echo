@@ -116,7 +116,10 @@ namespace Echo.Editor
             var vitals = LoadOrCreateAsset<PlayerVitalsConfig>(VitalsConfigPath);
             var echo = LoadOrCreateAsset<EchoConfig>(EchoConfigPath);
             var lungerConfig = LoadOrCreateAsset<MeleeEnemyConfig>(LungerConfigPath);
-            var spitterConfig = LoadOrCreateAsset<RangedEnemyConfig>(SpitterConfigPath);
+            var spitterConfig = LoadOrCreateAsset<RangedEnemyConfig>(SpitterConfigPath, made =>
+            {
+                made.FlankDashBonus = 1.5f;
+            });
             var bossConfig = LoadOrCreateAsset<BossConfig>(BossConfigPath);
             var controls = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ControlsPath);
             if (controls == null)
@@ -843,6 +846,8 @@ namespace Echo.Editor
                 made.WaitDistance = 3f;
                 made.KnockbackSpeed = 3f;
                 made.ShellDamage = 0.3f;
+                made.ChargedArmorBreak = true;
+                made.OpenSmashBonus = 1.6f;
             });
 
             const float height = 1.1f;

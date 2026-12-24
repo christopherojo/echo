@@ -166,6 +166,9 @@ namespace Echo.Combat
         /// <summary>Damage multiplier of the swing whose hitbox was live in the last tick.</summary>
         public float HitboxDamageScale { get; private set; } = 1f;
 
+        /// <summary>Charge level of the swing whose hitbox was live in the last tick (0 for non-heavy or tap).</summary>
+        public int HitboxChargeLevel { get; private set; }
+
         /// <summary>Upward speed to set when an aerial attack starts (m/s).</summary>
         public float AerialLaunchSpeed => _config.AerialLaunchSpeed;
 
@@ -358,6 +361,7 @@ namespace Echo.Combat
                 HitboxStepIndex = StepIndex;
                 HitboxSwingId = SwingId;
                 HitboxDamageScale = Kind == AttackKind.Heavy ? ChargeDamageScale(ChargeLevel) : 1f;
+                HitboxChargeLevel = Kind == AttackKind.Heavy ? ChargeLevel : 0;
             }
 
             if (Kind == AttackKind.Aerial && input.IsGrounded && Elapsed >= _step.ActiveEnd)

@@ -31,6 +31,8 @@ MonoBehaviour:
   KillHeight: -30
   HitLandedStop: 0.05
   RespawnDelay: 6
+  LungePierceBonus: 1.55
+  OpenSmashBonus: 2.2
   PreferredMinDistance: 0
   PreferredMaxDistance: 12
   AimTime: 0.9

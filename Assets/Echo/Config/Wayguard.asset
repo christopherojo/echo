@@ -31,6 +31,9 @@ MonoBehaviour:
   KillHeight: -30
   HitLandedStop: 0.05
   RespawnDelay: 6
+  LungePierceBonus: 1.5
+  LungeBreaksGuard: 1
+  ChargedBonusDamage: 1.25
   AttackRange: 3.9
   WindupTime: 0.95
   WindupLockTime: 0.3
