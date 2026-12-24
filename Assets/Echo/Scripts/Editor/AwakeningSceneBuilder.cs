@@ -82,6 +82,22 @@ namespace Echo.Editor
         const string P0FixSource = "Art/Blender/Antigravity/p0_fixes/FBX";
         const string P0FixFolder = "Assets/Echo/Art/Environments/AwakeningLand";
 
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "FB_Daisies", "FV_Roses", "AX_NetworkFlower", "MC_Plants",
+            "AW_Petals", "AW_ApronPlants", "AW_SculptedPlants", "AW_SculptedWater",
+            "FB_ValleyHouse", "AX_Undercroft", "AX_Aqueduct", "AX_Splinters",
+            "AW_SculptedGround",
+        };
+
+        static readonly string[] InstancedFolders =
+        {
+            "Assets/Echo/Art/Environments/Awakening/",
+            "Assets/Echo/Art/Environments/AwakeningLand/",
+            "Assets/Echo/Art/Environments/FracturedBridge/",
+            "Assets/Echo/Art/Environments/MillCourt/",
+        };
+
         [MenuItem("Echo/Build Awakening")]
         public static void Build()
         {
@@ -143,10 +159,30 @@ namespace Echo.Editor
                 cam.farClipPlane = 1200f;
             }
 
+            OptimizeScene(scene);
+
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Awakening scene written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            Transform[] rootTransforms = System.Array.ConvertAll(roots, go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int batched = 0;
+            foreach (Transform root in rootTransforms)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] Awakening optimized: shadowsOff={shadowsOff}, dedupedMatSlots={deduped}, instancedMats={instanced}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static void ImportPlazaMemories()
