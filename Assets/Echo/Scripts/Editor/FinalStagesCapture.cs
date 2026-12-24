@@ -51,7 +51,8 @@ namespace Echo.Editor
                 LostValleySceneBuilder.Court + new Vector3(0f, 1.8f, 1.5f),
                 new Vector3(0f, 8.2f, -13.5f));
 
-            // 2. Old Capital: King's Square Twin Echo Bells + guardians, Drowned Hand terrace, and Lantern Keeper Grand Hall (PT-48).
+            // 2. Old Capital: King's Square sculpted Twin Echo Bells + props, Drowned Hand locked lake gates,
+            // Lantern Keeper Grand Hall with all 15 physical lanterns, and Step of Choice finale altar (PT-48).
             EditorSceneManager.OpenScene(OldCapitalSceneBuilder.ScenePath, OpenSceneMode.Single);
             RenderView(Path.Combine(OutputDir, "04_oldcapital_kings_square.png"),
                 new Vector3(0f, 12.8f, 54.5f),
@@ -60,8 +61,11 @@ namespace Echo.Editor
                 new Vector3(0f, 1.2f, 120.0f),
                 new Vector3(0f, 15.0f, -24.0f));
             RenderView(Path.Combine(OutputDir, "06_oldcapital_lanternkeeper_hall.png"),
-                OldCapitalSceneBuilder.HallCentre + new Vector3(0f, 2.0f, 4.5f),
-                new Vector3(0f, 11.2f, -18.5f));
+                OldCapitalSceneBuilder.HallCentre + new Vector3(0f, 2.2f, 4.5f),
+                new Vector3(0f, 12.5f, -21.5f));
+            RenderView(Path.Combine(OutputDir, "07_oldcapital_step_of_choice_altar.png"),
+                new Vector3(0f, 3.2f, 227.0f),
+                new Vector3(0f, 9.5f, -18.0f));
 
             Debug.Log($"[Echo] Wave 9 final stages URP screenshots captured in {OutputDir}");
         }

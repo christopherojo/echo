@@ -10,9 +10,9 @@ using UnityEngine.Rendering;
 namespace Echo.Valley
 {
     /// <summary>
-    /// Editorial NPC quest prompts, crank-socket golden-violet beacon, and subtle world-space progress markers
-    /// for Lost Valley's three homes (Mill / Ferris Wheel, Washing / Laundry Line, Market / Baker Oven).
-    /// Respects both solo and 2-player co-op without ever blocking gameplay.
+    /// Editorial NPC quest prompts, painterly translucent <c>Echo/Memory</c> golden-amber crank-socket rune halo +
+    /// rising light motes, and subtle translucent progress halos for Lost Valley's three homes (Mill / Ferris Wheel,
+    /// Washing / Laundry Line, Market / Baker Oven). Zero opaque unlit primitives; respects 1P &amp; 2P co-op.
     /// </summary>
     public sealed class ValleyQuestPrompts : MonoBehaviour
     {
@@ -21,8 +21,9 @@ namespace Echo.Valley
         const float MarketPromptRadius = 15.0f;
         const float CelebrationDuration = 4.2f;
 
-        static readonly Color BeaconGold = new Color(1f, 0.84f, 0.36f, 0.92f);
-        static readonly Color BeaconViolet = new Color(0.76f, 0.48f, 1f, 0.88f);
+        static readonly Color WarmGold = new Color(1f, 0.84f, 0.42f, 1f);
+        static readonly Color WarmAmber = new Color(0.95f, 0.68f, 0.24f, 1f);
+        static readonly Color SoftViolet = new Color(0.74f, 0.56f, 0.98f, 1f);
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] ValleyMorning _morning;
@@ -31,6 +32,7 @@ namespace Echo.Valley
         [SerializeField] MarketHome _market;
         [SerializeField] Caption _caption;
         [SerializeField] Material _debrisMaterial;
+        [SerializeField] Material _moteMaterial;
 
         [Header("World-Space Target Spots")]
         [SerializeField] Vector3 _crankSocket;
@@ -38,15 +40,18 @@ namespace Echo.Valley
         [SerializeField] Vector3 _guestSpot;
         [SerializeField] Vector3 _bridgeMouth = new Vector3(0f, 12.1f, 45f);
 
-        [Header("Optional Pre-Built Scene Beacons")]
+        [Header("Pre-Built Translucent Scene Halo")]
         [SerializeField] Transform _crankRing;
-        [SerializeField] Transform _crankBeam;
+        [SerializeField] Transform _crankInnerRing;
         [SerializeField] SmallLight _crankBeaconLight;
 
         Transform _poleRing;
         Transform _guestRing;
-        Material _goldMat;
-        Material _violetMat;
+        Mesh _haloMesh;
+        Material _goldHaloMat;
+        Material _violetHaloMat;
+        LightStream _motes;
+        float _moteTimer;
 
         readonly bool[] _homeDone = new bool[3];
         string _celebrationText = string.Empty;
@@ -59,12 +64,17 @@ namespace Echo.Valley
         void Awake()
         {
             BuildBeacons();
+            if (_moteMaterial != null)
+            {
+                _motes = new LightStream(transform, _moteMaterial, 48);
+            }
         }
 
         void OnDestroy()
         {
-            DestroySafe(_goldMat);
-            DestroySafe(_violetMat);
+            DestroySafe(_haloMesh);
+            DestroySafe(_goldHaloMat);
+            DestroySafe(_violetHaloMat);
         }
 
         void Update()
@@ -76,7 +86,8 @@ namespace Echo.Valley
 
             float dt = Time.deltaTime;
             CheckHomeCompletions();
-            AnimateBeacons();
+            AnimateBeacons(dt);
+            _motes?.Tick(dt);
 
             if (_celebrationLeft > 0f)
             {
@@ -124,7 +135,7 @@ namespace Echo.Valley
             Material debris = _debrisMaterial != null ? _debrisMaterial : ShardBurst.DefaultMaterial;
             if (debris != null)
             {
-                ShardBurst.Spawn(debris, spot + Vector3.up * 0.9f, Vector3.up, BeaconGold, BeaconViolet, 24, 5.4f, 0.16f);
+                ShardBurst.Spawn(debris, spot + Vector3.up * 0.9f, Vector3.up, WarmGold, SoftViolet, 24, 5.4f, 0.16f);
             }
         }
 
@@ -137,10 +148,9 @@ namespace Echo.Valley
 
             IReadOnlyList<PlayerController> players = _joinManager.Players;
 
-            // Active item-carry prompts take priority so the player always knows where to take it.
             if (_mill != null && _mill.Crank != null && !_mill.Crank.IsHome && _mill.Crank.Bearer != null)
             {
-                return "Carry the crank up the ferris wheel to the glowing golden-violet socket!";
+                return "Carry the crank up the ferris wheel to the glowing golden rune socket!";
             }
 
             if (_washing != null && !_washing.Stands && _washing.Bearers > 0)
@@ -148,7 +158,6 @@ namespace Echo.Valley
                 return "Bring the laundry pole to the stone socket beneath the sagging line!";
             }
 
-            // Proximity prompts for each unfinished home.
             if (_mill != null && _mill.Crank != null && !_mill.Crank.IsHome)
             {
                 if (AnyPlayerNear(players, _crankSocket, MillPromptRadius) || AnyPlayerNear(players, _mill.BrakePlace, MillPromptRadius))
@@ -209,22 +218,19 @@ namespace Echo.Valley
 
         void BuildBeacons()
         {
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            if (unlit != null)
-            {
-                _goldMat = new Material(unlit) { name = "ValleyBeaconGold", color = BeaconGold, hideFlags = HideFlags.DontSave };
-                _violetMat = new Material(unlit) { name = "ValleyBeaconViolet", color = BeaconViolet, hideFlags = HideFlags.DontSave };
-            }
+            _haloMesh = CreateHaloRingMesh(innerRadius: 0.72f, outerRadius: 1.0f, segments: 32);
+            _goldHaloMat = CreateMemoryHaloMaterial("ValleyHaloGold", WarmAmber, WarmGold, new Color(1f, 0.96f, 0.78f), alpha: 0.28f);
+            _violetHaloMat = CreateMemoryHaloMaterial("ValleyHaloViolet", new Color(0.56f, 0.36f, 0.88f), SoftViolet, new Color(0.95f, 0.88f, 1f), alpha: 0.24f);
 
-            // Crank socket beacon: reuse scene-built marker if present so it is visible from frame 0 and in Editor previews.
             if (_crankRing == null)
             {
-                _crankRing = CreateMarker("Crank Socket Ring", _crankSocket + Vector3.down * 0.85f, new Vector3(1.65f, 0.06f, 1.65f), _goldMat);
+                _crankRing = CreateHaloMarker("Crank Socket Halo", _crankSocket + Vector3.down * 0.92f, 1.18f, _goldHaloMat);
             }
 
-            if (_crankBeam == null)
+            if (_crankInnerRing == null)
             {
-                _crankBeam = CreateMarker("Crank Socket Pillar", _crankSocket + Vector3.up * 0.45f, new Vector3(0.28f, 1.85f, 0.28f), _violetMat);
+                _crankInnerRing = CreateHaloMarker("Crank Socket Inner Halo", _crankSocket + Vector3.up * 0.05f, 0.62f, _violetHaloMat);
+                _crankInnerRing.rotation = Quaternion.Euler(0f, 0f, 90f);
             }
 
             if (_crankBeaconLight == null)
@@ -233,70 +239,57 @@ namespace Echo.Valley
                 lightObj.transform.SetParent(transform, false);
                 lightObj.transform.position = _crankSocket + Vector3.up * 0.35f;
                 _crankBeaconLight = lightObj.AddComponent<SmallLight>();
-                _crankBeaconLight.SetColor(new Color(2.4f, 1.75f, 0.95f));
+                _crankBeaconLight.SetColor(new Color(2.35f, 1.78f, 0.72f));
             }
 
-            // Washing pole socket marker & Market guest spot marker.
-            _poleRing = CreateMarker("Pole Socket Ring", _poleSocket + Vector3.up * 0.14f, new Vector3(1.55f, 0.05f, 1.55f), _goldMat);
-            _guestRing = CreateMarker("Guest Echo Ring", _guestSpot + Vector3.up * 0.08f, new Vector3(1.85f, 0.04f, 1.85f), _violetMat);
+            _poleRing = CreateHaloMarker("Pole Socket Halo", _poleSocket + Vector3.up * 0.12f, 1.05f, _goldHaloMat);
+            _guestRing = CreateHaloMarker("Guest Echo Halo", _guestSpot + Vector3.up * 0.08f, 1.25f, _violetHaloMat);
         }
 
-        Transform CreateMarker(string label, Vector3 worldPos, Vector3 scale, Material mat)
+        Transform CreateHaloMarker(string label, Vector3 worldPos, float radius, Material mat)
         {
-            GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            obj.name = label;
+            var obj = new GameObject(label);
             obj.transform.SetParent(transform, false);
             obj.transform.position = worldPos;
-            obj.transform.localScale = scale;
-            Collider col = obj.GetComponent<Collider>();
-            if (col != null)
-            {
-                DestroySafe(col);
-            }
-
-            Renderer r = obj.GetComponent<Renderer>();
-            if (r != null)
-            {
-                if (mat != null)
-                {
-                    r.sharedMaterial = mat;
-                }
-
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.receiveShadows = false;
-            }
-
+            obj.transform.localScale = Vector3.one * radius;
+            var mf = obj.AddComponent<MeshFilter>();
+            mf.sharedMesh = _haloMesh;
+            var mr = obj.AddComponent<MeshRenderer>();
+            mr.sharedMaterial = mat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
             return obj.transform;
         }
 
-        void AnimateBeacons()
+        void AnimateBeacons(float dt)
         {
             float now = Time.time;
 
-            // Crank socket beacon pulses gently, intensifies dramatically while carrying the crank, hides once placed.
             bool crankNeeded = _mill == null || _mill.Crank == null || !_mill.Crank.IsHome;
             bool carryingCrank = crankNeeded && _mill != null && _mill.Crank != null && _mill.Crank.Bearer != null;
+
             if (_crankRing != null)
             {
                 _crankRing.gameObject.SetActive(crankNeeded);
                 if (crankNeeded)
                 {
-                    float freq = carryingCrank ? 6.2f : 3.0f;
-                    float amp = carryingCrank ? 0.24f : 0.12f;
-                    float baseScale = carryingCrank ? 2.05f : 1.65f;
+                    float freq = carryingCrank ? 5.2f : 2.4f;
+                    float amp = carryingCrank ? 0.16f : 0.08f;
+                    float baseScale = carryingCrank ? 1.38f : 1.15f;
                     float s = baseScale * (1f + amp * Mathf.Sin(now * freq));
-                    _crankRing.localScale = new Vector3(s, 0.06f, s);
+                    _crankRing.localScale = Vector3.one * s;
+                    _crankRing.localRotation = Quaternion.Euler(0f, now * (carryingCrank ? 45f : 18f), 0f);
                 }
             }
 
-            if (_crankBeam != null)
+            if (_crankInnerRing != null)
             {
-                _crankBeam.gameObject.SetActive(crankNeeded);
+                _crankInnerRing.gameObject.SetActive(crankNeeded);
                 if (crankNeeded)
                 {
-                    float pulse = carryingCrank ? 1.35f + 0.35f * Mathf.Sin(now * 6.2f) : 0.75f + 0.2f * Mathf.Sin(now * 3.0f);
-                    _crankBeam.localScale = new Vector3(0.24f * pulse, carryingCrank ? 2.4f : 1.55f, 0.24f * pulse);
-                    _crankBeam.localRotation = Quaternion.Euler(0f, now * (carryingCrank ? 120f : 48f), 0f);
+                    float s = (carryingCrank ? 0.76f : 0.58f) * (1f + 0.12f * Mathf.Sin(now * 3.8f + 0.8f));
+                    _crankInnerRing.localScale = Vector3.one * s;
+                    _crankInnerRing.localRotation = Quaternion.Euler(now * 24f, now * 38f, 90f);
                 }
             }
 
@@ -306,12 +299,23 @@ namespace Echo.Valley
                 if (crankNeeded)
                 {
                     _crankBeaconLight.SetColor(carryingCrank
-                        ? new Color(2.8f, 1.95f, 0.85f)
-                        : new Color(2.0f, 1.35f, 1.85f));
+                        ? new Color(2.75f, 2.05f, 0.85f)
+                        : new Color(2.2f, 1.68f, 0.75f));
                 }
             }
 
-            // Pole socket ring.
+            if (crankNeeded && _motes != null)
+            {
+                _moteTimer += dt;
+                float interval = carryingCrank ? 0.18f : 0.42f;
+                if (_moteTimer >= interval)
+                {
+                    _moteTimer = 0f;
+                    _motes.Flow(_crankSocket + Vector3.down * 0.4f, 0.35f, _crankSocket + Vector3.up * 2.1f, 0.5f, 1.35f,
+                        carryingCrank ? 2 : 1, WarmGold, SoftViolet);
+                }
+            }
+
             bool poleNeeded = _washing == null || !_washing.Stands;
             if (_poleRing != null)
             {
@@ -319,12 +323,12 @@ namespace Echo.Valley
                 if (poleNeeded)
                 {
                     bool carrying = _washing != null && _washing.Bearers > 0;
-                    float s = (carrying ? 1.9f : 1.45f) * (1f + 0.14f * Mathf.Sin(now * (carrying ? 5.5f : 2.6f)));
-                    _poleRing.localScale = new Vector3(s, 0.05f, s);
+                    float s = (carrying ? 1.25f : 1.02f) * (1f + 0.1f * Mathf.Sin(now * (carrying ? 4.8f : 2.2f)));
+                    _poleRing.localScale = Vector3.one * s;
+                    _poleRing.localRotation = Quaternion.Euler(0f, -now * 20f, 0f);
                 }
             }
 
-            // Market guest ring pulses with progress share.
             bool marketNeeded = _market == null || _market.Work == null || !_market.Work.Done;
             if (_guestRing != null)
             {
@@ -332,8 +336,9 @@ namespace Echo.Valley
                 if (marketNeeded)
                 {
                     float share = _market != null && _market.Work != null ? _market.Work.Share : 0f;
-                    float s = Mathf.Lerp(1.65f, 2.2f, share) * (1f + 0.1f * Mathf.Sin(now * (3f + share * 5f)));
-                    _guestRing.localScale = new Vector3(s, 0.04f, s);
+                    float s = Mathf.Lerp(1.15f, 1.48f, share) * (1f + 0.08f * Mathf.Sin(now * (2.6f + share * 4f)));
+                    _guestRing.localScale = Vector3.one * s;
+                    _guestRing.localRotation = Quaternion.Euler(0f, now * 16f, 0f);
                 }
             }
         }
@@ -344,6 +349,67 @@ namespace Echo.Valley
             {
                 _caption.Show(text);
             }
+        }
+
+        /// <summary>Creates a soft translucent <c>Echo/Memory</c> halo material matching Echo's painterly glow language.</summary>
+        public static Material CreateMemoryHaloMaterial(string matName, Color deep, Color bright, Color rim, float alpha)
+        {
+            Shader shader = Shader.Find("Echo/Memory") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            var mat = new Material(shader) { name = matName, hideFlags = HideFlags.DontSave };
+            if (mat.HasProperty("_Deep"))
+            {
+                mat.SetColor("_Deep", deep);
+                mat.SetColor("_Bright", bright);
+                mat.SetColor("_Rim", rim);
+                mat.SetFloat("_RimStrength", 1.75f);
+                mat.SetFloat("_Alpha", alpha);
+                mat.SetFloat("_Fade", 1f);
+            }
+            else
+            {
+                mat.color = new Color(bright.r, bright.g, bright.b, alpha);
+            }
+
+            return mat;
+        }
+
+        /// <summary>Builds a thin hollow ring (annulus) mesh in the XZ plane with upward normals and bright vertex shade.</summary>
+        public static Mesh CreateHaloRingMesh(float innerRadius, float outerRadius, int segments)
+        {
+            int count = Mathf.Max(12, segments);
+            var verts = new Vector3[count * 2];
+            var normals = new Vector3[count * 2];
+            var colors = new Color[count * 2];
+            var tris = new int[count * 6];
+            for (int i = 0; i < count; i++)
+            {
+                float a = Mathf.PI * 2f * i / count;
+                float c = Mathf.Cos(a);
+                float s = Mathf.Sin(a);
+                verts[i * 2] = new Vector3(c * innerRadius, 0f, s * innerRadius);
+                verts[i * 2 + 1] = new Vector3(c * outerRadius, 0f, s * outerRadius);
+                normals[i * 2] = Vector3.up;
+                normals[i * 2 + 1] = Vector3.up;
+                colors[i * 2] = new Color(0.5f, 0.95f, 0.5f, 1f);
+                colors[i * 2 + 1] = new Color(0.5f, 0.45f, 0.5f, 1f);
+
+                int next = (i + 1) % count;
+                int t = i * 6;
+                tris[t] = i * 2;
+                tris[t + 1] = next * 2 + 1;
+                tris[t + 2] = i * 2 + 1;
+                tris[t + 3] = i * 2;
+                tris[t + 4] = next * 2;
+                tris[t + 5] = next * 2 + 1;
+            }
+
+            var mesh = new Mesh { name = "TranslucentHaloRing", hideFlags = HideFlags.DontSave };
+            mesh.vertices = verts;
+            mesh.normals = normals;
+            mesh.colors = colors;
+            mesh.triangles = tris;
+            mesh.RecalculateBounds();
+            return mesh;
         }
 
         static void DestroySafe(Object obj)

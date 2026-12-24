@@ -179,10 +179,18 @@ namespace Echo.Tests.PlayMode
         {
             yield return LoadStage(SceneNames.OldCapital);
 
-            // 1. Verify 3 guardian encounter zones & Golden Hares.
+            // 1. Verify 6 guardian encounter zones, 15 physical hall lanterns, & Golden Hares.
             GuardPost[] posts = Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None);
-            Assert.That(posts.Length, Is.GreaterThanOrEqualTo(3), "OldCapital must have 3 guardian encounter zones.");
+            Assert.That(posts.Length, Is.GreaterThanOrEqualTo(6), "OldCapital must have 6 escalating guardian encounter zones.");
             Assert.That(GoldenHareTracker.TotalInStage, Is.GreaterThanOrEqualTo(2), "OldCapital must register discoverable Golden Hares.");
+
+            // 1b. Verify Drowned Hand locked lake gates start sealed and shatter cleanly when cleared.
+            OldCapitalDrownedGate drownedGate = Object.FindAnyObjectByType<OldCapitalDrownedGate>();
+            Assert.That(drownedGate, Is.Not.Null, "OldCapital must have OldCapitalDrownedGate locking the lake gates.");
+            Assert.That(drownedGate.IsOpen, Is.False);
+            drownedGate.ShatterGates();
+            yield return null;
+            Assert.That(drownedGate.IsOpen, Is.True, "Clearing the Drowned Hand court must shatter the lake gates.");
 
             // 2. Solve King's Square Twin Echo Bell puzzle by striking both bells.
             OldCapitalEchoGate echoGate = Object.FindAnyObjectByType<OldCapitalEchoGate>();
@@ -228,6 +236,15 @@ namespace Echo.Tests.PlayMode
             }
 
             Assert.That(court.WayOnOpen, Is.True, "Claiming the Final Crown Piece must open the Step of Choice finale.");
+            Assert.That(court.PhysicalLanternCount, Is.EqualTo(15), "Grand Hall must animate all 15 physical lantern flame cores.");
+
+            // 4. Step onto the Step of Choice finale altar and verify it illuminates cleanly.
+            OldCapitalFinaleAltar altar = Object.FindAnyObjectByType<OldCapitalFinaleAltar>();
+            Assert.That(altar, Is.Not.Null, "Step of Choice finale altar must exist.");
+            Teleport(Player1, new Vector3(0f, 2.3f, 226.0f));
+            yield return null;
+            yield return null;
+            Assert.That(altar.IsIlluminated, Is.True, "Stepping onto the Step of Choice after claiming the Final Crown Piece must illuminate the finale altar.");
         }
     }
 }

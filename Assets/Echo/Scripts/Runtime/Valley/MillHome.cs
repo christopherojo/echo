@@ -51,7 +51,10 @@ namespace Echo.Valley
 
         readonly HashSet<PlayerController> _riders = new HashSet<PlayerController>();
         readonly HashSet<PlayerController> _previousRiders = new HashSet<PlayerController>();
-        readonly List<PlayerController> _seatRiders = new List<PlayerController>(4);
+        readonly List<(PlayerController player, Vector3 step)> _ascendingRiders = new List<(PlayerController, Vector3)>(4);
+        readonly List<(PlayerController player, Vector3 step)> _descendingRiders = new List<(PlayerController, Vector3)>(4);
+        Vector3[] _nextPins;
+        Quaternion[] _nextRots;
         Collider[] _floors;
         float _left;
         float _lever;
@@ -70,6 +73,8 @@ namespace Echo.Valley
         {
             Wheel = new WheelWork(_config);
             _floors = Array.ConvertAll(_seats, seat => seat.GetComponent<Collider>());
+            _nextPins = new Vector3[_seats.Length];
+            _nextRots = new Quaternion[_seats.Length];
             _crank.Found += Call;
             Turn(ride: false);
         }
@@ -156,8 +161,10 @@ namespace Echo.Valley
         }
 
         /// <summary>
-        /// Seats hang from the rim, and whoever stands on one rides smoothly both going UP and going DOWN
-        /// without clipping into or separating from the seat boards, unless the wheel spins fast enough to throw them.
+        /// Clean two-pass 2P-safe wheel tick:
+        /// Pass 1 computes every seat's next pose and evaluates ALL players against the unmoved seats so P1 never
+        /// shifts a seat or calls <see cref="Physics.SyncTransforms"/> before P2 is evaluated.
+        /// Pass 2 lifts ascending riders, moves all seats once + syncs transforms, then settles descending riders.
         /// </summary>
         void Turn(bool ride)
         {
@@ -170,67 +177,75 @@ namespace Echo.Valley
             }
 
             _riders.Clear();
+            _ascendingRiders.Clear();
+            _descendingRiders.Clear();
+
+            IReadOnlyList<PlayerController> players = _joinManager != null ? _joinManager.Players : Array.Empty<PlayerController>();
+
+            // Pass 1: compute target poses and classify every riding player against the pre-move seat positions.
             for (int i = 0; i < _seats.Length; i++)
             {
                 float angle = (360f / _seats.Length * i - Wheel.Angle) * Mathf.Deg2Rad;
                 Vector3 pin = _wheel.position + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * _reach;
                 Vector3 oldPin = _seats[i].position;
                 Vector3 step = pin - oldPin;
-                Quaternion seatRot = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.7f + i) * Mathf.Min(10f, Wheel.Speed * 0.09f));
+                _nextPins[i] = pin;
+                _nextRots[i] = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.7f + i) * Mathf.Min(10f, Wheel.Speed * 0.09f));
 
                 if (_floors[i].enabled == throws)
                 {
                     _floors[i].enabled = !throws;
                 }
 
-                _seatRiders.Clear();
-                if (ride && !throws)
+                if (!ride || throws)
                 {
-                    IReadOnlyList<PlayerController> players = _joinManager.Players;
-                    for (int p = 0; p < players.Count; p++)
-                    {
-                        PlayerController player = players[p];
-                        if (player == null || player.IsDead)
-                        {
-                            continue;
-                        }
-
-                        bool wasAboard = _previousRiders.Contains(player);
-                        // Allow riding both ascending AND descending: continuing riders stay latched even if
-                        // downward seat velocity briefly ungrounds them, while fresh arrivals only need downward/level velocity.
-                        bool eligible = (player.IsGrounded || wasAboard) && player.Velocity.y <= 0.45f;
-                        if (eligible && Aboard(oldPin, player.transform.position, wasAboard))
-                        {
-                            _riders.Add(player);
-                            _seatRiders.Add(player);
-                        }
-                    }
+                    continue;
                 }
 
-                // Order matters for both directions:
-                // - Going UP (step.y >= 0): lift players FIRST so the rising seat collider never clips through their feet.
-                // - Going DOWN (step.y < 0): lower the seat FIRST + SyncTransforms so players descend cleanly with zero collider pushback.
-                if (step.y >= 0f)
+                for (int p = 0; p < players.Count; p++)
                 {
-                    for (int r = 0; r < _seatRiders.Count; r++)
+                    PlayerController player = players[p];
+                    if (player == null || player.IsDead || _riders.Contains(player))
                     {
-                        _seatRiders[r].Ride(step + Vector3.up * 0.015f);
+                        continue;
                     }
 
-                    _seats[i].SetPositionAndRotation(pin, seatRot);
-                }
-                else
-                {
-                    _seats[i].SetPositionAndRotation(pin, seatRot);
-                    Physics.SyncTransforms();
-                    for (int r = 0; r < _seatRiders.Count; r++)
+                    bool wasAboard = _previousRiders.Contains(player);
+                    bool eligible = (player.IsGrounded || wasAboard) && player.Velocity.y <= 0.45f;
+                    if (eligible && Aboard(oldPin, player.transform.position, wasAboard))
                     {
-                        _seatRiders[r].Ride(step + Vector3.down * Press);
+                        _riders.Add(player);
+                        if (step.y >= 0f)
+                        {
+                            _ascendingRiders.Add((player, step));
+                        }
+                        else
+                        {
+                            _descendingRiders.Add((player, step));
+                        }
                     }
                 }
             }
 
+            // Pass 2a: lift all ascending riders first so rising seats never clip through feet.
+            for (int i = 0; i < _ascendingRiders.Count; i++)
+            {
+                _ascendingRiders[i].player.Ride(_ascendingRiders[i].step + Vector3.up * 0.015f);
+            }
+
+            // Pass 2b: apply every seat transform atomically, then sync physics once.
+            for (int i = 0; i < _seats.Length; i++)
+            {
+                _seats[i].SetPositionAndRotation(_nextPins[i], _nextRots[i]);
+            }
+
             Physics.SyncTransforms();
+
+            // Pass 2c: settle all descending riders cleanly downward onto their lowered seats.
+            for (int i = 0; i < _descendingRiders.Count; i++)
+            {
+                _descendingRiders[i].player.Ride(_descendingRiders[i].step + Vector3.down * Press);
+            }
         }
 
         static bool Aboard(Vector3 pin, Vector3 at, bool wasAboard)

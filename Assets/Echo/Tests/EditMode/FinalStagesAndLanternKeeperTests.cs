@@ -248,6 +248,11 @@ namespace Echo.Tests.EditMode
                     $"Hound {i} must face holder +Z (never backwards).");
             }
 
+            // Verify sculpted mossy end-cap piers cap both carved parapet ends at the bridge mouth.
+            Assert.That(GameObject.Find("Bridge Mouth End Caps"), Is.Not.Null, "Bridge mouth cut ends must have sculpted end-cap piers.");
+            Assert.That(AssetDatabase.LoadAssetAtPath<Material>("Assets/Echo/Art/Environments/LostValleyLand/LV_crankBeam.mat"), Is.Null,
+                "Opaque neon crank beam placeholder material must be removed.");
+
             // Verify zero LV_Rail collider blocking the north bridge mouth (x=0, z=146 -> 157 at y=13.2).
             Physics.SyncTransforms();
             Assert.That(Physics.Linecast(new Vector3(0f, 13.2f, 146f), new Vector3(0f, 13.2f, 157f), out RaycastHit bridgeHit), Is.False,
@@ -257,17 +262,22 @@ namespace Echo.Tests.EditMode
             Assert.That(valleyExit, Is.Not.Null, "LostValley must have a StageExit.");
             Assert.That(valleyExit.NextScene, Is.EqualTo(SceneNames.OldCapital));
 
-            // 3. OldCapital integrity: 3 guardian encounter zones, Twin Echo Bell puzzle, Golden Hares, Lantern Keeper court + Final Crown Drop, and finale exit (PT-48).
+            // 3. OldCapital craft-bar integrity: 6 guardian encounter zones, sculpted Twin Echo Bell puzzle, locked Drowned Hand gates,
+            // 15 physical sculpted Grand Hall lanterns, Golden Hares, Lantern Keeper court + Final Crown Drop, and Step of Choice finale altar (PT-48).
             EditorSceneManager.OpenScene(OldCapitalSceneBuilder.ScenePath, OpenSceneMode.Single);
             Assert.That(GameObject.Find("Old Capital Land"), Is.Not.Null, "OldCapital must contain Old Capital Land.");
-            Assert.That(Object.FindObjectsByType<Echo.Enemies.GuardPost>(FindObjectsSortMode.None).Length, Is.GreaterThanOrEqualTo(3), "OldCapital must have 3 guardian encounter zones.");
+            Assert.That(Object.FindObjectsByType<Echo.Enemies.GuardPost>(FindObjectsSortMode.None).Length, Is.GreaterThanOrEqualTo(6), "OldCapital must have 6 escalating guardian encounter zones.");
             Assert.That(Object.FindAnyObjectByType<OldCapitalEchoGate>(), Is.Not.Null, "OldCapital must contain OldCapitalEchoGate puzzle.");
-            Assert.That(Object.FindObjectsByType<StrikeBell>(FindObjectsSortMode.None).Length, Is.GreaterThanOrEqualTo(2), "OldCapital must contain Twin Echo Bells.");
+            Assert.That(Object.FindAnyObjectByType<OldCapitalDrownedGate>(), Is.Not.Null, "OldCapital must contain OldCapitalDrownedGate locking OC_Gate0..4.");
+            Assert.That(Object.FindAnyObjectByType<OldCapitalFinaleAltar>(), Is.Not.Null, "OldCapital must contain interactive Step of Choice finale altar.");
+            Assert.That(Object.FindObjectsByType<StrikeBell>(FindObjectsSortMode.None).Length, Is.GreaterThanOrEqualTo(2), "OldCapital must contain sculpted Twin Echo Bells.");
+            Assert.That(GameObject.Find("West Echo Bell Stand"), Is.Not.Null, "OldCapital must use sculpted TideLock bell stands.");
             Assert.That(Object.FindObjectsByType<GoldenHare>(FindObjectsSortMode.None).Length, Is.GreaterThanOrEqualTo(2), "OldCapital must contain discoverable Golden Hares.");
             Assert.That(Object.FindAnyObjectByType<LanternKeeper>(), Is.Not.Null, "OldCapital must contain LanternKeeper.");
             OldCapitalBossCourt capitalCourt = Object.FindAnyObjectByType<OldCapitalBossCourt>();
             Assert.That(capitalCourt, Is.Not.Null, "OldCapital must contain OldCapitalBossCourt.");
             Assert.That(capitalCourt.CrownDrop, Is.Not.Null, "OldCapitalBossCourt must have Final BossCrownDrop wired.");
+            Assert.That(capitalCourt.PhysicalLanternCount, Is.EqualTo(15), "Grand Hall must have all 15 physical sculpted lanterns wired.");
             Assert.That(Object.FindAnyObjectByType<LocalLampRig>(), Is.Not.Null, "OldCapital must contain LocalLampRig.");
             Assert.That(Object.FindAnyObjectByType<GorgeMist>(), Is.Not.Null, "OldCapital must contain GorgeMist.");
             Assert.That(Object.FindAnyObjectByType<CameraHaze>(), Is.Not.Null, "OldCapital must contain CameraHaze.");

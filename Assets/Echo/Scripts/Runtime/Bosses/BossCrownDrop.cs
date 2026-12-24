@@ -5,6 +5,7 @@ using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
+using Echo.Valley;
 using Echo.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -44,6 +45,7 @@ namespace Echo.Bosses
         SmallLight _light;
         Material _goldMat;
         Material _auraMat;
+        Mesh _haloMesh;
         Vector3 _basePos;
 
         bool _revealed;
@@ -73,6 +75,7 @@ namespace Echo.Bosses
             DestroySafe(_bannerRoot);
             DestroySafe(_goldMat);
             DestroySafe(_auraMat);
+            DestroySafe(_haloMesh);
         }
 
         /// <summary>Reveals the floating Crown Piece at <paramref name="worldPosition"/> with a celebratory burst.</summary>
@@ -138,7 +141,7 @@ namespace Echo.Bosses
             if (_ring != null)
             {
                 float pulse = 1f + 0.12f * Mathf.Sin(_revealTime * 4.2f);
-                _ring.localScale = new Vector3(1.85f * pulse, 0.05f, 1.85f * pulse);
+                _ring.localScale = new Vector3(1.35f * pulse, 1f, 1.35f * pulse);
                 _ring.localRotation = Quaternion.Euler(0f, -_revealTime * 42f, 0f);
             }
 
@@ -201,12 +204,24 @@ namespace Echo.Bosses
 
         void BuildVisual()
         {
-            Shader unlit = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Sprites/Default");
-            if (unlit != null)
+            Shader glow = Shader.Find("Echo/Glow") ?? Shader.Find("Universal Render Pipeline/Unlit");
+            if (glow != null)
             {
-                _goldMat = new Material(unlit) { name = "BossCrownGold", color = CrownGold, hideFlags = HideFlags.DontSave };
-                _auraMat = new Material(unlit) { name = "BossCrownAura", color = new Color(CrownViolet.r, CrownViolet.g, CrownViolet.b, 0.72f), hideFlags = HideFlags.DontSave };
+                _goldMat = new Material(glow) { name = "BossCrownGold", hideFlags = HideFlags.DontSave };
+                if (_goldMat.HasProperty("_BaseColor"))
+                {
+                    _goldMat.SetColor("_BaseColor", CrownGold);
+                    if (_goldMat.HasProperty("_Strength")) _goldMat.SetFloat("_Strength", 2.2f);
+                }
+                else
+                {
+                    _goldMat.color = CrownGold;
+                }
             }
+
+            _auraMat = ValleyQuestPrompts.CreateMemoryHaloMaterial("BossCrownAura",
+                new Color(0.76f, 0.50f, 0.16f), CrownGold, CrownBright, alpha: 0.34f);
+            _haloMesh = ValleyQuestPrompts.CreateHaloRingMesh(innerRadius: 0.72f, outerRadius: 1.0f, segments: 32);
 
             var visualObj = new GameObject("Crown Shard Visual");
             visualObj.transform.SetParent(transform, false);
@@ -218,8 +233,16 @@ namespace Echo.Bosses
             CreateCrystal(_visualRoot, "Right Prong", new Vector3(0.34f, -0.08f, 0f), new Vector3(0.22f, 0.48f, 0.22f), Quaternion.Euler(0f, -20f, -22f), _goldMat);
             CreateCrystal(_visualRoot, "Crown Band", new Vector3(0f, -0.34f, 0f), new Vector3(0.76f, 0.14f, 0.32f), Quaternion.identity, _goldMat);
 
-            // Ground beacon ring so players spot the pickup across the entire boss court.
-            GameObject ringObj = CreateCrystal(transform, "Pickup Ring", new Vector3(0f, 0.08f, 0f), new Vector3(1.85f, 0.05f, 1.85f), Quaternion.identity, _auraMat, PrimitiveType.Cylinder);
+            // Soft translucent Echo/Memory golden halo ring on the ground.
+            var ringObj = new GameObject("Pickup Halo Ring");
+            ringObj.transform.SetParent(transform, false);
+            ringObj.transform.localPosition = new Vector3(0f, 0.08f, 0f);
+            ringObj.transform.localScale = new Vector3(1.35f, 1f, 1.35f);
+            ringObj.AddComponent<MeshFilter>().sharedMesh = _haloMesh;
+            var ringMr = ringObj.AddComponent<MeshRenderer>();
+            ringMr.sharedMaterial = _auraMat;
+            ringMr.shadowCastingMode = ShadowCastingMode.Off;
+            ringMr.receiveShadows = false;
             _ring = ringObj.transform;
 
             var lightObj = new GameObject("Crown Light");

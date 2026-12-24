@@ -243,7 +243,7 @@ namespace Echo.Editor
 
             Caption questCaption = WarFrontSceneBuilder.CreateCaption(hud.transform, "Valley Quest Prompt", 1f, -152f);
             Vector3 crankSocket = At(places.crank.home);
-            (Transform crankRing, Transform crankBeam, SmallLight crankLight) = BuildCrankSocketBeacon(valley, crankSocket);
+            (Transform crankRing, Transform crankInner, SmallLight crankLight) = BuildCrankSocketBeacon(valley, crankSocket, mote);
             var prompts = valley.gameObject.AddComponent<ValleyQuestPrompts>();
             Set(prompts,
                 ("_joinManager", joinManager),
@@ -253,12 +253,13 @@ namespace Echo.Editor
                 ("_market", market),
                 ("_caption", questCaption),
                 ("_debrisMaterial", debris),
+                ("_moteMaterial", mote),
                 ("_crankSocket", crankSocket),
                 ("_poleSocket", At(places.pole.home)),
                 ("_guestSpot", At(places.guest)),
                 ("_bridgeMouth", new Vector3(0f, BridgeHeight, Piers[0])),
                 ("_crankRing", crankRing),
-                ("_crankBeam", crankBeam),
+                ("_crankInnerRing", crankInner),
                 ("_crankBeaconLight", crankLight));
 
             BuildKiteMaker(valley, joinManager, config, morning);
@@ -335,28 +336,147 @@ namespace Echo.Editor
                 }
             }
 
+            CapBridgeMouthEnds(land);
             Debug.Log($"[Echo] Lost Valley bridge mouth cleared: {railRemoved} LV_Rail tris and {stoneRemoved} LV_Stone parapet tris removed.");
         }
 
-        static (Transform ring, Transform beam, SmallLight light) BuildCrankSocketBeacon(Transform valley, Vector3 crankSocket)
+        /// <summary>
+        /// Places sculpted mossy stone masonry end-cap piers flush over the left and right carved parapet cut ends
+        /// where the aqueduct bridge meets North Bank so zero open-backface tears appear (<c>PT-46</c>).
+        /// </summary>
+        static void CapBridgeMouthEnds(Transform land)
         {
+            Material stoneMat = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/LV_capStone.mat");
+            if (stoneMat == null)
+            {
+                stoneMat = MillToSaltcoastBuilder.PaintedMaterial("LV_capStone", outlined: true, Folder);
+            }
+
+            stoneMat.SetFloat("_UseShade", 0f);
+            stoneMat.SetColor("_Albedo", new Color(0.84f, 0.80f, 0.81f));
+            stoneMat.SetFloat("_ShadowTint", 0.66f);
+            stoneMat.SetColor("_ShadowHue", new Color(0.92f, 0.82f, 1.16f));
+            stoneMat.SetFloat("_Tangled", 1f);
+            EditorUtility.SetDirty(stoneMat);
+
+            Material mossMat = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/LV_capMoss.mat");
+            if (mossMat == null)
+            {
+                mossMat = MillToSaltcoastBuilder.PaintedMaterial("LV_capMoss", outlined: true, Folder);
+            }
+
+            mossMat.SetFloat("_UseShade", 0f);
+            mossMat.SetColor("_Albedo", new Color(0.64f, 0.68f, 0.44f));
+            mossMat.SetFloat("_ShadowTint", 0.66f);
+            mossMat.SetColor("_ShadowHue", new Color(0.92f, 0.82f, 1.16f));
+            mossMat.SetFloat("_Tangled", 1f);
+            EditorUtility.SetDirty(mossMat);
+
+            Transform caps = Child("Bridge Mouth End Caps", land, Vector3.zero).transform;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                string label = side < 0f ? "West Parapet Cap Pier" : "East Parapet Cap Pier";
+                Transform pier = Child(label, caps, new Vector3(side * 3.16f, 11.75f, 150.55f)).transform;
+
+                // Lower ashlar footing covering the lower stone courses cleanly down to the wall skirt.
+                GameObject footing = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Footing", pier, stoneMat);
+                footing.transform.localPosition = new Vector3(side * 0.08f, -0.55f, 0.05f);
+                footing.transform.localScale = new Vector3(1.18f, 1.65f, 1.48f);
+
+                // Mid pier body flush against the bridge balustrade and curved parapet end.
+                GameObject body = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Pier Body", pier, stoneMat);
+                body.transform.localPosition = new Vector3(side * 0.04f, 0.55f, 0.0f);
+                body.transform.localScale = new Vector3(1.06f, 0.96f, 1.32f);
+
+                // Mossy bevelled capstone matching the adjacent parapet capstones.
+                GameObject crown = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Moss Capstone", pier, mossMat);
+                crown.transform.localPosition = new Vector3(side * 0.04f, 1.12f, 0.0f);
+                crown.transform.localScale = new Vector3(1.22f, 0.24f, 1.44f);
+            }
+        }
+
+        static (Transform ring, Transform inner, SmallLight light) BuildCrankSocketBeacon(Transform valley, Vector3 crankSocket, Material mote)
+        {
+            const string cleanedDir = Folder + "/Cleaned";
+            ArenaSceneBuilder.EnsureFolder(cleanedDir);
+
+            // Remove old opaque debug materials if left over from an earlier build.
+            AssetDatabase.DeleteAsset($"{Folder}/LV_crankBeam.mat");
+            AssetDatabase.DeleteAsset($"{Folder}/LV_crankRing.mat");
+
+            // Serialize a clean hollow halo ring mesh + translucent Echo/Memory golden-amber & soft-violet materials.
+            string haloMeshPath = $"{cleanedDir}/LV_HaloRing.asset";
+            Mesh haloMesh = ValleyQuestPrompts.CreateHaloRingMesh(innerRadius: 0.72f, outerRadius: 1.0f, segments: 36);
+            haloMesh.hideFlags = HideFlags.None;
+            SaveCleanedMesh(haloMesh, haloMeshPath);
+            haloMesh = AssetDatabase.LoadAssetAtPath<Mesh>(haloMeshPath);
+
+            Material goldHalo = MillToSaltcoastBuilder.ModelMaterial("LV_crankHaloGold", "Echo/Memory", Folder);
+            goldHalo.SetColor("_Deep", new Color(0.92f, 0.62f, 0.18f));
+            goldHalo.SetColor("_Bright", new Color(1f, 0.86f, 0.44f));
+            goldHalo.SetColor("_Rim", new Color(1f, 0.96f, 0.78f));
+            goldHalo.SetFloat("_RimStrength", 1.85f);
+            goldHalo.SetFloat("_Alpha", 0.30f);
+            goldHalo.SetFloat("_Fade", 1f);
+            EditorUtility.SetDirty(goldHalo);
+
+            Material violetHalo = MillToSaltcoastBuilder.ModelMaterial("LV_crankHaloViolet", "Echo/Memory", Folder);
+            violetHalo.SetColor("_Deep", new Color(0.56f, 0.36f, 0.88f));
+            violetHalo.SetColor("_Bright", new Color(0.84f, 0.66f, 1f));
+            violetHalo.SetColor("_Rim", new Color(0.98f, 0.90f, 1f));
+            violetHalo.SetFloat("_RimStrength", 1.75f);
+            violetHalo.SetFloat("_Alpha", 0.26f);
+            violetHalo.SetFloat("_Fade", 1f);
+            EditorUtility.SetDirty(violetHalo);
+
             Transform beaconRoot = Child("Crank Socket Beacon", valley, crankSocket).transform;
-            Material goldMat = Unshaded("LV_crankRing", new Color(1.45f, 1.18f, 0.45f), Folder);
-            Material violetMat = Unshaded("LV_crankBeam", new Color(1.05f, 0.62f, 1.65f), Folder);
 
-            GameObject ring = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Crank Socket Ring", beaconRoot, goldMat);
-            ring.transform.position = crankSocket + Vector3.down * 0.85f;
-            ring.transform.localScale = new Vector3(1.65f, 0.06f, 1.65f);
-            ring.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            // Grounded warm golden-amber rune halo encircling the mill crank hub.
+            GameObject ring = Child("Crank Socket Halo", beaconRoot, crankSocket + Vector3.down * 0.92f);
+            ring.transform.localScale = Vector3.one * 1.18f;
+            ring.AddComponent<MeshFilter>().sharedMesh = haloMesh;
+            var ringMr = ring.AddComponent<MeshRenderer>();
+            ringMr.sharedMaterial = goldHalo;
+            ringMr.shadowCastingMode = ShadowCastingMode.Off;
+            ringMr.receiveShadows = false;
 
-            GameObject beam = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Crank Socket Pillar", beaconRoot, violetMat);
-            beam.transform.position = crankSocket + Vector3.up * 0.65f;
-            beam.transform.localScale = new Vector3(0.28f, 1.55f, 0.28f);
-            beam.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            // Delicate floating translucent golden-violet socket halo hovering around the brass crank axle.
+            GameObject inner = Child("Crank Socket Inner Halo", beaconRoot, crankSocket + Vector3.up * 0.05f, Quaternion.Euler(0f, 0f, 90f));
+            inner.transform.localScale = Vector3.one * 0.58f;
+            inner.AddComponent<MeshFilter>().sharedMesh = haloMesh;
+            var innerMr = inner.AddComponent<MeshRenderer>();
+            innerMr.sharedMaterial = violetHalo;
+            innerMr.shadowCastingMode = ShadowCastingMode.Off;
+            innerMr.receiveShadows = false;
 
-            var light = Child("Crank Beacon Light", beaconRoot, crankSocket + Vector3.up * 0.4f).AddComponent<SmallLight>();
-            Set(light, ("_color", new Color(2.4f, 1.75f, 0.95f)), ("_reach", 7.5f));
-            return (ring.transform, beam.transform, light);
+            // Subtle ambient golden motes drifting upward from the crank socket.
+            var motesGo = Child("Crank Socket Motes", beaconRoot, crankSocket + Vector3.down * 0.3f);
+            var ps = motesGo.AddComponent<ParticleSystem>();
+            var main = ps.main;
+            main.loop = true;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.4f, 2.2f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(0.4f, 0.95f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.08f, 0.16f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.86f, 0.44f, 0.85f), new Color(0.86f, 0.68f, 1f, 0.75f));
+            main.maxParticles = 24;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = ps.emission;
+            emission.rateOverTime = 7f;
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.65f;
+            shape.rotation = new Vector3(-90f, 0f, 0f);
+            var psRenderer = ps.GetComponent<ParticleSystemRenderer>();
+            if (mote != null)
+            {
+                psRenderer.sharedMaterial = mote;
+            }
+
+            psRenderer.shadowCastingMode = ShadowCastingMode.Off;
+
+            var light = Child("Crank Beacon Light", beaconRoot, crankSocket + Vector3.up * 0.35f).AddComponent<SmallLight>();
+            Set(light, ("_color", new Color(2.35f, 1.78f, 0.72f)), ("_reach", 7.5f));
+            return (ring.transform, inner.transform, light);
         }
 
         static Mesh PruneMesh(Transform owner, Mesh source, Func<Vector3, bool> shouldDropWorldCentroid, out int removedTriangles) =>
