@@ -47,6 +47,7 @@ namespace Echo.World
         Vector3 _rest;
 
         public LiftRide Ride { get; private set; }
+        public Vector3 DeckCenter => _platform != null ? _platform.position : transform.position;
 
         void Awake()
         {

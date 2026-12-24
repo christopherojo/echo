@@ -10,7 +10,7 @@ namespace Echo.Enemies
     public static class GuardArrival
     {
         /// <summary>Distance (m) at which a waiting guard group visibly arrives ahead of the party.</summary>
-        public const float DefaultArriveRange = 22f;
+        public const float DefaultArriveRange = 15.5f;
 
         /// <summary>Maximum elevation gap (m) between player and guard before an adjacent terrace post triggers.</summary>
         public const float MaxVerticalArriveDelta = 6.5f;

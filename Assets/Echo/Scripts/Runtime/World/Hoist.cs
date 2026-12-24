@@ -57,6 +57,7 @@ namespace Echo.World
         readonly List<PlayerController> _riders = new List<PlayerController>();
         readonly List<PlayerController> _settleQueue = new List<PlayerController>();
         readonly List<Enemy> _enemies = new List<Enemy>();
+        Collider _sledFloor;
         bool[] _boarded;
         bool _crowdNoted;
 
@@ -69,8 +70,11 @@ namespace Echo.World
         public int Falls { get; private set; }
         public Vector3 SledAt => _sled.position;
 
+        float SledDeckTopY => _sledFloor != null ? _sledFloor.bounds.max.y : _sled.position.y;
+
         void Awake()
         {
+            _sledFloor = _sled != null ? _sled.GetComponent<Collider>() : null;
             Ride = new HoistRide(Vector3.Distance(_below, _above), _config.HoistSpeed, _config.HoistHold);
             _boarded = new bool[_boarders.Length];
             Present();
@@ -184,7 +188,7 @@ namespace Echo.World
 
         void Carry(Vector3 by)
         {
-            float oldDeckY = _sled.position.y;
+            float oldDeckY = SledDeckTopY;
             float newDeckY = oldDeckY + by.y;
             bool up = by.y > 0f;
             if (!up)

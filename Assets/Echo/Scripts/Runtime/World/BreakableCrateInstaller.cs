@@ -6,13 +6,17 @@ using UnityEngine.SceneManagement;
 namespace Echo.World
 {
     /// <summary>
-    /// Lightweight self-attaching runtime installer (invoked from <see cref="Echo.UI.SceneFadeIn"/>) that scans
-    /// static decorative prop objects named Crate, Box, Barrel, Basket, Cask, Pot, Urn, Jar, or Keg and attaches
-    /// <see cref="BreakableCrate"/> while strictly skipping gameplay mechanisms, moving platforms, actors, bosses,
-    /// triggers, and rigidbodies. Zero scene file edits required.
+    /// Lightweight self-attaching runtime installer (invoked from <see cref="Echo.UI.SceneFadeIn"/>) that:
+    /// 1) Scans static decorative prop objects named Crate, Box, Barrel, Basket, Cask, Pot, Urn, Jar, or Keg
+    ///    (without skipping structural scenery folders like Ground/House/Wall/Bridge) and attaches <see cref="BreakableCrate"/>.
+    /// 2) Invokes <see cref="StageBreakableCratePlacer"/> on gameplay stages that have fewer than 12 breakable props
+    ///    (e.g. stages whose props were merged inside FBXs) so every campaign stage has 15–24 real grounded breakables.
     /// </summary>
     public sealed class BreakableCrateInstaller : MonoBehaviour
     {
+        public const int MinStageBreakables = 12;
+        public const int TargetStageBreakables = 18;
+
         const float MinPropSize = 0.22f;
         const float MaxPropSize = 5.5f;
 
@@ -30,7 +34,7 @@ namespace Echo.World
             "Cargo",
         };
 
-        static readonly HashSet<string> ExcludedTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        static readonly HashSet<string> ExcludedCandidateTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Lift", "Hoist", "Wagon", "Bridge", "Lever", "Ropeway", "Raft", "Boat", "Wheel",
             "Gate", "Door", "Switch", "Valve", "Winch", "Checkpoint", "Beacon", "Bell", "Spring",
@@ -40,6 +44,8 @@ namespace Echo.World
         };
 
         public int InstalledCount { get; private set; }
+        public int ScannedCount { get; private set; }
+        public int PlacedCount { get; private set; }
 
         /// <summary>Attaches a <see cref="BreakableCrateInstaller"/> to <paramref name="host"/> and installs crates once.</summary>
         public static BreakableCrateInstaller Attach(GameObject host)
@@ -79,7 +85,7 @@ namespace Echo.World
                 if ((!isLetter || camelSplit) && start >= 0)
                 {
                     string token = objectName.Substring(start, i - start);
-                    if (ExcludedTokens.Contains(token))
+                    if (ExcludedCandidateTokens.Contains(token))
                     {
                         return false;
                     }
@@ -102,7 +108,15 @@ namespace Echo.World
 
         void Awake()
         {
-            InstalledCount = InstallInScene(gameObject.scene);
+            InstallAll(gameObject.scene);
+        }
+
+        /// <summary>Scans decorative props AND tops up gameplay scenes with crafted breakable crates/barrels.</summary>
+        public void InstallAll(Scene scene)
+        {
+            ScannedCount = InstallInScene(scene);
+            PlacedCount = StageBreakableCratePlacer.PopulateIfNeeded(scene, ScannedCount, MinStageBreakables, TargetStageBreakables);
+            InstalledCount = ScannedCount + PlacedCount;
         }
 
         /// <summary>Scans <paramref name="scene"/> and attaches <see cref="BreakableCrate"/> to eligible decorative props.</summary>
@@ -133,7 +147,8 @@ namespace Echo.World
                 return 0;
             }
 
-            // Skip whole subtrees that belong to gameplay mechanisms, actors, bosses, or rigidbodies.
+            // Skip subtrees owned by rigidbodies, actors, bosses, or gameplay puzzle mechanisms,
+            // while still descending through structural scenery folders (Ground, House, Wall, Bridge, Land, Town).
             if (IsGameplaySubtree(current))
             {
                 return 0;
@@ -179,17 +194,12 @@ namespace Echo.World
 
         static bool IsGameplaySubtree(Transform target)
         {
-            if (target.GetComponent<Rigidbody>() != null)
+            if (target.GetComponent<Rigidbody>() != null || target.GetComponent<CharacterController>() != null)
             {
                 return true;
             }
 
-            if (HasExcludedToken(target.name))
-            {
-                return true;
-            }
-
-            // Skip any object carrying Echo gameplay MonoBehaviours (lifts, ropeways, enemies, bosses, puzzles, checkpoints, etc.).
+            // Skip objects carrying Echo gameplay MonoBehaviours (lifts, ropeways, enemies, bosses, puzzles, checkpoints, etc.).
             MonoBehaviour[] scripts = target.GetComponents<MonoBehaviour>();
             for (int i = 0; i < scripts.Length; i++)
             {
@@ -209,41 +219,8 @@ namespace Echo.World
             return false;
         }
 
-        static bool HasExcludedToken(string objectName)
-        {
-            if (string.IsNullOrWhiteSpace(objectName))
-            {
-                return false;
-            }
-
-            int len = objectName.Length;
-            int start = -1;
-            for (int i = 0; i <= len; i++)
-            {
-                bool isLetter = i < len && char.IsLetter(objectName[i]);
-                bool camelSplit = isLetter && start >= 0 && char.IsUpper(objectName[i]) && char.IsLower(objectName[i - 1]);
-                if ((!isLetter || camelSplit) && start >= 0)
-                {
-                    string token = objectName.Substring(start, i - start);
-                    if (ExcludedTokens.Contains(token))
-                    {
-                        return true;
-                    }
-
-                    start = camelSplit ? i : -1;
-                }
-                else if (isLetter && start < 0)
-                {
-                    start = i;
-                }
-            }
-
-            return false;
-        }
-
         static bool TryInstallOn(Transform target)
         {
-            // Never attach if any collider on this object is a gameplay trigger or if any child has a Rigidbody/Echo script.
             if (target.GetComponentInChildren<Rigidbody>(true) != null)
             {
                 return false;
@@ -295,8 +272,6 @@ namespace Echo.World
                 return false;
             }
 
-            // Ensure sword swings (Physics.OverlapBoxNonAlloc with QueryTriggerInteraction.Collide) can hit props
-            // that originally had only decorative meshes and no collider.
             if (colliders.Length == 0)
             {
                 BoxCollider hitBox = target.gameObject.AddComponent<BoxCollider>();

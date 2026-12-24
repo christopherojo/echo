@@ -5,10 +5,10 @@ using UnityEngine.Rendering;
 namespace Echo.Vfx
 {
     /// <summary>
-    /// Procedural shared sanctuary campfire / brazier visual attached to every <see cref="Echo.Level.Checkpoint"/>
-    /// on Awake across all 10 stages: 8-stone hearth ring, crossed logs, glowing ember bed, animated layered
-    /// sanctuary flames, subtle ground halo, rising spark motes, and a warm flickering <see cref="SmallLight"/> pool.
-    /// Brightens into a tall golden sanctuary blaze once the checkpoint is lit. Zero colliders, zero shadows.
+    /// Procedural shared sanctuary campfire / brazier visual attached to every checkpoint across all 10 stages:
+    /// 8 stylized faceted hearth stones, crossed charred logs, glowing ember bed, crafted tapered teardrop flames
+    /// (outer amber flame + inner sunlit-ivory core), subtle sanctuary ground ring, rising spark motes, and a warm
+    /// flickering <see cref="SmallLight"/> pool. Brightens into a tall golden sanctuary blaze once lit. Zero colliders.
     /// </summary>
     public sealed class CheckpointCampfireBeacon : MonoBehaviour
     {
@@ -17,14 +17,14 @@ namespace Echo.Vfx
         public const float UnlitLightReach = 6.2f;
         public const float LitLightReach = 9.5f;
 
-        static readonly Color StoneColor = new Color(0.46f, 0.44f, 0.48f, 1f);
+        static readonly Color StoneColor = new Color(0.47f, 0.45f, 0.50f, 1f);
         static readonly Color LogColor = new Color(0.28f, 0.19f, 0.14f, 1f);
         static readonly Color EmberUnlitColor = new Color(0.95f, 0.42f, 0.14f, 1f);
         static readonly Color EmberLitColor = new Color(1.00f, 0.72f, 0.24f, 1f);
-        static readonly Color OuterFlameUnlit = new Color(1.00f, 0.56f, 0.18f, 1f);
-        static readonly Color OuterFlameLit = new Color(1.00f, 0.80f, 0.28f, 1f);
+        static readonly Color OuterFlameUnlit = new Color(1.00f, 0.54f, 0.16f, 1f);
+        static readonly Color OuterFlameLit = new Color(1.00f, 0.78f, 0.26f, 1f);
         static readonly Color InnerFlameUnlit = new Color(1.00f, 0.88f, 0.48f, 1f);
-        static readonly Color InnerFlameLit = new Color(1.00f, 0.97f, 0.80f, 1f);
+        static readonly Color InnerFlameLit = new Color(1.00f, 0.98f, 0.82f, 1f);
         static readonly Color LightUnlitColor = new Color(1.45f, 0.78f, 0.30f, 1f);
         static readonly Color LightLitColor = new Color(2.15f, 1.48f, 0.62f, 1f);
 
@@ -35,12 +35,14 @@ namespace Echo.Vfx
         static readonly int AlphaId = Shader.PropertyToID("_Alpha");
         static readonly int GloomId = Shader.PropertyToID("_Gloom");
 
+        static Mesh _flameMesh;
+        static Mesh _stoneMesh;
+
         Transform _root;
         Transform _outerFlame;
         Transform _innerFlame;
-        Renderer _emberRenderer;
-        Renderer _outerFlameRenderer;
-        Renderer _innerFlameRenderer;
+        Transform _sideFlameA;
+        Transform _sideFlameB;
         LineRenderer _groundRing;
         ParticleSystem _sparks;
         ParticleSystem.EmissionModule _sparkEmission;
@@ -135,20 +137,36 @@ namespace Echo.Vfx
 
             if (_outerFlame != null)
             {
-                float width = Mathf.Lerp(0.24f, 0.40f, intensity) * (1f + 0.08f * flickerA);
-                float height = Mathf.Lerp(0.42f, 0.84f, intensity) * (1f + 0.14f * flickerA + 0.25f * _flareBoost);
+                float width = Mathf.Lerp(0.30f, 0.48f, intensity) * (1f + 0.08f * flickerA);
+                float height = Mathf.Lerp(0.54f, 1.05f, intensity) * (1f + 0.14f * flickerA + 0.25f * _flareBoost);
                 _outerFlame.localScale = new Vector3(width, height, width);
-                _outerFlame.localPosition = new Vector3(0.015f * flickerB, 0.14f + height * 0.42f, 0.015f * flickerA);
-                _outerFlame.localRotation = Quaternion.Euler(4f * flickerB, time * 24f, 4f * flickerA);
+                _outerFlame.localPosition = new Vector3(0.015f * flickerB, 0.11f, 0.015f * flickerA);
+                _outerFlame.localRotation = Quaternion.Euler(5f * flickerB, time * 26f, 5f * flickerA);
             }
 
             if (_innerFlame != null)
             {
-                float width = Mathf.Lerp(0.14f, 0.24f, intensity) * (1f - 0.07f * flickerB);
-                float height = Mathf.Lerp(0.26f, 0.56f, intensity) * (1f + 0.12f * flickerB + 0.22f * _flareBoost);
+                float width = Mathf.Lerp(0.17f, 0.28f, intensity) * (1f - 0.07f * flickerB);
+                float height = Mathf.Lerp(0.34f, 0.68f, intensity) * (1f + 0.12f * flickerB + 0.22f * _flareBoost);
                 _innerFlame.localScale = new Vector3(width, height, width);
-                _innerFlame.localPosition = new Vector3(-0.01f * flickerA, 0.14f + height * 0.44f, -0.01f * flickerB);
-                _innerFlame.localRotation = Quaternion.Euler(-3f * flickerA, -time * 32f + 45f, 3f * flickerB);
+                _innerFlame.localPosition = new Vector3(-0.01f * flickerA, 0.13f, -0.01f * flickerB);
+                _innerFlame.localRotation = Quaternion.Euler(-4f * flickerA, -time * 34f + 45f, 4f * flickerB);
+            }
+
+            if (_sideFlameA != null)
+            {
+                float w = Mathf.Lerp(0.15f, 0.25f, intensity) * (1f + 0.10f * flickerB);
+                float h = Mathf.Lerp(0.30f, 0.60f, intensity) * (1f + 0.15f * flickerB);
+                _sideFlameA.localScale = new Vector3(w, h, w);
+                _sideFlameA.localRotation = Quaternion.Euler(14f + 6f * flickerA, time * 20f + 35f, -10f);
+            }
+
+            if (_sideFlameB != null)
+            {
+                float w = Mathf.Lerp(0.14f, 0.23f, intensity) * (1f - 0.09f * flickerA);
+                float h = Mathf.Lerp(0.28f, 0.54f, intensity) * (1f - 0.14f * flickerA);
+                _sideFlameB.localScale = new Vector3(w, h, w);
+                _sideFlameB.localRotation = Quaternion.Euler(-12f, -time * 24f + 160f, 12f + 5f * flickerB);
             }
 
             SetMaterialColor(_emberMat, Color.Lerp(EmberUnlitColor, EmberLitColor, intensity));
@@ -186,7 +204,7 @@ namespace Echo.Vfx
 
             if (_sparks != null)
             {
-                _sparkEmission.rateOverTime = Mathf.Lerp(4.5f, 12.5f, intensity) + _flareBoost * 14f;
+                _sparkEmission.rateOverTime = Mathf.Lerp(5f, 14f, intensity) + _flareBoost * 16f;
             }
         }
 
@@ -203,9 +221,9 @@ namespace Echo.Vfx
 
             _stoneMat = CreateMat("CampfireStone", toon, StoneColor, glowStrength: 0f);
             _logMat = CreateMat("CampfireLog", toon, LogColor, glowStrength: 0f);
-            _emberMat = CreateMat("CampfireEmbers", glow, EmberUnlitColor, glowStrength: 1.8f);
-            _outerFlameMat = CreateMat("CampfireOuterFlame", glow, OuterFlameUnlit, glowStrength: 2.2f);
-            _innerFlameMat = CreateMat("CampfireInnerFlame", glow, InnerFlameUnlit, glowStrength: 2.6f);
+            _emberMat = CreateMat("CampfireEmbers", glow, EmberUnlitColor, glowStrength: 1.85f);
+            _outerFlameMat = CreateMat("CampfireOuterFlame", glow, OuterFlameUnlit, glowStrength: 2.3f);
+            _innerFlameMat = CreateMat("CampfireInnerFlame", glow, InnerFlameUnlit, glowStrength: 2.75f);
             _ringMat = new Material(sprite) { name = "CampfireSanctuaryRing", color = Color.white, hideFlags = HideFlags.DontSave };
             _glowTex = CreateSoftGlowTexture();
             _sparkMat = new Material(sprite)
@@ -219,7 +237,7 @@ namespace Echo.Vfx
             var rootObj = new GameObject("Checkpoint Campfire");
             _root = rootObj.transform;
             _root.SetParent(transform, false);
-            _root.localPosition = Vector3.zero;
+            _root.localPosition = ComputeClearLocalOffset();
             _root.localRotation = Quaternion.identity;
 
             BuildStoneRing();
@@ -230,19 +248,74 @@ namespace Echo.Vfx
             BuildLights();
         }
 
+        /// <summary>
+        /// If this checkpoint already has a tall pillar/monolith at its origin, offset the campfire neatly beside it
+        /// so the stone ring never clips into existing architecture.
+        /// </summary>
+        Vector3 ComputeClearLocalOffset()
+        {
+            Vector3 worldOrigin = transform.position;
+            bool blockedAtCenter = false;
+            Collider[] overlaps = Physics.OverlapSphere(worldOrigin + Vector3.up * 0.65f, 0.42f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < overlaps.Length; i++)
+            {
+                Collider col = overlaps[i];
+                if (col == null || col.bounds.size.y < 0.45f)
+                {
+                    continue;
+                }
+
+                // Ignore ground planes/floors whose top is near worldOrigin.y.
+                if (col.bounds.max.y <= worldOrigin.y + 0.25f)
+                {
+                    continue;
+                }
+
+                blockedAtCenter = true;
+                break;
+            }
+
+            if (!blockedAtCenter)
+            {
+                return Vector3.zero;
+            }
+
+            Vector3[] offsets =
+            {
+                new Vector3(1.35f, 0f, 0f),
+                new Vector3(-1.35f, 0f, 0f),
+                new Vector3(0f, 0f, -1.35f),
+                new Vector3(0f, 0f, 1.35f),
+            };
+
+            for (int i = 0; i < offsets.Length; i++)
+            {
+                Vector3 candidate = worldOrigin + offsets[i];
+                if (!Physics.CheckSphere(candidate + Vector3.up * 0.65f, 0.45f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    && Physics.Raycast(candidate + Vector3.up * 2f, Vector3.down, out RaycastHit hit, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+                    && hit.normal.y >= 0.75f)
+                {
+                    return transform.InverseTransformPoint(hit.point);
+                }
+            }
+
+            return Vector3.zero;
+        }
+
         void BuildStoneRing()
         {
+            Mesh stoneMesh = GetOrCreateStoneMesh();
             var ringParent = new GameObject("Stone Ring").transform;
             ringParent.SetParent(_root, false);
             for (int i = 0; i < StoneCount; i++)
             {
                 float angle = (i / (float)StoneCount) * Mathf.PI * 2f;
-                GameObject stone = CreateNoColliderPrimitive(PrimitiveType.Cube, $"Hearth Stone {i + 1}", ringParent, _stoneMat);
-                float radius = StoneRingRadius + ((i % 2 == 0) ? 0.02f : -0.02f);
-                float height = 0.17f + (i % 3) * 0.03f;
-                stone.transform.localPosition = new Vector3(Mathf.Sin(angle) * radius, height * 0.45f, Mathf.Cos(angle) * radius);
-                stone.transform.localRotation = Quaternion.Euler((i % 2 == 0 ? 5f : -4f), angle * Mathf.Rad2Deg + 12f, (i % 3 - 1) * 6f);
-                stone.transform.localScale = new Vector3(0.28f, height, 0.22f);
+                GameObject stone = CreateCustomMeshObject($"Hearth Stone {i + 1}", ringParent, stoneMesh, _stoneMat);
+                float radius = StoneRingRadius + ((i % 2 == 0) ? 0.025f : -0.02f);
+                float height = 0.19f + (i % 3) * 0.035f;
+                stone.transform.localPosition = new Vector3(Mathf.Sin(angle) * radius, height * 0.38f, Mathf.Cos(angle) * radius);
+                stone.transform.localRotation = Quaternion.Euler((i % 2 == 0 ? 5f : -4f), angle * Mathf.Rad2Deg + 12f, (i % 3 - 1) * 5f);
+                stone.transform.localScale = new Vector3(0.28f, height, 0.23f);
             }
         }
 
@@ -259,23 +332,179 @@ namespace Echo.Vfx
 
             GameObject embers = CreateNoColliderPrimitive(PrimitiveType.Cylinder, "Ember Bed", _root, _emberMat);
             embers.transform.localPosition = new Vector3(0f, 0.045f, 0f);
-            embers.transform.localScale = new Vector3(0.72f, 0.04f, 0.72f);
-            _emberRenderer = embers.GetComponent<Renderer>();
+            embers.transform.localScale = new Vector3(0.74f, 0.04f, 0.74f);
         }
 
         void BuildFlames()
         {
-            GameObject outer = CreateNoColliderPrimitive(PrimitiveType.Cube, "Sanctuary Flame Outer", _root, _outerFlameMat);
-            outer.transform.localPosition = new Vector3(0f, 0.34f, 0f);
-            outer.transform.localScale = new Vector3(0.26f, 0.46f, 0.26f);
-            _outerFlame = outer.transform;
-            _outerFlameRenderer = outer.GetComponent<Renderer>();
+            Mesh flameMesh = GetOrCreateFlameMesh();
 
-            GameObject inner = CreateNoColliderPrimitive(PrimitiveType.Cube, "Sanctuary Flame Core", _root, _innerFlameMat);
-            inner.transform.localPosition = new Vector3(0f, 0.28f, 0f);
-            inner.transform.localScale = new Vector3(0.15f, 0.28f, 0.15f);
+            GameObject outer = CreateCustomMeshObject("Sanctuary Flame Outer", _root, flameMesh, _outerFlameMat);
+            outer.transform.localPosition = new Vector3(0f, 0.11f, 0f);
+            outer.transform.localScale = new Vector3(0.32f, 0.56f, 0.32f);
+            _outerFlame = outer.transform;
+
+            GameObject inner = CreateCustomMeshObject("Sanctuary Flame Core", _root, flameMesh, _innerFlameMat);
+            inner.transform.localPosition = new Vector3(0f, 0.13f, 0f);
+            inner.transform.localScale = new Vector3(0.18f, 0.36f, 0.18f);
             _innerFlame = inner.transform;
-            _innerFlameRenderer = inner.GetComponent<Renderer>();
+
+            GameObject sideA = CreateCustomMeshObject("Sanctuary Flame Lick A", _root, flameMesh, _outerFlameMat);
+            sideA.transform.localPosition = new Vector3(0.10f, 0.10f, 0.06f);
+            sideA.transform.localScale = new Vector3(0.16f, 0.32f, 0.16f);
+            _sideFlameA = sideA.transform;
+
+            GameObject sideB = CreateCustomMeshObject("Sanctuary Flame Lick B", _root, flameMesh, _outerFlameMat);
+            sideB.transform.localPosition = new Vector3(-0.09f, 0.10f, -0.07f);
+            sideB.transform.localScale = new Vector3(0.15f, 0.29f, 0.15f);
+            _sideFlameB = sideB.transform;
+        }
+
+        /// <summary>
+        /// Crafted low-poly faceted tapered teardrop flame mesh (base at y=0, pointed swaying tip at y=1).
+        /// </summary>
+        public static Mesh GetOrCreateFlameMesh()
+        {
+            if (_flameMesh != null)
+            {
+                return _flameMesh;
+            }
+
+            const int sides = 8;
+            // Profile rings (y, radius, twistRad): plump teardrop belly tapering gracefully to a sharp pointed tip.
+            (float y, float r, float twist)[] rings =
+            {
+                (0.06f, 0.34f, 0.00f),
+                (0.24f, 0.50f, 0.16f),
+                (0.50f, 0.36f, 0.38f),
+                (0.76f, 0.17f, 0.62f),
+            };
+
+            var verts = new System.Collections.Generic.List<Vector3>(2 + rings.Length * sides);
+            var tris = new System.Collections.Generic.List<int>();
+
+            int bottomIndex = 0;
+            verts.Add(new Vector3(0f, 0f, 0f));
+
+            for (int ring = 0; ring < rings.Length; ring++)
+            {
+                float y = rings[ring].y;
+                float r = rings[ring].r;
+                float twist = rings[ring].twist;
+                for (int s = 0; s < sides; s++)
+                {
+                    float a = (s / (float)sides) * Mathf.PI * 2f + twist;
+                    // Alternate slight flute ridge for crisp stylized flame silhouettes.
+                    float flute = (s % 2 == 0) ? 1.08f : 0.88f;
+                    float swayX = ring == rings.Length - 1 ? 0.04f : 0f;
+                    verts.Add(new Vector3(Mathf.Cos(a) * r * flute + swayX, y, Mathf.Sin(a) * r * flute));
+                }
+            }
+
+            int tipIndex = verts.Count;
+            verts.Add(new Vector3(0.03f, 1.0f, 0.01f));
+
+            // Bottom cap
+            for (int s = 0; s < sides; s++)
+            {
+                int next = (s + 1) % sides;
+                tris.Add(bottomIndex);
+                tris.Add(1 + s);
+                tris.Add(1 + next);
+            }
+
+            // Side bands
+            for (int ring = 0; ring < rings.Length - 1; ring++)
+            {
+                int rowA = 1 + ring * sides;
+                int rowB = 1 + (ring + 1) * sides;
+                for (int s = 0; s < sides; s++)
+                {
+                    int next = (s + 1) % sides;
+                    tris.Add(rowA + s);
+                    tris.Add(rowB + s);
+                    tris.Add(rowB + next);
+
+                    tris.Add(rowA + s);
+                    tris.Add(rowB + next);
+                    tris.Add(rowA + next);
+                }
+            }
+
+            // Tip cap
+            int topRow = 1 + (rings.Length - 1) * sides;
+            for (int s = 0; s < sides; s++)
+            {
+                int next = (s + 1) % sides;
+                tris.Add(topRow + s);
+                tris.Add(tipIndex);
+                tris.Add(topRow + next);
+            }
+
+            _flameMesh = new Mesh { name = "CampfireTeardropFlame", hideFlags = HideFlags.DontSave };
+            _flameMesh.SetVertices(verts);
+            _flameMesh.SetTriangles(tris, 0);
+            _flameMesh.RecalculateNormals();
+            _flameMesh.RecalculateBounds();
+            return _flameMesh;
+        }
+
+        /// <summary>Crafted faceted rounded cobble stone mesh for the hearth ring.</summary>
+        static Mesh GetOrCreateStoneMesh()
+        {
+            if (_stoneMesh != null)
+            {
+                return _stoneMesh;
+            }
+
+            const int sides = 6;
+            var verts = new System.Collections.Generic.List<Vector3>();
+            var tris = new System.Collections.Generic.List<int>();
+
+            int bot = 0;
+            verts.Add(new Vector3(0f, -0.45f, 0f));
+            for (int s = 0; s < sides; s++)
+            {
+                float a = (s / (float)sides) * Mathf.PI * 2f;
+                verts.Add(new Vector3(Mathf.Cos(a) * 0.56f, -0.22f, Mathf.Sin(a) * 0.50f));
+            }
+
+            for (int s = 0; s < sides; s++)
+            {
+                float a = (s / (float)sides) * Mathf.PI * 2f + 0.25f;
+                verts.Add(new Vector3(Mathf.Cos(a) * 0.44f, 0.36f, Mathf.Sin(a) * 0.40f));
+            }
+
+            int top = verts.Count;
+            verts.Add(new Vector3(0f, 0.52f, 0f));
+
+            for (int s = 0; s < sides; s++)
+            {
+                int next = (s + 1) % sides;
+                tris.Add(bot);
+                tris.Add(1 + s);
+                tris.Add(1 + next);
+
+                int a0 = 1 + s, a1 = 1 + next;
+                int b0 = 1 + sides + s, b1 = 1 + sides + next;
+                tris.Add(a0);
+                tris.Add(b0);
+                tris.Add(b1);
+                tris.Add(a0);
+                tris.Add(b1);
+                tris.Add(a1);
+
+                tris.Add(b0);
+                tris.Add(top);
+                tris.Add(b1);
+            }
+
+            _stoneMesh = new Mesh { name = "CampfireHearthStone", hideFlags = HideFlags.DontSave };
+            _stoneMesh.SetVertices(verts);
+            _stoneMesh.SetTriangles(tris, 0);
+            _stoneMesh.RecalculateNormals();
+            _stoneMesh.RecalculateBounds();
+            return _stoneMesh;
         }
 
         void BuildGroundRing()
@@ -307,7 +536,7 @@ namespace Echo.Vfx
         {
             var sparksGo = new GameObject("Campfire Sparks");
             sparksGo.transform.SetParent(_root, false);
-            sparksGo.transform.localPosition = new Vector3(0f, 0.22f, 0f);
+            sparksGo.transform.localPosition = new Vector3(0f, 0.24f, 0f);
             sparksGo.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
 
             _sparks = sparksGo.AddComponent<ParticleSystem>();
@@ -371,6 +600,18 @@ namespace Echo.Vfx
             _pointLight.intensity = 1.0f;
             _pointLight.color = OuterFlameLit;
             _pointLight.shadows = LightShadows.None;
+        }
+
+        static GameObject CreateCustomMeshObject(string name, Transform parent, Mesh mesh, Material mat)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = mat;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return go;
         }
 
         static GameObject CreateNoColliderPrimitive(PrimitiveType primitive, string name, Transform parent, Material mat)

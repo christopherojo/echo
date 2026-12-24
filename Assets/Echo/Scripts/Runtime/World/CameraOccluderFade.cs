@@ -1,16 +1,19 @@
+using System;
 using System.Collections.Generic;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
 using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
 
 namespace Echo.World
 {
     /// <summary>
-    /// Keeps the players visible under the fixed high camera: tall scenery (arches, aqueducts, roofs, trees) that stands
-    /// between the camera and a player smoothly fades to semi-transparent (~0.28 alpha via <c>_EchoFade</c> screen-door
-    /// dither on <c>Echo/Toon</c> materials, never abruptly popping invisible) until the line is clear again. Only the
-    /// listed scenery roots are considered; floors and short pieces never are. Purely visual: no colliders change.
+    /// Keeps the players visible under the fixed high camera across ALL campaign stages: tall scenery (arches,
+    /// aqueducts, roofs, walls, trees) between the camera and any player smoothly fades to semi-transparent (~0.28
+    /// alpha via <c>_EchoFade</c> 4x4 Bayer screen-door dither on Echo shaders, or cached translucent material alpha
+    /// blending on non-Echo shaders — NEVER abruptly popping invisible via <c>ShadowsOnly</c>).
+    /// Auto-attaches to <see cref="Camera.main"/> from <see cref="Echo.UI.SceneFadeIn"/> when a scene lacks one.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraOccluderFade : MonoBehaviour
@@ -19,10 +22,25 @@ namespace Echo.World
         public const float FadeSpeed = 6.5f;
 
         static readonly int EchoFadeId = Shader.PropertyToID("_EchoFade");
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+        static readonly int SurfaceId = Shader.PropertyToID("_Surface");
+        static readonly int BlendId = Shader.PropertyToID("_Blend");
+        static readonly int SrcBlendId = Shader.PropertyToID("_SrcBlend");
+        static readonly int DstBlendId = Shader.PropertyToID("_DstBlend");
+        static readonly int ZWriteId = Shader.PropertyToID("_ZWrite");
+
+        static readonly string[] AutoSkipTokens =
+        {
+            "ground", "floor", "terrain", "road", "path", "water", "lagoon", "river", "ocean", "sea", "tide",
+            "lava", "slag", "sky", "mist", "fog", "haze", "cloud", "particle", "vfx", "fx", "debris", "shard",
+            "player", "enemy", "boss", "checkpoint", "campfire", "crate", "barrel", "basket", "orb", "pickup",
+            "ui", "canvas", "hud", "camera", "light", "shadow", "decals", "grass", "meadow", "snowfield",
+        };
 
         [SerializeField] PlayerJoinManager _joinManager;
 
-        [Tooltip("Scenery whose tall renderers may hide a player.")]
+        [Tooltip("Scenery whose tall renderers may hide a player. Empty = auto-discover tall static scenery in scene.")]
         [SerializeField] Transform[] _sceneryRoots = new Transform[0];
 
         [Tooltip("Only renderers at least this tall are faded (m).")]
@@ -36,14 +54,19 @@ namespace Echo.World
 
         readonly List<Renderer> _candidates = new List<Renderer>();
         readonly Dictionary<Renderer, float> _fadeAlpha = new Dictionary<Renderer, float>();
-        readonly Dictionary<Renderer, ShadowCastingMode> _fallbackOriginal = new Dictionary<Renderer, ShadowCastingMode>();
+        readonly Dictionary<Renderer, Material[]> _originalMaterials = new Dictionary<Renderer, Material[]>();
+        readonly Dictionary<Material, Material> _transparentClones = new Dictionary<Material, Material>();
         readonly HashSet<Renderer> _hidden = new HashSet<Renderer>();
         readonly HashSet<Renderer> _hideNow = new HashSet<Renderer>();
         readonly List<Renderer> _activeList = new List<Renderer>();
         MaterialPropertyBlock _propertyBlock;
+        bool _autoDiscovered;
 
         /// <summary>Renderers currently occluded/fading (for tests).</summary>
         public int HiddenCount => _hidden.Count;
+
+        /// <summary>Number of tall scenery renderers tracked as occlusion candidates.</summary>
+        public int CandidateCount => _candidates.Count;
 
         public bool IsHidden(Renderer renderer) => _hidden.Contains(renderer);
 
@@ -51,36 +74,197 @@ namespace Echo.World
         public float GetAlpha(Renderer renderer) =>
             renderer != null && _fadeAlpha.TryGetValue(renderer, out float alpha) ? alpha : 1f;
 
+        /// <summary>
+        /// Ensures the active scene's main camera has a <see cref="CameraOccluderFade"/> component.
+        /// Existing authored instances keep their serialized scenery roots; newly attached instances automatically
+        /// discover tall static scenery in the scene.
+        /// </summary>
+        public static CameraOccluderFade AttachToMainCamera()
+        {
+            Camera cam = Camera.main ?? FindAnyObjectByType<Camera>();
+            if (cam == null)
+            {
+                return null;
+            }
+
+            if (cam.TryGetComponent(out CameraOccluderFade existing))
+            {
+                if (existing._joinManager == null)
+                {
+                    existing._joinManager = FindAnyObjectByType<PlayerJoinManager>();
+                }
+
+                return existing;
+            }
+
+            var fade = cam.gameObject.AddComponent<CameraOccluderFade>();
+            fade._joinManager = FindAnyObjectByType<PlayerJoinManager>();
+            fade.RebuildCandidates();
+            return fade;
+        }
+
         void Awake()
         {
             _propertyBlock = new MaterialPropertyBlock();
+            if (_joinManager == null)
+            {
+                _joinManager = FindAnyObjectByType<PlayerJoinManager>();
+            }
+
             RebuildCandidates();
         }
 
-        /// <summary>Re-scans <see cref="_sceneryRoots"/> for tall mesh renderers (also callable by tests).</summary>
+        void Start()
+        {
+            if (_joinManager == null)
+            {
+                _joinManager = FindAnyObjectByType<PlayerJoinManager>();
+            }
+
+            if (_candidates.Count == 0 && !_autoDiscovered)
+            {
+                RebuildCandidates();
+            }
+        }
+
+        /// <summary>Re-scans <see cref="_sceneryRoots"/> (or auto-discovers tall static scenery when empty).</summary>
         public void RebuildCandidates()
         {
             _candidates.Clear();
-            if (_sceneryRoots == null)
+            bool hasExplicitRoots = false;
+            if (_sceneryRoots != null)
+            {
+                for (int i = 0; i < _sceneryRoots.Length; i++)
+                {
+                    Transform root = _sceneryRoots[i];
+                    if (root == null)
+                    {
+                        continue;
+                    }
+
+                    hasExplicitRoots = true;
+                    foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+                    {
+                        if (renderer is MeshRenderer && renderer.bounds.size.y >= _minHeight)
+                        {
+                            _candidates.Add(renderer);
+                        }
+                    }
+                }
+            }
+
+            if (hasExplicitRoots)
             {
                 return;
             }
 
-            foreach (Transform root in _sceneryRoots)
+            _autoDiscovered = true;
+            Scene scene = gameObject.scene;
+            if (!scene.IsValid())
             {
-                if (root == null)
+                return;
+            }
+
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int r = 0; r < roots.Length; r++)
+            {
+                if (roots[r] == null)
                 {
                     continue;
                 }
 
-                foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+                foreach (MeshRenderer mr in roots[r].GetComponentsInChildren<MeshRenderer>(true))
                 {
-                    if (renderer is MeshRenderer && renderer.bounds.size.y >= _minHeight)
+                    if (IsAutoDiscoverableOccluder(mr))
                     {
-                        _candidates.Add(renderer);
+                        _candidates.Add(mr);
                     }
                 }
             }
+        }
+
+        bool IsAutoDiscoverableOccluder(MeshRenderer mr)
+        {
+            if (mr == null || !mr.gameObject.activeInHierarchy)
+            {
+                return false;
+            }
+
+            Bounds b = mr.bounds;
+            if (b.size.y < _minHeight)
+            {
+                return false;
+            }
+
+            // Skip huge broad terrain slabs whose footprint is mostly flat ground rather than vertical foreground cover.
+            float horizSpan = Mathf.Max(b.size.x, b.size.z);
+            if (horizSpan > 65f && b.size.y < horizSpan * 0.25f)
+            {
+                return false;
+            }
+
+            if (mr.GetComponentInParent<Rigidbody>() != null || mr.GetComponentInParent<CharacterController>() != null)
+            {
+                return false;
+            }
+
+            // Skip actors, checkpoints, breakables, moving platforms, and VFX helpers.
+            Transform cur = mr.transform;
+            while (cur != null)
+            {
+                if (HasAutoSkipToken(cur.name))
+                {
+                    return false;
+                }
+
+                MonoBehaviour[] scripts = cur.GetComponents<MonoBehaviour>();
+                for (int i = 0; i < scripts.Length; i++)
+                {
+                    MonoBehaviour mb = scripts[i];
+                    if (mb == null)
+                    {
+                        continue;
+                    }
+
+                    string ns = mb.GetType().Namespace ?? string.Empty;
+                    if (ns.StartsWith("Echo.Player", StringComparison.Ordinal)
+                        || ns.StartsWith("Echo.Enemies", StringComparison.Ordinal)
+                        || ns.StartsWith("Echo.Bosses", StringComparison.Ordinal)
+                        || ns.StartsWith("Echo.Vfx", StringComparison.Ordinal)
+                        || ns.StartsWith("Echo.Level", StringComparison.Ordinal)
+                        || mb is BreakableCrate
+                        || mb is PartyLift
+                        || mb is Hoist
+                        || mb is Ropeway
+                        || mb is Lagoon)
+                    {
+                        return false;
+                    }
+                }
+
+                cur = cur.parent;
+            }
+
+            return true;
+        }
+
+        static bool HasAutoSkipToken(string name)
+        {
+            if (string.IsNullOrEmpty(name))
+            {
+                return false;
+            }
+
+            string lower = name.ToLowerInvariant();
+            for (int i = 0; i < AutoSkipTokens.Length; i++)
+            {
+                if (lower.Contains(AutoSkipTokens[i]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         void LateUpdate()
@@ -153,7 +337,7 @@ namespace Echo.World
                 {
                     _fadeAlpha.Remove(renderer);
                     _hidden.Remove(renderer);
-                    _fallbackOriginal.Remove(renderer);
+                    _originalMaterials.Remove(renderer);
                     continue;
                 }
 
@@ -169,7 +353,7 @@ namespace Echo.World
                 {
                     _fadeAlpha.Remove(renderer);
                     _hidden.Remove(renderer);
-                    RestoreFallback(renderer);
+                    RestoreTransparentMaterials(renderer);
                 }
                 else if (!occluded)
                 {
@@ -188,29 +372,120 @@ namespace Echo.World
                 return;
             }
 
-            // Fallback for non-Echo/Toon renderers that do not expose _EchoFade.
-            if (alpha < 0.5f)
+            // Smooth alpha-blended fallback for non-Echo shaders (URP Lit/Unlit/etc.): NEVER flip to ShadowsOnly!
+            if (alpha < 0.995f)
             {
-                if (!_fallbackOriginal.ContainsKey(renderer))
+                EnsureTransparentMaterials(renderer);
+                Material[] activeMats = renderer.sharedMaterials;
+                Color baseCol = Color.white;
+                if (activeMats != null && activeMats.Length > 0 && activeMats[0] != null)
                 {
-                    _fallbackOriginal[renderer] = renderer.shadowCastingMode;
-                    renderer.shadowCastingMode = ShadowCastingMode.ShadowsOnly;
+                    if (activeMats[0].HasProperty(BaseColorId))
+                    {
+                        baseCol = activeMats[0].GetColor(BaseColorId);
+                    }
+                    else if (activeMats[0].HasProperty(ColorId))
+                    {
+                        baseCol = activeMats[0].GetColor(ColorId);
+                    }
                 }
+
+                baseCol.a = alpha;
+                renderer.GetPropertyBlock(_propertyBlock);
+                _propertyBlock.SetColor(BaseColorId, baseCol);
+                _propertyBlock.SetColor(ColorId, baseCol);
+                renderer.SetPropertyBlock(_propertyBlock);
             }
             else
             {
-                RestoreFallback(renderer);
+                RestoreTransparentMaterials(renderer);
             }
         }
 
-        void RestoreFallback(Renderer renderer)
+        void EnsureTransparentMaterials(Renderer renderer)
         {
-            if (_fallbackOriginal.TryGetValue(renderer, out ShadowCastingMode original))
+            if (_originalMaterials.ContainsKey(renderer))
             {
-                _fallbackOriginal.Remove(renderer);
+                return;
+            }
+
+            Material[] originals = renderer.sharedMaterials;
+            if (originals == null || originals.Length == 0)
+            {
+                return;
+            }
+
+            _originalMaterials[renderer] = originals;
+            var swapped = new Material[originals.Length];
+            for (int i = 0; i < originals.Length; i++)
+            {
+                swapped[i] = GetOrCreateTransparentClone(originals[i]);
+            }
+
+            renderer.sharedMaterials = swapped;
+        }
+
+        Material GetOrCreateTransparentClone(Material source)
+        {
+            if (source == null)
+            {
+                return null;
+            }
+
+            if (_transparentClones.TryGetValue(source, out Material cached) && cached != null)
+            {
+                return cached;
+            }
+
+            var clone = new Material(source)
+            {
+                name = $"{source.name}_OccluderFade",
+                hideFlags = HideFlags.DontSave,
+            };
+
+            // Configure standard URP Lit/Unlit transparent blending cleanly.
+            if (clone.HasProperty(SurfaceId))
+            {
+                clone.SetFloat(SurfaceId, 1f);
+            }
+
+            if (clone.HasProperty(BlendId))
+            {
+                clone.SetFloat(BlendId, 0f);
+            }
+
+            if (clone.HasProperty(SrcBlendId))
+            {
+                clone.SetFloat(SrcBlendId, (float)BlendMode.SrcAlpha);
+            }
+
+            if (clone.HasProperty(DstBlendId))
+            {
+                clone.SetFloat(DstBlendId, (float)BlendMode.OneMinusSrcAlpha);
+            }
+
+            if (clone.HasProperty(ZWriteId))
+            {
+                clone.SetFloat(ZWriteId, 0f);
+            }
+
+            clone.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            clone.SetOverrideTag("RenderType", "Transparent");
+            clone.renderQueue = (int)RenderQueue.Transparent;
+
+            _transparentClones[source] = clone;
+            return clone;
+        }
+
+        void RestoreTransparentMaterials(Renderer renderer)
+        {
+            if (_originalMaterials.TryGetValue(renderer, out Material[] originals))
+            {
+                _originalMaterials.Remove(renderer);
                 if (renderer != null)
                 {
-                    renderer.shadowCastingMode = original;
+                    renderer.sharedMaterials = originals;
+                    renderer.SetPropertyBlock(null);
                 }
             }
         }
@@ -291,12 +566,28 @@ namespace Echo.World
                     renderer.SetPropertyBlock(_propertyBlock);
                 }
 
-                RestoreFallback(renderer);
+                RestoreTransparentMaterials(renderer);
             }
 
+            foreach (Material clone in _transparentClones.Values)
+            {
+                if (clone != null)
+                {
+                    if (Application.isPlaying)
+                    {
+                        Destroy(clone);
+                    }
+                    else
+                    {
+                        DestroyImmediate(clone);
+                    }
+                }
+            }
+
+            _transparentClones.Clear();
+            _originalMaterials.Clear();
             _fadeAlpha.Clear();
             _hidden.Clear();
-            _fallbackOriginal.Clear();
         }
     }
 }

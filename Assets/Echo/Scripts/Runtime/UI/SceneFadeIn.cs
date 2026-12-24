@@ -38,7 +38,14 @@ namespace Echo.UI
             SunShaftRig.Attach(gameObject);
             CombatImpactVfx.Attach(gameObject);
             AmbientBedRig.Attach(gameObject);
+            CheckpointBeaconInstaller.Attach(gameObject);
             BreakableCrateInstaller.Attach(gameObject);
+            CameraOccluderFade.AttachToMainCamera();
+        }
+
+        void Start()
+        {
+            CameraOccluderFade.AttachToMainCamera();
         }
 
         void Update()

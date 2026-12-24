@@ -171,6 +171,29 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void BreakableCrateInstaller_ScansInsideStructuralSceneryFolders_AndCraftsStylizedMeshes()
+        {
+            // Structural scenery folders like "House" or "Ground" must NOT hide crates placed underneath them.
+            GameObject houseFolder = Track(new GameObject("House"));
+            GameObject crateObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            crateObj.name = "WoodenCrate";
+            crateObj.transform.SetParent(houseFolder.transform, false);
+            crateObj.transform.localScale = Vector3.one * 0.8f;
+
+            // Verify crafted stylized meshes are multi-part vertex-colored meshes (not 24-vertex Unity cubes).
+            Mesh crateMesh = StageBreakableCratePlacer.GetOrCreateCrateMesh();
+            Mesh barrelMesh = StageBreakableCratePlacer.GetOrCreateBarrelMesh();
+            Assert.That(crateMesh.vertexCount, Is.GreaterThan(80), "Stylized wooden crate must have framed planks & braces.");
+            Assert.That(crateMesh.colors32.Length, Is.EqualTo(crateMesh.vertexCount), "Crate mesh must carry vertex colors.");
+            Assert.That(barrelMesh.vertexCount, Is.GreaterThan(80), "Stylized hooped barrel must have staves & iron hoops.");
+            Assert.That(barrelMesh.colors32.Length, Is.EqualTo(barrelMesh.vertexCount), "Barrel mesh must carry vertex colors.");
+
+            int installed = BreakableCrateInstaller.InstallInScene(houseFolder.scene);
+            Assert.That(installed, Is.GreaterThanOrEqualTo(1));
+            Assert.That(crateObj.GetComponent<BreakableCrate>(), Is.Not.Null, "Crate inside 'House' scenery folder must be installed.");
+        }
+
+        [Test]
         public void CheckpointCampfireBeacon_BuildsStoneRingSmallLight_ZeroColliders_AndBrightensWhenLit()
         {
             GameObject host = Track(new GameObject("Test Checkpoint"));
@@ -182,6 +205,10 @@ namespace Echo.Tests.EditMode
             Assert.That(host.GetComponentsInChildren<Collider>(true).Length, Is.EqualTo(0), "Campfire visual must add zero colliders.");
             Assert.That(beacon.CampfireRoot.Find("Stone Ring")?.childCount, Is.EqualTo(CheckpointCampfireBeacon.StoneCount));
 
+            MeshFilter flameFilter = beacon.CampfireRoot.Find("Sanctuary Flame Outer")?.GetComponent<MeshFilter>();
+            Assert.That(flameFilter, Is.Not.Null);
+            Assert.That(flameFilter.sharedMesh.name, Is.EqualTo("CampfireTeardropFlame"), "Flame must use crafted teardrop mesh, not raw cube.");
+
             float unlitReach = beacon.BeaconLight.Reach;
             beacon.SetLit(true, triggerFlare: true);
             Assert.That(beacon.IsLit, Is.True);
@@ -189,9 +216,14 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void GuardArrival_Respects22mRangeAndElevationFilter()
+        public void GuardArrival_Respects15_5mRangeAndElevationFilter()
         {
-            Assert.That(GuardArrival.DefaultArriveRange, Is.EqualTo(22f).Within(1e-4f));
+            Assert.That(GuardArrival.DefaultArriveRange, Is.EqualTo(15.5f).Within(1e-4f));
+
+            // 18 m away on same level -> stays hidden until within 15.5 m!
+            Vector3[] flatGuard = { new Vector3(18f, 0f, 0f) };
+            Assert.That(GuardArrival.ShouldArrive(new[] { Vector3.zero }, flatGuard, GuardArrival.DefaultArriveRange), Is.False,
+                "Guards 18 m away must stay hidden outside 15.5 m encounter range.");
 
             Vector3[] highTerraceGuard = { new Vector3(12f, 10f, 0f) };
             // Horizontally only 12 m away, but 10 m higher on another terrace -> stays hidden.
@@ -203,13 +235,21 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void CameraOccluderFade_SmoothlyFadesEchoToonViaPropertyBlock_WithoutShadowsOnlyPopping()
+        public void CameraOccluderFade_SmoothlyFadesEchoAndUrpMaterials_NeverPoppingShadowsOnly()
         {
             Shader toonShader = Shader.Find("Echo/Toon");
+            Shader memoryShader = Shader.Find("Echo/Memory");
+            Shader glowShader = Shader.Find("Echo/Glow");
             Assert.That(toonShader, Is.Not.Null, "Echo/Toon shader must exist.");
+            Assert.That(memoryShader, Is.Not.Null, "Echo/Memory shader must exist.");
+            Assert.That(glowShader, Is.Not.Null, "Echo/Glow shader must exist.");
 
             Material mat = Track(new Material(toonShader) { name = "TestOccluderToon" });
-            Assert.That(mat.HasProperty("_EchoFade"), Is.True, "Echo/Toon must expose _EchoFade for semi-transparent occlusion.");
+            Material memMat = Track(new Material(memoryShader) { name = "TestOccluderMemory" });
+            Material glowMat = Track(new Material(glowShader) { name = "TestOccluderGlow" });
+            Assert.That(mat.HasProperty("_EchoFade"), Is.True, "Echo/Toon must expose _EchoFade.");
+            Assert.That(memMat.HasProperty("_EchoFade"), Is.True, "Echo/Memory must expose _EchoFade.");
+            Assert.That(glowMat.HasProperty("_EchoFade"), Is.True, "Echo/Glow must expose _EchoFade.");
 
             GameObject camObj = Track(new GameObject("Test Camera", typeof(Camera)));
             var fade = camObj.AddComponent<CameraOccluderFade>();
@@ -239,6 +279,25 @@ namespace Echo.Tests.EditMode
             fade.StepFade(0.3f, System.Array.Empty<Renderer>());
             Assert.That(fade.GetAlpha(renderer), Is.EqualTo(1f).Within(1e-3f));
             Assert.That(fade.IsHidden(renderer), Is.False);
+
+            // Non-Echo URP Lit material must also fade smoothly without flipping to ShadowsOnly.
+            Shader urpLit = Shader.Find("Universal Render Pipeline/Lit");
+            if (urpLit != null)
+            {
+                Material litMat = Track(new Material(urpLit) { name = "TestOccluderUrpLit" });
+                GameObject litWall = Track(GameObject.CreatePrimitive(PrimitiveType.Cube));
+                Renderer litRenderer = litWall.GetComponent<Renderer>();
+                litRenderer.sharedMaterial = litMat;
+                litRenderer.shadowCastingMode = ShadowCastingMode.On;
+
+                fade.StepFade(0.3f, new[] { litRenderer });
+                Assert.That(fade.GetAlpha(litRenderer), Is.EqualTo(CameraOccluderFade.OccludedAlpha).Within(1e-3f));
+                Assert.That(litRenderer.shadowCastingMode, Is.EqualTo(ShadowCastingMode.On), "Non-Echo occluders must never pop to ShadowsOnly.");
+                Assert.That(litRenderer.sharedMaterial, Is.Not.EqualTo(litMat), "Non-Echo occluders should swap to translucent clone while faded.");
+
+                fade.StepFade(0.3f, System.Array.Empty<Renderer>());
+                Assert.That(litRenderer.sharedMaterial, Is.EqualTo(litMat), "Original shared material must restore when clear.");
+            }
         }
     }
 }

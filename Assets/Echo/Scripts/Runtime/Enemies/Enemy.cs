@@ -37,11 +37,12 @@ namespace Echo.Enemies
         const float KneelHoldTime = 1.6f;
         const float KneelFadeTime = 0.75f;
         const float KneelDeathDuration = KneelDropTime + KneelHoldTime + KneelFadeTime;
-        const float ArriveDuration = 0.45f;
-        const float ArriveRiseDepth = 1.15f;
+        const float ArriveDuration = 0.65f;
+        const float ArriveRiseDepth = 1.25f;
         const float PivotTurnThreshold = 35f;
         static readonly Color MemoryArrivalColor = new Color(0.62f, 0.4f, 1f);
-        static readonly Color MemorySmokeLight = new Color(0.80f, 0.62f, 1f);
+        static readonly Color MemorySmokeLight = new Color(0.84f, 0.66f, 1f);
+        static readonly Color MemorySmokeDeep = new Color(0.42f, 0.22f, 0.78f);
         static readonly Color CoreSparkDark = new Color(0.62f, 0.28f, 1f);
         static readonly Color CoreSparkLight = new Color(0.92f, 0.78f, 1f);
         static readonly Color KneelMistGold = new Color(0.95f, 0.82f, 0.48f);
@@ -229,10 +230,10 @@ namespace Echo.Enemies
             {
                 if (mat != null)
                 {
-                    ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 22, 5f, 0.2f);
+                    ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 24, 5.2f, 0.2f);
                 }
 
-                EnsureFxDust(MemorySmokeLight, MemoryArrivalColor)?.Ring(transform.position + Vector3.up * 0.14f, 1.4f, 16, 0.44f);
+                SpawnArrivalSmokePlume();
                 return;
             }
 
@@ -248,10 +249,30 @@ namespace Echo.Enemies
 
             if (mat != null)
             {
-                ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 22, 5f, 0.2f);
+                ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 26, 5.4f, 0.22f);
             }
 
-            EnsureFxDust(MemorySmokeLight, MemoryArrivalColor)?.Ring(transform.position + Vector3.up * 0.14f, 1.45f, 18, 0.46f);
+            SpawnArrivalSmokePlume();
+        }
+
+        void SpawnArrivalSmokePlume()
+        {
+            DustCloud smoke = EnsureFxDust(MemorySmokeLight, MemorySmokeDeep);
+            if (smoke == null)
+            {
+                return;
+            }
+
+            // Ground violet echo ring + rising smoke column so proximity spawn-in reads unmistakably.
+            Vector3 origin = transform.position;
+            smoke.Ring(origin + Vector3.up * 0.14f, 1.65f, 22, 0.54f);
+            for (int i = 0; i < 10; i++)
+            {
+                float angle = (i / 10f) * Mathf.PI * 2f;
+                Vector3 basePos = origin + new Vector3(Mathf.Cos(angle) * 0.45f, 0.12f, Mathf.Sin(angle) * 0.45f);
+                Vector3 topPos = origin + new Vector3(Mathf.Cos(angle) * 0.85f, 1.45f + (i % 3) * 0.35f, Mathf.Sin(angle) * 0.85f);
+                smoke.Throw(basePos, topPos, 0.46f, 0.72f);
+            }
         }
 
         void SetPendingRenderersVisible(bool visible)
