@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3e67c4adfd03f514a8af34bdb4debf85, type: 3}
   m_Name: FenlightGateView
   m_EditorClassIdentifier: Echo.Runtime::Echo.CameraRig.OverlookConfig
-  Pitch: 12
-  Distance: 22
-  Below: 0.5
+  Pitch: 22
+  Distance: 19.5
+  Below: 0.2
   ClearAir: 90
   Inner: 2.5
   Outer: 7.5

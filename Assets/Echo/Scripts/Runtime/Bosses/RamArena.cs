@@ -32,6 +32,12 @@ namespace Echo.Bosses
         public int Trampled => _herd.Trampled;
 
         protected override Vector3 Middle => new Vector3(_ram.Court.Middle.x, _ram.Floor, _ram.Court.Middle.y);
+
+        /// <summary>Follows the Ram partway up the north slope during its avalanche so it stays in frame (issue 9).</summary>
+        protected override Vector3 Watched => _ram.Brain.Phase == RamPhase.Leave || _ram.Brain.Phase == RamPhase.Above
+            ? Vector3.Lerp(Middle, _ram.transform.position, 0.55f)
+            : Middle;
+
         protected override bool IsBeaten => _ram.IsFolded;
         protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _ram.Court.Middle).magnitude < _ram.Court.Radius - 0.1f;
         protected override void StartFight() => _ram.Begin();
