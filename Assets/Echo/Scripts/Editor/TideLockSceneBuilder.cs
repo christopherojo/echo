@@ -32,6 +32,15 @@ namespace Echo.Editor
         public const string CoveFolder = "Assets/Echo/Art/Environments/TideLockLand";
         public const string CoveRootName = "TideLock Sculpted Cove";
         static readonly string[] CoveModules = { "TL_SculptedLand", "TL_SculptedPlants", "TL_SculptedWater" };
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "TL_Terrain", "TL_SculptedPlants", "TL_SculptedWater", "TL_SeaSurface", "TL_SeaFoam", "SP_Water",
+        };
+        static readonly string[] InstancedFolders =
+        {
+            "Assets/Echo/Art/Environments/TideLock/",
+            "Assets/Echo/Art/Environments/TideLockLand/",
+        };
 
         public static readonly Vector3 SpawnPosition = new Vector3(12f, 0.05f, 341.5f);
         public static readonly Vector3 SpringPosition = new Vector3(12f, 0f, 346.2f);
@@ -83,11 +92,30 @@ namespace Echo.Editor
                 "The lock is open. This is the end of the test.");
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplyCoast();
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Twin-bell test stage written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            Transform[] roots = System.Array.ConvertAll(scene.GetRootGameObjects(), go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(roots, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(roots);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int cleared = ScenePerfOptimizer.ClearBatchingStatic(dynamicRoots);
+            int batched = 0;
+            foreach (Transform root in roots)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] TideLock optimized: shadowsOff={shadowsOff}, instancedMats={instanced}, dedupedMatSlots={deduped}, staticCleared={cleared}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         internal static TideLockConfig Config() => ArenaSceneBuilder.LoadOrCreateAsset<TideLockConfig>(ConfigPath);
