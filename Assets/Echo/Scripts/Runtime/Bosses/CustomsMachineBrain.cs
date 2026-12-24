@@ -28,6 +28,15 @@ namespace Echo.Bosses
         /// <summary>Raising its shield and slamming down for a close-range radial shockwave.</summary>
         Slamming,
 
+        /// <summary>Coiling its torso to whip its shield 360° around itself against flankers (PT-26).</summary>
+        SpinWindup,
+
+        /// <summary>Spinning its shield a full 360° to knock back nearby flankers (PT-26).</summary>
+        Spinning,
+
+        /// <summary>Lost balance from its 360° spin, toppled over onto the flagstones (wide open!) before struggling back up (PT-26).</summary>
+        Toppled,
+
         /// <summary>Its shield is out of the way.</summary>
         Open,
         Down,
@@ -39,6 +48,7 @@ namespace Echo.Bosses
         Bash,
         Charge,
         Slam,
+        Spin,
     }
 
     /// <summary>
@@ -74,12 +84,11 @@ namespace Echo.Bosses
         bool _landed;
         float _bellRest;
         float _chargeCooldown;
+        float _spinCooldown;
+        float _flankTimer;
         int _targetId;
         int _closeAttacks;
-        float _ratchetPauseTimer;
-        float _ratchetRemaining;
-        float _ratchetBurstDuration;
-        float _ratchetBurstSpeed;
+        float _ratchetAccum;
         bool _skidBlocked;
 
         /// <param name="turnSpeed">Base degrees per second behind the shield.</param>
@@ -117,27 +126,32 @@ namespace Echo.Bosses
         public int Bashes { get; private set; }
         public int Charges { get; private set; }
         public int Slams { get; private set; }
+        public int Spins { get; private set; }
 
         /// <summary>Whom its shield follows; -1 for nobody yet.</summary>
         public int TargetId => _targetId;
 
-        /// <summary>True on the tick a mechanical ratchet-step turn burst begins.</summary>
+        /// <summary>True on the tick a mechanical turn step sound cue fires.</summary>
         public bool RatchetStepStartedThisTick { get; private set; }
 
-        /// <summary>Total ratchet-step turns started since the last reset.</summary>
+        /// <summary>Total turn steps completed since the last reset.</summary>
         public int RatchetSteps { get; private set; }
 
-        /// <summary>Yaw sign (+1 right, -1 left) of the current or most recent ratchet step.</summary>
+        /// <summary>Yaw sign (+1 right, -1 left) of the current or most recent turn.</summary>
         public float RatchetDirection { get; private set; }
 
-        /// <summary>True while locked between ratchet steps while turning toward a target.</summary>
+        /// <summary>True while paused between ratchet steps (false during smooth continuous turning).</summary>
         public bool IsRatchetPaused { get; private set; }
 
         /// <summary>True while briskly marching toward a target behind the shield.</summary>
         public bool IsPursuing => Phase == MachinePhase.Guarding && MoveVelocity.sqrMagnitude > 0.04f;
 
+        /// <summary>True while completely open to damage from any angle (staggered or toppled).</summary>
+        public bool IsOpenForDamage => Phase == MachinePhase.Open || Phase == MachinePhase.Toppled;
+
         /// <summary>True while winding up or executing an offensive move.</summary>
-        public bool IsAttacking => TimeToBash > 0f || TimeToSlam > 0f || Phase == MachinePhase.ChargeWindup || Phase == MachinePhase.Charging;
+        public bool IsAttacking => TimeToBash > 0f || TimeToSlam > 0f || Phase == MachinePhase.ChargeWindup
+            || Phase == MachinePhase.Charging || Phase == MachinePhase.SpinWindup || Phase == MachinePhase.Spinning;
 
         /// <summary>Seconds until the shove lands; 0 when none is coming.</summary>
         public float TimeToBash => Phase == MachinePhase.Bashing && !_landed ? Mathf.Max(0f, _config.BashHitTime - PhaseTime) : 0f;
@@ -148,6 +162,9 @@ namespace Echo.Bosses
         /// <summary>Seconds until the bull-rush charge launches; 0 when not winding up a charge.</summary>
         public float TimeToCharge => Phase == MachinePhase.ChargeWindup ? Mathf.Max(0f, _config.ChargeWindupTime - PhaseTime) : 0f;
 
+        /// <summary>Seconds until the 360° shield spin sweeps; 0 when not winding up a spin.</summary>
+        public float TimeToSpin => Phase == MachinePhase.SpinWindup ? Mathf.Max(0f, _config.SpinWindupTime - PhaseTime) : 0f;
+
         /// <summary>Normalized progress [0..1] through the charge windup telegraph.</summary>
         public float ChargeWindupProgress => Phase == MachinePhase.ChargeWindup && _config.ChargeWindupTime > 0f
             ? Mathf.Clamp01(PhaseTime / _config.ChargeWindupTime)
@@ -156,6 +173,21 @@ namespace Echo.Bosses
         /// <summary>Normalized progress [0..1] through the shield slam windup telegraph.</summary>
         public float SlamWindupProgress => Phase == MachinePhase.Slamming && _config.SlamWindupTime > 0f
             ? Mathf.Clamp01(PhaseTime / _config.SlamWindupTime)
+            : 0f;
+
+        /// <summary>Normalized progress [0..1] through the 360° spin windup telegraph.</summary>
+        public float SpinWindupProgress => Phase == MachinePhase.SpinWindup && _config.SpinWindupTime > 0f
+            ? Mathf.Clamp01(PhaseTime / _config.SpinWindupTime)
+            : 0f;
+
+        /// <summary>Normalized progress [0..1] through the full 360° shield spin.</summary>
+        public float SpinProgress => Phase == MachinePhase.Spinning && _config.SpinDuration > 0f
+            ? Mathf.Clamp01(PhaseTime / _config.SpinDuration)
+            : 0f;
+
+        /// <summary>Normalized progress [0..1] through the toppled-over recovery window.</summary>
+        public float ToppleProgress => Phase == MachinePhase.Toppled && _config.ToppleDuration > 0f
+            ? Mathf.Clamp01(PhaseTime / _config.ToppleDuration)
             : 0f;
 
         /// <summary>Locked ground-lane length for the current charge telegraph (m).</summary>
@@ -173,6 +205,9 @@ namespace Echo.Bosses
         /// <summary>True on the tick a close-range radial shield slam impacts the ground.</summary>
         public bool SlamLandedThisTick { get; private set; }
 
+        /// <summary>True on the tick the machine loses balance after a 360° spin and topples onto the flagstones.</summary>
+        public bool ToppleStartedThisTick { get; private set; }
+
         public void Reset()
         {
             Position = _homePosition;
@@ -182,6 +217,7 @@ namespace Echo.Bosses
             Bashes = 0;
             Charges = 0;
             Slams = 0;
+            Spins = 0;
             RatchetSteps = 0;
             RatchetStepStartedThisTick = false;
             RatchetDirection = 0f;
@@ -191,13 +227,15 @@ namespace Echo.Bosses
             ChargeSkidStartedThisTick = false;
             ChargeHitWallThisTick = false;
             SlamLandedThisTick = false;
+            ToppleStartedThisTick = false;
             _landed = false;
             _bellRest = 0f;
             _chargeCooldown = _config.ChargeInitialDelay;
+            _spinCooldown = 0f;
+            _flankTimer = 0f;
             _targetId = -1;
             _closeAttacks = 0;
-            _ratchetPauseTimer = 0f;
-            _ratchetRemaining = 0f;
+            _ratchetAccum = 0f;
             _skidBlocked = false;
             _struckThisAttack.Clear();
             Enter(MachinePhase.Asleep);
@@ -267,6 +305,7 @@ namespace Echo.Bosses
             ChargeSkidStartedThisTick = false;
             ChargeHitWallThisTick = false;
             SlamLandedThisTick = false;
+            ToppleStartedThisTick = false;
             MoveVelocity = Vector2.zero;
             PhaseTime += deltaTime;
 
@@ -367,10 +406,57 @@ namespace Echo.Bosses
 
                     break;
 
+                case MachinePhase.SpinWindup:
+                    _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
+                    _chargeCooldown = Mathf.Max(0f, _chargeCooldown - deltaTime);
+                    if (PhaseTime >= _config.SpinWindupTime)
+                    {
+                        _struckThisAttack.Clear();
+                        Enter(MachinePhase.Spinning);
+                    }
+
+                    break;
+
+                case MachinePhase.Spinning:
+                    _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
+                    _chargeCooldown = Mathf.Max(0f, _chargeCooldown - deltaTime);
+                    foreach (BossTarget player in players)
+                    {
+                        if (player.Alive && !_struckThisAttack.Contains(player.Id) && InSpin(player.Position))
+                        {
+                            _struckThisAttack.Add(player.Id);
+                            _struck.Add(player.Id);
+                            LastHitKind = MachineAttackKind.Spin;
+                        }
+                    }
+
+                    if (PhaseTime >= _config.SpinDuration)
+                    {
+                        ToppleStartedThisTick = true;
+                        OpenLength = _config.ToppleDuration;
+                        Enter(MachinePhase.Toppled);
+                    }
+
+                    break;
+
+                case MachinePhase.Toppled:
+                    _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
+                    _chargeCooldown = Mathf.Max(0f, _chargeCooldown - deltaTime);
+                    if (PhaseTime >= _config.ToppleDuration)
+                    {
+                        _targetId = -1;
+                        _flankTimer = 0f;
+                        Enter(MachinePhase.Guarding);
+                    }
+
+                    break;
+
                 case MachinePhase.Open:
                     if (PhaseTime >= OpenLength)
                     {
                         _targetId = -1;
+                        _flankTimer = 0f;
+                        _spinCooldown = Mathf.Max(_spinCooldown, 1.8f);
                         Enter(MachinePhase.Guarding);
                     }
 
@@ -410,16 +496,42 @@ namespace Echo.Bosses
             return (position.y - _floorY) < _config.SlamJumpClearance;
         }
 
+        /// <summary>Whether someone standing here is caught by the 360° shield spin knockback sweep.</summary>
+        public bool InSpin(Vector3 position)
+        {
+            Vector2 offset = Flat(position) - Position;
+            return offset.magnitude <= _config.SpinRadius;
+        }
+
         void TickGuarding(float deltaTime, IReadOnlyList<BossTarget> players)
         {
             _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
             _chargeCooldown = Mathf.Max(0f, _chargeCooldown - deltaTime);
+            _spinCooldown = Mathf.Max(0f, _spinCooldown - deltaTime);
             if (!Target(players, out Vector2 toTarget))
             {
-                _ratchetRemaining = 0f;
-                _ratchetPauseTimer = 0f;
+                _flankTimer = 0f;
                 IsRatchetPaused = false;
                 return;
+            }
+
+            // Detect any living player lingering behind the shield to trigger the 360° Shield Spin-Topple (PT-26).
+            if (HasFlankerBehind(players))
+            {
+                _flankTimer += deltaTime;
+                if (_spinCooldown <= 0f && _flankTimer >= _config.SpinFlankTriggerTime)
+                {
+                    _flankTimer = 0f;
+                    _spinCooldown = _config.SpinCooldown;
+                    Spins++;
+                    _struckThisAttack.Clear();
+                    Enter(MachinePhase.SpinWindup);
+                    return;
+                }
+            }
+            else
+            {
+                _flankTimer = Mathf.Max(0f, _flankTimer - deltaTime * 1.5f);
             }
 
             TickRatchetTurn(toTarget, deltaTime);
@@ -444,7 +556,7 @@ namespace Echo.Bosses
                 dist = toTarget.magnitude;
             }
 
-            if (PhaseTime < _config.BashPause || _ratchetRemaining > 0f)
+            if (PhaseTime < _config.BashPause)
             {
                 return;
             }
@@ -715,87 +827,67 @@ namespace Echo.Bosses
             return Mathf.Max(0f, best);
         }
 
-        float EffectiveTurnSpeed() => _turnSpeed * Mathf.Max(0.5f, _config.TurnSpeedMultiplier);
-
-        float CurrentRatchetPause()
+        bool HasFlankerBehind(IReadOnlyList<BossTarget> players)
         {
-            float effective = EffectiveTurnSpeed();
-            if (effective <= 100f)
+            if (_config.SpinTriggerRange <= 0f || _config.SpinFlankTriggerTime <= 0f)
             {
-                return RatchetPauseSeconds;
+                return false;
             }
 
-            float cycle = RatchetStepDegrees / effective;
-            return Mathf.Min(RatchetPauseSeconds, cycle * 0.62f);
+            foreach (BossTarget candidate in players)
+            {
+                if (!candidate.Alive || candidate.Id >= EchoIdOffset)
+                {
+                    continue;
+                }
+
+                Vector2 offset = Flat(candidate.Position) - Position;
+                float dist = offset.magnitude;
+                if (dist > _config.SpinTriggerRange || dist < 1e-4f)
+                {
+                    continue;
+                }
+
+                if (Vector2.Angle(Facing, offset) >= _config.SpinFlankAngle)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
+        float EffectiveTurnSpeed() => _turnSpeed * Mathf.Max(0.5f, _config.TurnSpeedMultiplier);
+
         /// <summary>
-        /// Mechanical ratchet-step turning: locks in place briefly, then clanks <see cref="RatchetStepDegrees"/> in a
-        /// short burst whose average rate never exceeds the effective shield turn speed.
+        /// Smooth high-torque mechanical turning (PT-26): rotates continuously toward the target without vibrating
+        /// micro-ratchet pauses, firing subtle turn-step cues every ~45° of accumulated rotation.
         /// </summary>
         void TickRatchetTurn(Vector2 toPlayer, float deltaTime)
         {
             float effectiveTurn = EffectiveTurnSpeed();
-            if (effectiveTurn <= 0f || toPlayer.sqrMagnitude < 1e-6f)
+            IsRatchetPaused = false;
+            if (effectiveTurn <= 0f || toPlayer.sqrMagnitude < 1e-6f || deltaTime <= 0f)
             {
-                IsRatchetPaused = false;
                 return;
             }
 
-            // Carry overflow across sub-steps so pause + burst cadence stays exact at any frame rate.
-            float cycle = RatchetStepDegrees / effectiveTurn;
-            float pauseDuration = CurrentRatchetPause();
-            _ratchetBurstDuration = Mathf.Max(0.035f, cycle - pauseDuration);
-            _ratchetBurstSpeed = RatchetStepDegrees / _ratchetBurstDuration;
-            float left = Mathf.Max(0f, deltaTime);
-            while (left > 1e-6f)
+            float angle = Vector2.Angle(Facing, toPlayer);
+            if (angle < RatchetEngageAngle)
             {
-                float angle = Vector2.Angle(Facing, toPlayer);
-                if (_ratchetRemaining > 0f)
-                {
-                    IsRatchetPaused = false;
-                    float burstTime = Mathf.Min(left, _ratchetRemaining / _ratchetBurstSpeed);
-                    float step = Mathf.Min(_ratchetRemaining, _ratchetBurstSpeed * burstTime);
-                    Facing = EnemySenses.TurnToward(Facing, toPlayer, step);
-                    _ratchetRemaining -= step;
-                    left -= burstTime;
-                    if (_ratchetRemaining <= 1e-3f || Vector2.Angle(Facing, toPlayer) <= 0.05f)
-                    {
-                        _ratchetRemaining = 0f;
-                        _ratchetPauseTimer = pauseDuration;
-                        IsRatchetPaused = true;
-                    }
+                return;
+            }
 
-                    continue;
-                }
-
-                if (angle < RatchetEngageAngle)
-                {
-                    IsRatchetPaused = false;
-                    _ratchetPauseTimer = Mathf.Min(_ratchetPauseTimer, pauseDuration);
-                    break;
-                }
-
-                if (_ratchetPauseTimer > 0f)
-                {
-                    IsRatchetPaused = true;
-                    float wait = Mathf.Min(left, _ratchetPauseTimer);
-                    _ratchetPauseTimer -= wait;
-                    left -= wait;
-                    if (_ratchetPauseTimer > 1e-5f)
-                    {
-                        break;
-                    }
-
-                    _ratchetPauseTimer = 0f;
-                }
-
-                _ratchetRemaining = Mathf.Min(RatchetStepDegrees, angle);
-                float cross = Facing.x * toPlayer.y - Facing.y * toPlayer.x;
-                RatchetDirection = cross <= 0f ? 1f : -1f;
+            float cross = Facing.x * toPlayer.y - Facing.y * toPlayer.x;
+            RatchetDirection = cross <= 0f ? 1f : -1f;
+            float maxStep = Mathf.Min(angle, effectiveTurn * deltaTime);
+            Facing = EnemySenses.TurnToward(Facing, toPlayer, maxStep);
+            _ratchetAccum += maxStep;
+            if (_ratchetAccum >= 45f)
+            {
+                _ratchetAccum -= 45f;
                 RatchetStepStartedThisTick = true;
                 RatchetSteps++;
-                IsRatchetPaused = false;
             }
         }
 
@@ -803,9 +895,8 @@ namespace Echo.Bosses
         {
             Phase = phase;
             PhaseTime = 0f;
-            _ratchetRemaining = 0f;
-            _ratchetPauseTimer = phase == MachinePhase.Guarding ? CurrentRatchetPause() : 0f;
-            IsRatchetPaused = phase == MachinePhase.Guarding;
+            _ratchetAccum = 0f;
+            IsRatchetPaused = false;
         }
 
         static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);

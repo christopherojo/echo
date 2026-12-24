@@ -651,65 +651,135 @@ def build_saltpans(scene):
 
 
 def build_highmarch(scene):
-    """2. SaltPans -> Highmarch: White salt shore & wooden skiff jetty -> winding timber-and-stone switchback from blue cove to snow -> pines & red Highmarch banners."""
+    """2. SaltPans -> Highmarch: Pastel Salt Coast, turquoise water, white salt pools & pink blooms on the left half transitioning up into snowy Highmarch pines & red banners on the right half."""
     rng = random.Random(202)
     props = PaintedBatch("HM_Props")
-    glow = PaintedBatch("HM_Glow", emission=1.1)
+    glow = PaintedBatch("HM_Glow", emission=1.08)
 
-    salt_a, salt_b = hex_lin("f0ece4"), hex_lin("dcdad4")
-    alpine_grass = hex_lin("75945d")
+    salt_a, salt_b = hex_lin("f7f3eb"), hex_lin("e5dfd4")
+    limestone_a, limestone_b = hex_lin("efe7d8"), hex_lin("d8cbb8")
+    sand_col = hex_lin("e3cf9f")
+    water_shallow = hex_lin("73d8df")
+    pan_brine_a, pan_brine_b = hex_lin("79cde0"), hex_lin("c4b4e8")
+    coastal_grass_a, coastal_grass_b = hex_lin("7fa852"), hex_lin("9ec267")
+    pink_a, pink_b = hex_lin("f48bb0"), hex_lin("ffc0d6")
     rock_a, rock_b = hex_lin("838998"), hex_lin("a0a7b5")
-    snow_a = hex_lin("f0f5fc")
-    road_stone_a, road_stone_b = hex_lin("c4b6a3"), hex_lin("a39585")
+    snow_a = hex_lin("eef4fc")
+    road_stone_a, road_stone_b = hex_lin("d6cab6"), hex_lin("b5a794")
     wood_a, wood_b = hex_lin("82573a"), hex_lin("5e3e28")
-    pine_a, pine_b = hex_lin("2e5d44"), hex_lin("467a5a")
-    red_banner, gold_trim = hex_lin("c22e35"), hex_lin("edc264")
+    pine_a, pine_b = hex_lin("2b5a42"), hex_lin("437858")
+    red_banner, gold_trim = hex_lin("c92d35"), hex_lin("f0c665")
 
     def road_y(x):
-        return -2.8 + 0.16 * x + 2.4 * sin(x * 0.16 - 0.45)
+        return -2.4 + 0.14 * x + 2.2 * sin(x * 0.15 - 0.35)
 
     def road_z(x):
-        t = smoothstep(-20.0, 20.0, x)
-        return 0.72 + 5.8 * (t ** 1.15)
+        # Left half stays low along the pastel salt coast (z ~ 1.1..1.8); right half climbs smoothly into snowy Highmarch!
+        t = smoothstep(-4.0, 19.5, x)
+        return 1.15 + 5.35 * (t ** 1.15)
 
     def terrain_z(x, y):
         ry = road_y(x)
         d = abs(y - ry)
         rz = road_z(x)
-        t_climb = smoothstep(-14.0, 18.0, x)
-        cove = smoothstep(-3.0, -13.0, x) * smoothstep(-1.5, -9.0, y)
-        ridge = rz + 1.5 * smoothstep(4.0, 18.0, y) * (0.35 + 0.85 * t_climb) + 0.75 * fbm2(x * 0.14, y * 0.14, 7)
-        gully = math.exp(-((x + 1.5) / 2.8) ** 2) * 2.1 * smoothstep(1.8, 4.0, d)
-        z = ridge - gully - 3.0 * cove - smoothstep(-5.5, -16.0, y) * (2.4 + 1.2 * (1.0 - t_climb))
-        if d < 2.5:
-            blend = 1.0 - smoothstep(1.5, 2.5, d)
+        # Left half (x < 0): flat coastal salt-pan spit & sandy shore surrounded by bright turquoise sea!
+        dist_left = math.hypot((x + 15.5) * 0.72, (y + 0.8) * 0.82) + 1.1 * fbm2(x * 0.15, y * 0.15, 7)
+        left_spit = 1.0 - smoothstep(8.2, 13.5, dist_left)
+        causeway = 1.0 - smoothstep(2.0, 3.8, d)
+        coast_z = max(-1.5, rz * causeway + (-1.5) * (1.0 - causeway))
+        coast_z = max(coast_z, (1.10 + 0.18 * fbm2(x * 0.18, y * 0.18, 9)) * left_spit + (-1.5) * (1.0 - left_spit))
+
+        # Right half (x > -2): alpine mountain flank rising steeply into snowy Highmarch!
+        t_alpine = smoothstep(-3.0, 8.5, x)
+        alpine_ridge = rz + 1.8 * smoothstep(3.5, 18.0, y) * (0.4 + 0.85 * smoothstep(0.0, 18.0, x)) + 0.8 * fbm2(x * 0.14, y * 0.14, 11)
+        alpine_ridge -= smoothstep(-5.5, -16.0, y) * 2.6
+        gully = math.exp(-((x - 1.2) / 2.5) ** 2) * 2.2 * smoothstep(1.8, 4.2, d)
+        alpine_z = alpine_ridge - gully
+
+        z = coast_z * (1.0 - t_alpine) + alpine_z * t_alpine
+        if d < 2.4:
+            blend = 1.0 - smoothstep(1.45, 2.4, d)
             z = z * (1.0 - blend) + rz * blend
         return z
 
     def terrain_col(x, y, z):
         ry = road_y(x)
         d = abs(y - ry)
-        if d < 2.05:
-            return lerp_col(road_stone_a, road_stone_b, 0.5 + 0.35 * sin(x * 0.8))
-        t_east = smoothstep(-10.0, 10.0, x)
-        t_snow = smoothstep(3.2, 6.2, z + 1.0 * fbm2(x * 0.22, y * 0.22, 8))
-        base = lerp_col(lerp_col(salt_a, alpine_grass, smoothstep(-14.0, -4.0, x)), rock_a, t_east * 0.6)
-        return lerp_col(base, snow_a, t_snow)
+        if d < 2.0:
+            left_road = lerp_col(limestone_a, limestone_b, 0.5 + 0.35 * sin(x * 0.75))
+            right_road = lerp_col(road_stone_a, road_stone_b, 0.5 + 0.35 * sin(x * 0.75))
+            return lerp_col(left_road, right_road, smoothstep(-2.0, 8.0, x))
+        if x < 1.5 and z < 0.30:
+            return sand_col
+        # Strictly NO snow on the left half! Snow begins only on the right alpine ascent (x > 4.5 and z > 3.6).
+        coast_grass = lerp_col(coastal_grass_a, coastal_grass_b, 0.5 + 0.5 * fbm2(x * 0.22, y * 0.22, 8))
+        coast_salt = lerp_col(salt_a, salt_b, 0.5 + 0.5 * fbm2(x * 0.24, y * 0.24, 5))
+        left_land = lerp_col(coast_salt, coast_grass, smoothstep(-13.0, -3.5, x) * 0.85)
+        right_rock = lerp_col(rock_a, rock_b, 0.5 + 0.4 * fbm2(x * 0.18, y * 0.18, 6))
+        mid_land = lerp_col(left_land, right_rock, smoothstep(1.0, 9.0, x))
+        t_snow = smoothstep(4.0, 10.5, x) * smoothstep(3.2, 5.4, z + 0.8 * fbm2(x * 0.20, y * 0.20, 12))
+        return lerp_col(mid_land, snow_a, t_snow)
 
-    build_terrain_mesh("HM_Terrain", scene, (-36, 36), (-22, 26), 120, 80, terrain_z, terrain_col, smooth=True)
+    build_terrain_mesh("HM_Terrain", scene, (-36, 36), (-22, 26), 128, 84, terrain_z, terrain_col, smooth=True)
 
-    # Blue cove sea plane
-    bpy.ops.mesh.primitive_plane_add(size=520.0, location=(-20.0, 70.0, -0.35))
+    # Vivid turquoise coastal sea plane spanning the entire left bay and horizon!
+    bpy.ops.mesh.primitive_plane_add(size=540.0, location=(-24.0, 72.0, 0.12))
     sea = bpy.context.object
-    sea.data.materials.append(make_solid_material("HM_Sea", "4894ba"))
+    sea.data.materials.append(make_solid_material("HM_Sea", "4db5c4"))
 
-    # Distant misty alpine peaks along the back horizon!
-    add_distant_mountains(props, 36.0, 2.0, hex_lin("8ca0bd"), hex_lin("a6b8d1"), snow_a, rng, count=8)
+    # Sparkling turquoise shallow surf foam along the pastel Salt Coast shoreline & causeway
+    for i in range(16):
+        px = -21.0 + i * 1.45
+        py = road_y(px)
+        glow.ico((px, py - 4.2 + rng.uniform(-0.7, 0.7), 0.16), (1.45, 0.78, 0.04), lerp_col(water_shallow, hex_lin("e8fbfc"), 0.52), subdiv=1)
+        if px < -2.0:
+            glow.ico((px, py + 7.2 + rng.uniform(-0.8, 0.8), 0.16), (1.65, 0.82, 0.04), lerp_col(water_shallow, hex_lin("e8fbfc"), 0.48), subdiv=1)
 
-    add_road_paving_stones(props, road_y, road_z, -19.0, 19.0, 3.1, road_stone_a, road_stone_b, rng, step=1.35)
+    # Distant misty snow peaks ONLY on the right alpine horizon (soft low base blending gently into pastel mist!)
+    for i in range(5):
+        mx = 6.5 + i * 11.5 + rng.uniform(-2.0, 2.0)
+        my = 42.0 + rng.uniform(6.0, 18.0)
+        sx, sy, sz = rng.uniform(15.0, 22.0), rng.uniform(11.0, 15.0), rng.uniform(7.5, 11.5)
+        props.ico((mx, my, 0.8 + sz * 0.14), (sx, sy, sz), lerp_col(hex_lin("9fb4d1"), hex_lin("b9cae2"), rng.random()), subdiv=2)
+        props.ico((mx, my - 1.0, 0.8 + sz * 0.72), (sx * 0.50, sy * 0.44, sz * 0.36), snow_a, subdiv=1)
 
-    # Timber-and-stone bridge over gully near x = -1.5
-    bx, by, bz = -1.5, road_y(-1.5), road_z(-1.5)
+    add_road_paving_stones(props, road_y, road_z, -19.5, 19.2, 3.1, road_stone_a, road_stone_b, rng, step=1.35)
+
+    # LEFT HALF LANDMARK: Pastel Salt Coast — gleaming white salt pools with pastel blue/lilac brine, pink blossoms, lighthouse & moored skiff!
+    lx, ly, lz = -15.5, road_y(-15.5), road_z(-15.5)
+    for px, py, pw, pd, bcol in [
+        (-18.0, ly + 4.4, 4.8, 3.3, pan_brine_a),
+        (-12.3, ly + 4.7, 4.7, 3.4, pan_brine_b),
+        (-7.2,  ly + 4.0, 4.1, 3.0, pan_brine_a),
+        (-16.0, ly - 3.9, 4.4, 2.8, pan_brine_b),
+    ]:
+        pz = max(1.22, terrain_z(px, py) + 0.14)
+        props.box((px, py + pd * 0.5, pz + 0.15), (pw + 0.42, 0.40, 0.42), salt_a)
+        props.box((px, py - pd * 0.5, pz + 0.15), (pw + 0.42, 0.40, 0.42), salt_a)
+        props.box((px + pw * 0.5, py, pz + 0.15), (0.40, pd, 0.42), salt_a)
+        props.box((px - pw * 0.5, py, pz + 0.15), (0.40, pd, 0.42), salt_a)
+        glow.box((px, py, pz + 0.09), (pw - 0.10, pd - 0.10, 0.16), bcol)
+
+    # Charming white-and-terracotta coastal salt tower / lighthouse on the far-left shore
+    add_tower(props, glow, (-20.0, ly + 7.4, max(1.2, terrain_z(-20.0, ly + 7.4))), 1.15, 5.4, salt_a, limestone_b, hex_lin("cf5d4f"), hex_lin("fff0ba"))
+
+    # Wooden jetty & moored sailboat skiff fully inside the turquoise bay (100% in frame!)
+    jetty_x, jetty_y = -6.2, ly - 4.0
+    for k in range(4):
+        props.box((jetty_x + k * 0.78, jetty_y, 0.46), (0.72, 1.75, 0.16), wood_a)
+    for px_p in (jetty_x - 0.1, jetty_x + 2.3):
+        props.cyl((px_p, jetty_y + 0.70, 0.24), 0.12, 0.12, 1.10, wood_b, segs=6)
+        props.cyl((px_p, jetty_y - 0.70, 0.24), 0.12, 0.12, 1.10, wood_b, segs=6)
+    add_skiff(props, (jetty_x + 4.3, jetty_y - 0.5, 0.16), -0.32, wood_a, wood_b, sail_col=salt_a)
+    # Second graceful sailboat skiff drifting out in the calm upper-left turquoise salt bay!
+    add_skiff(props, (-15.0, ly + 18.5, 0.16), 0.28, wood_a, wood_b, sail_col=salt_a)
+
+    # Coastal pink bougainvillea & blossoms framing the pastel Salt Coast left half!
+    for bx_t, by_t, sc in [(-19.5, ly - 2.2, 0.88), (-11.0, ly + 2.5, 0.80), (-5.8, ly - 2.8, 0.85), (-14.8, ly + 7.6, 0.92)]:
+        add_blossom_tree(props, (bx_t, by_t, max(1.15, terrain_z(bx_t, by_t))), sc, wood_a, pink_a, pink_b, rng)
+
+    # CENTER TRANSITION: Timber-and-stone switchback bridge spanning the coastal-to-alpine gully at x = 1.2
+    bx, by, bz = 1.2, road_y(1.2), road_z(1.2)
     byaw = math.atan2((road_y(bx + 0.4) - road_y(bx - 0.4)) / 0.8, 1.0)
     rot_b = Matrix.Rotation(byaw, 3, "Z")
     for k in range(-4, 5):
@@ -721,15 +791,7 @@ def build_highmarch(scene):
     for side_x in (-2.4, 2.4):
         props.box(V((bx, by, bz - 1.1)) + rot_b @ V((side_x, 0.0, 0.0)), (1.1, 3.2, 2.2), rock_b, rot=(0.0, 0.0, byaw))
 
-    # LEFT LANDMARK: White salt shore, wooden jetty & skiff clearly framed in blue cove!
-    lx, ly = -16.2, road_y(-16.2)
-    jetty_x, jetty_y = -13.5, ly - 5.2
-    for k in range(5):
-        props.box((jetty_x + k * 0.82, jetty_y, 0.16), (0.74, 2.0, 0.16), wood_a)
-    add_skiff(props, (jetty_x - 2.6, jetty_y - 0.8, -0.32), 0.35, wood_a, wood_b, sail_col=salt_a)
-    add_stone_wall(props, (-18.5, ly + 2.6), (-13.0, ly + 5.6), terrain_z, 1.35, 0.72, salt_a, salt_b, rng, broken_end=True)
-
-    # RIGHT LANDMARK: Snow-capped Highmarch alpine gate, pines & bold red banners
+    # RIGHT HALF LANDMARK: Snow-capped Highmarch alpine gate, snow-dusted pines & bold red banners!
     rx, ry, rz = 16.5, road_y(16.5), road_z(16.5)
     ryaw = math.atan2((road_y(rx + 0.4) - road_y(rx - 0.4)) / 0.8, 1.0) + pi * 0.5
     add_stone_arch(props, (rx, ry, rz), ryaw, span=5.0, height=5.0, thickness=1.18, stone_a=rock_b, stone_b=rock_a, rng=rng)
@@ -737,17 +799,17 @@ def build_highmarch(scene):
     add_stone_wall(props, (rx - 1.0, ry + 3.3), (rx + 4.5, ry + 9.5), terrain_z, 2.4, 1.05, rock_b, rock_a, rng)
     add_stone_wall(props, (rx + 0.8, ry - 3.2), (rx + 5.0, ry - 8.5), terrain_z, 2.1, 1.0, rock_b, rock_a, rng, broken_end=True)
 
-    for bx_p, by_p, yw in [(11.8, road_y(11.8) + 3.0, -0.2), (12.4, road_y(12.4) - 3.1, 0.25), (15.0, ry + 3.6, -0.15), (15.4, ry - 3.6, 0.15)]:
-        add_banner(props, (bx_p, by_p, terrain_z(bx_p, by_p)), 4.1, wood_b, red_banner, yaw=yw, trim_col=gold_trim)
+    for bx_p, by_p, yw in [(11.4, road_y(11.4) + 3.0, -0.2), (12.0, road_y(12.0) - 3.1, 0.25), (15.0, ry + 3.6, -0.15), (15.4, ry - 3.6, 0.15)]:
+        add_banner(props, (bx_p, by_p, terrain_z(bx_p, by_p)), 4.2, wood_b, red_banner, yaw=yw, trim_col=gold_trim)
 
     for px, py, sc, frosty in [
-        (-8.0, road_y(-8.0) + 5.8, 0.85, False), (-4.5, road_y(-4.5) + 7.0, 0.95, False),
-        (3.5, road_y(3.5) + 5.4, 1.05, True), (6.8, road_y(6.8) - 5.4, 0.95, True),
-        (10.5, road_y(10.5) + 6.2, 1.18, True), (13.8, ry + 7.0, 1.32, True),
-        (18.5, ry + 5.8, 1.22, True), (19.6, ry - 5.2, 1.12, True),
+        (4.2, road_y(4.2) + 5.4, 0.96, False), (5.8, road_y(5.8) - 5.2, 0.88, False),
+        (8.4, road_y(8.4) + 5.8, 1.08, True), (9.8, road_y(9.8) - 5.6, 0.98, True),
+        (12.4, road_y(12.4) + 6.4, 1.20, True), (14.4, ry + 7.2, 1.32, True),
+        (18.6, ry + 5.8, 1.24, True), (19.6, ry - 5.2, 1.14, True),
     ]:
         add_pine_tree(props, (px, py, terrain_z(px, py)), sc, wood_b, pine_a, pine_b, rng, snow_col=snow_a if frosty else None)
-    for rxp, ryp, sc in [(-10.8, 3.6, 1.1), (-5.8, -6.5, 1.05), (4.5, -5.2, 1.3), (8.8, 4.6, 1.15)]:
+    for rxp, ryp, sc in [(-3.0, 4.2, 0.95), (2.4, -4.8, 1.1), (7.5, -5.0, 1.25), (9.2, 4.4, 1.15)]:
         add_rock(props, (rxp, ryp, terrain_z(rxp, ryp)), sc, rock_a, rng)
 
     props.finalize(scene)
@@ -755,21 +817,21 @@ def build_highmarch(scene):
 
     cam = setup_camera_and_lighting(scene, {
         "name": "Highmarch",
-        "eye": (-0.5, -34.5, 24.5),
-        "look": (0.8, 5.5, 3.2),
-        "fov": 38.0,
+        "eye": (-0.5, -34.5, 24.0),
+        "look": (0.2, 5.2, 2.8),
+        "fov": 38.5,
         "sun_energy": 3.0,
-        "sun_color": (1.0, 0.95, 0.86),
-        "sun_rot": (45, -10, -48),
+        "sun_color": (1.0, 0.96, 0.88),
+        "sun_rot": (45, -10, -46),
         "fill_energy": 0.82,
-        "fill_color": (0.78, 0.88, 1.0),
-        "sky_color": "c4d6f2",
+        "fill_color": (0.78, 0.90, 1.0),
+        "sky_color": "cfe1f5",
         "sky_energy": 0.98,
-        "haze_color": "dce7f8",
-        "mist_start": 34.0,
+        "haze_color": "e0ecf9",
+        "mist_start": 36.0,
         "mist_depth": 95.0,
-        "mist_amount": 0.70,
-        "exposure": 0.08,
+        "mist_amount": 0.66,
+        "exposure": 0.06,
     })
 
     pts = [(x, road_y(x), road_z(x) + 0.12) for x in [(-15.5 + i * 31.5 / 11.0) for i in range(12)]]

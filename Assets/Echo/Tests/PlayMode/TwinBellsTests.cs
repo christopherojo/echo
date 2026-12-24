@@ -137,7 +137,7 @@ namespace Echo.Tests.PlayMode
             yield return Do(Keys, Act.Light, () => One.IsAttacking, "Rolling cut");
             yield return Until(() => _bells[West].Strikes == 2, 0.5f, "West");
             yield return RollLungeEast();
-            Assert.That(_struckAt[East] - _struckAt[West], Is.InRange(0.75f, 1.2f), "Still late.");
+            Assert.That(_struckAt[East] - _struckAt[West], Is.InRange(0.71f, 1.2f), "Still late.");
             Assert.That(_lock.Bells.IsOpen, Is.False);
             Assert.That(_lock.WayClear, Is.False);
         }

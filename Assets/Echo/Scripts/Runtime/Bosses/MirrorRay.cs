@@ -44,6 +44,9 @@ namespace Echo.Bosses
         [SerializeField] Material _foamMaterial;
         [SerializeField] BossBar _bar;
 
+        [Tooltip("Floating glowing Crown Piece dropped right where the Mirror Ray dies (PT-29).")]
+        [SerializeField] SaltcoastCrownDrop _crownDrop;
+
         [Tooltip("The foam its low wing leaves on the water.")]
         [SerializeField] TrailRenderer _wake;
 
@@ -85,8 +88,10 @@ namespace Echo.Bosses
         Vector3 _glancedAt;
         SoundHandle _wakeReturnHandle;
         bool _wasEchoUp;
+        bool _settledSplashed;
 
         public MirrorRayBrain Brain => _brain;
+        public SaltcoastCrownDrop CrownDrop => _crownDrop;
         public MirrorRayConfig Config => _config;
         public PoolShape Pool => new PoolShape(_middle, _radii);
         public RingWaves Waves => _waves;
@@ -156,6 +161,8 @@ namespace Echo.Bosses
             _ripples.Clear();
             _charge.Restore();
             _reel.Clear();
+            _settledSplashed = false;
+            _crownDrop?.ResetDrop();
             _bar.Hide();
             Present(0f);
         }
@@ -204,12 +211,15 @@ namespace Echo.Bosses
             {
                 CancelWakeReturn();
                 SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: _body.position);
+                SoundPlayer.PlayCue(lib => lib.RayDive, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: _body.position);
                 _brain.Settle();
+                _settledSplashed = false;
                 _waves.Clear();
                 _ripples.Clear();
                 _bar.Hide();
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, _body.position + Vector3.up * 1.6f, Vector3.up, Mote, Color.white, 40, 9f, 0.26f);
+                _crownDrop?.DropAt(Ground(_brain.SettledAt));
             }
 
             return false;
@@ -565,16 +575,22 @@ namespace Echo.Bosses
         {
             RayPose pose = _brain.Pose;
             RayPhase phase = _brain.Phase;
-            bool under = phase == RayPhase.Under || phase == RayPhase.Swell;
+            bool under = phase == RayPhase.Under || phase == RayPhase.Swell || (phase == RayPhase.Settled && pose.Height <= -1.55f);
             _body.gameObject.SetActive(!under);
+            if (phase == RayPhase.Settled && !_settledSplashed && pose.Height <= 0.1f)
+            {
+                _settledSplashed = true;
+                _spray.Ring(Ground(pose.Position), 2.8f, 34, 0.55f);
+            }
+
             for (int side = 0; side < 2; side++)
             {
                 _lids[side] = Mathf.MoveTowards(_lids[side], _brain.IsOpen(side) || IsSettled ? 1f : 0f, dt / LidTime);
             }
 
-            float lively = phase == RayPhase.Glide || phase == RayPhase.Waiting ? 1f : phase == RayPhase.Drift ? 0.5f : phase == RayPhase.Settled ? 0.15f : 0f;
+            float lively = phase == RayPhase.Glide || phase == RayPhase.Waiting ? 1f : phase == RayPhase.Drift ? 0.5f : phase == RayPhase.Settled ? 0.45f : 0f;
             _own.Show(pose, _floor, _lids[0], _lids[1], lively, dt);
-            bool near = pose.Height < 1.8f && !under;
+            bool near = pose.Height < 1.8f && !under && phase != RayPhase.Settled;
             foreach (Collider one in _touchable)
             {
                 one.enabled = near;
@@ -596,6 +612,24 @@ namespace Echo.Bosses
         /// <summary>A flat, dark copy of it lies on the water from its dive until it comes out.</summary>
         void ShowShadow(in RayPose pose, RayPhase phase, float dt)
         {
+            if (phase == RayPhase.Settled)
+            {
+                float fade = _brain.SettledShadowFade;
+                _shadowShown = fade;
+                _shadow.gameObject.SetActive(fade > 0.01f);
+                if (fade > 0.01f)
+                {
+                    RayPose flat = pose;
+                    flat.Pitch = flat.Roll = 0f;
+                    flat.WingL = flat.WingR = flat.CurlL = flat.CurlR = 0f;
+                    flat.Height = -0.86f;
+                    _dark.Show(flat, _floor, 0f, 0f, 1f, dt);
+                    Fade(_darkRenderers, fade);
+                }
+
+                return;
+            }
+
             bool wanted = phase == RayPhase.Under || phase == RayPhase.Swell || phase == RayPhase.Dive && pose.Height < 0f;
             _shadowShown = Mathf.MoveTowards(_shadowShown, wanted ? 1f : 0f, dt * 5f);
             _shadow.gameObject.SetActive(_shadowShown > 0f);

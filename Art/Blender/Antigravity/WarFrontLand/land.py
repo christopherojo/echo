@@ -64,14 +64,14 @@ def along_np(pairs, z):
 
 
 def coast_x(z):
-    """Western cliff edge plunging straight down to Y=-14 sea."""
+    """Western cliff edge plunging straight down to Y=-14 sea, safely supporting the west-row market houses."""
     base = along_np((
         (210.0, -22.0), (244.0, -16.0), (254.0, -5.0), (262.0, 3.2),
         (268.0, 6.2), (274.0, 5.4), (279.0, 3.5), (288.0, 2.6),
-        (292.0, 0.6), (308.0, 0.4), (313.0, -3.5), (344.0, -4.2),
-        (356.0, -3.2), (366.0, 1.8), (374.0, 6.8),
+        (292.0, 0.6), (304.0, -1.8), (308.0, -4.4), (314.0, -5.2),
+        (344.0, -5.8), (356.0, -4.0), (366.0, 1.4), (374.0, 6.8),
     ), z)
-    quiet_edge = smooth(288.0, 294.0, z) * (1.0 - smooth(308.0, 314.0, z))
+    quiet_edge = smooth(288.0, 294.0, z) * (1.0 - smooth(308.0, 344.0, z))
     return base + rough(np.zeros_like(base), z, 7.5, 19, 2) * (1.4 * (1.0 - quiet_edge) + 0.25)
 
 
@@ -157,11 +157,20 @@ class WarFrontLand:
             rim = np.exp(-((r - rad * 1.02) / (rad * 0.28)) ** 2) * (depth * 0.36)
             h = h + pit + rim
 
-        # Keep eastern town bluff cleanly risen behind Market harbour & salt pans (X > 34.5, Z 308..373).
+        # Keep eastern town bluff cleanly risen ONLY behind Market harbour & houses (X 33..46, Z 308..349),
+        # then dip cleanly below sea level for X > 44 or Z > 350 so ZERO terrain ever rises in front of the
+        # Saltcoast crab-island camera (PT-28).
         in_market_band = smooth(304.0, 312.0, z)
-        town_hill = -0.05 + np.maximum(0.0, x - 33.4) * 0.40 + mid * 0.65 * smooth(34.0, 42.0, x)
-        # Keep Saltcoast harbour/pans basin dipped underneath SM_Water & SM_Pans.
+        east_taper = 1.0 - smooth(44.0, 54.0, x)
+        north_taper = 1.0 - smooth(348.0, 358.0, z)
+        bluff_mask = east_taper * north_taper
+        town_hill_raw = -0.05 + np.minimum(11.5, np.maximum(0.0, x - 33.4)) * 0.36 + mid * 0.55 * smooth(34.0, 42.0, x)
+        town_hill = -4.2 + (town_hill_raw - (-4.2)) * bluff_mask
         h = h * (1.0 - in_market_band) + town_hill * in_market_band
+
+        # Ensure the entire southeastern cove south of the crab island (X > 22, Z > 352) stays cleanly underwater.
+        crab_cove = smooth(22.0, 32.0, x) * smooth(350.0, 360.0, z)
+        h = h * (1.0 - crab_cove) + (-4.4) * crab_cove
 
         # Carve steep stratified chalk sea cliffs plunging west of coast_x(z) straight to seabed -15.4m!
         land_dist = x - self.coast

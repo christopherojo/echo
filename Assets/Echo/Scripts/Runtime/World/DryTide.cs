@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Echo.Audio;
 using Echo.Bosses;
+using Echo.Combat;
 using Echo.Enemies;
 using Echo.Player;
 using Echo.Session;
@@ -42,10 +43,19 @@ namespace Echo.World
         [SerializeField] SkinnedMeshRenderer _lip;
 
         [Tooltip("Ripples per second.")]
-        [SerializeField] float _ripple = 1.4f;
+        [SerializeField] float _ripple = 2.6f;
 
-        [Tooltip("Arrows on the ledges, in the order the wave passes them.")]
+        [Tooltip("Optional legacy arrows (unused after PT-27 wave crest overhaul).")]
         [SerializeField] Renderer[] _arrows = new Renderer[0];
+
+        [Tooltip("Crest pitch angle (degrees) as the wave rises out of the channel ground (PT-27).")]
+        [SerializeField] float _riseCrestAngle = 45f;
+
+        [Tooltip("Vertical rise depth below the channel floor as the wave emerges (m).")]
+        [SerializeField] float _riseDepth = 0.72f;
+
+        static readonly Color FoamColor = new Color(0.94f, 0.99f, 1f);
+        static readonly Color CrestCyan = new Color(0.45f, 0.86f, 0.96f);
 
         readonly Dictionary<PlayerController, bool> _far = new Dictionary<PlayerController, bool>();
         readonly HashSet<Enemy> _washed = new HashSet<Enemy>();
@@ -53,6 +63,9 @@ namespace Echo.World
         TideCycle _cycle;
         MaterialPropertyBlock _block;
         TidePhase _prevPhase;
+        float _waveBaseY;
+        float _waveBaseZ;
+        float _sprayTimer;
 
         public TideCycle Cycle => _cycle;
         public int Caught { get; private set; }
@@ -64,6 +77,12 @@ namespace Echo.World
         {
             _cycle = new TideCycle(_config, _channel, _fromX, _toX, 0f);
             _block = new MaterialPropertyBlock();
+            if (_wave != null)
+            {
+                _waveBaseY = _wave.localPosition.y;
+                _waveBaseZ = _wave.localPosition.z;
+            }
+
             Present();
         }
 
@@ -154,25 +173,69 @@ namespace Echo.World
         void Present()
         {
             bool shown = _cycle.Height > 0.01f;
-            _wave.gameObject.SetActive(shown);
-            if (shown)
+            if (_wave != null)
             {
-                _wave.localPosition = new Vector3(_cycle.CrestX, _wave.localPosition.y, _wave.localPosition.z);
-                _wave.localScale = new Vector3(1f, Mathf.Max(0.01f, _cycle.Height), 1f);
-                Ripple();
+                _wave.gameObject.SetActive(shown);
             }
 
-            bool coming = _cycle.Phase == TidePhase.Rising || _cycle.Phase == TidePhase.Sweeping;
+            if (shown && _wave != null)
+            {
+                float h = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_cycle.Height));
+                float yOffset;
+                float tiltZ;
+                float scaleY;
+                switch (_cycle.Phase)
+                {
+                    case TidePhase.Rising:
+                        // Rise smoothly out of the sand channel at a 45° forward cresting angle (PT-27).
+                        yOffset = Mathf.Lerp(-_riseDepth, 0f, h);
+                        tiltZ = -Mathf.Lerp(_riseCrestAngle, 22f, h * h);
+                        scaleY = Mathf.Lerp(0.32f, 1.05f, h);
+                        break;
+
+                    case TidePhase.Sweeping:
+                        // Lean dynamically forward into the rapid surge with subtle crest swell.
+                        float sweepU = Mathf.Clamp01(_cycle.PhaseTime / Mathf.Max(0.05f, _config.SweepTime));
+                        yOffset = 0.04f * Mathf.Sin(sweepU * Mathf.PI);
+                        tiltZ = -Mathf.Lerp(24f, 14f, sweepU);
+                        scaleY = 1.0f + 0.08f * Mathf.Sin(sweepU * Mathf.PI);
+                        break;
+
+                    default: // Falling
+                        yOffset = Mathf.Lerp(-_riseDepth, 0f, h);
+                        tiltZ = -Mathf.Lerp(36f, 14f, h);
+                        scaleY = Mathf.Lerp(0.20f, 1.0f, h);
+                        break;
+                }
+
+                _wave.localPosition = new Vector3(_cycle.CrestX, _waveBaseY + yOffset, _waveBaseZ);
+                _wave.localRotation = Quaternion.Euler(0f, 0f, tiltZ);
+                _wave.localScale = new Vector3(1f, Mathf.Max(0.05f, scaleY), 1f);
+                Ripple();
+
+                // Emit crisp sea-spray along the rising & sweeping wave crest.
+                _sprayTimer += Time.deltaTime;
+                if ((_cycle.Phase == TidePhase.Rising || _cycle.Phase == TidePhase.Sweeping) && _sprayTimer >= 0.08f)
+                {
+                    _sprayTimer = 0f;
+                    Material debris = ShardBurst.DefaultMaterial;
+                    if (debris != null)
+                    {
+                        float alongZ = Random.Range(_channel.yMin * 0.75f, _channel.yMax * 0.75f);
+                        Vector3 at = transform.TransformPoint(new Vector3(_cycle.CrestX, 0.35f * h, alongZ));
+                        Vector3 dir = (transform.right * 0.8f + Vector3.up * 0.7f).normalized;
+                        ShardBurst.Spawn(debris, at, dir, FoamColor, CrestCyan, 4, 4.4f, 0.12f);
+                    }
+                }
+            }
+
+            // Keep any legacy arrows completely hidden (removed in PT-27).
             for (int i = 0; i < _arrows.Length; i++)
             {
-                // Pairs, one on each ledge, light one after another and go out behind the wave.
-                float place = (i / 2 + 0.5f) / Mathf.Max(1, _arrows.Length / 2);
-                float lit = _cycle.Phase == TidePhase.Rising ? Mathf.Clamp01((_cycle.Height - place * 0.7f) * 8f) : 1f;
-                float passed = _cycle.Phase == TidePhase.Sweeping ? Mathf.Clamp01((_cycle.PhaseTime / _config.SweepTime - place) * 8f) : 0f;
-                float glow = coming ? lit * (1f - passed) : 0f;
-                _arrows[i].enabled = glow > 0.01f;
-                _block.SetFloat(FadeId, glow);
-                _arrows[i].SetPropertyBlock(_block);
+                if (_arrows[i] != null)
+                {
+                    _arrows[i].enabled = false;
+                }
             }
         }
 

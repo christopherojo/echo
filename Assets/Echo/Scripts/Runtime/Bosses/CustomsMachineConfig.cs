@@ -132,5 +132,33 @@ namespace Echo.Bosses
 
         [Min(0f)] public float SlamDamage = 22f;
         [Min(0f)] public float SlamKnockback = 14f;
+
+        [Header("360° Shield Spin-Topple: anti-flank spin that knocks back & topples over (PT-26)")]
+        [Tooltip("Maximum distance behind the machine that triggers the 360° shield spin (m).")]
+        [Min(0.5f)] public float SpinTriggerRange = 4.2f;
+
+        [Tooltip("Target must be at least this many degrees off its front to count as flanking behind it.")]
+        [Range(90f, 175f)] public float SpinFlankAngle = 115f;
+
+        [Tooltip("Seconds a player must remain behind it before it winds up the 360° spin (s).")]
+        [Min(0.1f)] public float SpinFlankTriggerTime = 0.85f;
+
+        [Tooltip("Cooldown between 360° shield spins (s).")]
+        [Min(0.5f)] public float SpinCooldown = 5.5f;
+
+        [Tooltip("Telegraph windup before whipping its shield 360° around itself (s).")]
+        [Min(0.1f)] public float SpinWindupTime = 0.65f;
+
+        [Tooltip("Duration of the full 360° shield sweep (s).")]
+        [Min(0.15f)] public float SpinDuration = 0.55f;
+
+        [Tooltip("Radius of the 360° shield knockback sweep (m).")]
+        [Min(0.5f)] public float SpinRadius = 3.5f;
+
+        [Min(0f)] public float SpinDamage = 20f;
+        [Min(0f)] public float SpinKnockback = 18f;
+
+        [Tooltip("Duration it lies toppled over on the flagstones (completely open!) before struggling back up (s).")]
+        [Min(0.8f)] public float ToppleDuration = 2.8f;
     }
 }

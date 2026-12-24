@@ -77,10 +77,9 @@ namespace Echo.Bosses
         float _homeY;
         float _bodyRadius = 0.85f;
         float _bellSwing;
-        float _ratchetHeave;
-        float _ratchetHeaveDir = 1f;
         float _strideDistance;
-        float _strideBounce;
+        float _stridePhase;
+        float _smoothedMoveBlend;
         int _strideFoot = 1;
         int _blocked;
 
@@ -177,7 +176,8 @@ namespace Echo.Bosses
             _health.Restore();
             _reel.Clear();
             _strideDistance = 0f;
-            _strideBounce = 0f;
+            _stridePhase = 0f;
+            _smoothedMoveBlend = 0f;
             _bar.Hide();
             HideTelegraphs();
             transform.position = new Vector3(_brain.HomePosition.x, _homeY, _brain.HomePosition.y);
@@ -192,7 +192,7 @@ namespace Echo.Bosses
             }
 
             bool attacking = _brain.IsAttacking;
-            if (_brain.Phase != MachinePhase.Open)
+            if (!_brain.IsOpenForDamage)
             {
                 int heavyPower = hit.IsHeavy ? (hit.IsChargedHeavy ? 2 : 1) : 0;
                 GuardResult result = _guard.Take(_brain.Facing, new Vector2(hit.Direction.x, hit.Direction.z), heavyPower);
@@ -433,6 +433,19 @@ namespace Echo.Bosses
                     SoundPlayer.PlayCue(lib => lib.Windup, volume: 0.82f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
                     SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.56f, pitchJitter: 0.04f, cooldown: 0.1f, worldPos: transform.position);
                     break;
+
+                case MachinePhase.SpinWindup:
+                    SoundPlayer.PlayCue(lib => lib.Chain, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position);
+                    SoundPlayer.PlayCue(lib => lib.Windup, volume: 0.86f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
+                    _dust?.Scuff(transform.position + Vector3.up * 0.06f, 0.9f, 12, 0.36f);
+                    break;
+
+                case MachinePhase.Spinning:
+                    SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.92f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: transform.position);
+                    SoundPlayer.PlayCue(lib => lib.SoldierSweep, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.06f, worldPos: transform.position);
+                    CameraShake.Add(0.32f);
+                    _dust?.Ring(transform.position + Vector3.up * 0.1f, _config.SpinRadius * 0.85f, 34, 0.55f);
+                    break;
             }
         }
 
@@ -440,30 +453,46 @@ namespace Echo.Bosses
         {
             if (_brain.RatchetStepStartedThisTick)
             {
-                _ratchetHeave = 1f;
-                _ratchetHeaveDir = _brain.RatchetDirection;
-                SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.38f, pitchJitter: 0.06f, cooldown: 0.14f, worldPos: transform.position);
-                Vector3 pivotSide = transform.right * _brain.RatchetDirection;
-                Vector3 foot = transform.position + pivotSide * 0.72f + Vector3.up * 0.05f;
-                _dust?.Throw(foot, foot - pivotSide * 0.55f - transform.forward * 0.32f + Vector3.up * 0.16f, 0.34f, 0.45f);
+                SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.30f, pitchJitter: 0.05f, cooldown: 0.18f, worldPos: transform.position);
             }
 
-            // Brisk pursuit stride clanks and dust puffs.
+            // Smooth heavy bipedal pursuit stride phase, footstep clanks, and dust puffs (PT-26).
+            float moveSpeed = _brain.IsPursuing ? _brain.MoveVelocity.magnitude : 0f;
+            float moveRatio = _config.MoveSpeed > 0.05f ? Mathf.Clamp01(moveSpeed / _config.MoveSpeed) : 0f;
+            _smoothedMoveBlend = Mathf.MoveTowards(_smoothedMoveBlend, moveRatio, dt * 5.5f);
             if (_brain.IsPursuing && dt > 0f)
             {
-                float speed = _brain.MoveVelocity.magnitude;
-                _strideDistance += speed * dt;
+                _stridePhase += moveSpeed * dt * (Mathf.PI / StrideStepDistance);
+                _strideDistance += moveSpeed * dt;
                 if (_strideDistance >= StrideStepDistance)
                 {
                     _strideDistance -= StrideStepDistance;
                     _strideFoot = -_strideFoot;
-                    _strideBounce = 1f;
                     int stepIndex = _stepPicker.Next(3);
-                    SoundPlayer.PlayCue(lib => lib.StoneStep(stepIndex), volume: 0.55f, pitchJitter: 0.05f, cooldown: 0.12f, worldPos: transform.position);
-                    SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.24f, pitchJitter: 0.06f, cooldown: 0.16f, worldPos: transform.position);
+                    SoundPlayer.PlayCue(lib => lib.StoneStep(stepIndex), volume: 0.55f, pitchJitter: 0.05f, cooldown: 0.14f, worldPos: transform.position);
                     Vector3 foot = transform.position + transform.right * (0.62f * _strideFoot) + Vector3.up * 0.05f;
-                    _dust?.Throw(foot, foot - transform.forward * 0.75f + transform.right * (0.28f * _strideFoot) + Vector3.up * 0.2f, 0.36f, 0.5f);
+                    _dust?.Throw(foot, foot - transform.forward * 0.65f + transform.right * (0.24f * _strideFoot) + Vector3.up * 0.18f, 0.34f, 0.48f);
                 }
+            }
+
+            // Topple crash impact onto the flagstones right after the 360° shield spin (PT-26).
+            if (_brain.ToppleStartedThisTick)
+            {
+                SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: transform.position);
+                SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.92f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: transform.position);
+                CameraShake.Add(0.62f);
+                FloatingText.Spawn(transform.position + Vector3.up * 2.8f, "TOPPLED!", Gold);
+                _dust?.Ring(transform.position + Vector3.up * 0.08f, 2.6f, 36, 0.6f);
+                Material sparks = _debrisMaterial != null ? _debrisMaterial : ShardBurst.DefaultMaterial;
+                ShardBurst.Spawn(sparks, transform.position + Vector3.up * 0.35f, Vector3.up, Brass, Dust, 22, 6.2f, 0.22f);
+            }
+
+            // Spin sparks swirl while whipping the shield 360°.
+            if (_brain.Phase == MachinePhase.Spinning && Random.value < Time.deltaTime * 40f)
+            {
+                float ang = _brain.SpinProgress * Mathf.PI * 2f;
+                Vector3 edge = transform.position + new Vector3(Mathf.Cos(ang), 0.12f, Mathf.Sin(ang)) * (_config.SpinRadius * 0.65f);
+                _dust?.Throw(edge, edge + Vector3.up * 0.35f, 0.36f, 0.42f);
             }
 
             // Shield bash impact & windup scuffing.
@@ -535,9 +564,11 @@ namespace Echo.Bosses
             MachineAttackKind kind = _brain.LastHitKind;
             float damage = kind == MachineAttackKind.Charge ? _config.ChargeDamage
                 : kind == MachineAttackKind.Slam ? _config.SlamDamage
+                : kind == MachineAttackKind.Spin ? _config.SpinDamage
                 : _config.BashDamage;
             float knockback = kind == MachineAttackKind.Charge ? _config.ChargeKnockback
                 : kind == MachineAttackKind.Slam ? _config.SlamKnockback
+                : kind == MachineAttackKind.Spin ? _config.SpinKnockback
                 : _config.BashKnockback;
 
             foreach (int id in struck)
@@ -557,7 +588,7 @@ namespace Echo.Bosses
                 }
 
                 Vector3 direction = transform.forward;
-                if (kind == MachineAttackKind.Slam)
+                if (kind == MachineAttackKind.Slam || kind == MachineAttackKind.Spin)
                 {
                     Vector3 radial = player.transform.position - transform.position;
                     radial.y = 0f;
@@ -576,27 +607,25 @@ namespace Echo.Bosses
 
         void Present()
         {
-            _ratchetHeave = Mathf.MoveTowards(_ratchetHeave, 0f, Time.deltaTime * 4.5f);
-            _strideBounce = Mathf.MoveTowards(_strideBounce, 0f, Time.deltaTime * 5.2f);
-            float heave = Mathf.Sin(_ratchetHeave * Mathf.PI);
-            float bounce = Mathf.Sin(_strideBounce * Mathf.PI);
-
             transform.rotation = Quaternion.LookRotation(new Vector3(_brain.Facing.x, 0f, _brain.Facing.y));
 
-            Vector3 localOffset = Vector3.up * (0.045f * heave + 0.07f * bounce);
-            Vector3 localEuler = new Vector3(2.8f * heave + 3.2f * bounce, 0f, -3.6f * heave * _ratchetHeaveDir + 2.4f * bounce * _strideFoot);
+            // Smooth heavy bipedal stride pendulum motion (zero high-frequency vibration — PT-26).
+            float strideSway = Mathf.Sin(_stridePhase) * _smoothedMoveBlend;
+            float strideLift = Mathf.Abs(Mathf.Sin(_stridePhase)) * _smoothedMoveBlend;
+            Vector3 localOffset = Vector3.up * (0.085f * strideLift);
+            Vector3 localEuler = new Vector3(5.5f * _smoothedMoveBlend, 0f, 4.2f * strideSway);
 
             switch (_brain.Phase)
             {
                 case MachinePhase.ChargeWindup:
-                    float wind = _brain.ChargeWindupProgress;
+                    float wind = Mathf.SmoothStep(0f, 1f, _brain.ChargeWindupProgress);
                     localOffset += new Vector3(0f, -0.14f * wind, -0.22f * wind);
-                    localEuler += new Vector3(11f * wind, 0f, Mathf.Sin(Time.time * 42f) * 1.8f * wind);
+                    localEuler += new Vector3(11f * wind, 0f, 0f);
                     break;
 
                 case MachinePhase.Charging:
                     localOffset += new Vector3(0f, -0.06f, 0.14f);
-                    localEuler += new Vector3(14f, 0f, Mathf.Sin(Time.time * 28f) * 2.5f);
+                    localEuler += new Vector3(14f, 0f, 0f);
                     break;
 
                 case MachinePhase.ChargeRecover:
@@ -621,6 +650,48 @@ namespace Echo.Bosses
                     }
 
                     break;
+
+                case MachinePhase.SpinWindup:
+                    float spWind = Mathf.SmoothStep(0f, 1f, _brain.SpinWindupProgress);
+                    localOffset += new Vector3(0f, -0.12f * spWind, 0f);
+                    localEuler += new Vector3(8f * spWind, -38f * spWind, -8f * spWind);
+                    break;
+
+                case MachinePhase.Spinning:
+                    float spU = _brain.SpinProgress;
+                    float spinYaw = Mathf.Lerp(-38f, 360f, spU);
+                    localOffset += new Vector3(0f, 0.08f * Mathf.Sin(spU * Mathf.PI), 0f);
+                    localEuler += new Vector3(10f, spinYaw, 14f * spU);
+                    break;
+
+                case MachinePhase.Toppled:
+                    // Falls over onto the flagstones (0..0.35 s), lies toppled & rocking, then struggles back upright (last 0.75 s).
+                    float toppleT = _brain.PhaseTime;
+                    float totalTopple = Mathf.Max(1.2f, _config.ToppleDuration);
+                    float riseStart = totalTopple - 0.75f;
+                    float tilt;
+                    if (toppleT < 0.35f)
+                    {
+                        float fallU = Mathf.Clamp01(toppleT / 0.35f);
+                        tilt = Mathf.Lerp(14f, 82f, fallU * fallU);
+                    }
+                    else if (toppleT < riseStart)
+                    {
+                        float rock = Mathf.Sin((toppleT - 0.35f) * 5.2f) * 4.2f;
+                        tilt = 82f + rock;
+                    }
+                    else
+                    {
+                        float getUpU = Mathf.Clamp01((toppleT - riseStart) / 0.75f);
+                        // Effortful two-beat mechanical heave back onto its feet.
+                        float heaveStep = Mathf.SmoothStep(0f, 1f, getUpU) - 0.08f * Mathf.Sin(getUpU * Mathf.PI * 2f);
+                        tilt = Mathf.Lerp(82f, 0f, Mathf.Clamp01(heaveStep));
+                    }
+
+                    float fallenFrac = Mathf.Clamp01(tilt / 82f);
+                    localOffset += new Vector3(0.45f * fallenFrac, 0.55f * fallenFrac, 0f);
+                    localEuler += new Vector3(0f, 0f, tilt);
+                    break;
             }
 
             if (_animator != null && _animator.transform != transform)
@@ -642,6 +713,10 @@ namespace Echo.Bosses
             {
                 _shieldBone.localRotation *= Quaternion.Euler(-28f * _brain.SlamWindupProgress, 0f, 0f);
             }
+            else if (_brain.Phase == MachinePhase.Spinning)
+            {
+                _shieldBone.localRotation *= Quaternion.Euler(0f, 42f, 0f);
+            }
 
             _bellSwing = Mathf.Max(0f, _bellSwing - Time.deltaTime * 0.7f);
             _bellBone.localRotation *= Quaternion.Euler(28f * _bellSwing * Mathf.Sin(Time.time * 15f), 0f, 0f);
@@ -657,11 +732,15 @@ namespace Echo.Bosses
             {
                 timeToHit = _brain.TimeToSlam;
             }
+            else if (timeToHit <= 0f && _brain.TimeToSpin > 0f)
+            {
+                timeToHit = _brain.TimeToSpin;
+            }
             else if (timeToHit <= 0f && _brain.Phase == MachinePhase.ChargeWindup)
             {
                 timeToHit = _brain.TimeToCharge;
             }
-            else if (timeToHit <= 0f && _brain.Phase == MachinePhase.Charging)
+            else if (timeToHit <= 0f && (_brain.Phase == MachinePhase.Charging || _brain.Phase == MachinePhase.Spinning))
             {
                 timeToHit = _config.ParryCueTime * 0.45f;
             }
@@ -706,6 +785,15 @@ namespace Echo.Bosses
                         _poser.Pose(_bash, Mathf.Lerp(_config.BashHitTime, _bash.length, after));
                     }
 
+                    break;
+                case MachinePhase.SpinWindup:
+                    _poser.Pose(_bash, Mathf.Lerp(0f, _config.BashHitTime * 0.4f, _brain.SpinWindupProgress));
+                    break;
+                case MachinePhase.Spinning:
+                    _poser.Pose(_bash, _config.BashHitTime * 0.85f);
+                    break;
+                case MachinePhase.Toppled:
+                    _poser.Pose(_stagger, HeldTime(t, _config.ToppleDuration, _config.OpenFrom, _config.OpenTo, _stagger.length));
                     break;
                 case MachinePhase.Open:
                     _poser.Pose(_stagger, HeldTime(t, _brain.OpenLength, _config.OpenFrom, _config.OpenTo, _stagger.length));
@@ -805,13 +893,14 @@ namespace Echo.Bosses
             }
 
             bool showSlam = _brain.Phase == MachinePhase.Slamming && _brain.TimeToSlam > 0f;
+            bool showSpin = _brain.Phase == MachinePhase.SpinWindup;
             if (_slamRingRoot != null)
             {
-                _slamRingRoot.SetActive(showSlam);
-                if (showSlam)
+                _slamRingRoot.SetActive(showSlam || showSpin);
+                if (showSlam || showSpin)
                 {
-                    float progress = _brain.SlamWindupProgress;
-                    float radius = _config.SlamRadius;
+                    float progress = showSpin ? _brain.SpinWindupProgress : _brain.SlamWindupProgress;
+                    float radius = showSpin ? _config.SpinRadius : _config.SlamRadius;
                     float innerRadius = Mathf.Lerp(0.4f, radius, progress);
                     float pulse = 0.85f + 0.15f * Mathf.Sin(Time.time * 26f);
                     Vector3 center = new Vector3(transform.position.x, transform.position.y + TelegraphYOffset, transform.position.z);
@@ -948,7 +1037,7 @@ namespace Echo.Bosses
             _marks.BeginFrame();
             if (_brain != null && _brain.Phase != MachinePhase.Asleep && !IsDown)
             {
-                if (_brain.Phase == MachinePhase.Open || _guard.IsBroken)
+                if (_brain.IsOpenForDamage || _guard.IsBroken)
                 {
                     _marks.Show("body", BodyZoneKind.Open, transform.position + Vector3.up * 1.35f, 0.56f, emphasized: true);
                 }

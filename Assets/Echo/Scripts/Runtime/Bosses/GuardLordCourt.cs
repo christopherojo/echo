@@ -50,8 +50,11 @@ namespace Echo.Bosses
         [Tooltip("How fast the light runs (m/s).")]
         [SerializeField] float _beadSpeed = 5f;
 
-        [Tooltip("Off until the duel is over: what lies behind the court.")]
+        [Tooltip("Off until the duel is over and the Crown Piece is collected: what lies behind the court.")]
         [SerializeField] GameObject _beyond;
+
+        [Tooltip("Floating glowing Crown Piece dropped when Guard-lord is disarmed (PT-29).")]
+        [SerializeField] SaltcoastCrownDrop _crownDrop;
 
         [SerializeField] Caption _words;
         [SerializeField] string _greeting = "";
@@ -72,6 +75,7 @@ namespace Echo.Bosses
 
         public CourtState State { get; private set; }
         public GuardLord Lord => _lord;
+        public SaltcoastCrownDrop CrownDrop => _crownDrop;
         public bool Closed => _barrier.activeSelf;
         public string Words => _words.Shown;
         public int Wipes { get; private set; }
@@ -158,11 +162,19 @@ namespace Echo.Bosses
                         _barrier.SetActive(false);
                         _words.Show("");
                         BossGround.NotifyFightEnded();
+                        if (_crownDrop != null)
+                        {
+                            Vector3 dropAt = _lord.transform.position;
+                            dropAt.x = Mathf.Clamp(dropAt.x, _court.xMin + 1.5f, _court.xMax - 1.5f);
+                            dropAt.z = Mathf.Clamp(dropAt.z, _court.yMin + 1.5f, _court.yMax - 2.0f);
+                            _crownDrop.DropAt(dropAt);
+                        }
                     }
                     else if (PartyFight.EveryoneDown(_joinManager.Players))
                     {
                         Wipes++;
                         _lord.ResetFight();
+                        _crownDrop?.ResetDrop();
                         _barrier.SetActive(false);
                         _words.Show("");
                         Enter(CourtState.Waiting);
@@ -177,7 +189,8 @@ namespace Echo.Bosses
                     break;
 
                 case CourtState.Won:
-                    if (_stateTime >= _endTime)
+                    bool crownReady = _crownDrop == null || _crownDrop.IsCollected;
+                    if (_stateTime >= _endTime && crownReady)
                     {
                         _beyond.SetActive(true);
                     }

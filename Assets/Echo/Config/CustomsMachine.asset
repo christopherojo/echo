@@ -31,10 +31,10 @@ MonoBehaviour:
   OpenFrom: 0.4333
   OpenTo: 1.1
   MoveSpeed: 4.2
-  MaxRoamRadius: 7.5
-  RoamHalfExtents: {x: 3.6, y: 4.7}
+  MaxRoamRadius: 9
+  RoamHalfExtents: {x: 6.4, y: 5}
   PursuitStopDistance: 2.4
-  TurnSpeedMultiplier: 1.45
+  TurnSpeedMultiplier: 1.85
   ChargeMinRange: 4
   ChargeMaxRange: 10.5
   ChargeAim: 18
@@ -55,3 +55,13 @@ MonoBehaviour:
   SlamJumpClearance: 0.85
   SlamDamage: 22
   SlamKnockback: 14
+  SpinTriggerRange: 4.2
+  SpinFlankAngle: 115
+  SpinFlankTriggerTime: 0.85
+  SpinCooldown: 5.5
+  SpinWindupTime: 0.65
+  SpinDuration: 0.55
+  SpinRadius: 3.5
+  SpinDamage: 20
+  SpinKnockback: 18
+  ToppleDuration: 2.8

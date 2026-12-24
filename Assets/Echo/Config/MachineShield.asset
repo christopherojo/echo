@@ -13,6 +13,6 @@ MonoBehaviour:
   m_Name: MachineShield
   m_EditorClassIdentifier: Echo.Runtime::Echo.Combat.ShieldConfig
   Cover: 160
-  TurnSpeed: 95
+  TurnSpeed: 115
   HeaviesToBreak: 3
   BrokenTime: 4

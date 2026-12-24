@@ -36,7 +36,7 @@ Material:
     - _Threshold: 0.18
     - _UseShade: 0
     m_Colors:
-    - _Albedo: {r: 0.9411765, g: 0.89411765, b: 0.8235294, a: 1}
+    - _Albedo: {r: 0.9372549, g: 0.8862745, b: 0.8039216, a: 1}
     - _FlashColor: {r: 1, g: 1, b: 1, a: 0}
     - _OutlineColor: {r: 0.13, g: 0.09, b: 0.13, a: 1}
     - _RimColor: {r: 0.88, g: 0.84, b: 1, a: 1}

@@ -121,43 +121,31 @@ namespace Echo.Tests.EditMode
                 }
 
                 Assert.That(brain.Phase, Is.EqualTo(MachinePhase.Guarding));
-                int pauseFrames = 0;
                 int turnFrames = 0;
                 Vector2 prev = brain.Facing;
-                float maxSingleBurst = 0f;
-                float currentBurst = 0f;
+                float maxSingleStep = 0f;
 
                 for (float t = 0f; t < 1.2f; t += step)
                 {
                     brain.Tick(step, players);
                     float delta = Vector2.Angle(prev, brain.Facing);
                     prev = brain.Facing;
-                    if (delta < 0.01f)
-                    {
-                        pauseFrames++;
-                        if (currentBurst > maxSingleBurst)
-                        {
-                            maxSingleBurst = currentBurst;
-                        }
-
-                        currentBurst = 0f;
-                    }
-                    else
+                    Assert.That(brain.IsRatchetPaused, Is.False, "Smooth mechanical turning (PT-26) should not freeze in jerky micro-ratchet pauses.");
+                    if (delta >= 0.01f)
                     {
                         turnFrames++;
-                        currentBurst += delta;
+                        if (delta > maxSingleStep)
+                        {
+                            maxSingleStep = delta;
+                        }
                     }
                 }
 
-                if (currentBurst > maxSingleBurst)
-                {
-                    maxSingleBurst = currentBurst;
-                }
-
-                Assert.That(brain.RatchetSteps, Is.GreaterThanOrEqualTo(3), "Should execute discrete ratchet steps.");
-                Assert.That(pauseFrames, Is.GreaterThan(turnFrames), "Most of guarding turn time should be locked between ratchets.");
-                Assert.That(maxSingleBurst, Is.InRange(CustomsMachineBrain.RatchetStepDegrees - 3f, CustomsMachineBrain.RatchetStepDegrees + 0.5f));
-                Assert.That(Vector2.Angle(brain.Facing, Vector2.right), Is.LessThan(1f), "Still completes the 90° turn promptly.");
+                float maxAllowedStep = 95f * config.TurnSpeedMultiplier * step + 0.1f;
+                Assert.That(turnFrames, Is.GreaterThan(10), "Should turn smoothly over multiple frames instead of snapping.");
+                Assert.That(maxSingleStep, Is.LessThanOrEqualTo(maxAllowedStep), "Turn speed must remain physically bounded (anti-spin).");
+                Assert.That(brain.RatchetSteps, Is.GreaterThanOrEqualTo(2), "Should emit periodic mechanical turn-cue ticks across a 90° sweep.");
+                Assert.That(Vector2.Angle(brain.Facing, Vector2.right), Is.LessThan(1f), "Completes the 90° turn promptly.");
             }
             finally
             {
