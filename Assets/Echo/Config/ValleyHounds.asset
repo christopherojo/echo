@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 96da8f54dc5337d4da147dd30cf5cbf7, type: 3}
   m_Name: ValleyHounds
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.HoundsConfig
-  MaxHealth: 300
+  MaxHealth: 340
   PartnerHealth: 260
   WakeHealth: 0.45
   AloneDamage: 0.7
@@ -33,7 +33,7 @@ MonoBehaviour:
   StalkReach: 4.2
   PairEvery: 5.5
   PairEveryAlone: 7
-  BiteReach: 2.1
+  BiteReach: 3.1
   BiteTime: 1.2
   BiteHit: 0.53
   BiteAngle: 70
@@ -42,7 +42,7 @@ MonoBehaviour:
   BiteRest: 2.4
   CreepSpeed: 2.2
   CreepMost: 4
-  GrabReach: 1.9
+  GrabReach: 2.7
   GrabTime: 0.67
   GrabHit: 0.37
   GrabDamage: 4
@@ -56,7 +56,7 @@ MonoBehaviour:
   HerdSet: 1.1
   HerdTime: 2.8
   HerdTurns: 0.9
-  BodyReach: 1.15
+  BodyReach: 1.65
   HerdDamage: 14
   HerdKnockback: 9
   CrossFrom: 6.5
@@ -69,7 +69,7 @@ MonoBehaviour:
   DuckTime: 1.1
   LeapTime: 1.2
   LeapHeight: 3.2
-  LandReach: 2.4
+  LandReach: 3.3
   LandDamage: 18
   LandKnockback: 9
   LandOpen: 1.5
@@ -78,7 +78,7 @@ MonoBehaviour:
   BehindReach: 2.6
   PounceTime: 1
   PounceHit: 0.63
-  PounceReach: 2.2
+  PounceReach: 3.1
   PounceDamage: 14
   PounceKnockback: 9
   RushMost: 2.2

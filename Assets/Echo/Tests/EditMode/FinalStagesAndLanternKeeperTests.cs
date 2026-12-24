@@ -219,20 +219,55 @@ namespace Echo.Tests.EditMode
             Assert.That(greenwoodExit, Is.Not.Null, "Greenwood must have a StageExit.");
             Assert.That(greenwoodExit.NextScene, Is.EqualTo(SceneNames.LostValley));
 
-            // 2. LostValley integrity & exit -> OldCapital.
+            // 2. LostValley integrity, unblocked north bridge mouth (PT-46), quest prompts, Golden Hares, tougher foes, scaled forward-facing Hounds & Crown drop (PT-47).
             EditorSceneManager.OpenScene(LostValleySceneBuilder.ScenePath, OpenSceneMode.Single);
             Assert.That(Object.FindAnyObjectByType<ValleyMorning>(), Is.Not.Null, "LostValley must have ValleyMorning.");
-            Assert.That(Object.FindAnyObjectByType<HoundsHill>(), Is.Not.Null, "LostValley must have HoundsHill.");
-            Assert.That(Object.FindAnyObjectByType<ValleyHounds>(), Is.Not.Null, "LostValley must have ValleyHounds.");
+            Assert.That(Object.FindAnyObjectByType<ValleyQuestPrompts>(), Is.Not.Null, "LostValley must have ValleyQuestPrompts.");
+            Assert.That(Object.FindObjectsByType<GoldenHare>(FindObjectsSortMode.None).Length, Is.GreaterThanOrEqualTo(2), "LostValley must have discoverable Golden Hares.");
+            Assert.That(Object.FindObjectsByType<Echo.Enemies.GuardPost>(FindObjectsSortMode.None).Length, Is.GreaterThanOrEqualTo(12), "LostValley must have rich mixed enemy encounters.");
+
+            HoundsHill hill = Object.FindAnyObjectByType<HoundsHill>();
+            Assert.That(hill, Is.Not.Null, "LostValley must have HoundsHill.");
+            Assert.That(hill.CrownDrop, Is.Not.Null, "HoundsHill must have a BossCrownDrop wired.");
+
+            ValleyHounds hounds = Object.FindAnyObjectByType<ValleyHounds>();
+            Assert.That(hounds, Is.Not.Null, "LostValley must have ValleyHounds.");
+            var houndsSo = new SerializedObject(hounds);
+            SerializedProperty holders = houndsSo.FindProperty("_holders");
+            Assert.That(holders.arraySize, Is.EqualTo(2));
+            for (int i = 0; i < 2; i++)
+            {
+                Transform holder = (Transform)holders.GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.That(holder, Is.Not.Null);
+                Transform model = holder.GetChild(0);
+                Assert.That(model.localScale.x, Is.GreaterThanOrEqualTo(1.55f), $"Hound {i} must be scaled to imposing boss size (>=1.55x).");
+                Transform[] bones = model.GetComponentsInChildren<Transform>(true);
+                Transform head = bones.First(b => b.name == "head");
+                Transform rump = bones.First(b => b.name == "rump");
+                Assert.That(holder.InverseTransformPoint(head.position).z, Is.GreaterThan(holder.InverseTransformPoint(rump.position).z),
+                    $"Hound {i} must face holder +Z (never backwards).");
+            }
+
+            // Verify zero LV_Rail collider blocking the north bridge mouth (x=0, z=146 -> 157 at y=13.2).
+            Physics.SyncTransforms();
+            Assert.That(Physics.Linecast(new Vector3(0f, 13.2f, 146f), new Vector3(0f, 13.2f, 157f), out RaycastHit bridgeHit), Is.False,
+                () => $"North bridge mouth must be completely clear of walls, but hit '{bridgeHit.collider?.name}' at {bridgeHit.point}");
+
             StageExit valleyExit = Object.FindAnyObjectByType<StageExit>();
             Assert.That(valleyExit, Is.Not.Null, "LostValley must have a StageExit.");
             Assert.That(valleyExit.NextScene, Is.EqualTo(SceneNames.OldCapital));
 
-            // 3. OldCapital integrity, Lantern Keeper court, atmosphere, and finale exit.
+            // 3. OldCapital integrity: 3 guardian encounter zones, Twin Echo Bell puzzle, Golden Hares, Lantern Keeper court + Final Crown Drop, and finale exit (PT-48).
             EditorSceneManager.OpenScene(OldCapitalSceneBuilder.ScenePath, OpenSceneMode.Single);
             Assert.That(GameObject.Find("Old Capital Land"), Is.Not.Null, "OldCapital must contain Old Capital Land.");
+            Assert.That(Object.FindObjectsByType<Echo.Enemies.GuardPost>(FindObjectsSortMode.None).Length, Is.GreaterThanOrEqualTo(3), "OldCapital must have 3 guardian encounter zones.");
+            Assert.That(Object.FindAnyObjectByType<OldCapitalEchoGate>(), Is.Not.Null, "OldCapital must contain OldCapitalEchoGate puzzle.");
+            Assert.That(Object.FindObjectsByType<StrikeBell>(FindObjectsSortMode.None).Length, Is.GreaterThanOrEqualTo(2), "OldCapital must contain Twin Echo Bells.");
+            Assert.That(Object.FindObjectsByType<GoldenHare>(FindObjectsSortMode.None).Length, Is.GreaterThanOrEqualTo(2), "OldCapital must contain discoverable Golden Hares.");
             Assert.That(Object.FindAnyObjectByType<LanternKeeper>(), Is.Not.Null, "OldCapital must contain LanternKeeper.");
-            Assert.That(Object.FindAnyObjectByType<OldCapitalBossCourt>(), Is.Not.Null, "OldCapital must contain OldCapitalBossCourt.");
+            OldCapitalBossCourt capitalCourt = Object.FindAnyObjectByType<OldCapitalBossCourt>();
+            Assert.That(capitalCourt, Is.Not.Null, "OldCapital must contain OldCapitalBossCourt.");
+            Assert.That(capitalCourt.CrownDrop, Is.Not.Null, "OldCapitalBossCourt must have Final BossCrownDrop wired.");
             Assert.That(Object.FindAnyObjectByType<LocalLampRig>(), Is.Not.Null, "OldCapital must contain LocalLampRig.");
             Assert.That(Object.FindAnyObjectByType<GorgeMist>(), Is.Not.Null, "OldCapital must contain GorgeMist.");
             Assert.That(Object.FindAnyObjectByType<CameraHaze>(), Is.Not.Null, "OldCapital must contain CameraHaze.");

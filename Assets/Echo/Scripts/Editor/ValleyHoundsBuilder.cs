@@ -32,11 +32,21 @@ namespace Echo.Editor
         // From Art/Blender/Claude/LostValleyLand/land.py: the court, where the hill's way comes in and where the way on leaves it.
         static readonly Vector2 Middle = new Vector2(4f, 204f);
         const float Radius = 17.5f, StartZ = 190f;
+        internal const float BossScale = 1.65f;
+        const float RidgeRunScale = 1.4f;
 
         internal static HoundsHill Build(PlayerJoinManager joinManager, GameObject hud, Vector3 rest, Material mote, ValleyConfig valley, System.Func<float, float, Vector3> land)
         {
             Import();
-            ArenaSceneBuilder.LoadOrCreateAsset<HoundsConfig>(ConfigPath);
+            var houndsConfig = ArenaSceneBuilder.LoadOrCreateAsset<HoundsConfig>(ConfigPath);
+            houndsConfig.MaxHealth = Mathf.Max(houndsConfig.MaxHealth, 340f);
+            houndsConfig.BiteReach = Mathf.Max(houndsConfig.BiteReach, 3.1f);
+            houndsConfig.GrabReach = Mathf.Max(houndsConfig.GrabReach, 2.7f);
+            houndsConfig.BodyReach = Mathf.Max(houndsConfig.BodyReach, 1.65f);
+            houndsConfig.LandReach = Mathf.Max(houndsConfig.LandReach, 3.3f);
+            houndsConfig.PounceReach = Mathf.Max(houndsConfig.PounceReach, 3.1f);
+            EditorUtility.SetDirty(houndsConfig);
+
             Transform court = new GameObject("Ring Tower Court").transform;
             Vector3 middle = land(Middle.x, Middle.y);
             ValleyHounds hounds = BuildPair(court, joinManager, hud, middle, rest);
@@ -63,12 +73,27 @@ namespace Echo.Editor
             TutorialStretchBuilder.ImportClips(Clips, loop: false);
         }
 
-        /// <summary>A dog's model on a holder that the game moves; the file already faces the holder's way.</summary>
-        static Animator Body(int index, Transform holder)
+        /// <summary>
+        /// A dog's model on a holder that the game moves. Checks the exported rig's head-vs-rump local Z axis so both
+        /// robotic hounds strictly face holder +Z (fixing backwards running, PT-47) and scales them to imposing boss size
+        /// while keeping paws firmly grounded at y = 0.
+        /// </summary>
+        static Animator Body(int index, Transform holder, float scale)
         {
             var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{Names[index]}.fbx"), holder);
             PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             model.transform.localPosition = Vector3.zero;
+            model.transform.localScale *= scale;
+
+            // Verify actual bone orientation in holder local space: Blender +Y exports as Unity -Z, so rotate 180° around Y if head is behind rump.
+            Transform[] bones = model.GetComponentsInChildren<Transform>(true);
+            Transform head = bones.FirstOrDefault(b => b.name == "head");
+            Transform rump = bones.FirstOrDefault(b => b.name == "rump");
+            if (head == null || rump == null || holder.InverseTransformPoint(head.position).z < holder.InverseTransformPoint(rump.position).z)
+            {
+                model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * model.transform.localRotation;
+            }
+
             foreach (SkinnedMeshRenderer renderer in model.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 // It leaps and rolls far from where it rests.
@@ -91,11 +116,11 @@ namespace Echo.Editor
             for (int i = 0; i < 2; i++)
             {
                 GameObject holder = Child(i == 0 ? "Hound of the Morning" : "Hound of the Night", root.transform, middle);
-                animators[i] = Body(i, holder.transform);
+                animators[i] = Body(i, holder.transform, BossScale);
                 var body = holder.AddComponent<BoxCollider>();
                 body.isTrigger = true;
-                body.center = new Vector3(0f, 1.05f, 0.1f);
-                body.size = new Vector3(1f, 1.5f, 2.3f);
+                body.center = new Vector3(0f, 1.05f * BossScale, 0.1f * BossScale);
+                body.size = new Vector3(1.05f * BossScale, 1.5f * BossScale, 2.35f * BossScale);
                 holders[i] = holder.transform;
                 touchables[i] = body;
             }
@@ -109,8 +134,7 @@ namespace Echo.Editor
             EditorUtility.SetDirty(shade);
 
             var hounds = root.AddComponent<ValleyHounds>();
-            // No name over it: what the bar measures is in the court (D64).
-            BossBar bar = SaltcoastUpperBuilder.Bar(hud, "");
+            BossBar bar = SaltcoastUpperBuilder.Bar(hud, "The Two Hounds");
             bar.name = "Hounds Bar";
             Set(hounds, ("_config", ArenaSceneBuilder.LoadOrCreateAsset<HoundsConfig>(ConfigPath)), ("_joinManager", joinManager), ("_middle", Middle), ("_radius", Radius),
                 ("_rest", new Vector2(rest.x, rest.z)), ("_restHeading", 160f), ("_holders", holders), ("_animators", animators), ("_touchables", touchables),
@@ -144,7 +168,7 @@ namespace Echo.Editor
                 for (int i = 0; i < 2; i++)
                 {
                     GameObject holder = Child(Names[i], root.transform, land(way[0].x, way[0].y));
-                    animators[i] = Body(i, holder.transform);
+                    animators[i] = Body(i, holder.transform, RidgeRunScale);
                 }
 
                 var hounds = root.AddComponent<HoundsRun>();
@@ -182,10 +206,20 @@ namespace Echo.Editor
             view.transform.position = middle;
             Set(view, ("_joinManager", joinManager), ("_rig", Object.FindAnyObjectByType<SharedCameraRig>()), ("_config", config));
 
+            GameObject crownObj = Child("Hounds Crown Piece", court, middle);
+            var crownDrop = crownObj.AddComponent<BossCrownDrop>();
+            Set(crownDrop,
+                ("_joinManager", joinManager),
+                ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()),
+                ("_pieceTitle", "CROWN PIECE RECOVERED"),
+                ("_pieceSubtitle", "The Two Hounds rest by the pear tree — 8 of 9 crown fragments restored."),
+                ("_filledShards", 8),
+                ("_totalShards", 9));
+
             Light sun = Object.FindObjectsByType<Light>(FindObjectsSortMode.None).FirstOrDefault(one => one.type == LightType.Directional);
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Valley Message", 1f, -225f);
             var hill = court.gameObject.AddComponent<HoundsHill>();
-            Set(hill, ("_joinManager", joinManager), ("_hounds", hounds), ("_startZ", StartZ), ("_wayBack", back), ("_wayOn", on), ("_view", view),
+            Set(hill, ("_joinManager", joinManager), ("_hounds", hounds), ("_crownDrop", crownDrop), ("_startZ", StartZ), ("_wayBack", back), ("_wayOn", on), ("_view", view),
                 ("_entryView", GameObject.Find("NorthBank Overlook").GetComponent<CameraOverlook>()), ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()), ("_words", words),
                 ("_hint", ""), ("_hintTime", 0f), ("_endTime", 1.5f));
             if (sun != null)

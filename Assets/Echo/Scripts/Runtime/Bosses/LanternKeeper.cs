@@ -65,6 +65,7 @@ namespace Echo.Bosses
         readonly Dictionary<string, AnimationClip> _byName = new Dictionary<string, AnimationClip>();
         readonly List<GameObject> _waveVisuals = new List<GameObject>();
         readonly List<GameObject> _echoVisuals = new List<GameObject>();
+        readonly List<GameObject> _echoRings = new List<GameObject>();
         Renderer[] _modelRenderers = new Renderer[0];
 
         LanternKeeperBrain _brain;
@@ -75,6 +76,11 @@ namespace Echo.Bosses
         BossBodyMarks _marks;
         Material _waveMaterial;
         Material _echoMaterial;
+        Material _telegraphGoldMat;
+        Material _telegraphVioletMat;
+        Transform _slamTelegraph;
+        Transform _waveLeftTelegraph;
+        Transform _waveRightTelegraph;
         float _floor;
         int _appliedLook = -1;
         bool _victoryTriggered;
@@ -117,7 +123,14 @@ namespace Echo.Bosses
             {
                 _waveMaterial = new Material(unlit) { name = "LK_WaveMat", color = new Color(0.84f, 0.56f, 1f, 0.85f), hideFlags = HideFlags.DontSave };
                 _echoMaterial = new Material(unlit) { name = "LK_EchoMat", color = new Color(0.56f, 0.34f, 0.96f, 0.72f), hideFlags = HideFlags.DontSave };
+                _telegraphGoldMat = new Material(unlit) { name = "LK_TeleGold", color = new Color(1f, 0.82f, 0.34f, 0.75f), hideFlags = HideFlags.DontSave };
+                _telegraphVioletMat = new Material(unlit) { name = "LK_TeleViolet", color = new Color(0.76f, 0.44f, 1f, 0.75f), hideFlags = HideFlags.DontSave };
             }
+
+            _slamTelegraph = CreateTelegraphPrimitive("LanternSlamTelegraph", PrimitiveType.Cylinder, _telegraphGoldMat);
+            _waveLeftTelegraph = CreateTelegraphPrimitive("LanternWaveLeftTelegraph", PrimitiveType.Cube, _telegraphVioletMat);
+            _waveRightTelegraph = CreateTelegraphPrimitive("LanternWaveRightTelegraph", PrimitiveType.Cube, _telegraphVioletMat);
+            HideTelegraphs();
 
             if (_bar != null)
             {
@@ -133,8 +146,14 @@ namespace Echo.Bosses
             _poser?.Destroy();
             ClearPool(_waveVisuals);
             ClearPool(_echoVisuals);
+            ClearPool(_echoRings);
+            DestroySafe(_slamTelegraph != null ? _slamTelegraph.gameObject : null);
+            DestroySafe(_waveLeftTelegraph != null ? _waveLeftTelegraph.gameObject : null);
+            DestroySafe(_waveRightTelegraph != null ? _waveRightTelegraph.gameObject : null);
             DestroySafe(_waveMaterial);
             DestroySafe(_echoMaterial);
+            DestroySafe(_telegraphGoldMat);
+            DestroySafe(_telegraphVioletMat);
         }
 
         public void Begin()
@@ -159,6 +178,8 @@ namespace Echo.Bosses
             _victoryTriggered = false;
             ClearPool(_waveVisuals);
             ClearPool(_echoVisuals);
+            ClearPool(_echoRings);
+            HideTelegraphs();
             if (_bar != null)
             {
                 _bar.Hide();
@@ -224,12 +245,20 @@ namespace Echo.Bosses
 
             ClearPool(_waveVisuals);
             ClearPool(_echoVisuals);
+            ClearPool(_echoRings);
+            HideTelegraphs();
             ApplyLook(3);
-            CameraShake.Add(0.85f);
-            SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: transform.position);
+            CameraShake.Add(1.0f);
+            SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.98f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: transform.position);
             if (_debrisMaterial != null)
             {
-                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.5f, Vector3.up, Gold, Violet, 44, 7.5f, 0.22f);
+                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.5f, Vector3.up, Gold, Violet, 52, 8.2f, 0.24f);
+                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2.2f, Vector3.up, Pale, Gold, 32, 6.8f, 0.18f);
+            }
+
+            if (_glintMaterial != null)
+            {
+                StarFlash.Spawn(_glintMaterial, transform.position + Vector3.up * 1.7f, 2.2f, 0.45f, StarHue.Gold);
             }
 
             BossVictoryOverlay.Trigger("THE LANTERN KEEPER", gameObject);
@@ -498,21 +527,105 @@ namespace Echo.Bosses
             }
 
             SyncPool(_echoVisuals, _brain.Afterimages.Count, _echoMaterial, "EchoAfterimage", new Vector3(0.95f, 1.9f, 0.95f));
+            SyncPool(_echoRings, _brain.Afterimages.Count, _telegraphVioletMat, "EchoAfterimageRing", new Vector3(1f, 0.04f, 1f), PrimitiveType.Cylinder);
             for (int i = 0; i < _brain.Afterimages.Count; i++)
             {
                 LanternAfterimage echo = _brain.Afterimages[i];
                 Transform tr = _echoVisuals[i].transform;
-                float pulse = 1f + 0.28f * (1f - Mathf.Clamp01(echo.TimeLeft / Mathf.Max(0.05f, echo.Duration)));
+                float charge = 1f - Mathf.Clamp01(echo.TimeLeft / Mathf.Max(0.05f, echo.Duration));
+                float pulse = 1f + 0.28f * charge;
                 tr.position = new Vector3(echo.Position.x, _floor + 0.95f, echo.Position.y);
                 tr.localScale = new Vector3(0.95f * pulse, 1.9f, 0.95f * pulse);
+
+                Transform ring = _echoRings[i].transform;
+                float ringDia = _config.AfterimageRadius * 2f * Mathf.Lerp(0.45f, 1f, charge);
+                ring.position = new Vector3(echo.Position.x, _floor + 0.06f, echo.Position.y);
+                ring.localScale = new Vector3(ringDia, 0.04f, ringDia);
+            }
+
+            SyncAttackTelegraphs();
+        }
+
+        void SyncAttackTelegraphs()
+        {
+            bool slamWarn = _brain.Phase == LanternKeeperPhase.SlamWindup || _brain.Phase == LanternKeeperPhase.SlamStrike;
+            if (_slamTelegraph != null)
+            {
+                _slamTelegraph.gameObject.SetActive(slamWarn);
+                if (slamWarn)
+                {
+                    float frac = _brain.Phase == LanternKeeperPhase.SlamStrike
+                        ? 1f
+                        : Mathf.Clamp01(_brain.PhaseTime / Mathf.Max(0.05f, _config.SlamWindup));
+                    Vector2 impact = _brain.Position + _brain.Forward * _config.SlamReach;
+                    float dia = _config.SlamRadius * 2f * Mathf.Lerp(0.35f, 1.02f, frac);
+                    _slamTelegraph.position = new Vector3(impact.x, _floor + 0.06f, impact.y);
+                    _slamTelegraph.localScale = new Vector3(dia, 0.04f, dia);
+                }
+            }
+
+            bool waveWarn = _brain.Phase == LanternKeeperPhase.WaveWindup;
+            if (_waveLeftTelegraph != null && _waveRightTelegraph != null)
+            {
+                _waveLeftTelegraph.gameObject.SetActive(waveWarn);
+                _waveRightTelegraph.gameObject.SetActive(waveWarn);
+                if (waveWarn)
+                {
+                    float frac = Mathf.Clamp01(_brain.PhaseTime / Mathf.Max(0.05f, _config.WaveWindup));
+                    float len = Mathf.Lerp(2.5f, Mathf.Min(12f, _config.WaveRange * 0.72f), frac);
+                    PositionBeam(_waveLeftTelegraph, -18f, len);
+                    PositionBeam(_waveRightTelegraph, 18f, len);
+                }
             }
         }
 
-        void SyncPool(List<GameObject> pool, int needed, Material mat, string label, Vector3 scale)
+        void PositionBeam(Transform beam, float angleOffsetDeg, float length)
+        {
+            float rad = (_brain.Heading + angleOffsetDeg) * Mathf.Deg2Rad;
+            Vector3 dir = new Vector3(Mathf.Sin(rad), 0f, Mathf.Cos(rad));
+            beam.position = new Vector3(_brain.Position.x, _floor + 0.07f, _brain.Position.y) + dir * (length * 0.5f + 0.75f);
+            beam.rotation = Quaternion.LookRotation(dir, Vector3.up);
+            beam.localScale = new Vector3(_config.WaveHalfWidth * 1.35f, 0.04f, length);
+        }
+
+        void HideTelegraphs()
+        {
+            if (_slamTelegraph != null) _slamTelegraph.gameObject.SetActive(false);
+            if (_waveLeftTelegraph != null) _waveLeftTelegraph.gameObject.SetActive(false);
+            if (_waveRightTelegraph != null) _waveRightTelegraph.gameObject.SetActive(false);
+        }
+
+        Transform CreateTelegraphPrimitive(string label, PrimitiveType kind, Material mat)
+        {
+            GameObject obj = GameObject.CreatePrimitive(kind);
+            obj.name = label;
+            obj.transform.SetParent(transform.parent, false);
+            Collider col = obj.GetComponent<Collider>();
+            if (col != null)
+            {
+                DestroySafe(col);
+            }
+
+            Renderer r = obj.GetComponent<Renderer>();
+            if (r != null)
+            {
+                if (mat != null)
+                {
+                    r.sharedMaterial = mat;
+                }
+
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.receiveShadows = false;
+            }
+
+            return obj.transform;
+        }
+
+        void SyncPool(List<GameObject> pool, int needed, Material mat, string label, Vector3 scale, PrimitiveType kind = PrimitiveType.Capsule)
         {
             while (pool.Count < needed)
             {
-                GameObject obj = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                GameObject obj = GameObject.CreatePrimitive(kind);
                 obj.name = label;
                 obj.transform.SetParent(transform.parent, false);
                 obj.transform.localScale = scale;

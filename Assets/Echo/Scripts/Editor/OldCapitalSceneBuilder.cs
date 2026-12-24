@@ -5,6 +5,7 @@ using System.Linq;
 using Echo.Awakening;
 using Echo.Bosses;
 using Echo.CameraRig;
+using Echo.Enemies;
 using Echo.Session;
 using Echo.UI;
 using Echo.World;
@@ -115,6 +116,9 @@ namespace Echo.Editor
 
             BuildOverlooks(joinManager);
             BuildCheckpoints(joinManager);
+            BuildGuardianEncounters(joinManager);
+            BuildEchoBellPuzzle(joinManager, hud);
+            PlaceGoldenHares(joinManager);
             SmallLight[] hallLamps = BuildLamps(places);
 
             AtmosphereBuilder.ApplyOldCapital();
@@ -377,8 +381,175 @@ namespace Echo.Editor
             TutorialStretchBuilder.ImportClips(KeeperClips, loop: false);
         }
 
+        static Vector3 OnCapitalGround(float x, float z)
+        {
+            Vector3 best = new Vector3(x, float.MinValue, z);
+            foreach (RaycastHit hit in Physics.RaycastAll(new Vector3(x, 60f, z), Vector3.down, 90f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                if (hit.collider.transform.root.name == LandName && hit.normal.y > 0.5f && hit.point.y > best.y)
+                {
+                    best = hit.point;
+                }
+            }
+
+            if (best.y > -20f)
+            {
+                return best;
+            }
+
+            return new Vector3(x, 0f, z);
+        }
+
+        static Enemy LoadEnemyPrefab(string name)
+        {
+            var go = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/Echo/Prefabs/{name}.prefab");
+            return go != null ? go.GetComponent<Enemy>() : null;
+        }
+
+        /// <summary>
+        /// Three distinct guardian encounter zones across the Old Capital (Scale Terrace, King's Square, Drowned Hand)
+        /// with proximity violet echo-smoke arrival so every fight escalates cleanly toward the Grand Hall.
+        /// </summary>
+        static void BuildGuardianEncounters(PlayerJoinManager joinManager)
+        {
+            Enemy wayguard = LoadEnemyPrefab("Wayguard");
+            Enemy lunger = LoadEnemyPrefab("Lunger");
+            Enemy bulwark = LoadEnemyPrefab("Bulwark");
+            Enemy spitter = LoadEnemyPrefab("Spitter");
+            Enemy tollbell = LoadEnemyPrefab("Tollbell");
+            (Enemy gleaner, Enemy snarebloom, Enemy pipback) = LostValleyFoeBuilder.Load();
+
+            // Fallback gracefully if any early-stage enemy prefab is absent.
+            Enemy primaryMelee = wayguard ?? gleaner ?? lunger;
+            Enemy heavyMelee = bulwark ?? gleaner ?? primaryMelee;
+            Enemy fastMelee = lunger ?? pipback ?? primaryMelee;
+            Enemy ranged = spitter ?? tollbell ?? primaryMelee;
+            Enemy trap = snarebloom ?? pipback ?? primaryMelee;
+
+            if (primaryMelee == null)
+            {
+                Debug.LogWarning("[Echo] No enemy prefabs found for Old Capital encounters.");
+                return;
+            }
+
+            Transform guards = new GameObject("Capital Guardians").transform;
+            Material shards = ArenaSceneBuilder.DebrisMaterial();
+
+            GuardPost Post(string name, (Enemy, float, float, float)[] always, (Enemy, float, float, float)[] forTwo) =>
+                HighmarchSceneBuilder.PostGuard(name, guards, joinManager, always, forTwo, called: false, OnCapitalGround, shards);
+
+            // Zone 1: Bluff Terrace overlooking the Scales.
+            Post("Scale Terrace Guardians",
+                new[] { (primaryMelee, -43.5f, 27.5f, 165f), (fastMelee, -50.5f, 33.5f, 145f) },
+                new[] { (ranged, -41.5f, 35.5f, 195f) });
+
+            // Zone 2: King's Square mirrored plaza around the sunken fountain.
+            Post("King's Square Guardians",
+                new[] { (heavyMelee, -4.8f, 49.5f, 165f), (gleaner ?? primaryMelee, 5.2f, 49.2f, 200f), (ranged, 1.5f, 61.0f, 180f) },
+                new[] { (primaryMelee, -5.2f, 59.5f, 150f) });
+
+            // Zone 3: Drowned Hand court on the glass lake before the Night Walk.
+            Post("Drowned Hand Guardians",
+                new[] { (gleaner ?? primaryMelee, -6.2f, 114.8f, 140f), (trap, 6.2f, 115.2f, 220f), (pipback ?? fastMelee, 0f, 124.2f, 180f) },
+                new[] { (heavyMelee, -4.8f, 123.0f, 155f) });
+        }
+
+        /// <summary>
+        /// Interactive Twin Echo Bell bridge-unlock puzzle on King's Square: strike both flanking bells within 5.2 s
+        /// (using Planted Echo solo or coordinating in 2P) to shatter the shimmering seals guarding King's Bridge and the Hanging Garden stairs.
+        /// </summary>
+        static void BuildEchoBellPuzzle(PlayerJoinManager joinManager, GameObject hud)
+        {
+            Transform root = Child("King's Square Echo Gate", null, new Vector3(0f, 12f, 54f)).transform;
+            Material glow = TideLockSceneBuilder.Glow();
+            Material goldMat = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/OC_gold.mat") ?? ArenaSceneBuilder.LoadOrCreateMaterial("OC_BellGold", new Color(0.95f, 0.78f, 0.34f));
+            Material stoneMat = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/OC_painted.mat") ?? ArenaSceneBuilder.LoadOrCreateMaterial("OC_BellStone", new Color(0.76f, 0.72f, 0.82f));
+
+            Vector3[] bellSpots = { OnCapitalGround(-7.6f, 56.4f), OnCapitalGround(7.6f, 56.4f) };
+            var bells = new Object[2];
+            var lights = new Object[2];
+            for (int i = 0; i < 2; i++)
+            {
+                GameObject pedestal = Child(i == 0 ? "West Echo Bell" : "East Echo Bell", root, bellSpots[i]);
+                GameObject baseCol = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Plinth", pedestal.transform, stoneMat);
+                baseCol.transform.localPosition = new Vector3(0f, 0.45f, 0f);
+                baseCol.transform.localScale = new Vector3(1.1f, 0.45f, 1.1f);
+
+                GameObject arch = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Bell Frame", pedestal.transform, stoneMat);
+                arch.transform.localPosition = new Vector3(0f, 1.85f, 0f);
+                arch.transform.localScale = new Vector3(1.15f, 0.16f, 0.24f);
+
+                GameObject pivot = Child("Bell Pivot", pedestal.transform, bellSpots[i] + Vector3.up * 1.78f);
+                GameObject bellBody = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Bell Body", pivot.transform, goldMat);
+                bellBody.transform.localPosition = new Vector3(0f, -0.42f, 0f);
+                bellBody.transform.localScale = new Vector3(0.68f, 0.42f, 0.68f);
+
+                var hitZone = pedestal.AddComponent<BoxCollider>();
+                hitZone.isTrigger = true;
+                hitZone.center = new Vector3(0f, 1.25f, 0f);
+                hitZone.size = new Vector3(1.6f, 2.2f, 1.6f);
+
+                var strikeBell = pedestal.AddComponent<StrikeBell>();
+                Set(strikeBell, ("_bell", pivot.transform), ("_swing", 30f), ("_rate", 1.8f), ("_settleTime", 2.6f));
+                bells[i] = strikeBell;
+
+                var light = Child("Bell Beacon", pedestal.transform, bellSpots[i] + Vector3.up * 2.25f).AddComponent<SmallLight>();
+                Set(light, ("_color", new Color(1.55f, 0.85f, 2.35f)), ("_reach", 9f));
+                lights[i] = light;
+            }
+
+            // Shimmering seal barriers guarding King's Bridge East and Hanging Garden Staircase until both bells chime together.
+            GameObject eastSeal = SaltcoastUpperBuilder.Barrier("King Bridge Seal", root, OnCapitalGround(10.8f, 52.3f), 7.2f, 82f, glow);
+            GameObject stairSeal = SaltcoastUpperBuilder.Barrier("Hanging Garden Seal", root, OnCapitalGround(8.4f, 61.6f), 6.8f, 34f, glow);
+
+            Caption puzzleCaption = WarFrontSceneBuilder.CreateCaption(hud.transform, "Capital Echo Gate Prompt", 1f, -152f);
+            var gate = root.gameObject.AddComponent<OldCapitalEchoGate>();
+            Set(gate,
+                ("_joinManager", joinManager),
+                ("_bells", bells),
+                ("_bellLights", lights),
+                ("_barriers", new Object[] { eastSeal, stairSeal }),
+                ("_caption", puzzleCaption),
+                ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()),
+                ("_ringWindow", 5.2f));
+        }
+
+        static void PlaceGoldenHares(PlayerJoinManager joinManager)
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GoldenHareBuilder.PrefabPath);
+            if (prefab == null)
+            {
+                GoldenHareBuilder.Build();
+                prefab = AssetDatabase.LoadAssetAtPath<GameObject>(GoldenHareBuilder.PrefabPath);
+            }
+
+            if (prefab == null)
+            {
+                return;
+            }
+
+            Transform root = new GameObject("Golden Hares").transform;
+            Vector3[] spots =
+            {
+                OnCapitalGround(-58.5f, 53.0f),   // West suspended Scale Pan overlooking the mirror lake
+                OnCapitalGround(2.0f, 88.0f),     // Overgrown Hanging Garden side plaza
+            };
+            for (int i = 0; i < spots.Length; i++)
+            {
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, root);
+                instance.name = $"Golden Hare {i + 1}";
+                instance.transform.SetPositionAndRotation(spots[i] + Vector3.up * 0.05f, Quaternion.Euler(0f, 160f + i * 70f, 0f));
+                GoldenHare hare = instance.GetComponent<GoldenHare>();
+                if (hare != null && joinManager != null)
+                {
+                    Set(hare, ("_joinManager", joinManager));
+                }
+            }
+        }
+
         static void BuildBossCourt(PlayerJoinManager joinManager, GameObject hud, SmallLight[] hallLamps)
         {
+            const float keeperScale = 1.22f;
             Transform court = new GameObject("Lantern Keeper Court").transform;
             GameObject holder = Child("Lantern Keeper", court, HallCentre + new Vector3(0f, 0f, 6f), Quaternion.Euler(0f, 180f, 0f));
 
@@ -387,6 +558,17 @@ namespace Echo.Editor
             PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
             model.transform.localPosition = Vector3.zero;
             model.transform.localRotation = Quaternion.identity;
+            model.transform.localScale *= keeperScale;
+
+            Transform[] bones = model.GetComponentsInChildren<Transform>(true);
+            Transform FindBone(string boneName) => bones.FirstOrDefault(b => b.name == boneName);
+            Transform lampBone = FindBone("lamp");
+            Transform heartBone = FindBone("heart");
+            // Ensure Lantern Keeper faces holder +Z (toward players on arrival); Blender +Y exports as Unity -Z.
+            if (lampBone != null && heartBone != null && holder.transform.InverseTransformPoint(lampBone.position).z < holder.transform.InverseTransformPoint(heartBone.position).z)
+            {
+                model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * model.transform.localRotation;
+            }
 
             Animator animator = model.TryGetComponent(out Animator existing) ? existing : model.AddComponent<Animator>();
             foreach (SkinnedMeshRenderer smr in model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
@@ -397,12 +579,9 @@ namespace Echo.Editor
             // Trigger collider so players' swords connect cleanly with the Lantern Keeper.
             var hitBody = holder.AddComponent<CapsuleCollider>();
             hitBody.isTrigger = true;
-            hitBody.center = new Vector3(0f, 1.05f, 0f);
-            hitBody.radius = 0.72f;
-            hitBody.height = 2.2f;
-
-            Transform[] bones = model.GetComponentsInChildren<Transform>(true);
-            Transform FindBone(string boneName) => bones.FirstOrDefault(b => b.name == boneName);
+            hitBody.center = new Vector3(0f, 1.35f, 0f);
+            hitBody.radius = 0.92f;
+            hitBody.height = 2.7f;
 
             var config = ArenaSceneBuilder.LoadOrCreateAsset<LanternKeeperConfig>(KeeperConfigPath);
             BossBar bar = SaltcoastUpperBuilder.Bar(hud, "The Lantern Keeper");
@@ -414,11 +593,21 @@ namespace Echo.Editor
                 ("_radius", HallRadius - 0.5f),
                 ("_animator", animator),
                 ("_clips", TutorialStretchBuilder.LoadClips(KeeperClips).Cast<Object>().ToArray()),
-                ("_lanternBone", FindBone("lamp")),
-                ("_heartBone", FindBone("heart")),
+                ("_lanternBone", lampBone),
+                ("_heartBone", heartBone),
                 ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()),
                 ("_glintMaterial", ArenaSceneBuilder.ParryGlintMaterial()),
                 ("_bar", bar));
+
+            GameObject crownObj = Child("Final Crown Piece", court, HallCentre);
+            var crownDrop = crownObj.AddComponent<BossCrownDrop>();
+            Set(crownDrop,
+                ("_joinManager", joinManager),
+                ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()),
+                ("_pieceTitle", "THE CROWN IS WHOLE"),
+                ("_pieceSubtitle", "All 9 crown fragments unite — step onto the Step of Choice."),
+                ("_filledShards", 9),
+                ("_totalShards", 9));
 
             Material glow = TideLockSceneBuilder.Glow();
             GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, HallCentre + new Vector3(0f, 0f, -17.6f), 8f, 0f, glow);
@@ -449,6 +638,7 @@ namespace Echo.Editor
             Set(bossCourt,
                 ("_joinManager", joinManager),
                 ("_keeper", keeper),
+                ("_crownDrop", crownDrop),
                 ("_hallLamps", hallLamps.Cast<Object>().ToArray()),
                 ("_startZ", 184f),
                 ("_wayBack", back),

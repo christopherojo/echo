@@ -17,7 +17,8 @@ namespace Echo.Valley
     {
         /// <summary>A seat's boards hang this far under its pin (m).</summary>
         const float Boards = 0.55f;
-        const float HalfWide = 1.2f, HalfDeep = 1.15f, Press = 0.03f;
+        const float HalfWide = 1.32f, HalfDeep = 1.28f, Press = 0.05f;
+        const float RideWindow = 0.62f, ContinueRideWindow = 0.85f;
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] ValleyConfig _config;
@@ -49,6 +50,8 @@ namespace Echo.Valley
         [Min(0f)] [SerializeField] float _linger = 14f;
 
         readonly HashSet<PlayerController> _riders = new HashSet<PlayerController>();
+        readonly HashSet<PlayerController> _previousRiders = new HashSet<PlayerController>();
+        readonly List<PlayerController> _seatRiders = new List<PlayerController>(4);
         Collider[] _floors;
         float _left;
         float _lever;
@@ -152,44 +155,89 @@ namespace Echo.Valley
             _brake.localRotation = Quaternion.Euler(Mathf.Lerp(-34f, 38f, _lever), 0f, 0f);
         }
 
-        /// <summary>Seats hang from the rim, and whoever stands on one goes with it, unless the wheel throws them.</summary>
+        /// <summary>
+        /// Seats hang from the rim, and whoever stands on one rides smoothly both going UP and going DOWN
+        /// without clipping into or separating from the seat boards, unless the wheel spins fast enough to throw them.
+        /// </summary>
         void Turn(bool ride)
         {
             _wheel.localRotation = Quaternion.Euler(0f, 0f, -Wheel.Angle);
             bool throws = Wheel.Throws;
+            _previousRiders.Clear();
+            foreach (PlayerController prev in _riders)
+            {
+                _previousRiders.Add(prev);
+            }
+
             _riders.Clear();
             for (int i = 0; i < _seats.Length; i++)
             {
                 float angle = (360f / _seats.Length * i - Wheel.Angle) * Mathf.Deg2Rad;
                 Vector3 pin = _wheel.position + new Vector3(Mathf.Cos(angle), Mathf.Sin(angle), 0f) * _reach;
-                Vector3 step = pin - _seats[i].position;
+                Vector3 oldPin = _seats[i].position;
+                Vector3 step = pin - oldPin;
+                Quaternion seatRot = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.7f + i) * Mathf.Min(10f, Wheel.Speed * 0.09f));
+
                 if (_floors[i].enabled == throws)
                 {
                     _floors[i].enabled = !throws;
                 }
 
+                _seatRiders.Clear();
                 if (ride && !throws)
                 {
-                    foreach (PlayerController player in _joinManager.Players)
+                    IReadOnlyList<PlayerController> players = _joinManager.Players;
+                    for (int p = 0; p < players.Count; p++)
                     {
-                        if (!player.IsDead && player.IsGrounded && player.Velocity.y <= 0f && Aboard(_seats[i].position, player.transform.position))
+                        PlayerController player = players[p];
+                        if (player == null || player.IsDead)
+                        {
+                            continue;
+                        }
+
+                        bool wasAboard = _previousRiders.Contains(player);
+                        // Allow riding both ascending AND descending: continuing riders stay latched even if
+                        // downward seat velocity briefly ungrounds them, while fresh arrivals only need downward/level velocity.
+                        bool eligible = (player.IsGrounded || wasAboard) && player.Velocity.y <= 0.45f;
+                        if (eligible && Aboard(oldPin, player.transform.position, wasAboard))
                         {
                             _riders.Add(player);
-                            player.Ride(step + Vector3.down * Press);
+                            _seatRiders.Add(player);
                         }
                     }
                 }
 
-                _seats[i].SetPositionAndRotation(pin, Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.7f + i) * Mathf.Min(14f, Wheel.Speed * 0.12f)));
+                // Order matters for both directions:
+                // - Going UP (step.y >= 0): lift players FIRST so the rising seat collider never clips through their feet.
+                // - Going DOWN (step.y < 0): lower the seat FIRST + SyncTransforms so players descend cleanly with zero collider pushback.
+                if (step.y >= 0f)
+                {
+                    for (int r = 0; r < _seatRiders.Count; r++)
+                    {
+                        _seatRiders[r].Ride(step + Vector3.up * 0.015f);
+                    }
+
+                    _seats[i].SetPositionAndRotation(pin, seatRot);
+                }
+                else
+                {
+                    _seats[i].SetPositionAndRotation(pin, seatRot);
+                    Physics.SyncTransforms();
+                    for (int r = 0; r < _seatRiders.Count; r++)
+                    {
+                        _seatRiders[r].Ride(step + Vector3.down * Press);
+                    }
+                }
             }
 
             Physics.SyncTransforms();
         }
 
-        static bool Aboard(Vector3 pin, Vector3 at)
+        static bool Aboard(Vector3 pin, Vector3 at, bool wasAboard)
         {
             Vector3 off = at - pin;
-            return Mathf.Abs(off.y + Boards) < 0.42f && Mathf.Abs(off.x) < HalfWide && Mathf.Abs(off.z) < HalfDeep;
+            float yWindow = wasAboard ? ContinueRideWindow : RideWindow;
+            return Mathf.Abs(off.y + Boards) < yWindow && Mathf.Abs(off.x) < HalfWide && Mathf.Abs(off.z) < HalfDeep;
         }
     }
 }
