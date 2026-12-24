@@ -20,7 +20,7 @@ namespace Echo.Bosses
         [Tooltip("What its horns do to one of them.")]
         [Min(0f)] [SerializeField] float _trample = 60f;
         [SerializeField] Material _shards;
-        [SerializeField] string _slideHint = "It calls the avalanche back up. Get behind a wall.";
+        [SerializeField] string _slideHint = "It calls the avalanche downhill! Hide on the south side of a fallen boulder.";
 
         BossHerd _herd;
         int _calls;

@@ -87,6 +87,7 @@ namespace Echo.Bosses
         float _streamWidth;
         bool _rang;
         bool _counted;
+        BossCrownDrop _crownDrop;
         Vector3 _rangAt;
 
         public PangolinBrain Brain => _brain;
@@ -145,6 +146,12 @@ namespace Echo.Bosses
             _health.Restore();
             _reel.Clear();
             Quench();
+            if (_crownDrop != null)
+            {
+                Destroy(_crownDrop.gameObject);
+                _crownDrop = null;
+            }
+
             _bar.Hide();
             Present(0f);
         }
@@ -216,6 +223,7 @@ namespace Echo.Bosses
                 _bar.Hide();
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2f, Vector3.up, Violet, Color.white, 44, 9f, 0.28f);
+                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Kiln Pangolin", shardNumber: 5, delay: 0.75f, debrisMaterial: _debrisMaterial);
             }
 
             return false;
@@ -380,8 +388,14 @@ namespace Echo.Bosses
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.1f, Vector3.up, Dust, Gold, 5, 4f, 0.12f);
                     break;
                 case PangolinEventKind.BladeBroken:
-                    CameraShake.Add(0.2f);
-                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.9f, Vector3.up, Ivory, Gold, 16, 6f, 0.2f);
+                    CameraShake.Add(0.28f);
+                    FloatingText.Spawn(at + Vector3.up * 1.6f, "ARMOR SHATTERED!", new Color(1f, 0.68f, 0.22f));
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.9f, Vector3.up, Heat, Gold, 24, 7.5f, 0.22f);
+                    if (Random.value < 0.10f)
+                    {
+                        BossCrownDrop.SpawnHealMote(at, 14f, players);
+                    }
+
                     break;
                 case PangolinEventKind.PourRuns:
                     CameraShake.Add(0.5f);
@@ -505,6 +519,25 @@ namespace Echo.Bosses
             {
                 PoseBody(dt);
                 BareRows();
+                float exposed = Mathf.Clamp01((float)_brain.Missing / Mathf.Max(1, _config.BladesToBare));
+                if (exposed > 0.01f)
+                {
+                    Color moltenGlow = Heat;
+                    moltenGlow.a = exposed * (0.28f + 0.18f * Mathf.Sin(Time.time * 7f));
+                    _block.SetColor(FlashColorId, moltenGlow);
+                    foreach (Renderer renderer in _body)
+                    {
+                        renderer.SetPropertyBlock(_block);
+                    }
+                }
+                else
+                {
+                    _block.Clear();
+                    foreach (Renderer renderer in _body)
+                    {
+                        renderer.SetPropertyBlock(_block);
+                    }
+                }
             }
 
             Cue();

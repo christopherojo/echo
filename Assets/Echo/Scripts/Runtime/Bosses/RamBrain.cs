@@ -95,9 +95,12 @@ namespace Echo.Bosses
         Landed,
         WallBroken,
 
-        /// <summary>Every wall stands again.</summary>
+        /// <summary>Every wall/boulder drops afresh from the sky.</summary>
         WallsRaised,
         SlideSent,
+
+        /// <summary>The Ram stomps on the perch to trigger the downhill avalanche.</summary>
+        PerchStomp,
     }
 
     public readonly struct RamEvent
@@ -159,6 +162,8 @@ namespace Echo.Bosses
         float _near;
         float _behind;
         float _temper;
+        float _pendingRockDrop;
+        float _stompBeat;
         bool _doubled;
         bool _landing;
         Vector2 _from;
@@ -281,7 +286,7 @@ namespace Echo.Bosses
             Kicks = Jams = 0;
             _targetId = -1;
             _cursor = _step = _runsLeft = _done = _sent = 0;
-            _speed = _wary = _near = _behind = _temper = 0f;
+            _speed = _wary = _near = _behind = _temper = _pendingRockDrop = _stompBeat = 0f;
             Enter(RamPhase.Buried);
         }
 
@@ -375,6 +380,16 @@ namespace Echo.Bosses
 
             Watch(dt, players);
             _wary = Mathf.Max(0f, _wary - dt);
+            if (_pendingRockDrop > 0f)
+            {
+                _pendingRockDrop -= dt;
+                if (_pendingRockDrop <= 0f)
+                {
+                    _court.RaiseAll();
+                    _events.Add(new RamEvent(RamEventKind.WallsRaised, _court.Middle));
+                }
+            }
+
             switch (Phase)
             {
                 case RamPhase.Rise:
@@ -847,8 +862,29 @@ namespace Echo.Bosses
 
             if (Passed(FirstStamp, dt) || _doubled && Passed(SecondStamp, dt))
             {
-                _events.Add(new RamEvent(RamEventKind.Hooves, Hooves));
-                Crush(players, Hooves, _config.StampRadius, RamBlow.Stamp);
+                Vector2 hooves = Hooves;
+                _events.Add(new RamEvent(RamEventKind.Hooves, hooves));
+                Crush(players, hooves, _config.StampRadius, RamBlow.Stamp);
+
+                // Stamp shatters nearby cover boulders and calls fresh cover rocks from above.
+                float breakRange = _config.StampRadius + 3.4f;
+                bool shattered = false;
+                for (int w = 0; w < _court.Walls; w++)
+                {
+                    if (_court.IsStanding(w) && (_court.Centre(w) - hooves).magnitude <= breakRange + _court.HalfLength(w))
+                    {
+                        if (_court.Break(w))
+                        {
+                            _events.Add(new RamEvent(RamEventKind.WallBroken, _court.Centre(w), w));
+                            shattered = true;
+                        }
+                    }
+                }
+
+                if (shattered && _pendingRockDrop <= 0f)
+                {
+                    _pendingRockDrop = 1.15f;
+                }
             }
 
             if (PhaseTime >= (_doubled ? TwoStampsTime : OneStampTime))
@@ -960,6 +996,8 @@ namespace Echo.Bosses
                 Heading = 180f;
                 _speed = 0f;
                 _sent = 0;
+                _stompBeat = 0.85f; // let boulders land first, then stomp rhythmically before avalanche
+                _pendingRockDrop = 0f;
                 _court.RaiseAll();
                 _events.Add(new RamEvent(RamEventKind.WallsRaised, _court.Middle));
                 Enter(RamPhase.Above);
@@ -978,8 +1016,20 @@ namespace Echo.Bosses
 
         void TickAbove(float dt, IReadOnlyList<BossTarget> players)
         {
+            // Boulders fall from the sky first (0..0.9 s); Ram then visibly/audibly stomps while triggering top-to-bottom slides.
+            float warning = Mathf.Max(_config.SlideWarning, 2.35f);
+            if (PhaseTime >= 0.7f && (_sent < Mathf.Max(1, _config.Slides[Mathf.Min(_done, _config.Slides.Length - 1)] - (Together ? 0 : _config.FewerAlone)) || _slides.Crossing))
+            {
+                _stompBeat -= dt;
+                if (_stompBeat <= 0f)
+                {
+                    _stompBeat = 0.62f;
+                    _events.Add(new RamEvent(RamEventKind.PerchStomp, _perch));
+                }
+            }
+
             int slides = Mathf.Max(1, _config.Slides[Mathf.Min(_done, _config.Slides.Length - 1)] - (Together ? 0 : _config.FewerAlone));
-            if (_sent < slides && PhaseTime >= _config.SlideWarning + _config.SlideEvery * _sent)
+            if (_sent < slides && PhaseTime >= warning + _config.SlideEvery * _sent)
             {
                 _sent++;
                 _slides.Send();

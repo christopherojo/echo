@@ -171,7 +171,7 @@ namespace Echo.Tests.PlayMode
                 Heal();
                 SendAway();
                 LadleRing ring = yard.Ring;
-                float left = Mathf.DeltaAngle(ring.Bearing, ring.Metal < 1f ? 90f : 225f), off = Mathf.Abs(left);
+                float left = Mathf.DeltaAngle(ring.Bearing, ring.Metal < 1f ? 90f : ring.RightBearing), off = Mathf.Abs(left);
                 if (Mathf.Abs(ring.Spin) < 4f && off > 15f && ring.PouringInto < 0)
                 {
                     ring.Strike(Mathf.Sign(left) * (off < 26f ? 0.02f : 1f), off > 95f);
@@ -483,11 +483,18 @@ namespace Echo.Tests.PlayMode
         public IEnumerator ASlagtoad_LobsAtBothPlayers_AndItsMetalBurnsOnTheFloor()
         {
             yield return Begin(two: true);
+            // Keep Exchange's arrival-triggered GuardPost (e.g. Cinderfins) from dropping wake pools during this isolated Slagtoad test.
+            foreach (GuardPost post in Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None))
+            {
+                post.enabled = false;
+            }
+
             Put(One, On(-3f, 40f, 8f));
             Put(Two, On(3f, 40f, 8f));
             yield return For(0.3f);
+            SendAway();
             Spawn("Slagtoad", On(0f, 46f, 8f));
-            yield return Until(() => Object.FindObjectsByType<MoltenPool>(FindObjectsSortMode.None).Length == 2, 12f, "A pool for each");
+            yield return Until(() => Object.FindObjectsByType<MoltenPool>(FindObjectsSortMode.None).Count(p => p.Radius >= 1.2f) == 2, 12f, "A pool for each");
             Assert.That(One.Life.Health.Fraction, Is.LessThan(1f));
             Assert.That(Two.Life.Health.Fraction, Is.LessThan(1f));
         }

@@ -134,6 +134,9 @@ namespace Echo.Editor
 
             var places = JsonUtility.FromJson<Places>(File.ReadAllText($"{Source}/places.json"));
             var config = ArenaSceneBuilder.LoadOrCreateAsset<HighmarchConfig>("Assets/Echo/Config/Highmarch.asset");
+            config.OneShotTrigger = true;
+            config.OneShotDropTime = 0.5f;
+            EditorUtility.SetDirty(config);
             Transform land = new GameObject("Highmarch Land").transform;
             Transform cars = new GameObject("Cable Cars").transform;
             PlaceLand(land, cars, places);
@@ -152,7 +155,7 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", place, ++order);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(28.4f, 149.2f, 35.6f, 151.4f), Echo.Menus.SceneNames.BuriedPass, null,
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(29.8f, 152.3f, 34.2f, 158.0f), Echo.Menus.SceneNames.BuriedPass, null,
                 travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/BuriedPassTravel.asset", "BuriedPass/", "The Buried Pass"));
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Road Message", 1f, -225f);
@@ -161,8 +164,12 @@ namespace Echo.Editor
             BuildLift(parts, places.lift, joinManager, config);
             LiftGate[] gate = BuildGate(parts, land, joinManager);
             BuildParcels(parts, joinManager, config, words);
-            GuardPost[] relief = PostGuards(new GameObject("Highmarch Guards").transform, joinManager);
-            Winch winch = BuildWinch(parts, places.winch, joinManager, config, gate, relief, words);
+            GuardPost[] relief = PostGuards(new GameObject("Highmarch Guards").transform, joinManager, out GuardPost winchHallGuard, out GuardPost yardGuard);
+            BuildInnerDoubleDoors(parts, land, joinManager, yardGuard, words);
+            BuildDarkTunnel(parts, "Buried Pass Tunnel", new Vector3(32f, 27.6f, 151.6f), width: 4.8f, height: 5.0f, length: 9.0f,
+                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HM_ground.mat"), $"{PolishFolder}/HM_ExitTunnel.asset");
+            GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Highmarch, joinManager);
+            Winch winch = BuildWinch(parts, places.winch, joinManager, config, gate, relief, winchHallGuard, words);
 
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplyPeaks();
@@ -176,7 +183,10 @@ namespace Echo.Editor
             mist.FindProperty("_depth").floatValue = 6f;
             mist.ApplyModifiedPropertiesWithoutUndo();
             GameObject snow = Snowfall(camera.transform);
-            BuildCave(parts, land, places, joinManager, hud, new[] { snow, cars.gameObject }, camera.transform);
+            CavePassage cave = BuildCave(parts, land, places, joinManager, hud, new[] { snow, cars.gameObject }, camera.transform);
+            var winchSo = new SerializedObject(winch);
+            winchSo.FindProperty("_cavePassage").objectReferenceValue = cave;
+            winchSo.ApplyModifiedPropertiesWithoutUndo();
             BuildNotice(parts, joinManager, winch, words);
             SceneCollisionSanitizer.Sanitize(scene);
             OptimizeScene(scene);
@@ -278,6 +288,7 @@ namespace Echo.Editor
         {
             PlaceModules(land, Modules, "HM_Land", "HM_Rail", new[] { "HM_Sky", "HM_Cloud", "HM_Far", "HM_Light", "HM_Cable", "HM_Glow", "HM_Day", "HM_GateLight" }, places.solids, Folder);
             SeatProtrudingArchJambStone(land);
+            TrimBridgeOverlapAndBakedInnerDoors(land);
             WarFrontSceneBuilder.PlaceGround(PolishGate, land, PolishFolder);
 
             // The cable hangs between the second and the third of its points: the two pylons.
@@ -346,6 +357,247 @@ namespace Echo.Editor
             AssetDatabase.CreateAsset(seated, SeatedGateMeshPath);
             mf.sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(SeatedGateMeshPath);
             Debug.Log($"[Echo] Seated protruding Highmarch right arch jamb block ({moved} verts -> {SeatedGateMeshPath})");
+        }
+
+        /// <summary>
+        /// Non-destructively strips two legacy baked artifacts from HM_Stone (saving HM_Stone_Trimmed.asset):
+        /// 1) The overlapping last plank strip of High Bridge jutting over the stone stairs (04_highmarch_bridge_stairs_overlap.jpg).
+        /// 2) The baked fake golden double-door leaves at DOOR_Z = 151.6 so real solid hinged doors can swing open there.
+        /// </summary>
+        static void TrimBridgeOverlapAndBakedInnerDoors(Transform land)
+        {
+            Transform stone = land.Find("HM_Stone");
+            if (stone == null)
+            {
+                return;
+            }
+
+            MeshFilter mf = stone.GetComponentInChildren<MeshFilter>();
+            if (mf == null || mf.sharedMesh == null)
+            {
+                return;
+            }
+
+            Mesh src = mf.sharedMesh;
+            Vector3[] verts = src.vertices;
+            Color[] cols = src.colors;
+            int[] tris = src.triangles;
+            var kept = new List<int>(tris.Length);
+            int removedBridge = 0, removedDoor = 0;
+
+            for (int i = 0; i < tris.Length; i += 3)
+            {
+                Vector3 a = mf.transform.TransformPoint(verts[tris[i]]);
+                Vector3 b = mf.transform.TransformPoint(verts[tris[i + 1]]);
+                Vector3 c = mf.transform.TransformPoint(verts[tris[i + 2]]);
+                Vector3 cen = (a + b + c) / 3f;
+
+                bool inBridgeStairOverlap = cen.x > 30.85f && cen.x < 32.8f && cen.y > 17.55f && cen.y < 18.22f && cen.z > 80.5f && cen.z < 85.1f;
+                bool isWarmWood = false;
+                if (inBridgeStairOverlap && cols != null && cols.Length == verts.Length)
+                {
+                    Color avg = (cols[tris[i]] + cols[tris[i + 1]] + cols[tris[i + 2]]) / 3f;
+                    isWarmWood = avg.r > avg.b + 0.08f && avg.r > 0.14f;
+                }
+
+                if (inBridgeStairOverlap && isWarmWood)
+                {
+                    removedBridge++;
+                    continue;
+                }
+
+                // Also strip the keep back wall behind the doorway so players see cleanly into the dark Buried Pass tunnel.
+                bool inBakedDoubleDoors = cen.x > 30.08f && cen.x < 33.92f && cen.y > 27.55f && cen.y < 32.02f && cen.z > 151.6f && cen.z < 158.2f;
+                if (inBakedDoubleDoors)
+                {
+                    removedDoor++;
+                    continue;
+                }
+
+                kept.Add(tris[i]);
+                kept.Add(tris[i + 1]);
+                kept.Add(tris[i + 2]);
+            }
+
+            if (removedBridge == 0 && removedDoor == 0)
+            {
+                return;
+            }
+
+            Mesh trimmed = Object.Instantiate(src);
+            trimmed.name = "HM_Stone_Trimmed";
+            trimmed.triangles = kept.ToArray();
+            trimmed.RecalculateBounds();
+            const string trimmedPath = PolishFolder + "/HM_Stone_Trimmed.asset";
+            ArenaSceneBuilder.EnsureFolder(PolishFolder);
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(trimmedPath) != null)
+            {
+                AssetDatabase.DeleteAsset(trimmedPath);
+            }
+
+            AssetDatabase.CreateAsset(trimmed, trimmedPath);
+            mf.sharedMesh = AssetDatabase.LoadAssetAtPath<Mesh>(trimmedPath);
+            Debug.Log($"[Echo] Trimmed HM_Stone: removedBridgeTris={removedBridge}, removedBakedDoorTris={removedDoor}");
+        }
+
+        /// <summary>Real solid hinged double doors at the keep exit (DOOR_Z = 151.6), opening once the Yard guard post is cleared.</summary>
+        static void BuildInnerDoubleDoors(Transform parts, Transform land, PlayerJoinManager joinManager, GuardPost yardGuard, Caption words)
+        {
+            const float floorY = 27.6f;
+            const float doorZ = 152.2f;
+            const float centerX = 32f;
+            const float leafWidth = 1.9f;
+            const float leafHeight = 4.4f;
+            Material doorMat = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HM_painted.mat");
+            Material sealMat = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HM_glow.mat");
+
+            GameObject root = Child("Highmarch Inner Doors", parts, new Vector3(centerX, floorY, doorZ));
+            Transform leftHinge = Child("Left Hinge", root.transform, new Vector3(centerX - leafWidth, floorY, doorZ)).transform;
+            Transform rightHinge = Child("Right Hinge", root.transform, new Vector3(centerX + leafWidth, floorY, doorZ)).transform;
+
+            BoxCollider BuildLeaf(Transform hinge, float dir, string name)
+            {
+                GameObject leaf = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                leaf.name = name;
+                leaf.transform.SetParent(hinge, false);
+                leaf.transform.localPosition = new Vector3(dir * leafWidth * 0.5f, leafHeight * 0.5f, 0f);
+                leaf.transform.localScale = new Vector3(leafWidth, leafHeight, 0.28f);
+                Mesh woodMesh = CreateVertexColoredBox($"{name}_Mesh", new Color(0.42f, 0.16f, 0.18f), $"{PolishFolder}/{name}.asset");
+                leaf.GetComponent<MeshFilter>().sharedMesh = woodMesh;
+                var r = leaf.GetComponent<Renderer>();
+                if (doorMat != null)
+                {
+                    r.sharedMaterial = doorMat;
+                }
+
+                r.shadowCastingMode = ShadowCastingMode.Off;
+
+                Mesh goldBandMesh = CreateVertexColoredBox($"{name}_GoldBand", new Color(0.76f, 0.58f, 0.26f), $"{PolishFolder}/{name}_Gold.asset");
+                foreach (float bandY in new[] { 0.85f, 2.2f, 3.55f })
+                {
+                    GameObject band = new GameObject($"{name} Band");
+                    band.transform.SetParent(leaf.transform, false);
+                    band.transform.localPosition = new Vector3(0f, (bandY - leafHeight * 0.5f) / leafHeight, -0.56f);
+                    band.transform.localScale = new Vector3(0.94f, 0.042f, 0.22f);
+                    band.AddComponent<MeshFilter>().sharedMesh = goldBandMesh;
+                    var br = band.AddComponent<MeshRenderer>();
+                    if (doorMat != null)
+                    {
+                        br.sharedMaterial = doorMat;
+                    }
+
+                    br.shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                // Ring knocker boss near center meeting seam.
+                GameObject boss = new GameObject($"{name} Handle");
+                boss.transform.SetParent(leaf.transform, false);
+                boss.transform.localPosition = new Vector3(dir * 0.34f, -0.1f, -0.64f);
+                boss.transform.localScale = new Vector3(0.11f, 0.09f, 0.26f);
+                boss.AddComponent<MeshFilter>().sharedMesh = goldBandMesh;
+                var hr = boss.AddComponent<MeshRenderer>();
+                if (doorMat != null)
+                {
+                    hr.sharedMaterial = doorMat;
+                }
+
+                hr.shadowCastingMode = ShadowCastingMode.Off;
+
+                return leaf.GetComponent<BoxCollider>();
+            }
+
+            BoxCollider leftCol = BuildLeaf(leftHinge, 1f, "InnerDoorLeft");
+            BoxCollider rightCol = BuildLeaf(rightHinge, -1f, "InnerDoorRight");
+
+            // Subtle violet seal bar spanning the closed keep doors until the Yard guards are cleared.
+            Mesh sealMesh = CreateVertexColoredBox("InnerDoorSeal", new Color(0.58f, 0.28f, 0.86f), $"{PolishFolder}/InnerDoorSeal.asset");
+            GameObject sealBar = new GameObject("Door Seal Bar");
+            sealBar.transform.SetParent(root.transform, false);
+            sealBar.transform.localPosition = new Vector3(0f, 1.95f, -0.26f);
+            sealBar.transform.localScale = new Vector3(3.45f, 0.14f, 0.14f);
+            sealBar.AddComponent<MeshFilter>().sharedMesh = sealMesh;
+            var sr = sealBar.AddComponent<MeshRenderer>();
+            if (doorMat != null)
+            {
+                sr.sharedMaterial = doorMat;
+            }
+
+            sr.shadowCastingMode = ShadowCastingMode.Off;
+
+            var innerDoor = root.AddComponent<HighmarchInnerDoor>();
+            var so = new SerializedObject(innerDoor);
+            so.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            so.FindProperty("_yardGuard").objectReferenceValue = yardGuard;
+            so.FindProperty("_leftHinge").objectReferenceValue = leftHinge;
+            so.FindProperty("_rightHinge").objectReferenceValue = rightHinge;
+            so.FindProperty("_leftBlock").objectReferenceValue = leftCol;
+            so.FindProperty("_rightBlock").objectReferenceValue = rightCol;
+            so.FindProperty("_sealBar").objectReferenceValue = sealBar;
+            so.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
+            so.FindProperty("_message").objectReferenceValue = words;
+            so.FindProperty("_noticeArea").rectValue = Rect.MinMaxRect(28f, 145f, 36f, 152.5f);
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Reuses an existing ground material with dark vertex colors to build a pitch-dark receding cave/tunnel exit (zero new materials).</summary>
+        internal static GameObject BuildDarkTunnel(Transform parent, string name, Vector3 entranceCenter, float width, float height, float length, Material groundMaterial, string assetPrefix)
+        {
+            GameObject root = Child(name, parent, entranceCenter);
+            Color darkStone = new Color(0.06f, 0.055f, 0.08f, 1f);
+            Color pitchBlack = new Color(0.01f, 0.01f, 0.015f, 1f);
+            Mesh darkMesh = CreateVertexColoredBox($"{name}_Dark", darkStone, assetPrefix);
+            Mesh blackMesh = CreateVertexColoredBox($"{name}_Back", pitchBlack, assetPrefix.Replace(".asset", "_Back.asset"));
+
+            void AddWall(string partName, Vector3 localCenter, Vector3 size, Mesh mesh, bool solid)
+            {
+                GameObject part = new GameObject(partName);
+                part.transform.SetParent(root.transform, false);
+                part.transform.localPosition = localCenter;
+                part.transform.localScale = size;
+                part.AddComponent<MeshFilter>().sharedMesh = mesh;
+                var mr = part.AddComponent<MeshRenderer>();
+                if (groundMaterial != null)
+                {
+                    mr.sharedMaterial = groundMaterial;
+                }
+
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                mr.receiveShadows = false;
+                if (solid)
+                {
+                    part.AddComponent<BoxCollider>();
+                }
+            }
+
+            AddWall("Floor", new Vector3(0f, -0.25f, length * 0.5f), new Vector3(width + 0.8f, 0.5f, length + 0.6f), darkMesh, solid: true);
+            AddWall("Ceiling", new Vector3(0f, height + 0.25f, length * 0.5f), new Vector3(width + 1.2f, 0.5f, length + 0.6f), darkMesh, solid: false);
+            AddWall("West Wall", new Vector3(-width * 0.5f - 0.35f, height * 0.5f, length * 0.5f), new Vector3(0.7f, height + 0.6f, length + 0.6f), darkMesh, solid: true);
+            AddWall("East Wall", new Vector3(width * 0.5f + 0.35f, height * 0.5f, length * 0.5f), new Vector3(0.7f, height + 0.6f, length + 0.6f), darkMesh, solid: true);
+            AddWall("Pitch Dark End", new Vector3(0f, height * 0.5f, length + 0.1f), new Vector3(width + 1.0f, height + 0.6f, 0.4f), blackMesh, solid: true);
+            return root;
+        }
+
+        internal static Mesh CreateVertexColoredBox(string name, Color color, string assetPath)
+        {
+            GameObject temp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            Mesh mesh = Object.Instantiate(temp.GetComponent<MeshFilter>().sharedMesh);
+            Object.DestroyImmediate(temp);
+            mesh.name = name;
+            var colors = new Color[mesh.vertexCount];
+            for (int i = 0; i < colors.Length; i++)
+            {
+                colors[i] = color;
+            }
+
+            mesh.colors = colors;
+            ArenaSceneBuilder.EnsureFolder(Path.GetDirectoryName(assetPath));
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(assetPath) != null)
+            {
+                AssetDatabase.DeleteAsset(assetPath);
+            }
+
+            AssetDatabase.CreateAsset(mesh, assetPath);
+            return AssetDatabase.LoadAssetAtPath<Mesh>(assetPath);
         }
 
         /// <summary>A sculpted land: its modules at the origin, a mesh for its ground and its unseen edge, boxes for what stands on it.</summary>
@@ -558,7 +810,7 @@ namespace Echo.Editor
             return gates;
         }
 
-        static Winch BuildWinch(Transform parts, WinchPlace place, PlayerJoinManager joinManager, HighmarchConfig config, LiftGate[] gates, GuardPost[] relief, Caption words)
+        static Winch BuildWinch(Transform parts, WinchPlace place, PlayerJoinManager joinManager, HighmarchConfig config, LiftGate[] gates, GuardPost[] relief, GuardPost roomGuard, Caption words)
         {
             GameObject root = Child("Winch", parts, new Vector3(place.wheel[0], place.levers[0].at[1], place.levers[0].at[2]));
             GameObject wheel = Child("Wheel", root.transform, At(place.wheel));
@@ -586,6 +838,10 @@ namespace Echo.Editor
             serialized.FindProperty("_wheel").objectReferenceValue = wheel.transform;
             Fill(serialized.FindProperty("_gates"), gates);
             Fill(serialized.FindProperty("_relief"), relief);
+            serialized.FindProperty("_roomGuard").objectReferenceValue = roomGuard;
+            serialized.FindProperty("_gateFocusPosition").vector3Value = new Vector3(32f, 28f, 120f);
+            serialized.FindProperty("_playGateCutscene").boolValue = true;
+            serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
             serialized.FindProperty("_message").objectReferenceValue = words;
             serialized.FindProperty("_words").stringValue = "Far above, the gate grinds open.";
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -632,14 +888,15 @@ namespace Echo.Editor
         /// The winch cave, with a light and an air of its own. Its two doorways are walls: the party goes through them in the
         /// dark. From outside, the mountain lies over it.
         /// </summary>
-        static void BuildCave(Transform parts, Transform land, Places places, PlayerJoinManager joinManager, GameObject hud, GameObject[] weather, Transform camera)
+        static CavePassage BuildCave(Transform parts, Transform land, Places places, PlayerJoinManager joinManager, GameObject hud, GameObject[] weather, Transform camera)
         {
             GameObject root = Child("Winch Cave", parts, Vector3.zero);
             GameObject inside = Child("Inside", root.transform, Vector3.zero);
             AtmosphereBuilder.Cave(inside);
             GameObject motes = Motes(camera);
 
-            var serialized = new SerializedObject(root.AddComponent<CavePassage>());
+            var passage = root.AddComponent<CavePassage>();
+            var serialized = new SerializedObject(passage);
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serialized.FindProperty("_rig").objectReferenceValue = Object.FindAnyObjectByType<SharedCameraRig>();
             serialized.FindProperty("_sun").objectReferenceValue = Object.FindAnyObjectByType<Light>();
@@ -678,6 +935,7 @@ namespace Echo.Editor
             serialized.FindProperty("_message").objectReferenceValue = WarFrontSceneBuilder.CreateCaption(hud.transform, "Cave Message", 1f, -150f);
             serialized.FindProperty("_name").stringValue = "The Winch Cave";
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return passage;
         }
 
         // ---- Who is in the way -------------------------------------------------------------------------------------
@@ -686,12 +944,14 @@ namespace Echo.Editor
         /// The guards along the road: first those who are always there, then those who join them while two play. The last two groups
         /// stay away until two players work the winch; those are returned.
         /// </summary>
-        static GuardPost[] PostGuards(Transform guards, PlayerJoinManager joinManager)
+        static GuardPost[] PostGuards(Transform guards, PlayerJoinManager joinManager, out GuardPost winchHallGuard, out GuardPost yardGuard)
         {
             // Ramkins where there is snow to run on, Wayguards where there is something to hold, Rimebells off to the side.
             (Enemy r, Enemy w, Enemy b) = HighmarchFoeBuilder.Load();
             var none = new (Enemy, float, float, float)[0];
             var onCall = new List<GuardPost>();
+            winchHallGuard = null;
+            yardGuard = null;
             foreach ((string name, (Enemy prefab, float x, float z, float yaw)[] always, (Enemy prefab, float x, float z, float yaw)[] forTwo, bool called) in new (string, (Enemy, float, float, float)[], (Enemy, float, float, float)[], bool)[]
             {
                 ("Camp", new[] { (r, 17.6f, -20.6f, 90f), (r, 11.2f, -22.8f, 60f), (w, 11.4f, -16.6f, 120f), (b, 15.4f, -25.2f, 45f) },
@@ -711,6 +971,15 @@ namespace Echo.Editor
             })
             {
                 GuardPost post = PostGuard(name, guards, joinManager, always, forTwo, called, OnLand);
+                if (name == "Winch Hall")
+                {
+                    winchHallGuard = post;
+                }
+                else if (name == "Yard")
+                {
+                    yardGuard = post;
+                }
+
                 if (called)
                 {
                     onCall.Add(post);

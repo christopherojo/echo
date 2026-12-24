@@ -19,6 +19,12 @@ namespace Echo.World
         [Tooltip("How long the broken piece is seen falling (s).")]
         [Min(0f)] public float BoardFallTime = 1.2f;
 
+        [Tooltip("When enabled, stepping onto a weak board starts a one-shot countdown that drops it even if the player steps off.")]
+        public bool OneShotTrigger = false;
+
+        [Tooltip("Countdown duration before a triggered one-shot board drops (s).")]
+        [Min(0.05f)] public float OneShotDropTime = 0.5f;
+
         [Header("Falling off a bridge")]
         [Tooltip("Health lost by falling through or off a bridge.")]
         [Min(0f)] public float BridgeFallDamage = 12f;

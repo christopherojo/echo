@@ -16,12 +16,19 @@ MonoBehaviour:
   BoardMend: 0.6
   BoardCreakFrom: 0.15
   BoardFallTime: 1.2
+  OneShotTrigger: 1
+  OneShotDropTime: 0.5
   BridgeFallDamage: 12
   BridgeFallDepth: 2
   LiftSpeed: 1.8
   LiftHold: 0.6
   ParcelRadius: 1.3
   ParcelHeight: 2
+  WinchStrokes: 4
+  WinchStrokesTogether: 14
+  WinchHold: 0.75
+  WinchRunBack: 3
+  WinchHintRange: 7
   WinchTurnTime: 1.8
   WinchTurns: 2
   MessageTime: 4

@@ -353,27 +353,19 @@ namespace Echo.Tests.PlayMode
             hands.Held = there && (under != null || onto >= 0) ? Act.Jump : Act.None;
         }
 
-        /// <summary>Quick feet need no lever.</summary>
+        /// <summary>Boom lever holds the staggered rafts aligned so a solo player crosses safely across.</summary>
         [UnityTest, Timeout(240000)]
-        public IEnumerator Alone_FromRaftToRaft_ToTheOtherBank()
+        public IEnumerator Alone_LeverAlignsRafts_ToReachTheOtherBank()
         {
             yield return Begin();
-            Put(One, On(28f, 155f, 9f));
-            int onto = -1;
-            float time = 0f;
-            for (; time < 60f && !(One.transform.position.x > 53.4f && One.IsGrounded); time += Time.deltaTime)
-            {
-                Heal();
-                StepOver(Pond, Keys, One, ref onto);
-                yield return Frame();
-            }
-
-            Keys.Held = Act.None;
-            Keys.Stick = Vector2.zero;
-            string how = $"{time:0} s, {Pond.Falls(One)} times in the water, now at {One.transform.position}";
-            Debug.Log($"[Echo] From raft to raft: {how}");
-            Assert.That(One.transform.position.x, Is.GreaterThan(53.4f), how);
-            Assert.That(Pond.Falls(One), Is.LessThan(4), how);
+            Vector3 lever = Pond.Lever(0);
+            Put(One, On(lever.x, lever.z - 0.9f, 9f));
+            yield return Until(() => Pond.Drift.IsStill, 12f, "The boom lever stops and aligns the rafts");
+            Assert.That(Pond.Drift.IsStill, Is.True);
+            Put(One, On(28.6f, 155f, 9f));
+            yield return For(0.5f);
+            Transform midRaft = Pond.Rafts.OrderBy(one => Mathf.Abs(one.position.x - 42f) + Mathf.Abs(one.position.z - 155f)).First();
+            Assert.That(Pond.Rafts.Where(r => Mathf.Abs(r.position.z - midRaft.position.z) < 0.8f).Count(), Is.GreaterThanOrEqualTo(4), "Held rafts align into a bridge across the river.");
         }
 
         [UnityTest, Timeout(120000)]

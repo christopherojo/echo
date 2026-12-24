@@ -35,8 +35,10 @@ namespace Echo.World
         [SerializeField] float _tapBearing = 90f;
         [SerializeField] float[] _mouldBearings = new float[0];
 
-        [Tooltip("Which of them the hub wants.")]
+        [Tooltip("Which of them the hub wants (used when randomize is off).")]
         [SerializeField] int _right;
+        [SerializeField] bool _randomizeMould = true;
+        [SerializeField] int[] _mouldSpokes = new int[0];
         [SerializeField] Transform _arm;
         [SerializeField] Transform _ladle;
 
@@ -58,11 +60,20 @@ namespace Echo.World
         readonly HashSet<Enemy> _crushed = new HashSet<Enemy>();
         readonly List<Enemy> _near = new List<Enemy>();
         Renderer[][] _beds;
+        Renderer[] _ladleRenderers;
+        Renderer[] _metalRenderers;
         float[] _heat;
         MaterialPropertyBlock _block;
+        MaterialPropertyBlock _ladleBlock;
+        MaterialPropertyBlock _metalBlock;
+        Transform _tapBeacon;
+        Transform _mouldBeacon;
+        SmallLight _ladleGlow;
         float _sinceSearch;
+        float _sparkTimer;
 
         public LadleRing Ring { get; private set; }
+        public int RequiredSpokes => _mouldSpokes != null && _right >= 0 && _right < _mouldSpokes.Length ? _mouldSpokes[_right] : 5;
 
         /// <summary>Players and enemies the ladle has struck.</summary>
         public int Struck { get; private set; }
@@ -80,8 +91,15 @@ namespace Echo.World
 
         void Awake()
         {
+            if (_randomizeMould && _moulds.Length > 0)
+            {
+                _right = Random.Range(0, _moulds.Length);
+            }
+
             Ring = new LadleRing(_config, _tapBearing, _mouldBearings, _right);
             _block = new MaterialPropertyBlock();
+            _ladleBlock = new MaterialPropertyBlock();
+            _metalBlock = new MaterialPropertyBlock();
             _heat = new float[_moulds.Length];
             _beds = new Renderer[_moulds.Length][];
             for (int i = 0; i < _moulds.Length; i++)
@@ -89,7 +107,59 @@ namespace Echo.World
                 _beds[i] = _moulds[i].GetComponentsInChildren<Renderer>();
             }
 
+            _ladleRenderers = _ladle != null ? _ladle.GetComponentsInChildren<Renderer>() : new Renderer[0];
+            _metalRenderers = _metal != null ? _metal.GetComponentsInChildren<Renderer>() : new Renderer[0];
+
+            BuildCues();
             Present();
+        }
+
+        void BuildCues()
+        {
+            Shader glow = Shader.Find("Echo/Glow") ?? Shader.Find("Unlit/Color");
+            Material cueMat = new Material(glow) { name = "LadleCueGlow" };
+            if (cueMat.HasProperty("_BaseColor"))
+            {
+                cueMat.SetColor("_BaseColor", new Color(1f, 0.7f, 0.2f, 0.72f));
+            }
+            if (cueMat.HasProperty("_Strength"))
+            {
+                cueMat.SetFloat("_Strength", 1.85f);
+            }
+            if (cueMat.HasProperty("_Alpha"))
+            {
+                cueMat.SetFloat("_Alpha", 0.72f);
+            }
+
+            _tapBeacon = MakeCueRing("Tap Cue", At(_tapBearing), cueMat);
+            if (_right >= 0 && _right < _mouldBearings.Length)
+            {
+                _mouldBeacon = MakeCueRing("Required Mould Cue", At(_mouldBearings[_right]), cueMat);
+            }
+
+            if (_ladle != null)
+            {
+                var lightGo = new GameObject("Molten Bucket Light");
+                lightGo.transform.SetParent(_ladle, false);
+                lightGo.transform.localPosition = Vector3.up * 2.5f;
+                _ladleGlow = lightGo.AddComponent<SmallLight>();
+                _ladleGlow.Glow = 0f;
+            }
+        }
+
+        Transform MakeCueRing(string name, Vector3 at, Material mat)
+        {
+            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = name;
+            Destroy(ring.GetComponent<Collider>());
+            ring.transform.SetParent(transform, false);
+            ring.transform.position = at + Vector3.up * 0.14f;
+            ring.transform.localScale = new Vector3(2.8f, 0.025f, 2.8f);
+            var r = ring.GetComponent<Renderer>();
+            r.sharedMaterial = mat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            return ring.transform;
         }
 
         public Vector3 At(float bearing) =>
@@ -128,23 +198,24 @@ namespace Echo.World
             {
                 case LadleEvent.Filled:
                     _calls[1].Call();
+                    _notes.Say($"Molten full! Push it over the {RequiredSpokes}-spoke mould.", 4f);
                     break;
                 case LadleEvent.Tips:
                     CameraShake.Add(0.2f);
                     break;
                 case LadleEvent.Poured:
                     _calls[2].Call();
-                    _notes.Say("Half full. Once more.");
+                    _notes.Say($"Half full. Refill under the tap, then pour into {RequiredSpokes} spokes again.", 4.5f);
                     break;
                 case LadleEvent.Spoiled:
                     CameraShake.Add(0.5f);
                     ShardBurst.Spawn(_debrisMaterial, LadleAt + Vector3.up * 0.4f, Vector3.up, Heat, Iron, 40, 8f, 0.24f);
-                    _notes.Say("The wrong wheel. The hoist's hub wants five spokes.", 5f);
+                    _notes.Say($"Wrong wheel! The hoist's hub wants {RequiredSpokes} spokes.", 5f);
                     _spoiled.Call();
                     break;
                 case LadleEvent.Cast:
                     CameraShake.Add(0.6f);
-                    _notes.Say("It is cast. Follow the gear!", 5f);
+                    _notes.Say($"The {RequiredSpokes}-spoke gear is cast! Follow it!", 5f);
                     _gear.Release(At(_mouldBearings[_right]));
                     break;
             }
@@ -230,8 +301,58 @@ namespace Echo.World
             Quaternion turn = Quaternion.Euler(0f, 90f - Ring.Bearing, 0f);
             _arm.rotation = turn;
             _ladle.SetPositionAndRotation(LadleAt, turn);
-            _metal.SetActive(Ring.Metal > 0.02f);
-            _metal.transform.localPosition = Vector3.down * ((1f - Ring.Metal) * 0.7f);
+            float fill = Ring.Metal;
+            bool full = fill >= 0.96f;
+            _metal.SetActive(fill > 0.02f);
+            // Overflow slightly above the brim when molten-full so empty vs. full is unmistakable at a glance.
+            _metal.transform.localPosition = Vector3.down * ((1f - fill) * 0.7f) + Vector3.up * (full ? 0.14f : 0f);
+            _metal.transform.localScale = full ? new Vector3(1.12f, 1.18f, 1.12f) : Vector3.one;
+
+            Color metalGlow = Color.Lerp(Heat, new Color(1f, 0.92f, 0.35f), fill);
+            metalGlow.a = Mathf.Lerp(0.45f, 0.95f, fill);
+            _metalBlock.SetColor(FlashColorId, metalGlow);
+            for (int i = 0; i < _metalRenderers.Length; i++)
+            {
+                _metalRenderers[i].SetPropertyBlock(_metalBlock);
+            }
+
+            Color bucketTint = fill > 0.05f ? new Color(1f, 0.56f, 0.14f, fill * 0.55f) : new Color(0.08f, 0.08f, 0.1f, 0.45f);
+            _ladleBlock.SetColor(FlashColorId, bucketTint);
+            for (int i = 0; i < _ladleRenderers.Length; i++)
+            {
+                if (_ladleRenderers[i] != null && !_ladleRenderers[i].transform.IsChildOf(_metal.transform))
+                {
+                    _ladleRenderers[i].SetPropertyBlock(_ladleBlock);
+                }
+            }
+
+            if (_ladleGlow != null)
+            {
+                _ladleGlow.Glow = fill > 0.05f ? Mathf.Lerp(0.6f, 2.6f, fill) : 0f;
+            }
+
+            float pulse = 2.65f + 0.45f * Mathf.Sin(Time.time * 4.2f);
+            if (_tapBeacon != null)
+            {
+                bool showTap = !Ring.IsCast && fill < 0.95f;
+                _tapBeacon.gameObject.SetActive(showTap);
+                _tapBeacon.localScale = new Vector3(pulse, 0.025f, pulse);
+            }
+
+            if (_mouldBeacon != null)
+            {
+                bool showMould = !Ring.IsCast;
+                _mouldBeacon.gameObject.SetActive(showMould);
+                float mp = fill >= 0.95f ? 3.1f + 0.6f * Mathf.Sin(Time.time * 6f) : 2.3f + 0.25f * Mathf.Sin(Time.time * 2.5f);
+                _mouldBeacon.localScale = new Vector3(mp, 0.025f, mp);
+            }
+
+            if (fill >= 0.95f && (_sparkTimer -= Time.deltaTime) <= 0f)
+            {
+                _sparkTimer = 0.22f;
+                ShardBurst.Spawn(_debrisMaterial, LadleAt + Vector3.up * 2.5f, Vector3.up, new Color(1f, 0.92f, 0.35f), Heat, 3, 2.8f, 0.09f);
+            }
+
             bool pours = Ring.PouringInto >= 0;
             _stream.gameObject.SetActive(Ring.IsFilling || pours);
             if (Ring.IsFilling)
@@ -250,13 +371,15 @@ namespace Echo.World
             _stream.localScale = new Vector3(width, (top.y - bottom.y) / 2f, width);
         }
 
-        /// <summary>A mould glows with what is in it.</summary>
+        /// <summary>The required mould always pulses softly in molten gold so players immediately spot it.</summary>
         void Warm(float dt)
         {
             for (int i = 0; i < _heat.Length; i++)
             {
-                float metal = i == _right && !Ring.IsCast ? 0.75f * Ring.Poured / Ring.Needed : 0f;
-                _heat[i] = Mathf.MoveTowards(_heat[i], Ring.PouringInto == i ? 1f : metal, dt * 0.8f);
+                float target = i == _right && !Ring.IsCast
+                    ? Mathf.Max(0.32f + 0.22f * Mathf.Sin(Time.time * 3.2f), 0.8f * Ring.Poured / Ring.Needed)
+                    : 0f;
+                _heat[i] = Mathf.MoveTowards(_heat[i], Ring.PouringInto == i ? 1f : target, dt * 0.9f);
                 Color heat = Heat;
                 heat.a = _heat[i] * 0.9f;
                 _block.SetColor(FlashColorId, heat);

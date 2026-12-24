@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Session;
 using UnityEngine;
@@ -21,18 +22,20 @@ namespace Echo.Bosses
         [SerializeField] GameObject _lump;
         [SerializeField] Material _debrisMaterial;
 
-        const float LumpEvery = 1.35f, RiseTime = 0.9f;
+        const float LumpEvery = 1.35f, DropTime = 0.72f, DropHeight = 20f;
 
         static readonly Color Stone = new Color(0.55f, 0.52f, 0.6f);
         static readonly Color StoneLit = new Color(0.8f, 0.78f, 0.88f);
         static readonly Color Violet = new Color(0.66f, 0.42f, 1f);
 
         readonly List<Transform[]> _fronts = new List<Transform[]>();
-        float[] _risen;
+        float[] _dropped;
+        bool[] _landed;
 
         void Awake()
         {
-            _risen = new float[_walls.Length];
+            _dropped = new float[_walls.Length];
+            _landed = new bool[_walls.Length];
             _lump.SetActive(false);
         }
 
@@ -55,7 +58,8 @@ namespace Echo.Bosses
             for (int i = 0; i < _walls.Length; i++)
             {
                 Set(i, true);
-                _risen[i] = 1f;
+                _dropped[i] = 1f;
+                _landed[i] = true;
                 Stand(i);
             }
         }
@@ -87,22 +91,29 @@ namespace Echo.Bosses
                     if (!_walls[i].activeSelf)
                     {
                         Set(i, true);
-                        _risen[i] = 0f;
-                        ShardBurst.Spawn(_debrisMaterial, _walls[i].transform.position + Vector3.up * 0.3f, Vector3.up, Violet, Color.white, 16, 4f, 0.2f);
+                        _dropped[i] = -i * 0.14f; // stagger boulders falling from the sky
+                        _landed[i] = false;
+                        Stand(i);
+                        ShardBurst.Spawn(_debrisMaterial, _walls[i].transform.position + Vector3.up * 0.3f, Vector3.up, Violet, Color.white, 12, 4f, 0.18f);
                     }
                 }
             }
         }
 
-        /// <summary>A wall that is standing up again comes out of its own rubble.</summary>
+        /// <summary>A cover boulder drops visibly from the sky onto the arena with impact debris on landing.</summary>
         void Stand(int wall)
         {
-            float up = Mathf.SmoothStep(0f, 1f, _risen[wall]);
+            float clamped = Mathf.Clamp01(_dropped[wall]);
+            float fall = 1f - clamped * clamped;
             Transform stones = _walls[wall].transform;
-            stones.localScale = new Vector3(1f, Mathf.Max(0.02f, up), 1f);
-            if (_risen[wall] < 1f)
+            stones.localScale = Vector3.one;
+            stones.position = new Vector3(stones.position.x, _ram.Floor + DropHeight * fall, stones.position.z);
+            if (!_landed[wall] && clamped >= 1f)
             {
-                stones.position = new Vector3(stones.position.x, _ram.Floor + 0.05f * Mathf.Sin(Time.time * 60f) * (1f - up), stones.position.z);
+                _landed[wall] = true;
+                CameraShake.Add(0.32f);
+                ShardBurst.Spawn(_debrisMaterial, stones.position + Vector3.up * 0.5f, Vector3.up, Stone, StoneLit, 16, 6f, 0.28f);
+                _ram.Dust.Ring(stones.position, 2.8f, 22, 0.55f);
             }
         }
 
@@ -115,9 +126,9 @@ namespace Echo.Bosses
 
             for (int i = 0; i < _walls.Length; i++)
             {
-                if (_risen[i] < 1f)
+                if (!_landed[i])
                 {
-                    _risen[i] = Mathf.MoveTowards(_risen[i], 1f, Time.deltaTime / RiseTime);
+                    _dropped[i] += Time.deltaTime / DropTime;
                     Stand(i);
                 }
             }
@@ -135,7 +146,7 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>While the Ram stands on the slope, snow already streams across the court the way the avalanche will come.</summary>
+        /// <summary>While the Ram stomps on the north perch, snow streams downhill (north to south) across the court.</summary>
         void Warn()
         {
             if (_ram.Brain.Phase != RamPhase.Above)
@@ -146,8 +157,8 @@ namespace Echo.Bosses
             RamCourt court = _ram.Court;
             for (int i = 0; i < 2; i++)
             {
-                var from = new Vector3(court.Middle.x + Random.Range(-1f, 1f) * court.Radius, _ram.Floor + Random.Range(0.1f, 0.5f), court.Middle.y - court.Radius * Random.Range(0.6f, 1f));
-                _ram.Dust.Throw(from, from + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0f, 0.3f), Random.Range(4f, 9f)), 0.3f, 1f);
+                var from = new Vector3(court.Middle.x + Random.Range(-1f, 1f) * court.Radius, _ram.Floor + Random.Range(0.2f, 0.9f), court.Middle.y + court.Radius * Random.Range(0.65f, 1f));
+                _ram.Dust.Throw(from, from + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(-0.2f, 0.2f), Random.Range(-9f, -4f)), 0.32f, 1f);
             }
         }
 
@@ -164,20 +175,21 @@ namespace Echo.Bosses
             return lumps;
         }
 
-        /// <summary>One lump beside the other along the front; behind a standing wall there is none.</summary>
+        /// <summary>One lump beside the other along the front, tumbling downhill from north to south; sheltered on the south side of a boulder.</summary>
         void Roll(Transform[] lumps, float front)
         {
             RamCourt court = _ram.Court;
-            float past = front - (court.Middle.y + court.Radius);
+            float northEdge = court.Middle.y + court.Radius;
+            float southEdge = court.Middle.y - court.Radius;
             for (int i = 0; i < lumps.Length; i++)
             {
                 bool there = !float.IsNaN(front);
                 float x = court.Middle.x + (i - (lumps.Length - 1) * 0.5f) * LumpEvery;
                 float ragged = 0.55f * Mathf.Sin(i * 2.3f) + 0.35f * Mathf.Sin(i * 1.1f + front * 0.7f);
-                float z = front - 1.3f + ragged;
+                float z = front + 1.3f + ragged;
                 if (there)
                 {
-                    there = court.Shelter(new Vector2(x, front - 0.6f), _ram.Config.LeeDepth, 0.4f) < 0;
+                    there = court.Shelter(new Vector2(x, front + 0.6f), _ram.Config.LeeDepth, 0.4f, fromNorth: true) < 0;
                 }
 
                 if (lumps[i].gameObject.activeSelf != there)
@@ -190,17 +202,17 @@ namespace Echo.Bosses
                     continue;
                 }
 
-                // It comes up out of the cloud, crosses the floor and climbs the slope behind.
-                float below = Mathf.Max(0f, court.Middle.y - court.Radius - front) * 1.6f;
-                float climbs = Mathf.Max(0f, past - 1f) * 0.75f;
+                // Tumbles down the north mountain slope, sweeps across the floor, and drops off the south edge.
+                float climbs = Mathf.Max(0f, front - northEdge + 1f) * 0.75f;
+                float below = Mathf.Max(0f, southEdge - front) * 1.5f;
                 float size = 1f + 0.22f * Mathf.Sin(i * 3.7f);
                 float tumble = Mathf.Repeat(front * 0.9f + i * 0.37f, 1f);
-                lumps[i].SetPositionAndRotation(new Vector3(x, _ram.Floor - below + climbs + 0.18f * Mathf.Abs(Mathf.Sin(tumble * Mathf.PI)), z), Quaternion.Euler(14f * Mathf.Sin(tumble * 6.28f), 12f * Mathf.Sin(i * 5f), 9f * Mathf.Sin(tumble * 6.28f + i)));
+                lumps[i].SetPositionAndRotation(new Vector3(x, _ram.Floor + climbs - below + 0.18f * Mathf.Abs(Mathf.Sin(tumble * Mathf.PI)), z), Quaternion.Euler(-14f * Mathf.Sin(tumble * 6.28f), 12f * Mathf.Sin(i * 5f), 9f * Mathf.Sin(tumble * 6.28f + i)));
                 lumps[i].localScale = Vector3.one * size;
                 if (Random.value < Time.deltaTime * 9f)
                 {
                     Vector3 at = lumps[i].position + Vector3.up * Random.Range(0.4f, 1.8f);
-                    _ram.Dust.Throw(at, at + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.2f, 1f), Random.Range(1.5f, 3.5f)), 0.6f, 0.7f);
+                    _ram.Dust.Throw(at, at + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(0.2f, 1f), Random.Range(-3.5f, -1.5f)), 0.6f, 0.7f);
                 }
             }
         }

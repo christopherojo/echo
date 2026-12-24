@@ -51,11 +51,17 @@ namespace Echo.World
         [SerializeField] Material _debrisMaterial;
         [SerializeField] MirrorView _mirror;
 
+        static readonly int CoverId = Shader.PropertyToID("_Cover");
+        static readonly int MirrorId = Shader.PropertyToID("_Mirror");
+        static readonly Rect BasinArea = Rect.MinMaxRect(-42f, 54f, 16f, 94f);
+
         readonly Dictionary<PlayerController, Vector3> _firm = new Dictionary<PlayerController, Vector3>(), _dry = new Dictionary<PlayerController, Vector3>();
         readonly Dictionary<PlayerController, int> _falls = new Dictionary<PlayerController, int>();
         bool[] _held;
         float[] _dip;
         DustCloud _spray;
+        Material _waterMat;
+        float _shownCover = 0.56f;
         float _sinceCheck;
 
         public LagoonWork Work { get; private set; }
@@ -74,6 +80,23 @@ namespace Echo.World
             _held = new bool[_wheels.Length];
             _dip = new float[_floats.Length];
             _spray = new DustCloud(transform, _debrisMaterial, Spray, SprayShade, 500);
+            if (_afloat != null && _afloat.Length > 0 && _afloat[0] != null)
+            {
+                Renderer r = _afloat[0].GetComponentInChildren<Renderer>();
+                if (r != null)
+                {
+                    _waterMat = r.material;
+                    if (_waterMat.HasProperty(MirrorId))
+                    {
+                        _waterMat.SetFloat(MirrorId, 0f);
+                    }
+                    if (_waterMat.HasProperty(CoverId))
+                    {
+                        _waterMat.SetFloat(CoverId, _shownCover);
+                    }
+                }
+            }
+
             Settle();
         }
 
@@ -151,9 +174,24 @@ namespace Echo.World
             }
 
             Load(dt, players);
+            UpdateBasinClarity(dt, players);
             Settle();
             Take(players);
             Drown(dt);
+        }
+
+        /// <summary>Smoothly clears the central submerged basin water so walkable stone routes show unmistakably.</summary>
+        void UpdateBasinClarity(float dt, IReadOnlyList<PlayerController> players)
+        {
+            if (_waterMat == null || !_waterMat.HasProperty(CoverId))
+            {
+                return;
+            }
+
+            bool nearOrInBasin = PartyFight.Anyone(players, at => BasinArea.Contains(new Vector2(at.x, at.z)));
+            float wanted = nearOrInBasin ? 0.22f : Work.Level < 0.35f ? 0.42f : 0.62f;
+            _shownCover = Mathf.MoveTowards(_shownCover, wanted, dt * 1.1f);
+            _waterMat.SetFloat(CoverId, _shownCover);
         }
 
         /// <summary>A float goes down a little under whoever stands on it.</summary>

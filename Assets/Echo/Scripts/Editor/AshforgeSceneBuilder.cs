@@ -127,7 +127,7 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), ++order);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-44.4f, 143.4f, -39.6f, 147f), Echo.Menus.SceneNames.Fenlight, null,
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-44.4f, 146.0f, -39.6f, 153.2f), Echo.Menus.SceneNames.Fenlight, null,
                 travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/FenlightTravel.asset", "Fenlight/", "Fenlight"));
 
             Transform guards = new GameObject("Ashforge Guards").transform;
@@ -136,6 +136,8 @@ namespace Echo.Editor
             var silent = new SerializedObject(notes);
             silent.FindProperty("_ground").objectReferenceValue = court;
             silent.ApplyModifiedPropertiesWithoutUndo();
+            BuildDarkTunnel(null, "Fenlight Exit Tunnel", new Vector3(-42f, 23.6f, 145.4f), width: 5.2f, height: 5.6f, length: 9.5f,
+                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/AF_ground.mat"), $"{Folder}/AF_ExitTunnel.asset");
 
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplyForge();
@@ -308,8 +310,10 @@ namespace Echo.Editor
             var config = ArenaSceneBuilder.LoadOrCreateAsset<AshforgeConfig>("Assets/Echo/Config/Ashforge.asset");
             Transform works = new GameObject("Works").transform;
             StageNotes notes = BuildNotes(places, works, joinManager, hud);
-            HandWheel pressure = BuildWheel("Quay Main", QuayWheel, works, joinManager, config, notes, "Water runs up to the valves. The channels stay hard longer.");
-            HandWheel weight = BuildWheel("Counterweight", SmithyWheel, works, joinManager, config, notes, "A weight hangs on the hoist's chain. It will not drag so much.");
+            HandWheel pressure = BuildWheel("Quay Main", QuayWheel, works, joinManager, config, notes,
+                "Water runs up to the valves. The channels stay hard longer.", new Vector3(34f, 2f, 44f));
+            HandWheel weight = BuildWheel("Counterweight", SmithyWheel, works, joinManager, config, notes,
+                "A weight hangs on the hoist's chain. It will not drag so much.", new Vector3(-22.9f, 5.5f, 46.6f));
             BuildSlag(places, works, joinManager, config, notes, pressure);
             GuardPost[] called = PostGuards(guards, joinManager);
             PressWalk presses = BuildPresses(places, works, joinManager, config);
@@ -368,19 +372,26 @@ namespace Echo.Editor
             return wheel.transform;
         }
 
-        static HandWheel BuildWheel(string name, Vector3 at, Transform works, PlayerJoinManager joinManager, AshforgeConfig config, StageNotes notes, string words)
+        static HandWheel BuildWheel(string name, Vector3 at, Transform works, PlayerJoinManager joinManager, AshforgeConfig config, StageNotes notes, string words, Vector3 focusTarget = default)
         {
             GameObject root = Child(name, works, at);
-            return Handle(root, StandValve(root.transform), joinManager, config, notes, words);
+            return Handle(root, StandValve(root.transform), joinManager, config, notes, words, focusTarget);
         }
 
-        static HandWheel Handle(GameObject root, Transform wheel, PlayerJoinManager joinManager, AshforgeConfig config, StageNotes notes, string words)
+        static HandWheel Handle(GameObject root, Transform wheel, PlayerJoinManager joinManager, AshforgeConfig config, StageNotes notes, string words, Vector3 focusTarget = default)
         {
             var hand = root.AddComponent<HandWheel>();
             var serialized = new SerializedObject(hand);
             Wire(serialized, joinManager, config, notes);
             serialized.FindProperty("_wheel").objectReferenceValue = wheel;
             serialized.FindProperty("_words").stringValue = words;
+            if (focusTarget != default)
+            {
+                serialized.FindProperty("_hasFocusTarget").boolValue = true;
+                serialized.FindProperty("_focusTarget").vector3Value = focusTarget;
+                serialized.FindProperty("_focusDuration").floatValue = 1.3f;
+            }
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return hand;
         }
@@ -389,6 +400,7 @@ namespace Echo.Editor
         {
             GameObject root = Child("Slag Field", works, Vector3.zero);
             var wheels = new List<Object>();
+            var lavaMains = new List<Object>();
             HandWheel main = null;
             for (int i = 0; i < places.valves.Length; i++)
             {
@@ -397,9 +409,38 @@ namespace Echo.Editor
                 wheels.Add(wheel);
                 if (i == SideStation)
                 {
-                    main = Handle(valve, wheel, joinManager, config, notes, "The main is open. The channels will not melt again.");
+                    main = Handle(valve, wheel, joinManager, config, notes, "The main is open. The channels will not melt again.", new Vector3(45f, 2f, 42f));
                 }
             }
+
+            // Animated rising/falling molten main pillars around the slag pool (vertex red=0.04 keeps them bright molten, green=0.95 animates flow!).
+            Material molten = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/AF_molten.mat");
+            Mesh moltenPillarMesh = StreamMesh();
+            Vector3[] mainSpots =
+            {
+                new Vector3(40f, 0.1f, 31f), new Vector3(48f, 0.1f, 36f),
+                new Vector3(33f, 0.1f, 52f), new Vector3(60f, 0.1f, 34f),
+            };
+            for (int m = 0; m < mainSpots.Length; m++)
+            {
+                GameObject pillar = new GameObject($"Lava Main {m + 1}");
+                pillar.transform.SetParent(root.transform, false);
+                pillar.transform.position = mainSpots[m];
+                pillar.transform.localScale = new Vector3(2.1f, 1.4f, 2.1f);
+                pillar.AddComponent<MeshFilter>().sharedMesh = moltenPillarMesh;
+                var mr = pillar.AddComponent<MeshRenderer>();
+                if (molten != null)
+                {
+                    mr.sharedMaterial = molten;
+                }
+
+                mr.shadowCastingMode = ShadowCastingMode.Off;
+                lavaMains.Add(pillar.transform);
+            }
+
+            // Place Golden Hares across Ashforge; the 3rd hare sits on Main Stone as the bottom-main Easter Egg!
+            List<GoldenHare> hares = GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Ashforge, joinManager);
+            GameObject secretReward = hares.Count >= 3 ? hares[2].gameObject : null;
 
             var crusts = new List<Object>();
             for (int i = 0; i < places.channels.Length; i++)
@@ -416,10 +457,16 @@ namespace Echo.Editor
 
             var field = root.AddComponent<SlagField>();
             var serialized = new SerializedObject(field);
-            Wire(serialized, joinManager, config);
+            Wire(serialized, joinManager, config, notes);
             Fill(serialized.FindProperty("_wheels"), wheels);
             Fill(serialized.FindProperty("_channels"), places.channels.Length, (item, i) => item.vector2IntValue = new Vector2Int(places.channels[i].from, places.channels[i].to));
             Fill(serialized.FindProperty("_crusts"), crusts);
+            Fill(serialized.FindProperty("_lavaMains"), lavaMains);
+            if (secretReward != null)
+            {
+                serialized.FindProperty("_bottomMainReward").objectReferenceValue = secretReward;
+            }
+
             serialized.FindProperty("_pressure").objectReferenceValue = pressure;
             serialized.FindProperty("_main").objectReferenceValue = main;
             serialized.FindProperty("_area").rectValue = Lake;
@@ -484,7 +531,9 @@ namespace Echo.Editor
             serialized.FindProperty("_radius").floatValue = RingRadius;
             serialized.FindProperty("_tapBearing").floatValue = Tap;
             Fill(serialized.FindProperty("_mouldBearings"), places.moulds.Length, (item, i) => item.floatValue = places.moulds[i].bearing);
+            Fill(serialized.FindProperty("_mouldSpokes"), places.moulds.Length, (item, i) => item.intValue = places.moulds[i].spokes);
             serialized.FindProperty("_right").intValue = Array.FindIndex(places.moulds, place => place.spokes == 5);
+            serialized.FindProperty("_randomizeMould").boolValue = true;
             serialized.FindProperty("_arm").objectReferenceValue = arm.transform;
             serialized.FindProperty("_ladle").objectReferenceValue = ladle.transform;
             serialized.FindProperty("_metal").objectReferenceValue = metal;
@@ -575,8 +624,12 @@ namespace Echo.Editor
             floor.size = new Vector3(wide, 0.5f, deep);
             sled.AddComponent<Rigidbody>().isKinematic = true;
 
-            // Nothing to be seen: whoever walks there simply gets no further.
-            GameObject Wall(string name, Vector3 at, params (Vector3 centre, Vector3 size)[] walls)
+            // Visible stylized iron safety bars & solid under-hoist curb (eliminates invisible fake-wall feel near hoist).
+            Material paintedMat = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/AF_painted.mat");
+            Material glowMat = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/AF_light.mat");
+            Mesh barMesh = CreateVertexColoredBox("HoistBarMesh", new Color(0.24f, 0.19f, 0.19f), $"{Folder}/AF_HoistBar.asset");
+
+            GameObject Wall(string name, Vector3 at, bool showRail, params (Vector3 centre, Vector3 size)[] walls)
             {
                 GameObject wall = Child(name, root.transform, at);
                 foreach ((Vector3 centre, Vector3 size) in walls)
@@ -584,13 +637,62 @@ namespace Echo.Editor
                     var box = wall.AddComponent<BoxCollider>();
                     box.center = centre + Vector3.up * (high / 2f);
                     box.size = new Vector3(size.x, high, size.z);
+                    if (showRail)
+                    {
+                        bool alongX = size.x > size.z;
+                        GameObject bar = new GameObject("Safety Bar");
+                        bar.transform.SetParent(wall.transform, false);
+                        bar.transform.localPosition = centre + Vector3.up * 0.72f;
+                        bar.transform.localScale = new Vector3(alongX ? wide - 0.35f : 0.11f, 0.12f, alongX ? 0.11f : deep - 0.35f);
+                        bar.AddComponent<MeshFilter>().sharedMesh = barMesh;
+                        var mr = bar.AddComponent<MeshRenderer>();
+                        if (paintedMat != null) mr.sharedMaterial = paintedMat;
+                        mr.shadowCastingMode = ShadowCastingMode.Off;
+                    }
                 }
 
                 return wall;
             }
 
+            // Solid base skirt under the lower hoist dock so players never walk underneath the sled rails (07_ashforge_hoist_air_suspension.jpg).
+            GameObject underSkirt = new GameObject("Hoist Under-Dock Blocker");
+            underSkirt.transform.SetParent(root.transform, false);
+            underSkirt.transform.position = below + Vector3.down * 1.6f;
+            var skirtCol = underSkirt.AddComponent<BoxCollider>();
+            skirtCol.size = new Vector3(wide + 0.2f, 3.0f, deep + 0.2f);
+
+            // Stylized iron lantern posts flanking the entry ramp onto the hoist dock.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                GameObject post = new GameObject($"Hoist Guide Post {(side < 0 ? "South" : "North")}");
+                post.transform.SetParent(root.transform, false);
+                post.transform.position = below + new Vector3(wide * 0.5f + 1.0f, 0.65f, side * (deep * 0.44f));
+                post.transform.localScale = new Vector3(0.22f, 1.3f, 0.22f);
+                post.AddComponent<MeshFilter>().sharedMesh = barMesh;
+                var pr = post.AddComponent<MeshRenderer>();
+                if (paintedMat != null) pr.sharedMaterial = paintedMat;
+                pr.shadowCastingMode = ShadowCastingMode.Off;
+
+                GameObject lamp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                lamp.name = "Lamp Top";
+                Object.DestroyImmediate(lamp.GetComponent<Collider>());
+                lamp.transform.SetParent(post.transform, false);
+                lamp.transform.localPosition = new Vector3(0f, 0.62f, 0f);
+                lamp.transform.localScale = new Vector3(1.45f, 0.28f, 1.45f);
+                var lr = lamp.GetComponent<Renderer>();
+                if (glowMat != null) lr.sharedMaterial = glowMat;
+                lr.shadowCastingMode = ShadowCastingMode.Off;
+            }
+
             (Vector3, Vector3) West = (Vector3.left * (wide / 2f + 0.2f), new Vector3(0.4f, 0f, deep + 0.8f)), East = (Vector3.right * (wide / 2f + 0.2f), new Vector3(0.4f, 0f, deep + 0.8f)),
                 South = (Vector3.back * (deep / 2f + 0.2f), new Vector3(wide + 0.8f, 0f, 0.4f)), North = (Vector3.forward * (deep / 2f + 0.2f), new Vector3(wide + 0.8f, 0f, 0.4f));
+
+            GameObject gateBelow = Wall("Gate Below", below, true, East);
+            GameObject gateAbove = Wall("Gate Above", above, true, North);
+            GameObject railsBelow = Wall("Rails Below", below, true, West, South, North);
+            GameObject railsAbove = Wall("Rails Above", above, true, West, South, East);
+            gateBelow.SetActive(false); // open at dock rest (matches Hoist.Present!)
+            railsAbove.SetActive(false);
 
             (Enemy c, Enemy h, Enemy t) = LoadFoes();
             (Enemy prefab, float share, float x, float z, bool forTwo)[] boarders =
@@ -606,10 +708,10 @@ namespace Echo.Editor
             serialized.FindProperty("_below").vector3Value = below;
             serialized.FindProperty("_above").vector3Value = above;
             serialized.FindProperty("_half").vector2Value = new Vector2(wide / 2f + 0.1f, deep / 2f + 0.1f);
-            serialized.FindProperty("_gateBelow").objectReferenceValue = Wall("Gate Below", below, East);
-            serialized.FindProperty("_gateAbove").objectReferenceValue = Wall("Gate Above", above, North);
-            serialized.FindProperty("_railsBelow").objectReferenceValue = Wall("Rails Below", below, West, South, North);
-            serialized.FindProperty("_railsAbove").objectReferenceValue = Wall("Rails Above", above, West, South, East);
+            serialized.FindProperty("_gateBelow").objectReferenceValue = gateBelow;
+            serialized.FindProperty("_gateAbove").objectReferenceValue = gateAbove;
+            serialized.FindProperty("_railsBelow").objectReferenceValue = railsBelow;
+            serialized.FindProperty("_railsAbove").objectReferenceValue = railsAbove;
             serialized.FindProperty("_counterweight").objectReferenceValue = weight;
             Fill(serialized.FindProperty("_boarders"), boarders.Length, (item, i) => item.objectReferenceValue = boarders[i].prefab);
             Fill(serialized.FindProperty("_boardAt"), boarders.Length, (item, i) => item.floatValue = boarders[i].share);

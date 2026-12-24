@@ -10,6 +10,7 @@ namespace Echo.World
     public sealed class PlankWear
     {
         readonly HighmarchConfig _config;
+        bool _triggered;
 
         public PlankWear(HighmarchConfig config)
         {
@@ -21,8 +22,11 @@ namespace Echo.World
 
         public bool IsBroken { get; private set; }
 
+        /// <summary>True once a one-shot countdown has been latched.</summary>
+        public bool IsTriggered => _triggered;
+
         /// <summary>Worn enough to shake, as a warning.</summary>
-        public bool IsCreaking => !IsBroken && Wear > 0f && Wear >= _config.BoardCreakFrom;
+        public bool IsCreaking => !IsBroken && (_triggered || (Wear > 0f && Wear >= _config.BoardCreakFrom));
 
         /// <summary>Advances the board. True on the one tick it breaks.</summary>
         /// <param name="standing">How many players stand on it.</param>
@@ -31,6 +35,24 @@ namespace Echo.World
             if (IsBroken)
             {
                 return false;
+            }
+
+            if (_config.OneShotTrigger)
+            {
+                if (standing > 0)
+                {
+                    _triggered = true;
+                }
+
+                if (!_triggered)
+                {
+                    return false;
+                }
+
+                float dropTime = Mathf.Max(0.05f, _config.OneShotDropTime);
+                Wear = Mathf.Clamp01(Wear + deltaTime / dropTime);
+                IsBroken = Wear >= 1f;
+                return IsBroken;
             }
 
             float change = standing > 0 ? standing * deltaTime / _config.BoardHold : -_config.BoardMend * deltaTime;
@@ -42,6 +64,7 @@ namespace Echo.World
         /// <summary>Whole again.</summary>
         public void Restore()
         {
+            _triggered = false;
             Wear = 0f;
             IsBroken = false;
         }

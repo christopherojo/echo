@@ -25,16 +25,90 @@ namespace Echo.World
             new Vector3(19.2f, 0f, 165f),
         };
 
+        static readonly Vector3[] WarFrontSpots =
+        {
+            new Vector3(17.5f, 0.05f, 232f),
+            new Vector3(6.5f, 0.05f, 240f),
+        };
+
+        static readonly Vector3[] SaltPansSpots =
+        {
+            new Vector3(4.5f, 6.05f, 8.5f),
+            new Vector3(-6.2f, 6.05f, 14f),
+        };
+
+        static readonly Vector3[] TideLockSpots =
+        {
+            new Vector3(8.5f, 0.05f, 348f),
+            new Vector3(15.5f, 0.05f, 351f),
+        };
+
+        static readonly Vector3[] HighmarchSpots =
+        {
+            new Vector3(51.2f, 12.5f, 60.8f), // Watch Rock overlook
+            new Vector3(-3.8f, 14.5f, 60.2f), // Frozen Tarn side nook
+            new Vector3(14.5f, -7.5f, -20.5f), // Carriers' Camp edge
+        };
+
+        static readonly Vector3[] BuriedPassSpots =
+        {
+            new Vector3(27.5f, -1.5f, 35.5f), // Hollow stone nook
+            new Vector3(15.5f, 1.2f, 47.0f), // Windbreak shoulder
+            new Vector3(29.0f, 11.4f, 101.0f), // Lee terrace corner
+        };
+
+        static readonly Vector3[] AshforgeSpots =
+        {
+            new Vector3(-16.2f, -3.2f, 13.0f), // Quay overlook
+            new Vector3(17.8f, 7.4f, 82.0f), // Smithy terrace
+            new Vector3(55.0f, 1.4f, 29.8f), // Main Stone (bottom-main secret!)
+        };
+
+        static readonly Vector3[] FenlightSpots =
+        {
+            new Vector3(-22.5f, 1.0f, 13.0f), // Boat house deck corner
+            new Vector3(-24.0f, -2.2f, 68.5f), // Submerged old road nook
+            new Vector3(16.5f, 1.0f, 95.5f), // Sluice side landing
+        };
+
+        static readonly Vector3[] GreenwoodSpots =
+        {
+            new Vector3(-10.5f, 4.5f, -10.5f), // Ridge hollow
+            new Vector3(18.0f, 2.0f, 32.0f), // Mill road overlook
+            new Vector3(53.0f, 15.0f, 193.0f), // Ringwood grove corner
+        };
+
+        static readonly Vector3[] LostValleySpots =
+        {
+            new Vector3(3.5f, 17.05f, -14.0f),
+            new Vector3(10.0f, 17.5f, -4.0f),
+        };
+
+        static readonly Vector3[] OldCapitalSpots =
+        {
+            new Vector3(7.5f, 20.85f, -14.0f),
+            new Vector3(-2.5f, 20.85f, -10.0f),
+        };
+
         static readonly Vector3[] Empty = new Vector3[0];
 
         public static IReadOnlyList<Vector3> SpotsFor(string sceneName)
         {
-            if (sceneName == SceneNames.Awakening)
+            switch (sceneName)
             {
-                return AwakeningSpots;
+                case SceneNames.Awakening: return AwakeningSpots;
+                case SceneNames.WarFront: return WarFrontSpots;
+                case SceneNames.SaltPans: return SaltPansSpots;
+                case SceneNames.TideLock: return TideLockSpots;
+                case SceneNames.Highmarch: return HighmarchSpots;
+                case SceneNames.BuriedPass: return BuriedPassSpots;
+                case SceneNames.Ashforge: return AshforgeSpots;
+                case SceneNames.Fenlight: return FenlightSpots;
+                case SceneNames.Greenwood: return GreenwoodSpots;
+                case SceneNames.LostValley: return LostValleySpots;
+                case SceneNames.OldCapital: return OldCapitalSpots;
+                default: return Empty;
             }
-
-            return Empty;
         }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]

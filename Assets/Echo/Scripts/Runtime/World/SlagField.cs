@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
@@ -10,8 +11,8 @@ namespace Echo.World
 {
     /// <summary>
     /// The lake of slag and the stations in it (<see cref="SlagWork"/>). Water from a valve turns the channels beside it to a crust
-    /// that bears, as long as somebody holds it and a little longer. Whoever goes in is put back, burnt, on the last firm ground they
-    /// stood on; enemies are gone.
+    /// that bears, as long as somebody holds it and a little longer. Lava mains animate rising and sinking slowly from the molten
+    /// pool, and permanently locking the bottom main reveals a hidden Easter Egg reward.
     /// </summary>
     public sealed class SlagField : MonoBehaviour
     {
@@ -22,10 +23,12 @@ namespace Echo.World
 
         static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static readonly Color Heat = new Color(1f, 0.42f, 0.08f);
+        static readonly Color Gold = new Color(1f, 0.84f, 0.3f);
         static readonly Color Steam = new Color(0.93f, 0.93f, 0.97f), SteamShade = new Color(0.76f, 0.74f, 0.84f);
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] AshforgeConfig _config;
+        [SerializeField] StageNotes _notes;
 
         [Tooltip("Each station's valve: its hand wheel.")]
         [SerializeField] Transform[] _wheels = new Transform[0];
@@ -33,6 +36,12 @@ namespace Echo.World
         [Tooltip("The two stations each channel joins, and its crust, with a collider along its z.")]
         [SerializeField] Vector2Int[] _channels = new Vector2Int[0];
         [SerializeField] BoxCollider[] _crusts = new BoxCollider[0];
+
+        [Tooltip("Animated molten main pillars rising and sinking slowly out of the lava lake.")]
+        [SerializeField] Transform[] _lavaMains = new Transform[0];
+
+        [Tooltip("Hidden Easter Egg reward revealed when the bottom main is permanently locked.")]
+        [SerializeField] GameObject _bottomMainReward;
 
         [Tooltip("The quay's main: the channels stay cold longer.")]
         [SerializeField] HandWheel _pressure;
@@ -47,13 +56,17 @@ namespace Echo.World
 
         readonly Dictionary<PlayerController, Vector3> _firm = new Dictionary<PlayerController, Vector3>();
         bool[] _held;
+        bool[] _focusedStation;
         Renderer[][] _shown;
         Vector3[] _rest;
+        Vector3[] _lavaMainBase;
         MaterialPropertyBlock _block;
         DustCloud _steam;
         float _sinceCheck;
+        bool _rewardRevealed;
 
         public SlagWork Work { get; private set; }
+        public bool BottomMainRewardRevealed => _rewardRevealed;
 
         /// <summary>How many it has taken, players and enemies.</summary>
         public int Falls { get; private set; }
@@ -65,9 +78,11 @@ namespace Echo.World
         {
             Work = new SlagWork(_channels, _config.ThawTime);
             _held = new bool[_wheels.Length];
+            _focusedStation = new bool[_wheels.Length];
             _block = new MaterialPropertyBlock();
             _shown = new Renderer[_crusts.Length][];
             _rest = new Vector3[_crusts.Length];
+            _lavaMainBase = new Vector3[_lavaMains.Length];
             _steam = new DustCloud(transform, _debrisMaterial, Steam, SteamShade, 700);
             for (int i = 0; i < _crusts.Length; i++)
             {
@@ -76,7 +91,58 @@ namespace Echo.World
                 _crusts[i].gameObject.SetActive(false);
             }
 
-            _main.Opened += Work.Seal;
+            for (int i = 0; i < _lavaMains.Length; i++)
+            {
+                if (_lavaMains[i] != null)
+                {
+                    _lavaMainBase[i] = _lavaMains[i].localPosition;
+                }
+            }
+
+            if (_bottomMainReward != null)
+            {
+                _bottomMainReward.SetActive(false);
+            }
+
+            _main.Opened += OnMainOpened;
+        }
+
+        void OnDestroy()
+        {
+            if (_main != null)
+            {
+                _main.Opened -= OnMainOpened;
+            }
+        }
+
+        void OnMainOpened()
+        {
+            Work.Seal();
+            if (_rewardRevealed)
+            {
+                return;
+            }
+
+            _rewardRevealed = true;
+            if (_bottomMainReward != null)
+            {
+                _bottomMainReward.SetActive(true);
+                SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _bottomMainReward.transform.position);
+                ShardBurst.Spawn(_debrisMaterial, _bottomMainReward.transform.position + Vector3.up * 0.8f, Vector3.up, Gold, Color.white, 30, 6.5f, 0.22f);
+            }
+
+            if (_notes != null)
+            {
+                _notes.Say("Secret revealed: The Bottom Main's Golden Hare!", 5f);
+            }
+
+            foreach (PlayerController p in _joinManager.Players)
+            {
+                if (p != null && !p.IsDead)
+                {
+                    p.ReceiveHeal(30f);
+                }
+            }
         }
 
         void Update()
@@ -110,6 +176,14 @@ namespace Echo.World
             foreach (int channel in Work.Cooled)
             {
                 Cover(channel, true);
+                Vector2Int pair = _channels[channel];
+                int focusOwner = _held[pair.x] ? pair.x : pair.y;
+                if (!_focusedStation[focusOwner] && !Work.Sealed && _wheels[focusOwner] != _main.Wheel)
+                {
+                    _focusedStation[focusOwner] = true;
+                    Vector3 mid = _crusts[channel].transform.TransformPoint(_crusts[channel].center);
+                    MechanismCameraFocus.Play(this, mid, duration: 1.25f, focusWeight: 6.5f, initialShake: 0.16f);
+                }
             }
 
             foreach (int channel in Work.Melted)
@@ -117,9 +191,33 @@ namespace Echo.World
                 Cover(channel, false);
             }
 
+            AnimateLavaMains();
             Show();
             Take(players);
             Burn(dt);
+        }
+
+        void AnimateLavaMains()
+        {
+            for (int i = 0; i < _lavaMains.Length; i++)
+            {
+                Transform main = _lavaMains[i];
+                if (main == null)
+                {
+                    continue;
+                }
+
+                if (Work.Sealed)
+                {
+                    // Lock mains triumphantly upright once permanently activated.
+                    main.localPosition = Vector3.Lerp(main.localPosition, _lavaMainBase[i] + Vector3.up * 0.9f, Time.deltaTime * 2f);
+                }
+                else
+                {
+                    float wave = Mathf.Sin(Time.time * 0.85f + i * 1.4f);
+                    main.localPosition = _lavaMainBase[i] + Vector3.up * (wave * 0.85f);
+                }
+            }
         }
 
         /// <summary>The crust comes, or goes, in a line of steam.</summary>

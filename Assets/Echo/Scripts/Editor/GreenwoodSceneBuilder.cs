@@ -72,7 +72,15 @@ namespace Echo.Editor
             placed.Scenery.Add(tree.transform);
             TutorialStretchBuilder.FadeOccluders(joinManager, placed.Scenery);
             Vector3 on = upper["onward"];
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Blockout.Area(on.x - 3f, on.x + 3f, on.z - 0.6f, on.z + 4f),
+            // Invisible safety floor extension beyond the open mossy arch trail so players walk off into the continuing forest.
+            GameObject trail = new GameObject("Continuing Forest Trail");
+            trail.transform.SetParent(parts, false);
+            trail.transform.position = new Vector3(on.x, on.y - 0.35f, on.z + 9.0f);
+            var trailCol = trail.AddComponent<BoxCollider>();
+            trailCol.size = new Vector3(6.6f, 0.5f, 20.0f);
+
+            GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Greenwood, joinManager);
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Blockout.Area(on.x - 3f, on.x + 3f, on.z - 0.6f, on.z + 10f),
                 Echo.Menus.SceneNames.LostValley, null,
                 travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/LostValleyTravel.asset", "LostValley/", "The Lost Valley"));
             hud.AddComponent<SceneFadeIn>();
