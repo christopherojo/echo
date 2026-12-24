@@ -2,6 +2,7 @@ using System.Collections;
 using Echo.Arena;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
@@ -307,19 +308,31 @@ namespace Echo.Tests.PlayMode
         [UnityTest]
         public IEnumerator Coop_DeadPlayerRespawnsNextToLivingPartner()
         {
-            yield return LoadArena();
-            yield return HoldStartToJoin();
-            Assume.That(_manager.Players.Count, Is.EqualTo(2));
-            PlayerController partner = _manager.Players[0];
-            PlayerController fallen = _manager.Players[1];
-            Teleport(partner, new Vector3(-6f, 0.05f, -3f), Quaternion.identity);
+            GameSettings before = SettingsService.Current.Clone();
+            try
+            {
+                GameSettings enabled = before.Clone();
+                enabled.AutoReturnOnDown = true;
+                SettingsService.Set(enabled);
 
-            fallen.ReceiveHit(new IncomingHit(1000f, Vector3.forward, 0f));
-            Assert.That(partner.IsDead, Is.False, "Only the hit player dies.");
-            yield return new WaitForSeconds(4.5f);
+                yield return LoadArena();
+                yield return HoldStartToJoin();
+                Assume.That(_manager.Players.Count, Is.EqualTo(2));
+                PlayerController partner = _manager.Players[0];
+                PlayerController fallen = _manager.Players[1];
+                Teleport(partner, new Vector3(-6f, 0.05f, -3f), Quaternion.identity);
 
-            Assert.That(fallen.IsDead, Is.False);
-            Assert.That(Vector3.Distance(fallen.transform.position, partner.transform.position), Is.LessThan(3f));
+                fallen.ReceiveHit(new IncomingHit(1000f, Vector3.forward, 0f));
+                Assert.That(partner.IsDead, Is.False, "Only the hit player dies.");
+                yield return new WaitForSeconds(4.5f);
+
+                Assert.That(fallen.IsDead, Is.False);
+                Assert.That(Vector3.Distance(fallen.transform.position, partner.transform.position), Is.LessThan(3f));
+            }
+            finally
+            {
+                SettingsService.Set(before);
+            }
         }
 
         [UnityTest]

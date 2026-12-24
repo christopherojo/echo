@@ -132,5 +132,67 @@ namespace Echo.Tests.EditMode
             Assert.That(PlayerLife.ChooseRespawnPosition(new List<Vector3>(), spawn, 2f), Is.EqualTo(spawn));
             Assert.That(PlayerLife.ChooseRespawnPosition(new List<Vector3> { partner }, spawn, 2f), Is.EqualTo(new Vector3(7f, 0f, 3f)));
         }
+
+        [Test]
+        public void PartnerRevive_TwoSecondsBesideFallen_RestoresHalfHealthWithProtection()
+        {
+            Assert.That(_life.TakeHit(_config.MaxHealth, committed: false), Is.EqualTo(HitResult.Killed));
+
+            Assert.That(_life.TickPartnerRevive(1f, partnerInRange: true, partnerInterrupted: false), Is.False);
+            Assert.That(_life.WaitingForPartner, Is.True);
+            Assert.That(_life.IsBeingRevived, Is.True);
+            Assert.That(_life.ReviveProgress, Is.EqualTo(0.5f).Within(1e-4f));
+
+            Assert.That(_life.TickPartnerRevive(1f, partnerInRange: true, partnerInterrupted: false), Is.True);
+            _life.Revive();
+
+            Assert.That(_life.IsDead, Is.False);
+            Assert.That(_life.Health.Fraction, Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(_life.IsProtected, Is.True);
+            Assert.That(_life.ReviveProgress, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void PartnerRevive_InterruptedOrSteppingAway_ResetsProgress()
+        {
+            _life.TakeHit(_config.MaxHealth, committed: false);
+
+            _life.TickPartnerRevive(1.2f, partnerInRange: true, partnerInterrupted: false);
+            Assert.That(_life.ReviveProgress, Is.GreaterThan(0.5f));
+
+            Assert.That(_life.TickPartnerRevive(Dt, partnerInRange: true, partnerInterrupted: true), Is.False);
+            Assert.That(_life.ReviveProgress, Is.EqualTo(0f));
+            Assert.That(_life.IsBeingRevived, Is.False);
+
+            _life.TickPartnerRevive(0.8f, partnerInRange: true, partnerInterrupted: false);
+            Assert.That(_life.ReviveProgress, Is.GreaterThan(0.3f));
+
+            Assert.That(_life.TickPartnerRevive(Dt, partnerInRange: false, partnerInterrupted: false), Is.False);
+            Assert.That(_life.ReviveProgress, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void BeginAutoRespawn_SwitchesFromPartnerWaitToTimedRespawn()
+        {
+            _life.TakeHit(_config.MaxHealth, committed: false);
+            _life.TickPartnerRevive(1f, partnerInRange: true, partnerInterrupted: false);
+            Assert.That(_life.WaitingForPartner, Is.True);
+
+            _life.BeginAutoRespawn();
+            Assert.That(_life.WaitingForPartner, Is.False);
+            Assert.That(_life.ReviveProgress, Is.EqualTo(0f));
+            Assert.That(_life.Tick(_config.RespawnDelay), Is.True);
+        }
+
+        [Test]
+        public void AutoReturnSetting_DefaultsFalse_AndRoundTripsInJson()
+        {
+            var settings = new Echo.Menus.GameSettings();
+            Assert.That(settings.AutoReturnOnDown, Is.False);
+
+            settings.AutoReturnOnDown = true;
+            var loaded = Echo.Menus.GameSettings.FromJson(settings.ToJson());
+            Assert.That(loaded.AutoReturnOnDown, Is.True);
+        }
     }
 }
