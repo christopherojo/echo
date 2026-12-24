@@ -101,6 +101,15 @@ namespace Echo.Player
         /// <summary>Holding a charged heavy before it swings.</summary>
         public bool IsCharging => _combat != null && _combat.Combo.IsCharging;
 
+        /// <summary>Current heavy charge tier (0 = tap, 1 = level 1, 2 = level 2).</summary>
+        public int ChargeLevel => _combat != null ? _combat.Combo.ChargeLevel : 0;
+
+        /// <summary>True on the tick a charged heavy was released into its swing.</summary>
+        public bool HeavyReleasedThisTick => _combat != null && _combat.Combo.ReleasedThisTick;
+
+        /// <summary>True on the tick a plunging smash landed.</summary>
+        public bool PlungeLandedThisTick => _combat != null && _combat.Combo.LandedThisTick;
+
         /// <summary>A plunging smash is diving.</summary>
         public bool IsPlunging => _combat != null && _combat.Combo.IsPlunging;
 
@@ -346,9 +355,12 @@ namespace Echo.Player
                 ComboState combo = _combat.Combo;
                 if (combo.ChargeLevelUpThisTick)
                 {
-                    // The echo light flashes at each charge level.
+                    // The echo light flashes and shows the charge tier so players feel Lv1 vs Lv2 holds.
                     _flashTimer = _vitals.HitFlashDuration;
                     ApplyColor(Color.white);
+                    string tier = combo.ChargeLevel == 1 ? "Charge I" : "Charge II";
+                    Color tierColor = combo.ChargeLevel == 1 ? new Color(1f, 0.88f, 0.45f) : new Color(1f, 0.56f, 0.24f);
+                    FloatingText.Spawn(transform.position + Vector3.up * 2.45f, tier, tierColor);
                 }
 
                 if (combo.StartedThisTick)

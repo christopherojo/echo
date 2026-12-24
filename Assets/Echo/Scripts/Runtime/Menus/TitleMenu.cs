@@ -19,6 +19,7 @@ namespace Echo.Menus
         {
             GamePause.Resume();
             PartyHandoff.Clear();
+            Echo.Tutorial.AbilityGuideState.ResetSession();
             MenuUi.EnsureEventSystem();
             Canvas canvas = MenuUi.CreateCanvas("Title Menu", 0);
             canvas.transform.SetParent(transform, false);
