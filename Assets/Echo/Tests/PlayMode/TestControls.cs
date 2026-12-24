@@ -93,6 +93,14 @@ namespace Echo.Tests.PlayMode
         protected PlayerController Two => Party.Players[1];
         protected static EchoCaster Echoes(PlayerController player) => player.GetComponent<EchoCaster>();
 
+        /// <summary>Keeps virtual test input flowing reliably in batchmode even when another window takes focus (issue 11).</summary>
+        public override void Setup()
+        {
+            base.Setup();
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        }
+
         /// <summary>Forgets who travelled to a stage: the next test that loads it would start with that party, in twos if they were two.</summary>
         public override void TearDown()
         {

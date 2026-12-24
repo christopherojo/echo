@@ -100,7 +100,7 @@ namespace Echo.Editor
 
             Physics.SyncTransforms();
             View("Landing", joinManager, SpawnPosition, 8f, 23f, 0.56f, Stage);
-            View("Gate", joinManager, Land(2f, 129f), 12f, 22f, 0.5f, Stage);
+            View("Gate", joinManager, Land(2f, 129f), 22f, 19.5f, 0.2f, Stage);
             WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-4.2f, 195.6f, 2.2f, 199.8f), "", null, "Beyond the arch the water ends. This is the end of the road for now.");
 
             AtmosphereBuilder.ApplyFen();

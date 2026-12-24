@@ -156,9 +156,9 @@ namespace Echo.Editor
             var config = ArenaSceneBuilder.LoadOrCreateAsset<OverlookConfig>(viewPath);
             if (made)
             {
-                config.Pitch = 45f;
-                config.Distance = 26.5f;
-                config.Below = 0f;
+                config.Pitch = 36f;
+                config.Distance = 31f;
+                config.Below = 0.15f;
                 config.ClearAir = 40f;
                 config.Inner = 40f;
                 config.Outer = 60f;
