@@ -2,7 +2,9 @@ using System.Collections.Generic;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Menus;
 using Echo.Session;
+using Echo.UI;
 using UnityEngine;
 
 namespace Echo.Player
@@ -75,6 +77,12 @@ namespace Echo.Player
         // With an animated model the roll, death and flinch come from its clips, not the placeholder transforms.
         bool _animated;
         float _flashTimer;
+        bool _wipeRespawnPending;
+        PlayerController _reviver;
+        int _reviverHitsAtStart;
+
+        /// <summary>Monotonic count of non-ignored hits taken by this player (used to interrupt partner revives).</summary>
+        public int HitsTaken { get; private set; }
 
         public int PlayerIndex { get; private set; }
         public Vector3 Velocity => _motor.Velocity;
@@ -161,6 +169,10 @@ namespace Echo.Player
             }
 
             ApplyColor(Color);
+            if (GetComponent<ReviveIndicator>() == null)
+            {
+                gameObject.AddComponent<ReviveIndicator>();
+            }
         }
 
         void Awake()
@@ -228,7 +240,7 @@ namespace Echo.Player
             }
 
             StageStats.Current?.RecordDamageTaken(PlayerIndex, beforeHealth - _life.Health.Current, result == HitResult.Killed);
-
+            HitsTaken++;
             Load = null;
             if (result == HitResult.Staggered || result == HitResult.Thrown)
             {
@@ -280,9 +292,9 @@ namespace Echo.Player
             if (_life.IsDead)
             {
                 ClearPendingPresses();
-                if (deltaTime > 0f && _life.Tick(deltaTime))
+                if (deltaTime > 0f)
                 {
-                    Respawn();
+                    UpdateDowned(deltaTime);
                 }
 
                 return;
@@ -617,6 +629,7 @@ namespace Echo.Player
             _knockback = Vector2.zero;
             if (damage >= 0.5f)
             {
+                HitsTaken++;
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(damage)}", new Color(1f, 0.3f, 0.3f));
             }
 
@@ -654,6 +667,8 @@ namespace Echo.Player
         {
             _flashTimer = 0f;
             _down = 0f;
+            _reviver = null;
+            _wipeRespawnPending = !HasLivingPartner();
             if (_visual != null)
             {
                 _visual.localPosition = _visualRestPosition;
@@ -671,10 +686,137 @@ namespace Echo.Player
             ApplyColor(Color.Lerp(Color, Color.black, 0.6f));
         }
 
-        void Respawn()
+        void UpdateDowned(float deltaTime)
+        {
+            bool autoReturn = SettingsService.Current.AutoReturnOnDown;
+            bool hasLivingPartner = HasLivingPartner();
+            if (!hasLivingPartner)
+            {
+                _wipeRespawnPending = true;
+            }
+
+            // Solo, party wipe (both down), or Auto-return menu option -> standard timed respawn.
+            if (autoReturn || _wipeRespawnPending || !hasLivingPartner)
+            {
+                _reviver = null;
+                _life.BeginAutoRespawn();
+                if (_life.Tick(deltaTime))
+                {
+                    Respawn(forceCheckpoint: _wipeRespawnPending);
+                }
+
+                return;
+            }
+
+            // Co-op partner revive (D63): 2 s standing near restores half HP; any hit on the reviver resets progress.
+            PlayerController near = FindRevivingPartner();
+            bool interrupted = false;
+            if (near != null)
+            {
+                if (near != _reviver)
+                {
+                    _reviver = near;
+                    _reviverHitsAtStart = near.HitsTaken;
+                }
+                else if (near.HitsTaken != _reviverHitsAtStart)
+                {
+                    interrupted = true;
+                    _reviverHitsAtStart = near.HitsTaken;
+                    FloatingText.Spawn(transform.position + Vector3.up * 2.2f, "Interrupted!", new Color(1f, 0.48f, 0.35f));
+                }
+            }
+            else
+            {
+                _reviver = null;
+            }
+
+            if (_life.TickPartnerRevive(deltaTime, near != null, interrupted))
+            {
+                Revive();
+            }
+        }
+
+        bool HasLivingPartner()
+        {
+            if (_party == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _party.Count; i++)
+            {
+                PlayerController other = _party[i];
+                if (other != this && other != null && !other.IsDead)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        PlayerController FindRevivingPartner()
+        {
+            if (_party == null)
+            {
+                return null;
+            }
+
+            float maxDistSq = _vitals.ReviveRadius * _vitals.ReviveRadius;
+            PlayerController best = null;
+            float bestDistSq = maxDistSq;
+            Vector3 here = transform.position;
+            for (int i = 0; i < _party.Count; i++)
+            {
+                PlayerController other = _party[i];
+                if (other == this || other == null || other.IsDead)
+                {
+                    continue;
+                }
+
+                Vector3 delta = other.transform.position - here;
+                if (Mathf.Abs(delta.y) > 2.5f)
+                {
+                    continue;
+                }
+
+                float horizSq = delta.x * delta.x + delta.z * delta.z;
+                if (horizSq <= bestDistSq)
+                {
+                    bestDistSq = horizSq;
+                    best = other;
+                }
+            }
+
+            return best;
+        }
+
+        void Revive()
+        {
+            _wipeRespawnPending = false;
+            _reviver = null;
+            _characterController.enabled = true;
+            _life.Revive();
+            _motor.Stop();
+            _combat?.Interrupt();
+            _parry.Cancel();
+            _knockback = Vector2.zero;
+            if (_visual != null)
+            {
+                _visual.localPosition = _visualRestPosition;
+            }
+
+            _tumble = 0f;
+            _down = 0f;
+            UpdateVisual(0f);
+            ApplyColor(Color);
+            FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "Revived!", new Color(0.35f, 1f, 0.65f));
+        }
+
+        void Respawn(bool forceCheckpoint = false)
         {
             _respawnPartners.Clear();
-            if (_party != null)
+            if (!forceCheckpoint && _party != null)
             {
                 for (int i = 0; i < _party.Count; i++)
                 {
@@ -686,6 +828,8 @@ namespace Echo.Player
                 }
             }
 
+            _wipeRespawnPending = false;
+            _reviver = null;
             float offset = _vitals.RespawnOffset;
             Vector3 chosen = PlayerLife.ChooseRespawnPosition(
                 _respawnPartners,

@@ -87,6 +87,15 @@ namespace Echo.Player
         /// <summary>Seconds until respawn while dead; 0 otherwise.</summary>
         public float RespawnTimeLeft { get; private set; }
 
+        /// <summary>True when downed in co-op and waiting on a living partner to get them up (D63).</summary>
+        public bool WaitingForPartner { get; private set; }
+
+        /// <summary>True while a living partner is actively standing beside this fallen player.</summary>
+        public bool IsBeingRevived { get; private set; }
+
+        /// <summary>Partner revive progress from 0 to 1.</summary>
+        public float ReviveProgress { get; private set; }
+
         /// <summary>
         /// An enemy hit. <paramref name="committed"/>: the player was mid-attack or recovering from a parry.
         /// <paramref name="throws"/>: a heavy blow that takes them off their feet either way.
@@ -162,6 +171,9 @@ namespace Echo.Player
             _stunTimer = 0f;
             _protectionTimer = 0f;
             RespawnTimeLeft = _config.RespawnDelay;
+            WaitingForPartner = false;
+            IsBeingRevived = false;
+            ReviveProgress = 0f;
             return true;
         }
 
@@ -175,8 +187,69 @@ namespace Echo.Player
                 return false;
             }
 
+            WaitingForPartner = false;
+            IsBeingRevived = false;
+            ReviveProgress = 0f;
             RespawnTimeLeft = Mathf.Max(0f, RespawnTimeLeft - deltaTime);
             return RespawnTimeLeft <= 0f;
+        }
+
+        /// <summary>
+        /// Advances partner revive while dead in co-op (D63). Returns true on the tick the fallen player gets back up.
+        /// Leaving range or the reviving partner taking a hit resets progress to 0.
+        /// </summary>
+        public bool TickPartnerRevive(float deltaTime, bool partnerInRange, bool partnerInterrupted)
+        {
+            if (!IsDead)
+            {
+                WaitingForPartner = false;
+                IsBeingRevived = false;
+                ReviveProgress = 0f;
+                return false;
+            }
+
+            WaitingForPartner = true;
+            if (partnerInterrupted || !partnerInRange)
+            {
+                IsBeingRevived = false;
+                ReviveProgress = 0f;
+                return false;
+            }
+
+            IsBeingRevived = true;
+            float duration = Mathf.Max(0.01f, _config.ReviveDuration);
+            ReviveProgress = Mathf.Clamp01(ReviveProgress + deltaTime / duration);
+            return ReviveProgress >= 1f;
+        }
+
+        /// <summary>Switches from waiting-for-partner to the timed checkpoint/auto respawn countdown.</summary>
+        public void BeginAutoRespawn()
+        {
+            if (!IsDead)
+            {
+                return;
+            }
+
+            WaitingForPartner = false;
+            IsBeingRevived = false;
+            ReviveProgress = 0f;
+            if (RespawnTimeLeft <= 0f)
+            {
+                RespawnTimeLeft = _config.RespawnDelay;
+            }
+        }
+
+        /// <summary>Brought back up in place by a partner with configured share of max health (half health per D63).</summary>
+        public void Revive()
+        {
+            Health.Set(Health.Max * _config.ReviveHealthFraction);
+            _stunTimer = 0f;
+            _protectionTimer = _config.ReviveProtection;
+            _thrown = false;
+            RespawnTimeLeft = 0f;
+            WaitingForPartner = false;
+            IsBeingRevived = false;
+            ReviveProgress = 0f;
         }
 
         public void Respawn()
@@ -184,7 +257,11 @@ namespace Echo.Player
             Health.Restore();
             _stunTimer = 0f;
             _protectionTimer = 0f;
+            _thrown = false;
             RespawnTimeLeft = 0f;
+            WaitingForPartner = false;
+            IsBeingRevived = false;
+            ReviveProgress = 0f;
         }
 
         /// <summary>

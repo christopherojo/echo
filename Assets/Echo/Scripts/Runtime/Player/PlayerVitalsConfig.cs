@@ -51,6 +51,19 @@ namespace Echo.Player
         [Tooltip("How far to the side of a living partner a player respawns (m).")]
         [Min(0f)] public float RespawnOffset = 2f;
 
+        [Header("Partner revive (D63)")]
+        [Tooltip("Seconds a living partner must stay beside a fallen player to bring them back up.")]
+        [Min(0.1f)] public float ReviveDuration = 2f;
+
+        [Tooltip("How close a living partner must stand to revive a fallen player (m).")]
+        [Min(0.5f)] public float ReviveRadius = 2.4f;
+
+        [Tooltip("Share of max health restored when a partner gets you up (0.5 = half health).")]
+        [Range(0.1f, 1f)] public float ReviveHealthFraction = 0.5f;
+
+        [Tooltip("Enemy hits miss for this long after a partner gets you up (s). Attacking ends it early.")]
+        [Min(0f)] public float ReviveProtection = 1f;
+
         [Tooltip("Falling below this height counts as falling into a pit (m).")]
         public float FallKillHeight = -10f;
 

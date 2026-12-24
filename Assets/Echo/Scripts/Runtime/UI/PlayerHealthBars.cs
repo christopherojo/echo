@@ -61,11 +61,22 @@ namespace Echo.UI
 
                 PlayerController player = players[i];
                 PlayerLife life = player.Life;
-                bar.Fill.color = player.Color;
-                SetFraction(bar, life.Health.Fraction);
-                bar.Label.text = life.IsDead
-                    ? $"P{i + 1}  respawning in {Mathf.CeilToInt(life.RespawnTimeLeft)}"
-                    : $"P{i + 1}  {Mathf.CeilToInt(life.Health.Current)}";
+                if (life.IsDead && life.WaitingForPartner)
+                {
+                    bar.Fill.color = life.IsBeingRevived ? new Color(0.32f, 1f, 0.62f) : player.Color;
+                    SetFraction(bar, life.IsBeingRevived ? life.ReviveProgress : 0f);
+                    bar.Label.text = life.IsBeingRevived
+                        ? $"P{i + 1}  reviving {Mathf.RoundToInt(life.ReviveProgress * 100f)}%"
+                        : $"P{i + 1}  down — stand near";
+                }
+                else
+                {
+                    bar.Fill.color = player.Color;
+                    SetFraction(bar, life.Health.Fraction);
+                    bar.Label.text = life.IsDead
+                        ? $"P{i + 1}  respawning in {Mathf.CeilToInt(life.RespawnTimeLeft)}"
+                        : $"P{i + 1}  {Mathf.CeilToInt(life.Health.Current)}";
+                }
                 ShowCharges(bar, player);
             }
         }

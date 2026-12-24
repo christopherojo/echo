@@ -17,4 +17,8 @@ MonoBehaviour:
   KnockbackDeceleration: 25
   RespawnDelay: 4
   RespawnOffset: 2
+  ReviveDuration: 2
+  ReviveRadius: 2.4
+  ReviveHealthFraction: 0.5
+  ReviveProtection: 1
   HitFlashDuration: 0.1

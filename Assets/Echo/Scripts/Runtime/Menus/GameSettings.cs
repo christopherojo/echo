@@ -29,6 +29,9 @@ namespace Echo.Menus
         [Tooltip("Master volume, 0–100 in steps of 10.")]
         public int MasterVolume = 80;
 
+        [Tooltip("In co-op, automatically return after 4 s when down instead of waiting for a partner revive (D63).")]
+        public bool AutoReturnOnDown;
+
         public GameSettings Clone() => (GameSettings)MemberwiseClone();
 
         /// <summary>Fixes anything out of range (e.g. a hand-edited or older saved file).</summary>
