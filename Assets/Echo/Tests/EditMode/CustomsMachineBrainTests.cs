@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Echo.Tests.EditMode
 {
-    /// <summary>The customs machine stands at the origin and faces south (-Z), as in its yard.</summary>
+    /// <summary>The customs machine starts at the origin and faces south (-Z), as in its yard.</summary>
     public class CustomsMachineBrainTests
     {
         const float Step = 1f / 60f;
@@ -53,14 +53,14 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Guarding));
         }
 
-        bool StartBash(List<BossTarget> players)
+        bool StartPhase(MachinePhase phase, List<BossTarget> players, float limit = 6f)
         {
-            for (float t = 0f; t < 4f && _brain.Phase != MachinePhase.Bashing; t += Step)
+            for (float t = 0f; t < limit && _brain.Phase != phase; t += Step)
             {
                 _brain.Tick(Step, players);
             }
 
-            return _brain.Phase == MachinePhase.Bashing;
+            return _brain.Phase == phase;
         }
 
         [Test]
@@ -76,7 +76,7 @@ namespace Echo.Tests.EditMode
         [Test]
         public void TurnsToTheNearestPlayerNoFasterThanItsShieldTurns()
         {
-            List<BossTarget> players = Players(new Vector3(4f, 0f, 0f), new Vector3(0f, 0f, 8f));
+            List<BossTarget> players = Players(new Vector3(11f, 0f, 0f), new Vector3(0f, 0f, 16f));
             WakeUp(players);
             Run(0.4f, players);
             Assert.That(Vector2.Angle(_brain.Facing, Vector2.down), Is.LessThanOrEqualTo(TurnSpeed * 0.45f));
@@ -89,23 +89,28 @@ namespace Echo.Tests.EditMode
         {
             WakeUp(Players(new Vector3(0f, 0f, -2.6f), new Vector3(1.4f, 0f, -4f)));
 
-            // The one holding it is shoved back, and their partner is nearer now, behind it.
-            List<BossTarget> round = Players(new Vector3(0f, 0f, -6f), new Vector3(0f, 0f, 2f));
-            Run(2f, round);
+            // Player 0 pulls back while still inside KeepRange; partner slips behind the machine.
+            List<BossTarget> holding = Players(new Vector3(0f, 0f, -6f), new Vector3(0f, 0f, 2f));
+            Run(1.2f, holding);
             Assert.That(_brain.TargetId, Is.EqualTo(0));
             Assert.That(Vector2.Angle(_brain.Facing, Vector2.down), Is.LessThan(1f));
 
+            // Partner stands right behind the machine's current position to ring its back bell.
+            Vector3 behindMachine = new Vector3(_brain.Position.x, 0f, _brain.Position.y + 1.8f);
+            Vector3 farFront = new Vector3(_brain.Position.x, 0f, _brain.Position.y - 5.5f);
+            List<BossTarget> round = Players(farFront, behindMachine);
+
             Assert.That(_brain.RingBell(), Is.True);
-            Run(_config.BellOpenTime + 2f, round);
-            Assert.That(_brain.TargetId, Is.EqualTo(1), "Whoever opened it is likely the nearest.");
-            Assert.That(Vector2.Angle(_brain.Facing, Vector2.up), Is.LessThanOrEqualTo(_config.BashAim), "Facing them, or already shoving.");
+            Run(_config.BellOpenTime + 2.2f, round);
+            Assert.That(_brain.TargetId, Is.EqualTo(1), "Whoever opened it from behind is now the nearest.");
+            Assert.That(Vector2.Angle(_brain.Facing, Vector2.up), Is.LessThanOrEqualTo(_config.BashAim), "Facing them, or already attacking.");
         }
 
         [Test]
         public void LetsGoOfAPlayerWhoFallsOrLeaves()
         {
             WakeUp(Players(new Vector3(0f, 0f, -3.5f), new Vector3(5f, 0f, 0f)));
-            Run(0.5f, Players(new Vector3(0f, 0f, -_config.KeepRange - 1f), new Vector3(5f, 0f, 0f)));
+            Run(0.5f, Players(new Vector3(0f, 0f, -_config.KeepRange - 4f), new Vector3(5f, 0f, 0f)));
             Assert.That(_brain.TargetId, Is.EqualTo(1));
             Run(0.5f, new List<BossTarget> { new BossTarget(0, new Vector3(0f, 0f, -5f), true), new BossTarget(1, new Vector3(5f, 0f, 0f), false) });
             Assert.That(_brain.TargetId, Is.EqualTo(0));
@@ -116,9 +121,10 @@ namespace Echo.Tests.EditMode
         {
             List<BossTarget> players = Players(new Vector3(0f, 0f, -2f));
             WakeUp(players);
-            Assert.That(StartBash(players), Is.True);
+            Assert.That(StartPhase(MachinePhase.Bashing, players), Is.True);
             Assert.That(Run(_config.BashHitTime - 3f * Step, players), Is.Empty);
             Assert.That(Run(_config.BashTime - _config.BashHitTime, players), Is.EqualTo(new[] { 0 }));
+            Assert.That(_brain.LastHitKind, Is.EqualTo(MachineAttackKind.None).Or.EqualTo(MachineAttackKind.Bash));
         }
 
         [Test]
@@ -126,7 +132,7 @@ namespace Echo.Tests.EditMode
         {
             List<BossTarget> players = Players(new Vector3(0f, 0f, -2f));
             WakeUp(players);
-            Assert.That(StartBash(players), Is.True);
+            Assert.That(StartPhase(MachinePhase.Bashing, players), Is.True);
             Vector2 facing = _brain.Facing;
             List<BossTarget> aside = Players(new Vector3(2.4f, 0f, -0.4f));
             Assert.That(Run(_config.BashTime - 2f * Step, aside), Is.Empty, "Stepping aside is enough.");
@@ -134,12 +140,196 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void LeavesPlayersOutOfReachAlone()
+        public void LeavesPlayersOutsideYardAndReachAlone()
         {
-            List<BossTarget> players = Players(new Vector3(0f, 0f, -4.5f));
-            WakeUp(players);
-            Assert.That(Run(6f, players), Is.Empty);
+            List<BossTarget> farAway = Players(new Vector3(0f, 0f, -(_config.MaxRoamRadius + _config.BashReach + 3f)));
+            WakeUp(farAway);
+            Assert.That(Run(6f, farAway), Is.Empty);
             Assert.That(_brain.Bashes, Is.Zero);
+            Assert.That(_brain.Position.magnitude, Is.LessThanOrEqualTo(_config.MaxRoamRadius + 0.01f));
+        }
+
+        [Test]
+        public void ActivelyPursuesTargetAtBriskSpeedAndStopsAtCloseRange()
+        {
+            _config.ChargeInitialDelay = 10f; // Isolate guarding march from charge.
+            List<BossTarget> midRange = Players(new Vector3(0f, 0f, -6.5f));
+            WakeUp(midRange);
+
+            Vector2 startPos = _brain.Position;
+            Run(0.6f, midRange);
+            float traveled = Vector2.Distance(startPos, _brain.Position);
+            Assert.That(traveled, Is.GreaterThan(2.0f), "Should briskly march forward toward a mid-range player.");
+            Assert.That(_brain.Position.y, Is.LessThan(startPos.y), "Moving south toward target at -Z.");
+
+            // Keep running until it reaches close range — should never overshoot past PursuitStopDistance.
+            Run(1.5f, midRange);
+            float remaining = Vector2.Distance(_brain.Position, new Vector2(0f, -6.5f));
+            Assert.That(remaining, Is.GreaterThanOrEqualTo(_config.PursuitStopDistance - 0.05f));
+            Assert.That(_brain.Bashes, Is.GreaterThanOrEqualTo(1), "Closes distance and attacks.");
+        }
+
+        [Test]
+        public void ClampsPursuitAndChargeStrictlyInsideYardBounds()
+        {
+            _config.MaxRoamRadius = 7.5f;
+            _config.RoamHalfExtents = new Vector2(3.6f, 4.7f);
+            _config.ChargeInitialDelay = 0.2f;
+            List<BossTarget> edgePlayer = Players(new Vector3(0f, 0f, -9f));
+            WakeUp(edgePlayer);
+
+            Run(5f, edgePlayer);
+            Assert.That(Mathf.Abs(_brain.Position.x), Is.LessThanOrEqualTo(_config.RoamHalfExtents.x + 0.01f));
+            Assert.That(Mathf.Abs(_brain.Position.y), Is.LessThanOrEqualTo(_config.RoamHalfExtents.y + 0.01f));
+            Assert.That(_brain.Position.magnitude, Is.LessThanOrEqualTo(_config.MaxRoamRadius + 0.01f));
+
+            // Also verify circular MaxRoamRadius alone when RoamHalfExtents is zero.
+            _config.RoamHalfExtents = Vector2.zero;
+            _brain.Reset();
+            List<BossTarget> diagFar = Players(new Vector3(12f, 0f, -12f));
+            WakeUp(diagFar);
+            Run(6f, diagFar);
+            Assert.That(_brain.Position.magnitude, Is.LessThanOrEqualTo(_config.MaxRoamRadius + 0.01f));
+        }
+
+        [Test]
+        public void BullRushCharge_WindsUp_ChargesRapidly_SkidsToOvercommittedRecovery_AndOpensOnParry()
+        {
+            _config.ChargeInitialDelay = 0.3f;
+            _config.MoveSpeed = 0f; // Keep at medium range cleanly for windup verification.
+            List<BossTarget> medium = Players(new Vector3(0f, 0f, -6.5f));
+            WakeUp(medium);
+
+            Assert.That(StartPhase(MachinePhase.ChargeWindup, medium, 2.5f), Is.True, "Should telegraph bull-rush at medium range.");
+            Assert.That(_brain.Charges, Is.EqualTo(1));
+            Assert.That(_brain.ChargeLaneLength, Is.GreaterThan(4f));
+            Vector2 lockedFacing = _brain.Facing;
+
+            // Dodging sideways during windup does not rotate the locked charge vector.
+            List<BossTarget> dodged = Players(new Vector3(3.5f, 0f, -6.5f));
+            Run(_config.ChargeWindupTime - 2f * Step, dodged);
+            Assert.That(_brain.Facing, Is.EqualTo(lockedFacing), "Charge vector stays locked during windup.");
+
+            // Transitions into fast Charging rush.
+            Assert.That(StartPhase(MachinePhase.Charging, dodged, 0.3f), Is.True);
+            Vector2 beforeRush = _brain.Position;
+            Assert.That(StartPhase(MachinePhase.ChargeRecover, dodged, _config.ChargeDuration + 0.2f), Is.True);
+            float rushed = Vector2.Distance(beforeRush, _brain.Position);
+            Assert.That(rushed, Is.GreaterThan(5f), "Bull-rush should cover substantial yard ground rapidly.");
+
+            // During ChargeRecover it cannot turn, leaving its rear bell exposed.
+            Run(_config.ChargeRecoverTime * 0.6f, Players(new Vector3(0f, 0f, 3f)));
+            Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.ChargeRecover));
+            Assert.That(_brain.Facing, Is.EqualTo(lockedFacing), "Overcommitted during skid recovery: cannot turn.");
+
+            // Ringing the rear bell during ChargeRecover immediately opens it.
+            Assert.That(_brain.RingBell(), Is.True);
+            Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Open));
+
+            // Second charge hits a stationary player in the lane and opens immediately when parried.
+            _brain.Reset();
+            _config.ChargeInitialDelay = 0.2f;
+            List<BossTarget> inLane = Players(new Vector3(0f, 0f, -5.5f));
+            WakeUp(inLane);
+            Assert.That(StartPhase(MachinePhase.Charging, inLane, 2.5f), Is.True);
+            var chargeHits = new List<int>();
+            MachineAttackKind hitKind = MachineAttackKind.None;
+            for (float t = 0f; t < _config.ChargeDuration + 0.1f && chargeHits.Count == 0; t += Step)
+            {
+                IReadOnlyList<int> hits = _brain.Tick(Step, inLane);
+                if (hits.Count > 0)
+                {
+                    chargeHits.AddRange(hits);
+                    hitKind = _brain.LastHitKind;
+                }
+            }
+
+            Assert.That(chargeHits, Is.EqualTo(new[] { 0 }));
+            Assert.That(hitKind, Is.EqualTo(MachineAttackKind.Charge));
+
+            // Simulating a successful parry opens the machine for ParryOpenTime.
+            _brain.Expose(_config.ParryOpenTime);
+            Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Open));
+            Assert.That(_brain.OpenLength, Is.EqualTo(_config.ParryOpenTime));
+        }
+
+        [Test]
+        public void AlternatesCloseRangeBashWithJumpableRadialShieldSlam()
+        {
+            List<BossTarget> close = Players(new Vector3(0f, 0f, -2.1f));
+            WakeUp(close);
+
+            // 1st close attack is a forward Shield Bash.
+            Assert.That(StartPhase(MachinePhase.Bashing, close, 3f), Is.True);
+            Assert.That(_brain.Bashes, Is.EqualTo(1));
+            Assert.That(_brain.Slams, Is.Zero);
+            Run(_config.BashTime + Step, close);
+
+            // 2nd close attack alternates to a radial Shield Slam.
+            Assert.That(StartPhase(MachinePhase.Slamming, close, 3f), Is.True);
+            Assert.That(_brain.Slams, Is.EqualTo(1));
+            Assert.That(_brain.TimeToSlam, Is.GreaterThan(0f));
+
+            // Grounded player within SlamRadius is caught (even behind/beside).
+            List<BossTarget> groundedBeside = Players(new Vector3(2.5f, 0f, _brain.Position.y));
+            List<BossTarget> jumpingBeside = Players(new Vector3(2.5f, _config.SlamJumpClearance + 0.4f, _brain.Position.y));
+            Assert.That(_brain.InSlam(groundedBeside[0].Position), Is.True);
+            Assert.That(_brain.InSlam(jumpingBeside[0].Position), Is.False, "Jumping clears the radial ground shockwave.");
+
+            var slamHits = new List<int>();
+            MachineAttackKind hitKind = MachineAttackKind.None;
+            for (float t = 0f; t < _config.SlamTime + 0.1f; t += Step)
+            {
+                IReadOnlyList<int> hits = _brain.Tick(Step, groundedBeside);
+                if (hits.Count > 0)
+                {
+                    slamHits.AddRange(hits);
+                    hitKind = _brain.LastHitKind;
+                }
+            }
+
+            Assert.That(slamHits, Is.EqualTo(new[] { 0 }));
+            Assert.That(hitKind, Is.EqualTo(MachineAttackKind.Slam));
+        }
+
+        [Test]
+        public void PlantedEchoInFrontBaitsShieldSoPlayerCanFlankRearBell()
+        {
+            _config.MoveSpeed = 0f;
+            List<BossTarget> start = Players(new Vector3(0f, 0f, -3f));
+            WakeUp(start);
+
+            // Player plants an Echo in front (Id = EchoIdOffset) and flanks behind the machine.
+            var withFrontEcho = new List<BossTarget>
+            {
+                new BossTarget(0, new Vector3(0f, 0f, 2.2f), true),
+                new BossTarget(CustomsMachineBrain.EchoIdOffset, new Vector3(0f, 0f, -2.5f), true),
+            };
+            Run(0.6f, withFrontEcho);
+            Assert.That(_brain.TargetId, Is.EqualTo(CustomsMachineBrain.EchoIdOffset), "Front-planted Echo holds shield gaze.");
+            Assert.That(Vector2.Angle(_brain.Facing, Vector2.down), Is.LessThan(5f), "Shield stays turned toward Echo while player flanks.");
+
+            // Player rings the exposed rear bell.
+            Assert.That(_brain.RingBell(), Is.True);
+            Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Open));
+        }
+
+        [Test]
+        public void PlantedEchoBehindDoesNotStealShieldGazeFromPlayerInFront()
+        {
+            _config.MoveSpeed = 0f;
+            List<BossTarget> start = Players(new Vector3(0f, 0f, -3.5f));
+            WakeUp(start);
+
+            // Player stands in front while their Echo replays behind the machine to hit the rear bell.
+            var withRearEcho = new List<BossTarget>
+            {
+                new BossTarget(0, new Vector3(0f, 0f, -3.5f), true),
+                new BossTarget(CustomsMachineBrain.EchoIdOffset, new Vector3(0f, 0f, 1.8f), true),
+            };
+            Run(0.6f, withRearEcho);
+            Assert.That(_brain.TargetId, Is.EqualTo(0), "Rear Echo should not steal aggro from player in front.");
+            Assert.That(Vector2.Angle(_brain.Facing, Vector2.down), Is.LessThan(5f));
         }
 
         [Test]
@@ -147,7 +337,7 @@ namespace Echo.Tests.EditMode
         {
             List<BossTarget> players = Players(new Vector3(0f, 0f, -2f), new Vector3(0f, 0f, 1.8f));
             WakeUp(players);
-            Assert.That(StartBash(players), Is.True);
+            Assert.That(StartPhase(MachinePhase.Bashing, players), Is.True);
             Assert.That(_brain.RingBell(), Is.True);
             Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Open));
             Assert.That(_brain.TimeToBash, Is.Zero);
@@ -185,8 +375,11 @@ namespace Echo.Tests.EditMode
         [Test]
         public void StaysDownAndResetsWhole()
         {
-            List<BossTarget> players = Players(new Vector3(0f, 0f, -2f));
+            List<BossTarget> players = Players(new Vector3(0f, 0f, -5f));
             WakeUp(players);
+            Run(0.8f, players);
+            Assert.That(_brain.Position, Is.Not.EqualTo(Vector2.zero), "Moved away from post before defeat.");
+
             _brain.Defeat();
             Assert.That(Run(5f, players), Is.Empty);
             _brain.Expose(4f);
@@ -195,6 +388,7 @@ namespace Echo.Tests.EditMode
             _brain.Reset();
             Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Asleep));
             Assert.That(_brain.Facing, Is.EqualTo(Vector2.down));
+            Assert.That(_brain.Position, Is.EqualTo(Vector2.zero), "Reset returns it to its starting post.");
         }
     }
 }
