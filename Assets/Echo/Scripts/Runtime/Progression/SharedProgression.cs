@@ -155,6 +155,22 @@ namespace Echo.Progression
             return true;
         }
 
+        /// <summary>Restores saved level and memory progress onto a fresh progression instance.</summary>
+        public void RestoreProgress(int level, int memory)
+        {
+            int clampedLevel = Math.Max(1, Math.Min(_config.MaxLevel, level));
+            Level = clampedLevel;
+            if (IsMaxLevel)
+            {
+                Memory = 0;
+            }
+            else
+            {
+                int cap = Math.Max(0, _config.MemoryForLevel(Level) - 1);
+                Memory = Math.Max(0, Math.Min(cap, memory));
+            }
+        }
+
         void QueueOffer(int playerIndex)
         {
             _offersGenerated[playerIndex]++;
