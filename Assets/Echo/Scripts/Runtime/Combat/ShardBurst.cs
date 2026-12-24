@@ -9,6 +9,38 @@ namespace Echo.Combat
     public static class ShardBurst
     {
         static Mesh _chip;
+        static Material _defaultMaterial;
+
+        /// <summary>Fallback toon vertex-colour material for bursts spawned without a serialized debris material.</summary>
+        public static Material DefaultMaterial
+        {
+            get
+            {
+                if (_defaultMaterial != null)
+                {
+                    return _defaultMaterial;
+                }
+
+                Shader shader = Shader.Find("Echo/Toon") ?? Shader.Find("Sprites/Default") ?? Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null)
+                {
+                    return null;
+                }
+
+                _defaultMaterial = new Material(shader) { name = "ShardBurst Default", hideFlags = HideFlags.DontSave };
+                if (_defaultMaterial.HasProperty("_ShadowTint"))
+                {
+                    _defaultMaterial.SetFloat("_ShadowTint", 0.62f);
+                }
+
+                if (_defaultMaterial.HasProperty("_UseShade"))
+                {
+                    _defaultMaterial.SetFloat("_UseShade", 1f);
+                }
+
+                return _defaultMaterial;
+            }
+        }
 
         /// <summary>A low, wide ring of chips (landings, body slams), or a cone along <paramref name="direction"/>.</summary>
         /// <param name="direction">Where the chips fly; up makes a low ring over the ground.</param>

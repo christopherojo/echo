@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
+using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -24,10 +26,14 @@ namespace Echo.Awakening
         [Tooltip("Shows the movement hint. Optional.")]
         [SerializeField] Text _hint;
 
+        static readonly Color ClashGold = new Color(1f, 0.85f, 0.4f);
+        static readonly Color MemoryViolet = new Color(0.66f, 0.42f, 1f);
+
         readonly List<PlayerSample> _samples = new List<PlayerSample>(PlayerDeviceRoster.MaxPlayers);
         readonly Dictionary<int, int> _teleports = new Dictionary<int, int>();
         AwakeningProgress _progress;
         float _strikeTime;
+        float _moteTimer;
 
         public AwakeningProgress Progress => _progress;
         public AwakeningGuide Guide => _guide;
@@ -115,6 +121,18 @@ namespace Echo.Awakening
                 case GuideMode.Running:
                     _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, look.JogState);
                     _guide.FadeTowards(shown, _config.FadeSpeed, deltaTime);
+                    _moteTimer += deltaTime;
+                    if (_moteTimer >= 0.11f)
+                    {
+                        _moteTimer = 0f;
+                        Material debris = ShardBurst.DefaultMaterial;
+                        if (debris != null)
+                        {
+                            Vector3 trailPos = _progress.GuidePosition - _progress.GuideFacing.normalized * 0.3f + Vector3.up * 0.85f;
+                            ShardBurst.Spawn(debris, trailPos, Vector3.up, MemoryViolet, ClashGold, 2, 1.8f, 0.08f);
+                        }
+                    }
+
                     break;
                 case GuideMode.Holding:
                     _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, look.HoldState);
@@ -126,6 +144,12 @@ namespace Echo.Awakening
                     {
                         _strikeTime = 0f;
                         _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, look.StrikeState);
+                        SoundPlayer.PlayCue(lib => lib.Parry, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: _progress.GuidePosition);
+                        Material debris = ShardBurst.DefaultMaterial;
+                        if (debris != null)
+                        {
+                            ShardBurst.Spawn(debris, _progress.GuidePosition + Vector3.up * 1.15f, Vector3.up, ClashGold, MemoryViolet, 18, 5.4f, 0.13f);
+                        }
                     }
 
                     _strikeTime += deltaTime;

@@ -29,6 +29,10 @@ namespace Echo.Bosses
     /// </summary>
     public sealed class CustomsMachineBrain
     {
+        public const float RatchetStepDegrees = 22f;
+        public const float RatchetPauseSeconds = 0.18f;
+        const float RatchetEngageAngle = 1f;
+
         readonly CustomsMachineConfig _config;
         readonly float _turnSpeed;
         readonly Vector2 _position;
@@ -37,6 +41,10 @@ namespace Echo.Bosses
         bool _landed;
         float _bellRest;
         int _targetId;
+        float _ratchetPauseTimer;
+        float _ratchetRemaining;
+        float _ratchetBurstDuration;
+        float _ratchetBurstSpeed;
 
         /// <param name="turnSpeed">Degrees per second behind the shield.</param>
         public CustomsMachineBrain(CustomsMachineConfig config, float turnSpeed, Vector3 position, Vector3 facing)
@@ -64,6 +72,18 @@ namespace Echo.Bosses
         /// <summary>Whom its shield follows; -1 for nobody yet.</summary>
         public int TargetId => _targetId;
 
+        /// <summary>True on the tick a mechanical ratchet-step turn burst begins.</summary>
+        public bool RatchetStepStartedThisTick { get; private set; }
+
+        /// <summary>Total ratchet-step turns started since the last reset.</summary>
+        public int RatchetSteps { get; private set; }
+
+        /// <summary>Yaw sign (+1 right, -1 left) of the current or most recent ratchet step.</summary>
+        public float RatchetDirection { get; private set; }
+
+        /// <summary>True while locked between ratchet steps while turning toward a target.</summary>
+        public bool IsRatchetPaused { get; private set; }
+
         /// <summary>Seconds until the shove lands; 0 when none is coming.</summary>
         public float TimeToBash => Phase == MachinePhase.Bashing && !_landed ? _config.BashHitTime - PhaseTime : 0f;
 
@@ -73,9 +93,15 @@ namespace Echo.Bosses
             Facing = _homeFacing;
             OpenLength = 0f;
             Bashes = 0;
+            RatchetSteps = 0;
+            RatchetStepStartedThisTick = false;
+            RatchetDirection = 0f;
+            IsRatchetPaused = false;
             _landed = false;
             _bellRest = 0f;
             _targetId = -1;
+            _ratchetPauseTimer = 0f;
+            _ratchetRemaining = 0f;
         }
 
         public void Wake()
@@ -117,6 +143,7 @@ namespace Echo.Bosses
         public IReadOnlyList<int> Tick(float deltaTime, IReadOnlyList<BossTarget> players)
         {
             _struck.Clear();
+            RatchetStepStartedThisTick = false;
             PhaseTime += deltaTime;
             switch (Phase)
             {
@@ -132,10 +159,13 @@ namespace Echo.Bosses
                     _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
                     if (!Target(players, out Vector2 toPlayer))
                     {
+                        _ratchetRemaining = 0f;
+                        _ratchetPauseTimer = 0f;
+                        IsRatchetPaused = false;
                         break;
                     }
 
-                    Facing = EnemySenses.TurnToward(Facing, toPlayer, _turnSpeed * deltaTime);
+                    TickRatchetTurn(toPlayer, deltaTime);
                     if (PhaseTime >= _config.BashPause && toPlayer.magnitude <= _config.BashRange
                         && Vector2.Angle(Facing, toPlayer) <= _config.BashAim)
                     {
@@ -221,10 +251,81 @@ namespace Echo.Bosses
             return nearest >= 0;
         }
 
+        /// <summary>
+        /// Mechanical ratchet-step turning: locks in place for <see cref="RatchetPauseSeconds"/>, then clanks
+        /// <see cref="RatchetStepDegrees"/> in a short burst whose average rate never exceeds the shield turn speed.
+        /// </summary>
+        void TickRatchetTurn(Vector2 toPlayer, float deltaTime)
+        {
+            if (_turnSpeed <= 0f || toPlayer.sqrMagnitude < 1e-6f)
+            {
+                IsRatchetPaused = false;
+                return;
+            }
+
+            // Carry overflow across sub-steps so pause + burst cadence stays exact at any frame rate.
+            float cycle = RatchetStepDegrees / _turnSpeed;
+            _ratchetBurstDuration = Mathf.Max(0.04f, cycle - RatchetPauseSeconds);
+            _ratchetBurstSpeed = RatchetStepDegrees / _ratchetBurstDuration;
+            float left = Mathf.Max(0f, deltaTime);
+            while (left > 1e-6f)
+            {
+                float angle = Vector2.Angle(Facing, toPlayer);
+                if (_ratchetRemaining > 0f)
+                {
+                    IsRatchetPaused = false;
+                    float burstTime = Mathf.Min(left, _ratchetRemaining / _ratchetBurstSpeed);
+                    float step = Mathf.Min(_ratchetRemaining, _ratchetBurstSpeed * burstTime);
+                    Facing = EnemySenses.TurnToward(Facing, toPlayer, step);
+                    _ratchetRemaining -= step;
+                    left -= burstTime;
+                    if (_ratchetRemaining <= 1e-3f || Vector2.Angle(Facing, toPlayer) <= 0.05f)
+                    {
+                        _ratchetRemaining = 0f;
+                        _ratchetPauseTimer = RatchetPauseSeconds;
+                        IsRatchetPaused = true;
+                    }
+
+                    continue;
+                }
+
+                if (angle < RatchetEngageAngle)
+                {
+                    IsRatchetPaused = false;
+                    _ratchetPauseTimer = Mathf.Min(_ratchetPauseTimer, RatchetPauseSeconds);
+                    break;
+                }
+
+                if (_ratchetPauseTimer > 0f)
+                {
+                    IsRatchetPaused = true;
+                    float wait = Mathf.Min(left, _ratchetPauseTimer);
+                    _ratchetPauseTimer -= wait;
+                    left -= wait;
+                    if (_ratchetPauseTimer > 1e-5f)
+                    {
+                        break;
+                    }
+
+                    _ratchetPauseTimer = 0f;
+                }
+
+                _ratchetRemaining = Mathf.Min(RatchetStepDegrees, angle);
+                float cross = Facing.x * toPlayer.y - Facing.y * toPlayer.x;
+                RatchetDirection = cross <= 0f ? 1f : -1f;
+                RatchetStepStartedThisTick = true;
+                RatchetSteps++;
+                IsRatchetPaused = false;
+            }
+        }
+
         void Enter(MachinePhase phase)
         {
             Phase = phase;
             PhaseTime = 0f;
+            _ratchetRemaining = 0f;
+            _ratchetPauseTimer = phase == MachinePhase.Guarding ? RatchetPauseSeconds : 0f;
+            IsRatchetPaused = phase == MachinePhase.Guarding;
         }
 
         static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);

@@ -24,8 +24,13 @@ namespace Echo.Enemies
     /// <summary>Engine-independent Lunger behaviour: chase, wait for a turn, telegraphed wind-up, lunge or wide cut, recover.</summary>
     public sealed class MeleeEnemyBrain
     {
+        public const float WindupTurnMultiplier = 0.35f;
+        public const float StationaryTurnMultiplier = 0.45f;
+        const float CatchTurnEaseTime = 0.35f;
+
         readonly MeleeEnemyConfig _config;
         float _timer;
+        float _catchEaseTimer;
         MeleeAttack _attack;
         int _attackRepeats;
         float _rest;
@@ -125,6 +130,12 @@ namespace Echo.Enemies
             Velocity = Vector2.zero;
             _timer += deltaTime;
             float turn = _config.TurnSpeed * deltaTime;
+            if (_catchEaseTimer > 0f && State != MeleeState.Catch)
+            {
+                _catchEaseTimer = Mathf.Max(0f, _catchEaseTimer - deltaTime);
+                float ease = 1f - _catchEaseTimer / CatchTurnEaseTime;
+                turn *= Mathf.Lerp(0.15f, 1f, Mathf.SmoothStep(0f, 1f, ease));
+            }
 
             switch (State)
             {
@@ -156,8 +167,8 @@ namespace Echo.Enemies
                     bool waits = !senses.MayAttack || _rest > 0f && !InCut(distance);
                     if (_config.Digs)
                     {
-                        // Rooted: it turns, and strikes at whatever is in reach of it, above the ground or under it.
-                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
+                        // Rooted: it turns gently, and strikes at whatever is in reach of it, above the ground or under it.
+                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn * StationaryTurnMultiplier);
                         if (!waits && distance <= _config.AttackRange)
                         {
                             ChooseAttack(distance);
@@ -179,7 +190,8 @@ namespace Echo.Enemies
                         return;
                     }
 
-                    Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
+                    float chaseTurn = waits ? turn * StationaryTurnMultiplier : turn;
+                    Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, chaseTurn);
                     if (waits)
                     {
                         Velocity = WaitVelocity(senses.ToTarget);
@@ -200,7 +212,7 @@ namespace Echo.Enemies
                 case MeleeState.Windup:
                     if (senses.HasTarget && _timer < _attack.WindupTime - _attack.WindupLockTime)
                     {
-                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
+                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn * WindupTurnMultiplier);
                     }
 
                     // Gathers itself with a small step back over the first half.
@@ -282,6 +294,7 @@ namespace Echo.Enemies
                 case MeleeState.Catch:
                     if (_timer >= _config.CatchTime)
                     {
+                        _catchEaseTimer = CatchTurnEaseTime;
                         Enter(MeleeState.Chase);
                     }
 

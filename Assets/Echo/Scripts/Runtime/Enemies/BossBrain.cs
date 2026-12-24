@@ -24,6 +24,9 @@ namespace Echo.Enemies
     /// </summary>
     public sealed class BossBrain
     {
+        public const float WindupTurnMultiplier = 0.35f;
+        public const float SlamLockTime = 0.18f;
+
         readonly BossConfig _config;
         float _timer;
         float _recoverTime;
@@ -153,7 +156,7 @@ namespace Echo.Enemies
                     break;
 
                 case BossState.SweepWindup:
-                    TrackDuringWindup(senses, turn, 0.3f);
+                    TrackDuringWindup(senses, turn * WindupTurnMultiplier, 0.3f);
                     if (_timer >= CurrentWindup)
                     {
                         AttackId++;
@@ -173,7 +176,7 @@ namespace Echo.Enemies
                     break;
 
                 case BossState.SlamWindup:
-                    TrackDuringWindup(senses, turn, 0f);
+                    TrackDuringWindup(senses, turn * WindupTurnMultiplier, SlamLockTime);
                     if (_timer >= CurrentWindup)
                     {
                         Vector2 offset = senses.HasTarget ? senses.ToTarget : Facing * _config.SlamMaxDistance * 0.5f;
@@ -196,7 +199,7 @@ namespace Echo.Enemies
                     break;
 
                 case BossState.ChargeWindup:
-                    TrackDuringWindup(senses, turn, _config.ChargeLockTime);
+                    TrackDuringWindup(senses, turn * WindupTurnMultiplier, _config.ChargeLockTime);
                     if (_timer >= CurrentWindup)
                     {
                         AttackId++;

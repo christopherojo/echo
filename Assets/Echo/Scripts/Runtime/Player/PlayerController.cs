@@ -72,6 +72,7 @@ namespace Echo.Player
         Vector3 _lastSafeGround;
         int _lastRideFrame = -10;
         Transform _groundTransform;
+        bool _groundIsWood;
         Vector3 _lastGroundTransformPos;
         int _stillGroundFrames;
         bool _groundMoved;
@@ -1030,7 +1031,18 @@ namespace Echo.Player
 
             _stepTimer = 0f;
             int variant = _stepPicker.Next(3);
-            SoundPlayer.PlayCue(lib => lib.StoneStep(variant), volume: 0.28f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position);
+            if (Enemy.Water != null && Enemy.Water.IsDamp(transform.position))
+            {
+                SoundPlayer.PlayCue(lib => lib.ShallowsStep(variant), volume: 0.3f, pitchJitter: 0.04f, cooldown: 0.08f, worldPos: transform.position);
+            }
+            else if (_groundIsWood)
+            {
+                SoundPlayer.PlayCue(lib => lib.DeckStep(variant), volume: 0.3f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position);
+            }
+            else
+            {
+                SoundPlayer.PlayCue(lib => lib.StoneStep(variant), volume: 0.28f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position);
+            }
         }
 
         Vector3? TrySnapRespawnAroundPartner(Vector3 candidate, Vector3 anchor)
@@ -1069,6 +1081,7 @@ namespace Echo.Player
             if (!grounded || !TryFindFirmGround(transform.position, out Vector3 safeGround, out Transform groundTransform))
             {
                 _groundTransform = null;
+                _groundIsWood = false;
                 _stillGroundFrames = 0;
                 _groundMoved = false;
                 return;
@@ -1077,6 +1090,7 @@ namespace Echo.Player
             if (groundTransform != _groundTransform)
             {
                 _groundTransform = groundTransform;
+                _groundIsWood = IsWoodSurface(groundTransform);
                 _lastGroundTransformPos = groundTransform.position;
                 _stillGroundFrames = 0;
                 _groundMoved = false;
@@ -1097,6 +1111,35 @@ namespace Echo.Player
             {
                 _lastSafeGround = safeGround;
             }
+        }
+
+        static bool IsWoodSurface(Transform ground)
+        {
+            if (ground == null)
+            {
+                return false;
+            }
+
+            if (HasWoodToken(ground.name) || (ground.parent != null && HasWoodToken(ground.parent.name)))
+            {
+                return true;
+            }
+
+            if (ground.TryGetComponent(out Renderer groundRenderer) && groundRenderer.sharedMaterial != null)
+            {
+                return HasWoodToken(groundRenderer.sharedMaterial.name);
+            }
+
+            return false;
+        }
+
+        static bool HasWoodToken(string value)
+        {
+            return !string.IsNullOrEmpty(value)
+                && (value.IndexOf("wood", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    || value.IndexOf("deck", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    || value.IndexOf("plank", System.StringComparison.OrdinalIgnoreCase) >= 0
+                    || value.IndexOf("bridge", System.StringComparison.OrdinalIgnoreCase) >= 0);
         }
 
         bool TryFindFirmGround(Vector3 candidate, out Vector3 groundPoint)

@@ -15,6 +15,7 @@ MonoBehaviour:
   MaxHealth: 55
   MoveSpeed: 2.2
   TurnSpeed: 200
+  DeathStyle: 1
   AggroRange: 9
   DisengageRange: 16
   MaxAttackers: 1

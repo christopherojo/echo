@@ -43,6 +43,7 @@ namespace Echo.Bosses
         static readonly Color Dust = new Color(0.72f, 0.64f, 0.56f);
         static readonly Color Sand = new Color(0.93f, 0.86f, 0.74f);
         static readonly Color Gold = new Color(1f, 0.85f, 0.3f);
+        static readonly Color Violet = new Color(0.62f, 0.28f, 1f);
 
         readonly List<BossTarget> _targets = new List<BossTarget>();
         CustomsMachineBrain _brain;
@@ -53,7 +54,11 @@ namespace Echo.Bosses
         DustCloud _dust;
         HitReel _reel;
         Vector3 _shieldScale;
+        Vector3 _modelRestPos;
+        Quaternion _modelRestRot = Quaternion.identity;
         float _bellSwing;
+        float _ratchetHeave;
+        float _ratchetHeaveDir = 1f;
         int _blocked;
 
         public CustomsMachineBrain Brain => _brain;
@@ -79,6 +84,12 @@ namespace Echo.Bosses
             _dust = new DustCloud(transform.parent, _debrisMaterial, Sand, Dust, 150);
             _reel = new HitReel(_animator.gameObject);
             _shieldScale = _shieldBone.localScale;
+            if (_animator != null && _animator.transform != transform)
+            {
+                _modelRestPos = _animator.transform.localPosition;
+                _modelRestRot = _animator.transform.localRotation;
+            }
+
             _bar.Hide();
             Present();
         }
@@ -135,8 +146,11 @@ namespace Echo.Bosses
                 SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Defeat();
                 _bar.Hide();
-                CameraShake.Add(0.8f);
-                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 0.2f, Vector3.up, Brass, Dust, 30, 6f, 0.3f, settle: true);
+                CameraShake.Add(0.9f);
+                Material debris = _debrisMaterial != null ? _debrisMaterial : ShardBurst.DefaultMaterial;
+                ShardBurst.Spawn(debris, transform.position + Vector3.up * 0.25f, Vector3.up, Brass, Dust, 38, 7f, 0.36f, settle: true);
+                ShardBurst.Spawn(debris, transform.position + Vector3.up * 0.7f, Vector3.up, Navy, Brass, 22, 6.2f, 0.28f, settle: true);
+                ShardBurst.Spawn(debris, transform.position + Vector3.up * 1.15f, Vector3.up, Violet, Color.white, 24, 8.5f, 0.22f, settle: false);
                 return attacking;
             }
 
@@ -197,6 +211,16 @@ namespace Echo.Bosses
             PartyFight.Collect(players, _targets);
             bool coming = _brain.TimeToBash > 0f;
             IReadOnlyList<int> struck = _brain.Tick(dt, _targets);
+            if (_brain.RatchetStepStartedThisTick)
+            {
+                _ratchetHeave = 1f;
+                _ratchetHeaveDir = _brain.RatchetDirection;
+                SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.38f, pitchJitter: 0.06f, cooldown: 0.14f, worldPos: transform.position);
+                Vector3 pivotSide = transform.right * _brain.RatchetDirection;
+                Vector3 foot = transform.position + pivotSide * 0.72f + Vector3.up * 0.05f;
+                _dust?.Throw(foot, foot - pivotSide * 0.55f - transform.forward * 0.32f + Vector3.up * 0.16f, 0.34f, 0.45f);
+            }
+
             if (coming && _brain.Phase == MachinePhase.Bashing && _brain.TimeToBash <= 0f)
             {
                 SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: transform.position);
@@ -222,7 +246,19 @@ namespace Echo.Bosses
 
         void Present()
         {
+            _ratchetHeave = Mathf.MoveTowards(_ratchetHeave, 0f, Time.deltaTime * 4.5f);
+            float heave = Mathf.Sin(_ratchetHeave * Mathf.PI);
             transform.rotation = Quaternion.LookRotation(new Vector3(_brain.Facing.x, 0f, _brain.Facing.y));
+            if (_animator != null && _animator.transform != transform)
+            {
+                _animator.transform.localPosition = _modelRestPos + Vector3.up * (0.045f * heave);
+                _animator.transform.localRotation = _modelRestRot * Quaternion.Euler(2.8f * heave, 0f, -3.6f * heave * _ratchetHeaveDir);
+            }
+            else if (heave > 0.001f)
+            {
+                transform.rotation *= Quaternion.Euler(2.8f * heave, 0f, -3.6f * heave * _ratchetHeaveDir);
+            }
+
             Pose();
 
             // On top of the pose: knocked further askew by each crack, gone while broken.
