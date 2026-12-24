@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -144,6 +145,7 @@ namespace Echo.Bosses
 
         void TakeShard()
         {
+            SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.95f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _shard.transform.position, duckAmbience: true);
             ShardsTaken = 1;
             _shard.SetActive(false);
             SetGates(south: false, north: false);

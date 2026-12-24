@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using UnityEngine;
 
 namespace Echo.Combat
@@ -53,6 +54,7 @@ namespace Echo.Combat
         public float Tick(float deltaTime, in ComboInput input)
         {
             _combo.Tick(deltaTime, input);
+            PlaySwingAudio();
             if (_combo.DroppedThisTick)
             {
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "too early", new Color(0.75f, 0.75f, 0.75f));
@@ -73,6 +75,47 @@ namespace Echo.Combat
 
             UpdateSword();
             return hitStop;
+        }
+
+        void PlaySwingAudio()
+        {
+            if (_combo.StartedThisTick)
+            {
+                switch (_combo.Kind)
+                {
+                    case AttackKind.Light:
+                        if (_combo.StepIndex == 0)
+                        {
+                            SoundPlayer.PlayCue(lib => lib.Light1, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                        }
+                        else if (_combo.StepIndex == 1)
+                        {
+                            SoundPlayer.PlayCue(lib => lib.Light2, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                        }
+                        else
+                        {
+                            SoundPlayer.PlayCue(lib => lib.Finisher, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                        }
+
+                        break;
+                    case AttackKind.Heavy:
+                        SoundPlayer.PlayCue(lib => lib.Windup, volume: 0.75f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
+                        break;
+                    case AttackKind.Dash:
+                    case AttackKind.DashHeavy:
+                        SoundPlayer.PlayCue(lib => lib.Lunge, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                        break;
+                    case AttackKind.Aerial:
+                    case AttackKind.AerialHeavy:
+                        SoundPlayer.PlayCue(lib => lib.AirDrop, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                        break;
+                }
+            }
+
+            if (_combo.ReleasedThisTick)
+            {
+                SoundPlayer.PlayCue(lib => lib.Heavy, volume: 0.95f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+            }
         }
 
         float DetectHits()

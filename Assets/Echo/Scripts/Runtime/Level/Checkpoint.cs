@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
@@ -82,6 +83,7 @@ namespace Echo.Level
             IsReached = true;
             if (_joinManager.SetCheckpoint(transform.position, _order, _again))
             {
+                SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.8f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position);
                 FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Checkpoint", ActiveColor);
             }
 

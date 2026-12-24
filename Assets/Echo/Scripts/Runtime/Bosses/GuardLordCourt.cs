@@ -81,9 +81,10 @@ namespace Echo.Bosses
         void Awake()
         {
             _quiet = new PairedBells(_lord.Config.BellQuietTime);
-            foreach (StrikeBell bell in _bells)
+            for (int i = 0; i < _bells.Length; i++)
             {
-                bell.Struck += OnStruck;
+                _bells[i].IsEastBell = i > 0;
+                _bells[i].Struck += OnStruck;
             }
 
             _barrier.SetActive(false);

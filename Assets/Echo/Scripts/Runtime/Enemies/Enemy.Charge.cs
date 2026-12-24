@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
@@ -54,6 +55,7 @@ namespace Echo.Enemies
 
             string answer = charging ? "from the side!" : _melee != null ? "from the ground!" : "when it opens!";
             Vector3 guard = transform.position + Vector3.up * (_characterController.height * (charging ? 0.7f : 1.05f)) + transform.forward * 0.5f;
+            SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: guard);
             ShardBurst.Spawn(_debrisMaterial, guard, charging ? transform.forward : Vector3.up, SparkColor, Color.white, 12, 6f, 0.12f);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.9f), answer, HintColor);
             CameraShake.Add(0.2f);

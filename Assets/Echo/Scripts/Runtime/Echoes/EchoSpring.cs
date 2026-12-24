@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.Player;
 using Echo.Session;
 using Echo.World;
@@ -33,6 +34,7 @@ namespace Echo.Echoes
                 var caster = player.GetComponent<EchoCaster>();
                 if (caster.Charges.Refill())
                 {
+                    SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.8f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position);
                     Combat.FloatingText.Spawn(player.transform.position + Vector3.up * 2.8f, "+1 echo", player.Color);
                 }
             }

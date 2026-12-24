@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
@@ -28,9 +29,21 @@ namespace Echo.Enemies
                 FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "ENRAGED", new Color(1f, 0.4f, 0.2f));
             }
 
-            if (_boss.State == BossState.Stunned && _lastBossState == BossState.Charge)
+            if (_boss.State != _lastBossState)
             {
-                FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "STUNNED", new Color(1f, 0.85f, 0.3f));
+                if (_boss.State == BossState.Sweep)
+                {
+                    SoundPlayer.PlayCue(lib => lib.SoldierSweep, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: transform.position);
+                }
+                else if (_boss.State == BossState.Charge)
+                {
+                    SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: transform.position);
+                }
+                else if (_boss.State == BossState.Stunned && _lastBossState == BossState.Charge)
+                {
+                    SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: transform.position);
+                    FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "STUNNED", new Color(1f, 0.85f, 0.3f));
+                }
             }
 
             _lastBossState = _boss.State;
@@ -58,6 +71,7 @@ namespace Echo.Enemies
                     FinishLeap();
                     if (landed)
                     {
+                        SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: _leapLanding);
                         _dust?.Ring(_leapLanding, config.SlamRadius, 60, 0.95f);
                         CameraShake.Add(0.7f);
                         SlamImpact(config);

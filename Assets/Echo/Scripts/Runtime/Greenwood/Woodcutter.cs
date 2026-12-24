@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
@@ -145,6 +146,7 @@ namespace Echo.Greenwood
             }
             else if (hit.IsHeavy && _brain.TryCatch(new Vector2(hit.Direction.x, hit.Direction.z)))
             {
+                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
                 FloatingText.Spawn(over, "caught!", Gold);
                 ShardBurst.Spawn(_debrisMaterial, transform.position - hit.Direction * 0.5f + Vector3.up * 1.4f, Vector3.up * 0.6f - hit.Direction, Gold, Color.white, 12, 6f, 0.14f);
                 CameraShake.Add(0.3f);
@@ -153,6 +155,7 @@ namespace Echo.Greenwood
 
             bool stopped = _brain.Warning;
             _health.Damage(hit.Damage);
+            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: transform.position);
             _flash = FlashTime;
             FloatingText.Spawn(over, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
             if (!_health.IsDead)
@@ -160,6 +163,7 @@ namespace Echo.Greenwood
                 return false;
             }
 
+            SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
             _brain.Rest();
             CameraShake.Add(0.35f);
             ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.1f, Vector3.up, Violet, Color.white, 22, 5f, 0.2f);

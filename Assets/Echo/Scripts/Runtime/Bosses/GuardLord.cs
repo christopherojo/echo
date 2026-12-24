@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
@@ -156,6 +157,7 @@ namespace Echo.Bosses
             }
 
             _waves.Clear();
+            SoundPlayer.PlayCue(lib => lib.WardOpen, volume: 0.95f, pitchJitter: 0f, cooldown: 0.06f, worldPos: transform.position, duckAmbience: true);
             FloatingText.Spawn(transform.position + Vector3.up * 2.6f, "OPEN!", Gold);
             ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.1f, Vector3.up, Gold, Color.white, 34, 8f, 0.24f);
             CameraShake.Add(0.7f);
@@ -171,12 +173,14 @@ namespace Echo.Bosses
 
             if (IsWarded)
             {
+                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
                 FloatingText.Spawn(transform.position + Vector3.up * 2.4f, "warded", new Color(0.8f, 0.8f, 0.8f));
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.2f - hit.Direction * 0.9f, -hit.Direction, Gold, Color.white, 7, 4f, 0.12f);
                 return false;
             }
 
             _resolve.Damage(hit.Damage);
+            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: transform.position);
             _brain.ResolveLeft = _resolve.Fraction;
             _brain.Hurt(hit.Damage);
             _reelOnHit.Hit(hit.HitStop);
@@ -184,6 +188,7 @@ namespace Echo.Bosses
             _bar.Show(_resolve.Fraction);
             if (_resolve.IsDead)
             {
+                SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position, duckAmbience: true);
                 _brain.Disarm();
                 _waves.Clear();
                 _bar.Hide();
@@ -334,6 +339,7 @@ namespace Echo.Bosses
 
                     if (Passed(move.HitFrom))
                     {
+                        SoundPlayer.PlayCue(lib => lib.HookLow, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
                         CameraShake.Add(0.15f);
                     }
 
@@ -347,6 +353,7 @@ namespace Echo.Bosses
 
                     if (Passed(move.HitFrom + 0.03f))
                     {
+                        SoundPlayer.PlayCue(lib => lib.HookThrust, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
                         _dust.Line(feet + ahead * 0.6f, feet + ahead * _config.LungeReach, _config.LungeHalfWidth, 16, 0.4f);
                         CameraShake.Add(0.25f);
                     }
@@ -373,9 +380,14 @@ namespace Echo.Bosses
 
                     if (Passed(move.MoveFrom))
                     {
+                        SoundPlayer.PlayCue(lib => lib.Hook, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
                         CameraShake.Add(0.25f);
                     }
 
+                    break;
+
+                case LordPhase.Ward when began:
+                    SoundPlayer.PlayCue(lib => lib.WardRise, volume: 0.9f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position, duckAmbience: true);
                     break;
 
                 case LordPhase.Leap:

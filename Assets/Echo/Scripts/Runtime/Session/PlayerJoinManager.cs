@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Echo.Audio;
 using Echo.Echoes;
 using Echo.Player;
 using Echo.World;
@@ -60,6 +61,8 @@ namespace Echo.Session
 
         void Awake()
         {
+            SoundPlayer.Attach(gameObject);
+
             // Join/leave listen to every device; gameplay actions are per player.
             _sessionActions = Instantiate(_controls);
             InputActionMap session = _sessionActions.FindActionMap(SessionMap, throwIfNotFound: true);

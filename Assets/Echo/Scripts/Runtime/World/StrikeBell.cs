@@ -1,4 +1,5 @@
 using System;
+using Echo.Audio;
 using Echo.Combat;
 using UnityEngine;
 
@@ -31,6 +32,9 @@ namespace Echo.World
         /// <summary>It swings by itself, as if somebody pulled its rope.</summary>
         public bool Tolling { get; set; }
 
+        /// <summary>Selects the East (A4) pitch instead of West (D4) when struck.</summary>
+        public bool IsEastBell { get; set; }
+
         /// <summary>Not a foe: it earns no echo charge, and an echo keeps to its recorded path beside it.</summary>
         public bool IsFoe => false;
 
@@ -44,6 +48,8 @@ namespace Echo.World
             Strikes++;
             _sinceStrike = 0f;
             _side = Vector3.Dot(hit.Direction, transform.forward) >= 0f ? -1f : 1f;
+            bool east = IsEastBell;
+            SoundPlayer.PlayCue(lib => east ? lib.BellEast : lib.BellWest, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position, duckAmbience: true);
             Struck?.Invoke(this);
             return false;
         }

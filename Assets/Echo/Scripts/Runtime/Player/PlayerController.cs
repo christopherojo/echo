@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
@@ -64,6 +65,9 @@ namespace Echo.Player
         // With an animated model the roll, death and flinch come from its clips, not the placeholder transforms.
         bool _animated;
         float _flashTimer;
+        bool _wasRolling;
+        readonly VariantPicker _stepPicker = new VariantPicker();
+        float _stepTimer = 0.22f;
 
         public int PlayerIndex { get; private set; }
         public Vector3 Velocity => _motor.Velocity;
@@ -191,6 +195,7 @@ namespace Echo.Player
                 ParriesLanded++;
                 hit.Parried?.Invoke();
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _vitals.ParryHitStop);
+                SoundPlayer.PlayCue(lib => lib.Parry, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position, duckAmbience: true);
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "Parry!", ParryColor);
                 return;
             }
@@ -391,6 +396,13 @@ namespace Echo.Player
             ClearPendingPresses();
 
             Vector3 delta = _motor.Tick(motorInput, deltaTime);
+            if (!_wasRolling && _motor.IsRolling)
+            {
+                SoundPlayer.PlayCue(lib => lib.Roll, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+            }
+
+            _wasRolling = _motor.IsRolling;
+            TickFootsteps(deltaTime, grounded, attacking, stunned, parrying);
             delta = ApplyLeash(delta);
 
             Vector3 from = transform.position;
@@ -536,6 +548,10 @@ namespace Echo.Player
             {
                 Die();
             }
+            else
+            {
+                SoundPlayer.PlayCue(lib => lib.Dissolve, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
+            }
         }
 
         /// <summary>Moves the player instantly (counted as a teleport, never as walking past anything).</summary>
@@ -557,6 +573,7 @@ namespace Echo.Player
 
         void Die()
         {
+            SoundPlayer.PlayCue(lib => lib.Dissolve, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
             _flashTimer = 0f;
             _down = 0f;
             if (_visual != null)
@@ -608,6 +625,28 @@ namespace Echo.Player
             _down = 0f;
             UpdateVisual(0f);
             ApplyColor(Color);
+            SoundPlayer.PlayCue(lib => lib.Reform, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
+        }
+
+        void TickFootsteps(float deltaTime, bool grounded, bool attacking, bool stunned, bool parrying)
+        {
+            Vector3 velocity = _motor.Velocity;
+            float speed = new Vector2(velocity.x, velocity.z).magnitude;
+            if (!grounded || _motor.IsRolling || attacking || stunned || parrying || speed < 1.5f)
+            {
+                _stepTimer = 0.22f;
+                return;
+            }
+
+            _stepTimer += deltaTime;
+            if (_stepTimer < 0.34f)
+            {
+                return;
+            }
+
+            _stepTimer = 0f;
+            int variant = _stepPicker.Next(3);
+            SoundPlayer.PlayCue(lib => lib.StoneStep(variant), volume: 0.28f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position);
         }
 
         void OnDestroy()

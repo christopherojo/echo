@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
@@ -181,6 +182,7 @@ namespace Echo.Bosses
             Vector3 at = transform.position + Vector3.up * (fromAbove ? 2.9f : 1.6f) - hit.Direction * 1.2f;
             if (rolls && hit.IsHeavy && !fromAbove && _brain.SendBack(new Vector2(hit.Direction.x, hit.Direction.z)))
             {
+                SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: at);
                 _reel.Hit(hit.HitStop);
                 _ballFlash = 1f;
                 ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.4f, Gold, Color.white, 18, 7f, 0.16f);
@@ -197,6 +199,7 @@ namespace Echo.Bosses
 
             _counted = true;
             _health.Damage(damage);
+            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
             _brain.Hurt(damage);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
@@ -205,6 +208,7 @@ namespace Echo.Bosses
             _bar.Show(_health.Fraction);
             if (_health.IsDead)
             {
+                SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Fold();
                 Quench();
                 _bar.Hide();
@@ -220,6 +224,7 @@ namespace Echo.Bosses
         {
             if (_rang && !_counted)
             {
+                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _rangAt);
                 FloatingText.Spawn(_rangAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
                 ShardBurst.Spawn(_debrisMaterial, _rangAt, Vector3.up + Random.insideUnitSphere * 0.4f, Gold, Color.white, 6, 4f, 0.1f);
             }

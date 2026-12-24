@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
@@ -127,6 +128,8 @@ namespace Echo.Bosses
             _bar.Show(_health.Fraction);
             if (_health.IsDead)
             {
+                SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Defeat();
                 _bar.Hide();
                 CameraShake.Add(0.8f);
@@ -136,10 +139,12 @@ namespace Echo.Bosses
 
             if (!_brain.RingBell())
             {
+                SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: transform.position);
                 return false;
             }
 
             BellsRung++;
+            SoundPlayer.PlayCue(lib => lib.RearBell, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _bellBone.position, duckAmbience: true);
             _bellSwing = 1f;
             FloatingText.Spawn(transform.position + Vector3.up * 3.4f, "OPEN!", Gold);
             ShardBurst.Spawn(_debrisMaterial, _bellBone.position, -transform.forward + Vector3.up * 0.4f, Brass, Color.white, 14, 5.5f, 0.18f);
@@ -165,7 +170,12 @@ namespace Echo.Bosses
 
             if (broken)
             {
+                SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Expose(_shield.BrokenTime);
+            }
+            else
+            {
+                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
             }
 
             return broken;
@@ -186,6 +196,7 @@ namespace Echo.Bosses
             IReadOnlyList<int> struck = _brain.Tick(dt, _targets);
             if (coming && _brain.Phase == MachinePhase.Bashing && _brain.TimeToBash <= 0f)
             {
+                SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: transform.position);
                 CameraShake.Add(0.35f);
                 _dust.Line(transform.position + transform.forward * 0.9f, transform.position + transform.forward * _config.BashReach, _config.BashHalfWidth, 30, 0.6f);
             }

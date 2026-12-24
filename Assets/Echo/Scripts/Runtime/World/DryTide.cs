@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Bosses;
 using Echo.Enemies;
 using Echo.Player;
@@ -51,6 +52,7 @@ namespace Echo.World
         readonly Collider[] _touched = new Collider[24];
         TideCycle _cycle;
         MaterialPropertyBlock _block;
+        TidePhase _prevPhase;
 
         public TideCycle Cycle => _cycle;
         public int Caught { get; private set; }
@@ -81,6 +83,24 @@ namespace Echo.World
             }
 
             _cycle.Tick(Time.deltaTime, PartyFight.Anyone(_joinManager.Players, IsNear));
+            if (_cycle.Phase != _prevPhase)
+            {
+                Vector3 soundPos = _wave != null ? _wave.position : transform.position;
+                switch (_cycle.Phase)
+                {
+                    case TidePhase.Rising:
+                        SoundPlayer.PlayCue(lib => lib.TideDraw, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.1f, worldPos: soundPos);
+                        break;
+                    case TidePhase.Sweeping:
+                        SoundPlayer.PlayCue(lib => lib.Surge, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.1f, worldPos: soundPos);
+                        break;
+                    case TidePhase.Falling:
+                        SoundPlayer.PlayCue(lib => lib.FoamFall, volume: 0.75f, pitchJitter: 0.02f, cooldown: 0.1f, worldPos: soundPos);
+                        break;
+                }
+
+                _prevPhase = _cycle.Phase;
+            }
             foreach (PlayerController player in _joinManager.Players)
             {
                 Vector3 at = Local(player.transform.position);

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -55,6 +56,7 @@ namespace Echo.World
             _current._scene = scene;
             _current._failed = failed;
             _current.BuildCard(joinManager.Players);
+            SoundPlayer.PlayCue(lib => lib.Travel, volume: 0.85f, pitchJitter: 0f, cooldown: 0.1f);
             _current.StartCoroutine(_current.Travel(joinManager, shards));
             return true;
         }
