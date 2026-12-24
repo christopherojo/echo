@@ -1,3 +1,4 @@
+using Echo.Vfx;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,6 +32,9 @@ namespace Echo.UI
             rect.offsetMax = Vector2.zero;
             _cover.enabled = !Echo.World.StageTravel.IsTravelling;
             LowHealthVignette.Attach(transform);
+            BiomeAtmosphereVfx.Attach(gameObject);
+            SunShaftRig.Attach(gameObject);
+            CombatImpactVfx.Attach(gameObject);
         }
 
         void Update()

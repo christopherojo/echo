@@ -30,6 +30,7 @@ namespace Echo.Combat
         int _lastSwingId = -1;
         SwingHitbox _liveHitbox;
         int _liveHitboxFrame = -1;
+        HitInfo _lastHitInfo;
         bool _swingCounted;
 
         public ComboState Combo => _combo;
@@ -143,6 +144,7 @@ namespace Echo.Combat
             var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale * Mathf.Max(0.1f, DamageMultiplier) * Echo.Menus.TestingCheats.EffectiveDamageDealtMultiplier,
                 kind, _combo.HitboxStepIndex, direction.normalized, hitStop, finisher, PlayerIndex, _combo.HitboxChargeLevel);
             _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
+            _lastHitInfo = hit;
             _liveHitboxFrame = Time.frameCount;
             _onTargetHit ??= OnTargetHit;
             bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack, _onTargetHit);
@@ -162,6 +164,7 @@ namespace Echo.Combat
 
         void OnTargetHit(IHittable target, Vector3 targetPos)
         {
+            CombatImpactVfx.SpawnHit(targetPos, _lastHitInfo.Direction, _lastHitInfo);
             if (PlayerIndex >= 0)
             {
                 EchoSynergyVfx.NotifyHit(target, targetPos, PlayerIndex, isEcho: false, transform.position + Vector3.up * 1.05f);

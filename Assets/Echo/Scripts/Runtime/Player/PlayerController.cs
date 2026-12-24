@@ -366,6 +366,7 @@ namespace Echo.Player
                     Vector3 sparkAt = transform.position + transform.forward * 0.55f + Vector3.up * 1.1f;
                     ShardBurst.Spawn(_debrisMaterial, sparkAt, transform.forward + Vector3.up * 0.6f, new Color(1f, 0.82f, 0.3f), Color.white, 14, 6.2f, 0.12f);
                 }
+                CombatImpactVfx.SpawnParry(transform.position + transform.forward * 0.55f + Vector3.up * 1.1f, transform.forward);
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "Parry!", ParryColor);
                 return;
             }
@@ -712,6 +713,7 @@ namespace Echo.Player
             if (!_wasRolling && _motor.IsRolling)
             {
                 SoundPlayer.PlayCue(lib => lib.Roll, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                CombatImpactVfx.SpawnDash(transform, PlayerIndex, new Vector3(_motor.RollDirection.x, 0f, _motor.RollDirection.y), Color);
             }
 
             TickFootsteps(deltaTime, grounded, attacking, stunned, parrying);
