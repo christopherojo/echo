@@ -641,5 +641,34 @@ namespace Echo.Bosses
 
             return from + waves.Count;
         }
+
+        BossBodyMarks _marks;
+
+        void LateUpdate()
+        {
+            if (_marks == null)
+            {
+                _marks = BossBodyMarks.Create(transform, _glintMaterial);
+            }
+
+            _marks.BeginFrame();
+            if (_brain != null && _brain.Phase != RayPhase.Waiting && !IsSettled && _body != null && _body.gameObject.activeSelf)
+            {
+                _marks.Show("shell", BodyZoneKind.Shielded, _body.position + Vector3.up * 1.45f, 0.6f);
+                for (int side = 0; side < 2 && side < _touchable.Length; side++)
+                {
+                    if (_touchable[side] == null)
+                    {
+                        continue;
+                    }
+
+                    Vector3 at = _touchable[side].transform.position + Vector3.up * 0.25f;
+                    bool open = _brain.IsOpen(side);
+                    _marks.Show("relay_" + side, open ? BodyZoneKind.Open : BodyZoneKind.Shielded, at, open ? 0.62f : 0.4f, emphasized: open);
+                }
+            }
+
+            _marks.EndFrame();
+        }
     }
 }

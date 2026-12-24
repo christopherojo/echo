@@ -244,6 +244,7 @@ namespace Echo.Bosses
         /// <summary>After every player has moved this frame: nobody ends it inside the Hare.</summary>
         void LateUpdate()
         {
+            UpdateMarks();
             if (GamePause.IsPaused || HasBurst || _brain.Height > 0.4f || Time.deltaTime <= 0f)
             {
                 return;
@@ -481,6 +482,29 @@ namespace Echo.Bosses
             {
                 _bar.gameObject.SetActive(false);
             }
+        }
+
+        BossBodyMarks _marks;
+
+        void UpdateMarks()
+        {
+            if (_marks == null)
+            {
+                _marks = BossBodyMarks.Create(transform, null);
+            }
+
+            _marks.BeginFrame();
+            if (_brain != null && IsActive && !HasBurst)
+            {
+                bool openWindow = _brain.Phase == HarePhase.Recover
+                    || (_brain.Phase == HarePhase.BackKick && _brain.PhaseTime >= _config.KickHitTime);
+                if (openWindow)
+                {
+                    _marks.Show("open", BodyZoneKind.Open, transform.position + Vector3.up * 1.45f, 0.56f, emphasized: true);
+                }
+            }
+
+            _marks.EndFrame();
         }
     }
 }

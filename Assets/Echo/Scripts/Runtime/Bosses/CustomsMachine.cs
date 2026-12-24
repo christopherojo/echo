@@ -261,5 +261,33 @@ namespace Echo.Bosses
             float held = Mathf.Max(0.01f, length - from - ending);
             return t < from + held ? Mathf.Lerp(from, to, (t - from) / held) : to + (t - from - held);
         }
+
+        BossBodyMarks _marks;
+
+        void LateUpdate()
+        {
+            if (_marks == null)
+            {
+                _marks = BossBodyMarks.Create(transform, _glintMaterial);
+            }
+
+            _marks.BeginFrame();
+            if (_brain != null && _brain.Phase != MachinePhase.Asleep && !IsDown)
+            {
+                if (_brain.Phase == MachinePhase.Open || _guard.IsBroken)
+                {
+                    _marks.Show("body", BodyZoneKind.Open, transform.position + Vector3.up * 1.35f, 0.56f, emphasized: true);
+                }
+                else
+                {
+                    Vector3 front = _shieldBone != null ? _shieldBone.position + transform.forward * 0.3f : transform.position + transform.forward * 0.8f + Vector3.up * 1.25f;
+                    Vector3 rear = _bellBone != null ? _bellBone.position - transform.forward * 0.25f : transform.position - transform.forward * 0.85f + Vector3.up * 1.35f;
+                    _marks.Show("shield", BodyZoneKind.Shielded, front, 0.52f);
+                    _marks.Show("bell", BodyZoneKind.Open, rear, 0.46f);
+                }
+            }
+
+            _marks.EndFrame();
+        }
     }
 }
