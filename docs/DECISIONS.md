@@ -686,5 +686,27 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Dusk:** the stage has its own light, in which every lamp warms what stands near it (`Dusk`, `SmallLight`). It is off in every other scene.
 - **Still the owner's:** what beating the heron gives (nothing now), and healing between fights.
 
+## D60 — Greenwood's settlement road, a test stage with one enemy (2026-12-22, awaiting art review and playtest)
+- **Source:** the task "first playable piece of Greenwood", with ChatGPT's brief in `docs/gameplay/greenwood/` and its kits `Art/Blender/Greenwood/Approach` and `Cutter`. Built a second time after D49, D50 and D51. Pictures from the game: `docs/playtests/greenwood/`.
+- **Its own scene, not the campaign.** `Assets/Echo/Scenes/Greenwood.unity`, on the title screen as "Greenwood (test)". The order of the regions stays open. Rebuild it with `-executeMethod Echo.Editor.GreenwoodSceneBuilder.Build`.
+- **One sculpted land (D51).** `Art/Blender/Claude/Greenwood/land.py` is the shape of the whole valley, 98 by 142 m: ridge, gorge with its stream and fall, terrace, both banks and the hills round it. `build.py` turns it into one mesh, and players stand on that same mesh. No floor is a kit tile any more. The kit still gives the lodges, the wheel, the log pile, the stump and two plank bridges.
+  - **Man-made only where the gorge needs it:** two bridges (the kit's `GW_Span`) and a felled cedar, planed flat on top.
+  - **What stops you is there to be seen:** the gorge, a rock face, a bank, rocks on the brink, or a rail beside the courts and bridges. The collision runs along exactly that line.
+  - **The goal shows, hides and shows again.** From the ridge you see the Root Hall's gate across the valley, and the picture opens for it (`GreenwoodLookout.asset`). In the log court it is behind the terrace. In the stump court it is there again, up the road.
+  - The camera looks 29° down and never sees the horizon, so a far goal only shows from above. That is why the road starts on a ridge.
+  - `land.py` keeps every hill below the camera's line to whoever walks north of it.
+- **Every stretch has a point (D50), and none is straight:** the ridge shows the valley; the way down bends once and crosses the gorge; the log court is where the road splits; the main rise is the short way, and the woodcutter sees you come; the mill road is the long way, past the wheel and over the fall, and it ends at his back.
+- **Checkpoints:** log court (Z 21) and head of the main rise (Z 40).
+- **The woodcutter** (`Woodcutter.asset`) is an echo of one moment: he goes on felling a tree that is long gone.
+  - **At work** he sees 6.5 m, to the front and sides only. The first blow he doesn't see coming always lands and breaks him open for 1.9 s. Whoever stands at his back for 5 s is noticed.
+  - **On the hunt (D49):** he walks at you, steps into his stroke, circles, and comes again, one player after the other. With nobody on his ground he goes back to work, and is whole again.
+  - **No safe spot.** A test stands still in over a hundred places in his court, and right beside him from eight sides: he hits every time.
+  - His stroke takes 0.87 s to draw back and reaches 2.2 m, after a step of up to 0.9 m. Get away, jump it or parry it. A miss leaves him hanging over it for a little over a second. A parry breaks him open for 1.9 s.
+  - **No red mark.** His body draws back, the gold glint counts down, and the stroke throws earth and chips up as far as it reaches.
+  - **The jumping heavy alone doesn't beat him (D48).** On the hunt his axe is up: he catches any heavy blow ("caught!") and swings back within 0.25 s. From the front, a test that does only this loses, with him at 80 of 110 health. **Open:** starting with an unseen blow from behind, the same test still wins.
+  - The kit has no walking takes for him, so I made four on the same bones (`Art/Blender/Claude/Greenwood/steps.py`). Its README says not to turn him; that is for the Root Hall.
+- **Known problems (2026-12-22):** in two test runs out of two, a player who ran and jumped got off the terrace at the head of the main rise (X -1.5, Z 38), though the edge has no gap there. With two players he didn't turn to player 2 within 5 s after a cut in his back.
+- **Not built:** the lift rescue, the Root Hall, the Stag, any story text or reward, people, sound.
+
 ## Undecided — do not implement
 Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

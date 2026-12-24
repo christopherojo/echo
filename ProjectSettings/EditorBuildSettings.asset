@@ -38,5 +38,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Echo/Scenes/Fenlight.unity
     guid: f93825d515651d14ca77c7e2c6af7999
+  - enabled: 1
+    path: Assets/Echo/Scenes/Greenwood.unity
+    guid: 8607741f753d38f499690c67291f15c7
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0
