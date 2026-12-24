@@ -148,7 +148,9 @@ namespace Echo.Editor
             SaltcoastUpperBuilder.Barrier("Court Side", on.transform, new Vector3(15.8f, 13.5f, 147f), 6.4f, -57f, glow);
             GameObject bars = Child("Arch Bars", on.transform, new Vector3(0f, 16f, 167.6f));
             Part("BP_Bars", bars.transform, landFolder);
-            bars.AddComponent<BoxCollider>().size = new Vector3(4.6f, 10f, 0.4f);
+            var barsBox = bars.AddComponent<BoxCollider>();
+            barsBox.center = Vector3.up * 2.7f;
+            barsBox.size = new Vector3(4.6f, 5.4f, 0.4f);
 
             // From high over the middle, so that the whole court and what comes out of the south are in view.
             const string viewPath = "Assets/Echo/Config/BuriedPassCourtView.asset";

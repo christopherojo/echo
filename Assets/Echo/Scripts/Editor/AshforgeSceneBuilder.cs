@@ -149,6 +149,7 @@ namespace Echo.Editor
             mist.FindProperty("_depth").floatValue = 8f;
             mist.ApplyModifiedPropertiesWithoutUndo();
             Embers(camera.transform);
+            SceneCollisionSanitizer.Sanitize(scene);
             OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -162,8 +163,8 @@ namespace Echo.Editor
             GameObject[] roots = scene.GetRootGameObjects();
             Transform[] rootTransforms = System.Array.ConvertAll(roots, go => go.transform);
             int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
-            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
             int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
             HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
             int batched = 0;
             foreach (Transform root in rootTransforms)
@@ -360,8 +361,8 @@ namespace Echo.Editor
         {
             Model("AF_Valve", parent, Folder);
             var solid = parent.gameObject.AddComponent<BoxCollider>();
-            solid.center = new Vector3(0f, 0.6f, 0f);
-            solid.size = new Vector3(0.8f, 1.2f, 0.8f);
+            solid.center = new Vector3(0.02f, 0.06f, 0.31f);
+            solid.size = new Vector3(0.96f, 2.52f, 1.56f);
             GameObject wheel = Child("Wheel", parent, parent.position + Vector3.up * 1.2f);
             Model("AF_Wheel", wheel.transform, Folder);
             return wheel.transform;

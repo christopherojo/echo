@@ -119,6 +119,7 @@ namespace Echo.Editor
             BuildCoastAtmosphereAndNotes(joinManager, hud);
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.ApplyCoast();
+            SceneCollisionSanitizer.Sanitize(scene);
             OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);

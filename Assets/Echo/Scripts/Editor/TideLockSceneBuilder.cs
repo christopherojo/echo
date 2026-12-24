@@ -92,6 +92,7 @@ namespace Echo.Editor
                 "The lock is open. This is the end of the test.");
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplyCoast();
+            SceneCollisionSanitizer.Sanitize(scene);
             OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
