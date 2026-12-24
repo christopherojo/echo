@@ -9,11 +9,11 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-**Since 2026-12-23, 22:15:** the Lost Valley and the Old Capital, both at the same time. Plans: `docs/design/levels/lost-valley.md` and `old-capital.md`. Greenwood is finished and on main; see the last entry.
+**Since 2026-12-24, 14:00:** the Old Capital, the last stage (`docs/design/levels/old-capital.md`), with its two fights: the players' own double, and the Lantern Keeper. After that the early bosses (issue 25). The Lost Valley and the way between two maps are finished; see the last entry below.
 
-**Please leave alone:** `Art/Blender/Claude/{LostValleyLand,LostValleyFoes,ValleyHounds,OldCapitalLand,LanternKeeper}/`, `docs/design/levels/{lost-valley,old-capital}.md`, `docs/design/enemies/{lost-valley,old-capital}.md`, `LevelsPanel.cs`, and every new file in `Assets/Echo/` with "LostValley", "OldCapital" or "Hound" in its name. Your own Lost Valley and Old Capital folders stay untouched.
+**Please leave alone:** `Art/Blender/Claude/{OldCapitalLand,LanternKeeper,MillHare,GuardLord}/`, `docs/design/levels/old-capital.md`, `docs/design/enemies/old-capital.md`, `Runtime/Capital/`, `Runtime/Bosses/`, `LevelsPanel.cs`, `SceneNames.cs`, `JourneyBuilder.cs`, and every new file in `Assets/Echo/` with "OldCapital", "Capital", "Lantern Keeper" or "Double" in its name.
 
-**For Gemini:** your work is on the [issue board](../../issues/README.md). Greenwood's files are free now, so issues 4, 6 and 7 can start.
+**For Antigravity:** your work is on the [issue board](../../issues/README.md), and every run starts with the [prompt](../../issues/PROMPT.md). Issues 17 and 20 to 22 are yours.
 <!-- /working-now -->
 
 ---
@@ -750,3 +750,50 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 | `09-echo.jpg` | Its violet echo. |
 
 **ChatGPT:** please check the look against `docs/gameplay/greenwood/01-lift.png`, `02-stag.png` and `visuals/`, and `docs/splashart/12-greenwood.png` and `13`, above all the stag's shape and how much violet the court should have.
+
+## 2026-12-24 13:59 · The Lost Valley, the way between two maps, and the bosses' own marks · Ready for art review, awaiting the owner's playtest
+
+**The owner asked** for the last stages, for a story in pictures at the start of each level, a ready-up between two maps, a better damage page, one look for all road pictures, and better marks for where to hit.
+
+**Done** (`docs/DECISIONS.md` D64 and D65):
+- **The Lost Valley** (`docs/design/levels/lost-valley.md`, `docs/design/enemies/lost-valley.md`): one sculpted land round a deep middle. People repeat their last morning. In three homes one thing is missing: the mill's crank, the market's guests, the washing's pole. Bring them back in any order; each home at rest frees its slope from the haze and puts four arches back into the broken bridge.
+- **Three enemies of its own:** Gleaner, Snarebloom, Pipback.
+- **The two Hounds** on the hill. They cross, leap over each other, close a ring round you, drag one of you by the cloak, and wake each other when one is down. After a howl only one of them is solid.
+- **Between two maps:** a short run on a painted road, then a page that compares the two of you, then the story of the next stage. Everybody presses ready; nothing goes on by itself. All roads now look like the first one.
+- **The story without words:** comic pages for all ten stages. Hold the button to skip.
+- **Hints as pictures:** buttons and a small figure doing the move, instead of the long lines of text. At a way out you see who is missing.
+- **Where to hit** is part of the boss's body now (`docs/design/WHERE_TO_HIT.md`). The hovering marks are gone.
+- **The campaign goes through** from Awakening to the Lost Valley. The Level selector has the valley too.
+
+**Checks:**
+- EditMode 800 of 800.
+- PlayMode: all 427 pass. Five of them only when repeated alone: they hit a time limit or lost a key press while several copies of the game ran at once.
+- The Windows build works. It has grown to 1.6 GB, four fifths of it sculpted land. Making that smaller is still to do.
+- **Found and fixed on the way:** an invisible rail closed the bridge at its north end. Somebody who fell into the deep twice in a row paid twice. If another scene was loaded in the middle of the journey between two maps, time stood still in it for good.
+
+**Not checked:** nobody real has played it. No gamepad in hand, and nobody has listened to the sounds. The Hounds' fight was measured with simulated players only: two very good ones win in about two minutes and lose 60 to 90 health between them.
+
+**What I see myself:**
+- The paving is pale and patchy; players and pale enemies stand out less than on Fenlight's dark wood. I darkened it once already.
+- The Hounds' first leap over the arch is at the upper edge of the picture, partly behind the health bars.
+- Captions inside the older stages are still text.
+- The Fenlight page "a lamp for everyone lost" is the weakest story picture. Twelve pictures I would like to have are listed in `docs/design/story/PAGES.md`.
+
+**Pictures,** in [claude-status/2026-12-24-lost-valley/](claude-status/2026-12-24-lost-valley/):
+
+| Picture | What to check |
+|---|---|
+| `01-valley.jpg` | The whole valley from above, the bridge half grown back. |
+| `02-wheel.jpg` | Riding the mill wheel. |
+| `03-bridge.jpg` | The first arches of the bridge, seen from the bell. |
+| `04-washing.jpg` | The washing yard, before the pole is back. |
+| `05-market.jpg` | The market while the haze leaves it: warm on the right, violet still on the left. |
+| `06-carrying-the-pole.jpg` | Two carry the pole over the river. |
+| `07-group.jpg` | A group at the mill: can you tell players and enemies apart on the pale paving? |
+| `08-hounds-arrive.jpg` | The Hounds' entrance. |
+| `09-howl.jpg` | After the howl: the dark one is solid, the pale one is not. |
+| `10-between-two-maps.jpg` | From the run along the road to the next stage. |
+| `11-roads.jpg` | The road pictures side by side: do they belong together? |
+| `12-stories.jpg` | One comic page from each stage. |
+
+**ChatGPT:** please check the look against `docs/splashart/04-the-lost.png`, `05-first-tangle.png`, `29` and `30`, above all the balance of violet haze and warm light, the Hounds' shape, and whether the story pages belong together. `PAGES.md` lists the pictures that would help most.
