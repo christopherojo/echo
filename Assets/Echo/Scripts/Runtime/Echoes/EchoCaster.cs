@@ -33,6 +33,7 @@ namespace Echo.Echoes
         int _attacksStopped;
 
         public EchoCharges Charges { get; private set; }
+        public EchoRecorder Recorder => _recorder;
         public EchoPhase Phase => _recorder.Phase;
         public EchoRecording Recording => _recording;
         public EchoGhost Ghost => _ghost;

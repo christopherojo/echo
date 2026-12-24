@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Echoes;
 using Echo.Enemies;
+using Echo.Progression;
 using Echo.Session;
 using UnityEngine;
 
@@ -176,6 +178,35 @@ namespace Echo.Player
         public void SetRespawnPoint(Vector3 position)
         {
             _spawnPosition = position;
+        }
+
+        /// <summary>Applies this player's chosen D63 upgrades to health, sword combat, and planted echo.</summary>
+        public void ApplyUpgrades(PlayerUpgrades upgrades, bool grantNew = false)
+        {
+            if (upgrades == null)
+            {
+                return;
+            }
+
+            float targetMax = _vitals.MaxHealth + upgrades.BonusMaxHealth;
+            float addedHealth = grantNew ? Mathf.Max(0f, targetMax - _life.Health.Max) : 0f;
+            _life.Health.SetMax(targetMax, addedHealth);
+            if (!grantNew && _life.Health.Current == _vitals.MaxHealth && upgrades.BonusMaxHealth > 0f)
+            {
+                _life.Health.Restore();
+            }
+
+            if (_combat != null)
+            {
+                _combat.DamageMultiplier = upgrades.DamageMultiplier;
+                _combat.AttackSpeedMultiplier = upgrades.AttackSpeedMultiplier;
+            }
+
+            if (TryGetComponent(out EchoCaster caster))
+            {
+                caster.Recorder.ExtraRecordTime = upgrades.BonusEchoDuration;
+                caster.Charges.SetExtraMaxCharges(upgrades.BonusEchoCharges, grantNew);
+            }
         }
 
         /// <summary>An enemy attack connected: lose health, get knocked back and stunned, or die.</summary>

@@ -16,10 +16,29 @@ namespace Echo.Combat
             Current = max;
         }
 
-        public float Max { get; }
+        public float Max { get; private set; }
         public float Current { get; private set; }
         public bool IsDead => Current <= 0f;
         public float Fraction => Current / Max;
+
+        /// <summary>Updates max health (e.g. from Hardy Vessel upgrade) and optionally heals by <paramref name="healDelta"/>.</summary>
+        public void SetMax(float newMax, float healDelta = 0f)
+        {
+            if (newMax <= 0f)
+            {
+                return;
+            }
+
+            Max = newMax;
+            if (!IsDead && healDelta > 0f)
+            {
+                Current = Math.Min(Max, Current + healDelta);
+            }
+            else if (Current > Max)
+            {
+                Current = Max;
+            }
+        }
 
         /// <summary>Removes health. Returns true only if this damage killed it. Ignored once dead.</summary>
         public bool Damage(float amount)

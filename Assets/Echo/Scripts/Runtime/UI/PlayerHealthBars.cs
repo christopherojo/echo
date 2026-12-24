@@ -38,6 +38,11 @@ namespace Echo.UI
         void Awake()
         {
             _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            if (GetComponent<ProgressionHud>() == null)
+            {
+                var hud = gameObject.AddComponent<ProgressionHud>();
+                hud.Initialize(_joinManager);
+            }
         }
 
         void LateUpdate()

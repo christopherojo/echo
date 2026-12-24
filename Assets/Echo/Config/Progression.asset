@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19310bc7aa1331d4582e2e892950aede, type: 3}
+  m_Name: Progression
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Progression.ProgressionConfig
+  BaseMemoryPerLevel: 60
+  MemoryPerLevelStep: 35
+  MaxLevel: 10
+  MinEnemyMemory: 12
+  MaxEnemyMemory: 32
+  HealthPerMemory: 3
+  BossMemory: 80
+  MinOrbs: 3
+  MaxOrbs: 6
+  OrbScatterTime: 0.42
+  OrbSeekSpeed: 13
+  OrbPickupRadius: 1.1
+  OrbMaxLifetime: 3.2
+  DamageStep: 0.15
+  HealthStep: 20
+  AttackSpeedStep: 0.12
+  EchoLengthStep: 0.5
+  MaxExtraEchoCharges: 2

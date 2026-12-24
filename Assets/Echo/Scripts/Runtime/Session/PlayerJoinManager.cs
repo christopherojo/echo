@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Echo.Echoes;
 using Echo.Player;
+using Echo.Progression;
 using Echo.World;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -213,6 +214,9 @@ namespace Echo.Session
             }
 
             player.Initialize(playerIndex, input, _cameraTransform, _players, _partyConfig, _spawnPoint.position);
+            SharedProgression prog = JourneyProgression.Current;
+            prog.EnsurePlayerCaughtUp(playerIndex);
+            player.ApplyUpgrades(prog.UpgradesFor(playerIndex), grantNew: false);
             _players.Insert(playerIndex, player);
             _targetGroup.AddMember(player.transform, 1f, _partyConfig.CameraFramingRadius);
             return player;
