@@ -59,6 +59,14 @@ namespace Echo.Editor
         static readonly string[] Ground = { "WF_Land", "WF_Stones", "WF_Arch", "WF_Timber", "WF_Terrace", "WF_Lighthouse", "WF_GateWest", "WF_GateEast", "WF_Plants", "WF_Straw", "WF_Sea" };
         static readonly string[] Pieces = { "WF_BannerGold", "WF_BannerTide", "WF_Stakes", "WF_CartWheel", "WF_HouseA", "WF_HouseB", "WF_Ship" };
         static readonly string[] Approach = { "WF_Approach", "WF_ApproachPlants" };
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "WF_SculptedPlants", "WF_SculptedWater",
+            "WF_Plants", "WF_Straw", "WF_Sea",
+            "SM_Plants", "SM_GatePlants", "SM_Water", "SM_Town",
+            "SL_Plants", "SL_Sea", "SL_Cliff", "SL_Town",
+        };
+        static readonly string[] InstancedFolders = { "Assets/Echo/Art/Environments/" };
 
         /// <summary>One rank inside its hit box: metres ahead of the middle (x) and to its right (y).</summary>
         static readonly Vector2[] Rank =
@@ -111,11 +119,30 @@ namespace Echo.Editor
             BuildCoastAtmosphereAndNotes(joinManager, hud);
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.ApplyCoast();
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] War Front scene written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            Transform[] rootTransforms = System.Array.ConvertAll(roots, go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int batched = 0;
+            foreach (Transform root in rootTransforms)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] WarFront optimized: shadowsOff={shadowsOff}, dedupedMatSlots={deduped}, instancedMats={instanced}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static void BuildCoastAtmosphereAndNotes(PlayerJoinManager joinManager, GameObject hud)
