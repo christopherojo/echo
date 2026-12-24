@@ -395,36 +395,41 @@ namespace Echo.Editor
         }
 
         /// <summary>The carriers' lift, from their camp up to the jetty beside the landing.</summary>
-        static void BuildLift(Transform parts, LiftPlace place, PlayerJoinManager joinManager, HighmarchConfig config)
+        static void BuildLift(Transform parts, LiftPlace place, PlayerJoinManager joinManager, HighmarchConfig config) =>
+            BuildLift(parts, "Carriers' Lift", Rect.MinMaxRect(place.area[0], place.area[2], place.area[1], place.area[3]), place.bottom, place.top, joinManager, config, LiftFloor, Folder);
+
+        /// <summary>Entered from the south at its foot, left to the north at its head.</summary>
+        internal static PartyLift BuildLift(Transform parts, string name, Rect area, float bottom, float top, PlayerJoinManager joinManager, HighmarchConfig config, string floorModule, string folder)
         {
-            Rect area = Rect.MinMaxRect(place.area[0], place.area[2], place.area[1], place.area[3]);
-            GameObject root = Child("Carriers' Lift", parts, Vector3.zero);
-            GameObject platform = Child("Platform", root.transform, new Vector3(area.center.x, place.bottom, area.center.y));
-            Model(LiftFloor, platform.transform);
+            GameObject root = Child(name, parts, Vector3.zero);
+            GameObject platform = Child("Platform", root.transform, new Vector3(area.center.x, bottom, area.center.y));
+            Model(floorModule, platform.transform, folder);
             var floor = platform.AddComponent<BoxCollider>();
             floor.size = new Vector3(area.width, 0.3f, area.height);
             floor.center = Vector3.down * 0.15f;
             platform.AddComponent<Rigidbody>().isKinematic = true;
 
-            float low = place.bottom - 1f;
-            float high = place.top + 3f;
+            float low = bottom - 1f;
+            float high = top + 3f;
             Block("West Side", root.transform, new Vector3(area.xMin - 0.3f, low, area.yMin), new Vector3(area.xMin, high, area.yMax));
             Block("East Side", root.transform, new Vector3(area.xMax, low, area.yMin), new Vector3(area.xMax + 0.3f, high, area.yMax));
             GameObject bottomGate = Block("Bottom Gate", root.transform, new Vector3(area.xMin, low, area.yMin - 0.3f), new Vector3(area.xMax, high, area.yMin));
             GameObject topGate = Block("Top Gate", root.transform, new Vector3(area.xMin, low, area.yMax), new Vector3(area.xMax, high, area.yMax + 0.3f));
 
-            var serialized = new SerializedObject(root.AddComponent<PartyLift>());
+            var lift = root.AddComponent<PartyLift>();
+            var serialized = new SerializedObject(lift);
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serialized.FindProperty("_config").objectReferenceValue = config;
             serialized.FindProperty("_platform").objectReferenceValue = platform.transform;
-            serialized.FindProperty("_bottom").floatValue = place.bottom;
-            serialized.FindProperty("_top").floatValue = place.top;
+            serialized.FindProperty("_bottom").floatValue = bottom;
+            serialized.FindProperty("_top").floatValue = top;
             serialized.FindProperty("_area").rectValue = area;
             serialized.FindProperty("_topGate").objectReferenceValue = topGate;
             serialized.FindProperty("_bottomGate").objectReferenceValue = bottomGate;
-            serialized.FindProperty("_topWait").vector3Value = new Vector3(area.center.x, place.top, area.yMax + 1.6f);
-            serialized.FindProperty("_bottomWait").vector3Value = new Vector3(area.center.x, place.bottom, area.yMin - 1.6f);
+            serialized.FindProperty("_topWait").vector3Value = new Vector3(area.center.x, top, area.yMax + 1.6f);
+            serialized.FindProperty("_bottomWait").vector3Value = new Vector3(area.center.x, bottom, area.yMin - 1.6f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return lift;
         }
 
         /// <summary>The gate's two leaves, barred until the winch is turned; the whole gate is taken away for whoever is behind it.</summary>

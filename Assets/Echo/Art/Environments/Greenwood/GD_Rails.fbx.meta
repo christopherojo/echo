@@ -22,13 +22,28 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: GD_mist
+    second: {fileID: 2100000, guid: 71b94ef77d93a8b4d8ca24424bee739a, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: GD_painted
     second: {fileID: 2100000, guid: 0fa38dda0fc03914a89c97eca5816fbb, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: GD_ring
+    second: {fileID: 2100000, guid: 4d2e8d7995a9b5d4586b376c8ce61376, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: GD_shaft
     second: {fileID: 2100000, guid: 2bfc700c55768d74ab7dda472b5f9e1f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: GD_unseen
+    second: {fileID: 2100000, guid: 22f342cdab4bb914fbf6a748e31cf2af, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule

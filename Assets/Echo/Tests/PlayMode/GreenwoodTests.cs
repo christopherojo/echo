@@ -1,9 +1,11 @@
 using System.Collections;
 using System.Collections.Generic;
 using Echo.Combat;
+using Echo.Enemies;
 using Echo.Greenwood;
 using Echo.Menus;
 using Echo.Player;
+using Echo.UI;
 using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -13,12 +15,13 @@ namespace Echo.Tests.PlayMode
 {
     /// <summary>
     /// Greenwood's settlement road (D60) on its one land (D51), walked and fought with the players' own devices, alone and
-    /// together: over the ridge, both ways up, every edge, the checkpoints, the shut gate and the woodcutter's echo.
+    /// together: over the ridge, both ways up, every edge, the checkpoints, the barred gate and the woodcutter's echo. What
+    /// lies behind the gate: <see cref="GreenwoodUpperTests"/>.
     /// </summary>
     public class GreenwoodTests : HandsOnTests
     {
         Woodcutter _cutter;
-        StageExit _exit;
+        Caption _words;
         MeshCollider _land;
         MeshCollider _edge;
 
@@ -59,8 +62,23 @@ namespace Echo.Tests.PlayMode
         IEnumerator Load()
         {
             yield return Load(SceneNames.Greenwood);
-            _cutter = Object.FindAnyObjectByType<Woodcutter>();
-            _exit = Object.FindAnyObjectByType<StageExit>();
+            _cutter = GameObject.Find("Woodcutter").GetComponent<Woodcutter>();
+            foreach (Caption caption in Object.FindObjectsByType<Caption>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                _words = caption.name == "Greenwood Message" ? caption : _words;
+            }
+
+            // Who else lives by the road is not what is tried here.
+            foreach (GuardPost guards in Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None))
+            {
+                Object.Destroy(guards.gameObject);
+            }
+
+            foreach (Enemy enemy in Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None))
+            {
+                Object.Destroy(enemy.gameObject);
+            }
+
             foreach (MeshCollider mesh in Object.FindObjectsByType<MeshCollider>(FindObjectsSortMode.None))
             {
                 _land = mesh.sharedMesh.name.Contains("GD_Land") ? mesh : _land;
@@ -127,6 +145,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(_cutter.Brain.Hunting, Is.False);
         }
 
+        static Timber Bar => Object.FindAnyObjectByType<TimberGate>().GetComponent<Timber>();
+
         static bool OnScreen(Vector3 place)
         {
             Vector3 view = Camera.main.WorldToViewportPoint(place);
@@ -155,13 +175,13 @@ namespace Echo.Tests.PlayMode
             yield return Walk(Keys, One, P(1.6f, 41f), P(2.4f, 45.5f));
             Assert.That(Party.CheckpointOrder, Is.EqualTo(1), "The stump court.");
             yield return Walk(Keys, One, ToTheGate);
-            Assert.That(_exit.Message, Does.Contain("end of the build"));
+            Assert.That(_words.Shown, Does.Contain("feller's axe"));
 
             Keys.Stick = Vector2.up;
             yield return For(0.8f);
             Assert.That(One.transform.position.z, Is.LessThan(Gate.y), "The gate is shut.");
             yield return Walk(Keys, One, P(1.4f, 55f));
-            Assert.That(_exit.Message, Is.Empty);
+            Assert.That(_words.Shown, Is.Empty);
         }
 
         [UnityTest, Timeout(120000)]
@@ -169,6 +189,8 @@ namespace Echo.Tests.PlayMode
         {
             yield return Load();
             _cutter.gameObject.SetActive(false);
+            Put(One, At(0.2f, 7.4f));
+            yield return For(0.1f);
             Put(One, At(0.6f, 21f));
             var wheel = Object.FindAnyObjectByType<Waterwheel>();
             Quaternion before = wheel.transform.rotation;
@@ -306,11 +328,11 @@ namespace Echo.Tests.PlayMode
             Put(One, At(.6f, 53f));
             Put(Two, At(3.4f, 60.4f));
             yield return For(0.3f);
-            Assert.That(_exit.Message, Does.Contain("end of the build"));
+            Assert.That(_words.Shown, Does.Contain("feller's axe"));
             yield return Walk(Pad, Two, P(2.4f, 56.4f));
-            Assert.That(_exit.Message, Is.Empty);
+            Assert.That(_words.Shown, Is.Empty);
             yield return Walk(Keys, One, P(1.6f, 55f), P(2.2f, 60.4f));
-            Assert.That(_exit.Message, Does.Contain("end of the build"));
+            Assert.That(_words.Shown, Does.Contain("feller's axe"));
         }
 
         // ---- The woodcutter ---------------------------------------------------------------------------------------
@@ -531,6 +553,11 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Woodcutter_AtRest_FadesAndLeavesTheWayFree_AlsoAfterAWipe()
         {
             yield return Load();
+            while (!Bar.IsFelled)
+            {
+                Bar.Chop(Bar.transform.position, Vector3.back);
+            }
+
             yield return DrawnAt(Keys, One);
             _cutter.ReceiveHit(new HitInfo(1000f, AttackKind.Light, 0, Vector3.left, 0f));
             yield return Frame();

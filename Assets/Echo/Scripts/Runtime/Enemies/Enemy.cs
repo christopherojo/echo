@@ -158,6 +158,7 @@ namespace Echo.Enemies
 
             CreateBossDust();
             CreateSnow();
+            CreateForest();
             CreateAttackZones();
             CreateStar();
             CreateGlint();
@@ -166,7 +167,7 @@ namespace Echo.Enemies
 
         public bool ReceiveHit(in HitInfo hit)
         {
-            if (IsDead)
+            if (IsDead || _melee != null && _melee.IsUnder)
             {
                 return false;
             }
@@ -357,7 +358,7 @@ namespace Echo.Enemies
             _knockback = Vector2.MoveTowards(_knockback, Vector2.zero, _config.KnockbackDeceleration * dt);
             velocity += _knockback;
             float hop = HopSpeed(velocity);
-            _verticalSpeed = Flies ? Climb(dt) : hop > 0f ? hop : _characterController.isGrounded ? -2f : _verticalSpeed - Gravity * dt;
+            _verticalSpeed = IsDown ? Fall(dt) : Flies ? Climb(dt) : hop > 0f ? hop : _characterController.isGrounded ? -2f : _verticalSpeed - Gravity * dt;
             _characterController.Move(new Vector3(velocity.x, _verticalSpeed, velocity.y) * dt);
             transform.rotation = Quaternion.LookRotation(new Vector3(facing.x, 0f, facing.y), Vector3.up);
 
@@ -372,6 +373,7 @@ namespace Echo.Enemies
             }
 
             StirSnow(dt);
+            StirForest(dt);
             LeaveWake();
             UpdateTurn();
             UpdateMotion();
@@ -388,7 +390,7 @@ namespace Echo.Enemies
         void UpdateTurn()
         {
             bool attacking = _melee != null ? _melee.IsAttacking : _ranged != null && _ranged.IsTelegraphing;
-            if (attacking && _turns == null && _target != null)
+            if (attacking && _turns == null && _target != null && !Tolls)
             {
                 _turns = TurnsOf(_target);
                 _turns.Claim(this, Time.time);
@@ -405,8 +407,11 @@ namespace Echo.Enemies
             _turns = null;
         }
 
+        void OnEnable() => Everyone.Add(this);
+
         void OnDisable()
         {
+            Everyone.Remove(this);
             ReleaseTurn();
         }
 
@@ -454,7 +459,7 @@ namespace Echo.Enemies
                 }
             }
 
-            float range = _alert ? float.MaxValue : IsRoused ? _config.DisengageRange : _config.AggroRange;
+            float range = _alert ? float.MaxValue : IsRoused || IsRiled ? _config.DisengageRange : _config.AggroRange;
             if (_target == null || best > range)
             {
                 _target = null;
@@ -469,7 +474,8 @@ namespace Echo.Enemies
 
             AttackTurns turns = TurnsOf(_target);
             int limit = _config.MaxAttackers + (_standing > 1 ? _config.ExtraAttackersTogether : 0);
-            return new EnemySenses(true, new Vector2(offset.x, offset.z), turns == null || turns.MayAttack(this, Time.time, limit, _config.AttackSpacing));
+            bool free = Tolls || IsRiled || turns == null || turns.MayAttack(this, Time.time, limit, _config.AttackSpacing);
+            return new EnemySenses(true, new Vector2(offset.x, offset.z), free);
         }
 
         void StrikePlayers()
@@ -483,6 +489,12 @@ namespace Echo.Enemies
                 return;
             }
 
+            if (Tolls && _melee.Attack == MeleeAttackKind.Lunge)
+            {
+                Toll();
+                return;
+            }
+
             StrikeLure(attack);
             Vector3 center = transform.TransformPoint(attack.HitboxCenter);
             int count = Physics.OverlapBoxNonAlloc(center, attack.HitboxSize * 0.5f, _overlaps, transform.rotation,
@@ -490,7 +502,7 @@ namespace Echo.Enemies
             for (int i = 0; i < count; i++)
             {
                 var player = _overlaps[i].GetComponentInParent<PlayerController>();
-                if (player == null || player.IsDead || _luring && player.Load != null || !_hitThisAttack.Add(player))
+                if (player == null || player.IsDead || _luring && player.Load != null || attack.Round > 0f && !ComesBy(attack, player.transform.position) || !_hitThisAttack.Add(player))
                 {
                     continue;
                 }
@@ -503,7 +515,7 @@ namespace Echo.Enemies
 
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _config.HitLandedStop);
                 bool hooks = _melee.Attack == MeleeAttackKind.Lunge && ((MeleeEnemyConfig)_config).Hooks;
-                player.ReceiveHit(new IncomingHit(attack.Damage, hooks ? -transform.forward : transform.forward, attack.PlayerKnockbackSpeed,
+                player.ReceiveHit(new IncomingHit(attack.Damage, hooks ? -transform.forward : attack.Round > 0f || Drops ? AwayFrom(player.transform.position) : transform.forward, attack.PlayerKnockbackSpeed,
                     parryable: true, parried: OnParried, drags: hooks));
             }
         }
@@ -515,6 +527,7 @@ namespace Echo.Enemies
             _boss?.Kill();
             FinishLeap();
             HideAttackZones();
+            HideForest();
             _characterController.enabled = false;
             HideLaserTell();
             _deathTimer = 0f;
@@ -527,6 +540,7 @@ namespace Echo.Enemies
         {
             _deathTimer += dt;
             SpillOut();
+            SinkDead(dt);
             float duration = _animated ? AnimatedDeathDuration : DeathDuration;
             float t = Mathf.Clamp01(_deathTimer / duration);
             if (_visual != null)
@@ -666,6 +680,10 @@ namespace Echo.Enemies
                 float progress = _melee.WindupProgress;
                 float pulse = 0.5f + 0.5f * Mathf.Sin(progress * progress * 40f);
                 flash = Tint(ToonSwingTint, 0.25f * pulse * progress);
+            }
+            else if (IsRiled)
+            {
+                flash = Tint(RiledTint, 0.2f + 0.12f * Mathf.Sin(Time.time * 14f));
             }
             else if (_ranged != null && _ranged.IsTelegraphing)
             {

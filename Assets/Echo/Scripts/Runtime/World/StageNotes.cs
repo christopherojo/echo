@@ -38,6 +38,18 @@ namespace Echo.World
             _sayTime = time;
         }
 
+        /// <summary>What the place nearest to here says is no longer so. It keeps quiet from now on.</summary>
+        public void Done(Vector3 at)
+        {
+            int nearest = 0;
+            for (int i = 1; i < _places.Length; i++)
+            {
+                nearest = (_places[i] - at).sqrMagnitude < (_places[nearest] - at).sqrMagnitude ? i : nearest;
+            }
+
+            _read[nearest] = _readTime;
+        }
+
         void Update()
         {
             if (GamePause.IsPaused || _ground != null && _ground.State == CourtState.Fighting)

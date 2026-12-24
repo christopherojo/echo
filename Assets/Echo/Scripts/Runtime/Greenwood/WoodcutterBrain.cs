@@ -501,6 +501,19 @@ namespace Echo.Greenwood
             return angle <= Mathf.Max(fromAngle, toAngle) && angle >= Mathf.Min(fromAngle, toAngle);
         }
 
+        /// <summary>Whether the blade has come round to a thing at this place in the swing that is going on; it reaches a little further for things than for people.</summary>
+        public bool Passes(Vector3 place, float further)
+        {
+            Vector2 offset = Flat(place) - Position;
+            if (!Swinging || offset.magnitude > _config.Reach + further || Mathf.Abs(place.y - Floor) > 3f)
+            {
+                return false;
+            }
+
+            float angle = -Vector2.SignedAngle(Facing, offset);
+            return angle <= _config.SwingAngles[0] && angle >= SwingAngle(PhaseTime);
+        }
+
         /// <summary>Where the blade is in a stroke, in degrees from straight ahead (right is positive).</summary>
         public float SwingAngle(float phaseTime)
         {
@@ -533,6 +546,7 @@ namespace Echo.Greenwood
         void PickTarget(IReadOnlyList<BossTarget> players)
         {
             _targetId = -1;
+            int next = _cursor;
             float nearest = float.MaxValue;
             for (int step = 0; step < players.Count; step++)
             {
@@ -545,14 +559,17 @@ namespace Echo.Greenwood
                 }
 
                 _targetId = player.Id;
+                next = index + 1;
                 if (away <= _config.TurnRange)
                 {
-                    _cursor = index + 1;
-                    return;
+                    break;
                 }
 
                 nearest = away;
             }
+
+            // Also after somebody he had to go far for, it is the other one's turn.
+            _cursor = next;
         }
 
         bool AnyoneWithin(IReadOnlyList<BossTarget> players, float reach)

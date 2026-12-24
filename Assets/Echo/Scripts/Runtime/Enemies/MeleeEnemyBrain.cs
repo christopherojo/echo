@@ -16,6 +16,9 @@ namespace Echo.Enemies
 
         /// <summary>Braced under a blow it has caught on its weapon.</summary>
         Catch,
+
+        /// <summary>Running along under the ground.</summary>
+        Under,
     }
 
     /// <summary>Engine-independent Lunger behaviour: chase, wait for a turn, telegraphed wind-up, lunge or wide cut, recover.</summary>
@@ -30,6 +33,10 @@ namespace Echo.Enemies
         int _runs;
 
         const float WaitBand = 0.4f;
+
+        /// <summary>Underground, it stops this far from whoever it is after (m).</summary>
+        const float Beside = 0.95f;
+        bool _heaves;
 
         /// <summary>The share of a recovery in which it slides on or steps back.</summary>
         const float SlideShare = 0.5f;
@@ -49,7 +56,19 @@ namespace Echo.Enemies
         public MeleeAttackKind Attack { get; private set; } = MeleeAttackKind.Lunge;
 
         /// <summary>True from the start of a wind-up until the hitbox ends: it holds the turn, and light hits don't stop it.</summary>
-        public bool IsAttacking => State == MeleeState.Windup || State == MeleeState.Strike;
+        public bool IsAttacking => State == MeleeState.Windup || State == MeleeState.Strike || State == MeleeState.Under;
+
+        /// <summary>It is under the ground, and nothing reaches it.</summary>
+        public bool IsUnder => State == MeleeState.Under;
+
+        /// <summary>The ground heaves where it is about to come up.</summary>
+        public bool IsHeaving => IsUnder && _heaves;
+
+        /// <summary>A bell has stirred it up: this many times its walking speed, and it rests as much less.</summary>
+        public float Haste { get; set; } = 1f;
+
+        /// <summary>None of the others is left to ring for.</summary>
+        public bool IsAlone { get; set; }
 
         /// <summary>It is running at you with its horns down.</summary>
         public bool IsCharging => State == MeleeState.Strike && _config.Charges && Attack == MeleeAttackKind.Lunge;
@@ -131,9 +150,28 @@ namespace Echo.Enemies
                     }
 
                     State = MeleeState.Chase;
-                    _rest -= deltaTime;
+                    _rest -= deltaTime * (Haste > 1f ? Haste * 2f : 1f);
                     // Someone inside its cut's range is dealt with at once, rested or not.
-                    bool waits = !senses.MayAttack || _rest > 0f && senses.ToTarget.magnitude > _config.CutRange;
+                    float distance = senses.ToTarget.magnitude;
+                    bool waits = !senses.MayAttack || _rest > 0f && !InCut(distance);
+                    if (_config.Digs)
+                    {
+                        // Rooted: it turns, and strikes at whatever is in reach of it, above the ground or under it.
+                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
+                        if (!waits && distance <= _config.AttackRange)
+                        {
+                            ChooseAttack(distance);
+                            Enter(MeleeState.Windup);
+                        }
+
+                        return;
+                    }
+
+                    if (_config.Tolls && IsAlone)
+                    {
+                        waits = false;
+                    }
+
                     if (waits && _config.Charges)
                     {
                         Facing = EnemySenses.TurnToward(Facing, Roam(senses.ToTarget), turn);
@@ -146,9 +184,9 @@ namespace Echo.Enemies
                     {
                         Velocity = WaitVelocity(senses.ToTarget);
                     }
-                    else if (senses.ToTarget.magnitude <= _config.AttackRange)
+                    else if (distance <= (_config.Tolls && IsAlone ? _config.CutRange : _config.AttackRange))
                     {
-                        ChooseAttack(senses.ToTarget.magnitude);
+                        ChooseAttack(distance);
                         Enter(MeleeState.Windup);
                     }
                     else
@@ -156,6 +194,7 @@ namespace Echo.Enemies
                         Velocity = senses.ToTarget.normalized * _config.MoveSpeed;
                     }
 
+                    Velocity *= Haste;
                     return;
 
                 case MeleeState.Windup:
@@ -166,14 +205,48 @@ namespace Echo.Enemies
 
                     // Gathers itself with a small step back over the first half.
                     Velocity = Facing * -StepSpeed(_config.WindupStepBack, _timer, deltaTime, _attack.WindupTime * 0.5f);
-                    if (_timer >= _attack.WindupTime)
+                    if (_config.Drops)
                     {
-                        Enter(MeleeState.Strike);
-                        AttackId++;
-                        StrikeLiveThisTick = true;
-                        Velocity = Vector2.zero;
+                        // It stays over them until the last moment.
+                        bool follows = senses.HasTarget && _timer < _attack.WindupTime - _attack.WindupLockTime && deltaTime > 0f;
+                        Velocity = follows ? Vector2.ClampMagnitude(senses.ToTarget / deltaTime, _config.MoveSpeed * Haste) : Vector2.zero;
                     }
 
+                    if (_timer >= _attack.WindupTime)
+                    {
+                        Velocity = Vector2.zero;
+                        if (_config.Digs && Attack == MeleeAttackKind.Lunge)
+                        {
+                            _heaves = false;
+                            Enter(MeleeState.Under);
+                            return;
+                        }
+
+                        Hit();
+                    }
+
+                    return;
+
+                case MeleeState.Under:
+                    if (_heaves)
+                    {
+                        if (_timer >= _config.HeaveTime)
+                        {
+                            Hit();
+                        }
+
+                        return;
+                    }
+
+                    if (!senses.HasTarget || senses.ToTarget.magnitude <= Beside || _timer >= _config.DigTime)
+                    {
+                        _heaves = true;
+                        _timer = 0f;
+                        return;
+                    }
+
+                    Facing = senses.ToTarget.normalized;
+                    Velocity = Vector2.ClampMagnitude(senses.ToTarget / Mathf.Max(deltaTime, 1e-4f), _config.DigSpeed * Haste);
                     return;
 
                 case MeleeState.Strike:
@@ -216,6 +289,14 @@ namespace Echo.Enemies
             }
         }
 
+        /// <summary>The blow starts, whatever led up to it.</summary>
+        void Hit()
+        {
+            Enter(MeleeState.Strike);
+            AttackId++;
+            StrikeLiveThisTick = true;
+        }
+
         /// <summary>The even speed of a charge; its last tick covers only what is left of the distance.</summary>
         float RunSpeed(float deltaTime)
         {
@@ -250,7 +331,7 @@ namespace Echo.Enemies
         /// <returns>True if the hit staggered it or made it flinch.</returns>
         public bool TakeHit(bool interrupts)
         {
-            if (IsDead || IsTipped)
+            if (IsDead || IsTipped || IsUnder)
             {
                 return false;
             }
@@ -264,7 +345,9 @@ namespace Echo.Enemies
             float opening = State == MeleeState.Recover ? _attack.RecoverTime - _timer
                 : State == MeleeState.Stagger ? CurrentStagger - _timer
                 : 0f;
-            if (interrupts || !_config.ResistLightHits)
+            // One that is just digging itself in can be cut loose.
+            bool digsIn = _config.Digs && State == MeleeState.Windup && Attack == MeleeAttackKind.Lunge;
+            if (interrupts || digsIn || !_config.ResistLightHits)
             {
                 Stagger(Mathf.Max(_config.StaggerDuration, opening));
                 return true;
@@ -304,6 +387,12 @@ namespace Echo.Enemies
         public void StopShort()
         {
             _slides = false;
+            if (IsUnder && !_heaves)
+            {
+                _heaves = true;
+                _timer = 0f;
+            }
+
             if (IsCharging)
             {
                 Enter(MeleeState.Recover);
@@ -342,11 +431,16 @@ namespace Echo.Enemies
             Enter(MeleeState.Dead);
         }
 
+        /// <summary>It has a cut, and somebody is near enough for it.</summary>
+        bool InCut(float distance) => _config.CutRange > 0f && distance <= _config.CutRange;
+
         /// <summary>Wide cut up close, lunge from further out, but never the same one too often in a row.</summary>
         void ChooseAttack(float distance)
         {
-            MeleeAttackKind choice = distance <= _config.CutRange ? MeleeAttackKind.Cut : MeleeAttackKind.Lunge;
-            if (choice == Attack && _config.SameAttackLimit > 0 && _attackRepeats >= _config.SameAttackLimit)
+            MeleeAttackKind choice = InCut(distance) ? MeleeAttackKind.Cut : MeleeAttackKind.Lunge;
+            // One that stands rooted can't bring its cut to somebody further off.
+            bool may = !_config.Digs || choice == MeleeAttackKind.Cut;
+            if (may && choice == Attack && _config.SameAttackLimit > 0 && _attackRepeats >= _config.SameAttackLimit)
             {
                 choice = choice == MeleeAttackKind.Cut ? MeleeAttackKind.Lunge : MeleeAttackKind.Cut;
             }

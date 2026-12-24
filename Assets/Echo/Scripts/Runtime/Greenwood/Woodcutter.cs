@@ -14,7 +14,8 @@ namespace Echo.Greenwood
     /// The woodcutter's echo in the scene: runs the <see cref="WoodcutterBrain"/>, poses the model from its takes and hits
     /// through the players' normal defence. No mark on the ground says where the axe goes (D49): his body draws back, and
     /// the stroke throws earth and chips up along its way, as far as it reaches. He takes shape out of light and fades back
-    /// into it. After a wipe, or when he has gone back to work, he starts over, unless he was already put to rest.
+    /// into it. After a wipe, or when he has gone back to work, he starts over, unless he was already put to rest. As long as the
+    /// wood he was sent for stands, he doesn't stay at rest: his echo begins its day again.
     /// </summary>
     public sealed class Woodcutter : MonoBehaviour, IHittable
     {
@@ -30,6 +31,12 @@ namespace Echo.Greenwood
 
         [Tooltip("What he stands on.")]
         [SerializeField] Collider[] _ground;
+
+        [Tooltip("What he is here to fell: only his axe goes through it.")]
+        [SerializeField] Timber _wood;
+
+        [Tooltip("He comes only while two or more play.")]
+        [SerializeField] bool _onlyTogether;
 
         [Header("Model")]
         [SerializeField] Animator _animator;
@@ -81,6 +88,7 @@ namespace Echo.Greenwood
         float _flash;
         float _chipsAt;
         int _returns;
+        Vector3 _home;
         float _stride;
         Transform[] _bones;
         (Vector3 Position, Quaternion Rotation, Vector3 Scale)[] _left;
@@ -96,12 +104,16 @@ namespace Echo.Greenwood
         /// <summary>Players his axe has caught, for tests and tuning.</summary>
         public int HitsDealt { get; private set; }
 
+        /// <summary>Strokes he has swung since the scene began.</summary>
+        public int Swings { get; private set; }
+
         /// <summary>Throws of chips along his strokes, for tests.</summary>
         public int ChipsThrown { get; private set; }
 
         void Awake()
         {
-            _brain = new WoodcutterBrain(_config, transform.position, transform.forward, _roams);
+            _home = transform.position;
+            _brain = new WoodcutterBrain(_config, _home, transform.forward, _roams);
             _health = new Health(_config.MaxHealth);
             _poser = new ClipPoser(_animator, "Woodcutter");
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
@@ -162,10 +174,17 @@ namespace Echo.Greenwood
             }
 
             IReadOnlyList<PlayerController> players = _joinManager.Players;
-            if (!IsAtRest && PartyFight.EveryoneDown(players))
+            bool goesOn = IsAtRest && _wood != null && !_wood.IsFelled && _brain.PhaseTime > _config.RestTime + _config.ReturnTime;
+            if (goesOn || !IsAtRest && PartyFight.EveryoneDown(players))
             {
                 _brain.Reset();
                 _health.Restore();
+                transform.position = _home;
+            }
+
+            if (_onlyTogether && players.Count < 2 && _brain.Phase == WoodcutterPhase.Away)
+            {
+                return;
             }
 
             PartyFight.Collect(players, _targets);
@@ -199,10 +218,16 @@ namespace Echo.Greenwood
             {
                 CameraShake.Add(0.12f);
                 _chipsAt = _config.SwingAngles[0];
+                Swings++;
             }
 
             if (_brain.Swinging)
             {
+                if (_wood != null)
+                {
+                    _wood.Meet(this);
+                }
+
                 ThrowChips(_brain.SwingAngle(_brain.PhaseTime));
             }
 

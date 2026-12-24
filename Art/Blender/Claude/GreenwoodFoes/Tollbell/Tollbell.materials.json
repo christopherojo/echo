@@ -1,0 +1,14 @@
+{
+  "TB_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "TB_echo": {
+    "kind": "glow",
+    "color": "#ffb84a",
+    "strength": 1.7,
+    "alpha": 1.0
+  }
+}

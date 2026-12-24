@@ -708,5 +708,49 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Known problems (2026-12-22):** in two test runs out of two, a player who ran and jumped got off the terrace at the head of the main rise (X -1.5, Z 38), though the edge has no gap there. With two players he didn't turn to player 2 within 5 s after a cut in his back.
 - **Not built:** the lift rescue, the Root Hall, the Stag, any story text or reward, people, sound.
 
+## D61 — Greenwood as a whole region, and the Belfry Stag (2026-12-23, awaiting the owner's playtest)
+- **Why:** the owner asked to merge the settlement road (D60) and to finish the region. Plan: `docs/design/levels/greenwood.md`. Enemies: `docs/design/enemies/greenwood.md`.
+- **The same scene,** `Greenwood.unity`, still only from Levels on the title screen. The place in the campaign stays open.
+- **One land again (D51):** the valley's land goes on through the hollow cedar, the lift yard, the treetops, the river, the climb, the ringwood and the Root Hall's round court (`Art/Blender/Claude/Greenwood/upper.py`). Six checkpoints, the last one at the brink of the gorge.
+- **What is stronger than you does the work.** Banded wood bars the way, and swords only ring on it. The woodcutter's stroke cuts the gate's bar and later the ringed cedar, which falls across the gorge. So a player stands where the stroke should go. He comes back as long as his wood stands (`Timber`).
+- **The lift** hangs until the three that hold its wheel are beaten (`LiftSnag`).
+- **The river** carries rafts of logs past. A lever on either bank shuts a boom and holds them still while somebody stays at it; alone, for 7 s more (`LogPond`). Whoever falls in is put back ashore, hurt.
+- **Three enemies of its own:** Stumplash, Leafwing and Tollbell. For two there are three to nine at a time, and up to four of a kind attack at once.
+- **The Belfry Stag** is modelled by me from sheet `greenwood/02-stag.png`. Four banded posts stand on its floor. It runs where its rack points, and a post in its way catches it. Each post holds once. At two shares of its health it rings its bells: the wood comes down in strips, and the posts stand again. From then on a violet echo runs each of its runs once more.
+- **Tuned for two only,** as in D57 and D58. Two simulated players of quick reactions won two of four fights against the stag, in about 250 s and with five or six times down between them; two middling ones lost both. Alone the simulated player lost all three. The jumping heavy over and over loses in 20 s with 97 % of the stag's health left. The groups on the way: the quick pair won all of them, with one player down in three of the later ones.
+- **More guards were added for two while tuning,** before the owner said that two are swarmed (D62). Thinning them out is issue 5 on `docs/issues/README.md`.
+- **Still the owner's:** what beating the stag gives (nothing now), healing between fights, and where Greenwood stands among the regions.
+
+## D62 — What the owner's playtest changes for every stage (2026-12-23, rules from the owner, not built yet)
+- **The notes:** `docs/playtests/2026-12-23-owner-feedback.md`. Gemini works through them on `docs/issues/README.md`, while Claude goes on with the last stages. New stages follow these rules from the start.
+- **Hard, but not crowded.** Two players had about twice the enemies, and it felt claustrophobic. This narrows D53: fights for two stay hard through better mixes and turns, with room to move, not through more bodies.
+- **Attacks let go of you.** After the hit a player is not left standing.
+- **Enemies arrive** when the party comes, instead of standing there. They leave when the boss is reached, and all of them break into pieces when beaten.
+- **Every boss makes an entrance.**
+- **Every boss and every enemy is its own.** Different attacks and a different answer to them, not one pattern in another shape. Other games may inspire, never be copied.
+- **You see where to hit** and what is shielded, on the body itself.
+- **Progress shows in the world while you work on it,** not only in a line of text when it is done.
+- **The two stay together on screen.** Today nothing limits how far apart they get.
+- **Levelling, reviving, easter eggs and cutscenes** are decided in D63.
+
+## D63 — The assassin, the ending, and how two players grow (2026-12-23, chosen by the owner from suggestions, not built yet)
+**Story** (settles what D25 left open)
+- **The assassin is Fenlight's guard-lord,** the kind one who keeps the lanterns: the only lord who helps you from the start, with a lamp lit for everyone lost in the valley. So Fenlight is the last kingdom before the Lost Valley and the Old Capital. The lamps are the clue.
+- **The player and the assassin lost the same person,** in the region the king gave up, the Lost Valley. One wants them back at any price, the other has to let go.
+- **The last fights in the Old Capital:** first the hollow copy of the player that was used to frame them. It fights with the moves this pair has used most on the journey. Then the assassin with the half-mended crown.
+- **The ending for two:** each player walks to one side of the crown, hold on or let go. On the same side, that is the ending. On different sides they duel each other, and the winner decides. Alone, you simply choose.
+- **How it is told:** without words, by violet echoes that replay a scene in the real place while the players can walk through it. The camera takes over only for boss entrances and a few big moments.
+- **Still open:** names, and who the lost person was to each of them.
+
+**Growing**
+- **One shared level, a choice for each.** Beaten enemies drop pieces of memory that fill one bar for both. At each level each player picks one of three upgrades for themself: damage, health, attack speed, echo length, an echo charge and the like. It lasts for the whole journey.
+- **Because the sword grows, boss health is set together with it** and not on its own.
+
+**Going down**
+- **Your partner gets you up:** about 2 s beside you, and you return with half your health. Both down means back to the checkpoint. An option in the menu brings back the automatic return. Alone nothing changes.
+
+**Easter eggs**
+- **Tiny golden hares,** a few in every stage, in odd places. They run when they see you. Whoever catches one gets the point in the comparison of the two players.
+
 ## Undecided — do not implement
-Progression, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond the D25 premise (delivery, characters, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.
+Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

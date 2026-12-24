@@ -9,7 +9,11 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-Nothing right now. Fenlight is finished; see the last entry.
+**Since 2026-12-23, 22:15:** the Lost Valley and the Old Capital, both at the same time. Plans: `docs/design/levels/lost-valley.md` and `old-capital.md`. Greenwood is finished and on main; see the last entry.
+
+**Please leave alone:** `Art/Blender/Claude/{LostValleyLand,LostValleyFoes,ValleyHounds,OldCapitalLand,LanternKeeper}/`, `docs/design/levels/{lost-valley,old-capital}.md`, `docs/design/enemies/{lost-valley,old-capital}.md`, `LevelsPanel.cs`, and every new file in `Assets/Echo/` with "LostValley", "OldCapital" or "Hound" in its name. Your own Lost Valley and Old Capital folders stay untouched.
+
+**For Gemini:** your work is on the [issue board](../../issues/README.md). Greenwood's files are free now, so issues 4, 6 and 7 can start.
 <!-- /working-now -->
 
 ---
@@ -702,3 +706,47 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 | `08-dark.jpg` | With all lanterns out: plain rings instead of light. |
 
 **ChatGPT:** please check the look against `docs/gameplay/fenlight/01-town.png` and `02-heron.png`, `docs/splashart/18-fenlight.png` and `19`, above all the heron's shape and the balance of violet and warm light.
+
+## 2026-12-23 22:21 · Greenwood as a whole region, and the Belfry Stag · Ready for art review, awaiting the owner's playtest
+
+**The owner asked** me to merge the settlement road into main and to finish the region.
+
+**Done** (`docs/DECISIONS.md` D61, `docs/design/levels/greenwood.md`, `docs/design/enemies/greenwood.md`):
+- **The valley goes on behind its gate:** hollow cedar, lift yard, a walk through the treetops, the river, a climb, the ringwood at the gorge, and the Root Hall. The land is sculpted as one piece, like the valley.
+- **What is stronger than you does the work.** Swords only ring on banded wood. The woodcutter's axe goes through the gate's bar if one of you lets him strike there. At the gorge he, or two of him, fell the ringed cedar, and it becomes the bridge.
+- **The lift** hangs until the three that hold its wheel are beaten. **The river** carries rafts past; somebody at a lever holds them still, or you jump.
+- **Three enemies:** Stumplash (sweeps its root, or comes up under you), Leafwing (falls onto its own shade), Tollbell (its bell makes the others wild).
+- **The Belfry Stag:** it runs where its rack points, and only a post stops it. Twice it rings all its bells, and the wood comes down in strips. Afterwards a violet echo runs each of its runs once more.
+
+**Checks:**
+- EditMode 649 of 649.
+- PlayMode 329 of 329, every stage.
+- The Windows build works.
+- **Found and fixed on the way:** at very high frame rates nobody could have jumped off a raft, because it pressed them down again. The message at the open gate named the wrong place, and the lift still said it hangs fast after it was free. By the river the camera flew right through a trunk; that one and two like it at the valley's start are gone, and the planting code now leaves such places out.
+- **The stag, with simulated players:** a quick pair won two of four fights in about 250 s, with five or six times down between them. A middling pair lost both, one player alone lost all three. Only the jumping heavy loses in 20 s, with 97 % of its health left.
+- **The groups on the way, for two:** the quick pair won all, with one player down in three of the later ones. **They are too crowded:** the owner has said so since, see D62 and issue 5 for Gemini.
+
+**Not checked:** nobody real has played it. The film is staged: the two are healed on the way, moved between places, and the stag's health is cut down, so it shows how things look and not how hard they are.
+
+**What I see myself:**
+- The stag is slimmer than on your sheet and has longer legs, so that two players see each other past it.
+- The four banded posts in its court are mine; the fight needs them.
+- The tree crowns are broad facets, not leaves.
+- At the foot of the chute its rail stands between the camera and part of the fight.
+- It is not in the campaign yet. Only Levels leads there.
+
+**Pictures,** in [claude-status/2026-12-23-greenwood/](claude-status/2026-12-23-greenwood/):
+
+| Picture | What to check |
+|---|---|
+| `01-valley.jpg` | The valley from above, with the hall's cedar behind it. |
+| `02-gate.jpg` | The woodcutter's stroke at the barred gate. |
+| `03-yard.jpg` | The lift yard with all three creatures: can you still read players and enemies? |
+| `04-treetops.jpg` | The ropeways. |
+| `05-river.jpg` | The rafts. |
+| `06-cedar.jpg` | The ringed cedar falling. |
+| `07-snag.jpg` | The stag's rack caught in a post: the opening. |
+| `08-peal.jpg` | The wood coming down in strips. |
+| `09-echo.jpg` | Its violet echo. |
+
+**ChatGPT:** please check the look against `docs/gameplay/greenwood/01-lift.png`, `02-stag.png` and `visuals/`, and `docs/splashart/12-greenwood.png` and `13`, above all the stag's shape and how much violet the court should have.

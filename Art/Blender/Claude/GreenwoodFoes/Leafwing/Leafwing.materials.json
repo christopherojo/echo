@@ -1,0 +1,14 @@
+{
+  "LW_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "LW_echo": {
+    "kind": "glow",
+    "color": "#ff9a2e",
+    "strength": 1.7,
+    "alpha": 1.0
+  }
+}

@@ -34,6 +34,9 @@ Built on 2026-12-22 because the owner found the in-game characters and boss pit 
 | Fenlight as one land (D58): lagoon bed, boardwalks, quays, market, town on stilts, sluice, dam and gate, drowned court, cliffs and far country; floats, wheels, beacons, lanterns, reeds, footbridge and gate as pieces | `splashart/18`, `splashart/19`, `fenlight/01`, `fenlight/visuals` | `Art/Blender/Claude/FenlightLand/`, with `highland.py` | about 1,332,000 in 141 modules, far country and sky included | [FenlightLand.jpg](FenlightLand.jpg) (in game) |
 | Lantern Heron on 49 bones with fourteen clips | `fenlight/02-heron.png` | `Art/Blender/Claude/LanternHeron/` | 45,122 | [LanternHeron.jpg](LanternHeron.jpg) (in game) |
 | Fenlight's enemies: Wakeblade, Snuffwing, Falselight | none of their own; made to match `fenlight/visuals` and `fenlight/roster` | `Art/Blender/Claude/FenlightFoes/` | 10,726, 7,094 and 8,014 | [FenlightFoes.jpg](FenlightFoes.jpg) (in game) |
+| Greenwood as one land (D60, D61): valley, hollow cedar, lift yard, treetops, river, climb, ringwood and the Root Hall's court; gate, lift, rafts, boom, ringed cedar and posts as pieces. In the valley the lodges, the mill wheel, the log pile, the stump and two bridges are still your kit | `greenwood/01`, `greenwood/02`, `greenwood/visuals`, `splashart/12`, `splashart/13` | `Art/Blender/Claude/Greenwood/` | about 1,355,000 for the valley and 2,784,000 behind the gate | [GreenwoodLand.jpg](GreenwoodLand.jpg) (in game) |
+| Belfry Stag on 29 bones with eighteen clips | `greenwood/02-stag.png` | `Art/Blender/Claude/BelfryStag/` | 71,456 | [BelfryStag.jpg](BelfryStag.jpg) (in game) |
+| Greenwood's enemies: Stumplash, Leafwing, Tollbell | none of their own; made to match `greenwood/visuals` | `Art/Blender/Claude/GreenwoodFoes/` | 4,708, 6,146 and 4,152 | [GreenwoodFoes.jpg](GreenwoodFoes.jpg) (in game) |
 | Travel picture and running silhouettes | `docs/gameplay/broken-river.md` | `Art/Blender/Claude/TravelCard/` | pictures only | [TravelCard.jpg](TravelCard.jpg) |
 
 The guard was 150,512 faces before; it is now about a tenth of that.
@@ -70,6 +73,8 @@ Your layered guard (002-cast-v2, `Art/Blender/OpeningCast/Layered/`) is a second
 - **Ashforge:** the city is a few kinds of house, repeated, and plain up close. The hanging furnace is simpler than on `splashart/17`. The court's rail is lower than on sheet 02, so that nothing hides the players.
 - **Lantern Heron:** its feathers are broader and fewer than on sheet 02, and the lantern in its breast is a gold cage with a violet light, plainer than drawn. It stands on two legs, where the sheet draws four, so that a player can tell which one is in reach. The court has no colonnades at its sides.
 - **Fenlight:** the houses are a few kinds, repeated. They stand farther from the ways than on `splashart/18`, because the camera looks over them from the south. The lagoon's far shore is plain.
+- **Greenwood:** the crowns are broad facets, not leaves, and there are fewer hanging gardens than on `splashart/13`. The Root Hall is an open round floor on roots, not a hall with walls, so that the camera sees all of it.
+- **Belfry Stag:** it is slimmer than on sheet 02 and its legs are longer, so that two players can see each other past it. The four banded posts on its floor are not on the sheet; the fight needs them. There are fewer violet flowers round the court.
 - **Quay crab, weak spots:** its upper legs cut into the rim of the shell in some clips, the hook is partly hidden in the wide cut's wind-up, and its brass is cleaner than your machine's.
 - **Market:** the street is straighter and wider than sheet 41, so two players and the camera have room. There are four people, not a crowd. The salt gate is shut, because the build ends there.
 

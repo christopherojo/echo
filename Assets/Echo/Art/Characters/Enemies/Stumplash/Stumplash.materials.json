@@ -1,0 +1,14 @@
+{
+  "SL_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "SL_echo": {
+    "kind": "glow",
+    "color": "#ffd27a",
+    "strength": 1.6,
+    "alpha": 1.0
+  }
+}

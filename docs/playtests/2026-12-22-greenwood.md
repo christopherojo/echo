@@ -1,6 +1,6 @@
 # Playtest: Greenwood's settlement road (D60)
 
-On the title screen: "Greenwood (test)". It is not part of the campaign, and nothing in it is a promise about the story.
+On the title screen: **Levels → Greenwood**. This list is for the valley up to the gate. What lies behind it has its own: [2026-12-23-greenwood-upper.md](2026-12-23-greenwood-upper.md).
 
 Pictures from the game are in `docs/playtests/greenwood/`; hold them against `docs/gameplay/greenwood/01-lift.png`.
 

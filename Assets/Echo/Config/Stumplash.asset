@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73148becc259a6f43ace1594bc5b768e, type: 3}
+  m_Name: Stumplash
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
+  MaxHealth: 64
+  MoveSpeed: 0
+  TurnSpeed: 220
+  AggroRange: 11
+  DisengageRange: 18
+  MaxAttackers: 2
+  ExtraAttackersTogether: 2
+  AttackSpacing: 0.5
+  AttackTurnGap: 0.5
+  TurnGapTogether: 0.4
+  StaggerDuration: 0.7
+  ParriedStaggerDuration: 1.6
+  ParriedHitStop: 0.08
+  KnockbackSpeed: 0
+  HeavyKnockbackMultiplier: 2
+  KnockbackDeceleration: 20
+  KillHeight: -20
+  HopHeight: 0
+  TideProof: 0
+  HitLandedStop: 0.05
+  RespawnDelay: 6
+  AttackRange: 10.5
+  WindupTime: 0.667
+  WindupLockTime: 0.1
+  StrikeTime: 0.267
+  StrikeLungeDistance: 0
+  RecoverTime: 1.2
+  Damage: 20
+  PlayerKnockbackSpeed: 8
+  HitboxCenter: {x: 0, y: 0.9, z: 0}
+  HitboxSize: {x: 2.7, y: 1.8, z: 2.7}
+  RecoverStep: 0
+  Hooks: 0
+  CutRange: 3.1
+  SameAttackLimit: 2
+  Cut:
+    WindupTime: 0.9
+    WindupLockTime: 0.3
+    StrikeTime: 0.467
+    StepDistance: 0
+    RecoverTime: 1.13
+    Damage: 15
+    PlayerKnockbackSpeed: 7
+    HitboxCenter: {x: 0, y: 0.28, z: 0}
+    HitboxSize: {x: 6.2, y: 0.56, z: 6.2}
+    RecoverStep: 0
+    Round: 1
+  WindupStepBack: 0
+  ParryCueTime: 0
+  ResistLightHits: 1
+  LightFlinchDuration: 0.2
+  Charges: 0
+  ChargeStride: 10.5
+  WallDazeTime: 1.8
+  ChargeRuns: 1
+  ExtraRunsTogether: 0
+  NextRunWindupTime: 0.45
+  DustLight: {r: 0.72, g: 0.52, b: 0.34, a: 1}
+  DustShade: {r: 0.44, g: 0.3, b: 0.2, a: 1}
+  WakeRadius: 0
+  WakeSpacing: 1.1
+  WakeTime: 1.6
+  WakeDamage: 5
+  Casts: 0
+  CastRadius: 0.55
+  CatchTime: 0
+  GuardCover: 170
+  WatchesItsStep: 1
+  Flies: 0
+  SeeksLight: 0
+  LightRange: 14
+  Lurks: 0
+  WakeDelay: 0
+  WakeStrength: 0.8
+  Digs: 1
+  DigSpeed: 6.4
+  DigTime: 2.6
+  HeaveTime: 0.45
+  Drops: 0
+  HoverHeight: 3.2
+  Tolls: 0
+  TollRadius: 14
+  TollTime: 6
+  TollHaste: 1.35
+  RestTime: 1.1
+  WaitDistance: 3.4
+  CircleSpeed: 1.6
+  Stride: 3.3
+  ShellDamage: 1
+  TippedTime: 2.8
+  RightingTime: 0.5
+  BellyDamage: 1.5

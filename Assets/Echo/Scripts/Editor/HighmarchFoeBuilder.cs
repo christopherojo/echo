@@ -22,7 +22,7 @@ namespace Echo.Editor
         // Highmarch reaches from its camp at -7.5 m up to the keep; whatever falls this far has fallen off it.
         const float Bottom = -30f;
 
-        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Move", "Charge" };
+        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Move", "Charge", "Under" };
 
         [MenuItem("Echo/Build Highmarch Foes")]
         public static void Build()

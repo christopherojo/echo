@@ -107,6 +107,9 @@ namespace Echo.Enemies
         public const string Dazed = "Dazed";
         public const string Catch = "Catch";
 
+        // The Stumplash, running along under the ground.
+        public const string Under = "Under";
+
         // The Spitter.
         public const string Aim = "Aim";
         public const string Fire = "Fire";
@@ -154,13 +157,15 @@ namespace Echo.Enemies
                 case MeleeState.Windup:
                     return new EnemyMotion(cut ? CutWindup : Windup, windup > 0f ? windup : config.Attack(attack).WindupTime, rush: charge ? 0f : WindupRush);
                 case MeleeState.Strike:
-                    return charge ? new EnemyMotion(Charge, 0f, config.ChargeStride) : new EnemyMotion(cut ? Cut : Strike, config.Attack(attack).StrikeTime, rush: StrikeRush);
+                    return charge ? new EnemyMotion(Charge, 0f, config.ChargeStride) : new EnemyMotion(cut ? Cut : Strike, config.Attack(attack).StrikeTime, rush: config.Attack(attack).Round > 0f ? 0f : StrikeRush);
                 case MeleeState.Recover:
                     return new EnemyMotion(cut ? CutRecover : Recover, config.Attack(attack).RecoverTime, rush: RecoverRush);
                 case MeleeState.Stagger:
                     return StaggerMotion(reaction, stagger, take, Parried);
                 case MeleeState.Catch:
                     return new EnemyMotion(Catch, config.CatchTime, 0f, take);
+                case MeleeState.Under:
+                    return new EnemyMotion(Under);
                 case MeleeState.Dead:
                     return new EnemyMotion(Death);
                 default:

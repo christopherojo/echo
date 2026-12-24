@@ -1,7 +1,7 @@
-"""Claude's Greenwood: the settlement road as one sculpted land, modelled toward docs/gameplay/greenwood/01-lift.png.
+"""Claude's Greenwood: the settlement road, the southern part of one sculpted land, modelled toward docs/gameplay/greenwood/01-lift.png.
 
 Blender 4.2, background:  blender -b --factory-startup --python-exit-code 1 -P build.py [-- preview FOLDER]
-The shape of the ground is in land.py. Everything here is set into it. From ChatGPT's kit (Art/Blender/Greenwood/Approach,
+The shape of the ground is in land.py; what lies behind the gate (north of SPLIT) is upper.py's. Everything here is set into it. From ChatGPT's kit (Art/Blender/Greenwood/Approach,
 copied to Assets/Echo/Art/Environments/Greenwood) come single things: the lodges, the wheel, the logs, the stump and the
 two plank bridges. No floor is one of its tiles.
 
@@ -9,15 +9,14 @@ Coordinates are the game's: x east, y up, z north, metres. Everything is one whi
 colour, except the water and the lantern light. Leaves have no ink outline, and their material shows both sides.
 
 Modules, each its own FBX in FBX/, all with the world's origin except the lodge and cedar pieces:
-  GD_Land     the ground, from the ridge to the Root Hall and the far hills. Players stand on this same mesh
+  GD_Land     the ground, from the ridge to the gate. Players stand on this same mesh
   GD_Edge     never shown: the outline of the walkable ground, straight up, as collision. A bank, a rock, a rail or the
               gorge is there to be seen wherever it runs
   GD_Water    the stream, its fall, the flume's water and its fall
   GD_Rocks    mossy boulders and beds of rock
   GD_Plants   ferns, bushes, grass, flowers and fallen leaves
   GD_Rails    posts and rails along drops and bridges
-  GD_Works    flume, felled trunk over the gorge, log steps, lantern posts, banners, yard goods and the gate
-  GD_Hall     the great cedar the Root Hall is in, and the walks round the trees beside it
+  GD_Works    flume, felled trunk over the gorge, log steps, lantern posts, banners and yard goods
   GD_Light    the lanterns' panes
   GD_Dapple   leaves high over the road that are never seen: they only break up the sunlight
   GD_LodgeSide, GD_LodgeMoss
@@ -36,10 +35,12 @@ for folder in (ROOT, ROOT.parent):
     sys.path.insert(0, str(folder))
 import numpy as np
 import scenekit
-from scenekit import *
+from woodkit import *
+import woodkit
 import land
 from land import RIDGE, LOW, UPPER, GATE_Y, SOUTH_BRIDGE, MILL_BRIDGE, TRUNK, BRIDGES, LODGES, STUMP, WORK, HUNT, lodge_size
 
+SPLIT = 64.   # upper.py dresses what lies further north
 KIT = ROOT.parents[3] / "Assets/Echo/Art/Environments/Greenwood"
 random.seed(60)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -55,14 +56,10 @@ class Soft(Module):
 
 painted, leafy, water_mat, light = material("GD_painted", "ffffff"), material("GD_leafy", "ffffff"), material("GD_water", "4e969c"), material("GD_light", "ffd785")
 ground = Soft("GD_Land", material("GD_ground", "ffffff"))
-rocks, rails, works, hall, side_, trunk, giant = (Module("GD_" + n, painted) for n in ("Rocks", "Rails", "Works", "Hall", "LodgeSide", "Trunk", "Cedar"))
+rocks, rails, works, side_, trunk, giant = (Module("GD_" + n, painted) for n in ("Rocks", "Rails", "Works", "LodgeSide", "Trunk", "Cedar"))
 plants, roof, crown, dapple, ivy = (Module("GD_" + n, leafy) for n in ("Plants", "LodgeMoss", "Crown", "Dapple", "Ivy"))
 water, panes, shafts, edge_ = Module("GD_Water", water_mat), Module("GD_Light", light), Module("GD_Shafts", material("GD_shaft", "ffedae")), Module("GD_Edge", material("GD_unseen", "ff00ff"))
 
-def smooth(a, b, x):
-    t = max(0, min(1, (x - a) / (b - a)))
-    return t * t * (3 - 2 * t)
-rough = lambda x, z, scale, seed=0: noise.noise(V((x * scale, seed, z * scale)))
 
 # ---- the land, measured ------------------------------------------------------------------------------------------------
 L = land.Land()
@@ -78,13 +75,11 @@ def on_bridge(x, z, by=0.):
 in_lodge = lambda x, z, m=0.: any(abs(x - a) < lodge_size(t)[0] + m and abs(z - b) < lodge_size(t)[1] + m for a, b, t, _ in LODGES)
 
 # Great cedars by the road, x, z and scale; then more of the forest, further than anyone walks.
-CEDARS = {(4.3, 32.4): .92, (-15.6, 28.6): 1., (-16.4, 39): 1., (24.4, 24.6): .95, (23.4, 42.6): .92, (-15.4, 51.6): 1., (22.5, -5): .9, (-23.5, -14): 1., (-20.5, 4.4): .95, (19.8, 9.4): 1.,
-          (10.8, 66.5): .9, (-8.2, 66.5): 1.}
-HALL = V((3.1, 0, 74.))
+CEDARS = {(4.3, 32.4): .92, (-15.6, 28.6): 1., (-16.4, 39): 1., (24.4, 24.6): .95, (23.4, 42.6): .92, (-15.4, 51.6): 1., (22.5, -5): .9, (-23.5, -14): 1., (-20.5, 4.4): .95, (19.8, 9.4): 1.}
 FOREST = []
-while len(FOREST) < 60:
-    x, z = random.uniform(-44, 50), random.uniform(-40, 95)
-    if off_road(x, z) > 7.5 and height(x, z) > -.5 and stream(x, z)[0] > 3.4 and not in_lodge(x, z, 3.5) and math.hypot(x - HALL.x, z - HALL.z) > 14 and all(math.hypot(x - a, z - b) > 7.5 for a, b in list(CEDARS) + FOREST):
+while len(FOREST) < 46:
+    x, z = random.uniform(-44, 50), random.uniform(-40, SPLIT)
+    if off_road(x, z) > 7.5 and height(x, z) > -.5 and stream(x, z)[0] > 3.4 and not in_lodge(x, z, 3.5) and all(math.hypot(x - a, z - b) > 7.5 for a, b in list(CEDARS) + FOREST):
         FOREST.append((round(x, 1), round(z, 1)))
 off_cedar = lambda x, z: min(math.hypot(x - a, z - b) for a, b in list(CEDARS) + FOREST)
 
@@ -92,132 +87,24 @@ FLOW = []
 for x, z, half, y in land.curve(land.COURSE, .35):
     FLOW.append((x, z, half, y, FLOW[-1][4] + math.hypot(x - FLOW[-1][0], z - FLOW[-1][1]) if FLOW else 0.))
 
+woodkit.settle(works=works, panes=panes, rails=rails, rocks=rocks, plants=plants, water=water, height=height, path_y=path_y, road_in=road_in, stream=stream, off_road=off_road,
+               off_cedar=off_cedar, in_lodge=in_lodge, on_bridge=on_bridge, hides=hides, mine=lambda x, z: z < SPLIT, L=L)
+
 # ---- ground --------------------------------------------------------------------------------------------------------
-SOIL, LITTER, TURF, TURF_LIT, SILT = lin("74553d"), lin("8d6a45"), lin("5c7036"), lin("80943f"), lin("64736c")
-TRAIL, WORN, DAMP = lin("a67c52"), lin("c59d6c"), lin("7d5c40")
-STONES = [lin(h) for h in ("9b939c", "8b8490", "aaa3a6", "7f7a88", "a39a98")]
-def lay_ground():
-    def spread(*parts):
-        out = []
-        for low, high, step in parts:
-            out += list(np.arange(low, high - 1e-6, step))
-        return np.array(out + [parts[-1][1]])
-    xs = spread((-46, -30, 2), (-30, -20, 1), (-20, 22, .4), (22, 30, .8), (30, 52, 2))
-    zs = spread((-44, -30, 2), (-30, -28, 1), (-28, 65, .4), (65, 75, 1), (75, 98, 2.3))
-    x, z = np.meshgrid(xs, zs)
-    loose = np.where(L(L.inside, x, z) < -.7, .3, 0) * np.minimum(np.gradient(xs)[None, :], np.gradient(zs)[:, None])
-    rng = np.random.default_rng(60)
-    x, z = np.clip(x + rng.uniform(-1, 1, x.shape) * loose, -46, 52), np.clip(z + rng.uniform(-1, 1, x.shape) * loose, -44, 98)
-    y, on, shore, surface = L(L.ground, x, z), L(L.inside, x, z), L(L.edge, x, z), L(L.surface, x, z)
-    broad, patch, bit = land.rough(x, z, 9, 71, 2), land.rough(x, z, 3.4, 73), land.rough(x, z, .9, 77, 2)
-    near = [L(L.ground, np.clip(x + a, -46, 52), np.clip(z + b, -44, 98)) for a, b in ((1.6, 0), (-1.6, 0), (0, 1.6), (0, -1.6), (0, 0))]
-    face_ = np.maximum.reduce(near) - np.minimum.reduce(near)
-    n, points, index, faces, colors = len(xs), [], {}, [], []
-    def corner(k, i):
-        if (k, i) not in index:
-            index[k, i] = len(points)
-            points.append(V((x[k, i], y[k, i], z[k, i])))
-        return index[k, i]
-    def paint(k, i, up):
-        px, py, pz = x[k, i], y[k, i], z[k, i]
-        b, p, f = broad[k, i], patch[k, i], bit[k, i]
-        c = TURF.lerp(TURF_LIT, max(0, min(1, .5 + p * .9 + b * .6))).lerp(LITTER, max(0, min(.8, -b * 1.5 + f * .5 - .1)))
-        c = c.lerp(SOIL, .75 * (1 - smooth(0, 1.6, off_cedar(px, pz) - 2.4)))
-        if up < .8:
-            # Beds of rock where it is steep, with moss on every ledge.
-            layer = py / .5 + b * 2
-            stone_ = STONES[int(layer) % 5].lerp(STONES[(int(layer) + 1) % 5], .5 + .4 * f) * .92
-            earth = SOIL.lerp(LITTER, .5 + f * .6)
-            c = c.lerp(earth.lerp(stone_, smooth(1.7, 2.6, face_[k, i])), min(1, (.86 - up) * 5)).lerp(scenekit.MOSS, max(0, min(.6, p * 1.1 + .1)))
-        c = c.lerp(SILT, 1 - smooth(0, .8, py - surface[k, i])) if shore[k, i] < 3 else c
-        worn = smooth(-.25, .7, on[k, i] + .5 * p + .35 * f)
-        if worn > 0 and up > .7:
-            trail = TRAIL.lerp(WORN, max(0, min(1, on[k, i] / 2.6 - .1 + f * .5 + p * .35))).lerp(DAMP, max(0, min(.55, -b * 1.1 - .12 - f * .2)))
-            trail = trail.lerp(scenekit.MOSS_LIT, max(0, min(.5, p * 1.2 - .42)))
-            c = c.lerp(trail, worn)
-        return c
-    for k in range(len(zs) - 1):
-        for i in range(n - 1):
-            ring = [(k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1)]
-            flat = abs(y[ring[0]] - y[ring[2]]) <= abs(y[ring[1]] - y[ring[3]])
-            for tri in ((0, 1, 2), (0, 2, 3)) if flat else ((0, 1, 3), (1, 2, 3)):
-                q = [ring[t] for t in tri]
-                a, b, c = (V((x[p], y[p], z[p])) for p in q)
-                up = abs((b - a).cross(c - a).normalized().y)
-                tone = .86 + .15 * up + random.uniform(-.05, .05) * smooth(.9, .7, up)
-                faces.append([corner(*p) for p in q])
-                colors.append([paint(*p, up) * tone for p in q])
-    ground.add(points, faces, colors)
-lay_ground()
+lay_ground(ground, land.spread((-46, -30, 2), (-30, -20, 1), (-20, 22, .4), (22, 30, .8), (30, 52, 2)), land.spread((-44, -30, 2), (-30, -28, 1), (-28, SPLIT + .4, .4)))
 
 # ---- the edge people can't cross -----------------------------------------------------------------------------------------
-def outline():
-    """The walkable ground's outline as closed or open chains of (x, z)."""
-    field = np.maximum(L.inside, -1e3)
-    links, places = {}, {}
-    def cut(k0, i0, k1, i1):
-        key = (k0, i0, k1, i1)
-        if key not in places:
-            a, b = field[k0, i0], field[k1, i1]
-            t = a / (a - b)
-            places[key] = (L.x[k0, i0] + (L.x[k1, i1] - L.x[k0, i0]) * t, L.z[k0, i0] + (L.z[k1, i1] - L.z[k0, i0]) * t)
-        return key
-    positive = field > 0
-    mixed = positive[:-1, :-1].astype(int) + positive[1:, :-1] + positive[:-1, 1:] + positive[1:, 1:]
-    for k, i in zip(*np.where((mixed > 0) & (mixed < 4))):
-        cuts = [cut(*e) for e in ((k, i, k + 1, i), (k + 1, i, k + 1, i + 1), (k, i + 1, k + 1, i + 1), (k, i, k, i + 1)) if positive[e[0], e[1]] != positive[e[2], e[3]]]
-        for a, b in zip(cuts[::2], cuts[1::2]):
-            links.setdefault(a, []).append(b)
-            links.setdefault(b, []).append(a)
-    chains, seen = [], set()
-    for start in sorted(links):
-        if start in seen:
-            continue
-        chain, at = [start], start
-        seen.add(start)
-        while True:
-            following = [n for n in links[at] if n not in seen]
-            if not following:
-                break
-            at = following[0]
-            seen.add(at)
-            chain.append(at)
-        chains.append([places[c] for c in chain] + [places[start]])
-    return chains
 EDGE = [c for c in outline() if len(c) > 12]
-for chain in EDGE:
-    # One post every half metre is as good as every cut.
-    kept = chain[::2] + [chain[-1]]
-    for a, b in zip(kept, kept[1:]):
-        low = min(path_y(*a), path_y(*b))
-        edge_.add([V((p[0], low + h, p[1])) for p in (a, b) for h in (-1.4, 4.4)], [[0, 1, 3, 2], [2, 3, 1, 0]], [WHITE, WHITE])
-def outward(x, z):
-    d = .3
-    gx, gz = road_in(x + d, z) - road_in(x - d, z), road_in(x, z + d) - road_in(x, z - d)
-    size = math.hypot(gx, gz) or 1
-    return V((-gx / size, 0, -gz / size))
+raise_edge(edge_, EDGE, lambda x, z: z < SPLIT)
 
 # ---- water --------------------------------------------------------------------------------------------------------
 # The wheel is larger than in the kit's list; there, only its rim shows over the road.
 WHEEL, WHEEL_SCALE = V((10.2, -.4, 26.8)), 1.35
 FALL = V((9.4, 0, 39.4))
-def ribbon(line, wide, foamy, speed):
-    """A strip of water along (point, half its width as a vector, length so far) samples."""
-    points, uvs, colors, faces = [], [], [], []
-    for at, side, length in line:
-        for k in range(wide + 1):
-            u = k / wide * 2 - 1
-            p = at + side * u
-            points.append(p)
-            uvs.append((u * side.length, length))
-            colors.append(V((max(0, min(1, foamy(p, u, length))), speed(p), 0)))
-    for s in range(len(line) - 1):
-        for k in range(wide):
-            a = s * (wide + 1) + k
-            faces.append([a, a + 1, a + wide + 2, a + wide + 1])
-    water.add(points, faces, [[colors[k] for k in f] for f in faces], uvs)
 line = []
 for i, (x, z, half, y, length) in enumerate(FLOW):
+    if z > SPLIT + 1.5:
+        continue
     a, b = FLOW[max(0, i - 1)], FLOW[min(len(FLOW) - 1, i + 1)]
     d = V((b[0] - a[0], 0, b[1] - a[1])).normalized()
     line.append((V((x, y, z)), V((d.z, 0, -d.x)) * (half + .3), length))
@@ -228,13 +115,6 @@ ribbon(line, 10, lambda p, u, _: max(.3, .62 * smooth(.62, 1, abs(u)), .86 * dro
 # ---- flume: from above the fall, under the felled trunk, down the gorge's east side and onto the wheel ----------------------------
 FLUME = [V((10.9, 1.42, 45.8)), V((12.1, 1.34, 41.6)), V((12.95, 1.24, 37)), V((12.9, 1.15, 33)), V((12.78, 1.08, 30.35)), V((12.62, 1., 28.05))]
 HALF = .4
-PLANK = [lin(h) for h in ("9a6a45", "8a5c3c", "a87850", "7d5237")]
-def girder(module, a, b, wide, deep, tint=None, bevel=.02, ao=.08):
-    a, b = V(a), V(b)
-    d = (b - a).normalized()
-    side = d.cross(V((0, 1, 0)) if abs(d.y) < .9 else V((0, 0, 1))).normalized()
-    over = side.cross(d)
-    hull(module, [p + side * (sx * wide / 2) + over * (sy * deep / 2) for p in (a, b) for sx in (-1, 1) for sy in (-1, 1)], tint or random.choice(PLANK), bevel=bevel, ao=ao)
 sides = []
 for i in range(len(FLUME)):
     d = FLUME[min(i + 1, len(FLUME) - 1)] - FLUME[max(i - 1, 0)]
@@ -297,30 +177,7 @@ for z in (WHEEL.z - 1.7, WHEEL.z + 1.7):
     tube(works, (WHEEL.x, WHEEL.y, z - .22), (WHEEL.x, WHEEL.y, z + .22), .2, .2, BRASS, n=10, bevel=.02, ao=0)
 
 # ---- rails: along the drops beside the courts and bridges ----------------------------------------------------------------
-RAIL_WOOD, CAP = [lin(h) for h in ("8a5a3a", "7a4d33", "966443")], lin("cfc3b4")
-posts = []
-def post(p, tall=1.12, r=.15):
-    if any((p - q).length < .5 for q in posts):
-        return
-    posts.append(p)
-    tube(rails, p - V((0, .42, 0)), p + V((0, tall, 0)), r, r * .93, random.choice(RAIL_WOOD), n=8, bevel=.02, ao=.1)
-    tube(rails, p + V((0, tall - .02, 0)), p + V((0, tall + .06, 0)), r * 1.06, r * .9, CAP, n=8, bevel=.015, ao=0)
-    for y in (.86, .92, .98):
-        tube(rails, p + V((0, y - .026, 0)), p + V((0, y + .026, 0)), r * 1.13, r * 1.13, ROPE * random.uniform(.85, 1.04), n=8, bevel=.008, ao=0)
-def rope(a, b, r, sag, tint):
-    last = a
-    for k in range(1, 5):
-        t = k / 4
-        p = a.lerp(b, t) - V((0, sag * 4 * t * (1 - t), 0))
-        tube(rails, last, p, r, r, tint * random.uniform(.93, 1.05), n=6, bevel=0, ao=0)
-        last = p
-def fence(spots):
-    for p in spots:
-        post(p)
-    for p, q in zip(spots, spots[1:]):
-        girder(rails, p + V((0, .72, 0)), q + V((0, .72, 0)), .09, .12, random.choice(RAIL_WOOD) * 1.05, bevel=.015)
-        rope(p + V((0, .4, 0)), q + V((0, .4, 0)), .035, .07, ROPE)
-for r, along, first, second in BRIDGES:
+for r, along, first, second in BRIDGES[:3]:
     n = 5
     for w in (-1, 1):
         spots = []
@@ -330,88 +187,13 @@ for r, along, first, second in BRIDGES:
             spots.append(V((r[0] + .1 + (r[1] - r[0] - .2) * t, y, (r[2] if w < 0 else r[3]) - w * .06)) if along == "x" else V(((r[0] if w < 0 else r[1]) - w * .06, y, r[2] + .1 + (r[3] - r[2] - .2) * t)))
         fence(spots)
 
-taken = []
-def drop_at(x, z, o):
-    """How far down it goes beyond the edge here."""
-    return path_y(x, z) - min(height(x + o.x * by, z + o.z * by) for by in (1.4, 2., 2.6))
 def fenced(x, z):
     """Rails where people live and work: round both courts, at the lookouts and the heads of the bridges. Elsewhere rocks."""
     courts = max(float(land.in_polygon(np.array([x]), np.array([z]), c)[0]) for c in (land.LOG_COURT, land.STUMP_COURT))
     return courts > -.6 or on_bridge(x, z, 2.2) or math.hypot(x + 7.6, z + 8.2) < 5 or math.hypot(x - 15.4, z - 40.2) < 4.2 or math.hypot(x - 16.6, z - 20.2) < 4.2
-EDGE_ROCKS = []
-for chain in EDGE:
-    run, since = [], 0.
-    def close():
-        global run
-        if len(run) > 1:
-            fence(run)
-        run = []
-    for (ax, az), (bx, bz) in zip(chain, chain[1:]):
-        since += math.hypot(bx - ax, bz - az)
-        if on_bridge(bx, bz, .35):
-            close()
-            continue
-        o = outward(bx, bz)
-        down = drop_at(bx, bz, o)
-        if down > .8 and fenced(bx, bz):
-            at = V((bx + o.x * .12, path_y(bx, bz), bz + o.z * .12))
-            if not run or (at - run[-1]).length > 1.75:
-                run.append(at)
-                since = 0
-        else:
-            close()
-            if since > .85:
-                since = 0
-                rise = max(height(bx + o.x * by, bz + o.z * by) for by in (1.2, 1.8, 2.4)) - path_y(bx, bz)
-                EDGE_ROCKS.append((bx, bz, o, down, down < .6 and rise < 1.6))
-    close()
+EDGE_ROCKS = along_edge(EDGE, fenced, lambda x, z: z < SPLIT)
 
 # ---- lanterns, banners, gate -----------------------------------------------------------------------------------------
-GLASS = lin("ffd785")
-def lantern(p):
-    """A brass lantern hanging from this point."""
-    p, up = V(p), lambda y: V((0, y, 0))
-    tube(works, p + up(-.12), p, .02, .02, IRON, n=5, bevel=0, ao=0)
-    tube(works, p + up(-.22), p + up(-.1), .15, .05, BRASS, n=6, bevel=.01, ao=0)
-    tube(panes, p + up(-.48), p + up(-.22), .1, .115, GLASS, n=6, bevel=0, ao=0, jitter=0)
-    tube(works, p + up(-.54), p + up(-.47), .13, .13, BRASS, n=6, bevel=.01, ao=0)
-    for k in range(6):
-        c = V((cos(k * pi / 3), 0, sin(k * pi / 3))) * .118
-        tube(works, p + c + up(-.48), p + c + up(-.2), .013, .013, BRASS_LIT, n=4, bevel=0, ao=0)
-def lamp_post(x, y, z, toward):
-    d = V((toward[0], 0, toward[1])).normalized()
-    foot, top = V((x, y, z)), V((x, y + 2.7, z))
-    tube(works, foot - V((0, .4, 0)), top, .085, .065, RAIL_WOOD[1], n=8, bevel=.012, ao=.1)
-    tube(works, foot, foot + V((0, .3, 0)), .13, .11, BRASS, n=8, bevel=.015, ao=0)
-    last = top
-    for k in range(1, 6):
-        a = k / 5 * pi * .8
-        p = top + d * (.3 * (1 - cos(a))) + V((0, .3 * sin(a), 0))
-        tube(works, last, p, .035, .035, IRON, n=6, bevel=0, ao=0)
-        last = p
-    lantern(last)
-CLOTH, LEAF_GOLD = lin("efe0c0"), lin("d39a35")
-def banner(p, faces_to, wide=.7, tall=1.5):
-    """Cream cloth with a gold leaf branch and a swallow tail, hanging from p, seen from the side it faces."""
-    put = frame(p, degrees(math.atan2(faces_to[0], faces_to[1])))
-    tube(works, put((-wide * .62, 0, 0)), put((wide * .62, 0, 0)), .035, .035, RAIL_WOOD[0], n=6, bevel=.008, ao=0)
-    w = wide / 2
-    points = [put(c) for c in ((-w, -.02, .03), (w, -.02, .03), (w, -tall, .03), (0, -tall * .84, .03), (-w, -tall, .03))]
-    toward = put((0, 0, 1)) - put((0, 0, 0))
-    def sheet(points, tints):
-        f = list(range(len(points)))
-        if (points[1] - points[0]).cross(points[2] - points[0]).dot(toward) < 0:
-            f = f[::-1]   # one side only, the one that is seen
-        works.add(points, [f], [[tints[v] for v in f]])
-    for f in ([0, 3, 1], [1, 3, 2], [0, 4, 3]):
-        sheet([points[v] for v in f], [CLOTH * (1.02 if v < 2 else .86) for v in f])
-    def mark(points):
-        sheet([put((x, y * tall / 1.5, .05)) for x, y in points], [LEAF_GOLD] * len(points))
-    mark([(-.017, -1.0), (-.017, -.3), (.017, -.3), (.017, -1.0)])
-    mark([(0, -.2), (.06, -.31), (0, -.44), (-.06, -.31)])
-    for y, s in ((-.5, 1.), (-.68, 1.1), (-.86, .85)):
-        for side in (-1, 1):
-            mark([(0, y - .05), (side * .1 * s, y - .01), (side * .19 * s, y + .13 * s), (side * .06 * s, y + .09)])
 for x, z, toward in ((-11.6, -14.6, (1, .5)), (-4.4, -4.6, (-.4, -1)), (2.6, 8.9, (-1, .2)), (-2.5, 17.5, (1, .3)), (6.2, 17.7, (-1, .5)), (-1., 28.6, (-1, -.4)), (19.9, 21.3, (-1, -.2)), (17.6, 42.3, (-1, -.3)), (4.9, 45.6, (-1, -.3)), (.9, 38., (-1, .3)), (-2.6, 50.4, (1, .2)), (5.6, 58.6, (-1, .2))):
     for _ in range(12):
         # Beside the road, not in it.
@@ -421,70 +203,14 @@ for x, z, toward in ((-11.6, -14.6, (1, .5)), (-4.4, -4.6, (-.4, -1)), (2.6, 8.9
         x, z = x + o.x * .15, z + o.z * .15
     lamp_post(x, height(x, z) + .05, z, toward)
 # On the south faces of the cedars by the road; their bark is up to 2.45 m from the middle.
-for (x, z), up, tall in (((4.3, 32.4), 3.2, 1.9), ((23.4, 42.6), 7.6, 1.9), ((-15.6, 28.6), 6.4, 1.8), ((10.8, 66.5), 7.4, 1.9), ((-8.2, 66.5), 8.2, 1.9)):
+for (x, z), up, tall in (((4.3, 32.4), 3.2, 1.9), ((23.4, 42.6), 7.6, 1.9), ((-15.6, 28.6), 6.4, 1.8)):
     banner((x, up, z - 2.36 * CEDARS[x, z]), (0, -1), .95, tall)
-GATE = 39.35
-GATE_Z = 62.6
-kept, works = works, Moved(works, (3.05, GATE_Y - 2, GATE_Z - GATE))
-kept_panes, panes = panes, Moved(panes, (3.05, GATE_Y - 2, GATE_Z - GATE))
-for x in (-2.02, 2.02):
-    box(works, (x, 3.6, GATE), (.42, 3.9, .42), tint=RAIL_WOOD[1], bevel=.035)
-    for y in (2.35, 4.55):
-        box(works, (x, y, GATE), (.5, .16, .5), tint=BRASS)
-    tube(works, (x, 5.5, GATE), (x, 5.75, GATE), .3, .1, BRASS, n=8, bevel=.02, ao=0)
-box(works, (0, 5.2, GATE), (4.9, .42, .5), tint=RAIL_WOOD[0], bevel=.035)
-box(works, (0, 5.55, GATE), (3.9, .2, .62), tint=PLANK[0], bevel=.03)
-for k in range(8):
-    box(works, (-1.6 + k * .457, 3.45, GATE + .05), (.44, 2.95, .14), tint=random.choice(PLANK) * (1 if k % 2 else .88))
-for y in (2.5, 4.4):
-    box(works, (0, y, GATE - .06), (3.7, .24, .1), tint=RAIL_WOOD[1])
-box(works, (0, 3.45, GATE - .12), (4.3, .3, .2), tint=lin("5f3d2c"), bevel=.03)
-for side in (-1, 1):
-    box(works, (side * 1.15, 3.45, GATE - .2), (.2, .5, .12), tint=BRASS)
-    banner((side * 1.05, 4.95, GATE - .27), (0, -1), .6, 1.1)
-    lantern((side * 2.02, 4.4, GATE - .45))
-    box(works, (side * 2.02, 4.45, GATE - .33), (.08, .08, .4), tint=IRON)
-works, panes = kept, kept_panes
-
 # ---- rocks -------------------------------------------------------------------------------------------------------
-CUSHION = [lin(h) for h in ("7c9038", "93a742", "a9b94c", "6b8035")]
-def cushion(at, r):
-    """Moss on top of a rock, spilling over its edge."""
-    at = V(at)
-    lump(rocks, at, r, random.choice(CUSHION[:2]), squash=.36, n=9, bevel=.04 * min(1, r), ao=.3, jitter=.05)
-    for _ in range(int(34 * r)):
-        a = random.uniform(0, 2 * pi)
-        out = V((cos(a), 0, sin(a)))
-        leaf(plants, at + out * r * random.uniform(.7, 1.02) + V((0, random.uniform(-.2, .16) * r, 0)), V((-out.z, 0, out.x)), (V((0, 1, 0)) - out * .6).normalized(), random.uniform(.06, .12), .6, random.choice(CUSHION) * random.uniform(.85, 1.15))
-def clear(x, z, r):
-    return all(math.hypot(x - a, z - b) > (r + s) * .72 for a, b, s in taken)
-def boulder(x, z, r, sunk=.35, moss=.72, tall=.85, by=.8):
-    """A rock with its moss. Never on the road, never between the camera and somebody on it."""
-    if not clear(x, z, r) or in_lodge(x, z, r * .6) or road_in(x, z) > -r * by or on_bridge(x, z, .3):
-        return
-    y = height(x, z)
-    while hides(x, z - r * .5, y + r * tall * 1.15):
-        r *= .75
-        if r < .22:
-            return
-    taken.append((x, z, r))
-    for k in range(3 if r > .8 else 2 if r > .5 else 1):
-        a, s = random.uniform(0, 2 * pi), r * (1 if k == 0 else random.uniform(.4, .62))
-        o = 0 if k == 0 else r * .8
-        at = V((x + cos(a) * o, 0, z + sin(a) * o))
-        at.y = (y if k == 0 else height(at.x, at.z)) + s * tall * (1 - sunk * 2) * .5
-        lump(rocks, at, s, random.choice(STONES), squash=tall, n=13 if s > .5 else 8, bevel=.05 * min(1, s), ao=.42, jitter=.05, moss=moss)
-        if s > .42 and random.random() < .72:
-            cushion(at + V((random.uniform(-.15, .15), tall * .72, random.uniform(-.15, .15))) * s, s * random.uniform(.55, .78))
-for x, z, o, down, bare in EDGE_ROCKS:
-    # What stops you is there to be seen: rocks on the brink, and at the foot of the banks. Where the land hardly rises, they close up.
-    r = random.uniform(.42, .74) if down > .6 or bare else random.uniform(.25, .5)
-    if down > .6 or bare or random.random() < .4:
-        boulder(x + o.x * (r * .85 + .05), z + o.z * (r * .85 + .05), r, tall=random.uniform(.8, 1.1), by=.6)
+brink(EDGE_ROCKS)
 for s in range(0, len(FLOW) - 1, 2):
     # Along both banks, and some standing in the water.
     x, z, half, y, _ = FLOW[s]
-    if not (-34 < x < 32 and z < 88):
+    if not (-34 < x < 32 and z < SPLIT):
         continue
     d = V((FLOW[s + 1][0] - x, 0, FLOW[s + 1][1] - z)).normalized()
     side = V((-d.z, 0, d.x))
@@ -517,145 +243,24 @@ for z_ in np.arange(28, 37, .75):
         steep = height(x, z + .5) - height(x, z - .5)
         if steep > .55 and random.random() < .5:
             boulder(x, z, random.uniform(.5, 1.05), sunk=.28)
-def beds():
-    """The gorge and the terrace are rock: long slabs lying on each other wherever the land is steep and in the picture."""
-    for x0 in np.arange(-30, 27, 1.05):
-        for z0 in np.arange(2, 62, .62):
-            x, z = x0 + random.uniform(-.4, .4), z0 + random.uniform(-.25, .25)
-            edge, surface = stream(x, z)
-            gx, gz = (height(x + .4, z) - height(x - .4, z)) / .8, (height(x, z + .4) - height(x, z - .4)) / .8
-            steep = math.hypot(gx, gz)
-            if steep < 1.05 or edge < .1 or road_in(x, z) > -.55 or on_bridge(x, z, .1) or in_lodge(x, z, .2) or gz < -.35 * steep or random.random() < .12:
-                continue
-            wide, tall, deep = random.uniform(.9, 1.9), random.uniform(.45, .85), random.uniform(.7, 1.1)
-            y = height(x, z)
-            if hides(x, z, y + tall * .5):
-                continue
-            stone(rocks, (x, y - tall * .12, z), (wide, tall, deep), degrees(math.atan2(gx, gz)) + random.uniform(-10, 10), rough=.12, chips=random.choice((1, 2, 3)), tint=random.choice(STONES) * random.uniform(.86, 1.06),
-                  moss=.62, bevel=.05, ao=.34, pitch=random.uniform(-7, 5), roll=random.uniform(-7, 7))
-beds()
+beds(-30, 27, 2, 62)
 for w in (-1, 1):
     for z, y, r in ((40.9, 1.1, 1.), (40.1, .3, 1.15), (39.3, -.8, 1.2), (38.7, -2., 1.3)):
         lump(rocks, (FALL.x + w * (2.35 + random.uniform(0, .3)), y, z), r, random.choice(STONES), squash=.9, n=13, bevel=.05, ao=.4, moss=.6)
         taken.append((FALL.x + w * 2.5, z, r * .8))
 for _ in range(900):
-    x, z = random.uniform(-34, 40), random.uniform(-32, 84)
+    x, z = random.uniform(-34, 40), random.uniform(-32, SPLIT)
     d = off_road(x, z)
     if d > .7 and off_cedar(x, z) > 2.6 and stream(x, z)[0] > .3 and random.random() < .5 - d * .014:
         boulder(x, z, random.uniform(.25, .7) * (1 + smooth(6, 16, d) * 1.3))
 
 # ---- plants -------------------------------------------------------------------------------------------------------
-FERN = [lin(h) for h in ("6f8f3a", "8aa845", "a4bd52", "5f7f36")]
-BUSH = [lin(h) for h in ("7f9a3c", "9db348", "b9c855", "66823a")]
-LILAC, SNOW = [lin(h) for h in ("a789d6", "bb9fe4", "9474c4")], lin("fbf6ea")
-def fern(at, size, fronds=8):
-    at = V(at)
-    spin, tint = random.uniform(0, 2 * pi), random.choice(FERN)
-    for f in range(fronds):
-        a = spin + 2 * pi * f / fronds + random.uniform(-.25, .25)
-        d, side = V((cos(a), 0, sin(a))), V((-sin(a), 0, cos(a)))
-        long, up = size * random.uniform(.8, 1.15), random.uniform(.55, .85)
-        spine = lambda t: at + d * (long * t) + V((0, long * up * (1.7 * t - 1.35 * t * t), 0))
-        points, faces, colors, n = [], [], [], 7
-        c = tint * random.uniform(.9, 1.12)
-        for k in range(n):
-            t0, t1 = .1 + .86 * k / n, .1 + .86 * (k + .62) / n
-            w = long * .27 * sin(pi * (.16 + .8 * (k + .5) / n)) ** .8
-            for s in (-1, 1):
-                b = len(points)
-                points += [spine(t0), spine(t1), spine(min(1, t1 + .1)) + side * (s * w) - V((0, w * .28, 0))]
-                shade = c * (.72 + .45 * (k + 1) / n)
-                faces.append([b, b + 1, b + 2])
-                colors.append([shade * .8, shade * .8, shade * 1.12])
-        plants.add(points, faces, colors)
-def bush(at, size, flowers=None):
-    at, tint = V(at), random.choice(BUSH[:3])
-    lump(plants, at + V((0, size * .3, 0)), size * .68, BUSH[3] * .72, squash=.72, n=9, bevel=0, ao=.4, jitter=.05)
-    for _ in range(int(95 * size ** 1.2) + 18):
-        d = V((random.gauss(0, 1), abs(random.gauss(.35, .7)), random.gauss(0, 1))).normalized()
-        p = at + V((d.x, d.y * .78 + .16, d.z)) * size * random.uniform(.74, 1.06)
-        u = d.cross(V((.3, 1, .2))).normalized()
-        w = (u.cross(d) + d * .45).normalized()
-        leaf(plants, p, u, w, size * random.uniform(.13, .2) + .035, .55, tint.lerp(BUSH[2], max(0, d.y) * .7) * (.7 + .42 * max(0, d.y) + random.uniform(-.07, .07)))
-        if flowers and random.random() < .24 and d.y > .1:
-            flower(plants, p + d * .05, random.uniform(.06, .1), up=(d + V((0, .4, -.5))).normalized(), tint=flowers, both=True)
-def lilac(at, size):
-    at, tint = V(at), random.choice(LILAC)
-    for _ in range(random.randint(5, 9)):
-        lean = V((random.uniform(-.35, .35), 1, random.uniform(-.35, .35))).normalized()
-        root, tall = at + V((random.uniform(-.25, .25), 0, random.uniform(-.25, .25))) * size, size * random.uniform(.7, 1.15)
-        for k in range(9):
-            t, a = .38 + .62 * k / 9, k * 2.4
-            out = V((cos(a), .25, sin(a))).normalized()
-            leaf(plants, root + lean * (tall * t) + out * (.07 * size * (1.25 - t)), out.cross(lean).normalized(), lean, size * .085 * (1.35 - t * .7), .7, tint * random.uniform(.85, 1.18))
-    tuft(plants, at, size * .55, 7, tints=(FERN[3], FERN[1]))
-def green(x, z, r, tall=0.):
-    """Whether something may grow here: dry ground, off the road, clear of walls and bark, not in front of anybody."""
-    return road_in(x, z) < -r * .55 and stream(x, z)[0] > .35 and off_cedar(x, z) > 2.3 and not in_lodge(x, z, .1) and not on_bridge(x, z, .3) and not hides(x, z, height(x, z) + tall)
-def spot(nearest, furthest):
-    while True:
-        x, z = random.uniform(-32, 36), random.uniform(-34, 80)
-        if nearest <= off_road(x, z) <= furthest:
-            return x, z
-for count, far, size, grow in ((520, (.3, 5), (.45, .95), "fern"), (300, (.5, 7), (.4, .95), "bush"), (150, (.3, 4), (.4, .62), "lilac"), (1500, (.05, 7), (.2, .48), "tuft"),
-                               (220, (5, 15), (.7, 1.3), "fern"), (190, (6, 18), (.8, 1.7), "bush")):
-    for _ in range(count):
-        x, z = spot(*far)
-        s = random.uniform(*size)
-        if not green(x, z, s if grow != "tuft" else .05, s * .8):
-            continue
-        at = V((x, height(x, z) - .04, z))
-        if grow == "fern":
-            fern(at, s, random.randint(7, 9))
-        elif grow == "bush":
-            bush(at, s, SNOW if random.random() < .4 else None)
-        elif grow == "lilac":
-            lilac(at, s * 1.4)
-        else:
-            tuft(plants, at, s, random.randint(6, 10), tints=(FERN[3], FERN[2]))
-for x, z, o, down, bare in EDGE_ROCKS:
-    # A hedge behind the stones, thick where the land hardly rises.
-    for out in (.95, 1.75) if bare else (1.5,) if down < .6 and random.random() < .5 else ():
-        s, w = random.uniform(.5, .8) * (.8 if out < 1 else 1.15), random.uniform(-.35, .35)
-        q = (x + o.x * out - o.z * w, z + o.z * out + o.x * w)
-        while s > .28 and not green(*q, .3, s * .85):
-            s *= .8
-        if s > .28:
-            at = V((q[0], height(*q) - .05, q[1]))
-            fern(at, s * 1.15, 9) if random.random() < .3 else bush(at, s, SNOW if random.random() < .35 else None)
-for _ in range(420):
-    # Low grass where few feet go: the edge of the road frays.
-    x, z = spot(0, 0)
-    if road_in(x, z) < .75 and rough(x, z, .8, 4) > -.1 and not on_bridge(x, z, .5):
-        tuft(plants, V((x, height(x, z) - .02, z)), random.uniform(.1, .22), random.randint(4, 7), tints=(FERN[3], FERN[2]))
-FALLEN = [lin(h) for h in ("c98d3f", "a9662f", "d9b04c", "8f9a45", "b5793c")]
-for _ in range(2600):
-    # Fallen leaves, thicker along the edges.
-    x, z = spot(0, .8)
-    if on_bridge(x, z) or random.random() < .45 * smooth(.4, 2.2, road_in(x, z)):
-        continue
-    a = random.uniform(0, 2 * pi)
-    leaf(plants, V((x, height(x, z) + .025, z)), V((cos(a), random.uniform(-.1, .2), sin(a))), V((-sin(a), random.uniform(-.1, .2), cos(a))), random.uniform(.05, .11), .55, random.choice(FALLEN) * random.uniform(.85, 1.1))
-for x, z, r in list(taken):
-    # Something growing at the foot of the rocks by the road.
-    if off_road(x, z) < 6 and r > .4 and random.random() < .8:
-        a = random.uniform(0, 2 * pi)
-        q = (x + cos(a) * r * 1.05, z + sin(a) * r * 1.05)
-        s = random.uniform(.4, .75)
-        if green(*q, .2, s * .7):
-            (fern if random.random() < .6 else bush)(V((q[0], height(*q) - .05, q[1])), s)
-for x, z in CEDARS:
-    for _ in range(9):
-        a, r = random.uniform(0, 2 * pi), random.uniform(2.75, 3.5)
-        q, s = (x + cos(a) * r, z + sin(a) * r), random.uniform(.6, 1.05)
-        if green(*q, .5, s * .8):
-            fern(V((q[0], height(*q) - .05, q[1])), s)
-for p in posts:
-    # Ivy over the foot of the rails, here and there.
-    if random.random() < .42:
-        for _ in range(26):
-            q = p + V((random.gauss(0, .22), random.uniform(-.55, .45) - abs(random.gauss(0, .1)), random.gauss(0, .22)))
-            leaf(plants, q, V((1, 0, 0)), V((0, .8, -.6)), random.uniform(.05, .1), .6, random.choice(BUSH) * random.uniform(.8, 1.1))
+SOUTH = (-32, 36, -34, SPLIT)
+grow(SOUTH)
+hedge(EDGE_ROCKS)
+litter(SOUTH)
+feet(CEDARS)
+ivied()
 
 # ---- the lodge's bare side and its roof --------------------------------------------------------------------------------------
 # The kit's lodge, turned to face east: its wall toward the camera is one flat plank 4 m wide, 3 m south of its middle.
@@ -700,83 +305,11 @@ for _ in range(90):
         leaf(roof, V((q, on_roof(3.62) + random.uniform(-.38, .1), -3.66 + random.uniform(-.08, .04))), V((1, 0, 0)), V((0, 1, -.2)), random.uniform(.07, .13), .55, random.choice(CUSHION) * random.uniform(.82, 1.12))
 
 # ---- log steps: where the road is steep, half-logs hold the earth ---------------------------------------------------------------
-for line in land.LINES:
-    last, risen = None, 0.
-    for (x0, z0, y0, w0), (x1, z1, y1, w1) in zip(line, line[1:]):
-        d = V((x1 - x0, 0, z1 - z0))
-        if d.length < 1e-6:
-            continue
-        slope, d = (y1 - y0) / d.length, d.normalized()
-        side, at = V((d.z, 0, -d.x)), V((x0, 0, z0))
-        inside = float(land.in_polygon(np.array([x0]), np.array([z0]), land.STUMP_COURT)[0])
-        if slope < .17 or inside > .4 or last is not None and (at - last).length < .82:
-            continue
-        last, wide = at, w0 - .28
-        n = 4
-        for k in range(n):
-            # Follows the ground across the road.
-            p, q = (at + side * wide * (2 * j / n - 1) for j in (k, k + 1))
-            p.y, q.y = height(p.x, p.z) + .015, height(q.x, q.z) + .015
-            tube(works, p, q, .135, .135, random.choice(RAIL_WOOD) * random.uniform(.9, 1.08), n=8, bevel=.012, ao=.1)
-        for w in (-1, 1):
-            p = at + side * wide * w - d * .13
-            p.y = height(p.x, p.z)
-            tube(works, p - V((0, .3, 0)), p + V((0, .17, 0)), .06, .05, RAIL_WOOD[1], n=6, bevel=.01, ao=.1)
-
-BARK_RED = {"bark": lin("6f4235"), "wood": lin("85503c"), "oak": lin("9a5f45")}
-def strips(turn, along, wander, seed=0.):
-    """Bark: which strip this is, and how near to the groove beside it (0 to 1). turn counts strips round the wood."""
-    s = turn + wander * noise.noise(V((turn * .22, along * .45, seed)))
-    return math.floor(s), smooth(.55, 1, abs(s - math.floor(s) - .5) * 2)
-def tendril(module, path, r0, r1, tint, n=10, moss=.5, flat=1.):
-    """A root: one skin through these points, knotted, thinner to its end, moss on its back. A great one shows its bark."""
-    ribs = n // 4 if n > 24 else 0
-    line = land.curve([(*q, 0) for q in path], .45)[:, :3]
-    p = [V(q) for q in line]
-    last, points, faces, colors = len(p) - 1, [], [], []
-    for i, at in enumerate(p):
-        d = (p[min(last, i + 1)] - p[max(0, i - 1)]).normalized()
-        side = d.cross(V((0, 1, 0))).normalized()
-        up = side.cross(d)
-        up = up if up.y > 0 else -up
-        r = r0 + (r1 - r0) * (i / last) ** .8
-        r *= 1 + .16 * noise.noise(at * (.5 / max(.3, r0) ** .5) + V((3, 1, 7)))
-        for k in range(n):
-            a = 2 * pi * k / n
-            q = r * (1 + .14 * noise.noise(V((cos(a) * 1.7, i * .22, sin(a) * 1.7))) + .08 * sin(4 * a + i * .3))
-            q *= 1 - .1 * strips(ribs * k / n, i * .5, 1.2)[1] if ribs else 1
-            points.append(at + side * (cos(a) * q) + up * (sin(a) * q * flat))
-    for i in range(last):
-        for k in range(n):
-            a, b = i * n + k, i * n + (k + 1) % n
-            tone = random.uniform(-.03, .03)
-            def shade(v):
-                c = sin(2 * pi * (v % n) / n)
-                green_ = max(0, min(.85, moss * (c * 1.1 + .1) + moss * noise.noise(points[v] * (.9 / max(.4, r0) ** .5)) * 1.6))
-                if ribs:
-                    # The moss lies in patches on its back; between them the bark shows.
-                    groove = strips(ribs * (v % n) / n, v // n * .5, 1.2)[1]
-                    green_ = max(0, min(.9, 1.5 * c - .75 + 1.5 * noise.noise(points[v] * .8))) * (1 - .35 * groove)
-                    return (tint * ((.82 + .26 * max(0, c) + tone) * (1 - .45 * groove))).lerp(scenekit.MOSS.lerp(scenekit.MOSS_LIT, max(0, c)), green_)
-                return (tint * (.7 + .24 * max(0, c) + .07 * sin(v % n * 2.4) + tone)).lerp(scenekit.MOSS.lerp(scenekit.MOSS_LIT, max(0, c)), green_)
-            faces.append([a, a + n, b + n, b])
-            colors.append([shade(v) for v in (a, a + n, b + n, b)])
-    faces.append([last * n + k for k in range(n)])
-    colors.append(tint * .7)
-    turn = (points[n] - points[0]).cross(points[1] - points[0]).dot(points[0] - p[0])
-    module.add(points, [f[::-1] for f in faces] if turn < 0 else faces, colors)
+log_steps(land.LINES[:4])
 
 # ---- set into the road by many feet: flat stones, and the cedars' roots ----------------------------------------------------------
-for _ in range(330):
-    x, z = spot(0, 0)
-    if road_in(x, z) < .15 or on_bridge(x, z, .4) or rough(x, z, .22, 31) < .06 or math.hypot(x - STUMP[0], z - STUMP[1]) < 2.2:
-        continue
-    r = random.uniform(.16, .42)
-    n, spin, y = random.randint(5, 7), random.uniform(0, 2 * pi), height(x, z)
-    rim = [V((cos(spin + 2 * pi * k / n) * r * random.uniform(.8, 1.1), 0, sin(spin + 2 * pi * k / n) * r * random.uniform(.7, .95))) for k in range(n)]
-    points = [V((x + q.x * s, height(x + q.x * s, z + q.z * s) + h, z + q.z * s)) for s, h in ((1, -.12), (.86, .03)) for q in rim]
-    hull(rocks, points, random.choice(STONES).lerp(WORN, .35) * random.uniform(.85, 1.02), bevel=.015, ao=.1, moss=.15)
-for (cx, cz), bearing, long in (((4.3, 32.4), 205, 4.6), ((4.3, 32.4), 232, 5.4), ((4.3, 32.4), 128, 5.), ((24.4, 24.6), 172, 5.6), ((24.4, 24.6), 200, 5.), ((23.4, 42.6), 188, 6.), ((-15.6, 28.6), 330, 5.), ((-8.2, 66.5), 318, 7.), ((10.8, 66.5), 222, 6.4)):
+flat_stones(SOUTH, lambda x, z: math.hypot(x - STUMP[0], z - STUMP[1]) >= 2.2)
+for (cx, cz), bearing, long in (((4.3, 32.4), 205, 4.6), ((4.3, 32.4), 232, 5.4), ((4.3, 32.4), 128, 5.), ((24.4, 24.6), 172, 5.6), ((24.4, 24.6), 200, 5.), ((23.4, 42.6), 188, 6.), ((-15.6, 28.6), 330, 5.), ((10.8, 66.5), 222, 6.4)):
     a, path = radians(bearing), []
     for k in range(9):
         a += random.uniform(-.2, .2)
@@ -797,7 +330,6 @@ for k in range(9):
     fern(V((x, height(x, z) - .03, z)), random.uniform(.35, .55), 8)
 
 # ---- the felled cedar over the gorge --------------------------------------------------------------------------------------
-HEART = [lin(h) for h in ("c08a58", "b57d4d", "cb9762")]
 def felled():
     """Rough bark round, planed flat on top where people walk."""
     x0, x1, z0, z1 = TRUNK
@@ -836,19 +368,6 @@ def felled():
 felled()
 
 # ---- in the log court ------------------------------------------------------------------------------------------------------
-SOLIDS, LOGWOOD = [], lin("6f4a36")
-def block(x, y, z, w, h, d, yaw=0.):
-    SOLIDS.append(dict(x=round(x, 3), y=round(y, 3), z=round(z, 3), w=w, h=h, d=d, yaw=yaw))
-def crate(x, z, s, yaw, y=None):
-    y = path_y(x, z) if y is None else y
-    box(works, (x, y + s / 2, z), (s, s, s), yaw, tint=PLANK[1], bevel=.02)
-    put = frame((x, y + s / 2, z), yaw)
-    for sx in (-1, 1):
-        for sz in (-1, 1):
-            girder(works, put((sx * s * .47, -s / 2, sz * s * .5)), put((sx * s * .47, s / 2, sz * s * .5)), .08, .05, PLANK[0])
-    for sz in (-1, 1):
-        for sy in (-.42, .42):
-            girder(works, put((-s / 2, sy * s, sz * s * .51)), put((s / 2, sy * s, sz * s * .51)), .08, .05, PLANK[2])
 def sawhorse(x, z, yaw):
     """A trestle with a log on it, half sawn through."""
     y = path_y(x, z)
@@ -864,12 +383,6 @@ def sawhorse(x, z, yaw):
         a = random.uniform(0, 2 * pi)
         leaf(works, V((q.x, height(q.x, q.z) + .02, q.z)), V((cos(a), 0, sin(a))), V((-sin(a), 0, cos(a))), random.uniform(.03, .07), .5, random.choice((lin("ecc896"), lin("d9ab74"))))
     block(x, y + .6, z, 2.3, 1.2, .8, yaw)
-def barrel(x, z, r=.34, tall=.86):
-    y = path_y(x, z)
-    tube(works, (x, y, z), (x, y + tall / 2, z), r * .86, r, PLANK[0], n=10, bevel=.015, ao=.1)
-    tube(works, (x, y + tall / 2, z), (x, y + tall, z), r, r * .86, PLANK[0], n=10, bevel=.015, ao=0)
-    for h in (.16, .7):
-        tube(works, (x, y + tall * h - .03, z), (x, y + tall * h + .03, z), r * 1.02, r * 1.02, BRASS, n=10, bevel=.006, ao=0)
 LOGS = (-6.6, 26.1)
 block(LOGS[0], LOW + 1, LOGS[1], 2.2, 2., 2.9)
 sawhorse(3.4, 25.2, 24)
@@ -908,79 +421,6 @@ for _ in range(1100):
     c = V((x, height(x, z) + .03, z))
     chip = random.choice((lin("ecc896"), lin("f3d9ac"), lin("d9ab74"), lin("c08a58")))
     works.add([c - u * long - w * wide, c - u * long * .8 + w * wide, c + u * long + w * wide * .8 + V((0, random.uniform(0, .03), 0)), c + u * long * .9 - w * wide], [[0, 1, 2, 3]], [chip])
-
-# ---- the Root Hall: the greatest cedar of all, seen from the ridge and again from the stump court -------------------------------------
-def girth(a, y):
-    up = max(0, y - 3.4)
-    toes = max(0, cos(4.5 * a + .35)) ** 1.5 * 3.4 * math.exp(-up / 2.6)
-    return 7.6 + 1.5 * math.exp(-up / 3.5) + toes + .5 * noise.noise(V((cos(a) * 1.4, y * .05, sin(a) * 1.4))) + .3 * sin(a * 26 + 2 * noise.noise(V((cos(a) * 3, y * .12, sin(a) * 3))))
-def great_cedar():
-    n, levels, points, faces, colors = 120, [1.5, 2.6, 3.4, 4.2, 5, 6, 7.2, 8.6, 10.5, 13, 17, 22, 30], [], [], []
-    for y in levels:
-        for k in range(n):
-            a = 2 * pi * k / n
-            r = girth(a, y)
-            points.append(V((HALL.x + cos(a) * r, y, HALL.z + sin(a) * r)))
-    for s in range(len(levels) - 1):
-        for k in range(n):
-            a, b = s * n + k, s * n + (k + 1) % n
-            groove = .5 + .5 * sin(2 * pi * k / n * 26)
-            tint = BARK_RED["bark"].lerp(BARK_RED["oak"], groove) * random.uniform(.9, 1.08)
-            moss = max(0, min(.8, (7 - levels[s]) * .16 + noise.noise(points[a] * .4)))
-            faces.append([a, a + n, b + n, b])
-            colors.append(tint.lerp(scenekit.MOSS_LIT, moss * (.4 + .6 * groove)))
-    hall.add(points, faces, colors)
-great_cedar()
-def root(path, r0, r1):
-    """A root as thick as a house, over the ground and into it."""
-    tendril(hall, path, r0, r1, BARK_RED["wood"], n=40, moss=.42)
-root([(-1.6, 6.2, 66), (-2.4, 5.6, 63.4), (-2.7, 4.5, 60.6), (-3.6, 3.5, 57.6), (-5.2, 2.4, 55), (-6.4, 1.4, 53.4)], 1.45, .3)
-root([(7.8, 6.2, 66), (8., 5.4, 63), (7.6, 4.3, 60.2), (7.9, 3.3, 57.4), (8.8, 1.6, 55.6), (9.8, .4, 54.8)], 1.4, .3)
-root([(-4, 5, 67), (-7, 4.6, 63.4), (-10.6, 4.2, 61.6), (-14, 3.2, 61.4), (-16, 2.2, 61.6)], 1.2, .3)
-root([(.2, 9.4, 65.6), (1.2, 8.9, 64), (3.2, 8.6, 63.4), (5.2, 8.9, 64), (6.4, 9.6, 65.6)], .75, .75)
-for x, y, tall in ((-.6, 10.4, 1.5), (6.9, 10.6, 1.5), (3.1, 11.2, 1.8)):
-    # Lit windows in the bark, over the gate.
-    a = math.atan2(-9, x - HALL.x)
-    r = girth(a, y) + .02
-    at = V((HALL.x + cos(a) * r, y, HALL.z + sin(a) * r))
-    yaw = degrees(math.atan2(cos(a), sin(a)))
-    box(panes, at, (.8, tall, .3), yaw, tint=GLASS, bevel=0, ao=0, jitter=0)
-    for w in (-1, 1):
-        box(hall, frame(at, yaw)((w * .46, 0, .05)), (.14, tall + .3, .5), yaw, tint=PLANK[0])
-    for h in (-1, 1):
-        box(hall, frame(at, yaw)((0, h * (tall / 2 + .08), .05)), (1.2, .16, .55), yaw, tint=PLANK[2])
-def platform(x, y, z, r):
-    """A walk round a tree, with its rail."""
-    n = 14
-    for k in range(n):
-        a, b = 2 * pi * k / n, 2 * pi * (k + 1) / n
-        ring = [V((x + cos(t) * q, y + h, z + sin(t) * q)) for t in (a, b) for q in (r - 1.6, r) for h in (0, .18)]
-        hull(hall, ring, random.choice(PLANK), bevel=.015)
-        p, q = (V((x + cos(t) * (r - .1), y + .18, z + sin(t) * (r - .1))) for t in (a, b))
-        tube(hall, p, p + V((0, 1, 0)), .07, .06, RAIL_WOOD[1], n=6, bevel=.01, ao=0)
-        girder(hall, p + V((0, .95, 0)), q + V((0, .95, 0)), .08, .1, RAIL_WOOD[0])
-        girder(hall, p + V((0, .5, 0)), q + V((0, .5, 0)), .05, .06, RAIL_WOOD[2])
-        if k % 2 == 0:
-            girder(hall, p - V((0, .1, 0)), V((x + cos(a) * (r - 1.5), y - 1.5, z + sin(a) * (r - 1.5))), .14, .14, TIMBER[1])
-def hanging(a, b, sag):
-    """A rope bridge."""
-    a, b = V(a), V(b)
-    side = (b - a).cross(V((0, 1, 0))).normalized() * .55
-    at = lambda t: a.lerp(b, t) - V((0, sag * 4 * t * (1 - t), 0))
-    n = max(6, round((b - a).length / .45))
-    for k in range(n):
-        p, q = at((k + .1) / n), at((k + .9) / n)
-        hull(hall, [c + side * s + V((0, h, 0)) for c in (p, q) for s in (-1, 1) for h in (0, -.07)], random.choice(PLANK), bevel=0)
-    for s in (-1, 1):
-        for k in range(0, n, 2):
-            p, q = at(k / n) + side * s, at(min(1, (k + 2) / n)) + side * s
-            tube(hall, p + V((0, .95, 0)), q + V((0, .95, 0)), .035, .035, ROPE, n=5, bevel=0, ao=0)
-            tube(hall, p, p + V((0, .95, 0)), .025, .025, ROPE * .85, n=4, bevel=0, ao=0)
-platform(-8.2, 8.3, 66.5, 4.1)
-platform(10.8, 7.4, 66.5, 3.8)
-hanging((-4.3, 8.45, 66.8), (-2.6, 8.8, 68), .1)
-hanging((14.4, 7.55, 66.2), (24, 8.4, 60), 1.)
-hanging((-12.2, 8.45, 66), (-24, 9.4, 58), 1.2)
 
 # ---- broken light ---------------------------------------------------------------------------------------------------
 for _ in range(3000):
@@ -1114,7 +554,7 @@ def great_cedar():
 great_cedar()
 
 # ---- export -------------------------------------------------------------------------------------------------------
-modules = [ground, edge_, water, rocks, plants, rails, works, hall, panes, shafts, dapple, side_, roof, trunk, giant, ivy, crown]
+modules = [ground, edge_, water, rocks, plants, rails, works, panes, shafts, dapple, side_, roof, trunk, giant, ivy, crown]
 objects = export(ROOT / "FBX", modules)
 up = sum(p.area * (1 if p.normal.z > 0 else -1) for p in objects["GD_Land"].data.polygons)
 assert up > 9000, f"ground faces up: {up}"
@@ -1123,30 +563,23 @@ assert out_ > 100, f"bark faces out: {out_}"
 print("GREENWOOD", {m.name: m.tris() for m in modules}, "digest", digest(modules), "rails", len(posts), "rocks", len(taken), "edges", [len(c) for c in EDGE])
 
 # ---- what stands singly, what is solid, and where things happen -------------------------------------------------------------------
-def crown_shows(x, z, scale):
-    """Leaves stay on a tree unless they would hang between the camera and the road."""
-    c = np.array([x, height(x, z) + 17 * scale, z])
-    on = L.inside[::6, ::6] > 0
-    px, pz, py = L.x[::6, ::6][on], L.z[::6, ::6][on], L.path[::6, ::6][on] + 1
-    for t in np.linspace(.25, 1.35, 14):
-        if (np.sqrt((px - c[0]) ** 2 + (py + 9.94 * t - c[1]) ** 2 + (pz - 17.93 * t - c[2]) ** 2) < 9.5 * scale + 1.5).any():
-            return False
-    return True
 trees = []
 for x, z in list(CEDARS) + FOREST:
     near = (x, z) in CEDARS
     scale = CEDARS[x, z] if near else round(random.uniform(.85, 1.15), 2)
-    trees.append(dict(x=x, y=round(height(x, z) - .25, 2), z=z, yaw=round(degrees(x * 1.7 + z) % 360, 1), scale=scale, near=near, crown=bool(crown_shows(x, z, scale))))
+    if near or not flown(x, z, scale):   # those by the road fade when they are in the way
+        trees.append(dict(x=x, y=round(height(x, z) - .25, 2), z=z, yaw=round(degrees(x * 1.7 + z) % 360, 1), scale=scale, near=near, crown=bool(crown_shows(x, z, scale))))
 piece = lambda module, x, y, z, yaw=0.: dict(module=module, x=x, y=y, z=z, yaw=yaw, scale=1.)
 middle = lambda r: ((r[0] + r[1]) / 2, (r[2] + r[3]) / 2)
 sx, sz = middle(SOUTH_BRIDGE)
 mx, mz = middle(MILL_BRIDGE)
-pieces = [piece("GW_Lodge", x, y, z, yaw) for x, z, yaw, y in LODGES] + [piece("GW_Span", sx, .03, sz), piece("GW_Span", mx, .06, mz, 90.), piece("GW_Logs", LOGS[0], LOW, LOGS[1]), piece("GW_Stump", STUMP[0], UPPER, STUMP[1])]
-for r, along, first, second in BRIDGES:
+pieces = [piece("GW_Lodge", x, y, z, yaw) for x, z, yaw, y in LODGES[:6]] + [piece("GW_Span", sx, .03, sz), piece("GW_Span", mx, .06, mz, 90.), piece("GW_Logs", LOGS[0], LOW, LOGS[1]), piece("GW_Stump", STUMP[0], UPPER, STUMP[1])]
+for r, along, first, second in BRIDGES[:3]:
     # Decks: laid from end to end, their tops on the walked line.
     x, z = middle(r)
     long = r[1] - r[0] if along == "x" else r[3] - r[2]
     SOLIDS.append(dict(x=x, y=(first + second) / 2 - .25, z=z, w=(r[3] - r[2]) if along == "x" else (r[1] - r[0]), h=.5, d=math.hypot(long, second - first) + .1, yaw=90. if along == "x" else 0., pitch=-degrees(math.atan2(second - first, long))))
+GATE_Z = 62.6
 at = lambda x, z: dict(x=x, y=round(path_y(x, z), 3), z=z)
 places = dict(spawn=at(-16., -21.), lookout=at(-7.6, -8.2), lower=at(.6, 21.4), upper=at(-.5, 39.8), stump=at(*STUMP), work=at(*WORK), gate=at(3.05, GATE_Z))
 (ROOT / "placement.json").write_text(json.dumps(dict(wheel=dict(module="GW_Wheel", x=round(WHEEL.x, 3), y=round(WHEEL.y, 3), z=round(WHEEL.z, 3), yaw=-90., scale=WHEEL_SCALE), pieces=pieces, trees=trees, solids=SOLIDS, places=places,

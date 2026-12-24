@@ -130,6 +130,10 @@ namespace Echo.Greenwood
         [Tooltip("... held until here (s), then he finds his grip again.")]
         [Min(0f)] public float BreakTo = 0.5333f;
 
+        [Header("Beaten while his wood still stands")]
+        [Tooltip("He is back at work so long after he has faded (s).")]
+        [Min(0f)] public float ReturnTime = 4f;
+
         [Header("Walking")]
         [Tooltip("Takes: the speeds at which his feet don't slide, forward and sideways (m/s; Art/Blender/Claude/Greenwood/steps.py).")]
         [Min(0.1f)] public float StalkTakeSpeed = 2.4f;

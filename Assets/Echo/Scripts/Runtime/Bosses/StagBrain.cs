@@ -1,0 +1,1173 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echo.Bosses
+{
+    public enum StagPhase
+    {
+        /// <summary>Asleep in its court; it might be a mossed log with dead boughs.</summary>
+        Asleep,
+        Rise,
+
+        /// <summary>On its feet, on the way to where its next attack begins.</summary>
+        Stalk,
+
+        /// <summary>A fore hoof scrapes and its rack comes down.</summary>
+        Scrape,
+        Run,
+
+        /// <summary>Between two runs in a row.</summary>
+        Turn,
+
+        /// <summary>It missed; it stands and blows. Open.</summary>
+        Brake,
+
+        /// <summary>Its rack is caught in a post. Open for long.</summary>
+        Snag,
+        Rake,
+        Slam,
+        Stomp,
+        Leap,
+
+        /// <summary>On its feet again; after the last leap in a row it is open.</summary>
+        Land,
+        Toss,
+        Kick,
+
+        /// <summary>Parried. Open.</summary>
+        Reel,
+
+        /// <summary>On its way to the middle.</summary>
+        Gather,
+
+        /// <summary>All its bells ring and the wood comes down.</summary>
+        Peal,
+
+        /// <summary>It bows. It is over.</summary>
+        Kneel,
+    }
+
+    public enum StagAttack
+    {
+        Run,
+        Rake,
+        Slam,
+        Stomp,
+        Leap,
+    }
+
+    public enum StagBlow
+    {
+        Run,
+        Echo,
+        Rake,
+        Slam,
+        Bough,
+        Root,
+        Landing,
+        Toss,
+        Kick,
+    }
+
+    /// <summary>A player caught by the stag or by the wood.</summary>
+    public readonly struct StagHit
+    {
+        public readonly int Id;
+        public readonly StagBlow Blow;
+
+        /// <summary>The way it pushes them (x, z).</summary>
+        public readonly Vector2 Push;
+
+        public StagHit(int id, StagBlow blow, Vector2 push)
+        {
+            Id = id;
+            Blow = blow;
+            Push = push;
+        }
+    }
+
+    public enum StagEventKind
+    {
+        /// <summary>A hoof scraped or struck: the index says how hard (0 a scrape, 1 one hoof, 2 both).</summary>
+        Hoof,
+        Launch,
+
+        /// <summary>Its rack went into a post, and later tore it out.</summary>
+        Snagged,
+        PostTorn,
+        Leapt,
+        Landed,
+
+        /// <summary>All its bells at once: the number of the peal's wave.</summary>
+        Rang,
+
+        /// <summary>Every post stands again.</summary>
+        PostsRaised,
+
+        /// <summary>The peal is over.</summary>
+        Pealed,
+    }
+
+    public readonly struct StagEvent
+    {
+        public readonly StagEventKind Kind;
+        public readonly Vector2 At;
+        public readonly int Index;
+
+        public StagEvent(StagEventKind kind, Vector2 at, int index = 0)
+        {
+            Kind = kind;
+            At = at;
+            Index = index;
+        }
+    }
+
+    /// <summary>
+    /// The Belfry Stag's timing, movement and decisions, engine-free. It is hardly ever still: it trots round its target, runs at
+    /// it with lowered rack, leaps after whoever is far off, and calls the wood down on both players at once. Its line is fixed
+    /// before it starts, so that a post can be put in its way: then it is open for long, otherwise only for a moment after each
+    /// last run or leap. Whoever plunges at it from the air meets its rising rack. Twice in the fight it rings its bells: the wood
+    /// comes down in strips, the posts stand again, and from then on an echo runs each of its runs once more.
+    /// </summary>
+    public sealed class StagBrain
+    {
+        // From the clips of Art/Blender/Claude/BelfryStag (30 frames a second).
+        public const float RiseTime = 98 / 30f, LeapUp = 10 / 30f, SlamAt = 32 / 30f, SnagFree = 97 / 120f;
+
+        /// <summary>It lies toward the way in.</summary>
+        public const float RestHeading = 122f;
+
+        const float SlamTime = 52 / 30f, StompTime = 54 / 30f, TossFrom = 11 / 30f, TossTo = 17 / 30f, TossTime = 36 / 30f, KickAt = 16 / 30f, KickTime = 38 / 30f;
+        const float RakeTime = 54 / 30f, RakeTwiceTime = 76 / 30f, LandLeast = 0.45f, PealFirst = 0.7f;
+        static readonly float[] Scrapes = { 9 / 36f, 19 / 36f };
+        static readonly float[] Stomps = { 20 / 30f, 38 / 30f };
+        static readonly Vector2[] Swings = { new Vector2(18 / 30f, 30 / 30f), new Vector2(42 / 30f, 54 / 30f) };
+
+        static readonly StagAttack[] Order =
+        {
+            StagAttack.Run, StagAttack.Stomp, StagAttack.Leap, StagAttack.Run, StagAttack.Rake, StagAttack.Slam, StagAttack.Run,
+            StagAttack.Leap, StagAttack.Stomp, StagAttack.Rake, StagAttack.Run, StagAttack.Slam, StagAttack.Leap,
+        };
+
+        const float PostRoom = 1.1f, BrakeLeast = 0.2f;
+
+        readonly StagConfig _config;
+        readonly StagCourt _court;
+        readonly StagWood _wood;
+        readonly List<StagHit> _hits = new List<StagHit>();
+        readonly List<StagEvent> _events = new List<StagEvent>();
+        readonly HashSet<int> _struck = new HashSet<int>();
+        readonly Dictionary<int, Vector2> _lastSeen = new Dictionary<int, Vector2>();
+        readonly Dictionary<int, Vector2> _going = new Dictionary<int, Vector2>();
+        readonly int[] _attacks = new int[System.Enum.GetValues(typeof(StagAttack)).Length];
+
+        int _targetId = -1;
+        int _cursor;
+        int _step;
+        int _left;
+        int _done;
+        int _waves;
+        int _rain;
+        int _circling = 1;
+        int _snaggedOn = -1;
+        float _speed;
+        float _runLeft;
+        float _wary;
+        float _near;
+        float _behind;
+        float _temper;
+        float _tossRest;
+        float _kickRest;
+        float _rainNext;
+        bool _twice;
+        bool _last;
+        Vector2 _from;
+        Vector2 _to;
+
+        public StagBrain(StagConfig config, StagCourt court)
+        {
+            _config = config;
+            _court = court;
+            _wood = new StagWood(config, court);
+            Reset();
+        }
+
+        public StagPhase Phase { get; private set; }
+
+        /// <summary>Seconds into the current phase.</summary>
+        public float PhaseTime { get; private set; }
+
+        /// <summary>The middle of its body (x, z).</summary>
+        public Vector2 Position { get; private set; }
+
+        /// <summary>Above the court's floor.</summary>
+        public float Height { get; private set; }
+
+        /// <summary>Degrees; 0 looks north, 90 east.</summary>
+        public float Heading { get; private set; }
+        public Vector2 Forward => Way(Heading);
+        public float Speed => _speed;
+        public StagAttack Attack { get; private set; }
+
+        /// <summary>Whom it is after; -1 for nobody.</summary>
+        public int TargetId => _targetId;
+
+        /// <summary>Set by the owner from what is left of its health.</summary>
+        public float HealthLeft { get; set; }
+
+        /// <summary>Set by the owner as the fight begins: two play.</summary>
+        public bool Together { get; set; }
+
+        /// <summary>The boughs, the roots and the echoes.</summary>
+        public StagWood Wood => _wood;
+        public IReadOnlyList<StagEvent> Events => _events;
+        public int Attacks(StagAttack kind) => _attacks[(int)kind];
+        public int Snags { get; private set; }
+        public int Kicks { get; private set; }
+        public int Tosses { get; private set; }
+        public int Peals => _done;
+
+        /// <summary>Its rack comes back again after the first swing.</summary>
+        public bool RakesTwice => _twice;
+
+        /// <summary>Where it will come down; only while it leaps.</summary>
+        public Vector2 LandsAt => _to;
+
+        /// <summary>It is off the ground.</summary>
+        public bool IsLeaping => Phase == StagPhase.Leap && PhaseTime > LeapUp;
+
+        /// <summary>Every blow counts, wherever it lands.</summary>
+        public bool IsOpen => Phase == StagPhase.Brake && PhaseTime > BrakeLeast || Phase == StagPhase.Snag || Phase == StagPhase.Reel || Phase == StagPhase.Land && _last && PhaseTime > BrakeLeast;
+
+        /// <summary>It is where a sword reaches it.</summary>
+        public bool IsThere => Phase != StagPhase.Asleep && Phase != StagPhase.Rise && Phase != StagPhase.Kneel && Height < 1.2f;
+
+        /// <summary>How many of <see cref="StagConfig.Stages"/> are behind it.</summary>
+        public int Stage
+        {
+            get
+            {
+                int stage = 0;
+                while (stage < _config.Stages.Length && HealthLeft <= _config.Stages[stage])
+                {
+                    stage++;
+                }
+
+                return stage;
+            }
+        }
+
+        /// <summary>The swing under way: 0, 1, or -1 for none.</summary>
+        public int Swing => Phase != StagPhase.Rake ? -1 : PhaseTime >= Swings[0].x && PhaseTime < Swings[0].y ? 0 : _twice && PhaseTime >= Swings[1].x && PhaseTime < Swings[1].y ? 1 : -1;
+
+        /// <summary>How far its rack has swung (degrees, to the right of straight ahead); only while it swings.</summary>
+        public float SwingAngle
+        {
+            get
+            {
+                int swing = Swing;
+                float u = swing < 0 ? 0f : Mathf.Clamp01((PhaseTime - Swings[swing].x) / (Swings[swing].y - Swings[swing].x));
+                return Mathf.Lerp(_config.RakeAngle, -_config.RakeAngle, swing == 1 ? 1f - u : u);
+            }
+        }
+
+        static Vector2 Way(float heading) => new Vector2(Mathf.Sin(heading * Mathf.Deg2Rad), Mathf.Cos(heading * Mathf.Deg2Rad));
+        static float Toward(Vector2 way) => Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg;
+        static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);
+        static int Of(int[] each, int stage) => each.Length == 0 ? 1 : each[Mathf.Min(stage, each.Length - 1)];
+        Vector2 Hooves => Position + Forward * _config.SlamAhead;
+
+        // ---- The owner's calls ----------------------------------------------------------------------------------------------
+
+        /// <summary>Asleep again, with every post standing.</summary>
+        public void Reset()
+        {
+            _court.RaiseAll();
+            _wood.Clear();
+            _events.Clear();
+            _hits.Clear();
+            _struck.Clear();
+            _lastSeen.Clear();
+            _going.Clear();
+            System.Array.Clear(_attacks, 0, _attacks.Length);
+            Position = _court.Middle;
+            Heading = RestHeading;
+            Height = 0f;
+            HealthLeft = 1f;
+            Snags = Kicks = Tosses = 0;
+            _targetId = _snaggedOn = -1;
+            _cursor = _step = _left = _done = _waves = _rain = 0;
+            _speed = _wary = _near = _behind = _temper = _tossRest = _kickRest = 0f;
+            Enter(StagPhase.Asleep);
+        }
+
+        public void Begin()
+        {
+            if (Phase == StagPhase.Asleep)
+            {
+                Enter(StagPhase.Rise);
+            }
+        }
+
+        /// <summary>Its health is gone: it kneels.</summary>
+        public void Kneel()
+        {
+            _wood.Clear();
+            _rain = 0;
+            _speed = 0f;
+            Height = 0f;
+            Enter(StagPhase.Kneel);
+        }
+
+        /// <summary>A blow lands on it from this side. Returns the share of its damage that counts: 0 if it only rings.</summary>
+        /// <param name="from">From its middle toward whoever strikes (x, z).</param>
+        /// <param name="fromAbove">A smash from the air: it glances off its rack and its back.</param>
+        public float Share(Vector2 from, bool fromAbove)
+        {
+            if (!IsThere)
+            {
+                return 0f;
+            }
+
+            float angle = from.sqrMagnitude > 0.0001f ? Vector2.Angle(Forward, from) : 0f;
+            bool flank = Mathf.Abs(angle - 90f) <= _config.FlankAngle;
+            if (IsOpen)
+            {
+                return Phase == StagPhase.Snag ? flank && !fromAbove ? _config.SnagFlankShare : _config.SnagShare : 1f;
+            }
+
+            return fromAbove ? 0f : angle < _config.FrontAngle ? _config.FrontShare : flank ? _config.FlankShare : _config.ElsewhereShare;
+        }
+
+        /// <summary>It lost so much health. On its guard, it puts up with only so much.</summary>
+        public void Hurt(float damage)
+        {
+            if (!IsOpen)
+            {
+                _temper += damage;
+            }
+        }
+
+        /// <summary>Somebody parried its rack.</summary>
+        public void Parried()
+        {
+            if (Phase == StagPhase.Rake)
+            {
+                _speed = 0f;
+                Enter(StagPhase.Reel);
+            }
+        }
+
+        /// <summary>How soon its rack reaches a player there, while it rakes; -1 for not at all.</summary>
+        public float TimeToRack(Vector3 player)
+        {
+            if (Phase != StagPhase.Rake || !InRake(Flat(player), out float angle))
+            {
+                return -1f;
+            }
+
+            for (int i = 0; i < (_twice ? 2 : 1); i++)
+            {
+                float share = Mathf.InverseLerp(_config.RakeAngle, -_config.RakeAngle, angle);
+                float at = Mathf.Lerp(Swings[i].x, Swings[i].y, i == 1 ? 1f - share : share);
+                if (at > PhaseTime)
+                {
+                    return at - PhaseTime;
+                }
+            }
+
+            return -1f;
+        }
+
+        // ---- Time -----------------------------------------------------------------------------------------------------------
+
+        /// <summary>Moves the boughs, the roots and the echoes on. Returns whom they caught.</summary>
+        public IReadOnlyList<StagHit> TickWood(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (_rain > 0)
+            {
+                _rainNext -= dt;
+                if (_rainNext <= 0f)
+                {
+                    Rain(players);
+                }
+            }
+
+            return _wood.Tick(dt, players);
+        }
+
+        /// <summary>Advances it. Returns whom it caught; <see cref="Events"/> says what else happened (both until the next call).</summary>
+        public IReadOnlyList<StagHit> Tick(float dt, IReadOnlyList<BossTarget> players)
+        {
+            _hits.Clear();
+            _events.Clear();
+            PhaseTime += dt;
+            if (Phase == StagPhase.Asleep || Phase == StagPhase.Kneel || dt <= 0f)
+            {
+                return _hits;
+            }
+
+            Watch(dt, players);
+            _wary = Mathf.Max(0f, _wary - dt);
+            _tossRest = Mathf.Max(0f, _tossRest - dt);
+            _kickRest = Mathf.Max(0f, _kickRest - dt);
+            switch (Phase)
+            {
+                case StagPhase.Rise:
+                    After(RiseTime, players);
+                    break;
+                case StagPhase.Stalk:
+                    TickStalk(dt, players);
+                    break;
+                case StagPhase.Scrape:
+                    TickScrape(dt, players, _config.ScrapeTime);
+                    break;
+                case StagPhase.Turn:
+                    Brake(dt, players);
+                    if (Phase == StagPhase.Turn)
+                    {
+                        TickScrape(dt, players, _config.TurnTime);
+                    }
+
+                    break;
+                case StagPhase.Run:
+                    TickRun(dt, players);
+                    break;
+                case StagPhase.Brake:
+                    Brake(dt, players);
+                    After(_config.BrakeOpen, players);
+                    break;
+                case StagPhase.Snag:
+                    if (Passed(_config.SnagOpen * SnagFree, dt))
+                    {
+                        _court.Tear(_snaggedOn);
+                        _events.Add(new StagEvent(StagEventKind.PostTorn, _court.Post(_snaggedOn), _snaggedOn));
+                    }
+
+                    After(_config.SnagOpen, players);
+                    break;
+                case StagPhase.Rake:
+                    TickRake(dt, players);
+                    break;
+                case StagPhase.Slam:
+                    TickSlam(dt, players);
+                    break;
+                case StagPhase.Stomp:
+                    TickStomp(dt, players);
+                    break;
+                case StagPhase.Leap:
+                    TickLeap(dt, players);
+                    break;
+                case StagPhase.Land:
+                    TickLand(players);
+                    break;
+                case StagPhase.Toss:
+                    if (PhaseTime < TossFrom)
+                    {
+                        Turn(Aim(players, 0f) - Position, 420f, dt);
+                    }
+                    else if (PhaseTime - dt < TossTo)
+                    {
+                        Crush(players, Position, _config.TossReach, StagBlow.Toss, _config.KickAngle);
+                    }
+
+                    After(TossTime, players);
+                    break;
+                case StagPhase.Kick:
+                    if (Passed(KickAt, dt))
+                    {
+                        foreach (BossTarget player in players)
+                        {
+                            if (player.Alive && IsBehind(Flat(player.Position), _config.KickReach, _config.KickAngle))
+                            {
+                                _hits.Add(new StagHit(player.Id, StagBlow.Kick, -Forward));
+                            }
+                        }
+                    }
+
+                    After(KickTime, players);
+                    break;
+                case StagPhase.Reel:
+                    After(_config.ReelOpen, players);
+                    break;
+                case StagPhase.Gather:
+                    TickGather(dt, players);
+                    break;
+                case StagPhase.Peal:
+                    TickPeal(dt, players);
+                    break;
+            }
+
+            return _hits;
+        }
+
+        bool Passed(float at, float dt) => PhaseTime >= at && PhaseTime - dt < at;
+
+        void After(float time, IReadOnlyList<BossTarget> players)
+        {
+            if (PhaseTime >= time)
+            {
+                Stalk(players);
+            }
+        }
+
+        void Enter(StagPhase phase)
+        {
+            Phase = phase;
+            PhaseTime = 0f;
+        }
+
+        /// <summary>Where everyone is going, and who has stayed close to it, or behind it, for how long.</summary>
+        void Watch(float dt, IReadOnlyList<BossTarget> players)
+        {
+            bool near = false, behind = false;
+            foreach (BossTarget player in players)
+            {
+                Vector2 at = Flat(player.Position);
+                if (_lastSeen.TryGetValue(player.Id, out Vector2 was))
+                {
+                    _going.TryGetValue(player.Id, out Vector2 going);
+                    _going[player.Id] = Vector2.Lerp(going, Vector2.ClampMagnitude((at - was) / dt, 8f), 1f - Mathf.Exp(-14f * dt));
+                }
+
+                _lastSeen[player.Id] = at;
+                near |= player.Alive && (at - Position).magnitude < _config.CloseRange;
+                behind |= player.Alive && IsBehind(at, _config.KickReach * 0.85f, _config.KickAngle * 0.85f);
+            }
+
+            bool onGuard = Phase == StagPhase.Stalk || Phase == StagPhase.Scrape;
+            _near = near && onGuard ? _near + dt : Mathf.Max(0f, _near - dt);
+            _behind = behind && onGuard ? _behind + dt : Mathf.Max(0f, _behind - dt);
+        }
+
+        bool IsBehind(Vector2 at, float reach, float angle)
+        {
+            Vector2 off = at - Position;
+            return off.magnitude < reach && Vector2.Angle(-Forward, off) < angle;
+        }
+
+        bool Find(IReadOnlyList<BossTarget> players, out BossTarget target)
+        {
+            foreach (BossTarget player in players)
+            {
+                if (player.Id == _targetId && player.Alive)
+                {
+                    target = player;
+                    return true;
+                }
+            }
+
+            target = default;
+            return false;
+        }
+
+        /// <summary>Everyone living has their turn.</summary>
+        void Next(IReadOnlyList<BossTarget> players)
+        {
+            _targetId = -1;
+            for (int i = 0; i < players.Count; i++)
+            {
+                int index = (_cursor + i) % players.Count;
+                if (players[index].Alive)
+                {
+                    _targetId = players[index].Id;
+                    _cursor = index + 1;
+                    return;
+                }
+            }
+        }
+
+        /// <summary>Where a player will be so much later.</summary>
+        Vector2 Then(BossTarget player, float later)
+        {
+            _going.TryGetValue(player.Id, out Vector2 going);
+            return Flat(player.Position) + going * later;
+        }
+
+        /// <summary>Where its target will be; straight ahead if there is none.</summary>
+        Vector2 Aim(IReadOnlyList<BossTarget> players, float later) => Find(players, out BossTarget target) ? Then(target, later) : Position + Forward * 6f;
+
+        float Lead => _config.Lead + _config.LeadMore * _done;
+
+        void Turn(Vector2 way, float speed, float dt)
+        {
+            if (way.sqrMagnitude > 0.01f)
+            {
+                Heading = Mathf.MoveTowardsAngle(Heading, Toward(way), speed * dt);
+            }
+        }
+
+        // ---- Between attacks ------------------------------------------------------------------------------------------------
+
+        void Stalk(IReadOnlyList<BossTarget> players)
+        {
+            _speed = 0f;
+            _temper = 0f;
+            Height = 0f;
+            if (_done < Stage)
+            {
+                _struck.Clear();
+                Enter(StagPhase.Gather);
+                return;
+            }
+
+            Next(players);
+            Attack = Order[_step % Order.Length];
+            _circling = _step % 3 == 1 ? -1 : 1;
+            Enter(StagPhase.Stalk);
+        }
+
+        void TickStalk(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (!Find(players, out BossTarget target))
+            {
+                Next(players);
+                Pace(Position + Forward * 3f, _config.WalkSpeed, dt);
+                return;
+            }
+
+            if (Answers(players))
+            {
+                return;
+            }
+
+            Vector2 at = Flat(target.Position);
+            Vector2 off = at - Position;
+            float far = off.magnitude;
+            if (Attacks(at, off, far))
+            {
+                // Only now: an answer to somebody in between does not take the place of what it was about to do.
+                _step++;
+                return;
+            }
+
+            if (Attack == StagAttack.Run || Attack == StagAttack.Leap)
+            {
+                // Round its target, at the distance it likes to run from.
+                Vector2 round = Way(Toward(-off) + 48f * _circling) * _config.RunFrom;
+                Pace(_court.Inside(at + round, _config.EdgeKeep), _config.TrotSpeed, dt);
+            }
+            else
+            {
+                Pace(at, far > 3.4f ? _config.TrotSpeed : _config.WalkSpeed, dt);
+            }
+        }
+
+        /// <summary>Begins what is next in its order as soon as it stands right for it, or something like it once it has gone about for long enough.</summary>
+        bool Attacks(Vector2 at, Vector2 off, float far)
+        {
+            if (PhaseTime < Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)_done / _config.Stages.Length : 0f))
+            {
+                return false;
+            }
+
+            bool blocked = _wary > 0f && _court.Between(Position, at, _config.RunHalfWidth);
+            bool faces = Vector2.Angle(Forward, off) < 50f;
+            bool late = PhaseTime >= _config.StalkMost;
+            switch (Attack)
+            {
+                case StagAttack.Run when !blocked && (far >= _config.RunLeast || late):
+                    Scrape();
+                    return true;
+                case StagAttack.Rake when faces && far < _config.RakeReach - 0.4f:
+                    Rake();
+                    return true;
+                case StagAttack.Stomp when faces:
+                    Begin(StagAttack.Stomp, StagPhase.Stomp);
+                    return true;
+                case StagAttack.Slam when faces || late:
+                case StagAttack.Stomp when late:
+                    Slam();
+                    return true;
+                case StagAttack.Leap when far > 4f || late:
+                case StagAttack.Rake when late:
+                case StagAttack.Run when late:
+                    _left = _done > 0 ? 2 : 1;
+                    Begin(StagAttack.Leap, StagPhase.Leap);
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        /// <summary>Trots there, the way its nose points, round whatever stands in between.</summary>
+        void Pace(Vector2 to, float speed, float dt)
+        {
+            Vector2 way = to - Position;
+            float far = way.magnitude;
+            if (far > 0.3f)
+            {
+                way /= far;
+                float straightThere = Toward(way);
+                for (int side = 1; side <= 6 && _court.Ahead(Position, way, PostRoom, Mathf.Min(far, 5f), out _) >= 0; side++)
+                {
+                    // Try a little to one side, then to the other, then further round.
+                    way = Way(straightThere + 14f * side * (side % 2 == 0 ? -1f : 1f));
+                }
+
+                Turn(way, _config.TurnSpeed, dt);
+            }
+
+            float straight = Mathf.Clamp01(Vector2.Dot(way, Forward));
+            _speed = Mathf.MoveTowards(_speed, speed * Mathf.Lerp(0.35f, 1f, straight), 28f * dt);
+            Position = _court.KeepOut(Position + Forward * (_speed * dt), PostRoom, _config.EdgeKeep);
+        }
+
+        /// <summary>Whoever plunges at it or stays behind it gets an answer, and between attacks also whoever stays close or cuts at it for too long.</summary>
+        bool Answers(IReadOnlyList<BossTarget> players)
+        {
+            if (_tossRest <= 0f)
+            {
+                foreach (BossTarget player in players)
+                {
+                    if (player.Alive && player.Plunging && (Flat(player.Position) - Position).magnitude < _config.TossReach)
+                    {
+                        Toss(player);
+                        return true;
+                    }
+                }
+            }
+
+            bool sore = _temper >= _config.Temper;
+            if (sore || _behind >= _config.BehindTime && _kickRest <= 0f)
+            {
+                foreach (BossTarget player in players)
+                {
+                    if (player.Alive && IsBehind(Flat(player.Position), _config.KickReach, _config.KickAngle))
+                    {
+                        Kicks++;
+                        _kickRest = _config.KickRest;
+                        _behind = _temper = _speed = 0f;
+                        Enter(StagPhase.Kick);
+                        return true;
+                    }
+                }
+            }
+
+            if (Phase != StagPhase.Stalk || !sore && _near < _config.CloseTime)
+            {
+                return false;
+            }
+
+            // Before it, its rack; beside it, its hooves.
+            foreach (BossTarget player in players)
+            {
+                Vector2 off = Flat(player.Position) - Position;
+                if (player.Alive && off.magnitude < _config.RakeReach && Vector2.Angle(Forward, off) < 70f)
+                {
+                    _targetId = player.Id;
+                    Rake();
+                    _step += Attack == Order[_step % Order.Length] ? 1 : 0;
+                    return true;
+                }
+            }
+
+            Slam();
+            _step += Attack == Order[_step % Order.Length] ? 1 : 0;
+            return true;
+        }
+
+        void Begin(StagAttack attack, StagPhase phase)
+        {
+            Attack = attack;
+            _attacks[(int)attack]++;
+            _near = _temper = _speed = 0f;
+            _struck.Clear();
+            Enter(phase);
+        }
+
+        // ---- Running ----------------------------------------------------------------------------------------------------------
+
+        void Scrape()
+        {
+            _left = Of(Together ? _config.Runs : _config.RunsAlone, _done);
+            Begin(StagAttack.Run, StagPhase.Scrape);
+        }
+
+        void TickScrape(float dt, IReadOnlyList<BossTarget> players, float time)
+        {
+            if (!Find(players, out _))
+            {
+                Next(players);
+            }
+
+            foreach (float scrape in Scrapes)
+            {
+                if (Phase == StagPhase.Scrape && Passed(scrape * time, dt))
+                {
+                    _events.Add(new StagEvent(StagEventKind.Hoof, Hooves));
+                }
+            }
+
+            if (PhaseTime < time - _config.AimLock)
+            {
+                if (Phase == StagPhase.Scrape && Answers(players))
+                {
+                    return;
+                }
+
+                Turn(Aim(players, Lead + _config.AimLock * 0.5f) - Position, Phase == StagPhase.Turn ? _config.AimTurn * 1.7f : _config.AimTurn, dt);
+            }
+
+            if (PhaseTime >= time)
+            {
+                Launch(players);
+            }
+        }
+
+        void Launch(IReadOnlyList<BossTarget> players)
+        {
+            _left--;
+            _struck.Clear();
+            _speed = _config.RunSpeed;
+            float along = Find(players, out BossTarget target) ? Vector2.Dot(Flat(target.Position) - Position, Forward) : 0f;
+            _runLeft = Mathf.Min(Mathf.Max(_config.RunShortest, along + _config.RunBeyond), _court.ToEdge(Position, Forward, _config.EdgeKeep) - BrakeWay);
+            _events.Add(new StagEvent(StagEventKind.Launch, Position));
+            if (_done > 0)
+            {
+                // The echo doesn't know the posts: it runs through where one catches the stag.
+                _wood.Again(Position, Forward, Mathf.Max(1f, _runLeft + BrakeWay));
+            }
+
+            Enter(StagPhase.Run);
+        }
+
+        float BrakeWay => _config.RunSpeed * _config.BrakeTime * 0.5f;
+
+        void TickRun(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (Go(_config.RunSpeed * dt, players))
+            {
+                return;
+            }
+
+            _runLeft -= _config.RunSpeed * dt;
+            if (_runLeft > 0f)
+            {
+                return;
+            }
+
+            if (_left > 0)
+            {
+                Next(players);
+                Enter(StagPhase.Turn);
+            }
+            else
+            {
+                Enter(StagPhase.Brake);
+            }
+        }
+
+        /// <summary>It slides to a stop, and still bowls over whoever is there while it is fast.</summary>
+        void Brake(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (_speed <= 0f)
+            {
+                return;
+            }
+
+            _speed = Mathf.Max(0f, _config.RunSpeed * (1f - PhaseTime / _config.BrakeTime));
+            if (_speed > _config.RunSpeed * 0.4f)
+            {
+                Go(_speed * dt, players);
+            }
+            else
+            {
+                Position = _court.KeepOut(Position + Forward * (_speed * dt), PostRoom, _config.EdgeKeep);
+            }
+        }
+
+        /// <summary>Straight ahead over everyone in its way. Returns whether a post has caught its rack.</summary>
+        bool Go(float step, IReadOnlyList<BossTarget> players)
+        {
+            int post = _court.Ahead(Position, Forward, _config.RunHalfWidth * 0.7f, step + _config.RackReach, out float reached);
+            step = post >= 0 ? Mathf.Min(step, Mathf.Max(0f, reached - _config.RackReach)) : step;
+            Catch(players, step);
+            Position = _court.Inside(Position + Forward * step, _config.EdgeKeep);
+            if (post < 0)
+            {
+                return false;
+            }
+
+            Snags++;
+            _snaggedOn = post;
+            _wary = _config.WaryTime + _config.SnagOpen;
+            _speed = 0f;
+            _left = 0;
+            _events.Add(new StagEvent(StagEventKind.Snagged, _court.Post(post), post));
+            Enter(StagPhase.Snag);
+            return true;
+        }
+
+        void Catch(IReadOnlyList<BossTarget> players, float step)
+        {
+            Vector2 ahead = Forward, right = new Vector2(ahead.y, -ahead.x);
+            foreach (BossTarget player in players)
+            {
+                Vector2 off = Flat(player.Position) - Position;
+                float along = Vector2.Dot(off, ahead), aside = Vector2.Dot(off, right);
+                if (player.Alive && along > -_config.BodyBack * 0.5f && along < _config.RackReach + step && Mathf.Abs(aside) < _config.RunHalfWidth && _struck.Add(player.Id))
+                {
+                    _hits.Add(new StagHit(player.Id, StagBlow.Run, (ahead + right * (Mathf.Sign(aside) * 0.7f)).normalized));
+                }
+            }
+        }
+
+        // ---- Near it ------------------------------------------------------------------------------------------------------------
+
+        void Rake()
+        {
+            _twice = _done > 0 || Together;
+            Begin(StagAttack.Rake, StagPhase.Rake);
+        }
+
+        bool InRake(Vector2 at, out float angle)
+        {
+            Vector2 off = at - Position;
+            angle = -Vector2.SignedAngle(Forward, off);
+            return off.magnitude < _config.RakeReach && Mathf.Abs(angle) <= _config.RakeAngle;
+        }
+
+        void TickRake(float dt, IReadOnlyList<BossTarget> players)
+        {
+            int swing = Swing;
+            if (swing < 0)
+            {
+                _struck.Clear();
+                if (PhaseTime < (_twice ? Swings[1].x : Swings[0].x) && Find(players, out BossTarget target))
+                {
+                    // It comes on, so that a step back is not enough.
+                    Vector2 off = Flat(target.Position) - Position;
+                    Turn(off, 130f, dt);
+                    if (off.magnitude > 3.2f)
+                    {
+                        Position = _court.KeepOut(Position + Forward * (_config.RakeStep * dt), PostRoom, _config.EdgeKeep);
+                    }
+                }
+            }
+            else
+            {
+                float rack = SwingAngle;
+                foreach (BossTarget player in players)
+                {
+                    if (player.Alive && InRake(Flat(player.Position), out float angle) && (swing == 0 ? angle >= rack : angle <= rack) && _struck.Add(player.Id))
+                    {
+                        Vector2 ahead = Forward, right = new Vector2(ahead.y, -ahead.x);
+                        _hits.Add(new StagHit(player.Id, StagBlow.Rake, (ahead * 0.6f + right * (swing == 0 ? -1f : 1f)).normalized));
+                    }
+                }
+            }
+
+            After(_twice ? RakeTwiceTime : RakeTime, players);
+        }
+
+        void Toss(BossTarget player)
+        {
+            Tosses++;
+            _targetId = player.Id;
+            _tossRest = _config.TossRest + TossTime;
+            _speed = 0f;
+            _struck.Clear();
+            Enter(StagPhase.Toss);
+        }
+
+        void Slam() => Begin(StagAttack.Slam, StagPhase.Slam);
+
+        void TickSlam(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (PhaseTime < SlamAt - 0.25f)
+            {
+                Turn(Aim(players, 0f) - Position, 150f, dt);
+            }
+
+            if (Passed(SlamAt, dt))
+            {
+                _events.Add(new StagEvent(StagEventKind.Hoof, Hooves, 2));
+                Crush(players, Hooves, _config.SlamRadius, StagBlow.Slam);
+                _rain = Of(_config.Boughs, _done);
+                _rainNext = 0.1f;
+            }
+
+            After(SlamTime, players);
+        }
+
+        /// <summary>A bough for everybody: every other one falls where they would run to.</summary>
+        void Rain(IReadOnlyList<BossTarget> players)
+        {
+            foreach (BossTarget player in players)
+            {
+                if (player.Alive)
+                {
+                    _wood.Drop(Then(player, _rain % 2 == 0 ? 0f : _config.FallTime * 0.7f));
+                }
+            }
+
+            _rain--;
+            _rainNext += _config.BoughEvery;
+        }
+
+        void Crush(IReadOnlyList<BossTarget> players, Vector2 at, float radius, StagBlow blow, float notBehind = 0f)
+        {
+            foreach (BossTarget player in players)
+            {
+                Vector2 off = Flat(player.Position) - at;
+                if (player.Alive && off.magnitude < radius && (notBehind <= 0f || Vector2.Angle(-Forward, off) > notBehind) && _struck.Add(player.Id))
+                {
+                    _hits.Add(new StagHit(player.Id, blow, off.sqrMagnitude > 0.01f ? off.normalized : Forward));
+                }
+            }
+        }
+
+        void TickStomp(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (PhaseTime < Stomps[0] - 0.12f || PhaseTime > Stomps[0] + 0.1f && PhaseTime < Stomps[1] - 0.12f)
+            {
+                Turn(Aim(players, Lead) - Position, 240f, dt);
+            }
+
+            for (int i = 0; i < Stomps.Length; i++)
+            {
+                if (!Passed(Stomps[i], dt))
+                {
+                    continue;
+                }
+
+                var right = new Vector2(Forward.y, -Forward.x);
+                Vector2 hoof = Position + Forward * _config.SlamAhead + right * (i == 0 ? 0.45f : -0.45f);
+                _events.Add(new StagEvent(StagEventKind.Hoof, hoof, 1));
+                Vector2 way = Aim(players, Lead) - hoof;
+                way = way.sqrMagnitude > 0.5f && Vector2.Angle(way, Forward) < 100f ? way.normalized : Forward;
+                int sides = _done > 0 ? 1 : 0;
+                for (int side = -sides; side <= sides; side++)
+                {
+                    _wood.Split(hoof, Way(Toward(way) + _config.RootFan * side));
+                }
+
+                // The other hoof is for the other player.
+                Next(players);
+            }
+
+            After(StompTime, players);
+        }
+
+        // ---- Leaping ------------------------------------------------------------------------------------------------------------
+
+        void TickLeap(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (PhaseTime < LeapUp)
+            {
+                Turn(Aim(players, 0f) - Position, 520f, dt);
+                return;
+            }
+
+            if (Passed(LeapUp, dt))
+            {
+                _from = Position;
+                _to = _court.KeepOut(Aim(players, _config.LeapTime * (0.35f + 0.2f * _done)), _config.BodyFront, _config.EdgeKeep);
+                Heading = (_to - _from).sqrMagnitude > 0.2f ? Toward(_to - _from) : Heading;
+                _events.Add(new StagEvent(StagEventKind.Leapt, _from));
+            }
+
+            float u = Mathf.Clamp01((PhaseTime - LeapUp) / _config.LeapTime);
+            Position = Vector2.Lerp(_from, _to, u);
+            Height = 4f * _config.LeapHeight * u * (1f - u);
+            if (u < 1f)
+            {
+                return;
+            }
+
+            Height = 0f;
+            _left--;
+            _struck.Clear();
+            _last = _left <= 0;
+            _events.Add(new StagEvent(StagEventKind.Landed, Position));
+            Crush(players, Position + Forward * 0.6f, _config.LandRadius, StagBlow.Landing);
+            Enter(StagPhase.Land);
+        }
+
+        void TickLand(IReadOnlyList<BossTarget> players)
+        {
+            if (!_last && PhaseTime >= LandLeast)
+            {
+                Next(players);
+                Enter(StagPhase.Leap);
+            }
+            else if (_last)
+            {
+                After(_config.LandOpen, players);
+            }
+        }
+
+        // ---- The peal -------------------------------------------------------------------------------------------------------------
+
+        void TickGather(float dt, IReadOnlyList<BossTarget> players)
+        {
+            Vector2 way = _court.Middle - Position;
+            if (way.magnitude > 0.5f && PhaseTime < 4f)
+            {
+                float off = Vector2.Angle(Forward, way);
+                Turn(way, 460f, dt);
+                _speed = Mathf.MoveTowards(_speed, off < 30f ? _config.GatherSpeed : 2f, 40f * dt);
+                float step = Mathf.Min(_speed * dt, way.magnitude);
+                if (_speed > _config.GatherSpeed * 0.6f)
+                {
+                    Catch(players, step);
+                }
+
+                Position = _court.KeepOut(Position + (off < 30f ? way.normalized : Forward) * step, PostRoom, _config.EdgeKeep);
+                return;
+            }
+
+            _speed = 0f;
+            _waves = 0;
+            _court.RaiseAll();
+            _events.Add(new StagEvent(StagEventKind.PostsRaised, _court.Middle));
+            Enter(StagPhase.Peal);
+        }
+
+        void TickPeal(float dt, IReadOnlyList<BossTarget> players)
+        {
+            Heading = Mathf.MoveTowardsAngle(Heading, 180f, 200f * dt);
+            int waves = Of(_config.Waves, _done);
+            if (_waves < waves && PhaseTime >= PealFirst + _config.WaveEvery * _waves)
+            {
+                _events.Add(new StagEvent(StagEventKind.Rang, _court.Middle, _waves));
+                Wave(_waves++);
+            }
+
+            if (_waves >= waves && PhaseTime >= PealFirst + _config.WaveEvery * waves)
+            {
+                _done++;
+                _events.Add(new StagEvent(StagEventKind.Pealed, _court.Middle, _done));
+                Stalk(players);
+            }
+        }
+
+        /// <summary>Boughs in strips across the whole court, the free ground between them as wide: first one way, then the other, then turned.</summary>
+        void Wave(int wave)
+        {
+            bool turned = wave >= 2;
+            float shift = wave % 2 == 0 ? 0.5f : 0f;
+            float reach = _court.Radius - 0.6f;
+            int most = Mathf.CeilToInt(reach / _config.StripEvery) + 1;
+            for (int strip = -most; strip <= most; strip++)
+            {
+                float across = (strip + shift) * _config.StripEvery;
+                float half = reach * reach - across * across;
+                if (half <= 0f)
+                {
+                    continue;
+                }
+
+                half = Mathf.Sqrt(half);
+                int count = Mathf.Max(1, Mathf.RoundToInt(half * 2f / _config.StripStep));
+                for (int i = 0; i < count; i++)
+                {
+                    float along = Mathf.Lerp(-half, half, (i + 0.5f) / count);
+                    Vector2 off = turned ? new Vector2(across, along) : new Vector2(along, across);
+                    _wood.Drop(_court.Middle + off, 0.05f * (i % 3));
+                }
+            }
+        }
+    }
+}

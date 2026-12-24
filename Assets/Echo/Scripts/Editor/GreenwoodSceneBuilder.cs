@@ -21,8 +21,8 @@ namespace Echo.Editor
     /// <summary>
     /// Generates Greenwood's settlement road (D60) on one sculpted land (D51): over the ridge with its view of the Root
     /// Hall, down to the stream and the log court, up the main rise or round by the mill, to the stump court with the
-    /// woodcutter's echo, and the shut gate. The land, what stands on it and where everything happens come from
-    /// <see cref="GreenwoodKit"/>. Not part of the campaign: opened from the title screen. Run with
+    /// woodcutter's echo, and the barred gate; behind it, by <see cref="GreenwoodUpperBuilder"/>, on to the Root Hall. The land, what
+    /// stands on it and where everything happens come from <see cref="GreenwoodKit"/>. Opened from the title screen. Run with
     /// -executeMethod Echo.Editor.GreenwoodSceneBuilder.Build.
     /// </summary>
     public static class GreenwoodSceneBuilder
@@ -37,6 +37,7 @@ namespace Echo.Editor
         public static void Build()
         {
             GreenwoodKit.Import();
+            GreenwoodFoeBuilder.Build();
             GreenwoodKit.Placement placement = GreenwoodKit.ReadPlacement();
             GreenwoodKit.Places places = placement.places;
             Vector3 spawn = places.spawn + Vector3.up * 0.05f;
@@ -47,16 +48,29 @@ namespace Echo.Editor
             var camera = ArenaSceneBuilder.LoadOrCreateAsset<AwakeningConfig>(AwakeningSceneBuilder.ConfigPath);
             AwakeningSceneBuilder.AimCampaignCamera(rig, camera, spawn);
 
-            GreenwoodKit.Placed placed = GreenwoodKit.Place(placement);
+            GreenwoodKit.Upper upper = GreenwoodKit.ReadUpper();
+            GreenwoodKit.Placed placed = GreenwoodKit.Place(placement, upper);
             Turn(placed.Wheel);
             var ground = new List<Collider> { placed.Land };
-            BuildSolids(new GameObject("Greenwood Solids").transform, placement, ground);
+            BuildSolids(new GameObject("Greenwood Solids").transform, placement, upper, ground);
             BuildLookout(joinManager, rig, places.lookout, camera.CameraDistance);
             BuildCheckpoints(joinManager, places);
-            BuildWoodcutter(joinManager, placement, ground);
+            Transform parts = new GameObject("Hall Road").transform;
+            Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Greenwood Message", 1f, -225f);
+            StageNotes notes = GreenwoodUpperBuilder.BuildNotes(parts, joinManager, words, upper);
+            Timber bar = GreenwoodUpperBuilder.BuildGate(parts, joinManager, upper, notes);
+            BuildWoodcutter(joinManager, "Woodcutter", places.work, places.stump, placement.hunt, ground, bar, onlyTogether: false);
+            GreenwoodUpperBuilder.BuildHall(parts, placed.Whole, joinManager);
+            GreenwoodUpperBuilder.BuildLift(parts, joinManager, upper, notes, GreenwoodUpperBuilder.PostGuards(parts, joinManager, upper));
+            GreenwoodUpperBuilder.BuildPond(parts, joinManager, upper, notes);
+            Timber tree = GreenwoodUpperBuilder.BuildRingedTree(parts, joinManager, upper, notes);
+            GreenwoodUpperBuilder.BuildCutters(joinManager, upper, placed.UpperLand, tree);
+            FenlightSceneBuilder.Set(notes, ("_ground", BelfryStagBuilder.Build(joinManager, hud, words, upper)));
+            GreenwoodUpperBuilder.BuildCheckpoints(joinManager, upper, LevelConfigPath);
+            placed.Scenery.Add(tree.transform);
             TutorialStretchBuilder.FadeOccluders(joinManager, placed.Scenery);
-            Rect exit = Blockout.Area(places.gate.x - 3f, places.gate.x + 3f, places.gate.z - 4f, places.gate.z);
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, exit, "", null, "The way to the Root Hall is shut. This is the end of the build.");
+            Vector3 on = upper["onward"];
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Blockout.Area(on.x - 3f, on.x + 3f, on.z - 0.6f, on.z + 4f), "", null, "Beyond the arch the wood goes on. This is the end of the road for now.");
             hud.AddComponent<SceneFadeIn>();
             ApplyForestLight();
 
@@ -68,16 +82,16 @@ namespace Echo.Editor
 
         // ---- The road ---------------------------------------------------------------------------------------------
 
-        /// <summary>Bridge decks, goods, the stump and the gate. The land itself is solid already.</summary>
-        static void BuildSolids(Transform parent, GreenwoodKit.Placement placement, List<Collider> ground)
+        /// <summary>Bridge decks, goods and the stump. The land itself is solid already.</summary>
+        static void BuildSolids(Transform parent, GreenwoodKit.Placement placement, GreenwoodKit.Upper upper, List<Collider> ground)
         {
-            foreach (GreenwoodKit.Solid solid in placement.solids)
+            foreach (GreenwoodKit.Solid[] solids in new[] { placement.solids, upper.solids })
             {
-                Blockout.Box(parent, "Solid", new Vector3(solid.x, solid.y, solid.z), new Vector3(solid.w, solid.h, solid.d), Quaternion.Euler(solid.pitch, solid.yaw, 0f));
+                foreach (GreenwoodKit.Solid solid in solids)
+                {
+                    Blockout.Box(parent, "Solid", new Vector3(solid.x, solid.y, solid.z), new Vector3(solid.w, solid.h, solid.d), Quaternion.Euler(solid.pitch, solid.yaw, 0f));
+                }
             }
-
-            Vector3 gate = placement.places.gate;
-            Blockout.Box(parent, "Gate", new Vector3(gate.x, gate.y + 2f, gate.z + 0.25f), new Vector3(7f, 5f, 0.6f), Quaternion.identity);
 
             // Low enough to step onto. Round enough: twelve corners.
             for (int turn = 0; turn < 3; turn++)
@@ -119,19 +133,20 @@ namespace Echo.Editor
                 EditorUtility.SetDirty(config);
             }
 
-            WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Log Court Checkpoint", places.lower, 0, LevelConfigPath);
+            // On this side of the bridge: what lives in the log court is out of sight from there.
+            WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Bridge Checkpoint", new Vector3(0.2f, places.lower.y, 7.4f), 0, LevelConfigPath);
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Stump Court Checkpoint", places.upper, 1, LevelConfigPath);
         }
 
         // ---- The woodcutter ---------------------------------------------------------------------------------------
 
-        static void BuildWoodcutter(PlayerJoinManager joinManager, GreenwoodKit.Placement placement, List<Collider> ground)
+        internal static Woodcutter BuildWoodcutter(PlayerJoinManager joinManager, string name, Vector3 place, Vector3 work, GreenwoodKit.Disc[] hunt, List<Collider> ground, Timber wood, bool onlyTogether)
         {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<WoodcutterConfig>(WoodcutterConfigPath);
-            Transform root = new GameObject("Woodcutter").transform;
-            Vector3 toStump = placement.places.stump - placement.places.work;
-            toStump.y = 0f;
-            root.SetPositionAndRotation(placement.places.work, Quaternion.LookRotation(toStump));
+            Transform root = new GameObject(name).transform;
+            Vector3 toWork = work - place;
+            toWork.y = 0f;
+            root.SetPositionAndRotation(place, Quaternion.LookRotation(toWork));
             var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(GreenwoodKit.CutterPath), root);
             model.name = "Woodcutter Model";
             Animator animator = model.GetComponent<Animator>();
@@ -174,10 +189,10 @@ namespace Echo.Editor
             }
 
             SerializedProperty roams = woodcutter.FindProperty("_roams");
-            roams.arraySize = placement.hunt.Length;
-            for (int i = 0; i < placement.hunt.Length; i++)
+            roams.arraySize = hunt.Length;
+            for (int i = 0; i < hunt.Length; i++)
             {
-                roams.GetArrayElementAtIndex(i).vector3Value = new Vector3(placement.hunt[i].x, placement.hunt[i].z, placement.hunt[i].r);
+                roams.GetArrayElementAtIndex(i).vector3Value = new Vector3(hunt[i].x, hunt[i].z, hunt[i].r);
             }
 
             SerializedProperty floor = woodcutter.FindProperty("_ground");
@@ -192,7 +207,10 @@ namespace Echo.Editor
             woodcutter.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
             woodcutter.FindProperty("_glintMaterial").objectReferenceValue = ArenaSceneBuilder.ParryGlintMaterial();
             woodcutter.FindProperty("_healthFill").objectReferenceValue = HealthBar(root);
+            woodcutter.FindProperty("_wood").objectReferenceValue = wood;
+            woodcutter.FindProperty("_onlyTogether").boolValue = onlyTogether;
             woodcutter.ApplyModifiedPropertiesWithoutUndo();
+            return (Woodcutter)woodcutter.targetObject;
         }
 
         /// <summary>Over his hat, like the other enemies' bars. Returns the part that shrinks.</summary>

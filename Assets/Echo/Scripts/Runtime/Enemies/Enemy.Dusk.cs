@@ -85,15 +85,16 @@ namespace Echo.Enemies
         {
             _level ??= transform.position.y;
             float want = _luring && Lure != null ? Lure.Position.y - UnderLure : _target != null ? _target.transform.position.y : _level.Value;
+            want += Drops ? ((MeleeEnemyConfig)_config).HoverHeight : 0f;
             return Mathf.Clamp((want - transform.position.y) / Mathf.Max(dt, 1e-4f), -ClimbSpeed, ClimbSpeed);
         }
 
         /// <summary>What lies hidden shows no health until it is found.</summary>
         void ShowBar()
         {
-            if (_healthBarFill != null && _melee != null && ((MeleeEnemyConfig)_config).Lurks)
+            if (_healthBarFill != null && _melee != null && (((MeleeEnemyConfig)_config).Lurks || ((MeleeEnemyConfig)_config).Digs))
             {
-                _healthBarFill.parent.gameObject.SetActive(!IsDead && (IsRoused || Health.Fraction < 1f));
+                _healthBarFill.parent.gameObject.SetActive(!IsDead && !_melee.IsUnder && (IsRoused || Health.Fraction < 1f));
             }
         }
     }

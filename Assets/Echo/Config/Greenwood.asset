@@ -1,0 +1,31 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 058b69666f2cc844db22deaa96aa159d, type: 3}
+  m_Name: Greenwood
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Greenwood.GreenwoodConfig
+  BarStrokes: 2
+  TreeStrokes: 5
+  TreeStrokesAlone: 3
+  Bite: 0.8
+  SwingTime: 1.5
+  FallTime: 1.7
+  DriftSpeed: 2.6
+  DriftChange: 2.4
+  LeverReach: 1.7
+  BoomHold: 1
+  BoomHoldAlone: 7
+  BoomTime: 0.9
+  RaftDip: 0.1
+  WadeDepth: 0.5
+  WaterDamage: 14
+  AloneDamage: 0.6
+  FirmReach: 0.5

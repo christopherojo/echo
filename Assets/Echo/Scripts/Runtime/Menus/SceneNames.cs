@@ -33,7 +33,7 @@ namespace Echo.Menus
         /// <summary>Fenlight, the lantern town in its lagoon, up to the Lantern Heron's court; Ashforge's arch leads there.</summary>
         public const string Fenlight = "Fenlight";
 
-        /// <summary>Greenwood's settlement road (D60). Only the level selector leads there so far.</summary>
+        /// <summary>Greenwood (D60, D61), from the ridge to the Root Hall. Only the level selector leads there so far.</summary>
         public const string Greenwood = "Greenwood";
     }
 }

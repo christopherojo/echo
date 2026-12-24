@@ -8,7 +8,7 @@ namespace Echo.Editor
 {
     /// <summary>
     /// Greenwood's models. The land and the forest on it come from Art/Blender/Claude/Greenwood, whose placement.json says
-    /// where everything single stands. From the settlement kit in Art/Blender/Greenwood/Approach come the lodges, the wheel,
+    /// where everything single stands; what lies behind the gate comes with an upper.json of its own. From the settlement kit in Art/Blender/Greenwood/Approach come the lodges, the wheel,
     /// the logs, the stump and the two plank bridges: none of its floors.
     /// </summary>
     internal static class GreenwoodKit
@@ -16,7 +16,7 @@ namespace Echo.Editor
         const string KitSource = "Art/Blender/Greenwood/Approach";
         const string ForestSource = "Art/Blender/Claude/Greenwood";
         const string CutterSource = "Art/Blender/Greenwood/Cutter";
-        const string Folder = "Assets/Echo/Art/Environments/Greenwood";
+        public const string Folder = "Assets/Echo/Art/Environments/Greenwood";
         const string ActorFolder = "Assets/Echo/Art/Characters/Greenwood";
 
         public const string CutterPath = ActorFolder + "/Cutter.fbx";
@@ -40,10 +40,13 @@ namespace Echo.Editor
         const string LodgeMoss = "GD_LodgeMoss";
 
         /// <summary>Greenwood's own pieces, with the world's origin.</summary>
-        static readonly string[] Whole = { Land, "GD_Water", "GD_Rocks", "GD_Plants", "GD_Rails", "GD_Works", "GD_Hall", "GD_Light", "GD_Shafts", "GD_Dapple" };
+        static readonly string[] Whole = { Land, "GD_Water", "GD_Rocks", "GD_Plants", "GD_Rails", "GD_Works", "GD_Light", "GD_Shafts", "GD_Dapple" };
 
         /// <summary>And those that are placed one by one.</summary>
         static readonly string[] Single = { LandEdge, LodgeSide, LodgeMoss, "GD_Trunk", "GD_Cedar", "GD_Ivy", "GD_Crown" };
+
+        /// <summary>What falls and what breaks through the floor in the Belfry Stag's court; court_props.py.</summary>
+        static readonly string[] CourtProps = { "GU_Bough", "GU_BoughLight", "GU_Root" };
 
         /// <summary>The kit's colour names. Its four planks are nearer to each other than in the kit, so that the road reads as
         /// one floor with sun on it, like the concept's, and not as stripes.</summary>
@@ -90,6 +93,45 @@ namespace Echo.Editor
             public Vector3 Position => new Vector3(x, y, z);
         }
 
+        /// <summary>upper.json, written by Art/Blender/Claude/Greenwood/upper.py: the wood behind the gate.</summary>
+        [System.Serializable]
+        public sealed class Upper
+        {
+            /// <summary>With the world's origin.</summary>
+            public string[] modules;
+
+            /// <summary>With one of their own, for things that move.</summary>
+            public string[] singles;
+            public Spot[] pieces;
+            public Spot[] trees;
+            public Solid[] solids;
+            public Mark[] spots;
+
+            /// <summary>A named place.</summary>
+            public Vector3 this[string name]
+            {
+                get
+                {
+                    foreach (Mark mark in spots)
+                    {
+                        if (mark.name == name)
+                        {
+                            return mark.at;
+                        }
+                    }
+
+                    throw new KeyNotFoundException($"upper.json has no place called {name}.");
+                }
+            }
+        }
+
+        [System.Serializable]
+        public sealed class Mark
+        {
+            public string name;
+            public Vector3 at;
+        }
+
         /// <summary>A box nobody walks through, or walks on.</summary>
         [System.Serializable]
         public sealed class Solid
@@ -127,6 +169,8 @@ namespace Echo.Editor
 
         public static Placement ReadPlacement() => JsonUtility.FromJson<Placement>(File.ReadAllText($"{ForestSource}/placement.json"));
 
+        public static Upper ReadUpper() => JsonUtility.FromJson<Upper>(File.ReadAllText($"{ForestSource}/upper.json"));
+
         // ---- Import -----------------------------------------------------------------------------------------------
 
         public static void Import()
@@ -148,8 +192,12 @@ namespace Echo.Editor
                 ["GD_water"] = Water(),
                 ["GD_light"] = LanternLight(),
                 ["GD_shaft"] = ArenaSceneBuilder.GlowMaterial("ForestShaft", new Color(1f, 0.93f, 0.68f), 0.055f),
+                ["GD_ring"] = RingLight(),
+                ["GD_mist"] = Mist(),
+                ["GD_unseen"] = MillToSaltcoastBuilder.PaintedMaterial("GD_unseen", outlined: false, Folder),
             };
-            foreach (string[] modules in new[] { Whole, Single })
+            Upper upper = ReadUpper();
+            foreach (string[] modules in new[] { Whole, Single, CourtProps, upper.modules, upper.singles })
             {
                 foreach (string module in modules)
                 {
@@ -222,7 +270,25 @@ namespace Echo.Editor
             return light;
         }
 
-        /// <summary>The violet the woodcutter is made of while he comes and goes.</summary>
+        /// <summary>What still glows in the stumps of the Root Hall.</summary>
+        static Material RingLight()
+        {
+            Material light = MillToSaltcoastBuilder.ModelMaterial("GD_ring", "Echo/Glow", Folder);
+            light.SetColor("_BaseColor", new Color(0.68f, 0.46f, 1f));
+            light.SetFloat("_Strength", 1.8f);
+            return light;
+        }
+
+        static Material Mist()
+        {
+            Material mist = MillToSaltcoastBuilder.PaintedMaterial("GD_mist", outlined: false, Folder);
+            mist.SetFloat("_ShadowTint", 0.93f);
+            mist.SetColor("_ShadowHue", new Color(0.92f, 0.88f, 1.1f));
+            mist.SetFloat("_Threshold", 0.12f);
+            return mist;
+        }
+
+        /// <summary>The violet the woodcutter is made of while he comes and goes, and the Belfry Stag's echoes.</summary>
         public static Material Memory()
         {
             Material memory = MillToSaltcoastBuilder.ModelMaterial("CT_memory", "Echo/Memory", ActorFolder);
@@ -242,37 +308,54 @@ namespace Echo.Editor
             /// <summary>The ground people stand on: the land's own mesh.</summary>
             public MeshCollider Land;
 
+            /// <summary>The same behind the gate, and the boards between the trees.</summary>
+            public MeshCollider UpperLand;
+
+            /// <summary>Everything that has the world's origin.</summary>
+            public Transform Whole;
+
             /// <summary>What may come between the camera and a player.</summary>
             public readonly List<Object> Scenery = new List<Object>();
         }
 
-        public static Placed Place(Placement placement)
+        public static Placed Place(Placement placement, Upper upper)
         {
             var placed = new Placed();
-            Transform land = new GameObject("Land").transform;
-            foreach (string module in Whole)
+            Transform land = placed.Whole = new GameObject("Land").transform;
+            foreach (string[] modules in new[] { Whole, upper.modules })
             {
-                MillToSaltcoastBuilder.Place(module, land, Vector3.zero, 0f, Folder);
+                foreach (string module in modules)
+                {
+                    MillToSaltcoastBuilder.Place(module, land, Vector3.zero, 0f, Folder);
+                }
             }
 
-            Cast(land.Find("GD_Water"), ShadowCastingMode.Off);
-            Cast(land.Find("GD_Light"), ShadowCastingMode.Off);
-            Cast(land.Find("GD_Shafts"), ShadowCastingMode.Off);
-            Cast(land.Find("GD_Dapple"), ShadowCastingMode.ShadowsOnly);
-            placed.Land = Solidify(land.Find(Land));
-
-            // The outline of the walkable ground, where a bank, rocks, a rail or the gorge stop people.
-            Transform edge = MillToSaltcoastBuilder.Place(LandEdge, land, Vector3.zero, 0f, Folder).transform;
-            Solidify(edge);
-            foreach (Renderer renderer in edge.GetComponentsInChildren<Renderer>())
+            foreach (string part in new[] { "GD_Water", "GD_Light", "GD_Shafts", "GU_Water", "GU_Light", "GU_Shafts", "GU_Rings", "GU_Mist" })
             {
-                renderer.enabled = false;
+                Cast(land.Find(part), ShadowCastingMode.Off);
+            }
+
+            Cast(land.Find("GD_Dapple"), ShadowCastingMode.ShadowsOnly);
+            Cast(land.Find("GU_Dapple"), ShadowCastingMode.ShadowsOnly);
+            placed.Land = Solidify(land.Find(Land));
+            placed.UpperLand = Solidify(land.Find("GU_Land"));
+
+            // The outline of the walkable ground, where a bank, rocks, a rail or the gorge stop people; and the boards between the
+            // trees as a floor.
+            MillToSaltcoastBuilder.Place(LandEdge, land, Vector3.zero, 0f, Folder);
+            foreach (string part in new[] { LandEdge, "GU_Edge", "GU_Deck" })
+            {
+                Solidify(land.Find(part));
+                foreach (Renderer renderer in land.Find(part).GetComponentsInChildren<Renderer>())
+                {
+                    renderer.enabled = false;
+                }
             }
 
             Transform works = new GameObject("Bridges and Goods").transform;
             Transform houses = new GameObject("Lodges").transform;
             placed.Wheel = Stand(works, placement.wheel);
-            foreach (Spot piece in placement.pieces)
+            foreach (Spot piece in All(placement.pieces, upper.pieces))
             {
                 Stand(piece.module == Lodge || piece.module == Logs ? houses : works, piece);
                 if (piece.module == Lodge && piece.yaw != 0f)
@@ -284,7 +367,7 @@ namespace Echo.Editor
 
             Transform near = new GameObject("Cedars").transform;
             Transform far = new GameObject("Far Cedars").transform;
-            foreach (Spot tree in placement.trees)
+            foreach (Spot tree in All(placement.trees, upper.trees))
             {
                 Transform parent = tree.near ? near : far;
                 foreach (string part in tree.near ? new[] { "GD_Cedar", "GD_Ivy" } : new[] { "GD_Trunk" })
@@ -312,6 +395,17 @@ namespace Echo.Editor
             placed.Scenery.Add(houses);
             placed.Scenery.Add(near);
             return placed;
+        }
+
+        static IEnumerable<Spot> All(params Spot[][] lists)
+        {
+            foreach (Spot[] list in lists)
+            {
+                foreach (Spot spot in list)
+                {
+                    yield return spot;
+                }
+            }
         }
 
         static MeshCollider Solidify(Transform piece)

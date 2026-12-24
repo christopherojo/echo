@@ -46,6 +46,10 @@ namespace Echo.Enemies
 
         [Tooltip("It moves this far early in the recovery (m): above 0 it slides on, below 0 it steps back.")]
         public float RecoverStep;
+
+        [Tooltip("The hitbox is a disc as wide as its x, and the blow goes round it once while it is live, from its right hand over the " +
+            "front: it hits each player as it comes by, unless they are in the air just then. 0: everywhere at once. 1: once round.")]
+        [Range(0f, 1f)] public float Round;
     }
 
     /// <summary>
@@ -198,6 +202,29 @@ namespace Echo.Enemies
 
         [Tooltip("The share of the attack's damage that the second one does.")]
         [Range(0f, 2f)] public float WakeStrength = 0.8f;
+
+        [Header("Forest")]
+        [Tooltip("It stands rooted. For its lunge it goes under the ground, runs along there, and comes up beside whoever it is after.")]
+        public bool Digs;
+
+        [Tooltip("How fast it runs underground (m/s), at most how long (s), and how long the ground heaves before it comes up (s).")]
+        [Min(0f)] public float DigSpeed = 6f;
+        [Min(0f)] public float DigTime = 2.6f;
+        [Min(0f)] public float HeaveTime = 0.5f;
+
+        [Tooltip("It hangs in the air over whoever it is after, follows them as it winds up, and falls onto its own shadow. It lies there while it recovers.")]
+        public bool Drops;
+
+        [Tooltip("How high above them (m).")]
+        [Min(0f)] public float HoverHeight = 3.2f;
+
+        [Tooltip("Its lunge is the stroke of a bell: it hurts nobody, but all other enemies near stop waiting for their turns and hurry. Alone, it comes for you.")]
+        public bool Tolls;
+
+        [Tooltip("How far it carries (m), how long it works (s), and how much faster they walk.")]
+        [Min(0f)] public float TollRadius = 14f;
+        [Min(0f)] public float TollTime = 6f;
+        [Min(1f)] public float TollHaste = 1.35f;
 
         [Header("Waiting for its turn")]
         [Tooltip("After an attack it keeps its distance this long before the next (s); before its first, half as long. Not from someone within CutRange.")]

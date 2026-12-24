@@ -270,6 +270,41 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void HavingGoneFarForOne_HeTakesTheOtherNext()
+        {
+            // Both out of his turning range, the first one nearer to him.
+            List<BossTarget> apart = Players(new Vector3(5.4f, 0f, -3f), new Vector3(6f, 0f, -3.4f));
+            RunTo(WoodcutterPhase.Hone, Players(Watching));
+            var turnedTo = new List<int>();
+            for (int i = 0; i < 4; i++)
+            {
+                RunToHisStroke(apart);
+                turnedTo.Add(_brain.TargetId);
+                RunTo(() => _brain.Phase != WoodcutterPhase.Stroke, apart, "The stroke ends");
+            }
+
+            Assert.That(turnedTo.Contains(0) && turnedTo.Contains(1), Is.True, string.Join(", ", turnedTo));
+        }
+
+        [Test]
+        public void HisBladePassesWood_InFrontOfHim_NotBehind_NorOutOfReach()
+        {
+            RunToHisStroke(Players(Close));
+            Vector3 him = new Vector3(_brain.Position.x, 0f, _brain.Position.y), ahead = new Vector3(_brain.Facing.x, 0f, _brain.Facing.y);
+            bool front = false, back = false, far = false, before = _brain.Passes(him + ahead, 0.5f);
+            for (float t = 0f; t < 2f && _brain.Phase == WoodcutterPhase.Stroke; t += Step)
+            {
+                _brain.Tick(Step, Players(Close));
+                him = new Vector3(_brain.Position.x, 0f, _brain.Position.y);
+                front |= _brain.Passes(him + ahead * (_config.Reach + 0.4f) + Vector3.up * 1.3f, 0.5f);
+                back |= _brain.Passes(him - ahead, 0.5f);
+                far |= _brain.Passes(him + ahead * (_config.Reach + 0.7f), 0.5f);
+            }
+
+            Assert.That((before, front, back, far), Is.EqualTo((false, true, false, false)));
+        }
+
+        [Test]
         public void IgnoresTheFallen()
         {
             RunTo(WoodcutterPhase.Hone, Players(Watching));
