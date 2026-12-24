@@ -206,7 +206,7 @@ namespace Echo.Combat
             float healed = receiver.ReceiveHeal(_healAmount);
             if (healed > 0f)
             {
-                SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.48f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: receiver.transform.position);
+                SoundPlayer.PlayCue(lib => lib.HealthMote, volume: 0.52f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: receiver.transform.position);
             }
 
             Destroy(gameObject);

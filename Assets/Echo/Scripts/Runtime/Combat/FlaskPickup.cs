@@ -160,7 +160,7 @@ namespace Echo.Combat
             _collected = true;
             if (receiver.AddFlaskCharge(1))
             {
-                SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.72f, pitchJitter: 0.03f, cooldown: 0.06f, worldPos: receiver.transform.position);
+                SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.72f, pitchJitter: 0.025f, cooldown: 0.06f, worldPos: receiver.transform.position);
                 FloatingText.Spawn(receiver.transform.position + Vector3.up * 2.55f, "+1 Flask", CrystalColor);
             }
 

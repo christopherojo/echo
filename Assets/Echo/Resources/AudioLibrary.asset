@@ -89,6 +89,13 @@ MonoBehaviour:
   ReturnHarbour: {fileID: 8300000, guid: 5f74b4408b1069a46adba32bc0fd729a, type: 3}
   Gull1: {fileID: 8300000, guid: e304213f89a1b7a4ba4fb0ba6a2d7a9f, type: 3}
   Gull2: {fileID: 8300000, guid: 7be89ae0f028d604d99310705514fc2d, type: 3}
+  FlaskDrink: {fileID: 8300000, guid: 5624a144460af284183a5a04747fce01, type: 3}
+  FlaskRefill: {fileID: 8300000, guid: 381d536ff6b01b94480f01c6a0e09127, type: 3}
+  HealthMote: {fileID: 8300000, guid: 8d9215dc1093f3846945d4cde6ba27fa, type: 3}
+  MenuFocus: {fileID: 8300000, guid: cf9d5cfcdd3fec64f85ed783e8f1b071, type: 3}
+  MenuConfirm: {fileID: 8300000, guid: 3b55cfa7287f3ec44a637f4015fd605a, type: 3}
+  MenuBack: {fileID: 8300000, guid: fd53a63ae34350c499b35ba3c96c690b, type: 3}
+  MusicTitle: {fileID: 8300000, guid: d6faccd74d4f9be4cb7d4f7e9e1676ef, type: 3}
   MusicAwakening: {fileID: 8300000, guid: a874d0c6b02a1884e9efbb4ea2f89dcd, type: 3}
   MusicSnow: {fileID: 8300000, guid: c0a0dc9b6d4b21e41ba484f5482bc5fa, type: 3}
   MusicFire: {fileID: 8300000, guid: d03236a7439200348873c9538b57c725, type: 3}
