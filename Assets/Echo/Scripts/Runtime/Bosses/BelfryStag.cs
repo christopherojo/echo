@@ -186,7 +186,9 @@ namespace Echo.Bosses
             }
 
             _counted = true;
-            _health.Damage(damage);
+            float beforeHealth = _health.Current;
+            bool knelt = _health.Damage(damage);
+            global::Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, knelt);
             _brain.Hurt(damage);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);

@@ -286,7 +286,9 @@ namespace Echo.Enemies
             bool shelled = _melee != null && ((MeleeEnemyConfig)_config).HasShell;
             bool onItsShell = shelled && !_melee.IsTipped;
             float damage = !shelled ? hit.Damage : hit.Damage * (onItsShell ? ((MeleeEnemyConfig)_config).ShellDamage : ((MeleeEnemyConfig)_config).BellyDamage);
+            float beforeHealth = Health.Current;
             bool killed = Health.Damage(damage);
+            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - Health.Current, killed);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.4f),
                 Mathf.RoundToInt(damage).ToString(), onItsShell ? ShellColor : hit.DisplayColor);
             bool reacts;

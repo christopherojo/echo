@@ -31,6 +31,9 @@ namespace Echo.Combat
         public ComboState Combo => _combo;
         public bool IsAttacking => _combo.IsAttacking;
 
+        /// <summary>0-based player index owning this sword; -1 until initialised.</summary>
+        public int PlayerIndex { get; set; } = -1;
+
         /// <summary>How many combo finishers have hit a foe; each swing counts once.</summary>
         public int FinishersLanded { get; private set; }
 
@@ -84,7 +87,8 @@ namespace Echo.Combat
             bool finisher = kind == AttackKind.Light && _combo.HitboxStepIndex == _config.Steps.Length - 1;
             Vector3 direction = transform.forward;
             direction.y = 0f;
-            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale, kind, _combo.HitboxStepIndex, direction.normalized, hitStop, finisher);
+            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale, kind, _combo.HitboxStepIndex,
+                direction.normalized, hitStop, finisher, PlayerIndex);
             _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
             _liveHitboxFrame = Time.frameCount;
             bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack);

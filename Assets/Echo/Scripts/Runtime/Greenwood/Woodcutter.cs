@@ -152,7 +152,9 @@ namespace Echo.Greenwood
             }
 
             bool stopped = _brain.Warning;
-            _health.Damage(hit.Damage);
+            float beforeHealth = _health.Current;
+            bool defeated = _health.Damage(hit.Damage);
+            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, defeated);
             _flash = FlashTime;
             FloatingText.Spawn(over, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
             if (!_health.IsDead)

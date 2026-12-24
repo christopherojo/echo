@@ -166,7 +166,9 @@ namespace Echo.Bosses
                 return false;
             }
 
-            _health.Damage(hit.Damage);
+            float beforeHealth = _health.Current;
+            bool defeated = _health.Damage(hit.Damage);
+            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, defeated);
             FloatingText.Spawn(transform.position + Vector3.up * 2f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
             _hitFlash = 0.12f;
             _reel?.Hit(hit.HitStop);

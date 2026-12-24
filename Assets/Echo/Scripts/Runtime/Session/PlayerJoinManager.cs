@@ -27,11 +27,18 @@ namespace Echo.Session
 
         readonly PlayerDeviceRoster _roster = new PlayerDeviceRoster();
         readonly List<PlayerController> _players = new List<PlayerController>(PlayerDeviceRoster.MaxPlayers);
+        readonly StageStats _stats = new StageStats();
         InputActionAsset _sessionActions;
         InputAction _join;
         InputAction _leave;
 
         public IReadOnlyList<PlayerController> Players => _players;
+
+        /// <summary>Per-player combat and survival tally for the current stage.</summary>
+        public StageStats Stats => _stats;
+
+        /// <summary>Shared co-op party config (colours, framing, separation).</summary>
+        public PartyConfig PartyConfig => _partyConfig;
 
         /// <summary>Order of the checkpoint the spawn point was last moved to; -1 at the level start.</summary>
         public int CheckpointOrder { get; private set; } = -1;
@@ -60,6 +67,7 @@ namespace Echo.Session
 
         void Awake()
         {
+            StageStats.Bind(_stats);
             // Join/leave listen to every device; gameplay actions are per player.
             _sessionActions = Instantiate(_controls);
             InputActionMap session = _sessionActions.FindActionMap(SessionMap, throwIfNotFound: true);
@@ -124,6 +132,7 @@ namespace Echo.Session
 
         void OnDestroy()
         {
+            StageStats.Unbind(_stats);
             Destroy(_sessionActions);
         }
 
@@ -213,6 +222,7 @@ namespace Echo.Session
             }
 
             player.Initialize(playerIndex, input, _cameraTransform, _players, _partyConfig, _spawnPoint.position);
+            _stats.MarkJoined(playerIndex);
             _players.Insert(playerIndex, player);
             _targetGroup.AddMember(player.transform, 1f, _partyConfig.CameraFramingRadius);
             return player;

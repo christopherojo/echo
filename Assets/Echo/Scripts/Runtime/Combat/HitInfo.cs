@@ -21,9 +21,14 @@ namespace Echo.Combat
         /// <summary>True for the last swing of the light combo.</summary>
         public readonly bool IsFinisher;
 
-        public HitInfo(float damage, AttackKind kind, int stepIndex, Vector3 direction, float hitStop, bool isFinisher = false)
+        /// <summary>0-based player index that dealt this hit, or -1 for hazards/unattributed hits.</summary>
+        public readonly int AttackerIndex;
+
+        public HitInfo(float damage, AttackKind kind, int stepIndex, Vector3 direction, float hitStop,
+            bool isFinisher = false, int attackerIndex = -1)
         {
             IsFinisher = isFinisher;
+            AttackerIndex = attackerIndex;
             Damage = damage;
             Kind = kind;
             StepIndex = stepIndex;
