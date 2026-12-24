@@ -106,6 +106,7 @@ namespace Echo.World
 
         public VignetteKind Kind => _kind;
         public float TriggerRadius => _triggerRadius;
+        public float LightReach => _lightReach;
         public float Intensity => _intensity;
         public bool IsActive => _isNear || (State.Phase == EchoVignettePhase.Playing);
         public bool IsActivated => State.HasActivated;
@@ -132,7 +133,14 @@ namespace Echo.World
             {
                 if (_runtimeMaterials[i] != null)
                 {
-                    Destroy(_runtimeMaterials[i]);
+                    if (Application.isPlaying)
+                    {
+                        Destroy(_runtimeMaterials[i]);
+                    }
+                    else
+                    {
+                        DestroyImmediate(_runtimeMaterials[i]);
+                    }
                 }
             }
 
@@ -193,23 +201,24 @@ namespace Echo.World
                 EchoVignetteState.IsWithinRadius(origin.x, origin.z, pos.x, pos.z, _triggerRadius));
         }
 
-        void EnsureLight()
+        /// <summary>Ensures a child <see cref="SmallLight"/> exists and applies <see cref="LightReach"/>.</summary>
+        public SmallLight EnsureLight()
         {
-            if (_light != null)
+            if (_light == null)
             {
-                return;
+                _light = GetComponentInChildren<SmallLight>();
             }
 
-            _light = GetComponentInChildren<SmallLight>();
-            if (_light != null)
+            if (_light == null)
             {
-                return;
+                var lightGo = new GameObject("Vignette Light");
+                lightGo.transform.SetParent(transform, false);
+                lightGo.transform.localPosition = Vector3.up * 1.4f;
+                _light = lightGo.AddComponent<SmallLight>();
             }
 
-            var lightGo = new GameObject("Vignette Light");
-            lightGo.transform.SetParent(transform, false);
-            lightGo.transform.localPosition = Vector3.up * 1.4f;
-            _light = lightGo.AddComponent<SmallLight>();
+            _light.SetReach(_lightReach);
+            return _light;
         }
 
         void BuildVisuals()

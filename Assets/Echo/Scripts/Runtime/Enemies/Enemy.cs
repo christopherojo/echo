@@ -5,6 +5,7 @@ using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Progression;
+using Echo.Vfx;
 using UnityEngine;
 
 namespace Echo.Enemies
@@ -390,10 +391,11 @@ namespace Echo.Enemies
             _flashTimer = FlashDuration;
             UpdateHealthBar();
 
-            // Crisp combat impact sparks, flare on heavy/finisher, and scaled camera shake so every blow lands with weight.
+            // Crisp combat impact sparks, flare on heavy/finisher, guard-break shockwave, and scaled camera shake.
+            Vector3 impact = transform.position + Vector3.up * (_characterController.height * 0.55f);
+            bool guardShattered = (matchup.PiercesFrontGuard && matchupCtx.HasFrontGuard) || matchup.TriggeredEchoBreak;
             if (!onItsShell)
             {
-                Vector3 impact = transform.position + Vector3.up * (_characterController.height * 0.55f);
                 if (_debrisMaterial != null)
                 {
                     Vector3 spray = -hit.Direction + Vector3.up * 0.55f;
@@ -407,7 +409,12 @@ namespace Echo.Enemies
                     StarFlash.Spawn(_glintMaterial, impact, hit.IsHeavy ? 0.85f : 0.65f, 0.2f, StarHue.Gold);
                 }
 
-                Echo.CameraRig.CameraShake.Add(hit.IsHeavy ? 0.36f : hit.IsFinisher ? 0.24f : 0.1f);
+                if (guardShattered)
+                {
+                    CombatImpactVfx.SpawnGuardBreak(impact, hit.Direction, playAudio: true);
+                }
+
+                Echo.CameraRig.CameraShake.Add(guardShattered ? 0.42f : hit.IsHeavy ? 0.36f : hit.IsFinisher ? 0.24f : 0.1f);
             }
 
             if (killed)
@@ -442,6 +449,12 @@ namespace Echo.Enemies
                 {
                     broken = true;
                     SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
+                    if (!guardShattered)
+                    {
+                        CombatImpactVfx.SpawnGuardBreak(impact, hit.Direction, playAudio: false);
+                    }
+
+                    CameraShake.Add(0.45f);
                     FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "BREAK!", new Color(1f, 0.85f, 0.3f));
                 }
             }
@@ -572,6 +585,8 @@ namespace Echo.Enemies
             _melee.Tip();
             _reactionTake++;
             SoundPlayer.PlayCue(lib => lib.ShellFlip, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+            CombatImpactVfx.SpawnGuardBreak(transform.position + Vector3.up * 0.6f, Vector3.up, playAudio: false);
+            CameraShake.Add(0.36f);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.9f), "TIPPED!", new Color(1f, 0.85f, 0.3f));
         }
 
@@ -605,6 +620,8 @@ namespace Echo.Enemies
             _ranged?.Stagger(_config.ParriedStaggerDuration);
             if (_boss != null && _boss.TakePoiseDamage(((BossConfig)_config).ParryPoiseDamage))
             {
+                CombatImpactVfx.SpawnGuardBreak(transform.position + Vector3.up * (_characterController.height * 0.55f), -transform.forward, playAudio: true);
+                CameraShake.Add(0.42f);
                 FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "BREAK!", new Color(1f, 0.85f, 0.3f));
             }
         }

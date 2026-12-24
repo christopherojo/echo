@@ -211,6 +211,44 @@ namespace Echo.Tutorial
             }
         }
 
+        /// <summary>
+        /// Returns true whenever onboarding ribbons must stay hidden so cinematic beats, menus, or boss encounters
+        /// remain completely uncluttered.
+        /// </summary>
+        public static bool ShouldSuppress(
+            bool isPaused,
+            bool isTravelling,
+            bool bossFightActive,
+            bool bossEntrancePlaying,
+            bool bossBarShown,
+            bool bossVictoryPlaying = false)
+        {
+            return isPaused || isTravelling || bossFightActive || bossEntrancePlaying || bossBarShown || bossVictoryPlaying;
+        }
+
+        /// <summary>Smoothly advances ribbon opacity toward 1 (visible) or 0 (hidden) without overshooting.</summary>
+        public static float TickFadeAlpha(
+            float currentAlpha,
+            bool visible,
+            float deltaTime,
+            float fadeInSpeed = 6f,
+            float fadeOutSpeed = 8f)
+        {
+            if (float.IsNaN(currentAlpha))
+            {
+                currentAlpha = 0f;
+            }
+
+            if (deltaTime <= 0f || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime))
+            {
+                return Mathf.Clamp01(currentAlpha);
+            }
+
+            float target = visible ? 1f : 0f;
+            float speed = visible ? Mathf.Max(0.1f, fadeInSpeed) : Mathf.Max(0.1f, fadeOutSpeed);
+            return Mathf.MoveTowards(Mathf.Clamp01(currentAlpha), target, speed * deltaTime);
+        }
+
         /// <summary>Formats a concise device-aware prompt matching TutorialDirector's key naming conventions.</summary>
         public static string FormatPrompt(PlayerAbility ability, bool anyKeyboard, bool anyGamepad)
         {
