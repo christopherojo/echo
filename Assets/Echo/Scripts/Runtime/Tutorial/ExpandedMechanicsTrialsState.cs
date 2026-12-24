@@ -171,45 +171,45 @@ namespace Echo.Tutorial
         public const float DodgeBellWindow = 2.0f;
         public const float CelebrationDuration = 3.2f;
 
-        // Spacious, unmistakable, well-framed coordinates inside Awakening's tutorial & village courts (PT-15):
-        // 1. Combo Court (X -7..7, Z 32..44): Charged Heavy Practice Ward / Anvil right on the main center path!
-        public static readonly Vector3 GuardBreakWardPosition = new Vector3(0.0f, 0.0f, 41.2f);
-        public const float GuardBreakWardYaw = 180f;
+        // Clean, uncontested dedicated bays & village courtyards — NEVER overlapping Combo/Dodge/Parry sigils or Death court (PT-15):
+        // 1. Dedicated Post-Combo East Sanctuary Bay (X -3..6.3, Z 44..50): Charged Heavy Practice Ward (past Combo seam, before Dodge!)
+        public static readonly Vector3 GuardBreakWardPosition = new Vector3(4.3f, 0.0f, 47.0f);
+        public const float GuardBreakWardYaw = 250f;
 
-        // 2. Dodge Court (X -7..7, Z 50..62): Hit-Bell -> Dodge-Attack -> Second Bell (5.0 m span)
-        public static readonly Vector3 DodgeBellWestPosition = new Vector3(-2.5f, 0f, 59.5f);
-        public static readonly Vector3 DodgeBellEastPosition = new Vector3(2.5f, 0f, 59.5f);
-
-        // Post-Dodge Neck (X -3..3, Z 62..68): Immediate Health Orb Healing Station
-        public static readonly Vector3 HealStationPosition = new Vector3(0.0f, 0.0f, 65.0f);
+        // Post-Dodge Neck (X -3..3, Z 62..68): Immediate Sculpted Health Orb Sanctuary (past Dodge seam, before Parry!)
+        public static readonly Vector3 HealStationPosition = new Vector3(0.0f, 0.0f, 64.8f);
         public const float HealStationRadius = 3.8f;
 
-        // 3. Parry Court (X -7..7, Z 68..80): Jump-Slam (Plunging Smash) Cracked Golden Floor Seal right on the center path!
-        public static readonly Vector3 PlungeSealPosition = new Vector3(0.0f, 0.0f, 77.4f);
+        // 2. Forgotten Village South Plaza (X 3..23, Z 122..127): Hit-Bell -> Dodge-Attack -> Second Bell (5.0 m span, zero hint clash!)
+        public static readonly Vector3 DodgeBellWestPosition = new Vector3(10.8f, 0.0f, 124.2f);
+        public static readonly Vector3 DodgeBellEastPosition = new Vector3(15.8f, 0.0f, 124.2f);
+
+        // 3. Forgotten Village Mid Plaza (X 3..23, Z 130..136): Jump-Slam (Plunging Smash) Carved Floor Medallion
+        public static readonly Vector3 PlungeSealPosition = new Vector3(13.0f, 0.0f, 132.5f);
         public const float PlungeSealRadius = 1.45f;
 
-        // 4. Fork Court (X -6..6, Z 84..100): Aerial Slash Suspended Chime Banner right across the main path
-        public static readonly Vector3 AerialPlazaCenter = new Vector3(0.0f, 0.0f, 94.5f);
-        public static readonly Vector3 AerialCrystalLeft = new Vector3(-1.60f, 2.12f, 94.5f);
-        public static readonly Vector3 AerialCrystalRight = new Vector3(1.60f, 2.12f, 94.5f);
-        public const float AerialCrystalColliderRadius = 0.36f;
-
-        // 5. Forgotten Village Central Plaza (X 3..23, Z 138..146): Planted Echo Mastery (6.5 m horizontal span, 100% open cobbles)
+        // 4. Forgotten Village Upper Courtyard (X 3..23, Z 139..146): Planted Echo Mastery (6.5 m horizontal span)
         public static readonly Vector3 EchoSealAPosition = new Vector3(9.75f, 0.0f, 142.5f);
         public static readonly Vector3 EchoSealBPosition = new Vector3(16.25f, 0.0f, 142.5f);
         public static readonly Vector3 EchoSpringPosition = new Vector3(13.0f, 0.0f, 140.5f);
         public const float EchoSpringRadius = 1.9f;
 
-        // 6. Orchard Entry Plaza (X 9..17, Z 152..162): Echo Flask Healing Shrine before Orchard combat
-        public static readonly Vector3 FlaskShrinePosition = new Vector3(13.0f, 0.0f, 156.0f);
+        // 5. Pear Gate Orchard Entry (X 9..17, Z 149..153): Aerial Slash Graceful Carved Hanging Chime Arch
+        public static readonly Vector3 AerialPlazaCenter = new Vector3(13.0f, 0.0f, 150.5f);
+        public static readonly Vector3 AerialCrystalLeft = new Vector3(11.40f, 2.12f, 150.5f);
+        public static readonly Vector3 AerialCrystalRight = new Vector3(14.60f, 2.12f, 150.5f);
+        public const float AerialCrystalColliderRadius = 0.36f;
+
+        // 6. Orchard Entry Plaza (X 9..17, Z 154..161): Echo Flask Healing Shrine before Orchard combat
+        public static readonly Vector3 FlaskShrinePosition = new Vector3(13.0f, 0.0f, 157.5f);
         public const float FlaskShrineCollectRadius = 2.0f;
 
-        public const float AerialHintRadius = 5.5f;
-        public const float GuardBreakHintRadius = 4.6f;
-        public const float DodgeBellHintRadius = 4.8f;
-        public const float PlungeSealHintRadius = 4.4f;
-        public const float EchoHarmonyHintRadius = 6.5f;
-        public const float FlaskShrineHintRadius = 4.8f;
+        public const float AerialHintRadius = 4.2f;
+        public const float GuardBreakHintRadius = 4.4f;
+        public const float DodgeBellHintRadius = 4.2f;
+        public const float PlungeSealHintRadius = 3.8f;
+        public const float EchoHarmonyHintRadius = 4.8f;
+        public const float FlaskShrineHintRadius = 3.8f;
 
         readonly bool[] _completed = new bool[TrialCount];
         readonly HashSet<TrialKind> _claimedRewards = new HashSet<TrialKind>();

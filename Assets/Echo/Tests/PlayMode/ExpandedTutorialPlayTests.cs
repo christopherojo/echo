@@ -131,7 +131,7 @@ namespace Echo.Tests.PlayMode
         {
             yield return LoadAwakening();
 
-            Teleport(_player, ExpandedMechanicsTrialsState.GuardBreakWardPosition + Vector3.right * 1.5f);
+            Teleport(_player, ExpandedMechanicsTrialsState.GuardBreakWardPosition + Vector3.left * 1.5f);
             yield return null;
             yield return null;
 
@@ -214,7 +214,14 @@ namespace Echo.Tests.PlayMode
         {
             yield return LoadAwakening();
 
-            // Trial 5: Hit Bell 0 -> Dodge-Attack Bell 1
+            // Trial 5: Uncontested Village South Plaza — caption shows cleanly without duelHintActive suppression!
+            Vector3 dodgeBellMid = (ExpandedMechanicsTrialsState.DodgeBellWestPosition + ExpandedMechanicsTrialsState.DodgeBellEastPosition) * 0.5f;
+            Teleport(_player, dodgeBellMid + Vector3.back * 1.2f);
+            yield return null;
+            yield return null;
+            Assert.That(_trials.Caption.Shown, Does.Contain("Dodge-Attack"));
+
+            // Hit Bell 0 -> Dodge-Attack Bell 1
             int expBefore = JourneyProgression.Current.TotalMemoryEarned;
             _trials.DodgeBellTargetAt(0).ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0.06f, attackerIndex: 0));
             Assert.That(_trials.State.IsCompleted(TrialKind.DodgeAttackBells), Is.False);
@@ -222,7 +229,10 @@ namespace Echo.Tests.PlayMode
             Assert.That(_trials.State.IsCompleted(TrialKind.DodgeAttackBells), Is.True);
             Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(ExpandedMechanicsTrialsState.DodgeBellExpReward));
 
-            // Trial 6: Plunging Smash Floor Seal rejects grounded hit, shatters on AerialHeavy!
+            // Trial 6: Uncontested Village Mid Plaza — Plunging Smash Floor Medallion rejects grounded hit, shatters on AerialHeavy!
+            Teleport(_player, ExpandedMechanicsTrialsState.PlungeSealPosition + Vector3.back * 1.2f);
+            yield return null;
+            yield return null;
             expBefore = JourneyProgression.Current.TotalMemoryEarned;
             _trials.PlungeSealTargetHit.ReceiveHit(new HitInfo(12f, AttackKind.Light, 0, Vector3.forward, 0.06f, attackerIndex: 0));
             Assert.That(_trials.State.IsCompleted(TrialKind.PlungingSmashSeal), Is.False);

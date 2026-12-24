@@ -632,7 +632,6 @@ namespace Echo.Editor
         {
             Material groundMat = AssetDatabase.LoadAssetAtPath<Material>($"{SculptedEarlyLandBuilder.AwFolder}/AW_ground.mat")
                 ?? AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_grass.mat");
-            Material stoneMat = AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_stone.mat");
             if (groundMat == null)
             {
                 return;
@@ -740,23 +739,14 @@ namespace Echo.Editor
             mr.receiveShadows = false;
             horizonGo.isStatic = true;
 
-            // Distant weathered stone ruins flanking the continuing road into the violet mist (road painted seamlessly in vertex colors).
-            if (stoneMat != null)
+            // PT-14: Sculpted Blender 4.2 weathered boundary obelisks, broken arch piers & mossy dry-stone walls north of Mill Hare.
+            GameObject ruins = Place("AW_PostHareRuins", parent, Vector3.zero, 0f, SculptedEarlyLandBuilder.AwFolder);
+            if (ruins != null)
             {
-                (Vector3 pos, Vector3 scale, float yaw)[] landmarks =
+                foreach (Renderer r in ruins.GetComponentsInChildren<Renderer>(true))
                 {
-                    (new Vector3(6.6f, 1.0f, 250f), new Vector3(1.0f, 2.8f, 1.0f), 12f),
-                    (new Vector3(19.8f, 1.2f, 254f), new Vector3(1.1f, 3.2f, 1.1f), -18f),
-                    (new Vector3(4.2f, 1.5f, 276f), new Vector3(2.2f, 3.8f, 1.2f), 22f),
-                    (new Vector3(22.4f, 1.6f, 280f), new Vector3(2.0f, 4.0f, 1.2f), -15f),
-                };
-                for (int i = 0; i < landmarks.Length; i++)
-                {
-                    GameObject pillar = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, $"PostHare Landmark {i + 1}", parent, stoneMat);
-                    pillar.transform.SetPositionAndRotation(landmarks[i].pos, Quaternion.Euler(0f, landmarks[i].yaw, 0f));
-                    pillar.transform.localScale = landmarks[i].scale;
-                    pillar.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-                    pillar.isStatic = true;
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    r.gameObject.isStatic = true;
                 }
             }
         }

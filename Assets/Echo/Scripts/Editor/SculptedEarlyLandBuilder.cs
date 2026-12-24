@@ -42,6 +42,27 @@ namespace Echo.Editor
             "AW_EarlyDressing_Water",
         };
 
+        /// <summary>Wave 9 Blender 4.2 sculpted props & architectural modules for Awakening (PT-14, PT-15, PT-16).</summary>
+        public static readonly string[] AwW9CraftModules =
+        {
+            "AW_HurdleFlanks",
+            "AW_TrialBays",
+            "AW_PracticeWard",
+            "AW_PracticeWardShield",
+            "AW_ResonanceBellFrame",
+            "AW_ResonanceBellBody",
+            "AW_PlungeMedallion",
+            "AW_PlungeCore",
+            "AW_ChimeArch",
+            "AW_ChimePendant",
+            "AW_SanctuaryPedestal",
+            "AW_BridgeTerrace",
+            "AW_BridgeTerracePlants",
+            "AW_PostHareRuins",
+            "AW_CottageFloor",
+            "AW_CottageFurniture",
+        };
+
         static readonly string[] WfModules =
         {
             "WF_SculptedGround",
@@ -116,6 +137,14 @@ namespace Echo.Editor
             }
 
             foreach (string module in AwEarlyDressingModules)
+            {
+                if (File.Exists($"{AwSource}/{module}.fbx") || File.Exists($"{AwFolder}/{module}.fbx"))
+                {
+                    ImportFbx($"{AwSource}/{module}.fbx", $"{AwFolder}/{module}.fbx", mats);
+                }
+            }
+
+            foreach (string module in AwW9CraftModules)
             {
                 if (File.Exists($"{AwSource}/{module}.fbx") || File.Exists($"{AwFolder}/{module}.fbx"))
                 {

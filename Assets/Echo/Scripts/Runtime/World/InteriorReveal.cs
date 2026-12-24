@@ -18,6 +18,7 @@ namespace Echo.World
         static readonly int AlbedoId = Shader.PropertyToID("_Albedo");
         static readonly int AlphaId = Shader.PropertyToID("_Alpha");
         static readonly int FadeId = Shader.PropertyToID("_Fade");
+        static readonly int EchoFadeId = Shader.PropertyToID("_EchoFade");
 
         [SerializeField] PlayerJoinManager _joinManager;
 
@@ -42,6 +43,8 @@ namespace Echo.World
         Material[][] _originalMaterials;
         Material[][] _fadeMaterials;
         Color[][] _baseColors;
+        bool[] _supportsEchoFade;
+        MaterialPropertyBlock _mpb;
         readonly List<Material> _ownedMaterials = new List<Material>();
         bool _usingFadeMaterials;
         float _currentAlpha = 1f;
@@ -72,14 +75,35 @@ namespace Echo.World
 
         void Awake()
         {
+            _mpb = new MaterialPropertyBlock();
             _originalShadows = new ShadowCastingMode[_hideWhileInside.Length];
             _originalMaterials = new Material[_hideWhileInside.Length][];
+            _supportsEchoFade = new bool[_hideWhileInside.Length];
             for (int i = 0; i < _hideWhileInside.Length; i++)
             {
                 Renderer r = _hideWhileInside[i];
                 _originalShadows[i] = r != null ? r.shadowCastingMode : ShadowCastingMode.On;
                 _originalMaterials[i] = r != null ? r.sharedMaterials : null;
+                _supportsEchoFade[i] = AllMaterialsSupportEchoFade(_originalMaterials[i]);
             }
+        }
+
+        static bool AllMaterialsSupportEchoFade(Material[] mats)
+        {
+            if (mats == null || mats.Length == 0)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < mats.Length; i++)
+            {
+                if (mats[i] == null || !mats[i].HasProperty(EchoFadeId))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         void OnDestroy()
@@ -148,6 +172,7 @@ namespace Echo.World
             _currentAlpha = next;
             if (_currentAlpha >= 0.995f)
             {
+                ClearEchoFadeBlocks();
                 RestoreOpaqueMaterials();
                 return;
             }
@@ -159,7 +184,7 @@ namespace Echo.World
                 for (int i = 0; i < _hideWhileInside.Length; i++)
                 {
                     Renderer r = _hideWhileInside[i];
-                    if (r != null && _fadeMaterials[i] != null)
+                    if (r != null && !_supportsEchoFade[i] && _fadeMaterials[i] != null)
                     {
                         r.sharedMaterials = _fadeMaterials[i];
                     }
@@ -168,6 +193,21 @@ namespace Echo.World
 
             for (int i = 0; i < _hideWhileInside.Length; i++)
             {
+                Renderer r = _hideWhileInside[i];
+                if (r == null)
+                {
+                    continue;
+                }
+
+                // Prefer crisp shader-native _EchoFade Bayer dither when available (PT-12/PT-16).
+                if (_supportsEchoFade[i])
+                {
+                    r.GetPropertyBlock(_mpb);
+                    _mpb.SetFloat(EchoFadeId, _currentAlpha);
+                    r.SetPropertyBlock(_mpb);
+                    continue;
+                }
+
                 Material[] mats = _fadeMaterials[i];
                 Color[] colors = _baseColors[i];
                 if (mats == null || colors == null)
@@ -199,6 +239,20 @@ namespace Echo.World
                         c.a = colors[j].a * _currentAlpha;
                         m.SetColor(ColorId, c);
                     }
+                }
+            }
+        }
+
+        void ClearEchoFadeBlocks()
+        {
+            for (int i = 0; i < _hideWhileInside.Length; i++)
+            {
+                Renderer r = _hideWhileInside[i];
+                if (r != null && _supportsEchoFade[i])
+                {
+                    r.GetPropertyBlock(_mpb);
+                    _mpb.SetFloat(EchoFadeId, 1f);
+                    r.SetPropertyBlock(_mpb);
                 }
             }
         }

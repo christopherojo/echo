@@ -98,11 +98,14 @@ namespace Echo.Editor
             }
         }
 
-        /// <summary>Builds the village and the Orchard entry; returns their scenery roots (for the camera's occlusion fade).</summary>
-        internal static GameObject[] Build(SharedAssets assets, PlayerJoinManager joinManager, GameObject hud, Transform tutorialRoot)
+        /// <summary>Builds the village and the Orchard entry; returns their scenery roots (for the camera's occlusion fade)
+        /// and appends enterable-house shells/arches to <paramref name="skipSceneryCollision"/> because BuildVillageCollision
+        /// owns their exact open-door perimeter rails.</summary>
+        internal static GameObject[] Build(SharedAssets assets, PlayerJoinManager joinManager, GameObject hud, Transform tutorialRoot,
+            ICollection<GameObject> skipSceneryCollision = null)
         {
             GameObject village = AwakeningSceneBuilder.PlaceLayout(VillagePath, VillageRootName);
-            DressVillage(village, joinManager);
+            DressVillage(village, joinManager, skipSceneryCollision);
             BuildVillageCollision(tutorialRoot);
             PlaceVillagers(tutorialRoot);
 
@@ -117,7 +120,7 @@ namespace Echo.Editor
 
         // ---- Village ----------------------------------------------------------------------------------------------
 
-        static void DressVillage(GameObject village, PlayerJoinManager joinManager)
+        static void DressVillage(GameObject village, PlayerJoinManager joinManager, ICollection<GameObject> skipSceneryCollision)
         {
             Material memory = AwakeningSceneBuilder.MemoryMaterial();
             var perHouse = new List<Object>[EnterableHouses.Length];
@@ -128,6 +131,13 @@ namespace Echo.Editor
 
             foreach (Renderer renderer in village.GetComponentsInChildren<Renderer>(true))
             {
+                // Nudge FV_Handcart south by 1.4m so it doesn't crowd House West 125's open doorway at Z=125.
+                if (renderer.name.StartsWith("FV_Handcart"))
+                {
+                    renderer.transform.position += Vector3.back * 1.4f;
+                    continue;
+                }
+
                 // Open closed-door mesh panels if present so every enterable house doorway looks visually open.
                 if (renderer.name.StartsWith("FV_Door"))
                 {
@@ -167,6 +177,13 @@ namespace Echo.Editor
                         && centre.z > area.yMin - 0.6f && centre.z < area.yMax + 0.6f)
                     {
                         perHouse[i].Add(renderer);
+                        // BuildVillageCollision already creates exact open-door perimeter rails for all 5 enterable houses;
+                        // skip SceneryCollision MeshColliders on their shells/arches so closed door meshes never block entry!
+                        if (!roof && skipSceneryCollision != null)
+                        {
+                            skipSceneryCollision.Add(renderer.gameObject);
+                        }
+
                         break;
                     }
                 }
@@ -195,20 +212,34 @@ namespace Echo.Editor
                 serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            // Add cozy warm interior lanterns & furnishings for the newly opened cottages (zero new materials, zero shadow cost).
-            Material wood = AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_wood.mat")
-                ?? AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_stone.mat");
+            // PT-16: Place opaque sculpted oak-plank floors + woven rugs (NEVER faded by InteriorReveal!) and rich
+            // Blender 4.2 cottage furnishings + real harvest baskets & fallen pears inside every enterable house!
             var interiors = new GameObject("Village House Interiors").transform;
             interiors.SetParent(village.transform, false);
             for (int i = 0; i < EnterableHouses.Length; i++)
             {
                 (string houseName, Rect area, bool facesWest, float doorZ) = EnterableHouses[i];
+                float yaw = facesWest ? 0f : 180f;
+
+                // Always place the opaque sculpted wooden floor deck + hearth rug inside EVERY enterable house
+                // so the floor beneath the player's feet stays 100% solid & opaque while walls/roof fade!
+                GameObject floorDeck = MillToSaltcoastBuilder.Place("AW_CottageFloor", interiors,
+                    new Vector3(area.center.x, 0f, doorZ), yaw, SculptedEarlyLandBuilder.AwFolder);
+                if (floorDeck != null)
+                {
+                    floorDeck.name = $"{houseName} Opaque Floor";
+                    foreach (Renderer r in floorDeck.GetComponentsInChildren<Renderer>(true))
+                    {
+                        r.shadowCastingMode = ShadowCastingMode.Off;
+                        r.gameObject.isStatic = true;
+                    }
+                }
+
                 if (houseName == "Open Cottage")
                 {
                     continue; // Already has supper table, hearth, and Village Hearth lamp.
                 }
 
-                float backX = facesWest ? area.xMax - 1.15f : area.xMin + 1.15f;
                 var lampGo = new GameObject($"{houseName} Hearth Glow");
                 lampGo.transform.SetParent(interiors, false);
                 lampGo.transform.position = new Vector3(area.center.x, 1.45f, doorZ);
@@ -218,13 +249,32 @@ namespace Echo.Editor
                 lampSo.FindProperty("_reach").floatValue = 7.2f;
                 lampSo.ApplyModifiedPropertiesWithoutUndo();
 
-                if (wood != null)
+                // Sculpted Blender 4.2 cottage furniture set (4-legged dining table, bowls/pitcher, bench, stone hearth, amphorae, crate).
+                GameObject furn = MillToSaltcoastBuilder.Place("AW_CottageFurniture", interiors,
+                    new Vector3(area.center.x, 0f, doorZ), yaw, SculptedEarlyLandBuilder.AwFolder);
+                if (furn != null)
                 {
-                    GameObject table = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, $"{houseName} Table", interiors, wood);
-                    table.transform.position = new Vector3(backX, 0.42f, doorZ);
-                    table.transform.localScale = new Vector3(0.95f, 0.84f, 1.55f);
-                    table.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
-                    table.isStatic = true;
+                    furn.name = $"{houseName} Furniture";
+                    foreach (Renderer r in furn.GetComponentsInChildren<Renderer>(true))
+                    {
+                        r.shadowCastingMode = ShadowCastingMode.Off;
+                        r.gameObject.isStatic = true;
+                    }
+                }
+
+                // Real Blender harvest basket & fallen pears tucked in the front corner of each cottage.
+                float basketX = facesWest ? area.xMin + 1.15f : area.xMax - 1.15f;
+                float basketZ = doorZ + (i % 2 == 0 ? 1.85f : -1.85f);
+                GameObject basket = MillToSaltcoastBuilder.Place("OC_HarvestBasket", interiors,
+                    new Vector3(basketX, 0.04f, basketZ), i * 53f, OrchardFolder);
+                if (basket != null)
+                {
+                    basket.name = $"{houseName} Harvest Basket";
+                    foreach (Renderer r in basket.GetComponentsInChildren<Renderer>(true))
+                    {
+                        r.shadowCastingMode = ShadowCastingMode.Off;
+                        r.gameObject.isStatic = true;
+                    }
                 }
             }
         }
@@ -255,7 +305,7 @@ namespace Echo.Editor
             Blockout.Solid(collision, "Pear Stalls", Blockout.Area(7.8f, 9.7f, 126.4f, 131.4f), 1.2f);
             Blockout.Solid(collision, "Ruin Counter", Blockout.Area(7.4f, 9.7f, 136.2f, 137.8f), 1.2f);
             Blockout.Solid(collision, "Baker Stall", Blockout.Area(16.5f, 18.2f, 128.2f, 130.4f), 1.2f);
-            Blockout.Solid(collision, "Handcart", Blockout.Area(8.4f, 9.9f, 122.4f, 123.7f), 1.2f);
+            Blockout.Solid(collision, "Handcart", Blockout.Area(8.4f, 9.9f, 121.0f, 122.3f), 1.2f);
 
             // PT-16: Walkable floors + open-door perimeter collision for ALL FIVE enterable village houses!
             for (int i = 0; i < EnterableHouses.Length; i++)

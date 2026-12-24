@@ -399,18 +399,18 @@ namespace Echo.Tests.PlayMode
 
             // Player 1 lands full 3-hit light chain -> seam stays closed waiting for Player 2!
             yield return Tap(_keyboard.jKey);
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.42f);
             yield return Tap(_keyboard.jKey);
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.42f);
             yield return Tap(_keyboard.jKey);
             yield return WaitUntil(() => _director.Progress.HasPassed(Lesson.Combo, _player.GetInstanceID()), 2f, "P1 passed Combo.");
             Assert.That(_director.IsSeamClosed(Lesson.Combo), Is.True, "PT-15: Seam waits for Player 2 to also pass.");
 
             // Player 2 (on gamepad X / buttonWest) lands full 3-hit light chain -> seam opens!
             yield return Tap(_gamepad.buttonWest);
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.42f);
             yield return Tap(_gamepad.buttonWest);
-            yield return new WaitForSeconds(0.5f);
+            yield return new WaitForSeconds(0.42f);
             yield return Tap(_gamepad.buttonWest);
             yield return WaitUntil(() => _director.Progress.IsDone(Lesson.Combo), 2f, "P2 passed Combo and opened seam.");
             Assert.That(_director.IsSeamClosed(Lesson.Combo), Is.False);

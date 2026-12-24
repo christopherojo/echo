@@ -49,6 +49,17 @@ namespace Echo.Tutorial
 
         const int RingSegments = 48;
 
+        [Header("Sculpted Blender 4.2 Prop Prefabs (wired by TutorialStretchBuilder)")]
+        [SerializeField] GameObject _wardBodyPrefab;
+        [SerializeField] GameObject _wardShieldPrefab;
+        [SerializeField] GameObject _bellFramePrefab;
+        [SerializeField] GameObject _bellBodyPrefab;
+        [SerializeField] GameObject _plungeMedallionPrefab;
+        [SerializeField] GameObject _plungeCorePrefab;
+        [SerializeField] GameObject _chimeArchPrefab;
+        [SerializeField] GameObject _chimePendantPrefab;
+        [SerializeField] GameObject _pedestalPrefab;
+
         readonly List<Material> _runtimeMaterials = new List<Material>();
         readonly List<Vector3> _livingPositions = new List<Vector3>(PlayerDeviceRoster.MaxPlayers);
         readonly Dictionary<int, bool> _wasDrinkingFlask = new Dictionary<int, bool>(PlayerDeviceRoster.MaxPlayers);
@@ -189,6 +200,7 @@ namespace Echo.Tutorial
             Transform existing = director.transform.Find(RootObjectName);
             if (existing != null && existing.TryGetComponent(out ExpandedMechanicsTrials current))
             {
+                current.Initialize(joinManager, tutorialHint);
                 return current;
             }
 
@@ -326,24 +338,23 @@ namespace Echo.Tutorial
             _healStationRoot.SetParent(transform, false);
             _healStationRoot.position = ExpandedMechanicsTrialsState.HealStationPosition;
 
-            _healStationRing = CreateGroundRing("Heal Station Ring", _healStationRoot, Vector3.zero, 1.45f, 0.08f, FlaskEmerald, 0.88f);
+            _healStationRing = CreateGroundRing("Heal Station Ring", _healStationRoot, Vector3.zero, 1.32f, 0.036f, FlaskEmerald, 0.42f);
 
-            // Low circular stone basin right on the center path between Dodge & Parry courts (zero solid colliders).
-            CreateVisualPiece(PrimitiveType.Cylinder, "Heal Basin Rim", _healStationRoot, new Vector3(0f, 0.06f, 0f),
-                new Vector3(1.55f, 0.06f, 1.55f), Quaternion.identity, _stoneMat, castShadows: false);
-            CreateVisualPiece(PrimitiveType.Cylinder, "Heal Pool", _healStationRoot, new Vector3(0f, 0.13f, 0f),
-                new Vector3(1.18f, 0.02f, 1.18f), Quaternion.identity, _emeraldGlowMat, castShadows: false);
+            // Carved octagonal limestone sanctuary basin (Blender 4.2 AW_SanctuaryPedestal).
+            if (!TryPlacePrefab(_pedestalPrefab, "Heal Sanctuary Basin", _healStationRoot, Vector3.zero, Quaternion.identity, Vector3.one * 0.92f, castShadows: false))
+            {
+                CreateVisualPiece(PrimitiveType.Cylinder, "Heal Basin Rim", _healStationRoot, new Vector3(0f, 0.08f, 0f),
+                    new Vector3(1.35f, 0.08f, 1.35f), Quaternion.identity, _stoneMat, castShadows: false);
+            }
 
-            // Unmistakable floating emerald Health Orb crystal hovering above the basin.
+            // Luminous emerald Health Orb crystal hovering above the carved basin.
             _healOrbVisual = new GameObject("Floating Health Orb").transform;
             _healOrbVisual.SetParent(_healStationRoot, false);
-            _healOrbVisual.localPosition = new Vector3(0f, 1.15f, 0f);
+            _healOrbVisual.localPosition = new Vector3(0f, 1.24f, 0f);
             CreateVisualPiece(PrimitiveType.Sphere, "Orb Core", _healOrbVisual, Vector3.zero,
-                new Vector3(0.42f, 0.42f, 0.42f), Quaternion.identity, _emeraldGlowMat, castShadows: false);
-            CreateVisualPiece(PrimitiveType.Cube, "Orb Halo", _healOrbVisual, Vector3.zero,
-                new Vector3(0.56f, 0.04f, 0.56f), Quaternion.Euler(20f, 45f, 16f), _goldGlowMat, castShadows: false);
+                new Vector3(0.32f, 0.32f, 0.32f), Quaternion.identity, _emeraldGlowMat, castShadows: false);
 
-            _healStationLight = AddLocalGlow(_healStationRoot, "Heal Station Glow", new Vector3(0f, 1.25f, 0f), new Color(0.45f, 1.38f, 0.78f), 7.0f);
+            _healStationLight = AddLocalGlow(_healStationRoot, "Heal Station Glow", new Vector3(0f, 1.25f, 0f), new Color(0.45f, 1.32f, 0.78f), 6.5f);
         }
 
         void TickHealOrbStation(float dt)
@@ -401,18 +412,21 @@ namespace Echo.Tutorial
             _aerialRoot.SetParent(transform, false);
             _aerialRoot.position = ExpandedMechanicsTrialsState.AerialPlazaCenter;
 
-            _aerialOuterRing = CreateGroundRing("Aerial Outer Ring", _aerialRoot, Vector3.zero, 2.55f, 0.085f, WarmGold, 0.85f);
-            _aerialInnerRing = CreateGroundRing("Aerial Inner Ring", _aerialRoot, Vector3.zero, 1.85f, 0.05f, BrightIvoryGold, 0.60f);
+            _aerialOuterRing = CreateGroundRing("Aerial Outer Ring", _aerialRoot, Vector3.zero, 2.35f, 0.032f, WarmGold, 0.36f);
+            _aerialInnerRing = CreateGroundRing("Aerial Inner Ring", _aerialRoot, Vector3.zero, 1.70f, 0.024f, BrightIvoryGold, 0.24f);
 
-            // Ornate overhead timber-and-brass chime gantry spanning across the wide Fork path (zero solid colliders).
-            CreateVisualPiece(PrimitiveType.Cube, "Gantry Pillar W", _aerialRoot, new Vector3(-3.8f, 1.85f, 0f),
-                new Vector3(0.32f, 3.7f, 0.32f), Quaternion.identity, _bronzeMat, castShadows: true);
-            CreateVisualPiece(PrimitiveType.Cube, "Gantry Pillar E", _aerialRoot, new Vector3(3.8f, 1.85f, 0f),
-                new Vector3(0.32f, 3.7f, 0.32f), Quaternion.identity, _bronzeMat, castShadows: true);
-            CreateVisualPiece(PrimitiveType.Cube, "Gantry Beam", _aerialRoot, new Vector3(0f, 3.62f, 0f),
-                new Vector3(8.2f, 0.24f, 0.34f), Quaternion.identity, _brassMat, castShadows: false);
+            // Graceful carved limestone & weathered cedar hanging chime shrine arch (Blender 4.2 AW_ChimeArch).
+            if (!TryPlacePrefab(_chimeArchPrefab, "Sculpted Chime Arch", _aerialRoot, Vector3.zero, Quaternion.identity, Vector3.one, castShadows: true))
+            {
+                CreateVisualPiece(PrimitiveType.Cube, "Gantry Pillar W", _aerialRoot, new Vector3(-3.15f, 1.75f, 0f),
+                    new Vector3(0.28f, 3.5f, 0.28f), Quaternion.identity, _bronzeMat, castShadows: true);
+                CreateVisualPiece(PrimitiveType.Cube, "Gantry Pillar E", _aerialRoot, new Vector3(3.15f, 1.75f, 0f),
+                    new Vector3(0.28f, 3.5f, 0.28f), Quaternion.identity, _bronzeMat, castShadows: true);
+                CreateVisualPiece(PrimitiveType.Cube, "Gantry Beam", _aerialRoot, new Vector3(0f, 3.45f, 0f),
+                    new Vector3(6.8f, 0.22f, 0.28f), Quaternion.identity, _brassMat, castShadows: false);
+            }
 
-            AddLocalGlow(_aerialRoot, "Aerial Plaza Glow", new Vector3(0f, 2.0f, 0f), new Color(1.15f, 0.94f, 0.56f), 7.5f);
+            AddLocalGlow(_aerialRoot, "Aerial Plaza Glow", new Vector3(0f, 2.0f, 0f), new Color(1.12f, 0.90f, 0.54f), 6.8f);
 
             Vector3[] worldPositions =
             {
@@ -426,7 +440,6 @@ namespace Echo.Tutorial
                 crystalGo.transform.SetParent(_aerialRoot, false);
                 crystalGo.transform.position = worldPositions[i];
 
-                // Elevated trigger sphere (bottom at y = 2.12 - 0.36 = 1.76 m -> above grounded swings, inside Jump + Aerial Slash).
                 var col = crystalGo.AddComponent<SphereCollider>();
                 col.isTrigger = true;
                 col.radius = ExpandedMechanicsTrialsState.AerialCrystalColliderRadius;
@@ -436,29 +449,16 @@ namespace Echo.Tutorial
                 _aerialTargets[i] = target;
                 _aerialBaseY[i] = worldPositions[i].y;
 
-                // Unmistakable suspended chime banner + glowing crystal prism + tether from overhead beam!
+                // Burnished bronze-and-ivory wind chime pendant hanging on fine bronze chain from the shrine lintel.
                 var visual = new GameObject("Visual").transform;
                 visual.SetParent(crystalGo.transform, false);
                 _aerialVisuals[i] = visual;
 
-                CreateVisualPiece(PrimitiveType.Cube, "Banner Cloth", visual, new Vector3(0f, 0.38f, 0f),
-                    new Vector3(0.72f, 0.88f, 0.08f), Quaternion.identity, _goldGlowMat, castShadows: false);
-                CreateVisualPiece(PrimitiveType.Cube, "Core Spire", visual, Vector3.zero,
-                    new Vector3(0.36f, 0.58f, 0.36f), Quaternion.Euler(45f, 45f, 0f), _goldGlowMat, castShadows: false);
-                CreateVisualPiece(PrimitiveType.Cube, "Inner Prism", visual, Vector3.zero,
-                    new Vector3(0.24f, 0.74f, 0.24f), Quaternion.Euler(0f, 45f, 45f), _cyanGlowMat, castShadows: false);
-                CreateVisualPiece(PrimitiveType.Cylinder, "Halo Ring", visual, Vector3.zero,
-                    new Vector3(0.76f, 0.03f, 0.76f), Quaternion.Euler(18f, i * 60f, 12f), _goldGlowMat, castShadows: false);
-
-                // Vertical hanging cord up to gantry + subtle ground target disc directly underneath.
-                Vector3 groundPos = new Vector3(worldPositions[i].x, 0.04f, worldPositions[i].z);
-                var anchor = new GameObject($"Chime Anchor {i + 1}").transform;
-                anchor.SetParent(_aerialRoot, false);
-                anchor.position = groundPos;
-                CreateVisualPiece(PrimitiveType.Cylinder, "Ground Disc", anchor, Vector3.zero,
-                    new Vector3(0.72f, 0.02f, 0.72f), Quaternion.identity, _goldGlowMat, castShadows: false);
-                CreateVisualPiece(PrimitiveType.Cylinder, "Light Thread", anchor, new Vector3(0f, 1.80f, 0f),
-                    new Vector3(0.04f, 1.72f, 0.04f), Quaternion.identity, _cyanGlowMat, castShadows: false);
+                if (!TryPlacePrefab(_chimePendantPrefab, "Wind Chime Pendant", visual, Vector3.zero, Quaternion.identity, Vector3.one, castShadows: false))
+                {
+                    CreateVisualPiece(PrimitiveType.Cube, "Core Spire", visual, Vector3.zero,
+                        new Vector3(0.28f, 0.52f, 0.28f), Quaternion.Euler(45f, 45f, 0f), _goldGlowMat, castShadows: false);
+                }
             }
         }
 
@@ -529,10 +529,9 @@ namespace Echo.Tutorial
                 ExpandedMechanicsTrialsState.GuardBreakWardPosition,
                 Quaternion.Euler(0f, ExpandedMechanicsTrialsState.GuardBreakWardYaw, 0f));
 
-            _wardRing = CreateGroundRing("Ward Ground Ring", _wardRoot, Vector3.zero, 1.75f, 0.08f, WarmGold, 0.85f);
-            AddLocalGlow(_wardRoot, "Ward Shrine Glow", new Vector3(0f, 1.4f, 0.25f), new Color(1.35f, 0.90f, 0.36f), 6.8f);
+            _wardRing = CreateGroundRing("Ward Ground Ring", _wardRoot, Vector3.zero, 1.55f, 0.034f, WarmGold, 0.40f);
+            AddLocalGlow(_wardRoot, "Ward Shrine Glow", new Vector3(0f, 1.4f, 0.25f), new Color(1.30f, 0.88f, 0.36f), 6.2f);
 
-            // Trigger hitbox so swords hit cleanly while never blocking movement or tests.
             var hitbox = _wardRoot.gameObject.AddComponent<BoxCollider>();
             hitbox.isTrigger = true;
             hitbox.center = new Vector3(0f, 1.05f, 0.1f);
@@ -541,50 +540,26 @@ namespace Echo.Tutorial
             _wardTarget = _wardRoot.gameObject.AddComponent<PracticeWardTarget>();
             _wardTarget.Bind(this);
 
-            // Weathered stone-and-brass sentinel anvil construct body.
-            CreateVisualPiece(PrimitiveType.Cylinder, "Stone Plinth", _wardRoot, new Vector3(0f, 0.16f, 0f),
-                new Vector3(1.25f, 0.16f, 1.25f), Quaternion.identity, _stoneMat, castShadows: true);
-            CreateVisualPiece(PrimitiveType.Cube, "Sentinel Torso", _wardRoot, new Vector3(0f, 1.02f, -0.05f),
-                new Vector3(0.82f, 1.46f, 0.56f), Quaternion.identity, _stoneMat, castShadows: true);
-            CreateVisualPiece(PrimitiveType.Cube, "Brass Mantle", _wardRoot, new Vector3(0f, 1.70f, -0.04f),
-                new Vector3(1.12f, 0.24f, 0.68f), Quaternion.identity, _brassMat, castShadows: true);
-            CreateVisualPiece(PrimitiveType.Cube, "Crest Helm", _wardRoot, new Vector3(0f, 2.06f, -0.04f),
-                new Vector3(0.44f, 0.46f, 0.46f), Quaternion.Euler(0f, 45f, 0f), _stoneMat, castShadows: true);
-            CreateVisualPiece(PrimitiveType.Cube, "Horn Left", _wardRoot, new Vector3(-0.36f, 2.28f, -0.04f),
-                new Vector3(0.11f, 0.44f, 0.11f), Quaternion.Euler(0f, 0f, 24f), _brassMat, castShadows: true);
-            CreateVisualPiece(PrimitiveType.Cube, "Horn Right", _wardRoot, new Vector3(0.36f, 2.28f, -0.04f),
-                new Vector3(0.11f, 0.44f, 0.11f), Quaternion.Euler(0f, 0f, -24f), _brassMat, castShadows: true);
+            // Sculpted carved limestone & bronze guardian sentinel (Blender 4.2 AW_PracticeWard).
+            if (!TryPlacePrefab(_wardBodyPrefab, "Sculpted Practice Ward", _wardRoot, Vector3.zero, Quaternion.identity, Vector3.one, castShadows: true))
+            {
+                CreateVisualPiece(PrimitiveType.Cylinder, "Stone Plinth", _wardRoot, new Vector3(0f, 0.16f, 0f),
+                    new Vector3(1.15f, 0.16f, 1.15f), Quaternion.identity, _stoneMat, castShadows: true);
+                CreateVisualPiece(PrimitiveType.Cube, "Sentinel Torso", _wardRoot, new Vector3(0f, 1.02f, -0.05f),
+                    new Vector3(0.76f, 1.42f, 0.52f), Quaternion.identity, _stoneMat, castShadows: true);
+            }
 
-            // Glowing golden core revealed once the front shield shatters.
-            _wardCoreCrystal = CreateVisualPiece(PrimitiveType.Cube, "Sentinel Core", _wardRoot, new Vector3(0f, 1.15f, 0.12f),
-                new Vector3(0.34f, 0.48f, 0.34f), Quaternion.Euler(45f, 45f, 0f), _goldGlowMat, castShadows: false);
-
-            // Prominent armored front shield with brass trim and 3 glowing amber cracks.
+            // Faceted riveted bronze kite shield with recessed amber fissures (Blender 4.2 AW_PracticeWardShield).
             _wardShieldGroup = new GameObject("Front Ward Shield").transform;
             _wardShieldGroup.SetParent(_wardRoot, false);
-            _wardShieldGroup.localPosition = new Vector3(0f, 1.05f, 0.46f);
-
-            CreateVisualPiece(PrimitiveType.Cube, "Shield Slab", _wardShieldGroup, Vector3.zero,
-                new Vector3(1.22f, 1.52f, 0.18f), Quaternion.identity, _bronzeMat, castShadows: true);
-            CreateVisualPiece(PrimitiveType.Cube, "Shield Rim Top", _wardShieldGroup, new Vector3(0f, 0.74f, 0.03f),
-                new Vector3(1.28f, 0.10f, 0.22f), Quaternion.identity, _brassMat, castShadows: false);
-            CreateVisualPiece(PrimitiveType.Cube, "Shield Rim Bottom", _wardShieldGroup, new Vector3(0f, -0.74f, 0.03f),
-                new Vector3(1.28f, 0.10f, 0.22f), Quaternion.identity, _brassMat, castShadows: false);
-            CreateVisualPiece(PrimitiveType.Cube, "Shield Boss", _wardShieldGroup, new Vector3(0f, 0.08f, 0.11f),
-                new Vector3(0.36f, 0.36f, 0.08f), Quaternion.Euler(0f, 0f, 45f), _brassMat, castShadows: false);
+            _wardShieldGroup.localPosition = new Vector3(0f, 1.06f, 0.44f);
+            if (!TryPlacePrefab(_wardShieldPrefab, "Sculpted Ward Shield", _wardShieldGroup, Vector3.zero, Quaternion.identity, Vector3.one, castShadows: true))
+            {
+                CreateVisualPiece(PrimitiveType.Cube, "Shield Slab", _wardShieldGroup, Vector3.zero,
+                    new Vector3(1.16f, 1.48f, 0.18f), Quaternion.identity, _bronzeMat, castShadows: true);
+            }
 
             _wardCrackMaterial = CreateGlowMaterial("WardCrackGlow", DeepAmber, 1.6f, 0.92f);
-            (Vector3 pos, Vector3 scale, float roll)[] cracks =
-            {
-                (new Vector3(-0.22f, 0.26f, 0.105f), new Vector3(0.07f, 0.68f, 0.04f), 28f),
-                (new Vector3(0.20f, -0.18f, 0.105f), new Vector3(0.07f, 0.74f, 0.04f), -34f),
-                (new Vector3(0.02f, -0.34f, 0.105f), new Vector3(0.60f, 0.06f, 0.04f), 14f),
-            };
-            for (int i = 0; i < cracks.Length; i++)
-            {
-                CreateVisualPiece(PrimitiveType.Cube, $"Shield Crack {i + 1}", _wardShieldGroup,
-                    cracks[i].pos, cracks[i].scale, Quaternion.Euler(0f, 0f, cracks[i].roll), _wardCrackMaterial, castShadows: false);
-            }
         }
 
         internal void OnPracticeWardHit(in HitInfo hit, Vector3 hitPos)
@@ -676,47 +651,47 @@ namespace Echo.Tutorial
                 target.Bind(this, i);
                 _dodgeBellTargets[i] = target;
 
-                _dodgeBellRings[i] = CreateGroundRing($"Bell Ring {i + 1}", bellGo.transform, Vector3.zero, 1.18f, 0.075f, WarmGold, 0.85f);
+                _dodgeBellRings[i] = CreateGroundRing($"Bell Ring {i + 1}", bellGo.transform, Vector3.zero, 1.05f, 0.032f, WarmGold, 0.38f);
 
-                // Sculpted bronze timber gantry with suspended glowing brass bell.
-                CreateVisualPiece(PrimitiveType.Cube, "Frame Left", bellGo.transform, new Vector3(-0.52f, 1.05f, 0f),
-                    new Vector3(0.14f, 2.10f, 0.14f), Quaternion.identity, _bronzeMat, castShadows: true);
-                CreateVisualPiece(PrimitiveType.Cube, "Frame Right", bellGo.transform, new Vector3(0.52f, 1.05f, 0f),
-                    new Vector3(0.14f, 2.10f, 0.14f), Quaternion.identity, _bronzeMat, castShadows: true);
-                CreateVisualPiece(PrimitiveType.Cube, "Frame Crossbar", bellGo.transform, new Vector3(0f, 2.08f, 0f),
-                    new Vector3(1.28f, 0.16f, 0.18f), Quaternion.identity, _brassMat, castShadows: false);
+                // Sculpted carved limestone plinth & mortised cedar bell gantry (Blender 4.2 AW_ResonanceBellFrame).
+                if (!TryPlacePrefab(_bellFramePrefab, "Sculpted Bell Frame", bellGo.transform, Vector3.zero, Quaternion.identity, Vector3.one, castShadows: true))
+                {
+                    CreateVisualPiece(PrimitiveType.Cube, "Frame Left", bellGo.transform, new Vector3(-0.52f, 1.05f, 0f),
+                        new Vector3(0.14f, 2.10f, 0.14f), Quaternion.identity, _bronzeMat, castShadows: true);
+                    CreateVisualPiece(PrimitiveType.Cube, "Frame Right", bellGo.transform, new Vector3(0.52f, 1.05f, 0f),
+                        new Vector3(0.14f, 2.10f, 0.14f), Quaternion.identity, _bronzeMat, castShadows: true);
+                }
 
                 var body = new GameObject("Bell Body").transform;
                 body.SetParent(bellGo.transform, false);
-                body.localPosition = new Vector3(0f, 1.85f, 0f);
+                body.localPosition = new Vector3(0f, 1.92f, 0f);
                 _dodgeBellBodies[i] = body;
 
-                CreateVisualPiece(PrimitiveType.Cylinder, "Bell Dome", body, new Vector3(0f, -0.52f, 0f),
-                    new Vector3(0.56f, 0.36f, 0.56f), Quaternion.identity, _brassMat, castShadows: true);
-                CreateVisualPiece(PrimitiveType.Cylinder, "Bell Rim", body, new Vector3(0f, -0.84f, 0f),
-                    new Vector3(0.72f, 0.08f, 0.72f), Quaternion.identity, _goldGlowMat, castShadows: false);
-                CreateVisualPiece(PrimitiveType.Sphere, "Bell Clapper", body, new Vector3(0f, -0.92f, 0f),
-                    new Vector3(0.22f, 0.22f, 0.22f), Quaternion.identity, _goldGlowMat, castShadows: false);
+                if (!TryPlacePrefab(_bellBodyPrefab, "Sculpted Temple Bell", body, Vector3.zero, Quaternion.identity, Vector3.one, castShadows: true))
+                {
+                    CreateVisualPiece(PrimitiveType.Cylinder, "Bell Dome", body, new Vector3(0f, -0.52f, 0f),
+                        new Vector3(0.56f, 0.36f, 0.56f), Quaternion.identity, _brassMat, castShadows: true);
+                }
 
-                AddLocalGlow(bellGo.transform, $"Combo Bell Glow {i + 1}", new Vector3(0f, 1.25f, 0f), new Color(1.22f, 0.90f, 0.38f), 5.2f);
+                AddLocalGlow(bellGo.transform, $"Combo Bell Glow {i + 1}", new Vector3(0f, 1.25f, 0f), new Color(1.22f, 0.90f, 0.38f), 5.0f);
             }
 
-            // Luminous floor line linking the two bells so the Hit -> Roll+Attack bridge is unmistakable.
+            // Subtle warm floor guide connecting the two bells.
             var flowGo = new GameObject("Dodge Bell Flow Line");
             flowGo.transform.SetParent(_dodgeBellsRoot, false);
             _dodgeBellFlowLine = flowGo.AddComponent<LineRenderer>();
             _dodgeBellFlowLine.useWorldSpace = true;
             _dodgeBellFlowLine.loop = false;
             _dodgeBellFlowLine.positionCount = 2;
-            _dodgeBellFlowLine.SetPosition(0, ExpandedMechanicsTrialsState.DodgeBellWestPosition + Vector3.up * 0.08f);
-            _dodgeBellFlowLine.SetPosition(1, ExpandedMechanicsTrialsState.DodgeBellEastPosition + Vector3.up * 0.08f);
+            _dodgeBellFlowLine.SetPosition(0, ExpandedMechanicsTrialsState.DodgeBellWestPosition + Vector3.up * 0.06f);
+            _dodgeBellFlowLine.SetPosition(1, ExpandedMechanicsTrialsState.DodgeBellEastPosition + Vector3.up * 0.06f);
             _dodgeBellFlowLine.sharedMaterial = _ringMaterial;
             _dodgeBellFlowLine.shadowCastingMode = ShadowCastingMode.Off;
             _dodgeBellFlowLine.receiveShadows = false;
             _dodgeBellFlowLine.alignment = LineAlignment.View;
-            _dodgeBellFlowLine.startWidth = 0.07f;
-            _dodgeBellFlowLine.endWidth = 0.07f;
-            ApplyLineColor(_dodgeBellFlowLine, WarmGold, BrightIvoryGold, 0.45f);
+            _dodgeBellFlowLine.startWidth = 0.032f;
+            _dodgeBellFlowLine.endWidth = 0.032f;
+            ApplyLineColor(_dodgeBellFlowLine, WarmGold, BrightIvoryGold, 0.28f);
         }
 
         internal void OnDodgeBellHit(int bellIndex, in HitInfo hit, Vector3 hitPos)
@@ -763,8 +738,8 @@ namespace Echo.Tutorial
             _plungeRoot.SetParent(transform, false);
             _plungeRoot.position = ExpandedMechanicsTrialsState.PlungeSealPosition;
 
-            _plungeOuterRing = CreateGroundRing("Plunge Outer Ring", _plungeRoot, Vector3.zero, ExpandedMechanicsTrialsState.PlungeSealRadius, 0.085f, WarmGold, 0.88f);
-            _plungeHaloRing = CreateGroundRing("Plunge Halo Ring", _plungeRoot, new Vector3(0f, 0.85f, 0f), 1.05f, 0.055f, DeepAmber, 0.55f);
+            _plungeOuterRing = CreateGroundRing("Plunge Outer Ring", _plungeRoot, Vector3.zero, ExpandedMechanicsTrialsState.PlungeSealRadius, 0.032f, WarmGold, 0.36f);
+            _plungeHaloRing = CreateGroundRing("Plunge Halo Ring", _plungeRoot, new Vector3(0f, 0.72f, 0f), 0.95f, 0.024f, DeepAmber, 0.30f);
 
             var col = _plungeRoot.gameObject.AddComponent<SphereCollider>();
             col.isTrigger = true;
@@ -774,30 +749,26 @@ namespace Echo.Tutorial
             _plungeTarget = _plungeRoot.gameObject.AddComponent<PlungeSealTarget>();
             _plungeTarget.Bind(this);
 
-            // Base stone rim inlaid into the court floor.
-            CreateVisualPiece(PrimitiveType.Cylinder, "Seal Rim", _plungeRoot, new Vector3(0f, 0.05f, 0f),
-                new Vector3(2.85f, 0.05f, 2.85f), Quaternion.identity, _stoneMat, castShadows: false);
-
-            // Intact cracked golden medallion cap (shatters on Plunging Smash!).
+            // Carved octagonal limestone & segmented bronze sun-medallion floor seal (Blender 4.2 AW_PlungeMedallion).
             _plungeIntactCap = new GameObject("Cracked Golden Seal Cap").transform;
             _plungeIntactCap.SetParent(_plungeRoot, false);
-            CreateVisualPiece(PrimitiveType.Cylinder, "Medallion Slab", _plungeIntactCap, new Vector3(0f, 0.11f, 0f),
-                new Vector3(2.30f, 0.07f, 2.30f), Quaternion.identity, _bronzeMat, castShadows: false);
-            CreateVisualPiece(PrimitiveType.Cylinder, "Brass Crest", _plungeIntactCap, new Vector3(0f, 0.16f, 0f),
-                new Vector3(1.10f, 0.04f, 1.10f), Quaternion.identity, _brassMat, castShadows: false);
-            for (int i = 0; i < 4; i++)
+            if (!TryPlacePrefab(_plungeMedallionPrefab, "Sculpted Plunge Medallion", _plungeIntactCap, Vector3.zero, Quaternion.identity, Vector3.one, castShadows: false))
             {
-                float angle = i * 45f + 22f;
-                CreateVisualPiece(PrimitiveType.Cube, $"Floor Crack {i + 1}", _plungeIntactCap,
-                    new Vector3(0f, 0.19f, 0f), new Vector3(2.15f, 0.03f, 0.09f), Quaternion.Euler(0f, angle, 0f), _goldGlowMat, castShadows: false);
+                CreateVisualPiece(PrimitiveType.Cylinder, "Medallion Slab", _plungeIntactCap, new Vector3(0f, 0.09f, 0f),
+                    new Vector3(2.20f, 0.06f, 2.20f), Quaternion.identity, _bronzeMat, castShadows: false);
             }
 
-            // Glowing revealed core underneath after shattering.
-            _plungeRevealedCore = CreateVisualPiece(PrimitiveType.Cylinder, "Revealed Core", _plungeRoot, new Vector3(0f, 0.08f, 0f),
-                new Vector3(1.85f, 0.03f, 1.85f), Quaternion.identity, _goldGlowMat, castShadows: false);
-            _plungeRevealedCore.gameObject.SetActive(false);
+            // Revealed carved sun-core basin (Blender 4.2 AW_PlungeCore).
+            _plungeRevealedCore = new GameObject("Revealed Core").transform;
+            _plungeRevealedCore.SetParent(_plungeRoot, false);
+            if (!TryPlacePrefab(_plungeCorePrefab, "Sculpted Plunge Core", _plungeRevealedCore, Vector3.zero, Quaternion.identity, Vector3.one, castShadows: false))
+            {
+                CreateVisualPiece(PrimitiveType.Cylinder, "Core Fallback", _plungeRevealedCore, new Vector3(0f, 0.08f, 0f),
+                    new Vector3(1.80f, 0.03f, 1.80f), Quaternion.identity, _goldGlowMat, castShadows: false);
+            }
 
-            AddLocalGlow(_plungeRoot, "Plunge Seal Glow", new Vector3(0f, 0.9f, 0f), new Color(1.30f, 0.86f, 0.32f), 6.2f);
+            _plungeRevealedCore.gameObject.SetActive(false);
+            AddLocalGlow(_plungeRoot, "Plunge Seal Glow", new Vector3(0f, 0.85f, 0f), new Color(1.25f, 0.84f, 0.34f), 5.6f);
         }
 
         internal void OnPlungeSealHit(in HitInfo hit, Vector3 hitPos)
@@ -849,21 +820,23 @@ namespace Echo.Tutorial
             _sealIdleMat = CreateGlowMaterial("HarmonicSealIdle", WarmGold, 1.35f, 0.88f);
             _sealActiveMat = CreateGlowMaterial("HarmonicSealActive", EchoViolet, 2.50f, 0.96f);
 
-            // Free Echo Spring beside the two Harmonic Practice Seals.
+            // Carved limestone Free Echo Spring beside the two Harmonic Resonance Seals.
             var springRoot = new GameObject("Free Echo Spring").transform;
             springRoot.SetParent(_echoRoot, false);
             springRoot.position = ExpandedMechanicsTrialsState.EchoSpringPosition;
 
-            _springRing = CreateGroundRing("Echo Spring Ring", springRoot, Vector3.zero, 1.15f, 0.065f, EchoCyan, 0.85f);
-            CreateVisualPiece(PrimitiveType.Cylinder, "Spring Basin", springRoot, new Vector3(0f, 0.14f, 0f),
-                new Vector3(1.10f, 0.14f, 1.10f), Quaternion.identity, _stoneMat, castShadows: false);
-            CreateVisualPiece(PrimitiveType.Cylinder, "Spring Pool", springRoot, new Vector3(0f, 0.29f, 0f),
-                new Vector3(0.84f, 0.02f, 0.84f), Quaternion.identity, _cyanGlowMat, castShadows: false);
-            _springCrystal = CreateVisualPiece(PrimitiveType.Cube, "Spring Crystal", springRoot, new Vector3(0f, 0.95f, 0f),
-                new Vector3(0.24f, 0.42f, 0.24f), Quaternion.Euler(45f, 45f, 0f), _cyanGlowMat, castShadows: false);
-            AddLocalGlow(springRoot, "Echo Spring Glow", new Vector3(0f, 1.1f, 0f), new Color(0.58f, 0.88f, 1.40f), 5.8f);
+            _springRing = CreateGroundRing("Echo Spring Ring", springRoot, Vector3.zero, 1.05f, 0.032f, EchoCyan, 0.42f);
+            if (!TryPlacePrefab(_pedestalPrefab, "Echo Spring Basin", springRoot, Vector3.zero, Quaternion.identity, Vector3.one * 0.82f, castShadows: false))
+            {
+                CreateVisualPiece(PrimitiveType.Cylinder, "Spring Basin", springRoot, new Vector3(0f, 0.14f, 0f),
+                    new Vector3(1.10f, 0.14f, 1.10f), Quaternion.identity, _stoneMat, castShadows: false);
+            }
 
-            // Two Harmonic Practice Seals spaced 6.5 m apart across the wide Village plaza.
+            _springCrystal = CreateVisualPiece(PrimitiveType.Cube, "Spring Crystal", springRoot, new Vector3(0f, 1.08f, 0f),
+                new Vector3(0.22f, 0.36f, 0.22f), Quaternion.Euler(45f, 45f, 0f), _cyanGlowMat, castShadows: false);
+            AddLocalGlow(springRoot, "Echo Spring Glow", new Vector3(0f, 1.1f, 0f), new Color(0.58f, 0.88f, 1.35f), 5.4f);
+
+            // Two sculpted Harmonic Resonance Bells spaced 6.5 m apart across the Village courtyard.
             Vector3[] sealPositions =
             {
                 ExpandedMechanicsTrialsState.EchoSealAPosition,
@@ -886,20 +859,25 @@ namespace Echo.Tutorial
                 target.Bind(this, i);
                 _sealTargets[i] = target;
 
-                _sealRings[i] = CreateGroundRing($"Seal Ring {(i == 0 ? "A" : "B")}", sealGo.transform, Vector3.zero, 1.15f, 0.075f, WarmGold, 0.85f);
+                _sealRings[i] = CreateGroundRing($"Seal Ring {(i == 0 ? "A" : "B")}", sealGo.transform, Vector3.zero, 1.02f, 0.032f, WarmGold, 0.38f);
 
-                CreateVisualPiece(PrimitiveType.Cylinder, "Pedestal Base", sealGo.transform, new Vector3(0f, 0.14f, 0f),
-                    new Vector3(0.86f, 0.14f, 0.86f), Quaternion.identity, _stoneMat, castShadows: false);
-                CreateVisualPiece(PrimitiveType.Cube, "Tuning Fork Left", sealGo.transform, new Vector3(-0.24f, 0.96f, 0f),
-                    new Vector3(0.10f, 1.48f, 0.14f), Quaternion.identity, _brassMat, castShadows: true);
-                CreateVisualPiece(PrimitiveType.Cube, "Tuning Fork Right", sealGo.transform, new Vector3(0.24f, 0.96f, 0f),
-                    new Vector3(0.10f, 1.48f, 0.14f), Quaternion.identity, _brassMat, castShadows: true);
-                CreateVisualPiece(PrimitiveType.Cube, "Tuning Crossbar", sealGo.transform, new Vector3(0f, 0.34f, 0f),
-                    new Vector3(0.60f, 0.12f, 0.16f), Quaternion.identity, _brassMat, castShadows: false);
+                if (!TryPlacePrefab(_bellFramePrefab, "Harmonic Seal Arch", sealGo.transform, Vector3.zero, Quaternion.identity, Vector3.one * 0.92f, castShadows: true))
+                {
+                    CreateVisualPiece(PrimitiveType.Cylinder, "Pedestal Base", sealGo.transform, new Vector3(0f, 0.14f, 0f),
+                        new Vector3(0.86f, 0.14f, 0.86f), Quaternion.identity, _stoneMat, castShadows: false);
+                }
 
-                _sealCores[i] = CreateVisualPiece(PrimitiveType.Cube, "Resonant Core", sealGo.transform, new Vector3(0f, 1.15f, 0f),
-                    new Vector3(0.26f, 0.44f, 0.26f), Quaternion.Euler(45f, 45f, 0f), _sealIdleMat, castShadows: false);
-                AddLocalGlow(sealGo.transform, $"Seal {(i == 0 ? "A" : "B")} Glow", new Vector3(0f, 1.25f, 0f), new Color(1.05f, 0.78f, 1.35f), 5.0f);
+                var corePivot = new GameObject("Resonant Core").transform;
+                corePivot.SetParent(sealGo.transform, false);
+                corePivot.localPosition = new Vector3(0f, 1.48f, 0f);
+                if (!TryPlacePrefab(_chimePendantPrefab, "Sculpted Resonant Pendant", corePivot, Vector3.zero, Quaternion.identity, Vector3.one * 0.88f, castShadows: true))
+                {
+                    CreateVisualPiece(PrimitiveType.Cube, "Fallback Core", corePivot, Vector3.zero,
+                        new Vector3(0.24f, 0.42f, 0.24f), Quaternion.Euler(45f, 45f, 0f), _sealIdleMat, castShadows: false);
+                }
+
+                _sealCores[i] = corePivot;
+                AddLocalGlow(sealGo.transform, $"Seal {(i == 0 ? "A" : "B")} Glow", new Vector3(0f, 1.25f, 0f), new Color(1.05f, 0.78f, 1.35f), 4.8f);
             }
 
             var tetherGo = new GameObject("Harmonic Seal Tether");
@@ -908,15 +886,15 @@ namespace Echo.Tutorial
             _sealTether.useWorldSpace = true;
             _sealTether.loop = false;
             _sealTether.positionCount = 2;
-            _sealTether.SetPosition(0, ExpandedMechanicsTrialsState.EchoSealAPosition + Vector3.up * 0.08f);
-            _sealTether.SetPosition(1, ExpandedMechanicsTrialsState.EchoSealBPosition + Vector3.up * 0.08f);
+            _sealTether.SetPosition(0, ExpandedMechanicsTrialsState.EchoSealAPosition + Vector3.up * 0.06f);
+            _sealTether.SetPosition(1, ExpandedMechanicsTrialsState.EchoSealBPosition + Vector3.up * 0.06f);
             _sealTether.sharedMaterial = _ringMaterial;
             _sealTether.shadowCastingMode = ShadowCastingMode.Off;
             _sealTether.receiveShadows = false;
             _sealTether.alignment = LineAlignment.View;
-            _sealTether.startWidth = 0.055f;
-            _sealTether.endWidth = 0.055f;
-            ApplyLineColor(_sealTether, WarmGold, EchoViolet, 0.38f);
+            _sealTether.startWidth = 0.032f;
+            _sealTether.endWidth = 0.032f;
+            ApplyLineColor(_sealTether, WarmGold, EchoViolet, 0.28f);
         }
 
         internal void OnHarmonicSealHit(int sealIndex, in HitInfo hit, Vector3 hitPos)
@@ -1014,24 +992,24 @@ namespace Echo.Tutorial
             _shrineRoot.SetParent(transform, false);
             _shrineRoot.position = ExpandedMechanicsTrialsState.FlaskShrinePosition;
 
-            _shrineRing = CreateGroundRing("Flask Shrine Ring", _shrineRoot, Vector3.zero, 1.50f, 0.075f, FlaskEmerald, 0.85f);
+            _shrineRing = CreateGroundRing("Flask Shrine Ring", _shrineRoot, Vector3.zero, 1.28f, 0.032f, FlaskEmerald, 0.42f);
 
-            CreateVisualPiece(PrimitiveType.Cylinder, "Pedestal Step", _shrineRoot, new Vector3(0f, 0.09f, 0f),
-                new Vector3(1.18f, 0.09f, 1.18f), Quaternion.identity, _stoneMat, castShadows: false);
-            CreateVisualPiece(PrimitiveType.Cylinder, "Pedestal Column", _shrineRoot, new Vector3(0f, 0.38f, 0f),
-                new Vector3(0.68f, 0.28f, 0.68f), Quaternion.identity, _stoneMat, castShadows: true);
-            CreateVisualPiece(PrimitiveType.Cylinder, "Pedestal Brass Rim", _shrineRoot, new Vector3(0f, 0.68f, 0f),
-                new Vector3(0.78f, 0.05f, 0.78f), Quaternion.identity, _brassMat, castShadows: false);
+            // Carved octagonal limestone sanctuary altar (Blender 4.2 AW_SanctuaryPedestal).
+            if (!TryPlacePrefab(_pedestalPrefab, "Flask Sanctuary Altar", _shrineRoot, Vector3.zero, Quaternion.identity, Vector3.one, castShadows: true))
+            {
+                CreateVisualPiece(PrimitiveType.Cylinder, "Pedestal Column", _shrineRoot, new Vector3(0f, 0.38f, 0f),
+                    new Vector3(0.68f, 0.28f, 0.68f), Quaternion.identity, _stoneMat, castShadows: true);
+            }
 
             _shrineCrystal = new GameObject("Shrine Flask Crystal").transform;
             _shrineCrystal.SetParent(_shrineRoot, false);
             _shrineCrystal.localPosition = new Vector3(0f, 1.28f, 0f);
             CreateVisualPiece(PrimitiveType.Cube, "Emerald Core", _shrineCrystal, Vector3.zero,
-                new Vector3(0.30f, 0.44f, 0.30f), Quaternion.Euler(22f, 45f, 22f), _emeraldGlowMat, castShadows: false);
-            CreateVisualPiece(PrimitiveType.Cube, "Gold Crown", _shrineCrystal, new Vector3(0f, 0.26f, 0f),
-                new Vector3(0.18f, 0.14f, 0.18f), Quaternion.Euler(0f, 45f, 0f), _goldGlowMat, castShadows: false);
+                new Vector3(0.26f, 0.38f, 0.26f), Quaternion.Euler(22f, 45f, 22f), _emeraldGlowMat, castShadows: false);
+            CreateVisualPiece(PrimitiveType.Cube, "Gold Crown", _shrineCrystal, new Vector3(0f, 0.22f, 0f),
+                new Vector3(0.16f, 0.12f, 0.16f), Quaternion.Euler(0f, 45f, 0f), _goldGlowMat, castShadows: false);
 
-            _shrineLight = AddLocalGlow(_shrineRoot, "Flask Shrine Glow", new Vector3(0f, 1.35f, 0f), new Color(0.58f, 1.35f, 0.88f), 7.0f);
+            _shrineLight = AddLocalGlow(_shrineRoot, "Flask Shrine Glow", new Vector3(0f, 1.35f, 0f), new Color(0.58f, 1.32f, 0.88f), 6.5f);
         }
 
         void TickFlaskShrine(float dt, bool anyKeyboard, bool anyGamepad)
@@ -1153,9 +1131,10 @@ namespace Echo.Tutorial
                 _healOrbVisual.localRotation = Quaternion.Euler(0f, _animTime * 75f, 0f);
             }
 
+            // Restrained floor accent rings (keep sculpted stonework & bronze the star, zero neon blowout).
             if (_healStationRing != null)
             {
-                ApplyLineColor(_healStationRing, FlaskEmerald, BrightIvoryGold, 0.72f + 0.22f * pulse);
+                ApplyLineColor(_healStationRing, FlaskEmerald, BrightIvoryGold, 0.32f + 0.14f * pulse);
             }
 
             if (_healStationLight != null)
@@ -1191,8 +1170,8 @@ namespace Echo.Tutorial
             if (_aerialOuterRing != null)
             {
                 bool done = _state.IsCompleted(TrialKind.AerialChimes);
-                ApplyLineColor(_aerialOuterRing, done ? BrightIvoryGold : WarmGold, done ? AerialSkyGold : DeepAmber, done ? 0.52f : 0.65f + 0.25f * pulse);
-                ApplyLineColor(_aerialInnerRing, BrightIvoryGold, WarmGold, done ? 0.35f : 0.45f + 0.20f * pulse);
+                ApplyLineColor(_aerialOuterRing, done ? BrightIvoryGold : WarmGold, done ? AerialSkyGold : DeepAmber, done ? 0.22f : 0.30f + 0.12f * pulse);
+                ApplyLineColor(_aerialInnerRing, BrightIvoryGold, WarmGold, done ? 0.16f : 0.20f + 0.08f * pulse);
             }
 
             // Trial 2: Ancient Practice Ward recoil + glowing shield cracks
@@ -1215,7 +1194,7 @@ namespace Echo.Tutorial
             if (_wardRing != null)
             {
                 bool done = _state.IsCompleted(TrialKind.ChargedGuardBreak);
-                ApplyLineColor(_wardRing, done ? BrightIvoryGold : WarmGold, done ? WarmGold : DeepAmber, done ? 0.48f : 0.65f + 0.25f * pulse);
+                ApplyLineColor(_wardRing, done ? BrightIvoryGold : WarmGold, done ? WarmGold : DeepAmber, done ? 0.24f : 0.32f + 0.12f * pulse);
             }
 
             // Trial 5: Dodge-Attack Bells
@@ -1237,13 +1216,13 @@ namespace Echo.Tutorial
 
                 if (_dodgeBellRings[i] != null)
                 {
-                    ApplyLineColor(_dodgeBellRings[i], Color.Lerp(WarmGold, AerialSkyGold, res), BrightIvoryGold, Mathf.Lerp(0.62f + 0.2f * pulse, 0.98f, res));
+                    ApplyLineColor(_dodgeBellRings[i], Color.Lerp(WarmGold, AerialSkyGold, res), BrightIvoryGold, Mathf.Lerp(0.28f + 0.10f * pulse, 0.68f, res));
                 }
             }
 
             if (_dodgeBellFlowLine != null)
             {
-                ApplyLineColor(_dodgeBellFlowLine, Color.Lerp(WarmGold, AerialSkyGold, maxBellResonance), BrightIvoryGold, Mathf.Lerp(0.35f + 0.15f * pulse, 0.95f, maxBellResonance));
+                ApplyLineColor(_dodgeBellFlowLine, Color.Lerp(WarmGold, AerialSkyGold, maxBellResonance), BrightIvoryGold, Mathf.Lerp(0.18f + 0.08f * pulse, 0.65f, maxBellResonance));
             }
 
             // Trial 6: Plunging Smash Ground Seal
@@ -1255,15 +1234,15 @@ namespace Echo.Tutorial
             if (_plungeHaloRing != null)
             {
                 bool done = _state.IsCompleted(TrialKind.PlungingSmashSeal);
-                float h = done ? 0.25f : 0.45f + 0.45f * (0.5f + 0.5f * Mathf.Sin(_animTime * 3.4f));
+                float h = done ? 0.22f : 0.42f + 0.38f * (0.5f + 0.5f * Mathf.Sin(_animTime * 3.4f));
                 _plungeHaloRing.transform.localPosition = new Vector3(0f, h, 0f);
-                ApplyLineColor(_plungeHaloRing, done ? BrightIvoryGold : DeepAmber, WarmGold, done ? 0.25f : 0.65f);
+                ApplyLineColor(_plungeHaloRing, done ? BrightIvoryGold : DeepAmber, WarmGold, done ? 0.14f : 0.34f);
             }
 
             if (_plungeOuterRing != null)
             {
                 bool done = _state.IsCompleted(TrialKind.PlungingSmashSeal);
-                ApplyLineColor(_plungeOuterRing, done ? BrightIvoryGold : WarmGold, DeepAmber, done ? 0.50f : 0.72f + 0.2f * pulse);
+                ApplyLineColor(_plungeOuterRing, done ? BrightIvoryGold : WarmGold, DeepAmber, done ? 0.22f : 0.32f + 0.10f * pulse);
             }
 
             // Trial 3: Free Echo Spring & Harmonic Practice Seals
@@ -1276,7 +1255,7 @@ namespace Echo.Tutorial
 
             if (_springRing != null)
             {
-                float boost = _springPulseTimer > 0f ? 1f : 0.65f + 0.25f * pulse;
+                float boost = _springPulseTimer > 0f ? 0.72f : 0.30f + 0.12f * pulse;
                 ApplyLineColor(_springRing, EchoCyan, EchoViolet, boost);
             }
 
@@ -1291,29 +1270,24 @@ namespace Echo.Tutorial
 
                 if (_sealCores[i] != null)
                 {
-                    float speed = Mathf.Lerp(50f, 220f, resonance);
-                    _sealCores[i].localRotation = Quaternion.Euler(45f, _animTime * speed + i * 75f, 0f);
-                    float scale = Mathf.Lerp(1f, 1.28f, resonance);
-                    _sealCores[i].localScale = new Vector3(0.26f * scale, 0.44f * scale, 0.26f * scale);
-                    Renderer r = _sealCores[i].GetComponent<Renderer>();
-                    if (r != null)
-                    {
-                        r.sharedMaterial = resonance > 0.05f ? _sealActiveMat : _sealIdleMat;
-                    }
+                    float speed = Mathf.Lerp(32f, 180f, resonance);
+                    _sealCores[i].localRotation = Quaternion.Euler(0f, _animTime * speed + i * 75f, 0f);
+                    float scale = Mathf.Lerp(1f, 1.18f, resonance);
+                    _sealCores[i].localScale = Vector3.one * scale;
                 }
 
                 if (_sealRings[i] != null)
                 {
                     Color ringStart = Color.Lerp(WarmGold, EchoViolet, resonance);
                     Color ringEnd = Color.Lerp(DeepAmber, BrightIvoryGold, resonance);
-                    ApplyLineColor(_sealRings[i], ringStart, ringEnd, Mathf.Lerp(0.62f + 0.20f * pulse, 0.98f, resonance));
+                    ApplyLineColor(_sealRings[i], ringStart, ringEnd, Mathf.Lerp(0.28f + 0.10f * pulse, 0.72f, resonance));
                 }
             }
 
             if (_sealTether != null)
             {
-                float tetherAlpha = Mathf.Lerp(0.30f + 0.14f * pulse, 0.95f, maxResonance);
-                float tetherWidth = Mathf.Lerp(0.05f, 0.11f, maxResonance);
+                float tetherAlpha = Mathf.Lerp(0.18f + 0.08f * pulse, 0.68f, maxResonance);
+                float tetherWidth = Mathf.Lerp(0.032f, 0.065f, maxResonance);
                 _sealTether.startWidth = tetherWidth;
                 _sealTether.endWidth = tetherWidth;
                 ApplyLineColor(_sealTether, Color.Lerp(WarmGold, EchoViolet, maxResonance), Color.Lerp(EchoViolet, BrightIvoryGold, maxResonance), tetherAlpha);
@@ -1330,7 +1304,7 @@ namespace Echo.Tutorial
             if (_shrineRing != null)
             {
                 bool done = _state.IsCompleted(TrialKind.EchoFlaskShrine);
-                ApplyLineColor(_shrineRing, FlaskEmerald, WarmGold, done ? 0.50f : 0.72f + 0.22f * pulse);
+                ApplyLineColor(_shrineRing, FlaskEmerald, WarmGold, done ? 0.22f : 0.34f + 0.12f * pulse);
             }
 
             if (_shrineLight != null)
@@ -1615,6 +1589,40 @@ namespace Echo.Tutorial
             _alphaKeys[1] = new GradientAlphaKey(a, 1f);
             _lineGradient.SetKeys(_colorKeys, _alphaKeys);
             line.colorGradient = _lineGradient;
+        }
+
+        static bool TryPlacePrefab(
+            GameObject prefab,
+            string instanceName,
+            Transform parent,
+            Vector3 localPos,
+            Quaternion localRot,
+            Vector3 localScale,
+            bool castShadows)
+        {
+            if (prefab == null)
+            {
+                return false;
+            }
+
+            GameObject go = Instantiate(prefab, parent, false);
+            go.name = instanceName;
+            go.transform.localPosition = localPos;
+            go.transform.localRotation = localRot;
+            go.transform.localScale = localScale;
+
+            foreach (Collider col in go.GetComponentsInChildren<Collider>(true))
+            {
+                DestroySafe(col);
+            }
+
+            foreach (Renderer r in go.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                r.receiveShadows = true;
+            }
+
+            return true;
         }
 
         static Transform CreateVisualPiece(

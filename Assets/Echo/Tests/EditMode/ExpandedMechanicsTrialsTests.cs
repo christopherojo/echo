@@ -9,10 +9,10 @@ namespace Echo.Tests.EditMode
         [Test]
         public void Coordinates_SitInsideWalkableAwakeningZones_WithProperAerialElevationAndSealSpacing()
         {
-            // Trial 1: Fork Court main path (X -6..6, Z 84..100) — unmistakable overhead chime banner!
+            // Trial 1: Pear Gate Orchard Entry (X 9..17, Z 149..154) — graceful carved chime arch clear of the Death court!
             Vector3 aerial = ExpandedMechanicsTrialsState.AerialPlazaCenter;
-            Assert.That(aerial.x, Is.InRange(-4f, 4f));
-            Assert.That(aerial.z, Is.InRange(91f, 98f));
+            Assert.That(aerial.x, Is.InRange(10f, 16f));
+            Assert.That(aerial.z, Is.InRange(149f, 154f));
 
             // Crystal hitboxes stay strictly above grounded Light (1.50 m) and Heavy (1.70 m) reach.
             float leftBottom = ExpandedMechanicsTrialsState.AerialCrystalLeft.y - ExpandedMechanicsTrialsState.AerialCrystalColliderRadius;
@@ -20,37 +20,54 @@ namespace Echo.Tests.EditMode
             Assert.That(leftBottom, Is.GreaterThan(1.70f));
             Assert.That(rightBottom, Is.GreaterThan(1.70f));
 
-            // Trial 2: Combo Court (X -7..7, Z 32..44) — Heavy & Charged Heavy Practice Ward right on the main path!
+            // Trial 2: Post-Combo East Sanctuary Bay (X -3..6.3, Z 44..50) — strictly AFTER Combo Court (Z=32..44)!
             Vector3 ward = ExpandedMechanicsTrialsState.GuardBreakWardPosition;
-            Assert.That(ward.x, Is.InRange(-5.5f, 5.5f));
-            Assert.That(ward.z, Is.InRange(33f, 43f));
+            Assert.That(ward.x, Is.InRange(2.8f, 5.8f));
+            Assert.That(ward.z, Is.InRange(44.5f, 49.5f));
 
-            // Trial 5: Dodge Court (X -7..7, Z 50..62) — Hit-Bell -> Dodge-Attack -> Second Bell (5.0 m span).
-            Assert.That(ExpandedMechanicsTrialsState.DodgeBellWestPosition.z, Is.InRange(51f, 61f));
-            Assert.That(ExpandedMechanicsTrialsState.DodgeBellEastPosition.z, Is.InRange(51f, 61f));
-            Assert.That(ExpandedMechanicsTrialsState.DodgeBellSpacing, Is.EqualTo(5.0f).Within(0.1f));
-
-            // Post-Dodge Health Orb Station (Dodge -> Parry Neck, Z 62..68).
+            // Post-Dodge Health Orb Station (Dodge -> Parry Neck, Z 62..68) — strictly AFTER Dodge Court!
             Assert.That(ExpandedMechanicsTrialsState.HealStationPosition.z, Is.InRange(63f, 67f));
 
-            // Trial 6: Parry Court (X -7..7, Z 68..80) — Plunging Smash Cracked Floor Seal.
-            Vector3 plunge = ExpandedMechanicsTrialsState.PlungeSealPosition;
-            Assert.That(plunge.x, Is.InRange(-5.5f, 5.5f));
-            Assert.That(plunge.z, Is.InRange(69f, 79f));
+            // Trial 5: Forgotten Village South Plaza (X 3..23, Z 120..128) — Hit-Bell -> Dodge-Attack -> Second Bell (5.0 m span).
+            Assert.That(ExpandedMechanicsTrialsState.DodgeBellWestPosition.z, Is.InRange(121f, 128f));
+            Assert.That(ExpandedMechanicsTrialsState.DodgeBellEastPosition.z, Is.InRange(121f, 128f));
+            Assert.That(ExpandedMechanicsTrialsState.DodgeBellSpacing, Is.EqualTo(5.0f).Within(0.1f));
 
-            // Trial 3: Forgotten Village Central Plaza (X 3..23, Z 120..152), seals spaced 6.5 m apart.
+            // Trial 6: Forgotten Village Mid Plaza (X 3..23, Z 129..137) — Plunging Smash Carved Floor Medallion.
+            Vector3 plunge = ExpandedMechanicsTrialsState.PlungeSealPosition;
+            Assert.That(plunge.x, Is.InRange(9f, 17f));
+            Assert.That(plunge.z, Is.InRange(129f, 137f));
+
+            // Trial 3: Forgotten Village Upper Courtyard (X 3..23, Z 139..147), seals spaced 6.5 m apart.
             Vector3 sealA = ExpandedMechanicsTrialsState.EchoSealAPosition;
             Vector3 sealB = ExpandedMechanicsTrialsState.EchoSealBPosition;
             Vector3 spring = ExpandedMechanicsTrialsState.EchoSpringPosition;
             Assert.That(sealA.x, Is.InRange(7f, 19f));
             Assert.That(sealB.x, Is.InRange(7f, 19f));
             Assert.That(spring.x, Is.InRange(7f, 19f));
+            Assert.That(sealA.z, Is.InRange(139f, 147f));
             Assert.That(ExpandedMechanicsTrialsState.EchoSealSpacing, Is.EqualTo(6.5f).Within(0.05f));
 
             // Trial 4: Orchard Entry Plaza (X 9..17, Z 152..162).
             Vector3 shrine = ExpandedMechanicsTrialsState.FlaskShrinePosition;
             Assert.That(shrine.x, Is.InRange(9.5f, 16.5f));
             Assert.That(shrine.z, Is.InRange(153f, 161f));
+
+            // Zero overlap with active Combo (32..44), Dodge (50..62), Parry (68..80), or Death (84..96) courts!
+            Vector3 dodgeBellMid = (ExpandedMechanicsTrialsState.DodgeBellWestPosition + ExpandedMechanicsTrialsState.DodgeBellEastPosition) * 0.5f;
+            Vector3 echoMid = (ExpandedMechanicsTrialsState.EchoSealAPosition + ExpandedMechanicsTrialsState.EchoSealBPosition) * 0.5f;
+            Vector3[] allTrialCentres =
+            {
+                aerial, ward, dodgeBellMid, plunge, echoMid, shrine,
+            };
+            foreach (Vector3 p in allTrialCentres)
+            {
+                bool insideDuelCourt = (p.z >= 32f && p.z <= 44f)
+                    || (p.z >= 50f && p.z <= 62f)
+                    || (p.z >= 68f && p.z <= 80f)
+                    || (p.z >= 84f && p.z <= 96f);
+                Assert.That(insideDuelCourt, Is.False, $"Trial at {p} must sit in its own uncontested bay, never on top of a duel court.");
+            }
         }
 
         [Test]

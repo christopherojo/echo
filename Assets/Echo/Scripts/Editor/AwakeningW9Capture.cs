@@ -27,6 +27,13 @@ namespace Echo.Editor
             string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
             string outDir = Path.Combine(root, "docs", "playtests", "w9-awakening");
             Directory.CreateDirectory(outDir);
+            foreach (string oldPng in Directory.GetFiles(outDir, "*.png"))
+            {
+                if (!Path.GetFileName(oldPng).StartsWith("09_"))
+                {
+                    File.Delete(oldPng);
+                }
+            }
 
             Scene scene = EditorSceneManager.OpenScene(AwakeningSceneBuilder.ScenePath, OpenSceneMode.Single);
 
@@ -41,9 +48,16 @@ namespace Echo.Editor
                 mist.enabled = true;
             }
 
-            // Temporarily instantiate ExpandedMechanicsTrials visuals for the verification captures (never saved).
-            var tempHost = new GameObject("W9PreviewTrials");
-            var previewTrials = tempHost.AddComponent<ExpandedMechanicsTrials>();
+            // Initialize the pre-placed ExpandedMechanicsTrials (with all 9 sculpted Blender 4.2 prefabs wired!)
+            // for verification captures without saving the scene.
+            GameObject tempHost = null;
+            ExpandedMechanicsTrials previewTrials = Object.FindAnyObjectByType<ExpandedMechanicsTrials>();
+            if (previewTrials == null)
+            {
+                tempHost = new GameObject("W9PreviewTrials");
+                previewTrials = tempHost.AddComponent<ExpandedMechanicsTrials>();
+            }
+
             previewTrials.Initialize(null, null);
 
             Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
@@ -67,14 +81,14 @@ namespace Echo.Editor
 
             (string FileName, Vector3 Target, Vector3 Offset)[] shots =
             {
-                ("01_jump_brick_blocked.png", new Vector3(0f, 0.3f, 28f), new Vector3(0f, 9.5f, -14.5f)),
-                ("02_combo_court_no_gold_circle_and_ward.png", new Vector3(0f, 0.3f, 38.5f), new Vector3(0f, 11f, -17.5f)),
-                ("03_dodge_court_bells_and_heal_station.png", new Vector3(0f, 0.3f, 60.5f), new Vector3(0f, 11.5f, -18.5f)),
-                ("04_parry_court_plunge_seal_no_gold_circle.png", new Vector3(0f, 0.3f, 74.5f), new Vector3(0f, 11f, -17.5f)),
-                ("05_death_court_clean_and_aerial_banner.png", new Vector3(0f, 0.5f, 92.0f), new Vector3(0f, 11f, -17.5f)),
-                ("06_bridge_no_floating_houses_and_alcove.png", new Vector3(7.0f, 0.2f, 106.0f), new Vector3(-2.5f, 11.5f, -18.5f)),
-                ("07_village_echo_plaza_and_enterable_houses.png", new Vector3(13.5f, 0.5f, 141.0f), new Vector3(0f, 11.5f, -18.5f)),
-                ("08_post_hare_extended_horizon_and_fog.png", new Vector3(13f, 0.5f, 224.0f), new Vector3(0f, 10.5f, -18.5f)),
+                ("01_jump_brick_blocked.png", new Vector3(0f, 0.4f, 28f), new Vector3(0f, 8.5f, -13.0f)),
+                ("02_combo_court_clean_and_heavy_ward_bay.png", new Vector3(1.8f, 0.4f, 44.8f), new Vector3(-3.0f, 9.8f, -13.5f)),
+                ("03_dodge_court_clean_and_heal_sanctuary.png", new Vector3(0f, 0.4f, 60.5f), new Vector3(0f, 10.5f, -16.5f)),
+                ("04_parry_court_and_death_court_clean.png", new Vector3(0f, 0.4f, 81.5f), new Vector3(0f, 11.5f, -18.5f)),
+                ("05_bridge_sculpted_terrace_and_relic.png", new Vector3(8.2f, 0.3f, 105.8f), new Vector3(-3.0f, 9.5f, -14.5f)),
+                ("06_village_dodge_bells_and_plunge_medallion.png", new Vector3(13.2f, 0.4f, 128.5f), new Vector3(0f, 10.5f, -16.0f)),
+                ("07_village_echo_chime_arch_and_flask.png", new Vector3(13.0f, 0.8f, 148.5f), new Vector3(0f, 10.5f, -17.5f)),
+                ("08_post_hare_extended_horizon_and_ruins.png", new Vector3(13f, 0.6f, 232.0f), new Vector3(0f, 11.0f, -20.5f)),
             };
 
             var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
@@ -116,7 +130,10 @@ namespace Echo.Editor
                 RenderTexture.active = prevActive;
                 Object.DestroyImmediate(rt);
                 Object.DestroyImmediate(tex);
-                Object.DestroyImmediate(tempHost);
+                if (tempHost != null)
+                {
+                    Object.DestroyImmediate(tempHost);
+                }
             }
         }
 
