@@ -38,5 +38,21 @@ namespace Echo.Editor
             AssetDatabase.Refresh();
             Debug.Log($"[Echo] Built/updated {built}/{AllCards.Length} stage travel cards.");
         }
+
+        [MenuItem("Echo/Rebuild Updated Campaign Scenes")]
+        public static void RebuildCampaignScenes()
+        {
+            AudioLibraryBuilder.Build();
+            BuildAll();
+            AwakeningSceneBuilder.Build();
+            WarFrontSceneBuilder.Build();
+            SaltPansSceneBuilder.Build();
+            HighmarchSceneBuilder.Build();
+            BuriedPassSceneBuilder.Build();
+            AshforgeSceneBuilder.Build();
+            FenlightSceneBuilder.Build();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[Echo] Rebuilt all 7 updated campaign scenes cleanly.");
+        }
     }
 }
