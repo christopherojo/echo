@@ -92,6 +92,7 @@ namespace Echo.Bosses
                         PartyFight.BringEveryoneIn(_joinManager.Players, IsOnCourt, _centre);
                         SetGates(south: true, north: true);
                         _hare.Begin();
+                        BossGround.NotifyFightStarted();
                     }
 
                     break;

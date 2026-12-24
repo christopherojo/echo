@@ -33,16 +33,23 @@ namespace Echo.Enemies
         [Tooltip("With this, those who are called rise out of a burst of violet shards, in plain sight. Without, they are placed where nobody looks.")]
         [SerializeField] Material _shards;
 
-        static readonly Color MemoryColor = new Color(0.62f, 0.4f, 1f);
+        [Tooltip("Distance at which a waiting group arrives visibly from shards ahead of the party (m).")]
+        [SerializeField, Min(1f)] float _arriveRange = GuardArrival.DefaultArriveRange;
 
         readonly List<Enemy> _alive = new List<Enemy>();
         readonly List<Enemy> _extra = new List<Enemy>();
+        readonly List<Vector3> _livingPlayers = new List<Vector3>(4);
         bool _called;
+        bool _arrived;
+        bool _dismissedForBoss;
         bool _forTwoPosted;
         bool _wiped;
 
         /// <summary>The guards still standing.</summary>
         public IReadOnlyList<Enemy> Alive => _alive;
+
+        /// <summary>True once this group has visibly arrived.</summary>
+        public bool Arrived => _arrived;
 
         /// <summary>Every guard has been beaten, for good.</summary>
         public bool Cleared { get; private set; }
@@ -52,44 +59,82 @@ namespace Echo.Enemies
 
         bool Together => _joinManager.Players.Count > 1;
 
+        void OnEnable()
+        {
+            BossGround.FightStarted += OnBossFightStarted;
+        }
+
+        void OnDisable()
+        {
+            BossGround.FightStarted -= OnBossFightStarted;
+        }
+
         void Start()
         {
             if (!_onCall)
             {
-                SetUp();
+                _arrived = false;
+                SetUp(pendingArrival: true);
             }
         }
 
         /// <summary>Brings the guards of a post on call, once. They know where the party is.</summary>
         public void Call()
         {
-            if (_onCall && !_called && !Cleared)
+            if (_onCall && !_called && !Cleared && !_dismissedForBoss)
             {
                 _called = true;
-                SetUp();
+                _arrived = true;
+                SetUp(pendingArrival: false);
             }
         }
 
-        void SetUp()
+        void OnBossFightStarted()
         {
-            Post(0, _prefabs.Length - _forTwo);
+            if (Cleared || _dismissedForBoss || _alive.Count == 0)
+            {
+                return;
+            }
+
+            _dismissedForBoss = true;
+            Dissolve(_alive);
+            _extra.Clear();
+        }
+
+        void SetUp(bool pendingArrival)
+        {
+            if (pendingArrival)
+            {
+                CollectLivingPlayers();
+                if (GuardArrival.ShouldArrive(_livingPlayers, _places, _arriveRange))
+                {
+                    _arrived = true;
+                    pendingArrival = false;
+                }
+            }
+
+            Post(0, _prefabs.Length - _forTwo, pendingArrival);
             _forTwoPosted = Together;
             if (_forTwoPosted)
             {
-                Post(_prefabs.Length - _forTwo, _prefabs.Length);
+                Post(_prefabs.Length - _forTwo, _prefabs.Length, pendingArrival);
             }
         }
 
-        void Post(int from, int to)
+        void Post(int from, int to, bool pendingArrival)
         {
+            CollectLivingPlayers();
             for (int i = from; i < to; i++)
             {
-                Enemy guard = Instantiate(_prefabs[i], _places[i], Quaternion.Euler(0f, _yaws[i], 0f));
+                Vector3 spot = _onCall
+                    ? GuardArrival.PickSafeSpot(_places[i], transform.position, _livingPlayers, GuardArrival.MinAmbushClearance)
+                    : _places[i];
+                Enemy guard = Instantiate(_prefabs[i], spot, Quaternion.Euler(0f, _yaws[i], 0f));
                 guard.name = _prefabs[i].name;
-                guard.Initialize(_joinManager.Players, alert: _onCall);
-                if (_shards != null)
+                guard.Initialize(_joinManager.Players, alert: _onCall, pendingArrival: pendingArrival);
+                if (!pendingArrival)
                 {
-                    ShardBurst.Spawn(_shards, _places[i] + Vector3.up * 0.9f, Vector3.up, MemoryColor, Color.white, 22, 5f, 0.2f);
+                    guard.BeginArrival(_shards);
                 }
 
                 _alive.Add(guard);
@@ -104,6 +149,27 @@ namespace Echo.Enemies
         {
             if (Cleared || _onCall && !_called || GamePause.IsPaused)
             {
+                return;
+            }
+
+            if (_dismissedForBoss)
+            {
+                if (PartyFight.EveryoneDown(_joinManager.Players))
+                {
+                    _wiped = true;
+                }
+                else if (_wiped)
+                {
+                    _wiped = false;
+                    _dismissedForBoss = false;
+                    _called = false;
+                    _arrived = false;
+                    if (!_onCall)
+                    {
+                        SetUp(pendingArrival: true);
+                    }
+                }
+
                 return;
             }
 
@@ -125,24 +191,67 @@ namespace Echo.Enemies
                 Dismiss(_alive);
                 _extra.Clear();
                 _called = false;
+                _arrived = false;
                 if (!_onCall)
                 {
-                    SetUp();
+                    SetUp(pendingArrival: true);
                 }
             }
-            else if (_forTwo > 0 && _forTwoPosted != Together && Unseen())
+            else
             {
-                _forTwoPosted = Together;
-                if (_forTwoPosted)
+                if (_forTwo > 0 && _forTwoPosted != Together && (!_arrived || Unseen()))
                 {
-                    Post(_prefabs.Length - _forTwo, _prefabs.Length);
+                    _forTwoPosted = Together;
+                    if (_forTwoPosted)
+                    {
+                        Post(_prefabs.Length - _forTwo, _prefabs.Length, pendingArrival: !_arrived);
+                    }
+                    else
+                    {
+                        _alive.RemoveAll(_extra.Contains);
+                        Dismiss(_extra);
+                    }
                 }
-                else
+
+                if (!_arrived)
                 {
-                    _alive.RemoveAll(_extra.Contains);
-                    Dismiss(_extra);
+                    CollectLivingPlayers();
+                    if (GuardArrival.ShouldArrive(_livingPlayers, _places, _arriveRange))
+                    {
+                        _arrived = true;
+                        for (int i = 0; i < _alive.Count; i++)
+                        {
+                            _alive[i].BeginArrival(_shards);
+                        }
+                    }
                 }
             }
+        }
+
+        void CollectLivingPlayers()
+        {
+            _livingPlayers.Clear();
+            IReadOnlyList<Player.PlayerController> players = _joinManager.Players;
+            for (int i = 0; i < players.Count; i++)
+            {
+                if (players[i] != null && !players[i].IsDead)
+                {
+                    _livingPlayers.Add(players[i].transform.position);
+                }
+            }
+        }
+
+        void Dissolve(List<Enemy> guards)
+        {
+            foreach (Enemy guard in guards)
+            {
+                if (guard != null)
+                {
+                    guard.Dissolve(_shards);
+                }
+            }
+
+            guards.Clear();
         }
 
         static void Dismiss(List<Enemy> guards)

@@ -33,6 +33,7 @@ namespace Echo.Bosses
                 if (PartyFight.Anyone(_joinManager.Players, position => _yard.Contains(new Vector2(position.x, position.z))))
                 {
                     _machine.Begin();
+                    BossGround.NotifyFightStarted();
                 }
             }
             else if (PartyFight.EveryoneDown(_joinManager.Players))

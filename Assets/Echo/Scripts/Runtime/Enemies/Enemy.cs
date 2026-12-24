@@ -28,6 +28,15 @@ namespace Echo.Enemies
         // With a model: the death animation plays, then it shrinks away over the last ShrinkTime.
         const float AnimatedDeathDuration = 1.8f;
         const float ShrinkTime = 0.4f;
+        const float ArriveDuration = 0.45f;
+        static readonly Color MemoryArrivalColor = new Color(0.62f, 0.4f, 1f);
+
+        enum ArrivalPhase
+        {
+            Ready,
+            Pending,
+            Arriving,
+        }
 
         [Tooltip("A MeleeEnemyConfig or a RangedEnemyConfig; decides the behaviour.")]
         [SerializeField] EnemyConfig _config;
@@ -66,6 +75,13 @@ namespace Echo.Enemies
         Renderer[] _renderers;
         MaterialPropertyBlock _block;
         Color _baseColor = Color.white;
+        Color _burstPrimary = new Color(0.45f, 0.42f, 0.5f);
+        Color _burstHighlight = new Color(0.82f, 0.8f, 0.85f);
+        Color _burstAccent = new Color(0.68f, 0.48f, 1f);
+        Vector3 _restVisualScale = Vector3.one;
+        ArrivalPhase _arrival = ArrivalPhase.Ready;
+        float _arrivalTimer;
+        bool _shattered;
         bool _animated;
         bool _toon;
         HitReaction _reaction;
@@ -114,18 +130,99 @@ namespace Echo.Enemies
         /// <summary>True while a hit has frozen it.</summary>
         public bool InHitStop => _hitStopTimer > 0f;
 
+        /// <summary>True once the enemy has finished arriving and can fight.</summary>
+        public bool HasArrived => _arrival == ArrivalPhase.Ready;
+
+        /// <summary>True while waiting out of sight for the party to come near.</summary>
+        public bool IsPendingArrival => _arrival == ArrivalPhase.Pending;
+
+        /// <summary>True once the enemy broke into pieces on death.</summary>
+        public bool HasShattered => _shattered;
+
         /// <param name="players">The party, for targeting.</param>
         /// <param name="alert">If true it hunts the nearest living player at any distance (wave enemies).</param>
-        public void Initialize(IReadOnlyList<PlayerController> players, bool alert = false)
+        /// <param name="pendingArrival">If true it stays hidden until <see cref="BeginArrival"/> is called.</param>
+        public void Initialize(IReadOnlyList<PlayerController> players, bool alert = false, bool pendingArrival = false)
         {
             _players = players;
             _alert = alert;
+            if (pendingArrival && !IsDead)
+            {
+                // Settle onto the floor once before hiding so position matches standing guards from frame 0.
+                if (_characterController != null && _characterController.enabled)
+                {
+                    Physics.SyncTransforms();
+                    _characterController.Move(new Vector3(0f, -0.35f, 0f));
+                    _characterController.enabled = false;
+                }
+
+                _arrival = ArrivalPhase.Pending;
+                _arrivalTimer = 0f;
+                if (_visual != null)
+                {
+                    _visual.localScale = Vector3.zero;
+                }
+
+                if (_healthBarFill != null)
+                {
+                    _healthBarFill.parent.gameObject.SetActive(false);
+                }
+            }
+        }
+
+        /// <summary>Rises visibly out of a burst of violet shards and enters combat once formed.</summary>
+        public void BeginArrival(Material shards = null)
+        {
+            if (IsDead || _arrival == ArrivalPhase.Arriving)
+            {
+                return;
+            }
+
+            if (_arrival == ArrivalPhase.Ready)
+            {
+                Material burst = shards != null ? shards : _debrisMaterial;
+                if (burst != null)
+                {
+                    ShardBurst.Spawn(burst, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 22, 5f, 0.2f);
+                }
+
+                return;
+            }
+
+            _arrival = ArrivalPhase.Arriving;
+            _arrivalTimer = 0f;
+            _flashTimer = ArriveDuration * 0.55f;
+            Material mat = shards != null ? shards : _debrisMaterial;
+            if (mat != null)
+            {
+                ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 22, 5f, 0.2f);
+            }
+        }
+
+        /// <summary>Leaves the stage cleanly (e.g. when the party reaches a boss), dissolving in shards if visible.</summary>
+        public void Dissolve(Material shards = null)
+        {
+            if (!IsDead && _arrival != ArrivalPhase.Pending)
+            {
+                Material mat = shards != null ? shards : _debrisMaterial;
+                if (mat != null)
+                {
+                    ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, _burstAccent, 18, 4.5f, 0.18f);
+                }
+            }
+
+            Destroy(gameObject);
         }
 
         void Awake()
         {
             _characterController = GetComponent<CharacterController>();
             _renderers = _visual != null ? _visual.GetComponentsInChildren<Renderer>() : GetComponentsInChildren<Renderer>();
+            if (_visual != null)
+            {
+                _restVisualScale = _visual.localScale;
+            }
+
             _block = new MaterialPropertyBlock();
             _animated = GetComponentInChildren<Animator>() != null;
             _toon = _renderers.Length > 0 && _renderers[0].sharedMaterial != null && _renderers[0].sharedMaterial.HasProperty(FlashColorId);
@@ -133,6 +230,8 @@ namespace Echo.Enemies
             {
                 _baseColor = _renderers[0].sharedMaterial.GetColor(BaseColorId);
             }
+
+            SampleBurstColors();
 
             Health = new Health(_config.MaxHealth);
             var facing = new Vector2(transform.forward.x, transform.forward.z);
@@ -170,6 +269,11 @@ namespace Echo.Enemies
             if (IsDead || _melee != null && _melee.IsUnder)
             {
                 return false;
+            }
+
+            if (_arrival == ArrivalPhase.Arriving)
+            {
+                FinishArrival();
             }
 
             if (TurnsAway(hit))
@@ -309,6 +413,17 @@ namespace Echo.Enemies
             if (IsDead)
             {
                 UpdateDeath(dt);
+                return;
+            }
+
+            if (_arrival == ArrivalPhase.Pending)
+            {
+                return;
+            }
+
+            if (_arrival == ArrivalPhase.Arriving)
+            {
+                UpdateArrival(dt);
                 return;
             }
 
@@ -536,17 +651,61 @@ namespace Echo.Enemies
             Died?.Invoke(this);
         }
 
+        void UpdateArrival(float dt)
+        {
+            _arrivalTimer += dt;
+            float t = Mathf.Clamp01(_arrivalTimer / ArriveDuration);
+            float ease = Mathf.SmoothStep(0f, 1f, t);
+            if (_visual != null)
+            {
+                _visual.localScale = _restVisualScale * ease;
+            }
+
+            _flashTimer = Mathf.Max(0f, _flashTimer - dt);
+            UpdateColor();
+            if (t < 1f)
+            {
+                return;
+            }
+
+            FinishArrival();
+        }
+
+        void FinishArrival()
+        {
+            _arrival = ArrivalPhase.Ready;
+            if (_visual != null)
+            {
+                _visual.localScale = _restVisualScale;
+            }
+
+            if (_characterController != null)
+            {
+                _characterController.enabled = true;
+            }
+
+            if (_healthBarFill != null)
+            {
+                _healthBarFill.parent.gameObject.SetActive(true);
+            }
+        }
+
         void UpdateDeath(float dt)
         {
             _deathTimer += dt;
             SpillOut();
             SinkDead(dt);
             float duration = _animated ? AnimatedDeathDuration : DeathDuration;
+            float shatterAt = _animated ? duration - ShrinkTime : duration * 0.4f;
             float t = Mathf.Clamp01(_deathTimer / duration);
-            if (_visual != null)
+            if (!_shattered && _deathTimer >= shatterAt)
             {
-                float shrink = _animated ? Mathf.Clamp01((_deathTimer - (duration - ShrinkTime)) / ShrinkTime) : t;
-                _visual.localScale = Vector3.one * (1f - shrink);
+                Shatter();
+            }
+
+            if (_visual != null && !_shattered)
+            {
+                _visual.localScale = _restVisualScale;
             }
 
             if (_healthBarFill != null)
@@ -557,6 +716,127 @@ namespace Echo.Enemies
             if (t >= 1f)
             {
                 Destroy(gameObject);
+            }
+        }
+
+        void Shatter()
+        {
+            _shattered = true;
+            if (_visual != null)
+            {
+                _visual.localScale = Vector3.zero;
+            }
+
+            if (_debrisMaterial == null)
+            {
+                return;
+            }
+
+            bool large = _boss != null || _characterController != null && _characterController.height > 2.4f;
+            int bodyCount = large ? 42 : 24;
+            float bodySpeed = large ? 6.8f : 5.2f;
+            float bodySize = large ? 0.34f : 0.22f;
+            ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 0.45f, Vector3.up,
+                _burstPrimary, _burstHighlight, bodyCount, bodySpeed, bodySize, settle: true);
+            ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 0.9f, Vector3.up,
+                _burstAccent, Color.white, large ? 18 : 10, 6.4f, large ? 0.22f : 0.15f, settle: false);
+        }
+
+        void SampleBurstColors()
+        {
+            Color? foundAccent = null;
+            Color darkBody = default;
+            Color lightBody = default;
+            float minLum = float.MaxValue;
+            float maxLum = -1f;
+            int bodySamples = 0;
+
+            for (int i = 0; i < _renderers.Length; i++)
+            {
+                Renderer r = _renderers[i];
+                if (r == null)
+                {
+                    continue;
+                }
+
+                Material[] mats = r.sharedMaterials;
+                for (int m = 0; m < mats.Length; m++)
+                {
+                    Material mat = mats[m];
+                    if (mat == null || !mat.HasProperty(BaseColorId))
+                    {
+                        continue;
+                    }
+
+                    bool isAccent = mat.shader != null && mat.shader.name.Contains("Glow")
+                        || mat.name.EndsWith("_echo", StringComparison.OrdinalIgnoreCase);
+                    if (isAccent && !foundAccent.HasValue)
+                    {
+                        foundAccent = mat.GetColor(BaseColorId);
+                    }
+                }
+
+                Mesh mesh = r is SkinnedMeshRenderer skinned ? skinned.sharedMesh
+                    : r.TryGetComponent(out MeshFilter filter) ? filter.sharedMesh : null;
+                if (mesh == null || !mesh.isReadable)
+                {
+                    continue;
+                }
+
+                Color32[] colors = mesh.colors32;
+                if (colors == null || colors.Length == 0)
+                {
+                    continue;
+                }
+
+                int step = Mathf.Max(1, colors.Length / 32);
+                for (int c = 0; c < colors.Length; c += step)
+                {
+                    Color col = colors[c];
+                    float lum = 0.2126f * col.r + 0.7152f * col.g + 0.0722f * col.b;
+                    if (lum < 0.08f)
+                    {
+                        continue;
+                    }
+
+                    bodySamples++;
+                    if (lum < minLum)
+                    {
+                        minLum = lum;
+                        darkBody = col;
+                    }
+
+                    if (lum > maxLum)
+                    {
+                        maxLum = lum;
+                        lightBody = col;
+                    }
+                }
+            }
+
+            if (foundAccent.HasValue)
+            {
+                _burstAccent = foundAccent.Value;
+            }
+            else if (!_toon)
+            {
+                _burstAccent = _baseColor;
+            }
+
+            if (bodySamples > 0)
+            {
+                _burstPrimary = darkBody;
+                _burstHighlight = lightBody;
+            }
+            else if (!_toon)
+            {
+                _burstPrimary = Color.Lerp(_baseColor, Color.black, 0.25f);
+                _burstHighlight = Color.Lerp(_baseColor, Color.white, 0.35f);
+            }
+            else
+            {
+                _burstPrimary = Color.Lerp(_burstAccent, new Color(0.28f, 0.26f, 0.34f), 0.55f);
+                _burstHighlight = Color.Lerp(_burstAccent, Color.white, 0.4f);
             }
         }
 
