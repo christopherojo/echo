@@ -143,10 +143,14 @@ namespace Echo.Tests.PlayMode
         }
 
         /// <summary>What a player is up to, for a failed test's message.</summary>
-        protected static string State(PlayerController player) =>
-            $"at {player.transform.position}, health {player.Life.Health.Current:F0}{(player.IsDead ? ", dead" : "")}{(player.IsStunned ? ", stunned" : "")}, " +
-            $"{(player.IsGrounded ? "grounded" : "in the air")}, velocity {player.Velocity}, attack {(player.IsAttacking ? player.CurrentAttack.ToString() : "none")}, " +
-            $"controller {(player.GetComponent<CharacterController>().enabled ? "on" : "OFF")}, script {(player.isActiveAndEnabled ? "on" : "OFF")}, paused {GamePause.IsPaused}, time x{Time.timeScale}, devices {player.InputSource?.Devices.Count}";
+        protected static string State(PlayerController player)
+        {
+            EchoCaster echo = Echoes(player);
+            string echoInfo = echo != null ? $", echo {echo.Phase} ({echo.Charges?.Ready ?? -1} chg)" : "";
+            return $"at {player.transform.position}, health {player.Life.Health.Current:F0}{(player.IsDead ? ", dead" : "")}{(player.IsStunned ? ", stunned" : "")}, " +
+                $"{(player.IsGrounded ? "grounded" : "in the air")}, velocity {player.Velocity}, attack {(player.IsAttacking ? player.CurrentAttack.ToString() : "none")}, " +
+                $"controller {(player.GetComponent<CharacterController>().enabled ? "on" : "OFF")}, script {(player.isActiveAndEnabled ? "on" : "OFF")}, paused {GamePause.IsPaused}, time x{Time.timeScale}, devices {player.InputSource?.Devices.Count}{echoInfo}";
+        }
 
         /// <summary>Holds a button until it has done its work, then lets go for a frame.</summary>
         internal IEnumerator Do(TestControls hands, Act act, System.Func<bool> done, string what)

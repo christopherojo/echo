@@ -55,6 +55,8 @@ namespace Echo.Bosses
         public bool IsRevealed => _revealed;
         public bool IsShown => _revealed && !_collected;
         public bool IsCollected => _collected;
+        public string PieceSubtitle => _pieceSubtitle;
+        public int TotalShards => _totalShards;
 
         public event Action Collected;
 

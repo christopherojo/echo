@@ -184,24 +184,6 @@ namespace Echo.World
             }
         }
 
-        static bool IsManagedBySemiTransparentReveal(InteriorReveal[] reveals, Renderer renderer)
-        {
-            if (reveals == null || renderer == null)
-            {
-                return false;
-            }
-
-            for (int i = 0; i < reveals.Length; i++)
-            {
-                if (reveals[i] != null && reveals[i].ManagesSemiTransparent(renderer))
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
         bool IsAutoDiscoverableOccluder(MeshRenderer mr)
         {
             if (mr == null || !mr.gameObject.activeInHierarchy)
@@ -288,6 +270,11 @@ namespace Echo.World
 
         static bool IsManagedBySemiTransparentReveal(InteriorReveal[] reveals, Renderer renderer)
         {
+            if (reveals == null || renderer == null)
+            {
+                return false;
+            }
+
             for (int i = 0; i < reveals.Length; i++)
             {
                 if (reveals[i] != null && reveals[i].ManagesSemiTransparentRenderer(renderer))

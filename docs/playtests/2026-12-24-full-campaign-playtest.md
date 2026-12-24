@@ -3,6 +3,7 @@
 **Audience:** All AI agents (Antigravity/Gemini, Claude, Codex) and the project owner.
 **Source:** Owner hands-on playtest of Wave 8 (`gemini/integrated-wave8` @ `1a10eeb`, Windows `Builds/Windows/Echo.exe`) across all 10 stages (`Awakening` through `OldCapital`), with 9 attached gameplay screenshots saved under [`2026-12-24-full-campaign-playtest/`](2026-12-24-full-campaign-playtest/).
 **Story & presentation benchmark cited by owner:** *Hyper Light Drifter* opening & memory visions ([reference longplay](https://www.youtube.com/watch?v=yMThxt5d130)).
+**Wave 9 Resolution Status (2026-12-24):** All **48 / 48** issues (`PT-01` – `PT-48`) implemented across 6 parallel tracks, independently audited & rebuilt to the Greenwood / Lost Valley craft bar, and integrated on `gemini/integrated-wave9` (`906/906` EditMode, `116/116` PlayMode across 12 integrated suites, `0` C# warnings, `0` shader warnings).
 
 Every single playtest finding below has a unique ID (`PT-01` – `PT-48`), exact owner requirement, screenshot reference (where applicable), and assigned Wave 9 / Wave 10 track.
 

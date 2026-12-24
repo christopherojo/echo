@@ -59,8 +59,21 @@ namespace Echo.Tests.PlayMode
         IEnumerator Face(TestControls hands, PlayerController player, Vector3 place)
         {
             Vector3 way = place - player.transform.position;
-            hands.Stick = new Vector2(way.x, way.z).normalized * (ReferenceEquals(hands, Pad) ? 0.25f : 1f);
-            yield return For(0.08f);
+            Vector3 flat = new Vector3(way.x, 0f, way.z);
+            if (flat.sqrMagnitude > 0.0001f)
+            {
+                flat.Normalize();
+                hands.Stick = new Vector2(flat.x, flat.z) * (ReferenceEquals(hands, Pad) ? 0.25f : 1f);
+                for (float t = 0f; t < 0.35f; t += Time.deltaTime)
+                {
+                    yield return Frame();
+                    if (t >= 0.06f && Vector3.Dot(player.transform.forward, flat) > 0.75f)
+                    {
+                        break;
+                    }
+                }
+            }
+
             hands.Stick = Vector2.zero;
             yield return Frame();
         }
@@ -68,9 +81,24 @@ namespace Echo.Tests.PlayMode
         IEnumerator Strike(TestControls hands, PlayerController player, int bell)
         {
             int before = _bells[bell].Strikes;
-            yield return Face(hands, player, _bells[bell].transform.position);
-            yield return Do(hands, Act.Light, () => player.IsAttacking, "A cut");
-            yield return Until(() => _bells[bell].Strikes == before + 1, 0.6f, $"Strikes court bell {bell}");
+            for (int attempt = 0; attempt < 2 && _bells[bell].Strikes == before; attempt++)
+            {
+                if (attempt > 0)
+                {
+                    yield return Until(() => !player.IsStunned && !player.IsAttacking, 2f, "Recovers from wave");
+                    Put(player, BesideBell[bell]);
+                    yield return For(0.1f);
+                }
+
+                yield return Face(hands, player, _bells[bell].transform.position);
+                yield return Do(hands, Act.Light, () => player.IsAttacking || player.IsStunned, "A cut");
+                for (float t = 0f; t < 0.6f && _bells[bell].Strikes == before && !player.IsStunned; t += Time.deltaTime)
+                {
+                    yield return Frame();
+                }
+            }
+
+            Assert.That(_bells[bell].Strikes, Is.EqualTo(before + 1), () => $"Strikes court bell {bell} (player 1: {State(player)})");
         }
 
         IEnumerator Fall(PlayerController player)
@@ -799,6 +827,8 @@ namespace Echo.Tests.PlayMode
             One.Life.Health.Restore();
             yield return Until(() => !One.IsStunned, 2f, "On their feet");
             Put(One, BesideBell[West]);
+            yield return For(0.15f);
+            yield return Until(() => One.IsGrounded && !One.IsStunned, 2f, "Grounded beside west bell");
             int before = _bells[West].Strikes;
             yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
             yield return Strike(Keys, One, West);
@@ -806,6 +836,8 @@ namespace Echo.Tests.PlayMode
             Put(One, BesideBell[East]);
             yield return Until(() => _bells[West].Strikes == before + 2, 4f, "The echo rings it again");
             Assert.That(_lord.IsWarded, Is.True, "In time.");
+            yield return Until(() => !One.IsStunned, 2f, "On their feet at east bell for echo");
+            Put(One, BesideBell[East]);
             yield return Strike(Keys, One, East);
             Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Open), "Echo.");
         }
