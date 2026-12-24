@@ -115,28 +115,37 @@ namespace Echo.Tutorial
 
         [Header("Dodge drill")]
         [Tooltip("The trace follows the player this long before it locks (s).")]
-        [Min(0.1f)] public float DodgeAimTime = 1.2f;
+        [Min(0.1f)] public float DodgeAimTime = 0.85f;
 
-        [Tooltip("From the lock (tell, frame 9) to the thrust (miss, frame 29) (s).")]
-        [Min(0.1f)] public float DodgeStrikeDelay = 20f / 30f;
+        [Tooltip("From the lock (tell) to the fast lunge impact (s). Fast enough you must dodge-roll, not casually walk.")]
+        [Min(0.1f)] public float DodgeStrikeDelay = 0.36f;
 
-        [Tooltip("Half the width of the thrust's lane (m).")]
-        [Min(0.1f)] public float DodgeLaneHalfWidth = 0.9f;
+        [Tooltip("Half the width of the lunge's lane (m).")]
+        [Min(0.1f)] public float DodgeLaneHalfWidth = 1.25f;
 
-        [Tooltip("The thrust reaches this far past where the player stood at the lock (m).")]
-        [Min(0f)] public float DodgeOvershoot = 1.5f;
+        [Tooltip("The lunge reaches this far past where the player stood at the lock (m).")]
+        [Min(0f)] public float DodgeOvershoot = 1.8f;
 
         [Tooltip("Pause before the next trace (s).")]
-        [Min(0f)] public float DodgeCooldown = 1.2f;
+        [Min(0f)] public float DodgeCooldown = 0.85f;
+
+        [Tooltip("Consecutive successful dodge rolls required per player to pass the Dodge lesson.")]
+        [Min(1)] public int DodgeRequiredStreak = 3;
+
+        [Tooltip("Non-lethal damage dealt when caught by the dodge practice shadow (HP, always leaves at least 1 HP).")]
+        [Min(0f)] public float DodgeDamage = 15f;
 
         [Header("Parry drill")]
         [Tooltip("The ring closes over this long; the contact comes as it closes (s).")]
-        [Min(0.1f)] public float ParryWindup = 1.2f;
+        [Min(0.1f)] public float ParryWindup = 1.15f;
 
         [Tooltip("After two misses, the ring closes this many times slower once.")]
         [Min(1f)] public float ParrySlowFactor = 1.6f;
 
-        [Min(0f)] public float ParryCooldown = 1f;
+        [Min(0f)] public float ParryCooldown = 0.85f;
+
+        [Tooltip("Consecutive successful parries required per player to pass the Parry lesson.")]
+        [Min(1)] public int ParryRequiredStreak = 3;
 
         [Tooltip("The blade glints this long before the contact (s). A test checks it matches the enemies' own glint, so the lesson " +
             "teaches the timing of a real fight.")]
@@ -144,6 +153,10 @@ namespace Echo.Tutorial
 
         [Tooltip("A press up to this long after the contact is told it was late (s).")]
         [Min(0f)] public float ParryLateTime = 0.35f;
+
+        [Header("Death memory")]
+        [Tooltip("Seconds to hold and slowly fade out the assassin-kills-you memory scene (PT-15).")]
+        [Min(0.5f)] public float DeathFadeDuration = 5.0f;
 
         [Header("Two players")]
         [Tooltip("The second player's dodge attacker stands this far to the right of the first's (m).")]

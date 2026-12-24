@@ -9,10 +9,10 @@ namespace Echo.Tests.EditMode
         [Test]
         public void Coordinates_SitInsideWalkableAwakeningZones_WithProperAerialElevationAndSealSpacing()
         {
-            // Trial 1: Forgotten Village open plaza just past the Fractured Bridge (X 3..23, Z 120..152).
+            // Trial 1: Fork Court main path (X -6..6, Z 84..100) — unmistakable overhead chime banner!
             Vector3 aerial = ExpandedMechanicsTrialsState.AerialPlazaCenter;
-            Assert.That(aerial.x, Is.InRange(10.5f, 17.5f));
-            Assert.That(aerial.z, Is.InRange(121f, 128f));
+            Assert.That(aerial.x, Is.InRange(-4f, 4f));
+            Assert.That(aerial.z, Is.InRange(91f, 98f));
 
             // Crystal hitboxes stay strictly above grounded Light (1.50 m) and Heavy (1.70 m) reach.
             float leftBottom = ExpandedMechanicsTrialsState.AerialCrystalLeft.y - ExpandedMechanicsTrialsState.AerialCrystalColliderRadius;
@@ -20,24 +20,37 @@ namespace Echo.Tests.EditMode
             Assert.That(leftBottom, Is.GreaterThan(1.70f));
             Assert.That(rightBottom, Is.GreaterThan(1.70f));
 
-            // Trial 2: Orchard entrance courtyard (X 9..17, Z 152..162), offset clear of the X=13 walk line.
+            // Trial 2: Combo Court (X -7..7, Z 32..44) — Heavy & Charged Heavy Practice Ward right on the main path!
             Vector3 ward = ExpandedMechanicsTrialsState.GuardBreakWardPosition;
-            Assert.That(ward.x, Is.InRange(9.5f, 16.5f));
-            Assert.That(ward.z, Is.InRange(152.5f, 161f));
+            Assert.That(ward.x, Is.InRange(-5.5f, 5.5f));
+            Assert.That(ward.z, Is.InRange(33f, 43f));
 
-            // Trial 3: Calm Mill Court approach corridor (X 11..15, Z 182..199), seals spaced ~6.5 m apart.
+            // Trial 5: Dodge Court (X -7..7, Z 50..62) — Hit-Bell -> Dodge-Attack -> Second Bell (5.0 m span).
+            Assert.That(ExpandedMechanicsTrialsState.DodgeBellWestPosition.z, Is.InRange(51f, 61f));
+            Assert.That(ExpandedMechanicsTrialsState.DodgeBellEastPosition.z, Is.InRange(51f, 61f));
+            Assert.That(ExpandedMechanicsTrialsState.DodgeBellSpacing, Is.EqualTo(5.0f).Within(0.1f));
+
+            // Post-Dodge Health Orb Station (Dodge -> Parry Neck, Z 62..68).
+            Assert.That(ExpandedMechanicsTrialsState.HealStationPosition.z, Is.InRange(63f, 67f));
+
+            // Trial 6: Parry Court (X -7..7, Z 68..80) — Plunging Smash Cracked Floor Seal.
+            Vector3 plunge = ExpandedMechanicsTrialsState.PlungeSealPosition;
+            Assert.That(plunge.x, Is.InRange(-5.5f, 5.5f));
+            Assert.That(plunge.z, Is.InRange(69f, 79f));
+
+            // Trial 3: Forgotten Village Central Plaza (X 3..23, Z 120..152), seals spaced 6.5 m apart.
             Vector3 sealA = ExpandedMechanicsTrialsState.EchoSealAPosition;
             Vector3 sealB = ExpandedMechanicsTrialsState.EchoSealBPosition;
             Vector3 spring = ExpandedMechanicsTrialsState.EchoSpringPosition;
-            Assert.That(sealA.x, Is.InRange(11.1f, 14.9f));
-            Assert.That(sealB.x, Is.InRange(11.1f, 14.9f));
-            Assert.That(spring.x, Is.InRange(11.1f, 14.9f));
+            Assert.That(sealA.x, Is.InRange(7f, 19f));
+            Assert.That(sealB.x, Is.InRange(7f, 19f));
+            Assert.That(spring.x, Is.InRange(7f, 19f));
             Assert.That(ExpandedMechanicsTrialsState.EchoSealSpacing, Is.EqualTo(6.5f).Within(0.05f));
 
-            // Trial 4: Mill Court checkpoint approach (Z 194..197).
+            // Trial 4: Orchard Entry Plaza (X 9..17, Z 152..162).
             Vector3 shrine = ExpandedMechanicsTrialsState.FlaskShrinePosition;
-            Assert.That(shrine.x, Is.InRange(11.1f, 14.9f));
-            Assert.That(shrine.z, Is.InRange(194f, 197f));
+            Assert.That(shrine.x, Is.InRange(9.5f, 16.5f));
+            Assert.That(shrine.z, Is.InRange(153f, 161f));
         }
 
         [Test]
@@ -196,7 +209,43 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void AllFourTrialsCompleted_AwardsExactTotalExpWithoutDoubleCounting()
+        public void DodgeAttackBells_RequiresDodgeAttackOnSecondBell_AndAwardsExpOnce()
+        {
+            var state = new ExpandedMechanicsTrialsState();
+
+            Assert.That(state.RegisterDodgeBellHit(0, isDodgeAttack: false).Kind, Is.EqualTo(DodgeBellKind.FirstBellLit));
+            Assert.That(state.RegisterDodgeBellHit(1, isDodgeAttack: false).Kind, Is.EqualTo(DodgeBellKind.NeedDodgeAttack));
+            Assert.That(state.IsCompleted(TrialKind.DodgeAttackBells), Is.False);
+
+            DodgeBellOutcome complete = state.RegisterDodgeBellHit(0, isDodgeAttack: true);
+            Assert.That(complete.Kind, Is.EqualTo(DodgeBellKind.ComboCompleted));
+            Assert.That(complete.ExpAwarded, Is.EqualTo(ExpandedMechanicsTrialsState.DodgeBellExpReward));
+            Assert.That(state.IsCompleted(TrialKind.DodgeAttackBells), Is.True);
+
+            Assert.That(state.RegisterDodgeBellHit(1, isDodgeAttack: true).Kind, Is.EqualTo(DodgeBellKind.AlreadyCompleted));
+            Assert.That(state.TotalExpAwarded, Is.EqualTo(ExpandedMechanicsTrialsState.DodgeBellExpReward));
+        }
+
+        [Test]
+        public void PlungingSmashSeal_RejectsGroundedHits_AndShattersOnAerialHeavy()
+        {
+            var state = new ExpandedMechanicsTrialsState();
+
+            Assert.That(state.RegisterPlungeSealHit(isPlungingSmash: false).Kind, Is.EqualTo(PlungeSealKind.WrongAttack));
+            Assert.That(state.PlungeWrongHits, Is.EqualTo(1));
+            Assert.That(state.IsCompleted(TrialKind.PlungingSmashSeal), Is.False);
+
+            PlungeSealOutcome shatter = state.RegisterPlungeSealHit(isPlungingSmash: true);
+            Assert.That(shatter.Kind, Is.EqualTo(PlungeSealKind.Shattered));
+            Assert.That(shatter.ExpAwarded, Is.EqualTo(ExpandedMechanicsTrialsState.PlungeSealExpReward));
+            Assert.That(state.IsCompleted(TrialKind.PlungingSmashSeal), Is.True);
+
+            Assert.That(state.RegisterPlungeSealHit(isPlungingSmash: true).Kind, Is.EqualTo(PlungeSealKind.AlreadyBroken));
+            Assert.That(state.TotalExpAwarded, Is.EqualTo(ExpandedMechanicsTrialsState.PlungeSealExpReward));
+        }
+
+        [Test]
+        public void AllSixTrialsCompleted_AwardsExactTotalExpWithoutDoubleCounting()
         {
             var state = new ExpandedMechanicsTrialsState();
 
@@ -206,6 +255,9 @@ namespace Echo.Tests.EditMode
             state.RegisterSealHit(0, isEcho: true, attackerIndex: 0);
             state.RegisterSealHit(1, isEcho: false, attackerIndex: 0);
             state.RegisterShrineClaim(anyKeyboard: true, anyGamepad: false);
+            state.RegisterDodgeBellHit(0, isDodgeAttack: false);
+            state.RegisterDodgeBellHit(1, isDodgeAttack: true);
+            state.RegisterPlungeSealHit(isPlungingSmash: true);
 
             Assert.That(state.CompletedCount, Is.EqualTo(ExpandedMechanicsTrialsState.TrialCount));
             Assert.That(state.AllCompleted, Is.True);
@@ -216,6 +268,8 @@ namespace Echo.Tests.EditMode
             state.RegisterWardHit(isHeavy: true, chargeLevel: 2);
             state.RegisterSealHit(0, isEcho: true, attackerIndex: 0);
             state.RegisterShrineClaim(anyKeyboard: true, anyGamepad: false);
+            state.RegisterDodgeBellHit(0, isDodgeAttack: true);
+            state.RegisterPlungeSealHit(isPlungingSmash: true);
             Assert.That(state.TotalExpAwarded, Is.EqualTo(ExpandedMechanicsTrialsState.MaxTotalExpReward));
         }
     }

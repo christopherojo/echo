@@ -41,6 +41,7 @@ namespace Echo.World
 
         void Awake()
         {
+            InteriorReveal[] reveals = FindObjectsByType<InteriorReveal>(FindObjectsSortMode.None);
             foreach (Transform root in _sceneryRoots)
             {
                 if (root == null)
@@ -50,12 +51,25 @@ namespace Echo.World
 
                 foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
                 {
-                    if (renderer is MeshRenderer && renderer.bounds.size.y >= _minHeight)
+                    if (renderer is MeshRenderer && renderer.bounds.size.y >= _minHeight && !IsManagedBySemiTransparentReveal(reveals, renderer))
                     {
                         _candidates.Add(renderer);
                     }
                 }
             }
+        }
+
+        static bool IsManagedBySemiTransparentReveal(InteriorReveal[] reveals, Renderer renderer)
+        {
+            for (int i = 0; i < reveals.Length; i++)
+            {
+                if (reveals[i] != null && reveals[i].ManagesSemiTransparentRenderer(renderer))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         void LateUpdate()

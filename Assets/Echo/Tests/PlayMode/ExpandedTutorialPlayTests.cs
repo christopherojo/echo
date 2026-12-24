@@ -66,7 +66,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Awakening_SpawnsAllFourTrialsCleanly_WithZeroSolidBlockers()
+        public IEnumerator Awakening_SpawnsAllSixTrialsAndHealStationCleanly_WithZeroSolidBlockers()
         {
             yield return LoadAwakening();
 
@@ -75,6 +75,9 @@ namespace Echo.Tests.PlayMode
             Assert.That(_trials.GuardBreakStationRoot, Is.Not.Null);
             Assert.That(_trials.EchoHarmonyStationRoot, Is.Not.Null);
             Assert.That(_trials.FlaskShrineStationRoot, Is.Not.Null);
+            Assert.That(_trials.DodgeBellStationRoot, Is.Not.Null);
+            Assert.That(_trials.PlungeSealStationRoot, Is.Not.Null);
+            Assert.That(_trials.HealStationRoot, Is.Not.Null);
             Assert.That(_trials.Caption, Is.Not.Null);
             Assert.That(_trials.Caption.name, Is.EqualTo(ExpandedMechanicsTrials.CaptionObjectName));
 
@@ -88,6 +91,9 @@ namespace Echo.Tests.PlayMode
             Assert.That(_trials.GuardBreakWardTarget, Is.Not.Null);
             Assert.That(_trials.EchoSealTarget(0), Is.Not.Null);
             Assert.That(_trials.EchoSealTarget(1), Is.Not.Null);
+            Assert.That(_trials.DodgeBellTargetAt(0), Is.Not.Null);
+            Assert.That(_trials.DodgeBellTargetAt(1), Is.Not.Null);
+            Assert.That(_trials.PlungeSealTargetHit, Is.Not.Null);
         }
 
         [UnityTest]
@@ -201,6 +207,28 @@ namespace Echo.Tests.PlayMode
 
             // Wait briefly for the spawned FlaskPickup crystal to magnetize to the player and grant +1 Flask.
             yield return WaitUntil(() => _player.Flask.Charges >= 2, 3f, "Player collected the Echo Flask Shrine crystal.");
+        }
+
+        [UnityTest]
+        public IEnumerator Trial5_DodgeAttackBells_AndTrial6_PlungingSmash_CompleteWithExp()
+        {
+            yield return LoadAwakening();
+
+            // Trial 5: Hit Bell 0 -> Dodge-Attack Bell 1
+            int expBefore = JourneyProgression.Current.TotalMemoryEarned;
+            _trials.DodgeBellTargetAt(0).ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0.06f, attackerIndex: 0));
+            Assert.That(_trials.State.IsCompleted(TrialKind.DodgeAttackBells), Is.False);
+            _trials.DodgeBellTargetAt(1).ReceiveHit(new HitInfo(16f, AttackKind.Dash, -1, Vector3.right, 0.06f, attackerIndex: 0));
+            Assert.That(_trials.State.IsCompleted(TrialKind.DodgeAttackBells), Is.True);
+            Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(ExpandedMechanicsTrialsState.DodgeBellExpReward));
+
+            // Trial 6: Plunging Smash Floor Seal rejects grounded hit, shatters on AerialHeavy!
+            expBefore = JourneyProgression.Current.TotalMemoryEarned;
+            _trials.PlungeSealTargetHit.ReceiveHit(new HitInfo(12f, AttackKind.Light, 0, Vector3.forward, 0.06f, attackerIndex: 0));
+            Assert.That(_trials.State.IsCompleted(TrialKind.PlungingSmashSeal), Is.False);
+            _trials.PlungeSealTargetHit.ReceiveHit(new HitInfo(30f, AttackKind.AerialHeavy, -1, Vector3.down, 0.12f, attackerIndex: 0));
+            Assert.That(_trials.State.IsCompleted(TrialKind.PlungingSmashSeal), Is.True);
+            Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(ExpandedMechanicsTrialsState.PlungeSealExpReward));
         }
     }
 }

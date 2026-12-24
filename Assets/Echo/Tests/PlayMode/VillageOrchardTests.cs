@@ -134,23 +134,35 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Cottage_OptionalEntry_FadesTheRoof_AndTheStreetBypassesIt()
+        public IEnumerator Cottage_OptionalEntry_FadesSmoothSemiTransparent_AndMultipleHousesEnterable()
         {
             yield return Load();
-            var reveal = Object.FindAnyObjectByType<InteriorReveal>();
-            Assert.That(reveal, Is.Not.Null);
+            InteriorReveal[] reveals = Object.FindObjectsByType<InteriorReveal>(FindObjectsSortMode.None);
+            Assert.That(reveals.Length, Is.GreaterThanOrEqualTo(5), "PT-16: All five open-door village houses have InteriorReveal.");
+            InteriorReveal cottageReveal = reveals.First(r => r.name.Contains("Open Cottage"));
+            Assert.That(cottageReveal.UsesSemiTransparentFade, Is.True, "PT-16: Village houses fade smoothly semi-transparent, never popping.");
 
             Teleport(_player, new Vector3(16f, 0f, 137f));
             yield return null;
-            yield return Walk(Vector2.right, () => Position.x > 20f, 3f, "Through the blue arch");
-            Assert.That(reveal.AnyoneInside, Is.True);
+            yield return Walk(Vector2.right, () => Position.x > 20f, 3f, "Through the blue arch into Open Cottage");
+            Assert.That(cottageReveal.AnyoneInside, Is.True);
+            yield return WaitUntil(() => cottageReveal.CurrentAlpha < 0.35f, 2f, "Roof/walls smoothly faded semi-transparent.");
+
             Renderer roof = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)
                 .First(r => r.name.StartsWith("FV_Roof") && r.bounds.center.x > 18f && Mathf.Abs(r.bounds.center.z - 137f) < 3f);
-            Assert.That(roof.shadowCastingMode, Is.EqualTo(ShadowCastingMode.ShadowsOnly), "The roof fades while someone is inside.");
+            Assert.That(roof.shadowCastingMode, Is.Not.EqualTo(ShadowCastingMode.ShadowsOnly), "Never abrupt ShadowsOnly vanishing.");
 
             yield return Walk(Vector2.left, () => Position.x < 17.5f, 3f, "And back out");
-            Assert.That(reveal.AnyoneInside, Is.False);
-            Assert.That(roof.shadowCastingMode, Is.Not.EqualTo(ShadowCastingMode.ShadowsOnly));
+            Assert.That(cottageReveal.AnyoneInside, Is.False);
+            yield return WaitUntil(() => cottageReveal.CurrentAlpha > 0.95f, 2f, "Roof/walls smoothly restored opaque.");
+
+            // PT-16: Newly opened House East 145 is also enterable with smooth semi-transparent reveal!
+            InteriorReveal east145 = reveals.First(r => r.name.Contains("House East 145"));
+            Teleport(_player, new Vector3(16f, 0f, 145f));
+            yield return null;
+            yield return Walk(Vector2.right, () => Position.x > 20f, 3f, "Through the doorway into House East 145");
+            Assert.That(east145.AnyoneInside, Is.True);
+            yield return WaitUntil(() => east145.CurrentAlpha < 0.35f, 2f, "House East 145 smoothly faded semi-transparent.");
 
             // Never required: the street leads straight on to the pear gate.
             Teleport(_player, new Vector3(13f, 0f, 124f));
