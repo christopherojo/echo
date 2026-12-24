@@ -30,6 +30,7 @@ namespace Echo.UI
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
             _cover.enabled = !Echo.World.StageTravel.IsTravelling;
+            LowHealthVignette.Attach(transform);
         }
 
         void Update()
