@@ -32,6 +32,7 @@ Material:
     - _Gloom: 1
     - _Haze: 1
     - _OutlineWidth: 0.005
+    - _RimStrength: 0.08
     - _ShadowTint: 0.62
     - _Threshold: 0.25
     - _UseShade: 1
@@ -39,6 +40,7 @@ Material:
     - _Albedo: {r: 1, g: 1, b: 1, a: 1}
     - _FlashColor: {r: 1, g: 1, b: 1, a: 0}
     - _OutlineColor: {r: 0.059999965, g: 0.049999982, b: 0.06999998, a: 1}
+    - _RimColor: {r: 0.88, g: 0.84, b: 1, a: 1}
     - _ShadowHue: {r: 0.9, g: 0.84, b: 1.05, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

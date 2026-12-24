@@ -251,6 +251,12 @@ MonoBehaviour:
   _debrisMaterial: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _claws: []
   _attackZoneMaterial: {fileID: 0}
+  _shade: {fileID: 0}
+  _hook: {fileID: 0}
+  _link: {fileID: 0}
+  _linkMaterial: {fileID: 0}
+  _molten: {fileID: 0}
+  _moltenGlow: {fileID: 0}
   _shardPrefab: {fileID: 0}
 --- !u!1 &8911471650246199128
 GameObject:
