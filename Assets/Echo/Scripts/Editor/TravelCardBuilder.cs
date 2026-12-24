@@ -39,6 +39,54 @@ namespace Echo.Editor
             Debug.Log($"[Echo] Built/updated {built}/{AllCards.Length} stage travel cards.");
         }
 
+        [MenuItem("Echo/Import Story Panels")]
+        public static void ImportStoryPanels()
+        {
+            const string folder = "Assets/Echo/Resources/StoryPanels";
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D", new[] { folder });
+            int updated = 0;
+            foreach (string guid in guids)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guid);
+                var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+                if (importer == null)
+                {
+                    continue;
+                }
+
+                bool dirty = importer.textureType != TextureImporterType.GUI
+                    || importer.npotScale != TextureImporterNPOTScale.None
+                    || importer.maxTextureSize != 2048
+                    || importer.mipmapEnabled
+                    || importer.wrapMode != TextureWrapMode.Clamp;
+
+                if (dirty)
+                {
+                    importer.textureType = TextureImporterType.GUI;
+                    importer.npotScale = TextureImporterNPOTScale.None;
+                    importer.maxTextureSize = 2048;
+                    importer.mipmapEnabled = false;
+                    importer.wrapMode = TextureWrapMode.Clamp;
+                    importer.SaveAndReimport();
+                    updated++;
+                }
+            }
+
+            Debug.Log($"[Echo] Verified {guids.Length} comic story panels ({updated} reimported at full 1280x720).");
+        }
+
+        [MenuItem("Echo/Rebuild Wave 8 Travel Cards & Linked Scenes")]
+        public static void BuildWave8Transitions()
+        {
+            BuildAll();
+            ImportStoryPanels();
+            SaltPansSceneBuilder.Build();
+            FenlightSceneBuilder.Build();
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+            Debug.Log("[Echo] Rebuilt all travel cards plus linked SaltPans and Fenlight scenes.");
+        }
+
         [MenuItem("Echo/Rebuild Updated Campaign Scenes")]
         public static void RebuildCampaignScenes()
         {

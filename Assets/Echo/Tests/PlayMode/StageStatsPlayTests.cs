@@ -80,7 +80,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator EndOfBuildExit_ShowsSummaryPanelWithoutBlockingMovement()
         {
             _keyboard = InputSystem.AddDevice<Keyboard>();
-            yield return SceneManager.LoadSceneAsync(SceneNames.SaltPans, LoadSceneMode.Single);
+            yield return SceneManager.LoadSceneAsync(SceneNames.Greenwood, LoadSceneMode.Single);
             yield return null;
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             StageExit exit = Object.FindAnyObjectByType<StageExit>();
