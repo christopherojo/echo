@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Echo.Audio
 {
     /// <summary>
-    /// Strongly typed catalog of all 91 imported Echo WAV cues (83 SFX/ambient/UI + 8 stereo music tracks), stored at
+    /// Strongly typed catalog of all 97 imported Echo WAV cues (84 SFX/ambient/UI + 5 biome ambience beds + 8 stereo music tracks), stored at
     /// <c>Assets/Echo/Resources/AudioLibrary.asset</c> so gameplay scenes can load it on demand without re-serializing
     /// every scene file.
     /// </summary>
@@ -12,7 +12,7 @@ namespace Echo.Audio
     public sealed class AudioLibrary : ScriptableObject
     {
         public const string ResourcePath = "AudioLibrary";
-        public const int ExpectedClipCount = 91;
+        public const int ExpectedClipCount = 97;
 
         static AudioLibrary _cached;
         static bool _triedLoad;
@@ -213,6 +213,22 @@ namespace Echo.Audio
         [Tooltip("Soft descending muted cello-wood / stone drop tone on menu back.")]
         public AudioClip MenuBack;
 
+        [Header("Living Biome Ambience")]
+        [Tooltip("Stereo 16 s seamless meadow breeze, rustling leaves, and subtle distant birdsong (Awakening, Greenwood).")]
+        public AudioClip AmbienceMeadowWind;
+        [Tooltip("Stereo 16 s seamless rhythmic ocean swells, salty breeze, and distant surf hiss (WarFront, SaltPans, TideLock).")]
+        public AudioClip AmbienceCoastSurf;
+        [Tooltip("Stereo 16 s seamless crisp high-altitude wind gusts and crystalline snow shimmer (Highmarch, BuriedPass).")]
+        public AudioClip AmbienceAlpineWind;
+        [Tooltip("Stereo 16 s seamless distant kiln furnace rumble, warm updrafts, and crackling embers (Ashforge).")]
+        public AudioClip AmbienceForgeEmbers;
+        [Tooltip("Stereo 16 s seamless calm lapping dark water, soft night breeze, and sparse dusk crickets (Fenlight).")]
+        public AudioClip AmbienceMarshNight;
+
+        [Header("Low-HP Tension")]
+        [Tooltip("Warm, muffled, non-fatiguing double-thump lub-dub heartbeat cue (~0.85 s) for critical low-HP tension.")]
+        public AudioClip SfxHeartbeat;
+
         [Header("Biome & Boss Music")]
         [Tooltip("Stereo looping dedicated Echo Title Screen theme — intimate harp, felt piano (Echo motif), choir, and night wind (D minor).")]
         public AudioClip MusicTitle;
@@ -282,6 +298,16 @@ namespace Echo.Audio
             _ => null,
         };
 
+        public AudioClip BiomeAmbienceClip(BiomeAmbienceKind kind) => kind switch
+        {
+            BiomeAmbienceKind.MeadowWind => AmbienceMeadowWind,
+            BiomeAmbienceKind.CoastSurf => AmbienceCoastSurf,
+            BiomeAmbienceKind.AlpineWind => AmbienceAlpineWind,
+            BiomeAmbienceKind.ForgeEmbers => AmbienceForgeEmbers,
+            BiomeAmbienceKind.MarshNight => AmbienceMarshNight,
+            _ => null,
+        };
+
         public AudioClip MusicClip(MusicTrack track) => track switch
         {
             MusicTrack.Menu => MusicTitle,
@@ -295,7 +321,7 @@ namespace Echo.Audio
             _ => null,
         };
 
-        /// <summary>Enumerates all 91 strongly typed clip fields for validation and tests.</summary>
+        /// <summary>Enumerates all 97 strongly typed clip fields for validation and tests.</summary>
         public IEnumerable<(string Name, AudioClip Clip)> AllEntries()
         {
             // Combat (33)
@@ -396,6 +422,14 @@ namespace Echo.Audio
             yield return (nameof(MusicCoast), MusicCoast);
             yield return (nameof(MusicDusk), MusicDusk);
             yield return (nameof(MusicBoss), MusicBoss);
+
+            // Living Biome Ambience (5) & Low-HP Heartbeat (1)
+            yield return (nameof(AmbienceMeadowWind), AmbienceMeadowWind);
+            yield return (nameof(AmbienceCoastSurf), AmbienceCoastSurf);
+            yield return (nameof(AmbienceAlpineWind), AmbienceAlpineWind);
+            yield return (nameof(AmbienceForgeEmbers), AmbienceForgeEmbers);
+            yield return (nameof(AmbienceMarshNight), AmbienceMarshNight);
+            yield return (nameof(SfxHeartbeat), SfxHeartbeat);
         }
     }
 }

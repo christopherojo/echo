@@ -15,6 +15,7 @@ namespace Echo.Audio
         AudioSource _fromSource;
         AudioSource _toSource;
         AudioSource _gullSource;
+        bool _supersededByBiomeBed;
 
         public AmbienceState State => _state;
 
@@ -101,9 +102,15 @@ namespace Echo.Audio
             ApplyVolumes();
         }
 
+        internal void SetSuperseded(bool superseded)
+        {
+            _supersededByBiomeBed = superseded;
+            ApplyVolumes();
+        }
+
         void ApplyVolumes()
         {
-            float sfx = SoundPlayer.SfxVolume;
+            float sfx = _supersededByBiomeBed ? 0f : SoundPlayer.SfxVolume;
             if (_fromSource != null)
             {
                 _fromSource.volume = _state.FromVolume * sfx;

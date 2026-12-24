@@ -95,6 +95,12 @@ MonoBehaviour:
   MenuFocus: {fileID: 8300000, guid: cf9d5cfcdd3fec64f85ed783e8f1b071, type: 3}
   MenuConfirm: {fileID: 8300000, guid: 3b55cfa7287f3ec44a637f4015fd605a, type: 3}
   MenuBack: {fileID: 8300000, guid: fd53a63ae34350c499b35ba3c96c690b, type: 3}
+  AmbienceMeadowWind: {fileID: 8300000, guid: a241cf4a901d56143844247f0c06e9b6, type: 3}
+  AmbienceCoastSurf: {fileID: 8300000, guid: aa0888e25e6e7b9429ca5ee1d1639fb8, type: 3}
+  AmbienceAlpineWind: {fileID: 8300000, guid: 27d7d31bd31467347b53cfd6cef4e9ca, type: 3}
+  AmbienceForgeEmbers: {fileID: 8300000, guid: 70304038beb21fe4e9d9066d4279fd7f, type: 3}
+  AmbienceMarshNight: {fileID: 8300000, guid: be1fdccbc1201ed4482221ef1225e82c, type: 3}
+  SfxHeartbeat: {fileID: 8300000, guid: ec2342ebcb81b23419009965d90b6090, type: 3}
   MusicTitle: {fileID: 8300000, guid: d6faccd74d4f9be4cb7d4f7e9e1676ef, type: 3}
   MusicAwakening: {fileID: 8300000, guid: a874d0c6b02a1884e9efbb4ea2f89dcd, type: 3}
   MusicSnow: {fileID: 8300000, guid: c0a0dc9b6d4b21e41ba484f5482bc5fa, type: 3}

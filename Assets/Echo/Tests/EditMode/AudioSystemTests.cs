@@ -306,7 +306,11 @@ namespace Echo.Tests.EditMode
             Assert.That(byResource, Is.SameAs(byPath), "Resources.Load must resolve the same AudioLibrary asset.");
 
             var seenClips = new HashSet<AudioClip>();
-            var stereoBeds = new HashSet<string> { "Harbour", "HighWind", "UnderSalt", "ReturnHarbour" };
+            var stereoBeds = new HashSet<string>
+            {
+                "Harbour", "HighWind", "UnderSalt", "ReturnHarbour",
+                "AmbienceMeadowWind", "AmbienceCoastSurf", "AmbienceAlpineWind", "AmbienceForgeEmbers", "AmbienceMarshNight",
+            };
             var musicTracks = new HashSet<string>
             {
                 "MusicTitle", "MusicAwakening", "MusicSnow", "MusicFire", "MusicGrass", "MusicCoast", "MusicDusk", "MusicBoss"
