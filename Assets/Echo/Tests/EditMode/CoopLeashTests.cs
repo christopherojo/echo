@@ -87,5 +87,35 @@ namespace Echo.Tests.EditMode
             Assert.That(result.y, Is.EqualTo(0.3f));
             Assert.That(result.x, Is.EqualTo(0f).Within(1e-5f));
         }
+
+        [Test]
+        public void AirborneJump_InsideHardStop_IsNotStalledMidAir()
+        {
+            var delta = new Vector3(0.4f, 0.2f, 0f);
+            Vector3 result = CoopLeash.Constrain(new Vector3(25f, 1f, 0f), delta, OtherAtOrigin, 18f, 28f, grounded: false);
+
+            Assert.That(result, Is.EqualTo(delta), "A jump inside hardStop must keep its arc so nobody drops off a ledge.");
+        }
+
+        [Test]
+        public void Airborne_FarPastHardStop_StillCapsRunawayEscape_WithoutPullingBack()
+        {
+            var delta = new Vector3(0.5f, -0.2f, 0f);
+            Vector3 result = CoopLeash.Constrain(new Vector3(32f, 1f, 0f), delta, OtherAtOrigin, 18f, 28f, grounded: false);
+
+            Assert.That(result.x, Is.EqualTo(0f).Within(1e-5f), "No outward escape past airborne allowance.");
+            Assert.That(result.y, Is.EqualTo(-0.2f), "Gravity is never held in the air.");
+        }
+
+        [Test]
+        public void PartyConfig_UsesSoftLimitThatFitsWidePuzzlesAndReadableCamera()
+        {
+            var party = UnityEditor.AssetDatabase.LoadAssetAtPath<Echo.Session.PartyConfig>("Assets/Echo/Config/Party.asset");
+            Assert.That(party, Is.Not.Null);
+            Assert.That(party.SeparationLimit, Is.EqualTo(Echo.Session.SeparationLimit.Soft));
+            Assert.That(party.SoftSeparationStart, Is.GreaterThanOrEqualTo(17.5f), "Must not slow Twin Bells, Winch, Valves or Slag field.");
+            Assert.That(party.SoftSeparationStop, Is.GreaterThanOrEqualTo(27f), "Must allow Greenwood's 26.6 m river levers.");
+            Assert.That(party.CameraFarthestDistance, Is.LessThanOrEqualTo(40f), "Camera must not zoom out to 58 m.");
+        }
     }
 }

@@ -21,13 +21,13 @@ namespace Echo.Session
     {
         [Header("Separation")]
         [Tooltip("Free: players move anywhere (off-screen bubble). Soft: increasing drag past the start distance. Hard: wall at the start distance.")]
-        public SeparationLimit SeparationLimit = SeparationLimit.Free;
+        public SeparationLimit SeparationLimit = SeparationLimit.Soft;
 
         [Tooltip("Soft: distance (m) where moving apart starts to slow. Hard: the maximum distance.")]
         [Min(1f)] public float SoftSeparationStart = 18f;
 
         [Tooltip("Soft only: distance (m) where moving apart stops completely.")]
-        [Min(1f)] public float SoftSeparationStop = 30f;
+        [Min(1f)] public float SoftSeparationStop = 28f;
 
         [Header("Joining")]
         [Tooltip("How far to the side of player 1 a joining player appears (m).")]
@@ -38,10 +38,10 @@ namespace Echo.Session
         [Min(1f)] public float CameraClosestDistance = 16f;
 
         [Tooltip("Farthest the shared camera pulls back to keep every player in frame (m).")]
-        [Min(1f)] public float CameraFarthestDistance = 58f;
+        [Min(1f)] public float CameraFarthestDistance = 38f;
 
         [Tooltip("How much of the screen the players' bounding box should fill (1 = whole screen).")]
-        [Range(0.1f, 1.5f)] public float CameraFramingSize = 0.7f;
+        [Range(0.1f, 1.5f)] public float CameraFramingSize = 0.75f;
 
         [Tooltip("Radius each player contributes to camera framing (m).")]
         [Min(0f)] public float CameraFramingRadius = 1.5f;

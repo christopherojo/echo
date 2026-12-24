@@ -930,7 +930,8 @@ namespace Echo.Player
 
         Vector3 ApplyLeash(Vector3 delta)
         {
-            if (_party == null || _party.Count < 2 || _partyConfig == null || _partyConfig.SeparationLimit == SeparationLimit.Free)
+            if (_party == null || _party.Count < 2 || _partyConfig == null
+                || _partyConfig.SeparationLimit == SeparationLimit.Free || _life.IsStunned)
             {
                 return delta;
             }
@@ -938,7 +939,7 @@ namespace Echo.Player
             _otherPlayerPositions.Clear();
             for (int i = 0; i < _party.Count; i++)
             {
-                if (_party[i] != this && _party[i] != null)
+                if (_party[i] != this && _party[i] != null && !_party[i].IsDead)
                 {
                     _otherPlayerPositions.Add(_party[i].transform.position);
                 }
@@ -946,7 +947,7 @@ namespace Echo.Player
 
             float start = _partyConfig.SoftSeparationStart;
             float stop = _partyConfig.SeparationLimit == SeparationLimit.Soft ? _partyConfig.SoftSeparationStop : start;
-            return CoopLeash.Constrain(transform.position, delta, _otherPlayerPositions, start, stop);
+            return CoopLeash.Constrain(transform.position, delta, _otherPlayerPositions, start, stop, grounded: IsGrounded);
         }
 
         void FaceExactly(Vector2 direction)
