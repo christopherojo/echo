@@ -8,6 +8,7 @@ using Echo.Menus;
 using Echo.Progression;
 using Echo.Session;
 using Echo.UI;
+using Echo.Vfx;
 using UnityEngine;
 
 namespace Echo.Player
@@ -93,6 +94,7 @@ namespace Echo.Player
         readonly VariantPicker _stepPicker = new VariantPicker();
         float _stepTimer = 0.22f;
         DustCloud _dust;
+        ReviveRingVfx _reviveRing;
         bool _wasGrounded;
 
         /// <summary>Monotonic count of non-ignored hits taken by this player (used to interrupt partner revives).</summary>
@@ -106,6 +108,9 @@ namespace Echo.Player
         /// <summary>The attack in progress; None when not attacking.</summary>
         public AttackKind CurrentAttack => _combat != null ? _combat.Combo.Kind : AttackKind.None;
         public bool IsDead => _life.IsDead;
+        public bool IsDowned => _life != null && _life.IsDead && _life.WaitingForPartner;
+        public float ReviveRadius => _vitals != null ? _vitals.ReviveRadius : ReviveRingVfx.DefaultRadius;
+        public Material DebrisMaterial => _debrisMaterial;
         public bool IsStunned => _life.IsStunned;
 
         /// <summary>Knocked off their feet by a heavy blow.</summary>
@@ -229,6 +234,11 @@ namespace Echo.Player
             if (_debrisMaterial != null)
             {
                 _dust = new DustCloud(null, _debrisMaterial, DustColor, new Color(0.55f, 0.5f, 0.56f), 140);
+            }
+
+            if (!TryGetComponent(out _reviveRing))
+            {
+                _reviveRing = gameObject.AddComponent<ReviveRingVfx>();
             }
         }
 
@@ -1002,7 +1012,7 @@ namespace Echo.Player
             }
         }
 
-        bool HasLivingPartner()
+        public bool HasLivingPartner()
         {
             if (_party == null)
             {
@@ -1142,6 +1152,7 @@ namespace Echo.Player
             _down = 0f;
             UpdateVisual(0f);
             ApplyColor(Color);
+            _reviveRing?.OnRevived();
             FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "Revived!", new Color(0.35f, 1f, 0.65f));
         }
 
