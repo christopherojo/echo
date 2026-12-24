@@ -30,8 +30,12 @@ namespace Echo.Menus
             _canvas.transform.SetParent(transform, false);
 
             _stack = new MenuStack(cancelAtRoot: Close);
+            MenuPanel levels = LevelsPanel.Create(_canvas.transform, Background, _stack.Back);
+            MenuPanel testing = TestingPanel.Create(_canvas.transform, Background, () => _stack.Push(levels), _stack.Back, _joinManager);
             MenuPanel settings = SettingsPanel.Create(_canvas.transform, Background, _stack.Back);
             MenuPanel controls = ControlsPanel.Create(_canvas.transform, Background, _stack.Back);
+            levels.SetVisible(false);
+            testing.SetVisible(false);
             settings.SetVisible(false);
             controls.SetVisible(false);
 
@@ -40,6 +44,7 @@ namespace Echo.Menus
             _root.AddButton("Restart", () => LoadScene(SceneManager.GetActiveScene().name));
             _root.AddButton(SettingsPanel.Name, () => _stack.Push(settings));
             _root.AddButton(ControlsPanel.Name, () => _stack.Push(controls));
+            _root.AddButton(TestingPanel.Name, () => _stack.Push(testing));
             _root.AddButton("Quit to title", () => LoadScene(SceneNames.MainMenu));
             _root.SetVisible(false);
         }

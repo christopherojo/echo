@@ -73,6 +73,11 @@ namespace Echo.Echoes
                 return;
             }
 
+            if (Echo.Menus.TestingCheats.NoCooldown && Charges.Ready < Charges.Max)
+            {
+                Charges.Fill();
+            }
+
             EarnCharges();
             bool pressed = _player.InputSource.EchoPressedThisFrame;
             if (pressed && _recorder.Phase == EchoPhase.Idle && Charges.Ready == 0)

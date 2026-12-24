@@ -136,8 +136,8 @@ namespace Echo.Combat
             bool finisher = kind == AttackKind.Light && _combo.HitboxStepIndex == _config.Steps.Length - 1;
             Vector3 direction = transform.forward;
             direction.y = 0f;
-            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale * Mathf.Max(0.1f, DamageMultiplier), kind, _combo.HitboxStepIndex,
-                direction.normalized, hitStop, finisher, PlayerIndex, _combo.HitboxChargeLevel);
+            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale * Mathf.Max(0.1f, DamageMultiplier) * Echo.Menus.TestingCheats.EffectiveDamageDealtMultiplier,
+                kind, _combo.HitboxStepIndex, direction.normalized, hitStop, finisher, PlayerIndex, _combo.HitboxChargeLevel);
             _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
             _liveHitboxFrame = Time.frameCount;
             bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack);

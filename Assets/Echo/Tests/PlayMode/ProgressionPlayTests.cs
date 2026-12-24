@@ -92,28 +92,43 @@ namespace Echo.Tests.PlayMode
             var hud = Object.FindAnyObjectByType<ProgressionHud>();
             Assume.That(hud, Is.Not.Null);
 
-            // Trigger a shared level-up for both players.
+            // Trigger a shared level-up for both players: compact badges appear, drawers stay collapsed until toggled!
             JourneyProgression.Current.AddMemory(JourneyProgression.Current.MemoryForNextLevel);
             yield return null;
             Assert.That(hud.IsShowingOfferFor(0), Is.True);
             Assert.That(hud.IsShowingOfferFor(1), Is.True);
+            Assert.That(hud.IsDrawerOpenFor(0), Is.False, "Drawer starts collapsed so combat stays uncluttered.");
+            Assert.That(hud.IsDrawerOpenFor(1), Is.False);
 
-            // P1 picks via keyboard '1' while P2 is still free to move & has NOT picked yet.
+            // P1 toggles their side drawer open with Tab and picks via keyboard '1' without opening or blocking P2.
+            Press(_keyboard.tabKey);
+            yield return null;
+            Release(_keyboard.tabKey);
+            yield return null;
+            Assert.That(hud.IsDrawerOpenFor(0), Is.True, "P1 opened their side drawer with Tab.");
+            Assert.That(hud.IsDrawerOpenFor(1), Is.False, "P2's side remains untouched.");
+
             Press(_keyboard.digit1Key);
             yield return null;
             Release(_keyboard.digit1Key);
             yield return null;
 
             Assert.That(JourneyProgression.Current.UpgradesFor(0).TotalPicked, Is.EqualTo(1), "P1 picked via keyboard 1.");
-            Assert.That(hud.IsShowingOfferFor(0), Is.False, "P1 strip closed after picking.");
-            Assert.That(hud.IsShowingOfferFor(1), Is.True, "P2 strip stays open until P2 decides.");
+            Assert.That(hud.IsShowingOfferFor(0), Is.False, "P1 badge & drawer closed after picking.");
+            Assert.That(hud.IsShowingOfferFor(1), Is.True, "P2 badge stays available until P2 decides.");
 
-            // P2 can walk freely even while their upgrade strip is open!
+            // P2 can walk freely even while opening their own drawer!
+            Press(_gamepad.dpad.down);
+            yield return null;
+            Release(_gamepad.dpad.down);
+            yield return null;
+            Assert.That(hud.IsDrawerOpenFor(1), Is.True, "P2 opened their side drawer with D-pad Down.");
+
             Vector3 p2Start = p2.transform.position;
             Set(_gamepad.leftStick, Vector2.up);
             yield return new WaitForSeconds(0.25f);
             Set(_gamepad.leftStick, Vector2.zero);
-            Assert.That(Vector3.Distance(p2.transform.position, p2Start), Is.GreaterThan(0.3f), "Upgrade strip never pauses or blocks movement.");
+            Assert.That(Vector3.Distance(p2.transform.position, p2Start), Is.GreaterThan(0.3f), "Upgrade drawer never pauses or blocks movement.");
 
             // P2 picks via gamepad D-pad Up (option 1).
             Press(_gamepad.dpad.up);

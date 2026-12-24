@@ -80,11 +80,17 @@ namespace Echo.Enemies
             }
         }
 
-        /// <summary>The speed up or down that brings a flyer to the height of what it is after.</summary>
+        /// <summary>
+        /// The speed up or down that keeps a flyer hovering at a steady height above the ground/lure,
+        /// anchoring to the target's grounded surface rather than rising into the sky whenever a player jumps.
+        /// </summary>
         float Climb(float dt)
         {
             _level ??= transform.position.y;
-            float want = _luring && Lure != null ? Lure.Position.y - UnderLure : _target != null ? _target.transform.position.y : _level.Value;
+            float targetFloor = _target != null
+                ? (_target.IsGrounded ? _target.transform.position.y : _target.LastSafeGround.y)
+                : _level.Value;
+            float want = _luring && Lure != null ? Lure.Position.y - UnderLure : targetFloor;
             want += Drops ? ((MeleeEnemyConfig)_config).HoverHeight : 0f;
             return Mathf.Clamp((want - transform.position.y) / Mathf.Max(dt, 1e-4f), -ClimbSpeed, ClimbSpeed);
         }

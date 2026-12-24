@@ -18,13 +18,20 @@ namespace Echo.Menus
             MenuUi.Stretch((RectTransform)root.transform, 0f);
             Root = root;
 
+            string artKey = ResolveBackdropKey(name);
+            if (!string.IsNullOrEmpty(artKey))
+            {
+                MenuBackdrop.Attach(root.transform, artKey, name == "Title" ? "Title Splash Art" : $"{name} Backdrop");
+                image.color = MenuUi.DeepNight;
+            }
+
             var column = new GameObject("Column", typeof(RectTransform));
             column.transform.SetParent(root.transform, false);
             var rect = (RectTransform)column.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(MenuUi.ColumnWidth, 0f);
+            rect.sizeDelta = new Vector2(name == LevelsPanel.Name ? 780f : MenuUi.ColumnWidth, 0f);
             var layout = column.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 12f;
+            layout.spacing = 10f;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
@@ -34,8 +41,26 @@ namespace Echo.Menus
             Column = column.transform;
 
             Name = name;
-            TitleText = MenuUi.CreateText(Column, "Title", title, 64, TextAnchor.MiddleCenter, 110f);
-            TitleText.fontStyle = FontStyle.Bold;
+            TitleText = MenuUi.CreateText(Column, "Title", title, 64, TextAnchor.MiddleCenter, 104f);
+            TitleText.fontStyle = FontStyle.Normal;
+            TitleText.color = MenuUi.IvoryText;
+        }
+
+        static string ResolveBackdropKey(string panelName)
+        {
+            switch (panelName)
+            {
+                case "Title":
+                case "Levels":
+                case "Paused":
+                case "Settings":
+                case "Controls":
+                    return panelName;
+                case "Testing":
+                    return "Settings";
+                default:
+                    return null;
+            }
         }
 
         public string Name { get; }

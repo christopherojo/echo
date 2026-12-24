@@ -155,11 +155,15 @@ namespace Echo.Enemies
             _alert = alert;
             if (pendingArrival && !IsDead)
             {
-                // Settle onto the floor once before hiding so position matches standing guards from frame 0.
-                if (_characterController != null && _characterController.enabled)
+                // Settle grounded enemies onto the floor once before hiding so position matches standing guards from frame 0.
+                if (!Flies && _characterController != null && _characterController.enabled)
                 {
                     Physics.SyncTransforms();
                     _characterController.Move(new Vector3(0f, -0.35f, 0f));
+                }
+
+                if (_characterController != null)
+                {
                     _characterController.enabled = false;
                 }
 

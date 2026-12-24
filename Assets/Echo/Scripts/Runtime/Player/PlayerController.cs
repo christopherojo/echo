@@ -288,10 +288,19 @@ namespace Echo.Player
                 return;
             }
 
+            // Testing cheat: invincibility or 0% damage taken ignores incoming hits cleanly.
+            float damageScale = TestingCheats.EffectiveDamageTakenMultiplier;
+            if (damageScale <= 0f)
+            {
+                return;
+            }
+
+            float scaledDamage = hit.Damage * damageScale;
+
             // Only a hit taken while committed (attacking, or recovering from a parry) staggers; a heavy blow always throws, a hook always drags.
             bool committed = hit.Drags || IsAttacking || _parry.Phase == ParryPhase.Recovering;
             float beforeHealth = _life.Health.Current;
-            HitResult result = _life.TakeHit(hit.Damage, committed, hit.Throws);
+            HitResult result = _life.TakeHit(scaledDamage, committed, hit.Throws);
             if (result == HitResult.Ignored)
             {
                 return;
@@ -325,7 +334,7 @@ namespace Echo.Player
 
             _flashTimer = _vitals.HitFlashDuration;
             ApplyColor(Color.white);
-            FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(hit.Damage)}", new Color(1f, 0.3f, 0.3f));
+            FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(scaledDamage)}", new Color(1f, 0.3f, 0.3f));
             if (result == HitResult.Killed)
             {
                 Die();
@@ -356,6 +365,11 @@ namespace Echo.Player
                 }
 
                 return;
+            }
+
+            if (TestingCheats.AutoFullHeal && _life.Health.Fraction < 1f)
+            {
+                _life.Health.Restore();
             }
 
             UpdateTint(deltaTime);
@@ -733,8 +747,9 @@ namespace Echo.Player
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(damage)}", new Color(1f, 0.3f, 0.3f));
             }
 
+            float effectiveDamage = damage * TestingCheats.EffectiveDamageTakenMultiplier;
             float beforeHealth = _life.Health.Current;
-            HitResult fallResult = _life.TakeFallDamage(damage);
+            HitResult fallResult = effectiveDamage > 0f ? _life.TakeFallDamage(effectiveDamage) : HitResult.Ignored;
             if (fallResult != HitResult.Ignored)
             {
                 StageStats.Current?.RecordDamageTaken(PlayerIndex, beforeHealth - _life.Health.Current, fallResult == HitResult.Killed);
@@ -793,6 +808,12 @@ namespace Echo.Player
 
         void UpdateDowned(float deltaTime)
         {
+            if (TestingCheats.InstantRespawn)
+            {
+                Respawn(forceCheckpoint: !HasLivingPartner());
+                return;
+            }
+
             bool autoReturn = SettingsService.Current.AutoReturnOnDown;
             bool hasLivingPartner = HasLivingPartner();
             if (!hasLivingPartner)
@@ -894,6 +915,28 @@ namespace Echo.Player
             }
 
             return best;
+        }
+
+        /// <summary>Testing helper: immediately revives a downed player in place at 100% health.</summary>
+        public void ForceReviveFull()
+        {
+            _wipeRespawnPending = false;
+            _reviver = null;
+            _characterController.enabled = true;
+            _life.Respawn();
+            _motor.Stop();
+            _combat?.Interrupt();
+            _parry.Cancel();
+            _knockback = Vector2.zero;
+            if (_visual != null)
+            {
+                _visual.localPosition = _visualRestPosition;
+            }
+
+            _tumble = 0f;
+            _down = 0f;
+            UpdateVisual(0f);
+            ApplyColor(Color);
         }
 
         void Revive()

@@ -5,15 +5,24 @@ using UnityEngine.UI;
 
 namespace Echo.Menus
 {
-    /// <summary>Builds the placeholder menu look in code: canvases, panels, buttons and option rows.</summary>
+    /// <summary>
+    /// Builds Echo's menu screens in code using the palette and typography of docs/gameplay/menus/:
+    /// deep midnight translucent strips (#091829c9), hairline warm-gold rules, warm cream ivory (#fff3d8) text,
+    /// and warm gold (#ffda97) selection highlights.
+    /// </summary>
     public static class MenuUi
     {
-        public static readonly Color ItemColor = new Color(0.16f, 0.18f, 0.22f, 0.95f);
-        public static readonly Color HighlightColor = new Color(0.28f, 0.42f, 0.56f, 1f);
-        public static readonly Color SelectedColor = new Color(0.2f, 0.6f, 0.85f, 1f);
+        public static readonly Color DeepNight = new Color(0.024f, 0.059f, 0.106f, 1f);
+        public static readonly Color ItemColor = new Color(0.035f, 0.094f, 0.161f, 0.79f);
+        public static readonly Color HighlightColor = new Color(0.141f, 0.204f, 0.275f, 0.92f);
+        public static readonly Color SelectedColor = new Color(0.165f, 0.235f, 0.318f, 0.95f);
+        public static readonly Color IvoryText = new Color(1f, 0.953f, 0.847f, 1f);
+        public static readonly Color GoldAccent = new Color(1f, 0.855f, 0.592f, 1f);
+        public static readonly Color SubtleRule = new Color(0.749f, 0.675f, 0.510f, 0.29f);
+        public static readonly Color ActiveRule = new Color(0.871f, 0.718f, 0.471f, 0.95f);
 
-        public const float ItemHeight = 56f;
-        public const float ColumnWidth = 720f;
+        public const float ItemHeight = 54f;
+        public const float ColumnWidth = 640f;
 
         static Font _font;
 
@@ -59,11 +68,14 @@ namespace Echo.Menus
             text.font = Font;
             text.fontSize = fontSize;
             text.alignment = alignment;
-            text.color = Color.white;
+            text.color = IvoryText;
             text.text = content;
             text.horizontalOverflow = HorizontalWrapMode.Wrap;
             text.verticalOverflow = VerticalWrapMode.Overflow;
             text.raycastTarget = false;
+            var shadow = text.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.008f, 0.02f, 0.045f, 0.85f);
+            shadow.effectDistance = new Vector2(0f, -2f);
             if (height > 0f)
             {
                 text.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
@@ -74,29 +86,31 @@ namespace Echo.Menus
 
         public static Button CreateButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick, bool selectOnHover = true)
         {
-            GameObject item = CreateItem(parent, label, selectOnHover);
+            GameObject item = CreateItem(parent, label, selectOnHover, out Image topRule, out Image bottomRule);
             var button = item.AddComponent<Button>();
             Style(button);
             button.onClick.AddListener(onClick);
-            Text text = CreateText(item.transform, "Label", label, 30, TextAnchor.MiddleCenter, 0f);
+            Text text = CreateText(item.transform, "Label", label, 28, TextAnchor.MiddleCenter, 0f);
             Stretch(text.rectTransform, 0f);
+            item.AddComponent<MenuItemVisual>().Bind(text, null, topRule, bottomRule);
             return button;
         }
 
         public static CycleRow CreateCycleRow(Transform parent, string label, System.Func<string> value, System.Action<int> step)
         {
-            GameObject item = CreateItem(parent, label, true);
+            GameObject item = CreateItem(parent, label, true, out Image topRule, out Image bottomRule);
             var row = item.AddComponent<CycleRow>();
             Style(row);
-            Text labelText = CreateText(item.transform, "Label", label, 28, TextAnchor.MiddleLeft, 0f);
-            Stretch(labelText.rectTransform, 24f);
-            Text valueText = CreateText(item.transform, "Value", string.Empty, 28, TextAnchor.MiddleRight, 0f);
-            Stretch(valueText.rectTransform, 24f);
+            Text labelText = CreateText(item.transform, "Label", label, 26, TextAnchor.MiddleLeft, 0f);
+            Stretch(labelText.rectTransform, 26f);
+            Text valueText = CreateText(item.transform, "Value", string.Empty, 26, TextAnchor.MiddleRight, 0f);
+            Stretch(valueText.rectTransform, 26f);
             row.Initialize(valueText, value, step);
+            item.AddComponent<MenuItemVisual>().Bind(labelText, valueText, topRule, bottomRule);
             return row;
         }
 
-        static GameObject CreateItem(Transform parent, string name, bool selectOnHover)
+        static GameObject CreateItem(Transform parent, string name, bool selectOnHover, out Image topRule, out Image bottomRule)
         {
             var item = new GameObject(name, typeof(RectTransform));
             item.transform.SetParent(parent, false);
@@ -106,7 +120,25 @@ namespace Echo.Menus
             {
                 item.AddComponent<SelectOnHover>();
             }
+
+            topRule = CreateRule(item.transform, "Top Rule", top: true);
+            bottomRule = CreateRule(item.transform, "Bottom Rule", top: false);
             return item;
+        }
+
+        static Image CreateRule(Transform parent, string name, bool top)
+        {
+            var rule = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+            rule.transform.SetParent(parent, false);
+            rule.color = SubtleRule;
+            rule.raycastTarget = false;
+            RectTransform rect = rule.rectTransform;
+            rect.anchorMin = new Vector2(0f, top ? 1f : 0f);
+            rect.anchorMax = new Vector2(1f, top ? 1f : 0f);
+            rect.pivot = new Vector2(0.5f, top ? 1f : 0f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(0f, 1.5f);
+            return rule;
         }
 
         static void Style(Selectable selectable)
@@ -115,9 +147,9 @@ namespace Echo.Menus
             colors.normalColor = ItemColor;
             colors.highlightedColor = HighlightColor;
             colors.selectedColor = SelectedColor;
-            colors.pressedColor = SelectedColor * 0.8f;
+            colors.pressedColor = SelectedColor * 0.85f;
             colors.colorMultiplier = 1f;
-            colors.fadeDuration = 0.05f;
+            colors.fadeDuration = 0.08f;
             selectable.colors = colors;
             selectable.targetGraphic = selectable.GetComponent<Image>();
         }
@@ -128,6 +160,49 @@ namespace Echo.Menus
             rect.anchorMax = Vector2.one;
             rect.offsetMin = new Vector2(horizontalPadding, 0f);
             rect.offsetMax = new Vector2(-horizontalPadding, 0f);
+        }
+
+        /// <summary>Highlights text and top/bottom hairline rules in warm gold when this menu strip is focused.</summary>
+        sealed class MenuItemVisual : MonoBehaviour, ISelectHandler, IDeselectHandler, IPointerEnterHandler, IPointerExitHandler
+        {
+            Text _primary;
+            Text _secondary;
+            Image _topRule;
+            Image _bottomRule;
+            bool _selected;
+            bool _hovered;
+
+            public void Bind(Text primary, Text secondary, Image topRule, Image bottomRule)
+            {
+                _primary = primary;
+                _secondary = secondary;
+                _topRule = topRule;
+                _bottomRule = bottomRule;
+                Apply();
+            }
+
+            void OnEnable()
+            {
+                _selected = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
+                _hovered = false;
+                Apply();
+            }
+
+            public void OnSelect(BaseEventData eventData) { _selected = true; Apply(); }
+            public void OnDeselect(BaseEventData eventData) { _selected = false; Apply(); }
+            public void OnPointerEnter(PointerEventData eventData) { _hovered = true; Apply(); }
+            public void OnPointerExit(PointerEventData eventData) { _hovered = false; Apply(); }
+
+            void Apply()
+            {
+                bool lit = _selected || _hovered;
+                Color textCol = lit ? GoldAccent : IvoryText;
+                Color ruleCol = lit ? ActiveRule : SubtleRule;
+                if (_primary != null) _primary.color = textCol;
+                if (_secondary != null) _secondary.color = textCol;
+                if (_topRule != null) _topRule.color = ruleCol;
+                if (_bottomRule != null) _bottomRule.color = ruleCol;
+            }
         }
     }
 }

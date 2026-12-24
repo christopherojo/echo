@@ -80,22 +80,27 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Title_LevelsIsSelected_AndOpensTheSelectorOnTheFirstStage()
+        public IEnumerator Title_PlayIsSelected_AndTestingOpensLevelSelector()
         {
             yield return Load(SceneNames.MainMenu);
             var title = Object.FindAnyObjectByType<TitleMenu>();
             Assert.That(title.Stack.Current.Name, Is.EqualTo("Title"));
-            Assert.That(Selected, Is.EqualTo(LevelsPanel.Name));
+            Assert.That(Selected, Is.EqualTo(TitleMenu.PlayLabel));
+            Assert.That(GameObject.Find("Title Splash Art"), Is.Not.Null, "Painted hero splash art is mounted on the title screen.");
 
-            yield return Tap(_keyboard.enterKey);
+            Click(title.Stack, TestingPanel.Name);
+            Assert.That(title.Stack.Current.Name, Is.EqualTo(TestingPanel.Name));
+
+            Click(title.Stack, LevelsPanel.Name);
             Assert.That(title.Stack.Current.Name, Is.EqualTo(LevelsPanel.Name));
-            Assert.That(Selected, Is.EqualTo(LevelsPanel.Stages[0].Title), "One press opens the list and starts nothing.");
+            Assert.That(Selected, Is.EqualTo(LevelsPanel.Stages[0].Title), "Level selector opens on the first stage.");
 
             yield return Tap(_keyboard.downArrowKey);
             Assert.That(Selected, Is.EqualTo(LevelsPanel.Stages[1].Title));
             yield return Tap(_keyboard.escapeKey);
+            Assert.That(title.Stack.Current.Name, Is.EqualTo(TestingPanel.Name));
+            yield return Tap(_keyboard.escapeKey);
             Assert.That(title.Stack.Current.Name, Is.EqualTo("Title"));
-            Assert.That(Selected, Is.EqualTo(LevelsPanel.Name));
         }
 
         static readonly string[] AllLevels = LevelsPanel.Stages.Concat(LevelsPanel.Practice).Select(level => level.Title).ToArray();
@@ -105,6 +110,7 @@ namespace Echo.Tests.PlayMode
         {
             yield return Load(SceneNames.MainMenu);
             var title = Object.FindAnyObjectByType<TitleMenu>();
+            Click(title.Stack, TestingPanel.Name);
             Click(title.Stack, LevelsPanel.Name);
             Click(title.Stack, level);
             yield return WaitForScene(LevelsPanel.Stages.Concat(LevelsPanel.Practice).Single(entry => entry.Title == level).Scene);
@@ -122,8 +128,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator StartingALevelWithTheGamepad_DoesNotSwingOrJump()
         {
             yield return Load(SceneNames.MainMenu);
-            yield return Tap(_gamepad.buttonSouth);
-            Assume.That(Selected, Is.EqualTo(LevelsPanel.Stages[0].Title));
+            Assume.That(Selected, Is.EqualTo(TitleMenu.PlayLabel));
 
             // Submit on the gamepad's south button, held through the load.
             Press(_gamepad.buttonSouth);

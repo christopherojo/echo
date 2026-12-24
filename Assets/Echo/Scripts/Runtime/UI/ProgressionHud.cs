@@ -11,16 +11,20 @@ using UnityEngine.UI;
 namespace Echo.UI
 {
     /// <summary>
-    /// Shared level bar at top-center + non-blocking per-player 1-of-3 upgrade cards under each player's health bar (D63).
-    /// Each player picks independently on their own assigned keyboard (1/2/3) or gamepad (D-pad Left/Up/Right) without
-    /// ever pausing or interrupting the other player.
+    /// Shared level bar at top-center + toggleable non-blocking per-player 1-of-3 upgrade drawers under each player's
+    /// health bar (D63). When a level-up is earned, a compact pulsing badge appears on that player's side; pressing
+    /// [Tab] (Keyboard) or [D-pad Down / Select] (Gamepad) opens ONLY that player's upgrade drawer without ever pausing
+    /// or interrupting the other player.
     /// </summary>
     public sealed class ProgressionHud : MonoBehaviour
     {
-        static readonly Color BarBackColor = new Color(0.08f, 0.06f, 0.12f, 0.72f);
-        static readonly Color BarFillColor = new Color(0.76f, 0.56f, 1f, 0.95f);
-        static readonly Color CardBackColor = new Color(0.1f, 0.08f, 0.16f, 0.86f);
-        static readonly Color HeaderColor = new Color(1f, 0.9f, 0.48f);
+        static readonly Color BarBackColor = new Color(0.024f, 0.059f, 0.106f, 0.78f);
+        static readonly Color BarFillColor = new Color(1f, 0.80f, 0.47f, 0.96f);
+        static readonly Color CardBackColor = new Color(0.024f, 0.075f, 0.149f, 0.92f);
+        static readonly Color P1Accent = new Color(1f, 0.780f, 0.467f, 1f);
+        static readonly Color P2Accent = new Color(0.467f, 0.929f, 0.980f, 1f);
+        static readonly Color IvoryText = new Color(1f, 0.961f, 0.875f, 1f);
+        static readonly Color HeaderColor = P1Accent;
 
         PlayerJoinManager _joinManager;
         Font _font;
@@ -30,6 +34,7 @@ namespace Echo.UI
         Text _barLabel;
 
         readonly ChoiceStrip[] _strips = new ChoiceStrip[PlayerDeviceRoster.MaxPlayers];
+        readonly bool[] _drawerOpen = new bool[PlayerDeviceRoster.MaxPlayers];
 
         public void Initialize(PlayerJoinManager joinManager)
         {
@@ -60,13 +65,23 @@ namespace Echo.UI
                 PlayerController player = players[i];
                 if (player == null || player.InputSource == null || prog.PendingCountFor(i) <= 0)
                 {
+                    _drawerOpen[i] = false;
                     continue;
                 }
 
-                int picked = ReadPlayerChoiceInput(player.InputSource);
-                if (picked >= 0)
+                if (ReadToggleDrawerInput(player.InputSource))
                 {
-                    PickForPlayer(i, picked);
+                    _drawerOpen[i] = !_drawerOpen[i];
+                    continue;
+                }
+
+                if (_drawerOpen[i])
+                {
+                    int picked = ReadPlayerChoiceInput(player.InputSource);
+                    if (picked >= 0)
+                    {
+                        PickForPlayer(i, picked);
+                    }
                 }
             }
         }
@@ -99,23 +114,39 @@ namespace Echo.UI
                 ChoiceStrip strip = _strips[i];
                 bool activePlayer = i < players.Count && players[i] != null;
                 IReadOnlyList<UpgradeKind> offer = activePlayer ? prog.CurrentOfferFor(i) : null;
-                bool show = offer != null && offer.Count > 0;
-                if (strip.Root.gameObject.activeSelf != show)
+                bool hasOffer = offer != null && offer.Count > 0;
+                if (!hasOffer)
                 {
-                    strip.Root.gameObject.SetActive(show);
-                }
-
-                if (!show)
-                {
+                    _drawerOpen[i] = false;
+                    strip.BadgeRoot.gameObject.SetActive(false);
+                    strip.DrawerRoot.gameObject.SetActive(false);
                     continue;
                 }
 
-                int pending = prog.PendingCountFor(i);
-                strip.Header.text = pending > 1
-                    ? $"LEVEL UP! ({pending} picks)"
-                    : "LEVEL UP! Pick an upgrade";
-
                 bool usesGamepad = HasDevice<Gamepad>(players[i].InputSource) && !HasDevice<Keyboard>(players[i].InputSource);
+                int pending = prog.PendingCountFor(i);
+                string toggleKey = usesGamepad ? "D-pad ↓" : "Tab";
+
+                strip.BadgeRoot.gameObject.SetActive(!_drawerOpen[i]);
+                strip.DrawerRoot.gameObject.SetActive(_drawerOpen[i]);
+
+                if (!_drawerOpen[i])
+                {
+                    float pulse = 0.86f + 0.14f * Mathf.Sin(Time.unscaledTime * 5f);
+                    strip.BadgeBg.color = CardBackColor;
+                    Color accent = i % 2 == 0 ? P1Accent : P2Accent;
+                    strip.BadgeAccent.color = accent * pulse;
+                    strip.BadgeLabel.color = accent;
+                    strip.BadgeLabel.text = pending > 1
+                        ? $"◆ LEVEL UP ({pending}) · [{toggleKey}]"
+                        : $"◆ LEVEL UP · [{toggleKey}]";
+                    continue;
+                }
+
+                strip.Header.text = pending > 1
+                    ? $"UPGRADES ({pending}) · [{toggleKey}]"
+                    : $"CHOOSE UPGRADE · [{toggleKey}]";
+
                 string[] badges = usesGamepad ? new[] { "[←]", "[↑]", "[→]" } : new[] { "[1]", "[2]", "[3]" };
                 for (int c = 0; c < strip.Cards.Length; c++)
                 {
@@ -124,9 +155,18 @@ namespace Echo.UI
                     if (hasCard)
                     {
                         UpgradeKind kind = offer[c];
-                        strip.CardLabels[c].text = $"{badges[c]} {PlayerUpgrades.Title(kind)} — {PlayerUpgrades.Summary(kind, prog.Config)}";
+                        strip.CardLabels[c].text = $"{badges[c]}  {PlayerUpgrades.Title(kind)}  ·  {PlayerUpgrades.Summary(kind, prog.Config)}";
                     }
                 }
+            }
+        }
+
+        /// <summary>Opens or closes <paramref name="playerIndex"/>'s upgrade drawer directly.</summary>
+        public void SetDrawerOpen(int playerIndex, bool open)
+        {
+            if (playerIndex >= 0 && playerIndex < _drawerOpen.Length)
+            {
+                _drawerOpen[playerIndex] = open && JourneyProgression.Current.PendingCountFor(playerIndex) > 0;
             }
         }
 
@@ -137,6 +177,11 @@ namespace Echo.UI
             if (!prog.TryPick(playerIndex, optionIndex, out UpgradeKind chosen))
             {
                 return false;
+            }
+
+            if (prog.PendingCountFor(playerIndex) == 0 && playerIndex >= 0 && playerIndex < _drawerOpen.Length)
+            {
+                _drawerOpen[playerIndex] = false;
             }
 
             if (_joinManager != null && playerIndex >= 0 && playerIndex < _joinManager.Players.Count)
@@ -154,9 +199,33 @@ namespace Echo.UI
             return true;
         }
 
-        /// <summary>True if the 1-of-3 upgrade strip is currently shown for <paramref name="playerIndex"/>.</summary>
+        /// <summary>True if <paramref name="playerIndex"/> has a pending upgrade indicator (badge or open drawer).</summary>
         public bool IsShowingOfferFor(int playerIndex) =>
-            playerIndex >= 0 && playerIndex < _strips.Length && _strips[playerIndex].Root.gameObject.activeSelf;
+            playerIndex >= 0 && playerIndex < _strips.Length
+            && (_strips[playerIndex].BadgeRoot.gameObject.activeSelf || _strips[playerIndex].DrawerRoot.gameObject.activeSelf);
+
+        /// <summary>True while <paramref name="playerIndex"/>'s 1-of-3 upgrade drawer is actively expanded.</summary>
+        public bool IsDrawerOpenFor(int playerIndex) =>
+            playerIndex >= 0 && playerIndex < _drawerOpen.Length && _drawerOpen[playerIndex];
+
+        static bool ReadToggleDrawerInput(PlayerInputSource input)
+        {
+            IReadOnlyList<InputDevice> devices = input.Devices;
+            for (int i = 0; i < devices.Count; i++)
+            {
+                if (devices[i] is Keyboard kb && kb.tabKey.wasPressedThisFrame)
+                {
+                    return true;
+                }
+
+                if (devices[i] is Gamepad pad && (pad.dpad.down.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         static int ReadPlayerChoiceInput(PlayerInputSource input)
         {
@@ -226,13 +295,35 @@ namespace Echo.UI
         ChoiceStrip BuildChoiceStrip(int playerIndex)
         {
             bool left = playerIndex % 2 == 0;
-            var root = new GameObject($"Upgrade Strip P{playerIndex + 1}", typeof(RectTransform)).GetComponent<RectTransform>();
-            root.SetParent(transform, false);
-            root.anchorMin = root.anchorMax = root.pivot = new Vector2(left ? 0f : 1f, 1f);
-            root.anchoredPosition = new Vector2(left ? 32f : -32f, -124f);
-            root.sizeDelta = new Vector2(360f, 146f);
+            float anchorX = left ? 0f : 1f;
+            float posX = left ? 32f : -32f;
+            Color accent = left ? P1Accent : P2Accent;
 
-            Text header = CreateText("Header", root, 18, left ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, HeaderColor);
+            // Compact level-up notification badge (shown when pending & drawer is collapsed).
+            var badgeRoot = new GameObject($"Upgrade Badge P{playerIndex + 1}", typeof(RectTransform)).GetComponent<RectTransform>();
+            badgeRoot.SetParent(transform, false);
+            badgeRoot.anchorMin = badgeRoot.anchorMax = badgeRoot.pivot = new Vector2(anchorX, 1f);
+            badgeRoot.anchoredPosition = new Vector2(posX, -124f);
+            badgeRoot.sizeDelta = new Vector2(310f, 34f);
+
+            Image badgeBg = CreateImage("Bg", badgeRoot, CardBackColor);
+            badgeBg.raycastTarget = false;
+            Image badgeAccent = CreateAccentStripe(badgeRoot, accent);
+            Text badgeLabel = CreateText("Label", badgeRoot, 17, TextAnchor.MiddleCenter, accent);
+            badgeLabel.rectTransform.anchorMin = Vector2.zero;
+            badgeLabel.rectTransform.anchorMax = Vector2.one;
+            badgeLabel.rectTransform.offsetMin = new Vector2(12f, 0f);
+            badgeLabel.rectTransform.offsetMax = new Vector2(-10f, 0f);
+            badgeRoot.gameObject.SetActive(false);
+
+            // Expanded 1-of-3 side drawer (shown only while that player opens it).
+            var drawerRoot = new GameObject($"Upgrade Drawer P{playerIndex + 1}", typeof(RectTransform)).GetComponent<RectTransform>();
+            drawerRoot.SetParent(transform, false);
+            drawerRoot.anchorMin = drawerRoot.anchorMax = drawerRoot.pivot = new Vector2(anchorX, 1f);
+            drawerRoot.anchoredPosition = new Vector2(posX, -124f);
+            drawerRoot.sizeDelta = new Vector2(390f, 160f);
+
+            Text header = CreateText("Header", drawerRoot, 17, left ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, accent);
             header.rectTransform.anchorMin = new Vector2(0f, 1f);
             header.rectTransform.anchorMax = new Vector2(1f, 1f);
             header.rectTransform.pivot = new Vector2(0.5f, 1f);
@@ -244,28 +335,53 @@ namespace Echo.UI
             for (int c = 0; c < SharedProgression.ChoicesPerOffer; c++)
             {
                 var card = new GameObject($"Choice {c + 1}", typeof(RectTransform)).GetComponent<RectTransform>();
-                card.SetParent(root, false);
+                card.SetParent(drawerRoot, false);
                 card.anchorMin = new Vector2(0f, 1f);
                 card.anchorMax = new Vector2(1f, 1f);
                 card.pivot = new Vector2(0.5f, 1f);
-                card.anchoredPosition = new Vector2(0f, -28f - c * 38f);
-                card.sizeDelta = new Vector2(0f, 34f);
+                card.anchoredPosition = new Vector2(0f, -28f - c * 42f);
+                card.sizeDelta = new Vector2(0f, 36f);
 
                 Image bg = CreateImage("Bg", card, CardBackColor);
                 bg.raycastTarget = false;
+                CreateAccentStripe(card, accent);
 
-                Text label = CreateText("Text", card, 17, TextAnchor.MiddleLeft, Color.white);
+                Text label = CreateText("Text", card, 17, TextAnchor.MiddleLeft, IvoryText);
                 label.rectTransform.anchorMin = Vector2.zero;
                 label.rectTransform.anchorMax = Vector2.one;
-                label.rectTransform.offsetMin = new Vector2(10f, 0f);
+                label.rectTransform.offsetMin = new Vector2(14f, 0f);
                 label.rectTransform.offsetMax = new Vector2(-10f, 0f);
 
                 cards[c] = card;
                 labels[c] = label;
             }
 
-            root.gameObject.SetActive(false);
-            return new ChoiceStrip { Root = root, Header = header, Cards = cards, CardLabels = labels };
+            drawerRoot.gameObject.SetActive(false);
+            return new ChoiceStrip
+            {
+                BadgeRoot = badgeRoot,
+                BadgeBg = badgeBg,
+                BadgeAccent = badgeAccent,
+                BadgeLabel = badgeLabel,
+                DrawerRoot = drawerRoot,
+                Header = header,
+                Cards = cards,
+                CardLabels = labels,
+            };
+        }
+
+        static Image CreateAccentStripe(RectTransform parent, Color color)
+        {
+            var stripe = new GameObject("Accent", typeof(RectTransform)).AddComponent<Image>();
+            stripe.rectTransform.SetParent(parent, false);
+            stripe.rectTransform.anchorMin = new Vector2(0f, 0f);
+            stripe.rectTransform.anchorMax = new Vector2(0f, 1f);
+            stripe.rectTransform.pivot = new Vector2(0f, 0.5f);
+            stripe.rectTransform.anchoredPosition = Vector2.zero;
+            stripe.rectTransform.sizeDelta = new Vector2(4f, 0f);
+            stripe.color = color;
+            stripe.raycastTarget = false;
+            return stripe;
         }
 
         static Image CreateImage(string name, RectTransform parent, Color color)
@@ -295,7 +411,11 @@ namespace Echo.UI
 
         sealed class ChoiceStrip
         {
-            public RectTransform Root;
+            public RectTransform BadgeRoot;
+            public Image BadgeBg;
+            public Image BadgeAccent;
+            public Text BadgeLabel;
+            public RectTransform DrawerRoot;
             public Text Header;
             public RectTransform[] Cards;
             public Text[] CardLabels;

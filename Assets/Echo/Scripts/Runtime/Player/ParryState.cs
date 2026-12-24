@@ -75,6 +75,12 @@ namespace Echo.Player
 
             if (Phase == ParryPhase.Active)
             {
+                if (Echo.Menus.TestingCheats.NoCooldown)
+                {
+                    Phase = ParryPhase.Idle;
+                    return;
+                }
+
                 Phase = ParryPhase.Recovering;
                 _timer += _config.ParryWhiffRecovery;
                 if (_timer > 0f)
