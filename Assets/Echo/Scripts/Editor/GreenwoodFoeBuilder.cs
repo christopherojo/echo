@@ -66,9 +66,9 @@ namespace Echo.Editor
                 made.AggroRange = 11f;
                 made.DisengageRange = 18f;
                 made.KillHeight = Bottom;
-                made.MaxAttackers = 2;
-                made.ExtraAttackersTogether = 2;
-                made.TurnGapTogether = 0.4f;
+                made.MaxAttackers = 1;
+                made.ExtraAttackersTogether = 1;
+                made.TurnGapTogether = 0.65f;
                 made.AttackSpacing = 0.5f;
                 made.KnockbackSpeed = 0f;
                 made.StaggerDuration = 0.7f;
@@ -127,10 +127,10 @@ namespace Echo.Editor
                 made.AggroRange = 13f;
                 made.DisengageRange = 20f;
                 made.KillHeight = Bottom;
-                made.MaxAttackers = 2;
-                made.ExtraAttackersTogether = 2;
-                made.TurnGapTogether = 0.4f;
-                made.AttackSpacing = 0.45f;
+                made.MaxAttackers = 1;
+                made.ExtraAttackersTogether = 1;
+                made.TurnGapTogether = 0.65f;
+                made.AttackSpacing = 0.5f;
                 made.KnockbackSpeed = 4f;
                 made.ResistLightHits = false;
                 made.StaggerDuration = 0.8f;

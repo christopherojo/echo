@@ -62,8 +62,8 @@ namespace Echo.Editor
                 made.KillHeight = Bottom;
                 made.AttackTurnGap = 0.8f;
                 made.ExtraAttackersTogether = 1;
-                made.TurnGapTogether = 0.4f;
-                made.AttackSpacing = 0.4f;
+                made.TurnGapTogether = 0.65f;
+                made.AttackSpacing = 0.5f;
                 made.KnockbackSpeed = 4f;
                 made.HitLandedStop = 0.08f;
 
@@ -125,8 +125,8 @@ namespace Echo.Editor
                 made.AggroRange = 11f;
                 made.DisengageRange = 18f;
                 made.ExtraAttackersTogether = 1;
-                made.TurnGapTogether = 0.4f;
-                made.AttackSpacing = 0.4f;
+                made.TurnGapTogether = 0.65f;
+                made.AttackSpacing = 0.5f;
                 made.KillHeight = Bottom;
                 made.KnockbackSpeed = 4.5f;
                 made.ParriedStaggerDuration = 1.6f;
@@ -183,8 +183,8 @@ namespace Echo.Editor
                 made.DisengageRange = 18f;
                 made.KillHeight = Bottom;
                 made.AttackSpacing = 0.8f;
-                made.ExtraAttackersTogether = 1;
-                made.TurnGapTogether = 0.4f;
+                made.ExtraAttackersTogether = 0;
+                made.TurnGapTogether = 0.65f;
                 made.KnockbackSpeed = 1.5f;
 
                 made.PreferredMinDistance = 3.5f;

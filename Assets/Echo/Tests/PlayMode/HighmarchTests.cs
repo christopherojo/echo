@@ -295,10 +295,10 @@ namespace Echo.Tests.PlayMode
         [Timeout(240000)]
         public IEnumerator Together_MoreGuardsStandInTheirPlaces()
         {
-            yield return GuardsStand(2, 52);
+            yield return GuardsStand(2, 30, minPlanned: 48, maxPerPost: 5);
         }
 
-        IEnumerator GuardsStand(int players, int atLeast)
+        IEnumerator GuardsStand(int players, int atLeast, int minPlanned = 0, int maxPerPost = 99)
         {
             yield return Begin(guards: true);
             if (players == 2)
@@ -308,6 +308,15 @@ namespace Echo.Tests.PlayMode
 
             GuardPost[] posts = Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None);
             Assert.That(posts.Sum(post => post.Alive.Count), Is.GreaterThanOrEqualTo(atLeast));
+            if (minPlanned > 0)
+            {
+                Assert.That(posts.Sum(post => post.PlannedCount), Is.GreaterThanOrEqualTo(minPlanned), "Two players still face more total guards across staggered waves.");
+            }
+
+            foreach (GuardPost post in posts)
+            {
+                Assert.That(post.Alive.Count, Is.LessThanOrEqualTo(maxPerPost), $"{post.name} must not swarm players simultaneously.");
+            }
             foreach (Enemy guard in posts.SelectMany(post => post.Alive))
             {
                 bool clear = Physics.OverlapSphere(guard.transform.position + Vector3.up, 0.4f, ~0, QueryTriggerInteraction.Ignore).All(thing => thing.GetComponentInParent<Enemy>() != null);

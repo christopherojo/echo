@@ -51,8 +51,8 @@ namespace Echo.Editor
                 made.AggroRange = 10f;
                 made.DisengageRange = 17f;
                 made.ExtraAttackersTogether = 1;
-                made.TurnGapTogether = 0.4f;
-                made.AttackSpacing = 0.35f;
+                made.TurnGapTogether = 0.65f;
+                made.AttackSpacing = 0.45f;
                 made.KnockbackSpeed = 3f;
                 made.HopHeight = 1.5f;
                 made.WatchesItsStep = true;
@@ -108,8 +108,8 @@ namespace Echo.Editor
                 made.DisengageRange = 19f;
                 made.AttackTurnGap = 0.8f;
                 made.ExtraAttackersTogether = 1;
-                made.TurnGapTogether = 0.4f;
-                made.AttackSpacing = 0.35f;
+                made.TurnGapTogether = 0.65f;
+                made.AttackSpacing = 0.45f;
                 made.KnockbackSpeed = 5f;
                 made.HitLandedStop = 0.08f;
                 made.TideProof = true;

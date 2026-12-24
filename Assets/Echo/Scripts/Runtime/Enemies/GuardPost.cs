@@ -8,9 +8,9 @@ using UnityEngine;
 namespace Echo.Enemies
 {
     /// <summary>
-    /// Enemies that stand somewhere from the start and only fight whoever comes near, instead of appearing in waves. Some of them
-    /// may be there only while two or more play. After a wipe they are all back in their places, unless the party had already
-    /// beaten every one of them. A post on call is empty until something calls it, and then goes for the party.
+    /// Enemies that arrive visibly from shards when the party nears, stagger large 2P groups into mixed-archetype
+    /// waves so players have room to move (Issue 5 / D62), dissolve when a boss fight starts (Issue 4), and reset
+    /// after a wipe unless already cleared.
     /// </summary>
     public sealed class GuardPost : MonoBehaviour
     {
@@ -36,9 +36,18 @@ namespace Echo.Enemies
         [Tooltip("Distance at which a waiting group arrives visibly from shards ahead of the party (m).")]
         [SerializeField, Min(1f)] float _arriveRange = GuardArrival.DefaultArriveRange;
 
+        [Tooltip("Max simultaneous active guards in 2P before extra guards wait in staggered reinforcement waves (Issue 5).")]
+        [SerializeField, Min(1)] int _maxActiveTogether = GuardWavePlan.DefaultMaxActiveTogether;
+
+        [Tooltip("Caps total 2P extra guards fielded by this post across all waves so fights stay readable (Issue 5).")]
+        [SerializeField, Min(1)] int _maxExtrasTogether = GuardWavePlan.DefaultMaxExtrasTogether;
+
         readonly List<Enemy> _alive = new List<Enemy>();
         readonly List<Enemy> _extra = new List<Enemy>();
         readonly List<Vector3> _livingPlayers = new List<Vector3>(4);
+        readonly List<int> _order = new List<int>();
+        int _nextIndex;
+        int _activeCap;
         bool _called;
         bool _arrived;
         bool _dismissedForBoss;
@@ -50,6 +59,12 @@ namespace Echo.Enemies
 
         /// <summary>True once this group has visibly arrived.</summary>
         public bool Arrived => _arrived;
+
+        /// <summary>Total guards this post plans to field across its opening wave and staggered reserves.</summary>
+        public int PlannedCount => _order.Count;
+
+        /// <summary>Guards waiting in reserve to rise once some of the active group have fallen.</summary>
+        public int ReserveCount => Math.Max(0, _order.Count - _nextIndex);
 
         /// <summary>Every guard has been beaten, for good.</summary>
         public bool Cleared { get; private set; }
@@ -91,7 +106,7 @@ namespace Echo.Enemies
 
         void OnBossFightStarted()
         {
-            if (Cleared || _dismissedForBoss || _alive.Count == 0)
+            if (Cleared || _dismissedForBoss || (_alive.Count == 0 && ReserveCount == 0))
             {
                 return;
             }
@@ -99,6 +114,7 @@ namespace Echo.Enemies
             _dismissedForBoss = true;
             Dissolve(_alive);
             _extra.Clear();
+            _nextIndex = _order.Count;
         }
 
         void SetUp(bool pendingArrival)
@@ -113,36 +129,92 @@ namespace Echo.Enemies
                 }
             }
 
-            Post(0, _prefabs.Length - _forTwo, pendingArrival);
+            _order.Clear();
+            _nextIndex = 0;
             _forTwoPosted = Together;
-            if (_forTwoPosted)
+
+            int soloCount = Math.Max(0, _prefabs.Length - _forTwo);
+            string[] kinds = new string[_prefabs.Length];
+            for (int i = 0; i < _prefabs.Length; i++)
             {
-                Post(_prefabs.Length - _forTwo, _prefabs.Length, pendingArrival);
+                kinds[i] = _prefabs[i] != null ? _prefabs[i].name : "";
             }
+
+            int[] plan = GuardWavePlan.OrderForMix(kinds, soloCount, _forTwo, _forTwoPosted, _maxActiveTogether, _maxExtrasTogether);
+            _order.AddRange(plan);
+            _activeCap = GuardWavePlan.ActiveCap(soloCount, _order.Count, _forTwoPosted, _maxActiveTogether);
+
+            int initial = Math.Min(_activeCap, _order.Count);
+            SpawnFromOrder(initial, alertOverride: _onCall, pendingArrival: pendingArrival, isReinforcement: false);
         }
 
-        void Post(int from, int to, bool pendingArrival)
+        void SpawnFromOrder(int count, bool alertOverride, bool pendingArrival, bool isReinforcement)
         {
             CollectLivingPlayers();
-            for (int i = from; i < to; i++)
+            int soloCount = Math.Max(0, _prefabs.Length - _forTwo);
+            for (int n = 0; n < count && _nextIndex < _order.Count; n++)
             {
-                Vector3 spot = _onCall
-                    ? GuardArrival.PickSafeSpot(_places[i], transform.position, _livingPlayers, GuardArrival.MinAmbushClearance)
-                    : _places[i];
-                Enemy guard = Instantiate(_prefabs[i], spot, Quaternion.Euler(0f, _yaws[i], 0f));
+                int i = _order[_nextIndex++];
+                Vector3 at = _places[i];
+                if (isReinforcement)
+                {
+                    at = SafeReinforcementSpot(at);
+                }
+                else if (_onCall)
+                {
+                    at = GuardArrival.PickSafeSpot(at, transform.position, _livingPlayers, GuardArrival.MinAmbushClearance);
+                }
+
+                Enemy guard = Instantiate(_prefabs[i], at, Quaternion.Euler(0f, _yaws[i], 0f));
                 guard.name = _prefabs[i].name;
-                guard.Initialize(_joinManager.Players, alert: _onCall, pendingArrival: pendingArrival);
+                guard.Initialize(_joinManager.Players, alert: alertOverride, pendingArrival: pendingArrival);
                 if (!pendingArrival)
                 {
                     guard.BeginArrival(_shards);
                 }
 
                 _alive.Add(guard);
-                if (i >= _prefabs.Length - _forTwo)
+                if (i >= soloCount)
                 {
                     _extra.Add(guard);
                 }
             }
+        }
+
+        Vector3 SafeReinforcementSpot(Vector3 preferred)
+        {
+            const float minClearSq = 3.2f * 3.2f;
+            if (!PartyFight.Anyone(_joinManager.Players, at => (at - preferred).sqrMagnitude < minClearSq))
+            {
+                return preferred;
+            }
+
+            Vector3 best = preferred;
+            float bestMinDistSq = -1f;
+            for (int i = 0; i < _places.Length; i++)
+            {
+                Vector3 candidate = _places[i];
+                float nearestSq = float.MaxValue;
+                foreach (var player in _joinManager.Players)
+                {
+                    if (player != null && !player.IsDead)
+                    {
+                        float d = (player.transform.position - candidate).sqrMagnitude;
+                        if (d < nearestSq)
+                        {
+                            nearestSq = d;
+                        }
+                    }
+                }
+
+                if (nearestSq > bestMinDistSq)
+                {
+                    bestMinDistSq = nearestSq;
+                    best = candidate;
+                }
+            }
+
+            return GuardArrival.PickSafeSpot(best, transform.position, _livingPlayers, GuardArrival.MinAmbushClearance);
         }
 
         void Update()
@@ -174,18 +246,14 @@ namespace Echo.Enemies
             }
 
             _alive.RemoveAll(guard => guard == null || guard.IsDead);
-            if (_alive.Count == 0)
-            {
-                Cleared = true;
-                Emptied?.Invoke();
-                return;
-            }
 
             if (PartyFight.EveryoneDown(_joinManager.Players))
             {
                 _wiped = true;
+                return;
             }
-            else if (_wiped)
+
+            if (_wiped)
             {
                 _wiped = false;
                 Dismiss(_alive);
@@ -196,33 +264,44 @@ namespace Echo.Enemies
                 {
                     SetUp(pendingArrival: true);
                 }
-            }
-            else
-            {
-                if (_forTwo > 0 && _forTwoPosted != Together && (!_arrived || Unseen()))
-                {
-                    _forTwoPosted = Together;
-                    if (_forTwoPosted)
-                    {
-                        Post(_prefabs.Length - _forTwo, _prefabs.Length, pendingArrival: !_arrived);
-                    }
-                    else
-                    {
-                        _alive.RemoveAll(_extra.Contains);
-                        Dismiss(_extra);
-                    }
-                }
 
-                if (!_arrived)
+                return;
+            }
+
+            if (_arrived)
+            {
+                int reinforce = GuardWavePlan.ReinforcementsToSpawn(_alive.Count, ReserveCount, _activeCap);
+                if (reinforce > 0)
                 {
-                    CollectLivingPlayers();
-                    if (GuardArrival.ShouldArrive(_livingPlayers, _places, _arriveRange))
+                    SpawnFromOrder(reinforce, alertOverride: true, pendingArrival: false, isReinforcement: true);
+                }
+            }
+
+            if (_alive.Count == 0 && ReserveCount == 0)
+            {
+                Cleared = true;
+                Emptied?.Invoke();
+                return;
+            }
+
+            if (_forTwo > 0 && _forTwoPosted != Together && (!_arrived || Unseen()))
+            {
+                _forTwoPosted = Together;
+                bool keepPending = !_arrived;
+                Dismiss(_alive);
+                _extra.Clear();
+                SetUp(pendingArrival: keepPending);
+            }
+
+            if (!_arrived)
+            {
+                CollectLivingPlayers();
+                if (GuardArrival.ShouldArrive(_livingPlayers, _places, _arriveRange))
+                {
+                    _arrived = true;
+                    for (int i = 0; i < _alive.Count; i++)
                     {
-                        _arrived = true;
-                        for (int i = 0; i < _alive.Count; i++)
-                        {
-                            _alive[i].BeginArrival(_shards);
-                        }
+                        _alive[i].BeginArrival(_shards);
                     }
                 }
             }

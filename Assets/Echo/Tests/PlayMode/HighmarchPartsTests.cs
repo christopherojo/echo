@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using Echo.Combat;
 using Echo.Enemies;
@@ -364,6 +365,52 @@ namespace Echo.Tests.PlayMode
             Put(Two, At(-20f, 0f, 1f));
             yield return For(0.3f);
             Assert.That(post.Alive.Count, Is.EqualTo(3));
+        }
+
+        [UnityTest]
+        public IEnumerator AGuardPost_StaggersLargeTwoPlayerGroups_AndReinforcesAsEnemiesFall()
+        {
+            yield return Begin();
+            yield return Join();
+            Box(new Vector3(-30f, -1f, -10f), new Vector3(30f, 0f, 10f));
+            var lunger = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Lunger.prefab").GetComponent<Enemy>();
+            var spitter = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Spitter.prefab").GetComponent<Enemy>();
+            Put(One, At(-15f, 0f, 0f));
+            Put(Two, At(-15f, 0f, 2f));
+            var prefabs = new[] { lunger, lunger, spitter, lunger, lunger, spitter, lunger };
+            var places = new[] { At(4f, 0f, 0f), At(6f, 0f, 2f), At(6f, 0f, -2f), At(8f, 0f, 1f), At(8f, 0f, -1f), At(10f, 0f, 2f), At(10f, 0f, -2f) };
+            var yaws = new[] { 270f, 270f, 270f, 270f, 270f, 270f, 270f };
+            var post = Part<GuardPost>(("_joinManager", Party), ("_prefabs", prefabs), ("_places", places), ("_yaws", yaws), ("_forTwo", 4));
+            yield return For(0.3f);
+
+            Assert.That(post.Alive.Count, Is.EqualTo(4), "At most 4 guards stand at once so 2P has room to move.");
+            Assert.That(post.ReserveCount, Is.EqualTo(3), "Remaining 2P guards wait in reserve.");
+            Assert.That(post.Alive.Any(g => g.name == "Spitter"), Is.True, "Opening wave keeps mixed enemy types.");
+
+            // Defeat 2 of the opening 4 -> 2 reinforcements rise!
+            void Fell(Enemy guard) => guard.ReceiveHit(new HitInfo(9999f, AttackKind.Heavy, -1, Vector3.back, 0f));
+            Fell(post.Alive[0]);
+            Fell(post.Alive[1]);
+            yield return For(0.3f);
+
+            Assert.That(post.Alive.Count, Is.EqualTo(4), "Two reinforcements rose once two fell.");
+            Assert.That(post.ReserveCount, Is.EqualTo(1));
+            Assert.That(post.Cleared, Is.False);
+
+            // Defeat everyone remaining -> final reserve rises and clearing all marks post Cleared.
+            for (int round = 0; round < 3 && !post.Cleared; round++)
+            {
+                foreach (Enemy guard in new List<Enemy>(post.Alive))
+                {
+                    Fell(guard);
+                }
+
+                yield return For(0.3f);
+            }
+
+            Assert.That(post.Cleared, Is.True);
+            Assert.That(post.Alive, Is.Empty);
+            Assert.That(post.ReserveCount, Is.EqualTo(0));
         }
 
         [UnityTest]
