@@ -86,6 +86,7 @@ namespace Echo.Editor
         {
             "FB_Daisies", "FV_Roses", "AX_NetworkFlower", "MC_Plants",
             "AW_Petals", "AW_ApronPlants", "AW_SculptedPlants", "AW_SculptedWater",
+            "AW_EarlyDressing_Flags", "AW_EarlyDressing_Backdrop", "AW_EarlyDressing_Plants", "AW_EarlyDressing_Water",
             "FB_ValleyHouse", "AX_Undercroft", "AX_Aqueduct", "AX_Splinters",
             "AW_SculptedGround",
         };
@@ -384,6 +385,15 @@ namespace Echo.Editor
             AddLamp(root, "Village Hearth", new Vector3(22.5f, 1.5f, 137f), new Color(1.6f, 0.95f, 0.42f), 9f);
             AddLamp(root, "Village Stall Lamp", new Vector3(10.5f, 1.8f, 129f), new Color(1.45f, 0.9f, 0.45f), 8f);
             AddLamp(root, "Mill Ring Glow", new Vector3(13f, 1.4f, 208f), new Color(0.85f, 0.58f, 1.4f), 11f);
+            Color warmLantern = new Color(1.48f, 0.92f, 0.44f);
+            AddLamp(root, "Pursuit Lantern W", new Vector3(-3.45f, 1.65f, 21f), warmLantern, 7.5f);
+            AddLamp(root, "Pursuit Lantern E", new Vector3(3.45f, 1.65f, 31f), warmLantern, 7.5f);
+            AddLamp(root, "Combo Court Lantern W", new Vector3(-7.45f, 1.75f, 36f), warmLantern, 8.5f);
+            AddLamp(root, "Combo Court Lantern E", new Vector3(7.45f, 1.75f, 43f), warmLantern, 8.5f);
+            AddLamp(root, "Dodge Court Lantern", new Vector3(-7.45f, 1.75f, 54f), warmLantern, 8.5f);
+            AddLamp(root, "Parry Court Lantern", new Vector3(7.45f, 1.75f, 72f), warmLantern, 8.5f);
+            AddLamp(root, "Bridge Departure Lantern", new Vector3(5.4f, 1.85f, 101f), warmLantern, 9f);
+            AddLamp(root, "Bridge Village Lantern", new Vector3(10.8f, 1.85f, 118.5f), warmLantern, 9f);
 
             // Camera-following pale violet memory motes & soft pear petals.
             Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();

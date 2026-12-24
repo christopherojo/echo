@@ -33,6 +33,15 @@ namespace Echo.Editor
             "AW_SculptedWater",
         };
 
+        static readonly string[] AwEarlyDressingModules =
+        {
+            "AW_EarlyDressing_Flags",
+            "AW_EarlyDressing_Props",
+            "AW_EarlyDressing_Backdrop",
+            "AW_EarlyDressing_Plants",
+            "AW_EarlyDressing_Water",
+        };
+
         static readonly string[] WfModules =
         {
             "WF_SculptedGround",
@@ -81,13 +90,17 @@ namespace Echo.Editor
                 shadowTint: 0.66f, shadowHue: new Color(0.86f, 0.80f, 1.05f), threshold: 0.18f, outlineWidth: 0.0045f);
             Material leafy = ConfigureLeafyMaterial("AW_leafy", AwFolder,
                 shadowTint: 0.70f, shadowHue: new Color(0.88f, 0.82f, 1.04f), threshold: 0.16f);
-            Material water = MillToSaltcoastBuilder.ModelMaterial("AW_water", "Echo/Water", AwFolder);
-            water.SetColor("_Deep", new Color(0.20f, 0.36f, 0.56f));
-            water.SetColor("_Bright", new Color(0.46f, 0.62f, 0.82f));
-            water.SetColor("_Foam", new Color(0.92f, 0.94f, 1f));
-            water.SetFloat("_Speed", 2.4f);
-            water.SetFloat("_ShadowTint", 0.72f);
-            EditorUtility.SetDirty(water);
+            Material mcWater = AssetDatabase.LoadAssetAtPath<Material>("Assets/Echo/Art/Environments/MillCourt/MC_water.mat");
+            Material water = mcWater != null ? mcWater : MillToSaltcoastBuilder.ModelMaterial("AW_water", "Echo/Water", AwFolder);
+            if (mcWater == null)
+            {
+                water.SetColor("_Deep", new Color(0.20f, 0.36f, 0.56f));
+                water.SetColor("_Bright", new Color(0.46f, 0.62f, 0.82f));
+                water.SetColor("_Foam", new Color(0.92f, 0.94f, 1f));
+                water.SetFloat("_Speed", 2.4f);
+                water.SetFloat("_ShadowTint", 0.72f);
+                EditorUtility.SetDirty(water);
+            }
 
             var mats = new Dictionary<string, Material>
             {
@@ -100,6 +113,14 @@ namespace Echo.Editor
             foreach (string module in AwModules)
             {
                 ImportFbx($"{AwSource}/{module}.fbx", $"{AwFolder}/{module}.fbx", mats);
+            }
+
+            foreach (string module in AwEarlyDressingModules)
+            {
+                if (File.Exists($"{AwSource}/{module}.fbx") || File.Exists($"{AwFolder}/{module}.fbx"))
+                {
+                    ImportFbx($"{AwSource}/{module}.fbx", $"{AwFolder}/{module}.fbx", mats);
+                }
             }
 
             Debug.Log($"[Echo] AwakeningLand imported into {AwFolder}");
@@ -151,6 +172,15 @@ namespace Echo.Editor
                 bool isWater = module.Contains("Water");
                 bool isPlants = module.Contains("Plants");
                 PlaceModule(module, AwFolder, root.transform, castShadows: !isWater && !isPlants);
+            }
+
+            foreach (string module in AwEarlyDressingModules)
+            {
+                if (AssetDatabase.LoadAssetAtPath<GameObject>($"{AwFolder}/{module}.fbx") != null)
+                {
+                    bool castShadows = module == "AW_EarlyDressing_Props";
+                    PlaceModule(module, AwFolder, root.transform, castShadows: castShadows);
+                }
             }
 
             StripColliders(root);
@@ -343,6 +373,132 @@ namespace Echo.Editor
             foreach (Collider c in root.GetComponentsInChildren<Collider>(true))
             {
                 Object.DestroyImmediate(c);
+            }
+        }
+
+        [MenuItem("Echo/W8 Rebuild Awakening + Capture Early Terrain")]
+        public static void RebuildAwakeningAndCaptureW8()
+        {
+            AwakeningSceneBuilder.Build();
+            CaptureW8EarlyTerrainAfter();
+        }
+
+        public static void CaptureW8EarlyTerrainAfter()
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string outDir = Path.Combine(root, "docs", "playtests", "w8-early-terrain");
+            Directory.CreateDirectory(outDir);
+
+            UnityEngine.SceneManagement.Scene scene = UnityEditor.SceneManagement.EditorSceneManager.OpenScene(
+                AwakeningSceneBuilder.ScenePath, UnityEditor.SceneManagement.OpenSceneMode.Single);
+
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                canvas.enabled = false;
+            }
+
+            foreach (Echo.World.GorgeMist mist in Object.FindObjectsByType<Echo.World.GorgeMist>(FindObjectsSortMode.None))
+            {
+                mist.enabled = false;
+                mist.enabled = true;
+            }
+
+            Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
+            if (cam == null)
+            {
+                throw new System.InvalidOperationException($"No MainCamera found in {AwakeningSceneBuilder.ScenePath}");
+            }
+
+            foreach (MonoBehaviour mb in cam.GetComponents<MonoBehaviour>())
+            {
+                if (mb != null && mb.GetType().Name.Contains("Cinemachine"))
+                {
+                    mb.enabled = false;
+                }
+            }
+
+            const int width = 1280;
+            const int height = 720;
+            Vector3 offset = new Vector3(0f, 11f, -18f);
+            cam.fieldOfView = 40f;
+            cam.farClipPlane = 1200f;
+
+            (string FileName, Vector3 Target)[] shots =
+            {
+                ("01_tutorial_street_after.png", new Vector3(0f, 0f, 38f)),
+                ("01b_tutorial_neck_after.png", new Vector3(0f, 0f, 27f)),
+                ("02_fractured_bridge_after.png", new Vector3(0f, 0f, 95f)),
+                ("03_village_after.png", new Vector3(13f, 0f, 146f)),
+                ("04_orchard_after.png", new Vector3(13f, 0f, 170f)),
+                ("05_mill_approach_after.png", new Vector3(13f, 0f, 198f)),
+            };
+
+            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            RenderTexture prevActive = RenderTexture.active;
+            RenderTexture prevTarget = cam.targetTexture;
+            try
+            {
+                cam.targetTexture = rt;
+                RenderTexture.active = rt;
+                Vector3 wp = shots[0].Target + offset;
+                cam.transform.SetPositionAndRotation(wp, Quaternion.LookRotation(shots[0].Target - wp, Vector3.up));
+                cam.Render();
+                cam.Render();
+
+                foreach ((string fileName, Vector3 target) in shots)
+                {
+                    Vector3 pos = target + offset;
+                    cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(target - pos, Vector3.up));
+                    float down = -cam.transform.forward.y;
+                    if (down > 0.1f)
+                    {
+                        float ground = cam.transform.position.y / down;
+                        RenderSettings.fogStartDistance = ground + 8f;
+                        RenderSettings.fogEndDistance = RenderSettings.fogStartDistance + 64f;
+                    }
+
+                    cam.Render();
+                    tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                    tex.Apply();
+                    string outPath = Path.Combine(outDir, fileName);
+                    File.WriteAllBytes(outPath, tex.EncodeToPNG());
+                    Debug.Log($"[Echo] W8 saved {outPath} (cam={pos}, target={target})");
+                }
+            }
+            finally
+            {
+                cam.targetTexture = prevTarget;
+                RenderTexture.active = prevActive;
+                Object.DestroyImmediate(rt);
+                Object.DestroyImmediate(tex);
+            }
+
+            var stats = ScenePerfOptimizer.MeasureScene(scene);
+            Debug.Log(ScenePerfOptimizer.FormatStats(stats));
+            if (stats.UniqueMaterials > 58)
+            {
+                var matNames = new System.Collections.Generic.SortedSet<string>();
+                foreach (GameObject go in scene.GetRootGameObjects())
+                {
+                    foreach (Renderer r in go.GetComponentsInChildren<Renderer>(false))
+                    {
+                        if (!r.enabled || (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer)))
+                        {
+                            continue;
+                        }
+
+                        foreach (Material m in r.sharedMaterials)
+                        {
+                            if (m != null)
+                            {
+                                matNames.Add($"{m.name} ({AssetDatabase.GetAssetPath(m)})");
+                            }
+                        }
+                    }
+                }
+
+                Debug.Log("[EchoMats] " + string.Join(" | ", matNames));
             }
         }
     }
