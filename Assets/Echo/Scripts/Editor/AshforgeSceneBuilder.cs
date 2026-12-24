@@ -30,6 +30,7 @@ namespace Echo.Editor
         public const string ScenePath = "Assets/Echo/Scenes/Ashforge.unity";
         public const string Stage = "Ashforge";
         const string Source = "Art/Blender/Claude/AshforgeLand/FBX";
+        const string P0FixSource = "Art/Blender/Antigravity/p0_fixes/FBX";
         internal const string Folder = "Assets/Echo/Art/Environments/AshforgeLand";
         const string LandName = "Ashforge Land";
 
@@ -108,6 +109,7 @@ namespace Echo.Editor
             Places places = ReadPlaces();
             Transform land = new GameObject(LandName).transform;
             PlaceModules(land, modules, "AF_Land", "AF_Rail", new[] { "AF_Sky", "AF_Cloud", "AF_Far", "AF_Light", "AF_Glow", "AF_Slag", "AF_Water" }, places.solids, Folder);
+            PlaceBannerCrests(land);
             Physics.SyncTransforms();
 
             View("Terrace", joinManager, SpawnPosition, 6f, 22f, 0.58f, Stage);
@@ -220,7 +222,30 @@ namespace Echo.Editor
                 MillToSaltcoastBuilder.ImportModel($"{Source}/{module}.fbx", $"{Folder}/{module}.fbx", own);
             }
 
+            string crestSrc = $"{P0FixSource}/AF_BannerCrests.fbx";
+            string crestDst = $"{Folder}/AF_BannerCrests.fbx";
+            if (File.Exists(crestSrc) || File.Exists(crestDst))
+            {
+                MillToSaltcoastBuilder.ImportModel(crestSrc, crestDst, materials);
+            }
+
             return modules;
+        }
+
+        /// <summary>Places bold royal-violet branching-tree crests covering the sub-pixel vertical slivers on Ashforge's linen banners.</summary>
+        static void PlaceBannerCrests(Transform land)
+        {
+            GameObject crests = MillToSaltcoastBuilder.Place("AF_BannerCrests", land, Vector3.zero, 0f, Folder);
+            if (crests == null)
+            {
+                return;
+            }
+
+            foreach (Renderer r in crests.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+                r.gameObject.isStatic = true;
+            }
         }
 
         /// <summary>Molten metal: orange that runs bright, under a dark skin. It is its own light.</summary>
@@ -402,6 +427,7 @@ namespace Echo.Editor
             var running = stream.AddComponent<MeshRenderer>();
             running.sharedMaterial = Molten();
             running.shadowCastingMode = ShadowCastingMode.Off;
+            stream.SetActive(false);
 
             var moulds = new List<Object>();
             foreach (MouldPlace place in places.moulds)

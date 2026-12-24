@@ -27,10 +27,12 @@ namespace Echo.Editor
     {
         public const string ScenePath = "Assets/Echo/Scenes/BuriedPass.unity";
         const string Source = "Art/Blender/Claude/BuriedPassLand/FBX";
+        const string P0FixSource = "Art/Blender/Antigravity/p0_fixes/FBX";
         const string Folder = "Assets/Echo/Art/Environments/BuriedPassLand";
         const string LandName = "Buried Pass Land";
 
         static readonly string[] Modules = { "BP_Land", "BP_Cliff", "BP_Stone", "BP_Plants", "BP_Light", "BP_Far", "BP_Sky", "BP_Cloud", "BP_Glow", "BP_Rail" };
+        static readonly string[] P0Fixes = { "BP_KeepFoundation", "BP_BannerCleanStone", "BP_BannerCleanCloth" };
         static readonly string[] Parts = { "BP_Wagon", "BP_Wall", "BP_Rubble", "BP_Lump", "BP_Bars" };
 
         public static readonly Vector3 SpawnPosition = new Vector3(-4.2f, 0.05f, 2f);
@@ -67,6 +69,7 @@ namespace Echo.Editor
             var places = JsonUtility.FromJson<Places>(File.ReadAllText($"{Source}/places.json"));
             Transform land = new GameObject(LandName).transform;
             PlaceModules(land, Modules, "BP_Land", "BP_Rail", new[] { "BP_Sky", "BP_Cloud", "BP_Far", "BP_Light", "BP_Glow" }, places.solids, Folder);
+            ApplyP0VisualFixes(land);
             Physics.SyncTransforms();
 
             View("Door", joinManager, SpawnPosition, 0.5f, 22f, 0.6f, "BuriedPass");
@@ -152,6 +155,41 @@ namespace Echo.Editor
                 }
 
                 MillToSaltcoastBuilder.ImportModel($"{Source}/{module}.fbx", $"{Folder}/{module}.fbx", own);
+            }
+
+            foreach (string fix in P0Fixes)
+            {
+                string src = $"{P0FixSource}/{fix}.fbx";
+                string dst = $"{Folder}/{fix}.fbx";
+                if (File.Exists(src) || File.Exists(dst))
+                {
+                    MillToSaltcoastBuilder.ImportModel(src, dst, materials);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Places P0 visual fixes (zero collider, checkpoint, wagon, or RamArena changes):
+        /// BP_KeepFoundation grounds the west keep wall and south tower deep into the snow slope, and BP_BannerClean
+        /// stands clear of the parapet/lanterns (the colliding banner at (-4.6, -3.6) and hard rock/snow checkerboard
+        /// were fixed directly in Art/Blender/Claude/BuriedPassLand/build.py).
+        /// </summary>
+        static void ApplyP0VisualFixes(Transform land)
+        {
+            foreach (string fix in P0Fixes)
+            {
+                GameObject placed = MillToSaltcoastBuilder.Place(fix, land, Vector3.zero, 0f, Folder);
+                if (placed == null)
+                {
+                    continue;
+                }
+
+                bool isCloth = fix == "BP_BannerCleanCloth";
+                foreach (Renderer r in placed.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode = isCloth ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+                    r.gameObject.isStatic = true;
+                }
             }
         }
 

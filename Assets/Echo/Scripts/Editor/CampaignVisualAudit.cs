@@ -123,6 +123,33 @@ namespace Echo.Editor
             }
         }
 
+        /// <summary>Captures the 3 P0-fix stages (Awakening, BuriedPass, Ashforge) into <c>docs/playtests/p0-fixes/</c>.</summary>
+        public static void RunP0Fixes()
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string outDir = Path.Combine(root, "docs", "playtests", "p0-fixes");
+            Directory.CreateDirectory(outDir);
+            string[] slugs = { "awakening", "buriedpass", "ashforge" };
+            try
+            {
+                foreach (var stage in Stages)
+                {
+                    if (Array.IndexOf(slugs, stage.Slug) < 0)
+                    {
+                        continue;
+                    }
+
+                    AuditStage(stage, outDir);
+                }
+
+                Debug.Log($"[EchoAudit] P0 fix captures written to {outDir}");
+            }
+            finally
+            {
+                ResetShaderGlobals();
+            }
+        }
+
         static StageReport AuditStage((string Index, string Name, string Slug, string Path) stage, string outDir)
         {
             Scene scene = EditorSceneManager.OpenScene(stage.Path, OpenSceneMode.Single);

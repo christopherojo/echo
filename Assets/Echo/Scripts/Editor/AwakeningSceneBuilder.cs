@@ -79,6 +79,8 @@ namespace Echo.Editor
         };
         const string PlazaActorsSource = "Art/Blender/Awakening/Expansion/Actors";
         const string PlazaActorsFolder = Folder + "/Actors";
+        const string P0FixSource = "Art/Blender/Antigravity/p0_fixes/FBX";
+        const string P0FixFolder = "Assets/Echo/Art/Environments/AwakeningLand";
 
         [MenuItem("Echo/Build Awakening")]
         public static void Build()
@@ -91,6 +93,7 @@ namespace Echo.Editor
             BuildGuideAssets();
             TutorialStretchBuilder.ImportAssets();
             SculptedEarlyLandBuilder.ImportAwakening();
+            ImportApronTrim();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -105,7 +108,9 @@ namespace Echo.Editor
             GameObject scenery = PlaceLayout(SceneryPath, SceneryRootName);
             OrientLayouts(layout, scenery);
             CutAqueductOverTheRoad(layout, scenery);
-            SculptedEarlyLandBuilder.PlaceAwakening();
+            GameObject sculpted = SculptedEarlyLandBuilder.PlaceAwakening();
+            PlaceApronTrim(sculpted.transform);
+            FixRuinedRoofMaterials(layout);
             CreateCollision(assets);
 
             var guideObject = new GameObject("Awakening Guide");
@@ -159,6 +164,106 @@ namespace Echo.Editor
                 if (File.Exists(source) && TutorialStretchBuilder.CopyIfChanged(source, destination))
                 {
                     TutorialStretchBuilder.ImportClips(destination, loop: true);
+                }
+            }
+        }
+
+        static void ImportApronTrim()
+        {
+            var mats = new Dictionary<string, Material>
+            {
+                ["AW_painted"] = AssetDatabase.LoadAssetAtPath<Material>($"{P0FixFolder}/AW_painted.mat"),
+                ["AW_leafy"] = AssetDatabase.LoadAssetAtPath<Material>($"{P0FixFolder}/AW_leafy.mat"),
+            };
+            foreach (string module in new[] { "AW_ApronProps", "AW_ApronPlants" })
+            {
+                string src = $"{P0FixSource}/{module}.fbx";
+                string dst = $"{P0FixFolder}/{module}.fbx";
+                if (File.Exists(src) || File.Exists(dst))
+                {
+                    MillToSaltcoastBuilder.ImportModel(src, dst, mats);
+                }
+            }
+        }
+
+        static void PlaceApronTrim(Transform sculptedRoot)
+        {
+            foreach (string module in new[] { "AW_ApronProps", "AW_ApronPlants" })
+            {
+                GameObject placed = MillToSaltcoastBuilder.Place(module, sculptedRoot, Vector3.zero, 0f, P0FixFolder);
+                if (placed == null)
+                {
+                    continue;
+                }
+
+                bool isPlants = module.Contains("Plants");
+                foreach (Renderer r in placed.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode = isPlants ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                    r.gameObject.isStatic = true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// AW_HouseRuin mixes dark AW_root slots across its roof shingles, which render nearly pitch-black against
+        /// AW_tile and read as broken cutout patches. Remap AW_root ONLY on AW_HouseRuin to weathered plum-slate shingles.
+        /// </summary>
+        static void FixRuinedRoofMaterials(GameObject layout)
+        {
+            const string darkTilePath = MaterialsFolder + "/AW_tile_dark.mat";
+            var darkTile = AssetDatabase.LoadAssetAtPath<Material>(darkTilePath);
+            bool created = darkTile == null;
+            if (created)
+            {
+                ArenaSceneBuilder.EnsureFolder(MaterialsFolder);
+                darkTile = new Material(Shader.Find("Echo/Toon")) { name = "AW_tile_dark" };
+            }
+
+            darkTile.shader = Shader.Find("Echo/Toon");
+            darkTile.SetColor("_Albedo", new Color(0.36f, 0.25f, 0.34f, 1f));
+            darkTile.SetFloat("_ShadowTint", 0.64f);
+            darkTile.SetColor("_ShadowHue", new Color(0.78f, 0.72f, 0.94f, 1f));
+            darkTile.SetFloat("_Threshold", 0.22f);
+            darkTile.SetFloat("_UseShade", 0f);
+            darkTile.SetFloat("_OutlineWidth", 0.004f);
+            darkTile.SetColor("_OutlineColor", new Color(0.11f, 0.08f, 0.16f, 1f));
+            darkTile.SetFloat("_Haze", 1f);
+            darkTile.SetFloat("_Gloom", 1f);
+            darkTile.SetFloat("_RimStrength", 0.1f);
+            darkTile.SetColor("_RimColor", new Color(0.88f, 0.8f, 1f, 1f));
+            darkTile.SetShaderPassEnabled("SRPDefaultUnlit", true);
+            darkTile.renderQueue = (int)RenderQueue.Geometry;
+            if (created)
+            {
+                AssetDatabase.CreateAsset(darkTile, darkTilePath);
+            }
+            else
+            {
+                EditorUtility.SetDirty(darkTile);
+            }
+
+            foreach (Renderer renderer in layout.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!renderer.name.StartsWith("AW_HouseRuin"))
+                {
+                    continue;
+                }
+
+                Material[] mats = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] != null && mats[i].name == "AW_root")
+                    {
+                        mats[i] = darkTile;
+                        changed = true;
+                    }
+                }
+
+                if (changed)
+                {
+                    renderer.sharedMaterials = mats;
                 }
             }
         }

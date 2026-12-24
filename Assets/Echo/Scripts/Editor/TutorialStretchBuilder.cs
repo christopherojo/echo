@@ -159,6 +159,11 @@ namespace Echo.Editor
                 axis.SetParent(wrapper.transform, false);
                 axis.localRotation = Quaternion.Euler(0f, 180f, 0f);
                 GameObject instance = InstantiateVisual(model, axis, "Assassin", AssetDatabase.LoadAssetAtPath<Material>(AssassinMaterialPath));
+                foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
+                {
+                    renderer.enabled = false;
+                }
+
                 animator = instance.AddComponent<Animator>();
             }
 
@@ -358,6 +363,8 @@ namespace Echo.Editor
                 }
 
                 chevrons[i] = Chevrons(root, i + 1, cueEdge, glint);
+                traces[i].gameObject.SetActive(false);
+                chevrons[i].gameObject.SetActive(false);
             }
 
             MemoryReplay replay = BuildMemoryPair(root, ivory);
@@ -629,6 +636,12 @@ namespace Echo.Editor
             GameObject instance = InstantiateVisual(model, axis, name, material);
 
             // A bare Animator (no controller, no root motion) that MemoryReplay drives from its one clock.
+            // Hidden in EditMode so the opening plaza is clear; MemoryReplay.Awake() caches and controls all renderers.
+            foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
+            {
+                renderer.enabled = false;
+            }
+
             Animator bare = instance.AddComponent<Animator>();
             bare.applyRootMotion = false;
             bare.cullingMode = AnimatorCullingMode.AlwaysAnimate;

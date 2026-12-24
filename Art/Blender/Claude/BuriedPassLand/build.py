@@ -83,12 +83,23 @@ def lay_ground():
             index[k, i] = len(points)
             points.append(V((x[k, i], y[k, i], z[k, i])))
         return index[k, i]
+    # Precompute smooth grid normals so rock/snow transitions never checkerboard across alternating jittered triangles.
+    dy_z, dy_x = np.gradient(y)
+    dx_x = np.maximum(np.abs(np.gradient(x, axis=1)), 1e-4)
+    dz_z = np.maximum(np.abs(np.gradient(z, axis=0)), 1e-4)
+    smooth_up = 1.0 / np.sqrt(1.0 + (dy_x / dx_x) ** 2 + (dy_z / dz_z) ** 2)
+
     def paint(k, i, up, tone):
         px, py, pz, w = x[k, i], y[k, i], z[k, i], inside[k, i]
         bit = fine_at(px, pz)
-        if up < .7 and w < .1 and slide[k, i] < .4:
-            return rock_at(px, py, pz, bit) * tone
+        s_up = float(smooth_up[k, i])
         c = snow_at(px, pz, py)
+        if w < .1 and slide[k, i] < .4:
+            rock_blend = clamp((.74 - s_up) / .24)
+            if rock_blend > 0:
+                c = c.lerp(rock_at(px, py, pz, bit), rock_blend)
+            if rock_blend >= .99:
+                return c * tone
         if slide[k, i] > .1 and w < 0:
             # Violet light in the furrows of the snow that climbs.
             vein = clamp(1.6 * (noise.noise(V((px * .55, pz * .07, 3))) - .18)) * slide[k, i]
@@ -423,7 +434,7 @@ for k in range(9):
 
 # ---- banners, pines, blossom ------------------------------------------------------------------------------------------------------------
 
-for x, z in ((-4.6, -3.6), (6.6, 5.6), (27.2, 104), (34.2, 104.6), (13.4, 141.6), (47.4, 141), (44.4, 126.4), (15.8, 126.2), (-4.4, 166.4), (4.4, 166.4), (3.4, 55.8), (24, 104.6)):
+for x, z in ((6.6, 5.6), (27.2, 104), (34.2, 104.6), (13.4, 141.6), (47.4, 141), (44.4, 126.4), (15.8, 126.2), (-4.4, 166.4), (4.4, 166.4), (3.4, 55.8), (24, 104.6)):
     ox, oz = outward(x, z)
     if inside_at(x, z) > -.4:
         x, z = x + ox * (inside_at(x, z) + .55), z + oz * (inside_at(x, z) + .55)
