@@ -27,6 +27,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Calm: 0
+    - _Cover: 1
     - _Mirror: 0
     - _Painted: 1
     - _ShadowTint: 0.66

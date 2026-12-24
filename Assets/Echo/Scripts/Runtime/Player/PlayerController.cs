@@ -86,6 +86,8 @@ namespace Echo.Player
         bool _wasRolling;
         readonly VariantPicker _stepPicker = new VariantPicker();
         float _stepTimer = 0.22f;
+        DustCloud _dust;
+        bool _wasGrounded;
 
         /// <summary>Monotonic count of non-ignored hits taken by this player (used to interrupt partner revives).</summary>
         public int HitsTaken { get; private set; }
@@ -202,6 +204,11 @@ namespace Echo.Player
             {
                 _visualRestPosition = _visual.localPosition;
             }
+
+            if (_debrisMaterial != null)
+            {
+                _dust = new DustCloud(null, _debrisMaterial, DustColor, new Color(0.55f, 0.5f, 0.56f), 140);
+            }
         }
 
         /// <summary>Puts something into their hands.</summary>
@@ -271,6 +278,12 @@ namespace Echo.Player
                 hit.Parried?.Invoke();
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _vitals.ParryHitStop);
                 SoundPlayer.PlayCue(lib => lib.Parry, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position, duckAmbience: true);
+                CameraShake.Add(0.32f);
+                if (_debrisMaterial != null)
+                {
+                    Vector3 sparkAt = transform.position + transform.forward * 0.55f + Vector3.up * 1.1f;
+                    ShardBurst.Spawn(_debrisMaterial, sparkAt, transform.forward + Vector3.up * 0.6f, new Color(1f, 0.82f, 0.3f), Color.white, 14, 6.2f, 0.12f);
+                }
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "Parry!", ParryColor);
                 return;
             }
@@ -474,12 +487,22 @@ namespace Echo.Player
                 ComboState combo = _combat.Combo;
                 if (combo.ChargeLevelUpThisTick)
                 {
-                    // The echo light flashes and shows the charge tier so players feel Lv1 vs Lv2 holds.
+                    // The echo light flashes, bursts echo sparks, and shows the charge tier so players feel Lv1 vs Lv2 holds.
                     _flashTimer = _vitals.HitFlashDuration;
                     ApplyColor(Color.white);
                     string tier = combo.ChargeLevel == 1 ? "Charge I" : "Charge II";
                     Color tierColor = combo.ChargeLevel == 1 ? new Color(1f, 0.88f, 0.45f) : new Color(1f, 0.56f, 0.24f);
                     FloatingText.Spawn(transform.position + Vector3.up * 2.45f, tier, tierColor);
+                    if (_debrisMaterial != null)
+                    {
+                        ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.15f, Vector3.up, Color, Color.white, 10, 4.2f, 0.11f);
+                    }
+                }
+
+                if (combo.LandedThisTick && _dust != null)
+                {
+                    _dust.Ring(transform.position + transform.forward * 0.8f, 2.2f, 22, 0.48f);
+                    CameraShake.Add(0.38f);
                 }
 
                 if (combo.StartedThisTick)
@@ -543,7 +566,6 @@ namespace Echo.Player
                 SoundPlayer.PlayCue(lib => lib.Roll, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
             }
 
-            _wasRolling = _motor.IsRolling;
             TickFootsteps(deltaTime, grounded, attacking, stunned, parrying);
             delta = ApplyLeash(delta);
 
@@ -569,7 +591,30 @@ namespace Echo.Player
             }
 
             UpdateVisual(deltaTime);
+            UpdateMovementDust(grounded);
             _hitStopTimer = Mathf.Max(_hitStopTimer, hitStop);
+        }
+
+        void UpdateMovementDust(bool grounded)
+        {
+            if (_dust != null)
+            {
+                if (!_wasRolling && _motor.IsRolling)
+                {
+                    _dust.Scuff(transform.position, 0.45f, 7, 0.34f);
+                }
+                else if (!_wasGrounded && grounded)
+                {
+                    _dust.Ring(transform.position, 0.75f, 8, 0.28f);
+                }
+                else if (_wasGrounded && !grounded && _motor.Velocity.y > 1.5f)
+                {
+                    _dust.Ring(transform.position, 0.6f, 6, 0.24f);
+                }
+            }
+
+            _wasGrounded = grounded;
+            _wasRolling = _motor.IsRolling;
         }
 
         /// <summary>Thrown hard into something solid: they crumple there, with chips off the wall, and stay down longer.</summary>
@@ -853,10 +898,17 @@ namespace Echo.Player
 
         void Revive()
         {
+            int reviverIndex = _reviver != null ? _reviver.PlayerIndex : -1;
             _wipeRespawnPending = false;
             _reviver = null;
             _characterController.enabled = true;
             _life.Revive();
+            if (reviverIndex >= 0)
+            {
+                StageStats.Current?.RecordPartnerHelpedUp(reviverIndex);
+            }
+
+            SoundPlayer.PlayCue(lib => lib.Reform, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: transform.position);
             _motor.Stop();
             _combat?.Interrupt();
             _parry.Cancel();

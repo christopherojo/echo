@@ -91,8 +91,15 @@ namespace Echo.Editor
         /// <summary>Copies one of my models in and gives it these materials by name.</summary>
         internal static void ImportModel(string source, string destination, IEnumerable<KeyValuePair<string, Material>> materials)
         {
-            File.Copy(source, destination, true);
-            AssetDatabase.ImportAsset(destination, ImportAssetOptions.ForceUpdate);
+            if (File.Exists(source))
+            {
+                File.Copy(source, destination, true);
+                AssetDatabase.ImportAsset(destination, ImportAssetOptions.ForceUpdate);
+            }
+            else if (!File.Exists(destination))
+            {
+                throw new FileNotFoundException($"Model not found at {source}");
+            }
             var importer = (ModelImporter)AssetImporter.GetAtPath(destination);
             importer.importBlendShapes = false;
             importer.importCameras = false;

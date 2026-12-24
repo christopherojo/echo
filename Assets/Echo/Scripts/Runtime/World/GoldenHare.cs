@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
@@ -328,6 +329,8 @@ namespace Echo.World
 
             _catchApplied = true;
             GoldenHareTracker.RecordCatch(playerIndex, this);
+            StageStats.Current?.RecordGoldenHare(playerIndex);
+            SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: transform.position);
 
             if (_sparkleMaterial != null && _config != null)
             {

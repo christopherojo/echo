@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Combat;
 using Echo.Player;
 using UnityEngine;
@@ -178,6 +179,7 @@ namespace Echo.Progression
             int gained = JourneyProgression.Current.AddMemory(_value);
             if (gained > 0 && receiver != null)
             {
+                SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.9f, pitchJitter: 0f, cooldown: 0.08f, worldPos: receiver.transform.position);
                 FloatingText.Spawn(receiver.transform.position + Vector3.up * 2.8f, $"LEVEL {JourneyProgression.Current.Level}!", LevelUpColor);
             }
 

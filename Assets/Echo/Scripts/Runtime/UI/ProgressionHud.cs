@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Progression;
@@ -144,6 +145,7 @@ namespace Echo.UI
                 if (player != null)
                 {
                     player.ApplyUpgrades(prog.UpgradesFor(playerIndex), grantNew: true);
+                    SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.75f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: player.transform.position);
                     FloatingText.Spawn(player.transform.position + Vector3.up * 2.7f,
                         PlayerUpgrades.Summary(chosen, prog.Config), HeaderColor);
                 }

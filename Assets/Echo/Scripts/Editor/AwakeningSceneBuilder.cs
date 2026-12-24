@@ -4,6 +4,7 @@ using System.Text.RegularExpressions;
 using Echo.Awakening;
 using Echo.CameraRig;
 using Echo.Session;
+using Echo.World;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
@@ -64,16 +65,29 @@ namespace Echo.Editor
         public const float RailHeight = 4f;
         const float RailThickness = 0.5f;
 
-        // Materials that read as memory rather than matter: low-opacity lavender, no shadows.
+        // Materials that read as memory rather than matter: luminous pale violet-white Echo/Memory glow, no shadows.
         static readonly HashSet<string> MemoryPalette = new HashSet<string> { "ghost", "mist", "faint", "lilac" };
+        static readonly HashSet<string> NoOutlinePalette = new HashSet<string> { "grass", "leaf", "leaves", "petal", "petals", "blossom", "ground", "soil", "path", "flagstone", "paving", "earth", "moss" };
         static readonly Color MemoryColor = new Color(0.78f, 0.66f, 1f, 0.28f);
+
+        static readonly (string Name, Vector3 Position, float Yaw)[] PlazaMemories =
+        {
+            ("Carrier", new Vector3(-3.39f, -1f, 8.81f), 29.2f),
+            ("Merchant", new Vector3(6.55f, -1f, 8.41f), 11.5f),
+            ("Pipback", new Vector3(-4.05f, 0f, -1.32f), 168.4f),
+            ("Bellwing", new Vector3(-3.41f, 2.04f, 0.65f), 30.4f),
+        };
+        const string PlazaActorsSource = "Art/Blender/Awakening/Expansion/Actors";
+        const string PlazaActorsFolder = Folder + "/Actors";
 
         [MenuItem("Echo/Build Awakening")]
         public static void Build()
         {
             // Import before the scene exists: NewScene unloads unused assets, which would invalidate references.
+            UpgradeAllPaletteMaterials();
             ImportLayout(LayoutSource, LayoutPath);
             ImportLayout(ScenerySource, SceneryPath);
+            ImportPlazaMemories();
             BuildGuideAssets();
             TutorialStretchBuilder.ImportAssets();
 
@@ -105,6 +119,8 @@ namespace Echo.Editor
             TutorialStretchBuilder.Build(assets, joinManager, director, hud, MemoryMaterial(),
                 AssetDatabase.LoadAssetAtPath<Material>(GuideMaterialPath), new[] { layout, scenery });
             GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Awakening, joinManager);
+            PlacePlazaMemories(layout.transform);
+            BuildTangleAtmosphere(joinManager, hud);
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.Apply();
 
@@ -112,6 +128,160 @@ namespace Echo.Editor
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Awakening scene written to {ScenePath}");
+        }
+
+        static void ImportPlazaMemories()
+        {
+            if (!Directory.Exists(PlazaActorsSource))
+            {
+                return;
+            }
+
+            ArenaSceneBuilder.EnsureFolder(PlazaActorsFolder);
+            foreach ((string name, Vector3 _, float _) in PlazaMemories)
+            {
+                string source = $"{PlazaActorsSource}/{name}.fbx";
+                string destination = $"{PlazaActorsFolder}/{name}.fbx";
+                if (File.Exists(source) && TutorialStretchBuilder.CopyIfChanged(source, destination))
+                {
+                    TutorialStretchBuilder.ImportClips(destination, loop: true);
+                }
+            }
+        }
+
+        static void PlacePlazaMemories(Transform parent)
+        {
+            Material memory = MemoryMaterial();
+            var group = new GameObject("Plaza Memories").transform;
+            group.SetParent(parent, false);
+            for (int i = 0; i < PlazaMemories.Length; i++)
+            {
+                (string name, Vector3 position, float yaw) = PlazaMemories[i];
+                string path = $"{PlazaActorsFolder}/{name}.fbx";
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                AnimationClip[] clips = TutorialStretchBuilder.LoadClips(path);
+                if (model == null || clips.Length == 0)
+                {
+                    continue;
+                }
+
+                var wrapper = new GameObject(name + " Memory").transform;
+                wrapper.SetParent(group, false);
+                wrapper.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+                var axis = new GameObject(name + " Axis").transform;
+                axis.SetParent(wrapper, false);
+                axis.localRotation = Quaternion.Euler(0f, 180f, 0f);
+                GameObject instance = TutorialStretchBuilder.InstantiateVisual(model, axis, name + " Model", memory);
+                foreach (Renderer r in instance.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                Animator animator = instance.AddComponent<Animator>();
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                var actor = wrapper.gameObject.AddComponent<MemoryEchoActor>();
+                var serialized = new SerializedObject(actor);
+                serialized.FindProperty("_animator").objectReferenceValue = animator;
+                serialized.FindProperty("_clip").objectReferenceValue = clips[0];
+                serialized.FindProperty("_phase").floatValue = 0.27f * i % 1f;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        static void UpgradeAllPaletteMaterials()
+        {
+            if (!Directory.Exists(MaterialsFolder))
+            {
+                return;
+            }
+
+            Dictionary<string, Color> palette = LoadPalette();
+            foreach (string file in Directory.GetFiles(MaterialsFolder, "AW_*.mat"))
+            {
+                string name = Path.GetFileNameWithoutExtension(file);
+                if (name == "AW_Memory")
+                {
+                    continue;
+                }
+
+                PaletteMaterial(name, palette);
+            }
+        }
+
+        static void BuildTangleAtmosphere(PlayerJoinManager joinManager, GameObject hud)
+        {
+            var root = new GameObject("Tangle Atmosphere").transform;
+
+            // Violet chasm mist below Awakening Plaza, Fractured Bridge, and Mill Pit.
+            var mist = root.gameObject.AddComponent<GorgeMist>();
+            var mistSo = new SerializedObject(mist);
+            mistSo.FindProperty("_color").colorValue = new Color(0.55f, 0.44f, 0.72f, 1f);
+            mistSo.FindProperty("_top").floatValue = -1.2f;
+            mistSo.FindProperty("_depth").floatValue = 3.6f;
+            mistSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Local violet network pools & warm village hearth pools driven into Echo/Toon.
+            root.gameObject.AddComponent<LocalLampRig>();
+            AddLamp(root, "Plaza Seal Glow", new Vector3(0f, 1.2f, 0f), new Color(0.85f, 0.6f, 1.4f), 8f);
+            AddLamp(root, "Pear Root Glow", new Vector3(-5.2f, 1.4f, 1.2f), new Color(0.8f, 0.55f, 1.35f), 7f);
+            AddLamp(root, "Death Tree Glow", new Vector3(0f, 1.8f, 88f), new Color(0.9f, 0.62f, 1.45f), 9f);
+            AddLamp(root, "Village Hearth", new Vector3(22.5f, 1.5f, 137f), new Color(1.6f, 0.95f, 0.42f), 9f);
+            AddLamp(root, "Village Stall Lamp", new Vector3(10.5f, 1.8f, 129f), new Color(1.45f, 0.9f, 0.45f), 8f);
+            AddLamp(root, "Mill Ring Glow", new Vector3(13f, 1.4f, 208f), new Color(0.85f, 0.58f, 1.4f), 11f);
+
+            // Camera-following pale violet memory motes & soft pear petals.
+            Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
+            if (cam != null)
+            {
+                ParticleSystem motes = HighmarchSceneBuilder.Flakes("Tangle Motes", cam.transform, 28f,
+                    new ParticleSystem.MinMaxCurve(0.05f, 0.11f),
+                    new ParticleSystem.MinMaxCurve(-0.22f, 0.22f),
+                    new ParticleSystem.MinMaxCurve(0.18f, 0.55f));
+                ParticleSystem.MainModule main = motes.main;
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.85f, 0.72f, 1f, 0.65f), new Color(1f, 0.88f, 0.96f, 0.55f));
+            }
+
+            // Short atmospheric D25 + D63 story captions (non-blocking, own dedicated Caption).
+            var notes = root.gameObject.AddComponent<StageNotes>();
+            var notesSo = new SerializedObject(notes);
+            notesSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            notesSo.FindProperty("_message").objectReferenceValue = WarFrontSceneBuilder.CreateCaption(hud.transform, "Story Notes", 1f, -215f);
+            notesSo.FindProperty("_readTime").floatValue = 6.5f;
+            (Vector3 Place, float Reach, string Words)[] beats =
+            {
+                (new Vector3(0f, 0f, 2f), 6.5f, "The network remembers this morning. It kept all of you."),
+                (new Vector3(0f, 0f, 20f), 4.8f, "Your own stance. Your own blade."),
+                (new Vector3(0f, 0f, 99f), 5.5f, "The king gave this valley up to keep the rest in the present."),
+                (new Vector3(13f, 0f, 128f), 6.5f, "They have been waiting for noon for years."),
+                (new Vector3(21.5f, 0f, 137f), 3.6f, "One place still set. Someone you both lost here."),
+                (new Vector3(13f, 0f, 193f), 5.2f, "A shard of the shattered crown lies inside. Only an echo can touch it."),
+            };
+
+            SerializedProperty places = notesSo.FindProperty("_places");
+            SerializedProperty reaches = notesSo.FindProperty("_reaches");
+            SerializedProperty words = notesSo.FindProperty("_words");
+            places.arraySize = reaches.arraySize = words.arraySize = beats.Length;
+            for (int i = 0; i < beats.Length; i++)
+            {
+                places.GetArrayElementAtIndex(i).vector3Value = beats[i].Place;
+                reaches.GetArrayElementAtIndex(i).floatValue = beats[i].Reach;
+                words.GetArrayElementAtIndex(i).stringValue = beats[i].Words;
+            }
+
+            notesSo.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        static void AddLamp(Transform parent, string name, Vector3 at, Color color, float reach)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = at;
+            var lamp = go.AddComponent<SmallLight>();
+            var so = new SerializedObject(lamp);
+            so.FindProperty("_color").colorValue = color;
+            so.FindProperty("_reach").floatValue = reach;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         static void Set(Object target, string property, Object value)
@@ -141,16 +311,18 @@ namespace Echo.Editor
         /// <summary>Copies a Blender layout into the project (when it changed) and imports it in metres, without colliders.</summary>
         internal static void ImportLayout(string source, string destination)
         {
-            if (!File.Exists(source))
+            ArenaSceneBuilder.EnsureFolder(Path.GetDirectoryName(destination));
+            if (File.Exists(source))
+            {
+                if (!File.Exists(destination) || !SameBytes(source, destination))
+                {
+                    File.Copy(source, destination, true);
+                    AssetDatabase.ImportAsset(destination, ImportAssetOptions.ForceUpdate);
+                }
+            }
+            else if (!File.Exists(destination))
             {
                 throw new FileNotFoundException($"Awakening layout not found at {source}");
-            }
-
-            ArenaSceneBuilder.EnsureFolder(Path.GetDirectoryName(destination));
-            if (!File.Exists(destination) || !SameBytes(source, destination))
-            {
-                File.Copy(source, destination, true);
-                AssetDatabase.ImportAsset(destination, ImportAssetOptions.ForceUpdate);
             }
 
             var importer = (ModelImporter)AssetImporter.GetAtPath(destination);
@@ -227,38 +399,107 @@ namespace Echo.Editor
             return palette;
         }
 
-        /// <summary>AW_stone, AX_stone and so on all share one material per palette name.</summary>
+        /// <summary>AW_stone, AX_stone and so on all share one material per palette name, unified on Echo/Toon & Echo/Memory.</summary>
         static Material PaletteMaterial(string blenderName, Dictionary<string, Color> palette)
         {
             string key = Regex.Replace(blenderName, "^(A[WX]|FB|FV|OC|MH)_", "");
             key = Regex.Replace(key, "\\.\\d+$", "");
             string path = $"{MaterialsFolder}/AW_{key}.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null)
+            bool created = material == null;
+            Color color;
+            if (palette.TryGetValue(key, out Color found))
             {
-                return material;
+                color = found;
             }
-
-            ArenaSceneBuilder.EnsureFolder(MaterialsFolder);
-            Color color = palette.TryGetValue(key, out Color found) ? found : new Color(0.6f, 0.6f, 0.6f);
-            if (MemoryPalette.Contains(key))
+            else if (!created && material.HasProperty("_Albedo"))
             {
-                material = TransparentLit(new Color(color.r, color.g, color.b, MemoryColor.a));
+                color = material.GetColor("_Albedo");
             }
-            else if (key == "water")
+            else if (!created && material.HasProperty("_BaseColor"))
             {
-                material = TransparentLit(new Color(color.r, color.g, color.b, 0.55f));
+                color = material.GetColor("_BaseColor");
             }
             else
             {
-                material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-                material.SetColor("_BaseColor", color);
-                material.SetFloat("_Smoothness", 0.1f);
+                color = new Color(0.6f, 0.6f, 0.6f);
             }
 
-            material.name = $"AW_{key}";
-            AssetDatabase.CreateAsset(material, path);
+            if (created)
+            {
+                ArenaSceneBuilder.EnsureFolder(MaterialsFolder);
+                material = new Material(Shader.Find("Echo/Toon"));
+                material.name = $"AW_{key}";
+            }
+
+            if (MemoryPalette.Contains(key))
+            {
+                ConfigureMemoryMaterial(material, new Color(color.r * 0.55f, color.g * 0.42f, color.b * 0.9f), color, 0.42f);
+            }
+            else if (key == "water")
+            {
+                Shader lit = Shader.Find("Universal Render Pipeline/Lit");
+                material.shader = lit;
+                material.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.58f));
+                material.SetFloat("_Smoothness", 0.35f);
+                material.SetFloat("_Surface", 1f);
+                material.SetFloat("_Blend", 0f);
+                material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+                material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+                material.SetFloat("_ZWrite", 0f);
+                material.SetOverrideTag("RenderType", "Transparent");
+                material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                material.renderQueue = (int)RenderQueue.Transparent;
+            }
+            else
+            {
+                Shader toon = Shader.Find("Echo/Toon");
+                if (toon != null)
+                {
+                    material.shader = toon;
+                    material.SetColor("_Albedo", color);
+                    material.SetFloat("_ShadowTint", 0.56f);
+                    material.SetColor("_ShadowHue", new Color(0.76f, 0.7f, 0.94f, 1f));
+                    material.SetFloat("_Threshold", 0.24f);
+                    material.SetFloat("_UseShade", 0f);
+                    bool outline = !NoOutlinePalette.Contains(key.ToLowerInvariant());
+                    material.SetFloat("_OutlineWidth", outline ? 0.004f : 0f);
+                    material.SetColor("_OutlineColor", new Color(0.11f, 0.08f, 0.16f, 1f));
+                    material.SetFloat("_Haze", 1f);
+                    material.SetFloat("_Gloom", 1f);
+                    material.SetFloat("_RimStrength", outline ? 0.1f : 0.04f);
+                    material.SetColor("_RimColor", new Color(0.88f, 0.8f, 1f, 1f));
+                    material.SetShaderPassEnabled("SRPDefaultUnlit", outline);
+                    material.renderQueue = (int)RenderQueue.Geometry;
+                }
+            }
+
+            if (created)
+            {
+                AssetDatabase.CreateAsset(material, path);
+            }
+            else
+            {
+                EditorUtility.SetDirty(material);
+            }
+
             return material;
+        }
+
+        internal static void ConfigureMemoryMaterial(Material material, Color deep, Color bright, float alpha)
+        {
+            Shader mem = Shader.Find("Echo/Memory");
+            if (mem != null)
+            {
+                material.shader = mem;
+                material.SetColor("_Deep", deep);
+                material.SetColor("_Bright", bright);
+                material.SetColor("_Rim", new Color(0.95f, 0.9f, 1f, 1f));
+                material.SetFloat("_RimStrength", 1.35f);
+                material.SetFloat("_Alpha", alpha);
+                material.SetFloat("_Fade", 1f);
+                material.renderQueue = (int)RenderQueue.Transparent;
+            }
         }
 
         internal static Material TransparentLit(Color color)
@@ -283,12 +524,22 @@ namespace Echo.Editor
         {
             string path = $"{MaterialsFolder}/AW_Memory.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material == null)
+            bool created = material == null;
+            if (created)
             {
                 ArenaSceneBuilder.EnsureFolder(MaterialsFolder);
-                material = TransparentLit(MemoryColor);
+                material = new Material(Shader.Find("Echo/Memory"));
                 material.name = "AW_Memory";
+            }
+
+            ConfigureMemoryMaterial(material, new Color(0.38f, 0.2f, 0.68f), new Color(0.84f, 0.72f, 1f), 0.52f);
+            if (created)
+            {
                 AssetDatabase.CreateAsset(material, path);
+            }
+            else
+            {
+                EditorUtility.SetDirty(material);
             }
 
             return material;
@@ -360,6 +611,16 @@ namespace Echo.Editor
                 if (castsNoShadow)
                 {
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                bool drifts = objectName.StartsWith("AW_Drift") || objectName.StartsWith("AX_RisingWater")
+                    || objectName.StartsWith("AW_HouseMemory") || objectName.StartsWith("FB_OldSpan")
+                    || objectName.StartsWith("FB_FloodSpan") || objectName.StartsWith("FB_SpiralSpan");
+                if (drifts && renderer.GetComponent<TangleDrift>() == null)
+                {
+                    TangleDrift drift = renderer.gameObject.AddComponent<TangleDrift>();
+                    bool big = objectName.StartsWith("AW_HouseMemory") || objectName.StartsWith("FB_");
+                    drift.Configure(big ? 0.06f : 0.16f, big ? 0.65f : 1.15f, big ? 0.4f : 1.8f);
                 }
             }
 

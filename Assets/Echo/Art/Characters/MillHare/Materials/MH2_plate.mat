@@ -13,6 +13,7 @@ Material:
   m_ModifiedSerializedProperties: 0
   m_ValidKeywords: []
   m_InvalidKeywords:
+  - _HAZE_ON
   - _USESHADE_ON
   m_LightmapFlags: 4
   m_EnableInstancingVariants: 0
@@ -27,7 +28,10 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cull: 2
+    - _Gloom: 1
+    - _Haze: 1
     - _OutlineWidth: 0.005
+    - _RimStrength: 0.08
     - _ShadowTint: 0.42
     - _Threshold: 0.25
     - _UseShade: 1
@@ -35,6 +39,7 @@ Material:
     - _Albedo: {r: 0.827451, g: 0.7529412, b: 0.7058824, a: 1}
     - _FlashColor: {r: 1, g: 1, b: 1, a: 0}
     - _OutlineColor: {r: 0.059999965, g: 0.049999982, b: 0.06999998, a: 1}
+    - _RimColor: {r: 0.88, g: 0.84, b: 1, a: 1}
     - _ShadowHue: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -20,6 +20,9 @@ Shader "Echo/Toon"
         _Gloom ("Goes dark in a cave (less than 1: keeps some of its own light)", Range(0, 1)) = 1
         // Hit flashes and tints set through a property block: rgb is the colour, alpha how much of it.
         _FlashColor ("Flash Colour", Color) = (1, 1, 1, 0)
+        // Subtle Fresnel rim so silhouettes separate cleanly from lilac haze and dusk backgrounds.
+        [HDR] _RimColor ("Rim Colour", Color) = (0.88, 0.84, 1, 1)
+        _RimStrength ("Rim Strength", Range(0, 1)) = 0.08
     }
 
     SubShader
@@ -41,6 +44,8 @@ Shader "Echo/Toon"
             half4 _FlashColor;
             half _Haze;
             half _Gloom;
+            half4 _RimColor;
+            half _RimStrength;
         CBUFFER_END
 
         // Mist that fills a gorge (GorgeMist sets it): x is the height of its top, y how deep it takes to hide everything. No depth, no mist.
@@ -55,25 +60,33 @@ Shader "Echo/Toon"
         float4 _EchoLamps[ECHO_LAMPS];
         half4 _EchoLampLight[ECHO_LAMPS];
 
-        half3 Lamplit(half3 color, float3 positionWS, float3 normalWS)
+        half3 Lamplit(half3 color, half3 albedo, float3 positionWS, float3 normalWS)
         {
+            half gloomShare = _EchoGloom.a * _Gloom;
+            int lampCount = min(ECHO_LAMPS, (int)_EchoLampCount);
             UNITY_BRANCH
-            if (_EchoGloom.a * _Gloom <= 0)
+            if (gloomShare <= 0 && (lampCount <= 0 || _Gloom <= 0))
             {
                 return color;
             }
 
-            half3 light = _EchoGloom.rgb;
-            for (int i = 0; i < min(ECHO_LAMPS, (int)_EchoLampCount); i++)
+            half3 lampSum = half3(0, 0, 0);
+            for (int i = 0; i < lampCount; i++)
             {
                 float3 to = _EchoLamps[i].xyz - positionWS;
                 float far = dot(to, to);
                 half near = saturate(1 - far / (_EchoLamps[i].w * _EchoLamps[i].w));
                 half faced = saturate(dot(normalWS, to) * rsqrt(max(far, 0.0001)) * 0.6 + 0.4);
-                light += _EchoLampLight[i].rgb * (near * near * faced);
+                lampSum += _EchoLampLight[i].rgb * (near * near * faced);
             }
 
-            return color * lerp(half3(1, 1, 1), light, _EchoGloom.a * _Gloom);
+            if (gloomShare > 0)
+            {
+                return color * lerp(half3(1, 1, 1), _EchoGloom.rgb + lampSum, gloomShare);
+            }
+
+            // Daytime / non-dusk scenes: local SmallLights cast a warm or violet toon glow onto nearby surfaces.
+            return color + albedo * lampSum * (0.28h * _Gloom);
         }
 
         half3 Aired(half3 color, half fog, float3 positionWS)
@@ -140,7 +153,14 @@ Shader "Echo/Toon"
                 half band = step(_Threshold, lit);
                 half3 albedo = _Albedo.rgb * lerp(half3(1, 1, 1), input.color.rgb, _UseShade);
                 half3 color = albedo * lerp(_ShadowTint * _ShadowHue.rgb, half3(1, 1, 1), band);
-                color = Lamplit(color, input.positionWS, normal);
+                color = Lamplit(color, albedo, input.positionWS, normal);
+                if (_RimStrength > 0.001h)
+                {
+                    float3 viewDir = normalize(GetWorldSpaceViewDir(input.positionWS));
+                    half rim = pow(1.0h - saturate(dot(normal, viewDir)), 3.2h) * _RimStrength;
+                    color += _RimColor.rgb * rim;
+                }
+
                 color = lerp(color, _FlashColor.rgb, _FlashColor.a);
                 return half4(Aired(color, input.fog, input.positionWS), 1);
             }

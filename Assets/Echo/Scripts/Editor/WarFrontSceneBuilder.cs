@@ -105,6 +105,7 @@ namespace Echo.Editor
             SaltcoastMarketBuilder.BuildPeople(joinManager);
             CreateCheckpoint(joinManager, "Overlook Checkpoint", OverlookCheckpoint, 0);
             CreateCheckpoint(joinManager, "Market Checkpoint", SaltcoastMarketBuilder.Checkpoint, 1);
+            BuildCoastAtmosphereAndNotes(joinManager, hud);
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.ApplyCoast();
 
@@ -112,6 +113,82 @@ namespace Echo.Editor
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] War Front scene written to {ScenePath}");
+        }
+
+        static void BuildCoastAtmosphereAndNotes(PlayerJoinManager joinManager, GameObject hud)
+        {
+            var root = new GameObject("WarFront Atmosphere").transform;
+
+            // Sea-air mist below the War Front headland drop.
+            var mist = root.gameObject.AddComponent<GorgeMist>();
+            var mistSo = new SerializedObject(mist);
+            mistSo.FindProperty("_color").colorValue = new Color(0.46f, 0.68f, 0.8f, 1f);
+            mistSo.FindProperty("_top").floatValue = -3.8f;
+            mistSo.FindProperty("_depth").floatValue = 5.5f;
+            mistSo.ApplyModifiedPropertiesWithoutUndo();
+
+            // Gentle coastal wind motes following the camera.
+            Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
+            if (cam != null)
+            {
+                ParticleSystem breeze = HighmarchSceneBuilder.Flakes("Coast Breeze", cam.transform, 18f,
+                    new ParticleSystem.MinMaxCurve(0.04f, 0.09f),
+                    new ParticleSystem.MinMaxCurve(0.9f, 1.8f),
+                    new ParticleSystem.MinMaxCurve(-0.12f, 0.15f));
+                ParticleSystem.MainModule main = breeze.main;
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.92f, 0.96f, 1f, 0.45f), new Color(0.84f, 0.92f, 0.98f, 0.35f));
+            }
+
+            // Saltcoast Overlook vista framing: tilts up to frame the harbour, Market, and headland across the water.
+            SharedCameraRig rig = Object.FindAnyObjectByType<SharedCameraRig>();
+            if (rig != null)
+            {
+                var overlookCfg = ArenaSceneBuilder.LoadOrCreateAsset<OverlookConfig>("Assets/Echo/Config/WarFrontOverlook.asset", created =>
+                {
+                    created.Inner = 4.5f;
+                    created.Outer = 10.5f;
+                    created.Pitch = 16f;
+                    created.Distance = 24f;
+                    created.Below = 0.22f;
+                    created.ClearAir = 35f;
+                    created.Smoothing = 0.55f;
+                });
+
+                var vista = new GameObject("Saltcoast Overlook Vista");
+                vista.transform.SetParent(root, false);
+                vista.transform.position = new Vector3(10f, 0f, 297f);
+                var overlook = vista.AddComponent<CameraOverlook>();
+                var overSo = new SerializedObject(overlook);
+                overSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
+                overSo.FindProperty("_rig").objectReferenceValue = rig;
+                overSo.FindProperty("_config").objectReferenceValue = overlookCfg;
+                overSo.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            // Short atmospheric D25 story captions for the War Front and Saltcoast Market.
+            var notes = root.gameObject.AddComponent<StageNotes>();
+            var notesSo = new SerializedObject(notes);
+            notesSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            notesSo.FindProperty("_message").objectReferenceValue = CreateCaption(hud.transform, "Story Notes", 1f, -215f);
+            notesSo.FindProperty("_readTime").floatValue = 6.5f;
+            (Vector3 Place, float Reach, string Words)[] beats =
+            {
+                (new Vector3(13f, 0f, 231f), 6.5f, "When the crown broke, the five guards fought over the pieces. The war ended. The land forgot."),
+                (new Vector3(11f, 0f, 322f), 6f, "Your blade was found beside the throne. The living still remember."),
+            };
+
+            SerializedProperty places = notesSo.FindProperty("_places");
+            SerializedProperty reaches = notesSo.FindProperty("_reaches");
+            SerializedProperty words = notesSo.FindProperty("_words");
+            places.arraySize = reaches.arraySize = words.arraySize = beats.Length;
+            for (int i = 0; i < beats.Length; i++)
+            {
+                places.GetArrayElementAtIndex(i).vector3Value = beats[i].Place;
+                reaches.GetArrayElementAtIndex(i).floatValue = beats[i].Reach;
+                words.GetArrayElementAtIndex(i).stringValue = beats[i].Words;
+            }
+
+            notesSo.ApplyModifiedPropertiesWithoutUndo();
         }
 
         // ---- Shared with the end of Awakening ---------------------------------------------------------------------
@@ -358,9 +435,16 @@ namespace Echo.Editor
 
         internal static void ImportPersonClips(string source, string destination)
         {
-            File.Copy(source, destination, true);
-            AssetDatabase.ImportAsset(destination, ImportAssetOptions.ForceUpdate);
-            TutorialStretchBuilder.ImportClips(destination, loop: false);
+            if (File.Exists(source))
+            {
+                File.Copy(source, destination, true);
+                AssetDatabase.ImportAsset(destination, ImportAssetOptions.ForceUpdate);
+            }
+
+            if (File.Exists(destination))
+            {
+                TutorialStretchBuilder.ImportClips(destination, loop: false);
+            }
         }
 
         static Material MemoryOf(string name, Color deep, Color bright, Color rim)

@@ -348,6 +348,26 @@ namespace Echo.Enemies
             _flashTimer = FlashDuration;
             UpdateHealthBar();
 
+            // Crisp combat impact sparks, flare on heavy/finisher, and scaled camera shake so every blow lands with weight.
+            if (!onItsShell)
+            {
+                Vector3 impact = transform.position + Vector3.up * (_characterController.height * 0.55f);
+                if (_debrisMaterial != null)
+                {
+                    Vector3 spray = -hit.Direction + Vector3.up * 0.55f;
+                    int count = hit.IsHeavy ? 15 : hit.IsFinisher ? 11 : 6;
+                    float size = hit.IsHeavy ? 0.14f : hit.IsFinisher ? 0.12f : 0.09f;
+                    ShardBurst.Spawn(_debrisMaterial, impact, spray, hit.DisplayColor, Color.white, count, hit.IsHeavy ? 6.2f : 4.8f, size);
+                }
+
+                if ((hit.IsHeavy || hit.IsFinisher) && _glintMaterial != null)
+                {
+                    StarFlash.Spawn(_glintMaterial, impact, hit.IsHeavy ? 0.85f : 0.65f, 0.2f, StarHue.Gold);
+                }
+
+                Echo.CameraRig.CameraShake.Add(hit.IsHeavy ? 0.36f : hit.IsFinisher ? 0.24f : 0.1f);
+            }
+
             if (killed)
             {
                 Die();
@@ -791,7 +811,6 @@ namespace Echo.Enemies
             Died?.Invoke(this);
         }
 
-<<<<<<< HEAD
         void UpdateArrival(float dt)
         {
             _arrivalTimer += dt;
