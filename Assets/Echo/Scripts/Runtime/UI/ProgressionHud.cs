@@ -18,9 +18,10 @@ namespace Echo.UI
     /// </summary>
     public sealed class ProgressionHud : MonoBehaviour
     {
-        static readonly Color BarBackColor = new Color(0.024f, 0.059f, 0.106f, 0.78f);
+        static readonly Color BarBackColor = new Color(0.024f, 0.055f, 0.114f, 0.80f);
         static readonly Color BarFillColor = new Color(1f, 0.80f, 0.47f, 0.96f);
-        static readonly Color CardBackColor = new Color(0.024f, 0.075f, 0.149f, 0.92f);
+        static readonly Color CardBackColor = new Color(0.024f, 0.055f, 0.114f, 0.90f);
+        static readonly Color GoldHairlineColor = new Color(0.871f, 0.718f, 0.471f, 0.78f);
         static readonly Color P1Accent = new Color(1f, 0.780f, 0.467f, 1f);
         static readonly Color P2Accent = new Color(0.467f, 0.929f, 0.980f, 1f);
         static readonly Color IvoryText = new Color(1f, 0.961f, 0.875f, 1f);
@@ -283,6 +284,7 @@ namespace Echo.UI
             _barFill.rectTransform.anchorMin = Vector2.zero;
             _barFill.rectTransform.anchorMax = new Vector2(0f, 1f);
             back.raycastTarget = _barFill.raycastTarget = false;
+            CreateGoldHairlines(_barRoot, 1f);
 
             _barLabel = CreateText("Label", _barRoot, 18, TextAnchor.UpperCenter, Color.white);
             _barLabel.rectTransform.anchorMin = new Vector2(0f, 0f);
@@ -308,6 +310,7 @@ namespace Echo.UI
 
             Image badgeBg = CreateImage("Bg", badgeRoot, CardBackColor);
             badgeBg.raycastTarget = false;
+            CreateGoldHairlines(badgeRoot, 1.5f);
             Image badgeAccent = CreateAccentStripe(badgeRoot, accent);
             Text badgeLabel = CreateText("Label", badgeRoot, 17, TextAnchor.MiddleCenter, accent);
             badgeLabel.rectTransform.anchorMin = Vector2.zero;
@@ -344,6 +347,7 @@ namespace Echo.UI
 
                 Image bg = CreateImage("Bg", card, CardBackColor);
                 bg.raycastTarget = false;
+                CreateGoldHairlines(card, 1.5f);
                 CreateAccentStripe(card, accent);
 
                 Text label = CreateText("Text", card, 17, TextAnchor.MiddleLeft, IvoryText);
@@ -368,6 +372,25 @@ namespace Echo.UI
                 Cards = cards,
                 CardLabels = labels,
             };
+        }
+
+        static void CreateGoldHairlines(RectTransform parent, float thickness)
+        {
+            CreateHairlineEdge("Gold Border Top", parent, top: true, thickness);
+            CreateHairlineEdge("Gold Border Bottom", parent, top: false, thickness);
+        }
+
+        static void CreateHairlineEdge(string name, RectTransform parent, bool top, float thickness)
+        {
+            var line = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+            line.rectTransform.SetParent(parent, false);
+            line.rectTransform.anchorMin = new Vector2(0f, top ? 1f : 0f);
+            line.rectTransform.anchorMax = new Vector2(1f, top ? 1f : 0f);
+            line.rectTransform.pivot = new Vector2(0.5f, top ? 1f : 0f);
+            line.rectTransform.anchoredPosition = Vector2.zero;
+            line.rectTransform.sizeDelta = new Vector2(0f, thickness);
+            line.color = GoldHairlineColor;
+            line.raycastTarget = false;
         }
 
         static Image CreateAccentStripe(RectTransform parent, Color color)
