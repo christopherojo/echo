@@ -62,31 +62,33 @@ Shader "Echo/Toon"
 
         half3 Lamplit(half3 color, half3 albedo, float3 positionWS, float3 normalWS)
         {
+            half3 result = color;
             half gloomShare = _EchoGloom.a * _Gloom;
             int lampCount = min(ECHO_LAMPS, (int)_EchoLampCount);
             UNITY_BRANCH
-            if (gloomShare <= 0 && (lampCount <= 0 || _Gloom <= 0))
+            if (gloomShare > 0 || (lampCount > 0 && _Gloom > 0))
             {
-                return color;
-            }
+                half3 lampSum = half3(0, 0, 0);
+                for (int i = 0; i < lampCount; i++)
+                {
+                    float3 to = _EchoLamps[i].xyz - positionWS;
+                    float far = dot(to, to);
+                    half near = saturate(1 - far / (_EchoLamps[i].w * _EchoLamps[i].w));
+                    half faced = saturate(dot(normalWS, to) * rsqrt(max(far, 0.0001)) * 0.6 + 0.4);
+                    lampSum += _EchoLampLight[i].rgb * (near * near * faced);
+                }
 
-            half3 lampSum = half3(0, 0, 0);
-            for (int i = 0; i < lampCount; i++)
-            {
-                float3 to = _EchoLamps[i].xyz - positionWS;
-                float far = dot(to, to);
-                half near = saturate(1 - far / (_EchoLamps[i].w * _EchoLamps[i].w));
-                half faced = saturate(dot(normalWS, to) * rsqrt(max(far, 0.0001)) * 0.6 + 0.4);
-                lampSum += _EchoLampLight[i].rgb * (near * near * faced);
+                if (gloomShare > 0)
+                {
+                    result = color * lerp(half3(1, 1, 1), _EchoGloom.rgb + lampSum, gloomShare);
+                }
+                else
+                {
+                    // Daytime / non-dusk scenes: local SmallLights cast a warm or violet toon glow onto nearby surfaces.
+                    result = color + albedo * lampSum * (0.28h * _Gloom);
+                }
             }
-
-            if (gloomShare > 0)
-            {
-                return color * lerp(half3(1, 1, 1), _EchoGloom.rgb + lampSum, gloomShare);
-            }
-
-            // Daytime / non-dusk scenes: local SmallLights cast a warm or violet toon glow onto nearby surfaces.
-            return color + albedo * lampSum * (0.28h * _Gloom);
+            return result;
         }
 
         half3 Aired(half3 color, half fog, float3 positionWS)
