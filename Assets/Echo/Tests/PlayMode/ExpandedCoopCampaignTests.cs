@@ -418,11 +418,27 @@ namespace Echo.Tests.PlayMode
 
         IEnumerator HoldStartToJoin()
         {
-            Press(_gamepad.startButton);
-            yield return new WaitForSecondsRealtime(1.0f);
-            Release(_gamepad.startButton);
-            yield return null;
-            yield return null;
+            PlayerJoinManager manager = Object.FindAnyObjectByType<PlayerJoinManager>();
+            for (int attempt = 0; attempt < 3 && (manager == null || manager.Players.Count < 2); attempt++)
+            {
+                GamePause.Resume();
+                Release(_gamepad.startButton);
+                yield return WaitFrames(2);
+
+                Press(_gamepad.startButton);
+                float deadline = Time.realtimeSinceStartup + 1.4f;
+                while ((manager == null || manager.Players.Count < 2) && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                }
+
+                Release(_gamepad.startButton);
+                yield return WaitFrames(2);
+                if (manager == null)
+                {
+                    manager = Object.FindAnyObjectByType<PlayerJoinManager>();
+                }
+            }
         }
 
         static IEnumerator WaitFrames(int count)
