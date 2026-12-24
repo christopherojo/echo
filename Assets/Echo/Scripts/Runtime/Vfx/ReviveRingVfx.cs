@@ -375,6 +375,7 @@ namespace Echo.Vfx
             spireObj.transform.localRotation = Quaternion.Euler(-90f, 0f, 0f);
 
             _spireParticles = spireObj.AddComponent<ParticleSystem>();
+            _spireParticles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ParticleSystem.MainModule main = _spireParticles.main;
             main.loop = true;
             main.playOnAwake = false;

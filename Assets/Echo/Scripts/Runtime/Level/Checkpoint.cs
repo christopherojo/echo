@@ -110,7 +110,7 @@ namespace Echo.Level
 
                 if (refilledAny)
                 {
-                    SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.55f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
+                    SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
                     FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Checkpoint · Flasks Refilled", ActiveColor);
                 }
                 else

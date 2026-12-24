@@ -283,7 +283,6 @@ namespace Echo.Enemies
             _healthBarState.Snap(Health.Fraction);
             CreateHealthBarChip();
             UpdateHealthBar();
-            UpdateHealthBarVisibility();
             var facing = new Vector2(transform.forward.x, transform.forward.z);
             switch (_config)
             {
@@ -312,6 +311,7 @@ namespace Echo.Enemies
             CreateStar();
             CreateGlint();
             CreateChain();
+            UpdateHealthBarVisibility();
         }
 
         public bool ReceiveHit(in HitInfo hit)

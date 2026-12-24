@@ -15,7 +15,7 @@ namespace Echo.Enemies
         /// <summary>It is after somebody, or was just now.</summary>
         public bool IsRoused => !IsDead && (_melee != null ? _melee.State != MeleeState.Idle
             : _ranged != null ? _ranged.State != RangedState.Idle
-            : _boss.State != BossState.Idle);
+            : _boss != null && _boss.State != BossState.Idle);
 
         /// <summary>It went into water it can't stand in.</summary>
         public void Drown()

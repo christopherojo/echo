@@ -549,7 +549,7 @@ namespace Echo.Player
                             comboBusy = false;
                         }
 
-                        SoundPlayer.PlayCue(lib => lib.Record, volume: 0.45f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position);
+                        SoundPlayer.PlayCue(lib => lib.FlaskDrink, volume: 0.72f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position);
                         if (_debrisMaterial != null)
                         {
                             ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.0f, Vector3.up, DrinkGlowColor, HealColor, 8, 2.8f, 0.08f);
