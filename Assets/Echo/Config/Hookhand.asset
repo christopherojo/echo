@@ -33,6 +33,8 @@ MonoBehaviour:
   TideProof: 0
   HitLandedStop: 0.05
   RespawnDelay: 6
+  LungePierceBonus: 1.45
+  LungeBreaksGuard: 1
   AttackRange: 6.2
   WindupTime: 1
   WindupLockTime: 0.28

@@ -110,6 +110,7 @@ namespace Echo.Editor
                 made.WaitDistance = 4.2f;
                 made.CircleSpeed = 1.9f;
                 made.RestTime = 0.6f;
+                made.FlankDashBonus = 1.6f;
             });
 
             const float height = 1.9f;
@@ -168,6 +169,7 @@ namespace Echo.Editor
                 made.ResistLightHits = false;
 
                 made.Flies = true;
+                made.HoverHeight = 1.9f;
                 made.SeeksLight = true;
                 made.LightRange = 16f;
                 made.AttackRange = 2.6f;
@@ -189,6 +191,7 @@ namespace Echo.Editor
                 made.WaitDistance = 3.2f;
                 made.CircleSpeed = 2.8f;
                 made.RestTime = 1f;
+                made.AerialBonusDamage = 1.8f;
             });
 
             const float height = 1.9f;
@@ -234,6 +237,8 @@ namespace Echo.Editor
                 made.WaitDistance = 2.8f;
                 made.CircleSpeed = 0.8f;
                 made.RestTime = 0.4f;
+                made.ChargedBonusDamage = 1.4f;
+                made.OpenSmashBonus = 1.6f;
             });
 
             const float scale = 1.15f, height = 1.1f;

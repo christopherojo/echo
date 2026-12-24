@@ -33,6 +33,7 @@ MonoBehaviour:
   TideProof: 0
   HitLandedStop: 0.08
   RespawnDelay: 6
+  FlankDashBonus: 1.6
   AttackRange: 6
   WindupTime: 0.8
   WindupLockTime: 0.2

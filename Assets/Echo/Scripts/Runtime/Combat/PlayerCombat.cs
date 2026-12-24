@@ -94,7 +94,7 @@ namespace Echo.Combat
             Vector3 direction = transform.forward;
             direction.y = 0f;
             var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale * Mathf.Max(0.1f, DamageMultiplier), kind, _combo.HitboxStepIndex,
-                direction.normalized, hitStop, finisher, PlayerIndex);
+                direction.normalized, hitStop, finisher, PlayerIndex, _combo.HitboxChargeLevel);
             _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
             _liveHitboxFrame = Time.frameCount;
             bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack);

@@ -24,8 +24,14 @@ namespace Echo.Combat
         /// <summary>0-based player index that dealt this hit, or -1 for hazards/unattributed hits.</summary>
         public readonly int AttackerIndex;
 
+        /// <summary>Charge level of a ground heavy (0 = tap, 1 = mid, 2 = full charged); 0 for other attacks.</summary>
+        public readonly int ChargeLevel;
+
+        /// <summary>True when this hit was delivered by a replaying planted echo.</summary>
+        public readonly bool IsEcho;
+
         public HitInfo(float damage, AttackKind kind, int stepIndex, Vector3 direction, float hitStop,
-            bool isFinisher = false, int attackerIndex = -1)
+            bool isFinisher = false, int attackerIndex = -1, int chargeLevel = 0, bool isEcho = false)
         {
             IsFinisher = isFinisher;
             AttackerIndex = attackerIndex;
@@ -34,6 +40,8 @@ namespace Echo.Combat
             StepIndex = stepIndex;
             Direction = direction;
             HitStop = hitStop;
+            ChargeLevel = chargeLevel;
+            IsEcho = isEcho;
         }
 
         /// <summary>Heavy, plunging smash and rolling lunge: they push harder and break guards faster.</summary>
@@ -41,6 +49,18 @@ namespace Echo.Combat
 
         /// <summary>Strong enough to stop an enemy's attack: any heavy, or finishing the light combo.</summary>
         public bool Interrupts => IsHeavy || IsFinisher;
+
+        /// <summary>Fully charged (Lv2+) ground heavy attack.</summary>
+        public bool IsChargedHeavy => Kind == AttackKind.Heavy && ChargeLevel >= 2;
+
+        /// <summary>Light attack while airborne.</summary>
+        public bool IsAerialSlash => Kind == AttackKind.Aerial;
+
+        /// <summary>Light attack out of a roll.</summary>
+        public bool IsDashSlash => Kind == AttackKind.Dash;
+
+        /// <summary>Heavy attack out of a roll.</summary>
+        public bool IsRollingLunge => Kind == AttackKind.DashHeavy;
 
         static readonly Color[] LightStepColors = { Color.white, new Color(1f, 0.9f, 0.4f), new Color(1f, 0.45f, 0.3f) };
 

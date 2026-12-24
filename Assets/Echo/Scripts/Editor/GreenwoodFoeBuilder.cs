@@ -103,6 +103,9 @@ namespace Echo.Editor
                     PlayerKnockbackSpeed = 7f, HitboxCenter = new Vector3(0f, 0.28f, 0f), HitboxSize = new Vector3(6.2f, 0.56f, 6.2f), Round = 1f,
                 };
                 made.RestTime = 1.1f;
+                made.AerialBonusDamage = 1.5f;
+                made.ChargedBonusDamage = 1.25f;
+                made.OpenSmashBonus = 1.8f;
             });
 
             const float height = 1.6f;
@@ -159,6 +162,7 @@ namespace Echo.Editor
                 made.WaitDistance = 3.4f;
                 made.CircleSpeed = 3f;
                 made.RestTime = 1f;
+                made.AerialBonusDamage = 2.2f;
             });
 
             const float height = 1.1f;
@@ -222,6 +226,8 @@ namespace Echo.Editor
                 made.WaitDistance = 8f;
                 made.CircleSpeed = 3.4f;
                 made.RestTime = 6f;
+                made.FlankDashBonus = 1.6f;
+                made.DashInterruptsTelegraph = true;
             });
 
             const float height = 1.35f;

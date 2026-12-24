@@ -41,7 +41,8 @@ namespace Echo.Training
 
         public bool ReceiveHit(in HitInfo hit)
         {
-            GuardResult result = _guard.Take(Facing, new Vector2(hit.Direction.x, hit.Direction.z), hit.IsHeavy);
+            int heavyPower = hit.IsHeavy ? (hit.IsChargedHeavy ? 2 : 1) : 0;
+            GuardResult result = _guard.Take(Facing, new Vector2(hit.Direction.x, hit.Direction.z), heavyPower);
             if (result == GuardResult.Through)
             {
                 return _dummy.ReceiveHit(hit);

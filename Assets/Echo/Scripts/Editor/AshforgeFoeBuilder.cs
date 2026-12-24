@@ -102,6 +102,7 @@ namespace Echo.Editor
                 made.WaitDistance = 5f;
                 made.CircleSpeed = 2.6f;
                 made.RestTime = 1.3f;
+                made.FlankDashBonus = 1.6f;
             });
 
             const float height = 1f;
@@ -159,6 +160,8 @@ namespace Echo.Editor
                 made.WaitDistance = 5f;
                 made.CircleSpeed = 1.8f;
                 made.RestTime = 0.7f;
+                made.LungePierceBonus = 1.45f;
+                made.LungeBreaksGuard = true;
             });
 
             const float height = 1.9f;
@@ -197,6 +200,7 @@ namespace Echo.Editor
                 made.LaserDamage = 12f;
                 made.PlayerKnockbackSpeed = 5f;
                 made.Lobs = true;
+                made.OpenSmashBonus = 1.6f;
             });
 
             const float scale = 1.05f, height = 1.05f;

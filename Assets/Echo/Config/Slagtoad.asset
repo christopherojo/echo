@@ -33,6 +33,7 @@ MonoBehaviour:
   TideProof: 0
   HitLandedStop: 0.05
   RespawnDelay: 6
+  OpenSmashBonus: 1.6
   PreferredMinDistance: 3.5
   PreferredMaxDistance: 10.5
   AimTime: 0.9

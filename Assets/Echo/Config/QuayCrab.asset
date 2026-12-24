@@ -29,6 +29,8 @@ MonoBehaviour:
   KillHeight: -10
   HitLandedStop: 0.05
   RespawnDelay: 6
+  ChargedArmorBreak: 1
+  OpenSmashBonus: 1.6
   AttackRange: 2.5
   WindupTime: 0.6
   WindupLockTime: 0.2

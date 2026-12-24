@@ -33,6 +33,7 @@ MonoBehaviour:
   TideProof: 0
   HitLandedStop: 0.05
   RespawnDelay: 6
+  AerialBonusDamage: 1.8
   AttackRange: 2.6
   WindupTime: 0.7
   WindupLockTime: 0.12
@@ -85,6 +86,7 @@ MonoBehaviour:
   Lurks: 0
   WakeDelay: 0
   WakeStrength: 0.8
+  HoverHeight: 1.9
   RestTime: 1
   WaitDistance: 3.2
   CircleSpeed: 2.8

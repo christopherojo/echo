@@ -82,6 +82,8 @@ namespace Echo.Editor
                 made.WaitDistance = 3.4f;
                 made.CircleSpeed = 1.4f;
                 made.RestTime = 0.6f;
+                made.LungePierceBonus = 1.45f;
+                made.ChargedBonusDamage = 1.25f;
             });
 
             const float height = 1.9f;
@@ -139,6 +141,8 @@ namespace Echo.Editor
                 made.WaitDistance = 6f;
                 made.CircleSpeed = 3.6f;
                 made.RestTime = 1.2f;
+                made.AerialBonusDamage = 1.6f;
+                made.AerialKnocksDown = true;
             });
 
             // Low, so that somebody who jumps its charge passes over all of it.

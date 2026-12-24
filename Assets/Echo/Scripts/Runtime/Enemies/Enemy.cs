@@ -102,6 +102,8 @@ namespace Echo.Enemies
         int _lastAttackId;
         AttackTurns _turns;
         int _standing;
+        float _lastPlayerHitTime = float.NegativeInfinity;
+        float _lastEchoHitTime = float.NegativeInfinity;
 
         public event Action<Enemy> Died;
 
@@ -232,8 +234,13 @@ namespace Echo.Enemies
                 _baseColor = _renderers[0].sharedMaterial.GetColor(BaseColorId);
             }
 
+<<<<<<< HEAD
             SampleBurstColors();
 
+=======
+            _lastPlayerHitTime = float.NegativeInfinity;
+            _lastEchoHitTime = float.NegativeInfinity;
+>>>>>>> gemini/issue-16-enemy-moves
             Health = new Health(_config.MaxHealth);
             var facing = new Vector2(transform.forward.x, transform.forward.z);
             switch (_config)
@@ -277,21 +284,35 @@ namespace Echo.Enemies
                 FinishArrival();
             }
 
-            if (TurnsAway(hit))
+            HitMatchupContext matchupCtx = BuildMatchupContext(hit);
+            HitMatchupResult matchup = HitMatchup.Evaluate(hit, _config, matchupCtx);
+
+            if (TurnsAway(hit, matchup))
             {
                 Deflect(hit);
                 return false;
             }
 
+            RecordHitSource(hit, matchup.TriggeredEchoBreak);
+
             bool wasAttacking = (_melee != null && _melee.IsAttacking) || (_ranged != null && _ranged.IsTelegraphing);
             bool shelled = _melee != null && ((MeleeEnemyConfig)_config).HasShell;
             bool onItsShell = shelled && !_melee.IsTipped;
-            float damage = !shelled ? hit.Damage : hit.Damage * (onItsShell ? ((MeleeEnemyConfig)_config).ShellDamage : ((MeleeEnemyConfig)_config).BellyDamage);
+            bool shellCrushed = onItsShell && matchup.BreaksShell;
+            float baseDamage = !shelled ? hit.Damage
+                : hit.Damage * (onItsShell && !shellCrushed ? ((MeleeEnemyConfig)_config).ShellDamage : ((MeleeEnemyConfig)_config).BellyDamage);
+            float damage = baseDamage * matchup.DamageMultiplier;
             float beforeHealth = Health.Current;
             bool killed = Health.Damage(damage);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - Health.Current, killed);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.4f),
-                Mathf.RoundToInt(damage).ToString(), onItsShell ? ShellColor : hit.DisplayColor);
+                Mathf.RoundToInt(damage).ToString(), onItsShell && !shellCrushed ? ShellColor : hit.DisplayColor);
+            if (!string.IsNullOrEmpty(matchup.CueLabel))
+            {
+                Color cueColor = matchup.TriggeredEchoBreak ? new Color(0.45f, 0.92f, 1f) : new Color(1f, 0.85f, 0.3f);
+                FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1.05f), matchup.CueLabel, cueColor);
+            }
+
             bool reacts;
             if (onItsShell)
             {
@@ -300,14 +321,25 @@ namespace Echo.Enemies
             else
             {
                 // A light hit it shrugs off (mid-attack) still hurts and flashes, but neither moves nor stops it.
-                reacts = _melee == null || _melee.TakeHit(hit.Interrupts);
+                bool interrupts = hit.Interrupts || matchup.ForcesInterrupt;
+                reacts = _melee == null || _melee.TakeHit(interrupts);
+                if (matchup.LongStagger && _melee != null && !_melee.IsTipped && !_melee.IsDazed)
+                {
+                    float longDuration = Mathf.Max(_config.ParriedStaggerDuration, _config.StaggerDuration * 2f);
+                    if (_melee.StaggerLeft < longDuration)
+                    {
+                        _melee.Stagger(longDuration);
+                    }
+
+                    reacts = true;
+                }
             }
 
             if (reacts || hit.IsHeavy && !onItsShell)
             {
                 float knockback = _config.KnockbackSpeed * (hit.IsHeavy ? _config.HeavyKnockbackMultiplier : 1f);
                 _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * knockback;
-                _reaction = hit.Interrupts ? HitReaction.Heavy : HitReaction.Light;
+                _reaction = (hit.Interrupts || matchup.ForcesInterrupt) ? HitReaction.Heavy : HitReaction.Light;
                 _reactionTake++;
             }
 
@@ -321,12 +353,28 @@ namespace Echo.Enemies
                 return wasAttacking;
             }
 
-            _ranged?.Stagger();
+            if (_ranged != null)
+            {
+                if (matchup.LongStagger)
+                {
+                    _ranged.Stagger(Mathf.Max(_config.ParriedStaggerDuration, _config.StaggerDuration * 2f));
+                }
+                else
+                {
+                    _ranged.Stagger();
+                }
+            }
+
             bool broken = false;
             if (_boss != null)
             {
                 var bossConfig = (BossConfig)_config;
-                float poise = hit.Damage * (hit.IsHeavy ? bossConfig.HeavyPoiseMultiplier : 1f);
+                float poise = damage * (hit.IsHeavy ? bossConfig.HeavyPoiseMultiplier : 1f);
+                if (matchup.TriggeredEchoBreak)
+                {
+                    poise = Mathf.Max(poise, bossConfig.ParryPoiseDamage);
+                }
+
                 if (_boss.TakePoiseDamage(poise))
                 {
                     broken = true;
@@ -336,6 +384,78 @@ namespace Echo.Enemies
 
             bool stillAttacking = (_melee != null && _melee.IsAttacking) || (_ranged != null && _ranged.IsTelegraphing);
             return broken || (wasAttacking && !stillAttacking);
+        }
+
+        HitMatchupContext BuildMatchupContext(in HitInfo hit)
+        {
+            Vector2 facing = _melee != null ? _melee.Facing
+                : _ranged != null ? _ranged.Facing
+                : _boss != null ? _boss.Facing
+                : new Vector2(transform.forward.x, transform.forward.z);
+            var blow = new Vector2(hit.Direction.x, hit.Direction.z);
+            bool isFlanked = HitMatchup.IsFlankHit(facing, blow);
+
+            bool isOpen = false;
+            bool isRetreatingOrRecovering = false;
+            bool isWindupOrAiming = false;
+            bool isLurkingUnroused = false;
+            bool hasFrontGuard = false;
+
+            if (_melee != null)
+            {
+                var meleeConfig = (MeleeEnemyConfig)_config;
+                isOpen = _melee.IsTipped || _melee.IsDazed || _melee.State == MeleeState.Recover || _melee.State == MeleeState.Stagger;
+                bool backingOff = _melee.State == MeleeState.Chase && _melee.Velocity.sqrMagnitude > 0.01f && Vector2.Dot(_melee.Velocity, facing) < -0.1f;
+                isRetreatingOrRecovering = _melee.State == MeleeState.Recover || backingOff;
+                isWindupOrAiming = _melee.State == MeleeState.Windup;
+                isLurkingUnroused = meleeConfig.Lurks && !IsRoused;
+                hasFrontGuard = meleeConfig.CatchTime > 0f || _melee.IsCharging;
+            }
+            else if (_ranged != null)
+            {
+                var rangedConfig = (RangedEnemyConfig)_config;
+                isOpen = _ranged.State == RangedState.Recover || _ranged.State == RangedState.Stagger;
+                isRetreatingOrRecovering = _ranged.State == RangedState.Recover || _ranged.State == RangedState.Reposition;
+                isWindupOrAiming = _ranged.State == RangedState.Aim;
+                hasFrontGuard = rangedConfig.ClosedTurnsSmashes;
+            }
+            else if (_boss != null)
+            {
+                isOpen = _boss.IsStunned || _boss.State == BossState.Recover;
+                isRetreatingOrRecovering = _boss.State == BossState.Recover;
+                isWindupOrAiming = _boss.IsTelegraphing;
+            }
+
+            float otherHitTime = hit.IsEcho ? _lastPlayerHitTime : _lastEchoHitTime;
+            bool isEchoCrossfire = _config.EchoCrossfireWindow > 0f && (Time.time - otherHitTime) <= _config.EchoCrossfireWindow;
+
+            return new HitMatchupContext(
+                facing,
+                blow,
+                isOpen,
+                isFlanked,
+                isRetreatingOrRecovering,
+                isWindupOrAiming,
+                isLurkingUnroused,
+                hasFrontGuard,
+                isEchoCrossfire);
+        }
+
+        void RecordHitSource(in HitInfo hit, bool triggeredEchoBreak)
+        {
+            if (triggeredEchoBreak)
+            {
+                _lastPlayerHitTime = float.NegativeInfinity;
+                _lastEchoHitTime = float.NegativeInfinity;
+            }
+            else if (hit.IsEcho)
+            {
+                _lastEchoHitTime = Time.time;
+            }
+            else
+            {
+                _lastPlayerHitTime = Time.time;
+            }
         }
 
         /// <summary>

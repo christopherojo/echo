@@ -22,6 +22,7 @@ MonoBehaviour:
   HeavyKnockbackMultiplier: 2
   KnockbackDeceleration: 20
   RespawnDelay: 6
+  FlankDashBonus: 1.5
   PreferredMinDistance: 6
   PreferredMaxDistance: 11
   AimTime: 0.7
