@@ -36,6 +36,8 @@ namespace Echo.World
 
         public static IReadOnlyList<FireSpot> Everywhere => All;
         public bool Burns { get; private set; }
+        public bool IsCheckpoint => _checkpoint >= 0;
+        public Vector3 ComeBackAt => _comeBackAt;
 
         /// <summary>The middle of its fire.</summary>
         public Vector3 Heart => _fire.position + Vector3.up * 0.45f;

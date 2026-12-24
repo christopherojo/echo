@@ -202,7 +202,7 @@ namespace Echo.UI
             if (showHint)
             {
                 bool gamepadOnly = UsesGamepadOnly(player.InputSource);
-                bar.FlaskHint.text = gamepadOnly ? "[LB]" : "[Q]";
+                bar.FlaskHint.text = gamepadOnly ? "Hold [LB]" : "Hold [Q]";
                 float hintAlpha = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 4f);
                 bar.FlaskHint.color = new Color(fullColor.r, fullColor.g, fullColor.b, hintAlpha);
             }
@@ -224,7 +224,7 @@ namespace Echo.UI
             hint.rectTransform.anchorMax = new Vector2(bar.Left ? 0f : 1f, 0f);
             hint.rectTransform.pivot = new Vector2(bar.Left ? 0f : 1f, 1f);
             hint.rectTransform.anchoredPosition = new Vector2(0f, -2f);
-            hint.rectTransform.sizeDelta = new Vector2(64f, 20f);
+            hint.rectTransform.sizeDelta = new Vector2(104f, 20f);
             hint.font = _font;
             hint.fontSize = 15;
             hint.fontStyle = FontStyle.Bold;

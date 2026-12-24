@@ -14,7 +14,7 @@ namespace Echo.Combat
         [Min(0)] public int StartingCharges = 2;
 
         [Tooltip("Maximum bankable charges a player can carry.")]
-        [Min(1)] public int MaxCharges = 5;
+        [Min(1)] public int MaxCharges = 3;
 
         [Tooltip("Minimum charges restored when reaching a checkpoint (never reduces banked charges above this).")]
         [Min(0)] public int CheckpointRefillTo = 2;
@@ -23,14 +23,17 @@ namespace Echo.Combat
         [Tooltip("Fraction of MaxHealth restored per flask sip (0.45 = 45%).")]
         [Range(0.05f, 1f)] public float HealFraction = 0.45f;
 
-        [Tooltip("Total drink animation / commitment window (s).")]
-        [Min(0.1f)] public float DrinkDuration = 0.72f;
+        [Tooltip("Continuous hold duration required to complete the heal (s).")]
+        [Min(0.1f)] public float DrinkDuration = 1.5f;
 
-        [Tooltip("Time inside the drink at which 1 charge is consumed and health restores (s).")]
-        [Min(0.05f)] public float HealAtTime = 0.42f;
+        [Tooltip("Time inside the hold at which 1 charge is consumed and health restores (s).")]
+        [Min(0.05f)] public float HealAtTime = 1.5f;
 
-        [Tooltip("Movement speed multiplier while sipping the flask.")]
-        [Range(0.1f, 1f)] public float MoveSpeedScale = 0.35f;
+        [Tooltip("Movement speed multiplier while channeling the flask.")]
+        [Range(0.1f, 1f)] public float MoveSpeedScale = 0.42f;
+
+        /// <summary>Alias for <see cref="MoveSpeedScale"/>.</summary>
+        public float MoveSpeedMultiplier => MoveSpeedScale;
 
         [Header("Enemy drops")]
         [Tooltip("Flat HP restored by one glowing emerald-gold HealthOrb mote.")]

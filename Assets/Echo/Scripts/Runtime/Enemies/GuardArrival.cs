@@ -10,13 +10,29 @@ namespace Echo.Enemies
     public static class GuardArrival
     {
         /// <summary>Distance (m) at which a waiting guard group visibly arrives ahead of the party.</summary>
-        public const float DefaultArriveRange = 24f;
+        public const float DefaultArriveRange = 15.5f;
+
+        /// <summary>Maximum elevation gap (m) between player and guard before an adjacent terrace post triggers.</summary>
+        public const float MaxVerticalArriveDelta = 6.5f;
 
         /// <summary>Minimum horizontal clearance (m) from any living player for an on-call ambush spot.</summary>
         public const float MinAmbushClearance = 4.5f;
 
         /// <summary>True when any living player is within <paramref name="arriveRange"/> of any guard's place.</summary>
         public static bool ShouldArrive(IReadOnlyList<Vector3> livingPlayers, IReadOnlyList<Vector3> places, float arriveRange)
+        {
+            return ShouldArrive(livingPlayers, places, arriveRange, MaxVerticalArriveDelta);
+        }
+
+        /// <summary>
+        /// True when any living player is within <paramref name="arriveRange"/> and within
+        /// <paramref name="maxVerticalDelta"/> vertically (if &gt; 0) of any guard's place.
+        /// </summary>
+        public static bool ShouldArrive(
+            IReadOnlyList<Vector3> livingPlayers,
+            IReadOnlyList<Vector3> places,
+            float arriveRange,
+            float maxVerticalDelta)
         {
             if (livingPlayers == null || places == null || livingPlayers.Count == 0 || places.Count == 0)
             {
@@ -29,7 +45,13 @@ namespace Echo.Enemies
                 Vector3 player = livingPlayers[p];
                 for (int i = 0; i < places.Count; i++)
                 {
-                    if ((player - places[i]).sqrMagnitude <= limitSq)
+                    Vector3 delta = player - places[i];
+                    if (maxVerticalDelta > 0f && Mathf.Abs(delta.y) > maxVerticalDelta)
+                    {
+                        continue;
+                    }
+
+                    if (delta.sqrMagnitude <= limitSq)
                     {
                         return true;
                     }

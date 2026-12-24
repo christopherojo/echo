@@ -9,6 +9,7 @@ Shader "Echo/Glow"
         _Strength ("Strength", Range(0, 4)) = 2
         _Alpha ("Alpha", Range(0, 1)) = 1
         _Shade ("Shade (below 1: a dark edge in the same colour)", Range(0, 1)) = 1
+        _EchoFade ("Camera Occlusion Alpha", Range(0, 1)) = 1
         [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
         [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
         [HideInInspector] _ZWrite ("Z Write", Float) = 1
@@ -36,7 +37,24 @@ Shader "Echo/Glow"
                 half _Strength;
                 half _Alpha;
                 half _Shade;
+                half _EchoFade;
             CBUFFER_END
+
+            void ClipEchoFade(float2 screenPos, half fade)
+            {
+                UNITY_BRANCH
+                if (fade < 0.995h)
+                {
+                    static const half bayer[16] = {
+                        0.0625h, 0.5625h, 0.1875h, 0.6875h,
+                        0.8125h, 0.3125h, 0.9375h, 0.4375h,
+                        0.2500h, 0.7500h, 0.1250h, 0.6250h,
+                        1.0000h, 0.5000h, 0.8750h, 0.3750h
+                    };
+                    uint2 p = uint2(screenPos) & 3u;
+                    clip(fade - bayer[(p.y << 2) | p.x]);
+                }
+            }
 
             struct Attributes
             {
@@ -59,6 +77,7 @@ Shader "Echo/Glow"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                ClipEchoFade(input.positionCS.xy, _EchoFade);
                 // Brighter than the palette, but kept short of white so the colour still reads without bloom.
                 half3 color = _BaseColor.rgb * lerp(1.0h, _Strength, 0.25h) * _Shade;
                 return half4(MixFog(color, input.fog), _Alpha);

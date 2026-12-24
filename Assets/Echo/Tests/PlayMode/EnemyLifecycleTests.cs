@@ -71,8 +71,8 @@ namespace Echo.Tests.PlayMode
             }
 
             Assert.That(farPost.Arrived, Is.True, "GuardPost should trigger arrival as the party approaches.");
-            yield return new WaitForSeconds(0.6f);
-            Assert.That(farPost.Alive.Any(e => e != null && e.HasArrived), Is.True, "Guards should finish arriving within ~0.5 s.");
+            yield return new WaitForSeconds(0.85f);
+            Assert.That(farPost.Alive.Any(e => e != null && e.HasArrived), Is.True, "Guards should finish arriving within ~0.7 s.");
 
             // Starting a boss fight must dismiss leftover road guards without marking the post cleared.
             BossGround.NotifyFightStarted();

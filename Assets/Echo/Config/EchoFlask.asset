@@ -13,12 +13,12 @@ MonoBehaviour:
   m_Name: EchoFlask
   m_EditorClassIdentifier: Echo.Runtime::Echo.Combat.EchoFlaskConfig
   StartingCharges: 2
-  MaxCharges: 5
+  MaxCharges: 3
   CheckpointRefillTo: 2
   HealFraction: 0.45
-  DrinkDuration: 0.72
-  HealAtTime: 0.42
-  MoveSpeedScale: 0.35
+  DrinkDuration: 1.5
+  HealAtTime: 1.5
+  MoveSpeedScale: 0.42
   HealthOrbHeal: 14
   HealthOrbDropChance: 0.35
   HealthOrbWoundedBonus: 0.4

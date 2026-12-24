@@ -53,6 +53,7 @@ namespace Echo.World
 
         readonly Dictionary<PlayerController, Vector3> _firm = new Dictionary<PlayerController, Vector3>(), _dry = new Dictionary<PlayerController, Vector3>();
         readonly Dictionary<PlayerController, int> _falls = new Dictionary<PlayerController, int>();
+        readonly List<PlayerController> _settleQueue = new List<PlayerController>();
         bool[] _held;
         float[] _dip;
         DustCloud _spray;
@@ -176,25 +177,107 @@ namespace Echo.World
                 thing.position = new Vector3(at.x, surface, at.z);
             }
 
+            bool movedAnyFloat = false;
             for (int i = 0; i < _floats.Length; i++)
             {
                 float swims = surface + Freeboard - _dip[i] + Bob * Mathf.Sin(Time.time * 1.1f + i * 1.7f), lies = _beds[i] + Draught;
                 Vector3 at = _floats[i].position;
+                float before = at.y;
                 at.y = Mathf.Max(swims, lies);
-                float before = _floats[i].position.y;
-                _floats[i].position = at;
                 float up = at.y - before;
-                if (_joinManager != null && Mathf.Abs(up) > 1e-5f)
+                if (Mathf.Abs(up) <= 1e-5f)
                 {
+                    continue;
+                }
+
+                movedAnyFloat = true;
+                _settleQueue.Clear();
+
+                if (_joinManager != null && up > 0f)
+                {
+                    // Pass 1 (rising): carry all riders on this float before moving the float upward.
                     foreach (PlayerController player in _joinManager.Players)
                     {
-                        Vector3 off = _floats[i].InverseTransformPoint(player.transform.position);
-                        if (Mathf.Abs(off.y) < 0.35f && Mathf.Abs(off.x) < 2.3f && Mathf.Abs(off.z) < 2.3f && player.IsGrounded)
+                        if (player == null || player.IsDead)
                         {
-                            player.Ride(Vector3.up * up);
+                            continue;
+                        }
+
+                        Vector3 off = _floats[i].InverseTransformPoint(player.transform.position);
+                        if (Mathf.Abs(off.x) < 2.3f && Mathf.Abs(off.z) < 2.3f && off.y >= -0.4f && off.y <= 1.2f)
+                        {
+                            Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                                player, Vector3.up * up, before, at.y, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                            if (carry.sqrMagnitude > 1e-10f)
+                            {
+                                player.Ride(carry);
+                            }
+
+                            if (shouldSettle)
+                            {
+                                _settleQueue.Add(player);
+                            }
+                        }
+                    }
+
+                    // Pass 2: move float + sync transforms once for all riders.
+                    _floats[i].position = at;
+                    Physics.SyncTransforms();
+
+                    // Pass 3: settle all queued riders onto the updated float deck.
+                    float depth = MovingPlatformPhysics.SettleDepthFor(up);
+                    for (int r = 0; r < _settleQueue.Count; r++)
+                    {
+                        _settleQueue[r].SettleOnPlatform(depth);
+                    }
+                }
+                else
+                {
+                    // Pass 1 (descending): move float + sync transforms first.
+                    _floats[i].position = at;
+                    if (_joinManager != null)
+                    {
+                        Physics.SyncTransforms();
+                        // Pass 2: carry all riders downward and queue settle.
+                        foreach (PlayerController player in _joinManager.Players)
+                        {
+                            if (player == null || player.IsDead)
+                            {
+                                continue;
+                            }
+
+                            Vector3 off = _floats[i].InverseTransformPoint(player.transform.position);
+                            if (Mathf.Abs(off.x) < 2.3f && Mathf.Abs(off.z) < 2.3f && off.y >= -0.4f && off.y <= 0.5f)
+                            {
+                                Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                                    player, Vector3.up * up, before, at.y, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                                if (carry.sqrMagnitude > 1e-10f)
+                                {
+                                    player.Ride(carry);
+                                }
+
+                                if (shouldSettle)
+                                {
+                                    _settleQueue.Add(player);
+                                }
+                            }
+                        }
+
+                        // Pass 3: settle all queued riders.
+                        float depth = MovingPlatformPhysics.SettleDepthFor(up);
+                        for (int r = 0; r < _settleQueue.Count; r++)
+                        {
+                            _settleQueue[r].SettleOnPlatform(depth);
                         }
                     }
                 }
+
+                _settleQueue.Clear();
+            }
+
+            if (movedAnyFloat)
+            {
+                Physics.SyncTransforms();
             }
 
             if (_mirror != null)

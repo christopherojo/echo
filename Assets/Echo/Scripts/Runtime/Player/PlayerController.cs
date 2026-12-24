@@ -95,7 +95,9 @@ namespace Echo.Player
         float _stepTimer = 0.22f;
         DustCloud _dust;
         ReviveRingVfx _reviveRing;
+        FlaskChannelRingVfx _flaskRing;
         bool _wasGrounded;
+        int _platformGroundedFrame = -10;
 
         /// <summary>Monotonic count of non-ignored hits taken by this player (used to interrupt partner revives).</summary>
         public int HitsTaken { get; private set; }
@@ -122,6 +124,12 @@ namespace Echo.Player
 
         /// <summary>True while carried by a moving platform such as a lift or raft.</summary>
         public bool IsRidingPlatform => Time.frameCount - _lastRideFrame <= 2 || _groundMoved;
+
+        /// <summary>
+        /// True while standing on a surface (not jumping upward or airborne) and eligible for full platform carry.
+        /// </summary>
+        public bool CanRidePlatform => !IsDead && _characterController != null && _characterController.enabled
+            && IsGrounded && _motor != null && _motor.Velocity.y <= 0.05f;
 
         /// <summary>Last firm static walkable ground this player stood on.</summary>
         public Vector3 LastSafeGround => _lastSafeGround;
@@ -243,6 +251,11 @@ namespace Echo.Player
             if (!TryGetComponent(out _reviveRing))
             {
                 _reviveRing = gameObject.AddComponent<ReviveRingVfx>();
+            }
+
+            if (!TryGetComponent(out _flaskRing))
+            {
+                _flaskRing = gameObject.AddComponent<FlaskChannelRingVfx>();
             }
         }
 
@@ -402,7 +415,10 @@ namespace Echo.Player
                 return;
             }
 
-            if (hit.Parryable && _parry.TryDeflect())
+            // IncomingHit.Direction is the blow's travel direction (attacker -> player), except drag hooks which
+            // carry the pull vector (player -> attacker). Only deflect blows arriving from in front of the player.
+            Vector3 blowDirection = hit.Drags ? -hit.Direction : hit.Direction;
+            if (hit.Parryable && _parry.TryDeflect(transform.forward, blowDirection))
             {
                 ParriesLanded++;
                 hit.Parried?.Invoke();
@@ -550,7 +566,8 @@ namespace Echo.Player
                 _knockback = Vector2.MoveTowards(_knockback, Vector2.zero, fade * deltaTime);
             }
 
-            bool grounded = _characterController.isGrounded;
+            bool grounded = _characterController.isGrounded
+                || (_motor.Velocity.y <= 0.05f && Time.frameCount - _platformGroundedFrame <= 1 && IsGrounded);
             IsGrounded = grounded;
             UpdateSafeGround(grounded);
 
@@ -593,18 +610,21 @@ namespace Echo.Player
             bool canDefenseCancel = _combat != null && _combat.Combo.CanDefenseCancel;
             bool comboBusy = _combat != null && _combat.Combo.IsAttacking;
 
-            // Echo Flask: start sipping on the ground when hurt and holding a charge; rolling cancels safely.
+            // Echo Flask: hold Q / LB continuously for 1.5 s while slow-walking to complete the heal.
+            // Releasing early, dodging, jumping, or getting staggered cancels cleanly without losing a charge.
             if (_flask != null)
             {
-                if (_flask.IsDrinking && (_pendingDodge || !grounded))
+                bool startedDrinkThisFrame = false;
+                if (_flask.IsDrinking && (_pendingDodge || _pendingJump || !grounded))
                 {
                     _flask.Interrupt();
                 }
 
-                if (_pendingHeal && !stunned && grounded && !_motor.IsRolling && !_parry.IsBusy && Load == null && (!comboBusy || canDefenseCancel))
+                if (!_flask.IsDrinking && _pendingHeal && !stunned && grounded && !_motor.IsRolling && !_parry.IsBusy && Load == null && (!comboBusy || canDefenseCancel))
                 {
                     if (_flask.TryStartDrink(_life.Health.Fraction))
                     {
+                        startedDrinkThisFrame = true;
                         if (canDefenseCancel)
                         {
                             _combat.Interrupt();
@@ -621,14 +641,23 @@ namespace Echo.Player
 
                 if (_flask.IsDrinking)
                 {
-                    move *= _flask.MoveSpeedScale;
-                    _pendingAttack = _pendingHeavy = _pendingParry = _pendingJump = false;
-                    if (_flask.Tick(deltaTime))
+                    bool holdingHeal = _input.HealHeld || startedDrinkThisFrame;
+                    if (!holdingHeal)
                     {
-                        JourneyFlasks.Set(PlayerIndex, _flask.Charges);
-                        float healAmount = _life.Health.Max * _flask.HealFraction;
-                        ReceiveHeal(healAmount);
-                        SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
+                        _flask.Interrupt();
+                    }
+                    else
+                    {
+                        move *= _flask.MoveSpeedScale;
+                        _pendingAttack = _pendingHeavy = _pendingParry = _pendingJump = false;
+                        if (_flask.Tick(deltaTime, held: true))
+                        {
+                            JourneyFlasks.Set(PlayerIndex, _flask.Charges);
+                            float healAmount = _life.Health.Max * _flask.HealFraction;
+                            ReceiveHeal(healAmount);
+                            _flaskRing?.OnHealCompleted();
+                            SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
+                        }
                     }
                 }
             }
@@ -782,6 +811,10 @@ namespace Echo.Player
 
             Vector3 from = transform.position;
             CollisionFlags collisions = _characterController.Move(delta);
+            // Refresh IsGrounded immediately after Move so jump launches never look grounded to moving platforms
+            // and landings are detected on the exact frame feet touch a moving deck.
+            bool postGrounded = _motor.Velocity.y <= 0.05f && (_characterController.isGrounded || (collisions & CollisionFlags.Below) != 0);
+            IsGrounded = postGrounded;
             if (_life.IsThrown && !_slammed && (collisions & CollisionFlags.Sides) != 0)
             {
                 CheckWallSlam(delta, transform.position - from);
@@ -802,7 +835,7 @@ namespace Echo.Player
             }
 
             UpdateVisual(deltaTime);
-            UpdateMovementDust(grounded);
+            UpdateMovementDust(postGrounded);
             _hitStopTimer = Mathf.Max(_hitStopTimer, hitStop);
         }
 
@@ -873,6 +906,32 @@ namespace Echo.Player
             {
                 _lastRideFrame = Time.frameCount;
                 _characterController.Move(delta);
+            }
+        }
+
+        /// <summary>
+        /// Presses a grounded rider gently onto a moving platform deck after the platform moves so Unity's
+        /// CharacterController never loses its grounded flag on rising or descending surfaces.
+        /// </summary>
+        public void SettleOnPlatform(float depth = 0.08f)
+        {
+            if (IsDead || _characterController == null || !_characterController.enabled)
+            {
+                return;
+            }
+
+            if (_motor != null && _motor.Velocity.y > 0.05f)
+            {
+                return;
+            }
+
+            float press = Mathf.Max(0.04f, depth);
+            CollisionFlags flags = _characterController.Move(Vector3.down * press);
+            if (_characterController.isGrounded || (flags & CollisionFlags.Below) != 0)
+            {
+                IsGrounded = true;
+                _platformGroundedFrame = Time.frameCount;
+                _lastRideFrame = Time.frameCount;
             }
         }
 

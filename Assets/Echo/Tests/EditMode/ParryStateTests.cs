@@ -95,5 +95,36 @@ namespace Echo.Tests.EditMode
             _parry.Tick(_config.ParryBufferTime + Dt);
             Assert.That(_parry.HasBufferedPress, Is.False, "Buffer expires after its window.");
         }
+
+        [Test]
+        public void DirectionalParry_SucceedsFacingIncomingHit_FailsFacingAway()
+        {
+            Assert.That(_parry.TryStart(), Is.True);
+            // Player facing north (+Z), blow coming from behind (travelling +Z toward player's back) -> fails!
+            Assert.That(_parry.TryDeflect(Vector3.forward, Vector3.forward), Is.False, "Facing away from incoming blow must not parry.");
+            Assert.That(_parry.Succeeded, Is.False);
+            Assert.That(_parry.Phase, Is.EqualTo(ParryPhase.Active), "Failed directional check leaves parry active without claiming success.");
+
+            // Blow coming from in front (travelling -Z into player facing +Z) -> succeeds!
+            Assert.That(_parry.TryDeflect(Vector3.forward, Vector3.back), Is.True, "Facing toward incoming blow must parry.");
+            Assert.That(_parry.Succeeded, Is.True);
+        }
+
+        [Test]
+        public void IsFacingIncomingHit_Enforces70DegreeCone_AndAllowsZeroDirectionFallback()
+        {
+            // Head-on (0 deg) and 60 deg off-axis: accepted.
+            Assert.That(ParryState.IsFacingIncomingHit(Vector3.forward, Vector3.back), Is.True);
+            Vector3 blow60 = Quaternion.Euler(0f, 60f, 0f) * Vector3.back;
+            Assert.That(ParryState.IsFacingIncomingHit(Vector3.forward, blow60), Is.True);
+
+            // 80 deg off-axis and 180 deg behind: rejected.
+            Vector3 blow80 = Quaternion.Euler(0f, 80f, 0f) * Vector3.back;
+            Assert.That(ParryState.IsFacingIncomingHit(Vector3.forward, blow80), Is.False);
+            Assert.That(ParryState.IsFacingIncomingHit(Vector3.forward, Vector3.forward), Is.False);
+
+            // Degenerate zero direction falls back cleanly.
+            Assert.That(ParryState.IsFacingIncomingHit(Vector3.forward, Vector3.zero), Is.True);
+        }
     }
 }

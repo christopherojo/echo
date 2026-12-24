@@ -224,10 +224,32 @@ namespace Echo.Tests.PlayMode
                 Assert.That(hpAfterInitialHit, Is.EqualTo(hpStart - 45f).Within(0.1f), "45 HP hit must reduce P1 health cleanly.");
                 Assert.That(p1.IsStunned, Is.False);
 
-                // Start sipping via Q, then immediately stagger before HealAtTime (0.42 s).
+                // 1. Releasing Q early before 1.5 s cancels cleanly without losing a charge.
                 Press(_keyboard.qKey, queueEventOnly: true);
                 yield return WaitFrames(2);
+
+                float earlyDeadline = Time.realtimeSinceStartup + 0.35f;
+                while (!p1.IsDrinkingFlask && Time.realtimeSinceStartup < earlyDeadline)
+                {
+                    yield return null;
+                }
+
+                Assert.That(p1.IsDrinkingFlask, Is.True, "Holding Q while hurt and grounded must start channeling Echo Flask.");
+                LineRenderer flaskRingGuide = FindChildLineRenderer(p1.transform, "Flask Channel Ring VFX/Outer Guide");
+                Assert.That(flaskRingGuide, Is.Not.Null, "Player must have FlaskChannelRingVfx attached.");
+                Assert.That(flaskRingGuide.enabled, Is.True, "World-space channel ring must be visible while holding Q.");
+
+                yield return new WaitForSeconds(0.35f);
                 Release(_keyboard.qKey, queueEventOnly: true);
+                yield return WaitFrames(2);
+
+                Assert.That(p1.IsDrinkingFlask, Is.False, "Releasing Q early must cancel the 1.5 s flask channel.");
+                Assert.That(p1.Flask.Charges, Is.EqualTo(chargesBefore), "Releasing Q early must preserve the flask charge.");
+                Assert.That(flaskRingGuide.enabled, Is.False, "Channel ring must hide when hold is cancelled.");
+
+                // 2. Start holding Q again, then stagger mid-channel -> interrupts cleanly without consuming a charge.
+                Press(_keyboard.qKey, queueEventOnly: true);
+                yield return WaitFrames(2);
 
                 float drinkStartDeadline = Time.realtimeSinceStartup + 0.35f;
                 while (!p1.IsDrinkingFlask && Time.realtimeSinceStartup < drinkStartDeadline)
@@ -235,19 +257,20 @@ namespace Echo.Tests.PlayMode
                     yield return null;
                 }
 
-                Assert.That(p1.IsDrinkingFlask, Is.True, "Pressing Q while hurt and grounded must start drinking Echo Flask.");
-                Assert.That(p1.Flask.DrinkElapsed, Is.LessThan(p1.Flask.HealAtTime), "Interrupt must land before HealAtTime.");
+                Assert.That(p1.IsDrinkingFlask, Is.True, "Holding Q while hurt and grounded must start drinking Echo Flask.");
+                Assert.That(p1.Flask.DrinkElapsed, Is.LessThan(p1.Flask.HealAtTime), "Interrupt must land before HealAtTime (1.5 s).");
                 Assert.That(p1.Flask.Charges, Is.EqualTo(chargesBefore), "Starting a sip must not consume a charge yet.");
 
                 // Apply a staggering hit (drags: true guarantees HitResult.Staggered even outside attack frames).
                 p1.ReceiveHit(new IncomingHit(5f, Vector3.back, 2f, drags: true));
                 yield return WaitFrames(1);
+                Release(_keyboard.qKey, queueEventOnly: true);
 
                 Assert.That(p1.IsDrinkingFlask, Is.False, "Staggering hit must interrupt active Echo Flask sip cleanly.");
                 Assert.That(p1.IsStunned, Is.True, "Staggering hit must stun P1.");
                 Assert.That(p1.Flask.Charges, Is.EqualTo(chargesBefore), "Interrupted sip before HealAtTime must preserve flask charge.");
 
-                // Wait past both HealAtTime (0.42 s) and stagger duration (0.3 s) to confirm charge stays preserved and control returns.
+                // Wait past stagger duration to confirm charge stays preserved and control returns.
                 yield return new WaitForSeconds(0.55f);
                 float recoverDeadline = Time.realtimeSinceStartup + 1.0f;
                 while (p1.IsStunned && Time.realtimeSinceStartup < recoverDeadline)
@@ -257,7 +280,7 @@ namespace Echo.Tests.PlayMode
 
                 Assert.That(p1.IsStunned, Is.False, "P1 must recover from stagger cleanly.");
                 Assert.That(p1.IsDrinkingFlask, Is.False, "Interrupted flask sip must stay cancelled.");
-                Assert.That(p1.Flask.Charges, Is.EqualTo(chargesBefore), "Flask charge must remain untouched after HealAtTime passes.");
+                Assert.That(p1.Flask.Charges, Is.EqualTo(chargesBefore), "Flask charge must remain untouched after stagger cancel.");
 
                 // Confirm player regained movement control.
                 float xBeforeMove = p1.transform.position.x;
@@ -269,22 +292,21 @@ namespace Echo.Tests.PlayMode
                 float hpBeforeCleanSip = p1.Life.Health.Current;
                 Assert.That(hpBeforeCleanSip, Is.LessThan(p1.Life.Health.Max - 1f), "P1 must still be wounded before clean sip.");
 
-                // Now trigger an uninterrupted flask sip via Q and verify charge decrements by 1 and HP increases.
+                // 3. Hold Q continuously for the full 1.5 s channel (while able to walk slowly) -> consumes 1 charge and heals!
                 Press(_keyboard.qKey, queueEventOnly: true);
-                yield return WaitFrames(2);
-                Release(_keyboard.qKey, queueEventOnly: true);
-
-                yield return new WaitForSeconds(0.55f);
-                float healDeadline = Time.realtimeSinceStartup + 0.8f;
-                while (p1.IsDrinkingFlask && p1.Flask.Charges == chargesBefore && Time.realtimeSinceStartup < healDeadline)
+                float healDeadline = Time.realtimeSinceStartup + 2.4f;
+                while (p1.Flask.Charges == chargesBefore && Time.realtimeSinceStartup < healDeadline)
                 {
                     yield return null;
                 }
 
-                Assert.That(p1.Flask.Charges, Is.EqualTo(chargesBefore - 1), "Uninterrupted Echo Flask sip must decrement Charges by 1.");
-                Assert.That(p1.Life.Health.Current, Is.GreaterThan(hpBeforeCleanSip), "Uninterrupted Echo Flask sip must increase P1 HP.");
+                Release(_keyboard.qKey, queueEventOnly: true);
+                yield return WaitFrames(2);
 
-                float finishDeadline = Time.realtimeSinceStartup + 1.0f;
+                Assert.That(p1.Flask.Charges, Is.EqualTo(chargesBefore - 1), "Uninterrupted 1.5 s Echo Flask hold must decrement Charges by 1.");
+                Assert.That(p1.Life.Health.Current, Is.GreaterThan(hpBeforeCleanSip), "Uninterrupted 1.5 s Echo Flask hold must increase P1 HP.");
+
+                float finishDeadline = Time.realtimeSinceStartup + 0.5f;
                 while (p1.IsDrinkingFlask && Time.realtimeSinceStartup < finishDeadline)
                 {
                     yield return null;

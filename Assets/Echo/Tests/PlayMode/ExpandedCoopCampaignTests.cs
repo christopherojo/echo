@@ -330,20 +330,19 @@ namespace Echo.Tests.PlayMode
                 Assert.That(p1.IsGrounded, Is.True, "P1 must be grounded before sipping Echo Flask.");
                 Assert.That(p1.IsStunned, Is.False, "P1 must not be stunned when sipping Echo Flask.");
 
+                // Hold Q continuously for the full 1.5 s channel to complete the strategic heal.
                 Press(_keyboard.qKey, queueEventOnly: true);
-                yield return WaitFrames(2);
-                Release(_keyboard.qKey, queueEventOnly: true);
-
-                // Wait past HealAtTime (0.42 s), with a small grace window if a single batchmode frame ran slow.
-                yield return new WaitForSeconds(0.55f);
-                float healDeadline = Time.realtimeSinceStartup + 0.6f;
-                while (p1.IsDrinkingFlask && p1.Flask.Charges == chargesBefore && Time.realtimeSinceStartup < healDeadline)
+                float healDeadline = Time.realtimeSinceStartup + 2.4f;
+                while (p1.Flask.Charges == chargesBefore && Time.realtimeSinceStartup < healDeadline)
                 {
                     yield return null;
                 }
 
-                Assert.That(p1.Flask.Charges, Is.EqualTo(chargesBefore - 1), "Drinking Echo Flask via Q must decrement Charges by 1.");
-                Assert.That(p1.Life.Health.Current, Is.GreaterThan(hpAfterHit), "Drinking Echo Flask via Q must heal P1.");
+                Release(_keyboard.qKey, queueEventOnly: true);
+                yield return WaitFrames(2);
+
+                Assert.That(p1.Flask.Charges, Is.EqualTo(chargesBefore - 1), "Holding Q for 1.5 s to drink Echo Flask must decrement Charges by 1.");
+                Assert.That(p1.Life.Health.Current, Is.GreaterThan(hpAfterHit), "Holding Q for 1.5 s to drink Echo Flask must heal P1.");
 
                 // Let the sip animation finish cleanly.
                 float finishDeadline = Time.realtimeSinceStartup + 1.0f;

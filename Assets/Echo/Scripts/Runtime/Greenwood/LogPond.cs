@@ -55,6 +55,8 @@ namespace Echo.Greenwood
 
         readonly Dictionary<PlayerController, Vector3> _firm = new Dictionary<PlayerController, Vector3>();
         readonly Dictionary<PlayerController, int> _falls = new Dictionary<PlayerController, int>();
+        readonly List<PlayerController> _aboardRiders = new List<PlayerController>();
+        readonly List<PlayerController> _settleQueue = new List<PlayerController>();
         Quaternion[] _boomsShut;
         float[] _dip;
         float[] _leverOver;
@@ -146,19 +148,82 @@ namespace Echo.Greenwood
                 place.y += Freeboard - _dip[i] + 0.03f * Mathf.Sin(Time.time * 1.3f + i * 1.9f);
                 Transform raft = _rafts[i];
                 Vector3 step = place - raft.position;
+                float oldDeckY = raft.position.y;
+                float newDeckY = place.y;
+
+                // Collect all riders aboard this raft against its pre-move pose (2P-safe).
+                _aboardRiders.Clear();
+                _settleQueue.Clear();
                 if (ride && step.sqrMagnitude < 1f)
                 {
                     foreach (PlayerController player in _joinManager.Players)
                     {
-                        // Whoever jumps has left it.
-                        if (!player.IsDead && player.IsGrounded && player.Velocity.y <= 0f && Aboard(raft, player.transform.position))
+                        if (player != null && !player.IsDead && Aboard(raft, player.transform.position))
                         {
-                            player.Ride(step + Vector3.down * Press);
+                            _aboardRiders.Add(player);
                         }
                     }
                 }
 
-                raft.SetPositionAndRotation(place, turn);
+                if (_aboardRiders.Count == 0)
+                {
+                    raft.SetPositionAndRotation(place, turn);
+                    continue;
+                }
+
+                if (step.y > 0f)
+                {
+                    // Pass 1 (rising): carry all riders before moving the raft upward.
+                    for (int r = 0; r < _aboardRiders.Count; r++)
+                    {
+                        PlayerController player = _aboardRiders[r];
+                        Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                            player, step, oldDeckY, newDeckY, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                        if (carry.sqrMagnitude > 1e-10f)
+                        {
+                            player.Ride(carry);
+                        }
+
+                        if (shouldSettle)
+                        {
+                            _settleQueue.Add(player);
+                        }
+                    }
+
+                    // Pass 2: move raft + sync transforms once for all riders.
+                    raft.SetPositionAndRotation(place, turn);
+                    Physics.SyncTransforms();
+                }
+                else
+                {
+                    // Pass 1 (level/descending): move raft + sync transforms first.
+                    raft.SetPositionAndRotation(place, turn);
+                    Physics.SyncTransforms();
+
+                    // Pass 2: carry all riders cleanly.
+                    for (int r = 0; r < _aboardRiders.Count; r++)
+                    {
+                        PlayerController player = _aboardRiders[r];
+                        Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                            player, step, oldDeckY, newDeckY, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                        if (carry.sqrMagnitude > 1e-10f)
+                        {
+                            player.Ride(carry);
+                        }
+
+                        if (shouldSettle)
+                        {
+                            _settleQueue.Add(player);
+                        }
+                    }
+                }
+
+                // Pass 3: settle all queued riders onto the updated raft deck.
+                float settleDepth = Mathf.Max(Press, MovingPlatformPhysics.SettleDepthFor(step.y));
+                for (int r = 0; r < _settleQueue.Count; r++)
+                {
+                    _settleQueue[r].SettleOnPlatform(settleDepth);
+                }
             }
 
             Physics.SyncTransforms();

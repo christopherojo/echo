@@ -37,9 +37,12 @@ namespace Echo.Enemies
         const float KneelHoldTime = 1.6f;
         const float KneelFadeTime = 0.75f;
         const float KneelDeathDuration = KneelDropTime + KneelHoldTime + KneelFadeTime;
-        const float ArriveDuration = 0.45f;
+        const float ArriveDuration = 0.65f;
+        const float ArriveRiseDepth = 1.25f;
         const float PivotTurnThreshold = 35f;
         static readonly Color MemoryArrivalColor = new Color(0.62f, 0.4f, 1f);
+        static readonly Color MemorySmokeLight = new Color(0.84f, 0.66f, 1f);
+        static readonly Color MemorySmokeDeep = new Color(0.42f, 0.22f, 0.78f);
         static readonly Color CoreSparkDark = new Color(0.62f, 0.28f, 1f);
         static readonly Color CoreSparkLight = new Color(0.92f, 0.78f, 1f);
         static readonly Color KneelMistGold = new Color(0.95f, 0.82f, 0.48f);
@@ -200,9 +203,11 @@ namespace Echo.Enemies
 
                 _arrival = ArrivalPhase.Pending;
                 _arrivalTimer = 0f;
+                SetPendingRenderersVisible(false);
                 if (_visual != null)
                 {
                     _visual.localScale = Vector3.zero;
+                    _visual.localPosition = _restVisualLocalPos + Vector3.down * (Flies ? 0f : ArriveRiseDepth);
                 }
 
                 if (_healthBarFill != null)
@@ -212,7 +217,7 @@ namespace Echo.Enemies
             }
         }
 
-        /// <summary>Rises visibly out of a burst of violet shards and enters combat once formed.</summary>
+        /// <summary>Rises visibly out of a puff of violet echo smoke and shards, then enters combat once formed.</summary>
         public void BeginArrival(Material shards = null)
         {
             if (IsDead || _arrival == ArrivalPhase.Arriving)
@@ -220,24 +225,83 @@ namespace Echo.Enemies
                 return;
             }
 
+            Material mat = shards != null ? shards : _debrisMaterial != null ? _debrisMaterial : ShardBurst.DefaultMaterial;
             if (_arrival == ArrivalPhase.Ready)
             {
-                Material burst = shards != null ? shards : _debrisMaterial;
-                if (burst != null)
+                if (mat != null)
                 {
-                    ShardBurst.Spawn(burst, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 22, 5f, 0.2f);
+                    ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 24, 5.2f, 0.2f);
                 }
 
+                SpawnArrivalSmokePlume();
                 return;
             }
 
             _arrival = ArrivalPhase.Arriving;
             _arrivalTimer = 0f;
             _flashTimer = ArriveDuration * 0.55f;
-            Material mat = shards != null ? shards : _debrisMaterial;
+            SetPendingRenderersVisible(true);
+            if (_visual != null)
+            {
+                _visual.localScale = Vector3.zero;
+                _visual.localPosition = _restVisualLocalPos + Vector3.down * (Flies ? 0f : ArriveRiseDepth);
+            }
+
             if (mat != null)
             {
-                ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 22, 5f, 0.2f);
+                ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 26, 5.4f, 0.22f);
+            }
+
+            SpawnArrivalSmokePlume();
+        }
+
+        void SpawnArrivalSmokePlume()
+        {
+            DustCloud smoke = EnsureFxDust(MemorySmokeLight, MemorySmokeDeep);
+            if (smoke == null)
+            {
+                return;
+            }
+
+            // Ground violet echo ring + rising smoke column so proximity spawn-in reads unmistakably.
+            Vector3 origin = transform.position;
+            smoke.Ring(origin + Vector3.up * 0.14f, 1.65f, 22, 0.54f);
+            for (int i = 0; i < 10; i++)
+            {
+                float angle = (i / 10f) * Mathf.PI * 2f;
+                Vector3 basePos = origin + new Vector3(Mathf.Cos(angle) * 0.45f, 0.12f, Mathf.Sin(angle) * 0.45f);
+                Vector3 topPos = origin + new Vector3(Mathf.Cos(angle) * 0.85f, 1.45f + (i % 3) * 0.35f, Mathf.Sin(angle) * 0.85f);
+                smoke.Throw(basePos, topPos, 0.46f, 0.72f);
+            }
+        }
+
+        void SetPendingRenderersVisible(bool visible)
+        {
+            if (_renderers != null)
+            {
+                for (int i = 0; i < _renderers.Length; i++)
+                {
+                    if (_renderers[i] != null)
+                    {
+                        _renderers[i].enabled = visible;
+                    }
+                }
+            }
+
+            if (_hook != null)
+            {
+                foreach (Renderer r in _hook.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r != null)
+                    {
+                        r.enabled = visible;
+                    }
+                }
+            }
+
+            if (!visible && _aimLine != null)
+            {
+                _aimLine.SetActive(false);
             }
         }
 
@@ -782,6 +846,16 @@ namespace Echo.Enemies
 
         void LateUpdate()
         {
+            if (_arrival == ArrivalPhase.Pending)
+            {
+                if (_healthBarFill != null && _healthBarFill.parent != null)
+                {
+                    _healthBarFill.parent.gameObject.SetActive(false);
+                }
+
+                return;
+            }
+
             ShowBar();
             if (!Echo.Session.GamePause.IsPaused)
             {
@@ -959,7 +1033,9 @@ namespace Echo.Enemies
             float ease = Mathf.SmoothStep(0f, 1f, t);
             if (_visual != null)
             {
+                float riseDepth = Flies ? 0f : ArriveRiseDepth;
                 _visual.localScale = _restVisualScale * ease;
+                _visual.localPosition = Vector3.Lerp(_restVisualLocalPos + Vector3.down * riseDepth, _restVisualLocalPos, ease);
             }
 
             _flashTimer = Mathf.Max(0f, _flashTimer - dt);
@@ -975,9 +1051,11 @@ namespace Echo.Enemies
         void FinishArrival()
         {
             _arrival = ArrivalPhase.Ready;
+            SetPendingRenderersVisible(true);
             if (_visual != null)
             {
                 _visual.localScale = _restVisualScale;
+                _visual.localPosition = _restVisualLocalPos;
             }
 
             if (_characterController != null)

@@ -71,6 +71,17 @@ namespace Echo.Combat
             }
         }
 
+        /// <summary>Spawns one glowing healing orb directly at <paramref name="origin"/> (e.g. from breakable crates).</summary>
+        public static void SpawnSingle(Vector3 origin, float healAmount, IReadOnlyList<PlayerController> players)
+        {
+            if (players == null || players.Count == 0 || healAmount <= 0f)
+            {
+                return;
+            }
+
+            SpawnOrb(origin, healAmount, players, 0, 1);
+        }
+
         static void SpawnOrb(Vector3 origin, float healAmount, IReadOnlyList<PlayerController> players, int index, int count)
         {
             float angle = (Mathf.PI * 2f * index / Mathf.Max(1, count)) + Random.Range(-0.55f, 0.55f);
