@@ -104,6 +104,7 @@ namespace Echo.Editor
             Set(director, "_hint", CreateHint(hud.transform));
             TutorialStretchBuilder.Build(assets, joinManager, director, hud, MemoryMaterial(),
                 AssetDatabase.LoadAssetAtPath<Material>(GuideMaterialPath), new[] { layout, scenery });
+            GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Awakening, joinManager);
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.Apply();
 
