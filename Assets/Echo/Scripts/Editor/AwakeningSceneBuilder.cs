@@ -90,7 +90,7 @@ namespace Echo.Editor
             ImportPlazaMemories();
             BuildGuideAssets();
             TutorialStretchBuilder.ImportAssets();
-            EarlyValleyBuilder.ImportAssets();
+            SculptedEarlyLandBuilder.ImportAwakening();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -105,7 +105,7 @@ namespace Echo.Editor
             GameObject scenery = PlaceLayout(SceneryPath, SceneryRootName);
             OrientLayouts(layout, scenery);
             CutAqueductOverTheRoad(layout, scenery);
-            EarlyValleyBuilder.PlaceAwakeningValley();
+            SculptedEarlyLandBuilder.PlaceAwakening();
             CreateCollision(assets);
 
             var guideObject = new GameObject("Awakening Guide");
@@ -120,6 +120,13 @@ namespace Echo.Editor
             Set(director, "_hint", CreateHint(hud.transform));
             TutorialStretchBuilder.Build(assets, joinManager, director, hud, MemoryMaterial(),
                 AssetDatabase.LoadAssetAtPath<Material>(GuideMaterialPath), new[] { layout, scenery });
+            SculptedEarlyLandBuilder.HideLegacyAwakeningGround(
+                layout,
+                scenery,
+                GameObject.Find(TutorialStretchBuilder.DuelStreetRootName),
+                GameObject.Find(TutorialStretchBuilder.BridgeRootName),
+                GameObject.Find(VillageOrchardBuilder.VillageRootName),
+                GameObject.Find("Mill Pit"));
             GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Awakening, joinManager);
             PlacePlazaMemories(layout.transform);
             BuildTangleAtmosphere(joinManager, hud);
@@ -224,8 +231,8 @@ namespace Echo.Editor
             var mist = root.gameObject.AddComponent<GorgeMist>();
             var mistSo = new SerializedObject(mist);
             mistSo.FindProperty("_color").colorValue = new Color(0.55f, 0.44f, 0.72f, 1f);
-            mistSo.FindProperty("_top").floatValue = -1.2f;
-            mistSo.FindProperty("_depth").floatValue = 3.6f;
+            mistSo.FindProperty("_top").floatValue = -5.6f;
+            mistSo.FindProperty("_depth").floatValue = 5.4f;
             mistSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Local violet network pools & warm village hearth pools driven into Echo/Toon.
