@@ -297,7 +297,7 @@ namespace Echo.Tests.EditMode
         // ---- AudioLibrary Asset Verification --------------------------------------------------------------------
 
         [Test]
-        public void AudioLibraryAsset_LoadsAll84Clips_WithExpectedImporterSettings()
+        public void AudioLibraryAsset_LoadsAll91Clips_WithExpectedImporterSettings()
         {
             AudioLibrary byPath = AssetDatabase.LoadAssetAtPath<AudioLibrary>(AudioLibraryBuilder.LibraryAssetPath);
             AudioLibrary byResource = Resources.Load<AudioLibrary>(AudioLibrary.ResourcePath);
@@ -309,7 +309,7 @@ namespace Echo.Tests.EditMode
             var stereoBeds = new HashSet<string> { "Harbour", "HighWind", "UnderSalt", "ReturnHarbour" };
             var musicTracks = new HashSet<string>
             {
-                "MusicAwakening", "MusicSnow", "MusicFire", "MusicGrass", "MusicCoast", "MusicDusk", "MusicBoss"
+                "MusicTitle", "MusicAwakening", "MusicSnow", "MusicFire", "MusicGrass", "MusicCoast", "MusicDusk", "MusicBoss"
             };
             int count = 0;
 
@@ -343,7 +343,9 @@ namespace Echo.Tests.EditMode
                 }
             }
 
-            Assert.That(count, Is.EqualTo(AudioLibrary.ExpectedClipCount), "All 84 WAV clips must be accounted for.");
+            Assert.That(count, Is.EqualTo(AudioLibrary.ExpectedClipCount), "All 91 WAV clips must be accounted for.");
+            Assert.That(byPath.MusicClip(MusicTrack.Menu), Is.SameAs(byPath.MusicTitle));
+            Assert.That(byPath.MusicTitle.length, Is.EqualTo(36f).Within(0.05f), "Dedicated title theme should be 36.0 s.");
             Assert.That(byPath.MusicClip(MusicTrack.Awakening), Is.SameAs(byPath.MusicAwakening));
             Assert.That(byPath.MusicClip(MusicTrack.Snow), Is.SameAs(byPath.MusicSnow));
             Assert.That(byPath.MusicClip(MusicTrack.Fire), Is.SameAs(byPath.MusicFire));
@@ -352,6 +354,12 @@ namespace Echo.Tests.EditMode
             Assert.That(byPath.MusicClip(MusicTrack.Dusk), Is.SameAs(byPath.MusicDusk));
             Assert.That(byPath.MusicClip(MusicTrack.Boss), Is.SameAs(byPath.MusicBoss));
             Assert.That(byPath.MusicClip(MusicTrack.None), Is.Null);
+            Assert.That(byPath.MenuFocus, Is.Not.Null);
+            Assert.That(byPath.MenuConfirm, Is.Not.Null);
+            Assert.That(byPath.MenuBack, Is.Not.Null);
+            Assert.That(byPath.FlaskDrink, Is.Not.Null);
+            Assert.That(byPath.FlaskRefill, Is.Not.Null);
+            Assert.That(byPath.HealthMote, Is.Not.Null);
         }
     }
 }

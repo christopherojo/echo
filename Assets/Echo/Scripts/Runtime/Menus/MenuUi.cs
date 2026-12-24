@@ -47,17 +47,17 @@ namespace Echo.Menus
             }
 
             _lastSelectSfxTime = now;
-            SoundPlayer.PlayCue(lib => lib.StoneStep(1), volume: 0.2f, pitchJitter: 0.04f, cooldown: NavSfxCooldown);
+            SoundPlayer.PlayCue(lib => lib.MenuFocus, volume: 0.42f, pitchJitter: 0.025f, cooldown: NavSfxCooldown);
         }
 
         public static void PlayConfirmSfx()
         {
-            SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.28f, pitchJitter: 0.02f, cooldown: 0.05f);
+            SoundPlayer.PlayCue(lib => lib.MenuConfirm, volume: 0.50f, pitchJitter: 0.015f, cooldown: 0.05f);
         }
 
         public static void PlayBackSfx()
         {
-            SoundPlayer.PlayCue(lib => lib.BellWest, volume: 0.22f, pitchJitter: 0.01f, cooldown: 0.06f);
+            SoundPlayer.PlayCue(lib => lib.MenuBack, volume: 0.46f, pitchJitter: 0.015f, cooldown: 0.06f);
         }
 
         /// <summary>Creates an EventSystem using the Input System's default UI actions (any device navigates menus).</summary>

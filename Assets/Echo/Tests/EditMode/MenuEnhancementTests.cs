@@ -16,7 +16,7 @@ namespace Echo.Tests.EditMode
             AudioLibrary library = AssetDatabase.LoadAssetAtPath<AudioLibrary>(Echo.Editor.AudioLibraryBuilder.LibraryAssetPath);
             Assert.That(library, Is.Not.Null);
             Assert.That(library.MusicClip(MusicTrack.Menu), Is.Not.Null);
-            Assert.That(library.MusicClip(MusicTrack.Menu), Is.SameAs(library.MusicSnow));
+            Assert.That(library.MusicClip(MusicTrack.Menu), Is.SameAs(library.MusicTitle));
         }
 
         [Test]

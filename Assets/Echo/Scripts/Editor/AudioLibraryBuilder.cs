@@ -8,13 +8,14 @@ using UnityEngine;
 namespace Echo.Editor
 {
     /// <summary>
-    /// Configures import settings for all 84 Echo WAV cues (DecompressOnLoad PCM for mono SFX, Streaming Vorbis for the
-    /// 4 stereo ambient beds and 7 stereo music tracks) and builds <c>Assets/Echo/Resources/AudioLibrary.asset</c>.
+    /// Configures import settings for all 91 Echo WAV cues (DecompressOnLoad PCM for mono SFX/UI, Streaming Vorbis for the
+    /// 4 stereo ambient beds and 8 stereo music tracks) and builds <c>Assets/Echo/Resources/AudioLibrary.asset</c>.
     /// </summary>
     public static class AudioLibraryBuilder
     {
         public const string CombatFolder = "Assets/Echo/Audio/Combat";
         public const string SaltcoastFolder = "Assets/Echo/Audio/Saltcoast";
+        public const string UIFolder = "Assets/Echo/Audio/UI";
         public const string MusicFolder = "Assets/Echo/Audio/Music";
         public const string ResourcesFolder = "Assets/Echo/Resources";
         public const string LibraryAssetPath = "Assets/Echo/Resources/AudioLibrary.asset";
@@ -25,6 +26,7 @@ namespace Echo.Editor
             "HighWind",
             "UnderSalt",
             "ReturnHarbour",
+            "Music_Title",
             "Music_Awakening",
             "Music_Snow",
             "Music_Fire",
@@ -42,6 +44,7 @@ namespace Echo.Editor
             var clipsByName = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
             ImportFolder(CombatFolder, clipsByName);
             ImportFolder(SaltcoastFolder, clipsByName);
+            ImportFolder(UIFolder, clipsByName);
             ImportFolder(MusicFolder, clipsByName);
 
             AudioLibrary library = AssetDatabase.LoadAssetAtPath<AudioLibrary>(LibraryAssetPath);
@@ -157,7 +160,7 @@ namespace Echo.Editor
             {
                 if (!clips.TryGetValue(name, out AudioClip clip) || clip == null)
                 {
-                    throw new FileNotFoundException($"Required WAV '{name}.wav' was not found under {CombatFolder}, {SaltcoastFolder}, or {MusicFolder}.");
+                    throw new FileNotFoundException($"Required WAV '{name}.wav' was not found under {CombatFolder}, {SaltcoastFolder}, {UIFolder}, or {MusicFolder}.");
                 }
 
                 return clip;
@@ -266,7 +269,18 @@ namespace Echo.Editor
             library.Gull1 = Get("Gull1");
             library.Gull2 = Get("Gull2");
 
+            // Echo Flask & Healing
+            library.FlaskDrink = Get("FlaskDrink");
+            library.FlaskRefill = Get("FlaskRefill");
+            library.HealthMote = Get("HealthMote");
+
+            // Menu & UI
+            library.MenuFocus = Get("MenuFocus");
+            library.MenuConfirm = Get("MenuConfirm");
+            library.MenuBack = Get("MenuBack");
+
             // Biome & Boss Music
+            library.MusicTitle = Get("Music_Title");
             library.MusicAwakening = Get("Music_Awakening");
             library.MusicSnow = Get("Music_Snow");
             library.MusicFire = Get("Music_Fire");
