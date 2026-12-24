@@ -197,7 +197,8 @@ namespace Echo.World
                         Material debris = ShardBurst.DefaultMaterial;
                         if (debris != null)
                         {
-                            Color army = i == 0 ? GoldTint : TideTint;
+                            bool gold = _strips[i].Formation != null && _strips[i].Formation.name.Contains("Gold");
+                            Color army = gold ? GoldTint : TideTint;
                             ShardBurst.Spawn(debris, position + Vector3.up * 1.1f, new Vector3(direction, 0.45f, 0f), army, Color.white, 16, 6.2f, 0.14f);
                         }
 
@@ -236,7 +237,8 @@ namespace Echo.World
                 ChargePhase phase = band.PhaseAt(_time);
                 ChargePhase prev = _prevPhase[i];
                 _prevPhase[i] = phase;
-                Color army = i == 0 ? GoldTint : TideTint;
+                bool gold = strip.Formation != null && strip.Formation.name.Contains("Gold");
+                Color army = gold ? GoldTint : TideTint;
                 ShowArrows(strip, t, left);
                 if (strip.Formation == null)
                 {

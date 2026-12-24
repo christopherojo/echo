@@ -68,6 +68,9 @@ namespace Echo.Editor
                 touchable.Add(shell);
             }
 
+            Material glow = TideLockSceneBuilder.Glow();
+            SaltcoastCrownDrop crownDrop = SaltcoastUpperBuilder.CreateCrownDrop(pool, new Vector3(Middle.x, 0f, Middle.y), joinManager, glow, "CROWN PIECE RECOVERED");
+
             var serialized = new SerializedObject(ray);
             serialized.FindProperty("_config").objectReferenceValue = ArenaSceneBuilder.LoadOrCreateAsset<MirrorRayConfig>("Assets/Echo/Config/MirrorRay.asset");
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
@@ -83,9 +86,10 @@ namespace Echo.Editor
             serialized.FindProperty("_foamMaterial").objectReferenceValue = SaltcoastUpperBuilder.Painted("MR_foam", "fbf6ff", Folder, sheet: true);
             serialized.FindProperty("_wake").objectReferenceValue = Wake(holder.transform);
             serialized.FindProperty("_bar").objectReferenceValue = SaltcoastUpperBuilder.Bar(hud, "The Mirror Ray");
+            serialized.FindProperty("_crownDrop").objectReferenceValue = crownDrop;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            BuildArena(pool, ray, joinManager, words);
+            BuildArena(pool, ray, joinManager, words, glow);
         }
 
         /// <summary>A strip of foam that lies flat on the water and thins out.</summary>
@@ -104,11 +108,11 @@ namespace Echo.Editor
             return trail;
         }
 
-        static void BuildArena(Transform pool, MirrorRay ray, PlayerJoinManager joinManager, Caption words)
+        static void BuildArena(Transform pool, MirrorRay ray, PlayerJoinManager joinManager, Caption words, Material glow)
         {
-            Material glow = TideLockSceneBuilder.Glow();
             GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", pool, new Vector3(6f, 0.1f, 94f), 8.4f, 0f, glow);
             GameObject on = SaltcoastUpperBuilder.Barrier("Way On", pool, new Vector3(-9.4f, 0.3f, 116.8f), 5.4f, -52f, glow);
+            GameObject crownGate = SaltcoastUpperBuilder.Barrier("Crown Gate", pool, new Vector3(-11.4f, 0.8f, 118.4f), 5.2f, -58f, glow);
 
             // From high over the middle, so that the whole pool and what comes across it are in view.
             const string viewPath = "Assets/Echo/Config/SaltPansPoolView.asset";
@@ -143,6 +147,7 @@ namespace Echo.Editor
             serialized.FindProperty("_nearZ").floatValue = 94.4f;
             serialized.FindProperty("_wayBack").objectReferenceValue = back;
             serialized.FindProperty("_wayOn").objectReferenceValue = on;
+            serialized.FindProperty("_crownGate").objectReferenceValue = crownGate;
             serialized.FindProperty("_view").objectReferenceValue = view;
             serialized.FindProperty("_entryView").objectReferenceValue = GameObject.Find("Refuge Overlook").GetComponent<CameraOverlook>();
             serialized.FindProperty("_group").objectReferenceValue = Object.FindAnyObjectByType<CinemachineTargetGroup>();

@@ -99,15 +99,54 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.PlaceGround(module, town, Folder);
             }
 
+            BuildHouseFoundations(town);
             WarFrontSceneBuilder.PlacePieces(pieces, _ => true, Source, Folder);
         }
 
-        /// <summary>What may hide a player: not the street, whose side stair makes the whole of it tall.</summary>
+        /// <summary>
+        /// Sturdy stone cliff/quay foundation piers underneath all west-row cliffside market houses so zero houses
+        /// float over the water edge from any angle (PT-25).
+        /// </summary>
+        static void BuildHouseFoundations(Transform town)
+        {
+            Transform foundations = new GameObject("Market Cliff Foundations").transform;
+            foundations.SetParent(town, false);
+            Material wallMat = SaltcoastUpperBuilder.Painted("QuayWall", "e6d8c2", "Assets/Echo/Art/Environments/Saltcoast");
+            Material footMat = SaltcoastUpperBuilder.Painted("QuayFoot", "a89684", "Assets/Echo/Art/Environments/Saltcoast");
+
+            // Under fishmonger (-2.6..4.0, z 309.8..318.4), weaver (-1.6..4.0, z 318.7..324.9),
+            // chandler (-2.4..4.0, z 325.2..332.6), and upper town (-14.5..3.8, z 329.5..342.1).
+            (Rect footprint, float topY, float midY, float botY)[] piers =
+            {
+                (Blockout.Area(-2.75f, 4.10f, 309.65f, 318.55f), 0.12f, -4.8f, -15.5f),
+                (Blockout.Area(-1.85f, 4.10f, 318.55f, 325.05f), 0.12f, -4.8f, -15.5f),
+                (Blockout.Area(-2.55f, 4.10f, 325.05f, 332.85f), 0.12f, -4.8f, -15.5f),
+                (Blockout.Area(-5.40f, 3.90f, 332.85f, 342.30f), 0.12f, -4.8f, -15.5f),
+                (Blockout.Area(-14.65f, -5.20f, 329.35f, 336.15f), 0.12f, -4.8f, -15.5f),
+            };
+
+            foreach ((Rect slab, float topY, float midY, float botY) in piers)
+            {
+                AddPierBlock("Cliff Pier Upper", slab, 0.0f, midY, topY, wallMat);
+                AddPierBlock("Cliff Pier Foot", slab, -0.35f, botY, midY, footMat);
+            }
+
+            void AddPierBlock(string name, Rect slab, float inset, float bottom, float top, Material mat)
+            {
+                GameObject block = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, name, foundations, mat);
+                block.transform.position = new Vector3(slab.center.x, (bottom + top) * 0.5f, slab.center.y);
+                block.transform.localScale = new Vector3(slab.width - inset * 2f, top - bottom, slab.height - inset * 2f);
+                block.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                block.isStatic = true;
+            }
+        }
+
+        /// <summary>What may hide a player: not the street or cliff foundation piers underneath the houses.</summary>
         public static IEnumerable<Object> MayHide(Transform town)
         {
             foreach (Transform module in town)
             {
-                if (module.name != "SM_Street")
+                if (module.name != "SM_Street" && module.name != "Market Cliff Foundations")
                 {
                     yield return module;
                 }

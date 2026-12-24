@@ -45,13 +45,13 @@ namespace Echo.Editor
 
         const float Height = SaltcoastMarketBuilder.LandingHeight;
 
-        public static readonly Vector3 LockCheckpoint = new Vector3(12f, Height, 341.8f);
+        public static readonly Vector3 LockCheckpoint = new Vector3(12f, Height, 342.7f);
 
         /// <summary>In the lock's passage, past its gate: too narrow to miss, and out of reach until the gate is open.</summary>
         public static readonly Vector3 YardCheckpoint = new Vector3(12f, Height, 358.2f);
 
-        /// <summary>Right behind the yard's gate.</summary>
-        public static readonly Vector3 LedgeCheckpoint = new Vector3(12f, Height, 373.6f);
+        /// <summary>Right behind the yard's gate, immediately after defeating CustomsMachine (PT-23).</summary>
+        public static readonly Vector3 LedgeCheckpoint = new Vector3(12f, Height, 373.4f);
 
         /// <summary>On the west strand, before the first channel.</summary>
         public static readonly Vector3 StrandCheckpoint = new Vector3(37.2f, Height, 388.2f);
@@ -82,9 +82,9 @@ namespace Echo.Editor
         /// <summary>11.5 m apart, against the north wall: nobody can stand behind them, and one player can't reach both at once.</summary>
         static readonly Vector3[] CourtBells = { new Vector3(18.75f, 0f, 436.2f), new Vector3(30.25f, 0f, 436.2f) };
 
-        // The same places as in land.py. The yard and the court have flat floors of their own; the rest walks on the land.
-        static readonly Rect Yard = Blockout.Area(6.46f, 17.54f, 359.4f, 371.2f);
-        static readonly Rect YardGate = Blockout.Area(10f, 14f, 371.2f, 372.4f);
+        // The same places as in land.py. The yard is expanded to 16.8 m x 12.2 m for generous combat breathing room (PT-26).
+        static readonly Rect Yard = Blockout.Area(3.6f, 20.4f, 359.4f, 371.6f);
+        static readonly Rect YardGate = Blockout.Area(10f, 14f, 371.6f, 372.6f);
         static readonly Rect WestChannel = Blockout.Area(42f, 50f, 385.1f, 390.9f);
         static readonly Rect EastChannel = Blockout.Area(54.1f, 59.9f, 395f, 403f);
         static readonly Rect CourtSteps = Blockout.Area(22f, 27f, 420.5f, 423.4f);
@@ -146,28 +146,36 @@ namespace Echo.Editor
                 shared["TL_" + pair.Key] = Painted("TL_" + pair.Key, pair.Value, Folder);
             }
 
-            foreach ((string module, string source) in Modules())
+            if (Directory.Exists(Kit))
             {
-                // A thin, open sheet: shown from both sides, and without the ink outline, which would show through it as black shards.
-                bool sheet = module == "Breaker";
-                Dictionary<string, Material> materials = shared;
-                if (OwnColors.TryGetValue(module, out Dictionary<string, string> own))
+                foreach ((string module, string source) in Modules())
                 {
-                    materials = new Dictionary<string, Material>(shared);
-                    foreach (KeyValuePair<string, string> pair in own)
+                    if (!File.Exists(source))
                     {
-                        materials["TL_" + pair.Key] = Painted($"{module}_{pair.Key}", pair.Value, Folder, sheet);
+                        continue;
                     }
-                }
 
-                string path = $"{Folder}/{module}.fbx";
-                MillToSaltcoastBuilder.ImportModel(source, path, materials);
-                if (sheet)
-                {
-                    var importer = (ModelImporter)AssetImporter.GetAtPath(path);
-                    importer.importBlendShapes = true;
-                    importer.importAnimation = false;
-                    importer.SaveAndReimport();
+                    // A thin, open sheet: shown from both sides, and without the ink outline, which would show through it as black shards.
+                    bool sheet = module == "Breaker";
+                    Dictionary<string, Material> materials = shared;
+                    if (OwnColors.TryGetValue(module, out Dictionary<string, string> own))
+                    {
+                        materials = new Dictionary<string, Material>(shared);
+                        foreach (KeyValuePair<string, string> pair in own)
+                        {
+                            materials["TL_" + pair.Key] = Painted($"{module}_{pair.Key}", pair.Value, Folder, sheet);
+                        }
+                    }
+
+                    string path = $"{Folder}/{module}.fbx";
+                    MillToSaltcoastBuilder.ImportModel(source, path, materials);
+                    if (sheet)
+                    {
+                        var importer = (ModelImporter)AssetImporter.GetAtPath(path);
+                        importer.importBlendShapes = true;
+                        importer.importAnimation = false;
+                        importer.SaveAndReimport();
+                    }
                 }
             }
 
@@ -181,8 +189,11 @@ namespace Echo.Editor
 
             foreach ((string source, string path) in new[] { ($"{LordSource}/GuardLord.fbx", LordPath), ($"{Kit}/CustomsMachine/CustomsMachine.fbx", MachinePath) })
             {
-                MillToSaltcoastBuilder.ImportModel(source, path, actors);
-                TutorialStretchBuilder.ImportClips(path, loop: false, keepMaterials: true);
+                if (File.Exists(source))
+                {
+                    MillToSaltcoastBuilder.ImportModel(source, path, actors);
+                    TutorialStretchBuilder.ImportClips(path, loop: false, keepMaterials: true);
+                }
             }
         }
 
@@ -262,7 +273,79 @@ namespace Echo.Editor
             public Vector3 At => new Vector3(position[0], position[1], position[2]);
         }
 
-        static KitPiece[] Pieces(string kit) => JsonUtility.FromJson<KitList>(File.ReadAllText($"{Kit}/{kit}/modules.json")).unity;
+        static KitPiece[] Pieces(string kit)
+        {
+            string jsonPath = $"{Kit}/{kit}/modules.json";
+            if (File.Exists(jsonPath))
+            {
+                return JsonUtility.FromJson<KitList>(File.ReadAllText(jsonPath)).unity;
+            }
+
+            return FallbackPieces(kit);
+        }
+
+        /// <summary>Worktree-safe placement fallback when untracked Art/Blender/Saltcoast/modules.json is not present.</summary>
+        static KitPiece[] FallbackPieces(string kit)
+        {
+            static KitPiece P(string module, float x, float y, float z, float yaw) =>
+                new KitPiece { module = module, position = new[] { x, y, z }, yaw = yaw };
+
+            if (kit == "Customs")
+            {
+                return new[]
+                {
+                    P("TL_Arcade", 6.67f, Height, 361.5f, -90f),
+                    P("TL_Arcade", 6.67f, Height, 365.5f, -90f),
+                    P("TL_Arcade", 6.67f, Height, 369.5f, -90f),
+                    P("TL_Arcade", 17.33f, Height, 361.5f, 90f),
+                    P("TL_Curb", 6.23f, Height, 361.5f, 0f),
+                    P("TL_Curb", 6.23f, Height, 365.5f, 0f),
+                    P("TL_Curb", 6.23f, Height, 369.5f, 0f),
+                    P("TL_Curb", 17.77f, Height, 361.5f, 0f),
+                    P("TL_Curb", 17.77f, Height, 365.5f, 0f),
+                    P("TL_Curb", 17.77f, Height, 369.5f, 0f),
+                    P("TL_Curb", 8.0f, Height, 359.73f, -90f),
+                    P("TL_Curb", 16.0f, Height, 359.73f, -90f),
+                    P("TL_Curb", 8.0f, Height, 371.27f, -90f),
+                    P("TL_Curb", 16.0f, Height, 371.27f, -90f),
+                    P("TL_SealedCargo", 8.0f, Height, 364.0f, 0f),
+                    P("TL_SealedCargo", 8.0f, Height, 365.2f, 0f),
+                    P("TL_SealedCargo", 8.0f, 1.88f, 364.6f, 0f),
+                    P("TL_SealedCargo", 16.0f, Height, 369.0f, 0f),
+                    P("TL_SealedCargo", 22.5f, 1.65f, 365.23f, 0f),
+                    P("TL_Derrick", 19.0f, Height, 365.5f, 0f),
+                    P("TL_Drum", 19.0f, 2.05f, 365.5f, 0f),
+                };
+            }
+
+            if (kit == "SeaCourt")
+            {
+                return new[]
+                {
+                    P("TL_Portal", 12.0f, Height, 399.5f, 0f),
+                    P("TL_Beacon", 6.78f, Height, 388.2f, 0f),
+                    P("TL_Beacon", 17.22f, Height, 388.2f, 0f),
+                    P("TL_Beacon", 6.78f, Height, 398.8f, 0f),
+                    P("TL_Beacon", 17.22f, Height, 398.8f, 0f),
+                    P("TL_Balcony", 6.23f, Height + 0.6f, 390.0f, -90f),
+                    P("TL_Balcony", 6.23f, Height + 0.6f, 393.5f, -90f),
+                    P("TL_Balcony", 6.23f, Height + 0.6f, 397.0f, -90f),
+                    P("TL_Balcony", 17.77f, Height + 0.6f, 390.0f, -90f),
+                    P("TL_Balcony", 17.77f, Height + 0.6f, 393.5f, -90f),
+                    P("TL_Balcony", 17.77f, Height + 0.6f, 397.0f, -90f),
+                    P("TL_Curb", 6.23f, Height, 389.5f, 0f),
+                    P("TL_Curb", 6.23f, Height, 393.5f, 0f),
+                    P("TL_Curb", 6.23f, Height, 397.5f, 0f),
+                    P("TL_Curb", 17.77f, Height, 389.5f, 0f),
+                    P("TL_Curb", 17.77f, Height, 393.5f, 0f),
+                    P("TL_Curb", 17.77f, Height, 397.5f, 0f),
+                    P("TL_Curb", 8.0f, Height, 399.27f, -90f),
+                    P("TL_Curb", 16.0f, Height, 399.27f, -90f),
+                };
+            }
+
+            return System.Array.Empty<KitPiece>();
+        }
 
         // ---- Scene ------------------------------------------------------------------------------------------------
 
@@ -294,10 +377,11 @@ namespace Echo.Editor
 
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Lock Checkpoint", LockCheckpoint, 2, LevelConfigPath, 3.2f);
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Yard Checkpoint", YardCheckpoint, 3, LevelConfigPath);
-            WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Ledge Checkpoint", LedgeCheckpoint, 4, LevelConfigPath);
+            WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Post-Customs Checkpoint", LedgeCheckpoint, 4, LevelConfigPath);
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Strand Checkpoint", StrandCheckpoint, 5, LevelConfigPath);
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Refuge Checkpoint", RefugeCheckpoint, 6, LevelConfigPath);
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Terrace Checkpoint", TerraceCheckpoint, 7, LevelConfigPath);
+            BuildPostCustomsBeacon(upper);
             scenery.Add(upper);
             scenery.Add(saltGate);
             scenery.Add(yardGate.transform);
@@ -362,7 +446,7 @@ namespace Echo.Editor
 
             foreach (float z in new[] { 368.4f, 370.4f })
             {
-                Dress("TL_Curb", upper, new Vector3(17.77f, Height, z), 0f, new Vector3(1f, 0.8f, 0.55f)); // the yard's edge beyond the derrick
+                Dress("TL_Curb", upper, new Vector3(20.6f, Height, z), 0f, new Vector3(1f, 0.8f, 0.55f)); // expanded yard's east edge
             }
 
             // At anchor in the cove and south of it.
@@ -404,8 +488,20 @@ namespace Echo.Editor
 
             if (at.z < 372f)
             {
+                // Shift yard perimeter architecture outward by ±2.85 m to frame the expanded 16.8 m Customs Yard (PT-26).
+                if (at.z >= 359f && Mathf.Abs(at.x - 12f) > 2.5f)
+                {
+                    at.x += at.x < 12f ? -2.85f : 2.85f;
+                }
+
                 // The derrick stands in the middle of the east side, and further north a roof would hide the cliff path's foot.
                 return piece.module != "TL_Arcade" || at.x < 12f || at.z < 364.5f;
+            }
+
+            // Leave Guard-lord's north archway visibly open onto the continuing Salt Pans exit path (PT-29).
+            if (piece.module == "TL_LiftGate")
+            {
+                return false;
             }
 
             Vector3 from = at - new Vector3(12f, Height, 393.5f);
@@ -451,15 +547,17 @@ namespace Echo.Editor
             }
         }
 
-        /// <summary>The slabs of the lock and the yard are half a metre thick: walls down into the water, so they stand instead of hanging there.</summary>
+        /// <summary>The slabs of the expanded lock and yard stand solidly down into the water, with paved yard wings (PT-26).</summary>
         static void BuildQuay(Transform upper)
         {
             Material wall = Painted("QuayWall", "e6d8c2", Folder);
             Material foot = Painted("QuayFoot", "a89684", Folder);
             (Rect Slab, float Top)[] slabs =
             {
-                (Blockout.Area(10f, 14f, 340.4f, 343.5f), 0.3f), (Blockout.Area(6f, 18f, 343.5f, 355.5f), 0.3f), (Blockout.Area(10f, 14f, 355.5f, 359.5f), 0.3f),
-                (Blockout.Area(6f, 18f, 359.5f, 371.5f), 0.3f),
+                (Blockout.Area(10f, 14f, 340.4f, 343.2f), 0.3f),
+                (Blockout.Area(3.6f, 20.4f, 343.2f, 355.6f), 0.3f),
+                (Blockout.Area(10f, 14f, 355.6f, 359.4f), 0.3f),
+                (Blockout.Area(3.4f, 20.6f, 359.4f, 371.8f), Height - 0.01f),
             };
             foreach ((Rect slab, float top) in slabs)
             {
@@ -472,8 +570,29 @@ namespace Echo.Editor
                 GameObject block = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, name, upper, material);
                 block.transform.position = new Vector3(slab.center.x, (bottom + top) * 0.5f, slab.center.y);
                 block.transform.localScale = new Vector3(slab.width - inset * 2f, top - bottom, slab.height - inset * 2f);
+                block.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
                 block.isStatic = true;
             }
+        }
+
+        /// <summary>Visible stone cairn & glowing beacon marking the checkpoint right behind CustomsMachine's gate (PT-23).</summary>
+        static void BuildPostCustomsBeacon(Transform upper)
+        {
+            Material wall = Painted("QuayWall", "e6d8c2", Folder);
+            Material glow = TideLockSceneBuilder.Glow();
+            Vector3 at = LedgeCheckpoint + new Vector3(-1.9f, 0f, 0.2f);
+            GameObject plinth = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Post-Customs Cairn", upper, wall);
+            plinth.transform.position = at + Vector3.up * 0.35f;
+            plinth.transform.localScale = new Vector3(0.7f, 0.35f, 0.7f);
+            plinth.AddComponent<CapsuleCollider>();
+            plinth.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            plinth.isStatic = true;
+
+            GameObject orb = ArenaSceneBuilder.CreateVisual(PrimitiveType.Sphere, "Post-Customs Beacon", upper, glow);
+            orb.transform.position = at + Vector3.up * 1.15f;
+            orb.transform.localScale = Vector3.one * 0.38f;
+            orb.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            orb.isStatic = true;
         }
 
         /// <summary>What the land itself doesn't do: the flat floors of the yard and the court, the court's steps, and what stands on them.</summary>
@@ -491,11 +610,11 @@ namespace Echo.Editor
             Quaternion slope = Quaternion.LookRotation(head - foot);
             Blockout.Box(collision, "Court Steps", (foot + head) * 0.5f - slope * Vector3.up * 0.2f, new Vector3(CourtSteps.width, 0.4f, (head - foot).magnitude), slope);
 
-            // The yard: arcades on both sides (a gap in the east for the derrick), and what the machine guards.
-            Blockout.Solid(collision, "Arcade West", Blockout.Area(5.7f, 7.6f, 359.1f, 371.9f));
-            Blockout.Solid(collision, "Arcade East", Blockout.Area(16.4f, 18.3f, 359.1f, 363.9f));
-            Blockout.Solid(collision, "Cargo", Blockout.Area(7.4f, 8.6f, 363.4f, 365.8f));
-            Blockout.Solid(collision, "Cargo", Blockout.Area(15.4f, 16.6f, 368.4f, 369.6f));
+            // The expanded yard: arcades pushed outward ±2.85 m on both sides, with cargo tucked cleanly to the margins (PT-26).
+            Blockout.Solid(collision, "Arcade West", Blockout.Area(2.85f, 4.75f, 359.1f, 371.9f));
+            Blockout.Solid(collision, "Arcade East", Blockout.Area(19.25f, 21.15f, 359.1f, 364.2f));
+            Blockout.Solid(collision, "Cargo", Blockout.Area(4.55f, 5.75f, 363.4f, 365.8f));
+            Blockout.Solid(collision, "Cargo", Blockout.Area(18.25f, 19.45f, 368.4f, 369.6f));
 
             // The court: beacons in the corners, and the bells with nothing but wall behind them.
             foreach (float side in new[] { -1f, 1f })
@@ -537,9 +656,9 @@ namespace Echo.Editor
         static LiftGate BuildYardGate()
         {
             var root = new GameObject("Yard Gate");
-            var place = new Vector3(12f, Height, 371.3f);
+            var place = new Vector3(12f, Height, 371.7f);
             GameObject bars = MillToSaltcoastBuilder.Place("TL_LiftGate", root.transform, place, 0f, TideLockSceneBuilder.Folder);
-            GameObject block = Blockout.Solid(root.transform, "Yard Gate Block", Blockout.Area(10f, 14f, 371f, 371.6f));
+            GameObject block = Blockout.Solid(root.transform, "Yard Gate Block", Blockout.Area(10f, 14f, 371.4f, 372.0f));
             block.transform.position += Vector3.up * Height;
             Blockout.ClearStatic(block);
             return Gate(root, bars.transform, block.GetComponent<Collider>(), Vector3.down * 3.6f);
@@ -550,13 +669,38 @@ namespace Echo.Editor
         static void BuildMachine(PlayerJoinManager joinManager, GameObject hud, LiftGate gate)
         {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<CustomsMachineConfig>(MachineConfigPath);
-            bool made = AssetDatabase.LoadAssetAtPath<ShieldConfig>(MachineShieldPath) == null;
+            // Sync expanded Customs Yard roam footprint & faster turn speed (PT-26).
+            config.RoamHalfExtents = new Vector2(6.4f, 5.0f);
+            config.MaxRoamRadius = 9.0f;
+            config.TurnSpeedMultiplier = 1.85f;
+            EditorUtility.SetDirty(config);
+
             var shield = ArenaSceneBuilder.LoadOrCreateAsset<ShieldConfig>(MachineShieldPath);
-            if (made)
+            shield.TurnSpeed = 115f;
+            EditorUtility.SetDirty(shield);
+
+            // Subtle camera pull-back inside the expanded Customs Yard so the 360° spin & bull-rush charge breathe (PT-26).
+            SharedCameraRig rig = Object.FindAnyObjectByType<SharedCameraRig>();
+            if (rig != null)
             {
-                // Slower to turn than the practice shield: it is big, and running round it is the way to its bell.
-                shield.TurnSpeed = 95f;
-                EditorUtility.SetDirty(shield);
+                var yardViewCfg = ArenaSceneBuilder.LoadOrCreateAsset<OverlookConfig>("Assets/Echo/Config/CustomsYardView.asset", created =>
+                {
+                    created.Inner = 5.5f;
+                    created.Outer = 9.0f;
+                    created.Pitch = 31f;
+                    created.Distance = 24.5f;
+                    created.Below = 0.08f;
+                    created.ClearAir = 35f;
+                    created.Smoothing = 0.55f;
+                });
+                var viewGo = new GameObject("Customs Yard Camera View");
+                viewGo.transform.position = MachinePosition;
+                var overlook = viewGo.AddComponent<CameraOverlook>();
+                var overSo = new SerializedObject(overlook);
+                overSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
+                overSo.FindProperty("_rig").objectReferenceValue = rig;
+                overSo.FindProperty("_config").objectReferenceValue = yardViewCfg;
+                overSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
             (Transform root, Animator animator) = Actor("Customs Machine", MachinePath, MachinePosition, new Vector2(0.85f, 2.5f));
@@ -717,30 +861,10 @@ namespace Echo.Editor
                 lip.shadowCastingMode = ShadowCastingMode.Off;
             }
 
-            // Which way it runs: arrows on both ledges, a pair for each step across.
-            var arrows = new List<Object>();
-            const int steps = 5;
-            var light = AssetDatabase.LoadAssetAtPath<Material>(WarFrontSceneBuilder.SoldierFolder + "/MemoryTide.mat");
-            for (int i = 0; i < steps; i++)
-            {
-                foreach (float z in new[] { -along - 0.6f, along + 0.6f })
-                {
-                    var arrow = new GameObject("Tide Arrow", typeof(MeshFilter), typeof(MeshRenderer));
-                    arrow.transform.SetParent(root.transform, false);
-                    arrow.transform.SetPositionAndRotation(new Vector3(Mathf.Lerp(0.5f - across, across - 0.5f, i / (steps - 1f)), ChannelDrop + 0.07f, z),
-                        Quaternion.LookRotation(Vector3.right));
-                    arrow.transform.localScale = new Vector3(0.42f, 1f, 0.7f);
-                    arrow.GetComponent<MeshFilter>().sharedMesh = WarFrontSceneBuilder.Chevron();
-                    var renderer = arrow.GetComponent<MeshRenderer>();
-                    renderer.sharedMaterial = light;
-                    renderer.shadowCastingMode = ShadowCastingMode.Off;
-                    arrows.Add(renderer);
-                }
-            }
-
+            // Ugly blue ground arrows removed per PT-27; waves rise smoothly out of the channel at a 45° crest angle.
             var serialized = new SerializedObject(root.AddComponent<DryTide>());
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_config").objectReferenceValue = TideConfig(configPath);
+            serialized.FindProperty("_config").objectReferenceValue = TideConfig(configPath, quick: configPath == QuickTideConfigPath);
             serialized.FindProperty("_channel").rectValue = Blockout.Area(-across, across, -along, along);
             serialized.FindProperty("_fromX").floatValue = fromX;
             serialized.FindProperty("_toX").floatValue = toX;
@@ -748,38 +872,43 @@ namespace Echo.Editor
             serialized.FindProperty("_near").floatValue = 5f;
             serialized.FindProperty("_wave").objectReferenceValue = wave;
             serialized.FindProperty("_lip").objectReferenceValue = lip;
-            TutorialStretchBuilder.SetArray(serialized.FindProperty("_arrows"), arrows);
+            TutorialStretchBuilder.SetArray(serialized.FindProperty("_arrows"), new List<Object>());
             serialized.ApplyModifiedPropertiesWithoutUndo();
             root.transform.SetPositionAndRotation(new Vector3(channel.center.x, Height - ChannelDrop, channel.center.y), Quaternion.Euler(0f, eastward ? 90f : 180f, 0f));
         }
 
-        static DryTideConfig TideConfig(string path) => ArenaSceneBuilder.LoadOrCreateAsset<DryTideConfig>(path, made =>
+        static DryTideConfig TideConfig(string path, bool quick)
         {
-            // Everybody has watched the first channel by the time they reach the second: its waves come quicker.
-            made.HarmlessSweeps = 0;
-            made.WarningTime = 0.7f;
-            made.SweepTime = 1.4f;
-            made.DryTime = 1.7f;
-        });
+            var cfg = ArenaSceneBuilder.LoadOrCreateAsset<DryTideConfig>(path);
+            // Faster and more frequent surging waves (PT-27).
+            cfg.HarmlessSweeps = 0;
+            cfg.WarningTime = quick ? 0.55f : 0.65f;
+            cfg.SweepTime = quick ? 0.92f : 1.05f;
+            cfg.FallTime = quick ? 0.28f : 0.30f;
+            cfg.DryTime = quick ? 1.35f : 1.55f;
+            EditorUtility.SetDirty(cfg);
+            return cfg;
+        }
 
         // ---- Quay crabs -------------------------------------------------------------------------------------------
 
         /// <summary>
         /// One alone on the strand, beside the first channel, then four on the islet in twos, and a pair coming down the
-        /// headland's path. While one of the first two fights runs, the way on is shut behind the next channel, so the
-        /// crabs can be led into the water.
+        /// headland's path. While one of the fights runs, continuously flowing rapid water surges across the exit crossing
+        /// and pushes players back/off the edge until the waves are cleared (PT-28).
         /// </summary>
         static void BuildCrabFights(PlayerJoinManager joinManager, SharedAssets assets)
         {
-            Material glow = TideLockSceneBuilder.Glow();
+            Material waterMat = Painted("Breaker_water", OwnColors["Breaker"]["water"], Folder, sheet: true);
+            Material foamMat = Painted("Breaker_foam", OwnColors["Breaker"]["foam"], Folder, sheet: true);
             Fight("Ledge Crab", LedgeFightPath, new Vector3(39.4f, Height, 388f), 2.4f, new[] { new Wave { Lungers = 1 } },
-                new[] { OnLand(41.2f, 390.2f), OnLand(41.2f, 385.8f) }, new Vector3(WestChannel.xMax, Height, WestChannel.center.y), WestChannel.height, 90f);
+                new[] { OnLand(41.2f, 390.2f), OnLand(41.2f, 385.8f) }, new Vector3(WestChannel.xMax - 1.0f, Height - 0.1f, WestChannel.center.y), WestChannel.height, 90f, 1f);
             Fight("Island Crabs", IslandFightPath, new Vector3(54.6f, Height, 388f), 3.6f, new[] { new Wave { Lungers = 2 }, new Wave { Lungers = 2 } },
-                new[] { OnLand(60.4f, 386.2f), OnLand(57.6f, 392.4f), OnLand(58.4f, 383.6f), OnLand(61f, 388.2f) }, new Vector3(EastChannel.center.x, Height, EastChannel.yMax), EastChannel.width, 0f);
+                new[] { OnLand(60.4f, 386.2f), OnLand(57.6f, 392.4f), OnLand(58.4f, 383.6f), OnLand(61f, 388.2f) }, new Vector3(EastChannel.center.x, Height - 0.1f, EastChannel.yMin + 1.1f), EastChannel.width, 0f, 1f);
             Fight("Headland Crabs", HeadlandFightPath, OnLand(42f, 414.2f), 2.6f, new[] { new Wave { Lungers = 2 } },
-                new[] { OnLand(36.4f, 415.8f), OnLand(38f, 413.6f) }, OnLand(31.4f, 416.6f), 5.6f, -76f);
+                new[] { OnLand(36.4f, 415.8f), OnLand(38f, 413.6f) }, OnLand(31.4f, 416.6f), 5.6f, -76f, -1f);
 
-            void Fight(string name, string path, Vector3 centre, float radius, Wave[] waves, Vector3[] spawns, Vector3 shut, float width, float yaw)
+            void Fight(string name, string path, Vector3 centre, float radius, Wave[] waves, Vector3[] spawns, Vector3 shut, float width, float yaw, float flowSign)
             {
                 var config = ArenaSceneBuilder.LoadOrCreateAsset<WaveConfig>(path, made =>
                 {
@@ -794,10 +923,96 @@ namespace Echo.Editor
                 root.transform.position = centre;
                 Transform pad = new GameObject("Trigger").transform;
                 pad.SetParent(root.transform, false);
-                GameObject gate = Barrier("Way On", root.transform, shut, width, yaw, glow);
+                GameObject gate = WaterBarrier("Flowing Water Barrier", root.transform, shut, width, yaw, flowSign, joinManager, waterMat, foamMat);
                 gate.SetActive(false);
                 ArenaSceneBuilder.CreateEncounter(root, config, joinManager, assets, pad, spawns, null, new[] { gate }, assets.CrabPrefab);
             }
+        }
+
+        /// <summary>Continuously flowing rapid water across a crossing that pushes players laterally off the edge until waves clear (PT-28).</summary>
+        static GameObject WaterBarrier(string name, Transform parent, Vector3 position, float width, float yaw, float flowSign,
+            PlayerJoinManager joinManager, Material waterMat, Material foamMat)
+        {
+            var barrier = new GameObject(name);
+            barrier.transform.SetParent(parent, false);
+            barrier.transform.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
+
+            // Backstop collider prevents cheesing over the torrent while the crabs live.
+            var solid = barrier.AddComponent<BoxCollider>();
+            solid.center = new Vector3(0f, 1.4f, 0.75f);
+            solid.size = new Vector3(width + 0.4f, 3.2f, 0.45f);
+
+            // Rushing turquoise water body + rolling white foam crest (zero ugly yellow lines!).
+            GameObject stream = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Rushing Stream", barrier.transform, waterMat);
+            stream.transform.localPosition = new Vector3(0f, 0.24f, 0f);
+            stream.transform.localScale = new Vector3(width + 0.6f, 0.46f, 2.2f);
+            stream.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            GameObject crest = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Foam Crest", barrier.transform, foamMat);
+            crest.transform.localPosition = new Vector3(0f, 0.36f, -0.35f);
+            crest.transform.localScale = new Vector3(width * 0.88f, 0.22f, 0.55f);
+            crest.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            var flow = barrier.AddComponent<FlowingWaterBarrier>();
+            var so = new SerializedObject(flow);
+            so.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            so.FindProperty("_streamVisual").objectReferenceValue = stream.transform;
+            so.FindProperty("_crestVisual").objectReferenceValue = crest.transform;
+            so.FindProperty("_width").floatValue = width + 0.6f;
+            so.FindProperty("_depth").floatValue = 2.6f;
+            so.FindProperty("_flowSign").floatValue = flowSign;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return barrier;
+        }
+
+        /// <summary>Floating glowing golden Crown Piece dropped on boss defeat (PT-29), reusing existing glow material.</summary>
+        internal static SaltcoastCrownDrop CreateCrownDrop(Transform parent, Vector3 anchor, PlayerJoinManager joinManager, Material glowMaterial, string label = "CROWN PIECE RECOVERED")
+        {
+            var holder = new GameObject("Boss Crown Piece");
+            holder.transform.SetParent(parent, false);
+            holder.transform.position = anchor;
+
+            Transform visual = new GameObject("Crown Visual").transform;
+            visual.SetParent(holder.transform, false);
+
+            // Faceted glowing golden crown diadem (3 angled crystal prongs + base ring, zero new materials!).
+            GameObject baseRing = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cylinder, "Crown Base", visual, glowMaterial);
+            baseRing.transform.localPosition = new Vector3(0f, -0.14f, 0f);
+            baseRing.transform.localScale = new Vector3(0.72f, 0.10f, 0.72f);
+            baseRing.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            for (int i = 0; i < 4; i++)
+            {
+                float ang = i * 90f * Mathf.Deg2Rad;
+                GameObject prong = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, $"Crown Shard {i + 1}", visual, glowMaterial);
+                prong.transform.localPosition = new Vector3(Mathf.Cos(ang) * 0.24f, 0.14f, Mathf.Sin(ang) * 0.24f);
+                prong.transform.localRotation = Quaternion.Euler(Mathf.Sin(ang) * 18f, i * 90f, -Mathf.Cos(ang) * 18f);
+                prong.transform.localScale = new Vector3(0.16f, 0.48f, 0.16f);
+                prong.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            GameObject spire = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Crown Center Spire", visual, glowMaterial);
+            spire.transform.localPosition = new Vector3(0f, 0.22f, 0f);
+            spire.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
+            spire.transform.localScale = new Vector3(0.22f, 0.62f, 0.22f);
+            spire.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            Light glowLight = new GameObject("Crown Light").AddComponent<Light>();
+            glowLight.transform.SetParent(holder.transform, false);
+            glowLight.type = LightType.Point;
+            glowLight.color = new Color(1f, 0.84f, 0.36f);
+            glowLight.range = 6.5f;
+            glowLight.intensity = 2.8f;
+            glowLight.shadows = LightShadows.None;
+            glowLight.enabled = false;
+
+            var drop = holder.AddComponent<SaltcoastCrownDrop>();
+            var so = new SerializedObject(drop);
+            so.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            so.FindProperty("_visual").objectReferenceValue = visual;
+            so.FindProperty("_pickupLabel").stringValue = label;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return drop;
         }
 
         /// <summary>Up here the camera sinks and looks across the cove, to the court and its bell tower.</summary>
@@ -877,8 +1092,17 @@ namespace Echo.Editor
 
             var beyond = new GameObject("Beyond the Court");
             beyond.transform.SetParent(court, false);
-            WarFrontSceneBuilder.CreateExit(beyond.transform, joinManager, hud, Rect.MinMaxRect(22f, 434.5f, 27f, 438.1f), Echo.Menus.SceneNames.SaltPans, null,
+            // Visual continuing stone walkway extending north out of the Guard-lord's court into the Salt Pans road (PT-29).
+            Material exitStone = Painted("QuayWall", "e6d8c2", Folder);
+            GameObject exitPath = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Court Exit Road", beyond.transform, exitStone);
+            exitPath.transform.position = new Vector3(24.5f, CourtHeight - 0.14f, 442.5f);
+            exitPath.transform.localScale = new Vector3(5.2f, 0.28f, 11.0f);
+            exitPath.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            WarFrontSceneBuilder.CreateExit(beyond.transform, joinManager, hud, Rect.MinMaxRect(22f, 434.5f, 27f, 443.5f), Echo.Menus.SceneNames.SaltPans, null,
                 travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/SaltPansTravel.asset", "SaltPans/", "The Salt Pans"));
+
+            SaltcoastCrownDrop crownDrop = CreateCrownDrop(court, LordPosition, joinManager, glow, "CROWN PIECE RECOVERED");
 
             var fight = new SerializedObject(new GameObject("Guard-lord Fight").AddComponent<GuardLordCourt>());
             fight.FindProperty("_joinManager").objectReferenceValue = joinManager;
@@ -892,6 +1116,7 @@ namespace Echo.Editor
             TutorialStretchBuilder.SetArray(fight.FindProperty("_halos"), halos);
             TutorialStretchBuilder.SetArray(fight.FindProperty("_beads"), beads);
             fight.FindProperty("_beyond").objectReferenceValue = beyond;
+            fight.FindProperty("_crownDrop").objectReferenceValue = crownDrop;
             fight.FindProperty("_words").objectReferenceValue = WarFrontSceneBuilder.CreateCaption(hud.transform, "Court Words", 0f, 160f);
             fight.FindProperty("_greeting").stringValue = "Keep that blade where I can see it.";
             fight.ApplyModifiedPropertiesWithoutUndo();

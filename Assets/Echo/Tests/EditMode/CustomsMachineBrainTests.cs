@@ -373,6 +373,52 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void FlankingBehindTriggers360SpinKnockbackAndTopplesOpen()
+        {
+            _config.MoveSpeed = 0f;
+            _config.SpinFlankTriggerTime = 0.5f;
+            _config.SpinWindupTime = 0.4f;
+            _config.SpinDuration = 0.45f;
+            _config.ToppleDuration = 2.0f;
+            // Machine faces south (-Z), so player at +Z is directly behind it while another player in front keeps its gaze south.
+            List<BossTarget> flanked = Players(new Vector3(0f, 0f, -3.5f), new Vector3(0f, 0f, 2.2f));
+            WakeUp(flanked);
+
+            Assert.That(StartPhase(MachinePhase.SpinWindup, flanked, 2.5f), Is.True, "Staying behind it winds up the 360° shield spin.");
+            Assert.That(_brain.Spins, Is.EqualTo(1));
+            Assert.That(_brain.TimeToSpin, Is.GreaterThan(0f));
+
+            Assert.That(StartPhase(MachinePhase.Spinning, flanked, 1.0f), Is.True, "Launches full 360° shield sweep.");
+            var spinHits = new List<int>();
+            MachineAttackKind hitKind = MachineAttackKind.None;
+            bool toppled = false;
+            for (float t = 0f; t < _config.SpinDuration + 0.1f && !toppled; t += Step)
+            {
+                IReadOnlyList<int> hits = _brain.Tick(Step, flanked);
+                if (hits.Count > 0)
+                {
+                    spinHits.AddRange(hits);
+                    hitKind = _brain.LastHitKind;
+                }
+
+                if (_brain.ToppleStartedThisTick)
+                {
+                    toppled = true;
+                }
+            }
+
+            Assert.That(spinHits, Does.Contain(1), "360° spin catches the flanker behind it.");
+            Assert.That(hitKind, Is.EqualTo(MachineAttackKind.Spin));
+            Assert.That(toppled, Is.True, "Loses balance and topples over after spinning.");
+            Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Toppled));
+            Assert.That(_brain.IsOpenForDamage, Is.True, "Toppled window is completely open to damage.");
+
+            // Recovers back into Guarding after ToppleDuration.
+            Run(_config.ToppleDuration + 2f * Step, flanked);
+            Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Guarding));
+        }
+
+        [Test]
         public void StaysDownAndResetsWhole()
         {
             List<BossTarget> players = Players(new Vector3(0f, 0f, -5f));

@@ -58,9 +58,10 @@ namespace Echo.Editor
         const float BellDrop = 0.59f;
         const float BellRadius = 0.44f;
 
-        internal static readonly Rect Bridge = Blockout.Area(10f, 14f, 339.5f, 343.5f);
-        internal static readonly Rect Court = Blockout.Area(6.46f, 17.54f, 343.5f, 355.2f);
-        internal static readonly Rect Passage = Blockout.Area(10f, 14f, 355.2f, 359.4f);
+        internal static readonly Rect Bridge = Blockout.Area(10f, 14f, 339.5f, 343.2f);
+        /// <summary>Expanded Twin Bells court (16 m wide x 12.3 m deep) for generous camera & movement breathing room (PT-26).</summary>
+        internal static readonly Rect Court = Blockout.Area(4.0f, 20.0f, 343.2f, 355.5f);
+        internal static readonly Rect Passage = Blockout.Area(10f, 14f, 355.5f, 359.4f);
 
         static readonly string[] Modules =
         {
@@ -142,6 +143,30 @@ namespace Echo.Editor
                 root.position += Vector3.up * height;
             }
 
+            // Gentle camera pull-back inside the expanded Twin Bells court so both bells & Echo Essence orb breathe (PT-26).
+            SharedCameraRig rig = Object.FindAnyObjectByType<SharedCameraRig>();
+            if (rig != null)
+            {
+                var viewCfg = ArenaSceneBuilder.LoadOrCreateAsset<OverlookConfig>("Assets/Echo/Config/TideLockCourtView.asset", created =>
+                {
+                    created.Inner = 5.5f;
+                    created.Outer = 9.0f;
+                    created.Pitch = 31f;
+                    created.Distance = 24.0f;
+                    created.Below = 0.08f;
+                    created.ClearAir = 35f;
+                    created.Smoothing = 0.55f;
+                });
+                var viewGo = new GameObject("Twin Bells Camera View");
+                viewGo.transform.position = new Vector3(12f, height, 349.5f);
+                var overlook = viewGo.AddComponent<CameraOverlook>();
+                var overSo = new SerializedObject(overlook);
+                overSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
+                overSo.FindProperty("_rig").objectReferenceValue = rig;
+                overSo.FindProperty("_config").objectReferenceValue = viewCfg;
+                overSo.ApplyModifiedPropertiesWithoutUndo();
+            }
+
             return new List<Object> { court, pieces };
         }
 
@@ -160,7 +185,11 @@ namespace Echo.Editor
 
             foreach (string module in Modules)
             {
-                MillToSaltcoastBuilder.ImportModel($"{Source}/{module}.fbx", $"{Folder}/{module}.fbx", materials);
+                string src = $"{Source}/{module}.fbx";
+                if (File.Exists(src))
+                {
+                    MillToSaltcoastBuilder.ImportModel(src, $"{Folder}/{module}.fbx", materials);
+                }
             }
 
             ImportSpring();
@@ -179,7 +208,11 @@ namespace Echo.Editor
             };
             foreach (string module in new[] { "SP_Basin", "SP_Water" })
             {
-                MillToSaltcoastBuilder.ImportModel($"{SpringSource}/{module}.fbx", $"{Folder}/{module}.fbx", spring);
+                string src = $"{SpringSource}/{module}.fbx";
+                if (File.Exists(src))
+                {
+                    MillToSaltcoastBuilder.ImportModel(src, $"{Folder}/{module}.fbx", spring);
+                }
             }
         }
 
@@ -189,20 +222,28 @@ namespace Echo.Editor
         static void BuildCourt(Transform court)
         {
             Place("TL_Bridge", court, new Vector3(12f, 0f, 341.5f));
-            Place("TL_Court", court, new Vector3(12f, 0f, 349.5f));
+            // Stretch court slab cleanly to fill the expanded 16 m x 12.3 m Twin Bells room (PT-26).
+            Transform floorWrap = new GameObject("Expanded Court Floor").transform;
+            floorWrap.SetParent(court, false);
+            floorWrap.position = new Vector3(12f, 0f, 349.35f);
+            GameObject slab = Place("TL_Court", floorWrap, new Vector3(12f, 0f, 349.35f));
+            floorWrap.localScale = new Vector3(16.0f / 11.08f, 1f, 12.3f / 11.7f);
+
             Place("TL_Exit", court, new Vector3(12f, 0f, 357.5f));
             Place("TL_Portal", court, Gate);
             foreach (float side in new[] { -1f, 1f })
             {
                 Place("TL_Curb", court, new Vector3(12f + 2.23f * side, 0f, 341.5f));
                 Place("TL_Curb", court, new Vector3(12f + 2.23f * side, 0f, 357.5f));
-                foreach (float z in new[] { 345.5f, 349.5f, 353.5f })
+                foreach (float z in new[] { 345.3f, 349.35f, 353.4f })
                 {
-                    Place("TL_Curb", court, new Vector3(12f + 5.77f * side, 0f, z));
+                    Place("TL_Curb", court, new Vector3(12f + 8.18f * side, 0f, z));
                 }
 
-                Place("TL_Curb", court, new Vector3(12f + 4f * side, 0f, 343.73f), -90f);
-                Place("TL_Curb", court, new Vector3(12f + 4f * side, 0f, 355.27f), -90f);
+                Place("TL_Curb", court, new Vector3(12f + 4.0f * side, 0f, 343.35f), -90f);
+                Place("TL_Curb", court, new Vector3(12f + 6.6f * side, 0f, 343.35f), -90f).GetComponentInChildren<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                Place("TL_Curb", court, new Vector3(12f + 4.0f * side, 0f, 355.40f), -90f);
+                Place("TL_Curb", court, new Vector3(12f + 6.6f * side, 0f, 355.40f), -90f).GetComponentInChildren<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
             }
 
             foreach (Renderer renderer in court.GetComponentsInChildren<Renderer>())
@@ -313,7 +354,7 @@ namespace Echo.Editor
             return bell;
         }
 
-        /// <summary>A solid basin that gives a charge to whoever has none. Its place is on the floor at Y 0; move the result up.</summary>
+        /// <summary>A solid basin that gives a charge to whoever has none, crowned with a vivid floating glowing purple Echo Essence orb (PT-26).</summary>
         internal static Transform BuildSpring(Vector3 place, TideLockConfig config, PlayerJoinManager joinManager)
         {
             var spring = new GameObject("Echo Spring");
@@ -328,9 +369,42 @@ namespace Echo.Editor
                 Blockout.Box(spring.transform, "Spring", place + Vector3.up * 0.3f, new Vector3(0.8f, 0.6f, 1.95f), Quaternion.Euler(0f, turn, 0f));
             }
 
+            // Floating glowing purple Echo Essence orb hovering above the center of the spring (PT-26).
+            // Reuses TL_glow with per-renderer purple MaterialPropertyBlock tint in EchoSpring so zero extra unique material is created.
+            Material glowMat = Glow();
+            Transform orbRoot = new GameObject("Echo Essence Orb").transform;
+            orbRoot.SetParent(spring.transform, false);
+            orbRoot.localPosition = Vector3.up * 1.50f;
+
+            GameObject core = ArenaSceneBuilder.CreateVisual(PrimitiveType.Sphere, "Essence Core", orbRoot, glowMat);
+            core.transform.localScale = Vector3.one * 0.50f;
+            core.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+            Transform orbitRoot = new GameObject("Essence Orbit").transform;
+            orbitRoot.SetParent(orbRoot, false);
+            for (int i = 0; i < 3; i++)
+            {
+                float ang = i * 120f * Mathf.Deg2Rad;
+                GameObject wisp = ArenaSceneBuilder.CreateVisual(PrimitiveType.Sphere, $"Essence Wisp {i + 1}", orbitRoot, glowMat);
+                wisp.transform.localPosition = new Vector3(Mathf.Cos(ang) * 0.54f, Mathf.Sin(ang) * 0.16f, Mathf.Sin(ang) * 0.54f);
+                wisp.transform.localScale = Vector3.one * 0.15f;
+                wisp.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            Light essenceLight = new GameObject("Essence Light").AddComponent<Light>();
+            essenceLight.transform.SetParent(orbRoot, false);
+            essenceLight.type = LightType.Point;
+            essenceLight.color = new Color(0.76f, 0.32f, 1f);
+            essenceLight.range = 6.5f;
+            essenceLight.intensity = 2.6f;
+            essenceLight.shadows = LightShadows.None;
+
             var serialized = new SerializedObject(spring.AddComponent<EchoSpring>());
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serialized.FindProperty("_config").objectReferenceValue = config;
+            serialized.FindProperty("_essenceOrb").objectReferenceValue = orbRoot;
+            serialized.FindProperty("_essenceOrbit").objectReferenceValue = orbitRoot;
+            serialized.FindProperty("_essenceLight").objectReferenceValue = essenceLight;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return spring.transform;
         }

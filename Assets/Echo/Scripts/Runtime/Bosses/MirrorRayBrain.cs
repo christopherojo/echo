@@ -166,7 +166,26 @@ namespace Echo.Bosses
         public int Side => _side;
 
         /// <summary>It is down among the players, so that they cannot walk through it.</summary>
-        public bool IsLow => Phase == RayPhase.Drift || Phase == RayPhase.Lash || Phase == RayPhase.Settled || Phase == RayPhase.Aim;
+        public bool IsLow => Phase == RayPhase.Drift || Phase == RayPhase.Lash || Phase == RayPhase.Aim;
+
+        /// <summary>Where it was defeated when settling, for Crown Piece drop placement (PT-29).</summary>
+        public Vector2 SettledAt { get; private set; }
+
+        /// <summary>Opacity [0..1] of its underwater silhouette as it dives and swims away after defeat (PT-29).</summary>
+        public float SettledShadowFade
+        {
+            get
+            {
+                if (Phase != RayPhase.Settled)
+                {
+                    return 0f;
+                }
+
+                float fadeIn = Mathf.Clamp01((PhaseTime - 0.35f) / 0.65f);
+                float fadeOut = 1f - Mathf.Clamp01((PhaseTime - 3.2f) / 2.2f);
+                return fadeIn * fadeOut;
+            }
+        }
 
         /// <summary>Its swing has begun: 0 to 1; -1 when it doesn't swing.</summary>
         public float LashShare => Phase == RayPhase.Lash && PhaseTime >= _config.LashTell ? Mathf.Min(1f, (PhaseTime - _config.LashTell) / _config.LashTime) : -1f;
@@ -236,12 +255,20 @@ namespace Echo.Bosses
             Enter(RayPhase.Waiting);
         }
 
-        /// <summary>Its charge is spent: it settles, and nothing it had begun still comes.</summary>
+        /// <summary>Its charge is spent: it dives smoothly into the water and swims away (PT-29).</summary>
         public void Settle()
         {
+            SettledAt = _pool.Keep(_pose.Position, 0.85f);
             Flight = null;
             StopEcho();
             _open[0] = _open[1] = 0f;
+            Vector2 farEdge = _pool.Centre + new Vector2(_pool.Radii.x * 0.75f, _pool.Radii.y * 0.75f);
+            Vector2 away = farEdge - _pose.Position;
+            if (away.sqrMagnitude > 0.25f)
+            {
+                _pose.Heading = RayPose.HeadingOf(away);
+            }
+
             Enter(RayPhase.Settled);
         }
 
@@ -378,11 +405,26 @@ namespace Echo.Bosses
                     break;
 
                 case RayPhase.Settled:
-                    _speed = Mathf.MoveTowards(_speed, 0f, 6f * deltaTime);
-                    _pose.Position = _pool.Keep(_pose.Position + _pose.Forward * (_speed * deltaTime), 0.8f);
-                    _pose.Height = Mathf.MoveTowards(_pose.Height, -0.3f, 1.6f * deltaTime);
-                    Hold(deltaTime, -7f, -5f, 1.6f, 0f, -6f);
-                    Level(deltaTime, 60f);
+                    // Dive smoothly nose-down beneath the water surface (0..1.15 s), then glide away underwater (PT-29).
+                    if (PhaseTime < 1.15f)
+                    {
+                        float diveU = Mathf.Clamp01(PhaseTime / 1.15f);
+                        _speed = Mathf.MoveTowards(_speed, 4.2f, 8f * deltaTime);
+                        _pose.Position += _pose.Forward * (_speed * deltaTime);
+                        _pose.Pitch = Mathf.Lerp(_pose.Pitch, -40f * Mathf.Sin(diveU * Mathf.PI * 0.85f), 1f - Mathf.Exp(-7f * deltaTime));
+                        _pose.Roll = Mathf.MoveTowards(_pose.Roll, 0f, 80f * deltaTime);
+                        _pose.Height = Mathf.MoveTowards(_pose.Height, -2.1f, 3.4f * deltaTime);
+                        Hold(deltaTime, -22f, -14f, 6f, 0f, -8f);
+                    }
+                    else
+                    {
+                        _speed = Mathf.MoveTowards(_speed, 5.6f, 6f * deltaTime);
+                        _pose.Position += _pose.Forward * (_speed * deltaTime);
+                        _pose.Height = Mathf.MoveTowards(_pose.Height, -2.2f, 2f * deltaTime);
+                        Level(deltaTime, 90f);
+                        Hold(deltaTime, 4f, 0f, 4f, 0f, 0f);
+                    }
+
                     break;
             }
 

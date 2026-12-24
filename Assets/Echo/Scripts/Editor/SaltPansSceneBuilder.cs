@@ -41,6 +41,7 @@ namespace Echo.Editor
         {
             "SP_Land", "SP_Salt", "SP_Plants", "SP_Light", "SP_Glow",
             "SP_Water", "SP_Far", "SP_Sky", "SP_Cloud", "SP_GateGlow", "SP_Polish_Foam",
+            "SP_Float", "SP_Seal", "SP_Valve",
         };
         static readonly string[] InstancedFolders =
         {
@@ -109,7 +110,8 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), order, again: again);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-31.6f, 120f, -28f, 126f), Echo.Menus.SceneNames.Highmarch, null, "",
+            // Continuous open stone causeway leading off-screen to the left into the SaltPans -> Highmarch transition (PT-29).
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-44f, 119.5f, -35f, 126.5f), Echo.Menus.SceneNames.Highmarch, null, "",
                 travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/HighmarchTravel.asset", "Highmarch/", "Highmarch Road"));
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Pans Message", 1f, -225f);
