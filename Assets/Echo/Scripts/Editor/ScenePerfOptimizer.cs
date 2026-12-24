@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using Echo.Awakening;
 using Echo.Bosses;
 using Echo.Enemies;
 using Echo.Greenwood;
@@ -385,6 +386,14 @@ namespace Echo.Editor
                     }
                 }
 
+                AddSerializedTargets<SlagField>(rootGo, dynamicRoots, "_wheels", "_crusts");
+                AddSerializedTargets<CastingYard>(rootGo, dynamicRoots, "_arm", "_ladle", "_metal", "_stream", "_moulds");
+                AddSerializedTargets<CastGear>(rootGo, dynamicRoots, "_model", "_bars");
+                AddSerializedTargets<PressWalk>(rootGo, dynamicRoots, "_presses");
+                AddSerializedTargets<Hoist>(rootGo, dynamicRoots, "_sled", "_gateBelow", "_gateAbove", "_railsBelow", "_railsAbove");
+                AddSerializedTargets<HandWheel>(rootGo, dynamicRoots, "_wheel");
+                AddSerializedTargets<MillHareArena>(rootGo, dynamicRoots, "_southGate", "_northGate", "_shard", "_wheelGhost", "_wheel");
+
                 foreach (Transform tr in rootGo.GetComponentsInChildren<Transform>(true))
                 {
                     if (IsDynamicHost(tr))
@@ -644,6 +653,316 @@ namespace Echo.Editor
         }
 
         /// <summary>
+        /// Batchmode audit entry point for Wave 6 targets (Awakening and Ashforge) with detailed per-root and
+        /// per-prefix shadow-caster/triangle breakdown. Does not modify any scene or material asset.
+        /// </summary>
+        public static void AuditWave6Targets()
+        {
+            string[] scenes =
+            {
+                AwakeningSceneBuilder.ScenePath,
+                AshforgeSceneBuilder.ScenePath,
+            };
+
+            foreach (string path in scenes)
+            {
+                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                ScenePerfStats stats = MeasureScene(scene);
+                Debug.Log(FormatStats(stats));
+                Debug.Log(FormatDetailedBreakdown(scene));
+            }
+        }
+
+        /// <summary>
+        /// Captures real URP gameplay-camera spawn and landmark PNGs for Awakening and Ashforge into
+        /// <c>docs/playtests/w6-perf/</c>, matching <see cref="CampaignVisualAudit"/> framing so shots can be
+        /// compared directly against <c>docs/playtests/p0-fixes/</c>.
+        /// Run in batchmode WITHOUT <c>-nographics</c>:
+        /// <c>-executeMethod Echo.Editor.ScenePerfOptimizer.CaptureWave6VerificationShots</c>.
+        /// </summary>
+        public static void CaptureWave6VerificationShots()
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string outDir = Path.Combine(root, "docs", "playtests", "w6-perf");
+            Directory.CreateDirectory(outDir);
+
+            (string Index, string Slug, string ScenePath)[] targets =
+            {
+                ("01", "awakening", AwakeningSceneBuilder.ScenePath),
+                ("06", "ashforge", AshforgeSceneBuilder.ScenePath),
+            };
+
+            try
+            {
+                foreach ((string index, string slug, string scenePath) in targets)
+                {
+                    Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+                    ResetShaderGlobals();
+
+                    foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                    {
+                        canvas.enabled = false;
+                    }
+
+                    foreach (GorgeMist mist in Object.FindObjectsByType<GorgeMist>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                    {
+                        mist.enabled = false;
+                        mist.enabled = true;
+                    }
+
+                    Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>() ?? Object.FindAnyObjectByType<Camera>();
+                    if (cam == null)
+                    {
+                        throw new InvalidOperationException($"No camera found in {scenePath}");
+                    }
+
+                    foreach (MonoBehaviour mb in cam.GetComponents<MonoBehaviour>())
+                    {
+                        if (mb != null && mb.GetType().Name.Contains("Cinemachine"))
+                        {
+                            mb.enabled = false;
+                        }
+                    }
+
+                    cam.fieldOfView = GameplayFov;
+                    cam.farClipPlane = Mathf.Max(cam.farClipPlane, 1200f);
+
+                    Vector3 spawn = FindSpawn(cam);
+                    Vector3 landmark = FindLandmark(spawn);
+                    CameraHaze haze = cam.GetComponent<CameraHaze>();
+                    Dusk dusk = Object.FindAnyObjectByType<Dusk>();
+                    LocalLampRig lampRig = Object.FindAnyObjectByType<LocalLampRig>();
+
+                    float origFogStart = RenderSettings.fogStartDistance;
+                    float origFogEnd = RenderSettings.fogEndDistance;
+                    var rt = new RenderTexture(ShotWidth, ShotHeight, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+                    var tex = new Texture2D(ShotWidth, ShotHeight, TextureFormat.RGB24, false);
+                    RenderTexture prevActive = RenderTexture.active;
+                    RenderTexture prevTarget = cam.targetTexture;
+                    try
+                    {
+                        cam.targetTexture = rt;
+                        RenderTexture.active = rt;
+
+                        // Warmup renders so batchmode URP initializes the render target cleanly.
+                        AimCamera(cam, spawn);
+                        ApplyShotAtmosphere(cam, spawn, haze, dusk, lampRig, origFogStart, origFogEnd);
+                        cam.Render();
+                        cam.Render();
+
+                        AimCamera(cam, spawn);
+                        ApplyShotAtmosphere(cam, spawn, haze, dusk, lampRig, origFogStart, origFogEnd);
+                        SaveShot(cam, tex, Path.Combine(outDir, $"{index}_{slug}_spawn.png"));
+
+                        AimCamera(cam, landmark);
+                        ApplyShotAtmosphere(cam, landmark, haze, dusk, lampRig, origFogStart, origFogEnd);
+                        SaveShot(cam, tex, Path.Combine(outDir, $"{index}_{slug}_landmark.png"));
+                    }
+                    finally
+                    {
+                        RenderSettings.fogStartDistance = origFogStart;
+                        RenderSettings.fogEndDistance = origFogEnd;
+                        cam.targetTexture = prevTarget;
+                        RenderTexture.active = prevActive;
+                        Object.DestroyImmediate(rt);
+                        Object.DestroyImmediate(tex);
+                    }
+
+                    Debug.Log($"[EchoPerf] Captured {scene.name} spawn={spawn} landmark={landmark}");
+                }
+            }
+            finally
+            {
+                ResetShaderGlobals();
+            }
+        }
+
+        static void AimCamera(Camera cam, Vector3 target)
+        {
+            Vector3 pos = target + GameplayOffset;
+            cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(target - pos, Vector3.up));
+        }
+
+        static void SaveShot(Camera cam, Texture2D tex, string filePath)
+        {
+            cam.Render();
+            tex.ReadPixels(new Rect(0, 0, ShotWidth, ShotHeight), 0, 0);
+            tex.Apply();
+            File.WriteAllBytes(filePath, tex.EncodeToPNG());
+            Debug.Log($"[EchoPerf] Saved verification shot {filePath}");
+        }
+
+        static Vector3 FindLandmark(Vector3 spawn)
+        {
+            BossGround boss = Object.FindAnyObjectByType<BossGround>();
+            if (boss != null)
+            {
+                var so = new SerializedObject(boss);
+                foreach (string field in new[] { "_pangolin", "_ray", "_ram", "_heron", "_stag", "_view", "_entryView" })
+                {
+                    SerializedProperty prop = so.FindProperty(field);
+                    if (prop == null || prop.propertyType != SerializedPropertyType.ObjectReference || prop.objectReferenceValue == null)
+                    {
+                        continue;
+                    }
+
+                    Vector3 p = prop.objectReferenceValue is Transform t ? t.position
+                        : prop.objectReferenceValue is Component c ? c.transform.position
+                        : prop.objectReferenceValue is GameObject g ? g.transform.position : spawn;
+                    if (Vector3.Distance(p, spawn) > 5f)
+                    {
+                        return p;
+                    }
+                }
+            }
+
+            MillHareArena hare = Object.FindAnyObjectByType<MillHareArena>();
+            if (hare != null)
+            {
+                var so = new SerializedObject(hare);
+                SerializedProperty centre = so.FindProperty("_centre");
+                if (centre != null && Vector3.Distance(centre.vector3Value, spawn) > 5f)
+                {
+                    return centre.vector3Value;
+                }
+            }
+
+            return spawn + new Vector3(0f, 0f, 40f);
+        }
+
+        static string FormatDetailedBreakdown(Scene scene)
+        {
+            var sb = new StringBuilder();
+            sb.AppendLine($"[EchoPerfDetail] {scene.name} breakdown:");
+
+            var byBranch = new Dictionary<string, (int Renderers, int Casters, long Tris, long ShadowTris)>();
+            var byPrefix = new Dictionary<string, (int Renderers, int Casters, long Tris, long ShadowTris)>();
+            var allMats = new HashSet<Material>();
+
+            foreach (GameObject rootGo in scene.GetRootGameObjects())
+            {
+                foreach (Renderer r in rootGo.GetComponentsInChildren<Renderer>(false))
+                {
+                    if (r == null || !r.enabled)
+                    {
+                        continue;
+                    }
+
+                    Mesh mesh = r is MeshRenderer ? r.GetComponent<MeshFilter>()?.sharedMesh
+                        : r is SkinnedMeshRenderer smr ? smr.sharedMesh : null;
+                    if (!(r is MeshRenderer) && !(r is SkinnedMeshRenderer))
+                    {
+                        continue;
+                    }
+
+                    long tris = CountTriangles(mesh);
+                    bool casts = r.shadowCastingMode != ShadowCastingMode.Off;
+                    string branch = r.transform == rootGo.transform ? rootGo.name
+                        : $"{rootGo.name}/{FirstChildUnder(r.transform, rootGo.transform)}";
+                    AddBucket(byBranch, branch, casts, tris);
+
+                    string prefix = ExtractPrefix(r.name);
+                    AddBucket(byPrefix, $"{rootGo.name}:{prefix}", casts, tris);
+
+                    foreach (Material m in r.sharedMaterials)
+                    {
+                        if (m != null)
+                        {
+                            allMats.Add(m);
+                        }
+                    }
+                }
+            }
+
+            sb.AppendLine("  Top Branches (by shadow casters / tris):");
+            foreach (var kv in byBranch.OrderByDescending(k => k.Value.ShadowTris).ThenByDescending(k => k.Value.Casters).Take(30))
+            {
+                sb.AppendLine($"    {kv.Key}: rend={kv.Value.Renderers} cast={kv.Value.Casters} tris={kv.Value.Tris:N0} shTris={kv.Value.ShadowTris:N0}");
+            }
+
+            sb.AppendLine("  Top Prefixes (by shadow casters):");
+            foreach (var kv in byPrefix.OrderByDescending(k => k.Value.Casters).Take(40))
+            {
+                sb.AppendLine($"    {kv.Key}: rend={kv.Value.Renderers} cast={kv.Value.Casters} tris={kv.Value.Tris:N0} shTris={kv.Value.ShadowTris:N0}");
+            }
+
+            sb.AppendLine($"  All Unique Materials ({allMats.Count}):");
+            foreach (Material m in allMats.OrderBy(m => AssetDatabase.GetAssetPath(m)).ThenBy(m => m.name))
+            {
+                string path = AssetDatabase.GetAssetPath(m);
+                sb.AppendLine($"    - {(string.IsNullOrEmpty(path) ? "<scene>" + m.name : path)} (shader={m.shader?.name}, inst={m.enableInstancing}, q={m.renderQueue})");
+            }
+
+            return sb.ToString();
+        }
+
+        static void AddBucket(Dictionary<string, (int Renderers, int Casters, long Tris, long ShadowTris)> dict, string key, bool casts, long tris)
+        {
+            dict.TryGetValue(key, out var cur);
+            dict[key] = (cur.Renderers + 1, cur.Casters + (casts ? 1 : 0), cur.Tris + tris, cur.ShadowTris + (casts ? tris : 0));
+        }
+
+        static string FirstChildUnder(Transform tr, Transform root)
+        {
+            Transform cur = tr;
+            while (cur.parent != null && cur.parent != root)
+            {
+                cur = cur.parent;
+            }
+
+            return cur.name;
+        }
+
+        static string ExtractPrefix(string name)
+        {
+            int under = name.IndexOf('_');
+            if (under > 0 && under < name.Length - 1)
+            {
+                int i = under + 1;
+                while (i < name.Length && char.IsLetter(name[i]))
+                {
+                    i++;
+                }
+
+                if (i > under + 1)
+                {
+                    return name.Substring(0, i);
+                }
+            }
+
+            int space = name.IndexOf(' ');
+            return space > 0 ? name.Substring(0, space) : name;
+        }
+
+        static void AddSerializedTargets<T>(GameObject rootGo, HashSet<Transform> dynamicRoots, params string[] fieldNames) where T : Component
+        {
+            foreach (T comp in rootGo.GetComponentsInChildren<T>(true))
+            {
+                var so = new SerializedObject(comp);
+                foreach (string field in fieldNames)
+                {
+                    SerializedProperty prop = so.FindProperty(field);
+                    if (prop == null)
+                    {
+                        continue;
+                    }
+
+                    if (prop.isArray)
+                    {
+                        for (int i = 0; i < prop.arraySize; i++)
+                        {
+                            AddTransform(dynamicRoots, prop.GetArrayElementAtIndex(i).objectReferenceValue);
+                        }
+                    }
+                    else
+                    {
+                        AddTransform(dynamicRoots, prop.objectReferenceValue);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// Captures one real URP gameplay-camera PNG per rebuilt stage into <c>docs/playtests/perf-pass/</c>.
         /// Run in batchmode WITHOUT <c>-nographics</c>:
         /// <c>-executeMethod Echo.Editor.ScenePerfOptimizer.CaptureVerificationShots</c>.
@@ -854,7 +1173,18 @@ namespace Echo.Editor
                 || tr.GetComponent<BossGround>() != null
                 || tr.GetComponent<Timber>() != null
                 || tr.GetComponent<StrikeBell>() != null
-                || tr.GetComponent<Woodcutter>() != null)
+                || tr.GetComponent<Woodcutter>() != null
+                || tr.GetComponent<TangleDrift>() != null
+                || tr.GetComponent<MemoryEchoActor>() != null
+                || tr.GetComponent<LoopingActor>() != null
+                || tr.GetComponent<AwakeningGuide>() != null
+                || tr.GetComponent<GoldenHare>() != null
+                || tr.GetComponent<HandWheel>() != null
+                || tr.GetComponent<SlagField>() != null
+                || tr.GetComponent<PressWalk>() != null
+                || tr.GetComponent<CastingYard>() != null
+                || tr.GetComponent<CastGear>() != null
+                || tr.GetComponent<Hoist>() != null)
             {
                 return true;
             }
@@ -873,7 +1203,9 @@ namespace Echo.Editor
                     || typeName.Contains("GuardLord")
                     || typeName.Contains("CustomsMachine")
                     || typeName.Contains("BelfryStag")
-                    || typeName.Contains("LanternHeron"))
+                    || typeName.Contains("LanternHeron")
+                    || typeName.Contains("KilnPangolin")
+                    || typeName.Contains("MillHare"))
                 {
                     return true;
                 }

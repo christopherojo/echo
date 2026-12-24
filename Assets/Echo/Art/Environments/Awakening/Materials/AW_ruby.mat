@@ -28,7 +28,7 @@ Material:
   m_InvalidKeywords:
   - _HAZE_ON
   m_LightmapFlags: 4
-  m_EnableInstancingVariants: 0
+  m_EnableInstancingVariants: 1
   m_DoubleSidedGI: 0
   m_CustomRenderQueue: 2000
   stringTagMap: {}
@@ -136,7 +136,7 @@ Material:
     - _XRMotionVectorsPass: 1
     - _ZWrite: 1
     m_Colors:
-    - _Albedo: {r: 1, g: 0.20784314, b: 0.18039216, a: 1}
+    - _Albedo: {r: 1, g: 0.2078431, b: 0.18039212, a: 1}
     - _BaseColor: {r: 1, g: 0.20784314, b: 0.18039216, a: 1}
     - _Color: {r: 1, g: 0.2078431, b: 0.18039212, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}

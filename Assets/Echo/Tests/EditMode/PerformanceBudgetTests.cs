@@ -14,7 +14,8 @@ namespace Echo.Tests.EditMode
 {
     /// <summary>
     /// Unit tests for <see cref="ScenePerfOptimizer"/> and automated shadow-caster, material-deduplication, and
-    /// GPU-instancing budget guards across the optimized Wave 5 campaign scenes (Greenwood, WarFront, Fenlight).
+    /// GPU-instancing budget guards across the optimized Wave 5 &amp; Wave 6 campaign scenes (Greenwood, WarFront,
+    /// Fenlight, Awakening, Ashforge).
     /// </summary>
     public class PerformanceBudgetTests
     {
@@ -218,6 +219,95 @@ namespace Echo.Tests.EditMode
             Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(960_000), $"Fenlight shadow-pass tris exceeded budget (was 1,006,383): {stats.ShadowPassTriangles:N0}");
             Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(14), $"Fenlight unique materials exceeded budget (was 15): {stats.UniqueMaterials}");
             Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(10), $"Fenlight GPU-instanced materials below budget: {stats.InstancedMaterials}");
+        }
+
+        [Test]
+        public void Awakening_MeetsShadowInstancingAndMaterialBudgets()
+        {
+            Scene scene = EditorSceneManager.OpenScene(AwakeningSceneBuilder.ScenePath, OpenSceneMode.Single);
+            ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
+
+            Assert.That(stats.DuplicateGroups, Is.Empty, "Awakening should have zero identical duplicate materials.");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(320), $"Awakening shadow casters exceeded budget (was 464 before opt): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(1_120_000), $"Awakening shadow-pass tris exceeded budget (was 1,310,830 before opt): {stats.ShadowPassTriangles:N0}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(58), $"Awakening unique materials exceeded budget (was 59 before opt): {stats.UniqueMaterials}");
+            Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(40), $"Awakening GPU-instanced materials below budget (was 1 before opt): {stats.InstancedMaterials}");
+            Assert.That(stats.StaticBatchedRenderers, Is.GreaterThanOrEqualTo(25), $"Awakening static-batched renderers below budget (was 8 before opt): {stats.StaticBatchedRenderers}");
+
+            string[] excludedPrefixes =
+            {
+                "FB_Daisies", "FV_Roses", "AX_NetworkFlower", "MC_Plants",
+                "FB_ValleyHouse", "AX_Undercroft", "AX_Aqueduct", "AX_Splinters",
+                "AW_SculptedGround",
+            };
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (Renderer r in root.GetComponentsInChildren<Renderer>(false))
+                {
+                    if (!r.enabled || !(r is MeshRenderer))
+                    {
+                        continue;
+                    }
+
+                    foreach (string prefix in excludedPrefixes)
+                    {
+                        if (r.name.StartsWith(prefix))
+                        {
+                            Assert.That(r.shadowCastingMode, Is.EqualTo(ShadowCastingMode.Off), $"Excluded backdrop/ground renderer {r.name} must not cast shadows.");
+                        }
+                    }
+                }
+            }
+
+            GameObject layout = scene.GetRootGameObjects().FirstOrDefault(go => go.name == AwakeningSceneBuilder.LayoutRootName);
+            Assert.That(layout, Is.Not.Null);
+            Renderer heroTree = layout.GetComponentsInChildren<Renderer>(false).FirstOrDefault(r => r.name.StartsWith("AW_PearTree"));
+            Renderer heroBloom = layout.GetComponentsInChildren<Renderer>(false).FirstOrDefault(r => r.name.StartsWith("AW_PearBloom"));
+            Assert.That(heroTree != null && heroTree.shadowCastingMode != ShadowCastingMode.Off, Is.True, "Hero plaza pear tree must keep shadow casting enabled.");
+            Assert.That(heroBloom != null && heroBloom.shadowCastingMode != ShadowCastingMode.Off, Is.True, "Hero plaza pear canopy must keep shadow casting enabled.");
+        }
+
+        [Test]
+        public void Ashforge_MeetsShadowInstancingAndMaterialBudgets()
+        {
+            Scene scene = EditorSceneManager.OpenScene(AshforgeSceneBuilder.ScenePath, OpenSceneMode.Single);
+            ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
+
+            Assert.That(stats.DuplicateGroups, Is.Empty, "Ashforge should have zero identical duplicate materials.");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(62), $"Ashforge shadow casters exceeded budget (was 114 before opt): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(940_000), $"Ashforge shadow-pass tris exceeded budget (was 1,183,575 before opt): {stats.ShadowPassTriangles:N0}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(12), $"Ashforge unique materials exceeded budget (was 13 before opt): {stats.UniqueMaterials}");
+            Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(10), $"Ashforge GPU-instanced materials below budget (was 1 before opt): {stats.InstancedMaterials}");
+
+            GameObject land = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Ashforge Land");
+            Assert.That(land, Is.Not.Null);
+            string[] excludedPrefixes = { "AF_Cliff", "AF_Land", "AF_Plants", "AF_Far", "AF_Sky", "AF_Cloud", "AF_BannerCrests" };
+            foreach (Renderer r in land.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!r.enabled || !(r is MeshRenderer))
+                {
+                    continue;
+                }
+
+                foreach (string prefix in excludedPrefixes)
+                {
+                    if (r.name.StartsWith(prefix))
+                    {
+                        Assert.That(r.shadowCastingMode, Is.EqualTo(ShadowCastingMode.Off), $"Ashforge backdrop/ground tile {r.name} must not cast shadows.");
+                    }
+                }
+            }
+
+            Assert.That(land.GetComponentsInChildren<Renderer>(false).Any(r => r.name.StartsWith("AF_Stone_") && r.shadowCastingMode != ShadowCastingMode.Off),
+                Is.True, "Playable Ashforge stone walls must keep shadow casting enabled.");
+
+            GameObject works = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Works");
+            Assert.That(works, Is.Not.Null);
+            foreach (MeshRenderer r in works.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                Assert.That((GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.BatchingStatic) == 0,
+                    Is.True, $"Dynamic Ashforge mechanism {r.name} must never be marked BatchingStatic.");
+            }
         }
     }
 }

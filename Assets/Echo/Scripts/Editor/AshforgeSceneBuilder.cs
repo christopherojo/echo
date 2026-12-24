@@ -37,6 +37,12 @@ namespace Echo.Editor
         /// <summary>Ground, cliffs, stone and plants come in tiles, so that what is far off screen isn't drawn.</summary>
         static readonly string[] Tiled = { "AF_Land", "AF_Cliff", "AF_Stone", "AF_Plants" };
         static readonly string[] Whole = { "AF_Light", "AF_Far", "AF_Sky", "AF_Cloud", "AF_Glow", "AF_Slag", "AF_Water", "AF_Rail" };
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "AF_Cliff", "AF_Land", "AF_Plants", "AF_Far", "AF_Sky", "AF_Cloud",
+            "AF_Glow", "AF_Light", "AF_Slag", "AF_Water", "AF_BannerCrests",
+        };
+        static readonly string[] InstancedFolders = { "Assets/Echo/Art/Environments/AshforgeLand/" };
 
         public static readonly Vector3 SpawnPosition = new Vector3(-1f, 0.05f, 0f);
 
@@ -143,11 +149,44 @@ namespace Echo.Editor
             mist.FindProperty("_depth").floatValue = 8f;
             mist.ApplyModifiedPropertiesWithoutUndo();
             Embers(camera.transform);
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Ashforge written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            Transform[] rootTransforms = System.Array.ConvertAll(roots, go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int batched = 0;
+            foreach (Transform root in rootTransforms)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            // Log AF_Stone tile bounds for verification against playable extents.
+            GameObject landRoot = roots.FirstOrDefault(go => go.name == LandName);
+            if (landRoot != null)
+            {
+                foreach (Renderer r in landRoot.GetComponentsInChildren<Renderer>(false))
+                {
+                    if (r.name.StartsWith("AF_Stone_"))
+                    {
+                        Bounds b = r.bounds;
+                        Debug.Log($"[EchoPerfTile] {r.name}: center=({b.center.x:F1},{b.center.y:F1},{b.center.z:F1}) size=({b.size.x:F1},{b.size.y:F1},{b.size.z:F1}) cast={r.shadowCastingMode}");
+                    }
+                }
+            }
+
+            Debug.Log($"[EchoPerf] Ashforge optimized: shadowsOff={shadowsOff}, dedupedMatSlots={deduped}, instancedMats={instanced}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static Places ReadPlaces()
