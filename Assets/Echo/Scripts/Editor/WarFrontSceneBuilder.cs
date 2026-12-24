@@ -74,7 +74,7 @@ namespace Echo.Editor
             SaltcoastMarketBuilder.Import();
             TideLockSceneBuilder.Import();
             SaltcoastUpperBuilder.Import();
-            EarlyValleyBuilder.ImportAssets();
+            SculptedEarlyLandBuilder.ImportWarFront();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -90,7 +90,8 @@ namespace Echo.Editor
 
             var pieces = new GameObject("War Front Pieces");
             PlacePieces(pieces.transform, _ => true);
-            EarlyValleyBuilder.PlaceWarFrontCliffs();
+            SculptedEarlyLandBuilder.PlaceWarFront();
+            SculptedEarlyLandBuilder.HideLegacyWarFrontGround(field.gameObject);
             Transform town = new GameObject("Saltcoast Market").transform;
             var goods = new GameObject("Saltcoast Market Pieces");
             SaltcoastMarketBuilder.Place(town, goods.transform);
