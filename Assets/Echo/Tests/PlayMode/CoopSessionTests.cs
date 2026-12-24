@@ -251,5 +251,49 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(_manager.Players.Count, Is.EqualTo(1));
         }
+
+        [UnityTest]
+        public IEnumerator Coop_SoftLeashKeepsPlayersTogetherAndCameraReadable()
+        {
+            yield return LoadArena();
+            yield return HoldStartToJoin();
+            Assume.That(_manager.Players.Count, Is.EqualTo(2));
+
+            PlayerController p1 = _manager.Players[0];
+            PlayerController p2 = _manager.Players[1];
+            var party = UnityEditor.AssetDatabase.LoadAssetAtPath<PartyConfig>("Assets/Echo/Config/Party.asset");
+
+            // Give both a long flat runway so neither hits an arena wall before the soft limit.
+            GameObject runway = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            runway.transform.position = new Vector3(0f, 19.5f, 0f);
+            runway.transform.localScale = new Vector3(120f, 1f, 10f);
+            Physics.SyncTransforms();
+
+            Teleport(p1, new Vector3(-12f, 20.05f, 0f));
+            Teleport(p2, new Vector3(12f, 20.05f, 0f));
+            yield return new WaitForSeconds(0.2f);
+
+            // Walk both players outward in opposite directions past the soft limit.
+            Press(_keyboard.aKey);
+            Set(_gamepad.leftStick, Vector2.right);
+            yield return new WaitForSeconds(1.8f);
+            Release(_keyboard.aKey);
+            Set(_gamepad.leftStick, Vector2.zero);
+            yield return new WaitForSeconds(0.5f);
+
+            float separation = Vector2.Distance(
+                new Vector2(p1.transform.position.x, p1.transform.position.z),
+                new Vector2(p2.transform.position.x, p2.transform.position.z));
+            float cameraDistance = Vector3.Distance(
+                Camera.main.transform.position,
+                (p1.transform.position + p2.transform.position) * 0.5f);
+
+            Object.DestroyImmediate(runway);
+
+            Assert.That(separation, Is.LessThanOrEqualTo(party.SoftSeparationStop + 0.5f),
+                "Soft leash should keep the two players from separating endlessly.");
+            Assert.That(cameraDistance, Is.LessThanOrEqualTo(party.CameraFarthestDistance + 2f),
+                "Camera should stay within its tightened farthest distance so both players stay readable.");
+        }
     }
 }

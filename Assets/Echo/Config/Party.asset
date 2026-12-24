@@ -12,9 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a534ad6643549fb48baa0aa975f15f4f, type: 3}
   m_Name: Party
   m_EditorClassIdentifier: Echo.Runtime::Echo.Session.PartyConfig
+  SeparationLimit: 1
+  SoftSeparationStart: 18
+  SoftSeparationStop: 28
   JoinSpawnOffset: 2
   CameraClosestDistance: 16
-  CameraFarthestDistance: 58
+  CameraFarthestDistance: 38
+  CameraFramingSize: 0.75
   CameraFramingRadius: 1.5
   PlayerColors:
   - {r: 0.95, g: 0.55, b: 0.2, a: 1}
