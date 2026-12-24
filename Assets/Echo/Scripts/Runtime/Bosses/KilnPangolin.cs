@@ -609,5 +609,37 @@ namespace Echo.Bosses
             _stream.position = Ground(_middle) + Vector3.up * (StreamTop / 2f);
             _stream.localScale = new Vector3(_streamWidth, StreamTop / 2f, _streamWidth);
         }
+
+        BossBodyMarks _marks;
+
+        void LateUpdate()
+        {
+            if (_marks == null)
+            {
+                _marks = BossBodyMarks.Create(transform, _glintMaterial);
+            }
+
+            _marks.BeginFrame();
+            if (_brain != null && _brain.Phase != PangolinPhase.Asleep && _brain.Phase != PangolinPhase.Rise && _brain.Phase != PangolinPhase.Folded)
+            {
+                if (_brain.Phase == PangolinPhase.Curl || _brain.Phase == PangolinPhase.Roll)
+                {
+                    Vector3 ballPos = _ball != null ? _ball.position + Vector3.up * 0.25f : transform.position + Vector3.up * 1.8f;
+                    _marks.Show("ball", BodyZoneKind.Shielded, ballPos, 0.7f);
+                }
+                else if (_brain.IsOpen)
+                {
+                    bool onBack = _brain.Phase == PangolinPhase.Back;
+                    _marks.Show("belly", BodyZoneKind.Open, transform.position + Vector3.up * 1.35f, 0.68f, emphasized: onBack);
+                }
+                else
+                {
+                    bool bare = _brain.Missing >= Mathf.CeilToInt(_config.BladesToBare * 0.75f);
+                    _marks.Show("coat", bare ? BodyZoneKind.Open : BodyZoneKind.Shielded, transform.position + Vector3.up * 1.85f, 0.56f);
+                }
+            }
+
+            _marks.EndFrame();
+        }
     }
 }

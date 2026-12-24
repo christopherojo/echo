@@ -582,5 +582,37 @@ namespace Echo.Bosses
 
             ParryCue.Show(_glint, _bill.position, soonest, _config.ParryCueTime);
         }
+
+        BossBodyMarks _marks;
+
+        void LateUpdate()
+        {
+            if (_marks == null)
+            {
+                _marks = BossBodyMarks.Create(transform, _glintMaterial);
+            }
+
+            _marks.BeginFrame();
+            if (_brain != null && _brain.IsThere && !_brain.IsFlying)
+            {
+                if (_brain.IsOpen)
+                {
+                    Vector3 headPos = _head != null ? _head.position + Vector3.up * 0.25f : transform.position + Vector3.up * 1.4f;
+                    _marks.Show("head", BodyZoneKind.Open, headPos, 0.66f, emphasized: true);
+                }
+                else
+                {
+                    for (int i = 0; i < _feet.Length; i++)
+                    {
+                        if (_feet[i] != null)
+                        {
+                            _marks.Show("stilt_" + i, BodyZoneKind.Shielded, _feet[i].position + Vector3.up * 1.35f, 0.45f);
+                        }
+                    }
+                }
+            }
+
+            _marks.EndFrame();
+        }
     }
 }

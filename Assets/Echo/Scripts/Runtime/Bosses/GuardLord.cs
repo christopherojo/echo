@@ -511,5 +511,31 @@ namespace Echo.Bosses
             AnimationClip clip = sideways ? _sideStep : _walk;
             _poser.Pose(clip, Mathf.Repeat(_stride, clip.length), 0.2f, dt);
         }
+
+        BossBodyMarks _marks;
+
+        void LateUpdate()
+        {
+            if (_marks == null)
+            {
+                _marks = BossBodyMarks.Create(transform, _glintMaterial);
+            }
+
+            _marks.BeginFrame();
+            if (_brain != null && _brain.Phase != LordPhase.Waiting && _brain.Phase != LordPhase.Disarmed)
+            {
+                if (IsWarded)
+                {
+                    _marks.Show("ward_l", BodyZoneKind.Shielded, transform.position - transform.right * 0.65f + Vector3.up * 1.35f, 0.48f);
+                    _marks.Show("ward_r", BodyZoneKind.Shielded, transform.position + transform.right * 0.65f + Vector3.up * 1.35f, 0.48f);
+                }
+                else if (_brain.Phase == LordPhase.Open)
+                {
+                    _marks.Show("open", BodyZoneKind.Open, transform.position + Vector3.up * 1.35f, 0.55f, emphasized: true);
+                }
+            }
+
+            _marks.EndFrame();
+        }
     }
 }

@@ -563,5 +563,35 @@ namespace Echo.Bosses
                 }
             }
         }
+
+        BossBodyMarks _marks;
+
+        void LateUpdate()
+        {
+            if (_marks == null)
+            {
+                _marks = BossBodyMarks.Create(transform, _glintMaterial);
+            }
+
+            _marks.BeginFrame();
+            if (_brain != null && _brain.IsThere)
+            {
+                if (_brain.IsOpen)
+                {
+                    bool jammed = _brain.Phase == RamPhase.Jam;
+                    _marks.Show("flank_l", BodyZoneKind.Open, transform.position - transform.right * 1.15f + Vector3.up * 1.5f, 0.62f, emphasized: jammed);
+                    _marks.Show("flank_r", BodyZoneKind.Open, transform.position + transform.right * 1.15f + Vector3.up * 1.5f, 0.62f, emphasized: jammed);
+                }
+                else
+                {
+                    _marks.Show("horns", BodyZoneKind.Shielded, transform.position + transform.forward * 2.1f + Vector3.up * 1.55f, 0.6f);
+                    _marks.Show("back", BodyZoneKind.Shielded, transform.position + Vector3.up * 2.65f, 0.5f);
+                    _marks.Show("flank_l", BodyZoneKind.Open, transform.position - transform.right * 1.15f + Vector3.up * 1.45f, 0.48f);
+                    _marks.Show("flank_r", BodyZoneKind.Open, transform.position + transform.right * 1.15f + Vector3.up * 1.45f, 0.48f);
+                }
+            }
+
+            _marks.EndFrame();
+        }
     }
 }
