@@ -381,5 +381,24 @@ namespace Echo.Tests.EditMode
             Assert.That(_combo.HitboxLiveThisTick, Is.True);
             Assert.That(_combo.HitboxKind, Is.EqualTo(AttackKind.Heavy));
         }
+
+        [Test]
+        public void PlungeSmash_HoldsDefenseCancelUntilAfterLandingDelay()
+        {
+            Tick(In(heavy: true, grounded: false));
+            for (float t = 0f; t < _config.AerialHeavy.Startup + 0.1f; t += Dt)
+            {
+                Tick(In(grounded: false));
+                Assert.That(_combo.CanDefenseCancel, Is.False, "Cannot cancel in the air.");
+            }
+
+            Tick(In(grounded: true));
+            Assume.That(_combo.LandedThisTick, Is.True);
+            WaitUntilElapsed(_config.AerialHeavy.ActiveEnd + _config.AerialHeavy.DefenseCancelDelay * 0.5f);
+            Assert.That(_combo.CanDefenseCancel, Is.False, "Plunge smash keeps brief landing commitment for D48.");
+
+            WaitUntilElapsed(_config.AerialHeavy.ActiveEnd + _config.AerialHeavy.DefenseCancelDelay + 0.01f);
+            Assert.That(_combo.CanDefenseCancel, Is.True);
+        }
     }
 }

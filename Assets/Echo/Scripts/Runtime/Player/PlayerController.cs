@@ -51,6 +51,8 @@ namespace Echo.Player
         bool _pendingAttack;
         bool _pendingHeavy;
         bool _pendingParry;
+        float _attackBufferTimer;
+        float _heavyBufferTimer;
         PlayerLife _life;
         ParryState _parry;
         Color _appliedColor;
@@ -293,6 +295,7 @@ namespace Echo.Player
                 // Hit stun: no control, presses are dropped, knockback fades.
                 _parry.Cancel();
                 ClearPendingPresses();
+                _attackBufferTimer = _heavyBufferTimer = 0f;
                 float fade = _life.IsThrown ? _vitals.ThrownDeceleration : _vitals.KnockbackDeceleration;
                 _knockback = Vector2.MoveTowards(_knockback, Vector2.zero, fade * deltaTime);
             }
@@ -318,25 +321,68 @@ namespace Echo.Player
                 _pendingAttack = false;
             }
 
-            // Parry: only from neutral on the ground (not mid-attack or mid-roll); while busy, nothing else can start.
+            // Parry: from neutral on the ground, or breaking off a swing's recovery once the hit has landed.
+            // Presses made slightly early are buffered and fire as soon as parry becomes legal.
             _parry.Tick(deltaTime);
-            bool comboBusy = _combat != null && _combat.Combo.IsAttacking;
-            if (_pendingParry && !stunned && grounded && !_motor.IsRolling && !comboBusy)
+            if (_pendingParry && !stunned)
             {
+                _parry.BufferPress();
+            }
+
+            if (_pendingDodge && !stunned)
+            {
+                _motor.BufferRoll();
+            }
+
+            bool canDefenseCancel = _combat != null && _combat.Combo.CanDefenseCancel;
+            bool comboBusy = _combat != null && _combat.Combo.IsAttacking;
+            if (!stunned && grounded && !_motor.IsRolling && _parry.HasBufferedPress && (!comboBusy || canDefenseCancel))
+            {
+                if (canDefenseCancel)
+                {
+                    _combat.Interrupt();
+                }
+
                 _parry.TryStart();
             }
 
             bool parrying = _parry.IsBusy;
+            _attackBufferTimer = Mathf.Max(0f, _attackBufferTimer - deltaTime);
+            _heavyBufferTimer = Mathf.Max(0f, _heavyBufferTimer - deltaTime);
             if (parrying)
             {
-                _pendingAttack = _pendingHeavy = _pendingJump = _pendingDodge = false;
+                if (_pendingAttack)
+                {
+                    _attackBufferTimer = _vitals.ParryBufferTime;
+                }
+
+                if (_pendingHeavy)
+                {
+                    _heavyBufferTimer = _vitals.ParryBufferTime;
+                }
+
+                _pendingAttack = _pendingHeavy = false;
+            }
+            else if (!stunned)
+            {
+                if (!_pendingAttack && _attackBufferTimer > 0f)
+                {
+                    _pendingAttack = true;
+                    _attackBufferTimer = 0f;
+                }
+
+                if (!_pendingHeavy && _heavyBufferTimer > 0f)
+                {
+                    _pendingHeavy = true;
+                    _heavyBufferTimer = 0f;
+                }
             }
 
             float hitStop = 0f;
             bool attacking = false;
             Vector2 attackVelocity = Vector2.zero;
             float gravityScale = 1f;
-            if (_combat != null && !stunned)
+            if (_combat != null && !stunned && !parrying)
             {
                 Vector3 velocity = _motor.Velocity;
                 var comboInput = new ComboInput(_pendingAttack, _pendingHeavy, grounded, _motor.IsRolling, _motor.RollProgress,
@@ -362,6 +408,22 @@ namespace Echo.Player
                     if (combo.Kind == AttackKind.Aerial)
                     {
                         _motor.SetVerticalVelocity(combo.AerialLaunchSpeed);
+                    }
+                }
+
+                // After a swing's hit has landed (and not on the hit-stop frame itself), a buffered or fresh parry or
+                // roll breaks off the rest of the recovery so the player is not left standing there.
+                if (hitStop <= 0f && grounded && combo.CanDefenseCancel)
+                {
+                    if (_parry.HasBufferedPress && !_motor.IsRolling)
+                    {
+                        _combat.Interrupt();
+                        _parry.TryStart();
+                        parrying = _parry.IsBusy;
+                    }
+                    else if (_pendingDodge || _motor.HasBufferedRoll)
+                    {
+                        _combat.Interrupt();
                     }
                 }
 

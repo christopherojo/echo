@@ -18,6 +18,12 @@ namespace Echo.Combat
         [Tooltip("Follow-through after the hitbox ends, before control returns (s).")]
         [Min(0f)] public float Recovery = 0.3f;
 
+        [Tooltip("Wait after the hitbox ends before a roll or parry can break off the rest of the recovery (s).")]
+        [Min(0f)] public float DefenseCancelDelay;
+
+        [Tooltip("Wait after the hitbox ends before walking breaks off the rest of the recovery (s). 0 waits for the full recovery.")]
+        [Min(0f)] public float MoveCancelDelay;
+
         [Tooltip("When the next swing can be triggered, from the start of this swing (s). Presses before this are early.")]
         [Min(0f)] public float ChainWindowOpen = 0.22f;
 
@@ -65,19 +71,19 @@ namespace Echo.Combat
         {
             new AttackStep
             {
-                Name = "Slash 1", Startup = 0.20f, Active = 0.10f, Recovery = 0.40f, ChainWindowOpen = 0.42f,
-                Damage = 10f, LungeDistance = 0.6f, SwingStartYaw = 70f, SwingEndYaw = -70f,
+                Name = "Slash 1", Startup = 0.20f, Active = 0.10f, Recovery = 0.30f, MoveCancelDelay = 0.16f,
+                ChainWindowOpen = 0.38f, Damage = 10f, LungeDistance = 0.6f, SwingStartYaw = 70f, SwingEndYaw = -70f,
             },
             new AttackStep
             {
-                Name = "Slash 2", Startup = 0.18f, Active = 0.10f, Recovery = 0.42f, ChainWindowOpen = 0.42f,
-                Damage = 12f, LungeDistance = 0.6f, HitboxSize = new Vector3(2.2f, 1.2f, 1.4f), SwingStartYaw = -70f,
-                SwingEndYaw = 70f,
+                Name = "Slash 2", Startup = 0.18f, Active = 0.10f, Recovery = 0.30f, MoveCancelDelay = 0.16f,
+                ChainWindowOpen = 0.36f, Damage = 12f, LungeDistance = 0.6f, HitboxSize = new Vector3(2.2f, 1.2f, 1.4f),
+                SwingStartYaw = -70f, SwingEndYaw = 70f,
             },
             new AttackStep
             {
-                Name = "Finisher", Startup = 0.30f, Active = 0.14f, Recovery = 0.56f, ChainWindowOpen = 1.0f,
-                Damage = 20f, LungeDistance = 1.0f, HitboxCenter = new Vector3(0f, 0.9f, 0f),
+                Name = "Finisher", Startup = 0.30f, Active = 0.14f, Recovery = 0.30f, MoveCancelDelay = 0.16f,
+                ChainWindowOpen = 1.0f, Damage = 20f, LungeDistance = 1.0f, HitboxCenter = new Vector3(0f, 0.9f, 0f),
                 HitboxSize = new Vector3(3.6f, 1.2f, 3.6f), SwingStartYaw = 110f, SwingEndYaw = -110f,
             },
         };
@@ -86,8 +92,8 @@ namespace Echo.Combat
         [Tooltip("Slow, wide, hard-hitting swing. Starts from the ground or chains from a light swing's window; ends the combo. Its Chain Window Open is unused.")]
         public AttackStep Heavy = new AttackStep
         {
-            Name = "Heavy", Startup = 0.20f, Active = 0.14f, Recovery = 0.61f, ChainWindowOpen = 1.0f,
-            Damage = 30f, LungeDistance = 1.0f, HitboxCenter = new Vector3(0.1f, 0.9f, 1.2f),
+            Name = "Heavy", Startup = 0.20f, Active = 0.14f, Recovery = 0.34f, MoveCancelDelay = 0.18f,
+            ChainWindowOpen = 1.0f, Damage = 30f, LungeDistance = 1.0f, HitboxCenter = new Vector3(0.1f, 0.9f, 1.2f),
             HitboxSize = new Vector3(1.4f, 1.6f, 1.8f), SwingStartYaw = 140f, SwingEndYaw = -140f,
         };
 
@@ -107,7 +113,7 @@ namespace Echo.Combat
         [Tooltip("Light attack while airborne; once per jump; ends the combo. Its Chain Window Open is unused.")]
         public AttackStep Aerial = new AttackStep
         {
-            Name = "Aerial", Startup = 0.15f, Active = 0.12f, Recovery = 0.30f, ChainWindowOpen = 0.5f,
+            Name = "Aerial", Startup = 0.15f, Active = 0.12f, Recovery = 0.24f, ChainWindowOpen = 0.5f,
             Damage = 14f, LungeDistance = 0f, HitboxCenter = new Vector3(0f, 0.3f, 0.9f),
             HitboxSize = new Vector3(1.8f, 2.0f, 1.6f), SwingStartYaw = 100f, SwingEndYaw = -100f,
             SwingStartPitch = -35f, SwingEndPitch = 45f, BodyLean = 20f,
@@ -126,8 +132,8 @@ namespace Echo.Combat
         [Tooltip("Light attack during a roll, or just after one. Lunges far, then can chain into the second light swing or the heavy.")]
         public AttackStep Dash = new AttackStep
         {
-            Name = "Dash Slash", Startup = 0.06f, Active = 0.10f, Recovery = 0.30f, ChainWindowOpen = 0.24f,
-            Damage = 14f, LungeDistance = 1.8f, HitboxCenter = new Vector3(0f, 0.9f, 1.1f),
+            Name = "Dash Slash", Startup = 0.06f, Active = 0.10f, Recovery = 0.24f, MoveCancelDelay = 0.14f,
+            ChainWindowOpen = 0.22f, Damage = 14f, LungeDistance = 1.8f, HitboxCenter = new Vector3(0f, 0.9f, 1.1f),
             HitboxSize = new Vector3(1.6f, 1.2f, 1.8f), SwingStartYaw = 40f, SwingEndYaw = -60f, BodyLean = 18f,
         };
 
@@ -142,10 +148,10 @@ namespace Echo.Combat
             + "hitbox goes live on landing (Active), then Recovery. Ends the combo. Its Chain Window Open is unused.")]
         public AttackStep AerialHeavy = new AttackStep
         {
-            Name = "Plunge Smash", Startup = 0.32f, Active = 0.08f, Recovery = 0.42f, ChainWindowOpen = 1f,
-            Damage = 18f, LungeDistance = 0f, HitboxCenter = new Vector3(0f, 0.5f, 0.85f),
-            HitboxSize = new Vector3(3.0f, 1.6f, 2.5f), SwingStartYaw = 0f, SwingEndYaw = 0f,
-            SwingStartPitch = -150f, SwingEndPitch = 70f, BodyLean = 30f,
+            Name = "Plunge Smash", Startup = 0.32f, Active = 0.08f, Recovery = 0.42f, DefenseCancelDelay = 0.18f,
+            MoveCancelDelay = 0.30f, ChainWindowOpen = 1f, Damage = 18f, LungeDistance = 0f,
+            HitboxCenter = new Vector3(0f, 0.5f, 0.85f), HitboxSize = new Vector3(3.0f, 1.6f, 2.5f),
+            SwingStartYaw = 0f, SwingEndYaw = 0f, SwingStartPitch = -150f, SwingEndPitch = 70f, BodyLean = 30f,
         };
 
         [Tooltip("Speed of the dive (m/s).")]
@@ -161,8 +167,8 @@ namespace Echo.Combat
         [Tooltip("Heavy during a roll (at the roll cancel point) or just after one: a long, narrow sword lunge. Ends the combo.")]
         public AttackStep DashHeavy = new AttackStep
         {
-            Name = "Rolling Lunge", Startup = 0.08f, Active = 0.16f, Recovery = 0.5f, ChainWindowOpen = 1f,
-            Damage = 26f, LungeDistance = 3.2f, HitboxCenter = new Vector3(0.15f, 0.9f, 1.2f),
+            Name = "Rolling Lunge", Startup = 0.08f, Active = 0.16f, Recovery = 0.32f, MoveCancelDelay = 0.18f,
+            ChainWindowOpen = 1f, Damage = 26f, LungeDistance = 3.2f, HitboxCenter = new Vector3(0.15f, 0.9f, 1.2f),
             HitboxSize = new Vector3(1.0f, 1.2f, 1.8f), SwingStartYaw = 12f, SwingEndYaw = -6f,
             SwingStartPitch = 10f, SwingEndPitch = 0f, BodyLean = 25f,
         };
