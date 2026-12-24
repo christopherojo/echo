@@ -178,7 +178,7 @@ class WarFrontLand:
 
         # Sculpt the walkable WarFront corridor right at Y = -0.01 (gentle mud micro-relief off-center).
         micro = 0.025 * rough(x, z, 2.6, 163, 2) * smooth(0.2, 1.6, -self.inside + 1.5)
-        soft_edge = 1.25 + 0.3 * rough(x, z, 2.6, 167, 2)
+        soft_edge = 2.45 + 0.35 * rough(x, z, 2.8, 167, 2)
         on_blend = smooth(0.0, 1.0, (self.inside + soft_edge) / soft_edge)
         # Keep cliff edge tight on Silent Road & Overlook west side so the sea cliff plunges right beside the road!
         west_tight = smooth(-0.3, 0.15, self.inside)

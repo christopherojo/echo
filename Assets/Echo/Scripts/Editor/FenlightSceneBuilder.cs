@@ -112,9 +112,11 @@ namespace Echo.Editor
                 travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/GreenwoodTravel.asset", "Greenwood/", "Greenwood"));
 
             AtmosphereBuilder.ApplyFen();
+            RenderSettings.fogStartDistance = 42f;
+            RenderSettings.fogEndDistance = 108f;
             Camera camera = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
             camera.farClipPlane = 1500f;
-            Set(camera.GetComponent<CameraHaze>(), ("_ground", -3f));
+            Set(camera.GetComponent<CameraHaze>(), ("_start", 13f), ("_depth", 66f), ("_ground", -3f));
             MirrorView mirror = SaltPansSceneBuilder.BuildMirror(camera);
 
             BuildTown(places, land, joinManager, hud, camera, mirror);
@@ -133,8 +135,8 @@ namespace Echo.Editor
             GameObject[] roots = scene.GetRootGameObjects();
             Transform[] rootTransforms = Array.ConvertAll(roots, go => go.transform);
             int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
-            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
             int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
             HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
             int batched = 0;
             foreach (Transform root in rootTransforms)
@@ -223,15 +225,18 @@ namespace Echo.Editor
             return water;
         }
 
-        /// <summary>The court's: ankle-deep, and clear enough to see the gold in its floor.</summary>
+        /// <summary>The court's: ankle-deep, mirror-still, and clear enough to see the gold inlays cleanly without wavy glints slicing across the Heron.</summary>
         static Material Pool()
         {
             Material pool = MillToSaltcoastBuilder.ModelMaterial("FL_pool", "Echo/Water", Folder);
             pool.CopyPropertiesFromMaterial(Water());
-            pool.SetColor("_Deep", new Color(0.24f, 0.27f, 0.6f));
-            pool.SetFloat("_Speed", 0.5f);
-            pool.SetFloat("_Mirror", 0.8f);
-            pool.SetFloat("_Cover", 0.5f);
+            pool.SetColor("_Deep", new Color(0.19f, 0.22f, 0.52f));
+            pool.SetColor("_Bright", new Color(0.25f, 0.29f, 0.62f));
+            pool.SetColor("_Foam", new Color(0.68f, 0.74f, 0.96f));
+            pool.SetFloat("_Speed", 0.35f);
+            pool.SetFloat("_Calm", 0f);
+            pool.SetFloat("_Mirror", 0.85f);
+            pool.SetFloat("_Cover", 0.42f);
             pool.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             EditorUtility.SetDirty(pool);
             return pool;

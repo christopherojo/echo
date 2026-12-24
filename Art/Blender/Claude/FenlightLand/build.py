@@ -183,7 +183,7 @@ def surface(module, x0, x1, z0, z1, step, wanted, y, foam):
     module.add(points, faces, colors, uvs)
 hollow_at = lambda x, z: float(bowl_at(np.array(x), np.array(z)))
 surface(lagoon, -68, 70, -110, 144, 2., lambda x, z: z < -36 or ground_at(clamp(x, -99, 103), z) < HIGH + .4 and (hollow_at(x, z) < -1 or z < 141.5), 0., lambda x, z: 0.)
-surface(pool, -36, 40, 141, 204, 1., lambda x, z: hollow_at(x, z) > -8 and ground_at(x, z) < COURT_WATER + .5 and z > 144.5, COURT_WATER, lambda x, z: clamp(.5 - abs(ground_at(x, z) - COURT_WATER) * 2.4, 0, .5) if ground_at(x, z) > -.3 and inside_at(x, z) < -.3 else 0.)
+surface(pool, -36, 40, 141, 204, 1., lambda x, z: hollow_at(x, z) > -8 and ground_at(x, z) < COURT_WATER + .5 and z > 144.5, COURT_WATER, lambda x, z: clamp(.42 - abs(ground_at(x, z) - COURT_WATER) * 2.2, 0, .38) if (math.hypot(x - MIDDLE[0], z - MIDDLE[1]) > 15.6 and ground_at(x, z) > -.3 and inside_at(x, z) < -.25) else 0.)
 
 def waterfall(x, z, wide, top, foot, out=.5):
     """Water that comes down the cliff in front of (x, z)."""
@@ -519,12 +519,67 @@ stall(12., 38.4, 3.8, VIOLET, FRUIT); stall(6.4, 36., 3., lin("7f6ab4"), FRUIT[2
 for x, z, r in ((3.6, 31.4, .5), (4.2, 32.4, .42), (20.6, 27.2, .45), (18.4, 22.8, .5), (-4.8, -3.2, .5), (5.4, -2.4, .45)):
     basket(x, DECK + .02, z, r, random.choice(FRUIT))
 
+IRON_BAND = lin("343648")
+IRON_RIVET = lin("5c6078")
 def crate(x, y, z, w, yaw):
-    box(stones, (x, y + w / 2, z), (w, w, w), yaw, tint=random.choice(PLANK), bevel=.03, ao=.3)
+    """Crafted dock shipping crate: recessed horizontal planks, overhanging beveled planked lid, corner posts & forged iron straps."""
     put = frame((x, y, z), yaw)
+    body_h = w * .92
+    inner = w * .88
+    # Recessed horizontal planked core (4 stacked slats with crisp tonal variation and bevelled plank seams).
+    planks = 4
+    ph = (body_h - .06) / planks
+    for k in range(planks):
+        py = .03 + (k + .5) * ph
+        tint = PLANK[k % len(PLANK)] * random.uniform(.90, 1.07)
+        box(stones, put(V((0, py, 0))), (inner, ph - .016, inner), yaw, tint=tint, bevel=.012, ao=.28)
+    # Proud vertical corner stiles framing all 4 faces.
+    stile = max(.085, w * .115)
+    off = w * .5 - stile * .44
     for sx in (-1, 1):
-        for h in (.08, w - .08):
-            box(stones, put(V((0, h, sx * (w / 2 + .01)))), (w + .06, .14, .05), yaw, tint=TIMBERS[3], bevel=0, ao=0)
+        for sz in (-1, 1):
+            box(stones, put(V((sx * off, body_h * .5, sz * off))), (stile, body_h, stile), yaw, tint=TIMBERS[2], bevel=0, ao=.2)
+    # Horizontal top & bottom frame rails on all 4 sides.
+    rail_h = max(.075, w * .10)
+    rail_t = max(.045, w * .055)
+    for ry in (rail_h * .55, body_h - rail_h * .55):
+        for sz in (-1, 1):
+            box(stones, put(V((0, ry, sz * (w * .5 - rail_t * .32)))), (w * .98, rail_h, rail_t), yaw, tint=TIMBERS[3], bevel=0, ao=.12)
+        for sx in (-1, 1):
+            box(stones, put(V((sx * (w * .5 - rail_t * .32), ry, 0))), (rail_t, rail_h, w * .98), yaw, tint=TIMBERS[3], bevel=0, ao=.12)
+    # Recessed diagonal timber brace across front and back panels.
+    diag = (w * .74, max(.06, w * .085), rail_t * .75)
+    for sz in (-1, 1):
+        box(stones, put(V((0, body_h * .5, sz * (inner * .5 + .012)))), diag, yaw, roll=34 * sz, tint=TIMBERS[0], bevel=0, ao=.1)
+    # Overhanging beveled planked lid with mitered rim frame.
+    lid_y = body_h + w * .045
+    lid_w = w * 1.05
+    lid_h = max(.075, w * .095)
+    slats = 4
+    sw = (lid_w - .08) / slats
+    for k in range(slats):
+        lz = -lid_w * .5 + .04 + (k + .5) * sw
+        box(stones, put(V((0, lid_y, lz))), (lid_w - .06, lid_h * .82, sw - .014), yaw, tint=PLANK[(k + 1) % len(PLANK)] * random.uniform(.96, 1.08), bevel=0, ao=.12)
+    rim_t = max(.055, w * .07)
+    for sz in (-1, 1):
+        box(stones, put(V((0, lid_y + .005, sz * (lid_w * .5 - rim_t * .45)))), (lid_w, lid_h, rim_t), yaw, tint=TIMBERS[2], bevel=.012, ao=.1)
+    for sx in (-1, 1):
+        box(stones, put(V((sx * (lid_w * .5 - rim_t * .45), lid_y + .005, 0))), (rim_t, lid_h, lid_w), yaw, tint=TIMBERS[2], bevel=.012, ao=.1)
+    # Forged dark-iron corner L-straps, lid corner clasps & crisp iron rivets.
+    strap_len = max(.15, w * .22)
+    strap_h = max(.045, w * .062)
+    strap_t = .028
+    for sy in (rail_h * .55, body_h - rail_h * .55, lid_y + .006):
+        span = lid_w if sy > body_h else w * 1.01
+        half = span * .5 + .004
+        for sx in (-1, 1):
+            for sz in (-1, 1):
+                box(stones, put(V((sx * (half - strap_len * .46), sy, sz * half))), (strap_len, strap_h, strap_t), yaw, tint=IRON_BAND, bevel=0, ao=0)
+                box(stones, put(V((sx * half, sy, sz * (half - strap_len * .46)))), (strap_t, strap_h, strap_len), yaw, tint=IRON_BAND, bevel=0, ao=0)
+                if sy > body_h:
+                    box(stones, put(V((sx * (half - strap_len * .46), sy + lid_h * .52, sz * (half - strap_len * .46)))), (strap_len * .85, .022, strap_len * .85), yaw, tint=IRON_BAND, bevel=0, ao=0)
+                else:
+                    box(stones, put(V((sx * (half - strap_len * .65), sy, sz * (half + .014)))), (.036, .036, .022), yaw, tint=IRON_RIVET, bevel=0, ao=0)
     block(x, y - .1, z, w, w + .1, w, yaw)
 for x, z, w, yaw in ((-4.6, -1.2, 1., 12), (-5.2, 0.3, .8, 40), (4.9, -4., .9, 25), (-25.4, 11.4, .9, 10), (-19.4, 17.2, 1., 33), (-43.6, 44.6, 1., 8), (7.6, 90.6, 1., 20), (20.6, 90.4, .9, -14), (-6, 129.4, 1., 10), (-5.4, 128, .8, 44)):
     crate(x, path_at(x, z) + .02, z, w, yaw)
@@ -571,9 +626,53 @@ def boat(x, z, long, yaw, cover=False, q=0):
     for t in (.3, .5, .7):
         box(afloat, put(V((0, .16, (t - .5) * long))), (long * .19 * prof(t) * 1.9, .07, .3), yaw, tint=PLANK[1], bevel=0, ao=0)
     if cover:
-        arch = [[put(V((cos(a) * long * .17, .3 + sin(a) * 1.25, s * long * .2))) for a in np.linspace(0, pi, 9)] for s in (-1, 1)]
-        sheet(afloat, arch, lambda p: DRYREED[1], lambda c: c - centre)
-        sheet(afloat, arch, lambda p: DRYREED[1] * .55, lambda c: centre - c)
+        # Woven ribbed boat canopy draped subtly between curved timber hoops with stitched canvas panel shading.
+        s_vals = np.linspace(-1., 1., 9)
+        a_vals = np.linspace(0., pi, 11)
+        hoops = (-1., -1. / 3., 1. / 3., 1.)
+        def canopy_pt(a, s):
+            # Subtle fabric sag between arched hoops.
+            d_hoop = min(abs(s - h) for h in hoops)
+            sag = .042 * sin(min(1., d_hoop / (1. / 3.)) * pi * .5) * sin(a)
+            return put(V((cos(a) * long * .174, .30 + sin(a) * 1.24 - sag, s * long * .205)))
+        arch = [[canopy_pt(a, s) for a in a_vals] for s in s_vals]
+        # Build explicit per-panel vertex colors: woven linen-ochre ribs, darker stitched seams & dusk-shaded lower eaves.
+        n_s, n_a = len(s_vals), len(a_vals)
+        pts_o, faces_o, cols_o = [], [], []
+        for si, s in enumerate(s_vals):
+            for ai, a in enumerate(a_vals):
+                pts_o.append(arch[si][ai])
+        for si in range(n_s - 1):
+            sm = .5 * (s_vals[si] + s_vals[si + 1])
+            panel_idx = int((sm + 1.) * 3.)
+            for ai in range(n_a - 1):
+                am = .5 * (a_vals[ai] + a_vals[ai + 1])
+                # Smooth stitched canvas panels between arched hoops (subtle longitudinal weave, no checkerboard).
+                base_c = (DRYREED[1].lerp(DRYREED[2], .22) if panel_idx % 2 == 0 else DRYREED[1].lerp(LINEN, .10))
+                # Darker stitched seam near hoops and along lower eaves; warm sunlit crown softening along top ridge.
+                d_hoop = min(abs(sm - h) for h in hoops)
+                seam = .84 if d_hoop < .14 else 1.0
+                crown = .82 + .24 * sin(am)
+                eave = .86 if (am < .35 or am > pi - .35) else 1.0
+                c_out = base_c * seam * crown * eave
+                f = [si * n_a + ai, (si + 1) * n_a + ai, (si + 1) * n_a + ai + 1, si * n_a + ai + 1]
+                m_pt = sum((pts_o[k] for k in f), V((0, 0, 0))) / 4
+                nrm = (pts_o[f[1]] - pts_o[f[0]]).cross(pts_o[f[2]] - pts_o[f[0]])
+                if nrm.dot(m_pt - centre) < 0:
+                    f = f[::-1]
+                faces_o.append(f)
+                cols_o.append(c_out)
+                faces_o.append(f[::-1])
+                cols_o.append(c_out * .56)
+        afloat.add(pts_o, faces_o, cols_o)
+        # Curved timber arched hoop ribs + ridge pole + side eaves battens.
+        for hs in hoops:
+            h_pts = [canopy_pt(a, hs) + (canopy_pt(a, hs) - centre).normalized() * .018 for a in np.linspace(0., pi, 9)]
+            for p0, p1 in zip(h_pts, h_pts[1:]):
+                tube(afloat, p0, p1, .034, .034, TIMBERS[1], n=5, bevel=0, ao=0)
+        tube(afloat, put(V((0, 1.56, -long * .215))), put(V((0, 1.56, long * .215))), .038, .038, TIMBERS[2], n=5, bevel=0, ao=0)
+        for sx in (-1, 1):
+            tube(afloat, put(V((sx * long * .176, .31, -long * .21))), put(V((sx * long * .176, .31, long * .21))), .032, .032, TIMBERS[2], n=5, bevel=0, ao=0)
         paper(*put(V((0, 1.5, -long * .24))), 1., q, into=afloat, trim=afloat, listed=False)
 for x, z, long, yaw, cover in ((-9.6, -3.4, 5.4, 70, True), (8.8, 6.2, 3.6, 20, False), (24.4, 30, 6.4, 8, True), (-15.4, 17.4, 3.6, -24, False), (-27.6, 12, 4.4, 14, False), (34, 40, 6.8, -30, True), (-6, 20, 5.6, 62, True), (-46.4, 58, 4, 10, False),
                                 (41, 104, 4.6, 30, False), (-18, 100, 5, 80, True), (20, 108, 4, -50, False), (46.4, 74, 6, 4, True), (-34, 92, 4.4, 60, False)):

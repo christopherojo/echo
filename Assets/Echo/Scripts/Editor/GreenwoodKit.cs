@@ -270,12 +270,12 @@ namespace Echo.Editor
             return light;
         }
 
-        /// <summary>What still glows in the stumps of the Root Hall.</summary>
+        /// <summary>What still glows in the stumps of the Root Hall — warm amber-gold heartwood rings harmonised with Greenwood's cedar/moss/lantern palette.</summary>
         static Material RingLight()
         {
             Material light = MillToSaltcoastBuilder.ModelMaterial("GD_ring", "Echo/Glow", Folder);
-            light.SetColor("_BaseColor", new Color(0.68f, 0.46f, 1f));
-            light.SetFloat("_Strength", 1.8f);
+            light.SetColor("_BaseColor", new Color(0.95f, 0.78f, 0.44f));
+            light.SetFloat("_Strength", 0.92f);
             return light;
         }
 

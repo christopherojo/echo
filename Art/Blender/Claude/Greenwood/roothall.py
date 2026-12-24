@@ -97,13 +97,21 @@ for x, z, r, tall in STUMPS:
         a, b = 2 * pi * k / n, 2 * pi * (k + .96) / n
         w = 1 + .1 * sin(3 * a + x)
         hull(court, [V((x + cos(t) * q * w, base + h, z + sin(t) * q * w)) for t in (a, b) for q, h in ((r * 1.35, -2.4), (r * .9, -2.4), (r, tall), (r * .82, tall))], BARK_RED["bark"] * random.uniform(.85, 1.15), bevel=.03, ao=.3, moss=.45)
-    tube(court, (x, base + tall - .2, z), (x, base + tall + .01, z), r * .97, r * .97, HEART[0] * .8, n=26, bevel=0, ao=0)
-    for q in np.arange(.22, r * .94, .3):
-        m = int(14 + q * 12)
-        points = [V((x + cos(2 * pi * k / m) * c * (1 + .04 * sin(6 * pi * k / m)), base + tall + .03, z + sin(2 * pi * k / m) * c)) for c in (q, q + .12) for k in range(m)]
+    tube(court, (x, base + tall - .2, z), (x, base + tall + .01, z), r * .97, r * .97, HEART[0] * .84, n=26, bevel=0, ao=0)
+    # Delicate weathered cedar heartwood memory rings inlaid in warm amber-gold (harmonised with Greenwood's cedar/moss/lantern palette).
+    for q, thick, fade in ((.36, .042, 1.0), (.78, .044, .92), (1.22, .042, .84), (1.66, .038, .74)):
+        if q + thick > r * .88:
+            continue
+        m = int(16 + q * 12)
+        points = [V((x + cos(2 * pi * k / m) * c * (1 + .035 * sin(6 * pi * k / m)), base + tall + .022, z + sin(2 * pi * k / m) * c)) for c in (q, q + thick) for k in range(m)]
         faces = [[k, m + k, m + (k + 1) % m, (k + 1) % m] for k in range(m)]
         faces = [f[::-1] if (points[f[1]] - points[f[0]]).cross(points[f[2]] - points[f[0]]).y < 0 else f for f in faces]
-        ringlight.add(points, faces, [lin("c79bff")] * m)
+        ringlight.add(points, faces, [lin("e6b96c") * fade] * m)
+    # Soft mossy tufts hugging the outer bark rim of each ancient stump.
+    for k in range(10):
+        a = 2 * pi * (k + random.uniform(-.25, .25)) / 10
+        mr = r * random.uniform(.82, .96)
+        tuft(plants, V((x + cos(a) * mr, base + tall + .01, z + sin(a) * mr)), random.uniform(.14, .24), random.randint(5, 7), tints=(FERN[3], FERN[2]))
     for k in range(9):
         a = 2 * pi * (k + .3) / 9
         d, s = V((cos(a), 0, sin(a))), V((-sin(a), 0, cos(a))) * random.uniform(-.6, .6)
