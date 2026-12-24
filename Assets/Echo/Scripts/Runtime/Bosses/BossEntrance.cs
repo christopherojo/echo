@@ -31,6 +31,7 @@ namespace Echo.Bosses
         RectTransform _topBar;
         RectTransform _bottomBar;
         CanvasGroup _titleGroup;
+        MillHare _millHare;
 
         public BossEntranceState State => _state;
         public bool IsPlaying => _state.IsActive;
@@ -61,6 +62,13 @@ namespace Echo.Bosses
             {
                 _focus = focus;
             }
+
+            HookMillHareVictory();
+        }
+
+        void Start()
+        {
+            HookMillHareVictory();
         }
 
         /// <summary>Plays the entrance reveal if this boss has not been introduced yet.</summary>
@@ -120,7 +128,34 @@ namespace Echo.Bosses
 
         void OnDestroy()
         {
+            if (_millHare != null)
+            {
+                _millHare.Defeated -= OnMillHareDefeated;
+                _millHare = null;
+            }
+
             Cleanup();
+        }
+
+        void HookMillHareVictory()
+        {
+            if (_millHare != null)
+            {
+                return;
+            }
+
+            // Mill Hare uses its own HUD RectTransform rather than BossBar, so listen directly to its defeat event.
+            MillHareArena arena = GetComponent<MillHareArena>();
+            if (arena != null && arena.Hare != null)
+            {
+                _millHare = arena.Hare;
+                _millHare.Defeated += OnMillHareDefeated;
+            }
+        }
+
+        void OnMillHareDefeated()
+        {
+            BossVictoryOverlay.Trigger(string.IsNullOrEmpty(_title) ? "MILL HARE" : _title, gameObject);
         }
 
         bool AnyPlayerActionPressed()
