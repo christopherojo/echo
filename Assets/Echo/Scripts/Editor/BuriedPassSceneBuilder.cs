@@ -108,6 +108,7 @@ namespace Echo.Editor
             mist.FindProperty("_depth").floatValue = 7f;
             mist.ApplyModifiedPropertiesWithoutUndo();
             RisingSnow(camera.transform);
+            SceneCollisionSanitizer.Sanitize(scene);
             OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -227,16 +228,16 @@ namespace Echo.Editor
             GameObject wagon = Child("Wagon", root.transform, road[0]);
             ClockhornRamBuilder.Part("BP_Wagon", wagon.transform, Folder);
             var solid = wagon.AddComponent<BoxCollider>();
-            solid.center = new Vector3(0f, 1.5f, 0f);
-            solid.size = new Vector3(2.5f, 3f, 3.8f);
+            solid.center = new Vector3(-0.16f, 1.6f, 0f);
+            solid.size = new Vector3(2.8f, 3.2f, 3.8f);
             wagon.AddComponent<Rigidbody>().isKinematic = true;
 
             // Snow across the whole road, just beyond where the wagon stops.
             Vector3 last = road[road.Length - 1], way = last - road[road.Length - 2];
             GameObject block = Child("Snow Block", root.transform, last + way.normalized * 0.9f, Quaternion.LookRotation(new Vector3(way.x, 0f, way.z)));
             var wall = block.AddComponent<BoxCollider>();
-            wall.center = Vector3.up * 2f;
-            wall.size = new Vector3(11f, 6f, 1.4f);
+            wall.center = Vector3.up * 2.1f;
+            wall.size = new Vector3(11f, 4.2f, 3.0f);
             for (int i = 0; i < 9; i++)
             {
                 GameObject lump = Child("Lump", block.transform, block.transform.TransformPoint(new Vector3((i - 4) * 1.15f, -0.25f, 0.35f * Mathf.Sin(i * 2.4f))), Quaternion.Euler(0f, i * 67f, 0f));

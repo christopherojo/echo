@@ -178,6 +178,7 @@ namespace Echo.Editor
             GameObject snow = Snowfall(camera.transform);
             BuildCave(parts, land, places, joinManager, hud, new[] { snow, cars.gameObject }, camera.transform);
             BuildNotice(parts, joinManager, winch, words);
+            SceneCollisionSanitizer.Sanitize(scene);
             OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -568,7 +569,9 @@ namespace Echo.Editor
                 GameObject lever = Child("Lever", root.transform, At(point.at));
                 GameObject arm = Child("Arm", lever.transform, lever.transform.position, Quaternion.Euler(-48f, 0f, 0f));
                 Model(Lever, arm.transform);
-                lever.AddComponent<BoxCollider>().size = new Vector3(1.5f, 2.6f, 1.5f);
+                var leverBox = lever.AddComponent<BoxCollider>();
+                leverBox.center = new Vector3(0f, 0.50f, -0.45f);
+                leverBox.size = new Vector3(0.80f, 1.80f, 1.60f);
                 var lone = new SerializedObject(lever.AddComponent<WinchLever>());
                 lone.FindProperty("_arm").objectReferenceValue = arm.transform;
                 lone.ApplyModifiedPropertiesWithoutUndo();
