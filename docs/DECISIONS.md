@@ -526,7 +526,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 ## D45 — Twin bells: a test stage for the planted echo (2026-12-22, awaiting playtest)
 - **Source:** `docs/production/tasks/005-lock.md`, sheets `saltcoast/03-twin-bells.png` and `04-pincer.png`, and ChatGPT's tide lock kit. It is its own scene, `Assets/Echo/Scenes/TideLock.unity`, opened from the title screen. It is not in the campaign itself; since D47 the same lock stands behind the salt gate.
 - **The rule:** each bell sounds for 0.7 s after a strike. When both sound at once the gate opens for good. Alone, your echo strikes the first bell while you strike the second. With two players, take a bell each; no echo needed.
-- **Bells 9 m apart with 0.7 s, not the brief's 5 m with 1.2 s.** By my estimate, at 5 m one player standing between the bells can cut both ways in about 0.4 s and never needs the echo. At 9 m the fastest solo attempt I scripted took 0.77 s (a jumping cut, then a roll into a lunge). Moving the bells or changing attack speeds means measuring again.
+- **Bells 9 m apart with 0.7 s, not the brief's 5 m with 1.2 s.** By my estimate, at 5 m one player standing between the bells can cut both ways in about 0.4 s and never needs the echo. At 9 m the fastest solo attempt I scripted took 0.77 s (a jumping cut, then a roll into a lunge). Moving the bells or changing attack speeds means measuring again. **Measured again** after recovery could be cut short by a roll: 0.59 s alone, so the bells now sound for 0.5 s.
 - **A miss costs only the try.** A spring in the court gives a charge to a player who has none, so nobody gets stuck. After two misses a hint explains the echo, or tells two players to take a bell each.
 - **Bells are not foes** (`IHittable.IsFoe`): striking them earns no charge, and an echo doesn't turn toward them.
 - **Turning shield:** a practice dummy in the training ground turns its shield to the nearest player. An echo or a partner can strike it from behind. It is a test target, not an enemy design.
@@ -678,7 +678,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **One flame for the whole party** (`Flame`, `FlameWork`). Its bearer walks slower, can't strike and can't jump the wide gaps, so it is thrown from hand to hand with the attack button. Water and Snuffwings put it out; then it burns again at the last beacon.
 - **What you carry takes the place of the sword** (`ILoad`): attack uses it, dodging sets it down. Nothing else changes in the controls.
 - **Beacons** are checkpoints. Each lights its quarter of the town and opens the next piece of the way.
-- **One water at two heights.** Low, the lagoon's bed is the road; high, the floats are. Two wheels raise it, once and for good.
+- **One water at two heights.** Low, the lagoon's bed is the road; high, the floats are. Two wheels raise it, once and for good. They are 44 m apart, and the camera keeps two players within 28 m of each other, so one wheel holds for 8 s while both run to the other (it was 1.5 s, which two players could no longer do).
 - **Three enemies of its own:** Wakeblade, Snuffwing and Falselight.
 - **The Lantern Heron** is modelled by me from sheet `fenlight/02-heron.png`; ChatGPT's files in `Art/Blender/Fenlight/` are untouched and not used. Running from its light is safe and gains nothing; answering it makes the bill stick. Its wing puts lanterns out, and the players' own flame lights them again.
 - **Its light on the water** is no painted mark (D49): rings that run inward and follow you, and in the dark only plain ripples.
@@ -751,6 +751,23 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 
 **Easter eggs**
 - **Tiny golden hares,** a few in every stage, in odd places. They run when they see you. Whoever catches one gets the point in the comparison of the two players.
+
+## D64 — Shown, not written (2026-12-24, the owner's wishes, partly built)
+- **The owner:** "i don't want the player to have to read text, I want them to see visuals, maybe comic book panels or other ways that show the story at the beginning of each level". And: "everywhere where we use text is ugly".
+- **The story opens each stage in pictures:** a page of panels without words. This adds to D63: the violet echo scenes inside the stages stay.
+- **Hints, scores and warnings are pictures too:** icons, gestures, light, a change in the world. Where a word can't be avoided there are few, large, in a drawn style. This replaces the "short captions" of issue 17.
+- **Where to hit** is shown by the boss's body itself. The marks that hover in front of it go.
+- **Between two maps** each player says that they are ready; nothing goes on by itself. Every road picture looks like the first one (the way to the war front), and the players only move a short way across it. The comparison of the two players gets a page worth looking at.
+- **The early stages reach the later ones' level:** their land is sculpted as in D51 (which left them out until the owner says otherwise: now they do), and their bosses are as rich as the later ones.
+- **Built so far** (2026-12-24): the way between two maps, story pages for all ten stages, picture hints for attacks and exits, and the bosses' own marks ([WHERE_TO_HIT.md](design/WHERE_TO_HIT.md)). Not yet: the captions inside the older stages.
+- **How the way between two maps goes:** a short run on a painted road, the page that compares the two, the story page, the stage. Each page waits until everybody has pressed ready; a second press takes it back. Holding the button for 0.6 s skips the story, and one player's hold is enough. Stories also come from the title's level choice.
+
+## D65 — The Lost Valley, and the campaign in one line (2026-12-24, chosen by Claude, waiting for the owner's playtest)
+- **The campaign runs through:** Awakening, the War Front, the salt pans, Greenwood, Highmarch, the Buried Pass, Ashforge, Fenlight, the Lost Valley. `JourneyBuilder` connects them; it has to run again after any stage scene is rebuilt. The Old Capital joins when it is there.
+- **The valley's three homes can be put to rest in any order.** Each lacks one thing (the mill's crank, the market's guests, the washing's pole). Each home at rest puts four arches back into the broken bridge, frees its slope from the haze and gives the kite a ribbon.
+- **Falling into the deep** puts you back on your last firm ground and costs 14 health, alone 60 % of that. A second fall within two seconds costs nothing.
+- **The mill's wheel** throws whoever steps on while the race drives it. Somebody at the brake makes it slow enough to ride, or driftwood does if nobody is left above.
+- **The boss is two hounds,** one of the dawn and one of the dusk, to be hit in the ribs from the side. Whichever is down is woken by the other, so the pair has to share the work. After a howl it is night and only the dark one is solid, then morning and only the pale one ([sheet](design/enemies/lost-valley.md)).
 
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

@@ -1,6 +1,6 @@
 # Level sheet: the Lost Valley
 
-**Status:** planned, 2026-12-23. Nothing built. Story from D25 and D63, rules from D48 to D53 and D62.
+**Status:** built on 2026-12-24 (`Echo.Editor.LostValleySceneBuilder.Build`, land from `Art/Blender/Claude/LostValleyLand/`): the land, the bridge that grows back, the three homes, the people and the three enemies ([their sheet](../enemies/lost-valley.md)). The two Hounds on the hill and their runs along the way ahead since the same day (`HoundsBrain`, `ValleyHounds`, `HoundsCourt`, `HoundsRun`, built by `ValleyHoundsBuilder`). Not played by two people yet. The arches standing elsewhere after a howl are not built (see Open). Story from D25 and D63, rules from D48 to D53 and D62.
 
 The region the king gave up. It lies between Fenlight and the Old Capital, and it is where you and the assassin lost the same person. All names here are working names.
 
@@ -75,6 +75,7 @@ The homes and the bell can be done alone, because each holds what you have alrea
 ## Open
 
 - What the lost person was to you and to the assassin. The scenes work without saying it.
+- **The howl, for the owner:** it turns the court to night (only the dark dog is solid), then to the golden morning (only the pale one), then both are there again. The second howl turns four times, faster. The other dog is a see-through memory meanwhile that hurts nobody. "The arches stand elsewhere" is not built.
 - There is no sheet for the Hounds. **ChatGPT:** a sheet of the two together would help: same build, one of pale porcelain and brass, one of dark stone and violet light, with their open ribs seen from the side.
 
 ## Order of work

@@ -7,6 +7,7 @@ using Echo.Echoes;
 using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -35,6 +36,7 @@ namespace Echo.Tests.PlayMode
 
         public override void TearDown()
         {
+            StageTravel.Abandon();
             PartyHandoff.Clear();
             base.TearDown();
         }
@@ -98,7 +100,7 @@ namespace Echo.Tests.PlayMode
 
         IEnumerator Arrive()
         {
-            yield return WaitUntil(() => Scene == SceneNames.WarFront && !StageTravel.IsTravelling, 20f, "Arrived at the War Front");
+            yield return OnTheWay.GoOn(() => Scene == SceneNames.WarFront && !StageTravel.IsTravelling, 40f, "Arrived at the War Front", _keyboard, _gamepad);
             Assert.That(Object.FindObjectsByType<PlayerJoinManager>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             Assert.That(Object.FindObjectsByType<PlayerController>(FindObjectsSortMode.None).Length, Is.EqualTo(_manager.Players.Count), "Nobody twice.");
@@ -126,7 +128,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(Scene, Is.EqualTo(SceneNames.Awakening), "Fades first.");
             yield return WaitUntil(() => StageTravel.ShowingCard, 4f, "The picture");
 
-            yield return WaitUntil(() => Scene == SceneNames.WarFront, 15f, "The next stage");
+            yield return OnTheWay.GoOn(() => Scene == SceneNames.WarFront, 40f, "The next stage", _keyboard);
             var front = Object.FindAnyObjectByType<WarFront>();
             Assert.That(front.Time, Is.EqualTo(0f), "Nothing charges before they have control.");
             yield return null;
@@ -157,9 +159,9 @@ namespace Echo.Tests.PlayMode
             Teleport(One, WayOut);
             yield return new WaitForSeconds(1.2f);
             Assert.That(StageTravel.IsTravelling, Is.False, "However they got here.");
-            Assert.That(exit.Message, Does.Contain("shard"));
+            Assert.That(exit.Sign, Is.Not.Null.And.EqualTo(EchoGlyphs.Load().Shard));
             yield return Walk(Vector2.down, () => One.transform.position.z < 223f, 4f, "Free to turn back");
-            Assert.That(exit.Message, Is.Empty);
+            Assert.That(exit.Sign, Is.Null);
 
             // From the court, the gate itself holds: walked into, and thrown at.
             Teleport(One, new Vector3(13f, 0f, 216.1f)); // close to the gate, too far from the centre to wake the Hare
@@ -181,7 +183,7 @@ namespace Echo.Tests.PlayMode
         {
             yield return Load(SceneNames.Awakening);
             Teleport(One, WayOut);
-            yield return WaitUntil(() => Scene == SceneNames.WarFront, 15f, "The next stage");
+            yield return OnTheWay.GoOn(() => Scene == SceneNames.WarFront, 40f, "The next stage", _keyboard);
             System.Threading.Thread.Sleep(700);
             yield return null;
             System.Threading.Thread.Sleep(700);
@@ -200,13 +202,13 @@ namespace Echo.Tests.PlayMode
             Teleport(Two, Landing);
             yield return new WaitForSeconds(1.5f);
             Assert.That(StageTravel.IsTravelling, Is.False);
-            Assert.That(exit.Message, Is.EqualTo("Waiting for Player 2"));
+            Assert.That(exit.Sign, Is.Not.Null.And.EqualTo(EchoGlyphs.Load().Guard), "The missing one's mask.");
             Assert.That(Two.transform.position.z, Is.LessThan(223f), "Nobody is pulled along.");
 
             Teleport(One, Landing + Vector3.left);
             yield return null;
             yield return null;
-            Assert.That(exit.Message, Is.Empty, "Stepping back is fine.");
+            Assert.That(exit.Sign, Is.Null, "Stepping back is fine.");
 
             Teleport(One, WayOut);
             Teleport(Two, WayOut + Vector3.right * 1.5f);
@@ -240,37 +242,22 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Skipping_NeedsAFreshPress_AndArrivesTheSame_AndNobodyJoinsOnTheWay()
+        public IEnumerator ThePressesOnTheWay_LeadNowhereElse_NobodyJoins_NobodyJumps()
         {
             yield return Load(SceneNames.Awakening);
             Press(_gamepad.buttonSouth);
             yield return null;
             Teleport(One, WayOut);
-            yield return WaitUntil(() => StageTravel.ShowingCard, 5f, "The picture");
-            float shown = Time.realtimeSinceStartup;
+            yield return WaitUntil(() => StageTravel.Ready != null, 8f, "They are asked");
+            yield return new WaitForSecondsRealtime(1f);
+            Assert.That(StageTravel.Ready.IsReady(0), Is.False, "Held since before.");
             Press(_keyboard.enterKey);
             yield return null;
             Release(_keyboard.enterKey);
             Release(_gamepad.buttonSouth);
             yield return Arrive();
-            Assert.That(_manager.Players.Count, Is.EqualTo(1), "Enter skipped; it did not add a player.");
-            Assert.That(Time.realtimeSinceStartup - shown, Is.LessThan(2.6f), "Skipped.");
+            Assert.That(_manager.Players.Count, Is.EqualTo(1), "Enter was a yes; it did not add a player.");
             Assert.That(One.transform.position.y, Is.LessThan(0.3f), "No jump out of the held button.");
-        }
-
-        [UnityTest]
-        public IEnumerator AHeldButton_DoesNotSkipThePicture()
-        {
-            yield return Load(SceneNames.Awakening);
-            Press(_gamepad.buttonWest);
-            yield return null;
-            Teleport(One, WayOut);
-            yield return WaitUntil(() => StageTravel.ShowingCard, 5f, "The picture");
-            float shown = Time.realtimeSinceStartup;
-            yield return WaitUntil(() => Scene == SceneNames.WarFront, 15f, "The next stage");
-            Assert.That(Time.realtimeSinceStartup - shown, Is.GreaterThan(2f), "The whole picture.");
-            Release(_gamepad.buttonWest);
-            yield return Arrive();
         }
 
         [UnityTest]

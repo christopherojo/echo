@@ -166,6 +166,9 @@ namespace Echo.Player
 
         /// <summary>What they carry in both hands, or null.</summary>
         public ILoad Load { get; private set; }
+
+        /// <summary>What has them by the leg, or null.</summary>
+        public IHolder Holder { get; private set; }
         public Color Color { get; private set; } = Color.white;
 
         public void Initialize(int playerIndex, PlayerInputSource input, Transform cameraTransform,
@@ -220,6 +223,49 @@ namespace Echo.Player
             if (ReferenceEquals(Load, load))
             {
                 Load = null;
+            }
+        }
+
+        /// <summary>Something has them by the leg: whatever they were doing is over, and until <see cref="Free"/> they can only parry.</summary>
+        public void Seize(IHolder holder)
+        {
+            if (IsDead)
+            {
+                return;
+            }
+
+            Holder = holder;
+            Load = null;
+            _motor.Stop();
+            _combat?.Interrupt();
+            _knockback = Vector2.zero;
+        }
+
+        /// <summary>It has let go of them.</summary>
+        public void Free(IHolder holder)
+        {
+            if (ReferenceEquals(Holder, holder))
+            {
+                Holder = null;
+            }
+        }
+
+        /// <summary>What has hold of them takes some of their health. It neither staggers them nor can they parry it.</summary>
+        public void Drain(float damage)
+        {
+            if (IsDead)
+            {
+                return;
+            }
+
+            float before = _life.Health.Current;
+            bool killed = _life.TakeFallDamage(damage) == HitResult.Killed;
+            StageStats.Current?.RecordDamageTaken(PlayerIndex, before - _life.Health.Current, killed);
+            FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(damage)}", new Color(1f, 0.3f, 0.3f));
+            _flashTimer = _vitals.HitFlashDuration;
+            if (killed)
+            {
+                Die();
             }
         }
 
@@ -300,12 +346,18 @@ namespace Echo.Player
             StageStats.Current?.RecordDamageTaken(PlayerIndex, beforeHealth - _life.Health.Current, result == HitResult.Killed);
             HitsTaken++;
             Load = null;
+            if (result == HitResult.Thrown)
+            {
+                // Hard enough to tear them out of anything.
+                Holder = null;
+            }
+
             if (result == HitResult.Staggered || result == HitResult.Thrown)
             {
                 _combat?.Interrupt();
                 _motor.CancelRoll();
                 _parry.Cancel();
-                _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * hit.KnockbackSpeed;
+                _knockback = Holder != null ? Vector2.zero : new Vector2(hit.Direction.x, hit.Direction.z) * hit.KnockbackSpeed;
             }
 
             if (result == HitResult.Thrown)
@@ -397,6 +449,11 @@ namespace Echo.Player
             bool grounded = _characterController.isGrounded;
             IsGrounded = grounded;
             UpdateSafeGround(grounded);
+
+            if (Holder != null)
+            {
+                move = PullAtHolder(move, stunned);
+            }
 
             if (Load != null && !stunned)
             {
@@ -665,6 +722,24 @@ namespace Echo.Player
             }
         }
 
+        /// <summary>Held by the leg: a roll or a heavy blow is a pull. If they come loose it happens, otherwise nothing but a parry does.</summary>
+        /// <returns>Where they can still go.</returns>
+        Vector2 PullAtHolder(Vector2 move, bool stunned)
+        {
+            if (!stunned && (_pendingDodge || _pendingHeavy))
+            {
+                Holder.Struggle(this);
+                if (Holder == null)
+                {
+                    return move;
+                }
+            }
+
+            _pendingJump = _pendingDodge = _pendingAttack = _pendingHeavy = false;
+            _attackBufferTimer = _heavyBufferTimer = 0f;
+            return Vector2.zero;
+        }
+
         void ClearPendingPresses()
         {
             _pendingJump = _pendingDodge = _pendingAttack = _pendingHeavy = _pendingParry = false;
@@ -761,6 +836,7 @@ namespace Echo.Player
         void Teleport(Vector3 position)
         {
             TeleportCount++;
+            Holder = null;
             bool wasEnabled = _characterController.enabled;
             _characterController.enabled = false;
             transform.position = position + Vector3.up * 0.05f;
@@ -773,6 +849,7 @@ namespace Echo.Player
             _flashTimer = 0f;
             _down = 0f;
             _reviver = null;
+            Holder = null;
             _wipeRespawnPending = !HasLivingPartner();
             if (_visual != null)
             {

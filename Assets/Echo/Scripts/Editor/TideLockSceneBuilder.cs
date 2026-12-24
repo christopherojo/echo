@@ -73,8 +73,7 @@ namespace Echo.Editor
             BuildSea();
             TutorialStretchBuilder.FadeOccluders(joinManager, scenery);
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(Passage.xMin, 357f, Passage.xMax, Passage.yMax + 0.5f), "", null,
-                "The lock is open. This is the end of the test.");
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(Passage.xMin, 357f, Passage.xMax, Passage.yMax + 0.5f), "", null);
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplyCoast();
 

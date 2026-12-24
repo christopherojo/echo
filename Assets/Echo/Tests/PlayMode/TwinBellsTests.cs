@@ -23,6 +23,9 @@ namespace Echo.Tests.PlayMode
         /// <summary>Where a player stands to strike each bell, on its inner side.</summary>
         static readonly Vector3[] Beside = { new Vector3(9.3f, 0f, 350f), new Vector3(14.7f, 0f, 350f) };
 
+        // What the lock allows between two strokes, and a little more (s).
+        const float TooLate = 0.52f;
+
         TideLock _lock;
         StrikeBell[] _bells;
         readonly float[] _struckAt = new float[2];
@@ -122,7 +125,7 @@ namespace Echo.Tests.PlayMode
             yield return For(0.2f);
             yield return Strike(Keys, One, West);
             yield return RollLungeEast();
-            Assert.That(_struckAt[East] - _struckAt[West], Is.InRange(0.75f, 1.2f), "Reached, but late.");
+            Assert.That(_struckAt[East] - _struckAt[West], Is.InRange(TooLate, 1.2f), "Reached, but late.");
             Assert.That(_lock.Bells.IsOpen, Is.False);
             Assert.That(_lock.Message, Does.Not.Contain("echo"));
             yield return For(1f);
@@ -137,7 +140,7 @@ namespace Echo.Tests.PlayMode
             yield return Do(Keys, Act.Light, () => One.IsAttacking, "Rolling cut");
             yield return Until(() => _bells[West].Strikes == 2, 0.5f, "West");
             yield return RollLungeEast();
-            Assert.That(_struckAt[East] - _struckAt[West], Is.InRange(0.75f, 1.2f), "Still late.");
+            Assert.That(_struckAt[East] - _struckAt[West], Is.InRange(TooLate, 1.2f), "Still late.");
             Assert.That(_lock.Bells.IsOpen, Is.False);
             Assert.That(_lock.WayClear, Is.False);
         }
@@ -146,7 +149,7 @@ namespace Echo.Tests.PlayMode
         {
             int before = _bells[East].Strikes;
             Keys.Stick = Vector2.right;
-            yield return Until(() => !One.IsAttacking, 1f, "The cut ends");
+            // The roll breaks off the rest of the cut.
             yield return Do(Keys, Act.Roll, () => One.IsRolling, "Rolls");
             yield return Do(Keys, Act.Heavy, () => One.IsAttacking, "Lunges");
             yield return Until(() => _bells[East].Strikes > before, 0.6f, "East");

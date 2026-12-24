@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b37de4206f0865b4798d4c3d0eaa2f76, type: 3}
+  m_Name: GreenwoodTravel
+  m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageTravelConfig
+  GatherTime: 0.4
+  FadeTime: 0.35
+  CardTime: 2.6
+  CompareAfter: 1.1
+  ReadyBeat: 0.45
+  RevealTime: 0.45
+  RunInTime: 0.6
+  Picture: {fileID: 2800000, guid: c91cd795e4a4641489a8d66fc8e1f2d9, type: 3}
+  Runner:
+  - {fileID: 2800000, guid: b8033aeb2acdaa742bef21bf22949171, type: 3}
+  - {fileID: 2800000, guid: ad284a543b3e2cf4181616544703432e, type: 3}
+  - {fileID: 2800000, guid: a087af730d3adc0408349d9ebdd1e71c, type: 3}
+  - {fileID: 2800000, guid: 0a85ec9922cb8e441b889460f6aa3385, type: 3}
+  - {fileID: 2800000, guid: 303b9f4e4f52c8240b572d597f87859a, type: 3}
+  - {fileID: 2800000, guid: 7e65b8e01c3a76745b68b9ce7eb3fd0d, type: 3}
+  - {fileID: 2800000, guid: 925e6e4604d8d014eaa4edcff605c028, type: 3}
+  - {fileID: 2800000, guid: e7cd149a2eaa7ec4ebf932b290431861, type: 3}
+  - {fileID: 2800000, guid: 291eb5d3e80f3334ab1bebc9a67b00ac, type: 3}
+  - {fileID: 2800000, guid: 95482ce6ff613364fa2edbac138159a4, type: 3}
+  RunnerFrameRate: 16
+  Standing:
+  - {fileID: 2800000, guid: d2cf54ef0f5ee9c4181ccc1c2fafb25f, type: 3}
+  - {fileID: 2800000, guid: 8f06f7ee7c32bc447a5675d8cf5b9f9c, type: 3}
+  - {fileID: 2800000, guid: 657787a41f477bd49b4782fd6dbe3a05, type: 3}
+  - {fileID: 2800000, guid: c95035238d042404f840b765c5caf96b, type: 3}
+  - {fileID: 2800000, guid: dfad60e35bb452c4d90a5963cdbbabff, type: 3}
+  - {fileID: 2800000, guid: ede4d5b772079e6439d6b9ffe3e28285, type: 3}
+  - {fileID: 2800000, guid: b9cdd92d117797a49aa757633f1044f8, type: 3}
+  - {fileID: 2800000, guid: 5cc6ada2cd1b77a4d8e7c05ee4f0d16e, type: 3}
+  - {fileID: 2800000, guid: b13f66f418bf61b418f84abb80805934, type: 3}
+  - {fileID: 2800000, guid: 94384dac2f4f1de4399c3119c0ea97bd, type: 3}
+  - {fileID: 2800000, guid: d3d678e4e6b71834488fdec04cf947c3, type: 3}
+  - {fileID: 2800000, guid: f3c765203d51df64e9e21a709f39f334, type: 3}
+  StandingFrameRate: 6
+  RunDistance: 0.325
+  RunnerGap: 0.034
+  Path:
+  - {x: 0.3, y: 0.2821, z: 0.081}
+  - {x: 0.3516, y: 0.3242, z: 0.0768}
+  - {x: 0.4077, y: 0.3486, z: 0.0736}
+  - {x: 0.4627, y: 0.3546, z: 0.0716}
+  - {x: 0.5129, y: 0.3585, z: 0.0688}
+  - {x: 0.553, y: 0.365, z: 0.0658}
+  - {x: 0.5855, y: 0.3757, z: 0.0626}

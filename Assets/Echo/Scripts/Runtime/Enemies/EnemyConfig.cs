@@ -63,6 +63,9 @@ namespace Echo.Enemies
         [Tooltip("While it is after somebody it jumps up a ledge no higher than this (m). 0: never.")]
         [Min(0f)] public float HopHeight = 0f;
 
+        [Tooltip("It arrives in its own way, with its Appear clip, which takes this long (s). 0: it grows out of a burst of shards.")]
+        [Min(0f)] public float AppearTime = 0f;
+
         [Tooltip("The salt pans' tide runs over it and does nothing.")]
         public bool TideProof;
 

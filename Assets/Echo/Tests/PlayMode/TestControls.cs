@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using Echo.Echoes;
+using Echo.Enemies;
 using Echo.Player;
 using Echo.Session;
 using NUnit.Framework;
@@ -104,6 +105,7 @@ namespace Echo.Tests.PlayMode
         /// <summary>Forgets who travelled to a stage: the next test that loads it would start with that party, in twos if they were two.</summary>
         public override void TearDown()
         {
+            Echo.World.StageTravel.Abandon();
             PartyHandoff.Clear();
             base.TearDown();
         }
@@ -182,6 +184,23 @@ namespace Echo.Tests.PlayMode
             hands.Stick = Vector2.zero;
             yield return Frame();
             Assert.That(Away().magnitude, Is.LessThan(0.6f), () => $"Walk to {place} (at {player.transform.position})");
+        }
+
+        /// <summary>Takes away every enemy but these. Groups that still hold some back for two players send no more.</summary>
+        protected static void SendGuardsAway(params Enemy[] but)
+        {
+            foreach (Enemy foe in Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None))
+            {
+                if (Array.IndexOf(but, foe) < 0)
+                {
+                    Object.Destroy(foe.gameObject);
+                }
+            }
+
+            foreach (GuardPost post in Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None))
+            {
+                post.enabled &= post.ReserveCount == 0;
+            }
         }
 
         protected static void Put(PlayerController player, Vector3 position)

@@ -609,8 +609,10 @@ namespace Echo.Tests.PlayMode
             Pad.Stick = Vector2.zero;
             yield return Walk(OutOfTheCourt);
             var exit = Object.FindAnyObjectByType<StageExit>();
+            Assert.That(exit.NextScene, Is.EqualTo(Echo.Menus.SceneNames.Highmarch));
             Keys.Stick = Vector2.up;
-            yield return Until(() => exit.Message.Length > 0, 3f, "The end of the road says so");
+            // The other one stayed in the court, so it asks for them.
+            yield return Until(() => exit.Sign != null || StageTravel.IsTravelling, 3f, "The road leads on");
             Keys.Stick = Vector2.zero;
         }
 

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2ad871d4ea1c1a44836b6927a7d23bc, type: 3}
+  m_Name: GuardFigures
+  m_EditorClassIdentifier: Echo.Runtime::Echo.UI.GuardFigures
+  Amber:
+  - {fileID: 2800000, guid: d70d9f0440f91f548a04ef77cca4b15a, type: 3}
+  - {fileID: 2800000, guid: 1709b4aa4365bad46b799f5bcada1dab, type: 3}
+  - {fileID: 2800000, guid: 3d037864a14d7a849b47cf0952e2d7ba, type: 3}
+  - {fileID: 2800000, guid: fbfda6251ed69114594a6e4e684b158a, type: 3}
+  - {fileID: 2800000, guid: 0fe09e1959a97284ea5c0defa2ff5d22, type: 3}
+  - {fileID: 2800000, guid: 673588c6e94fc974b9c0e146f73fe6ad, type: 3}
+  - {fileID: 2800000, guid: dc04da7ae2b39a7408add4961e34d925, type: 3}
+  - {fileID: 2800000, guid: d6aa70650d1fefc4e8d93ed18f2f4653, type: 3}
+  Teal:
+  - {fileID: 2800000, guid: 0bcf6bda2ef77ae449186a244a4af68e, type: 3}
+  - {fileID: 2800000, guid: d282f27cda97ca44b874280066ab58df, type: 3}
+  - {fileID: 2800000, guid: 5bec26ec45619ba4b86815dff686c622, type: 3}
+  - {fileID: 2800000, guid: 08d4f004f990ad24584b4c3280d2cdc2, type: 3}
+  - {fileID: 2800000, guid: 382295299a28937468477dcc32879ee7, type: 3}
+  - {fileID: 2800000, guid: b3753c0bcbd826740bfa970a56c57411, type: 3}
+  - {fileID: 2800000, guid: 7d9ccc52bd0d52348b11756ccf30b80c, type: 3}
+  - {fileID: 2800000, guid: bb20507479401e04faafd02ae9b6e8e9, type: 3}

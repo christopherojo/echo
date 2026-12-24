@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Echo.Menus
@@ -39,6 +38,7 @@ namespace Echo.Menus
             new LevelEntry("The Buried Pass", "The gale and the Clockhorn Ram", SceneNames.BuriedPass),
             new LevelEntry("Ashforge", "The cold works and the Kiln Pangolin", SceneNames.Ashforge),
             new LevelEntry("Fenlight", "A dark town and the Lantern Heron", SceneNames.Fenlight),
+            new LevelEntry("The Lost Valley", "Three homes and the two Hounds", SceneNames.LostValley),
         };
 
         public static readonly IReadOnlyList<LevelEntry> Practice = new[]
@@ -70,7 +70,7 @@ namespace Echo.Menus
 
         static void Add(MenuPanel panel, LevelEntry level)
         {
-            Button button = panel.AddButton(level.Title, () => SceneManager.LoadScene(level.Scene));
+            Button button = panel.AddButton(level.Title, () => Echo.World.StageTravel.Enter(level.Scene));
             Text title = button.GetComponentInChildren<Text>();
             title.alignment = TextAnchor.MiddleLeft;
             MenuUi.Stretch(title.rectTransform, 24f);

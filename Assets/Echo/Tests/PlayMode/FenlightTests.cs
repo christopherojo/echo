@@ -28,16 +28,7 @@ namespace Echo.Tests.PlayMode
         static Enemy[] Foes => Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None);
 
         /// <param name="but">These may stay.</param>
-        static void SendAway(params Enemy[] but)
-        {
-            foreach (Enemy foe in Foes)
-            {
-                if (!but.Contains(foe))
-                {
-                    Object.Destroy(foe.gameObject);
-                }
-            }
-        }
+        static void SendAway(params Enemy[] but) => SendGuardsAway(but);
 
         IEnumerator Begin(bool guards = false, bool two = false)
         {
@@ -221,7 +212,10 @@ namespace Echo.Tests.PlayMode
             yield return Take(One);
             Enemy moth = Foes.Where(foe => foe.Flies && foe.isActiveAndEnabled).OrderBy(foe => (foe.transform.position - One.transform.position).sqrMagnitude).First();
             SendAway(moth);
-            Put(One, On(moth.transform.position.x + 4f, moth.transform.position.z - 2f));
+            // Beside it on the same deck, and not down in the bed.
+            Vector3 at = moth.transform.position;
+            Put(One, new[] { new Vector2(4f, -2f), new Vector2(-4f, -2f), new Vector2(0f, -4.5f), new Vector2(-4f, 2f), new Vector2(4f, 2f) }
+                .Select(off => On(at.x + off.x, at.z + off.y)).First(place => Mathf.Abs(place.y - at.y) < 0.3f));
             yield return Until(() => { Heal(); return moth.SeeksLight; }, 6f, "It sees the light");
             yield return Until(() => { Heal(); return Light.Work.Losses > 0; }, 40f, "It eats it");
             Assert.That(Light.Bearer, Is.Null);
@@ -257,24 +251,36 @@ namespace Echo.Tests.PlayMode
             yield return WalkTo(Pad, Two, new Vector3(25f, Deck, 74.4f), 5f);
             Assert.That(Two.transform.position.y, Is.EqualTo(Deck).Within(0.5f));
 
-            // Both wheels at once, and the water comes up.
+            // They can't be at both wheels: the camera keeps them together. The first holds while they run to the second.
             Assert.That(Lagoon.Work.IsOpen, Is.False);
+            Put(Two, On(4f, 99f));
             Put(One, On(-8.2f, 100f));
             yield return For(4f);
             Assert.That(Lagoon.Work.IsOpen, Is.False, "One wheel is not enough.");
-            Put(Two, On(36.2f, 98f));
+            Put(One, On(16f, 97f));
+            yield return WalkTo(Pad, Two, new Vector3(36.2f, Deck, 98f), 7f);
             yield return Until(() => Lagoon.Work.IsOpen, 5f, "Both are home");
             SendAway();
             yield return Until(() => Lagoon.Work.IsHigh, 14f, "The water is up");
             Assert.That(Lagoon.Surface, Is.GreaterThan(0f));
 
             // Over the floats.
+            Put(One, On(30f, 98f));
             Put(Two, On(35.4f, 101f));
             yield return For(0.2f);
+            Transform last = null;
             foreach (Transform one in Lagoon.Floats)
             {
                 yield return JumpTo(Two, one.position);
                 Assert.That(Lagoon.Falls(Two), Is.Zero, $"On to the float at {one.position}");
+
+                // The other comes along, a float behind.
+                if (last != null)
+                {
+                    Put(One, last.position + Vector3.up * 0.2f);
+                }
+
+                last = one;
             }
 
             yield return JumpTo(Two, new Vector3(6.4f, Deck, 129f));
@@ -546,9 +552,8 @@ namespace Echo.Tests.PlayMode
             yield return Until(() => Arena.WayOnOpen, 8f, "The way on opens");
             Assert.That(Arena.Closed, Is.False);
             yield return Walk(6f, (2f, 0f, 182f), (2f, 0f, 185f), (0.6f, 1.1f, 189.6f), (-0.6f, 2.2f, 194f));
-            StageExit exit = Object.FindAnyObjectByType<StageExit>();
             Pad.Stick = Vector2.up;
-            yield return Until(() => exit.Message.Length > 0, 3f, "The end of the road says so");
+            yield return Until(() => StageTravel.IsTravelling, 3f, "The end of the road leads out");
             Pad.Stick = Vector2.zero;
         }
 

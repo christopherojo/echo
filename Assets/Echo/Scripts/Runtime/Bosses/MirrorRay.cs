@@ -82,7 +82,7 @@ namespace Echo.Bosses
         float _shadowShown;
         bool _glanced;
         bool _relayStruck;
-        Vector3 _glancedAt;
+        Vector3 _glancedAt, _glancedWay;
         SoundHandle _wakeReturnHandle;
         bool _wasEchoUp;
 
@@ -122,6 +122,7 @@ namespace Echo.Bosses
             _spray = new DustCloud(transform, _debrisMaterial, Spray, SprayShade, 700);
             _motes = new DustCloud(transform, _debrisMaterial, Mote, MoteShade);
             _reel = new HitReel(_body.gameObject, white: 0.3f);
+            PrepareZones();
             _swell = new WaterRing(transform, _waterMaterial, _foamMaterial, new Rect(_middle - _radii, _radii * 2f), _floor, 1.1f);
             _bar.Hide();
             Present(0f);
@@ -169,6 +170,7 @@ namespace Echo.Bosses
             {
                 _glanced = true;
                 _glancedAt = _body.position + Vector3.up * 1.2f - hit.Direction * 1.2f;
+                _glancedWay = hit.Direction;
             }
 
             return false;
@@ -187,6 +189,7 @@ namespace Echo.Bosses
             {
                 _glanced = true;
                 _glancedAt = at;
+                _glancedWay = hit.Direction;
                 return false;
             }
 
@@ -222,7 +225,7 @@ namespace Echo.Bosses
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _glancedAt);
                 FloatingText.Spawn(_glancedAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
-                ShardBurst.Spawn(_debrisMaterial, _glancedAt, Vector3.up + Random.insideUnitSphere * 0.4f, Gold, Color.white, 6, 4f, 0.1f);
+                _zones.Ring(_glancedAt, _glancedWay);
             }
 
             _glanced = _relayStruck = false;
@@ -690,33 +693,32 @@ namespace Echo.Bosses
             return from + waves.Count;
         }
 
-        BossBodyMarks _marks;
+        // ---- Where a blow counts --------------------------------------------------------------------------------------------
+
+        BossHitZones _zones;
+        BossHitZones.Zone _shell;
+        readonly BossHitZones.Zone[] _relays = new BossHitZones.Zone[2];
+
+        void PrepareZones()
+        {
+            _zones = BossHitZones.Create(_body, _body.gameObject, _debrisMaterial, Mote, core: 0.1f);
+            _shell = _zones.Plate("shell", "body", new Vector3(0f, 2f, 0f));
+            _relays[0] = _zones.Weak("relay_0", "body", new Vector3(-1.6f, 1.3f, -2.35f), 1.9f);
+            _relays[1] = _zones.Weak("relay_1", "body", new Vector3(1.6f, 1.3f, -2.35f), 1.9f);
+        }
 
         void LateUpdate()
         {
-            if (_marks == null)
+            bool there = _brain.Phase != RayPhase.Waiting && !IsSettled && _body.gameObject.activeSelf;
+            _shell.Kind = there ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
+            for (int side = 0; side < _relays.Length; side++)
             {
-                _marks = BossBodyMarks.Create(transform, _glintMaterial);
+                bool open = there && _brain.IsOpen(side);
+                _relays[side].Kind = !there ? (BodyZoneKind?)null : open ? BodyZoneKind.Open : BodyZoneKind.Shielded;
+                _relays[side].Wide = open;
             }
 
-            _marks.BeginFrame();
-            if (_brain != null && _brain.Phase != RayPhase.Waiting && !IsSettled && _body != null && _body.gameObject.activeSelf)
-            {
-                _marks.Show("shell", BodyZoneKind.Shielded, _body.position + Vector3.up * 1.45f, 0.6f);
-                for (int side = 0; side < 2 && side < _touchable.Length; side++)
-                {
-                    if (_touchable[side] == null)
-                    {
-                        continue;
-                    }
-
-                    Vector3 at = _touchable[side].transform.position + Vector3.up * 0.25f;
-                    bool open = _brain.IsOpen(side);
-                    _marks.Show("relay_" + side, open ? BodyZoneKind.Open : BodyZoneKind.Shielded, at, open ? 0.62f : 0.4f, emphasized: open);
-                }
-            }
-
-            _marks.EndFrame();
+            _zones.Tick(_charge.Fraction, _joinManager.Players);
         }
     }
 }

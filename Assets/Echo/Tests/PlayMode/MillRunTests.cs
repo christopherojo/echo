@@ -26,6 +26,7 @@ namespace Echo.Tests.PlayMode
 
         public override void TearDown()
         {
+            StageTravel.Abandon();
             PartyHandoff.Clear();
             base.TearDown();
         }
@@ -448,8 +449,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(StageTravel.IsTravelling, Is.False, "Nor does the pickup.");
 
             // Straight up X 13: the landing, the travel, across the War Front (its hits can't stop a walk) and the Silent Road.
-            yield return Walk(Vector2.up, () => SceneManager.GetActiveScene().name == SceneNames.WarFront, 20f, "On to the War Front");
-            yield return WaitUntil(() => !StageTravel.IsTravelling, 10f, "Arrived");
+            yield return Walk(Vector2.up, () => StageTravel.IsTravelling, 20f, "On to the War Front");
+            yield return OnTheWay.GoOn(() => SceneManager.GetActiveScene().name == SceneNames.WarFront && !StageTravel.IsTravelling, 40f, "Arrived", UnityEngine.InputSystem.Keyboard.current);
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             _player = _manager.Players[0];
             Assert.That(PartyHandoff.Current.Shards, Is.EqualTo(1), "One shard, carried on.");

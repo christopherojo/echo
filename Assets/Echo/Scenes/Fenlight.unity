@@ -1969,6 +1969,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &168847462
 GameObject:
   m_ObjectHideFlags: 0
@@ -10522,6 +10525,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 1
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &558912102
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12145,6 +12151,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &679519713
 GameObject:
   m_ObjectHideFlags: 0
@@ -14545,16 +14554,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageExit
   _joinManager: {fileID: 55272323}
-  _config: {fileID: 11400000, guid: e3674895cf9b2284c8ab76395e344aa4, type: 2}
+  _config: {fileID: 11400000, guid: ee68a0b411c2ad648bba76bc5fb0133b, type: 2}
   _area:
     serializedVersion: 2
     x: -4.2
     y: 195.6
     width: 6.3999996
     height: 4.199997
-  _nextScene: 
-  _message: {fileID: 1339954818}
-  _endText: Beyond the arch the water ends. This is the end of the road for now.
+  _nextScene: LostValley
   _arena: {fileID: 0}
 --- !u!4 &961250300
 Transform:
@@ -15331,6 +15338,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &1059084926
 GameObject:
   m_ObjectHideFlags: 0
@@ -16384,6 +16394,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &1187481973
 GameObject:
   m_ObjectHideFlags: 0
@@ -16454,6 +16467,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &1188485015
 GameObject:
   m_ObjectHideFlags: 0
@@ -17639,6 +17655,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 1
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &1265498885
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -18014,6 +18033,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &1287893655
 GameObject:
   m_ObjectHideFlags: 0
@@ -18075,6 +18097,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &1293688161
 GameObject:
   m_ObjectHideFlags: 0
@@ -20078,6 +20103,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &1495435245
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -21235,6 +21263,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 1
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!4 &1606066316
 Transform:
   m_ObjectHideFlags: 0
@@ -23630,6 +23661,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &1845423908
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -23953,6 +23987,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &1873595347
 GameObject:
   m_ObjectHideFlags: 0
@@ -24541,6 +24578,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &1909891275
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -26216,6 +26256,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &2071079697
 GameObject:
   m_ObjectHideFlags: 0

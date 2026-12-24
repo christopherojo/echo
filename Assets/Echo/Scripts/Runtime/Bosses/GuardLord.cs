@@ -110,6 +110,7 @@ namespace Echo.Bosses
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
             _dust = new DustCloud(transform.parent, _debrisMaterial, Sand, SandShade);
             _reelOnHit = new HitReel(_animator.gameObject);
+            PrepareZones();
             _bar.Hide();
             Present(0f);
         }
@@ -175,7 +176,7 @@ namespace Echo.Bosses
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
                 FloatingText.Spawn(transform.position + Vector3.up * 2.4f, "warded", new Color(0.8f, 0.8f, 0.8f));
-                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.2f - hit.Direction * 0.9f, -hit.Direction, Gold, Color.white, 7, 4f, 0.12f);
+                _zones.Ring(transform.position + Vector3.up * 1.2f - hit.Direction * 0.9f, hit.Direction);
                 return false;
             }
 
@@ -526,30 +527,27 @@ namespace Echo.Bosses
             _poser.Pose(clip, Mathf.Repeat(_stride, clip.length), 0.2f, dt);
         }
 
-        BossBodyMarks _marks;
+        // ---- Where a blow counts --------------------------------------------------------------------------------------------
+
+        static readonly Color Pearl = new Color(0.72f, 0.58f, 1f);
+        BossHitZones _zones;
+        BossHitZones.Zone _heart, _wards;
+
+        void PrepareZones()
+        {
+            _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, Pearl);
+            _zones.AlsoRings(_wardHalves);
+            _heart = _zones.Weak("heart", "Torso", new Vector3(0f, 0.32f, 0.05f), 0.8f);
+            _wards = _zones.Plate("wards", "Torso", new Vector3(0f, 0.4f, 0.4f));
+        }
 
         void LateUpdate()
         {
-            if (_marks == null)
-            {
-                _marks = BossBodyMarks.Create(transform, _glintMaterial);
-            }
-
-            _marks.BeginFrame();
-            if (_brain != null && _brain.Phase != LordPhase.Waiting && _brain.Phase != LordPhase.Disarmed)
-            {
-                if (IsWarded)
-                {
-                    _marks.Show("ward_l", BodyZoneKind.Shielded, transform.position - transform.right * 0.65f + Vector3.up * 1.35f, 0.48f);
-                    _marks.Show("ward_r", BodyZoneKind.Shielded, transform.position + transform.right * 0.65f + Vector3.up * 1.35f, 0.48f);
-                }
-                else if (_brain.Phase == LordPhase.Open)
-                {
-                    _marks.Show("open", BodyZoneKind.Open, transform.position + Vector3.up * 1.35f, 0.55f, emphasized: true);
-                }
-            }
-
-            _marks.EndFrame();
+            bool there = _brain.Phase != LordPhase.Waiting && !IsDisarmed;
+            _heart.Kind = there && !IsWarded ? BodyZoneKind.Open : (BodyZoneKind?)null;
+            _heart.Wide = there && _brain.Phase == LordPhase.Open;
+            _wards.Kind = there && IsWarded ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
+            _zones.Tick(_resolve.Fraction, _joinManager.Players);
         }
     }
 }

@@ -4,30 +4,29 @@ using Echo.Combat;
 using Echo.Echoes;
 using Echo.Player;
 using Echo.Session;
-using Echo.UI;
 using Echo.World;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace Echo.Tutorial
 {
     /// <summary>
     /// Thin scene-level onboarding controller (Issue 15). Observes players executing advanced sword moves and Planted
-    /// Echo, shows concise device-aware prompts on its own top-center Caption when each ability first becomes useful,
-    /// and celebrates the first execution with floating text. Never alters TutorialDirector, TideLock, or boss captions.
+    /// Echo, shows each move once as a picture with the buttons for it (<see cref="MoveSign"/>) when it first becomes
+    /// useful, and lets the picture light up when it is done. Never alters TutorialDirector, TideLock, or boss captions.
     /// </summary>
     public sealed class AbilityGuide : MonoBehaviour
     {
-        static readonly Color LearnedColor = new Color(1f, 0.92f, 0.55f);
-
         PlayerJoinManager _joinManager;
         AbilityGuideState _state;
-        Caption _caption;
+        MoveSign _sign;
+        StageExit _exit;
         string _sceneName;
 
         public AbilityGuideState State => _state;
-        public string Shown => _caption != null ? _caption.Shown : "";
+
+        /// <summary>The move whose picture is up, if any.</summary>
+        public PlayerAbility? Shown => _sign != null ? _sign.Shown : null;
 
         public static AbilityGuide Attach(PlayerJoinManager joinManager)
         {
@@ -37,32 +36,18 @@ namespace Echo.Tutorial
             guide._joinManager = joinManager;
             guide._state = new AbilityGuideState(shareSession: true);
             guide._sceneName = SceneManager.GetActiveScene().name;
-            guide.BuildCanvas();
+            guide._sign = MoveSign.Create(host.transform);
+            guide._exit = FindAnyObjectByType<StageExit>();
             return guide;
-        }
-
-        void BuildCanvas()
-        {
-            var canvasGo = new GameObject("Ability Guide Canvas");
-            canvasGo.transform.SetParent(transform, false);
-            var canvas = canvasGo.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 45;
-            var scaler = canvasGo.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            _caption = Caption.CreateRuntime(canvasGo.transform, "Ability Guide", new Vector2(0.5f, 1f), new Vector2(0f, -96f), fontSize: 24);
         }
 
         void LateUpdate()
         {
-            if (_joinManager == null || _caption == null || GamePause.IsPaused || StageTravel.IsTravelling)
+            // One sign at a time: what the way out asks for goes first.
+            bool asked = _exit != null && _exit.Sign != null;
+            if (_joinManager == null || _sign == null || asked || GamePause.IsPaused || StageTravel.IsTravelling)
             {
-                if (_caption != null && _caption.Shown.Length > 0)
-                {
-                    _caption.Show("");
-                }
-
+                _sign?.Hide();
                 return;
             }
 
@@ -98,10 +83,13 @@ namespace Echo.Tutorial
             }
 
             PlayerAbility? active = _state.Tick(Time.deltaTime, _sceneName, leadZ, hasEchoCharge);
-            string text = active.HasValue ? AbilityGuideState.FormatPrompt(active.Value, anyKeyboard, anyGamepad) : "";
-            if (_caption.Shown != text)
+            if (active.HasValue)
             {
-                _caption.Show(text);
+                _sign.Show(active.Value, anyKeyboard, anyGamepad);
+            }
+            else
+            {
+                _sign.Hide();
             }
         }
 
@@ -109,22 +97,22 @@ namespace Echo.Tutorial
         {
             if (player.CurrentAttack == AttackKind.Heavy && !player.IsCharging && player.ChargeLevel >= 1)
             {
-                ReportLearned(PlayerAbility.ChargedHeavy, player);
+                ReportLearned(PlayerAbility.ChargedHeavy);
             }
 
             switch (player.CurrentAttack)
             {
                 case AttackKind.Dash:
-                    ReportLearned(PlayerAbility.DashSlash, player);
+                    ReportLearned(PlayerAbility.DashSlash);
                     break;
                 case AttackKind.DashHeavy:
-                    ReportLearned(PlayerAbility.RollingLunge, player);
+                    ReportLearned(PlayerAbility.RollingLunge);
                     break;
                 case AttackKind.Aerial:
-                    ReportLearned(PlayerAbility.AerialSlash, player);
+                    ReportLearned(PlayerAbility.AerialSlash);
                     break;
                 case AttackKind.AerialHeavy when !player.IsPlunging && player.IsGrounded:
-                    ReportLearned(PlayerAbility.PlungingSmash, player);
+                    ReportLearned(PlayerAbility.PlungingSmash);
                     break;
             }
 
@@ -137,17 +125,17 @@ namespace Echo.Tutorial
 
                 if (caster.Phase == EchoPhase.Recording)
                 {
-                    ReportLearned(PlayerAbility.PlantedEcho, player);
+                    ReportLearned(PlayerAbility.PlantedEcho);
                 }
             }
         }
 
-        void ReportLearned(PlayerAbility ability, PlayerController player)
+        void ReportLearned(PlayerAbility ability)
         {
             bool wasPrompted = _state.Active == ability;
             if (_state.MarkLearned(ability) && wasPrompted)
             {
-                FloatingText.Spawn(player.transform.position + Vector3.up * 2.6f, AbilityGuideState.DisplayName(ability), LearnedColor);
+                _sign.Done();
             }
         }
     }

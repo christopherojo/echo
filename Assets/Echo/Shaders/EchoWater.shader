@@ -13,6 +13,8 @@ Shader "Echo/Water"
         _Mirror ("Mirrors what a MirrorView sees", Range(0, 1)) = 0
         _Calm ("Calm: long thin ripples in place of streaks", Range(0, 1)) = 0
         _Cover ("Cover: how much it hides of what lies under it (below 1: put it in the transparent queue)", Range(0, 1)) = 1
+        // How much of the Lost Valley's haze lies on it: its land, but nobody who walks there.
+        _Tangled ("Loses its colours in the valley's haze", Range(0, 1)) = 0
     }
 
     SubShader
@@ -32,7 +34,9 @@ Shader "Echo/Water"
             half _Mirror;
             half _Calm;
             half _Cover;
+            half _Tangled;
         CBUFFER_END
+        #include "EchoTangle.hlsl"
         ENDHLSL
 
         Pass
@@ -127,6 +131,7 @@ Shader "Echo/Water"
 
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.positionWS));
                 color *= lerp(_ShadowTint, 1, step(0.5, light.shadowAttenuation));
+                color = Tangle(color, input.positionWS, _Tangled);
                 return half4(MixFog(color, input.fog), lerp(_Cover, 1, max(foam, glint * _Calm)));
             }
             ENDHLSL

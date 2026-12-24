@@ -55,17 +55,20 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void FormatPrompt_AdaptsToKeyboardGamepadAndMixedCoop()
+        public void AMoveIsShownOnce_AndNotAtAllIfItHasBeenDone()
         {
-            string kb = AbilityGuideState.FormatPrompt(PlayerAbility.ChargedHeavy, anyKeyboard: true, anyGamepad: false);
-            string pad = AbilityGuideState.FormatPrompt(PlayerAbility.ChargedHeavy, anyKeyboard: false, anyGamepad: true);
-            string mixed = AbilityGuideState.FormatPrompt(PlayerAbility.PlantedEcho, anyKeyboard: true, anyGamepad: true);
+            var guide = new AbilityGuideState(shareSession: false, displayDuration: 5f, cooldownDuration: 1f);
+            guide.MarkLearned(PlayerAbility.DashSlash);
+            Assert.That(guide.Tick(0.1f, "Awakening", leadZ: 155f, hasEchoCharge: true), Is.EqualTo(PlayerAbility.ChargedHeavy));
+            guide.Tick(5f, "Awakening", leadZ: 155f, hasEchoCharge: true);
+            Assert.That(guide.Active, Is.Null, "Brief.");
+            for (float t = 0f; t < 30f; t += 0.5f)
+            {
+                Assert.That(guide.Tick(0.5f, "Awakening", leadZ: 155f, hasEchoCharge: true), Is.Null, "Not again, and not what they know.");
+            }
 
-            Assert.That(kb, Does.Contain("K or right click"));
-            Assert.That(kb, Does.Not.Contain(" / Y"));
-            Assert.That(pad, Does.Contain("Y"));
-            Assert.That(pad, Does.Not.Contain("K or right click"));
-            Assert.That(mixed, Does.Contain("E / RB"));
+            Assert.That(guide.IsLearned(PlayerAbility.ChargedHeavy), Is.False, "Seen is not done.");
+            Assert.That(guide.MarkLearned(PlayerAbility.ChargedHeavy), Is.True);
         }
     }
 }

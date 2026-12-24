@@ -90,6 +90,9 @@ namespace Echo.Enemies
         public const string Parried = "Parried";
         public const string Death = "Death";
 
+        // For those that arrive in a way of their own.
+        public const string Appear = "Appear";
+
         // The Lunger.
         public const string Windup = "Windup";
         public const string Strike = "Strike";

@@ -226,6 +226,32 @@ namespace Echo.Enemies
         [Min(0f)] public float TollTime = 6f;
         [Min(1f)] public float TollHaste = 1.35f;
 
+        [Header("Lost Valley")]
+        [Tooltip("Its echo goes first: a pale picture of it makes the whole stroke so long before the real one (s), and hurts nobody. The " +
+            "wind-up times hold both, the echo's lead and its own. 0: none.")]
+        [Min(0f)] public float EchoLead = 0f;
+
+        [Tooltip("After a cut that came as its echo showed it, the chance that the next one comes from the other end. Never twice running, " +
+            "so 0.5 makes it one in three.")]
+        [Range(0f, 1f)] public float OtherEndChance = 0f;
+
+        [Tooltip("The share of its turning speed that is left while it winds up.")]
+        [Range(0f, 1f)] public float WindupTurn = 1f;
+
+        [Tooltip("Whoever its hook has pulled in gets its cut next, after a wind-up this long and without an echo (s). 0: they don't.")]
+        [Min(0f)] public float FollowUpTime = 0f;
+
+        [Tooltip("Blows that come from within this angle of straight behind it (degrees) count so many times.")]
+        [Range(0f, 180f)] public float BackAngle = 65f;
+        [Min(0f)] public float BackDamage = 1f;
+
+        [Tooltip("A heavy blow there makes it spill what it carries: it is open this long (s), and every blow counts so many times. 0: never.")]
+        [Min(0f)] public float SpillTime = 0f;
+        [Min(0f)] public float SpillDamage = 1f;
+
+        [Tooltip("What whoever smashes down on its raised weapon gets for it (see CatchTime). 0: nothing.")]
+        [Min(0f)] public float CatchDamage = 0f;
+
         [Header("Waiting for its turn")]
         [Tooltip("After an attack it keeps its distance this long before the next (s); before its first, half as long. Not from someone within CutRange.")]
         [Min(0f)] public float RestTime = 0f;

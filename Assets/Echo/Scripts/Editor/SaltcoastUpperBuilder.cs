@@ -877,8 +877,7 @@ namespace Echo.Editor
 
             var beyond = new GameObject("Beyond the Court");
             beyond.transform.SetParent(court, false);
-            WarFrontSceneBuilder.CreateExit(beyond.transform, joinManager, hud, Rect.MinMaxRect(22f, 434.5f, 27f, 438.1f), Echo.Menus.SceneNames.SaltPans, null,
-                travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/SaltPansTravel.asset", "SaltPans/", "The Salt Pans"));
+            WarFrontSceneBuilder.CreateExit(beyond.transform, joinManager, hud, Rect.MinMaxRect(22f, 434.5f, 27f, 438.1f), Echo.Menus.SceneNames.SaltPans, null);
 
             var fight = new SerializedObject(new GameObject("Guard-lord Fight").AddComponent<GuardLordCourt>());
             fight.FindProperty("_joinManager").objectReferenceValue = joinManager;

@@ -1,0 +1,1833 @@
+{
+ "about": "Lantern Keeper. 30 frames a second, frames count from 0. Metres; [to his right, ahead, up] from the spot between his feet. Reach is the furthest the part gets from that spot while it counts. Degrees: 0 ahead, + to his right. times: the same moments in seconds: windup_end (the part begins to strike), passes (it goes through the line straight ahead), from_to (it counts), recovery_end (he can act again; the rest of the clip only settles).",
+ "weak_spot": {
+  "bone": "heart",
+  "open_when": "the flaps of the cloak (flap_r, flap_l) lie open",
+  "radius": 0.45
+ },
+ "crown_pieces": [
+  "crown_1",
+  "crown_2",
+  "crown_3",
+  "crown_4",
+  "crown_5",
+  "crown_6"
+ ],
+ "standing_height": 1.98,
+ "looks": {
+  "kind": [
+   "LK_Body",
+   "LK_KindFace",
+   "LK_KindCloak",
+   "LK_KindHat",
+   "LK_KindLight",
+   "LK_Pole",
+   "LK_Lantern"
+  ],
+  "pole": [
+   "LK_Body",
+   "LK_FightFace",
+   "LK_FightCloak",
+   "LK_FightLight",
+   "LK_Pole",
+   "LK_Lantern",
+   "LK_Crown",
+   "LK_CrownLight"
+  ],
+  "hooks": [
+   "LK_Body",
+   "LK_FightFace",
+   "LK_FightCloak",
+   "LK_FightLight",
+   "LK_Hooks",
+   "LK_Lantern",
+   "LK_Crown",
+   "LK_CrownLight"
+  ],
+  "crown": [
+   "LK_Body",
+   "LK_FightFace",
+   "LK_FightCloak",
+   "LK_FightLight",
+   "LK_Lantern",
+   "LK_Crown",
+   "LK_CrownLight",
+   "LK_FightShreds"
+  ]
+ },
+ "ahead_in_fbx": "-Z",
+ "materials": {
+  "where_to_hit": [
+   "LK_heart",
+   "LK_breast"
+  ],
+  "shut": [
+   "LK_flaps"
+  ],
+  "lantern": [
+   "LK_lantern",
+   "LK_lamp",
+   "LK_ghost"
+  ],
+  "crown": [
+   "LK_crown",
+   "LK_crown_light"
+  ]
+ },
+ "times": {
+  "Swing": {
+   "hits": [
+    {
+     "what": "pole",
+     "windup_end": 0.633,
+     "passes": 0.838,
+     "from_to": [
+      0.733,
+      0.867
+     ]
+    },
+    {
+     "what": "lantern",
+     "windup_end": 0.733,
+     "passes": 0.849,
+     "from_to": [
+      0.8,
+      0.933
+     ]
+    }
+   ],
+   "recovery_end": 1.6
+  },
+  "SwingBack": {
+   "hits": [
+    {
+     "what": "pole",
+     "windup_end": 0.467,
+     "passes": 0.628,
+     "from_to": [
+      0.533,
+      0.667
+     ]
+    },
+    {
+     "what": "lantern",
+     "windup_end": 0.467,
+     "passes": 0.647,
+     "from_to": [
+      0.6,
+      0.767
+     ]
+    }
+   ],
+   "recovery_end": 1.433
+  },
+  "Drop": {
+   "hits": [
+    {
+     "what": "pole and lantern",
+     "windup_end": 0.867,
+     "passes": 1.033,
+     "from_to": [
+      1.0,
+      1.1
+     ]
+    }
+   ],
+   "recovery_end": 1.733
+  },
+  "Prod": {
+   "hits": [
+    {
+     "what": "foot of the pole",
+     "windup_end": 0.4,
+     "passes": 0.533,
+     "from_to": [
+      0.433,
+      0.533
+     ]
+    }
+   ],
+   "recovery_end": 0.933
+  },
+  "Shut": {
+   "hits": [
+    {
+     "what": "the arcs in the air, one every 6 frames from here on",
+     "windup_end": 1.167,
+     "passes": 1.2,
+     "from_to": [
+      1.2,
+      1.2
+     ]
+    }
+   ],
+   "recovery_end": 1.867
+  },
+  "Both": {
+   "hits": [
+    {
+     "what": "both hooks",
+     "windup_end": 0.9,
+     "passes": 1.0,
+     "from_to": [
+      0.933,
+      1.067
+     ]
+    }
+   ],
+   "recovery_end": 1.733
+  },
+  "Dance": {
+   "hits": [
+    {
+     "what": "right hook",
+     "windup_end": 0.433,
+     "passes": 0.534,
+     "from_to": [
+      0.467,
+      0.6
+     ]
+    },
+    {
+     "what": "left hook",
+     "windup_end": 0.8,
+     "passes": 0.9,
+     "from_to": [
+      0.833,
+      0.967
+     ]
+    },
+    {
+     "what": "both hooks",
+     "windup_end": 1.567,
+     "passes": 1.667,
+     "from_to": [
+      1.6,
+      1.733
+     ]
+    }
+   ],
+   "recovery_end": 2.333
+  },
+  "Snatch": {
+   "hits": [
+    {
+     "what": "the chain in loops on the floor",
+     "windup_end": 0.567,
+     "passes": 0.667,
+     "from_to": [
+      0.6,
+      0.733
+     ]
+    }
+   ],
+   "recovery_end": 1.3
+  },
+  "Bind": {
+   "hits": [
+    {
+     "what": "the chain lands and ties you",
+     "windup_end": 1.367,
+     "passes": 1.433,
+     "from_to": [
+      1.4,
+      1.5
+     ]
+    }
+   ],
+   "recovery_end": 1.833
+  },
+  "Beam": {
+   "hits": [
+    {
+     "what": "the two beams, turned by the game",
+     "from_to": [
+      0.0,
+      2.0
+     ]
+    }
+   ]
+  },
+  "LightLamp": {
+   "hits": [
+    {
+     "what": "the lamp goes up from his left hand",
+     "windup_end": 1.1,
+     "passes": 1.2,
+     "from_to": [
+      1.133,
+      1.2
+     ]
+    }
+   ],
+   "recovery_end": 1.567
+  },
+  "Grasp": {
+   "hits": [
+    {
+     "what": "the pull",
+     "from_to": [
+      0.9,
+      3.1
+     ]
+    },
+    {
+     "what": "his hands close",
+     "windup_end": 0.9,
+     "passes": 3.167,
+     "from_to": [
+      3.1,
+      3.2
+     ]
+    }
+   ],
+   "recovery_end": 3.9
+  },
+  "Flail": {
+   "hits": [
+    {
+     "what": "lantern, stroke 1",
+     "windup_end": 0.4,
+     "passes": 0.623,
+     "from_to": [
+      0.533,
+      0.667
+     ]
+    },
+    {
+     "what": "lantern, stroke 2",
+     "windup_end": 0.867,
+     "passes": 1.011,
+     "from_to": [
+      0.933,
+      1.067
+     ]
+    },
+    {
+     "what": "lantern, stroke 3",
+     "windup_end": 1.267,
+     "passes": 1.423,
+     "from_to": [
+      1.333,
+      1.467
+     ]
+    },
+    {
+     "what": "lantern, stroke 4",
+     "windup_end": 1.667,
+     "passes": 1.811,
+     "from_to": [
+      1.733,
+      1.867
+     ]
+    }
+   ],
+   "recovery_end": 2.6
+  }
+ },
+ "clips": {
+  "Idle": {
+   "frames": 96,
+   "seconds": 3.2,
+   "loop": true
+  },
+  "Walk": {
+   "frames": 34,
+   "seconds": 1.133,
+   "loop": true,
+   "metres_per_second": 1.05
+  },
+  "TurnR": {
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": true,
+   "degrees_per_second": 110
+  },
+  "TurnL": {
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": true,
+   "degrees_per_second": -110
+  },
+  "Greet": {
+   "frames": 92,
+   "seconds": 3.067,
+   "loop": false,
+   "note": "The left hand goes to the little lamp on his breast, he bows, then it opens towards you."
+  },
+  "HangLamp": {
+   "frames": 120,
+   "seconds": 4.0,
+   "loop": false,
+   "note": "LK_SmallLamp is on from frame 8: it comes out from under his cloak. From frame 54 it hangs still at 2.10 m; leave a lamp of the stage there and switch it off."
+  },
+  "FightIdle": {
+   "frames": 80,
+   "seconds": 2.667,
+   "loop": true
+  },
+  "FightWalk": {
+   "frames": 30,
+   "seconds": 1.0,
+   "loop": true,
+   "metres_per_second": 1.6
+  },
+  "FightBack": {
+   "frames": 28,
+   "seconds": 0.933,
+   "loop": true,
+   "metres_per_second": -1.3
+  },
+  "FightSideR": {
+   "frames": 20,
+   "seconds": 0.667,
+   "loop": true,
+   "metres_per_second": 1.2,
+   "way": "to his right"
+  },
+  "FightSideL": {
+   "frames": 20,
+   "seconds": 0.667,
+   "loop": true,
+   "metres_per_second": 1.2,
+   "way": "to his left"
+  },
+  "FightTurnR": {
+   "frames": 22,
+   "seconds": 0.733,
+   "loop": true,
+   "degrees_per_second": 130
+  },
+  "FightTurnL": {
+   "frames": 22,
+   "seconds": 0.733,
+   "loop": true,
+   "degrees_per_second": -130
+  },
+  "Swing": {
+   "frames": 54,
+   "seconds": 1.8,
+   "loop": false,
+   "hits": [
+    {
+     "what": "pole",
+     "bone": "pole",
+     "tip": "top",
+     "frames": [
+      22,
+      26
+     ],
+     "damage": 10,
+     "reach": 2.23,
+     "height": [
+      1.06,
+      1.09
+     ],
+     "from_degrees": 77,
+     "to_degrees": -16
+    },
+    {
+     "what": "lantern",
+     "bone": "lamp",
+     "tip": "lamp",
+     "frames": [
+      24,
+      28
+     ],
+     "damage": 18,
+     "reach": 3.3,
+     "height": [
+      0.88,
+      1.11
+     ],
+     "from_degrees": 49,
+     "to_degrees": -66
+    }
+   ],
+   "lantern_path": [
+    [
+     0.915,
+     1.174,
+     0.956
+    ],
+    [
+     0.916,
+     1.173,
+     0.97
+    ],
+    [
+     0.925,
+     1.168,
+     1.025
+    ],
+    [
+     0.962,
+     1.142,
+     1.135
+    ],
+    [
+     1.05,
+     1.074,
+     1.285
+    ],
+    [
+     1.204,
+     0.934,
+     1.459
+    ],
+    [
+     1.429,
+     0.67,
+     1.624
+    ],
+    [
+     1.644,
+     0.4,
+     1.818
+    ],
+    [
+     1.917,
+     -0.124,
+     1.845
+    ],
+    [
+     2.017,
+     -0.704,
+     1.712
+    ],
+    [
+     1.849,
+     -1.183,
+     1.49
+    ],
+    [
+     1.512,
+     -1.402,
+     1.313
+    ],
+    [
+     1.218,
+     -1.361,
+     1.257
+    ],
+    [
+     1.239,
+     -1.178,
+     1.343
+    ],
+    [
+     1.24,
+     -1.101,
+     1.365
+    ],
+    [
+     1.288,
+     -1.044,
+     1.386
+    ],
+    [
+     1.356,
+     -1.009,
+     1.402
+    ],
+    [
+     1.427,
+     -0.991,
+     1.416
+    ],
+    [
+     1.491,
+     -0.988,
+     1.428
+    ],
+    [
+     1.543,
+     -1.003,
+     1.435
+    ],
+    [
+     1.789,
+     -0.788,
+     1.46
+    ],
+    [
+     2.073,
+     -0.507,
+     1.53
+    ],
+    [
+     2.244,
+     -0.117,
+     1.451
+    ],
+    [
+     2.257,
+     0.509,
+     1.212
+    ],
+    [
+     1.915,
+     1.67,
+     0.907
+    ],
+    [
+     0.754,
+     2.853,
+     0.88
+    ],
+    [
+     -0.949,
+     3.055,
+     1.009
+    ],
+    [
+     -2.19,
+     2.203,
+     1.084
+    ],
+    [
+     -2.51,
+     1.098,
+     1.107
+    ],
+    [
+     -2.197,
+     0.305,
+     1.095
+    ],
+    [
+     -1.644,
+     -0.0,
+     1.047
+    ],
+    [
+     -1.197,
+     0.018,
+     0.977
+    ],
+    [
+     -0.921,
+     0.127,
+     0.914
+    ],
+    [
+     -0.775,
+     0.32,
+     0.857
+    ],
+    [
+     -0.708,
+     0.526,
+     0.803
+    ],
+    [
+     -0.702,
+     0.726,
+     0.755
+    ],
+    [
+     -0.763,
+     0.909,
+     0.717
+    ],
+    [
+     -0.898,
+     1.068,
+     0.695
+    ],
+    [
+     -1.115,
+     1.184,
+     0.7
+    ],
+    [
+     -1.47,
+     1.178,
+     0.782
+    ],
+    [
+     -1.921,
+     0.911,
+     0.993
+    ],
+    [
+     -1.916,
+     0.564,
+     1.161
+    ],
+    [
+     -1.577,
+     0.572,
+     1.088
+    ],
+    [
+     -1.362,
+     0.693,
+     1.012
+    ],
+    [
+     -1.142,
+     0.915,
+     0.961
+    ],
+    [
+     -0.88,
+     1.16,
+     0.975
+    ],
+    [
+     -0.568,
+     1.379,
+     0.881
+    ],
+    [
+     -0.246,
+     1.511,
+     0.987
+    ],
+    [
+     0.183,
+     1.621,
+     1.048
+    ],
+    [
+     0.811,
+     1.633,
+     1.015
+    ],
+    [
+     1.056,
+     1.279,
+     0.892
+    ],
+    [
+     0.979,
+     1.155,
+     0.832
+    ],
+    [
+     0.922,
+     1.158,
+     0.969
+    ],
+    [
+     0.916,
+     1.168,
+     0.959
+    ],
+    [
+     0.915,
+     1.174,
+     0.956
+    ]
+   ]
+  },
+  "SwingBack": {
+   "frames": 48,
+   "seconds": 1.6,
+   "loop": false,
+   "note": "Begins where Swing is at frame 33: go over there, without waiting for the end of Swing.",
+   "hits": [
+    {
+     "what": "pole",
+     "bone": "pole",
+     "tip": "top",
+     "frames": [
+      16,
+      20
+     ],
+     "damage": 10,
+     "reach": 2.27,
+     "height": [
+      1.06,
+      1.09
+     ],
+     "from_degrees": -75,
+     "to_degrees": 22
+    },
+    {
+     "what": "lantern",
+     "bone": "lamp",
+     "tip": "lamp",
+     "frames": [
+      18,
+      23
+     ],
+     "damage": 18,
+     "reach": 3.32,
+     "height": [
+      0.61,
+      1.62
+     ],
+     "from_degrees": -41,
+     "to_degrees": 80
+    }
+   ],
+   "lantern_path": [
+    [
+     -1.681,
+     0.786,
+     0.345
+    ],
+    [
+     -1.681,
+     0.786,
+     0.376
+    ],
+    [
+     -1.68,
+     0.787,
+     0.636
+    ],
+    [
+     -1.679,
+     0.795,
+     0.834
+    ],
+    [
+     -1.675,
+     0.818,
+     1.101
+    ],
+    [
+     -1.697,
+     0.631,
+     1.236
+    ],
+    [
+     -1.74,
+     0.023,
+     1.365
+    ],
+    [
+     -1.753,
+     -0.633,
+     1.488
+    ],
+    [
+     -1.606,
+     -1.229,
+     1.481
+    ],
+    [
+     -1.122,
+     -1.414,
+     1.241
+    ],
+    [
+     -0.997,
+     -1.021,
+     1.185
+    ],
+    [
+     -1.077,
+     -0.836,
+     1.306
+    ],
+    [
+     -1.222,
+     -0.855,
+     1.479
+    ],
+    [
+     -1.404,
+     -0.923,
+     1.671
+    ],
+    [
+     -1.414,
+     -1.247,
+     1.728
+    ],
+    [
+     -1.426,
+     -0.58,
+     1.195
+    ],
+    [
+     -1.444,
+     0.189,
+     0.67
+    ],
+    [
+     -1.667,
+     1.045,
+     0.336
+    ],
+    [
+     -1.673,
+     1.903,
+     0.61
+    ],
+    [
+     -0.619,
+     2.704,
+     1.365
+    ],
+    [
+     1.01,
+     2.935,
+     1.618
+    ],
+    [
+     2.318,
+     2.237,
+     1.355
+    ],
+    [
+     2.734,
+     1.2,
+     0.991
+    ],
+    [
+     2.467,
+     0.418,
+     0.705
+    ],
+    [
+     1.915,
+     0.102,
+     0.558
+    ],
+    [
+     1.45,
+     0.122,
+     0.536
+    ],
+    [
+     1.152,
+     0.213,
+     0.578
+    ],
+    [
+     0.989,
+     0.376,
+     0.674
+    ],
+    [
+     0.915,
+     0.545,
+     0.786
+    ],
+    [
+     0.893,
+     0.699,
+     0.895
+    ],
+    [
+     0.912,
+     0.831,
+     0.994
+    ],
+    [
+     0.867,
+     1.052,
+     1.081
+    ],
+    [
+     0.993,
+     1.138,
+     1.17
+    ],
+    [
+     1.169,
+     1.182,
+     1.239
+    ],
+    [
+     1.537,
+     1.047,
+     1.239
+    ],
+    [
+     2.061,
+     0.827,
+     1.2
+    ],
+    [
+     2.233,
+     0.531,
+     1.074
+    ],
+    [
+     2.017,
+     0.328,
+     0.935
+    ],
+    [
+     1.692,
+     0.503,
+     0.954
+    ],
+    [
+     1.492,
+     0.642,
+     0.956
+    ],
+    [
+     1.336,
+     0.796,
+     0.967
+    ],
+    [
+     1.21,
+     0.942,
+     0.978
+    ],
+    [
+     1.107,
+     1.092,
+     0.98
+    ],
+    [
+     1.007,
+     1.287,
+     0.848
+    ],
+    [
+     0.986,
+     1.298,
+     0.829
+    ],
+    [
+     0.948,
+     1.261,
+     0.814
+    ],
+    [
+     0.921,
+     1.217,
+     0.804
+    ],
+    [
+     0.914,
+     1.185,
+     0.799
+    ],
+    [
+     0.915,
+     1.174,
+     0.956
+    ]
+   ]
+  },
+  "Drop": {
+   "frames": 57,
+   "seconds": 1.9,
+   "loop": false,
+   "hits": [
+    {
+     "what": "pole and lantern",
+     "bone": "lamp",
+     "tip": "lamp",
+     "frames": [
+      30,
+      33
+     ],
+     "damage": 22,
+     "reach": 2.9,
+     "height": [
+      0.06,
+      2.22
+     ],
+     "from_degrees": 2,
+     "to_degrees": 4
+    }
+   ],
+   "lantern_path": [
+    [
+     0.915,
+     1.174,
+     0.956
+    ],
+    [
+     0.915,
+     1.174,
+     0.82
+    ],
+    [
+     0.915,
+     1.174,
+     0.889
+    ],
+    [
+     0.914,
+     1.173,
+     0.999
+    ],
+    [
+     0.912,
+     1.172,
+     1.147
+    ],
+    [
+     0.906,
+     1.168,
+     1.33
+    ],
+    [
+     0.895,
+     1.159,
+     1.545
+    ],
+    [
+     0.875,
+     1.143,
+     1.784
+    ],
+    [
+     0.845,
+     1.117,
+     2.037
+    ],
+    [
+     0.804,
+     1.081,
+     2.295
+    ],
+    [
+     0.754,
+     1.034,
+     2.545
+    ],
+    [
+     0.699,
+     0.981,
+     2.779
+    ],
+    [
+     0.641,
+     0.924,
+     2.994
+    ],
+    [
+     0.579,
+     0.862,
+     3.187
+    ],
+    [
+     0.509,
+     0.786,
+     3.359
+    ],
+    [
+     0.426,
+     0.692,
+     3.498
+    ],
+    [
+     0.329,
+     0.571,
+     3.593
+    ],
+    [
+     0.218,
+     0.424,
+     3.634
+    ],
+    [
+     0.125,
+     0.269,
+     3.622
+    ],
+    [
+     0.197,
+     0.046,
+     3.436
+    ],
+    [
+     0.253,
+     -0.206,
+     3.375
+    ],
+    [
+     0.298,
+     -0.486,
+     3.284
+    ],
+    [
+     0.303,
+     -0.734,
+     3.149
+    ],
+    [
+     0.287,
+     -0.865,
+     2.968
+    ],
+    [
+     0.3,
+     -0.891,
+     2.807
+    ],
+    [
+     0.362,
+     -0.905,
+     2.583
+    ],
+    [
+     0.353,
+     -1.001,
+     2.598
+    ],
+    [
+     0.286,
+     -0.753,
+     3.13
+    ],
+    [
+     0.182,
+     0.497,
+     3.512
+    ],
+    [
+     0.098,
+     1.733,
+     3.217
+    ],
+    [
+     0.068,
+     2.542,
+     2.223
+    ],
+    [
+     0.088,
+     2.8,
+     1.107
+    ],
+    [
+     0.122,
+     2.585,
+     0.091
+    ],
+    [
+     0.14,
+     1.969,
+     0.057
+    ],
+    [
+     0.108,
+     1.625,
+     0.52
+    ],
+    [
+     0.088,
+     1.878,
+     0.802
+    ],
+    [
+     0.085,
+     2.271,
+     0.778
+    ],
+    [
+     0.114,
+     2.311,
+     0.283
+    ],
+    [
+     0.127,
+     1.956,
+     0.068
+    ],
+    [
+     0.117,
+     1.722,
+     0.316
+    ],
+    [
+     0.11,
+     1.643,
+     0.483
+    ],
+    [
+     0.097,
+     1.661,
+     0.646
+    ],
+    [
+     0.085,
+     1.732,
+     0.77
+    ],
+    [
+     0.078,
+     1.827,
+     0.839
+    ],
+    [
+     0.062,
+     1.941,
+     0.995
+    ],
+    [
+     0.092,
+     2.074,
+     0.908
+    ],
+    [
+     0.183,
+     2.118,
+     0.751
+    ],
+    [
+     0.372,
+     2.001,
+     0.594
+    ],
+    [
+     0.609,
+     1.763,
+     0.548
+    ],
+    [
+     0.811,
+     1.516,
+     0.615
+    ],
+    [
+     0.908,
+     1.363,
+     0.869
+    ],
+    [
+     0.973,
+     1.263,
+     0.94
+    ],
+    [
+     1.073,
+     1.16,
+     0.84
+    ],
+    [
+     1.072,
+     1.147,
+     0.844
+    ],
+    [
+     1.036,
+     1.151,
+     0.829
+    ],
+    [
+     0.981,
+     1.158,
+     0.81
+    ],
+    [
+     0.934,
+     1.167,
+     0.8
+    ],
+    [
+     0.915,
+     1.174,
+     0.956
+    ]
+   ]
+  },
+  "Prod": {
+   "frames": 32,
+   "seconds": 1.067,
+   "loop": false,
+   "hits": [
+    {
+     "what": "foot of the pole",
+     "bone": "pole",
+     "tip": "foot",
+     "frames": [
+      13,
+      16
+     ],
+     "damage": 8,
+     "reach": 1.82,
+     "height": [
+      0.99,
+      1.04
+     ],
+     "from_degrees": 7,
+     "to_degrees": 4
+    }
+   ]
+  },
+  "Shut": {
+   "frames": 62,
+   "seconds": 2.067,
+   "loop": false,
+   "hits": [
+    {
+     "what": "the arcs in the air, one every 6 frames from here on",
+     "bone": null,
+     "frames": [
+      36,
+      36
+     ],
+     "damage": 14
+    }
+   ]
+  },
+  "Ward": {
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": false,
+   "note": "The answer to a blow from above (D48): the points of the crown go up at frame 2 and are highest from 6 to 9."
+  },
+  "Hit": {
+   "frames": 15,
+   "seconds": 0.5,
+   "loop": false
+  },
+  "Reel": {
+   "frames": 20,
+   "seconds": 0.667,
+   "loop": false,
+   "note": "Everything goes through from frame 4 on. Then Open for as long as he is open, and Rally."
+  },
+  "Open": {
+   "frames": 44,
+   "seconds": 1.467,
+   "loop": true
+  },
+  "Rally": {
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": false
+  },
+  "Part": {
+   "frames": 72,
+   "seconds": 2.4,
+   "loop": false,
+   "change": 30,
+   "note": "At frame 30 the pole snaps: LK_Pole off, LK_Hooks on. The lantern drops to his belt by 44."
+  },
+  "HooksIdle": {
+   "frames": 48,
+   "seconds": 1.6,
+   "loop": true
+  },
+  "Run": {
+   "frames": 18,
+   "seconds": 0.6,
+   "loop": true,
+   "metres_per_second": 6.5
+  },
+  "HooksWalk": {
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": true,
+   "metres_per_second": 2.4
+  },
+  "HooksTurnR": {
+   "frames": 16,
+   "seconds": 0.533,
+   "loop": true,
+   "degrees_per_second": 200
+  },
+  "HooksTurnL": {
+   "frames": 16,
+   "seconds": 0.533,
+   "loop": true,
+   "degrees_per_second": -200
+  },
+  "Both": {
+   "frames": 56,
+   "seconds": 1.867,
+   "loop": false,
+   "note": "The hooks leave his hands at frame 28. In the clip they stay in his fists: from 28 to 44 the game itself moves the bones hook_r and hook_l, after the animation, out to the two of you and back.",
+   "hits": [
+    {
+     "what": "both hooks",
+     "bone": "hook_r, hook_l",
+     "tip": "hook",
+     "frames": [
+      28,
+      32
+     ],
+     "damage": 20,
+     "reach": 6.0,
+     "height": [
+      1.15,
+      1.51
+     ],
+     "from_degrees": 24,
+     "to_degrees": -40
+    }
+   ]
+  },
+  "Strung": {
+   "frames": 40,
+   "seconds": 1.333,
+   "loop": true,
+   "note": "After Both, when both of you parried: he hangs between the two tight chains. Blend in over 5 frames; HooksRally ends it."
+  },
+  "Dance": {
+   "frames": 76,
+   "seconds": 2.533,
+   "loop": false,
+   "hits": [
+    {
+     "what": "right hook",
+     "bone": "hook_r",
+     "tip": "hook",
+     "frames": [
+      14,
+      18
+     ],
+     "damage": 12,
+     "reach": 1.12,
+     "height": [
+      0.92,
+      1.84
+     ],
+     "from_degrees": 37,
+     "to_degrees": -39
+    },
+    {
+     "what": "left hook",
+     "bone": "hook_l",
+     "tip": "hook",
+     "frames": [
+      25,
+      29
+     ],
+     "damage": 12,
+     "reach": 1.12,
+     "height": [
+      0.92,
+      1.84
+     ],
+     "from_degrees": -37,
+     "to_degrees": 39
+    },
+    {
+     "what": "both hooks",
+     "bone": "hook_r, hook_l",
+     "tip": "hook",
+     "frames": [
+      48,
+      52
+     ],
+     "damage": 20,
+     "reach": 1.2,
+     "height": [
+      0.77,
+      2.16
+     ],
+     "from_degrees": 26,
+     "to_degrees": -10
+    }
+   ]
+  },
+  "Snatch": {
+   "frames": 43,
+   "seconds": 1.433,
+   "loop": false,
+   "hits": [
+    {
+     "what": "the chain in loops on the floor",
+     "bone": null,
+     "frames": [
+      18,
+      22
+     ],
+     "damage": 10,
+     "reach": 2.3,
+     "height": 0.35
+    }
+   ]
+  },
+  "Bind": {
+   "frames": 60,
+   "seconds": 2.0,
+   "loop": false,
+   "hits": [
+    {
+     "what": "the chain lands and ties you",
+     "bone": "hook_r",
+     "tip": "hook",
+     "frames": [
+      42,
+      45
+     ],
+     "damage": 0,
+     "reach": 19.0,
+     "height": [
+      1.13,
+      1.61
+     ],
+     "from_degrees": 11,
+     "to_degrees": 4
+    }
+   ]
+  },
+  "Hop": {
+   "frames": 34,
+   "seconds": 1.133,
+   "loop": false
+  },
+  "Trip": {
+   "frames": 26,
+   "seconds": 0.867,
+   "loop": false,
+   "note": "Everything goes through from frame 11 on. Then TripOpen for as long as he is open, and TripEnd."
+  },
+  "TripOpen": {
+   "frames": 44,
+   "seconds": 1.467,
+   "loop": true
+  },
+  "TripEnd": {
+   "frames": 26,
+   "seconds": 0.867,
+   "loop": false
+  },
+  "HooksHit": {
+   "frames": 15,
+   "seconds": 0.5,
+   "loop": false
+  },
+  "HooksReel": {
+   "frames": 20,
+   "seconds": 0.667,
+   "loop": false,
+   "note": "Everything goes through from frame 4 on. Then HooksOpen for as long as he is open, and HooksRally."
+  },
+  "HooksOpen": {
+   "frames": 44,
+   "seconds": 1.467,
+   "loop": true
+  },
+  "HooksRally": {
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": false
+  },
+  "Rise": {
+   "frames": 92,
+   "seconds": 3.067,
+   "loop": false,
+   "change": 60,
+   "note": "He lets the hooks fall at frame 13 (LK_Hooks off; let two loose ones drop). He takes the lantern from his belt and hangs it into the crown. At frame 60 LK_FightShreds comes on."
+  },
+  "CrownIdle": {
+   "frames": 90,
+   "seconds": 3.0,
+   "loop": true
+  },
+  "CrownMove": {
+   "frames": 60,
+   "seconds": 2.0,
+   "loop": true,
+   "metres_per_second": 3.0
+  },
+  "BeamStart": {
+   "frames": 36,
+   "seconds": 1.2,
+   "loop": false
+  },
+  "Beam": {
+   "frames": 60,
+   "seconds": 2.0,
+   "loop": true,
+   "hits": [
+    {
+     "what": "the two beams, turned by the game",
+     "bone": "lamp",
+     "tip": "lamp",
+     "frames": [
+      0,
+      60
+     ],
+     "damage": 14,
+     "reach": 19.0,
+     "height": [
+      2.51,
+      2.75
+     ],
+     "from_degrees": 176,
+     "to_degrees": 176
+    }
+   ]
+  },
+  "BeamEnd": {
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": false
+  },
+  "LightLamp": {
+   "frames": 51,
+   "seconds": 1.7,
+   "loop": false,
+   "note": "The bow is the one from Greet.",
+   "hits": [
+    {
+     "what": "the lamp goes up from his left hand",
+     "bone": "hand_l",
+     "tip": null,
+     "frames": [
+      34,
+      36
+     ],
+     "damage": 0,
+     "reach": 12.0
+    }
+   ]
+  },
+  "Grasp": {
+   "frames": 123,
+   "seconds": 4.1,
+   "loop": false,
+   "hits": [
+    {
+     "what": "the pull",
+     "bone": "hand_r, hand_l",
+     "tip": null,
+     "frames": [
+      27,
+      93
+     ],
+     "damage": 4,
+     "reach": 12.0
+    },
+    {
+     "what": "his hands close",
+     "bone": "hand_r, hand_l",
+     "tip": null,
+     "frames": [
+      93,
+      96
+     ],
+     "damage": 24,
+     "reach": 2.6
+    }
+   ]
+  },
+  "Flail": {
+   "frames": 86,
+   "seconds": 2.867,
+   "loop": false,
+   "hits": [
+    {
+     "what": "lantern, stroke 1",
+     "bone": "lamp",
+     "tip": "lamp",
+     "frames": [
+      16,
+      20
+     ],
+     "damage": 12,
+     "reach": 1.85,
+     "height": [
+      1.29,
+      1.5
+     ],
+     "from_degrees": 57,
+     "to_degrees": -30
+    },
+    {
+     "what": "lantern, stroke 2",
+     "bone": "lamp",
+     "tip": "lamp",
+     "frames": [
+      28,
+      32
+     ],
+     "damage": 12,
+     "reach": 1.88,
+     "height": [
+      1.29,
+      1.5
+     ],
+     "from_degrees": -52,
+     "to_degrees": 37
+    },
+    {
+     "what": "lantern, stroke 3",
+     "bone": "lamp",
+     "tip": "lamp",
+     "frames": [
+      40,
+      44
+     ],
+     "damage": 12,
+     "reach": 1.85,
+     "height": [
+      1.29,
+      1.5
+     ],
+     "from_degrees": 57,
+     "to_degrees": -30
+    },
+    {
+     "what": "lantern, stroke 4",
+     "bone": "lamp",
+     "tip": "lamp",
+     "frames": [
+      52,
+      56
+     ],
+     "damage": 12,
+     "reach": 1.88,
+     "height": [
+      1.29,
+      1.5
+     ],
+     "from_degrees": -52,
+     "to_degrees": 37
+    }
+   ]
+  },
+  "CrownHit": {
+   "frames": 15,
+   "seconds": 0.5,
+   "loop": false
+  },
+  "CrownReel": {
+   "frames": 24,
+   "seconds": 0.8,
+   "loop": false,
+   "note": "Everything goes through from frame 4 on. Then CrownOpen for as long as he is open, and CrownRally."
+  },
+  "CrownOpen": {
+   "frames": 44,
+   "seconds": 1.467,
+   "loop": true
+  },
+  "CrownRally": {
+   "frames": 32,
+   "seconds": 1.067,
+   "loop": false
+  },
+  "Kneel": {
+   "frames": 60,
+   "seconds": 2.0,
+   "loop": false,
+   "note": "Goes on from CrownOpen, after the last piece."
+  },
+  "KneelHold": {
+   "frames": 80,
+   "seconds": 2.667,
+   "loop": true
+  },
+  "LetGo": {
+   "frames": 126,
+   "seconds": 4.2,
+   "loop": false,
+   "note": "The crown leaves his hands at frame 40 and lies on the floor at 84, .64 m in front of him. The light on his breast turns warm there: LK_KindLight on, LK_FightLight off. He stays like the last frame."
+  },
+  "LetGoHold": {
+   "frames": 90,
+   "seconds": 3.0,
+   "loop": true,
+   "note": "After LetGo, for as long as you like: on his knees, breathing, the crown in front of him. LK_KindLight stays on."
+  },
+  "Entrance": {
+   "frames": 150,
+   "seconds": 5.0,
+   "loop": false,
+   "change": 108,
+   "note": "Hat off at 23, it lies on the floor from 64 (leave one of the stage there at the change). LK_Crown is on from 70: it comes out from under his cloak. The change is at 108, in a flash: everything LK_Kind off, everything of the look 'pole' on."
+  }
+ }
+}

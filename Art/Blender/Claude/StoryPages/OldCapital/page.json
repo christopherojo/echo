@@ -1,0 +1,427 @@
+{
+ "paper": "141022",
+ "pages": [
+  {
+   "panels": [
+    {
+     "name": "six",
+     "shape": [
+      [
+       0.0208,
+       0.4926
+      ],
+      [
+       0.2979,
+       0.4815
+      ],
+      [
+       0.3177,
+       0.963
+      ],
+      [
+       0.0208,
+       0.963
+      ]
+     ],
+     "enter": "fade",
+     "seconds": 3.4,
+     "ink": 0.007,
+     "layers": [
+      {
+       "file": "01_six_a.png",
+       "from": [
+        0.02,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "01_six_b.png",
+       "from": [
+        0.03,
+        -0.02,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "01_six_c.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        0.7
+       ]
+      },
+      {
+       "file": "01_six_d.png",
+       "from": [
+        0,
+        -0.08,
+        1.0716
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "01_six_e.png",
+       "from": [
+        0,
+        -0.16,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        1
+       ]
+      }
+     ],
+     "shake": 0.0,
+     "sound": "Reform"
+    },
+    {
+     "name": "capital",
+     "shape": [
+      [
+       0.3021,
+       0.3278
+      ],
+      [
+       0.9792,
+       0.3
+      ],
+      [
+       0.9792,
+       0.963
+      ],
+      [
+       0.3292,
+       0.963
+      ]
+     ],
+     "enter": "ink",
+     "seconds": 3.8,
+     "ink": 0.007,
+     "layers": [
+      {
+       "file": "02_capital_a.png",
+       "from": [
+        0.025,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "02_capital_b.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        0.7
+       ]
+      },
+      {
+       "file": "02_capital_c.png",
+       "from": [
+        -0.035,
+        -0.05,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "02_capital_d.png",
+       "from": [
+        -0.05,
+        -0.06,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      }
+     ],
+     "shake": 0.0,
+     "sound": "Travel"
+    },
+    {
+     "name": "before_you",
+     "shape": [
+      [
+       0.0208,
+       0.037
+      ],
+      [
+       0.2797,
+       0.037
+      ],
+      [
+       0.2974,
+       0.4611
+      ],
+      [
+       0.0208,
+       0.4722
+      ]
+     ],
+     "enter": "up",
+     "seconds": 3.6,
+     "ink": 0.007,
+     "layers": [
+      {
+       "file": "03_before_you_a.png",
+       "from": [
+        0.02,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "03_before_you_b.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        0.85
+       ]
+      },
+      {
+       "file": "03_before_you_c.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "03_before_you_d.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0.1,
+        0.6
+       ]
+      }
+     ],
+     "shake": 0.0,
+     "sound": "Refuge"
+    },
+    {
+     "name": "yourself",
+     "shape": [
+      [
+       0.2911,
+       0.037
+      ],
+      [
+       0.9792,
+       0.037
+      ],
+      [
+       0.9792,
+       0.2796
+      ],
+      [
+       0.3016,
+       0.3074
+      ]
+     ],
+     "enter": "cut",
+     "seconds": 4.0,
+     "ink": 0.007,
+     "layers": [
+      {
+       "file": "04_yourself_a.png",
+       "from": [
+        0.02,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "04_yourself_b.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0.2,
+        0.9
+       ]
+      },
+      {
+       "file": "04_yourself_c.png",
+       "from": [
+        -0.025,
+        0,
+        1.2312
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "04_yourself_d.png",
+       "from": [
+        0.08,
+        -0.2,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        0,
+        1
+       ]
+      }
+     ],
+     "shake": 0.6,
+     "sound": "EchoBreak"
+    }
+   ]
+  }
+ ]
+}

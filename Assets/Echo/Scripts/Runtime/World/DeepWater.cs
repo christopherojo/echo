@@ -51,7 +51,7 @@ namespace Echo.World
                     Falls++;
                     player.CarryTo(_firm.TryGetValue(player, out Vector3 last) ? last : transform.position, _config.DeepDamage);
                 }
-                else if (player.IsGrounded && (_ropeway == null || !_ropeway.Rides(player)) && IsFirm(at))
+                else if (player.IsGrounded && (_ropeway == null || !_ropeway.Rides(player)) && IsFirm(at, _config.FirmReach))
                 {
                     _firm[player] = at;
                 }
@@ -71,12 +71,13 @@ namespace Echo.World
             }
         }
 
-        bool IsFirm(Vector3 at)
+        /// <summary>There is ground on all sides of it, and none of it moves.</summary>
+        internal static bool IsFirm(Vector3 at, float reach)
         {
             for (int i = 0; i < 4; i++)
             {
-                Vector3 aside = Quaternion.Euler(0f, i * 90f + 45f, 0f) * Vector3.forward * _config.FirmReach;
-                if (!Physics.Raycast(at + aside + Vector3.up * 0.6f, Vector3.down, 1.1f, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+                Vector3 aside = Quaternion.Euler(0f, i * 90f + 45f, 0f) * Vector3.forward * reach;
+                if (!Physics.Raycast(at + aside + Vector3.up * 0.6f, Vector3.down, out RaycastHit hit, 1.1f, Physics.AllLayers, QueryTriggerInteraction.Ignore) || hit.rigidbody != null)
                 {
                     return false;
                 }

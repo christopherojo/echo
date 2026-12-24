@@ -5,6 +5,7 @@ using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
 using Echo.Training;
+using Echo.UI;
 using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -26,6 +27,13 @@ namespace Echo.Tests.PlayMode
             base.Setup();
             InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        }
+
+        public override void TearDown()
+        {
+            StageTravel.Abandon();
+            PartyHandoff.Clear();
+            base.TearDown();
         }
 
         [UnityTest]
@@ -77,7 +85,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator EndOfBuildExit_ShowsSummaryPanelWithoutBlockingMovement()
+        public IEnumerator TheWayOut_ComparesTheStage_AndNothingHappensToThemMeanwhile()
         {
             _keyboard = InputSystem.AddDevice<Keyboard>();
             yield return SceneManager.LoadSceneAsync(SceneNames.SaltPans, LoadSceneMode.Single);
@@ -85,15 +93,23 @@ namespace Echo.Tests.PlayMode
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             StageExit exit = Object.FindAnyObjectByType<StageExit>();
             Assert.That(exit, Is.Not.Null);
-            Assume.That(exit.NextScene, Is.Empty);
 
             PlayerController p1 = _manager.Players[0];
-            p1.PlaceAt(exit.transform.position);
-            yield return new WaitForSeconds(0.2f);
+            p1.ReceiveHit(new IncomingHit(15f, Vector3.back, 0f));
+            p1.PlaceAt(exit.transform.position + Vector3.up * 6f);
+            StageSummaryPanel panel = null;
+            for (float end = Time.realtimeSinceStartup + 10f; Time.realtimeSinceStartup < end && (panel == null || !panel.Settled);)
+            {
+                panel = Object.FindAnyObjectByType<StageSummaryPanel>();
+                yield return null;
+            }
 
-            Assert.That(exit.ShowingSummary, Is.True, "End-of-build exit should show the stage summary.");
-            Assert.That(exit.Message, Is.Not.Empty, "End text remains intact.");
-            Assert.That(GamePause.IsPaused, Is.False, "Summary must remain non-blocking.");
+            Assert.That(panel, Is.Not.Null, "What they did is shown on the way.");
+            Assert.That(panel.Sides, Is.EqualTo(1));
+            Assert.That(panel.Counted(1, 0), Is.EqualTo(15), "Damage taken.");
+            Assert.That(GamePause.IsPaused, Is.False);
+            Assert.That(Time.timeScale, Is.EqualTo(0f), "The stage behind stands still.");
+            yield return OnTheWay.GoOn(() => !StageTravel.IsTravelling, 40f, "On", _keyboard);
         }
     }
 }

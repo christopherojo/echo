@@ -37,14 +37,13 @@ namespace Echo.Tests.PlayMode
 
             // On Awakening Plaza / Duel Street, AbilityGuide stays silent so TutorialDirector owns the space.
             yield return new WaitForSeconds(0.2f);
-            Assert.That(guide.Shown, Is.Empty);
+            Assert.That(guide.Shown, Is.Null);
 
             // Step into Orchard Crossing -> prompts Charged Heavy with keyboard binding.
             PlayerController player = _manager.Players[0];
             player.PlaceAt(new Vector3(13f, 0.05f, 154f));
             yield return new WaitForSeconds(0.25f);
-            Assert.That(guide.Shown, Does.Contain("Charged Heavy"));
-            Assert.That(guide.Shown, Does.Contain("K or right click"));
+            Assert.That(guide.Shown, Is.EqualTo(PlayerAbility.ChargedHeavy));
 
             // Hold K until Charge Level 1 is reached, then release -> marks ChargedHeavy learned and clears prompt.
             Press(_keyboard.kKey, queueEventOnly: true);
@@ -61,7 +60,7 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(charged, Is.True, "Should reach Charge Level 1 while holding K. " + diag);
             Assert.That(guide.State.IsLearned(PlayerAbility.ChargedHeavy), Is.True, "Holding and releasing heavy should teach Charged Heavy. " + diag);
-            Assert.That(guide.Shown, Is.Empty, "Prompt should dismiss once the player executes the ability.");
+            Assert.That(guide.Shown, Is.Null, "Prompt should dismiss once the player executes the ability.");
         }
     }
 }

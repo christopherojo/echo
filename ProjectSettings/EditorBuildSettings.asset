@@ -41,5 +41,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Echo/Scenes/Greenwood.unity
     guid: 8607741f753d38f499690c67291f15c7
+  - enabled: 1
+    path: Assets/Echo/Scenes/LostValley.unity
+    guid: f74ec1d8d3c3e2046acd4045b585b0c4
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

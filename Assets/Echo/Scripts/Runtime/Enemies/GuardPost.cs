@@ -93,10 +93,10 @@ namespace Echo.Enemies
             }
         }
 
-        /// <summary>Brings the guards of a post on call, once. They know where the party is.</summary>
+        /// <summary>Brings the guards of a post on call, once. They know where the party is. A post that is switched off has none.</summary>
         public void Call()
         {
-            if (_onCall && !_called && !Cleared && !_dismissedForBoss)
+            if (isActiveAndEnabled && _onCall && !_called && !Cleared && !_dismissedForBoss)
             {
                 _called = true;
                 _arrived = true;

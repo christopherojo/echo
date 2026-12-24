@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
@@ -8,8 +9,8 @@ namespace Echo.World
 {
     /// <summary>
     /// The way out of a stage: once every player stands in it, the party travels on (<see cref="StageTravel"/>). While
-    /// someone is missing it says who, and while the shard is still behind them it stays shut. With no next scene it is the
-    /// end of this build, and only says so.
+    /// someone is missing it shows their mask and where they are, and while the shard is still behind them it stays shut and
+    /// shows that. With no next scene it is the end of the journey so far, and leads back to the title screen.
     /// </summary>
     public sealed class StageExit : MonoBehaviour
     {
@@ -19,30 +20,25 @@ namespace Echo.World
         [Tooltip("Footprint: x min, z min, width, depth.")]
         [SerializeField] Rect _area;
 
-        [Tooltip("Scene to travel to. Empty: the end of this build.")]
+        [Tooltip("Scene to travel to. Empty: the end of the journey so far.")]
         [SerializeField] string _nextScene = "";
-
-        [SerializeField] Caption _message;
-        [SerializeField] string _endText = "";
-
-        const string ShardText = "The crown shard is still in the mill.";
 
         [Tooltip("Where the party earns the shard it carries on. Shut until they have it (optional).")]
         [SerializeField] Echo.Bosses.MillHareArena _arena;
 
         readonly List<Traveller> _party = new List<Traveller>();
         StageGate _gate;
-        GameObject _endSummary;
+        GlyphSign _sign;
 
         public StageGate Gate => _gate;
         public string NextScene { get => _nextScene; set => _nextScene = value; }
-        public string Message => _message != null ? _message.Shown : "";
-        public bool ShowingSummary => _endSummary != null && _endSummary.activeSelf;
+
+        /// <summary>The picture that stands at the top of the screen, or null: a missing player's mask or the shard.</summary>
+        public Sprite Sign => _sign != null ? _sign.Shown : null;
 
         void Awake()
         {
             _gate = new StageGate(_area, _config != null ? _config.GatherTime : 0f);
-            Say("");
         }
 
         void Update()
@@ -58,27 +54,21 @@ namespace Echo.World
                 _party.Add(new Traveller(player.transform.position, !player.IsDead, player.InputSource.Devices.Count > 0));
             }
 
-            if (_nextScene.Length == 0)
-            {
-                bool here = AnyoneHere();
-                Say(here ? _endText : "");
-                ShowEndSummary(here);
-                return;
-            }
-
             // The mill's north gate already stands in the way. This holds even if someone gets past it.
             if (_arena != null && _arena.ShardsTaken == 0)
             {
-                Say(AnyoneHere() ? ShardText : "");
+                Point(AnyoneHere(), EchoGlyphs.Load().Shard, InkUi.Gold, _arena.transform.position);
                 return;
             }
 
             bool leave = _gate.Tick(_party, Time.deltaTime);
-            Say(_gate.Phase == GatePhase.Waiting ? $"Waiting for Player {_gate.Missing[0] + 1}" : "");
+            bool waiting = _gate.Phase == GatePhase.Waiting;
+            PlayerController missing = waiting ? _joinManager.Players[_gate.Missing[0]] : null;
+            Point(waiting, EchoGlyphs.Load().Guard, waiting ? missing.Color : Color.white, waiting ? missing.transform.position : Vector3.zero);
             if (leave)
             {
                 int shards = (PartyHandoff.Current?.Shards ?? 0) + (_arena != null ? _arena.ShardsTaken : 0);
-                StageTravel.Begin(_config, _joinManager, _nextScene, shards, Failed);
+                StageTravel.Begin(_config, _joinManager, _nextScene.Length > 0 ? _nextScene : SceneNames.MainMenu, shards, Failed);
             }
         }
 
@@ -101,40 +91,21 @@ namespace Echo.World
             Debug.LogError($"[Echo] {_nextScene} could not be loaded; staying here.");
         }
 
-        void Say(string text)
-        {
-            if (_message != null && text != _message.Shown)
-            {
-                _message.Show(text);
-            }
-        }
-
-        void ShowEndSummary(bool show)
+        /// <summary>Shows a picture with an arrow from here to where it is, or nothing.</summary>
+        void Point(bool show, Sprite picture, Color color, Vector3 where)
         {
             if (!show)
             {
-                if (_endSummary != null)
-                {
-                    Destroy(_endSummary);
-                    _endSummary = null;
-                }
-
+                _sign?.Hide();
                 return;
             }
 
-            if (_endSummary != null || _joinManager == null || _joinManager.Stats == null)
+            if (_sign == null)
             {
-                return;
+                _sign = GlyphSign.Create(transform, "Exit Sign", 170f);
             }
 
-            _endSummary = new GameObject("End Summary Canvas");
-            var canvas = _endSummary.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 90;
-            var scaler = _endSummary.AddComponent<UnityEngine.UI.CanvasScaler>();
-            scaler.uiScaleMode = UnityEngine.UI.CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            StageSummaryPanel.Build(_endSummary.transform, _joinManager.Stats.Snapshot(_joinManager.PartyConfig));
+            _sign.Show(picture, color, GlyphSign.Angle(Camera.main, transform.position, where));
         }
     }
 }

@@ -1,0 +1,14 @@
+{
+  "MI_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "MI_glow": {
+    "kind": "glow",
+    "color": "#e9dcff",
+    "strength": 2.0,
+    "alpha": 1.0
+  }
+}

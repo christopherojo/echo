@@ -31,6 +31,15 @@ namespace Echo.Session
             Time.timeScale = 1f;
         }
 
+        /// <summary>
+        /// The stage they are leaving stands still behind the pages between two stages, however long those are read. Not a
+        /// pause: nothing says so, and nobody can end it.
+        /// </summary>
+        public static void HoldStage(bool held)
+        {
+            Time.timeScale = held || IsPaused ? 0f : 1f;
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetOnPlay()
         {

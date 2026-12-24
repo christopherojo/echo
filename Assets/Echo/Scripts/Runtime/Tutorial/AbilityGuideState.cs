@@ -16,17 +16,19 @@ namespace Echo.Tutorial
 
     /// <summary>
     /// Engine-independent state machine for progressive ability onboarding (Issue 15). Tracks which abilities players
-    /// have already demonstrated this session, selects the right next prompt for the current stage and location, and
-    /// formats device-aware prompts for keyboard, controller, or mixed local co-op.
+    /// have already demonstrated this session and which it has shown them, and selects the right next one for the current
+    /// stage and location. Each is shown once, briefly; what somebody has done already is never shown.
     /// </summary>
     public sealed class AbilityGuideState
     {
-        public const float DefaultDisplayDuration = 10f;
+        public const float DefaultDisplayDuration = 5f;
         public const float DefaultCooldownDuration = 4f;
 
         static readonly HashSet<PlayerAbility> SessionLearned = new HashSet<PlayerAbility>();
+        static readonly HashSet<PlayerAbility> SessionShown = new HashSet<PlayerAbility>();
 
         readonly HashSet<PlayerAbility> _learned;
+        readonly HashSet<PlayerAbility> _shown;
         readonly float _displayDuration;
         readonly float _cooldownDuration;
         PlayerAbility? _active;
@@ -36,6 +38,7 @@ namespace Echo.Tutorial
         public AbilityGuideState(bool shareSession = true, float displayDuration = DefaultDisplayDuration, float cooldownDuration = DefaultCooldownDuration)
         {
             _learned = shareSession ? SessionLearned : new HashSet<PlayerAbility>();
+            _shown = shareSession ? SessionShown : new HashSet<PlayerAbility>();
             _displayDuration = Mathf.Max(0.5f, displayDuration);
             _cooldownDuration = Mathf.Max(0f, cooldownDuration);
         }
@@ -44,11 +47,15 @@ namespace Echo.Tutorial
         public static void ResetSession()
         {
             SessionLearned.Clear();
+            SessionShown.Clear();
         }
 
         public PlayerAbility? Active => _active;
 
         public bool IsLearned(PlayerAbility ability) => _learned.Contains(ability);
+
+        /// <summary>Done by somebody, or shown before: either way, no more to say about it.</summary>
+        public bool IsSettled(PlayerAbility ability) => _learned.Contains(ability) || _shown.Contains(ability);
 
         /// <summary>Marks <paramref name="ability"/> as learned. Returns true the first time it is demonstrated.</summary>
         public bool MarkLearned(PlayerAbility ability)
@@ -75,6 +82,7 @@ namespace Echo.Tutorial
                 _shownTime += deltaTime;
                 if (_learned.Contains(_active.Value) || _shownTime >= _displayDuration)
                 {
+                    _shown.Add(_active.Value);
                     _active = null;
                     _shownTime = 0f;
                     _cooldown = _cooldownDuration;
@@ -109,24 +117,24 @@ namespace Echo.Tutorial
                     return null;
                 }
 
-                if (!IsLearned(PlayerAbility.ChargedHeavy))
+                if (!IsSettled(PlayerAbility.ChargedHeavy))
                 {
                     return PlayerAbility.ChargedHeavy;
                 }
 
-                if (!IsLearned(PlayerAbility.DashSlash))
+                if (!IsSettled(PlayerAbility.DashSlash))
                 {
                     return PlayerAbility.DashSlash;
                 }
 
                 if (leadZ >= 184f)
                 {
-                    if (!IsLearned(PlayerAbility.RollingLunge))
+                    if (!IsSettled(PlayerAbility.RollingLunge))
                     {
                         return PlayerAbility.RollingLunge;
                     }
 
-                    if (hasEchoCharge && !IsLearned(PlayerAbility.PlantedEcho))
+                    if (hasEchoCharge && !IsSettled(PlayerAbility.PlantedEcho))
                     {
                         return PlayerAbility.PlantedEcho;
                     }
@@ -137,44 +145,44 @@ namespace Echo.Tutorial
 
             if (sceneName == "WarFront")
             {
-                if (leadZ >= 340f && leadZ < 358f && !IsLearned(PlayerAbility.PlantedEcho))
+                if (leadZ >= 340f && leadZ < 358f && !IsSettled(PlayerAbility.PlantedEcho))
                 {
                     return PlayerAbility.PlantedEcho;
                 }
 
-                if (leadZ >= 357f && !IsLearned(PlayerAbility.ChargedHeavy))
+                if (leadZ >= 357f && !IsSettled(PlayerAbility.ChargedHeavy))
                 {
                     return PlayerAbility.ChargedHeavy;
                 }
 
-                if (!IsLearned(PlayerAbility.AerialSlash))
+                if (!IsSettled(PlayerAbility.AerialSlash))
                 {
                     return PlayerAbility.AerialSlash;
                 }
 
-                if (!IsLearned(PlayerAbility.PlungingSmash))
+                if (!IsSettled(PlayerAbility.PlungingSmash))
                 {
                     return PlayerAbility.PlungingSmash;
                 }
 
-                if (hasEchoCharge && !IsLearned(PlayerAbility.PlantedEcho))
+                if (hasEchoCharge && !IsSettled(PlayerAbility.PlantedEcho))
                 {
                     return PlayerAbility.PlantedEcho;
                 }
 
-                return FirstUnlearned();
+                return FirstUnsettled();
             }
 
             if (sceneName == "TideLock")
             {
-                return !IsLearned(PlayerAbility.PlantedEcho) ? PlayerAbility.PlantedEcho : (PlayerAbility?)null;
+                return !IsSettled(PlayerAbility.PlantedEcho) ? PlayerAbility.PlantedEcho : (PlayerAbility?)null;
             }
 
-            // Later stages or Training/Arena opened directly: gently introduce any remaining unlearned moves.
-            return FirstUnlearned();
+            // Later stages or Training/Arena opened directly: gently introduce any moves not yet done or shown.
+            return FirstUnsettled();
         }
 
-        PlayerAbility? FirstUnlearned()
+        PlayerAbility? FirstUnsettled()
         {
             PlayerAbility[] order =
             {
@@ -188,52 +196,13 @@ namespace Echo.Tutorial
 
             for (int i = 0; i < order.Length; i++)
             {
-                if (!IsLearned(order[i]))
+                if (!IsSettled(order[i]))
                 {
                     return order[i];
                 }
             }
 
             return null;
-        }
-
-        public static string DisplayName(PlayerAbility ability)
-        {
-            switch (ability)
-            {
-                case PlayerAbility.ChargedHeavy: return "Charged Heavy!";
-                case PlayerAbility.DashSlash: return "Dash Slash!";
-                case PlayerAbility.RollingLunge: return "Rolling Lunge!";
-                case PlayerAbility.AerialSlash: return "Aerial Slash!";
-                case PlayerAbility.PlungingSmash: return "Plunging Smash!";
-                case PlayerAbility.PlantedEcho: return "Echo Planted!";
-                default: return "";
-            }
-        }
-
-        /// <summary>Formats a concise device-aware prompt matching TutorialDirector's key naming conventions.</summary>
-        public static string FormatPrompt(PlayerAbility ability, bool anyKeyboard, bool anyGamepad)
-        {
-            string Key(string kb, string pad) =>
-                anyKeyboard && anyGamepad ? $"{kb} / {pad}" : anyGamepad ? pad : kb;
-
-            switch (ability)
-            {
-                case PlayerAbility.ChargedHeavy:
-                    return $"Hold {Key("K or right click", "Y")} — release on the flash for Charged Heavy (breaks shields & interrupts)";
-                case PlayerAbility.DashSlash:
-                    return $"{Key("Shift + J", "LT + X")} — Dash Slash closes distance out of a roll and chains into combo";
-                case PlayerAbility.RollingLunge:
-                    return $"{Key("Shift + K", "LT + Y")} — Rolling Lunge thrusts far out of a roll";
-                case PlayerAbility.AerialSlash:
-                    return $"{Key("Space + J", "A + X")} — Aerial Slash hangs briefly in midair";
-                case PlayerAbility.PlungingSmash:
-                    return $"{Key("Space + K", "A + Y")} — Plunging Smash dives and slams the ground";
-                case PlayerAbility.PlantedEcho:
-                    return $"{Key("E", "RB")} — press, then act for 2s to replay an Echo (parries & finishers earn charges)";
-                default:
-                    return "";
-            }
         }
     }
 }

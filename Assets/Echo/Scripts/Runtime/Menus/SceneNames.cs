@@ -33,6 +33,9 @@ namespace Echo.Menus
         /// <summary>Fenlight, the lantern town in its lagoon, up to the Lantern Heron's court; Ashforge's arch leads there.</summary>
         public const string Fenlight = "Fenlight";
 
+        /// <summary>The Lost Valley, whose last morning can't end: three homes, the bridge, the two Hounds; Fenlight's arch leads there.</summary>
+        public const string LostValley = "LostValley";
+
         /// <summary>Greenwood (D60, D61), from the ridge to the Root Hall. Only the level selector leads there so far.</summary>
         public const string Greenwood = "Greenwood";
     }

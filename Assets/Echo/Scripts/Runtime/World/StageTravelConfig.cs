@@ -12,8 +12,14 @@ namespace Echo.World
         [Tooltip("Fade out of the old stage (s).")]
         [Min(0f)] public float FadeTime = 0.35f;
 
-        [Tooltip("How long the picture stays unless skipped (s). Loading can hold it longer.")]
-        [Min(0f)] public float CardTime = 2.6f;
+        [Tooltip("The party runs on the picture's road for so long (s), easing to a stop.")]
+        [Min(0.1f)] public float CardTime = 2.6f;
+
+        [Tooltip("What each of them did comes over the picture after so long (s), while they still run.")]
+        [Min(0f)] public float CompareAfter = 1.1f;
+
+        [Tooltip("After the last one is ready, so long until it goes on (s): long enough to see, and to take it back.")]
+        [Min(0f)] public float ReadyBeat = 0.45f;
 
         [Tooltip("The picture fades to the new stage in this time (s), while the party runs in.")]
         [Min(0f)] public float RevealTime = 0.45f;
@@ -25,15 +31,44 @@ namespace Echo.World
         [Tooltip("The road from above. Without it the card is plain dark.")]
         public Texture2D Picture;
 
-        public string Title = "The First War Front";
-
-        [Tooltip("Silhouette frames of a run, one loop. Without them the picture stays still.")]
+        [Tooltip("Frames of the guard running, one loop. Without them the picture stays still.")]
         public Texture2D[] Runner = new Texture2D[0];
 
         [Min(1f)] public float RunnerFrameRate = 16f;
 
+        [Tooltip("Frames of the guard standing, one loop. Without them the runner just stops.")]
+        public Texture2D[] Standing = new Texture2D[0];
+
+        [Min(1f)] public float StandingFrameRate = 6f;
+
+        [Tooltip("They never run further than this, however long the road is (shares of the picture): further is faster, and they are not in a hurry.")]
+        [Min(0f)] public float RunDistance = 0.325f;
+
+        [Tooltip("From one runner to the next, along the road.")]
+        [Min(0f)] public float RunnerGap = 0.034f;
+
         [Tooltip("Where the runners go, in the picture (0-1 from the bottom left), and how tall they are there (share of the picture's height).")]
         public Vector3[] Path = new Vector3[0];
+
+        /// <summary>Where runner <paramref name="place"/> of <paramref name="count"/> is after so many seconds: a short run that eases to a stop.</summary>
+        public Vector3 RunAt(float seconds, int place, int count)
+        {
+            float whole = 0f;
+            for (int i = 1; i < Path.Length; i++)
+            {
+                whole += Vector2.Distance(Path[i - 1], Path[i]);
+            }
+
+            if (whole <= 0f)
+            {
+                return At(0f);
+            }
+
+            float party = RunnerGap * (count - 1);
+            float eased = Mathf.Sin(Mathf.Clamp01(seconds / CardTime) * Mathf.PI * 0.5f);
+            float gone = Mathf.Max(0f, Mathf.Min(whole, RunDistance) - party) * eased;
+            return At((RunnerGap * (count - 1 - place) + gone) / whole);
+        }
 
         /// <summary>Position and size at <paramref name="t"/> (0-1) of the way along the path, by distance.</summary>
         public Vector3 At(float t)

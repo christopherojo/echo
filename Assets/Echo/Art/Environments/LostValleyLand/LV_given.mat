@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: LV_given
+  m_Shader: {fileID: 4800000, guid: 6162832196c182a45b568c41d5246259, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords:
+  - _HAZE_ON
+  - _USESHADE_ON
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Cull: 2
+    - _Gloom: 1
+    - _Haze: 1
+    - _OutlineWidth: 0.008
+    - _RimStrength: 0.08
+    - _ShadowTint: 0.66
+    - _Tangled: 0
+    - _Threshold: 0.18
+    - _UseShade: 1
+    m_Colors:
+    - _Albedo: {r: 1, g: 1, b: 1, a: 1}
+    - _FlashColor: {r: 1, g: 1, b: 1, a: 0}
+    - _OpenA: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenB: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenCracks: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenLight: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenShare: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenTurnA: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenTurnB: {r: 0, g: 0, b: 0, a: 0}
+    - _OutlineColor: {r: 0.13, g: 0.09, b: 0.13, a: 1}
+    - _RimColor: {r: 0.88, g: 0.84, b: 1, a: 1}
+    - _RingA: {r: 0, g: 0, b: 0, a: 0}
+    - _RingB: {r: 0, g: 0, b: 0, a: 0}
+    - _RingLight: {r: 0, g: 0, b: 0, a: 0}
+    - _RingShare: {r: 0, g: 0, b: 0, a: 0}
+    - _ShadowHue: {r: 0.92, g: 0.82, b: 1.16, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

@@ -51,7 +51,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void SummaryPanel_BuildsSideBySideComparisonIncludingGoldenHaresSlot()
+        public void SummaryPanel_CountsUpBothSides_WithoutAWord()
         {
             var stats = new StageStats();
             stats.MarkJoined(0);
@@ -62,17 +62,20 @@ namespace Echo.Tests.EditMode
             var canvas = new GameObject("TestCanvas", typeof(RectTransform));
             try
             {
-                RectTransform panel = StageSummaryPanel.Build(canvas.transform, stats.Snapshot());
+                StageSummaryPanel panel = StageSummaryPanel.Build(canvas.transform, stats.Snapshot(), null);
                 Assert.That(panel, Is.Not.Null);
-                Text[] labels = panel.GetComponentsInChildren<Text>(true);
-                Assert.That(System.Array.Exists(labels, l => l.text == "Player 1"), Is.True);
-                Assert.That(System.Array.Exists(labels, l => l.text == "Player 2"), Is.True);
-                Assert.That(System.Array.Exists(labels, l => l.text == "Damage done"), Is.True);
-                Assert.That(System.Array.Exists(labels, l => l.text == "Damage taken"), Is.True);
-                Assert.That(System.Array.Exists(labels, l => l.text == "Enemies beaten"), Is.True);
-                Assert.That(System.Array.Exists(labels, l => l.text == "Times down"), Is.True);
-                Assert.That(System.Array.Exists(labels, l => l.text == "Partners helped up"), Is.True);
-                Assert.That(System.Array.Exists(labels, l => l.text == "Golden hares"), Is.True);
+                Assert.That(panel.Sides, Is.EqualTo(2));
+                Assert.That(panel.Counted(0, 0), Is.EqualTo(0));
+                for (int i = 0; i < 300 && !panel.Settled; i++)
+                {
+                    panel.Tick(0.02f);
+                }
+
+                Assert.That(panel.Settled, Is.True);
+                Assert.That(panel.Counted(0, 0), Is.EqualTo(60));
+                Assert.That(panel.Counted(0, 1), Is.EqualTo(90));
+                Assert.That(panel.Comparison.Rows[0].Better, Is.EqualTo(1));
+                Assert.That(panel.GetComponentsInChildren<Text>(true), Is.Empty);
             }
             finally
             {

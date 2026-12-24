@@ -93,7 +93,7 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), order, again: again);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-31.6f, 120f, -28f, 126f), "", null, "The skiff is ready. This is the end of the build.");
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-31.6f, 120f, -28f, 126f), Echo.Menus.SceneNames.Greenwood, null);
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Pans Message", 1f, -225f);
             Transform parts = new GameObject("Salt Pans Parts").transform;

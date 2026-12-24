@@ -1,0 +1,64 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 19b0c6380c7c5a74db593d5528c3f2ff, type: 3}
+  m_Name: Snarebloom
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.SnarebloomConfig
+  MaxHealth: 45
+  MoveSpeed: 0
+  TurnSpeed: 0
+  AggroRange: 9
+  DisengageRange: 16
+  MaxAttackers: 1
+  ExtraAttackersTogether: 0
+  AttackSpacing: 0.3
+  AttackTurnGap: 0.5
+  TurnGapTogether: 1
+  StaggerDuration: 0.4
+  ParriedStaggerDuration: 1
+  ParriedHitStop: 0.08
+  KnockbackSpeed: 0
+  HeavyKnockbackMultiplier: 2
+  KnockbackDeceleration: 20
+  KillHeight: -120
+  HopHeight: 0
+  AppearTime: 1
+  TideProof: 1
+  HitLandedStop: 0.05
+  RespawnDelay: 6
+  AerialBonusDamage: 1
+  AerialKnocksDown: 0
+  FlankDashBonus: 1
+  DashInterruptsTelegraph: 0
+  LungePierceBonus: 1
+  LungeBreaksGuard: 0
+  ChargedArmorBreak: 0
+  ChargedBonusDamage: 1
+  OpenSmashBonus: 1
+  EchoCrossfireWindow: 1.2
+  EchoCrossfireMultiplier: 1.5
+  WakeRadius: 0.9
+  TrembleTime: 0.6
+  SnapTime: 0.8
+  GrabRadius: 0.72
+  GrabHeight: 0.5
+  SnapDamage: 5
+  RestTime: 1
+  HoldTime: 5
+  DrainPerSecond: 5
+  DrainInterval: 0.4
+  BlowsToFree: 2
+  FlareEvery: 1.2
+  FlareTime: 0.35
+  FlareShareTogether: 0.5
+  FreedOpenTime: 2.2
+  TiredTime: 2
+  CloseTime: 0.7

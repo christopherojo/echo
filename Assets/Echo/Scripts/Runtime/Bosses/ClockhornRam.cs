@@ -73,7 +73,7 @@ namespace Echo.Bosses
         float _puff;
         bool _rang;
         bool _counted;
-        Vector3 _rangAt;
+        Vector3 _rangAt, _rangWay;
 
         public RamBrain Brain => _brain;
         public RamConfig Config => _config;
@@ -107,6 +107,7 @@ namespace Echo.Bosses
 
             _poser = new ClipPoser(_animator, "Clockhorn Ram");
             _reel = new HitReel(_animator.gameObject, white: 0.35f);
+            PrepareZones();
             _dust = new DustCloud(transform.parent, _debrisMaterial, Snow, SnowShade, 900);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
             _bar.Hide();
@@ -160,6 +161,7 @@ namespace Echo.Bosses
             {
                 _rang = true;
                 _rangAt = at;
+                _rangWay = hit.Direction;
                 return false;
             }
 
@@ -194,7 +196,7 @@ namespace Echo.Bosses
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _rangAt);
                 FloatingText.Spawn(_rangAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
-                ShardBurst.Spawn(_debrisMaterial, _rangAt, Vector3.up + Random.insideUnitSphere * 0.4f, Gold, Color.white, 6, 4f, 0.1f);
+                _zones.Ring(_rangAt, _rangWay);
             }
 
             _rang = _counted = false;
@@ -570,34 +572,27 @@ namespace Echo.Bosses
             }
         }
 
-        BossBodyMarks _marks;
+        // ---- Where a blow counts --------------------------------------------------------------------------------------------
+
+        BossHitZones _zones;
+        BossHitZones.Zone _flankLeft, _flankRight, _horns, _back;
+
+        void PrepareZones()
+        {
+            _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, Violet);
+            _flankLeft = _zones.Weak("flank_l", "body", new Vector3(-0.72f, 2.4f, -0.1f), 1.5f);
+            _flankRight = _zones.Weak("flank_r", "body", new Vector3(0.72f, 2.4f, -0.1f), 1.5f);
+            _horns = _zones.Plate("horns", "head", new Vector3(0f, 3.4f, 2.6f));
+            _back = _zones.Plate("back", "body", new Vector3(0f, 3.2f, 0f));
+        }
 
         void LateUpdate()
         {
-            if (_marks == null)
-            {
-                _marks = BossBodyMarks.Create(transform, _glintMaterial);
-            }
-
-            _marks.BeginFrame();
-            if (_brain != null && _brain.IsThere)
-            {
-                if (_brain.IsOpen)
-                {
-                    bool jammed = _brain.Phase == RamPhase.Jam;
-                    _marks.Show("flank_l", BodyZoneKind.Open, transform.position - transform.right * 1.15f + Vector3.up * 1.5f, 0.62f, emphasized: jammed);
-                    _marks.Show("flank_r", BodyZoneKind.Open, transform.position + transform.right * 1.15f + Vector3.up * 1.5f, 0.62f, emphasized: jammed);
-                }
-                else
-                {
-                    _marks.Show("horns", BodyZoneKind.Shielded, transform.position + transform.forward * 2.1f + Vector3.up * 1.55f, 0.6f);
-                    _marks.Show("back", BodyZoneKind.Shielded, transform.position + Vector3.up * 2.65f, 0.5f);
-                    _marks.Show("flank_l", BodyZoneKind.Open, transform.position - transform.right * 1.15f + Vector3.up * 1.45f, 0.48f);
-                    _marks.Show("flank_r", BodyZoneKind.Open, transform.position + transform.right * 1.15f + Vector3.up * 1.45f, 0.48f);
-                }
-            }
-
-            _marks.EndFrame();
+            bool there = _brain.IsThere, open = there && _brain.IsOpen;
+            _flankLeft.Kind = _flankRight.Kind = there ? BodyZoneKind.Open : (BodyZoneKind?)null;
+            _flankLeft.Wide = _flankRight.Wide = open;
+            _horns.Kind = _back.Kind = there && !open ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
+            _zones.Tick(_health.Fraction, _joinManager.Players);
         }
     }
 }

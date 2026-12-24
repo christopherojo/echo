@@ -1,0 +1,135 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 682173d5d6a811b408105d9d14f7c2e9, type: 3}
+  m_Name: ValleyHounds
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.HoundsConfig
+  MaxHealth: 360
+  PartnerHealth: 300
+  AloneDamage: 1
+  RibsAngle: 52
+  RibsShare: 0.5
+  OpenShare: 1.25
+  StopDamage: 18
+  SteadyTime: 7
+  OpenLimit: 50
+  WakeTime: 7
+  WakeTimeAlone: 13
+  UnwatchedPace: 0.55
+  SetBack: 0.3
+  SetBackMost: 3
+  WakeStrength: 0.42
+  WakeLeast: 0.24
+  WakeLess: 0.06
+  GuardReach: 5
+  NudgeTime: 1.3
+  GuardTime: 0.75
+  RunSpeed: 11
+  WalkSpeed: 2.6
+  SpeedUp: 26
+  RunTurn: 330
+  WalkTurn: 250
+  ProwlFar: 6.4
+  ProwlTime: 1.5
+  ProwlTimeLate: 0.8
+  NipReach: 3.1
+  BodyRadius: 0.42
+  BodyFront: 0.85
+  BodyBack: 0.75
+  BodyHeight: 1
+  HerdFar: 7.6
+  HerdNear: 2.7
+  HerdTime: 4.6
+  HerdFollow: 2.4
+  HerdLane: 0.75
+  HerdDamage: 18
+  HerdKnockback: 9
+  HerdOpen: 1.7
+  CrossFar: 8
+  CrossLeast: 5.4
+  StareTime: 1
+  StareTimeAgain: 0.6
+  AimLock: 0.25
+  CrossLane: 0.78
+  BiteReach: 1.35
+  BiteOther: 0.55
+  BiteDamage: 22
+  BiteKnockback: 10
+  SkidOpen: 1.75
+  VaultFar: 6.2
+  VaultRunUp: 7.4
+  FlatTime: 0.45
+  VaultLead: 0.4
+  VaultNear: 4.6
+  VaultMost: 8.6
+  LandRadius: 1.7
+  LandDamage: 28
+  LandKnockback: 11
+  LandOpen: 1.4
+  FlatOpen: 1.35
+  CreepFrom: 5.6
+  CreepSpeed: 1.8
+  CreepTime: 1.5
+  GrabFrom: 2.7
+  GrabStep: 1.2
+  GrabReach: 2.05
+  GrabAngle: 38
+  GrabDamage: 6
+  GrabOpen: 1.2
+  TugSpeed: 2.3
+  TugTime: 3.2
+  TugEvery: 0.8
+  TugDamage: 4
+  FlingDamage: 14
+  FlingKnockback: 13
+  Shakes: 5
+  ShakenOpen: 1
+  TugHelp: 1.7
+  PounceFar: 3.6
+  PounceRadius: 1.15
+  PounceDamage: 20
+  PounceKnockback: 9
+  PounceOpen: 1.25
+  ReliefTime: 0.6
+  ReliefStare: 0.35
+  ReliefFrom: 5
+  ReelOpen: 2.4
+  StopOpen: 1.3
+  ParryCueTime: 0.45
+  Howls:
+  - 0.68
+  - 0.36
+  FirstTurns:
+  - Night: 1
+    Time: 11
+  - Night: 0
+    Time: 11
+  SecondTurns:
+  - Night: 1
+    Time: 7
+  - Night: 0
+    Time: 7
+  - Night: 1
+    Time: 7
+  - Night: 0
+    Time: 7
+  TurnTime: 1.5
+  ArriveFirst: 0.5
+  ArriveGap: 0.7
+  ArriveAir: 0.9
+  CircleFar: 6.5
+  LieFar: 6.8
+  SkipStep: 6
+  RiseStep: 0.5
+  LieMost: 9
+  LieStill: 1.6
+  HomeSpeed: 7
+  HomeMost: 14

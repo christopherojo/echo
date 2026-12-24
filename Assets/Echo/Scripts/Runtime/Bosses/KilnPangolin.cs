@@ -87,7 +87,7 @@ namespace Echo.Bosses
         float _streamWidth;
         bool _rang;
         bool _counted;
-        Vector3 _rangAt;
+        Vector3 _rangAt, _rangWay;
 
         public PangolinBrain Brain => _brain;
         public PangolinConfig Config => _config;
@@ -117,6 +117,7 @@ namespace Echo.Bosses
 
             _poser = new ClipPoser(_animator, "Kiln Pangolin");
             _reel = new HitReel(_animator.gameObject, white: 0.35f);
+            PrepareZones();
             _dust = new DustCloud(transform.parent, _debrisMaterial, Dust, DustShade, 900);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
             _body = _animator.GetComponentsInChildren<Renderer>(true);
@@ -194,6 +195,7 @@ namespace Echo.Bosses
             {
                 _rang = true;
                 _rangAt = at;
+                _rangWay = hit.Direction;
                 return false;
             }
 
@@ -228,7 +230,7 @@ namespace Echo.Bosses
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _rangAt);
                 FloatingText.Spawn(_rangAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
-                ShardBurst.Spawn(_debrisMaterial, _rangAt, Vector3.up + Random.insideUnitSphere * 0.4f, Gold, Color.white, 6, 4f, 0.1f);
+                _zones.Ring(_rangAt, _rangWay);
             }
 
             _rang = _counted = false;
@@ -617,36 +619,32 @@ namespace Echo.Bosses
             _stream.localScale = new Vector3(_streamWidth, StreamTop / 2f, _streamWidth);
         }
 
-        BossBodyMarks _marks;
+        // ---- Where a blow counts --------------------------------------------------------------------------------------------
+
+        BossHitZones _zones;
+        BossHitZones.Zone _flankLeft, _flankRight, _belly, _coat;
+
+        void PrepareZones()
+        {
+            _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, Violet, core: 0.24f);
+            _flankLeft = _zones.Weak("flank_l", "mid", new Vector3(-0.94f, 1.8f, -0.12f), 1.25f);
+            _flankRight = _zones.Weak("flank_r", "mid", new Vector3(0.94f, 1.8f, -0.12f), 1.25f);
+            _belly = _zones.Weak("belly", "mid", new Vector3(0f, 0.95f, 0f), 1.45f);
+            _coat = _zones.Plate("coat", "mid", new Vector3(0f, 2.6f, 0f));
+        }
 
         void LateUpdate()
         {
-            if (_marks == null)
-            {
-                _marks = BossBodyMarks.Create(transform, _glintMaterial);
-            }
-
-            _marks.BeginFrame();
-            if (_brain != null && _brain.Phase != PangolinPhase.Asleep && _brain.Phase != PangolinPhase.Rise && _brain.Phase != PangolinPhase.Folded)
-            {
-                if (_brain.Phase == PangolinPhase.Curl || _brain.Phase == PangolinPhase.Roll)
-                {
-                    Vector3 ballPos = _ball != null ? _ball.position + Vector3.up * 0.25f : transform.position + Vector3.up * 1.8f;
-                    _marks.Show("ball", BodyZoneKind.Shielded, ballPos, 0.7f);
-                }
-                else if (_brain.IsOpen)
-                {
-                    bool onBack = _brain.Phase == PangolinPhase.Back;
-                    _marks.Show("belly", BodyZoneKind.Open, transform.position + Vector3.up * 1.35f, 0.68f, emphasized: onBack);
-                }
-                else
-                {
-                    bool bare = _brain.Missing >= Mathf.CeilToInt(_config.BladesToBare * 0.75f);
-                    _marks.Show("coat", bare ? BodyZoneKind.Open : BodyZoneKind.Shielded, transform.position + Vector3.up * 1.85f, 0.56f);
-                }
-            }
-
-            _marks.EndFrame();
+            bool there = _brain.IsThere, open = there && _brain.IsOpen, back = open && _brain.Phase == PangolinPhase.Back;
+            bool rolled = _brain.Phase == PangolinPhase.Curl || _brain.Phase == PangolinPhase.Roll;
+            // With most of its blades gone, a blow on its side counts for nearly as much as one on an open part.
+            bool bare = there && !rolled && _brain.Missing >= Mathf.CeilToInt(_config.BladesToBare * 0.75f);
+            _belly.Kind = back ? BodyZoneKind.Open : (BodyZoneKind?)null;
+            _belly.Wide = back;
+            _flankLeft.Kind = _flankRight.Kind = !back && (open || bare) ? BodyZoneKind.Open : (BodyZoneKind?)null;
+            _flankLeft.Wide = _flankRight.Wide = open;
+            _coat.Kind = there && !open && !bare ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
+            _zones.Tick(_health.Fraction, _joinManager.Players);
         }
     }
 }

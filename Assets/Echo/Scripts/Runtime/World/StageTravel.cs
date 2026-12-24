@@ -4,38 +4,66 @@ using System.Collections.Generic;
 using Echo.Audio;
 using Echo.Player;
 using Echo.Session;
+using Echo.Story;
 using Echo.UI;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.Controls;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Echo.World
 {
     /// <summary>
-    /// Takes the party from one stage to the next: fades out, records the party (<see cref="PartyHandoff"/>), shows the road
-    /// with the party running along it while the next scene loads, then lets them run in and hands control back. A fresh
-    /// press skips the picture; the result is the same. If the scene can't be loaded, the old stage simply comes back.
+    /// Takes the party from one stage to the next: fades out, shows the road with the party on it and what each of them did,
+    /// then the coming stage's story, and lets them run in. Nothing goes on by itself: every page waits until all who have
+    /// something to press are ready. The next scene loads meanwhile; if it can't be, the old stage simply comes back.
     /// Lives outside both scenes and removes itself when it is done.
     /// </summary>
     public sealed class StageTravel : MonoBehaviour
     {
+        /// <summary>What is on the screen between two stages.</summary>
+        public enum Part
+        {
+            None,
+            Leaving,
+            Comparison,
+            Story,
+            Arriving,
+        }
+
+        /// <summary>A slow frame while loading must not swallow what should be seen.</summary>
+        const float LongestStep = 0.1f;
+
         static StageTravel _current;
 
         StageTravelConfig _config;
         string _scene;
         Action _failed;
+        PlayerJoinManager _joinManager;
+        int _shards;
         CanvasGroup _group;
-        CanvasGroup _picture;
-        readonly List<RawImage> _runners = new List<RawImage>();
-        bool _skip;
+        TravelRoad _road;
+        ReadyParty _party;
+        LoadingBuds _loading;
+        AsyncOperation _load;
+        StoryPageConfig _story;
+        GameObject _menuInput;
+        Part _part;
+        bool _held;
 
         /// <summary>From leaving one stage until control returns in the next: no pausing, joining or hazards.</summary>
         public static bool IsTravelling => _current != null;
 
-        /// <summary>True while the picture is up.</summary>
-        public static bool ShowingCard => _current != null && _current._picture.alpha > 0f;
+        /// <summary>True while the picture of the road is up.</summary>
+        public static bool ShowingCard => _current != null && _current._road != null && _current._road.Alpha > 0f;
+
+        public static Part Showing => _current != null ? _current._part : Part.None;
+
+        /// <summary>Who is ready on the page that is up; null while there is nothing to be ready for.</summary>
+        public static ReadyUp Ready => _current != null && _current._party != null && _current._party.Open ? _current._party.Ready : null;
+
+        static float Step => Mathf.Min(Time.unscaledDeltaTime, LongestStep);
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetOnPlay()
@@ -43,6 +71,7 @@ namespace Echo.World
             _current = null;
         }
 
+        /// <summary>The party leaves its stage. An end of the journey leads to the title screen instead, over the same pages.</summary>
         public static bool Begin(StageTravelConfig config, PlayerJoinManager joinManager, string scene, int shards, Action failed = null)
         {
             if (IsTravelling)
@@ -50,80 +79,354 @@ namespace Echo.World
                 return false;
             }
 
+            StageTravel travel = Create(config, scene);
+            travel._joinManager = joinManager;
+            travel._shards = shards;
+            travel._failed = failed;
+            SoundPlayer.PlayCue(lib => lib.Travel, volume: 0.85f, pitchJitter: 0f, cooldown: 0.1f);
+            travel.StartCoroutine(travel.Travel());
+            return true;
+        }
+
+        /// <summary>From the title screen into a stage: its story first, if it has one.</summary>
+        public static void Enter(string scene)
+        {
+            if (IsTravelling || !Application.CanStreamedLevelBeLoaded(scene))
+            {
+                return;
+            }
+
+            StageTravel travel = Create(ScriptableObject.CreateInstance<StageTravelConfig>(), scene);
+            travel.StartCoroutine(travel.EnterFromTitle());
+        }
+
+        static StageTravel Create(StageTravelConfig config, string scene)
+        {
             var root = new GameObject("Stage Travel");
             DontDestroyOnLoad(root);
-            _current = root.AddComponent<StageTravel>();
-            _current._config = config;
-            _current._scene = scene;
-            _current._failed = failed;
-            StageStatsSnapshot summary = joinManager != null && joinManager.Stats != null
-                ? joinManager.Stats.Snapshot(joinManager.PartyConfig)
-                : null;
-            _current.BuildCard(joinManager.Players, summary);
-            SoundPlayer.PlayCue(lib => lib.Travel, volume: 0.85f, pitchJitter: 0f, cooldown: 0.1f);
-            _current.StartCoroutine(_current.Travel(joinManager, shards));
-            return true;
+            StageTravel travel = root.AddComponent<StageTravel>();
+            _current = travel;
+            travel._config = config;
+            travel._scene = scene;
+            travel._part = Part.Leaving;
+            InkUi.Screen(root, 100);
+            travel._group = root.AddComponent<CanvasGroup>();
+            travel._group.alpha = 0f;
+            travel._group.blocksRaycasts = false;
+            Image dark = InkUi.Child<Image>("Dark", root.transform);
+            dark.color = new Color(0.07f, 0.05f, 0.09f);
+            dark.raycastTarget = false;
+            InkUi.Stretch(dark);
+            return travel;
+        }
+
+        void OnEnable() => SceneManager.sceneLoaded += OnSceneLoaded;
+
+        void OnDisable() => SceneManager.sceneLoaded -= OnSceneLoaded;
+
+        /// <summary>Somebody else has loaded a scene: the stage they were leaving is gone, and the new one must not stand still.</summary>
+        void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (mode == LoadSceneMode.Single && _part != Part.Arriving)
+            {
+                Destroy(gameObject);
+            }
         }
 
         void OnDestroy()
         {
+            _party?.Dispose();
+            // Removed before the end (a test that stops, play mode left): a scene held at the door would block every later
+            // load for good, so it is let in, and the stage behind stands still no longer.
+            if (_load != null && !_load.allowSceneActivation)
+            {
+                _load.allowSceneActivation = true;
+            }
+
+            if (_held)
+            {
+                GamePause.HoldStage(false);
+            }
+
+            if (_menuInput != null)
+            {
+                _menuInput.SetActive(true);
+            }
+
             if (_current == this)
             {
                 _current = null;
             }
         }
 
-        IEnumerator Travel(PlayerJoinManager joinManager, int shards)
+        /// <summary>Takes down any pages between stages at once, letting a waiting scene in. For tests that stop halfway.</summary>
+        public static void Abandon()
         {
-            Script(joinManager, Vector2.zero);
-            yield return Fade(_group, 0f, 1f, _config.FadeTime);
-
-            // Recorded once the screen is dark, so nothing seen is lost.
-            PartyState before = PartyHandoff.Current;
-            PartyHandoff.Set(PartyHandoff.Capture(_scene, joinManager.Players, shards));
-            AsyncOperation load = Application.CanStreamedLevelBeLoaded(_scene) ? SceneManager.LoadSceneAsync(_scene, LoadSceneMode.Single) : null;
-            if (load == null)
+            if (_current != null)
             {
-                PartyHandoff.Set(before);
+                Destroy(_current.gameObject);
+            }
+        }
+
+        // ---- The way ----------------------------------------------------------------------------------------------
+
+        IEnumerator Travel()
+        {
+            Script(_joinManager, Vector2.zero);
+            yield return Fade(_group, 0f, 1f, _config.FadeTime);
+            if (!Application.CanStreamedLevelBeLoaded(_scene))
+            {
                 yield return Fade(_group, 1f, 0f, _config.FadeTime);
-                Script(joinManager, null);
+                Script(_joinManager, null);
                 _failed?.Invoke();
                 Destroy(gameObject);
                 yield break;
             }
 
-            load.allowSceneActivation = false;
-            float shown = 0f;
-            while (load.progress < 0.9f || (shown < _config.CardTime && !_skip))
+            // However long they look at the pages, nothing happens to them behind it.
+            GamePause.HoldStage(true);
+            _held = true;
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            var colors = new List<Color>();
+            foreach (PlayerController player in players)
             {
-                shown += Time.unscaledDeltaTime;
-                _picture.alpha = Mathf.Clamp01(shown / 0.25f);
-                Run(shown);
-                _skip |= FreshPress();
+                colors.Add(player.Color);
+            }
+
+            _road = TravelRoad.Create(transform, _config, colors);
+            _party = new ReadyParty(players.Count, _config.ReadyBeat, DevicesOf);
+            StageStatsSnapshot summary = _joinManager.Stats?.Snapshot(_joinManager.PartyConfig);
+            ResourceRequest figures = GuardFigures.LoadAsync();
+            _part = Part.Comparison;
+            StageSummaryPanel panel = null;
+            float shown = 0f;
+            while (!_party.Ready.Done)
+            {
+                shown += Step;
+                _road.Alpha = InkUi.InOut(InkUi.Part(shown, 0f, 0.35f));
+                _road.Tick(Step, shown >= _config.CompareAfter - 0.35f);
+                if (panel == null && shown >= _config.CompareAfter && figures.isDone)
+                {
+                    panel = StageSummaryPanel.Build(transform, summary, figures.asset as GuardFigures);
+                    // Everything the pages need is in memory before the scene is asked for: from then on the queue belongs to it.
+                    StartLoading();
+                }
+
+                _party.Open = panel != null && shown >= _config.CompareAfter + 0.5f;
+                ListenAtSeats();
+                if (panel != null)
+                {
+                    for (int i = 0; i < _party.Seats; i++)
+                    {
+                        panel.Show(players[i].PlayerIndex, _party.Ready.IsReady(i), _party.Ready.IsHere(i), _party.Button(i).OnPad, Step);
+                    }
+
+                    panel.Tick(Step);
+                }
+
                 yield return null;
             }
 
-            load.allowSceneActivation = true;
-            while (!load.isDone)
+            if (_story == null)
+            {
+                yield return Waiting(() => { _road.Tick(Step, true); panel.Tick(Step); });
+                yield return Arrive();
+                yield break;
+            }
+
+            // The comparison goes out to the sides, and the paper comes over the road.
+            StoryPagePlayer story = StoryPagePlayer.Create(transform, _story);
+            for (float t = 0f; t < 1f; t += Step / 0.45f)
+            {
+                _road.Tick(Step, true);
+                panel.Tick(Step, t);
+                story.Tick(Step, InkUi.InOut(t), false);
+                yield return null;
+            }
+
+            Destroy(panel.gameObject);
+            Destroy(_road.gameObject);
+            _road = null;
+            yield return Tell(story, colors);
+            yield return Arrive();
+        }
+
+        IEnumerator EnterFromTitle()
+        {
+            // The menu behind must not hear what is pressed on the page.
+            _menuInput = EventSystem.current != null ? EventSystem.current.gameObject : null;
+            _menuInput?.SetActive(false);
+            StartLoading();
+            yield return Fade(_group, 0f, 1f, _config.FadeTime);
+            while (_load == null)
+            {
+                yield return null;
+            }
+
+            if (_story != null)
+            {
+                _party = new ReadyParty(1, _config.ReadyBeat, _ => null);
+                StoryPagePlayer story = StoryPagePlayer.Create(transform, _story);
+                for (float t = 0f; t < 1f; t += Step / 0.35f)
+                {
+                    story.Tick(Step, InkUi.InOut(t), false);
+                    yield return null;
+                }
+
+                yield return Tell(story, new List<Color> { InkUi.Gold });
+            }
+
+            yield return Arrive();
+        }
+
+        /// <summary>
+        /// First the coming stage's story, then its scene, which waits at the door. While it waits nothing else can be loaded:
+        /// asking for it would stop the game for good. So what the pages may want is fetched before.
+        /// </summary>
+        void StartLoading()
+        {
+            EchoGlyphs.Load();
+            AudioLibrary.Load();
+            ResourceRequest story = StoryPageLink.LoadAsync(_scene);
+            story.completed += _ =>
+            {
+                // Gone meanwhile: nobody would ever let that scene in.
+                if (this == null)
+                {
+                    return;
+                }
+
+                var link = story.asset as StoryPageLink;
+                _story = link != null && link.Config != null && link.Config.Pages.Length > 0 ? link.Config : null;
+                _load = SceneManager.LoadSceneAsync(_scene, LoadSceneMode.Single);
+                _load.allowSceneActivation = false;
+            };
+        }
+
+        /// <summary>The story page: a press brings the next panel, holding leaves it, and at its end everybody is asked again.</summary>
+        IEnumerator Tell(StoryPagePlayer story, IReadOnlyList<Color> colors)
+        {
+            _part = Part.Story;
+            _party.Ask();
+            var holds = new HoldToSkip[_party.Seats];
+            var marks = new ReadyMark[_party.Seats];
+            RectTransform corner = InkUi.Place(InkUi.Child<RectTransform>("Buttons", transform), 0f, 0f, 1920f, 1080f);
+            for (int i = 0; i < holds.Length; i++)
+            {
+                holds[i] = new HoldToSkip(_story.SkipHold);
+                marks[i] = ReadyMark.Create(corner, colors[i], 804f - (holds.Length - 1 - i) * 106f, -485f, 84f);
+            }
+
+            float shown = 0f;
+            bool skipped = false;
+            while (!_party.Ready.Done && !skipped)
+            {
+                shown += Step;
+                bool askNow = story.Clock.AtEnd && story.Clock.SinceLast >= 0.7f;
+                bool wasOpen = _party.Open;
+                _party.Open = askNow;
+                ListenAtSeats();
+                for (int i = 0; i < holds.Length; i++)
+                {
+                    ConfirmButton button = _party.Button(i);
+                    if (!wasOpen)
+                    {
+                        if (button.PressedThisFrame)
+                        {
+                            story.Clock.Next();
+                        }
+
+                        skipped |= holds[i].Tick(button.PressedThisFrame, button.Held, Step);
+                    }
+                    else
+                    {
+                        holds[i].Tick(false, false, Step);
+                    }
+
+                    // Small and dim while the page plays, there to be found; asking, once it is over.
+                    float size = Mathf.MoveTowards(marks[i].transform.localScale.x, askNow ? 1f : 0.7f, Step * 2f);
+                    marks[i].transform.localScale = Vector3.one * (shown <= Step ? 0.7f : size);
+                    marks[i].Show(Step, InkUi.Part(shown, 0.4f, 0.4f) * Mathf.Lerp(0.6f, 1f, (size - 0.7f) / 0.3f + holds[i].Share),
+                        _party.Ready.IsReady(i), _party.Ready.IsHere(i), button.OnPad, holds[i].Share);
+                }
+
+                story.Tick(Step, 1f, true);
+                yield return null;
+            }
+
+            yield return Waiting(() => story.Tick(Step, 1f, false));
+        }
+
+        void ListenAtSeats()
+        {
+            _party.Tick(Step);
+            if (_party.Changed < 0)
+            {
+                return;
+            }
+
+            bool ready = _party.Ready.IsReady(_party.Changed);
+            bool first = _party.Changed == 0;
+            // Each their own bell; taking it back only a small click.
+            SoundPlayer.PlayCue(lib => !ready ? lib.GateLatch : first ? lib.BellWest : lib.BellEast, volume: ready ? 0.5f : 0.35f, pitchJitter: 0f, cooldown: 0f);
+        }
+
+        /// <summary>Everybody is ready but the stage is not: buds light up in turn, nothing says so in words.</summary>
+        IEnumerator Waiting(Action live)
+        {
+            while (_load == null || _load.progress < 0.9f)
+            {
+                if (_loading == null)
+                {
+                    _loading = LoadingBuds.Create(transform);
+                }
+
+                _loading.Tick(Step);
+                live();
+                yield return null;
+            }
+        }
+
+        IEnumerator Arrive()
+        {
+            _part = Part.Arriving;
+            if (_joinManager != null)
+            {
+                // Recorded at the last moment: somebody may have changed pads while they read.
+                PartyHandoff.Set(PartyHandoff.Capture(_scene, _joinManager.Players, _shards));
+            }
+
+            GamePause.HoldStage(false);
+            _held = false;
+            bool travelled = _joinManager != null;
+            _load.allowSceneActivation = true;
+            while (!_load.isDone)
             {
                 yield return null;
             }
 
             // One frame for the new stage to wake up behind the picture; then in they come.
             yield return null;
-            joinManager = FindAnyObjectByType<PlayerJoinManager>();
+            PlayerJoinManager arrived = FindAnyObjectByType<PlayerJoinManager>();
+            float runIn = travelled ? _config.RunInTime : 0f;
             float reveal = 0f;
-            while (reveal < Mathf.Max(_config.RevealTime, _config.RunInTime))
+            while (reveal < Mathf.Max(_config.RevealTime, runIn))
             {
-                Script(joinManager, reveal < _config.RunInTime ? Vector2.up : (Vector2?)null);
+                Script(arrived, reveal < runIn ? Vector2.up : travelled ? (Vector2?)null : Vector2.zero);
                 _group.alpha = 1f - Mathf.Clamp01(reveal / Mathf.Max(0.01f, _config.RevealTime));
                 // The clock that moves the players, from the next frame on: a slow first frame must not use up the run in.
                 yield return null;
                 reveal += Time.deltaTime;
             }
 
-            Script(joinManager, null);
+            Script(arrived, null);
             Destroy(gameObject);
+        }
+
+        IReadOnlyList<InputDevice> DevicesOf(int seat)
+        {
+            IReadOnlyList<PlayerController> players = _joinManager.Players;
+            return seat < players.Count && players[seat] != null ? players[seat].InputSource.Devices : Array.Empty<InputDevice>();
         }
 
         /// <summary>Holds every player's stick here and drops their presses; null gives control back.</summary>
@@ -152,130 +455,6 @@ namespace Echo.World
             }
 
             group.alpha = to;
-        }
-
-        /// <summary>A button going down this frame on any pad, keyboard or mouse. One held since before doesn't count.</summary>
-        static bool FreshPress()
-        {
-            foreach (InputDevice device in InputSystem.devices)
-            {
-                if (device is Keyboard keyboard && keyboard.anyKey.wasPressedThisFrame || device is Mouse mouse && mouse.leftButton.wasPressedThisFrame)
-                {
-                    return true;
-                }
-
-                if (device is Gamepad pad)
-                {
-                    foreach (ButtonControl button in new[] { pad.buttonSouth, pad.buttonEast, pad.buttonWest, pad.buttonNorth, pad.startButton })
-                    {
-                        if (button.wasPressedThisFrame)
-                        {
-                            return true;
-                        }
-                    }
-                }
-            }
-
-            return false;
-        }
-
-        void BuildCard(IReadOnlyList<PlayerController> players, StageStatsSnapshot summary)
-        {
-            var canvas = gameObject.AddComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            canvas.sortingOrder = 100;
-            var scaler = gameObject.AddComponent<CanvasScaler>();
-            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-            scaler.referenceResolution = new Vector2(1920f, 1080f);
-            _group = gameObject.AddComponent<CanvasGroup>();
-            _group.alpha = 0f;
-            _group.blocksRaycasts = false;
-            Stretch(Child<Image>("Dark", transform)).GetComponent<Image>().color = new Color(0.07f, 0.05f, 0.09f);
-
-            RectTransform card = Stretch(Child<CanvasGroup>("Picture", transform));
-            _picture = card.GetComponent<CanvasGroup>();
-            _picture.alpha = 0f;
-            if (_config.Picture != null)
-            {
-                RawImage road = Child<RawImage>("Road", card);
-                road.texture = _config.Picture;
-                road.raycastTarget = false;
-                var fit = road.gameObject.AddComponent<AspectRatioFitter>();
-                fit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
-                fit.aspectRatio = (float)_config.Picture.width / _config.Picture.height;
-                if (_config.Runner.Length > 0 && _config.Path.Length > 1)
-                {
-                    foreach (PlayerController player in players)
-                    {
-                        RawImage runner = Child<RawImage>("Runner", road.transform);
-                        runner.texture = _config.Runner[0];
-                        runner.raycastTarget = false;
-                        runner.color = Color.Lerp(new Color(0.12f, 0.08f, 0.14f), player.Color, 0.3f);
-                        _runners.Add(runner);
-                    }
-                }
-            }
-
-            if (summary != null)
-            {
-                StageSummaryPanel.Build(card, summary);
-            }
-
-            Text title = Label("Title", card, _config.Title, 54, new Vector2(0f, 0f), new Vector2(90f, 74f), TextAnchor.LowerLeft);
-            title.fontStyle = FontStyle.Bold;
-            Label("Skip", card, "Any button: go on", 26, new Vector2(1f, 0f), new Vector2(-90f, 80f), TextAnchor.LowerRight);
-        }
-
-        /// <summary>Moves the silhouettes along the road, one a step behind the other, easing to a stop at the end.</summary>
-        void Run(float shown)
-        {
-            float t = Mathf.Clamp01(shown / Mathf.Max(0.01f, _config.CardTime));
-            for (int i = 0; i < _runners.Count; i++)
-            {
-                Vector3 at = _config.At(Mathf.Sin(t * Mathf.PI * 0.5f) - i * 0.1f);
-                var rect = (RectTransform)_runners[i].transform;
-                Texture2D frame = _config.Runner[(int)(shown * _config.RunnerFrameRate + i * 3) % _config.Runner.Length];
-                _runners[i].texture = frame;
-                float height = ((RectTransform)rect.parent).rect.height * at.z;
-                rect.pivot = new Vector2(0.5f, 0f);
-                rect.anchorMin = rect.anchorMax = new Vector2(at.x, at.y);
-                rect.sizeDelta = new Vector2(height * frame.width / frame.height, height);
-            }
-        }
-
-        static T Child<T>(string name, Transform parent) where T : Component
-        {
-            var child = new GameObject(name, typeof(RectTransform));
-            child.transform.SetParent(parent, false);
-            return child.AddComponent<T>();
-        }
-
-        static RectTransform Stretch(Component part)
-        {
-            var rect = (RectTransform)part.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = rect.offsetMax = Vector2.zero;
-            return rect;
-        }
-
-        static Text Label(string name, Transform parent, string text, int size, Vector2 corner, Vector2 offset, TextAnchor anchor)
-        {
-            Text label = Child<Text>(name, parent);
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.text = text;
-            label.fontSize = size;
-            label.alignment = anchor;
-            label.color = new Color(1f, 0.96f, 0.88f);
-            label.raycastTarget = false;
-            Outline edge = label.gameObject.AddComponent<Outline>();
-            edge.effectColor = new Color(0.1f, 0.06f, 0.12f, 0.75f);
-            edge.effectDistance = new Vector2(2f, -2f);
-            RectTransform rect = label.rectTransform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = corner;
-            rect.anchoredPosition = offset;
-            rect.sizeDelta = new Vector2(1000f, 90f);
-            return label;
         }
     }
 }

@@ -4176,16 +4176,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageExit
   _joinManager: {fileID: 2085678513}
-  _config: {fileID: 11400000, guid: e3674895cf9b2284c8ab76395e344aa4, type: 2}
+  _config: {fileID: 11400000, guid: 1446c213f0bba6e4a84997ffdd31a299, type: 2}
   _area:
     serializedVersion: 2
     x: -31.6
     y: 120
     width: 3.6000004
     height: 6
-  _nextScene: 
-  _message: {fileID: 1998636833}
-  _endText: The skiff is ready. This is the end of the build.
+  _nextScene: Greenwood
   _arena: {fileID: 0}
 --- !u!4 &658498956
 Transform:

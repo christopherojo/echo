@@ -15,10 +15,11 @@ MonoBehaviour:
   GatherTime: 0.4
   FadeTime: 0.35
   CardTime: 2.6
+  CompareAfter: 1.1
+  ReadyBeat: 0.45
   RevealTime: 0.45
   RunInTime: 0.6
   Picture: {fileID: 2800000, guid: 9d6b0e3e0d037044992b762a5d142f34, type: 3}
-  Title: The First War Front
   Runner:
   - {fileID: 2800000, guid: b8033aeb2acdaa742bef21bf22949171, type: 3}
   - {fileID: 2800000, guid: ad284a543b3e2cf4181616544703432e, type: 3}
@@ -31,6 +32,22 @@ MonoBehaviour:
   - {fileID: 2800000, guid: 291eb5d3e80f3334ab1bebc9a67b00ac, type: 3}
   - {fileID: 2800000, guid: 95482ce6ff613364fa2edbac138159a4, type: 3}
   RunnerFrameRate: 16
+  Standing:
+  - {fileID: 2800000, guid: d2cf54ef0f5ee9c4181ccc1c2fafb25f, type: 3}
+  - {fileID: 2800000, guid: 8f06f7ee7c32bc447a5675d8cf5b9f9c, type: 3}
+  - {fileID: 2800000, guid: 657787a41f477bd49b4782fd6dbe3a05, type: 3}
+  - {fileID: 2800000, guid: c95035238d042404f840b765c5caf96b, type: 3}
+  - {fileID: 2800000, guid: dfad60e35bb452c4d90a5963cdbbabff, type: 3}
+  - {fileID: 2800000, guid: ede4d5b772079e6439d6b9ffe3e28285, type: 3}
+  - {fileID: 2800000, guid: b9cdd92d117797a49aa757633f1044f8, type: 3}
+  - {fileID: 2800000, guid: 5cc6ada2cd1b77a4d8e7c05ee4f0d16e, type: 3}
+  - {fileID: 2800000, guid: b13f66f418bf61b418f84abb80805934, type: 3}
+  - {fileID: 2800000, guid: 94384dac2f4f1de4399c3119c0ea97bd, type: 3}
+  - {fileID: 2800000, guid: d3d678e4e6b71834488fdec04cf947c3, type: 3}
+  - {fileID: 2800000, guid: f3c765203d51df64e9e21a709f39f334, type: 3}
+  StandingFrameRate: 6
+  RunDistance: 0.325
+  RunnerGap: 0.034
   Path:
   - {x: 0.2881, y: 0.2675, z: 0.0926}
   - {x: 0.3749, y: 0.3036, z: 0.0905}

@@ -78,6 +78,7 @@ namespace Echo.Bosses
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
             _dust = new DustCloud(transform.parent, _debrisMaterial, Sand, Dust, 150);
             _reel = new HitReel(_animator.gameObject);
+            PrepareZones();
             _shieldScale = _shieldBone.localScale;
             _bar.Hide();
             Present();
@@ -179,6 +180,7 @@ namespace Echo.Bosses
             else
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                _zones.Ring(transform.position + transform.forward * 1.1f + Vector3.up * 1.2f, -transform.forward);
             }
 
             return broken;
@@ -276,32 +278,29 @@ namespace Echo.Bosses
             return t < from + held ? Mathf.Lerp(from, to, (t - from) / held) : to + (t - from - held);
         }
 
-        BossBodyMarks _marks;
+        // ---- Where a blow counts --------------------------------------------------------------------------------------------
+
+        static readonly Color Lamplight = new Color(1f, 0.8f, 0.42f);
+        BossHitZones _zones;
+        BossHitZones.Zone _front, _bellPart, _chest;
+
+        void PrepareZones()
+        {
+            _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, Lamplight);
+            _front = _zones.Plate("shield", _shieldBone.name, new Vector3(0.4f, 1.2f, 0.95f));
+            _bellPart = _zones.Weak("bell", _bellBone.name, new Vector3(0f, 1.3f, -0.65f), 0.95f);
+            _chest = _zones.Weak("body", "Body", new Vector3(0f, 1.35f, 0.3f), 1.3f);
+        }
 
         void LateUpdate()
         {
-            if (_marks == null)
-            {
-                _marks = BossBodyMarks.Create(transform, _glintMaterial);
-            }
-
-            _marks.BeginFrame();
-            if (_brain != null && _brain.Phase != MachinePhase.Asleep && !IsDown)
-            {
-                if (_brain.Phase == MachinePhase.Open || _guard.IsBroken)
-                {
-                    _marks.Show("body", BodyZoneKind.Open, transform.position + Vector3.up * 1.35f, 0.56f, emphasized: true);
-                }
-                else
-                {
-                    Vector3 front = _shieldBone != null ? _shieldBone.position + transform.forward * 0.3f : transform.position + transform.forward * 0.8f + Vector3.up * 1.25f;
-                    Vector3 rear = _bellBone != null ? _bellBone.position - transform.forward * 0.25f : transform.position - transform.forward * 0.85f + Vector3.up * 1.35f;
-                    _marks.Show("shield", BodyZoneKind.Shielded, front, 0.52f);
-                    _marks.Show("bell", BodyZoneKind.Open, rear, 0.46f);
-                }
-            }
-
-            _marks.EndFrame();
+            bool there = _brain.Phase != MachinePhase.Asleep && !IsDown;
+            bool open = there && (_brain.Phase == MachinePhase.Open || _guard.IsBroken);
+            _bellPart.Kind = there ? BodyZoneKind.Open : (BodyZoneKind?)null;
+            _chest.Kind = open ? BodyZoneKind.Open : (BodyZoneKind?)null;
+            _bellPart.Wide = _chest.Wide = open;
+            _front.Kind = there && !open ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
+            _zones.Tick(_health.Fraction, _joinManager.Players);
         }
     }
 }

@@ -7,8 +7,8 @@ namespace Echo.World
     public sealed class TideLockConfig : ScriptableObject
     {
         [Tooltip("How long a struck bell sounds (s). Both must sound at once, so two strikes may be this far apart. Must stay "
-            + "shorter than one player needs to strike both without an echo: measured at 0.77 s with bells 9 m apart.")]
-        [Min(0.1f)] public float RingTime = 0.7f;
+            + "shorter than one player needs to strike both without an echo: measured at 0.59 s with bells 9 m apart (a cut broken off by a roll, then a lunge).")]
+        [Min(0.1f)] public float RingTime = 0.5f;
 
         [Tooltip("How long the gate takes to sink out of the way (s).")]
         [Min(0.1f)] public float GateTime = 1.4f;

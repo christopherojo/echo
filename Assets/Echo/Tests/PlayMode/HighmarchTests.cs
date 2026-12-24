@@ -251,14 +251,7 @@ namespace Echo.Tests.PlayMode
             yield return Begin(guards: true);
             yield return Join();
             GuardPost[] posts = Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None);
-            foreach (GuardPost post in posts.Where(post => !post.name.Contains("Relief")))
-            {
-                foreach (Enemy guard in post.Alive)
-                {
-                    Object.Destroy(guard.gameObject);
-                }
-            }
-
+            SendGuardsAway();
             Put(One, BeforeTheLevers[0]);
             Put(Two, BeforeTheLevers[1]);
             yield return For(0.8f);

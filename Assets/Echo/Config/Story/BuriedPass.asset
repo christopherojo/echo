@@ -1,0 +1,161 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7176939444f1714d9b0d640102488e3, type: 3}
+  m_Name: BuriedPass
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Story.StoryPageConfig
+  Paper: {r: 0.078431375, g: 0.0627451, b: 0.13333334, a: 1}
+  Pages:
+  - Panels:
+    - Name: bridge
+      Shape:
+      - {x: 0.0208, y: 0.037}
+      - {x: 0.3052, y: 0.037}
+      - {x: 0.3594, y: 0.963}
+      - {x: 0.0208, y: 0.963}
+      Enter: 4
+      Seconds: 3.2
+      Ink: 0.007
+      Shake: 0
+      Sound: {fileID: 8300000, guid: 53496cb74301f114494b9bbfe961f219, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: a79ef9c4eac7aca418832bb3b4f0562e, type: 3}
+        From: {x: 0.03, y: 0.02, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: 6851888337b3eae46b01c1b80bc8fb80, type: 3}
+        From: {x: -0.05, y: 0, z: 1.1628}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: 64ce52f566d96ba4ebe66d497d2fb459, type: 3}
+        From: {x: 0.02, y: -0.16, z: 1.197}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 1, y: 1}
+    - Name: swept
+      Shape:
+      - {x: 0.3495, y: 0.6019}
+      - {x: 0.6604, y: 0.6019}
+      - {x: 0.6771, y: 0.963}
+      - {x: 0.3708, y: 0.963}
+      Enter: 3
+      Seconds: 2.8
+      Ink: 0.007
+      Shake: 0.4
+      Sound: {fileID: 8300000, guid: 5191e10afa6d17447a064199a2178227, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: da27b9d150aad7e43851bf497325ae40, type: 3}
+        From: {x: -0.05, y: -0.04, z: 1.1856}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: 50f2b0ee07bb2ea4b9f7e73276437673, type: 3}
+        From: {x: -0.22, y: -0.3, z: 1.197}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+    - Name: piece
+      Shape:
+      - {x: 0.6719, y: 0.6019}
+      - {x: 0.9792, y: 0.6019}
+      - {x: 0.9792, y: 0.963}
+      - {x: 0.6885, y: 0.963}
+      Enter: 1
+      Seconds: 2.8
+      Ink: 0.007
+      Shake: 0
+      Sound: {fileID: 8300000, guid: 72bbf28d9feb76d44b0b08ee20c0c8be, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: 815cb4bc39177bc4a8afd822992d987f, type: 3}
+        From: {x: 0.03, y: 0, z: 1.1742}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: d704a8b0f6083534893c7152ef91c74d, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 0, y: 0.5}
+    - Name: ram
+      Shape:
+      - {x: 0.3167, y: 0.037}
+      - {x: 0.9792, y: 0.037}
+      - {x: 0.9792, y: 0.5815}
+      - {x: 0.3484, y: 0.5815}
+      Enter: 5
+      Seconds: 3.8
+      Ink: 0.007
+      Shake: 1
+      Sound: {fileID: 8300000, guid: 6b564e68af8432548bf924c309d625fc, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: 7451ef9ed4f8fba41b42180b180f5ba1, type: 3}
+        From: {x: 0.03, y: 0.02, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: e44b86e7b3e9e624a853f3977352425b, type: 3}
+        From: {x: 0.05, y: 0.04, z: 1.1058}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: a08856a0cb98fc0439e84f4f881a3f1f, type: 3}
+        From: {x: 0.05, y: 0.04, z: 1.1058}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 0.1, y: 0.8}
+      - Picture: {fileID: 2800000, guid: 8ddaab9db63884e4eb2b8c8649f6b0ba, type: 3}
+        From: {x: 0, y: -0.2, z: 1.026}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 0.9}
+    - Name: ring
+      Shape:
+      - {x: 0.7854, y: 0.0537}
+      - {x: 0.9719, y: 0.0537}
+      - {x: 0.9719, y: 0.2889}
+      - {x: 0.7969, y: 0.2722}
+      Enter: 5
+      Seconds: 2.6
+      Ink: 0.009
+      Shake: 0
+      Sound: {fileID: 8300000, guid: 72bbf28d9feb76d44b0b08ee20c0c8be, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: 8489cad074f4e4247802064c5f9bcf73, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: a6b278f697945684791f0d5ff5a7b8ff, type: 3}
+        From: {x: 0, y: -0.02, z: 1.1058}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: 0d0405b2028e12d449c63bf883aa3880, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 0, y: 0.75}
+      - Picture: {fileID: 2800000, guid: eac19baca14e0c34882abb51cc08edab, type: 3}
+        From: {x: 0, y: 0.12, z: 1.197}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 0, y: 1}
+      - Picture: {fileID: 2800000, guid: b8e3b07a06da06543a7d150fc3fe2120, type: 3}
+        From: {x: 0, y: -0.14, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 0.2, y: 1}
+  Material: {fileID: 2100000, guid: 27c2259a5e749e947883fc7b15380241, type: 2}
+  Stand: 0.9
+  Turn: 0.4
+  SkipHold: 0.6

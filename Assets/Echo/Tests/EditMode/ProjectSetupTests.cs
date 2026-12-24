@@ -20,7 +20,7 @@ namespace Echo.Tests.EditMode
         {
             string[] enabled = EditorBuildSettings.scenes.Where(scene => scene.enabled).Select(scene => scene.path).ToArray();
 
-            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, AwakeningSceneBuilder.ScenePath, WarFrontSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath, TideLockSceneBuilder.ScenePath, HighmarchSceneBuilder.ScenePath, SaltPansSceneBuilder.ScenePath, BuriedPassSceneBuilder.ScenePath, AshforgeSceneBuilder.ScenePath, FenlightSceneBuilder.ScenePath, GreenwoodSceneBuilder.ScenePath }));
+            Assert.That(enabled, Is.EqualTo(new[] { MenuSceneBuilder.ScenePath, AwakeningSceneBuilder.ScenePath, WarFrontSceneBuilder.ScenePath, ArenaSceneBuilder.ScenePath, TrainingSceneBuilder.ScenePath, TideLockSceneBuilder.ScenePath, HighmarchSceneBuilder.ScenePath, SaltPansSceneBuilder.ScenePath, BuriedPassSceneBuilder.ScenePath, AshforgeSceneBuilder.ScenePath, FenlightSceneBuilder.ScenePath, GreenwoodSceneBuilder.ScenePath, LostValleySceneBuilder.ScenePath }));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(WarFrontSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.WarFront));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(TrainingSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Training));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(TideLockSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.TideLock));

@@ -56,8 +56,8 @@ namespace Echo.World
         [Min(0.1f)] public float WheelReach = 1.8f;
         [Min(0.1f)] public float WheelTime = 3f;
 
-        [Tooltip("Left alone, a wheel holds for so long before it runs back (s).")]
-        [Min(0f)] public float WheelHold = 1.5f;
+        [Tooltip("Left alone, a wheel holds for so long before it runs back (s). Two players can't be at both: the camera keeps them together.")]
+        [Min(0f)] public float WheelHold = 8f;
         [Min(0f)] public float WheelHoldAlone = 16f;
 
         [Tooltip("The water takes so long from low to high (s).")]

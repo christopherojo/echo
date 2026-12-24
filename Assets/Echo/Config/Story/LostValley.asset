@@ -1,0 +1,140 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7176939444f1714d9b0d640102488e3, type: 3}
+  m_Name: LostValley
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Story.StoryPageConfig
+  Paper: {r: 0.078431375, g: 0.0627451, b: 0.13333334, a: 1}
+  Pages:
+  - Panels:
+    - Name: there
+      Shape:
+      - {x: 0.0208, y: 0.4519}
+      - {x: 0.6135, y: 0.4241}
+      - {x: 0.6458, y: 0.963}
+      - {x: 0.0208, y: 0.963}
+      Enter: 4
+      Seconds: 3.6
+      Ink: 0.007
+      Shake: 0
+      Sound: {fileID: 8300000, guid: 77ca9599ffe8ef14882347fa3360deaa, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: f52d21a5a3660e543a28eb3ef5e2c4f9, type: 3}
+        From: {x: 0.025, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: f6b3312ae121ee84eba463fd248528f0, type: 3}
+        From: {x: -0.05, y: -0.06, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: dfee4cf2aa63d524da4ac53538a158aa, type: 3}
+        From: {x: -0.02, y: -0.03, z: 1.1628}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: d452d6e26738c9148905eb8923f1f73a, type: 3}
+        From: {x: -0.16, y: 0.1, z: 1.197}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+    - Name: bread
+      Shape:
+      - {x: 0.6339, y: 0.5741}
+      - {x: 0.9792, y: 0.5593}
+      - {x: 0.9792, y: 0.963}
+      - {x: 0.6573, y: 0.963}
+      Enter: 1
+      Seconds: 3.2
+      Ink: 0.007
+      Shake: 0
+      Sound: {fileID: 8300000, guid: 1c24acdc801889841aaf12c63d91e3db, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: 375a6ad9d4025d34e996d8e52c44a91f, type: 3}
+        From: {x: 0.02, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: 6ec5f245abd698c43a4d36e5adb8544f, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0.13, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 0, y: 0.3}
+      - Picture: {fileID: 2800000, guid: 74a9eb1d5160ad442b9b10b323d94001, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0.065, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 0, y: 0.5}
+      - Picture: {fileID: 2800000, guid: 51715a72a36587d4588b04f5c79efd2e, type: 3}
+        From: {x: -0.05, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+    - Name: waits
+      Shape:
+      - {x: 0.0208, y: 0.037}
+      - {x: 0.4984, y: 0.037}
+      - {x: 0.5208, y: 0.4074}
+      - {x: 0.0208, y: 0.4315}
+      Enter: 2
+      Seconds: 4
+      Ink: 0.007
+      Shake: 0
+      Sound: {fileID: 8300000, guid: 53496cb74301f114494b9bbfe961f219, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: d8ee8b41b32110f4696d00a9c713abe3, type: 3}
+        From: {x: 0.03, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: 05f7505c2b48fa145819cf5d4a3b8761, type: 3}
+        From: {x: -0.025, y: 0, z: 1.1628}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: a848fb2be70ca084da6f3d269396ade0, type: 3}
+        From: {x: 0.14, y: -0.1, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 0, y: 1}
+    - Name: hounds
+      Shape:
+      - {x: 0.5318, y: 0.4028}
+      - {x: 0.5099, y: 0.037}
+      - {x: 0.9792, y: 0.037}
+      - {x: 0.9792, y: 0.5389}
+      - {x: 0.6333, y: 0.5537}
+      Enter: 5
+      Seconds: 3.8
+      Ink: 0.007
+      Shake: 0.6
+      Sound: {fileID: 8300000, guid: 2e746804f2556124a9d1ec0c2a4beca1, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: 62068d2dd35ad424d817892d530c9522, type: 3}
+        From: {x: 0.03, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: 6c60c8ef54842d94893c1b0a2d730ca8, type: 3}
+        From: {x: -0.04, y: -0.05, z: 1.1172}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: f614ac7071a16bc4aaefe7badd2d599e, type: 3}
+        From: {x: -0.12, y: 0.14, z: 1.197}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+  Material: {fileID: 2100000, guid: 27c2259a5e749e947883fc7b15380241, type: 2}
+  Stand: 0.9
+  Turn: 0.4
+  SkipHold: 0.6

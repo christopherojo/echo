@@ -235,6 +235,10 @@ MonoBehaviour:
   _forTwo: 0
   _unseenFrom: 20
   _onCall: 1
+  _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &14575083
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -572,6 +576,10 @@ MonoBehaviour:
   _forTwo: 5
   _unseenFrom: 20
   _onCall: 0
+  _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &78659904
 GameObject:
   m_ObjectHideFlags: 0
@@ -638,6 +646,10 @@ MonoBehaviour:
   _forTwo: 3
   _unseenFrom: 20
   _onCall: 0
+  _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &100634435
 GameObject:
   m_ObjectHideFlags: 0
@@ -1037,6 +1049,10 @@ MonoBehaviour:
   _forTwo: 6
   _unseenFrom: 20
   _onCall: 0
+  _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &166666500
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1800,6 +1816,7 @@ MonoBehaviour:
   _config: {fileID: 11400000, guid: cf545ec6703337548934594d7828fd9b, type: 2}
   _joinManager: {fileID: 2126214752}
   _order: 5
+  _again: 0
   _marker: {fileID: 0}
 --- !u!4 &327179794
 Transform:
@@ -1935,6 +1952,10 @@ MonoBehaviour:
   _forTwo: 3
   _unseenFrom: 20
   _onCall: 0
+  _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &351880178
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -6993,6 +7014,7 @@ MonoBehaviour:
   _config: {fileID: 11400000, guid: cf545ec6703337548934594d7828fd9b, type: 2}
   _joinManager: {fileID: 2126214752}
   _order: 6
+  _again: 0
   _marker: {fileID: 0}
 --- !u!4 &389674160
 Transform:
@@ -12596,6 +12618,10 @@ MonoBehaviour:
   _forTwo: 4
   _unseenFrom: 20
   _onCall: 0
+  _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &528767971
 GameObject:
   m_ObjectHideFlags: 0
@@ -12910,6 +12936,7 @@ MonoBehaviour:
   _config: {fileID: 11400000, guid: cf545ec6703337548934594d7828fd9b, type: 2}
   _joinManager: {fileID: 2126214752}
   _order: 2
+  _again: 0
   _marker: {fileID: 0}
 --- !u!4 &611281637
 Transform:
@@ -13246,6 +13273,10 @@ MonoBehaviour:
   _forTwo: 0
   _unseenFrom: 20
   _onCall: 1
+  _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &675836991
 GameObject:
   m_ObjectHideFlags: 0
@@ -13438,6 +13469,8 @@ MonoBehaviour:
   - {fileID: 969094898}
   - {fileID: 913901659}
   _message: {fileID: 1839863576}
+  _one: Lost parcel
+  _many: lost parcels
   _bob: 0.12
   _bobRate: 0.45
   _turn: 40
@@ -13933,6 +13966,7 @@ MonoBehaviour:
   _config: {fileID: 11400000, guid: cf545ec6703337548934594d7828fd9b, type: 2}
   _joinManager: {fileID: 2126214752}
   _order: 1
+  _again: 0
   _marker: {fileID: 0}
 --- !u!4 &890159266
 Transform:
@@ -13979,7 +14013,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageExit
   _joinManager: {fileID: 2126214752}
-  _config: {fileID: 11400000, guid: e3674895cf9b2284c8ab76395e344aa4, type: 2}
+  _config: {fileID: 11400000, guid: cda1d24b30a0b5f4f930d58756c3059a, type: 2}
   _area:
     serializedVersion: 2
     x: 28.4
@@ -13987,8 +14021,6 @@ MonoBehaviour:
     width: 7.199999
     height: 2.199997
   _nextScene: BuriedPass
-  _message: {fileID: 1513162215}
-  _endText: 
   _arena: {fileID: 0}
 --- !u!4 &894453137
 Transform:
@@ -14280,6 +14312,10 @@ MonoBehaviour:
   _forTwo: 7
   _unseenFrom: 20
   _onCall: 0
+  _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &927407182
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -14983,6 +15019,10 @@ MonoBehaviour:
   _forTwo: 4
   _unseenFrom: 20
   _onCall: 0
+  _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &1104970249
 GameObject:
   m_ObjectHideFlags: 0
@@ -15523,6 +15563,10 @@ MonoBehaviour:
   _forTwo: 1
   _unseenFrom: 20
   _onCall: 0
+  _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &1200831321
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -15823,6 +15867,7 @@ MonoBehaviour:
   _config: {fileID: 11400000, guid: cf545ec6703337548934594d7828fd9b, type: 2}
   _joinManager: {fileID: 2126214752}
   _order: 4
+  _again: 0
   _marker: {fileID: 0}
 --- !u!4 &1272980868
 Transform:
@@ -20020,6 +20065,7 @@ MonoBehaviour:
   _config: {fileID: 11400000, guid: cf545ec6703337548934594d7828fd9b, type: 2}
   _joinManager: {fileID: 2126214752}
   _order: 3
+  _again: 0
   _marker: {fileID: 0}
 --- !u!4 &2083220814
 Transform:

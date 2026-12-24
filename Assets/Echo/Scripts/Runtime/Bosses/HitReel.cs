@@ -51,9 +51,11 @@ namespace Echo.Bosses
 
         void Show(float amount)
         {
-            _block.SetColor(FlashColorId, new Color(1f, 1f, 1f, amount));
             foreach (Renderer renderer in _renderers)
             {
+                // The light in its open parts (BossHitZones) is on the same renderers, and stays.
+                renderer.GetPropertyBlock(_block);
+                _block.SetColor(FlashColorId, new Color(1f, 1f, 1f, amount));
                 renderer.SetPropertyBlock(_block);
             }
         }

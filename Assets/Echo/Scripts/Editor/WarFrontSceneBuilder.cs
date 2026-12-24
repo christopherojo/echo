@@ -31,7 +31,6 @@ namespace Echo.Editor
         public const string SoldierFolder = "Assets/Echo/Art/Characters/Soldiers";
         const string ClipsPath = SoldierFolder + "/Soldier_Animations.fbx";
         const string LevelConfigPath = "Assets/Echo/Config/WarFrontLevel.asset";
-        const string TravelConfigPath = "Assets/Echo/Config/WarFrontTravel.asset";
         const string PictureSource = "Art/Blender/Claude/TravelCard";
         const string PictureFolder = "Assets/Echo/Art/UI/Travel";
 
@@ -224,7 +223,10 @@ namespace Echo.Editor
             PlacePieces(parent, piece => piece.z < 245f);
         }
 
-        /// <summary>The way out of a stage, with its message at the top of the HUD.</summary>
+        /// <summary>
+        /// The way out of a stage, over the road that belongs to the next one. What it has to say it shows as a picture of its
+        /// own; <paramref name="hud"/> and <paramref name="endText"/> are not used any more.
+        /// </summary>
         internal static StageExit CreateExit(Transform parent, PlayerJoinManager joinManager, GameObject hud, Rect area, string nextScene,
             Echo.Bosses.MillHareArena arena, string endText = "", StageTravelConfig travel = null)
         {
@@ -233,12 +235,10 @@ namespace Echo.Editor
             exit.transform.position = new Vector3(area.center.x, 0f, area.center.y);
             var serialized = new SerializedObject(exit);
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_config").objectReferenceValue = travel != null ? travel : TravelConfig(TravelConfigPath);
+            serialized.FindProperty("_config").objectReferenceValue = travel != null ? travel : JourneyBuilder.TravelTo(nextScene);
             serialized.FindProperty("_area").rectValue = area;
             serialized.FindProperty("_nextScene").stringValue = nextScene;
             serialized.FindProperty("_arena").objectReferenceValue = arena;
-            serialized.FindProperty("_endText").stringValue = endText;
-            serialized.FindProperty("_message").objectReferenceValue = CreateCaption(hud.transform, "Stage Exit Message", 1f, -150f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return exit;
         }
@@ -272,34 +272,43 @@ namespace Echo.Editor
             return line;
         }
 
-        /// <param name="stage">Folder of the picture and its road, for every stage after the first. The runners are the same.</param>
+        /// <summary>
+        /// The road to a stage: its picture and way, or the War Front's as long as that stage has none of its own yet. The
+        /// silhouettes are the same everywhere, and so is how they run (<see cref="StageTravelConfig.RunAt"/>).
+        /// </summary>
+        /// <param name="stage">Folder of the picture and its road, with a slash; empty for the first.</param>
+        /// <param name="title">Not shown any more.</param>
         internal static StageTravelConfig TravelConfig(string path, string stage = "", string title = "")
         {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<StageTravelConfig>(path);
-            string road = $"{stage}road.png";
-            if (!File.Exists($"{PictureSource}/{road}"))
+            if (!File.Exists($"{PictureSource}/{stage}road.png") || !File.Exists($"{PictureSource}/{stage}road.json"))
             {
-                return config;
+                stage = "";
             }
 
             ArenaSceneBuilder.EnsureFolder(PictureFolder);
             if (stage.Length > 0)
             {
                 ArenaSceneBuilder.EnsureFolder($"{PictureFolder}/{stage}".TrimEnd('/'));
-                config.Title = title;
             }
 
-            config.Picture = ImportPicture(road, 2048);
-            var frames = new List<Texture2D>();
-            for (int i = 0; File.Exists($"{PictureSource}/run_{i:00}.png"); i++)
-            {
-                frames.Add(ImportPicture($"run_{i:00}.png", 256));
-            }
-
-            config.Runner = frames.ToArray();
+            config.Picture = ImportPicture($"{stage}road.png", 2048);
+            config.Runner = ImportFrames("run");
+            config.Standing = ImportFrames("stand");
             config.Path = JsonUtility.FromJson<Road>(File.ReadAllText($"{PictureSource}/{stage}road.json")).path;
             EditorUtility.SetDirty(config);
             return config;
+        }
+
+        static Texture2D[] ImportFrames(string name)
+        {
+            var frames = new List<Texture2D>();
+            for (int i = 0; File.Exists($"{PictureSource}/{name}_{i:00}.png"); i++)
+            {
+                frames.Add(ImportPicture($"{name}_{i:00}.png", 512));
+            }
+
+            return frames.ToArray();
         }
 
         [System.Serializable]
@@ -310,16 +319,7 @@ namespace Echo.Editor
 
         static Texture2D ImportPicture(string file, int size)
         {
-            string path = $"{PictureFolder}/{file}";
-            File.Copy($"{PictureSource}/{file}", path, true);
-            AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
-            var importer = (TextureImporter)AssetImporter.GetAtPath(path);
-            importer.textureType = TextureImporterType.GUI;
-            importer.alphaIsTransparency = true;
-            importer.mipmapEnabled = false;
-            importer.maxTextureSize = size;
-            importer.SaveAndReimport();
-            return AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+            return InterfaceKitBuilder.ImportPicture($"{PictureSource}/{file}", $"{PictureFolder}/{file}", size);
         }
 
         // ---- The field --------------------------------------------------------------------------------------------
@@ -459,11 +459,11 @@ namespace Echo.Editor
         }
 
         /// <summary>One of my people, all in one material; <paramref name="prefix"/> starts its material names in Blender.</summary>
-        internal static void ImportPerson(string source, string folder, string name, string prefix, Material material)
+        internal static void ImportPerson(string source, string folder, string name, string prefix, Material material, Material light = null)
         {
             string path = $"{folder}/{name}.fbx";
             MillToSaltcoastBuilder.ImportModel($"{source}/{name}.fbx", path,
-                new Dictionary<string, Material> { [prefix + "_painted"] = material, [prefix + "_echo"] = material });
+                new Dictionary<string, Material> { [prefix + "_painted"] = material, [prefix + "_echo"] = material, [prefix + "_glow"] = light != null ? light : material });
             var importer = (ModelImporter)AssetImporter.GetAtPath(path);
             importer.animationType = ModelImporterAnimationType.Generic;
             importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;

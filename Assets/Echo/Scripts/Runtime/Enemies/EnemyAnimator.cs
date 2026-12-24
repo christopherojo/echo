@@ -55,6 +55,11 @@ namespace Echo.Enemies
                 _started = true;
                 _current = motion;
                 _elapsed = 0f;
+                if (!_animator.HasState(0, Animator.StringToHash(motion.Clip)))
+                {
+                    Debug.LogWarning($"{name} has no clip '{motion.Clip}'", this);
+                }
+
                 _animator.CrossFadeInFixedTime(motion.Clip, BlendInto(motion.Clip), 0, 0f);
             }
 
@@ -77,13 +82,21 @@ namespace Echo.Enemies
                 case EnemyMotions.Cut:
                 case EnemyMotions.Sweep:
                 case EnemyMotions.Fire:
+                case ValleyMotions.Back:
+                case ValleyMotions.Snap:
                     return 0.03f;
+                case EnemyMotions.Appear:
+                    return 0f;
                 case EnemyMotions.Stagger:
                 case EnemyMotions.StaggerHeavy:
                 case EnemyMotions.Parried:
                 case EnemyMotions.SlamLand:
                 case EnemyMotions.Dazed:
                 case EnemyMotions.Catch:
+                case ValleyMotions.Spill:
+                case ValleyMotions.Curl:
+                case ValleyMotions.Release:
+                case ValleyMotions.HitHolding:
                     return 0.05f;
                 case EnemyMotions.Idle:
                 case EnemyMotions.Move:

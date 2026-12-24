@@ -1518,7 +1518,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageExit
   _joinManager: {fileID: 1983589980}
-  _config: {fileID: 11400000, guid: e3674895cf9b2284c8ab76395e344aa4, type: 2}
+  _config: {fileID: 11400000, guid: 0b5ab49c80dbc7142920e70183827e95, type: 2}
   _area:
     serializedVersion: 2
     x: -2.6
@@ -1526,8 +1526,6 @@ MonoBehaviour:
     width: 5.2
     height: 4.399994
   _nextScene: Ashforge
-  _message: {fileID: 1548191641}
-  _endText: 
   _arena: {fileID: 0}
 --- !u!4 &290876604
 Transform:

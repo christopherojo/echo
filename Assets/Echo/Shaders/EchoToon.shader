@@ -18,8 +18,22 @@ Shader "Echo/Toon"
         [Toggle] _Haze ("Fades Into The Haze", Float) = 1
         // 0 for what shines by itself.
         _Gloom ("Goes dark in a cave (less than 1: keeps some of its own light)", Range(0, 1)) = 1
+        // How much of the Lost Valley's haze lies on it: its land, but nobody who walks there.
+        _Tangled ("Loses its colours in the valley's haze", Range(0, 1)) = 0
         // Hit flashes and tints set through a property block: rgb is the colour, alpha how much of it.
         _FlashColor ("Flash Colour", Color) = (1, 1, 1, 0)
+        // The light inside a boss and the ring along its shield (EchoOpenings.hlsl); BossHitZones sets them by property block. All 0: neither.
+        [HideInInspector] _OpenA ("OpenA", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenB ("OpenB", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenTurnA ("OpenTurnA", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenTurnB ("OpenTurnB", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenShare ("OpenShare", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenLight ("OpenLight", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenCracks ("OpenCracks", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RingA ("RingA", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RingB ("RingB", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RingShare ("RingShare", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RingLight ("RingLight", Vector) = (0, 0, 0, 0)
         // Subtle Fresnel rim so silhouettes separate cleanly from lilac haze and dusk backgrounds.
         [HDR] _RimColor ("Rim Colour", Color) = (0.88, 0.84, 1, 1)
         _RimStrength ("Rim Strength", Range(0, 1)) = 0.08
@@ -42,11 +56,16 @@ Shader "Echo/Toon"
             half4 _OutlineColor;
             half _Cull;
             half4 _FlashColor;
+            float4 _OpenA, _OpenB, _OpenTurnA, _OpenTurnB, _RingA, _RingB;
+            half4 _OpenShare, _OpenLight, _OpenCracks, _RingShare, _RingLight;
             half _Haze;
             half _Gloom;
             half4 _RimColor;
             half _RimStrength;
+            half _Tangled;
         CBUFFER_END
+        #include "EchoTangle.hlsl"
+        #include "EchoOpenings.hlsl"
 
         // Mist that fills a gorge (GorgeMist sets it): x is the height of its top, y how deep it takes to hide everything. No depth, no mist.
         half4 _EchoMistColor;
@@ -91,6 +110,7 @@ Shader "Echo/Toon"
 
         half3 Aired(half3 color, half fog, float3 positionWS)
         {
+            color = Tangle(color, positionWS, _Tangled);
             color = lerp(color, MixFog(color, fog), _Haze);
             float swell = sin(positionWS.x * 0.21 + _Time.y * 0.24) * sin(positionWS.z * 0.17 - _Time.y * 0.19);
             float depth = _EchoMist.y > 0 ? saturate((_EchoMist.x + swell * 0.7 - positionWS.y) / _EchoMist.y) : 0;
@@ -161,6 +181,7 @@ Shader "Echo/Toon"
                     color += _RimColor.rgb * rim;
                 }
 
+                color = EchoOpened(color, input.positionWS);
                 color = lerp(color, _FlashColor.rgb, _FlashColor.a);
                 return half4(Aired(color, input.fog, input.positionWS), 1);
             }

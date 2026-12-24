@@ -33,6 +33,7 @@ namespace Echo.Enemies
         int _runs;
 
         const float WaitBand = 0.4f;
+        bool _hasSomebody;
 
         /// <summary>Underground, it stops this far from whoever it is after (m).</summary>
         const float Beside = 0.95f;
@@ -81,6 +82,9 @@ namespace Echo.Enemies
 
         /// <summary>How long the current wind-up is, or the last one was (s).</summary>
         public float CurrentWindup => _attack.WindupTime;
+
+        /// <summary>This is the quick cut for somebody its hook has pulled in.</summary>
+        public bool IsFollowingUp { get; private set; }
 
         /// <summary>It may run this many times more in a row than its config says.</summary>
         public int ExtraRuns { get; set; }
@@ -200,7 +204,7 @@ namespace Echo.Enemies
                 case MeleeState.Windup:
                     if (senses.HasTarget && _timer < _attack.WindupTime - _attack.WindupLockTime)
                     {
-                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
+                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn * _config.WindupTurn);
                     }
 
                     // Gathers itself with a small step back over the first half.
@@ -264,6 +268,12 @@ namespace Echo.Enemies
                             return;
                         }
 
+                        if (_hasSomebody)
+                        {
+                            FollowUp();
+                            return;
+                        }
+
                         _slides = true;
                         Enter(MeleeState.Recover);
                     }
@@ -287,6 +297,21 @@ namespace Echo.Enemies
 
                     return;
             }
+        }
+
+        /// <summary>Its hook has hold of somebody: they get its cut as soon as they are there.</summary>
+        public void Hooked() => _hasSomebody = State == MeleeState.Strike && _config.FollowUpTime > 0f;
+
+        void FollowUp()
+        {
+            _hasSomebody = false;
+            IsFollowingUp = true;
+            Attack = MeleeAttackKind.Cut;
+            _attackRepeats = 1;
+            _attack = _config.Cut;
+            _attack.WindupTime = _config.FollowUpTime;
+            _attack.WindupLockTime = Mathf.Min(_attack.WindupLockTime, _config.FollowUpTime * 0.5f);
+            Enter(MeleeState.Windup);
         }
 
         /// <summary>The blow starts, whatever led up to it.</summary>
@@ -449,6 +474,7 @@ namespace Echo.Enemies
             Attack = choice;
             _attack = _config.Attack(choice);
             _runs = 1;
+            _hasSomebody = IsFollowingUp = false;
             _rest = _config.RestTime;
         }
 

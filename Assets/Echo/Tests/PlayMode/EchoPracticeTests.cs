@@ -49,7 +49,7 @@ namespace Echo.Tests.PlayMode
                 int swing = step;
                 hands.Stick = toward;
                 yield return Do(hands, Act.Light, () => combo.IsAttacking && combo.StepIndex == swing, $"Swing {swing + 1}");
-                yield return Until(() => combo.Elapsed > 0.44f, 1f, "The next may start");
+                yield return Until(() => combo.Elapsed > 0.39f, 1f, "The next may start");
             }
 
             hands.Stick = Vector2.zero;

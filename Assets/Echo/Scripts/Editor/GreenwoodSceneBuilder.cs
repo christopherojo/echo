@@ -70,7 +70,7 @@ namespace Echo.Editor
             placed.Scenery.Add(tree.transform);
             TutorialStretchBuilder.FadeOccluders(joinManager, placed.Scenery);
             Vector3 on = upper["onward"];
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Blockout.Area(on.x - 3f, on.x + 3f, on.z - 0.6f, on.z + 4f), "", null, "Beyond the arch the wood goes on. This is the end of the road for now.");
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Blockout.Area(on.x - 3f, on.x + 3f, on.z - 0.6f, on.z + 4f), Echo.Menus.SceneNames.Highmarch, null);
             hud.AddComponent<SceneFadeIn>();
             ApplyForestLight();
 

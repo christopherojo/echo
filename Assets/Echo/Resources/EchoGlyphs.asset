@@ -1,0 +1,53 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56914abaee027bc44a2af2f170c754bb, type: 3}
+  m_Name: EchoGlyphs
+  m_EditorClassIdentifier: Echo.Runtime::Echo.UI.EchoGlyphs
+  Deal: {fileID: 21300000, guid: 6c14a4e9bb8558b4384ed21ac02f6439, type: 3}
+  Take: {fileID: 21300000, guid: 80b81507b1ac6a742adb81315c4925b8, type: 3}
+  Mask: {fileID: 21300000, guid: 8eaf79c10e5e95144b93bef3bfb18556, type: 3}
+  Fall: {fileID: 21300000, guid: ffe346d595b4434448ec1e3f190961e9, type: 3}
+  Hand: {fileID: 21300000, guid: 5d4625d07c33705438f4bac8f75f2886, type: 3}
+  Hare: {fileID: 21300000, guid: dd16b4663add11249b3ca267f4940340, type: 3}
+  Guard: {fileID: 21300000, guid: c44b9209c7ce8e94ba1967161dbed91b, type: 3}
+  Shard: {fileID: 21300000, guid: deaca452f715142418773d29c2d9672c, type: 3}
+  Arrow: {fileID: 21300000, guid: ae2f22fe59d99114c86e5f0e4585a723, type: 3}
+  Seal: {fileID: 21300000, guid: 6a1d7618c090a414f9ee9ab76cd49019, type: 3}
+  PadSouth: {fileID: 21300000, guid: f59d6f3220cf60447b90ca29022c9e83, type: 3}
+  PadWest: {fileID: 21300000, guid: 4fe7c56051ed42f4eb11183d1ae8747f, type: 3}
+  PadNorth: {fileID: 21300000, guid: b73a6a12e144e6c418aa99c98004e725, type: 3}
+  PadTrigger: {fileID: 21300000, guid: 32cd220fcb650ae42b46dac738250ddf, type: 3}
+  PadShoulder: {fileID: 21300000, guid: 03f87f8c9abf7a547a71e3d48487a686, type: 3}
+  KeySpace: {fileID: 21300000, guid: 1869c93ef46268b4dadc95927fe576da, type: 3}
+  KeyShift: {fileID: 21300000, guid: d71c825b85ca25540bb4c1a307677926, type: 3}
+  KeyJ: {fileID: 21300000, guid: 94d3f6ec8e9cee048b55f77f28efcffb, type: 3}
+  KeyK: {fileID: 21300000, guid: 485dbc1cbeb24b642b3ec477619c5774, type: 3}
+  KeyE: {fileID: 21300000, guid: 7703be8064e81a04aaa66a39a1668cf3, type: 3}
+  Moves:
+  - {fileID: 21300000, guid: c8be60c081ea8304793104f6f5250437, type: 3}
+  - {fileID: 21300000, guid: f863a61c937420b4983480a4992adcbc, type: 3}
+  - {fileID: 21300000, guid: 90cb41a9c75692347abfaee867f4c29b, type: 3}
+  - {fileID: 21300000, guid: a6f946121f14a114d826a70ee0b58e04, type: 3}
+  - {fileID: 21300000, guid: a1cc9f26cb935db4c8a637569bd114e4, type: 3}
+  - {fileID: 21300000, guid: 622d24906ed2b3a4f92a7993ee1b71ce, type: 3}
+  Petal: {fileID: 21300000, guid: dd7e8f4b70da768459328f820e21ba10, type: 3}
+  Heart: {fileID: 21300000, guid: 67a6a54e85a76cd41b8d7d7a603262ad, type: 3}
+  Twig: {fileID: 21300000, guid: d04438bbe86426b438aef49a617e751f, type: 3}
+  Rule: {fileID: 21300000, guid: e3518fb1c2773d349ab52a45e04dc4e7, type: 3}
+  Stroke: {fileID: 21300000, guid: 60cb802716fdf0e408b0f63b65084dd7, type: 3}
+  Board: {fileID: 21300000, guid: 237b71978f641b04d99dea279ced75b5, type: 3}
+  Diamond: {fileID: 21300000, guid: 0084ac9dfb81ff5439d83ce00dde04b2, type: 3}
+  Ring: {fileID: 21300000, guid: a2d0675636f14824cb45a52011469a57, type: 3}
+  Glow: {fileID: 21300000, guid: 868b46fb05152d94f95cb61bfa2f428d, type: 3}
+  Blot: {fileID: 21300000, guid: 91eb32d863a1e9946a08879c9a98df8b, type: 3}
+  Air: {fileID: 21300000, guid: 353b0616d1b0b824b812f52bdcce6f70, type: 3}
+  Numerals: {fileID: 2800000, guid: 772ffa08755afa84eb7e51c2aaad7161, type: 3}

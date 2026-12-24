@@ -106,5 +106,20 @@ namespace Echo.Tests.EditMode
             Assert.That(config.At(2f).x, Is.EqualTo(0.4f).Within(1e-4f));
             Object.DestroyImmediate(config);
         }
+
+        [Test]
+        public void TheRun_IsShortAndNoFasterOnALongRoad_AndTheyEndBesideEachOther()
+        {
+            var config = ScriptableObject.CreateInstance<StageTravelConfig>();
+            config.Path = new[] { new Vector3(0f, 0.2f, 0.1f), new Vector3(3f, 0.2f, 0.1f) };
+            Assert.That(config.RunAt(0f, 0, 1).x, Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(config.RunAt(config.CardTime, 0, 1).x, Is.EqualTo(config.RunDistance).Within(1e-4f), "However long the road is.");
+            Assert.That(config.RunAt(100f, 0, 1).x, Is.EqualTo(config.RunDistance).Within(1e-4f), "And there they stay.");
+            Assert.That(config.RunAt(1f, 0, 2).x - config.RunAt(1f, 1, 2).x, Is.EqualTo(config.RunnerGap).Within(1e-4f));
+
+            config.Path = new[] { new Vector3(0.4f, 0.2f, 0.1f), new Vector3(0.5f, 0.2f, 0.1f) };
+            Assert.That(config.RunAt(100f, 0, 1).x, Is.EqualTo(0.5f).Within(1e-4f), "A short road is run to its end.");
+            Object.DestroyImmediate(config);
+        }
     }
 }

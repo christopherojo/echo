@@ -33,7 +33,7 @@ MonoBehaviour:
   ReedTime: 1.6
   WheelReach: 1.8
   WheelTime: 3
-  WheelHold: 1.5
+  WheelHold: 8
   WheelHoldAlone: 16
   RiseTime: 9
   WadeDepth: 0.75

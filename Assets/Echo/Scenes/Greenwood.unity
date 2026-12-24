@@ -3439,6 +3439,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &150703032
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3948,6 +3951,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &161477046
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -12567,16 +12573,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageExit
   _joinManager: {fileID: 542797662}
-  _config: {fileID: 11400000, guid: e3674895cf9b2284c8ab76395e344aa4, type: 2}
+  _config: {fileID: 11400000, guid: 3bfb483080b3f254baea36dc968c2e42, type: 2}
   _area:
     serializedVersion: 2
     x: -5.2
     y: 220
     width: 6
     height: 4.600006
-  _nextScene: 
-  _message: {fileID: 1310708140}
-  _endText: Beyond the arch the wood goes on. This is the end of the road for now.
+  _nextScene: Highmarch
   _arena: {fileID: 0}
 --- !u!4 &495554691
 Transform:
@@ -14849,6 +14853,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &592316228
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -20752,6 +20759,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &875753341
 GameObject:
   m_ObjectHideFlags: 0
@@ -21278,6 +21288,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1 &914415129
 GameObject:
   m_ObjectHideFlags: 0
@@ -22149,6 +22162,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!4 &952774340
 Transform:
   m_ObjectHideFlags: 0
@@ -30539,6 +30555,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &1352848808
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -38449,6 +38468,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &1724551501
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -43029,6 +43051,9 @@ MonoBehaviour:
   _unseenFrom: 20
   _onCall: 0
   _shards: {fileID: 0}
+  _arriveRange: 24
+  _maxActiveTogether: 4
+  _maxExtrasTogether: 4
 --- !u!1001 &1928138572
 PrefabInstance:
   m_ObjectHideFlags: 0

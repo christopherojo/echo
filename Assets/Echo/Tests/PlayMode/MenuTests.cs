@@ -3,6 +3,7 @@ using System.Linq;
 using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
+using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -38,6 +39,7 @@ namespace Echo.Tests.PlayMode
             }
 
             SettingsService.Set(SettingsService.Load());
+            StageTravel.Abandon();
             GamePause.Resume();
             base.TearDown();
         }
@@ -107,7 +109,8 @@ namespace Echo.Tests.PlayMode
             var title = Object.FindAnyObjectByType<TitleMenu>();
             Click(title.Stack, LevelsPanel.Name);
             Click(title.Stack, level);
-            yield return WaitForScene(LevelsPanel.Stages.Concat(LevelsPanel.Practice).Single(entry => entry.Title == level).Scene);
+            string scene = LevelsPanel.Stages.Concat(LevelsPanel.Practice).Single(entry => entry.Title == level).Scene;
+            yield return OnTheWay.GoOn(() => SceneManager.GetActiveScene().name == scene && !StageTravel.IsTravelling, 40f, "Past its story, into the stage", _keyboard);
             PlayerController player = Object.FindAnyObjectByType<PlayerJoinManager>().Players.Single();
             for (float t = 0f; t < 1f; t += Time.deltaTime)
             {
@@ -125,7 +128,19 @@ namespace Echo.Tests.PlayMode
             yield return Tap(_gamepad.buttonSouth);
             Assume.That(Selected, Is.EqualTo(LevelsPanel.Stages[0].Title));
 
-            // Submit on the gamepad's south button, held through the load.
+            // Submit on the gamepad's south button, held on into the story: that skips nothing.
+            Press(_gamepad.buttonSouth);
+            for (float end = Time.realtimeSinceStartup + 10f; StageTravel.Showing != StageTravel.Part.Story && Time.realtimeSinceStartup < end;)
+            {
+                yield return null;
+            }
+
+            yield return new WaitForSecondsRealtime(1.2f);
+            Assert.That(StageTravel.Showing, Is.EqualTo(StageTravel.Part.Story));
+            Release(_gamepad.buttonSouth);
+            yield return null;
+
+            // A fresh hold does, and is held through the load.
             Press(_gamepad.buttonSouth);
             yield return WaitForScene(SceneNames.Awakening);
             PlayerController player = Object.FindAnyObjectByType<PlayerJoinManager>().Players[0];

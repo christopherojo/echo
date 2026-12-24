@@ -701,8 +701,9 @@ namespace Echo.Tests.PlayMode
             yield return Strike(Keys, One, West);
             yield return Until(() => !One.IsAttacking, 1f, "The cut ends");
             yield return WalkTo(Keys, One, BesideBell[East]);
-            yield return Strike(Keys, One, East);
-            Assert.That(_lord.Brain.Phase, Is.EqualTo(LordPhase.Open), "Run.");
+            // One of her rings may come just then and break off the cut: then they cut again.
+            yield return Face(Keys, One, _bells[East].transform.position);
+            yield return Tap(Keys, Act.Light, () => _lord.Brain.Phase == LordPhase.Open, 2.5f, "Run.");
 
             _lord.ReceiveHit(new HitInfo(_lord.Config.MaxResolve * 0.3f, AttackKind.Light, 0, Vector3.forward, 0f));
             yield return Until(() => _lord.IsWarded, 8f, "Again");
@@ -781,7 +782,7 @@ namespace Echo.Tests.PlayMode
             Put(One, At(26.5f, 431.6f));
             yield return WalkTo(Keys, One, At(25f, 435.7f));
             yield return Until(() => StageTravel.IsTravelling, 2f, "The party goes on");
-            yield return Until(() => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == Echo.Menus.SceneNames.SaltPans && !StageTravel.IsTravelling, 20f, "To the salt pans");
+            yield return OnTheWay.GoOn(() => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == Echo.Menus.SceneNames.SaltPans && !StageTravel.IsTravelling, 40f, "To the salt pans", UnityEngine.InputSystem.Keyboard.current);
             yield return For(0.3f);
             PlayerController there = Object.FindAnyObjectByType<Echo.Session.PlayerJoinManager>().Players.Single();
             Assert.That(there.transform.position.y, Is.EqualTo(6f).Within(0.6f), "On the landing.");

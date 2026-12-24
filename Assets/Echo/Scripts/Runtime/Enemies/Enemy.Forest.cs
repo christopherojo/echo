@@ -258,6 +258,10 @@ namespace Echo.Enemies
 
         void HideForest() => _under?.Hide();
 
-        void OnDestroy() => _under?.Remove();
+        void OnDestroy()
+        {
+            _under?.Remove();
+            _poser?.Destroy();
+        }
     }
 }

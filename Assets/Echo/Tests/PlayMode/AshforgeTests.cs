@@ -23,13 +23,7 @@ namespace Echo.Tests.PlayMode
         SlagField Slag => Object.FindAnyObjectByType<SlagField>();
         static Enemy[] Foes => Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None);
 
-        static void SendAway()
-        {
-            foreach (Enemy foe in Foes)
-            {
-                Object.Destroy(foe.gameObject);
-            }
-        }
+        static void SendAway() => SendGuardsAway();
 
         IEnumerator Begin(bool guards = false, bool two = false)
         {

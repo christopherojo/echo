@@ -84,7 +84,7 @@ namespace Echo.Bosses
         Vector2 _gustAt;
         bool _rang;
         bool _counted;
-        Vector3 _rangAt;
+        Vector3 _rangAt, _rangWay;
 
         public HeronBrain Brain => _brain;
         public HeronConfig Config => _config;
@@ -133,6 +133,7 @@ namespace Echo.Bosses
 
             _poser = new ClipPoser(_animator, "Lantern Heron");
             _reel = new HitReel(_animator.gameObject, white: 0.35f);
+            PrepareZones();
             _spray = new DustCloud(transform.parent, _debrisMaterial, Foam, Water, 700);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
             var ground = new Rect(_middle - Vector2.one * _radius, Vector2.one * (2f * _radius));
@@ -201,6 +202,7 @@ namespace Echo.Bosses
             {
                 _rang = true;
                 _rangAt = at;
+                _rangWay = hit.Direction;
                 return false;
             }
 
@@ -239,7 +241,7 @@ namespace Echo.Bosses
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _rangAt);
                 FloatingText.Spawn(_rangAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
-                ShardBurst.Spawn(_debrisMaterial, _rangAt, Vector3.up + Random.insideUnitSphere * 0.4f, Gold, Color.white, 6, 4f, 0.1f);
+                _zones.Ring(_rangAt, _rangWay);
             }
 
             _rang = _counted = false;
@@ -589,36 +591,30 @@ namespace Echo.Bosses
             ParryCue.Show(_glint, _bill.position, soonest, _config.ParryCueTime);
         }
 
-        BossBodyMarks _marks;
+        // ---- Where a blow counts --------------------------------------------------------------------------------------------
+
+        BossHitZones _zones;
+        BossHitZones.Zone _headPart, _basket;
+        readonly BossHitZones.Zone[] _stilts = new BossHitZones.Zone[2];
+
+        void PrepareZones()
+        {
+            _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, Violet, core: 0.12f);
+            _headPart = _zones.Weak("head", _head.name, new Vector3(0f, 7.8f, 3.3f), 1.5f);
+            _basket = _zones.Weak("basket", "body", new Vector3(0f, 3.75f, 1.5f), 1.6f);
+            for (int i = 0; i < _stilts.Length; i++)
+            {
+                _stilts[i] = _zones.Plate("stilt_" + i, _feet[i].name, new Vector3(i == 0 ? -0.5f : 0.5f, 1.4f, 0f));
+            }
+        }
 
         void LateUpdate()
         {
-            if (_marks == null)
-            {
-                _marks = BossBodyMarks.Create(transform, _glintMaterial);
-            }
-
-            _marks.BeginFrame();
-            if (_brain != null && _brain.IsThere && !_brain.IsFlying)
-            {
-                if (_brain.IsOpen)
-                {
-                    Vector3 headPos = _head != null ? _head.position + Vector3.up * 0.25f : transform.position + Vector3.up * 1.4f;
-                    _marks.Show("head", BodyZoneKind.Open, headPos, 0.66f, emphasized: true);
-                }
-                else
-                {
-                    for (int i = 0; i < _feet.Length; i++)
-                    {
-                        if (_feet[i] != null)
-                        {
-                            _marks.Show("stilt_" + i, BodyZoneKind.Shielded, _feet[i].position + Vector3.up * 1.35f, 0.45f);
-                        }
-                    }
-                }
-            }
-
-            _marks.EndFrame();
+            bool there = _brain.IsThere && !_brain.IsFlying, open = there && _brain.IsOpen;
+            _headPart.Kind = _basket.Kind = open ? BodyZoneKind.Open : (BodyZoneKind?)null;
+            _headPart.Wide = _basket.Wide = open;
+            _stilts[0].Kind = _stilts[1].Kind = there && !open ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
+            _zones.Tick(_health.Fraction, _joinManager.Players);
         }
     }
 }

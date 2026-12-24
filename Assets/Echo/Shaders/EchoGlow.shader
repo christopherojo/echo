@@ -9,6 +9,18 @@ Shader "Echo/Glow"
         _Strength ("Strength", Range(0, 4)) = 2
         _Alpha ("Alpha", Range(0, 1)) = 1
         _Shade ("Shade (below 1: a dark edge in the same colour)", Range(0, 1)) = 1
+        // The light inside a boss and the ring along its shield (EchoOpenings.hlsl); BossHitZones sets them by property block. All 0: neither.
+        [HideInInspector] _OpenA ("OpenA", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenB ("OpenB", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenTurnA ("OpenTurnA", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenTurnB ("OpenTurnB", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenShare ("OpenShare", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenLight ("OpenLight", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _OpenCracks ("OpenCracks", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RingA ("RingA", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RingB ("RingB", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RingShare ("RingShare", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _RingLight ("RingLight", Vector) = (0, 0, 0, 0)
         [HideInInspector] _SrcBlend ("Src Blend", Float) = 1
         [HideInInspector] _DstBlend ("Dst Blend", Float) = 0
         [HideInInspector] _ZWrite ("Z Write", Float) = 1
@@ -36,7 +48,10 @@ Shader "Echo/Glow"
                 half _Strength;
                 half _Alpha;
                 half _Shade;
+                float4 _OpenA, _OpenB, _OpenTurnA, _OpenTurnB, _RingA, _RingB;
+                half4 _OpenShare, _OpenLight, _OpenCracks, _RingShare, _RingLight;
             CBUFFER_END
+            #include "EchoOpenings.hlsl"
 
             struct Attributes
             {
@@ -47,12 +62,14 @@ Shader "Echo/Glow"
             {
                 float4 positionCS : SV_POSITION;
                 half fog : TEXCOORD0;
+                float3 positionWS : TEXCOORD1;
             };
 
             Varyings Vert(Attributes input)
             {
                 Varyings output;
-                output.positionCS = TransformObjectToHClip(input.positionOS.xyz);
+                output.positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                output.positionCS = TransformWorldToHClip(output.positionWS);
                 output.fog = ComputeFogFactor(output.positionCS.z);
                 return output;
             }
@@ -61,6 +78,7 @@ Shader "Echo/Glow"
             {
                 // Brighter than the palette, but kept short of white so the colour still reads without bloom.
                 half3 color = _BaseColor.rgb * lerp(1.0h, _Strength, 0.25h) * _Shade;
+                color = EchoCore(color, input.positionWS);
                 return half4(MixFog(color, input.fog), _Alpha);
             }
             ENDHLSL

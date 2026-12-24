@@ -128,6 +128,11 @@ namespace Echo.Bosses
             _dust = new DustCloud(transform.parent, _debrisMaterial, PaleDust, Dust);
             _violet = new DustCloud(transform.parent, _debrisMaterial, PaleViolet, Violet, 250);
             _reel = _animator != null ? new HitReel(_animator.gameObject) : null;
+            if (_animator != null)
+            {
+                PrepareZones();
+            }
+
             HideWarnings();
             ShowBar(false);
             Apply();
@@ -255,7 +260,7 @@ namespace Echo.Bosses
         /// <summary>After every player has moved this frame: nobody ends it inside the Hare.</summary>
         void LateUpdate()
         {
-            UpdateMarks();
+            ShowZones();
             if (GamePause.IsPaused || HasBurst || _brain.Height > 0.4f || Time.deltaTime <= 0f)
             {
                 return;
@@ -457,14 +462,17 @@ namespace Echo.Bosses
                 return;
             }
 
-            _coreBlock.Clear();
-            if (on)
+            if (!on)
             {
-                float glow = 0.6f + 0.4f * Mathf.Sin(Time.time * 30f);
-                _coreBlock.SetColor("_BaseColor", Color.Lerp(new Color(0.7f, 0.28f, 1f), Color.white, glow));
-                _coreBlock.SetColor("_EmissionColor", new Color(0.8f, 0.4f, 1f) * (2f * glow));
+                // Nothing of its own: the core shows what the rest of the body does.
+                _body.SetPropertyBlock(null, _coreMaterialIndex);
+                return;
             }
 
+            _coreBlock.Clear();
+            float glow = 0.6f + 0.4f * Mathf.Sin(Time.time * 30f);
+            _coreBlock.SetColor("_BaseColor", Color.Lerp(new Color(0.7f, 0.28f, 1f), Color.white, glow));
+            _coreBlock.SetColor("_EmissionColor", new Color(0.8f, 0.4f, 1f) * (2f * glow));
             _body.SetPropertyBlock(_coreBlock, _coreMaterialIndex);
         }
 
@@ -500,27 +508,29 @@ namespace Echo.Bosses
             }
         }
 
-        BossBodyMarks _marks;
+        // ---- Where a blow counts --------------------------------------------------------------------------------------------
 
-        void UpdateMarks()
+        BossHitZones _zones;
+        BossHitZones.Zone _coreLeft, _coreRight;
+
+        void PrepareZones()
         {
-            if (_marks == null)
+            _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, Violet, core: 0.34f);
+            _coreLeft = _zones.Weak("core_l", "HindL", new Vector3(-0.92f, 1.42f, -0.94f), 1.15f);
+            _coreRight = _zones.Weak("core_r", "HindR", new Vector3(0.92f, 1.42f, -0.94f), 1.15f);
+        }
+
+        void ShowZones()
+        {
+            if (_zones == null)
             {
-                _marks = BossBodyMarks.Create(transform, null);
+                return;
             }
 
-            _marks.BeginFrame();
-            if (_brain != null && IsActive && !HasBurst)
-            {
-                bool openWindow = _brain.Phase == HarePhase.Recover
-                    || (_brain.Phase == HarePhase.BackKick && _brain.PhaseTime >= _config.KickHitTime);
-                if (openWindow)
-                {
-                    _marks.Show("open", BodyZoneKind.Open, transform.position + Vector3.up * 1.45f, 0.56f, emphasized: true);
-                }
-            }
-
-            _marks.EndFrame();
+            bool there = IsActive && !HasBurst;
+            _coreLeft.Kind = _coreRight.Kind = there ? BodyZoneKind.Open : (BodyZoneKind?)null;
+            _coreLeft.Wide = _coreRight.Wide = there && (_brain.Phase == HarePhase.Recover || _brain.Phase == HarePhase.BackKick && _brain.PhaseTime >= _config.KickHitTime);
+            _zones.Tick(_health.Fraction, Players);
         }
     }
 }

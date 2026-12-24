@@ -1,0 +1,50 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 067a4798478a92341929568d40dac1d1, type: 3}
+  m_Name: LostValley
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Valley.ValleyConfig
+  FinishTime: 3.6
+  StreamTime: 1.8
+  ArchTime: 1.1
+  ArchGap: 0.45
+  ClearReach: 44
+  ClearTime: 6
+  KiteRise: 3.4
+  LeanTime: 4.4
+  LeanWeight: 1.3
+  DeepDamage: 14
+  FallMercy: 2
+  AloneDamage: 0.6
+  FirmReach: 0.5
+  FreeSpin: 58
+  HeldSpin: 19
+  RestSpin: 12
+  BrakeGrip: 46
+  WaterPush: 15
+  ThrowSpin: 36
+  BrakeReach: 1.6
+  TakeReach: 1.3
+  SetReach: 2.3
+  CrankSpeed: 0.82
+  Grip: 2.1
+  Slack: 1.7
+  TogetherSpeed: 0.78
+  AloneSpeed: 0.56
+  DragSpeed: 0.34
+  RaiseReach: 3.6
+  RaiseTime: 1.3
+  GuestReach: 1.25
+  GuestTime: 14
+  GuestTimeAlone: 9
+  GuestGrace: 1.6
+  GuestLoss: 0.4
+  SecondGroupAt: 0.45
