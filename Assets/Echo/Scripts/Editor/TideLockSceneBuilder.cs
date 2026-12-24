@@ -128,6 +128,12 @@ namespace Echo.Editor
                 MillToSaltcoastBuilder.ImportModel($"{Source}/{module}.fbx", $"{Folder}/{module}.fbx", materials);
             }
 
+            ImportSpring();
+        }
+
+        internal static void ImportSpring()
+        {
+            ArenaSceneBuilder.EnsureFolder(Folder);
             Material water = MillToSaltcoastBuilder.ModelMaterial("SP_water", "Echo/Water", Folder);
             water.SetColor("_Deep", new Color(0.12f, 0.55f, 0.66f));
             water.SetColor("_Bright", new Color(0.62f, 0.95f, 1f));

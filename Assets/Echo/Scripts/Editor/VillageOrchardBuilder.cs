@@ -63,6 +63,7 @@ namespace Echo.Editor
         public static void ImportAssets()
         {
             MillToSaltcoastBuilder.ImportAssets();
+            TideLockSceneBuilder.ImportSpring();
             AwakeningSceneBuilder.ImportLayout(VillageSource, VillagePath);
             if (Directory.Exists(ActorsSource))
             {
@@ -98,6 +99,7 @@ namespace Echo.Editor
             GameObject orchard = new GameObject(OrchardRootName);
             DressOrchard(orchard.transform, assets);
             WaveArena fight = BuildOrchard(orchard.transform, tutorialRoot, assets, joinManager);
+            BuildOrchardLanternsAndSpring(tutorialRoot, joinManager);
             ArenaSceneBuilder.AddArenaHud(hud, new[] { fight }, showStartPrompt: false);
             GameObject mill = MillToSaltcoastBuilder.Build(assets, joinManager, hud, tutorialRoot);
             return new[] { village, orchard, mill };
@@ -277,8 +279,9 @@ namespace Echo.Editor
             var config = ArenaSceneBuilder.LoadOrCreateAsset<WaveConfig>(FightConfigPath, created =>
             {
                 created.Waves = new[] { new Wave { Lungers = 2 }, new Wave { Lungers = 1, Spitters = 1 } };
-                created.FirstWaveDelay = 0.8f;
-                created.IntermissionTime = 2f;
+                created.FirstWaveDelay = 0.5f;
+                created.IntermissionTime = 1.35f;
+                created.ResultTime = 2.5f;
                 created.StartPadRadius = 5f;
                 created.ClearedBanner = "The orchard is quiet";
                 created.RestartAfterClear = false;
@@ -357,6 +360,49 @@ namespace Echo.Editor
             Place("OC_HarvestBasket", new Vector3(20f, 0f, 180.5f), 30f);
             Place("OC_FallenPears", new Vector3(7f, 0f, 164.5f), 0f);
             Place("OC_FallenPears", new Vector3(18.5f, 0f, 172f), 120f);
+        }
+
+        /// <summary>
+        /// Places an Echo Spring right outside the Mill Gate so players enter the Mill Hare fight with echo charges ready,
+        /// and warm stone-wall lantern pools guiding the eye through Orchard Crossing into the Mill corridor.
+        /// </summary>
+        static void BuildOrchardLanternsAndSpring(Transform root, PlayerJoinManager joinManager)
+        {
+            Vector3 springPos = new Vector3(10.5f, 0f, 195f);
+            Transform spring = TideLockSceneBuilder.BuildSpring(springPos, TideLockSceneBuilder.Config(), joinManager);
+            spring.SetParent(root, false);
+
+            var lamps = new GameObject("Orchard Lantern Pools").transform;
+            lamps.SetParent(root, false);
+            AddSmallLight(lamps, "Mill Gate Spring Glow", springPos + Vector3.up * 1.0f, new Color(0.55f, 0.92f, 1.35f), 6.5f);
+
+            Color warmLantern = new Color(1.5f, 0.94f, 0.46f);
+            (string Name, Vector3 At, float Reach)[] pools =
+            {
+                ("Orchard Wall Lantern SW", new Vector3(5.2f, 1.5f, 164f), 8f),
+                ("Orchard Wall Lantern SE", new Vector3(20.8f, 1.5f, 164f), 8f),
+                ("Orchard Wall Lantern NW", new Vector3(5.2f, 1.5f, 179f), 8f),
+                ("Orchard Wall Lantern NE", new Vector3(20.8f, 1.5f, 179f), 8f),
+                ("Mill Approach Lantern W", new Vector3(10.6f, 1.5f, 189f), 7.5f),
+                ("Mill Approach Lantern E", new Vector3(15.4f, 1.5f, 189f), 7.5f),
+            };
+
+            foreach ((string name, Vector3 at, float reach) in pools)
+            {
+                AddSmallLight(lamps, name, at, warmLantern, reach);
+            }
+        }
+
+        static void AddSmallLight(Transform parent, string name, Vector3 at, Color color, float reach)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = at;
+            var lamp = go.AddComponent<SmallLight>();
+            var so = new SerializedObject(lamp);
+            so.FindProperty("_color").colorValue = color;
+            so.FindProperty("_reach").floatValue = reach;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

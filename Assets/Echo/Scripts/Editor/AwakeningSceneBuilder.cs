@@ -90,6 +90,7 @@ namespace Echo.Editor
             ImportPlazaMemories();
             BuildGuideAssets();
             TutorialStretchBuilder.ImportAssets();
+            EarlyValleyBuilder.ImportAssets();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -104,6 +105,7 @@ namespace Echo.Editor
             GameObject scenery = PlaceLayout(SceneryPath, SceneryRootName);
             OrientLayouts(layout, scenery);
             CutAqueductOverTheRoad(layout, scenery);
+            EarlyValleyBuilder.PlaceAwakeningValley();
             CreateCollision(assets);
 
             var guideObject = new GameObject("Awakening Guide");
@@ -123,6 +125,11 @@ namespace Echo.Editor
             BuildTangleAtmosphere(joinManager, hud);
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.Apply();
+            Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
+            if (cam != null)
+            {
+                cam.farClipPlane = 1200f;
+            }
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
