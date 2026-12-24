@@ -87,6 +87,7 @@ namespace Echo.Session
             }
 
             RefreshDevices();
+            Echo.Tutorial.AbilityGuide.Attach(this);
         }
 
         /// <summary>Everyone who left the last stage, side by side, with the health, echoes and devices they had.</summary>
