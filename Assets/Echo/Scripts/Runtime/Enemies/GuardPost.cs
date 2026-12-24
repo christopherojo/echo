@@ -33,16 +33,31 @@ namespace Echo.Enemies
         [Tooltip("With this, those who are called rise out of a burst of violet shards, in plain sight. Without, they are placed where nobody looks.")]
         [SerializeField] Material _shards;
 
+        [Tooltip("Max simultaneous active guards in 2P before extra guards wait in staggered reinforcement waves (Issue 5).")]
+        [SerializeField, Min(1)] int _maxActiveTogether = GuardWavePlan.DefaultMaxActiveTogether;
+
+        [Tooltip("Caps total 2P extra guards fielded by this post across all waves so fights stay readable (Issue 5).")]
+        [SerializeField, Min(1)] int _maxExtrasTogether = GuardWavePlan.DefaultMaxExtrasTogether;
+
         static readonly Color MemoryColor = new Color(0.62f, 0.4f, 1f);
 
         readonly List<Enemy> _alive = new List<Enemy>();
         readonly List<Enemy> _extra = new List<Enemy>();
+        readonly List<int> _order = new List<int>();
+        int _nextIndex;
+        int _activeCap;
         bool _called;
         bool _forTwoPosted;
         bool _wiped;
 
         /// <summary>The guards still standing.</summary>
         public IReadOnlyList<Enemy> Alive => _alive;
+
+        /// <summary>Total guards this post plans to field across its opening wave and staggered reserves.</summary>
+        public int PlannedCount => _order.Count;
+
+        /// <summary>Guards waiting in reserve to rise once some of the active group have fallen.</summary>
+        public int ReserveCount => Math.Max(0, _order.Count - _nextIndex);
 
         /// <summary>Every guard has been beaten, for good.</summary>
         public bool Cleared { get; private set; }
@@ -72,32 +87,88 @@ namespace Echo.Enemies
 
         void SetUp()
         {
-            Post(0, _prefabs.Length - _forTwo);
+            _order.Clear();
+            _nextIndex = 0;
             _forTwoPosted = Together;
-            if (_forTwoPosted)
+
+            int soloCount = Math.Max(0, _prefabs.Length - _forTwo);
+            string[] kinds = new string[_prefabs.Length];
+            for (int i = 0; i < _prefabs.Length; i++)
             {
-                Post(_prefabs.Length - _forTwo, _prefabs.Length);
+                kinds[i] = _prefabs[i] != null ? _prefabs[i].name : "";
             }
+
+            int[] plan = GuardWavePlan.OrderForMix(kinds, soloCount, _forTwo, _forTwoPosted, _maxActiveTogether, _maxExtrasTogether);
+            _order.AddRange(plan);
+            _activeCap = GuardWavePlan.ActiveCap(soloCount, _order.Count, _forTwoPosted, _maxActiveTogether);
+
+            int initial = Math.Min(_activeCap, _order.Count);
+            SpawnFromOrder(initial, alertOverride: _onCall, forceShards: false);
         }
 
-        void Post(int from, int to)
+        void SpawnFromOrder(int count, bool alertOverride, bool forceShards)
         {
-            for (int i = from; i < to; i++)
+            int soloCount = Math.Max(0, _prefabs.Length - _forTwo);
+            for (int n = 0; n < count && _nextIndex < _order.Count; n++)
             {
-                Enemy guard = Instantiate(_prefabs[i], _places[i], Quaternion.Euler(0f, _yaws[i], 0f));
-                guard.name = _prefabs[i].name;
-                guard.Initialize(_joinManager.Players, alert: _onCall);
-                if (_shards != null)
+                int i = _order[_nextIndex++];
+                Vector3 at = _places[i];
+                if (forceShards)
                 {
-                    ShardBurst.Spawn(_shards, _places[i] + Vector3.up * 0.9f, Vector3.up, MemoryColor, Color.white, 22, 5f, 0.2f);
+                    at = SafeReinforcementSpot(at);
+                }
+
+                Enemy guard = Instantiate(_prefabs[i], at, Quaternion.Euler(0f, _yaws[i], 0f));
+                guard.name = _prefabs[i].name;
+                guard.Initialize(_joinManager.Players, alert: alertOverride);
+                if (_shards != null && (_onCall || forceShards))
+                {
+                    ShardBurst.Spawn(_shards, at + Vector3.up * 0.9f, Vector3.up, MemoryColor, Color.white, 22, 5f, 0.2f);
                 }
 
                 _alive.Add(guard);
-                if (i >= _prefabs.Length - _forTwo)
+                if (i >= soloCount)
                 {
                     _extra.Add(guard);
                 }
             }
+        }
+
+        Vector3 SafeReinforcementSpot(Vector3 preferred)
+        {
+            // If a player is standing right on the reserve slot, pick the furthest authored slot from the party instead.
+            const float minClearSq = 3.2f * 3.2f;
+            if (!PartyFight.Anyone(_joinManager.Players, at => (at - preferred).sqrMagnitude < minClearSq))
+            {
+                return preferred;
+            }
+
+            Vector3 best = preferred;
+            float bestMinDistSq = -1f;
+            for (int i = 0; i < _places.Length; i++)
+            {
+                Vector3 candidate = _places[i];
+                float nearestSq = float.MaxValue;
+                foreach (var player in _joinManager.Players)
+                {
+                    if (player != null && !player.IsDead)
+                    {
+                        float d = (player.transform.position - candidate).sqrMagnitude;
+                        if (d < nearestSq)
+                        {
+                            nearestSq = d;
+                        }
+                    }
+                }
+
+                if (nearestSq > bestMinDistSq)
+                {
+                    bestMinDistSq = nearestSq;
+                    best = candidate;
+                }
+            }
+
+            return best;
         }
 
         void Update()
@@ -108,18 +179,14 @@ namespace Echo.Enemies
             }
 
             _alive.RemoveAll(guard => guard == null || guard.IsDead);
-            if (_alive.Count == 0)
-            {
-                Cleared = true;
-                Emptied?.Invoke();
-                return;
-            }
 
             if (PartyFight.EveryoneDown(_joinManager.Players))
             {
                 _wiped = true;
+                return;
             }
-            else if (_wiped)
+
+            if (_wiped)
             {
                 _wiped = false;
                 Dismiss(_alive);
@@ -129,19 +196,29 @@ namespace Echo.Enemies
                 {
                     SetUp();
                 }
+
+                return;
             }
-            else if (_forTwo > 0 && _forTwoPosted != Together && Unseen())
+
+            int reinforce = GuardWavePlan.ReinforcementsToSpawn(_alive.Count, ReserveCount, _activeCap);
+            if (reinforce > 0)
+            {
+                SpawnFromOrder(reinforce, alertOverride: true, forceShards: true);
+            }
+
+            if (_alive.Count == 0 && ReserveCount == 0)
+            {
+                Cleared = true;
+                Emptied?.Invoke();
+                return;
+            }
+
+            if (_forTwo > 0 && _forTwoPosted != Together && Unseen())
             {
                 _forTwoPosted = Together;
-                if (_forTwoPosted)
-                {
-                    Post(_prefabs.Length - _forTwo, _prefabs.Length);
-                }
-                else
-                {
-                    _alive.RemoveAll(_extra.Contains);
-                    Dismiss(_extra);
-                }
+                Dismiss(_alive);
+                _extra.Clear();
+                SetUp();
             }
         }
 

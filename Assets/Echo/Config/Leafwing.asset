@@ -17,11 +17,11 @@ MonoBehaviour:
   TurnSpeed: 420
   AggroRange: 13
   DisengageRange: 20
-  MaxAttackers: 2
-  ExtraAttackersTogether: 2
-  AttackSpacing: 0.45
+  MaxAttackers: 1
+  ExtraAttackersTogether: 1
+  AttackSpacing: 0.5
   AttackTurnGap: 0.5
-  TurnGapTogether: 0.4
+  TurnGapTogether: 0.65
   StaggerDuration: 0.8
   ParriedStaggerDuration: 1
   ParriedHitStop: 0.08

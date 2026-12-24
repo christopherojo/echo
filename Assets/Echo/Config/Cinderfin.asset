@@ -19,9 +19,9 @@ MonoBehaviour:
   DisengageRange: 18
   MaxAttackers: 1
   ExtraAttackersTogether: 1
-  AttackSpacing: 0.4
+  AttackSpacing: 0.5
   AttackTurnGap: 0.8
-  TurnGapTogether: 0.4
+  TurnGapTogether: 0.65
   StaggerDuration: 0.4
   ParriedStaggerDuration: 1
   ParriedHitStop: 0.08
