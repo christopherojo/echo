@@ -266,6 +266,7 @@ namespace Echo.Audio
 
         public AudioClip MusicClip(MusicTrack track) => track switch
         {
+            MusicTrack.Menu => MusicSnow,
             MusicTrack.Awakening => MusicAwakening,
             MusicTrack.Snow => MusicSnow,
             MusicTrack.Fire => MusicFire,

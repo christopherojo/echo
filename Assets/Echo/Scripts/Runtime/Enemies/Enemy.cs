@@ -812,6 +812,8 @@ namespace Echo.Enemies
             ReleaseTurn();
             UpdateMotion();
             MemoryOrb.SpawnBurst(transform.position, _config.MaxHealth, _boss != null, _players);
+            bool hasShell = _melee != null && ((MeleeEnemyConfig)_config).HasShell;
+            HealthOrb.SpawnFromEnemy(transform.position, _config.MaxHealth, _boss != null, hasShell, _players);
             Died?.Invoke(this);
         }
 

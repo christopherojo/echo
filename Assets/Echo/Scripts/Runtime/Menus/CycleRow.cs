@@ -27,6 +27,7 @@ namespace Echo.Menus
 
         public void Step(int direction)
         {
+            MenuUi.PlaySelectSfx();
             _step?.Invoke(direction);
             Refresh();
         }

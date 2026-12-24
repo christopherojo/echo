@@ -27,6 +27,7 @@ namespace Echo.Menus
             Current?.SetVisible(false);
             _stack.Add(panel);
             panel.SetVisible(true);
+            MenuUi.SuppressSelectSfx();
             Select(panel.First);
         }
 
@@ -34,10 +35,16 @@ namespace Echo.Menus
         {
             if (_stack.Count <= 1)
             {
-                _cancelAtRoot?.Invoke();
+                if (_cancelAtRoot != null)
+                {
+                    MenuUi.PlayBackSfx();
+                    _cancelAtRoot.Invoke();
+                }
+
                 return;
             }
 
+            MenuUi.PlayBackSfx();
             MenuPanel closing = Current;
             closing.SetVisible(false);
             _stack.RemoveAt(_stack.Count - 1);
@@ -45,6 +52,7 @@ namespace Echo.Menus
 
             // Return to the button that opened the closed panel.
             Selectable opener = Current.Find(closing.Name);
+            MenuUi.SuppressSelectSfx();
             Select(opener != null ? opener : Current.First);
         }
 

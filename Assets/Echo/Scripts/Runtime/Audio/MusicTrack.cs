@@ -4,6 +4,7 @@ namespace Echo.Audio
     public enum MusicTrack
     {
         None,
+        Menu,
         Awakening,
         Snow,
         Fire,

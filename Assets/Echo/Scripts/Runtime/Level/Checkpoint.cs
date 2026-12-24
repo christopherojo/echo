@@ -84,7 +84,24 @@ namespace Echo.Level
             if (_joinManager.SetCheckpoint(transform.position, _order, _again))
             {
                 SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.8f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position);
-                FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Checkpoint", ActiveColor);
+                bool refilledAny = false;
+                foreach (PlayerController player in _joinManager.Players)
+                {
+                    if (player != null && !player.IsDead && player.TryRefillFlaskAtCheckpoint())
+                    {
+                        refilledAny = true;
+                    }
+                }
+
+                if (refilledAny)
+                {
+                    SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.55f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
+                    FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Checkpoint · Flasks Refilled", ActiveColor);
+                }
+                else
+                {
+                    FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Checkpoint", ActiveColor);
+                }
             }
 
             SetColor(ActiveColor);

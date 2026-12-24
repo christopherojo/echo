@@ -23,6 +23,8 @@ namespace Echo.Player
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color DustColor = new Color(0.78f, 0.7f, 0.66f);
         static readonly Color ParryColor = new Color(0.35f, 0.95f, 1f);
+        static readonly Color HealColor = new Color(0.42f, 0.98f, 0.66f);
+        static readonly Color DrinkGlowColor = new Color(1f, 0.86f, 0.42f);
         const float ProtectionFlickerPeriod = 0.12f;
 
         /// <summary>A roll cut short (e.g. into a dash attack) finishes its placeholder tumble at this speed (deg/s).</summary>
@@ -59,10 +61,13 @@ namespace Echo.Player
         bool _pendingAttack;
         bool _pendingHeavy;
         bool _pendingParry;
+        bool _pendingHeal;
         float _attackBufferTimer;
         float _heavyBufferTimer;
         PlayerLife _life;
         ParryState _parry;
+        EchoFlaskState _flask;
+        float _healFlashTimer;
         Color _appliedColor;
         float _tumble;
         Vector2 _knockback;
@@ -155,6 +160,8 @@ namespace Echo.Player
         /// <summary>Health, stun and respawn state (read-only use, e.g. the HUD).</summary>
         public PlayerLife Life => _life;
         public ParryState Parry => _parry;
+        public EchoFlaskState Flask => _flask;
+        public bool IsDrinkingFlask => _flask != null && _flask.IsDrinking;
 
         /// <summary>Melee enemies take turns attacking this player; so do ranged ones, separately.</summary>
         public AttackTurns MeleeTurns { get; } = new AttackTurns();
@@ -186,6 +193,18 @@ namespace Echo.Player
             }
 
             ApplyColor(Color);
+            if (_flask != null)
+            {
+                if (JourneyFlasks.TryGet(playerIndex, out int savedCharges))
+                {
+                    _flask.SetCharges(savedCharges);
+                }
+                else
+                {
+                    JourneyFlasks.Set(playerIndex, _flask.Charges);
+                }
+            }
+
             if (GetComponent<ReviveIndicator>() == null)
             {
                 gameObject.AddComponent<ReviveIndicator>();
@@ -199,6 +218,7 @@ namespace Echo.Player
             _combat = GetComponent<PlayerCombat>();
             _life = new PlayerLife(_vitals);
             _parry = new ParryState(_vitals);
+            _flask = new EchoFlaskState(EchoFlaskLink.Load());
             _animated = GetComponent<PlayerAnimator>() != null;
             if (_visual != null)
             {
@@ -221,6 +241,55 @@ namespace Echo.Player
             {
                 Load = null;
             }
+        }
+
+        /// <summary>Restores health with a brief emerald-gold flash and floating number. Returns the actual HP gained.</summary>
+        public float ReceiveHeal(float amount)
+        {
+            if (_life.IsDead || amount <= 0f)
+            {
+                return 0f;
+            }
+
+            float healed = _life.Health.Heal(amount);
+            if (healed <= 0f)
+            {
+                return 0f;
+            }
+
+            _healFlashTimer = 0.28f;
+            ApplyColor(HealColor);
+            FloatingText.Spawn(transform.position + Vector3.up * 2.35f, $"+{Mathf.RoundToInt(healed)}", HealColor);
+            if (_debrisMaterial != null)
+            {
+                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.1f, Vector3.up, HealColor, DrinkGlowColor, 10, 3.6f, 0.09f);
+            }
+
+            return healed;
+        }
+
+        /// <summary>Adds storable Echo Flask charges and persists them for this run.</summary>
+        public bool AddFlaskCharge(int count = 1)
+        {
+            if (_flask == null || !_flask.AddCharge(count))
+            {
+                return false;
+            }
+
+            JourneyFlasks.Set(PlayerIndex, _flask.Charges);
+            return true;
+        }
+
+        /// <summary>Refills Echo Flask charges to at least CheckpointRefillTo without lowering banked stacks.</summary>
+        public bool TryRefillFlaskAtCheckpoint()
+        {
+            if (_flask == null || !_flask.RefillAtCheckpoint())
+            {
+                return false;
+            }
+
+            JourneyFlasks.Set(PlayerIndex, _flask.Charges);
+            return true;
         }
 
         /// <summary>Drops a swing they are in the middle of, for something that needs their hands now.</summary>
@@ -314,6 +383,7 @@ namespace Echo.Player
                 _combat?.Interrupt();
                 _motor.CancelRoll();
                 _parry.Cancel();
+                _flask?.Interrupt();
                 _knockback = new Vector2(hit.Direction.x, hit.Direction.z) * hit.KnockbackSpeed;
             }
 
@@ -355,6 +425,7 @@ namespace Echo.Player
             _pendingAttack |= _input.AttackPressedThisFrame;
             _pendingHeavy |= _input.HeavyAttackPressedThisFrame;
             _pendingParry |= _input.ParryPressedThisFrame;
+            _pendingHeal |= _input.HealPressedThisFrame;
             float deltaTime = Time.deltaTime;
             if (_life.IsDead)
             {
@@ -402,6 +473,7 @@ namespace Echo.Player
             {
                 // Hit stun: no control, presses are dropped, knockback fades.
                 _parry.Cancel();
+                _flask?.Interrupt();
                 ClearPendingPresses();
                 _attackBufferTimer = _heavyBufferTimer = 0f;
                 float fade = _life.IsThrown ? _vitals.ThrownDeceleration : _vitals.KnockbackDeceleration;
@@ -445,7 +517,48 @@ namespace Echo.Player
 
             bool canDefenseCancel = _combat != null && _combat.Combo.CanDefenseCancel;
             bool comboBusy = _combat != null && _combat.Combo.IsAttacking;
-            if (!stunned && grounded && !_motor.IsRolling && _parry.HasBufferedPress && (!comboBusy || canDefenseCancel))
+
+            // Echo Flask: start sipping on the ground when hurt and holding a charge; rolling cancels safely.
+            if (_flask != null)
+            {
+                if (_flask.IsDrinking && (_pendingDodge || !grounded))
+                {
+                    _flask.Interrupt();
+                }
+
+                if (_pendingHeal && !stunned && grounded && !_motor.IsRolling && !_parry.IsBusy && Load == null && (!comboBusy || canDefenseCancel))
+                {
+                    if (_flask.TryStartDrink(_life.Health.Fraction))
+                    {
+                        if (canDefenseCancel)
+                        {
+                            _combat.Interrupt();
+                            comboBusy = false;
+                        }
+
+                        SoundPlayer.PlayCue(lib => lib.Record, volume: 0.45f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position);
+                        if (_debrisMaterial != null)
+                        {
+                            ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.0f, Vector3.up, DrinkGlowColor, HealColor, 8, 2.8f, 0.08f);
+                        }
+                    }
+                }
+
+                if (_flask.IsDrinking)
+                {
+                    move *= _flask.MoveSpeedScale;
+                    _pendingAttack = _pendingHeavy = _pendingParry = _pendingJump = false;
+                    if (_flask.Tick(deltaTime))
+                    {
+                        JourneyFlasks.Set(PlayerIndex, _flask.Charges);
+                        float healAmount = _life.Health.Max * _flask.HealFraction;
+                        ReceiveHeal(healAmount);
+                        SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
+                    }
+                }
+            }
+
+            if (!stunned && grounded && !_motor.IsRolling && !IsDrinkingFlask && _parry.HasBufferedPress && (!comboBusy || canDefenseCancel))
             {
                 if (canDefenseCancel)
                 {
@@ -681,12 +794,11 @@ namespace Echo.Player
 
         void ClearPendingPresses()
         {
-            _pendingJump = _pendingDodge = _pendingAttack = _pendingHeavy = _pendingParry = false;
+            _pendingJump = _pendingDodge = _pendingAttack = _pendingHeavy = _pendingParry = _pendingHeal = false;
         }
 
         /// <summary>
-        /// Hit flash, then the parry window (cyan), then the heavy's charge building, then a flicker while protected
-        /// after a stagger.
+        /// Hit flash, heal pulse, parry window (cyan), flask sip glow, heavy charge glow, and stagger protection flicker.
         /// </summary>
         void UpdateTint(float deltaTime)
         {
@@ -695,14 +807,28 @@ namespace Echo.Player
                 _flashTimer -= deltaTime;
             }
 
+            if (_healFlashTimer > 0f)
+            {
+                _healFlashTimer -= deltaTime;
+            }
+
             Color target = Color;
             if (_flashTimer > 0f)
             {
                 target = Color.white;
             }
+            else if (_healFlashTimer > 0f)
+            {
+                target = Color.Lerp(Color, HealColor, Mathf.Clamp01(_healFlashTimer / 0.28f));
+            }
             else if (_parry.Phase == ParryPhase.Active)
             {
                 target = ParryColor;
+            }
+            else if (IsDrinkingFlask)
+            {
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.PI * 6f);
+                target = Color.Lerp(Color, DrinkGlowColor, 0.28f + 0.24f * pulse);
             }
             else if (IsCharging)
             {
@@ -740,6 +866,7 @@ namespace Echo.Player
             _motor.Stop();
             _combat?.Interrupt();
             _parry.Cancel();
+            _flask?.Interrupt();
             _knockback = Vector2.zero;
             if (damage >= 0.5f)
             {
@@ -786,6 +913,8 @@ namespace Echo.Player
         {
             SoundPlayer.PlayCue(lib => lib.Dissolve, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
             _flashTimer = 0f;
+            _healFlashTimer = 0f;
+            _flask?.Interrupt();
             _down = 0f;
             _reviver = null;
             _wipeRespawnPending = !HasLivingPartner();
@@ -996,6 +1125,11 @@ namespace Echo.Player
             TeleportCount++;
             _characterController.enabled = true;
             _life.Respawn();
+            if (forceCheckpoint)
+            {
+                TryRefillFlaskAtCheckpoint();
+            }
+
             _motor.Stop();
             _combat?.Interrupt();
             _parry.Cancel();

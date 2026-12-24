@@ -1,3 +1,4 @@
+using Echo.Audio;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -23,10 +24,41 @@ namespace Echo.Menus
 
         public const float ItemHeight = 54f;
         public const float ColumnWidth = 640f;
+        const float NavSfxCooldown = 0.06f;
 
         static Font _font;
+        static float _lastSelectSfxTime = -10f;
+        static float _suppressSelectUntil = -10f;
 
         public static Font Font => _font != null ? _font : _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        /// <summary>Suppresses the next selection tick briefly so panel transitions don't double-fire with confirm/back cues.</summary>
+        public static void SuppressSelectSfx(float duration = 0.09f)
+        {
+            _suppressSelectUntil = Time.unscaledTime + Mathf.Max(0f, duration);
+        }
+
+        public static void PlaySelectSfx()
+        {
+            float now = Time.unscaledTime;
+            if (now < _suppressSelectUntil || now - _lastSelectSfxTime < NavSfxCooldown)
+            {
+                return;
+            }
+
+            _lastSelectSfxTime = now;
+            SoundPlayer.PlayCue(lib => lib.StoneStep(1), volume: 0.2f, pitchJitter: 0.04f, cooldown: NavSfxCooldown);
+        }
+
+        public static void PlayConfirmSfx()
+        {
+            SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.28f, pitchJitter: 0.02f, cooldown: 0.05f);
+        }
+
+        public static void PlayBackSfx()
+        {
+            SoundPlayer.PlayCue(lib => lib.BellWest, volume: 0.22f, pitchJitter: 0.01f, cooldown: 0.06f);
+        }
 
         /// <summary>Creates an EventSystem using the Input System's default UI actions (any device navigates menus).</summary>
         public static void EnsureEventSystem()
@@ -89,7 +121,16 @@ namespace Echo.Menus
             GameObject item = CreateItem(parent, label, selectOnHover, out Image topRule, out Image bottomRule);
             var button = item.AddComponent<Button>();
             Style(button);
-            button.onClick.AddListener(onClick);
+            bool isBack = label == "Back";
+            button.onClick.AddListener(() =>
+            {
+                if (!isBack)
+                {
+                    PlayConfirmSfx();
+                }
+
+                onClick?.Invoke();
+            });
             Text text = CreateText(item.transform, "Label", label, 28, TextAnchor.MiddleCenter, 0f);
             Stretch(text.rectTransform, 0f);
             item.AddComponent<MenuItemVisual>().Bind(text, null, topRule, bottomRule);
@@ -188,9 +229,30 @@ namespace Echo.Menus
                 Apply();
             }
 
-            public void OnSelect(BaseEventData eventData) { _selected = true; Apply(); }
+            public void OnSelect(BaseEventData eventData)
+            {
+                bool newlySelected = !_selected;
+                _selected = true;
+                Apply();
+                if (newlySelected)
+                {
+                    PlaySelectSfx();
+                }
+            }
+
             public void OnDeselect(BaseEventData eventData) { _selected = false; Apply(); }
-            public void OnPointerEnter(PointerEventData eventData) { _hovered = true; Apply(); }
+
+            public void OnPointerEnter(PointerEventData eventData)
+            {
+                bool newlyHovered = !_hovered && !_selected;
+                _hovered = true;
+                Apply();
+                if (newlyHovered)
+                {
+                    PlaySelectSfx();
+                }
+            }
+
             public void OnPointerExit(PointerEventData eventData) { _hovered = false; Apply(); }
 
             void Apply()

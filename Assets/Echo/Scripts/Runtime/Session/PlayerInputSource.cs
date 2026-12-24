@@ -25,6 +25,7 @@ namespace Echo.Session
         readonly InputAction _pause;
         readonly InputAction _parry;
         readonly InputAction _echo;
+        readonly InputAction _heal;
 
         public PlayerInputSource(InputActionAsset template)
         {
@@ -38,6 +39,7 @@ namespace Echo.Session
             _pause = _gameplay.FindAction("Pause", throwIfNotFound: true);
             _parry = _gameplay.FindAction("Parry", throwIfNotFound: true);
             _echo = _gameplay.FindAction("Echo", throwIfNotFound: true);
+            _heal = _gameplay.FindAction("Heal", throwIfNotFound: true);
             SetDevices(Array.Empty<InputDevice>());
         }
 
@@ -53,6 +55,7 @@ namespace Echo.Session
         public bool HeavyAttackHeld => Held(_heavyAttack);
         public bool ParryPressedThisFrame => PressedThisFrame(_parry);
         public bool EchoPressedThisFrame => PressedThisFrame(_echo);
+        public bool HealPressedThisFrame => PressedThisFrame(_heal);
         /// <summary>Esc, or a short tap of Start (holding Start joins player 2 instead).</summary>
         public bool PausePressedThisFrame => Scripted == null && _pause.WasPerformedThisFrame();
 

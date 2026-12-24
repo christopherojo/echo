@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.Progression;
 using Echo.Session;
 using UnityEngine;
@@ -25,7 +26,9 @@ namespace Echo.Menus
             GamePause.Resume();
             PartyHandoff.Clear();
             JourneyProgression.Clear();
+            JourneyFlasks.Clear();
             Echo.Tutorial.AbilityGuideState.ResetSession();
+            SoundPlayer.Attach(gameObject);
             MenuUi.EnsureEventSystem();
             Canvas canvas = MenuUi.CreateCanvas("Title Menu", 0);
             canvas.transform.SetParent(transform, false);

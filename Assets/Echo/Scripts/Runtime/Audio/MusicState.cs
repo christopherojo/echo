@@ -79,6 +79,8 @@ namespace Echo.Audio
         {
             switch (sceneName)
             {
+                case SceneNames.MainMenu:
+                    return MusicTrack.Menu;
                 case SceneNames.Awakening:
                     return MusicTrack.Awakening;
                 case SceneNames.Highmarch:
