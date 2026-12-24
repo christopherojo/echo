@@ -234,5 +234,31 @@ namespace Echo.Tests.PlayMode
             Assert.That(Object.FindAnyObjectByType<PauseMenu>(), Is.Not.SameAs(pause));
             Assert.That(Time.timeScale, Is.EqualTo(1f));
         }
+
+        [UnityTest]
+        public IEnumerator Pause_StageStatsButton_AndTabToggle_ShowLiveStageStatsAnytime()
+        {
+            yield return Load(SceneNames.Awakening);
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            Assert.That(pause.IsStatsOverlayOpen, Is.False);
+
+            // Tab toggles non-blocking live mid-stage stats HUD.
+            yield return Tap(_keyboard.tabKey);
+            Assert.That(pause.IsStatsOverlayOpen, Is.True, "Tab opens live Stage Stats HUD.");
+            Assert.That(GamePause.IsPaused, Is.False, "Quick stats HUD does not pause gameplay.");
+            yield return Tap(_keyboard.tabKey);
+            Assert.That(pause.IsStatsOverlayOpen, Is.False, "Tab again closes live Stage Stats HUD.");
+
+            // Pause menu Stage Stats button opens full Stage Stats screen and Esc returns to Pause root.
+            pause.Open();
+            yield return null;
+            Click(pause.Stack, PauseMenu.StageStatsLabel);
+            yield return null;
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo(PauseMenu.StageStatsLabel));
+
+            yield return Tap(_keyboard.escapeKey);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"));
+            pause.Close();
+        }
     }
 }

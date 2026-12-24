@@ -164,6 +164,7 @@ namespace Echo.Bosses
             SetGates(south: false, north: false);
             State = MillFightState.Done;
             _settle = 0f;
+            Echo.UI.CrownProgressOverlay.ShowShardRecovered(1, "MILL HARE");
         }
 
         PlayerController TakerOfShard()

@@ -149,5 +149,109 @@ namespace Echo.Tests.PlayMode
             Assert.That(StageTravel.IsTravelling, Is.False);
             Assert.That(GamePause.IsPaused, Is.False);
         }
+
+        [UnityTest]
+        public IEnumerator StoryPanel_NeverShiftsOrZoomsPage_AndSupportsADPlusJZeroMouseNavigation()
+        {
+            Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+            StoryPanelOverlay.ResetShownHistory();
+
+            StoryPanelOverlay overlay = StoryPanelOverlay.ShowForStage(SceneNames.Greenwood);
+            Assert.That(overlay, Is.Not.Null);
+            Assert.That(overlay.IsNextFocused, Is.True, "NEXT starts focused.");
+            Assert.That(overlay.CurrentCaption, Does.Contain("6 of 8"));
+
+            // Wait past input grace period and verify folio scale/position stay rock-steady (zero Ken Burns page jump).
+            yield return new WaitForSecondsRealtime(0.3f);
+            Assert.That(overlay.CurrentPlateScale, Is.EqualTo(Vector3.one), "Comic folio never scales/zooms.");
+            Assert.That(overlay.CurrentPlatePosition, Is.EqualTo(Vector2.zero), "Comic folio never pans/shifts.");
+
+            // Press J to advance beat 0 -> 1.
+            Press(keyboard.jKey);
+            yield return null;
+            Release(keyboard.jKey);
+            yield return new WaitForSecondsRealtime(0.2f);
+            Assert.That(overlay.BeatIndex, Is.EqualTo(1), "J advances comic beat.");
+            Assert.That(overlay.CurrentPlateScale, Is.EqualTo(Vector3.one), "Folio remains rock-steady after beat advance.");
+            Assert.That(overlay.CurrentPlatePosition, Is.EqualTo(Vector2.zero), "Folio position remains locked after beat advance.");
+
+            // Press A to focus SKIP, then D back to NEXT, then A again to SKIP and J to dismiss!
+            Press(keyboard.aKey);
+            yield return null;
+            Release(keyboard.aKey);
+            yield return null;
+            Assert.That(overlay.IsSkipFocused, Is.True, "A focuses SKIP.");
+
+            Press(keyboard.dKey);
+            yield return null;
+            Release(keyboard.dKey);
+            yield return null;
+            Assert.That(overlay.IsNextFocused, Is.True, "D focuses NEXT.");
+
+            Press(keyboard.aKey);
+            yield return null;
+            Release(keyboard.aKey);
+            yield return null;
+            Press(keyboard.jKey);
+            yield return null;
+            Release(keyboard.jKey);
+            yield return null;
+
+            Assert.That(StoryPanelOverlay.IsShowing, Is.False, "J while SKIP is focused dismisses cleanly.");
+            Assert.That(GamePause.IsPaused, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator StoryPanel_LostValleyAndOldCapital_DisplayAllThreeBeatsCleanly()
+        {
+            StoryPanelOverlay.ResetShownHistory();
+
+            foreach (string stage in new[] { SceneNames.LostValley, SceneNames.OldCapital })
+            {
+                bool closed = false;
+                StoryPanelOverlay overlay = StoryPanelOverlay.ShowForStage(stage, () => closed = true);
+                Assert.That(overlay, Is.Not.Null, $"{stage} opens StoryPanelOverlay.");
+                Assert.That(overlay.BeatCount, Is.EqualTo(3));
+
+                overlay.Advance();
+                yield return null;
+                Assert.That(overlay.BeatIndex, Is.EqualTo(1));
+                overlay.Advance();
+                yield return null;
+                Assert.That(overlay.BeatIndex, Is.EqualTo(2));
+                overlay.Advance();
+                yield return null;
+
+                Assert.That(closed, Is.True, $"{stage} story panel closed cleanly.");
+                Assert.That(StoryPanelOverlay.IsShowing, Is.False);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator CrownPiecePickup_SpawnsCollects_AndPlaysAutoFadingCrownProgressOverlay()
+        {
+            CrownProgressOverlay.ResetProgress();
+            bool collected = false;
+            CrownPiecePickup pickup = CrownPiecePickup.Spawn(Vector3.zero, 4, () => collected = true, "CLOCKHORN RAM");
+            Assert.That(pickup, Is.Not.Null);
+            Assert.That(CrownPiecePickup.ActivePickups.Count, Is.GreaterThanOrEqualTo(1));
+
+            yield return null;
+            Assert.That(pickup.Collect(), Is.True);
+            Assert.That(collected, Is.True);
+            Assert.That(CrownProgressOverlay.IsShowing, Is.True, "Collecting CrownPiecePickup shows CrownProgressOverlay.");
+            Assert.That(CrownProgressOverlay.IsShardRecovered(4), Is.True);
+            Assert.That(CrownProgressOverlay.Current.DisplayedHeadline, Does.Contain("OF 8"));
+
+            // Wait for the CrownProgressOverlay to lock in and auto-fade cleanly (~2.4s default).
+            float end = Time.realtimeSinceStartup + 3.5f;
+            while (CrownProgressOverlay.IsShowing && Time.realtimeSinceStartup < end)
+            {
+                yield return null;
+            }
+
+            Assert.That(CrownProgressOverlay.IsShowing, Is.False, "CrownProgressOverlay fades cleanly back to gameplay without getting stuck.");
+            Assert.That(GamePause.IsPaused, Is.False, "CrownProgressOverlay is non-blocking.");
+        }
     }
 }

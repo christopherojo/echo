@@ -212,6 +212,85 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator StageTravel_ZeroMouseNavigation_SwitchesBetweenChapterPageAndReadyWithAD_AndConfirmsWithJ()
+        {
+            yield return Load(SceneNames.Awakening);
+            Teleport(One, WayOut);
+            yield return WaitUntil(() => StageTravel.IsReadyToContinue, 10f, "Ready controls active");
+            Assert.That(StageTravel.StoryButton, Is.Not.Null, "WarFront transition exposes CHAPTER PAGE button.");
+            Assert.That(StageTravel.IsReadyButtonFocused, Is.True, "READY starts focused by default.");
+
+            // Press A to move focus left to CHAPTER PAGE.
+            Press(_keyboard.aKey);
+            yield return null;
+            Release(_keyboard.aKey);
+            yield return null;
+            Assert.That(StageTravel.IsChapterPageFocused, Is.True, "A focuses CHAPTER PAGE.");
+
+            // Press J (Attack) to confirm CHAPTER PAGE and open the comic story overlay.
+            Press(_keyboard.jKey);
+            yield return null;
+            Release(_keyboard.jKey);
+            yield return null;
+            Assert.That(Echo.UI.StoryPanelOverlay.IsShowing, Is.True, "J opens CHAPTER PAGE with zero mouse.");
+
+            // Dismiss story panel via Esc and return to StageTravel.
+            Echo.UI.StoryPanelOverlay.Current.Dismiss();
+            yield return null;
+            Assert.That(Echo.UI.StoryPanelOverlay.IsShowing, Is.False);
+
+            // Press D to return focus right to READY, then J to confirm and advance!
+            Press(_keyboard.dKey);
+            yield return null;
+            Release(_keyboard.dKey);
+            yield return null;
+            Assert.That(StageTravel.IsReadyButtonFocused, Is.True, "D moves focus back to READY.");
+
+            Press(_keyboard.jKey);
+            yield return null;
+            Release(_keyboard.jKey);
+            yield return Arrive(autoConfirm: false);
+        }
+
+        [UnityTest]
+        public IEnumerator StageTravel_TwoPlayerCoop_RequiresBothPlayersReadyBeforeAdvancing()
+        {
+            yield return Load(SceneNames.Awakening);
+            Teleport(One, Landing);
+            yield return null;
+            yield return Join();
+
+            Teleport(One, WayOut);
+            Teleport(Two, WayOut + Vector3.right * 1.4f);
+            yield return WaitUntil(() => StageTravel.IsReadyToContinue, 10f, "2P Ready screen active");
+            Assert.That(StageTravel.IsTwoPlayerReadyMode, Is.True, "2P Ready mode is enabled for 2-player party.");
+            Assert.That(StageTravel.IsPlayerReady(0), Is.False);
+            Assert.That(StageTravel.IsPlayerReady(1), Is.False);
+            Assert.That(StageTravel.PlayerReadyPipText(0), Does.Contain("P1 READY"));
+            Assert.That(StageTravel.PlayerReadyPipText(1), Does.Contain("P2 READY"));
+
+            // Player 1 confirms with keyboard J: P1 turns Ready ✓, but stage must NOT advance until P2 confirms!
+            Press(_keyboard.jKey);
+            yield return null;
+            Release(_keyboard.jKey);
+            yield return new WaitForSecondsRealtime(0.35f);
+
+            Assert.That(StageTravel.IsPlayerReady(0), Is.True, "P1 confirmed Ready.");
+            Assert.That(StageTravel.IsPlayerReady(1), Is.False, "P2 has not confirmed Ready yet.");
+            Assert.That(StageTravel.PlayerReadyPipText(0), Does.Contain("✓"));
+            Assert.That(Scene, Is.EqualTo(SceneNames.Awakening), "Must NOT advance while P2 is not ready.");
+
+            // Player 2 confirms with Gamepad A (buttonSouth): now both are Ready ✓ and transition proceeds!
+            Press(_gamepad.buttonSouth);
+            yield return null;
+            Release(_gamepad.buttonSouth);
+            yield return null;
+            Assert.That(StageTravel.IsPlayerReady(1), Is.True, "P2 confirmed Ready.");
+
+            yield return Arrive(autoConfirm: false);
+        }
+
+        [UnityTest]
         public IEnumerator ASlowFirstFrame_DoesNotUseUpTheRunIn()
         {
             yield return Load(SceneNames.Awakening);
