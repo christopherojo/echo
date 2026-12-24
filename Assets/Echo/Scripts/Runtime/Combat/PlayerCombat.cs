@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.Vfx;
 using UnityEngine;
 
 namespace Echo.Combat
@@ -23,6 +25,7 @@ namespace Echo.Combat
 
         readonly Collider[] _overlaps = new Collider[16];
         readonly HashSet<IHittable> _hitThisSwing = new HashSet<IHittable>();
+        Action<IHittable, Vector3> _onTargetHit;
         ComboState _combo;
         int _lastSwingId = -1;
         SwingHitbox _liveHitbox;
@@ -50,6 +53,7 @@ namespace Echo.Combat
         void Awake()
         {
             _combo = new ComboState(_config);
+            _onTargetHit = OnTargetHit;
         }
 
         /// <summary>Stops any attack at once (e.g. when the player is hit).</summary>
@@ -140,7 +144,8 @@ namespace Echo.Combat
                 kind, _combo.HitboxStepIndex, direction.normalized, hitStop, finisher, PlayerIndex, _combo.HitboxChargeLevel);
             _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
             _liveHitboxFrame = Time.frameCount;
-            bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack);
+            _onTargetHit ??= OnTargetHit;
+            bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack, _onTargetHit);
             if (!_swingCounted && hitFoe && finisher)
             {
                 _swingCounted = true;
@@ -153,6 +158,14 @@ namespace Echo.Combat
             }
 
             return landed ? hitStop : 0f;
+        }
+
+        void OnTargetHit(IHittable target, Vector3 targetPos)
+        {
+            if (PlayerIndex >= 0)
+            {
+                EchoSynergyVfx.NotifyHit(target, targetPos, PlayerIndex, isEcho: false, transform.position + Vector3.up * 1.05f);
+            }
         }
 
         /// <summary>The hitbox checked this frame, if any (echoes record it).</summary>
