@@ -1,0 +1,1132 @@
+{
+ "units": "metres and frames at 30 a second; forward is the way the dog faces, right its right side",
+ "rig": "50 bones, the same names and rest pose in HoundDawn.fbx and HoundDusk.fbx",
+ "weak_spot": {
+  "bone": "heart",
+  "size": "0.48 long, 0.48 high, seen through the hoops on both flanks",
+  "material": {
+   "HoundDawn": "DA_heart",
+   "HoundDusk": "DU_heart"
+  },
+  "mesh": {
+   "HoundDawn": "HoundDawnHeart",
+   "HoundDusk": "HoundDuskHeart"
+  }
+ },
+ "flames": {
+  "material": "DU_flame",
+  "mesh": "HoundDuskFlame",
+  "say": "see-through: draw it without the ink outline and without a shadow; the bright edges in it are DU_echo"
+ },
+ "shielded": [
+  "head",
+  "neck_1",
+  "neck_2",
+  "chest",
+  "body",
+  "rump",
+  "blade_*",
+  "arm_*",
+  "thigh_*"
+ ],
+ "speeds": {
+  "Walk": 1.5,
+  "Run": 11.0,
+  "RunLow": 11.0,
+  "Bite": 11.0,
+  "BiteLeft": 11.0,
+  "Creep": 0.9,
+  "Tug": -1.0
+ },
+ "rest_offset_B_from_A": {
+  "right": 0.6,
+  "forward": -0.06,
+  "turned_right": 0
+ },
+ "notes": {
+  "Bite": "starts at frame 0 of Run and ends at frame 6 of Run; the same for BiteLeft",
+  "LeapOff": "the game adds 'height' to the whole dog, frame by frame, and moves it forward; at 16 to 18 its four feet stand bunched within 0.35 m of its own origin on the back of the one in FlatHold, whose back is 0.69 m high under its hair from 0.3 m behind its origin to the origin",
+  "RestB": "give this one to Dusk: it closes the jaw that hangs open in its rest pose; Dawn takes RestA",
+  "Nudge": "the fallen one's flank belongs 1.25 m in front of the origin",
+  "Down": "it falls onto its left side: the right flank with the light is up, 0.42 m above the ground"
+ },
+ "clips": {
+  "Lie": {
+   "frames": 80,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    },
+    {
+     "frame": 40,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    }
+   ]
+  },
+  "Rise": {
+   "frames": 40,
+   "loop": false,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    },
+    {
+     "frame": 6,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    },
+    {
+     "frame": 12,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    },
+    {
+     "frame": 18,
+     "forward": -0.01,
+     "right": 0.0,
+     "height": 0.51
+    },
+    {
+     "frame": 24,
+     "forward": 0.02,
+     "right": 0.0,
+     "height": 0.78
+    },
+    {
+     "frame": 30,
+     "forward": 0.02,
+     "right": 0.0,
+     "height": 0.96
+    },
+    {
+     "frame": 36,
+     "forward": 0.01,
+     "right": 0.0,
+     "height": 1.14
+    }
+   ]
+  },
+  "Idle": {
+   "frames": 60,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.16
+    },
+    {
+     "frame": 30,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.15
+    }
+   ]
+  },
+  "Walk": {
+   "frames": 30,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.15
+    },
+    {
+     "frame": 15,
+     "forward": -0.02,
+     "right": -0.0,
+     "height": 1.15
+    }
+   ]
+  },
+  "Run": {
+   "frames": 15,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.04,
+     "right": 0.0,
+     "height": 1.01
+    },
+    {
+     "frame": 7,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.08
+    }
+   ]
+  },
+  "RunLow": {
+   "frames": 15,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.04,
+     "right": 0.0,
+     "height": 0.95
+    },
+    {
+     "frame": 7,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.02
+    }
+   ]
+  },
+  "Skid": {
+   "frames": 24,
+   "loop": false,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.05,
+     "right": 0.0,
+     "height": 1.02
+    },
+    {
+     "frame": 4,
+     "forward": -0.18,
+     "right": 0.0,
+     "height": 0.89
+    },
+    {
+     "frame": 8,
+     "forward": -0.17,
+     "right": 0.0,
+     "height": 0.9
+    },
+    {
+     "frame": 12,
+     "forward": -0.16,
+     "right": 0.0,
+     "height": 0.91
+    },
+    {
+     "frame": 16,
+     "forward": -0.07,
+     "right": 0.0,
+     "height": 1.03
+    },
+    {
+     "frame": 20,
+     "forward": -0.03,
+     "right": 0.0,
+     "height": 1.09
+    },
+    {
+     "frame": 24,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.16
+    }
+   ]
+  },
+  "Stare": {
+   "frames": 40,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": 0.01,
+     "right": 0.0,
+     "height": 1.09
+    },
+    {
+     "frame": 20,
+     "forward": 0.01,
+     "right": 0.0,
+     "height": 1.09
+    }
+   ]
+  },
+  "Bite": {
+   "frames": 36,
+   "loop": false,
+   "contact": [
+    16
+   ],
+   "strikes": [
+    "jaw",
+    "head"
+   ],
+   "side": "right",
+   "at": {
+    "16": {
+     "jaw": {
+      "forward": 0.68,
+      "right": 0.68,
+      "height": 0.85
+     }
+    }
+   },
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.04,
+     "right": 0.0,
+     "height": 1.01
+    },
+    {
+     "frame": 6,
+     "forward": -0.02,
+     "right": -0.01,
+     "height": 1.11
+    },
+    {
+     "frame": 12,
+     "forward": -0.05,
+     "right": -0.01,
+     "height": 1.03
+    },
+    {
+     "frame": 18,
+     "forward": -0.02,
+     "right": 0.01,
+     "height": 1.03
+    },
+    {
+     "frame": 24,
+     "forward": -0.03,
+     "right": 0.0,
+     "height": 0.99
+    },
+    {
+     "frame": 30,
+     "forward": -0.04,
+     "right": 0.0,
+     "height": 1.01
+    },
+    {
+     "frame": 36,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.11
+    }
+   ]
+  },
+  "BiteLeft": {
+   "frames": 36,
+   "loop": false,
+   "contact": [
+    16
+   ],
+   "strikes": [
+    "jaw",
+    "head"
+   ],
+   "side": "left",
+   "at": {
+    "16": {
+     "jaw": {
+      "forward": 0.68,
+      "right": -0.68,
+      "height": 0.84
+     }
+    }
+   },
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.04,
+     "right": 0.0,
+     "height": 1.01
+    },
+    {
+     "frame": 6,
+     "forward": -0.02,
+     "right": 0.02,
+     "height": 1.11
+    },
+    {
+     "frame": 12,
+     "forward": -0.05,
+     "right": 0.01,
+     "height": 1.03
+    },
+    {
+     "frame": 18,
+     "forward": -0.02,
+     "right": -0.0,
+     "height": 1.03
+    },
+    {
+     "frame": 24,
+     "forward": -0.03,
+     "right": -0.0,
+     "height": 0.99
+    },
+    {
+     "frame": 30,
+     "forward": -0.04,
+     "right": 0.0,
+     "height": 1.01
+    },
+    {
+     "frame": 36,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.11
+    }
+   ]
+  },
+  "Flatten": {
+   "frames": 24,
+   "loop": false,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.16
+    },
+    {
+     "frame": 4,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.17
+    },
+    {
+     "frame": 8,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.92
+    },
+    {
+     "frame": 12,
+     "forward": -0.01,
+     "right": 0.0,
+     "height": 0.4
+    },
+    {
+     "frame": 16,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.39
+    },
+    {
+     "frame": 20,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    },
+    {
+     "frame": 24,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    }
+   ]
+  },
+  "FlatHold": {
+   "frames": 30,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    },
+    {
+     "frame": 15,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    }
+   ]
+  },
+  "LeapOff": {
+   "frames": 40,
+   "loop": false,
+   "pushes_off": [
+    16,
+    18
+   ],
+   "lands": [
+    35
+   ],
+   "height": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.194,
+    0.358,
+    0.491,
+    0.594,
+    0.666,
+    0.708,
+    0.72,
+    0.72,
+    0.72,
+    0.91,
+    1.071,
+    1.203,
+    1.306,
+    1.38,
+    1.425,
+    1.441,
+    1.428,
+    1.385,
+    1.314,
+    1.213,
+    1.084,
+    0.925,
+    0.737,
+    0.521,
+    0.275,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "back_height": 0.72,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.12
+    },
+    {
+     "frame": 6,
+     "forward": -0.12,
+     "right": 0.0,
+     "height": 0.89
+    },
+    {
+     "frame": 12,
+     "forward": -0.04,
+     "right": 0.0,
+     "height": 1.19
+    },
+    {
+     "frame": 18,
+     "forward": -0.03,
+     "right": 0.0,
+     "height": 1.02
+    },
+    {
+     "frame": 24,
+     "forward": 0.0,
+     "right": 0.0,
+     "height": 1.25
+    },
+    {
+     "frame": 30,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.21
+    },
+    {
+     "frame": 36,
+     "forward": -0.06,
+     "right": 0.0,
+     "height": 1.04
+    }
+   ]
+  },
+  "Pounce": {
+   "frames": 30,
+   "loop": false,
+   "contact": [
+    19
+   ],
+   "strikes": [
+    "toe_f_r",
+    "toe_f_l"
+   ],
+   "at": {
+    "19": {
+     "toe_f_r": {
+      "forward": 0.94,
+      "right": 0.18,
+      "height": 0.01
+     },
+     "toe_f_l": {
+      "forward": 0.94,
+      "right": -0.18,
+      "height": 0.01
+     }
+    }
+   },
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.16
+    },
+    {
+     "frame": 5,
+     "forward": -0.15,
+     "right": 0.0,
+     "height": 0.91
+    },
+    {
+     "frame": 10,
+     "forward": -0.07,
+     "right": 0.0,
+     "height": 1.09
+    },
+    {
+     "frame": 15,
+     "forward": 0.02,
+     "right": 0.0,
+     "height": 1.44
+    },
+    {
+     "frame": 20,
+     "forward": 0.0,
+     "right": 0.0,
+     "height": 0.89
+    },
+    {
+     "frame": 25,
+     "forward": -0.0,
+     "right": 0.0,
+     "height": 0.93
+    },
+    {
+     "frame": 30,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.08
+    }
+   ]
+  },
+  "Creep": {
+   "frames": 40,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.78
+    },
+    {
+     "frame": 20,
+     "forward": -0.02,
+     "right": -0.0,
+     "height": 0.78
+    }
+   ]
+  },
+  "Grab": {
+   "frames": 20,
+   "loop": false,
+   "contact": [
+    11
+   ],
+   "strikes": [
+    "jaw",
+    "head"
+   ],
+   "at": {
+    "11": {
+     "jaw": {
+      "forward": 1.43,
+      "right": 0.0,
+      "height": 0.95
+     }
+    }
+   },
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.76
+    },
+    {
+     "frame": 3,
+     "forward": -0.14,
+     "right": 0.0,
+     "height": 0.71
+    },
+    {
+     "frame": 6,
+     "forward": -0.11,
+     "right": 0.0,
+     "height": 0.73
+    },
+    {
+     "frame": 9,
+     "forward": 0.15,
+     "right": 0.0,
+     "height": 0.96
+    },
+    {
+     "frame": 12,
+     "forward": 0.12,
+     "right": 0.0,
+     "height": 0.96
+    },
+    {
+     "frame": 15,
+     "forward": 0.08,
+     "right": 0.0,
+     "height": 0.96
+    },
+    {
+     "frame": 18,
+     "forward": -0.06,
+     "right": 0.0,
+     "height": 0.91
+    }
+   ]
+  },
+  "Tug": {
+   "frames": 24,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.11,
+     "right": -0.0,
+     "height": 0.89
+    },
+    {
+     "frame": 12,
+     "forward": -0.11,
+     "right": 0.0,
+     "height": 0.89
+    }
+   ]
+  },
+  "LetGo": {
+   "frames": 18,
+   "loop": false,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.11,
+     "right": 0.0,
+     "height": 0.89
+    },
+    {
+     "frame": 3,
+     "forward": -0.13,
+     "right": 0.0,
+     "height": 0.99
+    },
+    {
+     "frame": 6,
+     "forward": -0.13,
+     "right": 0.0,
+     "height": 0.99
+    },
+    {
+     "frame": 9,
+     "forward": -0.11,
+     "right": 0.0,
+     "height": 1.02
+    },
+    {
+     "frame": 12,
+     "forward": -0.02,
+     "right": -0.01,
+     "height": 1.13
+    },
+    {
+     "frame": 15,
+     "forward": -0.02,
+     "right": -0.0,
+     "height": 1.14
+    },
+    {
+     "frame": 18,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.16
+    }
+   ]
+  },
+  "Howl": {
+   "frames": 90,
+   "loop": false,
+   "howls": [
+    36,
+    66
+   ],
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.16
+    },
+    {
+     "frame": 15,
+     "forward": 0.01,
+     "right": 0.0,
+     "height": 0.74
+    },
+    {
+     "frame": 30,
+     "forward": 0.01,
+     "right": 0.0,
+     "height": 0.76
+    },
+    {
+     "frame": 45,
+     "forward": 0.01,
+     "right": 0.0,
+     "height": 0.76
+    },
+    {
+     "frame": 60,
+     "forward": 0.01,
+     "right": 0.0,
+     "height": 0.77
+    },
+    {
+     "frame": 75,
+     "forward": 0.01,
+     "right": 0.0,
+     "height": 0.75
+    },
+    {
+     "frame": 90,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.16
+    }
+   ]
+  },
+  "Hurt": {
+   "frames": 14,
+   "loop": false,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.16
+    },
+    {
+     "frame": 2,
+     "forward": -0.04,
+     "right": -0.02,
+     "height": 1.06
+    },
+    {
+     "frame": 4,
+     "forward": -0.04,
+     "right": -0.02,
+     "height": 1.06
+    },
+    {
+     "frame": 6,
+     "forward": -0.04,
+     "right": -0.01,
+     "height": 1.06
+    },
+    {
+     "frame": 8,
+     "forward": -0.04,
+     "right": -0.01,
+     "height": 1.07
+    },
+    {
+     "frame": 10,
+     "forward": -0.03,
+     "right": -0.0,
+     "height": 1.1
+    },
+    {
+     "frame": 12,
+     "forward": -0.02,
+     "right": -0.0,
+     "height": 1.14
+    },
+    {
+     "frame": 14,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.16
+    }
+   ]
+  },
+  "Reel": {
+   "frames": 50,
+   "loop": false,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.04
+    },
+    {
+     "frame": 8,
+     "forward": -0.04,
+     "right": 0.07,
+     "height": 0.7
+    },
+    {
+     "frame": 16,
+     "forward": -0.08,
+     "right": -0.03,
+     "height": 0.35
+    },
+    {
+     "frame": 24,
+     "forward": -0.04,
+     "right": -0.01,
+     "height": 0.39
+    },
+    {
+     "frame": 32,
+     "forward": -0.03,
+     "right": 0.0,
+     "height": 0.38
+    },
+    {
+     "frame": 40,
+     "forward": -0.04,
+     "right": 0.01,
+     "height": 0.99
+    },
+    {
+     "frame": 48,
+     "forward": -0.02,
+     "right": 0.01,
+     "height": 1.12
+    }
+   ]
+  },
+  "Down": {
+   "frames": 36,
+   "loop": false,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.16
+    },
+    {
+     "frame": 6,
+     "forward": -0.03,
+     "right": -0.01,
+     "height": 1.05
+    },
+    {
+     "frame": 12,
+     "forward": -0.05,
+     "right": 0.01,
+     "height": 0.79
+    },
+    {
+     "frame": 18,
+     "forward": -0.07,
+     "right": 0.04,
+     "height": 0.74
+    },
+    {
+     "frame": 24,
+     "forward": -0.08,
+     "right": 0.09,
+     "height": 0.4
+    },
+    {
+     "frame": 30,
+     "forward": -0.08,
+     "right": 0.09,
+     "height": 0.43
+    },
+    {
+     "frame": 36,
+     "forward": -0.08,
+     "right": 0.09,
+     "height": 0.43
+    }
+   ]
+  },
+  "DownLoop": {
+   "frames": 40,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.08,
+     "right": 0.09,
+     "height": 0.43
+    },
+    {
+     "frame": 20,
+     "forward": -0.08,
+     "right": 0.09,
+     "height": 0.43
+    }
+   ]
+  },
+  "Wake": {
+   "frames": 45,
+   "loop": false,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.08,
+     "right": 0.09,
+     "height": 0.43
+    },
+    {
+     "frame": 7,
+     "forward": -0.08,
+     "right": 0.09,
+     "height": 0.43
+    },
+    {
+     "frame": 14,
+     "forward": -0.05,
+     "right": 0.05,
+     "height": 0.52
+    },
+    {
+     "frame": 21,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    },
+    {
+     "frame": 28,
+     "forward": -0.0,
+     "right": 0.0,
+     "height": 0.59
+    },
+    {
+     "frame": 35,
+     "forward": 0.01,
+     "right": -0.01,
+     "height": 0.86
+    },
+    {
+     "frame": 42,
+     "forward": -0.02,
+     "right": -0.0,
+     "height": 1.14
+    }
+   ]
+  },
+  "Nudge": {
+   "frames": 40,
+   "loop": true,
+   "pushes": [
+    6,
+    19
+   ],
+   "part": "nose",
+   "at": {
+    "6": {
+     "nose": {
+      "forward": 1.24,
+      "right": 0.0,
+      "height": 0.42
+     }
+    },
+    "19": {
+     "nose": {
+      "forward": 1.24,
+      "right": 0.0,
+      "height": 0.42
+     }
+    }
+   },
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.03,
+     "right": 0.0,
+     "height": 0.93
+    },
+    {
+     "frame": 20,
+     "forward": 0.04,
+     "right": 0.0,
+     "height": 0.95
+    }
+   ]
+  },
+  "Guard": {
+   "frames": 50,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.06
+    },
+    {
+     "frame": 25,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 1.06
+    }
+   ]
+  },
+  "RestA": {
+   "frames": 80,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    },
+    {
+     "frame": 40,
+     "forward": -0.02,
+     "right": 0.0,
+     "height": 0.38
+    }
+   ]
+  },
+  "RestB": {
+   "frames": 80,
+   "loop": true,
+   "heart": [
+    {
+     "frame": 0,
+     "forward": -0.02,
+     "right": -0.02,
+     "height": 0.39
+    },
+    {
+     "frame": 40,
+     "forward": -0.03,
+     "right": -0.02,
+     "height": 0.39
+    }
+   ]
+  }
+ }
+}

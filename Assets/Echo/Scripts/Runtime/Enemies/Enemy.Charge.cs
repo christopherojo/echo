@@ -55,6 +55,7 @@ namespace Echo.Enemies
             if (!charging)
             {
                 _melee?.Catch();
+                HookTheSmasher(hit);
                 _reactionTake++;
                 _hitStopTimer = hit.HitStop;
             }
@@ -82,16 +83,7 @@ namespace Echo.Enemies
         /// <summary>Stops it short of a drop: a charge brakes, and one that was circling goes the other way.</summary>
         Vector2 MindTheStep(Vector2 velocity)
         {
-            if (!WatchesItsStep || velocity.sqrMagnitude < 0.01f || !_characterController.isGrounded)
-            {
-                return velocity;
-            }
-
-            var way = new Vector3(velocity.x, 0f, velocity.y);
-            Vector3 eye = transform.position + Vector3.up * EyeHeight;
-            Vector3 ahead = eye + way.normalized * _characterController.radius + way * LookAhead;
-            if (Physics.Linecast(eye, ahead, Physics.AllLayers, QueryTriggerInteraction.Ignore)
-                || Physics.Raycast(ahead, Vector3.down, EyeHeight + DeepestStep, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+            if (!WatchesItsStep || !IsAtADrop(velocity))
             {
                 return velocity;
             }
@@ -99,6 +91,21 @@ namespace Echo.Enemies
             _melee.StopShort();
             TurnBack();
             return Vector2.zero;
+        }
+
+        /// <summary>That way there is no ground just ahead of it.</summary>
+        bool IsAtADrop(Vector2 velocity)
+        {
+            if (velocity.sqrMagnitude < 0.01f || !_characterController.isGrounded)
+            {
+                return false;
+            }
+
+            var way = new Vector3(velocity.x, 0f, velocity.y);
+            Vector3 eye = transform.position + Vector3.up * EyeHeight;
+            Vector3 ahead = eye + way.normalized * _characterController.radius + way * LookAhead;
+            return !Physics.Linecast(eye, ahead, Physics.AllLayers, QueryTriggerInteraction.Ignore)
+                && !Physics.Raycast(ahead, Vector3.down, EyeHeight + DeepestStep, Physics.AllLayers, QueryTriggerInteraction.Ignore);
         }
 
         /// <summary>Something solid that is neither a player nor another enemy: a charge ends on it, a stroll turns round.</summary>

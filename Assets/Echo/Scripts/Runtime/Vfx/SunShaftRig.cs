@@ -181,6 +181,23 @@ namespace Echo.Vfx
                     overheadCone: true);
             }
 
+            if (EqualsIgnoreCase(key, "LostValley"))
+            {
+                return new SunShaftProfile("LostValley",
+                    new Color(1.00f, 0.88f, 0.78f, 1f), alpha: 0.088f,
+                    width: 4.4f, height: 15f, tiltX: 12f, tiltZ: 22f,
+                    shimmerSpeed: 0.52f, shimmerAmplitude: 0.20f, shaftsPerAnchor: 2);
+            }
+
+            if (EqualsIgnoreCase(key, "OldCapital"))
+            {
+                return new SunShaftProfile("OldCapital",
+                    new Color(0.86f, 0.76f, 1.00f, 1f), alpha: 0.086f,
+                    width: 4.0f, height: 15f, tiltX: 8f, tiltZ: 12f,
+                    shimmerSpeed: 0.58f, shimmerAmplitude: 0.22f, shaftsPerAnchor: 2,
+                    overheadCone: true);
+            }
+
             return new SunShaftProfile("Neutral",
                 new Color(1.00f, 0.95f, 0.86f, 1f), alpha: 0.060f,
                 width: 4.0f, height: 14f, tiltX: 10f, tiltZ: 20f,

@@ -296,6 +296,12 @@ namespace Echo.Enemies
                 case BossConfig boss:
                     _boss = new BossBrain(boss, facing);
                     break;
+                case SnarebloomConfig snare:
+                    _snare = new SnarebloomBrain(snare);
+                    break;
+                case PipbackConfig pip:
+                    _pip = new PipbackBrain(pip, facing) { CircleDirection = UnityEngine.Random.value < 0.5f ? -1f : 1f };
+                    break;
                 default:
                     throw new InvalidOperationException($"{name}: unsupported enemy config {_config}.");
             }
@@ -312,6 +318,7 @@ namespace Echo.Enemies
             CreateStar();
             CreateGlint();
             CreateChain();
+            CreateValley();
             UpdateHealthBarVisibility();
         }
 
@@ -336,6 +343,11 @@ namespace Echo.Enemies
                 return false;
             }
 
+            if (!ValleyLetsThrough(hit, out float share))
+            {
+                return false;
+            }
+
             RecordHitSource(hit, matchup.TriggeredEchoBreak);
 
             bool wasAttacking = (_melee != null && _melee.IsAttacking) || (_ranged != null && _ranged.IsTelegraphing);
@@ -344,7 +356,7 @@ namespace Echo.Enemies
             bool shellCrushed = onItsShell && matchup.BreaksShell;
             float baseDamage = !shelled ? hit.Damage
                 : hit.Damage * (onItsShell && !shellCrushed ? ((MeleeEnemyConfig)_config).ShellDamage : ((MeleeEnemyConfig)_config).BellyDamage);
-            float damage = baseDamage * matchup.DamageMultiplier;
+            float damage = baseDamage * matchup.DamageMultiplier * share;
             float beforeHealth = Health.Current;
             bool killed = Health.Damage(damage);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - Health.Current, killed);
@@ -422,6 +434,8 @@ namespace Echo.Enemies
                 Die();
                 return wasAttacking;
             }
+
+            ValleyWasStruck(hit);
 
             if (_ranged != null)
             {
@@ -665,6 +679,12 @@ namespace Echo.Enemies
                 return;
             }
 
+            if (_snare != null || _pip != null)
+            {
+                TickValley(dt);
+                return;
+            }
+
             _flinch.Tick(dt);
             EnemySenses senses = Sense();
             if (_boss != null)
@@ -718,6 +738,7 @@ namespace Echo.Enemies
 
             StirSnow(dt);
             StirForest(dt);
+            StirGleaner();
             LeaveWake();
             UpdateTurn();
             UpdateMotion();
@@ -727,13 +748,13 @@ namespace Echo.Enemies
         /// <summary>The target's turns for this kind of enemy; null for the boss, which attacks when it likes.</summary>
         AttackTurns TurnsOf(PlayerController player)
         {
-            return _melee != null ? player.MeleeTurns : _ranged != null ? player.RangedTurns : null;
+            return _melee != null || _pip != null ? player.MeleeTurns : _ranged != null ? player.RangedTurns : null;
         }
 
         /// <summary>Holds its target's turn while it attacks, and passes it on when the attack ends or is interrupted.</summary>
         void UpdateTurn()
         {
-            bool attacking = _melee != null ? _melee.IsAttacking : _ranged != null && _ranged.IsTelegraphing;
+            bool attacking = _melee != null ? _melee.IsAttacking : _pip != null ? _pip.IsAttacking : _ranged != null && _ranged.IsTelegraphing;
             if (attacking && _turns == null && _target != null && !Tolls)
             {
                 _turns = TurnsOf(_target);
@@ -772,6 +793,7 @@ namespace Echo.Enemies
             ShowLaserTell();
             ShowGlint();
             ShowChain();
+            ShowValley();
 
             // Keep the bar square to the fixed-yaw camera instead of turning with the body.
             if (_healthBarFill != null)
@@ -853,7 +875,7 @@ namespace Echo.Enemies
             for (int i = 0; i < count; i++)
             {
                 var player = _overlaps[i].GetComponentInParent<PlayerController>();
-                if (player == null || player.IsDead || _luring && player.Load != null || attack.Round > 0f && !ComesBy(attack, player.transform.position) || !_hitThisAttack.Add(player))
+                if (player == null || player.IsDead || _luring && player.Load != null || attack.Round > 0f && !ComesBy(attack, player.transform.position) || EchoGoesFirst && !BladePasses(attack, player.transform.position) || !_hitThisAttack.Add(player))
                 {
                     continue;
                 }
@@ -865,6 +887,11 @@ namespace Echo.Enemies
                 }
 
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _config.HitLandedStop);
+                if (EchoGoesFirst)
+                {
+                    StrikeWithHook(player, attack);
+                    continue;
+                }
                 bool hooks = _melee.Attack == MeleeAttackKind.Lunge && ((MeleeEnemyConfig)_config).Hooks;
                 player.ReceiveHit(new IncomingHit(attack.Damage, hooks ? -transform.forward : attack.Round > 0f || Drops ? AwayFrom(player.transform.position) : transform.forward, attack.PlayerKnockbackSpeed,
                     parryable: true, parried: OnParried, drags: hooks));
@@ -905,6 +932,7 @@ namespace Echo.Enemies
             FinishLeap();
             HideAttackZones();
             HideForest();
+            EndValley();
             _characterController.enabled = false;
             HideLaserTell();
             _deathTimer = 0f;
@@ -1474,6 +1502,12 @@ namespace Echo.Enemies
 
         void UpdateMotion()
         {
+            if (ValleyMotion(out EnemyMotion own))
+            {
+                Motion = own;
+                return;
+            }
+
             float animSpeed = _pivotPulseMove ? EnemyMotions.MovingSpeed + 0.15f : GroundSpeed;
             if (IsDead && _config.DeathStyle == EnemyDeathStyle.Kneel)
             {
@@ -1584,6 +1618,10 @@ namespace Echo.Enemies
                 float progress = _melee.WindupProgress;
                 float pulse = 0.5f + 0.5f * Mathf.Sin(progress * progress * 40f);
                 flash = Tint(ToonSwingTint, 0.25f * pulse * progress);
+            }
+            else if (ValleyTint(out Color tint))
+            {
+                flash = tint;
             }
             else if (IsRiled)
             {

@@ -1,0 +1,14 @@
+{
+  "DB_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "DB_echo": {
+    "kind": "glow",
+    "color": "#a86bff",
+    "strength": 2.4,
+    "alpha": 1.0
+  }
+}

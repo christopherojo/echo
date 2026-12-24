@@ -1,0 +1,512 @@
+{
+ "note": "Frames count from 0 at 30 a second; in the .blend and the .fbx the first pose lies on frame 1. Metres in Blender's axes: x to its right, y forward, z up, from the point it stands on.",
+ "strikes_with": {
+  "mesh": "GleanerHook",
+  "bone": "hook",
+  "part": "the red blade; tip and belly below"
+ },
+ "weak_spot": {
+  "bone": "basket",
+  "centre_at_rest": [
+   0.0,
+   -0.312,
+   1.226
+  ],
+  "radius": 0.27,
+  "height": 0.47,
+  "side": "behind; its loose fruit are the bones pear_0 to pear_4"
+ },
+ "walk": {
+  "clip": "Walk",
+  "fits_ground_speed": 1.15,
+  "loop_frames": 32
+ },
+ "clips": {
+  "Idle": {
+   "frames": 60,
+   "loop": true
+  },
+  "Walk": {
+   "frames": 32,
+   "loop": true
+  },
+  "Appear": {
+   "frames": 36,
+   "loop": false
+  },
+  "Sweep": {
+   "frames": 54,
+   "loop": false,
+   "contact_frames": [
+    24,
+    28
+   ],
+   "contact_seconds": [
+    0.8,
+    0.933
+   ],
+   "reach": [
+    2.483,
+    2.757
+   ],
+   "height": [
+    0.16,
+    0.284
+   ],
+   "path": [
+    {
+     "frame": 24,
+     "tip": [
+      1.836,
+      1.223,
+      0.236
+     ],
+     "belly": [
+      2.284,
+      1.203,
+      0.16
+     ],
+     "socket": [
+      2.092,
+      0.926,
+      0.22
+     ],
+     "reach": 2.581,
+     "low": 0.16,
+     "high": 0.236
+    },
+    {
+     "frame": 25,
+     "tip": [
+      1.067,
+      2.066,
+      0.24
+     ],
+     "belly": [
+      1.45,
+      2.298,
+      0.165
+     ],
+     "socket": [
+      1.444,
+      1.96,
+      0.218
+     ],
+     "reach": 2.717,
+     "low": 0.165,
+     "high": 0.24
+    },
+    {
+     "frame": 26,
+     "tip": [
+      0.036,
+      2.346,
+      0.25
+     ],
+     "belly": [
+      0.236,
+      2.747,
+      0.176
+     ],
+     "socket": [
+      0.411,
+      2.457,
+      0.223
+     ],
+     "reach": 2.757,
+     "low": 0.176,
+     "high": 0.25
+    },
+    {
+     "frame": 27,
+     "tip": [
+      -1.055,
+      1.917,
+      0.263
+     ],
+     "belly": [
+      -1.144,
+      2.356,
+      0.185
+     ],
+     "socket": [
+      -0.826,
+      2.234,
+      0.228
+     ],
+     "reach": 2.619,
+     "low": 0.185,
+     "high": 0.263
+    },
+    {
+     "frame": 28,
+     "tip": [
+      -1.608,
+      1.251,
+      0.284
+     ],
+     "belly": [
+      -1.904,
+      1.586,
+      0.204
+     ],
+     "socket": [
+      -1.568,
+      1.64,
+      0.245
+     ],
+     "reach": 2.483,
+     "low": 0.204,
+     "high": 0.284
+    }
+   ]
+  },
+  "SweepBack": {
+   "frames": 54,
+   "loop": false,
+   "contact_frames": [
+    24,
+    28
+   ],
+   "contact_seconds": [
+    0.8,
+    0.933
+   ],
+   "reach": [
+    2.443,
+    2.751
+   ],
+   "height": [
+    0.16,
+    0.266
+   ],
+   "path": [
+    {
+     "frame": 24,
+     "tip": [
+      -1.396,
+      1.623,
+      0.236
+     ],
+     "belly": [
+      -1.844,
+      1.603,
+      0.16
+     ],
+     "socket": [
+      -1.652,
+      1.326,
+      0.22
+     ],
+     "reach": 2.443,
+     "low": 0.16,
+     "high": 0.236
+    },
+    {
+     "frame": 25,
+     "tip": [
+      -0.515,
+      2.242,
+      0.24
+     ],
+     "belly": [
+      -0.891,
+      2.487,
+      0.166
+     ],
+     "socket": [
+      -0.896,
+      2.149,
+      0.218
+     ],
+     "reach": 2.641,
+     "low": 0.166,
+     "high": 0.24
+    },
+    {
+     "frame": 26,
+     "tip": [
+      0.578,
+      2.307,
+      0.256
+     ],
+     "belly": [
+      0.407,
+      2.721,
+      0.182
+     ],
+     "socket": [
+      0.211,
+      2.444,
+      0.23
+     ],
+     "reach": 2.751,
+     "low": 0.182,
+     "high": 0.256
+    },
+    {
+     "frame": 27,
+     "tip": [
+      1.524,
+      1.694,
+      0.265
+     ],
+     "belly": [
+      1.636,
+      2.126,
+      0.184
+     ],
+     "socket": [
+      1.313,
+      2.023,
+      0.23
+     ],
+     "reach": 2.683,
+     "low": 0.184,
+     "high": 0.265
+    },
+    {
+     "frame": 28,
+     "tip": [
+      1.964,
+      0.883,
+      0.266
+     ],
+     "belly": [
+      2.27,
+      1.207,
+      0.179
+     ],
+     "socket": [
+      1.937,
+      1.273,
+      0.225
+     ],
+     "reach": 2.571,
+     "low": 0.179,
+     "high": 0.266
+    }
+   ]
+  },
+  "Pull": {
+   "frames": 60,
+   "loop": false,
+   "contact_frames": [
+    33,
+    40
+   ],
+   "contact_seconds": [
+    1.1,
+    1.333
+   ],
+   "reach": [
+    1.511,
+    2.805
+   ],
+   "height": [
+    0.027,
+    0.44
+   ],
+   "path": [
+    {
+     "frame": 33,
+     "tip": [
+      0.169,
+      2.363,
+      0.071
+     ],
+     "belly": [
+      0.153,
+      2.801,
+      0.19
+     ],
+     "socket": [
+      0.162,
+      2.546,
+      0.418
+     ],
+     "reach": 2.805,
+     "low": 0.032,
+     "high": 0.416
+    },
+    {
+     "frame": 34,
+     "tip": [
+      0.188,
+      2.222,
+      0.069
+     ],
+     "belly": [
+      0.173,
+      2.661,
+      0.185
+     ],
+     "socket": [
+      0.181,
+      2.407,
+      0.415
+     ],
+     "reach": 2.666,
+     "low": 0.029,
+     "high": 0.413
+    },
+    {
+     "frame": 35,
+     "tip": [
+      0.224,
+      1.945,
+      0.07
+     ],
+     "belly": [
+      0.208,
+      2.386,
+      0.18
+     ],
+     "socket": [
+      0.217,
+      2.136,
+      0.413
+     ],
+     "reach": 2.395,
+     "low": 0.027,
+     "high": 0.411
+    },
+    {
+     "frame": 36,
+     "tip": [
+      0.252,
+      1.695,
+      0.076
+     ],
+     "belly": [
+      0.236,
+      2.136,
+      0.18
+     ],
+     "socket": [
+      0.245,
+      1.89,
+      0.417
+     ],
+     "reach": 2.149,
+     "low": 0.03,
+     "high": 0.414
+    },
+    {
+     "frame": 37,
+     "tip": [
+      0.265,
+      1.491,
+      0.084
+     ],
+     "belly": [
+      0.248,
+      1.933,
+      0.185
+     ],
+     "socket": [
+      0.257,
+      1.688,
+      0.423
+     ],
+     "reach": 1.949,
+     "low": 0.037,
+     "high": 0.421
+    },
+    {
+     "frame": 38,
+     "tip": [
+      0.272,
+      1.284,
+      0.093
+     ],
+     "belly": [
+      0.253,
+      1.727,
+      0.192
+     ],
+     "socket": [
+      0.264,
+      1.483,
+      0.431
+     ],
+     "reach": 1.745,
+     "low": 0.045,
+     "high": 0.429
+    },
+    {
+     "frame": 39,
+     "tip": [
+      0.277,
+      1.12,
+      0.101
+     ],
+     "belly": [
+      0.255,
+      1.563,
+      0.198
+     ],
+     "socket": [
+      0.267,
+      1.32,
+      0.439
+     ],
+     "reach": 1.584,
+     "low": 0.053,
+     "high": 0.436
+    },
+    {
+     "frame": 40,
+     "tip": [
+      0.278,
+      1.046,
+      0.106
+     ],
+     "belly": [
+      0.255,
+      1.489,
+      0.202
+     ],
+     "socket": [
+      0.268,
+      1.247,
+      0.443
+     ],
+     "reach": 1.511,
+     "low": 0.057,
+     "high": 0.44
+    }
+   ]
+  },
+  "Hit": {
+   "frames": 14,
+   "loop": false
+  },
+  "Spill": {
+   "frames": 60,
+   "loop": false,
+   "pears": {
+    "leave_basket": 3,
+    "lie_still_by": 34,
+    "fade_where_they_lie": [
+     38,
+     46
+    ],
+    "back_in_basket": [
+     48,
+     56
+    ]
+   }
+  },
+  "Fall": {
+   "frames": 40,
+   "loop": false,
+   "comes_apart": {
+    "pears": 14,
+    "hook": 19,
+    "basket": 25,
+    "hat": 28
+   }
+  }
+ }
+}

@@ -93,7 +93,9 @@ namespace Echo.Audio
 
             string key = sceneName.Trim();
 
-            if (EqualsIgnoreCase(key, SceneNames.Awakening) || EqualsIgnoreCase(key, SceneNames.Greenwood))
+            if (EqualsIgnoreCase(key, SceneNames.Awakening)
+                || EqualsIgnoreCase(key, SceneNames.Greenwood)
+                || EqualsIgnoreCase(key, SceneNames.LostValley))
             {
                 return BiomeAmbienceKind.MeadowWind;
             }
@@ -115,7 +117,7 @@ namespace Echo.Audio
                 return BiomeAmbienceKind.ForgeEmbers;
             }
 
-            if (EqualsIgnoreCase(key, SceneNames.Fenlight))
+            if (EqualsIgnoreCase(key, SceneNames.Fenlight) || EqualsIgnoreCase(key, SceneNames.OldCapital))
             {
                 return BiomeAmbienceKind.MarshNight;
             }

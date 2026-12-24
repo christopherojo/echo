@@ -82,6 +82,7 @@ namespace Echo.Audio
                 case SceneNames.MainMenu:
                     return MusicTrack.Menu;
                 case SceneNames.Awakening:
+                case SceneNames.LostValley:
                     return MusicTrack.Awakening;
                 case SceneNames.Highmarch:
                 case SceneNames.BuriedPass:
@@ -95,6 +96,7 @@ namespace Echo.Audio
                 case SceneNames.TideLock:
                     return MusicTrack.Coast;
                 case SceneNames.Fenlight:
+                case SceneNames.OldCapital:
                     return MusicTrack.Dusk;
                 default:
                     return MusicTrack.None;

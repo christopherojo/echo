@@ -98,8 +98,8 @@ namespace Echo.Tests.PlayMode
                 TestingCheats.NoCooldown = true;
                 TestingCheats.DamageDealtMultiplier = 10f;
 
-                // All 8 campaign stages + TideLock (9 gameplay scenes total).
-                Assert.That(LevelsPanel.Stages.Count, Is.EqualTo(8), "Expected all 8 campaign stages in LevelsPanel.Stages.");
+                // All 10 campaign stages + TideLock (11 gameplay scenes total).
+                Assert.That(LevelsPanel.Stages.Count, Is.EqualTo(10), "Expected all 10 campaign stages in LevelsPanel.Stages.");
                 var scenesToVerify = new List<(string Title, string Scene)>(LevelsPanel.Stages.Count + 1);
                 foreach (LevelEntry stage in LevelsPanel.Stages)
                 {

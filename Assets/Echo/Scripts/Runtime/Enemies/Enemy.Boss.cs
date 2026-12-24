@@ -205,6 +205,12 @@ namespace Echo.Enemies
 
         void OnControllerColliderHit(ControllerColliderHit hit)
         {
+            if (_pip != null)
+            {
+                PipRunsInto(hit);
+                return;
+            }
+
             // A charge that runs into a wall or obstacle (not a player, enemy or the floor) stuns the boss.
             bool minds = _boss != null ? _boss.State == BossState.Charge : WatchesItsStep;
             if (!minds || Mathf.Abs(hit.normal.y) > 0.5f
