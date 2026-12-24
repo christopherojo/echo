@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b37de4206f0865b4798d4c3d0eaa2f76, type: 3}
+  m_Name: AshforgeTravel
+  m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageTravelConfig
+  GatherTime: 0.4
+  FadeTime: 0.35
+  CardTime: 2.6
+  RevealTime: 0.45
+  RunInTime: 0.6
+  Picture: {fileID: 2800000, guid: b29fe8857ee3a844bbb504d5f78b1073, type: 3}
+  Title: Ashforge
+  Runner:
+  - {fileID: 2800000, guid: b8033aeb2acdaa742bef21bf22949171, type: 3}
+  - {fileID: 2800000, guid: ad284a543b3e2cf4181616544703432e, type: 3}
+  - {fileID: 2800000, guid: a087af730d3adc0408349d9ebdd1e71c, type: 3}
+  - {fileID: 2800000, guid: 0a85ec9922cb8e441b889460f6aa3385, type: 3}
+  - {fileID: 2800000, guid: 303b9f4e4f52c8240b572d597f87859a, type: 3}
+  - {fileID: 2800000, guid: 7e65b8e01c3a76745b68b9ce7eb3fd0d, type: 3}
+  - {fileID: 2800000, guid: 925e6e4604d8d014eaa4edcff605c028, type: 3}
+  - {fileID: 2800000, guid: e7cd149a2eaa7ec4ebf932b290431861, type: 3}
+  - {fileID: 2800000, guid: 291eb5d3e80f3334ab1bebc9a67b00ac, type: 3}
+  - {fileID: 2800000, guid: 95482ce6ff613364fa2edbac138159a4, type: 3}
+  RunnerFrameRate: 16
+  Path:
+  - {x: 0.4381, y: 0.071, z: 0.0878}
+  - {x: 0.4592, y: 0.1727, z: 0.0871}
+  - {x: 0.4352, y: 0.2896, z: 0.0851}
+  - {x: 0.4526, y: 0.3553, z: 0.0825}
+  - {x: 0.5145, y: 0.3732, z: 0.0809}
+  - {x: 0.5658, y: 0.3653, z: 0.0804}
+  - {x: 0.6172, y: 0.4205, z: 0.0779}
+  - {x: 0.6967, y: 0.3814, z: 0.0797}
+  - {x: 0.721, y: 0.4579, z: 0.076}
+  - {x: 0.7206, y: 0.5345, z: 0.0752}
+  - {x: 0.6712, y: 0.6138, z: 0.0734}
+  - {x: 0.6169, y: 0.6508, z: 0.0706}
+  - {x: 0.5532, y: 0.6592, z: 0.0698}
+  - {x: 0.4922, y: 0.6523, z: 0.0698}
+  - {x: 0.4421, y: 0.6383, z: 0.0703}

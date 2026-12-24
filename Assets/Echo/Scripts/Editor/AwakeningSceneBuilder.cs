@@ -242,34 +242,50 @@ namespace Echo.Editor
                 main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.85f, 0.72f, 1f, 0.65f), new Color(1f, 0.88f, 0.96f, 0.55f));
             }
 
-            // Short atmospheric D25 + D63 story captions (non-blocking, own dedicated Caption).
-            var notes = root.gameObject.AddComponent<StageNotes>();
-            var notesSo = new SerializedObject(notes);
-            notesSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            notesSo.FindProperty("_message").objectReferenceValue = WarFrontSceneBuilder.CreateCaption(hud.transform, "Story Notes", 1f, -215f);
-            notesSo.FindProperty("_readTime").floatValue = 6.5f;
-            (Vector3 Place, float Reach, string Words)[] beats =
-            {
-                (new Vector3(0f, 0f, 2f), 6.5f, "The network remembers this morning. It kept all of you."),
-                (new Vector3(0f, 0f, 20f), 4.8f, "Your own stance. Your own blade."),
-                (new Vector3(0f, 0f, 99f), 5.5f, "The king gave this valley up to keep the rest in the present."),
-                (new Vector3(13f, 0f, 128f), 6.5f, "They have been waiting for noon for years."),
-                (new Vector3(21.5f, 0f, 137f), 3.6f, "One place still set. Someone you both lost here."),
-                (new Vector3(13f, 0f, 193f), 5.2f, "A shard of the shattered crown lies inside. Only an echo can touch it."),
-            };
+            // Walk-through visual EchoVignettes (pure visual storytelling — zero prose text).
+            Material memoryMat = MemoryMaterial();
+            AddVignette(root, "Plaza Crown Vignette", new Vector3(0f, 0.1f, 0f), EchoVignette.VignetteKind.ShatteredCrown,
+                joinManager, memoryMat, 7.5f, new Color(0.76f, 0.54f, 1f), new Color(1f, 0.86f, 0.54f), 9f);
+            AddVignette(root, "Fractured Bridge Vignette", new Vector3(0f, 0.2f, 99f), EchoVignette.VignetteKind.SplitCrest,
+                joinManager, memoryMat, 7f, new Color(0.74f, 0.52f, 1f), new Color(0.92f, 0.78f, 1f), 8.5f);
+            AddVignette(root, "Village Hearth Vignette", new Vector3(21.5f, 0.1f, 137f), EchoVignette.VignetteKind.EmptyTable,
+                joinManager, memoryMat, 6f, new Color(0.76f, 0.56f, 1f), new Color(1f, 0.78f, 0.36f), 8f);
+            AddVignette(root, "Mill Entrance Vignette", new Vector3(13f, 0.2f, 193f), EchoVignette.VignetteKind.CrownShard,
+                joinManager, memoryMat, 6.5f, new Color(0.78f, 0.58f, 1f), new Color(1f, 0.86f, 0.44f), 9.5f);
+        }
 
-            SerializedProperty places = notesSo.FindProperty("_places");
-            SerializedProperty reaches = notesSo.FindProperty("_reaches");
-            SerializedProperty words = notesSo.FindProperty("_words");
-            places.arraySize = reaches.arraySize = words.arraySize = beats.Length;
-            for (int i = 0; i < beats.Length; i++)
-            {
-                places.GetArrayElementAtIndex(i).vector3Value = beats[i].Place;
-                reaches.GetArrayElementAtIndex(i).floatValue = beats[i].Reach;
-                words.GetArrayElementAtIndex(i).stringValue = beats[i].Words;
-            }
+        internal static EchoVignette AddVignette(Transform parent, string name, Vector3 at, EchoVignette.VignetteKind kind,
+            PlayerJoinManager joinManager, Material memoryMaterial, float triggerRadius, Color primary, Color secondary, float lightReach)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = at;
 
-            notesSo.ApplyModifiedPropertiesWithoutUndo();
+            var lightObj = new GameObject("Vignette Light");
+            lightObj.transform.SetParent(go.transform, false);
+            lightObj.transform.localPosition = Vector3.up * 1.4f;
+            var lamp = lightObj.AddComponent<SmallLight>();
+            var lampSo = new SerializedObject(lamp);
+            lampSo.FindProperty("_color").colorValue = new Color(
+                Mathf.Lerp(primary.r, secondary.r, 0.35f) * 1.15f,
+                Mathf.Lerp(primary.g, secondary.g, 0.35f) * 1.15f,
+                Mathf.Lerp(primary.b, secondary.b, 0.35f) * 1.25f);
+            lampSo.FindProperty("_reach").floatValue = lightReach;
+            lampSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var vignette = go.AddComponent<EchoVignette>();
+            var so = new SerializedObject(vignette);
+            so.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            so.FindProperty("_kind").enumValueIndex = (int)kind;
+            so.FindProperty("_triggerRadius").floatValue = triggerRadius;
+            so.FindProperty("_fadeSpeed").floatValue = 2.4f;
+            so.FindProperty("_primaryColor").colorValue = primary;
+            so.FindProperty("_secondaryColor").colorValue = secondary;
+            so.FindProperty("_lightReach").floatValue = lightReach;
+            so.FindProperty("_light").objectReferenceValue = lamp;
+            so.FindProperty("_memoryMaterial").objectReferenceValue = memoryMaterial;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return vignette;
         }
 
         static void AddLamp(Transform parent, string name, Vector3 at, Color color, float reach)

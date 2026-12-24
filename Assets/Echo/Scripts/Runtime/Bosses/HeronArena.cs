@@ -40,6 +40,8 @@ namespace Echo.Bosses
         public LanternHeron Heron => _heron;
         public IReadOnlyList<Enemy> Herd => _herd.Living;
 
+        protected override string BossTitle => "LANTERN HERON";
+        protected override Transform BossFocus => _heron != null ? _heron.transform : null;
         protected override Vector3 Middle => new Vector3(_heron.Middle.x, _heron.Floor, _heron.Middle.y);
 
         /// <summary>A little toward the heron: in the air it goes past every edge.</summary>

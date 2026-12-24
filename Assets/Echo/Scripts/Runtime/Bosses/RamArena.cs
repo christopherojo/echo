@@ -31,6 +31,8 @@ namespace Echo.Bosses
         /// <summary>How many of its own it has run over, for tests.</summary>
         public int Trampled => _herd.Trampled;
 
+        protected override string BossTitle => "CLOCKHORN RAM";
+        protected override Transform BossFocus => _ram != null ? _ram.transform : null;
         protected override Vector3 Middle => new Vector3(_ram.Court.Middle.x, _ram.Floor, _ram.Court.Middle.y);
 
         /// <summary>Follows the Ram partway up the north slope during its avalanche so it stays in frame (issue 9).</summary>

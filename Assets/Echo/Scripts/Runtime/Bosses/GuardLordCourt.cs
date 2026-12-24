@@ -68,6 +68,7 @@ namespace Echo.Bosses
         float _stateTime;
         bool _greeted;
         bool _warded;
+        BossEntrance _entrance;
 
         public CourtState State { get; private set; }
         public GuardLord Lord => _lord;
@@ -91,7 +92,11 @@ namespace Echo.Bosses
             _beyond.SetActive(false);
         }
 
-        void Start() => ShowBells(); // not in Awake: she may not be awake yet
+        void Start()
+        {
+            ShowBells(); // not in Awake: she may not be awake yet
+            _entrance = BossEntrance.Ensure(gameObject, _joinManager, "GUARD-LORD", _lord != null ? _lord.transform : transform);
+        }
 
         void OnDestroy()
         {
@@ -138,6 +143,10 @@ namespace Echo.Bosses
                         PartyFight.BringEveryoneIn(_joinManager.Players, IsInside, _middle);
                         _lord.Begin();
                         BossGround.NotifyFightStarted();
+                        if (_entrance != null)
+                        {
+                            _entrance.Play("GUARD-LORD", _lord != null ? _lord.transform : transform);
+                        }
                     }
 
                     break;

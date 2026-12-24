@@ -31,6 +31,8 @@ namespace Echo.Bosses
         public BelfryStag Stag => _stag;
         public IReadOnlyList<Enemy> Herd => _herd.Living;
 
+        protected override string BossTitle => "BELFRY STAG";
+        protected override Transform BossFocus => _stag != null ? _stag.transform : null;
         protected override Vector3 Middle => new Vector3(_stag.Court.Middle.x, _stag.Floor, _stag.Court.Middle.y);
         protected override bool IsBeaten => _stag.IsBeaten;
         protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _stag.Court.Middle).magnitude < _stag.Court.Radius - 0.1f;

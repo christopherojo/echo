@@ -78,7 +78,8 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), ++order);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-2.6f, 164.6f, 2.6f, 169f), Echo.Menus.SceneNames.Ashforge, null);
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-2.6f, 164.6f, 2.6f, 169f), Echo.Menus.SceneNames.Ashforge, null,
+                travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/AshforgeTravel.asset", "Ashforge/", "Ashforge"));
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Pass Message", 1f, -225f);
             Transform guards = new GameObject("Buried Pass Guards").transform;

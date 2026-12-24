@@ -142,7 +142,8 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", place, ++order);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(28.4f, 149.2f, 35.6f, 151.4f), Echo.Menus.SceneNames.BuriedPass, null);
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(28.4f, 149.2f, 35.6f, 151.4f), Echo.Menus.SceneNames.BuriedPass, null,
+                travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/BuriedPassTravel.asset", "BuriedPass/", "The Buried Pass"));
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Road Message", 1f, -225f);
             Transform parts = new GameObject("Highmarch Parts").transform;

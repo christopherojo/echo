@@ -45,6 +45,7 @@ namespace Echo.Bosses
 
         float _stateTime;
         Transform _centre;
+        BossEntrance _entrance;
 
         public CourtState State { get; private set; }
         public bool Closed => _wayBack.activeSelf;
@@ -73,6 +74,12 @@ namespace Echo.Bosses
         /// <summary>What to say later in the fight, at the moment it is needed ("": nothing).</summary>
         protected virtual string Hint => "";
 
+        /// <summary>Short boss title for the non-blocking entrance reveal ("": none).</summary>
+        protected virtual string BossTitle => "";
+
+        /// <summary>Transform the entrance camera focuses briefly before returning to the party.</summary>
+        protected virtual Transform BossFocus => null;
+
         protected virtual void Awake()
         {
             _wayBack.SetActive(false);
@@ -80,6 +87,14 @@ namespace Echo.Bosses
             _view.On = false;
             _centre = new GameObject("Middle").transform;
             _centre.SetParent(transform, false);
+        }
+
+        protected virtual void Start()
+        {
+            if (!string.IsNullOrEmpty(BossTitle))
+            {
+                _entrance = BossEntrance.Ensure(gameObject, _joinManager, BossTitle, BossFocus ?? _centre);
+            }
         }
 
         void Update()
@@ -106,6 +121,10 @@ namespace Echo.Bosses
                         StartFight();
                         NotifyFightStarted();
                         See(true);
+                        if (_entrance != null)
+                        {
+                            _entrance.Play(BossTitle, BossFocus ?? _centre);
+                        }
                     }
 
                     break;
