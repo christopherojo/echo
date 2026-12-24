@@ -176,25 +176,70 @@ namespace Echo.World
                 thing.position = new Vector3(at.x, surface, at.z);
             }
 
+            bool movedAnyFloat = false;
             for (int i = 0; i < _floats.Length; i++)
             {
                 float swims = surface + Freeboard - _dip[i] + Bob * Mathf.Sin(Time.time * 1.1f + i * 1.7f), lies = _beds[i] + Draught;
                 Vector3 at = _floats[i].position;
+                float before = at.y;
                 at.y = Mathf.Max(swims, lies);
-                float before = _floats[i].position.y;
-                _floats[i].position = at;
                 float up = at.y - before;
-                if (_joinManager != null && Mathf.Abs(up) > 1e-5f)
+                if (Mathf.Abs(up) > 1e-5f)
                 {
-                    foreach (PlayerController player in _joinManager.Players)
+                    movedAnyFloat = true;
+                    if (_joinManager != null && up > 0f)
                     {
-                        Vector3 off = _floats[i].InverseTransformPoint(player.transform.position);
-                        if (Mathf.Abs(off.y) < 0.35f && Mathf.Abs(off.x) < 2.3f && Mathf.Abs(off.z) < 2.3f && player.IsGrounded)
+                        foreach (PlayerController player in _joinManager.Players)
                         {
-                            player.Ride(Vector3.up * up);
+                            Vector3 off = _floats[i].InverseTransformPoint(player.transform.position);
+                            if (Mathf.Abs(off.x) < 2.3f && Mathf.Abs(off.z) < 2.3f && off.y >= -0.4f && off.y <= 1.2f)
+                            {
+                                Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                                    player, Vector3.up * up, before, at.y, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                                if (carry.sqrMagnitude > 1e-10f)
+                                {
+                                    player.Ride(carry);
+                                }
+
+                                if (shouldSettle)
+                                {
+                                    _floats[i].position = at;
+                                    Physics.SyncTransforms();
+                                    player.SettleOnPlatform(MovingPlatformPhysics.SettleDepthFor(up));
+                                }
+                            }
+                        }
+                    }
+
+                    _floats[i].position = at;
+                    if (_joinManager != null && up < 0f)
+                    {
+                        Physics.SyncTransforms();
+                        foreach (PlayerController player in _joinManager.Players)
+                        {
+                            Vector3 off = _floats[i].InverseTransformPoint(player.transform.position);
+                            if (Mathf.Abs(off.x) < 2.3f && Mathf.Abs(off.z) < 2.3f && off.y >= -0.4f && off.y <= 0.5f)
+                            {
+                                Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                                    player, Vector3.up * up, before, at.y, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                                if (carry.sqrMagnitude > 1e-10f)
+                                {
+                                    player.Ride(carry);
+                                }
+
+                                if (shouldSettle)
+                                {
+                                    player.SettleOnPlatform(MovingPlatformPhysics.SettleDepthFor(up));
+                                }
+                            }
                         }
                     }
                 }
+            }
+
+            if (movedAnyFloat)
+            {
+                Physics.SyncTransforms();
             }
 
             if (_mirror != null)

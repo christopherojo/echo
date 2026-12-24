@@ -36,15 +36,19 @@ namespace Echo.Level
         MaterialPropertyBlock _block;
         bool _wasHere;
         Light _refugeLight;
+        CheckpointCampfireBeacon _campfire;
         float _pulseTimer = -1f;
 
         public int Order => _order;
         public bool IsReached { get; private set; }
+        public CheckpointCampfireBeacon Campfire => _campfire;
 
         void Awake()
         {
             _block = new MaterialPropertyBlock();
             SetColor(InactiveColor);
+            _campfire = CheckpointCampfireBeacon.Attach(gameObject);
+            _campfire?.SetLit(false);
         }
 
         void Update()
@@ -122,6 +126,7 @@ namespace Echo.Level
             }
 
             SetColor(ActiveColor);
+            _campfire?.SetLit(true, triggerFlare: true);
         }
 
         void TryRestAndRefillAtLitShrine()
@@ -132,6 +137,7 @@ namespace Echo.Level
             }
 
             TriggerLightPulse();
+            _campfire?.SetLit(true, triggerFlare: true);
             CheckpointRefugeVfx.SpawnRefuge(transform.position, flaskRefilled: true);
             SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
             FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Flasks Refilled", ActiveColor);

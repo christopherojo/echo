@@ -1,5 +1,6 @@
 using Echo.Audio;
 using Echo.Vfx;
+using Echo.World;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -37,6 +38,7 @@ namespace Echo.UI
             SunShaftRig.Attach(gameObject);
             CombatImpactVfx.Attach(gameObject);
             AmbientBedRig.Attach(gameObject);
+            BreakableCrateInstaller.Attach(gameObject);
         }
 
         void Update()

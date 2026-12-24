@@ -54,6 +54,12 @@ namespace Echo.Echoes
             return Ready > before;
         }
 
+        /// <summary>Grants whole echo charges up to the limit. Returns true if Ready increased.</summary>
+        public bool AddCharge(int count = 1)
+        {
+            return count > 0 && Earn(count * _config.PartsPerCharge);
+        }
+
         public bool TrySpend()
         {
             if (Ready == 0)

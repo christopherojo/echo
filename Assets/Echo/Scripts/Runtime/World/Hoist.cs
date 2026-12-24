@@ -55,6 +55,7 @@ namespace Echo.World
         [SerializeField] Material _debrisMaterial;
 
         readonly List<PlayerController> _riders = new List<PlayerController>();
+        readonly List<PlayerController> _settleQueue = new List<PlayerController>();
         readonly List<Enemy> _enemies = new List<Enemy>();
         bool[] _boarded;
         bool _crowdNoted;
@@ -183,15 +184,28 @@ namespace Echo.World
 
         void Carry(Vector3 by)
         {
+            float oldDeckY = _sled.position.y;
+            float newDeckY = oldDeckY + by.y;
             bool up = by.y > 0f;
             if (!up)
             {
                 Present();
             }
 
+            _settleQueue.Clear();
             foreach (PlayerController rider in _riders)
             {
-                rider.Ride(by);
+                Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                    rider, by, oldDeckY, newDeckY, carryHorizontalWhileAirborne: true, out bool shouldSettle);
+                if (carry.sqrMagnitude > 1e-10f)
+                {
+                    rider.Ride(carry);
+                }
+
+                if (shouldSettle)
+                {
+                    _settleQueue.Add(rider);
+                }
             }
 
             foreach (Enemy enemy in _enemies)
@@ -207,13 +221,13 @@ namespace Echo.World
                 Present();
             }
 
-            foreach (PlayerController rider in _riders)
+            float depth = Mathf.Max(Settle, MovingPlatformPhysics.SettleDepthFor(by.y));
+            for (int i = 0; i < _settleQueue.Count; i++)
             {
-                if (rider.IsGrounded && rider.Velocity.y <= 0f)
-                {
-                    rider.Ride(Vector3.down * Settle);
-                }
+                _settleQueue[i].SettleOnPlatform(depth);
             }
+
+            _settleQueue.Clear();
         }
 
         void Board()

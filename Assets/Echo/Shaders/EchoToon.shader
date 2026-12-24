@@ -23,6 +23,8 @@ Shader "Echo/Toon"
         // Subtle Fresnel rim so silhouettes separate cleanly from lilac haze and dusk backgrounds.
         [HDR] _RimColor ("Rim Colour", Color) = (0.88, 0.84, 1, 1)
         _RimStrength ("Rim Strength", Range(0, 1)) = 0.08
+        // Smooth camera-occlusion dither transparency set via MaterialPropertyBlock (1 = opaque, ~0.28 = semi-transparent).
+        _EchoFade ("Camera Occlusion Alpha", Range(0, 1)) = 1
     }
 
     SubShader
@@ -46,7 +48,25 @@ Shader "Echo/Toon"
             half _Gloom;
             half4 _RimColor;
             half _RimStrength;
+            half _EchoFade;
         CBUFFER_END
+
+        // Crisp 4x4 Bayer screen-door dither for smooth semi-transparent camera occlusion without sorting artifacts.
+        void ClipEchoFade(float2 screenPos, half fade)
+        {
+            UNITY_BRANCH
+            if (fade < 0.995h)
+            {
+                static const half bayer[16] = {
+                    0.0625h, 0.5625h, 0.1875h, 0.6875h,
+                    0.8125h, 0.3125h, 0.9375h, 0.4375h,
+                    0.2500h, 0.7500h, 0.1250h, 0.6250h,
+                    1.0000h, 0.5000h, 0.8750h, 0.3750h
+                };
+                uint2 p = uint2(screenPos) & 3u;
+                clip(fade - bayer[(p.y << 2) | p.x]);
+            }
+        }
 
         // Mist that fills a gorge (GorgeMist sets it): x is the height of its top, y how deep it takes to hide everything. No depth, no mist.
         half4 _EchoMistColor;
@@ -144,6 +164,7 @@ Shader "Echo/Toon"
 
             half4 Frag(Varyings input, FRONT_FACE_TYPE face : FRONT_FACE_SEMANTIC) : SV_Target
             {
+                ClipEchoFade(input.positionCS.xy, _EchoFade);
                 float3 normal = normalize(input.normalWS);
                 if (_Cull < 0.5)
                 {
@@ -200,6 +221,7 @@ Shader "Echo/Toon"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                ClipEchoFade(input.positionCS.xy, _EchoFade * 0.8h);
                 return half4(Aired(_OutlineColor.rgb, input.fog, input.positionWS), 1);
             }
             ENDHLSL
@@ -264,8 +286,9 @@ Shader "Echo/Toon"
                 return TransformObjectToHClip(input.positionOS.xyz);
             }
 
-            half Frag() : SV_Target
+            half Frag(float4 positionCS : SV_POSITION) : SV_Target
             {
+                ClipEchoFade(positionCS.xy, _EchoFade);
                 return 0;
             }
             ENDHLSL

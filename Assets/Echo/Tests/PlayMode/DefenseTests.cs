@@ -5,6 +5,7 @@ using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
 using Echo.Training;
+using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -122,6 +123,138 @@ namespace Echo.Tests.PlayMode
             Assert.That(_player.Parry.Succeeded, Is.True, "Parried.");
             Assert.That(_player.Life.Health.Current, Is.EqualTo(before));
             Assert.That(lunger.Melee.State, Is.EqualTo(MeleeState.Stagger));
+        }
+
+        [UnityTest]
+        public IEnumerator ParryingWhileFacingAway_FailsAndTakesHit()
+        {
+            yield return LoadTraining();
+            float before = _player.Life.Health.Current;
+
+            Assume.That(_player.Parry.TryStart(), Is.True);
+            Assert.That(_player.Parry.Phase, Is.EqualTo(ParryPhase.Active));
+
+            // Hit arrives from behind the player (travelling in the same direction the player is facing).
+            _player.ReceiveHit(new IncomingHit(12f, _player.transform.forward, 4f, parryable: true));
+            yield return null;
+
+            Assert.That(_player.Parry.Succeeded, Is.False, "Parry must NOT succeed when facing away from the incoming blow.");
+            Assert.That(_player.Life.Health.Current, Is.EqualTo(before - 12f).Within(0.01f), "Facing away must take the hit.");
+        }
+
+        [UnityTest]
+        public IEnumerator JumpingOnMovingPlatform_RisesAndLandsCleanly_WithoutMidAirSuspension()
+        {
+            yield return LoadTraining();
+
+            // Build a moving platform deck right below the player and ride it smoothly upward.
+            GameObject deckObj = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            deckObj.name = "Test Moving Platform";
+            deckObj.transform.localScale = new Vector3(4f, 0.4f, 4f);
+            Vector3 startDeckPos = _player.transform.position + Vector3.up * 0.5f;
+            deckObj.transform.position = startDeckPos;
+            Physics.SyncTransforms();
+
+            try
+            {
+                // Place player cleanly on the deck top and settle grounded.
+                float deckTop = startDeckPos.y + 0.2f;
+                _player.PlaceAt(new Vector3(startDeckPos.x, deckTop + 0.02f, startDeckPos.z));
+                yield return new WaitForSeconds(0.25f);
+                Assert.That(_player.IsGrounded, Is.True, "Player must stand grounded on the moving platform.");
+
+                const float liftSpeed = 2.6f;
+
+                // Ride upward smoothly for 0.35 s before jumping: must remain grounded the entire time.
+                for (float t = 0f; t < 0.35f; t += Time.deltaTime)
+                {
+                    float dt = Time.deltaTime;
+                    float dy = liftSpeed * dt;
+                    float oldTop = deckObj.transform.position.y + 0.2f;
+                    float newTop = oldTop + dy;
+                    Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                        _player, Vector3.up * dy, oldTop, newTop, carryHorizontalWhileAirborne: false, out bool settle);
+                    if (carry.sqrMagnitude > 1e-10f)
+                    {
+                        _player.Ride(carry);
+                    }
+
+                    deckObj.transform.position += Vector3.up * dy;
+                    Physics.SyncTransforms();
+                    if (settle)
+                    {
+                        _player.SettleOnPlatform(MovingPlatformPhysics.SettleDepthFor(dy));
+                    }
+
+                    yield return null;
+                }
+
+                Assert.That(_player.IsGrounded, Is.True, "Riding an ascending platform must stay grounded.");
+
+                // Trigger jump while the platform keeps moving upward!
+                Press(_keyboard.spaceKey, queueEventOnly: true);
+                float maxClearanceAboveDeck = 0f;
+                bool becameAirborne = false;
+                bool landedBackOnDeck = false;
+
+                for (float t = 0f; t < 1.8f; t += Time.deltaTime)
+                {
+                    if (t > 0.22f)
+                    {
+                        Release(_keyboard.spaceKey, queueEventOnly: true);
+                    }
+
+                    float dt = Time.deltaTime;
+                    float dy = liftSpeed * dt;
+                    float oldTop = deckObj.transform.position.y + 0.2f;
+                    float newTop = oldTop + dy;
+
+                    Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                        _player, Vector3.up * dy, oldTop, newTop, carryHorizontalWhileAirborne: false, out bool settle);
+                    if (carry.sqrMagnitude > 1e-10f)
+                    {
+                        _player.Ride(carry);
+                    }
+
+                    deckObj.transform.position += Vector3.up * dy;
+                    Physics.SyncTransforms();
+                    if (settle)
+                    {
+                        _player.SettleOnPlatform(MovingPlatformPhysics.SettleDepthFor(dy));
+                    }
+
+                    float clearance = _player.transform.position.y - newTop;
+                    if (clearance > maxClearanceAboveDeck)
+                    {
+                        maxClearanceAboveDeck = clearance;
+                    }
+
+                    if (!_player.IsGrounded && clearance > 0.35f)
+                    {
+                        becameAirborne = true;
+                    }
+
+                    if (becameAirborne && _player.IsGrounded && Mathf.Abs(clearance) < 0.25f)
+                    {
+                        landedBackOnDeck = true;
+                        break;
+                    }
+
+                    yield return null;
+                }
+
+                Release(_keyboard.spaceKey, queueEventOnly: true);
+                Assert.That(becameAirborne, Is.True, "Player must lift off cleanly when jumping on a moving platform.");
+                Assert.That(maxClearanceAboveDeck, Is.GreaterThan(0.75f), "Jump must achieve a full clear arc above the moving deck.");
+                Assert.That(landedBackOnDeck, Is.True, "Player must land cleanly back onto the moving deck without mid-air suspension.");
+            }
+            finally
+            {
+                if (deckObj != null)
+                {
+                    Object.Destroy(deckObj);
+                }
+            }
         }
 
         [UnityTest]

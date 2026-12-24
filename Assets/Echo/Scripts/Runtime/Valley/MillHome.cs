@@ -5,6 +5,7 @@ using Echo.CameraRig;
 using Echo.Enemies;
 using Echo.Player;
 using Echo.Session;
+using Echo.World;
 using UnityEngine;
 
 namespace Echo.Valley
@@ -168,19 +169,55 @@ namespace Echo.Valley
                     _floors[i].enabled = !throws;
                 }
 
+                Vector3 oldPin = _seats[i].position;
+                float oldDeckY = oldPin.y - Boards;
+                float newDeckY = pin.y - Boards;
+                Quaternion seatRot = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.7f + i) * Mathf.Min(14f, Wheel.Speed * 0.12f));
+                bool movedSeat = false;
                 if (ride && !throws)
                 {
                     foreach (PlayerController player in _joinManager.Players)
                     {
-                        if (!player.IsDead && player.IsGrounded && player.Velocity.y <= 0f && Aboard(_seats[i].position, player.transform.position))
+                        if (!player.IsDead && Aboard(oldPin, player.transform.position))
                         {
-                            _riders.Add(player);
-                            player.Ride(step + Vector3.down * Press);
+                            if (!movedSeat && step.y <= 0f)
+                            {
+                                _seats[i].SetPositionAndRotation(pin, seatRot);
+                                Physics.SyncTransforms();
+                                movedSeat = true;
+                            }
+
+                            Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                                player, step, oldDeckY, newDeckY, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                            if (shouldSettle)
+                            {
+                                _riders.Add(player);
+                            }
+
+                            if (carry.sqrMagnitude > 1e-10f)
+                            {
+                                player.Ride(carry);
+                            }
+
+                            if (shouldSettle)
+                            {
+                                if (!movedSeat)
+                                {
+                                    _seats[i].SetPositionAndRotation(pin, seatRot);
+                                    Physics.SyncTransforms();
+                                    movedSeat = true;
+                                }
+
+                                player.SettleOnPlatform(Mathf.Max(Press, MovingPlatformPhysics.SettleDepthFor(step.y)));
+                            }
                         }
                     }
                 }
 
-                _seats[i].SetPositionAndRotation(pin, Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 1.7f + i) * Mathf.Min(14f, Wheel.Speed * 0.12f)));
+                if (!movedSeat)
+                {
+                    _seats[i].SetPositionAndRotation(pin, seatRot);
+                }
             }
 
             Physics.SyncTransforms();

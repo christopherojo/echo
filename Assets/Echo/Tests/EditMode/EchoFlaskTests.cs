@@ -146,5 +146,40 @@ namespace Echo.Tests.EditMode
             JourneyFlasks.Clear();
             Assert.That(JourneyFlasks.TryGet(0, out _), Is.False);
         }
+
+        [Test]
+        public void StrategicDefaults_CapAtThree_AndRequire1500msContinuousHold()
+        {
+            var flask = new EchoFlaskState();
+            Assert.That(flask.MaxCharges, Is.EqualTo(3));
+            Assert.That(flask.Charges, Is.EqualTo(2));
+            Assert.That(flask.CheckpointRefillTo, Is.EqualTo(2));
+            Assert.That(flask.DrinkDuration, Is.EqualTo(1.5f).Within(1e-4f));
+            Assert.That(flask.HealAtTime, Is.EqualTo(1.5f).Within(1e-4f));
+            Assert.That(flask.MoveSpeedMultiplier, Is.EqualTo(0.42f).Within(1e-4f));
+
+            // Releasing early at 1.0 s cancels cleanly without consuming a charge.
+            Assert.That(flask.TryStartDrink(0.4f), Is.True);
+            Assert.That(flask.Tick(1.0f, held: true), Is.False);
+            Assert.That(flask.IsDrinking, Is.True);
+            Assert.That(flask.Charges, Is.EqualTo(2));
+
+            Assert.That(flask.Tick(0.05f, held: false), Is.False);
+            Assert.That(flask.IsDrinking, Is.False, "Releasing early must cancel the flask channel.");
+            Assert.That(flask.Charges, Is.EqualTo(2), "Releasing early must not consume a charge.");
+
+            // Holding continuously for 1.5 s consumes 1 charge and triggers the heal.
+            Assert.That(flask.TryStartDrink(0.4f), Is.True);
+            Assert.That(flask.Tick(0.75f, held: true), Is.False);
+            Assert.That(flask.DrinkProgress, Is.EqualTo(0.5f).Within(1e-3f));
+            Assert.That(flask.Tick(0.75f, held: true), Is.True);
+            Assert.That(flask.Charges, Is.EqualTo(1));
+            Assert.That(flask.IsDrinking, Is.False);
+
+            // Adding charges caps strictly at 3.
+            Assert.That(flask.AddCharge(5), Is.True);
+            Assert.That(flask.Charges, Is.EqualTo(3));
+            Assert.That(flask.AddCharge(1), Is.False);
+        }
     }
 }

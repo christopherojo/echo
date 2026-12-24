@@ -56,6 +56,7 @@ namespace Echo.Session
         public bool ParryPressedThisFrame => PressedThisFrame(_parry);
         public bool EchoPressedThisFrame => PressedThisFrame(_echo);
         public bool HealPressedThisFrame => PressedThisFrame(_heal);
+        public bool HealHeld => Held(_heal);
         /// <summary>Esc, or a short tap of Start (holding Start joins player 2 instead).</summary>
         public bool PausePressedThisFrame => Scripted == null && _pause.WasPerformedThisFrame();
 

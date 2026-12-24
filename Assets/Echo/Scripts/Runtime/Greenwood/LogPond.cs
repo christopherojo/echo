@@ -146,14 +146,40 @@ namespace Echo.Greenwood
                 place.y += Freeboard - _dip[i] + 0.03f * Mathf.Sin(Time.time * 1.3f + i * 1.9f);
                 Transform raft = _rafts[i];
                 Vector3 step = place - raft.position;
+                float oldDeckY = raft.position.y;
+                float newDeckY = place.y;
+                bool moveFirst = step.y <= 0f;
                 if (ride && step.sqrMagnitude < 1f)
                 {
                     foreach (PlayerController player in _joinManager.Players)
                     {
-                        // Whoever jumps has left it.
-                        if (!player.IsDead && player.IsGrounded && player.Velocity.y <= 0f && Aboard(raft, player.transform.position))
+                        // Check boarding against the raft's pre-move pose so riders near the edge never slip off.
+                        if (!player.IsDead && Aboard(raft, player.transform.position))
                         {
-                            player.Ride(step + Vector3.down * Press);
+                            if (moveFirst)
+                            {
+                                raft.SetPositionAndRotation(place, turn);
+                                Physics.SyncTransforms();
+                                moveFirst = false;
+                            }
+
+                            Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                                player, step, oldDeckY, newDeckY, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                            if (carry.sqrMagnitude > 1e-10f)
+                            {
+                                player.Ride(carry);
+                            }
+
+                            if (shouldSettle)
+                            {
+                                if (step.y > 0f)
+                                {
+                                    raft.SetPositionAndRotation(place, turn);
+                                    Physics.SyncTransforms();
+                                }
+
+                                player.SettleOnPlatform(Mathf.Max(Press, MovingPlatformPhysics.SettleDepthFor(step.y)));
+                            }
                         }
                     }
                 }

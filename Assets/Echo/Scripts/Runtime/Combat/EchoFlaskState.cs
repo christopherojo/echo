@@ -4,20 +4,20 @@ namespace Echo.Combat
 {
     /// <summary>
     /// Pure-C# Echo Flask state machine (zero MonoBehaviour coupling).
-    /// Consumes 1 charge when crossing <see cref="HealAtTime"/> so players must commit to the 0.42 s window to earn the
-    /// heal without unfairly losing a charge if staggered right as they begin sipping.
+    /// Requires holding the heal input continuously through <see cref="HealAtTime"/> (1.5 s) while walking slowly;
+    /// releasing early or getting staggered cancels cleanly without wasting a charge.
     /// Checkpoints raise charges to at least <see cref="CheckpointRefillTo"/> while preserving higher banked stacks.
     /// </summary>
     public sealed class EchoFlaskState
     {
         public EchoFlaskState(
             int startingCharges = 2,
-            int maxCharges = 5,
+            int maxCharges = 3,
             int checkpointRefillTo = 2,
             float healFraction = 0.45f,
-            float drinkDuration = 0.72f,
-            float healAtTime = 0.42f,
-            float moveSpeedScale = 0.35f)
+            float drinkDuration = 1.5f,
+            float healAtTime = 1.5f,
+            float moveSpeedScale = 0.42f)
         {
             MaxCharges = Math.Max(1, maxCharges);
             CheckpointRefillTo = Math.Min(MaxCharges, Math.Max(0, checkpointRefillTo));
@@ -31,12 +31,12 @@ namespace Echo.Combat
         public EchoFlaskState(EchoFlaskConfig config)
             : this(
                 config != null ? config.StartingCharges : 2,
-                config != null ? config.MaxCharges : 5,
+                config != null ? config.MaxCharges : 3,
                 config != null ? config.CheckpointRefillTo : 2,
                 config != null ? config.HealFraction : 0.45f,
-                config != null ? config.DrinkDuration : 0.72f,
-                config != null ? config.HealAtTime : 0.42f,
-                config != null ? config.MoveSpeedScale : 0.35f)
+                config != null ? config.DrinkDuration : 1.5f,
+                config != null ? config.HealAtTime : 1.5f,
+                config != null ? config.MoveSpeedScale : 0.42f)
         {
         }
 
@@ -47,6 +47,7 @@ namespace Echo.Combat
         public float DrinkDuration { get; }
         public float HealAtTime { get; }
         public float MoveSpeedScale { get; }
+        public float MoveSpeedMultiplier => MoveSpeedScale;
 
         public bool IsDrinking { get; private set; }
         public float DrinkElapsed { get; private set; }
@@ -68,12 +69,29 @@ namespace Echo.Combat
         }
 
         /// <summary>
-        /// Advances an active drink by <paramref name="dt"/> seconds.
+        /// Advances an active drink by <paramref name="dt"/> seconds assuming the heal button remains held.
         /// Returns true on the tick crossing <see cref="HealAtTime"/> (consuming 1 charge and triggering healing).
         /// </summary>
-        public bool Tick(float dt)
+        public bool Tick(float dt) => Tick(dt, held: true);
+
+        /// <summary>
+        /// Advances an active hold-to-heal channel by <paramref name="dt"/> seconds.
+        /// Releasing <paramref name="held"/> before <see cref="HealAtTime"/> cancels cleanly without consuming a charge.
+        /// </summary>
+        public bool Tick(float dt, bool held)
         {
-            if (!IsDrinking || dt <= 0f)
+            if (!IsDrinking)
+            {
+                return false;
+            }
+
+            if (!held)
+            {
+                Interrupt();
+                return false;
+            }
+
+            if (dt <= 0f)
             {
                 return false;
             }

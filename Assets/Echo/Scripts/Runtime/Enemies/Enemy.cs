@@ -38,8 +38,10 @@ namespace Echo.Enemies
         const float KneelFadeTime = 0.75f;
         const float KneelDeathDuration = KneelDropTime + KneelHoldTime + KneelFadeTime;
         const float ArriveDuration = 0.45f;
+        const float ArriveRiseDepth = 1.15f;
         const float PivotTurnThreshold = 35f;
         static readonly Color MemoryArrivalColor = new Color(0.62f, 0.4f, 1f);
+        static readonly Color MemorySmokeLight = new Color(0.80f, 0.62f, 1f);
         static readonly Color CoreSparkDark = new Color(0.62f, 0.28f, 1f);
         static readonly Color CoreSparkLight = new Color(0.92f, 0.78f, 1f);
         static readonly Color KneelMistGold = new Color(0.95f, 0.82f, 0.48f);
@@ -200,9 +202,11 @@ namespace Echo.Enemies
 
                 _arrival = ArrivalPhase.Pending;
                 _arrivalTimer = 0f;
+                SetPendingRenderersVisible(false);
                 if (_visual != null)
                 {
                     _visual.localScale = Vector3.zero;
+                    _visual.localPosition = _restVisualLocalPos + Vector3.down * (Flies ? 0f : ArriveRiseDepth);
                 }
 
                 if (_healthBarFill != null)
@@ -212,7 +216,7 @@ namespace Echo.Enemies
             }
         }
 
-        /// <summary>Rises visibly out of a burst of violet shards and enters combat once formed.</summary>
+        /// <summary>Rises visibly out of a puff of violet echo smoke and shards, then enters combat once formed.</summary>
         public void BeginArrival(Material shards = null)
         {
             if (IsDead || _arrival == ArrivalPhase.Arriving)
@@ -220,24 +224,63 @@ namespace Echo.Enemies
                 return;
             }
 
+            Material mat = shards != null ? shards : _debrisMaterial != null ? _debrisMaterial : ShardBurst.DefaultMaterial;
             if (_arrival == ArrivalPhase.Ready)
             {
-                Material burst = shards != null ? shards : _debrisMaterial;
-                if (burst != null)
+                if (mat != null)
                 {
-                    ShardBurst.Spawn(burst, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 22, 5f, 0.2f);
+                    ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 22, 5f, 0.2f);
                 }
 
+                EnsureFxDust(MemorySmokeLight, MemoryArrivalColor)?.Ring(transform.position + Vector3.up * 0.14f, 1.4f, 16, 0.44f);
                 return;
             }
 
             _arrival = ArrivalPhase.Arriving;
             _arrivalTimer = 0f;
             _flashTimer = ArriveDuration * 0.55f;
-            Material mat = shards != null ? shards : _debrisMaterial;
+            SetPendingRenderersVisible(true);
+            if (_visual != null)
+            {
+                _visual.localScale = Vector3.zero;
+                _visual.localPosition = _restVisualLocalPos + Vector3.down * (Flies ? 0f : ArriveRiseDepth);
+            }
+
             if (mat != null)
             {
                 ShardBurst.Spawn(mat, transform.position + Vector3.up * 0.9f, Vector3.up, MemoryArrivalColor, Color.white, 22, 5f, 0.2f);
+            }
+
+            EnsureFxDust(MemorySmokeLight, MemoryArrivalColor)?.Ring(transform.position + Vector3.up * 0.14f, 1.45f, 18, 0.46f);
+        }
+
+        void SetPendingRenderersVisible(bool visible)
+        {
+            if (_renderers != null)
+            {
+                for (int i = 0; i < _renderers.Length; i++)
+                {
+                    if (_renderers[i] != null)
+                    {
+                        _renderers[i].enabled = visible;
+                    }
+                }
+            }
+
+            if (_hook != null)
+            {
+                foreach (Renderer r in _hook.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r != null)
+                    {
+                        r.enabled = visible;
+                    }
+                }
+            }
+
+            if (!visible && _aimLine != null)
+            {
+                _aimLine.SetActive(false);
             }
         }
 
@@ -782,6 +825,16 @@ namespace Echo.Enemies
 
         void LateUpdate()
         {
+            if (_arrival == ArrivalPhase.Pending)
+            {
+                if (_healthBarFill != null && _healthBarFill.parent != null)
+                {
+                    _healthBarFill.parent.gameObject.SetActive(false);
+                }
+
+                return;
+            }
+
             ShowBar();
             if (!Echo.Session.GamePause.IsPaused)
             {
@@ -959,7 +1012,9 @@ namespace Echo.Enemies
             float ease = Mathf.SmoothStep(0f, 1f, t);
             if (_visual != null)
             {
+                float riseDepth = Flies ? 0f : ArriveRiseDepth;
                 _visual.localScale = _restVisualScale * ease;
+                _visual.localPosition = Vector3.Lerp(_restVisualLocalPos + Vector3.down * riseDepth, _restVisualLocalPos, ease);
             }
 
             _flashTimer = Mathf.Max(0f, _flashTimer - dt);
@@ -975,9 +1030,11 @@ namespace Echo.Enemies
         void FinishArrival()
         {
             _arrival = ArrivalPhase.Ready;
+            SetPendingRenderersVisible(true);
             if (_visual != null)
             {
                 _visual.localScale = _restVisualScale;
+                _visual.localPosition = _restVisualLocalPos;
             }
 
             if (_characterController != null)

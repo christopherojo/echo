@@ -38,9 +38,21 @@ namespace Echo.Progression
             int count = isBoss
                 ? Mathf.Max(config.MaxOrbs, 8)
                 : Mathf.Clamp(Mathf.RoundToInt(total / 4f), config.MinOrbs, config.MaxOrbs);
+            SpawnAmount(origin, total, players, count, isBoss ? 0.28f : 0.2f);
+        }
 
-            int baseShare = total / count;
-            int remainder = total - baseShare * count;
+        /// <summary>Spawns a specific amount of EXP memory orbs at <paramref name="origin"/> (e.g. +15 EXP from crates).</summary>
+        public static void SpawnAmount(Vector3 origin, int totalMemory, IReadOnlyList<PlayerController> players, int orbCount = 3, float orbScale = 0.2f)
+        {
+            if (players == null || players.Count == 0 || totalMemory <= 0)
+            {
+                return;
+            }
+
+            ProgressionConfig config = JourneyProgression.Current.Config;
+            int count = Mathf.Clamp(orbCount, 1, totalMemory);
+            int baseShare = totalMemory / count;
+            int remainder = totalMemory - baseShare * count;
             Material mat = OrbMaterial();
 
             for (int i = 0; i < count; i++)
@@ -59,7 +71,7 @@ namespace Echo.Progression
                 go.name = "Memory Orb";
                 Destroy(go.GetComponent<Collider>());
                 go.transform.position = origin + Vector3.up * 0.9f;
-                go.transform.localScale = Vector3.one * (isBoss ? 0.28f : 0.2f);
+                go.transform.localScale = Vector3.one * orbScale;
                 Renderer r = go.GetComponent<Renderer>();
                 r.sharedMaterial = mat;
                 r.shadowCastingMode = ShadowCastingMode.Off;

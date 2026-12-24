@@ -28,7 +28,9 @@ namespace Echo.World
         [SerializeField] float _half = 1.15f;
 
         readonly List<(PlayerController Player, int Basket)> _riders = new List<(PlayerController, int)>();
+        readonly List<(PlayerController Player, float Depth)> _settleQueue = new List<(PlayerController, float)>();
         Vector3[] _moved;
+        float[] _oldY;
 
         public RopeLoop Loop { get; private set; }
         public IReadOnlyList<Transform> Baskets => _baskets;
@@ -36,6 +38,7 @@ namespace Echo.World
         void Awake()
         {
             _moved = new Vector3[_baskets.Length];
+            _oldY = new float[_baskets.Length];
             Loop = new RopeLoop(_corners, _baskets.Length, _config.RopeStep, _config.RopeRest);
             for (int i = 0; i < _baskets.Length; i++)
             {
@@ -80,20 +83,62 @@ namespace Echo.World
             for (int i = 0; i < _baskets.Length; i++)
             {
                 Vector3 to = Loop.At(i);
+                _oldY[i] = _baskets[i].position.y;
                 _moved[i] = to - _baskets[i].position;
-                _baskets[i].position = to;
+            }
+
+            // Carry riders whose basket is rising BEFORE moving the basket upward so the deck cannot clip feet.
+            _settleQueue.Clear();
+            foreach ((PlayerController player, int basket) in _riders)
+            {
+                Vector3 delta = _moved[basket];
+                if (delta.y > 0f)
+                {
+                    Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                        player, delta, _oldY[basket], _oldY[basket] + delta.y, carryHorizontalWhileAirborne: true, out bool shouldSettle);
+                    if (carry.sqrMagnitude > 1e-10f)
+                    {
+                        player.Ride(carry);
+                    }
+
+                    if (shouldSettle)
+                    {
+                        _settleQueue.Add((player, Mathf.Max(Settle, MovingPlatformPhysics.SettleDepthFor(delta.y))));
+                    }
+                }
+            }
+
+            for (int i = 0; i < _baskets.Length; i++)
+            {
+                _baskets[i].position += _moved[i];
             }
 
             Physics.SyncTransforms();
             foreach ((PlayerController player, int basket) in _riders)
             {
-                bool standing = player.IsGrounded && player.Velocity.y <= 0f;
-                player.Ride(_moved[basket]);
-                if (standing)
+                Vector3 delta = _moved[basket];
+                if (delta.y <= 0f)
                 {
-                    player.Ride(Vector3.down * Settle);
+                    Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                        player, delta, _oldY[basket], _oldY[basket] + delta.y, carryHorizontalWhileAirborne: true, out bool shouldSettle);
+                    if (carry.sqrMagnitude > 1e-10f)
+                    {
+                        player.Ride(carry);
+                    }
+
+                    if (shouldSettle)
+                    {
+                        _settleQueue.Add((player, Mathf.Max(Settle, MovingPlatformPhysics.SettleDepthFor(delta.y))));
+                    }
                 }
             }
+
+            for (int i = 0; i < _settleQueue.Count; i++)
+            {
+                _settleQueue[i].Player.SettleOnPlatform(_settleQueue[i].Depth);
+            }
+
+            _settleQueue.Clear();
         }
     }
 }

@@ -73,6 +73,7 @@ namespace Echo.Enemies
         public event Action Emptied;
 
         bool Together => _joinManager.Players.Count > 1;
+        float EffectiveArriveRange => Mathf.Min(_arriveRange, GuardArrival.DefaultArriveRange);
 
         void OnEnable()
         {
@@ -122,7 +123,7 @@ namespace Echo.Enemies
             if (pendingArrival)
             {
                 CollectLivingPlayers();
-                if (GuardArrival.ShouldArrive(_livingPlayers, _places, _arriveRange))
+                if (GuardArrival.ShouldArrive(_livingPlayers, _places, EffectiveArriveRange))
                 {
                     _arrived = true;
                     pendingArrival = false;
@@ -296,7 +297,7 @@ namespace Echo.Enemies
             if (!_arrived)
             {
                 CollectLivingPlayers();
-                if (GuardArrival.ShouldArrive(_livingPlayers, _places, _arriveRange))
+                if (GuardArrival.ShouldArrive(_livingPlayers, _places, EffectiveArriveRange))
                 {
                     _arrived = true;
                     for (int i = 0; i < _alive.Count; i++)
