@@ -4,14 +4,15 @@ using UnityEngine;
 namespace Echo.Audio
 {
     /// <summary>
-    /// Strongly typed catalog of all 77 imported Echo WAV cues, stored at <c>Assets/Echo/Resources/AudioLibrary.asset</c>
-    /// so gameplay scenes can load it on demand without re-serializing every scene file.
+    /// Strongly typed catalog of all 84 imported Echo WAV cues (77 SFX/ambient + 7 stereo music tracks), stored at
+    /// <c>Assets/Echo/Resources/AudioLibrary.asset</c> so gameplay scenes can load it on demand without re-serializing
+    /// every scene file.
     /// </summary>
     [CreateAssetMenu(menuName = "Echo/Audio Library", fileName = "AudioLibrary")]
     public sealed class AudioLibrary : ScriptableObject
     {
         public const string ResourcePath = "AudioLibrary";
-        public const int ExpectedClipCount = 77;
+        public const int ExpectedClipCount = 84;
 
         static AudioLibrary _cached;
         static bool _triedLoad;
@@ -196,6 +197,22 @@ namespace Echo.Audio
         [Tooltip("Coastal gull call 2.")]
         public AudioClip Gull2;
 
+        [Header("Biome & Boss Music")]
+        [Tooltip("Stereo looping Awakening theme — Apocalyptic Abyss (D minor / Dorian).")]
+        public AudioClip MusicAwakening;
+        [Tooltip("Stereo looping Highmarch & Buried Pass theme — Somber Piano (F# minor).")]
+        public AudioClip MusicSnow;
+        [Tooltip("Stereo looping Ashforge theme — Energetic Cello (D Phrygian).")]
+        public AudioClip MusicFire;
+        [Tooltip("Stereo looping Greenwood theme — Lyrical Violin & Harp (G Dorian).")]
+        public AudioClip MusicGrass;
+        [Tooltip("Stereo looping War Front & Saltcoast theme — Coastal Strings & Horn (E Dorian).")]
+        public AudioClip MusicCoast;
+        [Tooltip("Stereo looping Fenlight theme — Nocturnal Lantern Celesta (C minor).")]
+        public AudioClip MusicDusk;
+        [Tooltip("Stereo looping Orchestral Boss Fight theme (C harmonic minor).")]
+        public AudioClip MusicBoss;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCache()
         {
@@ -247,7 +264,19 @@ namespace Echo.Audio
             _ => null,
         };
 
-        /// <summary>Enumerates all 77 strongly typed clip fields for validation and tests.</summary>
+        public AudioClip MusicClip(MusicTrack track) => track switch
+        {
+            MusicTrack.Awakening => MusicAwakening,
+            MusicTrack.Snow => MusicSnow,
+            MusicTrack.Fire => MusicFire,
+            MusicTrack.Grass => MusicGrass,
+            MusicTrack.Coast => MusicCoast,
+            MusicTrack.Dusk => MusicDusk,
+            MusicTrack.Boss => MusicBoss,
+            _ => null,
+        };
+
+        /// <summary>Enumerates all 84 strongly typed clip fields for validation and tests.</summary>
         public IEnumerable<(string Name, AudioClip Clip)> AllEntries()
         {
             // Combat (30)
@@ -330,6 +359,15 @@ namespace Echo.Audio
             yield return (nameof(WardOpen), WardOpen);
             yield return (nameof(Winch), Winch);
             yield return (nameof(Windup), Windup);
+
+            // Music (7)
+            yield return (nameof(MusicAwakening), MusicAwakening);
+            yield return (nameof(MusicSnow), MusicSnow);
+            yield return (nameof(MusicFire), MusicFire);
+            yield return (nameof(MusicGrass), MusicGrass);
+            yield return (nameof(MusicCoast), MusicCoast);
+            yield return (nameof(MusicDusk), MusicDusk);
+            yield return (nameof(MusicBoss), MusicBoss);
         }
     }
 }

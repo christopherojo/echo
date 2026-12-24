@@ -1,0 +1,15 @@
+namespace Echo.Audio
+{
+    /// <summary>Original stereo looping biome and boss music themes.</summary>
+    public enum MusicTrack
+    {
+        None,
+        Awakening,
+        Snow,
+        Fire,
+        Grass,
+        Coast,
+        Dusk,
+        Boss,
+    }
+}

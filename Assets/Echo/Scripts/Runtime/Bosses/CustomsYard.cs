@@ -21,10 +21,23 @@ namespace Echo.Bosses
         public LiftGate Gate => _gate;
         public int Wipes { get; private set; }
 
+        bool _fightActive;
+
         void Update()
         {
-            if (GamePause.IsPaused || _machine.IsDown)
+            if (GamePause.IsPaused)
             {
+                return;
+            }
+
+            if (_machine.IsDown)
+            {
+                if (_fightActive)
+                {
+                    _fightActive = false;
+                    BossGround.NotifyFightEnded();
+                }
+
                 return;
             }
 
@@ -33,6 +46,7 @@ namespace Echo.Bosses
                 if (PartyFight.Anyone(_joinManager.Players, position => _yard.Contains(new Vector2(position.x, position.z))))
                 {
                     _machine.Begin();
+                    _fightActive = true;
                     BossGround.NotifyFightStarted();
                 }
             }
@@ -40,6 +54,11 @@ namespace Echo.Bosses
             {
                 Wipes++;
                 _machine.ResetFight();
+                if (_fightActive)
+                {
+                    _fightActive = false;
+                    BossGround.NotifyFightEnded();
+                }
             }
         }
 

@@ -89,3 +89,10 @@ MonoBehaviour:
   ReturnHarbour: {fileID: 8300000, guid: 5f74b4408b1069a46adba32bc0fd729a, type: 3}
   Gull1: {fileID: 8300000, guid: e304213f89a1b7a4ba4fb0ba6a2d7a9f, type: 3}
   Gull2: {fileID: 8300000, guid: 7be89ae0f028d604d99310705514fc2d, type: 3}
+  MusicAwakening: {fileID: 8300000, guid: a874d0c6b02a1884e9efbb4ea2f89dcd, type: 3}
+  MusicSnow: {fileID: 8300000, guid: c0a0dc9b6d4b21e41ba484f5482bc5fa, type: 3}
+  MusicFire: {fileID: 8300000, guid: d03236a7439200348873c9538b57c725, type: 3}
+  MusicGrass: {fileID: 8300000, guid: 642858de267b83f46bd0765b9fefd27b, type: 3}
+  MusicCoast: {fileID: 8300000, guid: 86942be589b2e54439bcbb13b100a847, type: 3}
+  MusicDusk: {fileID: 8300000, guid: e5204e18c12fa734890e541bb9cbe993, type: 3}
+  MusicBoss: {fileID: 8300000, guid: b5c6710f6734e534cb1908a4f2d12148, type: 3}

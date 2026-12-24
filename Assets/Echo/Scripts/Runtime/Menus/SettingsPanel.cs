@@ -35,6 +35,8 @@ namespace Echo.Menus
             panel.AddCycleRow("Frame-rate cap", () => GameSettings.FrameCapLabel(SettingsService.Current.FrameCap)
                 + (SettingsService.Current.VSync ? " (V-Sync on)" : string.Empty), direction => Change(s => s.StepFrameCap(direction)));
             panel.AddCycleRow("Master volume", () => $"{SettingsService.Current.MasterVolume}%", direction => Change(s => s.StepVolume(direction)));
+            panel.AddCycleRow("SFX volume", () => $"{SettingsService.Current.SfxVolume}%", direction => Change(s => s.StepSfxVolume(direction)));
+            panel.AddCycleRow("Music volume", () => $"{SettingsService.Current.MusicVolume}%", direction => Change(s => s.StepMusicVolume(direction)));
             panel.AddCycleRow("Auto-return when down", () => SettingsService.Current.AutoReturnOnDown ? "On" : "Off",
                 _ => Change(s => s.AutoReturnOnDown = !s.AutoReturnOnDown));
             panel.AddButton("Back", () => back());

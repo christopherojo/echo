@@ -95,10 +95,24 @@ namespace Echo.Audio
             }
         }
 
+        /// <summary>Applies the current ambient bed weights and SFX mix volume immediately.</summary>
+        public void RefreshVolume()
+        {
+            ApplyVolumes();
+        }
+
         void ApplyVolumes()
         {
-            _fromSource.volume = _state.FromVolume;
-            _toSource.volume = _state.ToVolume;
+            float sfx = SoundPlayer.SfxVolume;
+            if (_fromSource != null)
+            {
+                _fromSource.volume = _state.FromVolume * sfx;
+            }
+
+            if (_toSource != null)
+            {
+                _toSource.volume = _state.ToVolume * sfx;
+            }
         }
 
         void StartClip(AudioSource source, AmbienceBed bed)
@@ -138,7 +152,7 @@ namespace Echo.Audio
             }
 
             _gullSource.clip = clip;
-            _gullSource.volume = GullVolume;
+            _gullSource.volume = GullVolume * SoundPlayer.SfxVolume;
             _gullSource.pitch = 1f + Random.Range(-0.04f, 0.04f);
             _gullSource.panStereo = Random.Range(-0.55f, 0.55f);
             _gullSource.Play();
