@@ -13,7 +13,7 @@ namespace Echo.UI
     /// <summary>
     /// Shared level bar at top-center + toggleable non-blocking per-player 1-of-3 upgrade drawers under each player's
     /// health bar (D63). When a level-up is earned, a compact pulsing badge appears on that player's side; pressing
-    /// [Tab] (Keyboard) or [D-pad Down / Select] (Gamepad) opens ONLY that player's upgrade drawer without ever pausing
+    /// [Tab] (Keyboard) or [D-pad Down] (Gamepad) opens ONLY that player's upgrade drawer without ever pausing
     /// or interrupting the other player.
     /// </summary>
     public sealed class ProgressionHud : MonoBehaviour
@@ -218,7 +218,7 @@ namespace Echo.UI
                     return true;
                 }
 
-                if (devices[i] is Gamepad pad && (pad.dpad.down.wasPressedThisFrame || pad.selectButton.wasPressedThisFrame))
+                if (devices[i] is Gamepad pad && pad.dpad.down.wasPressedThisFrame)
                 {
                     return true;
                 }
