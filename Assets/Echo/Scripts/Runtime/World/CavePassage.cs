@@ -306,7 +306,10 @@ namespace Echo.World
                 }
             }
 
-            Wear(stillIn);
+            if (!IsPassing)
+            {
+                Wear(stillIn);
+            }
         }
 
         /// <summary>Puts on the cave's light and air, or takes them off.</summary>

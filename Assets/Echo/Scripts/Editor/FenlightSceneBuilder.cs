@@ -108,7 +108,7 @@ namespace Echo.Editor
             Physics.SyncTransforms();
             View("Landing", joinManager, SpawnPosition, 8f, 23f, 0.56f, Stage);
             View("Gate", joinManager, Land(2f, 129f), 22f, 19.5f, 0.2f, Stage);
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-4.2f, 196.2f, 2.2f, 203.2f), Echo.Menus.SceneNames.Greenwood, null, "",
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-4.2f, 199.5f, 2.2f, 205.2f), Echo.Menus.SceneNames.Greenwood, null, "",
                 travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/GreenwoodTravel.asset", "Greenwood/", "Greenwood"));
 
             AtmosphereBuilder.ApplyFen();
@@ -120,8 +120,8 @@ namespace Echo.Editor
             MirrorView mirror = null; // Detached floating planar reflections disabled on Fenlight water (08_fenlight_floating_reflections.jpg).
 
             BuildTown(places, land, joinManager, hud, camera, mirror);
-            BuildDarkTunnel(null, "Greenwood Exit Path", new Vector3(-1.0f, 2.2f, 195.8f), width: 6.4f, height: 5.4f, length: 9.2f,
-                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/FL_ground.mat"), $"{Folder}/FL_ExitTunnel.asset");
+            BuildDarkTunnel(null, "Greenwood Exit Path", new Vector3(-1.0f, 2.2f, 195.8f), width: 6.4f, height: 5.4f, length: 9.8f,
+                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/FL_far.mat"), $"{Folder}/FL_ExitTunnel.asset");
             GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Fenlight, joinManager);
             hud.AddComponent<SceneFadeIn>();
             Fireflies(camera.transform);

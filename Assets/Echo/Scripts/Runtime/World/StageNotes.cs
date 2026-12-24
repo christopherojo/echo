@@ -38,6 +38,23 @@ namespace Echo.World
             _sayTime = time;
         }
 
+        /// <summary>Updates the message shown for the place nearest to <paramref name="at"/>.</summary>
+        public void SetWords(Vector3 at, string words)
+        {
+            if (_places.Length == 0)
+            {
+                return;
+            }
+
+            int nearest = 0;
+            for (int i = 1; i < _places.Length; i++)
+            {
+                nearest = (_places[i] - at).sqrMagnitude < (_places[nearest] - at).sqrMagnitude ? i : nearest;
+            }
+
+            _words[nearest] = words;
+        }
+
         /// <summary>What the place nearest to here says is no longer so. It keeps quiet from now on.</summary>
         public void Done(Vector3 at)
         {

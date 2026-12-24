@@ -97,6 +97,7 @@ namespace Echo.Bosses
         public Vector2 Middle => _middle;
         public float Radius => _radius;
         public bool IsFolded => _brain.Phase == PangolinPhase.Folded;
+        public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
         public bool IsPouring => _pool != null;
 
         /// <summary>Players it has caught, itself or its blades, for tests and tuning.</summary>
@@ -393,7 +394,7 @@ namespace Echo.Bosses
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.9f, Vector3.up, Heat, Gold, 24, 7.5f, 0.22f);
                     if (Random.value < 0.10f)
                     {
-                        BossCrownDrop.SpawnHealMote(at, 14f, players);
+                        SpawnScaleHealMote(at, 14f, players);
                     }
 
                     break;
@@ -406,6 +407,146 @@ namespace Echo.Bosses
                     _pool.Cool();
                     _pool = null;
                     break;
+            }
+        }
+
+        static readonly Color ScaleHealColor = new Color(0.42f, 0.96f, 0.62f, 1f);
+        static Material _scaleHealMat;
+
+        static void SpawnScaleHealMote(Vector3 origin, float healAmount, IReadOnlyList<PlayerController> players)
+        {
+            if (players == null || players.Count == 0)
+            {
+                return;
+            }
+
+            GameObject go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "Scale Heal Orb";
+            Destroy(go.GetComponent<Collider>());
+            go.transform.position = origin + Vector3.up * 0.9f;
+            go.transform.localScale = Vector3.one * 0.28f;
+
+            if (_scaleHealMat == null)
+            {
+                Shader shader = Shader.Find("Echo/Glow") ?? Shader.Find("Unlit/Color");
+                _scaleHealMat = new Material(shader) { name = "KilnScaleHeal" };
+                if (_scaleHealMat.HasProperty("_BaseColor"))
+                {
+                    _scaleHealMat.SetColor("_BaseColor", ScaleHealColor);
+                }
+                else
+                {
+                    _scaleHealMat.color = ScaleHealColor;
+                }
+
+                if (_scaleHealMat.HasProperty("_Strength"))
+                {
+                    _scaleHealMat.SetFloat("_Strength", 1.85f);
+                }
+
+                if (_scaleHealMat.HasProperty("_Alpha"))
+                {
+                    _scaleHealMat.SetFloat("_Alpha", 0.95f);
+                }
+            }
+
+            Renderer renderer = go.GetComponent<Renderer>();
+            renderer.sharedMaterial = _scaleHealMat;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            go.AddComponent<ScaleHealMote>().Setup(origin, healAmount, players);
+        }
+
+        sealed class ScaleHealMote : MonoBehaviour
+        {
+            const float MagnetRange = 10f;
+            const float SeekSpeed = 12f;
+            const float CollectRadius = 1.05f;
+            const float Lifetime = 16f;
+
+            IReadOnlyList<PlayerController> _players;
+            float _heal;
+            float _groundY;
+            Vector3 _vel;
+            float _age;
+            bool _taken;
+
+            public void Setup(Vector3 origin, float heal, IReadOnlyList<PlayerController> players)
+            {
+                _players = players;
+                _heal = heal;
+                _groundY = origin.y + 0.45f;
+                float angle = Random.Range(0f, Mathf.PI * 2f);
+                _vel = new Vector3(Mathf.Cos(angle) * 2.2f, 3.6f, Mathf.Sin(angle) * 2.2f);
+            }
+
+            void Update()
+            {
+                if (_taken || GamePause.IsPaused)
+                {
+                    return;
+                }
+
+                float dt = Time.deltaTime;
+                _age += dt;
+                if (_age >= Lifetime)
+                {
+                    Destroy(gameObject);
+                    return;
+                }
+
+                PlayerController wounded = null;
+                if (_age > 0.3f && _players != null)
+                {
+                    float bestSq = MagnetRange * MagnetRange;
+                    for (int i = 0; i < _players.Count; i++)
+                    {
+                        PlayerController p = _players[i];
+                        if (p == null || p.IsDead || p.Life.Health.Fraction >= 0.999f)
+                        {
+                            continue;
+                        }
+
+                        float dSq = (p.transform.position - transform.position).sqrMagnitude;
+                        if (dSq < bestSq)
+                        {
+                            bestSq = dSq;
+                            wounded = p;
+                        }
+                    }
+                }
+
+                if (wounded != null)
+                {
+                    Vector3 goal = wounded.transform.position + Vector3.up;
+                    Vector3 diff = goal - transform.position;
+                    float dist = diff.magnitude;
+                    if (dist <= CollectRadius)
+                    {
+                        _taken = true;
+                        wounded.ReceiveHeal(_heal);
+                        SoundPlayer.PlayCue(lib => lib.HealthMote, volume: 0.6f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: wounded.transform.position);
+                        Destroy(gameObject);
+                        return;
+                    }
+
+                    transform.position += diff / dist * Mathf.Min(dist, SeekSpeed * dt);
+                    return;
+                }
+
+                _vel.y -= 10.5f * dt;
+                _vel.x = Mathf.MoveTowards(_vel.x, 0f, 3f * dt);
+                _vel.z = Mathf.MoveTowards(_vel.z, 0f, 3f * dt);
+                transform.position += _vel * dt;
+                if (transform.position.y < _groundY)
+                {
+                    Vector3 p = transform.position;
+                    p.y = _groundY;
+                    transform.position = p;
+                    _vel.y = Mathf.Abs(_vel.y) > 0.6f ? Mathf.Abs(_vel.y) * 0.35f : 0f;
+                }
+
+                transform.localScale = Vector3.one * (0.28f + 0.04f * Mathf.Sin(_age * 6f));
             }
         }
 

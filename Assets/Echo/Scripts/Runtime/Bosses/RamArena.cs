@@ -41,6 +41,7 @@ namespace Echo.Bosses
             : Middle;
 
         protected override bool IsBeaten => _ram.IsFolded;
+        protected override bool WaitForCrownPickup => _ram.HasPendingCrownDrop;
         protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _ram.Court.Middle).magnitude < _ram.Court.Radius - 0.1f;
         protected override void StartFight() => _ram.Begin();
 

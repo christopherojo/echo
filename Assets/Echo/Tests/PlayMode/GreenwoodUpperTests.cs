@@ -113,6 +113,12 @@ namespace Echo.Tests.PlayMode
             yield return Begin();
             Fell(Tree.GetComponent<Timber>());
             Arena.gameObject.SetActive(false);
+            // Jumping north off OutOfTheCourt tests collision boundaries, not scene travel across the exit arch.
+            StageExit exit = Object.FindAnyObjectByType<StageExit>();
+            if (exit != null)
+            {
+                exit.gameObject.SetActive(false);
+            }
             foreach (GuardPost post in Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None))
             {
                 foreach (Enemy enemy in post.Alive)
@@ -593,6 +599,14 @@ namespace Echo.Tests.PlayMode
             Assert.That(Stag.IsBeaten, Is.True, $"{Stag.Health.Fraction:P0} left, {Stag.Brain.Peals} peals, echo {echo}, wings {wings}");
             Assert.That(echo, Is.True, "Its echo ran.");
             Assert.That(wings, Is.True, "Leafwings came down.");
+            BossCrownDrop stagDrop = Object.FindAnyObjectByType<BossCrownDrop>();
+            Assert.That(stagDrop, Is.Not.Null, "Belfry Stag drops a Crown Piece on defeat.");
+            Assert.That(Arena.WayOnOpen, Is.False, "Way on stays shut until Crown Piece is collected.");
+            yield return For(1.6f);
+            if (stagDrop != null && !stagDrop.IsCollected)
+            {
+                Put(One, stagDrop.transform.position + Vector3.up * 0.1f);
+            }
             yield return Until(() => Arena.WayOnOpen, 8f, "The way on opens");
             Assert.That(Arena.Closed, Is.False);
             Assert.That(Arena.Herd, Is.Empty);

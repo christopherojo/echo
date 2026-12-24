@@ -88,5 +88,19 @@ namespace Echo.Tests.EditMode
 
             Object.DestroyImmediate(cfg);
         }
+
+        [Test]
+        public void LogPond_WrapLerpAlong_WrapsForwardWithoutTeleportingBackwards()
+        {
+            const float loop = 72f;
+            // Odd lane at along=71 aligning to even lane at alignedAlong=8 (+9m forward across 72->0 wrap, NOT -63m backwards!).
+            float half = Echo.Greenwood.LogPond.WrapLerpAlong(71f, 8f, 0.5f, loop);
+            Assert.That(half, Is.EqualTo(3.5f).Within(0.01f));
+            Assert.That(Echo.Greenwood.LogPond.WrapLerpAlong(71f, 8f, 1f, loop), Is.EqualTo(8f).Within(0.01f));
+            Assert.That(Echo.Greenwood.LogPond.WrapLerpAlong(71f, 8f, 0f, loop), Is.EqualTo(71f).Within(0.01f));
+
+            // Reverse wrap: from 2 back to 65 (-9m across 0->72 wrap, NOT +63m forwards!).
+            Assert.That(Echo.Greenwood.LogPond.WrapLerpAlong(2f, 65f, 0.5f, loop), Is.EqualTo(69.5f).Within(0.01f));
+        }
     }
 }

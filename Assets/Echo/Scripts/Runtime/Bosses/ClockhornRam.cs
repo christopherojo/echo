@@ -87,6 +87,7 @@ namespace Echo.Bosses
         public DustCloud Dust => _dust;
         public float Floor => _floor;
         public bool IsFolded => _brain.Phase == RamPhase.Folded;
+        public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
 
         /// <summary>Players it has caught, itself or its rings or the avalanche, for tests and tuning.</summary>
         public int HitsDealt { get; private set; }

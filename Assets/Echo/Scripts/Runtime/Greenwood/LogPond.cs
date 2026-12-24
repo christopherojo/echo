@@ -139,6 +139,18 @@ namespace Echo.Greenwood
             return Mathf.Abs(off.y) < 0.4f && Mathf.Abs(off.x) < HalfWide && Mathf.Abs(off.z) < HalfLong;
         }
 
+        /// <summary>Interpolates along a modular river loop along the shortest signed path (avoids wrap-around teleporting).</summary>
+        public static float WrapLerpAlong(float from, float to, float t, float loopLength)
+        {
+            if (loopLength <= 0.0001f)
+            {
+                return Mathf.Lerp(from, to, t);
+            }
+
+            float delta = ((to - from + loopLength * 0.5f) % loopLength + loopLength) % loopLength - loopLength * 0.5f;
+            return ((from + delta * t) % loopLength + loopLength) % loopLength;
+        }
+
         /// <summary>Puts every raft where the drift has brought it (staggered widely while open; aligned flat when boom is held), and carries riders.</summary>
         void Settle(bool ride)
         {
@@ -149,7 +161,7 @@ namespace Echo.Greenwood
                 // When held still by the boom levers, odd lanes align cleanly with even lanes into a walkable bridge line.
                 float alignedAlong = Drift.Along(0, i % PerLane);
                 float blend = lane % 2 == 1 ? _bridgeBlend : 0f;
-                float effectiveAlong = Mathf.Lerp(along, alignedAlong, blend);
+                float effectiveAlong = WrapLerpAlong(along, alignedAlong, blend, Drift.Length);
                 float across = Lanes > 1 ? 2f * lane / (Lanes - 1) - 1f : 0f;
                 (Vector3 place, Quaternion turn) = At(effectiveAlong, across);
                 place.y += Freeboard - _dip[i] + 0.03f * Mathf.Sin(Time.time * 1.3f + i * 1.9f);
@@ -211,8 +223,8 @@ namespace Echo.Greenwood
                     _falls[player] = Falls(player) + 1;
                     CameraShake.Add(0.3f);
                     _spray.Ring(new Vector3(at.x, at.y + _config.WadeDepth, at.z), 0.8f, 24, 0.7f);
-                    // Allow riding a nearby floating log/raft safely instead of instant shore reset when one drifts past!
-                    Transform rescueRaft = FindNearbyRaft(at, 4.4f);
+                    // Allow riding a passing floating log/raft safely when falling right beside it instead of instant shore reset.
+                    Transform rescueRaft = FindNearbyRaft(at, 3.2f);
                     if (rescueRaft != null)
                     {
                         player.CarryTo(rescueRaft.position + Vector3.up * 0.12f, 0f);

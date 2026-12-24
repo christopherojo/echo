@@ -73,6 +73,7 @@ namespace Echo.Bosses
         Material[][] _opaqueMaterials;
         Material[] _ghostMaterials;
         Material _ghostMat;
+        Material _revealBeamMat;
         bool _usingGhost;
         float _shownOpacity = 1f;
         bool[] _prevLit = new bool[0];
@@ -104,6 +105,7 @@ namespace Echo.Bosses
         public Vector2 Middle => _middle;
         public float Radius => _radius;
         public bool IsFolded => _brain.Phase == HeronPhase.Folded;
+        public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
         public IReadOnlyList<FireSpot> Lanterns => _lanterns;
 
         /// <summary>Where its bill ends, where its head is, and the nearer of its feet, for tests.</summary>
@@ -190,6 +192,11 @@ namespace Echo.Bosses
                 Destroy(_ghostMat);
             }
 
+            if (_revealBeamMat != null)
+            {
+                Destroy(_revealBeamMat);
+            }
+
             for (int i = 0; i < _beams.Count; i++)
             {
                 if (_beams[i].Beam != null)
@@ -206,9 +213,39 @@ namespace Echo.Bosses
             _health = new Health(_config.MaxHealth + _config.PartnerHealth * partners);
             _brain.Together = partners > 0;
             _brain.HealthLeft = 1f;
-            LightAll();
+            DimForOpening();
             _brain.Begin();
+            _shownOpacity = TargetOpacityForLit(_brain.Burning);
+            ApplyOpacity(_shownOpacity);
             _bar.Show(_health.Fraction);
+        }
+
+        /// <summary>Leaves a single source lantern lit at fight start so players immediately see the Heron ghostly in the dark and carry fire to reveal her.</summary>
+        void DimForOpening()
+        {
+            for (int i = 0; i < _lanterns.Length; i++)
+            {
+                if (_lanterns[i] == null)
+                {
+                    continue;
+                }
+
+                if (i == 0)
+                {
+                    _lanterns[i].Kindle();
+                }
+                else
+                {
+                    _lanterns[i].PutOut();
+                }
+
+                bool burns = _lanterns[i].Burns;
+                _brain.Lit(i, burns);
+                if (i < _prevLit.Length)
+                {
+                    _prevLit[i] = burns;
+                }
+            }
         }
 
         public void ResetFight()
@@ -626,17 +663,22 @@ namespace Echo.Bosses
             line.positionCount = 2;
             line.startWidth = 0.24f;
             line.endWidth = 0.1f;
-            Shader glow = Shader.Find("Echo/Glow") ?? Shader.Find("Sprites/Default");
-            var mat = new Material(glow) { name = "RevealBeamMat" };
-            if (mat.HasProperty("_BaseColor"))
+            if (_revealBeamMat == null)
             {
-                mat.SetColor("_BaseColor", new Color(1f, 0.86f, 0.36f, 0.92f));
+                Shader glow = Shader.Find("Echo/Glow") ?? Shader.Find("Sprites/Default");
+                _revealBeamMat = new Material(glow) { name = "RevealBeamMat" };
+                if (_revealBeamMat.HasProperty("_BaseColor"))
+                {
+                    _revealBeamMat.SetColor("_BaseColor", new Color(1f, 0.86f, 0.36f, 0.92f));
+                }
+
+                if (_revealBeamMat.HasProperty("_Strength"))
+                {
+                    _revealBeamMat.SetFloat("_Strength", 2.4f);
+                }
             }
-            if (mat.HasProperty("_Strength"))
-            {
-                mat.SetFloat("_Strength", 2.4f);
-            }
-            line.sharedMaterial = mat;
+
+            line.sharedMaterial = _revealBeamMat;
             line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             line.receiveShadows = false;
             line.SetPosition(0, fromLantern);

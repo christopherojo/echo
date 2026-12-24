@@ -39,6 +39,7 @@ namespace Echo.World
         [SerializeField] int _right;
         [SerializeField] bool _randomizeMould = true;
         [SerializeField] int[] _mouldSpokes = new int[0];
+        [SerializeField] Vector3 _hubNoteAt;
         [SerializeField] Transform _arm;
         [SerializeField] Transform _ladle;
 
@@ -97,6 +98,10 @@ namespace Echo.World
             }
 
             Ring = new LadleRing(_config, _tapBearing, _mouldBearings, _right);
+            if (_notes != null && _hubNoteAt != Vector3.zero)
+            {
+                _notes.SetWords(_hubNoteAt, $"The hoist's drive has lost a wheel. It had {SpokeWord(RequiredSpokes)} spokes.");
+            }
             _block = new MaterialPropertyBlock();
             _ladleBlock = new MaterialPropertyBlock();
             _metalBlock = new MaterialPropertyBlock();
@@ -113,6 +118,15 @@ namespace Echo.World
             BuildCues();
             Present();
         }
+
+        static string SpokeWord(int spokes) => spokes switch
+        {
+            3 => "three",
+            4 => "four",
+            5 => "five",
+            6 => "six",
+            _ => spokes.ToString(),
+        };
 
         void BuildCues()
         {

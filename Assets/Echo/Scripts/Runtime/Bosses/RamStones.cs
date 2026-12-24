@@ -86,16 +86,14 @@ namespace Echo.Bosses
             }
             else if (one.Kind == RamEventKind.WallsRaised)
             {
+                // Always drop a fresh volley of cover boulders visibly from the sky before the downhill avalanche sweeps.
                 for (int i = 0; i < _walls.Length; i++)
                 {
-                    if (!_walls[i].activeSelf)
-                    {
-                        Set(i, true);
-                        _dropped[i] = -i * 0.14f; // stagger boulders falling from the sky
-                        _landed[i] = false;
-                        Stand(i);
-                        ShardBurst.Spawn(_debrisMaterial, _walls[i].transform.position + Vector3.up * 0.3f, Vector3.up, Violet, Color.white, 12, 4f, 0.18f);
-                    }
+                    Set(i, true);
+                    _dropped[i] = -i * 0.14f; // stagger boulders falling from the sky
+                    _landed[i] = false;
+                    Stand(i);
+                    ShardBurst.Spawn(_debrisMaterial, _walls[i].transform.position + Vector3.up * 0.3f, Vector3.up, Violet, Color.white, 12, 4f, 0.18f);
                 }
             }
         }

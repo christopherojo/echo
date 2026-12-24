@@ -359,6 +359,10 @@ namespace Echo.Tests.PlayMode
             Assert.That(Pangolin.IsPouring, Is.False);
             yield return For(1f);
             Assert.That(Object.FindObjectsByType<MoltenPool>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Arena.WayOnOpen, Is.False, "Way on stays shut until Crown Piece is collected.");
+            BossCrownDrop kilnDrop = Object.FindAnyObjectByType<BossCrownDrop>();
+            Assert.That(kilnDrop, Is.Not.Null);
+            Put(One, kilnDrop.transform.position + Vector3.up * 0.1f);
             yield return Until(() => Arena.WayOnOpen, 6f, "The way on opens");
             Assert.That(Arena.Closed, Is.False);
             yield return Walk(30f, (-42f, 22f, 127f), (-42f, 22f, 131f), (-43.6f, 22.6f, 134.6f), (-42f, 23.6f, 140f), (-42f, 23.6f, 144f));

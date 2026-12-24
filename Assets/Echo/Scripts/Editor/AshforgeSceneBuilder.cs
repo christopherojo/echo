@@ -127,7 +127,7 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), ++order);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-44.4f, 146.0f, -39.6f, 153.2f), Echo.Menus.SceneNames.Fenlight, null,
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-44.4f, 149.0f, -39.6f, 154.6f), Echo.Menus.SceneNames.Fenlight, null,
                 travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/FenlightTravel.asset", "Fenlight/", "Fenlight"));
 
             Transform guards = new GameObject("Ashforge Guards").transform;
@@ -136,8 +136,8 @@ namespace Echo.Editor
             var silent = new SerializedObject(notes);
             silent.FindProperty("_ground").objectReferenceValue = court;
             silent.ApplyModifiedPropertiesWithoutUndo();
-            BuildDarkTunnel(null, "Fenlight Exit Tunnel", new Vector3(-42f, 23.6f, 145.4f), width: 5.2f, height: 5.6f, length: 9.5f,
-                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/AF_ground.mat"), $"{Folder}/AF_ExitTunnel.asset");
+            BuildDarkTunnel(null, "Fenlight Exit Tunnel", new Vector3(-42f, 23.6f, 145.4f), width: 5.2f, height: 5.6f, length: 9.8f,
+                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/AF_far.mat"), $"{Folder}/AF_ExitTunnel.asset");
 
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplyForge();
@@ -413,9 +413,9 @@ namespace Echo.Editor
                 }
             }
 
-            // Animated rising/falling molten main pillars around the slag pool (vertex red=0.04 keeps them bright molten, green=0.95 animates flow!).
+            // Animated rising/falling capped molten main pillars around the slag pool (closed glowing dome top!).
             Material molten = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/AF_molten.mat");
-            Mesh moltenPillarMesh = StreamMesh();
+            Mesh moltenPillarMesh = CappedMoltenPillarMesh();
             Vector3[] mainSpots =
             {
                 new Vector3(40f, 0.1f, 31f), new Vector3(48f, 0.1f, 36f),
@@ -532,6 +532,7 @@ namespace Echo.Editor
             serialized.FindProperty("_tapBearing").floatValue = Tap;
             Fill(serialized.FindProperty("_mouldBearings"), places.moulds.Length, (item, i) => item.floatValue = places.moulds[i].bearing);
             Fill(serialized.FindProperty("_mouldSpokes"), places.moulds.Length, (item, i) => item.intValue = places.moulds[i].spokes);
+            serialized.FindProperty("_hubNoteAt").vector3Value = At(places.hub) + Vector3.back * 4f;
             serialized.FindProperty("_right").intValue = Array.FindIndex(places.moulds, place => place.spokes == 5);
             serialized.FindProperty("_randomizeMould").boolValue = true;
             serialized.FindProperty("_arm").objectReferenceValue = arm.transform;
@@ -578,6 +579,64 @@ namespace Echo.Editor
             }
 
             mesh = new Mesh { name = "AF_Stream", vertices = points.ToArray(), uv = uvs.ToArray(), colors = colors.ToArray(), triangles = triangles.ToArray() };
+            mesh.RecalculateBounds();
+            AssetDatabase.CreateAsset(mesh, path);
+            return mesh;
+        }
+
+        /// <summary>Closed glowing molten pillar with a domed top cap so Lava Mains look solid from elevated camera angles.</summary>
+        static Mesh CappedMoltenPillarMesh()
+        {
+            string path = $"{Folder}/AF_MoltenPillar.asset";
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(path) != null)
+            {
+                AssetDatabase.DeleteAsset(path);
+            }
+
+            const int sides = 14;
+            var points = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var colors = new List<Color>();
+            var triangles = new List<int>();
+            for (int i = 0; i <= sides; i++)
+            {
+                float angle = i * Mathf.PI * 2f / sides;
+                float c = Mathf.Cos(angle) * 0.5f, s = Mathf.Sin(angle) * 0.5f;
+                points.Add(new Vector3(c, 1f, s));
+                uvs.Add(new Vector2(i * 0.3f, 0f));
+                colors.Add(new Color(0.06f, 1f, 0f));
+
+                points.Add(new Vector3(c, -1f, s));
+                uvs.Add(new Vector2(i * 0.3f, 2f));
+                colors.Add(new Color(0.08f, 1f, 0f));
+
+                if (i < sides)
+                {
+                    int a = i * 2;
+                    triangles.AddRange(new[] { a, a + 2, a + 1, a + 1, a + 2, a + 3 });
+                }
+            }
+
+            int centerIdx = points.Count;
+            points.Add(new Vector3(0f, 1.16f, 0f));
+            uvs.Add(new Vector2(0.5f, 0.5f));
+            colors.Add(new Color(0.02f, 0.85f, 0f));
+            int ringStart = points.Count;
+            for (int i = 0; i <= sides; i++)
+            {
+                float angle = i * Mathf.PI * 2f / sides;
+                points.Add(new Vector3(Mathf.Cos(angle) * 0.5f, 1f, Mathf.Sin(angle) * 0.5f));
+                uvs.Add(new Vector2(0.5f + Mathf.Cos(angle) * 0.5f, 0.5f + Mathf.Sin(angle) * 0.5f));
+                colors.Add(new Color(0.06f, 0.95f, 0f));
+                if (i < sides)
+                {
+                    // Winding order facing +Y upward
+                    triangles.AddRange(new[] { centerIdx, ringStart + i + 1, ringStart + i });
+                }
+            }
+
+            var mesh = new Mesh { name = "AF_MoltenPillar", vertices = points.ToArray(), uv = uvs.ToArray(), colors = colors.ToArray(), triangles = triangles.ToArray() };
+            mesh.RecalculateNormals();
             mesh.RecalculateBounds();
             AssetDatabase.CreateAsset(mesh, path);
             return mesh;
@@ -661,13 +720,48 @@ namespace Echo.Editor
             var skirtCol = underSkirt.AddComponent<BoxCollider>();
             skirtCol.size = new Vector3(wide + 0.2f, 3.0f, deep + 0.2f);
 
-            // Stylized iron lantern posts flanking the entry ramp onto the hoist dock.
+            // Stylized iron lantern posts perched cleanly atop the AF_Stone* brick parapet caps flanking the hoist entry.
+            Transform landRoot = GameObject.Find(LandName)?.transform;
+            var stoneFilters = new List<MeshFilter>();
+            if (landRoot != null)
+            {
+                foreach (MeshFilter mf in landRoot.GetComponentsInChildren<MeshFilter>(true))
+                {
+                    if (mf.name.StartsWith("AF_Stone") && mf.sharedMesh != null)
+                    {
+                        stoneFilters.Add(mf);
+                    }
+                }
+            }
+
             for (int side = -1; side <= 1; side += 2)
             {
+                Vector3 probe = below + new Vector3(wide * 0.5f + 1.0f, 0f, side * (deep * 0.44f));
+                float baseY = below.y + 1.42f;
+                float best = float.NegativeInfinity;
+                foreach (MeshFilter mf in stoneFilters)
+                {
+                    Vector3[] sv = mf.sharedMesh.vertices;
+                    Transform st = mf.transform;
+                    for (int vi = 0; vi < sv.Length; vi++)
+                    {
+                        Vector3 wv = st.TransformPoint(sv[vi]);
+                        if (Mathf.Abs(wv.x - probe.x) < 0.6f && Mathf.Abs(wv.z - probe.z) < 0.6f && wv.y > below.y && wv.y < below.y + 2.5f && wv.y > best)
+                        {
+                            best = wv.y;
+                        }
+                    }
+                }
+
+                if (!float.IsNegativeInfinity(best))
+                {
+                    baseY = best;
+                }
+
                 GameObject post = new GameObject($"Hoist Guide Post {(side < 0 ? "South" : "North")}");
                 post.transform.SetParent(root.transform, false);
-                post.transform.position = below + new Vector3(wide * 0.5f + 1.0f, 0.65f, side * (deep * 0.44f));
-                post.transform.localScale = new Vector3(0.22f, 1.3f, 0.22f);
+                post.transform.position = new Vector3(probe.x, baseY + 0.42f, probe.z);
+                post.transform.localScale = new Vector3(0.16f, 0.84f, 0.16f);
                 post.AddComponent<MeshFilter>().sharedMesh = barMesh;
                 var pr = post.AddComponent<MeshRenderer>();
                 if (paintedMat != null) pr.sharedMaterial = paintedMat;
@@ -677,8 +771,8 @@ namespace Echo.Editor
                 lamp.name = "Lamp Top";
                 Object.DestroyImmediate(lamp.GetComponent<Collider>());
                 lamp.transform.SetParent(post.transform, false);
-                lamp.transform.localPosition = new Vector3(0f, 0.62f, 0f);
-                lamp.transform.localScale = new Vector3(1.45f, 0.28f, 1.45f);
+                lamp.transform.localPosition = new Vector3(0f, 0.65f, 0f);
+                lamp.transform.localScale = new Vector3(1.8f, 0.44f, 1.8f);
                 var lr = lamp.GetComponent<Renderer>();
                 if (glowMat != null) lr.sharedMaterial = glowMat;
                 lr.shadowCastingMode = ShadowCastingMode.Off;

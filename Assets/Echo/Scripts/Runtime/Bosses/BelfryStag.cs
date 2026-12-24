@@ -92,6 +92,7 @@ namespace Echo.Bosses
         public DustCloud Stirred => _dust;
         public float Floor => _floor;
         public bool IsBeaten => _brain.Phase == StagPhase.Kneel;
+        public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
 
         /// <summary>Players it has caught, itself or its echoes or the wood, for tests and tuning.</summary>
         public int HitsDealt { get; private set; }

@@ -155,7 +155,7 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", place, ++order);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(29.8f, 152.3f, 34.2f, 158.0f), Echo.Menus.SceneNames.BuriedPass, null,
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(29.8f, 155.5f, 34.2f, 160.2f), Echo.Menus.SceneNames.BuriedPass, null,
                 travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/BuriedPassTravel.asset", "BuriedPass/", "The Buried Pass"));
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Road Message", 1f, -225f);
@@ -167,7 +167,7 @@ namespace Echo.Editor
             GuardPost[] relief = PostGuards(new GameObject("Highmarch Guards").transform, joinManager, out GuardPost winchHallGuard, out GuardPost yardGuard);
             BuildInnerDoubleDoors(parts, land, joinManager, yardGuard, words);
             BuildDarkTunnel(parts, "Buried Pass Tunnel", new Vector3(32f, 27.6f, 151.6f), width: 4.8f, height: 5.0f, length: 9.0f,
-                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HM_ground.mat"), $"{PolishFolder}/HM_ExitTunnel.asset");
+                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/HM_far.mat"), $"{PolishFolder}/HM_ExitTunnel.asset");
             GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Highmarch, joinManager);
             Winch winch = BuildWinch(parts, places.winch, joinManager, config, gate, relief, winchHallGuard, words);
 
@@ -392,18 +392,32 @@ namespace Echo.Editor
                 Vector3 c = mf.transform.TransformPoint(verts[tris[i + 2]]);
                 Vector3 cen = (a + b + c) / 3f;
 
-                bool inBridgeStairOverlap = cen.x > 30.85f && cen.x < 32.8f && cen.y > 17.55f && cen.y < 18.22f && cen.z > 80.5f && cen.z < 85.1f;
-                bool isWarmWood = false;
-                if (inBridgeStairOverlap && cols != null && cols.Length == verts.Length)
+                // High Bridge runs east to x=31.75 overlapping the stone stair edge (x=28.0); Long Bridge clips the east steps (x~34.8..36.2).
+                // Distinguish timber/plank/post geometry from PAVE stair slabs (PAVE max r/b <= 1.29, wide along X) so zero stone steps are eaten.
+                bool inHighBridgeOverlap = cen.x > 27.75f && cen.x < 32.1f && cen.y > 17.35f && cen.y < 19.35f && cen.z > 80.7f && cen.z < 84.95f;
+                bool inLongBridgeOverlap = cen.x > 34.2f && cen.x < 36.2f && cen.y > 17.35f && cen.y < 19.35f && cen.z > 82.0f && cen.z < 85.4f;
+                if (inHighBridgeOverlap || inLongBridgeOverlap)
                 {
-                    Color avg = (cols[tris[i]] + cols[tris[i + 1]] + cols[tris[i + 2]]) / 3f;
-                    isWarmWood = avg.r > avg.b + 0.08f && avg.r > 0.14f;
-                }
+                    bool isWarmTimber = false;
+                    bool isDarkTimber = false;
+                    if (cols != null && cols.Length == verts.Length)
+                    {
+                        Color avg = (cols[tris[i]] + cols[tris[i + 1]] + cols[tris[i + 2]]) / 3f;
+                        isWarmTimber = (avg.r > avg.b * 1.36f && avg.r > 0.07f) || (avg.r > avg.b + 0.09f && avg.r > 0.14f);
+                        isDarkTimber = (avg.r + avg.g + avg.b) < 0.18f;
+                    }
 
-                if (inBridgeStairOverlap && isWarmWood)
-                {
-                    removedBridge++;
-                    continue;
+                    float dx = Mathf.Max(a.x, Mathf.Max(b.x, c.x)) - Mathf.Min(a.x, Mathf.Min(b.x, c.x));
+                    float dz = Mathf.Max(a.z, Mathf.Max(b.z, c.z)) - Mathf.Min(a.z, Mathf.Min(b.z, c.z));
+                    bool isHighBridgePlank = inHighBridgeOverlap && cen.y > 17.80f && cen.y < 18.06f && dx < 0.55f && dz > 0.70f;
+                    bool isBridgePost = inHighBridgeOverlap && dx < 0.24f && dz < 0.24f;
+                    bool isSmallDarkSmudge = inHighBridgeOverlap && isDarkTimber && dx < 0.6f && dz < 0.6f;
+                    bool isBridgeRailAbove = inHighBridgeOverlap && cen.y > 18.07f && cen.x < 32.1f;
+                    if (isWarmTimber || isHighBridgePlank || isBridgePost || isSmallDarkSmudge || isBridgeRailAbove)
+                    {
+                        removedBridge++;
+                        continue;
+                    }
                 }
 
                 // Also strip the keep back wall behind the doorway so players see cleanly into the dark Buried Pass tunnel.
@@ -543,8 +557,8 @@ namespace Echo.Editor
         internal static GameObject BuildDarkTunnel(Transform parent, string name, Vector3 entranceCenter, float width, float height, float length, Material groundMaterial, string assetPrefix)
         {
             GameObject root = Child(name, parent, entranceCenter);
-            Color darkStone = new Color(0.06f, 0.055f, 0.08f, 1f);
-            Color pitchBlack = new Color(0.01f, 0.01f, 0.015f, 1f);
+            Color darkStone = new Color(0.03f, 0.03f, 0.045f, 1f);
+            Color pitchBlack = new Color(0.0f, 0.0f, 0.0f, 1f);
             Mesh darkMesh = CreateVertexColoredBox($"{name}_Dark", darkStone, assetPrefix);
             Mesh blackMesh = CreateVertexColoredBox($"{name}_Back", pitchBlack, assetPrefix.Replace(".asset", "_Back.asset"));
 

@@ -215,7 +215,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 4718995539529983493}
-  - {fileID: 8799989582568318544}
+  - {fileID: 6178473112047640962}
   - {fileID: 8303319512099145889}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -256,7 +256,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9cb21fad9a666374e81b3c3a8babcddc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.EnemyAnimator
-  _animator: {fileID: 6609308949350334477}
+  _animator: {fileID: 9038515695369610413}
 --- !u!114 &1349512238803210246
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -269,7 +269,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e4fdae0ac0f77d44bf3a9d3f184fc0c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.EnemyAfterimage
-  _ghost: {fileID: 8799989582568318545}
+  _ghost: {fileID: 6178473112047640963}
   _maxAlpha: 0.45
 --- !u!114 &2171671537898517095
 MonoBehaviour:
@@ -283,7 +283,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 468adf995997cb54d83139d29c8d8b3e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.Player.SwordTrail
-  _sword: {fileID: 2746312475821353463}
+  _sword: {fileID: 57251564621139287}
   _basePoint: {x: -0.651305, y: 0.50207645, z: 1.0888325}
   _tipPoint: {x: -0.651305, y: 2.6602187, z: 1.0888325}
   _material: {fileID: 2100000, guid: 2fcf6fb4e988beb4ba204be7d175010f, type: 2}
@@ -357,7 +357,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 961755655481039479}
+  - {fileID: 3138849474620800727}
   m_Father: {fileID: 7293011119751666574}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &6409093552701192615
@@ -393,7 +393,7 @@ Transform:
   - {fileID: 4204477375929437893}
   m_Father: {fileID: 7293011119751666574}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &779807530272882076
+--- !u!1001 &3172178504494930236
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -470,22 +470,22 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e0d9d3d7c5e900d4ab4189317153d6fe, type: 3}
---- !u!4 &961755655481039479 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e0d9d3d7c5e900d4ab4189317153d6fe, type: 3}
-  m_PrefabInstance: {fileID: 779807530272882076}
-  m_PrefabAsset: {fileID: 0}
---- !u!4 &2746312475821353463 stripped
+--- !u!4 &57251564621139287 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 3228714195643585643, guid: e0d9d3d7c5e900d4ab4189317153d6fe, type: 3}
-  m_PrefabInstance: {fileID: 779807530272882076}
+  m_PrefabInstance: {fileID: 3172178504494930236}
   m_PrefabAsset: {fileID: 0}
---- !u!95 &6609308949350334477 stripped
+--- !u!4 &3138849474620800727 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e0d9d3d7c5e900d4ab4189317153d6fe, type: 3}
+  m_PrefabInstance: {fileID: 3172178504494930236}
+  m_PrefabAsset: {fileID: 0}
+--- !u!95 &9038515695369610413 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: e0d9d3d7c5e900d4ab4189317153d6fe, type: 3}
-  m_PrefabInstance: {fileID: 779807530272882076}
+  m_PrefabInstance: {fileID: 3172178504494930236}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &8799989582568318543
+--- !u!1001 &6178473112047640961
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -586,13 +586,13 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e0d9d3d7c5e900d4ab4189317153d6fe, type: 3}
---- !u!4 &8799989582568318544 stripped
+--- !u!4 &6178473112047640962 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e0d9d3d7c5e900d4ab4189317153d6fe, type: 3}
-  m_PrefabInstance: {fileID: 8799989582568318543}
+  m_PrefabInstance: {fileID: 6178473112047640961}
   m_PrefabAsset: {fileID: 0}
---- !u!95 &8799989582568318545 stripped
+--- !u!95 &6178473112047640963 stripped
 Animator:
   m_CorrespondingSourceObject: {fileID: 5866666021909216657, guid: e0d9d3d7c5e900d4ab4189317153d6fe, type: 3}
-  m_PrefabInstance: {fileID: 8799989582568318543}
+  m_PrefabInstance: {fileID: 6178473112047640961}
   m_PrefabAsset: {fileID: 0}
