@@ -82,6 +82,14 @@ namespace Echo.Tests.PlayMode
 
         // ---- The customs machine ----------------------------------------------------------------------------------
 
+        Vector3 MachineOffset(float forwardMetres, float rightMetres = 0f)
+        {
+            Vector3 pos = _machine.transform.position
+                + _machine.transform.forward * forwardMetres
+                + _machine.transform.right * rightMetres;
+            return At(Mathf.Clamp(pos.x, 8.6f, 15.4f), Mathf.Clamp(pos.z, 360.2f, 370.4f));
+        }
+
         [UnityTest]
         public IEnumerator Machine_WakesWhenSomeoneWalksIn_AndKeepsTheGateShut()
         {
@@ -96,7 +104,7 @@ namespace Echo.Tests.PlayMode
 
             // A light cut from the front does nothing.
             float whole = _machine.Health.Current;
-            yield return WalkTo(Keys, One, At(12f, 363.4f));
+            Put(One, MachineOffset(2.1f));
             yield return Face(Keys, One, _machine.transform.position);
             yield return Do(Keys, Act.Light, () => One.IsAttacking, "A cut");
             yield return For(0.4f);
@@ -110,12 +118,12 @@ namespace Echo.Tests.PlayMode
             yield return Load();
             Put(One, At(12f, 361f));
             yield return Until(() => _machine.Brain.Phase == MachinePhase.Guarding, 3f, "Awake");
-            yield return WalkTo(Keys, One, At(12f, 363f));
+            Put(One, MachineOffset(2.2f));
             yield return Until(() => _machine.Brain.Phase == MachinePhase.Bashing, 3f, "It draws back");
-            yield return For(0.25f); // a person needs a moment
-            yield return WalkTo(Keys, One, At(14.3f, 364.2f));
-            yield return WalkTo(Keys, One, At(14.2f, 367.2f));
-            yield return WalkTo(Keys, One, At(12.3f, 367.6f));
+            yield return For(0.2f); // a person needs a moment
+            yield return WalkTo(Keys, One, MachineOffset(1.0f, 2.3f));
+            yield return WalkTo(Keys, One, MachineOffset(-1.7f, 2.1f));
+            yield return WalkTo(Keys, One, MachineOffset(-2.1f, 0.2f));
             Assert.That(_machine.HitsDealt, Is.Zero, "Stepped round the shove.");
             float whole = _machine.Health.Current;
             yield return Face(Keys, One, _machine.transform.position);
@@ -133,9 +141,9 @@ namespace Echo.Tests.PlayMode
             yield return Until(() => _machine.Brain.Phase == MachinePhase.Guarding, 3f, "Awake");
             for (int blow = 1; blow <= 3; blow++)
             {
-                // As it goes back behind its shield after a shove: that leaves time for one blow.
-                yield return Until(() => _machine.Brain.Phase == MachinePhase.Guarding && _machine.Brain.PhaseTime < 0.1f && !One.IsAttacking && !One.IsStunned, 6f, "Ready");
-                Put(One, At(12f, 363.4f));
+                // As it goes back behind its shield after an attack: that leaves time for one blow.
+                yield return Until(() => _machine.Brain.Phase == MachinePhase.Guarding && _machine.Brain.PhaseTime < 0.15f && !One.IsAttacking && !One.IsStunned, 8f, "Ready");
+                Put(One, MachineOffset(2.1f));
                 One.Life.Health.Restore();
                 yield return Face(Keys, One, _machine.transform.position);
                 int cracks = _machine.Guard.Cracks;
@@ -147,7 +155,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(_machine.Brain.Phase, Is.EqualTo(MachinePhase.Open));
             float before = _machine.Health.Current;
             yield return Until(() => !One.IsAttacking && !One.IsStunned, 2f, "Ready");
-            Put(One, At(12f, 363.6f));
+            Put(One, MachineOffset(2.0f));
             yield return Face(Keys, One, _machine.transform.position);
             yield return Do(Keys, Act.Light, () => One.IsAttacking, "A cut from the front");
             yield return For(0.4f);
@@ -160,7 +168,7 @@ namespace Echo.Tests.PlayMode
             yield return Load();
             Put(One, At(12f, 361f));
             yield return Until(() => _machine.Brain.Phase == MachinePhase.Guarding, 3f, "Awake");
-            yield return WalkTo(Keys, One, At(12f, 363.3f));
+            Put(One, MachineOffset(2.1f));
             yield return Face(Keys, One, _machine.transform.position);
             yield return Until(() => _machine.Brain.TimeToBash > 0f && _machine.Brain.TimeToBash < 0.12f, 4f, "About to land");
             Assert.That(_machine.Glint.gameObject.activeSelf, Is.True, "The gold glint says when.");
@@ -173,6 +181,51 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Machine_ChasesAndBullRushChargesAcrossYard_AndSkidExposesRearBell()
+        {
+            yield return Load();
+            Vector3 startPos = _machine.transform.position;
+            Put(One, At(12f, 360.2f));
+            yield return Until(() => _machine.Brain.Phase == MachinePhase.Guarding, 3f, "Awake");
+
+            // Stay south first so it actively pursues down the yard, then shift north for a bull-rush charge across the yard.
+            float moved = 0f;
+            bool shiftedNorth = false;
+            for (float t = 0f; t < 6f && _machine.Brain.Phase != MachinePhase.ChargeWindup; t += Time.deltaTime)
+            {
+                if (!shiftedNorth && _machine.transform.position.z <= 363.5f)
+                {
+                    shiftedNorth = true;
+                }
+
+                Vector3 bait = shiftedNorth ? At(12f, 370.4f) : At(12f, 360.1f);
+                Put(One, bait);
+                One.Life.Health.Restore();
+                moved = Mathf.Max(moved, Vector3.Distance(startPos, _machine.transform.position));
+                yield return Frame();
+            }
+
+            Assert.That(moved, Is.GreaterThan(1.5f), "Actively pursues across the yard.");
+            Assert.That(_machine.Brain.Phase, Is.EqualTo(MachinePhase.ChargeWindup), "Telegraphs a bull-rush charge at medium range.");
+            Assert.That(_machine.IsChargeTelegraphVisible, Is.True, "Ground charge lane telegraph displays during windup.");
+
+            // Dodge sideways out of the lane and let it rush past into skid recovery.
+            Put(One, MachineOffset(1.8f, 2.8f));
+            yield return Until(() => _machine.Brain.Phase == MachinePhase.Charging, 1.5f, "Bull-rush launches");
+            yield return Until(() => _machine.Brain.Phase == MachinePhase.ChargeRecover, 2f, "Skids to a halt");
+            Assert.That(_machine.IsChargeTelegraphVisible, Is.False, "Telegraph hides after charge.");
+            Assert.That(_machine.transform.position.x, Is.InRange(8.3f, 15.7f), "Stays cleanly inside yard X bounds.");
+            Assert.That(_machine.transform.position.z, Is.InRange(360.5f, 370.4f), "Stays cleanly inside yard Z bounds.");
+
+            // Strike its exposed rear bell during skid recovery.
+            Put(One, MachineOffset(-1.9f));
+            yield return Face(Keys, One, _machine.transform.position);
+            yield return Do(Keys, Act.Light, () => One.IsAttacking, "Rear bell punish");
+            yield return Until(() => _machine.BellsRung == 1, 0.6f, "Rear bell opens it");
+            Assert.That(_machine.Brain.Phase, Is.EqualTo(MachinePhase.Open));
+        }
+
+        [UnityTest]
         public IEnumerator Machine_Together_OneHoldsItsEye_TheOtherRingsTheBell_AndTheGateOpensForGood()
         {
             yield return Load();
@@ -180,11 +233,11 @@ namespace Echo.Tests.PlayMode
             Put(One, At(11f, 360.6f));
             Put(Two, At(13f, 360.6f));
             yield return Until(() => _machine.Brain.Phase == MachinePhase.Guarding, 3f, "Awake");
-            yield return WalkTo(Keys, One, At(12f, 362.4f));
-            yield return WalkTo(Pad, Two, At(14.6f, 364.6f));
-            yield return WalkTo(Pad, Two, At(14.2f, 368f));
-            yield return WalkTo(Pad, Two, At(12f, 367.7f));
-            Assert.That(Vector2.Angle(_machine.Brain.Facing, Vector2.down), Is.LessThan(30f), "Still facing player 1.");
+            Put(One, MachineOffset(2.5f));
+            yield return WalkTo(Pad, Two, MachineOffset(0.5f, 2.4f));
+            yield return WalkTo(Pad, Two, MachineOffset(-2.1f, 2.0f));
+            yield return WalkTo(Pad, Two, MachineOffset(-2.0f, 0f));
+            Assert.That(Vector2.Angle(_machine.Brain.Facing, Vector2.down), Is.LessThan(35f), "Still facing player 1.");
             yield return Face(Pad, Two, _machine.transform.position);
             yield return Do(Pad, Act.Light, () => Two.IsAttacking, "A cut in its back");
             yield return Until(() => _machine.BellsRung == 1, 0.5f, "The bell rings");
@@ -196,20 +249,22 @@ namespace Echo.Tests.PlayMode
             yield return Until(() => _yard.Gate.WayClear, 3f, "The gate opens");
             yield return For(1f);
             Assert.That(_yard.Gate.IsOpen, Is.True);
-            yield return WalkTo(Pad, Two, At(12f, 373.5f));
+            yield return WalkTo(Pad, Two, At(11.3f, 373.5f));
             yield return WalkTo(Keys, One, At(14.6f, 364.6f));
-            yield return WalkTo(Keys, One, At(12.5f, 369.6f));
-            yield return WalkTo(Keys, One, At(12.5f, 373.5f));
+            yield return WalkTo(Keys, One, At(13.0f, 369.6f));
+            yield return WalkTo(Keys, One, At(12.8f, 373.5f));
         }
 
         [UnityTest]
         public IEnumerator Machine_AWipe_PutsItBackToSleepWhole_AndThePartyInThePassage()
         {
             yield return Load();
+            Vector3 homePos = _machine.transform.position;
             Put(One, At(12f, 358f));
             yield return For(0.2f);
             yield return WalkTo(Keys, One, At(12f, 361f));
             yield return Until(() => _machine.Brain.Phase == MachinePhase.Guarding, 3f, "Awake");
+            yield return For(0.4f); // let it march away from home post
             _machine.ReceiveHit(new HitInfo(20f, AttackKind.Light, 0, Vector3.back, 0f));
             Assert.That(_machine.Health.Fraction, Is.LessThan(1f));
             yield return Fall(One);
@@ -218,6 +273,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(_yard.Wipes, Is.EqualTo(1));
             Assert.That(_machine.Brain.Phase, Is.EqualTo(MachinePhase.Asleep));
             Assert.That(_machine.Health.Fraction, Is.EqualTo(1f));
+            Assert.That(Vector3.Distance(_machine.transform.position, homePos), Is.LessThan(0.15f), "Returned to its starting post.");
             Assert.That(_yard.Gate.IsOpen, Is.False);
             yield return WalkTo(Keys, One, At(12f, 361f));
             Assert.That(_machine.Brain.Phase, Is.EqualTo(MachinePhase.Waking), "And it can be tried again.");
