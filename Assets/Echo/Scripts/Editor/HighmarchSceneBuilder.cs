@@ -35,6 +35,12 @@ namespace Echo.Editor
 
         static readonly string[] Modules = { "HM_Land", "HM_Cliff", "HM_Stone", "HM_Plants", "HM_Light", "HM_Far", "HM_Sky", "HM_Cloud", "HM_Cable", "HM_Rail",
             "HM_Glow", "HM_Day", "HM_CaveTop", "HM_GateHouse", "HM_GateCloth", "HM_GateLight" };
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "HM_Land", "HM_Cliff", "HM_CaveTop", "HM_GateCloth", "HM_Plants",
+            "HM_Light", "HM_Far", "HM_Sky", "HM_Cloud", "HM_Cable", "HM_Glow", "HM_Day", "HM_GateLight",
+        };
+        static readonly string[] InstancedFolders = { "Assets/Echo/Art/Environments/HighmarchLand/" };
 
         const string Car = "HM_Car", Board = "HM_Board", LiftFloor = "HM_LiftFloor", Wheel = "HM_Wheel", Lever = "HM_Lever", Parcel = "HM_Parcel";
         static readonly string[] Leaves = { "HM_LeafL", "HM_LeafR" };
@@ -172,11 +178,30 @@ namespace Echo.Editor
             GameObject snow = Snowfall(camera.transform);
             BuildCave(parts, land, places, joinManager, hud, new[] { snow, cars.gameObject }, camera.transform);
             BuildNotice(parts, joinManager, winch, words);
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Highmarch's road written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            Transform[] roots = System.Array.ConvertAll(scene.GetRootGameObjects(), go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(roots, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(roots);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int cleared = ScenePerfOptimizer.ClearBatchingStatic(dynamicRoots);
+            int batched = 0;
+            foreach (Transform root in roots)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] Highmarch optimized: shadowsOff={shadowsOff}, instancedMats={instanced}, dedupedMatSlots={deduped}, staticCleared={cleared}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static void Import()

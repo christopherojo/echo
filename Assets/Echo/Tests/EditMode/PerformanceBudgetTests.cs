@@ -14,8 +14,8 @@ namespace Echo.Tests.EditMode
 {
     /// <summary>
     /// Unit tests for <see cref="ScenePerfOptimizer"/> and automated shadow-caster, material-deduplication, and
-    /// GPU-instancing budget guards across the optimized Wave 5 &amp; Wave 6 campaign scenes (Greenwood, WarFront,
-    /// Fenlight, Awakening, Ashforge).
+    /// GPU-instancing budget guards across all 9 optimized campaign scenes (Greenwood, WarFront, Fenlight,
+    /// Awakening, Ashforge, SaltPans, Highmarch, BuriedPass, TideLock).
     /// </summary>
     public class PerformanceBudgetTests
     {
@@ -308,6 +308,177 @@ namespace Echo.Tests.EditMode
                 Assert.That((GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.BatchingStatic) == 0,
                     Is.True, $"Dynamic Ashforge mechanism {r.name} must never be marked BatchingStatic.");
             }
+        }
+
+        [Test]
+        public void SaltPans_MeetsShadowInstancingAndMaterialBudgets()
+        {
+            Scene scene = EditorSceneManager.OpenScene(SaltPansSceneBuilder.ScenePath, OpenSceneMode.Single);
+            ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
+
+            Assert.That(stats.DuplicateGroups, Is.Empty, "SaltPans should have zero identical duplicate materials.");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(25), $"SaltPans shadow casters exceeded budget (was 26 before opt): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(500_000), $"SaltPans shadow-pass tris exceeded budget (was 800,038 before opt): {stats.ShadowPassTriangles:N0}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(14), $"SaltPans unique materials exceeded budget (was 15 before opt): {stats.UniqueMaterials}");
+            Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(10), $"SaltPans GPU-instanced materials below budget (was 1 before opt): {stats.InstancedMaterials}");
+            Assert.That(stats.StaticBatchedRenderers, Is.GreaterThanOrEqualTo(10), $"SaltPans static-batched renderers below budget: {stats.StaticBatchedRenderers}");
+
+            GameObject land = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Salt Pans Land");
+            Assert.That(land, Is.Not.Null);
+            string[] excludedPrefixes =
+            {
+                "SP_Land", "SP_Salt", "SP_Plants", "SP_Light", "SP_Glow",
+                "SP_Water", "SP_Far", "SP_Sky", "SP_Cloud", "SP_GateGlow", "SP_Polish_Foam",
+            };
+            AssertExcludedShadowsOff(land, excludedPrefixes, "SaltPans");
+            AssertAnyShadowCaster(land, "SP_Stone", "Playable SaltPans stone walls must keep shadow casting enabled.");
+            AssertAnyShadowCaster(land, "SP_Polish_Stone", "SaltPans polish stone must keep shadow casting enabled.");
+            AssertAnyShadowCaster(land, "SP_GateHouse", "SaltPans gatehouse must keep shadow casting enabled.");
+
+            foreach (string hiddenName in new[] { "SP_GateHouse", "SP_GateGlow" })
+            {
+                Transform hidden = land.transform.Find(hiddenName);
+                Assert.That(hidden, Is.Not.Null, $"Expected InteriorReveal target {hiddenName}.");
+                foreach (MeshRenderer r in hidden.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    Assert.That((GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.BatchingStatic) == 0,
+                        Is.True, $"InteriorReveal target {r.name} must never be marked BatchingStatic.");
+                }
+            }
+        }
+
+        [Test]
+        public void Highmarch_MeetsShadowInstancingAndMaterialBudgets()
+        {
+            Scene scene = EditorSceneManager.OpenScene(HighmarchSceneBuilder.ScenePath, OpenSceneMode.Single);
+            ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
+
+            Assert.That(stats.DuplicateGroups, Is.Empty, "Highmarch should have zero identical duplicate materials.");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(39), $"Highmarch shadow casters exceeded budget (was 42 before opt): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(460_000), $"Highmarch shadow-pass tris exceeded budget (was 769,510 before opt): {stats.ShadowPassTriangles:N0}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(8), $"Highmarch unique materials exceeded budget (was 9 before opt): {stats.UniqueMaterials}");
+            Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(8), $"Highmarch GPU-instanced materials below budget (was 1 before opt): {stats.InstancedMaterials}");
+            Assert.That(stats.StaticBatchedRenderers, Is.GreaterThanOrEqualTo(11), $"Highmarch static-batched renderers below budget: {stats.StaticBatchedRenderers}");
+
+            GameObject land = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Highmarch Land");
+            Assert.That(land, Is.Not.Null);
+            string[] excludedPrefixes =
+            {
+                "HM_Land", "HM_Cliff", "HM_CaveTop", "HM_GateCloth", "HM_Plants",
+                "HM_Light", "HM_Far", "HM_Sky", "HM_Cloud", "HM_Cable", "HM_Glow", "HM_Day", "HM_GateLight",
+            };
+            AssertExcludedShadowsOff(land, excludedPrefixes, "Highmarch");
+            AssertAnyShadowCaster(land, "HM_Stone", "Playable Highmarch stone must keep shadow casting enabled.");
+            AssertAnyShadowCaster(land, "HM_GateHouse", "Highmarch gatehouse must keep shadow casting enabled.");
+
+            foreach (string toggledName in new[]
+            {
+                "HM_CaveTop", "HM_Sky", "HM_Cloud", "HM_Far", "HM_Plants", "HM_Cable", "HM_Glow", "HM_Day",
+                "HM_GateHouse", "HM_GateCloth", "HM_GateLight", "HM_Polish_Gate",
+            })
+            {
+                Transform toggled = land.transform.Find(toggledName);
+                Assert.That(toggled, Is.Not.Null, $"Expected dynamic CavePassage/InteriorReveal target {toggledName}.");
+                foreach (MeshRenderer r in toggled.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    Assert.That((GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.BatchingStatic) == 0,
+                        Is.True, $"Toggled Highmarch module {r.name} must never be marked BatchingStatic.");
+                }
+            }
+        }
+
+        [Test]
+        public void BuriedPass_MeetsShadowInstancingAndMaterialBudgets()
+        {
+            Scene scene = EditorSceneManager.OpenScene(BuriedPassSceneBuilder.ScenePath, OpenSceneMode.Single);
+            ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
+
+            Assert.That(stats.DuplicateGroups, Is.Empty, "BuriedPass should have zero identical duplicate materials.");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(23), $"BuriedPass shadow casters exceeded budget (was 24 before opt): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(400_000), $"BuriedPass shadow-pass tris exceeded budget (was 597,120 before opt): {stats.ShadowPassTriangles:N0}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(10), $"BuriedPass unique materials exceeded budget (was 11 before opt): {stats.UniqueMaterials}");
+            Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(8), $"BuriedPass GPU-instanced materials below budget (was 1 before opt): {stats.InstancedMaterials}");
+            Assert.That(stats.StaticBatchedRenderers, Is.GreaterThanOrEqualTo(10), $"BuriedPass static-batched renderers below budget: {stats.StaticBatchedRenderers}");
+
+            GameObject land = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Buried Pass Land");
+            Assert.That(land, Is.Not.Null);
+            string[] excludedPrefixes =
+            {
+                "BP_Land", "BP_Cliff", "BP_Plants", "BP_Light", "BP_Far",
+                "BP_Sky", "BP_Cloud", "BP_Glow", "BP_BannerCleanCloth",
+            };
+            AssertExcludedShadowsOff(land, excludedPrefixes, "BuriedPass");
+            AssertAnyShadowCaster(land, "BP_Stone", "Playable BuriedPass stone walls must keep shadow casting enabled.");
+            AssertAnyShadowCaster(land, "BP_KeepFoundation", "BuriedPass keep foundation must keep shadow casting enabled.");
+
+            foreach (string dynamicRootName in new[] { "Gale Road", "Clockhorn Court" })
+            {
+                GameObject dynamicRoot = scene.GetRootGameObjects().FirstOrDefault(go => go.name == dynamicRootName);
+                Assert.That(dynamicRoot, Is.Not.Null, $"Expected dynamic root {dynamicRootName}.");
+                foreach (MeshRenderer r in dynamicRoot.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    Assert.That((GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.BatchingStatic) == 0,
+                        Is.True, $"Dynamic BuriedPass renderer {r.name} under {dynamicRootName} must never be marked BatchingStatic.");
+                }
+            }
+        }
+
+        [Test]
+        public void TideLock_MeetsShadowInstancingAndMaterialBudgets()
+        {
+            Scene scene = EditorSceneManager.OpenScene(TideLockSceneBuilder.ScenePath, OpenSceneMode.Single);
+            ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
+
+            Assert.That(stats.DuplicateGroups, Is.Empty, "TideLock should have zero identical duplicate materials.");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(29), $"TideLock shadow casters exceeded budget (was 30 before opt): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(60_000), $"TideLock shadow-pass tris exceeded budget (was 64,483 before opt): {stats.ShadowPassTriangles:N0}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(20), $"TideLock unique materials exceeded budget: {stats.UniqueMaterials}");
+            Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(18), $"TideLock GPU-instanced materials below budget (was 2 before opt): {stats.InstancedMaterials}");
+            Assert.That(stats.StaticBatchedRenderers, Is.GreaterThanOrEqualTo(4), $"TideLock static-batched cove renderers below budget: {stats.StaticBatchedRenderers}");
+
+            GameObject cove = scene.GetRootGameObjects().FirstOrDefault(go => go.name == TideLockSceneBuilder.CoveRootName);
+            Assert.That(cove, Is.Not.Null);
+            AssertExcludedShadowsOff(cove, new[] { "TL_Terrain", "TL_SculptedPlants", "TL_SeaSurface", "TL_SeaFoam" }, "TideLock");
+            AssertAnyShadowCaster(cove, "TL_Structures", "TideLock harbour structures must keep shadow casting enabled.");
+
+            foreach (string fadedRootName in new[] { "Tide Lock", "Tide Lock Pieces" })
+            {
+                GameObject fadedRoot = scene.GetRootGameObjects().FirstOrDefault(go => go.name == fadedRootName);
+                Assert.That(fadedRoot, Is.Not.Null, $"Expected CameraOccluderFade root {fadedRootName}.");
+                foreach (MeshRenderer r in fadedRoot.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    Assert.That((GameObjectUtility.GetStaticEditorFlags(r.gameObject) & StaticEditorFlags.BatchingStatic) == 0,
+                        Is.True, $"CameraOccluderFade renderer {r.name} under {fadedRootName} must never be marked BatchingStatic.");
+                }
+            }
+        }
+
+        static void AssertExcludedShadowsOff(GameObject root, string[] excludedPrefixes, string stage)
+        {
+            foreach (Renderer r in root.GetComponentsInChildren<Renderer>(false))
+            {
+                if (!r.enabled || !(r is MeshRenderer))
+                {
+                    continue;
+                }
+
+                foreach (string prefix in excludedPrefixes)
+                {
+                    if (r.name.StartsWith(prefix))
+                    {
+                        Assert.That(r.shadowCastingMode, Is.EqualTo(ShadowCastingMode.Off),
+                            $"{stage} backdrop/ground renderer {r.name} must not cast shadows.");
+                    }
+                }
+            }
+        }
+
+        static void AssertAnyShadowCaster(GameObject root, string prefix, string message)
+        {
+            Assert.That(
+                root.GetComponentsInChildren<Renderer>(false).Any(r => r.name.StartsWith(prefix) && r.shadowCastingMode != ShadowCastingMode.Off),
+                Is.True,
+                message);
         }
     }
 }

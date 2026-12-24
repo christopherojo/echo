@@ -32,6 +32,12 @@ namespace Echo.Editor
         const string LandName = "Buried Pass Land";
 
         static readonly string[] Modules = { "BP_Land", "BP_Cliff", "BP_Stone", "BP_Plants", "BP_Light", "BP_Far", "BP_Sky", "BP_Cloud", "BP_Glow", "BP_Rail" };
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "BP_Land", "BP_Cliff", "BP_Plants", "BP_Light", "BP_Far",
+            "BP_Sky", "BP_Cloud", "BP_Glow", "BP_BannerCleanCloth",
+        };
+        static readonly string[] InstancedFolders = { "Assets/Echo/Art/Environments/BuriedPassLand/" };
         static readonly string[] P0Fixes = { "BP_KeepFoundation", "BP_BannerCleanStone", "BP_BannerCleanCloth" };
         static readonly string[] Parts = { "BP_Wagon", "BP_Wall", "BP_Rubble", "BP_Lump", "BP_Bars" };
 
@@ -102,11 +108,30 @@ namespace Echo.Editor
             mist.FindProperty("_depth").floatValue = 7f;
             mist.ApplyModifiedPropertiesWithoutUndo();
             RisingSnow(camera.transform);
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] The Buried Pass written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            Transform[] roots = System.Array.ConvertAll(scene.GetRootGameObjects(), go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(roots, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(roots);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int cleared = ScenePerfOptimizer.ClearBatchingStatic(dynamicRoots);
+            int batched = 0;
+            foreach (Transform root in roots)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] BuriedPass optimized: shadowsOff={shadowsOff}, instancedMats={instanced}, dedupedMatSlots={deduped}, staticCleared={cleared}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static void Import()

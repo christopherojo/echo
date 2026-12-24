@@ -308,6 +308,46 @@ namespace Echo.Editor
         }
 
         /// <summary>
+        /// Clears <see cref="StaticEditorFlags.BatchingStatic"/> on every renderer under <paramref name="dynamicRoots"/>
+        /// while leaving all other static flags untouched. Prevents meshes toggled by <see cref="CavePassage"/>,
+        /// <see cref="InteriorReveal"/>, or moving mechanisms from being baked into combined static batches.
+        /// </summary>
+        public static int ClearBatchingStatic(HashSet<Transform> dynamicRoots)
+        {
+            if (dynamicRoots == null || dynamicRoots.Count == 0)
+            {
+                return 0;
+            }
+
+            var seen = new HashSet<GameObject>();
+            int cleared = 0;
+            foreach (Transform root in dynamicRoots)
+            {
+                if (root == null)
+                {
+                    continue;
+                }
+
+                foreach (MeshRenderer renderer in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (renderer == null || !seen.Add(renderer.gameObject))
+                    {
+                        continue;
+                    }
+
+                    StaticEditorFlags flags = GameObjectUtility.GetStaticEditorFlags(renderer.gameObject);
+                    if ((flags & StaticEditorFlags.BatchingStatic) != 0)
+                    {
+                        GameObjectUtility.SetStaticEditorFlags(renderer.gameObject, flags & ~StaticEditorFlags.BatchingStatic);
+                        cleared++;
+                    }
+                }
+            }
+
+            return cleared;
+        }
+
+        /// <summary>
         /// Collects dynamic/moving/fading transforms across <paramref name="scene"/> that must never be static-batched:
         /// all <see cref="CameraOccluderFade"/> targets, <see cref="Dusk"/> lit papers, <see cref="InteriorReveal"/>
         /// hidden shells, <see cref="Lagoon"/> afloat surfaces/floats, actors, bosses, gates, exits, vignettes, and
@@ -393,6 +433,18 @@ namespace Echo.Editor
                 AddSerializedTargets<Hoist>(rootGo, dynamicRoots, "_sled", "_gateBelow", "_gateAbove", "_railsBelow", "_railsAbove");
                 AddSerializedTargets<HandWheel>(rootGo, dynamicRoots, "_wheel");
                 AddSerializedTargets<MillHareArena>(rootGo, dynamicRoots, "_southGate", "_northGate", "_shard", "_wheelGhost", "_wheel");
+                AddSerializedTargets<SealedGate>(rootGo, dynamicRoots, "_lights", "_gate");
+                AddSerializedTargets<ValveSeal>(rootGo, dynamicRoots, "_valves", "_sails");
+                AddSerializedTargets<WinchLever>(rootGo, dynamicRoots, "_arm");
+                AddSerializedTargets<Ropeway>(rootGo, dynamicRoots, "_baskets");
+                AddSerializedTargets<LostParcels>(rootGo, dynamicRoots, "_parcels");
+                AddSerializedTargets<WeakBridge>(rootGo, dynamicRoots, "_boards");
+                AddSerializedTargets<Winch>(rootGo, dynamicRoots, "_wheel", "_levers", "_gates");
+                AddSerializedTargets<CavePassage>(rootGo, dynamicRoots, "_outdoors", "_indoors");
+                AddSerializedTargets<GaleWagon>(rootGo, dynamicRoots, "_wagon", "_block");
+                AddSerializedTargets<RamStones>(rootGo, dynamicRoots, "_walls", "_rubble", "_lump");
+                AddSerializedTargets<TideLock>(rootGo, dynamicRoots, "_dials", "_lines", "_gate");
+                AddSerializedTargets<BossGround>(rootGo, dynamicRoots, "_wayBack", "_wayOn");
 
                 foreach (Transform tr in rootGo.GetComponentsInChildren<Transform>(true))
                 {
@@ -670,6 +722,134 @@ namespace Echo.Editor
                 ScenePerfStats stats = MeasureScene(scene);
                 Debug.Log(FormatStats(stats));
                 Debug.Log(FormatDetailedBreakdown(scene));
+            }
+        }
+
+        /// <summary>
+        /// Batchmode audit entry point for Wave 7 targets (SaltPans, Highmarch, BuriedPass, and TideLock) with detailed
+        /// per-root, per-prefix, and material breakdown. Does not modify any scene or material asset.
+        /// </summary>
+        public static void AuditWave7Targets()
+        {
+            string[] scenes =
+            {
+                SaltPansSceneBuilder.ScenePath,
+                HighmarchSceneBuilder.ScenePath,
+                BuriedPassSceneBuilder.ScenePath,
+                TideLockSceneBuilder.ScenePath,
+            };
+
+            foreach (string path in scenes)
+            {
+                Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
+                ScenePerfStats stats = MeasureScene(scene);
+                Debug.Log(FormatStats(stats));
+                Debug.Log(FormatDetailedBreakdown(scene));
+            }
+        }
+
+        /// <summary>Rebuilds SaltPans, Highmarch, BuriedPass, and TideLock in one batchmode launch with Wave 7 optimizations.</summary>
+        public static void RebuildWave7Targets()
+        {
+            SaltPansSceneBuilder.Build();
+            HighmarchSceneBuilder.Build();
+            BuriedPassSceneBuilder.Build();
+            TideLockSceneBuilder.Build();
+        }
+
+        /// <summary>
+        /// Captures real URP gameplay-camera verification PNGs for SaltPans, Highmarch, BuriedPass, and TideLock into
+        /// <c>docs/playtests/w7-perf/</c>.
+        /// Run in batchmode WITHOUT <c>-nographics</c>:
+        /// <c>-executeMethod Echo.Editor.ScenePerfOptimizer.CaptureWave7VerificationShots</c>.
+        /// </summary>
+        public static void CaptureWave7VerificationShots()
+        {
+            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
+            string outDir = Path.Combine(root, "docs", "playtests", "w7-perf");
+            Directory.CreateDirectory(outDir);
+
+            (string FileName, string ScenePath, Vector3? OverrideTarget)[] targets =
+            {
+                ("03_saltpans_after.png", SaltPansSceneBuilder.ScenePath, SaltPansSceneBuilder.SpawnPosition),
+                ("04_highmarch_after.png", HighmarchSceneBuilder.ScenePath, HighmarchSceneBuilder.SpawnPosition),
+                ("05_buriedpass_after.png", BuriedPassSceneBuilder.ScenePath, BuriedPassSceneBuilder.SpawnPosition),
+                ("09_tidelock_after.png", TideLockSceneBuilder.ScenePath, new Vector3(12f, 0f, 347.5f)),
+            };
+
+            try
+            {
+                foreach ((string fileName, string scenePath, Vector3? overrideTarget) in targets)
+                {
+                    Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+                    ResetShaderGlobals();
+
+                    foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                    {
+                        canvas.enabled = false;
+                    }
+
+                    foreach (GorgeMist mist in Object.FindObjectsByType<GorgeMist>(FindObjectsInactive.Exclude, FindObjectsSortMode.None))
+                    {
+                        mist.enabled = false;
+                        mist.enabled = true;
+                    }
+
+                    Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>() ?? Object.FindAnyObjectByType<Camera>();
+                    if (cam == null)
+                    {
+                        throw new InvalidOperationException($"No camera found in {scenePath}");
+                    }
+
+                    foreach (MonoBehaviour mb in cam.GetComponents<MonoBehaviour>())
+                    {
+                        if (mb != null && mb.GetType().Name.Contains("Cinemachine"))
+                        {
+                            mb.enabled = false;
+                        }
+                    }
+
+                    cam.fieldOfView = GameplayFov;
+                    cam.farClipPlane = Mathf.Max(cam.farClipPlane, 1400f);
+
+                    Vector3 target = overrideTarget ?? FindSpawn(cam);
+                    CameraHaze haze = cam.GetComponent<CameraHaze>();
+                    Dusk dusk = Object.FindAnyObjectByType<Dusk>();
+                    LocalLampRig lampRig = Object.FindAnyObjectByType<LocalLampRig>();
+
+                    float origFogStart = RenderSettings.fogStartDistance;
+                    float origFogEnd = RenderSettings.fogEndDistance;
+                    var rt = new RenderTexture(ShotWidth, ShotHeight, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+                    var tex = new Texture2D(ShotWidth, ShotHeight, TextureFormat.RGB24, false);
+                    RenderTexture prevActive = RenderTexture.active;
+                    RenderTexture prevTarget = cam.targetTexture;
+                    try
+                    {
+                        cam.targetTexture = rt;
+                        RenderTexture.active = rt;
+
+                        AimCamera(cam, target);
+                        ApplyShotAtmosphere(cam, target, haze, dusk, lampRig, origFogStart, origFogEnd);
+                        cam.Render();
+                        cam.Render();
+                        SaveShot(cam, tex, Path.Combine(outDir, fileName));
+                    }
+                    finally
+                    {
+                        RenderSettings.fogStartDistance = origFogStart;
+                        RenderSettings.fogEndDistance = origFogEnd;
+                        cam.targetTexture = prevTarget;
+                        RenderTexture.active = prevActive;
+                        Object.DestroyImmediate(rt);
+                        Object.DestroyImmediate(tex);
+                    }
+
+                    Debug.Log($"[EchoPerf] Captured {scene.name} -> {fileName} target={target}");
+                }
+            }
+            finally
+            {
+                ResetShaderGlobals();
             }
         }
 
@@ -1184,7 +1364,24 @@ namespace Echo.Editor
                 || tr.GetComponent<PressWalk>() != null
                 || tr.GetComponent<CastingYard>() != null
                 || tr.GetComponent<CastGear>() != null
-                || tr.GetComponent<Hoist>() != null)
+                || tr.GetComponent<Hoist>() != null
+                || tr.GetComponent<CableCar>() != null
+                || tr.GetComponent<MirrorView>() != null
+                || tr.GetComponent<PansTide>() != null
+                || tr.GetComponent<Ropeway>() != null
+                || tr.GetComponent<SealedGate>() != null
+                || tr.GetComponent<ValveSeal>() != null
+                || tr.GetComponent<BellSeal>() != null
+                || tr.GetComponent<LeverSeal>() != null
+                || tr.GetComponent<WinchLever>() != null
+                || tr.GetComponent<Winch>() != null
+                || tr.GetComponent<WeakBridge>() != null
+                || tr.GetComponent<CavePassage>() != null
+                || tr.GetComponent<GaleWagon>() != null
+                || tr.GetComponent<TideLock>() != null
+                || tr.GetComponent<Echo.Echoes.EchoSpring>() != null
+                || tr.GetComponent<LostParcels>() != null
+                || tr.GetComponent<RamStones>() != null)
             {
                 return true;
             }
@@ -1205,7 +1402,11 @@ namespace Echo.Editor
                     || typeName.Contains("BelfryStag")
                     || typeName.Contains("LanternHeron")
                     || typeName.Contains("KilnPangolin")
-                    || typeName.Contains("MillHare"))
+                    || typeName.Contains("MillHare")
+                    || typeName.Contains("MirrorRay")
+                    || typeName.Contains("RayRelay")
+                    || typeName.Contains("ClockhornRam")
+                    || typeName.Contains("Breaker"))
                 {
                     return true;
                 }

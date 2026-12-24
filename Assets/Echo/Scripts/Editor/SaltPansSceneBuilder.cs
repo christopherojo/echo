@@ -37,6 +37,16 @@ namespace Echo.Editor
         const string LandName = "Salt Pans Land";
 
         static readonly string[] Modules = { "SP_Land", "SP_Salt", "SP_Stone", "SP_Plants", "SP_Light", "SP_Glow", "SP_Water", "SP_Far", "SP_Sky", "SP_Cloud", "SP_Rail", "SP_GateHouse", "SP_GateGlow" };
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "SP_Land", "SP_Salt", "SP_Plants", "SP_Light", "SP_Glow",
+            "SP_Water", "SP_Far", "SP_Sky", "SP_Cloud", "SP_GateGlow", "SP_Polish_Foam",
+        };
+        static readonly string[] InstancedFolders =
+        {
+            "Assets/Echo/Art/Environments/SaltPansLand/",
+            "Assets/Echo/Art/Environments/SaltHighPolish/",
+        };
         const string Gate = "SP_Gate", SealLight = "SP_Seal", Basket = "SP_Basket", Sails = "SP_Sails", Bell = "SP_Bell", Valve = "SP_Valve", Lever = "SP_Lever", Float = "SP_Float";
         static readonly string[] Parts = { Gate, SealLight, Basket, Sails, Bell, Valve, Lever, Float };
 
@@ -130,11 +140,30 @@ namespace Echo.Editor
             haze.FindProperty("_start").floatValue = 12f;
             haze.FindProperty("_depth").floatValue = 105f;
             haze.ApplyModifiedPropertiesWithoutUndo();
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] The salt pans written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            Transform[] roots = System.Array.ConvertAll(scene.GetRootGameObjects(), go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(roots, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(roots);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int cleared = ScenePerfOptimizer.ClearBatchingStatic(dynamicRoots);
+            int batched = 0;
+            foreach (Transform root in roots)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] SaltPans optimized: shadowsOff={shadowsOff}, instancedMats={instanced}, dedupedMatSlots={deduped}, staticCleared={cleared}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static void Import()
