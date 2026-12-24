@@ -43,6 +43,8 @@ namespace Echo.Enemies
         static readonly Color CoreSparkLight = new Color(0.92f, 0.78f, 1f);
         static readonly Color KneelMistGold = new Color(0.95f, 0.82f, 0.48f);
         static readonly Color KneelMistViolet = new Color(0.62f, 0.4f, 0.96f);
+        static readonly Color ChipBarColor = new Color32(0xFA, 0xEE, 0xCC, 0xFF);
+        static readonly int ColorId = Shader.PropertyToID("_Color");
 
         enum ArrivalPhase
         {
@@ -84,7 +86,10 @@ namespace Echo.Enemies
         readonly Collider[] _overlaps = new Collider[8];
         int _rung;
         readonly HashSet<PlayerController> _hitThisAttack = new HashSet<PlayerController>();
+        readonly EnemyHealthBarState _healthBarState = new EnemyHealthBarState();
+        readonly EnemyFlinchState _flinch = new EnemyFlinchState();
         CharacterController _characterController;
+        Transform _chipFill;
         Renderer[] _renderers;
         MaterialPropertyBlock _block;
         Color _baseColor = Color.white;
@@ -275,6 +280,10 @@ namespace Echo.Enemies
             _lastPlayerHitTime = float.NegativeInfinity;
             _lastEchoHitTime = float.NegativeInfinity;
             Health = new Health(_config.MaxHealth);
+            _healthBarState.Snap(Health.Fraction);
+            CreateHealthBarChip();
+            UpdateHealthBar();
+            UpdateHealthBarVisibility();
             var facing = new Vector2(transform.forward.x, transform.forward.z);
             switch (_config)
             {
@@ -434,6 +443,19 @@ namespace Echo.Enemies
                     broken = true;
                     SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                     FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "BREAK!", new Color(1f, 0.85f, 0.3f));
+                }
+            }
+
+            if (!onItsShell)
+            {
+                bool fullStagger = (_melee != null && reacts && (hit.Interrupts || matchup.ForcesInterrupt || matchup.LongStagger))
+                    || _ranged != null
+                    || (_boss != null && (broken || _boss.IsStunned));
+                if (!fullStagger)
+                {
+                    Vector3 localHit = transform.InverseTransformDirection(hit.Direction);
+                    _flinch.Trigger(localHit.x, localHit.z);
+                    ApplyVisualPose();
                 }
             }
 
@@ -626,6 +648,7 @@ namespace Echo.Enemies
                 return;
             }
 
+            _flinch.Tick(dt);
             EnemySenses senses = Sense();
             if (_boss != null)
             {
@@ -722,6 +745,13 @@ namespace Echo.Enemies
         void LateUpdate()
         {
             ShowBar();
+            if (!Echo.Session.GamePause.IsPaused)
+            {
+                _healthBarState.Tick(Time.deltaTime);
+            }
+
+            ApplyHealthBarTransforms();
+            UpdateHealthBarVisibility();
             ShowLaserTell();
             ShowGlint();
             ShowChain();
@@ -867,6 +897,7 @@ namespace Echo.Enemies
             _pivotPulseMove = false;
             _pivotBob = 0f;
             _pivotLean = 0f;
+            _flinch.Reset();
             ReleaseTurn();
             UpdateMotion();
             UpdateColor();
@@ -911,7 +942,7 @@ namespace Echo.Enemies
 
             if (_healthBarFill != null)
             {
-                _healthBarFill.parent.gameObject.SetActive(true);
+                UpdateHealthBarVisibility();
             }
         }
 
@@ -1186,17 +1217,25 @@ namespace Echo.Enemies
                 _pivotPulseMove = false;
             }
 
-            if (_visual != null && !IsDead && _arrival == ArrivalPhase.Ready)
+            ApplyVisualPose();
+        }
+
+        void ApplyVisualPose()
+        {
+            if (_visual == null || IsDead || _arrival != ArrivalPhase.Ready)
             {
-                _visual.localPosition = _restVisualLocalPos + Vector3.up * _pivotBob;
-                if (_boss != null && !_animated)
-                {
-                    _visual.localRotation = Quaternion.Euler(_boss.IsStunned ? 25f : 0f, 0f, _pivotLean);
-                }
-                else
-                {
-                    _visual.localRotation = _restVisualLocalRot * Quaternion.Euler(0f, 0f, _pivotLean);
-                }
+                return;
+            }
+
+            Vector3 flinchEuler = _flinch.LocalEulerOffset;
+            _visual.localPosition = _restVisualLocalPos + Vector3.up * _pivotBob + _flinch.LocalPositionOffset;
+            if (_boss != null && !_animated)
+            {
+                _visual.localRotation = Quaternion.Euler((_boss.IsStunned ? 25f : 0f) + flinchEuler.x, 0f, _pivotLean + flinchEuler.z);
+            }
+            else
+            {
+                _visual.localRotation = _restVisualLocalRot * Quaternion.Euler(flinchEuler.x, 0f, _pivotLean + flinchEuler.z);
             }
         }
 
@@ -1298,17 +1337,122 @@ namespace Echo.Enemies
             }
         }
 
+        void CreateHealthBarChip()
+        {
+            if (_healthBarFill == null || _healthBarFill.parent == null)
+            {
+                return;
+            }
+
+            Transform existing = _healthBarFill.parent.Find("Chip Fill");
+            if (existing != null)
+            {
+                _chipFill = existing;
+                return;
+            }
+
+            var fillFilter = _healthBarFill.GetComponent<MeshFilter>();
+            var fillRenderer = _healthBarFill.GetComponent<Renderer>();
+            GameObject chipObject;
+            if (fillFilter != null && fillFilter.sharedMesh != null)
+            {
+                chipObject = new GameObject("Chip Fill");
+                chipObject.AddComponent<MeshFilter>().sharedMesh = fillFilter.sharedMesh;
+                chipObject.AddComponent<MeshRenderer>();
+            }
+            else
+            {
+                chipObject = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                chipObject.name = "Chip Fill";
+                Collider col = chipObject.GetComponent<Collider>();
+                if (col != null)
+                {
+                    Destroy(col);
+                }
+            }
+
+            _chipFill = chipObject.transform;
+            _chipFill.SetParent(_healthBarFill.parent, false);
+
+            var chipRenderer = chipObject.GetComponent<Renderer>();
+            if (chipRenderer != null)
+            {
+                if (fillRenderer != null && fillRenderer.sharedMaterial != null)
+                {
+                    chipRenderer.sharedMaterial = fillRenderer.sharedMaterial;
+                }
+
+                chipRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                chipRenderer.receiveShadows = false;
+                var chipBlock = new MaterialPropertyBlock();
+                Material mat = chipRenderer.sharedMaterial;
+                if (mat == null || mat.HasProperty(BaseColorId))
+                {
+                    chipBlock.SetColor(BaseColorId, ChipBarColor);
+                }
+                else if (mat.HasProperty(ColorId))
+                {
+                    chipBlock.SetColor(ColorId, ChipBarColor);
+                }
+
+                chipRenderer.SetPropertyBlock(chipBlock);
+            }
+
+            ApplyHealthBarTransforms();
+        }
+
         void UpdateHealthBar()
         {
-            if (_healthBarFill != null)
+            if (Health == null)
             {
-                Vector3 scale = _healthBarFill.localScale;
-                scale.x = Health.Fraction;
-                _healthBarFill.localScale = scale;
-                Vector3 position = _healthBarFill.localPosition;
-                position.x = (Health.Fraction - 1f) * 0.5f;
-                _healthBarFill.localPosition = position;
+                return;
             }
+
+            _healthBarState.SetFraction(Health.Fraction);
+            ApplyHealthBarTransforms();
+        }
+
+        void ApplyHealthBarTransforms()
+        {
+            if (_healthBarFill == null)
+            {
+                return;
+            }
+
+            float current = _healthBarState.CurrentFraction;
+            Vector3 fillScale = _healthBarFill.localScale;
+            fillScale.x = current;
+            _healthBarFill.localScale = fillScale;
+            Vector3 fillPosition = _healthBarFill.localPosition;
+            fillPosition.x = (current - 1f) * 0.5f;
+            _healthBarFill.localPosition = fillPosition;
+
+            if (_chipFill != null)
+            {
+                float chip = _healthBarState.ChipFraction;
+                float chipZ = fillPosition.z + 0.05f;
+                float chipScaleZ = Mathf.Min(0.08f, fillScale.z * 0.6f);
+                _chipFill.localScale = new Vector3(chip, fillScale.y, chipScaleZ);
+                _chipFill.localPosition = new Vector3((chip - 1f) * 0.5f, fillPosition.y, chipZ);
+            }
+        }
+
+        void UpdateHealthBarVisibility()
+        {
+            if (_healthBarFill == null || _healthBarFill.parent == null || Health == null)
+            {
+                return;
+            }
+
+            if (IsDead || _arrival != ArrivalPhase.Ready || (_melee != null && _melee.IsUnder))
+            {
+                _healthBarFill.parent.gameObject.SetActive(false);
+                return;
+            }
+
+            bool hidesUntilFound = _melee != null && (((MeleeEnemyConfig)_config).Lurks || ((MeleeEnemyConfig)_config).Digs);
+            bool show = EnemyHealthBarState.ShouldShow(Health.Fraction, IsDead, IsRoused, hidesUntilFound);
+            _healthBarFill.parent.gameObject.SetActive(show);
         }
 
         void UpdateMotion()

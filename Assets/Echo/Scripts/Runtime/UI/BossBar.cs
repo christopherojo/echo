@@ -34,6 +34,8 @@ namespace Echo.UI
         Image _flashOverlay;
         Text _title;
         bool _visualsReady;
+        bool _wasPositiveShown;
+        bool _defeatTriggered;
 
         public bool IsShown => gameObject.activeSelf;
         public float Shown => _fill != null ? _fill.anchorMax.x : _state.CurrentFraction;
@@ -72,6 +74,19 @@ namespace Echo.UI
 
             ApplyState();
             gameObject.SetActive(true);
+
+            // Trigger victory only when a live boss bar actually reaches 0 (never on Hide() / party wipe).
+            if (fraction > 0f)
+            {
+                _wasPositiveShown = true;
+                _defeatTriggered = false;
+            }
+            else if (_wasPositiveShown && !_defeatTriggered)
+            {
+                _defeatTriggered = true;
+                _wasPositiveShown = false;
+                BossVictoryOverlay.Trigger(_title != null ? _title.text : string.Empty, gameObject);
+            }
         }
 
         /// <summary>Updates the displayed health fraction without changing active state.</summary>
@@ -94,6 +109,7 @@ namespace Echo.UI
 
         public void Hide()
         {
+            _wasPositiveShown = false;
             gameObject.SetActive(false);
         }
 
