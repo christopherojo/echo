@@ -13,7 +13,7 @@ namespace Echo.Tests.EditMode
         [Test]
         public void BiomeAtmosphereProfile_AllNineCampaignScenesHaveValidBudgetsAndBounds()
         {
-            Assert.That(BiomeAtmosphereProfile.CampaignSceneNames.Length, Is.EqualTo(9));
+            Assert.That(BiomeAtmosphereProfile.CampaignSceneNames.Length, Is.EqualTo(11));
 
             foreach (string scene in BiomeAtmosphereProfile.CampaignSceneNames)
             {
@@ -41,6 +41,8 @@ namespace Echo.Tests.EditMode
             Assert.That(BiomeAtmosphereProfile.ForScene("Ashforge").Kind, Is.EqualTo(AtmosphereKind.ForgeEmbers));
             Assert.That(BiomeAtmosphereProfile.ForScene("Fenlight").Kind, Is.EqualTo(AtmosphereKind.FireflyMotes));
             Assert.That(BiomeAtmosphereProfile.ForScene("Greenwood").Kind, Is.EqualTo(AtmosphereKind.ForestPollen));
+            Assert.That(BiomeAtmosphereProfile.ForScene("LostValley").Kind, Is.EqualTo(AtmosphereKind.BlossomAndMemory));
+            Assert.That(BiomeAtmosphereProfile.ForScene("OldCapital").Kind, Is.EqualTo(AtmosphereKind.FireflyMotes));
         }
 
         [Test]

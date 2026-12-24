@@ -38,6 +38,7 @@ namespace Echo.Enemies
         int _runs;
 
         const float WaitBand = 0.4f;
+        bool _hasSomebody;
 
         /// <summary>Underground, it stops this far from whoever it is after (m).</summary>
         const float Beside = 0.95f;
@@ -86,6 +87,9 @@ namespace Echo.Enemies
 
         /// <summary>How long the current wind-up is, or the last one was (s).</summary>
         public float CurrentWindup => _attack.WindupTime;
+
+        /// <summary>This is the quick cut for somebody its hook has pulled in.</summary>
+        public bool IsFollowingUp { get; private set; }
 
         /// <summary>It may run this many times more in a row than its config says.</summary>
         public int ExtraRuns { get; set; }
@@ -212,7 +216,7 @@ namespace Echo.Enemies
                 case MeleeState.Windup:
                     if (senses.HasTarget && _timer < _attack.WindupTime - _attack.WindupLockTime)
                     {
-                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn * WindupTurnMultiplier);
+                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn * WindupTurnMultiplier * _config.WindupTurn);
                     }
 
                     // Gathers itself with a small step back over the first half.
@@ -267,6 +271,12 @@ namespace Echo.Enemies
                         : Facing * (IsCharging ? RunSpeed(deltaTime) : StepSpeed(_attack.StepDistance, _timer, deltaTime, _attack.StrikeTime));
                     if (_timer >= _attack.StrikeTime)
                     {
+                        if (_hasSomebody)
+                        {
+                            FollowUp();
+                            return;
+                        }
+
                         if (IsCharging && senses.HasTarget && _runs < _config.ChargeRuns + ExtraRuns)
                         {
                             _runs++;
@@ -300,6 +310,21 @@ namespace Echo.Enemies
 
                     return;
             }
+        }
+
+        /// <summary>Its hook has hold of somebody: they get its cut as soon as they are there.</summary>
+        public void Hooked() => _hasSomebody = State == MeleeState.Strike && _config.FollowUpTime > 0f;
+
+        void FollowUp()
+        {
+            _hasSomebody = false;
+            IsFollowingUp = true;
+            Attack = MeleeAttackKind.Cut;
+            _attackRepeats = 1;
+            _attack = _config.Cut;
+            _attack.WindupTime = _config.FollowUpTime;
+            _attack.WindupLockTime = Mathf.Min(_attack.WindupLockTime, _config.FollowUpTime * 0.5f);
+            Enter(MeleeState.Windup);
         }
 
         /// <summary>The blow starts, whatever led up to it.</summary>
@@ -463,6 +488,7 @@ namespace Echo.Enemies
             _attack = _config.Attack(choice);
             _runs = 1;
             _rest = _config.RestTime;
+            _hasSomebody = IsFollowingUp = false;
         }
 
         /// <summary>The way an animal goes that keeps its eye on you: round you, drifting to its waiting distance.</summary>

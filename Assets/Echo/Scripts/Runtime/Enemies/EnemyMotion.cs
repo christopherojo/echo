@@ -85,6 +85,7 @@ namespace Echo.Enemies
     {
         public const string Idle = "Idle";
         public const string Move = "Move";
+        public const string Appear = "Appear";
         public const string Stagger = "Stagger";
         public const string StaggerHeavy = "Stagger_Heavy";
         public const string Parried = "Parried";

@@ -1,0 +1,38 @@
+{
+  "LK_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "LK_echo": {
+    "kind": "glow",
+    "color": "#a86bff",
+    "strength": 2.4,
+    "alpha": 1.0
+  },
+  "LK_warm": {
+    "kind": "glow",
+    "color": "#ffc56a",
+    "strength": 2.2,
+    "alpha": 1.0
+  },
+  "LK_shred": {
+    "kind": "glow",
+    "color": "#9a5cf2",
+    "strength": 1.7,
+    "alpha": 0.62
+  },
+  "LK_flame": {
+    "kind": "glow",
+    "color": "#fff3cf",
+    "strength": 2.8,
+    "alpha": 1.0
+  },
+  "LK_ghost": {
+    "kind": "glow",
+    "color": "#eadcff",
+    "strength": 2.8,
+    "alpha": 1.0
+  }
+}

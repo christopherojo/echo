@@ -33,7 +33,13 @@ namespace Echo.Menus
         /// <summary>Fenlight, the lantern town in its lagoon, up to the Lantern Heron's court; Ashforge's arch leads there.</summary>
         public const string Fenlight = "Fenlight";
 
-        /// <summary>Greenwood (D60, D61), from the ridge to the Root Hall. Only the level selector leads there so far.</summary>
+        /// <summary>Greenwood (D60, D61), from the ridge to the Root Hall. Leads into the Lost Valley.</summary>
         public const string Greenwood = "Greenwood";
+
+        /// <summary>The Lost Valley: three unfinished homes, the restored aqueduct, and the Two Hounds; leads into the Old Capital.</summary>
+        public const string LostValley = "LostValley";
+
+        /// <summary>The Old Capital: the sunken city in the lake, the crown's isle, and the final fight against the Lantern Keeper.</summary>
+        public const string OldCapital = "OldCapital";
     }
 }

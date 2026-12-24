@@ -71,11 +71,13 @@ namespace Echo.World
             }
         }
 
-        bool IsFirm(Vector3 at)
+        bool IsFirm(Vector3 at) => IsFirm(at, _config.FirmReach);
+
+        public static bool IsFirm(Vector3 at, float reach)
         {
             for (int i = 0; i < 4; i++)
             {
-                Vector3 aside = Quaternion.Euler(0f, i * 90f + 45f, 0f) * Vector3.forward * _config.FirmReach;
+                Vector3 aside = Quaternion.Euler(0f, i * 90f + 45f, 0f) * Vector3.forward * reach;
                 if (!Physics.Raycast(at + aside + Vector3.up * 0.6f, Vector3.down, 1.1f, Physics.AllLayers, QueryTriggerInteraction.Ignore))
                 {
                     return false;

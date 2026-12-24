@@ -80,6 +80,9 @@ namespace Echo.Enemies
         [Tooltip("The salt pans' tide runs over it and does nothing.")]
         public bool TideProof;
 
+        [Tooltip("Seconds its own appear take lasts when called in (0: default scale-in).")]
+        [Min(0f)] public float AppearTime = 0f;
+
         [Header("Landing a hit")]
         [Tooltip("It freezes this long when a swing of its own connects (s), so the blow lands with weight.")]
         [Min(0f)] public float HitLandedStop = 0.05f;

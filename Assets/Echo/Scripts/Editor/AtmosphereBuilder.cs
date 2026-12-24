@@ -61,6 +61,20 @@ namespace Echo.Editor
                 new Color(0.56f, 0.54f, 0.86f), new Color(0.5f, 0.42f, 0.66f), new Color(0.36f, 0.3f, 0.52f), new Color(0.1f, 0.05f, 0.28f), 0.2f);
         }
 
+        /// <summary>The Lost Valley (docs/gameplay/menus/26-valley.png): a violet morning that never got any further, with low rose light across it.</summary>
+        public static void ApplyValley()
+        {
+            Apply("ValleyLook", new Color(0.77f, 0.7f, 0.92f), new Color(1f, 0.84f, 0.68f), 1.5f, Quaternion.Euler(38f, 50f, 0f),
+                new Color(0.6f, 0.54f, 0.86f), new Color(0.52f, 0.44f, 0.68f), new Color(0.4f, 0.34f, 0.54f), new Color(0.16f, 0.06f, 0.3f), 0.18f);
+        }
+
+        /// <summary>The Old Capital (docs/splashart/20-old-capital.png): a deep twilight abyss of indigo and lavender over still mirror water, lit by a low pale gold sun.</summary>
+        public static void ApplyOldCapital()
+        {
+            Apply("OldCapitalLook", new Color(0.52f, 0.44f, 0.74f), new Color(1f, 0.92f, 0.80f), 1.48f, Quaternion.Euler(40f, 42f, 0f),
+                new Color(0.56f, 0.48f, 0.82f), new Color(0.44f, 0.36f, 0.64f), new Color(0.28f, 0.22f, 0.44f), new Color(0.12f, 0.05f, 0.26f), 0.24f);
+        }
+
         /// <summary>The grade inside a cave, over the stage's own while <paramref name="host"/> is switched on.</summary>
         public static void Cave(GameObject host)
         {

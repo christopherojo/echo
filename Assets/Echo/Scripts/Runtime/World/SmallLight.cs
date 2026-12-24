@@ -26,6 +26,12 @@ namespace Echo.World
             _reach = Mathf.Max(0f, reach);
         }
 
+        /// <summary>Updates this light's HDR tint color at runtime.</summary>
+        public void SetColor(Color color)
+        {
+            _color = color;
+        }
+
         /// <summary>0 out, 1 as bright as it gets.</summary>
         public float Glow { get; set; } = 1f;
 

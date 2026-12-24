@@ -1,0 +1,14 @@
+{
+  "PB_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "PB_echo": {
+    "kind": "glow",
+    "color": "#e3c4ff",
+    "strength": 1.7,
+    "alpha": 1.0
+  }
+}

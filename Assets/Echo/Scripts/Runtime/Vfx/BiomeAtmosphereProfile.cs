@@ -112,6 +112,8 @@ namespace Echo.Vfx
             "Ashforge",
             "Fenlight",
             "Greenwood",
+            "LostValley",
+            "OldCapital",
             "TideLock",
         };
 
@@ -465,6 +467,80 @@ namespace Echo.Vfx
                         gravityModifier: 0.0f,
                         noiseStrength: 0.36f, noiseFrequency: 0.36f,
                         spinSpeed: 1.5f, alphaPeak: 0.78f, twinkle: false));
+            }
+
+            if (EqualsIgnoreCase(key, "LostValley"))
+            {
+                return new BiomeAtmosphereProfile(
+                    "LostValley",
+                    AtmosphereKind.BlossomAndMemory,
+                    new AtmosphereLayerSpec(
+                        "Valley Pear Petals",
+                        AtmosphereParticleShape.Petal,
+                        new Color(1.00f, 0.80f, 0.90f, 1f),
+                        new Color(0.96f, 0.92f, 1.00f, 1f),
+                        sizeMin: 0.13f, sizeMax: 0.24f,
+                        lifetimeMin: 5.0f, lifetimeMax: 8.0f,
+                        rateOverTime: 5.0f, maxParticles: 34,
+                        velocityMin: new Vector3(0.45f, -0.72f, 0.08f),
+                        velocityMax: new Vector3(1.15f, -0.32f, 0.55f),
+                        spawnBoxSize: new Vector3(24f, 6f, 20f),
+                        spawnOffset: new Vector3(-2.5f, 5.2f, -1f),
+                        gravityModifier: 0.0f,
+                        noiseStrength: 0.44f, noiseFrequency: 0.34f,
+                        spinSpeed: 1.35f, alphaPeak: 0.84f, twinkle: false),
+                    new AtmosphereLayerSpec(
+                        "Unfinished Morning Motes",
+                        AtmosphereParticleShape.SoftDot,
+                        new Color(0.76f, 0.62f, 1.00f, 1f),
+                        new Color(1.00f, 0.86f, 0.62f, 1f),
+                        sizeMin: 0.10f, sizeMax: 0.19f,
+                        lifetimeMin: 4.2f, lifetimeMax: 6.6f,
+                        rateOverTime: 3.2f, maxParticles: 18,
+                        velocityMin: new Vector3(-0.22f, 0.18f, -0.22f),
+                        velocityMax: new Vector3(0.28f, 0.54f, 0.28f),
+                        spawnBoxSize: new Vector3(24f, 4.5f, 20f),
+                        spawnOffset: new Vector3(0f, 1.8f, 0f),
+                        gravityModifier: 0.0f,
+                        noiseStrength: 0.32f, noiseFrequency: 0.52f,
+                        spinSpeed: 0f, alphaPeak: 0.62f, twinkle: true));
+            }
+
+            if (EqualsIgnoreCase(key, "OldCapital"))
+            {
+                return new BiomeAtmosphereProfile(
+                    "OldCapital",
+                    AtmosphereKind.FireflyMotes,
+                    new AtmosphereLayerSpec(
+                        "Lantern Gold Embers",
+                        AtmosphereParticleShape.SoftDot,
+                        new Color(1.00f, 0.82f, 0.40f, 1f),
+                        new Color(1.00f, 0.94f, 0.72f, 1f),
+                        sizeMin: 0.11f, sizeMax: 0.22f,
+                        lifetimeMin: 4.2f, lifetimeMax: 7.0f,
+                        rateOverTime: 5.2f, maxParticles: 32,
+                        velocityMin: new Vector3(-0.30f, 0.18f, -0.30f),
+                        velocityMax: new Vector3(0.35f, 0.68f, 0.35f),
+                        spawnBoxSize: new Vector3(26f, 4.4f, 22f),
+                        spawnOffset: new Vector3(0f, 1.4f, 0f),
+                        gravityModifier: 0.0f,
+                        noiseStrength: 0.46f, noiseFrequency: 0.58f,
+                        spinSpeed: 0f, alphaPeak: 0.90f, twinkle: true),
+                    new AtmosphereLayerSpec(
+                        "Abyssal Violet Echoes",
+                        AtmosphereParticleShape.Diamond,
+                        new Color(0.62f, 0.44f, 0.98f, 1f),
+                        new Color(0.88f, 0.74f, 1.00f, 1f),
+                        sizeMin: 0.10f, sizeMax: 0.20f,
+                        lifetimeMin: 4.6f, lifetimeMax: 7.2f,
+                        rateOverTime: 3.4f, maxParticles: 22,
+                        velocityMin: new Vector3(-0.24f, 0.06f, -0.24f),
+                        velocityMax: new Vector3(0.24f, 0.42f, 0.24f),
+                        spawnBoxSize: new Vector3(26f, 5.0f, 22f),
+                        spawnOffset: new Vector3(0f, 2.0f, 0f),
+                        gravityModifier: 0.0f,
+                        noiseStrength: 0.34f, noiseFrequency: 0.44f,
+                        spinSpeed: 0.85f, alphaPeak: 0.66f, twinkle: true));
             }
 
             return new BiomeAtmosphereProfile(
