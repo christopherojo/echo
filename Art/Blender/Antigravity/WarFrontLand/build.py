@@ -35,7 +35,7 @@ from scenekit import (
     flower, leaf, tuft, frame, export, digest, SUN, FOAM,
 )
 from terrain_helpers import (
-    clamp, embedded_flagstones, stepping_stone, boulder_cluster,
+    clamp, smooth_s, embedded_flagstones, stepping_stone, boulder_cluster,
     ruined_wall_run, grass_sheaf,
 )
 import land
@@ -43,12 +43,20 @@ import land
 random.seed(1721)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
+class Soft(Module):
+    """Smooth-shaded rolling coastal meadow where gentle, crisp flat rock on steep chalk cliffs."""
+    def build(self):
+        o = super().build()
+        for p in o.data.polygons:
+            p.use_smooth = p.normal.z > 0.62
+        return o
+
 ground_mat = material("WF_ground", "ffffff")
 painted_mat = material("WF_painted", "ffffff")
 leafy_mat = material("WF_leafy", "ffffff")
 sea_mat = material("WF_sea", "1f8c93")
 
-ground = Module("WF_SculptedGround", ground_mat)
+ground = Soft("WF_SculptedGround", ground_mat)
 props = Module("WF_SculptedProps", painted_mat)
 plants = Module("WF_SculptedPlants", leafy_mat)
 sea = Module("WF_SculptedWater", sea_mat)
@@ -86,20 +94,28 @@ SEA_STACKS = (
 
 
 def lay_ground():
-    """Continuous terrain mesh from X -26..66, Z 215..374 (skipping deep seabed beyond chalk cliffs)."""
-    xs = spread((-26, -6, 1.6), (-6, 36, 0.82), (36, 54, 1.5), (54, 70, 2.8))
-    zs = spread((215, 296, 0.92), (296, 342, 1.15), (342, 374, 1.6))
+    """Continuous terrain mesh from X -26..70, Z 215..374 with smooth per-vertex normals and seamless slope blending."""
+    xs = spread((-26, -6, 1.5), (-6, 32, 0.56), (32, 54, 1.4), (54, 70, 2.8))
+    zs = spread((215, 272, 0.62), (272, 300, 0.85), (300, 342, 1.15), (342, 374, 1.6))
     x, z = np.meshgrid(xs, zs)
 
     on_f = L(L.inside, x, z)
     step_min = np.minimum(np.gradient(xs)[None, :], np.gradient(zs)[:, None])
     rng = np.random.default_rng(1722)
-    loose = np.where(on_f < -0.6, 0.28, 0.0) * step_min
+    # Keep roadside slope grid clean and unskewed so meadow transitions smoothly without sliver triangles.
+    loose = np.where(on_f < -2.0, 0.16, 0.0) * step_min
     x = np.clip(x + rng.uniform(-1.0, 1.0, x.shape) * loose, xs[0], xs[-1])
     z = np.clip(z + rng.uniform(-1.0, 1.0, z.shape) * loose, zs[0], zs[-1])
 
     y = L(L.ground, x, z)
-    on = L(L.inside, x, z)
+    # Smooth analytic per-vertex normals from the continuous heightfield (eliminates per-triangle brown cuts!).
+    eps = 0.55
+    dhdx = (L(L.ground, x + eps, z) - L(L.ground, x - eps, z)) / (2.0 * eps)
+    dhdz = (L(L.ground, x, z + eps) - L(L.ground, x, z - eps)) / (2.0 * eps)
+    nlen = np.sqrt(dhdx * dhdx + 1.0 + dhdz * dhdz)
+    vnx, vny, vnz = -dhdx / nlen, 1.0 / nlen, -dhdz / nlen
+    v_sun = np.maximum(0.0, vnx * SUN.x + vny * SUN.y + vnz * SUN.z)
+
     worn = L(L.worn, x, z)
     broad = rough(x, z, 10.5, 201, 2)
     patch = rough(x, z, 3.4, 203, 2)
@@ -109,51 +125,57 @@ def lay_ground():
     pts = [V((float(x[k, i]), float(y[k, i]), float(z[k, i]))) for k in range(m) for i in range(n)]
     faces, colors = [], []
 
-    def paint_corner(k, i, up, tone):
-        px, py, pz = float(x[k, i]), float(y[k, i]), float(z[k, i])
-        b, p, f = float(broad[k, i]), float(patch[k, i]), float(fine[k, i])
-        w = float(worn[k, i])
-        is_sea_cliff = px < (float(land.coast_x(pz)) + 4.8)
-        # Chalk/ochre limestone ONLY on the western sea cliffs! Inland battlefield berms stay earthy/mossy!
-        if up < 0.78 and is_sea_cliff:
-            layer = py / 1.15 + b * 1.6 + f * 0.25
-            idx = int(math.floor(layer)) % len(CHALK)
-            c = CHALK[idx].lerp(CHALK[(idx + 1) % len(CHALK)], clamp(0.5 + f * 0.45))
-            c = c.lerp(OCHRE, clamp(p * 0.85 + 0.12, 0.0, 0.56))
-            c = c.lerp(WET_ROCK, clamp((-10.8 - py) / 3.4, 0.0, 0.88))
-            return c * tone
+    # Precompute smooth per-vertex colours so adjacent triangles share identical blended values at every shared vertex.
+    v_cols = []
+    for k in range(m):
+        for i in range(n):
+            px, py, pz = float(x[k, i]), float(y[k, i]), float(z[k, i])
+            b, p, f = float(broad[k, i]), float(patch[k, i]), float(fine[k, i])
+            w = float(worn[k, i])
+            v_up = float(vny[k, i])
+            tone = 0.85 + 0.15 * float(v_sun[k, i])
+            is_sea_cliff = px < (float(land.coast_x(pz)) + 4.8)
 
-        # Base sunlit coastal olive grass blending into golden straw on Silent Road hillside!
-        grass = GRASS_BASE.lerp(GRASS_LIT, clamp(0.5 + p * 0.85 + b * 0.5))
-        grass = grass.lerp(GRASS_DARK, clamp(-b * 0.9 - f * 0.35))
-        straw_mix = clamp((pz - 258.0) / 16.0) * clamp((px - 12.5) / 8.0) * 0.58 + clamp((py - 4.0) / 10.0) * 0.35
-        grass = grass.lerp(STRAW_TINTS[1], clamp(straw_mix, 0.0, 0.65))
+            if v_up < 0.78 and is_sea_cliff:
+                layer = py / 1.15 + b * 1.6 + f * 0.25
+                idx = int(math.floor(layer)) % len(CHALK)
+                c = CHALK[idx].lerp(CHALK[(idx + 1) % len(CHALK)], clamp(0.5 + f * 0.45))
+                c = c.lerp(OCHRE, clamp(p * 0.85 + 0.12, 0.0, 0.56))
+                c = c.lerp(WET_ROCK, clamp((-10.8 - py) / 3.4, 0.0, 0.88))
+                v_cols.append(c * tone)
+                continue
 
-        # Inland steep slopes (berms/craters/bluffs) blend dark churned earth + olive moss rock!
-        if up < 0.82:
-            slope_earth = MUD_SCORCH.lerp(MUD_BASE, clamp(0.45 + p * 0.5)).lerp(WALL_STONE[3], clamp((0.68 - up) * 1.8))
-            grass = grass.lerp(slope_earth, clamp((0.84 - up) * 3.8, 0.0, 0.92))
+            # Base sunlit coastal olive grass blending into golden straw on Silent Road hillside.
+            grass = GRASS_BASE.lerp(GRASS_LIT, clamp(0.5 + p * 0.85 + b * 0.5))
+            grass = grass.lerp(GRASS_DARK, clamp(-b * 0.9 - f * 0.35))
+            straw_mix = clamp((pz - 258.0) / 16.0) * clamp((px - 12.5) / 8.0) * 0.58 + clamp((py - 4.0) / 10.0) * 0.35
+            grass = grass.lerp(STRAW_TINTS[1], clamp(straw_mix, 0.0, 0.65))
 
-        # Churned mud road & trampled charge lanes.
-        mud = MUD_BASE.lerp(MUD_WORN, clamp(0.4 + f * 0.45 + p * 0.4)).lerp(MUD_SCORCH, clamp(-b * 1.15 - 0.1))
-        c = grass.lerp(mud, clamp(w, 0.0, 1.0))
+            # Smooth continuous slope-to-earth transition only on genuinely steep inland bluffs (zero flat-triangle cuts!).
+            steep_mix = smooth_s(0.75, 0.44, v_up)
+            if steep_mix > 0.001:
+                slope_earth = GRASS_DARK.lerp(MUD_BASE, 0.55).lerp(WALL_STONE[3], clamp((0.64 - v_up) * 1.6))
+                grass = grass.lerp(slope_earth, steep_mix * 0.82)
 
-        # Scorched dark earth inside blast craters!
-        for cx, cz, rad, _ in land.CRATERS:
-            cr = math.hypot(px - cx, pz - cz)
-            if cr < rad * 1.18:
-                c = c.lerp(MUD_SCORCH, clamp(1.0 - cr / (rad * 1.18)) * 0.85)
+            # Churned mud road & trampled charge lanes.
+            mud = MUD_BASE.lerp(MUD_WORN, clamp(0.4 + f * 0.45 + p * 0.4)).lerp(MUD_SCORCH, clamp(-b * 1.15 - 0.1))
+            c = grass.lerp(mud, clamp(w, 0.0, 1.0))
 
-        if py < -11.0:
-            c = c.lerp(WET_ROCK, clamp((-11.0 - py) / 3.0, 0.0, 0.9))
-        return c * tone
+            # Scorched dark earth inside blast craters.
+            for cx, cz, rad, _ in land.CRATERS:
+                cr = math.hypot(px - cx, pz - cz)
+                if cr < rad * 1.18:
+                    c = c.lerp(MUD_SCORCH, clamp(1.0 - cr / (rad * 1.18)) * 0.78)
+
+            if py < -11.0:
+                c = c.lerp(WET_ROCK, clamp((-11.0 - py) / 3.0, 0.0, 0.9))
+            v_cols.append(c * tone)
 
     for k in range(m - 1):
         for i in range(n - 1):
             ring = [(k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1)]
             if max(y[q] for q in ring) < land.SEA_LEVEL - 0.8:
                 continue
-            # Skip deep WF_Terrace interior AND Market street/water interior (covered cleanly by WF_Terrace, SM_Street & SM_Water).
             mx = 0.25 * sum(float(x[q]) for q in ring)
             mz = 0.25 * sum(float(z[q]) for q in ring)
             if 2.6 < mx < 17.4 and 290.5 < mz < 307.2:
@@ -169,14 +191,10 @@ def lay_ground():
                 nrm = (b_pt - a).cross(c_pt - a)
                 if nrm.length < 1e-6:
                     continue
-                nrm.normalize()
                 if nrm.y < 0.0:
-                    nrm = -nrm
                     ids = ids[::-1]
-                    q = q[::-1]
-                tone = 0.84 + 0.16 * max(0.0, nrm.dot(SUN)) + random.uniform(-0.024, 0.024)
                 faces.append(ids)
-                colors.append([paint_corner(p[0], p[1], nrm.y, tone) for p in q])
+                colors.append([v_cols[idx] for idx in ids])
     ground.add(pts, faces, colors)
 
 
@@ -201,13 +219,58 @@ def lay_battle_stones_and_props():
         tint = (MUD_WORN if random.random() < 0.52 else MUD_BASE.lerp(MUD_SCORCH, 0.36)) * random.uniform(0.90, 1.04)
         ground.add(ring, [list(range(cnt))[::-1]], [tint])
 
-    # Shattered weathered flagstone battle lane along WarFront road in -> gate!
+    # Cohesive weathered flagstone roadbed along WarFront lane (no isolated orphan slabs in empty mud!).
+    def road_flag_keep(x, z):
+        if abs(z - 238.0) < 2.25 or abs(z - 250.0) < 2.25:
+            return False
+        # Stronger stone continuity down the road spine, fraying organically along the worn edges & charge approaches.
+        edge_bias = 0.34 - 0.26 * clamp((abs(x - 13.0) - 1.35) / 1.45)
+        charge_wear = min(1.0, min(abs(z - 238.0), abs(z - 250.0)) / 4.2)
+        nval = noise.noise(V((x * 0.24, 3.3, z * 0.22)))
+        return (nval + edge_bias * (0.45 + 0.55 * charge_wear)) > -0.02
+
     embedded_flagstones(
-        props, [(10.2, 217.5), (15.8, 217.5), (15.8, 257.2), (10.2, 257.2)],
+        props, [(10.1, 214.2), (15.9, 214.2), (15.9, 257.2), (10.1, 257.2)],
         FLAG_WAR, h_at,
-        keep_fn=lambda x, z: noise.noise(V((x * 0.34, 3.3, z * 0.34))) > -0.10 and abs(z - 238.0) > 2.2 and abs(z - 250.0) > 2.2,
-        size=(0.65, 2.1), askew=12, lift=0.015, moss_fn=lambda x, z: 0.22 + 0.28 * clamp((abs(x - 13.0) - 1.8) / 1.5),
+        keep_fn=road_flag_keep,
+        size=(0.62, 1.95), askew=10, lift=0.015, moss_fn=lambda x, z: 0.24 + 0.32 * clamp((abs(x - 13.0) - 1.7) / 1.4),
     )
+
+    # Organic weathered curb / road-edge border stones framing both flanks of the cobblestone road!
+    for side in (-1, 1):
+        z_cur = 214.6
+        while z_cur < 256.8:
+            # Pause cleanly where the two remembered armies trample across the road.
+            if abs(z_cur - 238.0) < 2.7 or abs(z_cur - 250.0) < 2.7:
+                z_cur += 0.95
+                continue
+            gap_n = noise.noise(V((side * 3.7, 9.2, z_cur * 0.21)))
+            if gap_n < -0.22:
+                z_cur += random.uniform(0.75, 1.35)
+                continue
+            long_s = random.uniform(0.68, 1.18)
+            wide_s = random.uniform(0.36, 0.52)
+            cx = 13.0 + side * (3.18 + random.uniform(-0.14, 0.16) + 0.14 * sin(z_cur * 0.38))
+            cz = z_cur + long_s * 0.5
+            cy = h_at(cx, cz)
+            stone(
+                props,
+                (cx, cy - 0.04, cz),
+                (wide_s, 0.22, long_s * 0.94),
+                yaw=random.uniform(-6.0, 6.0),
+                rough=0.055,
+                chips=random.choice((1, 2)),
+                tint=random.choice(FLAG_WAR).lerp(WALL_STONE[0], 0.4) * random.uniform(0.88, 1.03),
+                moss=random.uniform(0.28, 0.52),
+                bevel=0.032,
+                ao=0.18,
+            )
+            # Tuck 1-2 sunken cobble pebbles beside the curb stone to ground the mud-to-grass edge.
+            if random.random() < 0.65:
+                px = cx - side * random.uniform(0.28, 0.55)
+                pz = cz + random.uniform(-0.35, 0.35)
+                stepping_stone(props, px, pz, random.uniform(0.14, 0.26), h_at, FLAG_WAR, moss=0.35)
+            z_cur += long_s + random.uniform(0.06, 0.24)
     # Sparse coastal stepping stones along Silent Road bend (Z 260..289).
     for _ in range(46):
         sz = random.uniform(260.5, 289.2)
@@ -343,12 +406,25 @@ def lay_coastal_plants():
         else:
             tuft(plants, (px, py - 0.02, pz), random.uniform(0.24, 0.48), random.randint(6, 9), tints=(GRASS_DARK, GRASS_LIT))
 
-    # Battlefield edge grass fraying softly onto road borders (outside central charge path).
-    for _ in range(380):
-        px, pz = random.uniform(2.0, 24.0), random.uniform(220.0, 289.5)
+    # Battlefield edge grass fraying softly onto road borders & hugging the weathered road-edge curb stones!
+    for _ in range(520):
+        px, pz = random.uniform(2.0, 24.0), random.uniform(217.0, 289.5)
         d = in_at(px, pz)
         if 0.05 < d < 0.85:
             tuft(plants, (px, h_at(px, pz) - 0.015, pz), random.uniform(0.12, 0.24), random.randint(4, 7), tints=(GRASS_DARK, GRASS_LIT))
+
+    # Intentional grass tufts & daisies grounding both cobblestone road margins (X ≈ 9.2..10.4 and 15.6..16.8).
+    for side in (-1, 1):
+        for _ in range(180):
+            pz = random.uniform(217.2, 256.8)
+            if abs(pz - 238.0) < 2.2 or abs(pz - 250.0) < 2.2:
+                continue
+            px = 13.0 + side * random.uniform(2.85, 4.15)
+            py = h_at(px, pz)
+            tuft(plants, (px, py - 0.015, pz), random.uniform(0.16, 0.34), random.randint(5, 9), tints=(GRASS_DARK, GRASS_LIT))
+            if random.random() < 0.14:
+                flower(plants, (px + random.uniform(-0.15, 0.15), py + 0.09, pz + random.uniform(-0.15, 0.15)),
+                       random.uniform(0.06, 0.095), up=V((0, 1, 0)), tint=WHITE_DAISY, cup=0.14, both=True)
 
     # White coastal daisies clustered in sunny grass patches.
     for _ in range(85):

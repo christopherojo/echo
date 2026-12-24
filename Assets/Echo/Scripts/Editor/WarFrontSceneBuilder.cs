@@ -132,8 +132,8 @@ namespace Echo.Editor
             GameObject[] roots = scene.GetRootGameObjects();
             Transform[] rootTransforms = System.Array.ConvertAll(roots, go => go.transform);
             int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
-            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
             int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
             HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
             int batched = 0;
             foreach (Transform root in rootTransforms)
