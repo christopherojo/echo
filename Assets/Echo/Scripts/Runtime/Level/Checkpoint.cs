@@ -2,6 +2,7 @@ using Echo.Audio;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
+using Echo.Vfx;
 using UnityEngine;
 
 namespace Echo.Level
@@ -49,7 +50,7 @@ namespace Echo.Level
         void Update()
         {
             UpdatePulse(Time.deltaTime);
-            if (IsReached && !_again || _joinManager == null)
+            if (_joinManager == null)
             {
                 return;
             }
@@ -57,7 +58,14 @@ namespace Echo.Level
             bool here = AnyoneHere();
             if (here && !_wasHere)
             {
-                Reach();
+                if (!IsReached || _again)
+                {
+                    Reach();
+                }
+                else
+                {
+                    TryRestAndRefillAtLitShrine();
+                }
             }
 
             _wasHere = here;
@@ -99,14 +107,8 @@ namespace Echo.Level
 
                 TriggerLightPulse();
 
-                bool refilledAny = false;
-                foreach (PlayerController player in _joinManager.Players)
-                {
-                    if (player != null && !player.IsDead && player.TryRefillFlaskAtCheckpoint())
-                    {
-                        refilledAny = true;
-                    }
-                }
+                bool refilledAny = RefillPartyFlasks();
+                CheckpointRefugeVfx.SpawnRefuge(transform.position, flaskRefilled: refilledAny);
 
                 if (refilledAny)
                 {
@@ -120,6 +122,33 @@ namespace Echo.Level
             }
 
             SetColor(ActiveColor);
+        }
+
+        void TryRestAndRefillAtLitShrine()
+        {
+            if (!RefillPartyFlasks())
+            {
+                return;
+            }
+
+            TriggerLightPulse();
+            CheckpointRefugeVfx.SpawnRefuge(transform.position, flaskRefilled: true);
+            SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
+            FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Flasks Refilled", ActiveColor);
+        }
+
+        bool RefillPartyFlasks()
+        {
+            bool refilledAny = false;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != null && !player.IsDead && player.TryRefillFlaskAtCheckpoint())
+                {
+                    refilledAny = true;
+                }
+            }
+
+            return refilledAny;
         }
 
         void TriggerLightPulse()

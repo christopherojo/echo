@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.Combat;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -12,6 +13,22 @@ namespace Echo.Vfx
         HeavyHit,
         Finisher,
         Parry,
+        GuardBreak,
+    }
+
+    /// <summary>Pure-C# sample of an expanding radial guard-break shockwave ring at normalized progress [0..1].</summary>
+    public readonly struct GuardBreakRingSample
+    {
+        public readonly float Radius;
+        public readonly float Width;
+        public readonly float Alpha;
+
+        public GuardBreakRingSample(float radius, float width, float alpha)
+        {
+            Radius = radius;
+            Width = width;
+            Alpha = alpha;
+        }
     }
 
     /// <summary>Pure-C# styling specification for a blade-slash cross-flash flare and spark fan.</summary>
@@ -45,9 +62,14 @@ namespace Echo.Vfx
     {
         public const float DefaultFlareDuration = 0.09f;
         public const int AfterimageCount = 3;
+        public const float GuardBreakShockwaveDuration = 0.36f;
+        public const float GuardBreakStartRadius = 0.45f;
+        public const float GuardBreakEndRadius = 3.25f;
 
         const int FlarePoolSize = 8;
         const int DashPoolSize = 4;
+        const int GuardBreakPoolSize = 4;
+        const int GuardBreakRingSegments = 48;
         const int AfterimagePoolSize = DashPoolSize * AfterimageCount;
         const int RibbonMaxPoints = 8;
         const float DashRibbonDuration = 0.24f;
@@ -57,8 +79,22 @@ namespace Echo.Vfx
         static readonly int ColorPropertyId = Shader.PropertyToID("_Color");
         static readonly Color P1DashGold = new Color(1.00f, 0.78f, 0.28f, 1f);
         static readonly Color P2DashCyan = new Color(0.24f, 0.92f, 0.96f, 1f);
+        static readonly Color GuardBreakCore = new Color(1.00f, 0.99f, 0.88f, 1f);
+        static readonly Color GuardBreakGold = new Color(1.00f, 0.78f, 0.24f, 1f);
+        static readonly Color GuardBreakAmber = new Color(1.00f, 0.56f, 0.14f, 1f);
 
         static CombatImpactVfx _current;
+
+        sealed class GuardBreakSlot
+        {
+            public LineRenderer OuterRing;
+            public LineRenderer InnerRing;
+            public Vector3 Center;
+            public Quaternion AirTilt;
+            public float Elapsed;
+            public float Duration;
+            public bool Active;
+        }
 
         sealed class FlareSlot
         {
@@ -101,11 +137,15 @@ namespace Echo.Vfx
         readonly Gradient _ribbonGradient = new Gradient();
         readonly GradientColorKey[] _ribbonColorKeys = new GradientColorKey[2];
         readonly GradientAlphaKey[] _ribbonAlphaKeys = new GradientAlphaKey[3];
+        readonly Gradient _guardBreakGradient = new Gradient();
+        readonly GradientColorKey[] _guardBreakColorKeys = new GradientColorKey[2];
+        readonly GradientAlphaKey[] _guardBreakAlphaKeys = new GradientAlphaKey[2];
 
         GameObject _poolRoot;
         FlareSlot[] _flares;
         AfterimageSlot[] _afterimages;
         DashSlot[] _dashes;
+        GuardBreakSlot[] _guardBreaks;
         ParticleSystem _sparkParticles;
         ParticleSystem.EmitParams _sparkParams;
 
@@ -123,6 +163,31 @@ namespace Echo.Vfx
         int _nextFlare;
         int _nextAfterimage;
         int _nextDash;
+        int _nextGuardBreak;
+
+        public int GuardBreakTriggerCount { get; private set; }
+
+        public int ActiveGuardBreakCount
+        {
+            get
+            {
+                if (_guardBreaks == null)
+                {
+                    return 0;
+                }
+
+                int active = 0;
+                for (int i = 0; i < _guardBreaks.Length; i++)
+                {
+                    if (_guardBreaks[i] != null && _guardBreaks[i].Active)
+                    {
+                        active++;
+                    }
+                }
+
+                return active;
+            }
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -168,6 +233,14 @@ namespace Echo.Vfx
         {
             switch (kind)
             {
+                case ImpactKind.GuardBreak:
+                    return new ImpactStyle(
+                        GuardBreakCore,
+                        GuardBreakGold,
+                        flareScale: 2.05f,
+                        flareDuration: 0.14f,
+                        sparkCount: 22,
+                        sparkSpeed: 12.8f);
                 case ImpactKind.Parry:
                     return new ImpactStyle(
                         new Color(0.92f, 1.00f, 1.00f, 1f),
@@ -231,6 +304,17 @@ namespace Echo.Vfx
             vfx?.TriggerImpact(position, direction, StyleFor(ClassifyHit(hit)));
         }
 
+        /// <summary>Samples the radial guard-break shockwave ring geometry and fade at normalized progress [0..1].</summary>
+        public static GuardBreakRingSample SampleGuardBreakRing(float normalizedProgress)
+        {
+            float t = float.IsNaN(normalizedProgress) ? 0f : Mathf.Clamp01(normalizedProgress);
+            float eased = 1f - (1f - t) * (1f - t) * (1f - t);
+            float radius = Mathf.Lerp(GuardBreakStartRadius, GuardBreakEndRadius, eased);
+            float width = Mathf.Lerp(0.28f, 0.025f, t);
+            float alpha = (1f - t) * (1f - t * 0.45f) * 0.96f;
+            return new GuardBreakRingSample(radius, width, alpha);
+        }
+
         /// <summary>Spawns a brilliant cyan-white parry cross-flash flare and radial spark burst.</summary>
         public static void SpawnParry(Vector3 position, Vector3 direction)
         {
@@ -241,6 +325,21 @@ namespace Echo.Vfx
 
             CombatImpactVfx vfx = EnsureCurrent();
             vfx?.TriggerImpact(position, direction, StyleFor(ImpactKind.Parry));
+        }
+
+        /// <summary>
+        /// Spawns a crisp gold-white radial guard-break / poise-shatter shockwave ring, directional shard fan,
+        /// crossed flash flare, and optional resonant metallic audio cue.
+        /// </summary>
+        public static void SpawnGuardBreak(Vector3 position, Vector3 direction, bool playAudio = true)
+        {
+            if (!Application.isPlaying)
+            {
+                return;
+            }
+
+            CombatImpactVfx vfx = EnsureCurrent();
+            vfx?.TriggerGuardBreak(position, direction, playAudio);
         }
 
         /// <summary>Starts a translucent echo dash-ribbon and 3 fading afterimage diamonds for a dodge roll.</summary>
@@ -415,6 +514,70 @@ namespace Echo.Vfx
                 line.enabled = false;
                 _dashes[i] = new DashSlot { Ribbon = line };
             }
+
+            // Guard-break radial shockwave ring pool (outer ground/waist ring + inner angled air ring)
+            _guardBreaks = new GuardBreakSlot[GuardBreakPoolSize];
+            for (int i = 0; i < GuardBreakPoolSize; i++)
+            {
+                LineRenderer outer = CreateRingRenderer($"Guard Break Outer {i + 1}", poolRoot, _ribbonMaterial);
+                LineRenderer inner = CreateRingRenderer($"Guard Break Inner {i + 1}", poolRoot, _ribbonMaterial);
+                _guardBreaks[i] = new GuardBreakSlot
+                {
+                    OuterRing = outer,
+                    InnerRing = inner,
+                };
+            }
+        }
+
+        static LineRenderer CreateRingRenderer(string name, Transform parent, Material material)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            var line = go.AddComponent<LineRenderer>();
+            line.useWorldSpace = true;
+            line.loop = true;
+            line.positionCount = GuardBreakRingSegments;
+            line.sharedMaterial = material;
+            line.shadowCastingMode = ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.alignment = LineAlignment.View;
+            line.numCornerVertices = 2;
+            line.enabled = false;
+            return line;
+        }
+
+        /// <summary>Triggers a pooled guard-break shockwave burst directly on this instance (EditMode & PlayMode safe).</summary>
+        public void TriggerGuardBreak(Vector3 position, Vector3 direction, bool playAudio = false)
+        {
+            if (_flares == null || _guardBreaks == null)
+            {
+                _propertyBlock ??= new MaterialPropertyBlock();
+                BuildAssetsAndPools();
+            }
+
+            GuardBreakTriggerCount++;
+            ImpactStyle style = StyleFor(ImpactKind.GuardBreak);
+            TriggerImpact(position, direction, style);
+
+            GuardBreakSlot slot = _guardBreaks[_nextGuardBreak % _guardBreaks.Length];
+            _nextGuardBreak++;
+            slot.Center = position;
+            Vector3 flatDir = new Vector3(direction.x, 0f, direction.z);
+            Quaternion yaw = flatDir.sqrMagnitude > 1e-4f
+                ? Quaternion.LookRotation(flatDir.normalized, Vector3.up)
+                : Quaternion.identity;
+            slot.AirTilt = yaw * Quaternion.Euler(28f, 0f, 18f);
+            slot.Elapsed = 0f;
+            slot.Duration = GuardBreakShockwaveDuration;
+            slot.Active = true;
+            slot.OuterRing.enabled = true;
+            slot.InnerRing.enabled = true;
+            ApplyGuardBreakVisual(slot, 0f);
+
+            if (playAudio && Application.isPlaying)
+            {
+                SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.92f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: position);
+            }
         }
 
         void TriggerImpact(Vector3 position, Vector3 direction, in ImpactStyle style)
@@ -513,8 +676,13 @@ namespace Echo.Vfx
 
         void LateUpdate()
         {
-            float dt = Time.deltaTime;
-            if (dt <= 0f)
+            Step(Time.deltaTime);
+        }
+
+        /// <summary>Advances all active impact flares, dash ribbons, afterimages, and guard-break shockwaves.</summary>
+        public void Step(float dt)
+        {
+            if (dt <= 0f || float.IsNaN(dt) || float.IsInfinity(dt))
             {
                 return;
             }
@@ -524,9 +692,105 @@ namespace Echo.Vfx
                 _mainCamera = Camera.main;
             }
 
-            UpdateFlares(dt);
-            UpdateDashes(dt);
-            UpdateAfterimages(dt);
+            if (_flares != null)
+            {
+                UpdateFlares(dt);
+            }
+
+            if (_dashes != null)
+            {
+                UpdateDashes(dt);
+            }
+
+            if (_afterimages != null)
+            {
+                UpdateAfterimages(dt);
+            }
+
+            if (_guardBreaks != null)
+            {
+                UpdateGuardBreaks(dt);
+            }
+        }
+
+        void UpdateGuardBreaks(float dt)
+        {
+            for (int i = 0; i < _guardBreaks.Length; i++)
+            {
+                GuardBreakSlot slot = _guardBreaks[i];
+                if (!slot.Active)
+                {
+                    continue;
+                }
+
+                slot.Elapsed += dt;
+                if (slot.Elapsed >= slot.Duration)
+                {
+                    slot.Active = false;
+                    slot.OuterRing.enabled = false;
+                    slot.InnerRing.enabled = false;
+                    continue;
+                }
+
+                ApplyGuardBreakVisual(slot, slot.Elapsed / slot.Duration);
+            }
+        }
+
+        void ApplyGuardBreakVisual(GuardBreakSlot slot, float progress)
+        {
+            GuardBreakRingSample outer = SampleGuardBreakRing(progress);
+            slot.OuterRing.startWidth = outer.Width;
+            slot.OuterRing.endWidth = outer.Width;
+
+            Color outerStart = Color.Lerp(GuardBreakCore, GuardBreakGold, progress * 0.7f);
+            Color outerEnd = Color.Lerp(GuardBreakGold, GuardBreakAmber, progress);
+            _guardBreakColorKeys[0] = new GradientColorKey(outerStart, 0f);
+            _guardBreakColorKeys[1] = new GradientColorKey(outerEnd, 1f);
+            _guardBreakAlphaKeys[0] = new GradientAlphaKey(outer.Alpha, 0f);
+            _guardBreakAlphaKeys[1] = new GradientAlphaKey(outer.Alpha, 1f);
+            _guardBreakGradient.SetKeys(_guardBreakColorKeys, _guardBreakAlphaKeys);
+            slot.OuterRing.colorGradient = _guardBreakGradient;
+
+            float step = Mathf.PI * 2f / GuardBreakRingSegments;
+            Vector3 center = slot.Center;
+            for (int i = 0; i < GuardBreakRingSegments; i++)
+            {
+                float angle = i * step;
+                float s = Mathf.Sin(angle);
+                float c = Mathf.Cos(angle);
+                slot.OuterRing.SetPosition(i, new Vector3(
+                    center.x + s * outer.Radius,
+                    center.y + 0.08f,
+                    center.z + c * outer.Radius));
+            }
+
+            float innerProgress = Mathf.Clamp01(progress * 1.28f);
+            if (innerProgress >= 1f)
+            {
+                slot.InnerRing.enabled = false;
+                return;
+            }
+
+            slot.InnerRing.enabled = true;
+            GuardBreakRingSample inner = SampleGuardBreakRing(innerProgress);
+            float innerRadius = inner.Radius * 0.72f;
+            float innerWidth = inner.Width * 0.78f;
+            slot.InnerRing.startWidth = innerWidth;
+            slot.InnerRing.endWidth = innerWidth;
+
+            _guardBreakColorKeys[0] = new GradientColorKey(GuardBreakCore, 0f);
+            _guardBreakColorKeys[1] = new GradientColorKey(GuardBreakGold, 1f);
+            _guardBreakAlphaKeys[0] = new GradientAlphaKey(inner.Alpha * 0.88f, 0f);
+            _guardBreakAlphaKeys[1] = new GradientAlphaKey(inner.Alpha * 0.88f, 1f);
+            _guardBreakGradient.SetKeys(_guardBreakColorKeys, _guardBreakAlphaKeys);
+            slot.InnerRing.colorGradient = _guardBreakGradient;
+
+            for (int i = 0; i < GuardBreakRingSegments; i++)
+            {
+                float angle = i * step;
+                Vector3 local = new Vector3(Mathf.Sin(angle) * innerRadius, 0f, Mathf.Cos(angle) * innerRadius);
+                slot.InnerRing.SetPosition(i, center + slot.AirTilt * local);
+            }
         }
 
         void UpdateFlares(float dt)

@@ -300,6 +300,7 @@ namespace Echo.Player
             }
 
             JourneyFlasks.Set(PlayerIndex, _flask.Charges);
+            CheckpointRefugeVfx.SpawnFlaskRefill(transform.position);
             return true;
         }
 
