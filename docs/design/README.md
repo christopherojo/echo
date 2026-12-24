@@ -10,3 +10,4 @@ Working documents for planning the whole game. Agreed points move into `docs/DEC
 | [palettes.svg](palettes.svg) | Colour palettes (drawn by `make_palettes.py`). |
 | [ENEMY_TEMPLATE.md](ENEMY_TEMPLATE.md) | One-page sheet to fill in for every enemy. |
 | [LEVEL_TEMPLATE.md](LEVEL_TEMPLATE.md) | One-page plan to fill in before building a level. |
+| [FONT_PROPOSAL.md](FONT_PROPOSAL.md) | Two SIL OFL 1.1 typography pairings awaiting owner sign-off. |
