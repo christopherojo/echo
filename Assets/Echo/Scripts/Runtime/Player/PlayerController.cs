@@ -349,6 +349,8 @@ namespace Echo.Player
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _vitals.ParryHitStop);
                 SoundPlayer.PlayCue(lib => lib.Parry, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position, duckAmbience: true);
                 CameraShake.Add(0.32f);
+                CameraShake.AddImpulse(transform.forward, 0.42f);
+                CameraShake.PunchFov(-1.5f);
                 if (_debrisMaterial != null)
                 {
                     Vector3 sparkAt = transform.position + transform.forward * 0.55f + Vector3.up * 1.1f;
@@ -607,9 +609,15 @@ namespace Echo.Player
             float gravityScale = 1f;
             if (_combat != null && !stunned && !parrying)
             {
+                Vector2 swingFacing = facing;
+                if (_pendingAttack || _pendingHeavy)
+                {
+                    swingFacing = ApplySoftMeleeMagnetism(facing, move);
+                }
+
                 Vector3 velocity = _motor.Velocity;
                 var comboInput = new ComboInput(_pendingAttack, _pendingHeavy, grounded, _motor.IsRolling, _motor.RollProgress,
-                    move, facing, new Vector2(velocity.x, velocity.z), _input.HeavyAttackHeld);
+                    move, swingFacing, new Vector2(velocity.x, velocity.z), _input.HeavyAttackHeld);
                 hitStop = _combat.Tick(deltaTime, comboInput);
 
                 ComboState combo = _combat.Combo;
@@ -631,6 +639,8 @@ namespace Echo.Player
                 {
                     _dust.Ring(transform.position + transform.forward * 0.8f, 2.2f, 22, 0.48f);
                     CameraShake.Add(0.38f);
+                    CameraShake.AddImpulse(Vector3.down + transform.forward * 0.5f, 0.48f);
+                    CameraShake.PunchFov(-1.1f);
                 }
 
                 if (combo.StartedThisTick)
@@ -1045,6 +1055,43 @@ namespace Echo.Player
             }
 
             return best;
+        }
+
+        static readonly Collider[] MagnetismHits = new Collider[16];
+        readonly List<Vector2> _magnetismTargets = new List<Vector2>(8);
+
+        Vector2 ApplySoftMeleeMagnetism(Vector2 currentFacing, Vector2 moveInput)
+        {
+            _magnetismTargets.Clear();
+            int count = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.9f, MeleeMagnetism.DefaultRange, MagnetismHits,
+                Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                Collider col = MagnetismHits[i];
+                if (col == null || col.transform.IsChildOf(transform))
+                {
+                    continue;
+                }
+
+                IHittable target = col.GetComponentInParent<IHittable>();
+                if (target == null || ReferenceEquals(target, this))
+                {
+                    continue;
+                }
+
+                Vector3 pos = col.transform.position;
+                _magnetismTargets.Add(new Vector2(pos.x, pos.z));
+            }
+
+            if (_magnetismTargets.Count == 0)
+            {
+                return currentFacing;
+            }
+
+            var origin = new Vector2(transform.position.x, transform.position.z);
+            return MeleeMagnetism.TryNudgeFacing(currentFacing, moveInput, origin, _magnetismTargets, out Vector2 nudged)
+                ? nudged
+                : currentFacing;
         }
 
         /// <summary>Testing helper: immediately revives a downed player in place at 100% health.</summary>

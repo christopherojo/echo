@@ -1,5 +1,6 @@
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.UI;
@@ -78,6 +79,12 @@ namespace Echo.Bosses
             if (string.IsNullOrEmpty(_title) || !_state.TryBegin())
             {
                 return false;
+            }
+
+            BossBar bossBar = Object.FindAnyObjectByType<BossBar>(FindObjectsInactive.Include);
+            if (bossBar != null)
+            {
+                bossBar.SetTitle(_title);
             }
 
             if (Time.timeScale <= 0f)
