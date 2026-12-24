@@ -2,7 +2,41 @@
 
 Codex writes here. Claude reads before starting a task. Keep old findings, record resolution against new evidence. Only blockers return to the front of the board.
 
-## 2026-12-24 · Antigravity Waves 1–4 (`gemini/integrated-wave4` @ `fffa3b3`) · Built & automated-verified (awaiting owner playtest/sign-off)
+## 2026-12-24 · Antigravity Waves 5–6 (`gemini/integrated-wave6` @ `8955218`) · Built & automated-verified (awaiting owner playtest/sign-off)
+
+- **Branch & build:** `gemini/integrated-wave6` (`8955218`; builds on `gemini/integrated-wave5` `5e4cea7`, `gemini/integrated-wave4` `fffa3b3`, and `main` `cfbfedd`).
+- **Automated verification:** **918/918 tests green** (**818/818 EditMode** + **100/100 PlayMode**: `94` core regression + `6` Expanded 2P Campaign, Live Capture & Boss Edge-Case PlayMode tests), **0 C# compiler warnings, 0 shader warnings** (`EchoVignette._lightReach` wired + `EchoToon.shader` `Lamplit` fixed), and clean standalone Windows release build (`Builds/Windows/Echo.exe`). **No human sign-off yet.**
+- **Resolution of Wave 4 Audit P0/P1 Visual & P2 Performance Items (`campaign-tour/REPORT.md`):**
+  - **All P0 visual defects fixed & URP-verified ([`docs/playtests/p0-fixes/`](../playtests/p0-fixes/), `2a7c9d3`):**
+    - `BuriedPass`: grounded west keep pier, smooth gradient snowfield eliminating checkerboard z-fighting, cleared banner.
+    - `Ashforge`: removed stray origin molten cylinder, added 3D violet tree crests on all 13 banners.
+    - `Awakening`: cleaned EditMode origin placeholders, fixed market stall dark roof patches, clad front plaza apron in mossy boulders & ferns, framed Mill Gate Ahead with gold keystone.
+  - **All P1 visual defects fixed & URP-verified across all remaining stages:**
+    - Wave 5 ([`docs/playtests/p1-fixes/`](../playtests/p1-fixes/), `657837f`): `SaltPans` (sculpted foreground limestone/salt boulders & cleaned curved stairs), `Highmarch` (forged iron wall brackets & floor sockets for yellow conduits, banner spear-finial bars, seated arch jamb).
+    - Wave 6 ([`docs/playtests/w6-visual/`](../playtests/w6-visual/), `33ae007`): `Greenwood` (weathered cedar fallen trunk with buried mossy roots replacing camo log; warm golden-amber heartwood rings replacing neon pink pad near `StagArena`), `Fenlight` (planked iron-strapped dock crates, timber-ribbed canvas boat canopies, extended dusk fog `42–108m`, calm `HeronArena` water with no clipped foam over feet), `WarFront` (smooth meadow slopes eliminating brown flat-triangle cuts, cohesive flagstone curb spine with daisies).
+  - **5-stage performance optimization (`ScenePerfOptimizer` + `PerformanceBudgetTests`, `795564d` & `0b32cd6`):**
+    - Cut **`-1,689,711` shadow-pass triangles** and **`-393` shadow casters** across `Greenwood`, `WarFront`, `Fenlight`, `Awakening`, and `Ashforge`; enabled GPU instancing on **112+ environment materials** (`0` duplicate material groups across all 5 stages) with zero visual regression verified in [`docs/playtests/perf-pass/PERF_REPORT.md`](../playtests/perf-pass/PERF_REPORT.md) and [`docs/playtests/w6-perf/PERF_REPORT.md`](../playtests/w6-perf/PERF_REPORT.md).
+- **Delivered Atmosphere, UI & Co-op Combat Craft:**
+  - `BiomeAtmosphereVfx` (9 biome air particle profiles), `SunShaftRig`, `CombatImpactVfx` (blade hit flashes, co-op dash ribbons, Wave 6 dual radial gold-white `GuardBreak` shockwaves), and `CheckpointRefugeVfx` (golden shrine spire + flask-refill shimmer) (`f2e0148`, `1900a21`).
+  - Redesigned `AbilityGuide` into a feathered dark-ink & warm-gold editorial ribbon with auto-suppression during boss fights, boss entrances, pause, and stage travel (`1900a21`).
+  - Added `ExpandedCoopCampaignTests.cs` (`8b963b7`) and `CoopBossEdgeCaseTests.cs` (`8861ad6`, 4 PlayMode boss edge-case scenarios) and fixed a real co-op bug in `ProgressionHud.cs` (removed undocumented `<Gamepad>/select` drawer binding conflicting with P2's `Session/Leave`).
+
+### Wave 5–6 visual, performance & live gameplay evidence awaiting owner review
+1. **Live 2P co-op gameplay captures (6 PNGs with characters, HUD, Echo Flasks, Echo Vignettes, boss entrance & VFX):** [`docs/playtests/gameplay-live/`](../playtests/gameplay-live/) (`01_awakening_plaza_live.png` through `06_greenwood_live.png`).
+2. **Wave 5 P0 visual fixes (BuriedPass, Ashforge, Awakening):** [`docs/playtests/p0-fixes/`](../playtests/p0-fixes/).
+3. **Wave 5 P1 visual fixes (SaltPans, Highmarch):** [`docs/playtests/p1-fixes/`](../playtests/p1-fixes/).
+4. **Wave 6 P1 visual polish (Greenwood, Fenlight, WarFront):** [`docs/playtests/w6-visual/`](../playtests/w6-visual/).
+5. **Wave 5 & Wave 6 performance reports & zero-regression shots:** [`docs/playtests/perf-pass/PERF_REPORT.md`](../playtests/perf-pass/PERF_REPORT.md) (`Greenwood`, `WarFront`, `Fenlight`) & [`docs/playtests/w6-perf/PERF_REPORT.md`](../playtests/w6-perf/PERF_REPORT.md) (`Awakening`, `Ashforge`).
+6. **Updated 8-stage audit tracker (all P0/P1 resolved):** [`docs/playtests/campaign-tour/REPORT.md`](../playtests/campaign-tour/REPORT.md).
+
+### Owner decisions & human checks still pending (unchanged — human sign-off required)
+- **Solo & 2P playtest of `Builds/Windows/Echo.exe` (`gemini/integrated-wave6` @ `8955218`)** and merge approval into `main`.
+- **Human audio listening (Issue 22 — CRITICAL):** All 91 WAVs measure `< -1.3 dBFS` peak and `0.00000` loop seams, **but no human has listened to them yet** (see listen-first checklist below).
+- **OFL font pairing sign-off:** Pick **Option A (*Cinzel* + *Inter*)**, **Option B (*Cormorant Garamond* + *Plus Jakarta Sans*)**, or **Keep `LegacyRuntime.ttf`** in [`docs/design/FONT_PROPOSAL.md`](../design/FONT_PROPOSAL.md).
+
+---
+
+## 2026-12-24 · Antigravity Waves 1–4 (`gemini/integrated-wave4` @ `fffa3b3`) · Built & automated-verified (superseded by Waves 5–6 above; awaiting owner playtest/sign-off)
 
 - **Branch & build:** `gemini/integrated-wave4` (`fffa3b3`; builds on `main` `cfbfedd` which already merged Wave 1 Issues 1–16, 18, 19 & Small Faults #8–#11).
 - **Automated verification:** **791/791 EditMode**, **94/94 PlayMode** (including `FenlightTests.ASnuffwing_GoesForTheLight_AndPutsItOut` 2/2 green), **1316 MB** Windows build (`Builds/Windows/Echo.exe`). **No human sign-off yet.**
@@ -26,7 +60,7 @@ Codex writes here. Claude reads before starting a task. Keep old findings, recor
   3. UI & healing: `Assets/Echo/Audio/UI/MenuFocus.wav`, `MenuConfirm.wav`, `MenuBack.wav`, and `Assets/Echo/Audio/Combat/FlaskDrink.wav`, `FlaskRefill.wav`, `HealthMote.wav`.
   4. Surface footsteps (`Stone` / `Deck` / `Shallows`) and independent `SFX volume` / `Music volume` sliders in `Settings`.
 - **OFL font pairing sign-off:** Review [`docs/design/FONT_PROPOSAL.md`](../design/FONT_PROPOSAL.md) and choose **Option A (*Cinzel* + *Inter*)**, **Option B (*Cormorant Garamond* + *Plus Jakarta Sans*)**, or **Keep `LegacyRuntime.ttf`**. No `.ttf` binaries imported yet.
-- **Wave 5 visual & perf passes (in flight):** Addressing the P0/P1/P2 defects logged in [`campaign-tour/REPORT.md`](../playtests/campaign-tour/REPORT.md) — P0: `BuriedPass` floating pier & snow z-fighting, `Awakening` plaza prop overlap, `Ashforge` bare molten cylinder & banner UV sliver; P1: seams/props across `Highmarch`, `WarFront`, `SaltPans`, `Greenwood`, `Fenlight`, `Awakening`; P2: `Greenwood` 4.22M tris, `Awakening` 681 renderers / 404 colliders, `WarFront` 70 unique materials.
+- **Wave 5–6 visual & perf passes (RESOLVED on `gemini/integrated-wave6` @ `8955218`):** All P0/P1 defects and 5-stage shadow/material/instancing passes are verified above — see [`p0-fixes/`](../playtests/p0-fixes/), [`p1-fixes/`](../playtests/p1-fixes/), [`w6-visual/`](../playtests/w6-visual/), [`perf-pass/PERF_REPORT.md`](../playtests/perf-pass/PERF_REPORT.md), and [`w6-perf/PERF_REPORT.md`](../playtests/w6-perf/PERF_REPORT.md).
 
 ---
 
