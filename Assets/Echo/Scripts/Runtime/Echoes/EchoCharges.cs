@@ -17,7 +17,24 @@ namespace Echo.Echoes
         }
 
         public int Parts { get; private set; }
-        public int Max => _config.MaxCharges;
+        public int ExtraMaxCharges { get; private set; }
+        public int Max => _config.MaxCharges + ExtraMaxCharges;
+
+        /// <summary>Applies per-player extra echo charge upgrades (D63), optionally granting newly added charges immediately.</summary>
+        public void SetExtraMaxCharges(int extra, bool grantNew = false)
+        {
+            int next = Math.Max(0, extra);
+            int added = next - ExtraMaxCharges;
+            ExtraMaxCharges = next;
+            if (grantNew && added > 0)
+            {
+                Earn(added * _config.PartsPerCharge);
+            }
+            else if (Parts > Max * _config.PartsPerCharge)
+            {
+                Parts = Max * _config.PartsPerCharge;
+            }
+        }
 
         /// <summary>Charges ready to spend.</summary>
         public int Ready => Parts / _config.PartsPerCharge;

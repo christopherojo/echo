@@ -40,6 +40,12 @@ namespace Echo.Combat
         /// <summary>How many heavies have stopped an enemy's attack; each swing counts once.</summary>
         public int AttacksStopped { get; private set; }
 
+        /// <summary>Per-player upgrade multiplier for sword damage (D63).</summary>
+        public float DamageMultiplier { get; set; } = 1f;
+
+        /// <summary>Per-player upgrade multiplier for sword attack speed (D63).</summary>
+        public float AttackSpeedMultiplier { get; set; } = 1f;
+
         void Awake()
         {
             _combo = new ComboState(_config);
@@ -55,7 +61,7 @@ namespace Echo.Combat
         /// <summary>Advances the attacks. Returns the hit-stop duration to apply if a hit landed this tick, else 0.</summary>
         public float Tick(float deltaTime, in ComboInput input)
         {
-            _combo.Tick(deltaTime, input);
+            _combo.Tick(deltaTime * Mathf.Max(0.25f, AttackSpeedMultiplier), input);
             if (_combo.DroppedThisTick)
             {
                 FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "too early", new Color(0.75f, 0.75f, 0.75f));
@@ -87,7 +93,7 @@ namespace Echo.Combat
             bool finisher = kind == AttackKind.Light && _combo.HitboxStepIndex == _config.Steps.Length - 1;
             Vector3 direction = transform.forward;
             direction.y = 0f;
-            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale, kind, _combo.HitboxStepIndex,
+            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale * Mathf.Max(0.1f, DamageMultiplier), kind, _combo.HitboxStepIndex,
                 direction.normalized, hitStop, finisher, PlayerIndex);
             _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
             _liveHitboxFrame = Time.frameCount;

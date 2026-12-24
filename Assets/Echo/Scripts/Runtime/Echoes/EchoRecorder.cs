@@ -12,11 +12,16 @@ namespace Echo.Echoes
 
         public EchoPhase Phase { get; private set; }
 
+        /// <summary>Extra recording length granted by per-player upgrades (s).</summary>
+        public float ExtraRecordTime { get; set; }
+
+        float EffectiveRecordTime => _config.RecordTime + ExtraRecordTime;
+
         /// <summary>Time since the first recorded moment (s).</summary>
         public float Time { get; private set; }
 
         /// <summary>How much of the recording time is used (0 to 1).</summary>
-        public float Progress => Phase != EchoPhase.Recording ? 0f : Time >= _config.RecordTime ? 1f : Time / _config.RecordTime;
+        public float Progress => Phase != EchoPhase.Recording ? 0f : Time >= EffectiveRecordTime ? 1f : Time / EffectiveRecordTime;
 
         public bool BeganThisTick { get; private set; }
         public bool FinishedThisTick { get; private set; }
@@ -41,7 +46,7 @@ namespace Echo.Echoes
 
                 Time += deltaTime;
                 CaptureThisTick = true;
-                bool timeUp = Time >= _config.RecordTime && (!attacking || Time >= _config.RecordTime + _config.FinishAttackTime);
+                bool timeUp = Time >= EffectiveRecordTime && (!attacking || Time >= EffectiveRecordTime + _config.FinishAttackTime);
                 if (pressed || timeUp)
                 {
                     Finish();

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Echo.Combat;
 using Echo.Player;
+using Echo.Progression;
 using UnityEngine;
 
 namespace Echo.Enemies
@@ -650,6 +651,7 @@ namespace Echo.Enemies
             _deathTimer = 0f;
             ReleaseTurn();
             UpdateMotion();
+            MemoryOrb.SpawnBurst(transform.position, _config.MaxHealth, _boss != null, _players);
             Died?.Invoke(this);
         }
 
