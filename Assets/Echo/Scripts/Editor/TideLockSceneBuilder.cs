@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using System.IO;
+using System.Linq;
 using Echo.Awakening;
 using Echo.CameraRig;
 using Echo.Echoes;
@@ -26,6 +28,10 @@ namespace Echo.Editor
         const string Source = "Art/Blender/Saltcoast/TideLock/FBX";
         internal const string Folder = "Assets/Echo/Art/Environments/TideLock";
         const string SpringSource = "Art/Blender/Claude/Spring/FBX";
+        const string CoveSource = "Art/Blender/Antigravity/TideLockLand/FBX";
+        public const string CoveFolder = "Assets/Echo/Art/Environments/TideLockLand";
+        public const string CoveRootName = "TideLock Sculpted Cove";
+        static readonly string[] CoveModules = { "TL_SculptedLand", "TL_SculptedPlants", "TL_SculptedWater" };
 
         public static readonly Vector3 SpawnPosition = new Vector3(12f, 0.05f, 341.5f);
         public static readonly Vector3 SpringPosition = new Vector3(12f, 0f, 346.2f);
@@ -70,7 +76,7 @@ namespace Echo.Editor
                 ArenaSceneBuilder.LoadOrCreateAsset<AwakeningConfig>(AwakeningSceneBuilder.ConfigPath), SpawnPosition);
 
             List<Object> scenery = BuildLock(0f, new[] { Bridge, Court, Passage }, null, null, joinManager, hud);
-            BuildSea();
+            BuildCove();
             TutorialStretchBuilder.FadeOccluders(joinManager, scenery);
 
             WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(Passage.xMin, 357f, Passage.xMax, Passage.yMax + 0.5f), "", null,
@@ -300,23 +306,240 @@ namespace Echo.Editor
             return spring.transform;
         }
 
-        /// <summary>The market's harbour, brought down to this floor, so the court stands in water and not in the sky.</summary>
-        static void BuildSea()
+        /// <summary>Replaces the old flat harbour/sea planes with the sculpted D51 Saltcoast cove (zero colliders).</summary>
+        static void BuildCove()
         {
-            Transform sea = new GameObject("Harbour").transform;
-            foreach (string module in new[] { "SM_Water", "SM_Town", "SM_Pans" })
+            ImportCove();
+            var cove = new GameObject(CoveRootName);
+            foreach (string module in CoveModules)
             {
-                WarFrontSceneBuilder.PlaceGround(module, sea, SaltcoastMarketBuilder.Folder);
+                GameObject placed = MillToSaltcoastBuilder.Place(module, cove.transform, Vector3.zero, 0f, CoveFolder);
+                if (placed == null)
+                {
+                    continue;
+                }
+
+                bool castShadows = module == "TL_SculptedLand";
+                foreach (Renderer r in placed.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode = castShadows ? ShadowCastingMode.On : ShadowCastingMode.Off;
+                    r.gameObject.isStatic = true;
+                }
             }
 
-            sea.position = Vector3.down * SaltcoastMarketBuilder.LandingHeight;
+            foreach (Collider c in cove.GetComponentsInChildren<Collider>(true))
+            {
+                Object.DestroyImmediate(c);
+            }
+        }
 
-            // Open water on the other side: the War Front's sea, brought up to the harbour's level and under the court.
-            WarFrontSceneBuilder.PlaceGround("WF_Sea", sea);
-            Transform open = sea.Find("WF_Sea");
-            Bounds bounds = open.GetComponentInChildren<Renderer>().bounds;
-            open.position += new Vector3(12f - bounds.center.x, -2.4f - bounds.max.y, 345f - bounds.center.z);
-            Debug.Log($"[Echo] Open water {bounds.size} at {bounds.center}");
+        internal static void ImportCove()
+        {
+            ArenaSceneBuilder.EnsureFolder(CoveFolder);
+            Material ground = ConfigureCoveMaterial("TL_land_ground", outlined: false, shadowTint: 0.70f,
+                shadowHue: new Color(0.86f, 0.88f, 1.04f), rimStrength: 0.03f, doubleSided: false, outlineWidth: 0f);
+            Material painted = ConfigureCoveMaterial("TL_land_painted", outlined: true, shadowTint: 0.68f,
+                shadowHue: new Color(0.88f, 0.88f, 1.04f), rimStrength: 0.05f, doubleSided: false, outlineWidth: 0.0032f);
+            Material leafy = ConfigureCoveMaterial("TL_land_leafy", outlined: false, shadowTint: 0.72f,
+                shadowHue: new Color(0.90f, 0.90f, 1.02f), rimStrength: 0.06f, doubleSided: true, outlineWidth: 0f);
+
+            Material sea = MillToSaltcoastBuilder.ModelMaterial("TL_sea", "Echo/Water", CoveFolder);
+            sea.SetFloat("_Painted", 1f);
+            sea.SetFloat("_Calm", 0f);
+            sea.SetFloat("_Cover", 1f);
+            sea.SetFloat("_Speed", 0.42f);
+            sea.SetFloat("_ShadowTint", 0.78f);
+            sea.renderQueue = (int)RenderQueue.Geometry;
+            EditorUtility.SetDirty(sea);
+
+            Material foam = MillToSaltcoastBuilder.ModelMaterial("TL_foam", "Echo/Water", CoveFolder);
+            foam.SetFloat("_Painted", 0f);
+            foam.SetFloat("_Calm", 0f);
+            foam.SetFloat("_Cover", 0f);
+            foam.SetColor("_Deep", new Color(0.76f, 0.95f, 0.97f));
+            foam.SetColor("_Bright", new Color(0.95f, 0.99f, 1f));
+            foam.SetColor("_Foam", new Color(0.99f, 1f, 1f));
+            foam.SetFloat("_Speed", 0.60f);
+            foam.SetFloat("_ShadowTint", 0.86f);
+            foam.renderQueue = (int)RenderQueue.Transparent;
+            EditorUtility.SetDirty(foam);
+
+            var mats = new Dictionary<string, Material>
+            {
+                ["TL_land_ground"] = ground,
+                ["TL_land_painted"] = painted,
+                ["TL_land_leafy"] = leafy,
+                ["TL_sea"] = sea,
+                ["TL_foam"] = foam,
+            };
+
+            foreach (string module in CoveModules)
+            {
+                string source = $"{CoveSource}/{module}.fbx";
+                string destination = $"{CoveFolder}/{module}.fbx";
+                if (File.Exists(source))
+                {
+                    MillToSaltcoastBuilder.ImportModel(source, destination, mats);
+                }
+                else if (File.Exists(destination))
+                {
+                    string tmp = Path.GetTempFileName();
+                    File.Copy(destination, tmp, true);
+                    MillToSaltcoastBuilder.ImportModel(tmp, destination, mats);
+                    File.Delete(tmp);
+                }
+                else
+                {
+                    throw new FileNotFoundException($"TideLock cove FBX missing: {source}");
+                }
+            }
+        }
+
+        static Material ConfigureCoveMaterial(string name, bool outlined, float shadowTint, Color shadowHue, float rimStrength, bool doubleSided, float outlineWidth)
+        {
+            Material mat = MillToSaltcoastBuilder.PaintedMaterial(name, outlined, CoveFolder);
+            mat.SetColor("_Albedo", Color.white);
+            mat.SetFloat("_UseShade", 1f);
+            mat.SetFloat("_ShadowTint", shadowTint);
+            mat.SetColor("_ShadowHue", shadowHue);
+            mat.SetFloat("_Threshold", doubleSided ? 0.16f : 0.18f);
+            mat.SetFloat("_OutlineWidth", outlineWidth);
+            if (outlined)
+            {
+                mat.SetColor("_OutlineColor", new Color(0.14f, 0.10f, 0.16f));
+            }
+
+            mat.SetFloat("_Cull", (float)(doubleSided ? CullMode.Off : CullMode.Back));
+            mat.SetFloat("_Haze", 1f);
+            mat.SetFloat("_Gloom", 1f);
+            mat.SetFloat("_RimStrength", rimStrength);
+            mat.SetShaderPassEnabled("SRPDefaultUnlit", outlined);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>Rebuilds TideLock.unity with the sculpted cove and captures after previews.</summary>
+        public static void BuildAndCaptureAfter()
+        {
+            Build();
+            CaptureAfter();
+        }
+
+        /// <summary>Captures the existing TideLock scene before D51 coastal terrain replacement.</summary>
+        public static void CaptureBefore()
+        {
+            CapturePreview("before_tidelock.png", new Vector3(12f, 0f, 347.5f), 20.5f, 29f, logInventory: true);
+        }
+
+        /// <summary>Captures the upgraded TideLock scene from the 29° gameplay camera (court and gate vistas).</summary>
+        public static void CaptureAfter()
+        {
+            CapturePreview("after_tidelock.png", new Vector3(12f, 0f, 347.5f), 20.5f, 29f, logInventory: true);
+            CapturePreview("after_tidelock_gate.png", new Vector3(12f, 0.5f, 355.0f), 21.0f, 29f, logInventory: false);
+            CapturePreview("after_tidelock_overview.png", new Vector3(12f, 0f, 350.0f), 42.0f, 36f, logInventory: false);
+        }
+
+        static void CapturePreview(string fileName, Vector3 focus, float distance, float pitch, bool logInventory)
+        {
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            if (logInventory)
+            {
+                LogSceneStats(scene);
+            }
+
+            foreach (Canvas canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+            {
+                canvas.enabled = false;
+            }
+
+            Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
+            if (cam == null)
+            {
+                throw new System.InvalidOperationException($"No MainCamera found in {ScenePath}");
+            }
+
+            foreach (MonoBehaviour mb in cam.GetComponents<MonoBehaviour>())
+            {
+                if (mb != null && mb.GetType().Name.Contains("Cinemachine"))
+                {
+                    mb.enabled = false;
+                }
+            }
+
+            Quaternion rotation = Quaternion.Euler(pitch, 0f, 0f);
+            Vector3 pos = focus - rotation * Vector3.forward * distance;
+            cam.transform.SetPositionAndRotation(pos, rotation);
+            cam.fieldOfView = 40f;
+            cam.farClipPlane = 1200f;
+
+            float down = -cam.transform.forward.y;
+            if (down > 0.1f)
+            {
+                float ground = cam.transform.position.y / down;
+                RenderSettings.fogStartDistance = ground + 12f;
+                RenderSettings.fogEndDistance = RenderSettings.fogStartDistance + 95f;
+            }
+
+            string folder = Path.Combine(Path.GetFullPath(Path.Combine(Application.dataPath, "..")), "docs", "playtests", "tidelock-terrain");
+            Directory.CreateDirectory(folder);
+            string outPath = Path.Combine(folder, fileName);
+
+            const int width = 1280;
+            const int height = 720;
+            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
+            RenderTexture prevActive = RenderTexture.active;
+            RenderTexture prevTarget = cam.targetTexture;
+            try
+            {
+                cam.targetTexture = rt;
+                RenderTexture.active = rt;
+                cam.Render();
+                cam.Render();
+                tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
+                tex.Apply();
+                File.WriteAllBytes(outPath, tex.EncodeToPNG());
+                Debug.Log($"[Echo] Saved {outPath} (cam={pos}, focus={focus}, pitch={pitch:F1})");
+            }
+            finally
+            {
+                cam.targetTexture = prevTarget;
+                RenderTexture.active = prevActive;
+                Object.DestroyImmediate(rt);
+                Object.DestroyImmediate(tex);
+            }
+        }
+
+        static void LogSceneStats(Scene scene)
+        {
+            long totalTris = 0;
+            int enabledRenderers = 0;
+            var rootTris = new Dictionary<string, long>();
+            foreach (MeshFilter mf in Object.FindObjectsByType<MeshFilter>(FindObjectsSortMode.None))
+            {
+                Renderer r = mf.GetComponent<Renderer>();
+                if (r == null || !r.enabled || mf.sharedMesh == null)
+                {
+                    continue;
+                }
+
+                long tris = 0;
+                for (int s = 0; s < mf.sharedMesh.subMeshCount; s++)
+                {
+                    tris += mf.sharedMesh.GetIndexCount(s) / 3;
+                }
+
+                totalTris += tris;
+                enabledRenderers++;
+                string rootName = mf.transform.root.name;
+                rootTris[rootName] = (rootTris.TryGetValue(rootName, out long cur) ? cur : 0) + tris;
+            }
+
+            Debug.Log($"[EchoStats] Scene={scene.name} EnabledRenderers={enabledRenderers} TotalTris={totalTris}");
+            foreach (KeyValuePair<string, long> kv in rootTris.OrderByDescending(k => k.Value))
+            {
+                Debug.Log($"[EchoStats]   Root {kv.Key}: {kv.Value} tris");
+            }
         }
     }
 }
