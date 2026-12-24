@@ -447,9 +447,11 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(0.6f);
             Assert.That(StageTravel.IsTravelling, Is.False, "Nor does the pickup.");
 
-            // Straight up X 13: the landing, the travel, across the War Front (its hits can't stop a walk) and the Silent Road.
-            yield return Walk(Vector2.up, () => SceneManager.GetActiveScene().name == SceneNames.WarFront, 20f, "On to the War Front");
-            yield return WaitUntil(() => !StageTravel.IsTravelling, 10f, "Arrived");
+            // Straight up X 13: the landing, the travel (confirm Ready), across the War Front (its hits can't stop a walk) and the Silent Road.
+            yield return Walk(Vector2.up, () => StageTravel.IsTravelling, 12f, "Leave the mill");
+            yield return WaitUntil(() => StageTravel.IsReadyToContinue, 10f, "Travel ready");
+            StageTravel.ConfirmReady();
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == SceneNames.WarFront && !StageTravel.IsTravelling, 15f, "Arrived at the War Front");
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             _player = _manager.Players[0];
             Assert.That(PartyHandoff.Current.Shards, Is.EqualTo(1), "One shard, carried on.");

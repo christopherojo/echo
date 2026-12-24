@@ -781,6 +781,8 @@ namespace Echo.Tests.PlayMode
             Put(One, At(26.5f, 431.6f));
             yield return WalkTo(Keys, One, At(25f, 435.7f));
             yield return Until(() => StageTravel.IsTravelling, 2f, "The party goes on");
+            yield return Until(() => StageTravel.IsReadyToContinue, 10f, "Ready button available");
+            StageTravel.ConfirmReady();
             yield return Until(() => UnityEngine.SceneManagement.SceneManager.GetActiveScene().name == Echo.Menus.SceneNames.SaltPans && !StageTravel.IsTravelling, 20f, "To the salt pans");
             yield return For(0.3f);
             PlayerController there = Object.FindAnyObjectByType<Echo.Session.PlayerJoinManager>().Players.Single();

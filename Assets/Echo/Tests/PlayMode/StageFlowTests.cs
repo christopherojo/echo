@@ -96,8 +96,21 @@ namespace Echo.Tests.PlayMode
             Assert.That(_manager.Players.Count, Is.EqualTo(2));
         }
 
-        IEnumerator Arrive()
+        IEnumerator ConfirmWhenReady(float maxSeconds = 10f)
         {
+            yield return WaitUntil(() => StageTravel.IsReadyToContinue, maxSeconds, "Ready button enabled");
+            Assert.That(StageTravel.ReadyButton, Is.Not.Null, "Transition card exposes tactile READY button.");
+            Assert.That(StageTravel.ReadyButton.interactable, Is.True, "READY button is interactable.");
+            Assert.That(StageTravel.ConfirmReady(), Is.True, "ConfirmReady accepted.");
+        }
+
+        IEnumerator Arrive(bool autoConfirm = true)
+        {
+            if (autoConfirm && Scene != SceneNames.WarFront)
+            {
+                yield return ConfirmWhenReady();
+            }
+
             yield return WaitUntil(() => Scene == SceneNames.WarFront && !StageTravel.IsTravelling, 20f, "Arrived at the War Front");
             Assert.That(Object.FindObjectsByType<PlayerJoinManager>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
@@ -125,6 +138,7 @@ namespace Echo.Tests.PlayMode
             yield return Walk(Vector2.up, () => StageTravel.IsTravelling, 4f, "Walking out leaves");
             Assert.That(Scene, Is.EqualTo(SceneNames.Awakening), "Fades first.");
             yield return WaitUntil(() => StageTravel.ShowingCard, 4f, "The picture");
+            yield return ConfirmWhenReady();
 
             yield return WaitUntil(() => Scene == SceneNames.WarFront, 15f, "The next stage");
             var front = Object.FindAnyObjectByType<WarFront>();
@@ -177,15 +191,37 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator StageTravel_WaitsPastCardTimeWithoutAutoAdvancing_AndAdvancesWhenReadyClicked()
+        {
+            yield return Load(SceneNames.Awakening);
+            Teleport(One, WayOut);
+            yield return WaitUntil(() => StageTravel.ShowingCard, 5f, "The picture");
+            yield return WaitUntil(() => StageTravel.HasReachedDestination && StageTravel.IsWaitingForReady, 10f, "Runners reach destination and wait");
+
+            // Wait well past CardTime without clicking or pressing Confirm: must NEVER auto-advance!
+            yield return new WaitForSecondsRealtime(0.85f);
+            Assert.That(Scene, Is.EqualTo(SceneNames.Awakening), "StageTravel must NOT auto-advance past CardTime.");
+            Assert.That(StageTravel.IsTravelling, Is.True);
+            Assert.That(StageTravel.IsWaitingForReady, Is.True);
+            Assert.That(StageTravel.ReadyButton, Is.Not.Null);
+            Assert.That(StageTravel.ReadyButton.interactable, Is.True);
+
+            // Clicking the tactile READY button advances cleanly to WarFront.
+            StageTravel.ReadyButton.onClick.Invoke();
+            yield return Arrive(autoConfirm: false);
+        }
+
+        [UnityTest]
         public IEnumerator ASlowFirstFrame_DoesNotUseUpTheRunIn()
         {
             yield return Load(SceneNames.Awakening);
             Teleport(One, WayOut);
+            yield return ConfirmWhenReady();
             yield return WaitUntil(() => Scene == SceneNames.WarFront, 15f, "The next stage");
             System.Threading.Thread.Sleep(700);
             yield return null;
             System.Threading.Thread.Sleep(700);
-            yield return Arrive();
+            yield return Arrive(autoConfirm: false);
         }
 
         [UnityTest]
@@ -246,15 +282,15 @@ namespace Echo.Tests.PlayMode
             Press(_gamepad.buttonSouth);
             yield return null;
             Teleport(One, WayOut);
-            yield return WaitUntil(() => StageTravel.ShowingCard, 5f, "The picture");
+            yield return WaitUntil(() => StageTravel.IsReadyToContinue, 5f, "Ready button enabled");
             float shown = Time.realtimeSinceStartup;
             Press(_keyboard.enterKey);
             yield return null;
             Release(_keyboard.enterKey);
             Release(_gamepad.buttonSouth);
-            yield return Arrive();
-            Assert.That(_manager.Players.Count, Is.EqualTo(1), "Enter skipped; it did not add a player.");
-            Assert.That(Time.realtimeSinceStartup - shown, Is.LessThan(2.6f), "Skipped.");
+            yield return Arrive(autoConfirm: false);
+            Assert.That(_manager.Players.Count, Is.EqualTo(1), "Enter confirmed Ready; it did not add a player.");
+            Assert.That(Time.realtimeSinceStartup - shown, Is.LessThan(2.6f), "Confirmed before full card wait.");
             Assert.That(One.transform.position.y, Is.LessThan(0.3f), "No jump out of the held button.");
         }
 
@@ -267,10 +303,16 @@ namespace Echo.Tests.PlayMode
             Teleport(One, WayOut);
             yield return WaitUntil(() => StageTravel.ShowingCard, 5f, "The picture");
             float shown = Time.realtimeSinceStartup;
-            yield return WaitUntil(() => Scene == SceneNames.WarFront, 15f, "The next stage");
+            yield return WaitUntil(() => StageTravel.IsWaitingForReady, 10f, "Held button never skips before arrival");
+            yield return new WaitForSecondsRealtime(0.4f);
+            Assert.That(Scene, Is.EqualTo(SceneNames.Awakening), "Held button never advances even after arrival.");
             Assert.That(Time.realtimeSinceStartup - shown, Is.GreaterThan(2f), "The whole picture.");
             Release(_gamepad.buttonWest);
-            yield return Arrive();
+            yield return null;
+            Press(_keyboard.spaceKey);
+            yield return null;
+            Release(_keyboard.spaceKey);
+            yield return Arrive(autoConfirm: false);
         }
 
         [UnityTest]

@@ -547,8 +547,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(Arena.Closed, Is.False);
             yield return Walk(6f, (2f, 0f, 182f), (2f, 0f, 185f), (0.6f, 1.1f, 189.6f), (-0.6f, 2.2f, 194f));
             StageExit exit = Object.FindAnyObjectByType<StageExit>();
-            Pad.Stick = Vector2.up;
-            yield return Until(() => exit.Message.Length > 0, 3f, "The end of the road says so");
+            Assert.That(exit.NextScene, Is.EqualTo(SceneNames.Greenwood), "The arch leads on to Greenwood.");
             Pad.Stick = Vector2.zero;
         }
 

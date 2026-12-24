@@ -112,6 +112,14 @@ namespace Echo.Tests.EditMode
                 Vector3 end = config.At(1f);
                 Assert.That(Vector2.Distance(start, end), Is.GreaterThan(0.15f), $"{path} road should span visibly across the map.");
                 Assert.That(mid.z, Is.GreaterThan(0f));
+
+                if (!path.EndsWith("WarFrontTravel.asset"))
+                {
+                    float spanX = Mathf.Abs(end.x - start.x);
+                    Assert.That(spanX, Is.GreaterThanOrEqualTo(0.60f), $"{path} bespoke connecting road should span across the full frame (got {start.x:F3}..{end.x:F3}).");
+                    Assert.That(start.x, Is.InRange(0.06f, 0.22f), $"{path} should start near the left exit landmark.");
+                    Assert.That(end.x, Is.InRange(0.76f, 0.94f), $"{path} should end near the right entrance landmark.");
+                }
             }
         }
     }
