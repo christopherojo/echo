@@ -179,6 +179,8 @@ namespace Echo.Bosses
         float _tossRest;
         float _kickRest;
         float _rainNext;
+        float _ambientBranchTimer;
+        System.Random _rng = new System.Random();
         bool _twice;
         bool _last;
         Vector2 _from;
@@ -298,6 +300,7 @@ namespace Echo.Bosses
             _targetId = _snaggedOn = -1;
             _cursor = _step = _left = _done = _waves = _rain = 0;
             _speed = _wary = _near = _behind = _temper = _tossRest = _kickRest = 0f;
+            _ambientBranchTimer = 2.6f;
             Enter(StagPhase.Asleep);
         }
 
@@ -390,6 +393,25 @@ namespace Echo.Bosses
                 if (_rainNext <= 0f)
                 {
                     Rain(players);
+                }
+            }
+
+            // Escalating falling branches as HP drops lower during active combat.
+            if (IsThere && Phase != StagPhase.Peal && HealthLeft < 0.72f)
+            {
+                _ambientBranchTimer -= dt;
+                if (_ambientBranchTimer <= 0f)
+                {
+                    float danger = Mathf.Clamp01((0.72f - HealthLeft) / 0.72f);
+                    int drops = 1 + Mathf.FloorToInt(danger * 2.5f);
+                    for (int i = 0; i < drops; i++)
+                    {
+                        float angle = (float)(_rng.NextDouble() * Mathf.PI * 2.0);
+                        float rad = Mathf.Sqrt((float)_rng.NextDouble()) * (_court.Radius - 1.5f);
+                        _wood.Drop(_court.Middle + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * rad, i * 0.14f);
+                    }
+
+                    _ambientBranchTimer = Mathf.Lerp(3.2f, 1.05f, danger);
                 }
             }
 
@@ -984,26 +1006,29 @@ namespace Echo.Bosses
             {
                 _events.Add(new StagEvent(StagEventKind.Hoof, Hooves, 2));
                 Crush(players, Hooves, _config.SlamRadius, StagBlow.Slam);
-                _rain = Of(_config.Boughs, _done);
+                int hpBonus = HealthLeft <= 0.25f ? 3 : HealthLeft <= 0.5f ? 2 : HealthLeft <= 0.75f ? 1 : 0;
+                _rain = Of(_config.Boughs, _done) + hpBonus;
                 _rainNext = 0.1f;
             }
 
             After(SlamTime, players);
         }
 
-        /// <summary>A bough for everybody: every other one falls where they would run to.</summary>
+        /// <summary>A bough for everybody with slight organic scatter, escalating at lower HP.</summary>
         void Rain(IReadOnlyList<BossTarget> players)
         {
             foreach (BossTarget player in players)
             {
                 if (player.Alive)
                 {
-                    _wood.Drop(Then(player, _rain % 2 == 0 ? 0f : _config.FallTime * 0.7f));
+                    Vector2 jitter = new Vector2((float)(_rng.NextDouble() * 2.0 - 1.0), (float)(_rng.NextDouble() * 2.0 - 1.0)) * 1.4f;
+                    _wood.Drop(Then(player, _rain % 2 == 0 ? 0f : _config.FallTime * 0.7f) + jitter);
                 }
             }
 
             _rain--;
-            _rainNext += _config.BoughEvery;
+            float faster = Mathf.Lerp(1f, 0.58f, 1f - Mathf.Clamp01(HealthLeft));
+            _rainNext += _config.BoughEvery * faster;
         }
 
         void Crush(IReadOnlyList<BossTarget> players, Vector2 at, float radius, StagBlow blow, float notBehind = 0f)
@@ -1143,16 +1168,19 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Boughs in strips across the whole court, the free ground between them as wide: first one way, then the other, then turned.</summary>
+        /// <summary>Boughs in organically randomized angle strips across the court, growing denser as HP drops.</summary>
         void Wave(int wave)
         {
-            bool turned = wave >= 2;
-            float shift = wave % 2 == 0 ? 0.5f : 0f;
+            float baseAngle = (float)(_rng.NextDouble() * Mathf.PI);
+            Vector2 axis = new Vector2(Mathf.Cos(baseAngle), Mathf.Sin(baseAngle));
+            Vector2 perp = new Vector2(-axis.y, axis.x);
+            float shift = ((float)_rng.NextDouble() - 0.5f) * 0.9f + (wave % 2 == 0 ? 0.5f : 0f);
             float reach = _court.Radius - 0.6f;
-            int most = Mathf.CeilToInt(reach / _config.StripEvery) + 1;
+            float stripEvery = Mathf.Max(2.2f, _config.StripEvery * Mathf.Lerp(0.8f, 1.0f, Mathf.Clamp01(HealthLeft)));
+            int most = Mathf.CeilToInt(reach / stripEvery) + 1;
             for (int strip = -most; strip <= most; strip++)
             {
-                float across = (strip + shift) * _config.StripEvery;
+                float across = (strip + shift) * stripEvery;
                 float half = reach * reach - across * across;
                 if (half <= 0f)
                 {
@@ -1163,9 +1191,10 @@ namespace Echo.Bosses
                 int count = Mathf.Max(1, Mathf.RoundToInt(half * 2f / _config.StripStep));
                 for (int i = 0; i < count; i++)
                 {
-                    float along = Mathf.Lerp(-half, half, (i + 0.5f) / count);
-                    Vector2 off = turned ? new Vector2(across, along) : new Vector2(along, across);
-                    _wood.Drop(_court.Middle + off, 0.05f * (i % 3));
+                    float along = Mathf.Lerp(-half, half, (i + 0.5f) / count) + (float)(_rng.NextDouble() - 0.5) * 0.85f;
+                    float jitterAcross = (float)(_rng.NextDouble() - 0.5) * 0.65f;
+                    Vector2 off = axis * along + perp * (across + jitterAcross);
+                    _wood.Drop(_court.Middle + off, 0.05f * (i % 3) + (float)_rng.NextDouble() * 0.08f);
                 }
             }
         }

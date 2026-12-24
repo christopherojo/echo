@@ -87,7 +87,7 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), ++order);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-2.6f, 164.6f, 2.6f, 169f), Echo.Menus.SceneNames.Ashforge, null,
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-2.6f, 171.0f, 2.6f, 176.5f), Echo.Menus.SceneNames.Ashforge, null,
                 travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/AshforgeTravel.asset", "Ashforge/", "Ashforge"));
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Pass Message", 1f, -225f);
@@ -95,6 +95,9 @@ namespace Echo.Editor
             GuardPost[] called = PostGuards(guards, joinManager);
             BuildGale(places, joinManager, words, called);
             ClockhornRamBuilder.Build(joinManager, hud, words, places.walls, Folder, Land);
+            BuildDarkTunnel(guards.parent, "Ashforge Cave Tunnel", new Vector3(0f, 16f, 167.8f), width: 3.8f, height: 4.2f, length: 9.8f,
+                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/BP_far.mat"), $"{Folder}/BP_ExitTunnel.asset");
+            GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.BuriedPass, joinManager);
 
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplyPass();

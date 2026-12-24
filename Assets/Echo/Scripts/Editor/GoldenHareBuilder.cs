@@ -128,13 +128,14 @@ namespace Echo.Editor
             Debug.Log($"[Echo] GoldenHare assets built at {ConfigPath} and {PrefabPath}");
         }
 
-        /// <summary>Places the stage's curated golden hares in a freshly built scene.</summary>
-        internal static void PlaceForScene(string sceneName, PlayerJoinManager joinManager)
+        /// <summary>Places the stage's curated golden hares in a freshly built scene, snapped safely to walkable ground.</summary>
+        internal static List<GoldenHare> PlaceForScene(string sceneName, PlayerJoinManager joinManager)
         {
+            var placed = new List<GoldenHare>();
             IReadOnlyList<Vector3> spots = GoldenHareStageCatalog.SpotsFor(sceneName);
             if (spots.Count == 0)
             {
-                return;
+                return placed;
             }
 
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
@@ -146,15 +147,23 @@ namespace Echo.Editor
 
             if (prefab == null)
             {
-                return;
+                return placed;
             }
 
+            Physics.SyncTransforms();
             var parent = new GameObject("Golden Hares").transform;
             for (int i = 0; i < spots.Count; i++)
             {
+                Vector3 pos = spots[i];
+                if (Physics.Raycast(pos + Vector3.up * 6f, Vector3.down, out RaycastHit hit, 16f,
+                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    pos = hit.point + Vector3.up * 0.04f;
+                }
+
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, parent);
                 instance.name = $"Golden Hare {i + 1}";
-                instance.transform.SetPositionAndRotation(spots[i], Quaternion.Euler(0f, 180f + i * 75f, 0f));
+                instance.transform.SetPositionAndRotation(pos, Quaternion.Euler(0f, 180f + i * 75f, 0f));
                 var hare = instance.GetComponent<GoldenHare>();
                 if (hare != null && joinManager != null)
                 {
@@ -162,7 +171,20 @@ namespace Echo.Editor
                     serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
                     serialized.ApplyModifiedPropertiesWithoutUndo();
                 }
+
+                if (hare != null)
+                {
+                    // Tiny golden collectibles stay shadow-off so placing them across every stage preserves shadow-pass budgets.
+                    foreach (Renderer r in instance.GetComponentsInChildren<Renderer>(true))
+                    {
+                        r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    }
+
+                    placed.Add(hare);
+                }
             }
+
+            return placed;
         }
 
         static Material LoadOrCreateGoldMaterial()

@@ -26,14 +26,14 @@ Material:
     m_Ints: []
     m_Floats:
     - _Calm: 0
-    - _Cover: 0.42
-    - _Mirror: 0.85
+    - _Cover: 0.28
+    - _Mirror: 0
     - _Painted: 0
-    - _ShadowTint: 0.86
-    - _Speed: 0.35
+    - _ShadowTint: 0.88
+    - _Speed: 0.3
     m_Colors:
-    - _Bright: {r: 0.25, g: 0.29, b: 0.62, a: 1}
-    - _Deep: {r: 0.19, g: 0.22, b: 0.52, a: 1}
+    - _Bright: {r: 0.25, g: 0.31, b: 0.62, a: 1}
+    - _Deep: {r: 0.19, g: 0.24, b: 0.52, a: 1}
     - _Foam: {r: 0.68, g: 0.74, b: 0.96, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

@@ -4,9 +4,9 @@ using UnityEngine;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// The avalanche that runs uphill, engine-free: walls of snow that come out of the cloud in the south, cross the whole court
-    /// and climb the slope behind it. Only the north side of a standing wall is out of their way, and a wall that sheltered
-    /// somebody falls once the snow has gone over it.
+    /// The avalanche that sweeps top-to-bottom down the mountain (north to south): walls of snow rolling off the Ram's perch
+    /// across the whole court. Only the south (downhill) side of a standing cover boulder is sheltered, and a boulder that
+    /// sheltered somebody shatters once the snow has swept past it.
     /// </summary>
     public sealed class SnowSlides
     {
@@ -17,7 +17,7 @@ namespace Echo.Bosses
             public readonly HashSet<int> Used = new HashSet<int>();
         }
 
-        const float Before = 5f, Beyond = 16f;
+        const float Before = 6f, Beyond = 16f;
 
         readonly RamConfig _config;
         readonly RamCourt _court;
@@ -33,12 +33,12 @@ namespace Echo.Bosses
 
         public int Count => _slides.Count;
 
-        /// <summary>How far north a slide has come (z).</summary>
+        /// <summary>How far south a slide's leading edge has reached (z, decreasing from north to south).</summary>
         public float Front(int slide) => _slides[slide].Front;
-        public float Start => _court.Middle.y - _court.Radius - Before;
-        public float End => _court.Middle.y + _court.Radius + Beyond;
+        public float Start => _court.Middle.y + _court.Radius + Before;
+        public float End => _court.Middle.y - _court.Radius - Beyond;
 
-        /// <summary>Walls that fell in the last tick.</summary>
+        /// <summary>Walls/boulders that shattered in the last tick.</summary>
         public IReadOnlyList<int> Broken => _broken;
 
         /// <summary>One of them still has people to reach.</summary>
@@ -48,7 +48,7 @@ namespace Echo.Bosses
             {
                 foreach (Slide slide in _slides)
                 {
-                    if (slide.Front - _config.SlideDepth < _court.Middle.y + _court.Radius)
+                    if (slide.Front + _config.SlideDepth > _court.Middle.y - _court.Radius)
                     {
                         return true;
                     }
@@ -66,7 +66,7 @@ namespace Echo.Bosses
             _broken.Clear();
         }
 
-        /// <summary>Moves them on; returns the ids of the players caught now, each once by each slide.</summary>
+        /// <summary>Moves them downhill (south); returns the ids of the players caught now, each once by each slide.</summary>
         public IReadOnlyList<int> Tick(float deltaTime, IReadOnlyList<BossTarget> players)
         {
             _struck.Clear();
@@ -75,16 +75,16 @@ namespace Echo.Bosses
             {
                 Slide slide = _slides[i];
                 float before = slide.Front;
-                slide.Front += _config.SlideSpeed * deltaTime;
+                slide.Front -= _config.SlideSpeed * deltaTime;
                 foreach (BossTarget player in players)
                 {
                     float z = player.Position.z;
-                    if (!player.Alive || z > slide.Front || z < before - _config.SlideDepth || slide.Struck.Contains(player.Id))
+                    if (!player.Alive || z < slide.Front || z > before + _config.SlideDepth || slide.Struck.Contains(player.Id))
                     {
                         continue;
                     }
 
-                    int wall = _court.Shelter(new Vector2(player.Position.x, z), _config.LeeDepth, _config.LeeMargin);
+                    int wall = _court.Shelter(new Vector2(player.Position.x, z), _config.LeeDepth, _config.LeeMargin, fromNorth: true);
                     if (wall >= 0)
                     {
                         slide.Used.Add(wall);
@@ -98,14 +98,14 @@ namespace Echo.Bosses
 
                 foreach (int wall in slide.Used)
                 {
-                    // It holds until the snow is past whoever could be behind it.
-                    if (slide.Front - _config.SlideDepth > _court.Centre(wall).y + _config.LeeDepth && _court.Break(wall))
+                    // Holds until the snow has swept past whoever sheltered behind its south side.
+                    if (slide.Front + _config.SlideDepth < _court.Centre(wall).y - _config.LeeDepth && _court.Break(wall))
                     {
                         _broken.Add(wall);
                     }
                 }
 
-                if (slide.Front >= End)
+                if (slide.Front <= End)
                 {
                     _slides.RemoveAt(i);
                 }

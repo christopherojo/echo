@@ -74,14 +74,14 @@ namespace Echo.Tests.EditMode
             Assert.That(_court.Ahead(new Vector2(0.6f, -6f), Vector2.up, 1f, 30f, out float distance), Is.EqualTo(2));
             Assert.That(distance, Is.EqualTo(14f).Within(0.1f));
             Assert.That(_court.Ahead(new Vector2(0.6f, 10f), Vector2.up, 1f, 30f, out _), Is.EqualTo(-1), "It is behind.");
-            Assert.That(_court.Shelter(new Vector2(0.6f, 9.5f), 3.2f, 0.25f), Is.EqualTo(2));
-            Assert.That(_court.Shelter(new Vector2(0.6f, 6.5f), 3.2f, 0.25f), Is.EqualTo(-1), "On the side it comes from.");
-            Assert.That(_court.Shelter(new Vector2(0.6f, 12f), 3.2f, 0.25f), Is.EqualTo(-1), "Too far behind.");
-            Assert.That(_court.Shelter(new Vector2(3.4f, 9.5f), 3.2f, 0.25f), Is.EqualTo(-1), "Beside it.");
+            Assert.That(_court.Shelter(new Vector2(0.6f, 6.5f), 3.2f, 0.25f), Is.EqualTo(2));
+            Assert.That(_court.Shelter(new Vector2(0.6f, 9.5f), 3.2f, 0.25f), Is.EqualTo(-1), "On the side the avalanche comes from.");
+            Assert.That(_court.Shelter(new Vector2(0.6f, 4.0f), 3.2f, 0.25f), Is.EqualTo(-1), "Too far behind.");
+            Assert.That(_court.Shelter(new Vector2(3.4f, 6.5f), 3.2f, 0.25f), Is.EqualTo(-1), "Beside it.");
             Assert.That(_court.Between(new Vector2(0f, 6f), new Vector2(1f, 10f)), Is.True);
             _court.Break(2);
             Assert.That(_court.Between(new Vector2(0f, 6f), new Vector2(1f, 10f)), Is.False);
-            Assert.That(_court.Shelter(new Vector2(0.6f, 9.5f), 3.2f, 0.25f), Is.EqualTo(-1));
+            Assert.That(_court.Shelter(new Vector2(0.6f, 6.5f), 3.2f, 0.25f), Is.EqualTo(-1));
         }
 
         [Test]
@@ -233,7 +233,8 @@ namespace Echo.Tests.EditMode
         public void AtTwoThirds_ItClimbsTheSlope_TheWallsStandAgain_AndTheSnowComes()
         {
             Started(together: true);
-            List<BossTarget> one = Players(new Vector2(0.6f, 9.6f));
+            // Avalanche sweeps downhill (north -> south), so shelter lies on the south side of wall 2 at y = 8.
+            List<BossTarget> one = Players(new Vector2(0.6f, 6.4f));
             Until(() => _brain.Phase == RamPhase.Stalk, one);
             _court.Break(0);
             _brain.HealthLeft = 0.6f;
@@ -255,7 +256,8 @@ namespace Echo.Tests.EditMode
         public void TheSnow_CatchesEachPlayerOnce_AndSparesWhoeverIsBehindAWall()
         {
             var slides = new SnowSlides(_config, _court);
-            List<BossTarget> players = Players(new Vector2(5f, 0f), new Vector2(0.6f, 9.6f), new Vector2(-9f, -2.6f));
+            // Shelter lies downhill (south) of wall 2 (y = 8) and wall 0 (y = -4.6).
+            List<BossTarget> players = Players(new Vector2(5f, 0f), new Vector2(0.6f, 6.4f), new Vector2(-9f, -6.6f));
             var struck = new List<int>();
             var fallen = new List<int>();
             slides.Send();

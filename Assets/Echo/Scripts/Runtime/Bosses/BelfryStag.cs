@@ -79,6 +79,10 @@ namespace Echo.Bosses
         float _puff;
         bool _rang;
         bool _counted;
+        bool _hasBurst;
+        float _kneelElapsed;
+        Renderer[] _modelRenderers = new Renderer[0];
+        BossCrownDrop _crownDrop;
         Vector3 _rangAt;
 
         public StagBrain Brain => _brain;
@@ -88,6 +92,7 @@ namespace Echo.Bosses
         public DustCloud Stirred => _dust;
         public float Floor => _floor;
         public bool IsBeaten => _brain.Phase == StagPhase.Kneel;
+        public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
 
         /// <summary>Players it has caught, itself or its echoes or the wood, for tests and tuning.</summary>
         public int HitsDealt { get; private set; }
@@ -113,6 +118,7 @@ namespace Echo.Bosses
             }
 
             _poser = new ClipPoser(_animator, "Belfry Stag");
+            _modelRenderers = _animator.GetComponentsInChildren<Renderer>(true);
             _reel = new HitReel(_animator.gameObject, white: 0.35f);
             _dust = new DustCloud(transform.parent, _debrisMaterial, Dust, DustShade, 900);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
@@ -162,6 +168,14 @@ namespace Echo.Bosses
             _brain.Reset();
             _health.Restore();
             _reel.Clear();
+            SetBurst(false);
+            _kneelElapsed = 0f;
+            if (_crownDrop != null)
+            {
+                Destroy(_crownDrop.gameObject);
+                _crownDrop = null;
+            }
+
             _bar.Hide();
             Restored?.Invoke();
             Present(0f);
@@ -204,6 +218,8 @@ namespace Echo.Bosses
                 _bar.Hide();
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 3f, Vector3.up, Violet, Gold, 44, 9f, 0.28f);
+                _kneelElapsed = 0f;
+                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Belfry Stag", shardNumber: 7, delay: 1.4f, debrisMaterial: _debrisMaterial);
             }
 
             return false;
@@ -252,9 +268,46 @@ namespace Echo.Bosses
                 Strike(players[hit.Id], hit);
             }
 
+            if (IsBeaten && !_hasBurst)
+            {
+                _kneelElapsed += Time.deltaTime;
+                if (_kneelElapsed >= 1.65f)
+                {
+                    Burst();
+                }
+            }
+
             Present(dt);
             Stir(dt);
             KeepClear(players);
+        }
+
+        /// <summary>Mill-Hare-style disintegration: plates burst apart and settle across the mossy court floor.</summary>
+        void Burst()
+        {
+            SetBurst(true);
+            CameraShake.Add(1f);
+            Vector3 basePos = transform.position + Vector3.up * 0.25f;
+            ShardBurst.Spawn(_debrisMaterial, basePos, Vector3.up, Moss, Color.white, 58, 7.5f, 0.56f, settle: true);
+            ShardBurst.Spawn(_debrisMaterial, basePos, Vector3.up, Gold, Gold, 22, 8.2f, 0.42f, settle: true);
+            ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.4f, Vector3.up, Violet, new Color(0.92f, 0.78f, 1f), 28, 9f, 0.26f);
+        }
+
+        void SetBurst(bool burst)
+        {
+            _hasBurst = burst;
+            if (_modelRenderers == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _modelRenderers.Length; i++)
+            {
+                if (_modelRenderers[i] != null)
+                {
+                    _modelRenderers[i].enabled = !burst;
+                }
+            }
         }
 
         void Strike(PlayerController player, in StagHit hit)

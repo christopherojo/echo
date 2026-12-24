@@ -22,6 +22,11 @@ namespace Echo.World
         [Tooltip("Said once it is open.")]
         [SerializeField] string _words = "";
 
+        [Tooltip("Optional world point to briefly pan the camera toward when turned (~1.3 s).")]
+        [SerializeField] bool _hasFocusTarget;
+        [SerializeField] Vector3 _focusTarget;
+        [SerializeField, Min(0.3f)] float _focusDuration = 1.3f;
+
         public Transform Wheel => _wheel;
 
         /// <summary>0 to 1.</summary>
@@ -47,6 +52,11 @@ namespace Echo.World
                 CameraShake.Add(0.25f);
                 ShardBurst.Spawn(_debrisMaterial, _wheel.position, Vector3.up, new Color(0.62f, 0.9f, 1f), Color.white, 24, 5f, 0.14f);
                 _notes.Say(_words, 5f);
+                if (_hasFocusTarget)
+                {
+                    MechanismCameraFocus.Play(this, _focusTarget, _focusDuration, focusWeight: 8.5f, initialShake: 0.25f);
+                }
+
                 Opened?.Invoke();
             }
         }

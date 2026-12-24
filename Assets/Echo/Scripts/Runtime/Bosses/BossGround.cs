@@ -67,6 +67,9 @@ namespace Echo.Bosses
 
         protected abstract Vector3 Middle { get; }
         protected abstract bool IsBeaten { get; }
+
+        /// <summary>When true, keeps the exit sealed after victory until the dropped Crown Piece is collected.</summary>
+        protected virtual bool WaitForCrownPickup => false;
         protected abstract bool IsInside(Vector3 position);
         protected abstract void StartFight();
         protected abstract void ResetFight();
@@ -161,7 +164,7 @@ namespace Echo.Bosses
                     break;
 
                 case CourtState.Won:
-                    if (_stateTime >= _endTime && _wayOn.activeSelf)
+                    if (_stateTime >= _endTime && _wayOn.activeSelf && !WaitForCrownPickup)
                     {
                         // The camera stays for its end.
                         _wayOn.SetActive(false);

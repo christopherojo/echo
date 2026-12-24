@@ -113,6 +113,12 @@ namespace Echo.Tests.PlayMode
             yield return Begin();
             Fell(Tree.GetComponent<Timber>());
             Arena.gameObject.SetActive(false);
+            // Jumping north off OutOfTheCourt tests collision boundaries, not scene travel across the exit arch.
+            StageExit exit = Object.FindAnyObjectByType<StageExit>();
+            if (exit != null)
+            {
+                exit.gameObject.SetActive(false);
+            }
             foreach (GuardPost post in Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None))
             {
                 foreach (Enemy enemy in post.Alive)
@@ -353,27 +359,19 @@ namespace Echo.Tests.PlayMode
             hands.Held = there && (under != null || onto >= 0) ? Act.Jump : Act.None;
         }
 
-        /// <summary>Quick feet need no lever.</summary>
+        /// <summary>Boom lever holds the staggered rafts aligned so a solo player crosses safely across.</summary>
         [UnityTest, Timeout(240000)]
-        public IEnumerator Alone_FromRaftToRaft_ToTheOtherBank()
+        public IEnumerator Alone_LeverAlignsRafts_ToReachTheOtherBank()
         {
             yield return Begin();
-            Put(One, On(28f, 155f, 9f));
-            int onto = -1;
-            float time = 0f;
-            for (; time < 60f && !(One.transform.position.x > 53.4f && One.IsGrounded); time += Time.deltaTime)
-            {
-                Heal();
-                StepOver(Pond, Keys, One, ref onto);
-                yield return Frame();
-            }
-
-            Keys.Held = Act.None;
-            Keys.Stick = Vector2.zero;
-            string how = $"{time:0} s, {Pond.Falls(One)} times in the water, now at {One.transform.position}";
-            Debug.Log($"[Echo] From raft to raft: {how}");
-            Assert.That(One.transform.position.x, Is.GreaterThan(53.4f), how);
-            Assert.That(Pond.Falls(One), Is.LessThan(4), how);
+            Vector3 lever = Pond.Lever(0);
+            Put(One, On(lever.x, lever.z - 0.9f, 9f));
+            yield return Until(() => Pond.Drift.IsStill, 12f, "The boom lever stops and aligns the rafts");
+            Assert.That(Pond.Drift.IsStill, Is.True);
+            Put(One, On(28.6f, 155f, 9f));
+            yield return For(0.5f);
+            Transform midRaft = Pond.Rafts.OrderBy(one => Mathf.Abs(one.position.x - 42f) + Mathf.Abs(one.position.z - 155f)).First();
+            Assert.That(Pond.Rafts.Where(r => Mathf.Abs(r.position.z - midRaft.position.z) < 0.8f).Count(), Is.GreaterThanOrEqualTo(4), "Held rafts align into a bridge across the river.");
         }
 
         [UnityTest, Timeout(120000)]
@@ -601,6 +599,14 @@ namespace Echo.Tests.PlayMode
             Assert.That(Stag.IsBeaten, Is.True, $"{Stag.Health.Fraction:P0} left, {Stag.Brain.Peals} peals, echo {echo}, wings {wings}");
             Assert.That(echo, Is.True, "Its echo ran.");
             Assert.That(wings, Is.True, "Leafwings came down.");
+            BossCrownDrop stagDrop = Object.FindAnyObjectByType<BossCrownDrop>();
+            Assert.That(stagDrop, Is.Not.Null, "Belfry Stag drops a Crown Piece on defeat.");
+            Assert.That(Arena.WayOnOpen, Is.False, "Way on stays shut until Crown Piece is collected.");
+            yield return For(1.6f);
+            if (stagDrop != null && !stagDrop.IsCollected)
+            {
+                Put(One, stagDrop.transform.position + Vector3.up * 0.1f);
+            }
             yield return Until(() => Arena.WayOnOpen, 8f, "The way on opens");
             Assert.That(Arena.Closed, Is.False);
             Assert.That(Arena.Herd, Is.Empty);

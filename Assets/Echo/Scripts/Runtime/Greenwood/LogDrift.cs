@@ -25,6 +25,9 @@ namespace Echo.Greenwood
             Speed = _speed;
         }
 
+        /// <summary>Total loop distance of a lane (m).</summary>
+        public float Length => _length;
+
         /// <summary>How far everything has come since the beginning (m).</summary>
         public float Travel { get; private set; }
 

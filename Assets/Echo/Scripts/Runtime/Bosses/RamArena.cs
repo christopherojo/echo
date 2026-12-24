@@ -20,7 +20,7 @@ namespace Echo.Bosses
         [Tooltip("What its horns do to one of them.")]
         [Min(0f)] [SerializeField] float _trample = 60f;
         [SerializeField] Material _shards;
-        [SerializeField] string _slideHint = "It calls the avalanche back up. Get behind a wall.";
+        [SerializeField] string _slideHint = "It calls the avalanche downhill! Hide on the south side of a fallen boulder.";
 
         BossHerd _herd;
         int _calls;
@@ -41,6 +41,7 @@ namespace Echo.Bosses
             : Middle;
 
         protected override bool IsBeaten => _ram.IsFolded;
+        protected override bool WaitForCrownPickup => _ram.HasPendingCrownDrop;
         protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _ram.Court.Middle).magnitude < _ram.Court.Radius - 0.1f;
         protected override void StartFight() => _ram.Begin();
 

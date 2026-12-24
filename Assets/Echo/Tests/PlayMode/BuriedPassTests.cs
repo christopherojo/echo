@@ -236,6 +236,11 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(Ram.IsFolded, Is.True, $"Beaten after {blows} blows ({Ram.Health.Fraction:P0} left)");
             Assert.That(avalanches, Is.EqualTo(2), "It called the avalanche twice.");
+            yield return For(0.9f);
+            Assert.That(Arena.WayOnOpen, Is.False, "Way on stays shut until Crown Piece is collected.");
+            BossCrownDrop ramDrop = Object.FindAnyObjectByType<BossCrownDrop>();
+            Assert.That(ramDrop, Is.Not.Null);
+            Put(One, ramDrop.transform.position + Vector3.up * 0.1f);
             yield return Until(() => Arena.WayOnOpen, 6f, "The way on opens");
             Assert.That(Arena.Closed, Is.False);
             Put(One, new Vector3(16.4f, 13.6f, 146.4f));

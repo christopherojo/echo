@@ -47,6 +47,7 @@ namespace Echo.Bosses
         /// <summary>A little toward the heron: in the air it goes past every edge.</summary>
         protected override Vector3 Watched => Vector3.Lerp(Middle, new Vector3(_heron.Brain.Position.x, Middle.y, _heron.Brain.Position.y), 0.35f);
         protected override bool IsBeaten => _heron.IsFolded;
+        protected override bool WaitForCrownPickup => _heron.HasPendingCrownDrop;
         protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _heron.Middle).magnitude < _heron.Radius - 0.1f;
         protected override void StartFight() => _heron.Begin();
 

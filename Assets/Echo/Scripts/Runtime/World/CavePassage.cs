@@ -90,6 +90,7 @@ namespace Echo.World
         Quaternion _openSun;
         float _openClosest;
         float _nameLeft;
+        bool _peeking;
 
         /// <summary>The party is in the cave, and it is the cave's air that is seen.</summary>
         public bool InCave { get; private set; }
@@ -174,6 +175,11 @@ namespace Echo.World
         /// <summary>A party that was put on the other side some other way (a wipe) takes the right air with it, and all of it goes.</summary>
         void Follow()
         {
+            if (_peeking)
+            {
+                return;
+            }
+
             foreach (PlayerController player in _joinManager.Players)
             {
                 if (player.IsDead)
@@ -270,6 +276,40 @@ namespace Echo.World
             Color night = _look.Haze * 0.4f;
             _cover.color = new Color(night.r, night.g, night.b, Darkness);
             _cover.enabled = Darkness > 0f;
+        }
+
+        /// <summary>Temporarily reveals the outdoor mountain sky/gate during the winch gate-opening cutscene.</summary>
+        public void PeekOutdoors(float duration)
+        {
+            if (!InCave || duration <= 0f)
+            {
+                return;
+            }
+
+            StartCoroutine(PeekRoutine(duration));
+        }
+
+        IEnumerator PeekRoutine(float duration)
+        {
+            _peeking = true;
+            Wear(false);
+            InCave = true; // keep logical state inside the cave while showing the outdoor sky/gate
+            yield return new WaitForSeconds(duration);
+            _peeking = false;
+            bool stillIn = false;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != null && !player.IsDead && IsInside(player.transform.position))
+                {
+                    stillIn = true;
+                    break;
+                }
+            }
+
+            if (!IsPassing)
+            {
+                Wear(stillIn);
+            }
         }
 
         /// <summary>Puts on the cave's light and air, or takes them off.</summary>

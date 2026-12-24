@@ -41,6 +41,7 @@ namespace Echo.Bosses
         /// <summary>Halfway to the pangolin: as a ball it goes to every edge, and must not leave the picture there.</summary>
         protected override Vector3 Watched => new Vector3(Mathf.Lerp(Middle.x, _pangolin.Brain.Position.x, 0.55f), Middle.y, Mathf.Lerp(Middle.z, _pangolin.Brain.Position.y, 0.55f));
         protected override bool IsBeaten => _pangolin.IsFolded;
+        protected override bool WaitForCrownPickup => _pangolin.HasPendingCrownDrop;
         protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _pangolin.Middle).magnitude < _pangolin.Radius - 0.1f;
         protected override void StartFight() => _pangolin.Begin();
 
