@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
@@ -101,6 +102,9 @@ namespace Echo.World
             Fired = true;
             TimesSpoken++;
             _elapsed = 0f;
+            Vector3 soundPos = _sentry != null ? _sentry.position : transform.position;
+            SoundPlayer.PlayCue(lib => lib.Alarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.1f, worldPos: soundPos, duckAmbience: true);
+            SoundPlayer.InterruptGulls(20f);
             if (_sentry != null)
             {
                 _from = _sentry.rotation;

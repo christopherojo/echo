@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Progression;
@@ -104,6 +105,9 @@ namespace Echo.Enemies
         int _standing;
         float _lastPlayerHitTime = float.NegativeInfinity;
         float _lastEchoHitTime = float.NegativeInfinity;
+        MeleeState _prevMeleeState;
+        RangedState _prevRangedState;
+        bool _wasTipped;
 
         public event Action<Enemy> Died;
 
@@ -234,13 +238,9 @@ namespace Echo.Enemies
                 _baseColor = _renderers[0].sharedMaterial.GetColor(BaseColorId);
             }
 
-<<<<<<< HEAD
             SampleBurstColors();
-
-=======
             _lastPlayerHitTime = float.NegativeInfinity;
             _lastEchoHitTime = float.NegativeInfinity;
->>>>>>> gemini/issue-16-enemy-moves
             Health = new Health(_config.MaxHealth);
             var facing = new Vector2(transform.forward.x, transform.forward.z);
             switch (_config)
@@ -320,6 +320,7 @@ namespace Echo.Enemies
             }
             else
             {
+                SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: transform.position);
                 // A light hit it shrugs off (mid-attack) still hurts and flashes, but neither moves nor stops it.
                 bool interrupts = hit.Interrupts || matchup.ForcesInterrupt;
                 reacts = _melee == null || _melee.TakeHit(interrupts);
@@ -378,6 +379,7 @@ namespace Echo.Enemies
                 if (_boss.TakePoiseDamage(poise))
                 {
                     broken = true;
+                    SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                     FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "BREAK!", new Color(1f, 0.85f, 0.3f));
                 }
             }
@@ -474,6 +476,7 @@ namespace Echo.Enemies
                 return true;
             }
 
+            SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: lid);
             if (_debrisMaterial != null)
             {
                 ShardBurst.Spawn(_debrisMaterial, lid, Vector3.up, ShellColor, Color.white, hit.IsHeavy ? 12 : 5, 4f, 0.1f);
@@ -493,6 +496,7 @@ namespace Echo.Enemies
         {
             _melee.Tip();
             _reactionTake++;
+            SoundPlayer.PlayCue(lib => lib.ShellFlip, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.9f), "TIPPED!", new Color(1f, 0.85f, 0.3f));
         }
 
@@ -583,12 +587,14 @@ namespace Echo.Enemies
             if (_melee != null)
             {
                 _melee.Tick(dt, senses);
+                PlayMeleeAudio();
                 velocity = MindTheStep(_melee.Velocity);
                 facing = _melee.Facing;
             }
             else
             {
                 _ranged.Tick(dt, senses);
+                PlayRangedAudio();
                 velocity = _ranged.Velocity;
                 facing = _ranged.Facing;
             }
@@ -760,6 +766,16 @@ namespace Echo.Enemies
 
         void Die()
         {
+            bool shelled = _melee != null && ((MeleeEnemyConfig)_config).HasShell;
+            if (shelled)
+            {
+                SoundPlayer.PlayCue(lib => lib.ShellShatter, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+            }
+            else
+            {
+                SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+            }
+
             _melee?.Kill();
             _ranged?.Kill();
             _boss?.Kill();
@@ -775,6 +791,7 @@ namespace Echo.Enemies
             Died?.Invoke(this);
         }
 
+<<<<<<< HEAD
         void UpdateArrival(float dt)
         {
             _arrivalTimer += dt;
@@ -811,6 +828,55 @@ namespace Echo.Enemies
             if (_healthBarFill != null)
             {
                 _healthBarFill.parent.gameObject.SetActive(true);
+            }
+        }
+
+        void PlayMeleeAudio()
+        {
+            MeleeState state = _melee.State;
+            bool shelled = ((MeleeEnemyConfig)_config).HasShell;
+            if (state != _prevMeleeState)
+            {
+                if (state == MeleeState.Windup && shelled)
+                {
+                    SoundPlayer.PlayCue(lib => lib.ClawTell, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.06f, worldPos: transform.position);
+                }
+                else if (state == MeleeState.Strike)
+                {
+                    if (shelled)
+                    {
+                        bool cut = _melee.Attack == MeleeAttackKind.Cut;
+                        SoundPlayer.PlayCue(lib => cut ? lib.Cut : lib.ClawSnap, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: transform.position);
+                    }
+                    else
+                    {
+                        bool cut = _melee.Attack == MeleeAttackKind.Cut;
+                        SoundPlayer.PlayCue(lib => cut ? lib.SoldierSweep : lib.EchoRush, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: transform.position);
+                    }
+                }
+
+                _prevMeleeState = state;
+            }
+
+            if (_wasTipped && !_melee.IsTipped && !IsDead)
+            {
+                SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.7f, pitchJitter: 0.03f, cooldown: 0.06f, worldPos: transform.position);
+            }
+
+            _wasTipped = _melee.IsTipped;
+        }
+
+        void PlayRangedAudio()
+        {
+            RangedState state = _ranged.State;
+            if (state != _prevRangedState)
+            {
+                if (state == RangedState.Aim)
+                {
+                    SoundPlayer.PlayCue(lib => lib.BudRustle, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.06f, worldPos: transform.position);
+                }
+
+                _prevRangedState = state;
             }
         }
 

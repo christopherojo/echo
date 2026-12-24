@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
@@ -76,6 +77,7 @@ namespace Echo.Bosses
         DustCloud _dust;
         DustCloud _violet;
         HitReel _reel;
+        SoundHandle _repeatWarningHandle;
 
         public MillHareBrain Brain => _brain;
         public Health Health => _health;
@@ -133,6 +135,7 @@ namespace Echo.Bosses
 
         void OnDestroy()
         {
+            _repeatWarningHandle.Stop();
             _poser?.Destroy();
             _ghostPoser?.Destroy();
         }
@@ -142,11 +145,13 @@ namespace Echo.Bosses
         {
             _brain.Begin();
             ShowBar(true);
+            SoundPlayer.PlayCue(lib => lib.HareDig, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
         }
 
         /// <summary>Back to the start after a wipe: full health, dormant at home, nothing pending.</summary>
         public void ResetFight()
         {
+            _repeatWarningHandle.Stop();
             _brain.Reset();
             _health.Restore();
             _reel?.Clear();
@@ -169,12 +174,15 @@ namespace Echo.Bosses
             float beforeHealth = _health.Current;
             bool defeated = _health.Damage(hit.Damage);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, defeated);
+            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: transform.position);
             FloatingText.Spawn(transform.position + Vector3.up * 2f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
             _hitFlash = 0.12f;
             _reel?.Hit(hit.HitStop);
             _brain.BelowHalf = _health.Fraction <= 0.5f;
             if (_health.IsDead)
             {
+                _repeatWarningHandle.Stop();
+                SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Defeat();
                 HideWarnings();
                 Defeated?.Invoke();
@@ -218,6 +226,7 @@ namespace Echo.Bosses
 
             if (before != HarePhase.Recover && _brain.Phase == HarePhase.Recover)
             {
+                SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.95f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _brain.Position);
                 _impactFlash = 0.18f;
                 CameraShake.Add(0.7f);
                 Chips(_brain.Position, Vector3.up, Dust, Stone, 16, 6f, 0.2f);
@@ -313,14 +322,19 @@ namespace Echo.Bosses
             {
                 case HareEventKind.EchoPlaced:
                     _echoFacing = _brain.Facing;
+                    _repeatWarningHandle.Stop();
+                    _repeatWarningHandle = SoundPlayer.PlayCue(lib => lib.RepeatWarning, volume: 0.85f, pitchJitter: 0f, cooldown: 0f, worldPos: _brain.EchoCentre);
                     return;
                 case HareEventKind.EchoImpact:
+                    _repeatWarningHandle.Stop();
+                    SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: hareEvent.Centre);
                     _impactFlash = 0.18f;
                     CameraShake.Add(0.5f);
                     Chips(hareEvent.Centre, Vector3.up, Violet, new Color(0.9f, 0.75f, 1f), 12, 6f, 0.2f);
                     _violet.Ring(hareEvent.Centre, _config.LandingRadius, 52, 0.8f);
                     break;
                 case HareEventKind.Kick:
+                    SoundPlayer.PlayCue(lib => lib.HareKick, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _brain.Position);
                     CameraShake.Add(0.35f);
                     _dust.Fan(_brain.Position, -_brain.Facing, _config.KickHalfAngle, _config.KickRange, 40, 0.75f);
                     break;

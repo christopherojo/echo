@@ -1,0 +1,91 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1e4927be3752a524ea975adcf7716015, type: 3}
+  m_Name: AudioLibrary
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Audio.AudioLibrary
+  Light1: {fileID: 8300000, guid: 523345f3d01e9624cab1227ecca62997, type: 3}
+  Light2: {fileID: 8300000, guid: 4ebde32f7a08e784ea8eb9e37ab3fed9, type: 3}
+  Finisher: {fileID: 8300000, guid: 70d3aa3bc59300949a6119a91b7e9c94, type: 3}
+  Cut: {fileID: 8300000, guid: b203604b3b311284aa12242801c9c2e8, type: 3}
+  Heavy: {fileID: 8300000, guid: 8efffcbd9ddab824bbd06add8108f9d2, type: 3}
+  Windup: {fileID: 8300000, guid: 34ba4d57bd7f4fa49bab4cbd41c7d356, type: 3}
+  Lunge: {fileID: 8300000, guid: 19dd0b903aa7ed74398d6e4400820c5f, type: 3}
+  AirDrop: {fileID: 8300000, guid: 688edc9868acf0c4598dd80eef0ce7f0, type: 3}
+  Roll: {fileID: 8300000, guid: 23065c60cc361714ab246498e6ba28a0, type: 3}
+  Stone1: {fileID: 8300000, guid: b101ee4d6edb6e1408911b0b24b19319, type: 3}
+  Stone2: {fileID: 8300000, guid: 1b9c6ab6044c018428791fb653ba1ef7, type: 3}
+  Stone3: {fileID: 8300000, guid: 883f11dfee0426c4a98db8867b679848, type: 3}
+  Deck1: {fileID: 8300000, guid: 5d295d5c51db15440be2f0ea93c70f49, type: 3}
+  Deck2: {fileID: 8300000, guid: f8a5cf82010d77a4eb155dc7ff7209fa, type: 3}
+  Deck3: {fileID: 8300000, guid: cfe4317462bd64949b005d0058bb1cb7, type: 3}
+  Shallows1: {fileID: 8300000, guid: d1cf9f5d436308b40a7d1ac61ca8a1be, type: 3}
+  Shallows2: {fileID: 8300000, guid: 148a1946df7fd234b80cb9dd904b3e24, type: 3}
+  Shallows3: {fileID: 8300000, guid: 8bdd8040659358f48a370c926afe2011, type: 3}
+  BladeHit: {fileID: 8300000, guid: 4ece7e8d3f3b058428b71a71e8a05cde, type: 3}
+  Shield: {fileID: 8300000, guid: d270a06849c53184ca1b4e86b9d914c8, type: 3}
+  ShieldCrack: {fileID: 8300000, guid: d62d69463c23c4245bfa3b69ff91ce66, type: 3}
+  Parry: {fileID: 8300000, guid: 064dcfd4dacb347478fde23c8564f465, type: 3}
+  Record: {fileID: 8300000, guid: 38566aa8a4fbb304e9f6a0d1bff9a604, type: 3}
+  Replay: {fileID: 8300000, guid: 5611deb56db90044390d46efa9a9ce2a, type: 3}
+  BellWest: {fileID: 8300000, guid: dc519b820018efc47a9421ffae393ade, type: 3}
+  BellEast: {fileID: 8300000, guid: 5efbe78cc1b344340a3332c9f4e1aad9, type: 3}
+  Chain: {fileID: 8300000, guid: 2d276dd5fb4830c43a941a5a71dedb3c, type: 3}
+  GateLatch: {fileID: 8300000, guid: 95617ba7722f43e409a5252549893f7a, type: 3}
+  Winch: {fileID: 8300000, guid: f7e0bfb181f1aaf44b716ef3f1efb4fb, type: 3}
+  TideDraw: {fileID: 8300000, guid: 6155b66507889d04d85ea6589d78c1b2, type: 3}
+  Surge: {fileID: 8300000, guid: 5191e10afa6d17447a064199a2178227, type: 3}
+  FoamFall: {fileID: 8300000, guid: d1aa9f5fc41c4cc4c912418eb3bf538f, type: 3}
+  Scuttle: {fileID: 8300000, guid: edc49b13a446baf4683e3b75773a27cc, type: 3}
+  ClawTell: {fileID: 8300000, guid: 491a306015dbcc4448f3476fd72b3d21, type: 3}
+  ClawSnap: {fileID: 8300000, guid: a5d5690726cb8d5428390b8101072257, type: 3}
+  ShellFlip: {fileID: 8300000, guid: 6696f6592ba5131428824f20255792ae, type: 3}
+  StoneSkid: {fileID: 8300000, guid: bddd8efbc4e8839448d96657b37c3e9c, type: 3}
+  ShellShatter: {fileID: 8300000, guid: d5ad3b028b08a444dbbff20db0d50d3e, type: 3}
+  BudRustle: {fileID: 8300000, guid: b64f345d26f59624f9c4c4491ee74895, type: 3}
+  SeedFlight: {fileID: 8300000, guid: 80033bca5bc974649b11ae0a27b335d7, type: 3}
+  SeedImpact: {fileID: 8300000, guid: 77d72bd07b072f1489b141236c8b2a25, type: 3}
+  RootTear: {fileID: 8300000, guid: 60d8333ff3f4d1f4f81ee5e59cc363b3, type: 3}
+  EchoRush: {fileID: 8300000, guid: b48e2e32f252f6645952f1b437976b1a, type: 3}
+  SoldierSweep: {fileID: 8300000, guid: 7333b6d478455bb4b98b3104c7f46aa6, type: 3}
+  SpearBrace: {fileID: 8300000, guid: a209ae03afd0d0545a1c7a4afa313283, type: 3}
+  PlateClose: {fileID: 8300000, guid: 8ce8201677cc2ac4c832a0f6b76ad2e0, type: 3}
+  EchoBreak: {fileID: 8300000, guid: 2e1520079a29c324292e5dda9f41bc47, type: 3}
+  HareDig: {fileID: 8300000, guid: 6f233f5f2a5c118418235be25c15cac5, type: 3}
+  HareKick: {fileID: 8300000, guid: 2e746804f2556124a9d1ec0c2a4beca1, type: 3}
+  HareLand: {fileID: 8300000, guid: 6b564e68af8432548bf924c309d625fc, type: 3}
+  RepeatWarning: {fileID: 8300000, guid: 92df1f81ed07d85489fefb2722a3d6e2, type: 3}
+  RearBell: {fileID: 8300000, guid: b8acb2398c37ef94ab54b1796a3af9cd, type: 3}
+  Hook: {fileID: 8300000, guid: d4d3b54adb291fb42867b1acd7aca9a0, type: 3}
+  HookLow: {fileID: 8300000, guid: 97e0da621c48a2e428cf93836efcc7e2, type: 3}
+  HookThrust: {fileID: 8300000, guid: 9d963a71085005a4aa173e23e61ba617, type: 3}
+  WardRise: {fileID: 8300000, guid: b6b9e1091b8cb0c48a3da7353b7a5675, type: 3}
+  WardOpen: {fileID: 8300000, guid: 4202bbce1a449d247a1a543cfb9d93ee, type: 3}
+  GuardDisarm: {fileID: 8300000, guid: 7b3bc1b5645f8d84c90f482e61131f8c, type: 3}
+  DistantCall: {fileID: 8300000, guid: 77ca9599ffe8ef14882347fa3360deaa, type: 3}
+  RayDive: {fileID: 8300000, guid: 168071d62b54a0e4f8bc7cff513f7549, type: 3}
+  RaySkim: {fileID: 8300000, guid: 96e6321ff9f508d4c83c9d9e81bf9214, type: 3}
+  Breach: {fileID: 8300000, guid: 7dadb9baf9beb6c4e9f32b082b19d44f, type: 3}
+  RelayBreak: {fileID: 8300000, guid: ce4a9bdbc1247aa47a8916c96e744684, type: 3}
+  WakeReturn: {fileID: 8300000, guid: b848e180c13a4b64f89a6610292a4838, type: 3}
+  WakeCancel: {fileID: 8300000, guid: ea53f6b751cb4a949b8a3fc402ffdc6e, type: 3}
+  Dissolve: {fileID: 8300000, guid: 1c24acdc801889841aaf12c63d91e3db, type: 3}
+  Reform: {fileID: 8300000, guid: e664911c25850af41ab21296cd7c212a, type: 3}
+  Shard: {fileID: 8300000, guid: 72bbf28d9feb76d44b0b08ee20c0c8be, type: 3}
+  Travel: {fileID: 8300000, guid: 4d8cb4ea6475c9546984f3510db5605a, type: 3}
+  Refuge: {fileID: 8300000, guid: 581172bce43d5954e89f0d40ba8c7345, type: 3}
+  Alarm: {fileID: 8300000, guid: 3bcc231e789f2a943a8cf544e8d6050a, type: 3}
+  Harbour: {fileID: 8300000, guid: f8fbe6baabd1c5d49bfae1bea6e4dee7, type: 3}
+  HighWind: {fileID: 8300000, guid: 53496cb74301f114494b9bbfe961f219, type: 3}
+  UnderSalt: {fileID: 8300000, guid: d0cfc45bddd910b4eb39d963d02a7bbd, type: 3}
+  ReturnHarbour: {fileID: 8300000, guid: 5f74b4408b1069a46adba32bc0fd729a, type: 3}
+  Gull1: {fileID: 8300000, guid: e304213f89a1b7a4ba4fb0ba6a2d7a9f, type: 3}
+  Gull2: {fileID: 8300000, guid: 7be89ae0f028d604d99310705514fc2d, type: 3}

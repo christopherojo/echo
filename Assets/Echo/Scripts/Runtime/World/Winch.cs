@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.Bosses;
 using Echo.Enemies;
 using Echo.Session;
@@ -74,8 +75,11 @@ namespace Echo.World
                 return;
             }
 
+            Vector3 soundPos = _wheel != null ? _wheel.position : transform.position;
+            SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: soundPos);
             if (IsTurned)
             {
+                SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.9f, pitchJitter: 0f, cooldown: 0.08f, worldPos: soundPos);
                 foreach (LiftGate gate in _gates)
                 {
                     gate.Open();

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
@@ -89,6 +90,7 @@ namespace Echo.Echoes
                 // Paid for on the first move, so changing your mind before that is free.
                 Charges.TrySpend();
                 _recording.Clear();
+                SoundPlayer.PlayCue(lib => lib.Record, volume: 0.8f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position);
             }
 
             if (_recorder.CaptureThisTick)
@@ -99,6 +101,7 @@ namespace Echo.Echoes
             if (_recorder.FinishedThisTick)
             {
                 _ghost.Replay(_player.Color);
+                SoundPlayer.PlayCue(lib => lib.Replay, volume: 0.85f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position);
             }
             else if (_recorder.Phase == EchoPhase.Recording)
             {

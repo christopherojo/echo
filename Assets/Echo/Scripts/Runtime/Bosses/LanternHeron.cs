@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
@@ -207,6 +208,7 @@ namespace Echo.Bosses
             float beforeHealth = _health.Current;
             bool folded = _health.Damage(damage);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded);
+            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
             _brain.Hurt(damage);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
@@ -215,6 +217,7 @@ namespace Echo.Bosses
             _bar.Show(_health.Fraction);
             if (_health.IsDead)
             {
+                SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Fold();
                 _water.Clear();
                 _bar.Hide();
@@ -234,6 +237,7 @@ namespace Echo.Bosses
         {
             if (_rang && !_counted)
             {
+                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _rangAt);
                 FloatingText.Spawn(_rangAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
                 ShardBurst.Spawn(_debrisMaterial, _rangAt, Vector3.up + Random.insideUnitSphere * 0.4f, Gold, Color.white, 6, 4f, 0.1f);
             }

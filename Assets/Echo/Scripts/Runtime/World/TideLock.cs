@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
@@ -35,6 +36,8 @@ namespace Echo.World
         MaterialPropertyBlock _block;
         Vector3 _gateShut;
         float _sinceOpen;
+        bool _playedChain;
+        bool _playedLatch;
 
         public PairedBells Bells => _logic;
 
@@ -48,9 +51,10 @@ namespace Echo.World
             _logic = new PairedBells(_config.RingTime);
             _block = new MaterialPropertyBlock();
             _gateShut = _gate.localPosition;
-            foreach (StrikeBell bell in _bells)
+            for (int i = 0; i < _bells.Length; i++)
             {
-                bell.Struck += OnStruck;
+                _bells[i].IsEastBell = i > 0;
+                _bells[i].Struck += OnStruck;
             }
 
             Show();
@@ -78,10 +82,21 @@ namespace Echo.World
 
             if (_logic.IsOpen)
             {
+                if (!_playedChain)
+                {
+                    _playedChain = true;
+                    SoundPlayer.PlayCue(lib => lib.Chain, volume: 0.9f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _gate.position);
+                }
+
                 _sinceOpen += Time.deltaTime;
                 float sunk = Mathf.Clamp01(_sinceOpen / _config.GateTime);
                 _gate.localPosition = _gateShut + Vector3.down * (_config.GateDrop * Mathf.SmoothStep(0f, 1f, sunk));
                 _gateBlock.enabled = sunk < _config.GateClearAt;
+                if (!_playedLatch && sunk >= _config.GateClearAt)
+                {
+                    _playedLatch = true;
+                    SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.9f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _gate.position);
+                }
             }
             else
             {

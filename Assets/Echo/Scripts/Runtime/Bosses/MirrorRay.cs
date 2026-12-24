@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
@@ -82,6 +83,8 @@ namespace Echo.Bosses
         bool _glanced;
         bool _relayStruck;
         Vector3 _glancedAt;
+        SoundHandle _wakeReturnHandle;
+        bool _wasEchoUp;
 
         public MirrorRayBrain Brain => _brain;
         public MirrorRayConfig Config => _config;
@@ -126,6 +129,7 @@ namespace Echo.Bosses
 
         void OnDestroy()
         {
+            _wakeReturnHandle.Stop();
             _swell?.Destroy();
             foreach (WaterRing ring in _rings)
             {
@@ -140,11 +144,13 @@ namespace Echo.Bosses
             _brain.Together = partners > 0;
             _brain.Begin();
             _bar.Show(_charge.Fraction);
+            SoundPlayer.PlayCue(lib => lib.DistantCall, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _body.position);
         }
 
         /// <summary>After a wipe: its charge is whole and it circles again.</summary>
         public void ResetFight()
         {
+            CancelWakeReturn();
             _brain.Reset();
             _waves.Clear();
             _ripples.Clear();
@@ -188,6 +194,7 @@ namespace Echo.Bosses
             float beforeCharge = _charge.Current;
             bool settled = _charge.Damage(hit.Damage);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeCharge - _charge.Current, settled);
+            SoundPlayer.PlayCue(lib => lib.RelayBreak, volume: 0.95f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: at);
             _brain.ChargeLeft = _charge.Fraction;
             _reel.Hit(hit.HitStop);
             FloatingText.Spawn(at + Vector3.up * 1f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
@@ -195,6 +202,8 @@ namespace Echo.Bosses
             _bar.Show(_charge.Fraction);
             if (_charge.IsDead)
             {
+                CancelWakeReturn();
+                SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: _body.position);
                 _brain.Settle();
                 _waves.Clear();
                 _ripples.Clear();
@@ -211,11 +220,23 @@ namespace Echo.Bosses
         {
             if (_glanced && !_relayStruck)
             {
+                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _glancedAt);
                 FloatingText.Spawn(_glancedAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
                 ShardBurst.Spawn(_debrisMaterial, _glancedAt, Vector3.up + Random.insideUnitSphere * 0.4f, Gold, Color.white, 6, 4f, 0.1f);
             }
 
             _glanced = _relayStruck = false;
+        }
+
+        void CancelWakeReturn()
+        {
+            bool active = _wasEchoUp || _wakeReturnHandle.IsPlaying;
+            _wakeReturnHandle.Stop();
+            _wasEchoUp = false;
+            if (active)
+            {
+                SoundPlayer.PlayCue(lib => lib.WakeCancel, volume: 0.9f, pitchJitter: 0f, cooldown: 0.04f, worldPos: _body.position);
+            }
         }
 
         // ---- Time -----------------------------------------------------------------------------------------------------------
@@ -274,9 +295,15 @@ namespace Echo.Bosses
                 _ => (_config.RakeDamage, _config.RakeKnockback),
             };
             bool wing = hit.Blow == RayBlow.Wing;
-            System.Action parried = !wing ? null : hit.ByEcho ? _brain.EchoParried : _brain.Parried;
+            System.Action parried = !wing ? null : hit.ByEcho ? (System.Action)OnEchoParried : _brain.Parried;
             var push = new Vector3(hit.Push.x, 0f, hit.Push.y);
             player.ReceiveHit(new IncomingHit(damage * (hit.ByEcho ? _config.EchoDamage : 1f), push, knockback, parryable: wing, parried: parried, throws: true));
+        }
+
+        void OnEchoParried()
+        {
+            _brain.EchoParried();
+            CancelWakeReturn();
         }
 
         void Drench(PlayerController player, RingWaves waves)
@@ -365,6 +392,7 @@ namespace Echo.Bosses
                     Scrape(_brain.Flight, pose, _spray);
                     if (began)
                     {
+                        SoundPlayer.PlayCue(lib => lib.RaySkim, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: under);
                         CameraShake.Add(0.2f);
                     }
 
@@ -373,6 +401,7 @@ namespace Echo.Bosses
                 case RayPhase.Strike when _brain.Flight.Attack == RayAttack.Breach:
                     if (began)
                     {
+                        SoundPlayer.PlayCue(lib => lib.Breach, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: Ground(_brain.Flight.From));
                         Burst(_brain.Flight.From, _spray);
                     }
                     else if (puff && t < 0.6f)
@@ -383,6 +412,11 @@ namespace Echo.Bosses
                     break;
 
                 case RayPhase.Dive:
+                    if (began)
+                    {
+                        SoundPlayer.PlayCue(lib => lib.RayDive, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: under);
+                    }
+
                     if (Passed(_config.DiveTime * 0.72f))
                     {
                         _spray.Ring(under + ahead * 1.5f, 2.4f, 26, 0.5f);
@@ -447,6 +481,18 @@ namespace Echo.Bosses
 
         void StirEcho(bool puff, float dt)
         {
+            if (_brain.EchoUp && !_wasEchoUp)
+            {
+                _wakeReturnHandle.Stop();
+                _wakeReturnHandle = SoundPlayer.PlayCue(lib => lib.WakeReturn, volume: 0.85f, pitchJitter: 0f, cooldown: 0f, worldPos: Ground(_brain.EchoFrom));
+            }
+            else if (!_brain.EchoUp && _wasEchoUp)
+            {
+                _wakeReturnHandle.Stop();
+            }
+
+            _wasEchoUp = _brain.EchoUp;
+
             if (!_brain.EchoUp)
             {
                 return;

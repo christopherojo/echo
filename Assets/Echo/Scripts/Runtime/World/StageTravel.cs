@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
@@ -59,6 +60,7 @@ namespace Echo.World
                 ? joinManager.Stats.Snapshot(joinManager.PartyConfig)
                 : null;
             _current.BuildCard(joinManager.Players, summary);
+            SoundPlayer.PlayCue(lib => lib.Travel, volume: 0.85f, pitchJitter: 0f, cooldown: 0.1f);
             _current.StartCoroutine(_current.Travel(joinManager, shards));
             return true;
         }
