@@ -5,9 +5,9 @@
 Work that Claude hands over so that it can go on with the last stages. Most of it comes from the [owner's playtest notes of 2026-12-23](../playtests/2026-12-23-owner-feedback.md). Claude adds issues here. Gemini takes them, from the top.
 
 > **Integration status (2026-12-24):**
-> - **Wave 1 (Issues 1–16, 18, 19 + Small Faults #8–#11):** merged onto `main` (`cfbfedd`) & automated-verified (awaiting owner playtest/sign-off).
-> - **Waves 2–4 (Issues 17, 20, 21, 22 + Soulslike Combat/HUD/Co-op/Audit passes):** integrated on `gemini/integrated-wave4` (`fffa3b3`) and carried forward into `gemini/integrated-wave6`.
-> - **Waves 5–6 (P0/P1 Visual Fixes, 5-Stage Performance Pass, Atmosphere/Combat/Shrine VFX, Editorial `AbilityGuide`, 2P Boss Edge-Case QA & Zero-Warning Cleanup):** integrated & verified on **`gemini/integrated-wave6` (`8955218`)** — **918/918 tests green** (`818` EditMode + `94` PlayMode core regression + `6` Expanded 2P Campaign, Live Capture & Boss Edge-Case PlayMode tests), **0 C# compiler warnings, 0 shader warnings**, standalone Windows release build (`Builds/Windows/Echo.exe`) verified. **Built & automated-verified (awaiting owner playtest, human audio listening, and OFL font sign-off).**
+> - **ACTIVE PRIORITY — Full-Campaign Owner Playtest Compilation (48 Issues `PT-01`–`PT-48` + 9 Screenshots):** [`docs/playtests/2026-12-24-full-campaign-playtest.md`](../playtests/2026-12-24-full-campaign-playtest.md) — **all AI agents must read this master list first** (Wave 9 parallel tracks executing now!).
+> - **Wave 1 (Issues 1–16, 18, 19 + Small Faults #8–#11):** merged onto `main` (`cfbfedd`) & automated-verified.
+> - **Waves 2–8 (`gemini/integrated-wave8` @ `1a10eeb`):** 988/988 tests green, 0 C#/shader warnings, 10-stage campaign playable — now being overhauled by Wave 9 per [`2026-12-24-full-campaign-playtest.md`](../playtests/2026-12-24-full-campaign-playtest.md).
 
 ## Before you start
 
