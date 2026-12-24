@@ -1,3 +1,4 @@
+using Echo.Audio;
 using Echo.Vfx;
 using UnityEngine;
 using UnityEngine.UI;
@@ -35,6 +36,7 @@ namespace Echo.UI
             BiomeAtmosphereVfx.Attach(gameObject);
             SunShaftRig.Attach(gameObject);
             CombatImpactVfx.Attach(gameObject);
+            AmbientBedRig.Attach(gameObject);
         }
 
         void Update()

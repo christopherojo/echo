@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -24,6 +25,8 @@ namespace Echo.UI
 
         [SerializeField] PlayerJoinManager _joinManager;
 
+        readonly LowHealthHeartbeatLogic _heartbeat = new LowHealthHeartbeatLogic();
+        SoundHandle _heartbeatHandle;
         Image _overlay;
         Texture2D _texture;
         Sprite _sprite;
@@ -31,6 +34,7 @@ namespace Echo.UI
         bool _lookedUpManager;
 
         public float CurrentAlpha => _currentAlpha;
+        public LowHealthHeartbeatLogic Heartbeat => _heartbeat;
 
         /// <summary>Ensures a single <see cref="LowHealthVignette"/> exists on <paramref name="hudRoot"/>.</summary>
         public static LowHealthVignette Attach(Transform hudRoot, PlayerJoinManager joinManager = null)
@@ -86,8 +90,15 @@ namespace Echo.UI
             _overlay.enabled = false;
         }
 
+        void OnDisable()
+        {
+            StopHeartbeat();
+        }
+
         void OnDestroy()
         {
+            StopHeartbeat();
+
             if (_sprite != null)
             {
                 Destroy(_sprite);
@@ -109,6 +120,7 @@ namespace Echo.UI
             if (GamePause.IsPaused)
             {
                 SetAlpha(0f);
+                StopHeartbeat();
                 return;
             }
 
@@ -128,6 +140,30 @@ namespace Echo.UI
             {
                 SetAlpha(Mathf.MoveTowards(_currentAlpha, target, FadeInRate * Time.unscaledDeltaTime));
             }
+
+            if (_heartbeat.Tick(Time.unscaledDeltaTime, minFraction, paused: false, out float beatVolume, out bool shouldStop))
+            {
+                _heartbeatHandle = SoundPlayer.PlayCue(
+                    library => library.SfxHeartbeat,
+                    volume: beatVolume,
+                    pitchJitter: 0.02f,
+                    cooldown: 0.4f);
+            }
+            else if (shouldStop)
+            {
+                StopHeartbeat();
+            }
+        }
+
+        void StopHeartbeat()
+        {
+            _heartbeat.Reset();
+            if (_heartbeatHandle.IsPlaying)
+            {
+                _heartbeatHandle.Stop();
+            }
+
+            _heartbeatHandle = default;
         }
 
         void SetAlpha(float alpha)

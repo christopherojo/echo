@@ -17,6 +17,7 @@ namespace Echo.Audio
 
         static SoundPlayer _current;
         static AmbienceRig _ambience;
+        static AmbientBedRig _biomeAmbience;
         static MusicRig _music;
         static float _sfxVolume = 1f;
         static float _musicVolume = MusicState.DefaultMusicVolume;
@@ -38,6 +39,7 @@ namespace Echo.Audio
         {
             _current = null;
             _ambience = null;
+            _biomeAmbience = null;
             _music = null;
             _sfxVolume = 1f;
             _musicVolume = MusicState.DefaultMusicVolume;
@@ -91,6 +93,11 @@ namespace Echo.Audio
                 _ambience.RefreshVolume();
             }
 
+            if (_biomeAmbience != null)
+            {
+                _biomeAmbience.RefreshVolume();
+            }
+
             if (_music != null)
             {
                 _music.SetMusicVolume(_musicVolume);
@@ -100,6 +107,10 @@ namespace Echo.Audio
         internal static void RegisterAmbience(AmbienceRig rig)
         {
             _ambience = rig;
+            if (_ambience != null && _biomeAmbience != null && _biomeAmbience.IsBedActive)
+            {
+                _ambience.SetSuperseded(true);
+            }
         }
 
         internal static void UnregisterAmbience(AmbienceRig rig)
@@ -107,6 +118,33 @@ namespace Echo.Audio
             if (_ambience == rig)
             {
                 _ambience = null;
+            }
+        }
+
+        internal static void RegisterBiomeAmbience(AmbientBedRig rig)
+        {
+            _biomeAmbience = rig;
+            bool active = _biomeAmbience != null && _biomeAmbience.IsBedActive;
+            if (_ambience != null)
+            {
+                _ambience.SetSuperseded(active);
+            }
+
+            if (_biomeAmbience != null)
+            {
+                _biomeAmbience.RefreshVolume();
+            }
+        }
+
+        internal static void UnregisterBiomeAmbience(AmbientBedRig rig)
+        {
+            if (_biomeAmbience == rig)
+            {
+                _biomeAmbience = null;
+                if (_ambience != null)
+                {
+                    _ambience.SetSuperseded(false);
+                }
             }
         }
 
@@ -207,6 +245,11 @@ namespace Echo.Audio
             if (_ambience != null)
             {
                 _ambience.Duck(duckFraction, holdSeconds);
+            }
+
+            if (_biomeAmbience != null)
+            {
+                _biomeAmbience.Duck(duckFraction, holdSeconds);
             }
 
             if (_music != null)

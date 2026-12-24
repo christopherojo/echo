@@ -8,8 +8,8 @@ using UnityEngine;
 namespace Echo.Editor
 {
     /// <summary>
-    /// Configures import settings for all 91 Echo WAV cues (DecompressOnLoad PCM for mono SFX/UI, Streaming Vorbis for the
-    /// 4 stereo ambient beds and 8 stereo music tracks) and builds <c>Assets/Echo/Resources/AudioLibrary.asset</c>.
+    /// Configures import settings for all 97 Echo WAV cues (DecompressOnLoad PCM for mono SFX/UI, Streaming Vorbis for the
+    /// 4 legacy + 5 living biome stereo ambient beds and 8 stereo music tracks) and builds <c>Assets/Echo/Resources/AudioLibrary.asset</c>.
     /// </summary>
     public static class AudioLibraryBuilder
     {
@@ -17,6 +17,8 @@ namespace Echo.Editor
         public const string SaltcoastFolder = "Assets/Echo/Audio/Saltcoast";
         public const string UIFolder = "Assets/Echo/Audio/UI";
         public const string MusicFolder = "Assets/Echo/Audio/Music";
+        public const string AmbienceFolder = "Assets/Echo/Audio/Ambience";
+        public const string SfxFolder = "Assets/Echo/Audio/Sfx";
         public const string ResourcesFolder = "Assets/Echo/Resources";
         public const string LibraryAssetPath = "Assets/Echo/Resources/AudioLibrary.asset";
 
@@ -26,6 +28,11 @@ namespace Echo.Editor
             "HighWind",
             "UnderSalt",
             "ReturnHarbour",
+            "Ambience_MeadowWind",
+            "Ambience_CoastSurf",
+            "Ambience_AlpineWind",
+            "Ambience_ForgeEmbers",
+            "Ambience_MarshNight",
             "Music_Title",
             "Music_Awakening",
             "Music_Snow",
@@ -46,6 +53,8 @@ namespace Echo.Editor
             ImportFolder(SaltcoastFolder, clipsByName);
             ImportFolder(UIFolder, clipsByName);
             ImportFolder(MusicFolder, clipsByName);
+            ImportFolder(AmbienceFolder, clipsByName);
+            ImportFolder(SfxFolder, clipsByName);
 
             AudioLibrary library = AssetDatabase.LoadAssetAtPath<AudioLibrary>(LibraryAssetPath);
             if (library == null)
@@ -160,7 +169,7 @@ namespace Echo.Editor
             {
                 if (!clips.TryGetValue(name, out AudioClip clip) || clip == null)
                 {
-                    throw new FileNotFoundException($"Required WAV '{name}.wav' was not found under {CombatFolder}, {SaltcoastFolder}, {UIFolder}, or {MusicFolder}.");
+                    throw new FileNotFoundException($"Required WAV '{name}.wav' was not found under {CombatFolder}, {SaltcoastFolder}, {UIFolder}, {MusicFolder}, {AmbienceFolder}, or {SfxFolder}.");
                 }
 
                 return clip;
@@ -288,6 +297,14 @@ namespace Echo.Editor
             library.MusicCoast = Get("Music_Coast");
             library.MusicDusk = Get("Music_Dusk");
             library.MusicBoss = Get("Music_Boss");
+
+            // Living Biome Ambience & Low-HP Heartbeat
+            library.AmbienceMeadowWind = Get("Ambience_MeadowWind");
+            library.AmbienceCoastSurf = Get("Ambience_CoastSurf");
+            library.AmbienceAlpineWind = Get("Ambience_AlpineWind");
+            library.AmbienceForgeEmbers = Get("Ambience_ForgeEmbers");
+            library.AmbienceMarshNight = Get("Ambience_MarshNight");
+            library.SfxHeartbeat = Get("Sfx_Heartbeat");
         }
 
         static void EnsureFolder(string parent, string child)
