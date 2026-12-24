@@ -13,11 +13,11 @@ using UnityEngine.TestTools;
 
 namespace Echo.Tests.PlayMode
 {
-    /// <summary>Verifies the lighting, shader, drift, memory-actor, overlook and story-note pass on the early stages.</summary>
+    /// <summary>Verifies the lighting, shader, drift, memory-actor, overlook and visual EchoVignette pass on the early stages.</summary>
     public class EarlyZonesVfxTests : InputTestFixture
     {
         [UnityTest]
-        public IEnumerator Awakening_HasToonMaterials_Atmosphere_Memories_AndStoryNotes()
+        public IEnumerator Awakening_HasToonMaterials_Atmosphere_Memories_AndVisualVignettes()
         {
             InputSystem.AddDevice<Keyboard>();
             yield return SceneManager.LoadSceneAsync(SceneNames.Awakening, LoadSceneMode.Single);
@@ -41,27 +41,30 @@ namespace Echo.Tests.PlayMode
             Assert.That(shaders, Does.Contain("Echo/Toon"), "Awakening palette materials should use Echo/Toon.");
             Assert.That(shaders, Does.Contain("Echo/Memory"), "Awakening memory palette materials should use Echo/Memory.");
 
-            var notes = Object.FindAnyObjectByType<StageNotes>();
-            Assert.That(notes, Is.Not.Null, "Awakening should include atmospheric StageNotes.");
+            Caption storyCaption = Object.FindObjectsByType<Caption>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(c => c.name == "Story Notes");
+            Assert.That(storyCaption, Is.Null, "Prose Story Notes caption should be replaced by visual EchoVignettes.");
 
-            // Move player onto the Plaza seal and verify the dedicated Story Notes caption triggers.
+            EchoVignette[] vignettes = Object.FindObjectsByType<EchoVignette>(FindObjectsSortMode.None);
+            Assert.That(vignettes.Length, Is.GreaterThanOrEqualTo(4), "Awakening should place 4 visual EchoVignettes.");
+
+            // Move player onto the Plaza seal and verify the shattered-crown EchoVignette activates cleanly.
             var manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             var player = manager.Players[0];
             var cc = player.GetComponent<CharacterController>();
             cc.enabled = false;
-            player.transform.position = new Vector3(0f, 0.05f, 2f);
+            player.transform.position = new Vector3(0f, 0.05f, 1.5f);
             cc.enabled = true;
             yield return null;
             yield return null;
 
-            Caption storyCaption = Object.FindObjectsByType<Caption>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .FirstOrDefault(c => c.name == "Story Notes");
-            Assert.That(storyCaption, Is.Not.Null, "Dedicated Story Notes caption should exist.");
-            Assert.That(storyCaption.Shown, Does.Contain("network remembers"), "Opening story beat should display near the seal.");
+            EchoVignette plazaVignette = vignettes.FirstOrDefault(v => v.Kind == EchoVignette.VignetteKind.ShatteredCrown);
+            Assert.That(plazaVignette, Is.Not.Null, "Plaza ShatteredCrown EchoVignette should exist.");
+            Assert.That(plazaVignette.IsActive, Is.True, "Walking onto the Plaza seal should activate the visual EchoVignette.");
         }
 
         [UnityTest]
-        public IEnumerator WarFront_HasGorgeMist_Overlook_AndStoryNotes()
+        public IEnumerator WarFront_HasGorgeMist_Overlook_AndVisualVignettes()
         {
             InputSystem.AddDevice<Keyboard>();
             yield return SceneManager.LoadSceneAsync(SceneNames.WarFront, LoadSceneMode.Single);
@@ -69,7 +72,13 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(Object.FindAnyObjectByType<GorgeMist>(), Is.Not.Null, "War Front should have cliff GorgeMist.");
             Assert.That(Object.FindAnyObjectByType<CameraOverlook>(), Is.Not.Null, "Saltcoast Overlook should have a CameraOverlook.");
-            Assert.That(Object.FindAnyObjectByType<StageNotes>(), Is.Not.Null, "War Front should include atmospheric StageNotes.");
+
+            Caption storyCaption = Object.FindObjectsByType<Caption>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(c => c.name == "Story Notes");
+            Assert.That(storyCaption, Is.Null, "Prose Story Notes caption should be replaced by visual EchoVignettes.");
+
+            EchoVignette[] vignettes = Object.FindObjectsByType<EchoVignette>(FindObjectsSortMode.None);
+            Assert.That(vignettes.Length, Is.GreaterThanOrEqualTo(2), "War Front should place 2 visual EchoVignettes.");
         }
     }
 }

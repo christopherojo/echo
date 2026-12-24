@@ -1,0 +1,321 @@
+using Echo.Player;
+using Echo.Session;
+using Unity.Cinemachine;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Echo.Bosses
+{
+    /// <summary>
+    /// Non-blocking boss entrance reveal: sleek letterbox bars, minimal bold boss name card (zero prose), and a brief
+    /// gentle camera focus toward the boss that releases smoothly back to the players in 1.8 s (skippable after 0.25 s,
+    /// plays once per boss encounter so retries after a wipe jump straight into combat).
+    /// </summary>
+    public sealed class BossEntrance : MonoBehaviour
+    {
+        const float MaxBarHeight = 88f;
+        const float FocusWeightPeak = 1.45f;
+        const float FocusRadius = 2.6f;
+
+        readonly BossEntranceState _state = new BossEntranceState();
+
+        PlayerJoinManager _joinManager;
+        string _title = "";
+        Transform _focus;
+        CinemachineTargetGroup _targetGroup;
+        Transform _focusAnchor;
+        bool _memberAdded;
+
+        GameObject _overlayRoot;
+        RectTransform _topBar;
+        RectTransform _bottomBar;
+        CanvasGroup _titleGroup;
+
+        public BossEntranceState State => _state;
+        public bool IsPlaying => _state.IsActive;
+        public string Title => _title;
+
+        /// <summary>Attaches or retrieves a <see cref="BossEntrance"/> on a boss arena host without needing a scene rebuild.</summary>
+        public static BossEntrance Ensure(GameObject host, PlayerJoinManager joinManager, string title, Transform focus)
+        {
+            BossEntrance entrance = host.GetComponent<BossEntrance>();
+            if (entrance == null)
+            {
+                entrance = host.AddComponent<BossEntrance>();
+            }
+
+            entrance.Configure(joinManager, title, focus);
+            return entrance;
+        }
+
+        public void Configure(PlayerJoinManager joinManager, string title, Transform focus)
+        {
+            _joinManager = joinManager;
+            if (!string.IsNullOrEmpty(title))
+            {
+                _title = title;
+            }
+
+            if (focus != null)
+            {
+                _focus = focus;
+            }
+        }
+
+        /// <summary>Plays the entrance reveal if this boss has not been introduced yet.</summary>
+        public bool Play(string title = null, Transform focus = null)
+        {
+            if (!string.IsNullOrEmpty(title))
+            {
+                _title = title;
+            }
+
+            if (focus != null)
+            {
+                _focus = focus;
+            }
+
+            if (string.IsNullOrEmpty(_title) || !_state.TryBegin())
+            {
+                return false;
+            }
+
+            if (Time.timeScale <= 0f)
+            {
+                _state.Tick(_state.Duration);
+                return false;
+            }
+
+            AttachCameraFocus();
+            BuildOverlay();
+            ApplyVisuals();
+            return true;
+        }
+
+        void Update()
+        {
+            if (!_state.IsActive || GamePause.IsPaused)
+            {
+                return;
+            }
+
+            bool skip = AnyPlayerActionPressed();
+            _state.Tick(Time.deltaTime, skip);
+            if (_state.IsActive)
+            {
+                ApplyVisuals();
+            }
+            else
+            {
+                Cleanup();
+            }
+        }
+
+        void OnDestroy()
+        {
+            Cleanup();
+        }
+
+        bool AnyPlayerActionPressed()
+        {
+            if (_joinManager == null || _joinManager.Players == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < _joinManager.Players.Count; i++)
+            {
+                PlayerController player = _joinManager.Players[i];
+                if (player == null || player.InputSource == null)
+                {
+                    continue;
+                }
+
+                PlayerInputSource input = player.InputSource;
+                if (input.AttackPressedThisFrame || input.HeavyAttackPressedThisFrame || input.JumpPressedThisFrame
+                    || input.DodgePressedThisFrame || input.ParryPressedThisFrame || input.EchoPressedThisFrame)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        void AttachCameraFocus()
+        {
+            if (_focus == null)
+            {
+                return;
+            }
+
+            if (_targetGroup == null)
+            {
+                _targetGroup = FindAnyObjectByType<CinemachineTargetGroup>();
+            }
+
+            if (_targetGroup == null)
+            {
+                return;
+            }
+
+            if (_focusAnchor == null)
+            {
+                _focusAnchor = new GameObject("Boss Reveal Focus").transform;
+                _focusAnchor.SetParent(transform, false);
+            }
+
+            _focusAnchor.position = _focus.position;
+            _targetGroup.AddMember(_focusAnchor, 0f, FocusRadius);
+            _memberAdded = true;
+        }
+
+        void BuildOverlay()
+        {
+            if (_overlayRoot != null)
+            {
+                Destroy(_overlayRoot);
+            }
+
+            _overlayRoot = new GameObject("Boss Entrance Overlay");
+            var canvas = _overlayRoot.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = 80;
+            var scaler = _overlayRoot.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+
+            var group = _overlayRoot.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+
+            _topBar = CreateBar("Top Letterbox", _overlayRoot.transform, top: true);
+            _bottomBar = CreateBar("Bottom Letterbox", _overlayRoot.transform, top: false);
+
+            // Minimal bold boss title ONLY — zero prose explanation.
+            var titleObj = new GameObject("Boss Title Card", typeof(RectTransform));
+            titleObj.transform.SetParent(_overlayRoot.transform, false);
+            var titleRect = (RectTransform)titleObj.transform;
+            titleRect.anchorMin = titleRect.anchorMax = titleRect.pivot = new Vector2(0.5f, 0.14f);
+            titleRect.anchoredPosition = Vector2.zero;
+            titleRect.sizeDelta = new Vector2(1200f, 110f);
+            _titleGroup = titleObj.AddComponent<CanvasGroup>();
+            _titleGroup.blocksRaycasts = false;
+
+            var labelObj = new GameObject("Boss Name", typeof(RectTransform));
+            labelObj.transform.SetParent(titleObj.transform, false);
+            Text label = labelObj.AddComponent<Text>();
+            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            label.text = _title.ToUpperInvariant();
+            label.fontSize = 58;
+            label.fontStyle = FontStyle.Bold;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.color = new Color(0.99f, 0.96f, 0.89f, 1f);
+            label.raycastTarget = false;
+            RectTransform labelRect = label.rectTransform;
+            labelRect.anchorMin = Vector2.zero;
+            labelRect.anchorMax = Vector2.one;
+            labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
+
+            Outline outline = labelObj.AddComponent<Outline>();
+            outline.effectColor = new Color(0.06f, 0.04f, 0.09f, 0.92f);
+            outline.effectDistance = new Vector2(2.5f, -2.5f);
+
+            // Thin warm-gold hairline rule beneath the boss name (no chunky background box).
+            var ruleObj = new GameObject("Title Rule", typeof(RectTransform));
+            ruleObj.transform.SetParent(titleObj.transform, false);
+            Image rule = ruleObj.AddComponent<Image>();
+            rule.color = new Color(0.95f, 0.78f, 0.38f, 0.92f);
+            rule.raycastTarget = false;
+            RectTransform ruleRect = rule.rectTransform;
+            ruleRect.anchorMin = ruleRect.anchorMax = ruleRect.pivot = new Vector2(0.5f, 0f);
+            ruleRect.anchoredPosition = new Vector2(0f, 10f);
+            ruleRect.sizeDelta = new Vector2(420f, 2.5f);
+
+            // Subtle gold diamond crest centered on the hairline.
+            var crestObj = new GameObject("Title Crest", typeof(RectTransform));
+            crestObj.transform.SetParent(ruleObj.transform, false);
+            Image crest = crestObj.AddComponent<Image>();
+            crest.color = new Color(1f, 0.9f, 0.58f, 0.96f);
+            crest.raycastTarget = false;
+            RectTransform crestRect = crest.rectTransform;
+            crestRect.anchorMin = crestRect.anchorMax = crestRect.pivot = new Vector2(0.5f, 0.5f);
+            crestRect.anchoredPosition = Vector2.zero;
+            crestRect.sizeDelta = new Vector2(10f, 10f);
+            crestRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+        }
+
+        static RectTransform CreateBar(string barName, Transform parent, bool top)
+        {
+            var barObj = new GameObject(barName, typeof(RectTransform));
+            barObj.transform.SetParent(parent, false);
+            Image img = barObj.AddComponent<Image>();
+            img.color = new Color(0.04f, 0.03f, 0.06f, 0.92f);
+            img.raycastTarget = false;
+            RectTransform rect = img.rectTransform;
+            rect.anchorMin = new Vector2(0f, top ? 1f : 0f);
+            rect.anchorMax = new Vector2(1f, top ? 1f : 0f);
+            rect.pivot = new Vector2(0.5f, top ? 1f : 0f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = new Vector2(0f, 0f);
+            return rect;
+        }
+
+        void ApplyVisuals()
+        {
+            float barHeight = MaxBarHeight * _state.LetterboxAlpha;
+            if (_topBar != null)
+            {
+                _topBar.sizeDelta = new Vector2(0f, barHeight);
+            }
+
+            if (_bottomBar != null)
+            {
+                _bottomBar.sizeDelta = new Vector2(0f, barHeight);
+            }
+
+            if (_titleGroup != null)
+            {
+                _titleGroup.alpha = _state.TitleAlpha;
+            }
+
+            if (_memberAdded && _targetGroup != null && _focusAnchor != null)
+            {
+                if (_focus != null)
+                {
+                    _focusAnchor.position = _focus.position;
+                }
+
+                int index = _targetGroup.FindMember(_focusAnchor);
+                if (index >= 0 && index < _targetGroup.Targets.Count)
+                {
+                    CinemachineTargetGroup.Target target = _targetGroup.Targets[index];
+                    target.Weight = _state.CameraFocusWeight * FocusWeightPeak;
+                    _targetGroup.Targets[index] = target;
+                }
+            }
+        }
+
+        void Cleanup()
+        {
+            if (_memberAdded && _targetGroup != null && _focusAnchor != null)
+            {
+                _targetGroup.RemoveMember(_focusAnchor);
+            }
+
+            _memberAdded = false;
+
+            if (_focusAnchor != null)
+            {
+                Destroy(_focusAnchor.gameObject);
+                _focusAnchor = null;
+            }
+
+            if (_overlayRoot != null)
+            {
+                Destroy(_overlayRoot);
+                _overlayRoot = null;
+            }
+        }
+    }
+}

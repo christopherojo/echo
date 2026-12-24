@@ -119,7 +119,8 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), ++order);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-44.4f, 143.4f, -39.6f, 147f), Echo.Menus.SceneNames.Fenlight, null);
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-44.4f, 143.4f, -39.6f, 147f), Echo.Menus.SceneNames.Fenlight, null,
+                travel: WarFrontSceneBuilder.TravelConfig("Assets/Echo/Config/FenlightTravel.asset", "Fenlight/", "Fenlight"));
 
             Transform guards = new GameObject("Ashforge Guards").transform;
             StageNotes notes = BuildWorks(places, joinManager, hud, guards);

@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b37de4206f0865b4798d4c3d0eaa2f76, type: 3}
+  m_Name: FenlightTravel
+  m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageTravelConfig
+  GatherTime: 0.4
+  FadeTime: 0.35
+  CardTime: 2.6
+  RevealTime: 0.45
+  RunInTime: 0.6
+  Picture: {fileID: 2800000, guid: 652cd9ac97610d04bb15f8866e0ba14d, type: 3}
+  Title: Fenlight
+  Runner:
+  - {fileID: 2800000, guid: b8033aeb2acdaa742bef21bf22949171, type: 3}
+  - {fileID: 2800000, guid: ad284a543b3e2cf4181616544703432e, type: 3}
+  - {fileID: 2800000, guid: a087af730d3adc0408349d9ebdd1e71c, type: 3}
+  - {fileID: 2800000, guid: 0a85ec9922cb8e441b889460f6aa3385, type: 3}
+  - {fileID: 2800000, guid: 303b9f4e4f52c8240b572d597f87859a, type: 3}
+  - {fileID: 2800000, guid: 7e65b8e01c3a76745b68b9ce7eb3fd0d, type: 3}
+  - {fileID: 2800000, guid: 925e6e4604d8d014eaa4edcff605c028, type: 3}
+  - {fileID: 2800000, guid: e7cd149a2eaa7ec4ebf932b290431861, type: 3}
+  - {fileID: 2800000, guid: 291eb5d3e80f3334ab1bebc9a67b00ac, type: 3}
+  - {fileID: 2800000, guid: 95482ce6ff613364fa2edbac138159a4, type: 3}
+  RunnerFrameRate: 16
+  Path:
+  - {x: 0.4932, y: 0.0803, z: 0.092}
+  - {x: 0.5361, y: 0.1707, z: 0.0913}
+  - {x: 0.554, y: 0.2695, z: 0.0871}
+  - {x: 0.4645, y: 0.3233, z: 0.0845}
+  - {x: 0.3581, y: 0.3373, z: 0.0837}
+  - {x: 0.2998, y: 0.3615, z: 0.0824}
+  - {x: 0.3553, y: 0.4508, z: 0.0743}
+  - {x: 0.4284, y: 0.4558, z: 0.0736}
+  - {x: 0.4994, y: 0.437, z: 0.0748}
+  - {x: 0.5378, y: 0.5389, z: 0.0706}
+  - {x: 0.564, y: 0.5747, z: 0.0683}
+  - {x: 0.6246, y: 0.5865, z: 0.0674}
+  - {x: 0.6231, y: 0.6348, z: 0.0636}
+  - {x: 0.565, y: 0.6483, z: 0.0624}
+  - {x: 0.5096, y: 0.6729, z: 0.0604}

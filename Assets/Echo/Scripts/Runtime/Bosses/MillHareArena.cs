@@ -50,6 +50,7 @@ namespace Echo.Bosses
         float _settle;
         Vector3 _ghostStartPosition;
         Quaternion _ghostStartRotation;
+        BossEntrance _entrance;
 
         public MillFightState State { get; private set; }
         public MillHare Hare => _hare;
@@ -77,6 +78,11 @@ namespace Echo.Bosses
             }
         }
 
+        void Start()
+        {
+            _entrance = BossEntrance.Ensure(gameObject, _joinManager, "MILL HARE", _hare != null ? _hare.transform : transform);
+        }
+
         void Update()
         {
             if (GamePause.IsPaused || _hare == null)
@@ -94,6 +100,10 @@ namespace Echo.Bosses
                         SetGates(south: true, north: true);
                         _hare.Begin();
                         BossGround.NotifyFightStarted();
+                        if (_entrance != null)
+                        {
+                            _entrance.Play("MILL HARE", _hare != null ? _hare.transform : transform);
+                        }
                     }
 
                     break;

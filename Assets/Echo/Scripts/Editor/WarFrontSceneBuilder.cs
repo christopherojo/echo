@@ -165,30 +165,13 @@ namespace Echo.Editor
                 overSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            // Short atmospheric D25 story captions for the War Front and Saltcoast Market.
-            var notes = root.gameObject.AddComponent<StageNotes>();
-            var notesSo = new SerializedObject(notes);
-            notesSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            notesSo.FindProperty("_message").objectReferenceValue = CreateCaption(hud.transform, "Story Notes", 1f, -215f);
-            notesSo.FindProperty("_readTime").floatValue = 6.5f;
-            (Vector3 Place, float Reach, string Words)[] beats =
-            {
-                (new Vector3(13f, 0f, 231f), 6.5f, "When the crown broke, the five guards fought over the pieces. The war ended. The land forgot."),
-                (new Vector3(11f, 0f, 322f), 6f, "Your blade was found beside the throne. The living still remember."),
-            };
-
-            SerializedProperty places = notesSo.FindProperty("_places");
-            SerializedProperty reaches = notesSo.FindProperty("_reaches");
-            SerializedProperty words = notesSo.FindProperty("_words");
-            places.arraySize = reaches.arraySize = words.arraySize = beats.Length;
-            for (int i = 0; i < beats.Length; i++)
-            {
-                places.GetArrayElementAtIndex(i).vector3Value = beats[i].Place;
-                reaches.GetArrayElementAtIndex(i).floatValue = beats[i].Reach;
-                words.GetArrayElementAtIndex(i).stringValue = beats[i].Words;
-            }
-
-            notesSo.ApplyModifiedPropertiesWithoutUndo();
+            // Local lamp rig + walk-through visual EchoVignettes (pure visual storytelling — zero prose text).
+            root.gameObject.AddComponent<LocalLampRig>();
+            Material memoryMat = AwakeningSceneBuilder.MemoryMaterial();
+            AwakeningSceneBuilder.AddVignette(root, "War Front Banner Vignette", new Vector3(13f, 0.1f, 231f), EchoVignette.VignetteKind.ShatteredCrown,
+                joinManager, memoryMat, 7.5f, new Color(0.76f, 0.56f, 1f), new Color(1f, 0.84f, 0.45f), 9f);
+            AwakeningSceneBuilder.AddVignette(root, "Saltcoast Overlook Vignette", new Vector3(10f, 0.2f, 297f), EchoVignette.VignetteKind.CrownShard,
+                joinManager, memoryMat, 7.5f, new Color(0.74f, 0.62f, 1f), new Color(1f, 0.9f, 0.56f), 9.5f);
         }
 
         // ---- Shared with the end of Awakening ---------------------------------------------------------------------

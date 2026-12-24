@@ -17,9 +17,16 @@ namespace Echo.Bosses
         [Tooltip("x min, z min, width, depth.")]
         [SerializeField] Rect _yard;
 
+        BossEntrance _entrance;
+
         public CustomsMachine Machine => _machine;
         public LiftGate Gate => _gate;
         public int Wipes { get; private set; }
+
+        void Start()
+        {
+            _entrance = BossEntrance.Ensure(gameObject, _joinManager, "CUSTOMS MACHINE", _machine != null ? _machine.transform : transform);
+        }
 
         void Update()
         {
@@ -34,6 +41,10 @@ namespace Echo.Bosses
                 {
                     _machine.Begin();
                     BossGround.NotifyFightStarted();
+                    if (_entrance != null)
+                    {
+                        _entrance.Play("CUSTOMS MACHINE", _machine != null ? _machine.transform : transform);
+                    }
                 }
             }
             else if (PartyFight.EveryoneDown(_joinManager.Players))

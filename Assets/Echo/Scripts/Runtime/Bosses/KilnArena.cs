@@ -34,6 +34,8 @@ namespace Echo.Bosses
         /// <summary>How many of them it has rolled over, for tests.</summary>
         public int Trampled => _herd.Trampled;
 
+        protected override string BossTitle => "KILN PANGOLIN";
+        protected override Transform BossFocus => _pangolin != null ? _pangolin.transform : null;
         protected override Vector3 Middle => new Vector3(_pangolin.Middle.x, _pangolin.Floor, _pangolin.Middle.y);
 
         /// <summary>Halfway to the pangolin: as a ball it goes to every edge, and must not leave the picture there.</summary>
