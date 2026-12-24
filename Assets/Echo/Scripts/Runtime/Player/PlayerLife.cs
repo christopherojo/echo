@@ -22,6 +22,23 @@ namespace Echo.Player
         Killed,
     }
 
+    /// <summary>Snapshot of a living partner used when choosing a safe place for a returning player.</summary>
+    public readonly struct RespawnPartner
+    {
+        public RespawnPartner(Vector3 position, Vector3 lastSafeGround, bool grounded, bool onMovingPlatform)
+        {
+            Position = position;
+            LastSafeGround = lastSafeGround;
+            Grounded = grounded;
+            OnMovingPlatform = onMovingPlatform;
+        }
+
+        public Vector3 Position { get; }
+        public Vector3 LastSafeGround { get; }
+        public bool Grounded { get; }
+        public bool OnMovingPlatform { get; }
+    }
+
     /// <summary>
     /// Engine-independent player health, hit stun, death and respawn timing. Only a hit that lands while the player is
     /// committed (attacking, or recovering from a parry) staggers; a stagger is followed by a short protection window.
@@ -29,6 +46,20 @@ namespace Echo.Player
     /// </summary>
     public sealed class PlayerLife
     {
+        static readonly Vector3[] SearchDirections =
+        {
+            Vector3.right,
+            Vector3.left,
+            Vector3.back,
+            Vector3.forward,
+            new Vector3(1f, 0f, -1f).normalized,
+            new Vector3(-1f, 0f, -1f).normalized,
+            new Vector3(1f, 0f, 1f).normalized,
+            new Vector3(-1f, 0f, 1f).normalized,
+        };
+
+        const float TightOffsetShare = 0.55f;
+
         readonly PlayerVitalsConfig _config;
         float _stunTimer;
         float _protectionTimer;
@@ -167,6 +198,104 @@ namespace Echo.Player
             }
 
             return livingPartners[0] + Vector3.right * offset;
+        }
+
+        /// <summary>
+        /// Chooses a safe walkable respawn point: first around a grounded, static-ground living partner (full offset,
+        /// then tighter offset, then their spot), then the partner's last safe ground, and finally the checkpoint.
+        /// </summary>
+        public static Vector3 ChooseRespawnPosition(
+            IReadOnlyList<RespawnPartner> livingPartners,
+            Vector3 spawnPoint,
+            float offset,
+            Func<Vector3, Vector3, Vector3?> tryAroundPartner,
+            Func<Vector3, Vector3?> tryStanding)
+        {
+            if (livingPartners == null || livingPartners.Count == 0)
+            {
+                return spawnPoint;
+            }
+
+            if (tryAroundPartner == null)
+            {
+                throw new ArgumentNullException(nameof(tryAroundPartner));
+            }
+
+            if (tryStanding == null)
+            {
+                throw new ArgumentNullException(nameof(tryStanding));
+            }
+
+            for (int p = 0; p < livingPartners.Count; p++)
+            {
+                RespawnPartner partner = livingPartners[p];
+                if (partner.Grounded && !partner.OnMovingPlatform)
+                {
+                    Vector3? around = TryAround(partner.Position, offset, tryAroundPartner);
+                    if (around.HasValue)
+                    {
+                        return around.Value;
+                    }
+                }
+
+                Vector3? lastSafe = TryStandingOrNear(partner.LastSafeGround, offset * TightOffsetShare, tryStanding);
+                if (lastSafe.HasValue)
+                {
+                    return lastSafe.Value;
+                }
+            }
+
+            return spawnPoint;
+        }
+
+        static Vector3? TryAround(Vector3 anchor, float offset, Func<Vector3, Vector3, Vector3?> tryAroundPartner)
+        {
+            if (offset > 0.01f)
+            {
+                for (int i = 0; i < SearchDirections.Length; i++)
+                {
+                    Vector3? found = tryAroundPartner(anchor + SearchDirections[i] * offset, anchor);
+                    if (found.HasValue)
+                    {
+                        return found.Value;
+                    }
+                }
+
+                float tight = offset * TightOffsetShare;
+                for (int i = 0; i < SearchDirections.Length; i++)
+                {
+                    Vector3? found = tryAroundPartner(anchor + SearchDirections[i] * tight, anchor);
+                    if (found.HasValue)
+                    {
+                        return found.Value;
+                    }
+                }
+            }
+
+            return tryAroundPartner(anchor, anchor);
+        }
+
+        static Vector3? TryStandingOrNear(Vector3 spot, float tightOffset, Func<Vector3, Vector3?> tryStanding)
+        {
+            Vector3? direct = tryStanding(spot);
+            if (direct.HasValue)
+            {
+                return direct.Value;
+            }
+
+            if (tightOffset > 0.01f)
+            {
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3? near = tryStanding(spot + SearchDirections[i] * tightOffset);
+                    if (near.HasValue)
+                    {
+                        return near.Value;
+                    }
+                }
+            }
+
+            return null;
         }
     }
 }
