@@ -55,18 +55,23 @@ namespace Echo.Editor
         {
             Blockout.Area(-3f, 3f, 20f, 32f),   // narrow street, pursuit
             Blockout.Area(-7f, 7f, 32f, 44f),   // combo court
-            Blockout.Area(-3f, 3f, 44f, 50f),
+            Blockout.Area(-3f, 6.3f, 44f, 50f), // post-combo Heavy Ward sanctuary bay (PT-15)
             Blockout.Area(-7f, 7f, 50f, 62f),   // dodge court
-            Blockout.Area(-3f, 3f, 62f, 68f),
+            Blockout.Area(-3f, 3f, 62f, 68f),   // post-dodge Health Orb sanctuary neck
             Blockout.Area(-7f, 7f, 68f, 80f),   // parry court
             Blockout.Area(-3f, 3f, 80f, 84f),   // the death memory plays past here
             Blockout.Area(-6f, 6f, 84f, ForkZ), // the fork
         };
 
-        /// <summary>The broken rubble course across the pursuit street: both sides stay open.</summary>
-        public static readonly Rect Hurdle = Blockout.Area(-1.035f, 1.035f, 27.655f, 28.345f);
+        /// <summary>The broken rubble hurdle across the pursuit street: flanks are blocked so players must jump over it (PT-15).</summary>
+        public static readonly Rect Hurdle = Blockout.Area(-1.55f, 1.55f, 27.655f, 28.345f);
+        public static readonly Rect HurdleFlankWest = Blockout.Area(-3.05f, -1.55f, 27.55f, 28.45f);
+        public static readonly Rect HurdleFlankEast = Blockout.Area(1.55f, 3.05f, 27.55f, 28.45f);
 
         public const float HurdleHeight = 0.63f;
+
+        /// <summary>Side lookout alcove branching east off the Fractured Bridge road, clear of canopies (PT-16).</summary>
+        public static readonly Rect BridgeAlcove = Blockout.Area(7.6f, 12.6f, 103.6f, 107.8f);
 
         /// <summary>Imports the memories and the street art before the scene is created (NewScene unloads unused assets).</summary>
         public static void ImportAssets()
@@ -310,22 +315,21 @@ namespace Echo.Editor
             var config = ArenaSceneBuilder.LoadOrCreateAsset<TutorialConfig>(ConfigPath);
             MatchConfigToLayout(config);
             Transform root = new GameObject(RootName).transform;
-            Material brass = AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_brass.mat") ?? assets.StartCircle;
 
             GameObject street = AwakeningSceneBuilder.PlaceLayout(DuelStreetPath, DuelStreetRootName);
+            CleanDuelStreet(street);
             GameObject bridge = AwakeningSceneBuilder.PlaceLayout(BridgePath, BridgeRootName);
             DressBridge(bridge);
             BuildCollision(root);
+            BuildHurdleFlankVisuals(root);
+            BuildBridgeDepthAndAlcove(root, joinManager);
 
             GameObject[] seams =
             {
                 Seam(root, config.Combo.SeamZ, memory), Seam(root, config.Dodge.SeamZ, memory), Seam(root, config.Parry.SeamZ, memory),
             };
 
-            foreach (LessonSettings lesson in new[] { config.Combo, config.Dodge, config.Parry })
-            {
-                Disc("Replay Seal", root, lesson.ReplaySeal, config.ReplaySealRadius * 2f, brass);
-            }
+            // PT-14: Stray brass Replay Seal discs removed from Combo, Dodge, and Parry courts.
 
             // The three notches sit on the street's chain marks.
             var notches = new Renderer[3];
@@ -394,7 +398,10 @@ namespace Echo.Editor
             serialized.FindProperty("_hint").objectReferenceValue = WarFrontSceneBuilder.CreateCaption(hud.transform, "Tutorial Hint", 0f, 150f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            GameObject[] villageScenery = VillageOrchardBuilder.Build(assets, joinManager, hud, root);
+            WireExpandedTrialPrefabs(director.transform);
+
+            var skipSceneryCollision = new HashSet<GameObject>(vision);
+            GameObject[] villageScenery = VillageOrchardBuilder.Build(assets, joinManager, hud, root, skipSceneryCollision);
 
             // Keep the players in view under arches, aqueducts and roofs.
             var scenery = new List<Object>();
@@ -410,10 +417,11 @@ namespace Echo.Editor
                 scenery.Add(part.transform);
             }
 
-            // Solid props from the art (the death memory's tree only appears for a moment, so it stays ghostly).
+            // Solid props from the art (the death memory's tree only appears for a moment, so it stays ghostly;
+            // enterable village houses use BuildVillageCollision's open-door perimeter rails).
             var solidRoots = new List<GameObject>(openingScenery) { street, bridge };
             solidRoots.AddRange(villageScenery);
-            int solid = SceneryCollision.Add(solidRoots, new HashSet<GameObject>(vision));
+            int solid = SceneryCollision.Add(solidRoots, skipSceneryCollision);
             Debug.Log($"[Echo] Scenery collision on {solid} pieces.");
 
             FadeOccluders(joinManager, scenery);
@@ -455,6 +463,32 @@ namespace Echo.Editor
                 changed = true;
             }
 
+            // PT-15: Sync fast-lunge dodge, 3-in-a-row streaks, non-lethal dodge damage, and 5s death memory fade.
+            if (config.DodgeRequiredStreak != fresh.DodgeRequiredStreak
+                || config.ParryRequiredStreak != fresh.ParryRequiredStreak
+                || !Mathf.Approximately(config.DodgeDamage, fresh.DodgeDamage)
+                || !Mathf.Approximately(config.DodgeStrikeDelay, fresh.DodgeStrikeDelay)
+                || !Mathf.Approximately(config.DodgeLaneHalfWidth, fresh.DodgeLaneHalfWidth)
+                || !Mathf.Approximately(config.DodgeAimTime, fresh.DodgeAimTime)
+                || !Mathf.Approximately(config.DodgeCooldown, fresh.DodgeCooldown)
+                || !Mathf.Approximately(config.ParryWindup, fresh.ParryWindup)
+                || !Mathf.Approximately(config.ParryCooldown, fresh.ParryCooldown)
+                || !Mathf.Approximately(config.DeathFadeDuration, fresh.DeathFadeDuration))
+            {
+                config.DodgeRequiredStreak = fresh.DodgeRequiredStreak;
+                config.DodgeDamage = fresh.DodgeDamage;
+                config.DodgeAimTime = fresh.DodgeAimTime;
+                config.DodgeStrikeDelay = fresh.DodgeStrikeDelay;
+                config.DodgeLaneHalfWidth = fresh.DodgeLaneHalfWidth;
+                config.DodgeOvershoot = fresh.DodgeOvershoot;
+                config.DodgeCooldown = fresh.DodgeCooldown;
+                config.ParryRequiredStreak = fresh.ParryRequiredStreak;
+                config.ParryWindup = fresh.ParryWindup;
+                config.ParryCooldown = fresh.ParryCooldown;
+                config.DeathFadeDuration = fresh.DeathFadeDuration;
+                changed = true;
+            }
+
             Object.DestroyImmediate(fresh);
             if (changed)
             {
@@ -493,6 +527,9 @@ namespace Echo.Editor
             Blockout.Rail(collision, new Vector3(-6f, 0f, 98f), new Vector3(-5f, 0f, ForkZ), forkMiddle, "Deck Corner", flush: true);
 
             Blockout.Solid(collision, "Hurdle", Hurdle, HurdleHeight);
+            // PT-15: Block walking around the jump hurdle on both sides so players must jump over it.
+            Blockout.Solid(collision, "Hurdle Flank West", HurdleFlankWest, 2.4f);
+            Blockout.Solid(collision, "Hurdle Flank East", HurdleFlankEast, 2.4f);
 
             // Left: the last intact stones, then nothing. The ghost spans have no collision.
             Vector3 leftStart = new Vector3(-3f, 0f, ForkZ);
@@ -500,13 +537,199 @@ namespace Echo.Editor
             Blockout.Deck(collision, "Broken Deck", leftStart, leftEnd, 4f);
             Blockout.Rail(collision, leftEnd + Vector3.left * 2f, leftEnd + Vector3.right * 2f, (leftStart + leftEnd) * 0.5f, "Broken Edge");
 
-            // Right: the village road.
-            Blockout.Deck(collision, "Village Road", new Vector3(3f, 0f, ForkZ), VillageRoadEnd, 4f);
+            // Right: the village road with an open east doorway into the Fractured Bridge side lookout alcove (PT-16).
+            Vector3 roadStart = new Vector3(3f, 0f, ForkZ);
+            Vector3 roadEnd = VillageRoadEnd;
+            Vector3 along = roadEnd - roadStart;
+            float length = along.magnitude;
+            Vector3 direction = along / length;
+            float width = 4f * Mathf.Abs(direction.z);
+            Vector3 middle = (roadStart + roadEnd) * 0.5f;
+            Blockout.Box(collision, "Village Road Floor", middle + Vector3.down * 0.2f,
+                new Vector3(width, 0.4f, length + 2f), Quaternion.LookRotation(direction));
+            Vector3 half = Vector3.right * 2f;
+            Blockout.Rail(collision, roadStart - half, roadEnd - half, middle, "Village Road Rail West", flush: true);
+            Vector3 eastA = roadStart + half;
+            Vector3 eastB = roadEnd + half;
+            Vector3 alcoveSouth = Vector3.Lerp(eastA, eastB, 0.20f);
+            Vector3 alcoveNorth = Vector3.Lerp(eastA, eastB, 0.38f);
+            Blockout.Rail(collision, eastA, alcoveSouth, middle, "Village Road Rail East South", flush: true);
+            Blockout.Rail(collision, alcoveNorth, eastB, middle, "Village Road Rail East North", flush: true);
+
+            // Bridge side alcove floor and perimeter safety rails.
+            Blockout.Floor(collision, BridgeAlcove, "Bridge Alcove Floor");
+            Vector3 alcoveCenter = new Vector3(BridgeAlcove.center.x, 0f, BridgeAlcove.center.y);
+            Blockout.Rail(collision, new Vector3(alcoveSouth.x, 0f, BridgeAlcove.yMin), new Vector3(BridgeAlcove.xMax, 0f, BridgeAlcove.yMin), alcoveCenter, "Bridge Alcove South");
+            Blockout.Rail(collision, new Vector3(alcoveNorth.x, 0f, BridgeAlcove.yMax), new Vector3(BridgeAlcove.xMax, 0f, BridgeAlcove.yMax), alcoveCenter, "Bridge Alcove North");
+            Blockout.Rail(collision, new Vector3(BridgeAlcove.xMax, 0f, BridgeAlcove.yMin), new Vector3(BridgeAlcove.xMax, 0f, BridgeAlcove.yMax), alcoveCenter, "Bridge Alcove East");
         }
 
-        /// <summary>The three spans disagree about where the road went: translucent, two-sided, shadowless, no collision.</summary>
+        /// <summary>PT-14 &amp; PT-15: Removes collisionless AX_Breach bricks cluttering the Death court and clears the
+        /// east-side AX_MemoryFacade frame blocking entry into the Post-Combo East Sanctuary Bay.</summary>
+        static void CleanDuelStreet(GameObject street)
+        {
+            if (street == null)
+            {
+                return;
+            }
+
+            var remove = new List<GameObject>();
+            foreach (Transform t in street.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("AX_Breach"))
+                {
+                    remove.Add(t.gameObject);
+                    continue;
+                }
+
+                if (t.name.StartsWith("AX_MemoryFacade"))
+                {
+                    Renderer r = t.GetComponent<Renderer>();
+                    if (r != null && r.bounds.center.x > 2.0f && r.bounds.center.z >= 44.0f && r.bounds.center.z <= 50.5f)
+                    {
+                        remove.Add(t.gameObject);
+                    }
+                }
+            }
+
+            foreach (GameObject go in remove)
+            {
+                Object.DestroyImmediate(go);
+            }
+
+            Debug.Log($"[Echo] Removed {remove.Count} collisionless AX_Breach / bay-blocking facade pieces from Duel Street.");
+        }
+
+        /// <summary>Pre-creates ExpandedMechanicsTrials on TutorialDirector wired with sculpted Blender 4.2 FBX prefabs.</summary>
+        static void WireExpandedTrialPrefabs(Transform directorTransform)
+        {
+            var host = new GameObject(ExpandedMechanicsTrials.RootObjectName);
+            host.transform.SetParent(directorTransform, false);
+            var trials = host.AddComponent<ExpandedMechanicsTrials>();
+            var so = new SerializedObject(trials);
+            GameObject Load(string module) => AssetDatabase.LoadAssetAtPath<GameObject>($"{SculptedEarlyLandBuilder.AwFolder}/{module}.fbx");
+            so.FindProperty("_wardBodyPrefab").objectReferenceValue = Load("AW_PracticeWard");
+            so.FindProperty("_wardShieldPrefab").objectReferenceValue = Load("AW_PracticeWardShield");
+            so.FindProperty("_bellFramePrefab").objectReferenceValue = Load("AW_ResonanceBellFrame");
+            so.FindProperty("_bellBodyPrefab").objectReferenceValue = Load("AW_ResonanceBellBody");
+            so.FindProperty("_plungeMedallionPrefab").objectReferenceValue = Load("AW_PlungeMedallion");
+            so.FindProperty("_plungeCorePrefab").objectReferenceValue = Load("AW_PlungeCore");
+            so.FindProperty("_chimeArchPrefab").objectReferenceValue = Load("AW_ChimeArch");
+            so.FindProperty("_chimePendantPrefab").objectReferenceValue = Load("AW_ChimePendant");
+            so.FindProperty("_pedestalPrefab").objectReferenceValue = Load("AW_SanctuaryPedestal");
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Sculpted Blender 4.2 weathered mossy limestone piers flanking the jump hurdle + Post-Combo bay stonework.</summary>
+        static void BuildHurdleFlankVisuals(Transform root)
+        {
+            var masonry = new GameObject("Hurdle & Bay Masonry").transform;
+            masonry.SetParent(root, false);
+            foreach (string module in new[] { "AW_HurdleFlanks", "AW_TrialBays" })
+            {
+                GameObject placed = MillToSaltcoastBuilder.Place(module, masonry, Vector3.zero, 0f, SculptedEarlyLandBuilder.AwFolder);
+                if (placed == null)
+                {
+                    continue;
+                }
+
+                foreach (Renderer r in placed.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    r.gameObject.isStatic = true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// PT-16: Places Blender 4.2 sculpted Fractured Bridge cliff strata, broken arch ribs, east lookout terrace,
+        /// lush chasm foliage, warm lantern, and a real interactive BridgeRelicPickup (+30 EXP + Flask pickup).
+        /// </summary>
+        static void BuildBridgeDepthAndAlcove(Transform root, PlayerJoinManager joinManager)
+        {
+            var dressing = new GameObject("Bridge Depth & Alcove").transform;
+            dressing.SetParent(root, false);
+
+            foreach (string module in new[] { "AW_BridgeTerrace", "AW_BridgeTerracePlants" })
+            {
+                GameObject placed = MillToSaltcoastBuilder.Place(module, dressing, Vector3.zero, 0f, SculptedEarlyLandBuilder.AwFolder);
+                if (placed == null)
+                {
+                    continue;
+                }
+
+                foreach (Renderer r in placed.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    r.gameObject.isStatic = true;
+                }
+            }
+
+            // Real interactive Echo Relic reward resting on the carved stone reliquary plinth (11.35, 0, 105.7).
+            Vector3 shrinePos = new Vector3(11.35f, 0f, 105.7f);
+            var relicHost = new GameObject("Bridge Lookout Relic");
+            relicHost.transform.SetParent(dressing, false);
+            relicHost.transform.position = shrinePos;
+
+            Material memory = AwakeningSceneBuilder.MemoryMaterial();
+            GameObject visual = MillToSaltcoastBuilder.Place("MH_Shard", relicHost.transform, shrinePos + new Vector3(0f, 1.15f, 0f), 0f, MillToSaltcoastBuilder.MillFolder);
+            if (visual == null)
+            {
+                visual = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Relic Crystal", relicHost.transform, memory);
+                visual.transform.localPosition = new Vector3(0f, 1.15f, 0f);
+                visual.transform.localScale = new Vector3(0.38f, 0.58f, 0.38f);
+            }
+            else
+            {
+                visual.transform.localPosition = new Vector3(0f, 1.15f, 0f);
+                visual.transform.localScale = Vector3.one * 1.45f;
+            }
+
+            foreach (Renderer r in visual.GetComponentsInChildren<Renderer>(true))
+            {
+                r.shadowCastingMode = ShadowCastingMode.Off;
+            }
+
+            var pickup = relicHost.AddComponent<BridgeRelicPickup>();
+            var pickupSo = new SerializedObject(pickup);
+            pickupSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            pickupSo.FindProperty("_visual").objectReferenceValue = visual.transform;
+            pickupSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var lampGo = new GameObject("Bridge Alcove Lantern");
+            lampGo.transform.SetParent(dressing, false);
+            lampGo.transform.position = shrinePos + new Vector3(-0.3f, 1.55f, 0f);
+            var lamp = lampGo.AddComponent<SmallLight>();
+            var so = new SerializedObject(lamp);
+            so.FindProperty("_color").colorValue = new Color(1.45f, 0.96f, 0.55f);
+            so.FindProperty("_reach").floatValue = 8.5f;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>The three spans disagree about where the road went: translucent, two-sided, shadowless, no collision. Also strips floating FB_ValleyHouse props (PT-14) and awkward chasm-clipping canopies (PT-16).</summary>
         static void DressBridge(GameObject bridge)
         {
+            var removeProps = new List<GameObject>();
+            foreach (Transform t in bridge.GetComponentsInChildren<Transform>(true))
+            {
+                if (t.name.StartsWith("FB_ValleyHouse"))
+                {
+                    removeProps.Add(t.gameObject);
+                }
+                else if (t.name.StartsWith("FB_MarketCanopy") && t.TryGetComponent(out Renderer cr) && cr.bounds.center.z < 112.5f)
+                {
+                    // Remove market canopy overhanging the east bridge lookout chasm (PT-16).
+                    removeProps.Add(t.gameObject);
+                }
+            }
+
+            foreach (GameObject prop in removeProps)
+            {
+                Object.DestroyImmediate(prop);
+            }
+
+            Debug.Log($"[Echo] Removed {removeProps.Count} floating FB_ValleyHouse / overhanging canopy meshes from Fractured Bridge.");
+
             var spans = new Dictionary<string, Color>
             {
                 { "FB_OldSpan", new Color(1f, 0.84f, 0.52f, 0.42f) },

@@ -369,12 +369,12 @@ namespace Echo.Editor
         {
             var root = new GameObject("Tangle Atmosphere").transform;
 
-            // Violet chasm mist below Awakening Plaza, Fractured Bridge, and Mill Pit.
+            // PT-14: Stronger atmospheric violet chasm mist curling up around Awakening's cliffs, bridge & mill flanks.
             var mist = root.gameObject.AddComponent<GorgeMist>();
             var mistSo = new SerializedObject(mist);
-            mistSo.FindProperty("_color").colorValue = new Color(0.55f, 0.44f, 0.72f, 1f);
-            mistSo.FindProperty("_top").floatValue = -5.6f;
-            mistSo.FindProperty("_depth").floatValue = 5.4f;
+            mistSo.FindProperty("_color").colorValue = new Color(0.46f, 0.34f, 0.66f, 1f);
+            mistSo.FindProperty("_top").floatValue = -2.0f;
+            mistSo.FindProperty("_depth").floatValue = 4.8f;
             mistSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Local violet network pools & warm village hearth pools driven into Echo/Toon.

@@ -131,6 +131,7 @@ namespace Echo.World
         public void RebuildCandidates()
         {
             _candidates.Clear();
+            InteriorReveal[] reveals = FindObjectsByType<InteriorReveal>(FindObjectsSortMode.None);
             bool hasExplicitRoots = false;
             if (_sceneryRoots != null)
             {
@@ -145,7 +146,7 @@ namespace Echo.World
                     hasExplicitRoots = true;
                     foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
                     {
-                        if (renderer is MeshRenderer && renderer.bounds.size.y >= _minHeight)
+                        if (renderer is MeshRenderer && renderer.bounds.size.y >= _minHeight && !IsManagedBySemiTransparentReveal(reveals, renderer))
                         {
                             _candidates.Add(renderer);
                         }
@@ -175,12 +176,30 @@ namespace Echo.World
 
                 foreach (MeshRenderer mr in roots[r].GetComponentsInChildren<MeshRenderer>(true))
                 {
-                    if (IsAutoDiscoverableOccluder(mr))
+                    if (IsAutoDiscoverableOccluder(mr) && !IsManagedBySemiTransparentReveal(reveals, mr))
                     {
                         _candidates.Add(mr);
                     }
                 }
             }
+        }
+
+        static bool IsManagedBySemiTransparentReveal(InteriorReveal[] reveals, Renderer renderer)
+        {
+            if (reveals == null || renderer == null)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < reveals.Length; i++)
+            {
+                if (reveals[i] != null && reveals[i].ManagesSemiTransparent(renderer))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         bool IsAutoDiscoverableOccluder(MeshRenderer mr)
@@ -259,6 +278,19 @@ namespace Echo.World
             for (int i = 0; i < AutoSkipTokens.Length; i++)
             {
                 if (lower.Contains(AutoSkipTokens[i]))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        static bool IsManagedBySemiTransparentReveal(InteriorReveal[] reveals, Renderer renderer)
+        {
+            for (int i = 0; i < reveals.Length; i++)
+            {
+                if (reveals[i] != null && reveals[i].ManagesSemiTransparentRenderer(renderer))
                 {
                     return true;
                 }

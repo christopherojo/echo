@@ -4,13 +4,15 @@ using UnityEngine;
 
 namespace Echo.Tutorial
 {
-    /// <summary>The four expanded world-space interactive mechanics trials in Awakening.</summary>
+    /// <summary>The six dedicated world-space interactive mechanics trials in Awakening (PT-15).</summary>
     public enum TrialKind
     {
         AerialChimes = 0,
         ChargedGuardBreak = 1,
         PlantedEchoHarmony = 2,
         EchoFlaskShrine = 3,
+        DodgeAttackBells = 4,
+        PlungingSmashSeal = 5,
     }
 
     public enum AerialHitKind
@@ -99,14 +101,59 @@ namespace Echo.Tutorial
         }
     }
 
+    public enum DodgeBellKind
+    {
+        AlreadyCompleted,
+        FirstBellLit,
+        NeedDodgeAttack,
+        ComboCompleted,
+    }
+
+    public readonly struct DodgeBellOutcome
+    {
+        public readonly DodgeBellKind Kind;
+        public readonly int ExpAwarded;
+
+        public DodgeBellOutcome(DodgeBellKind kind, int expAwarded)
+        {
+            Kind = kind;
+            ExpAwarded = expAwarded;
+        }
+    }
+
+    public enum PlungeSealKind
+    {
+        AlreadyBroken,
+        WrongAttack,
+        Shattered,
+    }
+
+    public readonly struct PlungeSealOutcome
+    {
+        public readonly PlungeSealKind Kind;
+        public readonly int ExpAwarded;
+
+        public PlungeSealOutcome(PlungeSealKind kind, int expAwarded)
+        {
+            Kind = kind;
+            ExpAwarded = expAwarded;
+        }
+    }
+
     /// <summary>
     /// Pure-C# progression, proximity hint gating, reward deduplication, and completion tracking for Awakening's
-    /// four expanded interactive mechanics trials (Jump + Aerial Slash, Charged Heavy / Guard Break, Planted Echo
-    /// Mastery, and Echo Flask Healing Shrine). Zero MonoBehaviour coupling for deterministic EditMode testing.
+    /// revamped dedicated interactive mechanics trials (PT-15):
+    ///   1. Heavy &amp; Charged Heavy Practice Ward (spacious Combo Court)
+    ///   2. Hit-Bell -> Dodge-Attack -> Second Bell (spacious Dodge Court)
+    ///   3. Jump-Slam / Plunging Smash Ground Seal (spacious Parry Court)
+    ///   4. Aerial Slash Suspended Chime Banner (spacious Fork Court across the main path)
+    ///   5. Planted Echo Mastery (spacious Forgotten Village South Plaza)
+    ///   6. Echo Flask Healing Shrine (spacious Orchard Entry Plaza)
+    /// Zero MonoBehaviour coupling for deterministic EditMode testing.
     /// </summary>
     public sealed class ExpandedMechanicsTrialsState
     {
-        public const int TrialCount = 4;
+        public const int TrialCount = 6;
         public const int AerialCrystalCount = 2;
         public const int HeavyHitsToBreakWard = 3;
 
@@ -114,33 +161,55 @@ namespace Echo.Tutorial
         public const int GuardBreakExpReward = 25;
         public const int EchoHarmonyExpReward = 30;
         public const int FlaskShrineExpReward = 15;
-        public const int MaxTotalExpReward = AerialExpReward + GuardBreakExpReward + EchoHarmonyExpReward + FlaskShrineExpReward;
+        public const int DodgeBellExpReward = 20;
+        public const int PlungeSealExpReward = 20;
+        public const int MaxTotalExpReward =
+            AerialExpReward + GuardBreakExpReward + EchoHarmonyExpReward + FlaskShrineExpReward
+            + DodgeBellExpReward + PlungeSealExpReward;
 
         public const float EchoHarmonyWindow = 1.15f;
+        public const float DodgeBellWindow = 2.0f;
         public const float CelebrationDuration = 3.2f;
 
-        // Safe, verified open walkable world coordinates along Awakening's natural progression path:
-        // Fractured Bridge exit -> Forgotten Village plaza -> Orchard entrance -> Mill Court approach.
-        public static readonly Vector3 AerialPlazaCenter = new Vector3(13.0f, 0.0f, 124.2f);
-        public static readonly Vector3 AerialCrystalLeft = new Vector3(11.75f, 2.12f, 124.2f);
-        public static readonly Vector3 AerialCrystalRight = new Vector3(14.25f, 2.12f, 124.2f);
-        public const float AerialCrystalColliderRadius = 0.36f;
+        // Clean, uncontested dedicated bays & village courtyards — NEVER overlapping Combo/Dodge/Parry sigils or Death court (PT-15):
+        // 1. Dedicated Post-Combo East Sanctuary Bay (X -3..6.3, Z 44..50): Charged Heavy Practice Ward (past Combo seam, before Dodge!)
+        public static readonly Vector3 GuardBreakWardPosition = new Vector3(4.3f, 0.0f, 47.0f);
+        public const float GuardBreakWardYaw = 250f;
 
-        public static readonly Vector3 GuardBreakWardPosition = new Vector3(10.8f, 0.0f, 155.5f);
-        public const float GuardBreakWardYaw = 148f;
+        // Post-Dodge Neck (X -3..3, Z 62..68): Immediate Sculpted Health Orb Sanctuary (past Dodge seam, before Parry!)
+        public static readonly Vector3 HealStationPosition = new Vector3(0.0f, 0.0f, 64.8f);
+        public const float HealStationRadius = 3.8f;
 
-        public static readonly Vector3 EchoSealAPosition = new Vector3(11.8f, 0.0f, 184.5f);
-        public static readonly Vector3 EchoSealBPosition = new Vector3(14.2f, 0.0f, 190.55f);
-        public static readonly Vector3 EchoSpringPosition = new Vector3(11.6f, 0.0f, 187.5f);
+        // 2. Forgotten Village South Plaza (X 3..23, Z 122..127): Hit-Bell -> Dodge-Attack -> Second Bell (5.0 m span, zero hint clash!)
+        public static readonly Vector3 DodgeBellWestPosition = new Vector3(10.8f, 0.0f, 124.2f);
+        public static readonly Vector3 DodgeBellEastPosition = new Vector3(15.8f, 0.0f, 124.2f);
+
+        // 3. Forgotten Village Mid Plaza (X 3..23, Z 130..136): Jump-Slam (Plunging Smash) Carved Floor Medallion
+        public static readonly Vector3 PlungeSealPosition = new Vector3(13.0f, 0.0f, 132.5f);
+        public const float PlungeSealRadius = 1.45f;
+
+        // 4. Forgotten Village Upper Courtyard (X 3..23, Z 139..146): Planted Echo Mastery (6.5 m horizontal span)
+        public static readonly Vector3 EchoSealAPosition = new Vector3(9.75f, 0.0f, 142.5f);
+        public static readonly Vector3 EchoSealBPosition = new Vector3(16.25f, 0.0f, 142.5f);
+        public static readonly Vector3 EchoSpringPosition = new Vector3(13.0f, 0.0f, 140.5f);
         public const float EchoSpringRadius = 1.9f;
 
-        public static readonly Vector3 FlaskShrinePosition = new Vector3(14.3f, 0.0f, 195.8f);
+        // 5. Pear Gate Orchard Entry (X 9..17, Z 149..153): Aerial Slash Graceful Carved Hanging Chime Arch
+        public static readonly Vector3 AerialPlazaCenter = new Vector3(13.0f, 0.0f, 150.5f);
+        public static readonly Vector3 AerialCrystalLeft = new Vector3(11.40f, 2.12f, 150.5f);
+        public static readonly Vector3 AerialCrystalRight = new Vector3(14.60f, 2.12f, 150.5f);
+        public const float AerialCrystalColliderRadius = 0.36f;
+
+        // 6. Orchard Entry Plaza (X 9..17, Z 154..161): Echo Flask Healing Shrine before Orchard combat
+        public static readonly Vector3 FlaskShrinePosition = new Vector3(13.0f, 0.0f, 157.5f);
         public const float FlaskShrineCollectRadius = 2.0f;
 
-        public const float AerialHintRadius = 6.0f;
-        public const float GuardBreakHintRadius = 5.5f;
-        public const float EchoHarmonyHintRadius = 6.8f;
-        public const float FlaskShrineHintRadius = 4.4f;
+        public const float AerialHintRadius = 4.2f;
+        public const float GuardBreakHintRadius = 4.4f;
+        public const float DodgeBellHintRadius = 4.2f;
+        public const float PlungeSealHintRadius = 3.8f;
+        public const float EchoHarmonyHintRadius = 4.8f;
+        public const float FlaskShrineHintRadius = 3.8f;
 
         readonly bool[] _completed = new bool[TrialCount];
         readonly HashSet<TrialKind> _claimedRewards = new HashSet<TrialKind>();
@@ -148,10 +217,13 @@ namespace Echo.Tutorial
         readonly float[] _sealTimers = new float[2];
         readonly bool[] _sealWasEcho = new bool[2];
         readonly int[] _sealAttacker = { -1, -1 };
+        readonly float[] _dodgeBellTimers = new float[2];
 
         int _heavyHitsOnWard;
         int _wardLightBounces;
         int _aerialGroundedBounces;
+        int _plungeWrongHits;
+        int _dodgeBellWrongHits;
         string _celebrationText = string.Empty;
         float _celebrationTimer;
 
@@ -174,6 +246,7 @@ namespace Echo.Tutorial
 
         public bool AllCompleted => CompletedCount == TrialCount;
         public int TotalExpAwarded { get; private set; }
+
         public int CrystalsShatteredCount
         {
             get
@@ -194,6 +267,8 @@ namespace Echo.Tutorial
         public int WardHeavyHits => _heavyHitsOnWard;
         public int WardLightBounces => _wardLightBounces;
         public int AerialGroundedBounces => _aerialGroundedBounces;
+        public int PlungeWrongHits => _plungeWrongHits;
+        public int DodgeBellWrongHits => _dodgeBellWrongHits;
         public bool IsCelebrationActive => _celebrationTimer > 0f && !string.IsNullOrEmpty(_celebrationText);
         public string ActiveCelebration => IsCelebrationActive ? _celebrationText : string.Empty;
 
@@ -216,16 +291,41 @@ namespace Echo.Tutorial
             return EchoHarmonyWindow > 0f ? Mathf.Clamp01(_sealTimers[sealIndex] / EchoHarmonyWindow) : 0f;
         }
 
+        /// <summary>Normalized 0..1 glow of Dodge-Attack Bell <paramref name="bellIndex"/> (1 once completed).</summary>
+        public float DodgeBellResonance(int bellIndex)
+        {
+            if (bellIndex < 0 || bellIndex >= _dodgeBellTimers.Length)
+            {
+                return 0f;
+            }
+
+            if (IsCompleted(TrialKind.DodgeAttackBells))
+            {
+                return 1f;
+            }
+
+            return DodgeBellWindow > 0f ? Mathf.Clamp01(_dodgeBellTimers[bellIndex] / DodgeBellWindow) : 0f;
+        }
+
         /// <summary>Horizontal spacing between Harmonic Seal A and Harmonic Seal B (metres).</summary>
         public static float EchoSealSpacing =>
             Vector2.Distance(
                 new Vector2(EchoSealAPosition.x, EchoSealAPosition.z),
                 new Vector2(EchoSealBPosition.x, EchoSealBPosition.z));
 
+        /// <summary>Horizontal spacing between Dodge-Attack Bell West and Bell East (metres).</summary>
+        public static float DodgeBellSpacing =>
+            Vector2.Distance(
+                new Vector2(DodgeBellWestPosition.x, DodgeBellWestPosition.z),
+                new Vector2(DodgeBellEastPosition.x, DodgeBellEastPosition.z));
+
         /// <summary>Midpoint between the two Harmonic Practice Seals.</summary>
         public static Vector3 EchoCourtMidpoint => (EchoSealAPosition + EchoSealBPosition) * 0.5f;
 
-        /// <summary>Advances harmonic seal decay and celebratory caption timers.</summary>
+        /// <summary>Midpoint between the two Dodge-Attack Bells.</summary>
+        public static Vector3 DodgeBellMidpoint => (DodgeBellWestPosition + DodgeBellEastPosition) * 0.5f;
+
+        /// <summary>Advances resonance decay and celebratory caption timers.</summary>
         public void Tick(float deltaTime)
         {
             if (deltaTime <= 0f || float.IsNaN(deltaTime) || float.IsInfinity(deltaTime))
@@ -249,6 +349,17 @@ namespace Echo.Tutorial
                 }
             }
 
+            if (!IsCompleted(TrialKind.DodgeAttackBells))
+            {
+                for (int i = 0; i < _dodgeBellTimers.Length; i++)
+                {
+                    if (_dodgeBellTimers[i] > 0f)
+                    {
+                        _dodgeBellTimers[i] = Mathf.Max(0f, _dodgeBellTimers[i] - deltaTime);
+                    }
+                }
+            }
+
             if (_celebrationTimer > 0f)
             {
                 _celebrationTimer = Mathf.Max(0f, _celebrationTimer - deltaTime);
@@ -259,7 +370,7 @@ namespace Echo.Tutorial
             }
         }
 
-        // ---- Trial 1: Jump & Aerial Slash -------------------------------------------------------------------------
+        // ---- Trial 1: Jump & Aerial Slash (Suspended Chime Banner) ------------------------------------------------
 
         public AerialHitOutcome RegisterCrystalHit(int crystalIndex, bool isAerialAttack)
         {
@@ -279,14 +390,14 @@ namespace Echo.Tutorial
             if (remaining <= 0)
             {
                 int exp = CompleteAndClaimExp(TrialKind.AerialChimes, AerialExpReward,
-                    $"Aerial Slash mastered — both Resonance Chimes shattered (+{AerialExpReward} EXP)");
+                    $"Aerial Slash mastered — both suspended chime banners shattered (+{AerialExpReward} EXP)");
                 return new AerialHitOutcome(AerialHitKind.TrialCompleted, 0, exp);
             }
 
             return new AerialHitOutcome(AerialHitKind.CrystalShattered, remaining, 0);
         }
 
-        // ---- Trial 2: Charged Heavy & Guard Break -----------------------------------------------------------------
+        // ---- Trial 2: Heavy & Charged Heavy Practice Ward ---------------------------------------------------------
 
         public WardHitOutcome RegisterWardHit(bool isHeavy, int chargeLevel)
         {
@@ -314,7 +425,7 @@ namespace Echo.Tutorial
             if (_heavyHitsOnWard >= HeavyHitsToBreakWard)
             {
                 int exp = CompleteAndClaimExp(TrialKind.ChargedGuardBreak, GuardBreakExpReward,
-                    $"Guard Broken — Charged Heavy shatters armored shields (+{GuardBreakExpReward} EXP)");
+                    $"Guard Broken — Charged Heavy shatters armored shields in one blow (+{GuardBreakExpReward} EXP)");
                 return new WardHitOutcome(WardHitKind.Shattered, _heavyHitsOnWard, HeavyHitsToBreakWard, exp);
             }
 
@@ -367,8 +478,57 @@ namespace Echo.Tutorial
 
             string key = FormatKey("Q", "LB", anyKeyboard, anyGamepad);
             int exp = CompleteAndClaimExp(TrialKind.EchoFlaskShrine, FlaskShrineExpReward,
-                $"Echo Flask claimed — press {key} when wounded to restore health (+{FlaskShrineExpReward} EXP)");
+                $"Echo Flask claimed — hold {key} when wounded to restore health (+{FlaskShrineExpReward} EXP)");
             return new ShrineVisitOutcome(ShrineVisitKind.Completed, exp);
+        }
+
+        // ---- Trial 5: Hit-Bell -> Dodge-Attack -> Second Bell -----------------------------------------------------
+
+        public DodgeBellOutcome RegisterDodgeBellHit(int bellIndex, bool isDodgeAttack)
+        {
+            if (bellIndex < 0 || bellIndex >= _dodgeBellTimers.Length || IsCompleted(TrialKind.DodgeAttackBells))
+            {
+                return new DodgeBellOutcome(DodgeBellKind.AlreadyCompleted, 0);
+            }
+
+            int other = 1 - bellIndex;
+            if (_dodgeBellTimers[other] > 0f)
+            {
+                if (isDodgeAttack)
+                {
+                    int exp = CompleteAndClaimExp(TrialKind.DodgeAttackBells, DodgeBellExpReward,
+                        $"Dodge-Attack Combo — Roll + Strike bridges the gap cleanly (+{DodgeBellExpReward} EXP)");
+                    return new DodgeBellOutcome(DodgeBellKind.ComboCompleted, exp);
+                }
+
+                _dodgeBellWrongHits++;
+                _dodgeBellTimers[other] = 0f;
+                _dodgeBellTimers[bellIndex] = DodgeBellWindow;
+                return new DodgeBellOutcome(DodgeBellKind.NeedDodgeAttack, 0);
+            }
+
+            _dodgeBellTimers[bellIndex] = DodgeBellWindow;
+            return new DodgeBellOutcome(DodgeBellKind.FirstBellLit, 0);
+        }
+
+        // ---- Trial 6: Jump-Slam (Plunging Smash) Ground Target ----------------------------------------------------
+
+        public PlungeSealOutcome RegisterPlungeSealHit(bool isPlungingSmash)
+        {
+            if (IsCompleted(TrialKind.PlungingSmashSeal))
+            {
+                return new PlungeSealOutcome(PlungeSealKind.AlreadyBroken, 0);
+            }
+
+            if (!isPlungingSmash)
+            {
+                _plungeWrongHits++;
+                return new PlungeSealOutcome(PlungeSealKind.WrongAttack, 0);
+            }
+
+            int exp = CompleteAndClaimExp(TrialKind.PlungingSmashSeal, PlungeSealExpReward,
+                $"Plunging Smash — Jump + Heavy shatters cracked ground seals (+{PlungeSealExpReward} EXP)");
+            return new PlungeSealOutcome(PlungeSealKind.Shattered, exp);
         }
 
         // ---- Proximity Hint Gating & Formatting -------------------------------------------------------------------
@@ -408,8 +568,10 @@ namespace Echo.Tutorial
             TrialKind? bestKind = null;
             float bestDistSq = float.PositiveInfinity;
 
-            CheckTrialProximity(TrialKind.AerialChimes, AerialPlazaCenter, AerialHintRadius, playerPositions, ref bestKind, ref bestDistSq);
             CheckTrialProximity(TrialKind.ChargedGuardBreak, GuardBreakWardPosition, GuardBreakHintRadius, playerPositions, ref bestKind, ref bestDistSq);
+            CheckTrialProximity(TrialKind.DodgeAttackBells, DodgeBellMidpoint, DodgeBellHintRadius, playerPositions, ref bestKind, ref bestDistSq);
+            CheckTrialProximity(TrialKind.PlungingSmashSeal, PlungeSealPosition, PlungeSealHintRadius, playerPositions, ref bestKind, ref bestDistSq);
+            CheckTrialProximity(TrialKind.AerialChimes, AerialPlazaCenter, AerialHintRadius, playerPositions, ref bestKind, ref bestDistSq);
             CheckTrialProximity(TrialKind.PlantedEchoHarmony, EchoCourtMidpoint, EchoHarmonyHintRadius, playerPositions, ref bestKind, ref bestDistSq);
             CheckTrialProximity(TrialKind.EchoFlaskShrine, FlaskShrinePosition, FlaskShrineHintRadius, playerPositions, ref bestKind, ref bestDistSq);
 
@@ -421,13 +583,17 @@ namespace Echo.Tutorial
             switch (kind)
             {
                 case TrialKind.AerialChimes:
-                    return $"{FormatKey("Space + J", "A + X", anyKeyboard, anyGamepad)} — Jump & Aerial Slash both floating chimes";
+                    return $"{FormatKey("Space + J", "A + X", anyKeyboard, anyGamepad)} — Jump & Aerial Slash both suspended chime banners";
                 case TrialKind.ChargedGuardBreak:
-                    return $"Hold {FormatKey("K", "Y", anyKeyboard, anyGamepad)} — Charged Heavy shatters the Practice Ward's shield";
+                    return $"Hold {FormatKey("K", "Y", anyKeyboard, anyGamepad)} — Charged Heavy shatters the Practice Ward in 1 blow (tap cracks)";
+                case TrialKind.DodgeAttackBells:
+                    return $"{FormatKey("J → Shift + J", "X → LT + X", anyKeyboard, anyGamepad)} — Strike one bell, then Dodge-Attack the second bell";
+                case TrialKind.PlungingSmashSeal:
+                    return $"{FormatKey("Space + K", "A + Y", anyKeyboard, anyGamepad)} — Jump-Slam (Plunging Smash) the cracked golden floor seal";
                 case TrialKind.PlantedEchoHarmony:
                     return $"{FormatKey("E", "RB", anyKeyboard, anyGamepad)} — Plant an Echo on one seal, then strike the other together";
                 case TrialKind.EchoFlaskShrine:
-                    return $"{FormatKey("Q", "LB", anyKeyboard, anyGamepad)} — Echo Flask heals when wounded; defeated foes drop motes & flasks";
+                    return $"Hold {FormatKey("Q", "LB", anyKeyboard, anyGamepad)} — Echo Flask heals when wounded; defeated foes drop Health Orbs & flasks";
                 default:
                     return string.Empty;
             }

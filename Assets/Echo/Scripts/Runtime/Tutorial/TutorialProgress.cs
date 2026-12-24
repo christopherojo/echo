@@ -56,6 +56,7 @@ namespace Echo.Tutorial
             public float QueuedTime;
             public bool Replay;
             public readonly HashSet<int> Watched = new HashSet<int>();
+            public readonly HashSet<int> Passed = new HashSet<int>();
             public readonly Dictionary<int, int> Misses = new Dictionary<int, int>();
         }
 
@@ -116,6 +117,28 @@ namespace Echo.Tutorial
         public bool HoldReplays { get; set; }
         public int DemoCount(Lesson lesson) => _states[(int)lesson].Demos;
         public bool HasWatched(Lesson lesson, int id) => _states[(int)lesson].Watched.Contains(id);
+        public bool HasPassed(Lesson lesson, int id) => _states[(int)lesson].Passed.Contains(id);
+        public int PassedCount(Lesson lesson)
+        {
+            HashSet<int> passed = _states[(int)lesson].Passed;
+            if (_last.Count == 0)
+            {
+                return passed.Count;
+            }
+
+            int count = 0;
+            foreach (int id in _last.Keys)
+            {
+                if (passed.Contains(id))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        public int ActivePlayerCount => _last.Count;
         public int MissesOf(Lesson lesson, int id) => _states[(int)lesson].Misses.TryGetValue(id, out int misses) ? misses : 0;
 
         /// <summary>Practice runs for this lesson: triggered, not the pursuit or the death.</summary>
@@ -202,7 +225,7 @@ namespace Echo.Tutorial
 
             if (from < _config.PursuitDoneZ && to >= _config.PursuitDoneZ && IsTriggered(Lesson.Pursuit))
             {
-                Complete(Lesson.Pursuit);
+                ReportSuccess(Lesson.Pursuit, id);
             }
 
             for (int i = CheckpointReached + 1; i < _config.Checkpoints.Length; i++)
@@ -241,6 +264,18 @@ namespace Echo.Tutorial
                 foreach (State state in _states)
                 {
                     state.Misses.Remove(id);
+                    state.Passed.Remove(id);
+                }
+            }
+
+            if (_gone.Count > 0 && _last.Count > 0)
+            {
+                foreach (Lesson lesson in Order)
+                {
+                    if (lesson != Lesson.Death && IsTriggered(lesson) && !IsDone(lesson) && AllActivePlayersPassed(lesson))
+                    {
+                        Complete(lesson);
+                    }
                 }
             }
         }
@@ -414,18 +449,70 @@ namespace Echo.Tutorial
             state.Hint = false;
         }
 
-        /// <summary>One player passed: the way on opens for everyone.</summary>
+        /// <summary>Marks every currently active player as having passed (convenience overload for solo / tests).</summary>
         public void ReportSuccess(Lesson lesson)
         {
-            if (IsTriggered(lesson))
+            if (!IsTriggered(lesson))
             {
-                Complete(lesson);
+                return;
             }
+
+            State state = _states[(int)lesson];
+            foreach (int id in _last.Keys)
+            {
+                state.Passed.Add(id);
+            }
+
+            Complete(lesson);
         }
 
         /// <summary>
-        /// A player missed. After enough misses they get a hint and the way on opens anyway; a missed parry also replays
-        /// the memory once, slower. Returns true when this miss showed the hint.
+        /// Records that player <paramref name="playerId"/> passed <paramref name="lesson"/>. In 2P co-op, BOTH
+        /// active players must pass before the lesson completes and its seam opens (PT-15).
+        /// Returns true if this call completed the lesson for the party.
+        /// </summary>
+        public bool ReportSuccess(Lesson lesson, int playerId)
+        {
+            if (!IsTriggered(lesson))
+            {
+                return false;
+            }
+
+            State state = _states[(int)lesson];
+            state.Passed.Add(playerId);
+            state.IdleTime = 0f;
+            if (AllActivePlayersPassed(lesson))
+            {
+                Complete(lesson);
+                return true;
+            }
+
+            return false;
+        }
+
+        bool AllActivePlayersPassed(Lesson lesson)
+        {
+            State state = _states[(int)lesson];
+            if (_last.Count == 0)
+            {
+                return state.Passed.Count > 0;
+            }
+
+            foreach (int id in _last.Keys)
+            {
+                if (!state.Passed.Contains(id))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>
+        /// A player missed. After enough misses they get a helpful binding-aware hint; a missed parry also replays the
+        /// memory once, slower. The seam stays closed until every active player actually passes the lesson (PT-15).
+        /// Returns true when this miss showed the hint.
         /// </summary>
         public bool ReportMiss(Lesson lesson, int id)
         {
@@ -438,7 +525,6 @@ namespace Echo.Tutorial
             }
 
             state.Hint = true;
-            state.SeamOpen = true;
             if (lesson == Lesson.Parry && Demo == null)
             {
                 Begin(lesson, System.Array.Empty<TutorialPlayer>(), 1f / _config.ParrySlowFactor);

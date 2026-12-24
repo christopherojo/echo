@@ -172,7 +172,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Combo_BrokenChains_ShowTheHint_AndOpenTheWay_WithoutPassing()
+        public void Combo_BrokenChains_ShowTheHint_WithoutOpeningTheWayPrematurely()
         {
             Walk(30f, 32.5f);
             Run(3.1f, At(1, 33f));
@@ -184,7 +184,7 @@ namespace Echo.Tests.EditMode
             Assert.That(_progress.IsSeamOpen(Lesson.Combo), Is.False);
             Assert.That(_progress.ReportMiss(Lesson.Combo, 1), Is.True);
             Assert.That(_progress.HintVisible(Lesson.Combo), Is.True);
-            Assert.That(_progress.IsSeamOpen(Lesson.Combo), Is.True);
+            Assert.That(_progress.IsSeamOpen(Lesson.Combo), Is.False, "PT-15: Players must genuinely pass the lesson before the seam opens.");
             Assert.That(_progress.IsDone(Lesson.Combo), Is.False);
         }
 
@@ -236,14 +236,41 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void TwoMisses_HintAndOpenTheWay_WithoutPassing()
+        public void TwoPlayers_BothMustPassLesson_BeforeSeamOpens_OrPartnerLeaves()
+        {
+            Walk(30f, 50.5f, At(2, 50.5f));
+            Assert.That(_progress.IsSeamOpen(Lesson.Dodge), Is.False);
+
+            // Player 1 passes: seam stays closed until Player 2 also passes (PT-15).
+            Assert.That(_progress.ReportSuccess(Lesson.Dodge, 1), Is.False);
+            Assert.That(_progress.HasPassed(Lesson.Dodge, 1), Is.True);
+            Assert.That(_progress.HasPassed(Lesson.Dodge, 2), Is.False);
+            Assert.That(_progress.IsSeamOpen(Lesson.Dodge), Is.False, "Seam waits for Player 2.");
+            Assert.That(_progress.IsDone(Lesson.Dodge), Is.False);
+
+            // Player 2 passes: now both passed and the seam opens!
+            Assert.That(_progress.ReportSuccess(Lesson.Dodge, 2), Is.True);
+            Assert.That(_progress.IsSeamOpen(Lesson.Dodge), Is.True);
+            Assert.That(_progress.IsDone(Lesson.Dodge), Is.True);
+
+            // Next court: P1 passes Parry, then P2 leaves -> seam re-evaluates and opens immediately.
+            Walk(66f, 68.5f, At(2, 68.5f));
+            Assert.That(_progress.ReportSuccess(Lesson.Parry, 1), Is.False);
+            Assert.That(_progress.IsSeamOpen(Lesson.Parry), Is.False);
+            Tick(At(1, 70f)); // P2 left
+            Assert.That(_progress.IsSeamOpen(Lesson.Parry), Is.True);
+            Assert.That(_progress.IsDone(Lesson.Parry), Is.True);
+        }
+
+        [Test]
+        public void TwoMisses_ShowHint_WithoutPrematurelyOpeningTheWay()
         {
             Walk(30f, 68.5f);
             Assert.That(_progress.ReportMiss(Lesson.Parry, 1), Is.False);
             Assert.That(_progress.IsSeamOpen(Lesson.Parry), Is.False);
             Assert.That(_progress.ReportMiss(Lesson.Parry, 1), Is.True);
             Assert.That(_progress.HintVisible(Lesson.Parry), Is.True);
-            Assert.That(_progress.IsSeamOpen(Lesson.Parry), Is.True, "A timed parry is never forced.");
+            Assert.That(_progress.IsSeamOpen(Lesson.Parry), Is.False, "PT-15: Seam opens once the required parry streak is completed.");
             Assert.That(_progress.IsDone(Lesson.Parry), Is.False);
         }
 
@@ -411,16 +438,37 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Dodge_StepOutAfterTheLock_Passes_RollPassesWell()
+        public void Dodge_StepOutAfterTheLock_Passes_RollBuildsThreeConsecutiveStreak_AndMissResets()
         {
             float lockAt = _config.DodgeAimTime;
-            Vector3 Step(float t) => t < lockAt + 0.1f ? new Vector3(0f, 0f, 53f) : new Vector3(3f, 0f, 53f);
+            Vector3 Step(float t) => t < lockAt + 0.08f ? new Vector3(0f, 0f, 53f) : new Vector3(3.5f, 0f, 53f);
 
             var walk = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f));
             Assert.That(RunDodge(walk, Step, _ => false), Is.EqualTo(DrillResult.Passed));
+            Assert.That(walk.Streak, Is.EqualTo(0), "Walking out without rolling does not advance the dodge streak.");
 
             var roll = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f));
-            Assert.That(RunDodge(roll, Step, t => t > lockAt && t < lockAt + 0.4f), Is.EqualTo(DrillResult.PassedWell));
+            Assert.That(roll.RequiredStreak, Is.EqualTo(3));
+
+            // Two consecutive rolls build streak to 2/3, then a miss resets it to 0.
+            Assert.That(RunDodge(roll, _ => roll.Phase == DrillPhase.Locked ? new Vector3(3.5f, 0f, 53f) : new Vector3(0f, 0f, 53f),
+                _ => roll.Phase == DrillPhase.Locked), Is.EqualTo(DrillResult.PassedWell));
+            Assert.That(roll.Streak, Is.EqualTo(1));
+            Assert.That(RunDodge(roll, _ => roll.Phase == DrillPhase.Locked ? new Vector3(3.5f, 0f, 53f) : new Vector3(0f, 0f, 53f),
+                _ => roll.Phase == DrillPhase.Locked), Is.EqualTo(DrillResult.PassedWell));
+            Assert.That(roll.Streak, Is.EqualTo(2));
+            Assert.That(RunDodge(roll, _ => new Vector3(0f, 0f, 53f), _ => false), Is.EqualTo(DrillResult.Missed));
+            Assert.That(roll.Streak, Is.EqualTo(0), "Getting hit resets consecutive dodge streak.");
+
+            // Three consecutive dodge rolls complete the streak!
+            for (int i = 1; i <= 3; i++)
+            {
+                Assert.That(RunDodge(roll, _ => roll.Phase == DrillPhase.Locked ? new Vector3(3.5f, 0f, 53f) : new Vector3(0f, 0f, 53f),
+                    _ => roll.Phase == DrillPhase.Locked), Is.EqualTo(DrillResult.PassedWell));
+                Assert.That(roll.Streak, Is.EqualTo(i));
+            }
+
+            Assert.That(roll.IsStreakComplete, Is.True);
         }
 
         [Test]
@@ -541,6 +589,43 @@ namespace Echo.Tests.EditMode
             drill.SlowNext();
             drill.Tick(0.5f, false);
             Assert.That(drill.TimeToContact, Is.EqualTo(_config.ParryWindup * _config.ParrySlowFactor - 0.5f).Within(0.001f));
+        }
+
+        [Test]
+        public void Parry_ThreeConsecutiveParries_CompletesStreak_AndMissResetsStreak()
+        {
+            var drill = new ParryDrill(_config, rehearse: false);
+            Assert.That(drill.RequiredStreak, Is.EqualTo(3));
+
+            Assert.That(Contact(drill, _config.ParryWindup - 0.1f, _config.ParryWindup + 0.05f), Is.EqualTo(DrillResult.Passed));
+            Assert.That(drill.Streak, Is.EqualTo(1));
+            Assert.That(drill.IsStreakComplete, Is.False);
+
+            // Wait out cooldown before testing TooEarly on the next contact.
+            while (drill.Phase == DrillPhase.Cooldown)
+            {
+                drill.Tick(Dt, false);
+            }
+
+            // Miss resets streak back to 0.
+            Assert.That(Contact(drill, _config.ParryWindup - 0.5f, _config.ParryWindup - 0.35f), Is.EqualTo(DrillResult.TooEarly));
+            Assert.That(drill.Streak, Is.EqualTo(0));
+
+            // 3 consecutive parries complete the streak!
+            for (int i = 1; i <= 3; i++)
+            {
+                // Advance past cooldown cleanly, then hold active across contact.
+                DrillResult r = DrillResult.None;
+                while (r == DrillResult.None)
+                {
+                    r = drill.Tick(Dt, drill.Phase == DrillPhase.Aiming && drill.TimeToContact <= 0.1f);
+                }
+
+                Assert.That(r, Is.EqualTo(DrillResult.Passed));
+                Assert.That(drill.Streak, Is.EqualTo(i));
+            }
+
+            Assert.That(drill.IsStreakComplete, Is.True);
         }
     }
 }

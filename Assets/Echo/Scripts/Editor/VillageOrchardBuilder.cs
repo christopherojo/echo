@@ -47,6 +47,16 @@ namespace Echo.Editor
         /// <summary>The open cottage on the right; its interior runs east to the rear wall.</summary>
         public static readonly Rect Cottage = Blockout.Area(18.6f, 24.6f, 133.93f, 140.07f);
 
+        /// <summary>All five open-door village houses in Forgotten Village, now enterable with smooth semi-transparent walls (PT-16).</summary>
+        public static readonly (string Name, Rect Area, bool FacesWest, float DoorZ)[] EnterableHouses =
+        {
+            ("House West 125", Blockout.Area(1.4f, 7.4f, 121.93f, 128.07f), false, 125.0f),
+            ("House West 133", Blockout.Area(1.4f, 7.4f, 129.93f, 136.07f), false, 133.0f),
+            ("House East 125", Blockout.Area(18.6f, 24.6f, 121.93f, 128.07f), true, 125.0f),
+            ("Open Cottage", Blockout.Area(18.6f, 24.6f, 133.93f, 140.07f), true, 137.0f),
+            ("House East 145", Blockout.Area(18.6f, 24.6f, 141.93f, 148.07f), true, 145.0f),
+        };
+
         /// <summary>Orchard Crossing's first stretch: a walled path, the fight court, and the way on toward the mill.</summary>
         public static readonly Rect[] Orchard =
         {
@@ -88,11 +98,14 @@ namespace Echo.Editor
             }
         }
 
-        /// <summary>Builds the village and the Orchard entry; returns their scenery roots (for the camera's occlusion fade).</summary>
-        internal static GameObject[] Build(SharedAssets assets, PlayerJoinManager joinManager, GameObject hud, Transform tutorialRoot)
+        /// <summary>Builds the village and the Orchard entry; returns their scenery roots (for the camera's occlusion fade)
+        /// and appends enterable-house shells/arches to <paramref name="skipSceneryCollision"/> because BuildVillageCollision
+        /// owns their exact open-door perimeter rails.</summary>
+        internal static GameObject[] Build(SharedAssets assets, PlayerJoinManager joinManager, GameObject hud, Transform tutorialRoot,
+            ICollection<GameObject> skipSceneryCollision = null)
         {
             GameObject village = AwakeningSceneBuilder.PlaceLayout(VillagePath, VillageRootName);
-            DressVillage(village, joinManager);
+            DressVillage(village, joinManager, skipSceneryCollision);
             BuildVillageCollision(tutorialRoot);
             PlaceVillagers(tutorialRoot);
 
@@ -107,12 +120,32 @@ namespace Echo.Editor
 
         // ---- Village ----------------------------------------------------------------------------------------------
 
-        static void DressVillage(GameObject village, PlayerJoinManager joinManager)
+        static void DressVillage(GameObject village, PlayerJoinManager joinManager, ICollection<GameObject> skipSceneryCollision)
         {
             Material memory = AwakeningSceneBuilder.MemoryMaterial();
-            var reveal = new List<Object>();
+            var perHouse = new List<Object>[EnterableHouses.Length];
+            for (int i = 0; i < perHouse.Length; i++)
+            {
+                perHouse[i] = new List<Object>();
+            }
+
             foreach (Renderer renderer in village.GetComponentsInChildren<Renderer>(true))
             {
+                // Nudge FV_Handcart south by 1.4m so it doesn't crowd House West 125's open doorway at Z=125.
+                if (renderer.name.StartsWith("FV_Handcart"))
+                {
+                    renderer.transform.position += Vector3.back * 1.4f;
+                    continue;
+                }
+
+                // Open closed-door mesh panels if present so every enterable house doorway looks visually open.
+                if (renderer.name.StartsWith("FV_Door"))
+                {
+                    renderer.enabled = false;
+                    renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    continue;
+                }
+
                 Vector3 centre = renderer.bounds.center;
                 bool roof = renderer.name.StartsWith("FV_Roof");
 
@@ -127,32 +160,122 @@ namespace Echo.Editor
 
                     renderer.sharedMaterials = materials;
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
+                    continue;
                 }
 
-                bool overCottage = centre.x > Cottage.xMin - 0.8f && centre.x < Cottage.xMax + 0.8f
-                    && centre.z > Cottage.yMin && centre.z < Cottage.yMax;
-                if (overCottage && (roof || renderer.name.StartsWith("FV_BlueArch")))
+                // PT-16: Wire smooth semi-transparent InteriorReveal for every open-door village house (roof, arch, shell).
+                bool revealable = roof || renderer.name.StartsWith("FV_BlueArch") || renderer.name.StartsWith("FV_Shell");
+                if (!revealable)
                 {
-                    reveal.Add(renderer);
+                    continue;
+                }
+
+                for (int i = 0; i < EnterableHouses.Length; i++)
+                {
+                    Rect area = EnterableHouses[i].Area;
+                    if (centre.x > area.xMin - 1.0f && centre.x < area.xMax + 1.0f
+                        && centre.z > area.yMin - 0.6f && centre.z < area.yMax + 0.6f)
+                    {
+                        perHouse[i].Add(renderer);
+                        // BuildVillageCollision already creates exact open-door perimeter rails for all 5 enterable houses;
+                        // skip SceneryCollision MeshColliders on their shells/arches so closed door meshes never block entry!
+                        if (!roof && skipSceneryCollision != null)
+                        {
+                            skipSceneryCollision.Add(renderer.gameObject);
+                        }
+
+                        break;
+                    }
                 }
             }
 
-            var interior = village.AddComponent<InteriorReveal>();
-            var serialized = new SerializedObject(interior);
-            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_interior").boundsValue = new Bounds(
-                new Vector3(Cottage.center.x, 1f, Cottage.center.y), new Vector3(Cottage.width, 4f, Cottage.height));
-            SerializedProperty list = serialized.FindProperty("_hideWhileInside");
-            list.arraySize = reveal.Count;
-            for (int i = 0; i < reveal.Count; i++)
+            for (int i = 0; i < EnterableHouses.Length; i++)
             {
-                list.GetArrayElementAtIndex(i).objectReferenceValue = reveal[i];
+                Rect area = EnterableHouses[i].Area;
+                var houseRevealGo = new GameObject($"Interior Reveal - {EnterableHouses[i].Name}");
+                houseRevealGo.transform.SetParent(village.transform, false);
+                var interior = houseRevealGo.AddComponent<InteriorReveal>();
+                var serialized = new SerializedObject(interior);
+                serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
+                serialized.FindProperty("_interior").boundsValue = new Bounds(
+                    new Vector3(area.center.x, 1f, area.center.y), new Vector3(area.width, 4f, area.height));
+                serialized.FindProperty("_semiTransparentFade").boolValue = true;
+                serialized.FindProperty("_fadedAlpha").floatValue = 0.20f;
+                serialized.FindProperty("_fadeSpeed").floatValue = 5.5f;
+                SerializedProperty list = serialized.FindProperty("_hideWhileInside");
+                list.arraySize = perHouse[i].Count;
+                for (int k = 0; k < perHouse[i].Count; k++)
+                {
+                    list.GetArrayElementAtIndex(k).objectReferenceValue = perHouse[i][k];
+                }
+
+                serialized.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            if (reveal.Count == 0)
+            // PT-16: Place opaque sculpted oak-plank floors + woven rugs (NEVER faded by InteriorReveal!) and rich
+            // Blender 4.2 cottage furnishings + real harvest baskets & fallen pears inside every enterable house!
+            var interiors = new GameObject("Village House Interiors").transform;
+            interiors.SetParent(village.transform, false);
+            for (int i = 0; i < EnterableHouses.Length; i++)
             {
-                Debug.LogWarning("[Echo] No cottage roof or arch found over the open cottage; nothing fades when players go in.");
+                (string houseName, Rect area, bool facesWest, float doorZ) = EnterableHouses[i];
+                float yaw = facesWest ? 0f : 180f;
+
+                // Always place the opaque sculpted wooden floor deck + hearth rug inside EVERY enterable house
+                // so the floor beneath the player's feet stays 100% solid & opaque while walls/roof fade!
+                GameObject floorDeck = MillToSaltcoastBuilder.Place("AW_CottageFloor", interiors,
+                    new Vector3(area.center.x, 0f, doorZ), yaw, SculptedEarlyLandBuilder.AwFolder);
+                if (floorDeck != null)
+                {
+                    floorDeck.name = $"{houseName} Opaque Floor";
+                    foreach (Renderer r in floorDeck.GetComponentsInChildren<Renderer>(true))
+                    {
+                        r.shadowCastingMode = ShadowCastingMode.Off;
+                        r.gameObject.isStatic = true;
+                    }
+                }
+
+                if (houseName == "Open Cottage")
+                {
+                    continue; // Already has supper table, hearth, and Village Hearth lamp.
+                }
+
+                var lampGo = new GameObject($"{houseName} Hearth Glow");
+                lampGo.transform.SetParent(interiors, false);
+                lampGo.transform.position = new Vector3(area.center.x, 1.45f, doorZ);
+                var lamp = lampGo.AddComponent<SmallLight>();
+                var lampSo = new SerializedObject(lamp);
+                lampSo.FindProperty("_color").colorValue = new Color(1.48f, 0.92f, 0.42f);
+                lampSo.FindProperty("_reach").floatValue = 7.2f;
+                lampSo.ApplyModifiedPropertiesWithoutUndo();
+
+                // Sculpted Blender 4.2 cottage furniture set (4-legged dining table, bowls/pitcher, bench, stone hearth, amphorae, crate).
+                GameObject furn = MillToSaltcoastBuilder.Place("AW_CottageFurniture", interiors,
+                    new Vector3(area.center.x, 0f, doorZ), yaw, SculptedEarlyLandBuilder.AwFolder);
+                if (furn != null)
+                {
+                    furn.name = $"{houseName} Furniture";
+                    foreach (Renderer r in furn.GetComponentsInChildren<Renderer>(true))
+                    {
+                        r.shadowCastingMode = ShadowCastingMode.Off;
+                        r.gameObject.isStatic = true;
+                    }
+                }
+
+                // Real Blender harvest basket & fallen pears tucked in the front corner of each cottage.
+                float basketX = facesWest ? area.xMin + 1.15f : area.xMax - 1.15f;
+                float basketZ = doorZ + (i % 2 == 0 ? 1.85f : -1.85f);
+                GameObject basket = MillToSaltcoastBuilder.Place("OC_HarvestBasket", interiors,
+                    new Vector3(basketX, 0.04f, basketZ), i * 53f, OrchardFolder);
+                if (basket != null)
+                {
+                    basket.name = $"{houseName} Harvest Basket";
+                    foreach (Renderer r in basket.GetComponentsInChildren<Renderer>(true))
+                    {
+                        r.shadowCastingMode = ShadowCastingMode.Off;
+                        r.gameObject.isStatic = true;
+                    }
+                }
             }
         }
 
@@ -161,34 +284,47 @@ namespace Echo.Editor
             Transform collision = new GameObject("Village Collision").transform;
             collision.SetParent(root, false);
             Blockout.Floor(collision, Village);
-            Blockout.Floor(collision, Blockout.Area(Village.xMax, Cottage.xMax, Cottage.yMin, Cottage.yMax), "Cottage Floor");
 
             Vector3 inside = new Vector3(Village.center.x, 0f, Village.center.y);
             Blockout.Edge(collision, Village, Village.yMin, new[] { new Vector2(11f, 15f) });
             Blockout.Edge(collision, Village, Village.yMax, new[] { new Vector2(Orchard[0].xMin, Orchard[0].xMax) });
-            Blockout.Rail(collision, new Vector3(Village.xMin, 0f, Village.yMin), new Vector3(Village.xMin, 0f, Village.yMax), inside, "Rail West");
-            Blockout.Rail(collision, new Vector3(Village.xMax, 0f, Village.yMin), new Vector3(Village.xMax, 0f, Cottage.yMin), inside, "Rail East");
-            Blockout.Rail(collision, new Vector3(Village.xMax, 0f, Cottage.yMax), new Vector3(Village.xMax, 0f, Village.yMax), inside, "Rail East");
 
-            // Closed homes, the ruin, the backs of the stalls and the handcart.
-            Blockout.Solid(collision, "House West 125", Blockout.Area(3f, 7.4f, 121.93f, 128.07f));
-            Blockout.Solid(collision, "House West 133", Blockout.Area(3f, 7.4f, 129.93f, 136.07f));
+            // West village boundary: open at House West 125 and House West 133 interiors so players can walk right in!
+            Blockout.Rail(collision, new Vector3(Village.xMin, 0f, Village.yMin), new Vector3(Village.xMin, 0f, 121.93f), inside, "Rail West");
+            Blockout.Rail(collision, new Vector3(Village.xMin, 0f, 128.07f), new Vector3(Village.xMin, 0f, 129.93f), inside, "Rail West");
+            Blockout.Rail(collision, new Vector3(Village.xMin, 0f, 136.07f), new Vector3(Village.xMin, 0f, Village.yMax), inside, "Rail West");
+
+            // East village boundary: open at House East 125, Open Cottage (137), and House East 145!
+            Blockout.Rail(collision, new Vector3(Village.xMax, 0f, Village.yMin), new Vector3(Village.xMax, 0f, 121.93f), inside, "Rail East");
+            Blockout.Rail(collision, new Vector3(Village.xMax, 0f, 128.07f), new Vector3(Village.xMax, 0f, 133.93f), inside, "Rail East");
+            Blockout.Rail(collision, new Vector3(Village.xMax, 0f, 140.07f), new Vector3(Village.xMax, 0f, 141.93f), inside, "Rail East");
+            Blockout.Rail(collision, new Vector3(Village.xMax, 0f, 148.07f), new Vector3(Village.xMax, 0f, Village.yMax), inside, "Rail East");
+
+            // Western ruin and market props (trimmed clear of every open house doorway!).
             Blockout.Solid(collision, "Ruin West 141", Blockout.Area(3f, 7.4f, 137.96f, 144.04f));
-            Blockout.Solid(collision, "House East 125", Blockout.Area(18.6f, Village.xMax, 121.93f, 128.07f));
-            Blockout.Solid(collision, "House East 145", Blockout.Area(18.6f, Village.xMax, 141.93f, 148.07f));
-            Blockout.Solid(collision, "Pear Stalls", Blockout.Area(7.4f, 9.7f, 125.6f, 131.4f), 1.2f);
+            Blockout.Solid(collision, "Pear Stalls", Blockout.Area(7.8f, 9.7f, 126.4f, 131.4f), 1.2f);
             Blockout.Solid(collision, "Ruin Counter", Blockout.Area(7.4f, 9.7f, 136.2f, 137.8f), 1.2f);
-            Blockout.Solid(collision, "Baker Stall", Blockout.Area(16.5f, 18.6f, 127.8f, 130.2f), 1.2f);
-            Blockout.Solid(collision, "Handcart", Blockout.Area(8.3f, 9.9f, 123.3f, 124.7f), 1.2f);
+            Blockout.Solid(collision, "Baker Stall", Blockout.Area(16.5f, 18.2f, 128.2f, 130.4f), 1.2f);
+            Blockout.Solid(collision, "Handcart", Blockout.Area(8.4f, 9.9f, 121.0f, 122.3f), 1.2f);
 
-            // The open cottage: walls round its interior, a doorway under the blue arch, the table and hearth inside.
-            Vector3 room = new Vector3(Cottage.center.x, 0f, Cottage.center.y);
-            Blockout.Rail(collision, new Vector3(Cottage.xMin, 0f, Cottage.yMin), new Vector3(Cottage.xMax, 0f, Cottage.yMin), room, "Cottage South");
-            Blockout.Rail(collision, new Vector3(Cottage.xMin, 0f, Cottage.yMax), new Vector3(Cottage.xMax, 0f, Cottage.yMax), room, "Cottage North");
-            Blockout.Rail(collision, new Vector3(Cottage.xMax, 0f, Cottage.yMin), new Vector3(Cottage.xMax, 0f, Cottage.yMax), room, "Cottage Back");
-            Vector3 street = room + Vector3.left * 10f;
-            Blockout.Rail(collision, new Vector3(Cottage.xMin, 0f, Cottage.yMin), new Vector3(Cottage.xMin, 0f, 135.9f), street, "Cottage Front");
-            Blockout.Rail(collision, new Vector3(Cottage.xMin, 0f, 138.1f), new Vector3(Cottage.xMin, 0f, Cottage.yMax), street, "Cottage Front");
+            // PT-16: Walkable floors + open-door perimeter collision for ALL FIVE enterable village houses!
+            for (int i = 0; i < EnterableHouses.Length; i++)
+            {
+                (string houseName, Rect area, bool facesWest, float doorZ) = EnterableHouses[i];
+                Blockout.Floor(collision, area, $"{houseName} Floor");
+                Vector3 room = new Vector3(area.center.x, 0f, area.center.y);
+                Blockout.Rail(collision, new Vector3(area.xMin, 0f, area.yMin), new Vector3(area.xMax, 0f, area.yMin), room, $"{houseName} South");
+                Blockout.Rail(collision, new Vector3(area.xMin, 0f, area.yMax), new Vector3(area.xMax, 0f, area.yMax), room, $"{houseName} North");
+
+                float backX = facesWest ? area.xMax : area.xMin;
+                float frontX = facesWest ? area.xMin : area.xMax;
+                Vector3 streetSide = room + (facesWest ? Vector3.left : Vector3.right) * 10f;
+                Blockout.Rail(collision, new Vector3(backX, 0f, area.yMin), new Vector3(backX, 0f, area.yMax), room, $"{houseName} Back");
+                Blockout.Rail(collision, new Vector3(frontX, 0f, area.yMin), new Vector3(frontX, 0f, doorZ - 1.1f), streetSide, $"{houseName} Front");
+                Blockout.Rail(collision, new Vector3(frontX, 0f, doorZ + 1.1f), new Vector3(frontX, 0f, area.yMax), streetSide, $"{houseName} Front");
+            }
+
+            // Furnishings inside the original Open Cottage.
             Blockout.Solid(collision, "Supper Table", Blockout.Area(21.5f, 22.5f, 136.1f, 137.9f), 0.8f);
             Blockout.Solid(collision, "Hearth", Blockout.Area(23.5f, Cottage.xMax, 136.2f, 137.8f), 1.2f);
 

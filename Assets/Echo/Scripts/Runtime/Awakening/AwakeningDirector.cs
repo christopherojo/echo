@@ -34,6 +34,13 @@ namespace Echo.Awakening
         AwakeningProgress _progress;
         float _strikeTime;
         float _moteTimer;
+        bool _openingBiasReady;
+        Vector3 _openingBias;
+        Vector2 _smoothedCenterOffset;
+        Vector2 _centerOffsetVelocity;
+        float _lastCentreZ;
+
+        const float CenterOffsetSmoothTime = 0.75f;
 
         public AwakeningProgress Progress => _progress;
         public AwakeningGuide Guide => _guide;
@@ -60,7 +67,7 @@ namespace Echo.Awakening
             // Readable at the edge of the seal from the first visible frame.
             _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, _guide.Look != null ? _guide.Look.IdleState : null);
             _guide.SetFade(1f);
-            UpdateCamera();
+            UpdateCamera(snap: true);
         }
 
         void Update()
@@ -70,7 +77,7 @@ namespace Echo.Awakening
             _progress.Tick(deltaTime, _samples);
             UpdateGuide(deltaTime);
             UpdateHint();
-            UpdateCamera();
+            UpdateCamera(snap: false);
             if (_progress.CompletedThisTick)
             {
                 _joinManager.SetCheckpoint(_config.LandingCheckpoint, 0);
@@ -223,7 +230,7 @@ namespace Echo.Awakening
             return gamepad && !keyboard;
         }
 
-        void UpdateCamera()
+        void UpdateCamera(bool snap)
         {
             if (_cameraRig == null || _joinManager.Players.Count == 0)
             {
@@ -247,15 +254,45 @@ namespace Echo.Awakening
             }
 
             centre /= count;
-            float fade = Mathf.InverseLerp(_config.FocusFadeEndZ, _config.FocusFadeStartZ, centre.z);
-            Vector3 lean = (_config.OpeningFocus - centre) * (_config.OpeningFocusWeight * fade);
-            lean.y = 0f;
-            _cameraRig.SetSceneFraming(_config.CameraDistance, ScreenOffsetFor(lean));
+            if (!_openingBiasReady)
+            {
+                // Capture the opening framing bias once at spawn instead of subtracting live player position each frame:
+                // Cinemachine applies CenterOffset undamped on top of a damped follow target, so subtracting live
+                // player position made the camera move in the exact opposite direction of player input (PT-13).
+                _openingBias = (_config.OpeningFocus - centre) * _config.OpeningFocusWeight;
+                _openingBias.y = 0f;
+                _openingBiasReady = true;
+                _lastCentreZ = centre.z;
+            }
+
+            float fadeStart = _config.FocusFadeStartZ;
+            float fadeEnd = Mathf.Max(_config.FocusFadeEndZ, fadeStart + 8f);
+            float fade = Mathf.InverseLerp(fadeEnd, fadeStart, centre.z);
+            Vector3 lean = _openingBias * fade;
+            Vector2 targetOffset = ScreenOffsetFor(lean);
+
+            bool jumped = Mathf.Abs(centre.z - _lastCentreZ) > 4f;
+            _lastCentreZ = centre.z;
+            if (snap || jumped || Time.deltaTime <= 0f)
+            {
+                _smoothedCenterOffset = targetOffset;
+                _centerOffsetVelocity = Vector2.zero;
+            }
+            else
+            {
+                _smoothedCenterOffset = Vector2.SmoothDamp(
+                    _smoothedCenterOffset,
+                    targetOffset,
+                    ref _centerOffsetVelocity,
+                    CenterOffsetSmoothTime);
+            }
+
+            _cameraRig.SetSceneFraming(_config.CameraDistance, _smoothedCenterOffset);
         }
 
         /// <summary>
         /// Where the group must sit in the frame for the view's centre to be <paramref name="lean"/> away from it, in
-        /// Cinemachine group-framing units (the same tangent terms it uses).
+        /// Cinemachine group-framing units (exact inverse of CinemachineGroupFraming.PerspectiveFraming).
         /// </summary>
         Vector2 ScreenOffsetFor(Vector3 lean)
         {
@@ -263,7 +300,7 @@ namespace Echo.Awakening
             Camera camera = Camera.main;
             float aspect = camera != null ? camera.aspect : 16f / 9f;
             float halfFov = (camera != null ? camera.fieldOfView : 40f) * 0.5f * Mathf.Deg2Rad;
-            float depth = Mathf.Max(1f, _config.CameraDistance + Vector3.Dot(-lean, view.forward));
+            float depth = Mathf.Max(1f, _config.CameraDistance);
             float x = -Vector3.Dot(lean, view.right) / (Mathf.Tan(halfFov * aspect) * depth);
             float y = -Vector3.Dot(lean, view.up) / (Mathf.Tan(halfFov) * depth);
             return new Vector2(Mathf.Clamp(x, -0.8f, 0.8f), Mathf.Clamp(y, -0.8f, 0.8f));
