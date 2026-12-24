@@ -212,6 +212,122 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator StageTravel_ZeroMouseNavigation_SwitchesBetweenChapterPageAndReadyWithAD_AndConfirmsWithJ()
+        {
+            yield return Load(SceneNames.Awakening);
+            Teleport(One, WayOut);
+            yield return WaitUntil(() => StageTravel.IsReadyToContinue, 10f, "Ready controls active");
+            Assert.That(StageTravel.StoryButton, Is.Not.Null, "WarFront transition exposes CHAPTER PAGE button.");
+            Assert.That(StageTravel.IsReadyButtonFocused, Is.True, "READY starts focused by default.");
+
+            // Press A to move focus left to CHAPTER PAGE.
+            Press(_keyboard.aKey);
+            yield return null;
+            Release(_keyboard.aKey);
+            yield return null;
+            Assert.That(StageTravel.IsChapterPageFocused, Is.True, "A focuses CHAPTER PAGE.");
+
+            // Press J (Attack) to confirm CHAPTER PAGE and open the comic story overlay.
+            Press(_keyboard.jKey);
+            yield return null;
+            Release(_keyboard.jKey);
+            yield return null;
+            Assert.That(Echo.UI.StoryPanelOverlay.IsShowing, Is.True, "J opens CHAPTER PAGE with zero mouse.");
+
+            // Close StoryPanelOverlay using J (advancing through all 3 beats via live J key presses!) and verify
+            // StageTravel does NOT immediately re-open StoryPanelOverlay on the same frame!
+            yield return new WaitForSecondsRealtime(0.2f); // past input grace period
+            for (int beat = 0; beat < 3; beat++)
+            {
+                Press(_keyboard.jKey);
+                yield return null;
+                Release(_keyboard.jKey);
+                yield return null;
+            }
+
+            Assert.That(Echo.UI.StoryPanelOverlay.IsShowing, Is.False, "Closing StoryPanelOverlay via J must stay closed (no same-frame re-open loop).");
+            yield return null;
+            Assert.That(Echo.UI.StoryPanelOverlay.IsShowing, Is.False, "Still closed on the following frame.");
+
+            // Press D to return focus right to READY, then J to confirm and advance!
+            Press(_keyboard.dKey);
+            yield return null;
+            Release(_keyboard.dKey);
+            yield return null;
+            Assert.That(StageTravel.IsReadyButtonFocused, Is.True, "D moves focus back to READY.");
+
+            Press(_keyboard.jKey);
+            yield return null;
+            Release(_keyboard.jKey);
+            yield return Arrive(autoConfirm: false);
+        }
+
+        [UnityTest]
+        public IEnumerator StageTravel_TwoPlayerCoop_RequiresBothPlayersReady_MouseDoesNotBypassP2_AndP2IndependentConfirmWorks()
+        {
+            yield return Load(SceneNames.Awakening);
+            Teleport(One, Landing);
+            yield return null;
+            yield return Join();
+
+            Teleport(One, WayOut);
+            Teleport(Two, WayOut + Vector3.right * 1.4f);
+            yield return WaitUntil(() => StageTravel.IsReadyToContinue, 10f, "2P Ready screen active");
+            Assert.That(StageTravel.IsTwoPlayerReadyMode, Is.True, "2P Ready mode is enabled for 2-player party.");
+            Assert.That(StageTravel.IsPlayerReady(0), Is.False);
+            Assert.That(StageTravel.IsPlayerReady(1), Is.False);
+            Assert.That(StageTravel.PlayerReadyPipText(0), Does.Contain("P1 READY"));
+            Assert.That(StageTravel.PlayerReadyPipText(1), Does.Contain("P2 READY"));
+
+            // Clicking Ready button with mouse in 2P mode only readies P1 — NEVER bypasses P2!
+            StageTravel.ReadyButton.onClick.Invoke();
+            yield return new WaitForSecondsRealtime(0.25f);
+            Assert.That(StageTravel.IsPlayerReady(0), Is.True, "Mouse click readies P1.");
+            Assert.That(StageTravel.IsPlayerReady(1), Is.False, "Mouse click must NOT bypass P2.");
+            Assert.That(StageTravel.PlayerReadyPipText(0), Does.Contain("✓"));
+            Assert.That(Scene, Is.EqualTo(SceneNames.Awakening), "Must NOT advance while P2 is not ready.");
+
+            // Even if P1 moves P1's focus to CHAPTER PAGE, P2 pressing Gamepad A still readies P2 independently!
+            Press(_keyboard.aKey);
+            yield return null;
+            Release(_keyboard.aKey);
+            yield return null;
+            Assert.That(StageTravel.IsChapterPageFocused, Is.True);
+
+            Press(_gamepad.buttonSouth);
+            yield return null;
+            Release(_gamepad.buttonSouth);
+            yield return null;
+            Assert.That(StageTravel.IsPlayerReady(1), Is.True, "P2 confirms Ready independently even while P1 focuses CHAPTER PAGE.");
+
+            yield return Arrive(autoConfirm: false);
+        }
+
+        [UnityTest]
+        public IEnumerator StageTravel_TwoPlayerCoop_UnpluggingP2AfterP1Ready_AdvancesCleanlyWithoutSoftlock()
+        {
+            yield return Load(SceneNames.Awakening);
+            Teleport(One, Landing);
+            yield return null;
+            yield return Join();
+
+            Teleport(One, WayOut);
+            Teleport(Two, WayOut + Vector3.right * 1.4f);
+            yield return WaitUntil(() => StageTravel.IsReadyToContinue, 10f, "2P Ready screen active");
+
+            // P1 confirms Ready, then P2's gamepad disconnects mid-screen: must advance cleanly with zero softlock!
+            Press(_keyboard.jKey);
+            yield return null;
+            Release(_keyboard.jKey);
+            yield return null;
+            Assert.That(StageTravel.IsPlayerReady(0), Is.True);
+            Assert.That(StageTravel.IsPlayerReady(1), Is.False);
+
+            InputSystem.RemoveDevice(_gamepad);
+            yield return Arrive(autoConfirm: false);
+        }
+
+        [UnityTest]
         public IEnumerator ASlowFirstFrame_DoesNotUseUpTheRunIn()
         {
             yield return Load(SceneNames.Awakening);

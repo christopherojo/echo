@@ -79,5 +79,69 @@ namespace Echo.Tests.EditMode
                 Object.DestroyImmediate(canvas);
             }
         }
+
+        [Test]
+        public void OverallWinner_AndCategoryWins_ComputeCorrectMvpAndTies()
+        {
+            var stats = new StageStats();
+            stats.MarkJoined(0);
+            stats.MarkJoined(1);
+
+            // P1 wins DamageTaken (20 < 80), TimesDown (0 < 1), PartnersHelpedUp (1 > 0) = 3 wins.
+            // P2 wins DamageDone (200 > 120), EnemiesBeaten (4 > 2) = 2 wins.
+            stats.RecordDamageDone(0, 120f, defeated: true);
+            stats.RecordDamageDone(0, 0f, defeated: true);
+            stats.RecordDamageDone(1, 200f, defeated: true);
+            stats.RecordDamageDone(1, 0f, defeated: true);
+            stats.RecordDamageDone(1, 0f, defeated: true);
+            stats.RecordDamageDone(1, 0f, defeated: true);
+            stats.RecordDamageTaken(0, 20f, down: false);
+            stats.RecordDamageTaken(1, 80f, down: true);
+            stats.RecordPartnerHelpedUp(0);
+
+            StageStatsSnapshot snap = stats.Snapshot();
+            Assert.That(snap.CategoryWins(0), Is.EqualTo(3));
+            Assert.That(snap.CategoryWins(1), Is.EqualTo(2));
+            Assert.That(snap.OverallWinner(), Is.EqualTo(0));
+
+            // Tie case: both players have equal category wins -> OverallWinner == -1.
+            var tie = new StageStats();
+            tie.MarkJoined(0);
+            tie.MarkJoined(1);
+            tie.RecordDamageDone(0, 100f, defeated: true);
+            tie.RecordDamageDone(1, 50f, defeated: false);
+            tie.RecordDamageTaken(0, 50f, down: true);
+            tie.RecordDamageTaken(1, 10f, down: false);
+            StageStatsSnapshot tieSnap = tie.Snapshot();
+            Assert.That(tieSnap.CategoryWins(0), Is.EqualTo(2));
+            Assert.That(tieSnap.CategoryWins(1), Is.EqualTo(2));
+            Assert.That(tieSnap.OverallWinner(), Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void SummaryPanel_ShowsStageCollectibleRatio_AndShowsNoneWhenStageHasZeroCollectibles()
+        {
+            var stats = new StageStats();
+            stats.MarkJoined(0);
+            stats.RecordGoldenHare(0);
+
+            var canvas = new GameObject("TestCanvas", typeof(RectTransform));
+            try
+            {
+                RectTransform awakeningPanel = StageSummaryPanel.Build(canvas.transform, stats.Snapshot(stageScene: Echo.Menus.SceneNames.Awakening, stageCollectibleTotal: 3));
+                Text[] awLabels = awakeningPanel.GetComponentsInChildren<Text>(true);
+                Assert.That(System.Array.Exists(awLabels, l => l.text == "1 / 3"), Is.True, "Awakening shows 1 / 3 Golden hares.");
+
+                var arenaStats = new StageStats();
+                arenaStats.MarkJoined(0);
+                RectTransform arenaPanel = StageSummaryPanel.Build(canvas.transform, arenaStats.Snapshot(stageScene: Echo.Menus.SceneNames.Arena, stageCollectibleTotal: 0));
+                Text[] arenaLabels = arenaPanel.GetComponentsInChildren<Text>(true);
+                Assert.That(System.Array.Exists(arenaLabels, l => l.text == "None"), Is.True, "Arena with 0 collectibles displays None rather than missing count.");
+            }
+            finally
+            {
+                Object.DestroyImmediate(canvas);
+            }
+        }
     }
 }

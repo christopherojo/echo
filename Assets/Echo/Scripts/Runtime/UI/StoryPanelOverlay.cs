@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Echo.Menus;
 using Echo.Session;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -10,10 +11,12 @@ using UnityEngine.UI;
 namespace Echo.UI
 {
     /// <summary>
-    /// Self-contained runtime graphic-novel / comic story panel overlay. Displays sequential inked comic pages from
-    /// <c>Resources/StoryPanels/</c> with warm-gold hairline framing, subtle Ken Burns drift, evocative narrative
-    /// captions, interactive Next/Ready and Skip buttons (mouse + keyboard + gamepad), clean <see cref="GamePause"/>
-    /// handling, and once-per-stage tracking.
+    /// Self-contained runtime graphic-novel / comic story panel overlay covering all 10 campaign chapters
+    /// (<c>01 Awakening</c> through <c>10 Old Capital</c>) with 30 illustrated 1280×720 comic plates,
+    /// Hyper Light Drifter-inspired memory vision context, rock-steady locked folio framing (zero whole-page
+    /// zoom/pan shift on Next), smooth in-place panel crossfade reveal, accurate progressive 9-boss Crown Shard
+    /// counter (<c>0 of 9</c> through <c>9 of 9</c>), and full zero-mouse keyboard + gamepad navigation
+    /// (<c>A/D</c> between <c>SKIP</c> and <c>NEXT</c>; <c>J/Enter/Space/A/X</c> confirms).
     /// </summary>
     public sealed class StoryPanelOverlay : MonoBehaviour
     {
@@ -23,13 +26,29 @@ namespace Echo.UI
             public readonly string ResourcePrefix;
             public readonly string ChapterTitle;
             public readonly string[] Captions;
+            public readonly int ShardsHeldOnEntry;
+            public readonly int ShardsTargetAfterStage;
+            public readonly string MemoryStatusLabel;
+            public readonly string PostBossMemoryFlash;
 
-            public ChapterSpec(string stageScene, string resourcePrefix, string chapterTitle, string[] captions)
+            public ChapterSpec(
+                string stageScene,
+                string resourcePrefix,
+                string chapterTitle,
+                string[] captions,
+                int shardsHeldOnEntry,
+                int shardsTargetAfterStage,
+                string memoryStatusLabel,
+                string postBossMemoryFlash)
             {
                 StageScene = stageScene;
                 ResourcePrefix = resourcePrefix;
                 ChapterTitle = chapterTitle;
                 Captions = captions;
+                ShardsHeldOnEntry = shardsHeldOnEntry;
+                ShardsTargetAfterStage = shardsTargetAfterStage;
+                MemoryStatusLabel = memoryStatusLabel;
+                PostBossMemoryFlash = postBossMemoryFlash;
             }
         }
 
@@ -41,99 +60,165 @@ namespace Echo.UI
                 "PROLOGUE · THE SHATTERED CROWN",
                 new[]
                 {
-                    "Six echoes once bound the realm in light — until the crown was broken and its radiance scattered across the kingdoms.",
-                    "From the fallen court, six fragments tore loose across the sky, leaving silent stone and lingering memory behind.",
-                    "Beside an old hill mill, a faint echo stirs awake — the first spark on the long road back to the crown."
-                }),
+                    "Before the silence, a golden crown bound nine realms in shared memory — until the night the palace fractured into pale violet glass.",
+                    "Nine radiant shards tore across the sky from the monarch's outstretched hand, and a nameless guard fell through the white void with every memory erased.",
+                    "Two echoes still cross blades beside a broken mill; beneath the roots a lantern wakes you — 0 of 9 shards held, only a fractured sword and a vow to remember."
+                },
+                shardsHeldOnEntry: 0,
+                shardsTargetAfterStage: 1,
+                memoryStatusLabel: "CROWN MEMORY · 0 OF 9 SHARDS",
+                postBossMemoryFlash: "Memory stirs: you once wore the Crown's oath beside the silent mill."),
             new ChapterSpec(
                 SceneNames.WarFront,
                 "StoryPanels/02_warfront_march",
                 "CHAPTER I · THE FIRST WAR FRONT",
                 new[]
                 {
-                    "With the mill's shard reclaimed, the road opens onto old lines where two armies still repeat their final charge.",
-                    "Beyond the Silent Road waits Saltcoast Market — and the Guard-lord who holds the sea gate against every trespasser.",
-                    "Cross the clashing ranks, earn passage at the harbor court, and carry the second light toward the tide."
-                }),
+                    "With the Mill Hare's shard in hand (1 of 9), a first memory burns back: you were sworn to the Crown's inner guard the day the peace broke.",
+                    "Across the meadow front, two phantom armies still replay the charge that tore the border open — a battle you remember fighting to stop.",
+                    "Ahead in Saltcoast waits the Guard-lord, your former captain, who still believes your masked blade struck down the monarch — face her to reclaim the second shard (2 of 9)."
+                },
+                shardsHeldOnEntry: 1,
+                shardsTargetAfterStage: 2,
+                memoryStatusLabel: "CROWN MEMORY · 1 OF 9 SHARDS",
+                postBossMemoryFlash: "Memory returns: your former captain sealed the harbor to trap the true assassin."),
             new ChapterSpec(
                 SceneNames.SaltPans,
                 "StoryPanels/03_saltpans_mirror",
                 "CHAPTER II · THE SALT PANS",
                 new[]
                 {
-                    "Pale limestone dykes and flooded basins stretch across the coast — a sunken saltworks sealed behind the tide gate.",
-                    "Old ropeways and harbor bells still bind the pools together, waiting for steady hands to wake the mirror beam.",
-                    "Turn the tide, unseal the arch, and set out by skiff for the snow-swept mountain road."
-                }),
+                    "Reclaiming the Guard-lord's shard (2 of 9) restores her final oath: she did not bar the harbor out of cruelty, but to keep the true assassin from fleeing by sea.",
+                    "Two of nine shards now stir your memory — flashes of white cliffside towers and a secret accord signed above the flooded saltworks.",
+                    "Beneath the tide basins glides the Mirror Ray, keeper of the coastal beacon whose mirror vault swallowed the third shard (3 of 9) the night the harbor fell."
+                },
+                shardsHeldOnEntry: 2,
+                shardsTargetAfterStage: 3,
+                memoryStatusLabel: "CROWN MEMORY · 2 OF 9 SHARDS",
+                postBossMemoryFlash: "Memory clears: a masked shadow fled north across the salt mirrors toward the peaks."),
             new ChapterSpec(
                 SceneNames.Highmarch,
                 "StoryPanels/04_highmarch_ascent",
                 "CHAPTER III · HIGHMARCH ROAD",
                 new[]
                 {
-                    "Above the blue cove, timber switchbacks climb through wind-carved arches and frozen cable lines.",
-                    "Highmarch's wardens still hold the upper ramparts, keeping the mountain pass sealed against the blizzard beyond.",
-                    "Ride the alpine lift, brave the ridge, and force the way onward into the buried heights."
-                }),
+                    "With the Mirror Ray's shard reclaimed (3 of 9), the sea haze clears in your mind: the assassin escaped inland toward the northern peaks wearing a mask like yours.",
+                    "Three of nine fragments now resonate together, restoring the ring of alpine bells and the pledge shared by the Wardens of Highmarch.",
+                    "Highmarch's Commander still seals the upper ramparts to contain whatever climbed past the snowline — fight up the ridge to open the Buried Pass beyond."
+                },
+                shardsHeldOnEntry: 3,
+                shardsTargetAfterStage: 3,
+                memoryStatusLabel: "CROWN MEMORY · 3 OF 9 SHARDS",
+                postBossMemoryFlash: "The mountain gate yields; frozen tracks lead straight into the Buried Pass."),
             new ChapterSpec(
                 SceneNames.BuriedPass,
                 "StoryPanels/05_buriedpass_ridge",
                 "CHAPTER IV · THE BURIED PASS",
                 new[]
                 {
-                    "Behind Highmarch's keep, a snow-drifted stone viaduct spans a quiet chasm of wrecked wagons and frozen bells.",
-                    "At the heart of the ridge waits the Clockhorn Ram — keeper of the mountain vault and the shard locked within.",
-                    "Weather the storm, break the Ram's charge, and descend toward the glowing chimneys below."
-                }),
+                    "Beyond Highmarch's gate, the freezing gale carries a stinging memory: royal carriages fleeing the capital, overturned in the snow before shelter could be reached.",
+                    "Three of nine shards pulse against the storm, echoing the broken royal convoy buried along this viaduct — the night half the court vanished.",
+                    "Through the blizzard charges the Clockhorn Ram, an ancient vault-warden driven mad by the fourth shard (4 of 9) lodged in its core; break its storm to learn who betrayed the convoy."
+                },
+                shardsHeldOnEntry: 3,
+                shardsTargetAfterStage: 4,
+                memoryStatusLabel: "CROWN MEMORY · 3 OF 9 SHARDS",
+                postBossMemoryFlash: "Memory breaks through: you were sent to warn the realms, never to betray the throne."),
             new ChapterSpec(
                 SceneNames.Ashforge,
                 "StoryPanels/06_ashforge_kilns",
                 "CHAPTER V · ASHFORGE",
                 new[]
                 {
-                    "Terracotta ramparts and iron foundries rise through amber haze where the old customs terrace once stood.",
-                    "Cold crucibles and silent gears line the ascent toward the great furnace court.",
-                    "Wake the forge works, face the Kiln Pangolin, and step through the smoldering arch into the dusk marsh."
-                }),
+                    "Reclaiming the Clockhorn Ram's shard (4 of 9) brings the royal forge roaring back: you remember the master smiths tempering the Crown's nine relays in molten gold.",
+                    "Four of nine memories now hold steady — you were never the traitor; you rode down from the peaks to warn the foundries before their fires died.",
+                    "Below the amber haze, the Kiln Pangolin coils around the fifth shard (5 of 9) inside the cold furnace court — defeat it to recover the forge's witness to the shattering."
+                },
+                shardsHeldOnEntry: 4,
+                shardsTargetAfterStage: 5,
+                memoryStatusLabel: "CROWN MEMORY · 4 OF 9 SHARDS",
+                postBossMemoryFlash: "Over half the past returns: whoever broke the Crown knew the royal forges by name."),
             new ChapterSpec(
                 SceneNames.Fenlight,
                 "StoryPanels/07_fenlight_dusk",
                 "CHAPTER VI · FENLIGHT",
                 new[]
                 {
-                    "Paper lanterns drift over dark indigo lagoons where weathered boardwalks float above mirror-still water.",
-                    "Each quarter's light holds back the marsh gloom, guiding travellers toward the Lantern Heron's court.",
-                    "Keep the lamps burning, outlast the Heron's strike, and cross the arch into the sunlit woods."
-                }),
+                    "With the Kiln Pangolin's shard claimed (5 of 9), a sharper truth surfaces: the Crown was not broken by a stranger's blade, but by someone who knew every lantern by name.",
+                    "Five of nine fragments now glow as one, revealing two silhouettes mirrored in dark dusk water — you and a quiet keeper who once tended the marsh lamps.",
+                    "Out in the indigo lagoons, the Lantern Heron guards the sixth shard (6 of 9) in pitch darkness — light the town's lamps to strip away its veil and learn whose hand dimmed the capital."
+                },
+                shardsHeldOnEntry: 5,
+                shardsTargetAfterStage: 6,
+                memoryStatusLabel: "CROWN MEMORY · 5 OF 9 SHARDS",
+                postBossMemoryFlash: "Memory glows: two silhouettes reflected in dusk water — you and a quiet keeper."),
             new ChapterSpec(
                 SceneNames.Greenwood,
                 "StoryPanels/08_greenwood_belfry",
                 "CHAPTER VII · GREENWOOD",
                 new[]
                 {
-                    "Beyond the dusk water, mossy cedar roads climb past waterfalls and turning timber wheels.",
-                    "Deep within the Root Hall, old belfry chimes echo through the canopy where the woodland shard sleeps.",
-                    "Follow the forest ridge to the heart of the grove and reclaim what the roots have kept."
-                }),
+                    "The Lantern Heron's shard (6 of 9) unlocks a warm, aching memory: the cedar belfries of Greenwood, where all nine wardens once celebrated peace beneath the canopy.",
+                    "Six of nine pieces now shine in your restored memory — most of your past has returned, save the name of the companion who vanished into the valley below.",
+                    "Inside the Root Hall waits the Belfry Stag, bound by ancient chimes to guard the seventh shard (7 of 9) — lay the woodland guardian to rest and follow the roots toward the Lost Valley."
+                },
+                shardsHeldOnEntry: 6,
+                shardsTargetAfterStage: 7,
+                memoryStatusLabel: "CROWN MEMORY · 6 OF 9 SHARDS",
+                postBossMemoryFlash: "Memory nears whole: nine wardens once stood beneath the cedar belfries in peace."),
+            new ChapterSpec(
+                SceneNames.LostValley,
+                "StoryPanels/09_lostvalley_hounds",
+                "CHAPTER VIII · THE LOST VALLEY",
+                new[]
+                {
+                    "With the Belfry Stag's shard reclaimed (7 of 9), the veil almost lifts: this quiet valley housed the builders of the Old Capital, frozen mid-breath the night the Crown broke.",
+                    "Seven of nine shards burn clear in your mind — bakers, weavers, and aqueduct keepers still repeating their final errands beneath the shattered arches.",
+                    "Across the market square prowl the Twin Valley Hounds, Dawn and Dusk, guarding the eighth Crown Piece (8 of 9) before the flooded road into the Old Capital."
+                },
+                shardsHeldOnEntry: 7,
+                shardsTargetAfterStage: 8,
+                memoryStatusLabel: "CROWN MEMORY · 7 OF 9 SHARDS",
+                postBossMemoryFlash: "The final veil lifts: the Lantern Keeper broke the Crown to freeze the realm in echo."),
+            new ChapterSpec(
+                SceneNames.OldCapital,
+                "StoryPanels/10_oldcapital_crown",
+                "CHAPTER IX · THE OLD CAPITAL",
+                new[]
+                {
+                    "With the Valley Hounds' shard claimed (8 of 9), the truth of the throne returns: you stood beside the monarch as the Lantern Keeper shattered the Crown to trap the realm in an endless echo.",
+                    "Eight of nine shards now resonate as one — no longer a nameless mask, you cross the broken causeway toward the eclipsed capital to claim the ninth and final piece (9 of 9).",
+                    "Beyond the sunken lake waits the Lantern Keeper on the Crown's Isle; reclaim the last shard and reforge the Crown whole so tomorrow can finally begin."
+                },
+                shardsHeldOnEntry: 8,
+                shardsTargetAfterStage: 9,
+                memoryStatusLabel: "CROWN MEMORY · 8 OF 9 SHARDS",
+                postBossMemoryFlash: "The Crown stands whole once more — the endless echo breaks, and dawn reaches the capital."),
         };
 
         static readonly Color32 PaperBackdropColor = new Color32(0x10, 0x0D, 0x1A, 0xFA);
         static readonly Color32 FrameInkColor = new Color32(0x05, 0x08, 0x11, 0xFF);
         static readonly Color32 BarInkColor = new Color32(0x06, 0x0E, 0x1D, 0xEA);
         static readonly Color32 GoldHairlineColor = new Color32(0xDE, 0xB7, 0x78, 0xF0);
+        static readonly Color32 GoldFocusColor = new Color32(0xFF, 0xE6, 0x9E, 0xFF);
+        static readonly Color32 MutedBorderColor = new Color32(0x88, 0x7A, 0x66, 0x92);
         static readonly Color32 CrestColor = new Color32(0xFF, 0xEC, 0xA2, 0xF0);
         static readonly Color32 IvoryTextColor = new Color32(0xFF, 0xF3, 0xD8, 0xFF);
         static readonly Color32 MutedTextColor = new Color32(0xC8, 0xC0, 0xB4, 0xE0);
         static readonly Color32 OutlineColor = new Color32(0x03, 0x06, 0x0E, 0xEB);
         static readonly Color32 PrimaryButtonBg = new Color32(0x0E, 0x1E, 0x33, 0xF5);
+        static readonly Color32 FocusedButtonBg = new Color32(0x18, 0x30, 0x50, 0xFC);
         static readonly Color32 SecondaryButtonBg = new Color32(0x09, 0x13, 0x22, 0xE6);
 
-        const float CrossfadeDuration = 0.36f;
+        const float CrossfadeDuration = 0.42f;
         const float InputGracePeriod = 0.14f;
 
         static StoryPanelOverlay _current;
         static readonly HashSet<string> _shownStages = new HashSet<string>(StringComparer.Ordinal);
         static string _previousScene = "";
+
+        /// <summary>Frame number on which the most recent StoryPanelOverlay closed (prevents same-frame re-open loops).</summary>
+        public static int LastClosedFrame { get; private set; } = -1;
 
         /// <summary>When true, automatic story panel triggers are skipped (explicit <see cref="ShowForStage"/> still works).</summary>
         public static bool SuppressAutoTrigger { get; set; }
@@ -161,14 +246,24 @@ namespace Echo.UI
         float _openElapsed;
         bool _closing;
 
+        // Horizontal focus: 0 = SKIP, 1 = NEXT/READY (default).
+        int _focusIndex = 1;
+        int _stickNavLatch;
+
         CanvasGroup _rootGroup;
         RawImage _prevImage;
         RawImage _currImage;
+        Image _revealShimmer;
         Text _captionText;
         Text _progressText;
         Button _nextButton;
+        Image _nextButtonBg;
         Text _nextButtonLabel;
+        readonly List<Image> _nextBorders = new List<Image>();
         Button _skipButton;
+        Image _skipButtonBg;
+        Text _skipButtonLabel;
+        readonly List<Image> _skipBorders = new List<Image>();
 
         public string StageName => _spec != null ? _spec.StageScene : "";
         public string ChapterTitle => _spec != null ? _spec.ChapterTitle : "";
@@ -178,12 +273,25 @@ namespace Echo.UI
         public Button NextButton => _nextButton;
         public Button SkipButton => _skipButton;
 
+        /// <summary>True when NEXT / READY holds keyboard/gamepad focus.</summary>
+        public bool IsNextFocused => _focusIndex == 1;
+
+        /// <summary>True when SKIP holds keyboard/gamepad focus.</summary>
+        public bool IsSkipFocused => _focusIndex == 0;
+
+        /// <summary>Current localScale of the active comic plate (always Vector3.one — never shifts/zooms the page).</summary>
+        public Vector3 CurrentPlateScale => _currImage != null ? _currImage.rectTransform.localScale : Vector3.one;
+
+        /// <summary>Current anchoredPosition of the active comic plate (always Vector2.zero — never shifts/pans the page).</summary>
+        public Vector2 CurrentPlatePosition => _currImage != null ? _currImage.rectTransform.anchoredPosition : Vector2.zero;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             _current = null;
             _shownStages.Clear();
             _previousScene = "";
+            LastClosedFrame = -1;
             SuppressAutoTrigger = false;
             AllowAutoTriggerInBatchMode = false;
             SceneManager.sceneLoaded -= OnSceneLoaded;
@@ -206,7 +314,7 @@ namespace Echo.UI
                 return;
             }
 
-            // Entering Awakening from MainMenu starts a new journey: show the Awakening prologue comic once.
+            // Entering Awakening from MainMenu starts a new journey: show the HLD-inspired Awakening prologue vision once.
             if (scene.name == SceneNames.Awakening && prev == SceneNames.MainMenu)
             {
                 TryAutoShowForStage(SceneNames.Awakening);
@@ -236,6 +344,19 @@ namespace Echo.UI
         public static bool HasShown(string sceneName) => !string.IsNullOrEmpty(sceneName) && _shownStages.Contains(sceneName);
 
         public static void ResetShownHistory() => _shownStages.Clear();
+
+        /// <summary>Returns the HLD-style post-boss memory flash caption for <paramref name="sceneName"/>.</summary>
+        public static string GetPostBossMemoryFlash(string sceneName)
+        {
+            ChapterSpec spec = FindChapter(sceneName);
+            return spec != null ? spec.PostBossMemoryFlash : string.Empty;
+        }
+
+        /// <summary>Shows the Hyper Light Drifter-inspired multi-beat Awakening Opening Prologue Vision.</summary>
+        public static StoryPanelOverlay ShowOpeningPrologue(Action onClosed = null)
+        {
+            return ShowForStage(SceneNames.Awakening, onClosed, recordShown: true);
+        }
 
         /// <summary>
         /// Shows the comic story panel for <paramref name="sceneName"/> only if auto-trigger is enabled and this
@@ -287,7 +408,7 @@ namespace Echo.UI
 
         public static Texture2D[] LoadPlates(ChapterSpec spec)
         {
-            if (spec == null)
+            if (spec == null || string.IsNullOrEmpty(spec.ResourcePrefix))
             {
                 return Array.Empty<Texture2D>();
             }
@@ -313,6 +434,8 @@ namespace Echo.UI
             _beatIndex = 0;
             _beatElapsed = 0f;
             _openElapsed = 0f;
+            _focusIndex = 1;
+            _stickNavLatch = 0;
 
             if (!GamePause.IsPaused)
             {
@@ -323,6 +446,7 @@ namespace Echo.UI
             MenuUi.EnsureEventSystem();
             BuildUi();
             ApplyBeat(0, immediate: true);
+            UpdateFocusVisuals();
         }
 
         void OnDestroy()
@@ -355,20 +479,8 @@ namespace Echo.UI
                 _rootGroup.alpha = Mathf.Clamp01(_openElapsed / 0.22f);
             }
 
-            // Smooth crossfade & subtle Ken Burns drift on the active comic plate.
-            if (_currImage != null)
-            {
-                float fade = Mathf.Clamp01(_beatElapsed / CrossfadeDuration);
-                _currImage.color = new Color(1f, 1f, 1f, fade);
-
-                float driftT = Mathf.Clamp01(_beatElapsed / 8f);
-                float scale = Mathf.Lerp(1.00f, 1.032f, driftT);
-                float panX = Mathf.Lerp(-8f, 8f, driftT) * (_beatIndex % 2 == 0 ? 1f : -1f);
-                float panY = Mathf.Lerp(-4f, 4f, driftT);
-                var rt = (RectTransform)_currImage.transform;
-                rt.localScale = new Vector3(scale, scale, 1f);
-                rt.anchoredPosition = new Vector2(panX, panY);
-            }
+            AnimateCurrentBeatInPlace();
+            UpdateFocusVisuals();
 
             if (_openElapsed < InputGracePeriod)
             {
@@ -381,9 +493,58 @@ namespace Echo.UI
                 return;
             }
 
-            if (FreshAdvancePress())
+            int navDir = ReadHorizontalNavDirection();
+            if (navDir < 0 && _focusIndex != 0)
             {
-                Advance();
+                _focusIndex = 0;
+                MenuUi.PlaySelectSfx();
+                UpdateFocusVisuals();
+            }
+            else if (navDir > 0 && _focusIndex != 1)
+            {
+                _focusIndex = 1;
+                MenuUi.PlaySelectSfx();
+                UpdateFocusVisuals();
+            }
+
+            if (FreshConfirmPress())
+            {
+                if (_focusIndex == 0)
+                {
+                    Dismiss();
+                }
+                else
+                {
+                    Advance();
+                }
+            }
+        }
+
+        /// <summary>
+        /// Keeps the comic folio frame rock-steady (scale = 1, position = 0) and cleanly animates ONLY the newly
+        /// revealed beat crossfading in place without ever shifting previously revealed panels.
+        /// </summary>
+        void AnimateCurrentBeatInPlace()
+        {
+            float t = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_beatElapsed / CrossfadeDuration));
+
+            if (_currImage != null)
+            {
+                _currImage.color = new Color(1f, 1f, 1f, t);
+                _currImage.rectTransform.localScale = Vector3.one;
+                _currImage.rectTransform.anchoredPosition = Vector2.zero;
+            }
+
+            if (_prevImage != null)
+            {
+                _prevImage.rectTransform.localScale = Vector3.one;
+                _prevImage.rectTransform.anchoredPosition = Vector2.zero;
+            }
+
+            if (_revealShimmer != null)
+            {
+                float shimmerAlpha = Mathf.Sin(t * Mathf.PI) * 0.14f;
+                _revealShimmer.color = new Color(1f, 0.92f, 0.72f, shimmerAlpha);
             }
         }
 
@@ -418,9 +579,23 @@ namespace Echo.UI
             CloseNow();
         }
 
+        /// <summary>Sets keyboard/gamepad button focus directly (<c>true</c> = SKIP, <c>false</c> = NEXT/READY).</summary>
+        public void SetFocus(bool skipButton)
+        {
+            int target = skipButton ? 0 : 1;
+            if (_focusIndex != target)
+            {
+                _focusIndex = target;
+                MenuUi.PlaySelectSfx();
+                UpdateFocusVisuals();
+            }
+        }
+
         void CloseNow()
         {
             _closing = true;
+            LastClosedFrame = Time.frameCount;
+
             if (_pausedByUs)
             {
                 _pausedByUs = false;
@@ -443,13 +618,15 @@ namespace Echo.UI
             _beatIndex = Mathf.Clamp(index, 0, Mathf.Max(0, BeatCount - 1));
             _beatElapsed = immediate ? CrossfadeDuration : 0f;
 
-            if (_prevImage != null && _currImage != null)
+            if (_prevImage != null && _currImage != null && _plates != null && _plates.Length > 0)
             {
                 if (!immediate && _currImage.texture != null)
                 {
                     _prevImage.texture = _currImage.texture;
                     _prevImage.color = Color.white;
                     _prevImage.enabled = true;
+                    _prevImage.rectTransform.localScale = Vector3.one;
+                    _prevImage.rectTransform.anchoredPosition = Vector2.zero;
                 }
                 else
                 {
@@ -458,9 +635,8 @@ namespace Echo.UI
 
                 _currImage.texture = _plates[_beatIndex];
                 _currImage.color = immediate ? Color.white : new Color(1f, 1f, 1f, 0f);
-                var rt = (RectTransform)_currImage.transform;
-                rt.localScale = Vector3.one;
-                rt.anchoredPosition = Vector2.zero;
+                _currImage.rectTransform.localScale = Vector3.one;
+                _currImage.rectTransform.anchoredPosition = Vector2.zero;
             }
 
             if (_captionText != null)
@@ -468,7 +644,7 @@ namespace Echo.UI
                 _captionText.text = CurrentCaption;
             }
 
-            if (_progressText != null)
+            if (_progressText != null && BeatCount > 0)
             {
                 var chars = new char[BeatCount * 2 - 1];
                 for (int i = 0; i < BeatCount; i++)
@@ -486,6 +662,57 @@ namespace Echo.UI
             if (_nextButtonLabel != null)
             {
                 _nextButtonLabel.text = _beatIndex + 1 < BeatCount ? "NEXT  →" : "READY  →";
+            }
+
+            AnimateCurrentBeatInPlace();
+        }
+
+        void UpdateFocusVisuals()
+        {
+            float pulse = 0.5f + 0.5f * Mathf.Sin(_openElapsed * 4.8f);
+            Color activeGold = Color.Lerp(GoldHairlineColor, GoldFocusColor, pulse);
+
+            bool nextFocused = _focusIndex == 1;
+            if (_nextButtonBg != null)
+            {
+                _nextButtonBg.color = nextFocused ? FocusedButtonBg : PrimaryButtonBg;
+            }
+
+            if (_nextButtonLabel != null)
+            {
+                _nextButtonLabel.color = nextFocused ? GoldFocusColor : IvoryTextColor;
+            }
+
+            SetBorderStyle(_nextBorders, nextFocused ? activeGold : MutedBorderColor, nextFocused ? 3.5f : 1.5f);
+
+            bool skipFocused = _focusIndex == 0;
+            if (_skipButtonBg != null)
+            {
+                _skipButtonBg.color = skipFocused ? FocusedButtonBg : SecondaryButtonBg;
+            }
+
+            if (_skipButtonLabel != null)
+            {
+                _skipButtonLabel.color = skipFocused ? GoldFocusColor : MutedTextColor;
+            }
+
+            SetBorderStyle(_skipBorders, skipFocused ? activeGold : MutedBorderColor, skipFocused ? 3.5f : 1.5f);
+        }
+
+        static void SetBorderStyle(List<Image> borders, Color color, float thickness)
+        {
+            for (int i = 0; i < borders.Count; i++)
+            {
+                Image img = borders[i];
+                if (img == null)
+                {
+                    continue;
+                }
+
+                img.color = color;
+                RectTransform rt = img.rectTransform;
+                bool horizontal = rt.sizeDelta.x == 0f;
+                rt.sizeDelta = horizontal ? new Vector2(0f, thickness) : new Vector2(thickness, 0f);
             }
         }
 
@@ -522,6 +749,14 @@ namespace Echo.UI
             Text chapterLabel = CreateText("Chapter Title", headerBar.transform, font, $"◆  {_spec.ChapterTitle}  ◆", 24, FontStyle.Bold, GoldHairlineColor, TextAnchor.MiddleCenter);
             Stretch(chapterLabel.rectTransform);
 
+            // Authoritative progressive 9-shard Crown Memory badge in header right.
+            Text shardBadge = CreateText("Crown Memory Badge", headerBar.transform, font, $"♛  {_spec.MemoryStatusLabel}", 17, FontStyle.Bold, GoldFocusColor, TextAnchor.MiddleRight);
+            RectTransform shardRect = shardBadge.rectTransform;
+            shardRect.anchorMin = new Vector2(0.62f, 0f);
+            shardRect.anchorMax = new Vector2(0.96f, 1f);
+            shardRect.offsetMin = Vector2.zero;
+            shardRect.offsetMax = Vector2.zero;
+
             // Graphic-novel framed comic stage in center (16:9 folio framed with ink gutter + warm-gold hairline).
             Image outerFrame = CreateImage("Comic Folio Frame", transform, FrameInkColor);
             RectTransform frameRect = outerFrame.rectTransform;
@@ -553,47 +788,57 @@ namespace Echo.UI
             _currImage = CreateRawImage("Current Plate", maskGo.transform);
             Stretch(_currImage.rectTransform);
 
-            // Bottom narrative caption strip + Next/Ready & Skip buttons.
+            _revealShimmer = CreateImage("Panel Reveal Shimmer", maskGo.transform, new Color(1f, 0.92f, 0.72f, 0f));
+            Stretch(_revealShimmer.rectTransform);
+
+            // Bottom narrative caption strip + Skip & Next/Ready buttons.
             Image footerBar = CreateImage("Footer Bar", transform, BarInkColor);
             RectTransform footerRect = footerBar.rectTransform;
             footerRect.anchorMin = new Vector2(0f, 0f);
             footerRect.anchorMax = new Vector2(1f, 0f);
             footerRect.pivot = new Vector2(0.5f, 0f);
             footerRect.anchoredPosition = Vector2.zero;
-            footerRect.sizeDelta = new Vector2(0f, 134f);
+            footerRect.sizeDelta = new Vector2(0f, 140f);
             AddRule(footerBar.transform, "Footer Gold Rule", GoldHairlineColor, new Vector2(0.04f, 1f), new Vector2(0.96f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 2f));
 
-            _captionText = CreateText("Narrative Caption", footerBar.transform, font, "", 24, FontStyle.Normal, IvoryTextColor, TextAnchor.MiddleLeft);
+            _captionText = CreateText("Narrative Caption", footerBar.transform, font, "", 22, FontStyle.Normal, IvoryTextColor, TextAnchor.MiddleLeft);
             _captionText.horizontalOverflow = HorizontalWrapMode.Wrap;
             _captionText.verticalOverflow = VerticalWrapMode.Truncate;
             RectTransform capRect = _captionText.rectTransform;
             capRect.anchorMin = new Vector2(0f, 0f);
             capRect.anchorMax = new Vector2(1f, 1f);
-            capRect.offsetMin = new Vector2(72f, 34f);
-            capRect.offsetMax = new Vector2(-530f, -14f);
+            capRect.offsetMin = new Vector2(72f, 36f);
+            capRect.offsetMax = new Vector2(-530f, -12f);
 
             _progressText = CreateText("Beat Progress", footerBar.transform, font, "◆ ◇ ◇", 18, FontStyle.Bold, GoldHairlineColor, TextAnchor.LowerLeft);
             RectTransform progRect = _progressText.rectTransform;
             progRect.anchorMin = new Vector2(0f, 0f);
             progRect.anchorMax = new Vector2(0f, 0f);
             progRect.pivot = new Vector2(0f, 0f);
-            progRect.anchoredPosition = new Vector2(72f, 12f);
+            progRect.anchoredPosition = new Vector2(72f, 10f);
             progRect.sizeDelta = new Vector2(220f, 26f);
 
-            Text controlsHint = CreateText("Controls Hint", footerBar.transform, font, "Space / Enter / A: Next   ·   Esc / B: Skip", 17, FontStyle.Normal, MutedTextColor, TextAnchor.LowerLeft);
+            Text controlsHint = CreateText("Controls Hint", footerBar.transform, font,
+                "A/D or Stick: Select   ·   J / Enter / Space / A / X: Confirm   ·   Esc / B: Skip",
+                16, FontStyle.Normal, MutedTextColor, TextAnchor.LowerLeft);
             RectTransform hintRect = controlsHint.rectTransform;
             hintRect.anchorMin = new Vector2(0f, 0f);
             hintRect.anchorMax = new Vector2(0f, 0f);
             hintRect.pivot = new Vector2(0f, 0f);
-            hintRect.anchoredPosition = new Vector2(180f, 12f);
-            hintRect.sizeDelta = new Vector2(460f, 26f);
+            hintRect.anchoredPosition = new Vector2(178f, 10f);
+            hintRect.sizeDelta = new Vector2(760f, 26f);
 
-            (_skipButton, _) = CreateActionButton(footerBar.transform, font, "Skip Button", "SKIP", SecondaryButtonBg, new Color32(0xBF, 0xA8, 0x82, 0x88), MutedTextColor, new Vector2(-334f, 36f), new Vector2(150f, 60f), Dismiss);
-            (_nextButton, _nextButtonLabel) = CreateActionButton(footerBar.transform, font, "Next Button", "NEXT  →", PrimaryButtonBg, GoldHairlineColor, IvoryTextColor, new Vector2(-72f, 36f), new Vector2(244f, 60f), Advance);
+            (_skipButton, _skipButtonBg, _skipButtonLabel) = CreateActionButton(
+                footerBar.transform, font, "Skip Button", "SKIP", SecondaryButtonBg, MutedBorderColor, MutedTextColor,
+                new Vector2(-334f, 38f), new Vector2(150f, 62f), _skipBorders, Dismiss, () => SetFocus(skipButton: true));
+
+            (_nextButton, _nextButtonBg, _nextButtonLabel) = CreateActionButton(
+                footerBar.transform, font, "Next Button", "NEXT  →", PrimaryButtonBg, GoldHairlineColor, IvoryTextColor,
+                new Vector2(-72f, 38f), new Vector2(244f, 62f), _nextBorders, Advance, () => SetFocus(skipButton: false));
         }
 
-        static (Button, Text) CreateActionButton(Transform parent, Font font, string name, string labelText, Color bgColor,
-            Color borderColor, Color textColor, Vector2 rightOffset, Vector2 size, Action onClick)
+        static (Button, Image, Text) CreateActionButton(Transform parent, Font font, string name, string labelText, Color bgColor,
+            Color borderColor, Color textColor, Vector2 rightOffset, Vector2 size, List<Image> borderList, Action onClick, Action onHover)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             go.transform.SetParent(parent, false);
@@ -605,36 +850,113 @@ namespace Echo.UI
             rect.anchoredPosition = rightOffset;
             rect.sizeDelta = size;
 
-            AddRule(go.transform, "Top", borderColor, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 2f));
-            AddRule(go.transform, "Bottom", borderColor, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 2f));
-            AddRule(go.transform, "Left", borderColor, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(2f, 0f));
-            AddRule(go.transform, "Right", borderColor, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(2f, 0f));
+            borderList.Clear();
+            borderList.Add(AddRuleReturn(go.transform, "Top", borderColor, new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0.5f, 1f), Vector2.zero, new Vector2(0f, 2f)));
+            borderList.Add(AddRuleReturn(go.transform, "Bottom", borderColor, new Vector2(0f, 0f), new Vector2(1f, 0f), new Vector2(0.5f, 0f), Vector2.zero, new Vector2(0f, 2f)));
+            borderList.Add(AddRuleReturn(go.transform, "Left", borderColor, new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(0f, 0.5f), Vector2.zero, new Vector2(2f, 0f)));
+            borderList.Add(AddRuleReturn(go.transform, "Right", borderColor, new Vector2(1f, 0f), new Vector2(1f, 1f), new Vector2(1f, 0.5f), Vector2.zero, new Vector2(2f, 0f)));
 
             Button button = go.GetComponent<Button>();
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
             ColorBlock colors = button.colors;
             colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1.25f, 1.18f, 1.05f, 1f);
+            colors.highlightedColor = new Color(1.18f, 1.12f, 1.02f, 1f);
             colors.pressedColor = new Color(0.88f, 0.82f, 0.72f, 1f);
             colors.selectedColor = colors.highlightedColor;
             button.colors = colors;
             button.onClick.AddListener(() => onClick?.Invoke());
+            go.AddComponent<HoverRelay>().Init(onHover);
 
             Text label = CreateText("Label", go.transform, font, labelText, 24, FontStyle.Bold, textColor, TextAnchor.MiddleCenter);
             Stretch(label.rectTransform);
-            return (button, label);
+            return (button, bg, label);
         }
 
-        static bool FreshAdvancePress()
+        int ReadHorizontalNavDirection()
         {
-            foreach (InputDevice device in InputSystem.devices)
+            bool leftPressed = false;
+            bool rightPressed = false;
+            float maxStickX = 0f;
+
+            for (int i = 0; i < InputSystem.devices.Count; i++)
             {
+                InputDevice device = InputSystem.devices[i];
+                if (device is Keyboard keyboard)
+                {
+                    if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame)
+                    {
+                        leftPressed = true;
+                    }
+
+                    if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame)
+                    {
+                        rightPressed = true;
+                    }
+                }
+                else if (device is Gamepad pad)
+                {
+                    if (pad.dpad.left.wasPressedThisFrame)
+                    {
+                        leftPressed = true;
+                    }
+
+                    if (pad.dpad.right.wasPressedThisFrame)
+                    {
+                        rightPressed = true;
+                    }
+
+                    float x = pad.leftStick.x.ReadValue();
+                    if (Mathf.Abs(x) > Mathf.Abs(maxStickX))
+                    {
+                        maxStickX = x;
+                    }
+                }
+            }
+
+            if (maxStickX < -0.55f)
+            {
+                if (_stickNavLatch != -1)
+                {
+                    _stickNavLatch = -1;
+                    leftPressed = true;
+                }
+            }
+            else if (maxStickX > 0.55f)
+            {
+                if (_stickNavLatch != 1)
+                {
+                    _stickNavLatch = 1;
+                    rightPressed = true;
+                }
+            }
+            else if (Mathf.Abs(maxStickX) < 0.35f)
+            {
+                _stickNavLatch = 0;
+            }
+
+            if (leftPressed && !rightPressed) return -1;
+            if (rightPressed && !leftPressed) return 1;
+            return 0;
+        }
+
+        static bool FreshConfirmPress()
+        {
+            for (int i = 0; i < InputSystem.devices.Count; i++)
+            {
+                InputDevice device = InputSystem.devices[i];
                 if (device is Keyboard keyboard &&
-                    (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
+                    (keyboard.jKey.wasPressedThisFrame
+                     || keyboard.enterKey.wasPressedThisFrame
+                     || keyboard.numpadEnterKey.wasPressedThisFrame
+                     || keyboard.spaceKey.wasPressedThisFrame))
                 {
                     return true;
                 }
 
-                if (device is Gamepad pad && (pad.buttonSouth.wasPressedThisFrame || pad.startButton.wasPressedThisFrame))
+                if (device is Gamepad pad &&
+                    (pad.buttonSouth.wasPressedThisFrame
+                     || pad.buttonWest.wasPressedThisFrame
+                     || pad.startButton.wasPressedThisFrame))
                 {
                     return true;
                 }
@@ -645,8 +967,9 @@ namespace Echo.UI
 
         static bool FreshSkipPress()
         {
-            foreach (InputDevice device in InputSystem.devices)
+            for (int i = 0; i < InputSystem.devices.Count; i++)
             {
+                InputDevice device = InputSystem.devices[i];
                 if (device is Keyboard keyboard && keyboard.escapeKey.wasPressedThisFrame)
                 {
                     return true;
@@ -701,6 +1024,12 @@ namespace Echo.UI
         static void AddRule(Transform parent, string name, Color color, Vector2 anchorMin, Vector2 anchorMax,
             Vector2 pivot, Vector2 position, Vector2 sizeDelta)
         {
+            AddRuleReturn(parent, name, color, anchorMin, anchorMax, pivot, position, sizeDelta);
+        }
+
+        static Image AddRuleReturn(Transform parent, string name, Color color, Vector2 anchorMin, Vector2 anchorMax,
+            Vector2 pivot, Vector2 position, Vector2 sizeDelta)
+        {
             Image img = CreateImage(name, parent, color);
             RectTransform rect = img.rectTransform;
             rect.anchorMin = anchorMin;
@@ -708,6 +1037,7 @@ namespace Echo.UI
             rect.pivot = pivot;
             rect.anchoredPosition = position;
             rect.sizeDelta = sizeDelta;
+            return img;
         }
 
         static void AddCrest(Transform parent, string name, Vector2 anchor, Vector2 offset)
@@ -727,6 +1057,15 @@ namespace Echo.UI
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
+        }
+
+        sealed class HoverRelay : MonoBehaviour, IPointerEnterHandler
+        {
+            Action _onHover;
+
+            public void Init(Action onHover) => _onHover = onHover;
+
+            public void OnPointerEnter(PointerEventData eventData) => _onHover?.Invoke();
         }
     }
 }

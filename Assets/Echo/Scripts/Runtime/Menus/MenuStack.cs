@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Echo.Menus
@@ -85,7 +86,33 @@ namespace Echo.Menus
             if (selected == null || !selected.activeInHierarchy)
             {
                 Select(Current.First);
+                selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             }
+
+            // Support Attack (J / Gamepad X) as zero-mouse submit across all menu buttons and cycle rows.
+            if (selected != null && selected.activeInHierarchy && FreshAttackSubmitPress())
+            {
+                ExecuteEvents.Execute(selected, new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
+            }
+        }
+
+        static bool FreshAttackSubmitPress()
+        {
+            for (int i = 0; i < InputSystem.devices.Count; i++)
+            {
+                InputDevice device = InputSystem.devices[i];
+                if (device is Keyboard keyboard && keyboard.jKey.wasPressedThisFrame)
+                {
+                    return true;
+                }
+
+                if (device is Gamepad pad && pad.buttonWest.wasPressedThisFrame)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         static void Select(Selectable item)
