@@ -1,3 +1,4 @@
+using System;
 using Echo.CameraRig;
 using Echo.Session;
 using Echo.UI;
@@ -51,6 +52,12 @@ namespace Echo.Bosses
         public int Wipes { get; private set; }
         protected PlayerJoinManager Party => _joinManager;
 
+        /// <summary>Raised whenever any boss fight begins, so leftover road guards can leave cleanly.</summary>
+        public static event Action FightStarted;
+
+        /// <summary>Notifies listeners that a boss fight has begun.</summary>
+        public static void NotifyFightStarted() => FightStarted?.Invoke();
+
         protected abstract Vector3 Middle { get; }
         protected abstract bool IsBeaten { get; }
         protected abstract bool IsInside(Vector3 position);
@@ -91,6 +98,7 @@ namespace Echo.Bosses
                         _wayBack.SetActive(true);
                         PartyFight.BringEveryoneIn(_joinManager.Players, IsInside, Middle);
                         StartFight();
+                        NotifyFightStarted();
                         See(true);
                     }
 

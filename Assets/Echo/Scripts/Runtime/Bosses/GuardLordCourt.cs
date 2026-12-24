@@ -136,6 +136,7 @@ namespace Echo.Bosses
                         _barrier.SetActive(true);
                         PartyFight.BringEveryoneIn(_joinManager.Players, IsInside, _middle);
                         _lord.Begin();
+                        BossGround.NotifyFightStarted();
                     }
 
                     break;
