@@ -100,7 +100,7 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(hare.State, Is.EqualTo(GoldenHareState.Fleeing));
             Assert.That(Vector3.Distance(hare.transform.position, startPos), Is.GreaterThan(0.5f),
-                "Spooked hare runs away from the approaching player.");
+                $"Spooked hare runs away from the approaching player (start={startPos}, end={hare.transform.position}).");
         }
 
         [UnityTest]

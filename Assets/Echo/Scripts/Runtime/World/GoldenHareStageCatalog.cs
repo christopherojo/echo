@@ -15,12 +15,12 @@ namespace Echo.World
         public const string ResourcePath = "GoldenHare";
 
         // Curated odd corners in Awakening, each well clear of player spawn (-3, 0, -2) and solid obstacles:
-        // 1) Plaza south-east corner behind stones (9.5 m from spawn > SightRadius 7.5 m)
+        // 1) Plaza east-southeast open edge (8.2 m from spawn > SightRadius 7.5 m, clear of east/south rails and props)
         // 2) Forgotten Village western market nook between Pear Stalls & Ruin Counter (clear of House West 133 at X <= 7.4)
         // 3) Orchard Crossing south-east corner of the fight court (inside X 5..21, Z 162..182)
         static readonly Vector3[] AwakeningSpots =
         {
-            new Vector3(6.2f, 0f, -4.5f),
+            new Vector3(5.2f, 0f, -2.5f),
             new Vector3(8.6f, 0f, 134f),
             new Vector3(19.2f, 0f, 165f),
         };

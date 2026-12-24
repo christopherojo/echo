@@ -183,7 +183,7 @@ namespace Echo.World
             Vector3 dir = desiredVelocity / speed;
             Vector3 probeOrigin = transform.position + Vector3.up * 0.32f;
 
-            // Slide smoothly along walls/rails instead of nose-bumping into them.
+            // Slide smoothly along walls/rails instead of nose-bumping or oscillating head-on into them.
             if (Physics.SphereCast(probeOrigin, WallProbeRadius, dir, out RaycastHit wallHit, WallProbeDistance,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
             {
@@ -195,8 +195,33 @@ namespace Echo.World
                 }
                 else
                 {
-                    Vector3 toHome = new Vector3(_brain.Home.x - transform.position.x, 0f, _brain.Home.z - transform.position.z);
-                    dir = toHome.sqrMagnitude > 0.04f ? toHome.normalized : -dir;
+                    Vector3 tangent = Vector3.Cross(Vector3.up, wallHit.normal);
+                    tangent.y = 0f;
+                    if (tangent.sqrMagnitude > 0.04f)
+                    {
+                        tangent.Normalize();
+                        Vector3 toHome = new Vector3(_brain.Home.x - transform.position.x, 0f, _brain.Home.z - transform.position.z);
+                        bool posBlocked = Physics.SphereCast(probeOrigin, WallProbeRadius, tangent, out _, WallProbeDistance,
+                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                        bool negBlocked = Physics.SphereCast(probeOrigin, WallProbeRadius, -tangent, out _, WallProbeDistance,
+                            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                        if (posBlocked && !negBlocked)
+                        {
+                            dir = -tangent;
+                        }
+                        else if (negBlocked && !posBlocked)
+                        {
+                            dir = tangent;
+                        }
+                        else
+                        {
+                            dir = Vector3.Dot(tangent, toHome) >= 0f ? tangent : -tangent;
+                        }
+                    }
+                    else
+                    {
+                        dir = -dir;
+                    }
                 }
             }
 
