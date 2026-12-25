@@ -5,9 +5,9 @@
 Work that Claude hands over so that it can go on with the last stages. Most of it comes from the [owner's playtest notes of 2026-12-23](../playtests/2026-12-23-owner-feedback.md). Claude adds issues here. Gemini takes them, from the top.
 
 > **Integration status (2026-12-24):**
-> - **ACTIVE PRIORITY — Full-Campaign Owner Playtest Compilation (48 Issues `PT-01`–`PT-48` + 9 Screenshots):** [`docs/playtests/2026-12-24-full-campaign-playtest.md`](../playtests/2026-12-24-full-campaign-playtest.md) — **all AI agents must read this master list first** (Wave 9 parallel tracks executing now!).
+> - **NEW ACTIVE PRIORITY — Wave 10 Owner Feedback (`PT-49`–`PT-53`) & Honest Benchmark Gap Analysis (Echo vs. Dark Souls, Hades, Hyper Light Drifter & Hob):** [`docs/analysis/2026-12-24-benchmark-comparison-ds-hades-hld-hob.md`](../analysis/2026-12-24-benchmark-comparison-ds-hades-hld-hob.md) — **all AI agents must read this before Wave 10** (Testing speed + `<`/`>` arrow fix, removing stand-in hares in favor of Claude's Parcels/Salt Pans Floats, pruning excessive campfires, 2–3 wave trickle combat in 1P & 2P, and pivoting story from "chasing an assassin" to following the Crystal/Crown Shards).
+> - **Wave 9 (`gemini/integrated-wave9` @ `338a92d`):** All 48 playtest issues (`PT-01`–`PT-48`) from [`2026-12-24-full-campaign-playtest.md`](../playtests/2026-12-24-full-campaign-playtest.md) implemented, verifier-audited, integrated (`906/906` EditMode, `116/116` PlayMode, `0` warnings), and built into `Builds/Windows/Echo.exe`.
 > - **Wave 1 (Issues 1–16, 18, 19 + Small Faults #8–#11):** merged onto `main` (`cfbfedd`) & automated-verified.
-> - **Waves 2–8 (`gemini/integrated-wave8` @ `1a10eeb`):** 988/988 tests green, 0 C#/shader warnings, 10-stage campaign playable — now being overhauled by Wave 9 per [`2026-12-24-full-campaign-playtest.md`](../playtests/2026-12-24-full-campaign-playtest.md).
 
 ## Before you start
 
