@@ -149,7 +149,8 @@ namespace Echo.Tests.EditMode
                 brain.Tick(Dt, Target(5.5f));
             }
 
-            Assert.That(rested, Is.EqualTo(1.4f).Within(0.03f), "And a whole one between two.");
+            Assert.That(rested, Is.InRange(1.4f - 0.03f, 1.4f + 90f / 400f), "And a whole one between two, plus the moment in which it turns to face them.");
+            Assert.That(Vector2.Angle(brain.Facing, Target(5.5f).ToTarget), Is.LessThan(46f), "It doesn't wind up side on.");
         }
 
         [Test]

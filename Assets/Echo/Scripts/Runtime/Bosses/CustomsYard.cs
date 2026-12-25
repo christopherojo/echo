@@ -17,14 +17,34 @@ namespace Echo.Bosses
         [Tooltip("x min, z min, width, depth.")]
         [SerializeField] Rect _yard;
 
+        BossEntrance _entrance;
+
         public CustomsMachine Machine => _machine;
         public LiftGate Gate => _gate;
         public int Wipes { get; private set; }
 
+        bool _fightActive;
+
+        void Start()
+        {
+            _entrance = BossEntrance.Ensure(gameObject, _joinManager, "CUSTOMS MACHINE", _machine != null ? _machine.transform : transform);
+        }
+
         void Update()
         {
-            if (GamePause.IsPaused || _machine.IsDown)
+            if (GamePause.IsPaused)
             {
+                return;
+            }
+
+            if (_machine.IsDown)
+            {
+                if (_fightActive)
+                {
+                    _fightActive = false;
+                    BossGround.NotifyFightEnded();
+                }
+
                 return;
             }
 
@@ -33,13 +53,23 @@ namespace Echo.Bosses
                 if (PartyFight.Anyone(_joinManager.Players, position => _yard.Contains(new Vector2(position.x, position.z))))
                 {
                     _machine.Begin();
+                    _fightActive = true;
                     BossGround.NotifyFightStarted();
+                    if (_entrance != null)
+                    {
+                        _entrance.Play("CUSTOMS MACHINE", _machine != null ? _machine.transform : transform);
+                    }
                 }
             }
             else if (PartyFight.EveryoneDown(_joinManager.Players))
             {
                 Wipes++;
                 _machine.ResetFight();
+                if (_fightActive)
+                {
+                    _fightActive = false;
+                    BossGround.NotifyFightEnded();
+                }
             }
         }
 

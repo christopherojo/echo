@@ -55,9 +55,12 @@ namespace Echo.World
         [SerializeField] Material _debrisMaterial;
 
         readonly List<PlayerController> _riders = new List<PlayerController>();
+        readonly List<PlayerController> _settleQueue = new List<PlayerController>();
         readonly List<Enemy> _enemies = new List<Enemy>();
+        Collider _sledFloor;
         bool[] _boarded;
         bool _crowdNoted;
+        Transform _boardingRing;
 
         public HoistRide Ride { get; private set; }
 
@@ -68,11 +71,45 @@ namespace Echo.World
         public int Falls { get; private set; }
         public Vector3 SledAt => _sled.position;
 
+        float SledDeckTopY => _sledFloor != null ? _sledFloor.bounds.max.y : _sled.position.y;
+
         void Awake()
         {
+            _sledFloor = _sled != null ? _sled.GetComponent<Collider>() : null;
             Ride = new HoistRide(Vector3.Distance(_below, _above), _config.HoistSpeed, _config.HoistHold);
             _boarded = new bool[_boarders.Length];
+            BuildBoardingCue();
             Present();
+        }
+
+        void BuildBoardingCue()
+        {
+            Shader glow = Shader.Find("Echo/Glow") ?? Shader.Find("Unlit/Color");
+            var cueMat = new Material(glow) { name = "HoistGuideCue" };
+            if (cueMat.HasProperty("_BaseColor"))
+            {
+                cueMat.SetColor("_BaseColor", new Color(1f, 0.78f, 0.28f, 0.65f));
+            }
+            if (cueMat.HasProperty("_Strength"))
+            {
+                cueMat.SetFloat("_Strength", 1.7f);
+            }
+            if (cueMat.HasProperty("_Alpha"))
+            {
+                cueMat.SetFloat("_Alpha", 0.65f);
+            }
+
+            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            ring.name = "Hoist Boarding Cue";
+            Destroy(ring.GetComponent<Collider>());
+            ring.transform.SetParent(_sled, false);
+            ring.transform.localPosition = Vector3.up * 0.08f;
+            ring.transform.localScale = new Vector3(3.6f, 0.025f, 3.6f);
+            var r = ring.GetComponent<Renderer>();
+            r.sharedMaterial = cueMat;
+            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            r.receiveShadows = false;
+            _boardingRing = ring.transform;
         }
 
         /// <summary>The gear is in its hub.</summary>
@@ -183,15 +220,28 @@ namespace Echo.World
 
         void Carry(Vector3 by)
         {
+            float oldDeckY = SledDeckTopY;
+            float newDeckY = oldDeckY + by.y;
             bool up = by.y > 0f;
             if (!up)
             {
                 Present();
             }
 
+            _settleQueue.Clear();
             foreach (PlayerController rider in _riders)
             {
-                rider.Ride(by);
+                Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                    rider, by, oldDeckY, newDeckY, carryHorizontalWhileAirborne: true, out bool shouldSettle);
+                if (carry.sqrMagnitude > 1e-10f)
+                {
+                    rider.Ride(carry);
+                }
+
+                if (shouldSettle)
+                {
+                    _settleQueue.Add(rider);
+                }
             }
 
             foreach (Enemy enemy in _enemies)
@@ -207,13 +257,13 @@ namespace Echo.World
                 Present();
             }
 
-            foreach (PlayerController rider in _riders)
+            float depth = Mathf.Max(Settle, MovingPlatformPhysics.SettleDepthFor(by.y));
+            for (int i = 0; i < _settleQueue.Count; i++)
             {
-                if (rider.IsGrounded && rider.Velocity.y <= 0f)
-                {
-                    rider.Ride(Vector3.down * Settle);
-                }
+                _settleQueue[i].SettleOnPlatform(depth);
             }
+
+            _settleQueue.Clear();
         }
 
         void Board()
@@ -266,6 +316,17 @@ namespace Echo.World
             _railsAbove.SetActive(above);
             _gateBelow.SetActive(!below);
             _gateAbove.SetActive(!above);
+            if (_boardingRing != null)
+            {
+                bool showCue = Ride.Phase == HoistPhase.Below || Ride.Phase == HoistPhase.Idle;
+                _boardingRing.gameObject.SetActive(showCue);
+                if (showCue)
+                {
+                    float pulse = 3.2f + 0.65f * Mathf.Sin(Time.time * 4f);
+                    _boardingRing.localScale = new Vector3(pulse, 0.025f, pulse);
+                }
+            }
+
             Physics.SyncTransforms();
         }
     }

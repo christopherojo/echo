@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
+using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -24,10 +26,21 @@ namespace Echo.Awakening
         [Tooltip("Shows the movement hint. Optional.")]
         [SerializeField] Text _hint;
 
+        static readonly Color ClashGold = new Color(1f, 0.85f, 0.4f);
+        static readonly Color MemoryViolet = new Color(0.66f, 0.42f, 1f);
+
         readonly List<PlayerSample> _samples = new List<PlayerSample>(PlayerDeviceRoster.MaxPlayers);
         readonly Dictionary<int, int> _teleports = new Dictionary<int, int>();
         AwakeningProgress _progress;
         float _strikeTime;
+        float _moteTimer;
+        bool _openingBiasReady;
+        Vector3 _openingBias;
+        Vector2 _smoothedCenterOffset;
+        Vector2 _centerOffsetVelocity;
+        float _lastCentreZ;
+
+        const float CenterOffsetSmoothTime = 0.75f;
 
         public AwakeningProgress Progress => _progress;
         public AwakeningGuide Guide => _guide;
@@ -54,7 +67,7 @@ namespace Echo.Awakening
             // Readable at the edge of the seal from the first visible frame.
             _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, _guide.Look != null ? _guide.Look.IdleState : null);
             _guide.SetFade(1f);
-            UpdateCamera();
+            UpdateCamera(snap: true);
         }
 
         void Update()
@@ -64,7 +77,7 @@ namespace Echo.Awakening
             _progress.Tick(deltaTime, _samples);
             UpdateGuide(deltaTime);
             UpdateHint();
-            UpdateCamera();
+            UpdateCamera(snap: false);
             if (_progress.CompletedThisTick)
             {
                 _joinManager.SetCheckpoint(_config.LandingCheckpoint, 0);
@@ -115,6 +128,18 @@ namespace Echo.Awakening
                 case GuideMode.Running:
                     _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, look.JogState);
                     _guide.FadeTowards(shown, _config.FadeSpeed, deltaTime);
+                    _moteTimer += deltaTime;
+                    if (_moteTimer >= 0.11f)
+                    {
+                        _moteTimer = 0f;
+                        Material debris = ShardBurst.DefaultMaterial;
+                        if (debris != null)
+                        {
+                            Vector3 trailPos = _progress.GuidePosition - _progress.GuideFacing.normalized * 0.3f + Vector3.up * 0.85f;
+                            ShardBurst.Spawn(debris, trailPos, Vector3.up, MemoryViolet, ClashGold, 2, 1.8f, 0.08f);
+                        }
+                    }
+
                     break;
                 case GuideMode.Holding:
                     _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, look.HoldState);
@@ -126,6 +151,12 @@ namespace Echo.Awakening
                     {
                         _strikeTime = 0f;
                         _guide.Pose(_progress.GuidePosition, _progress.GuideFacing, look.StrikeState);
+                        SoundPlayer.PlayCue(lib => lib.Parry, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: _progress.GuidePosition);
+                        Material debris = ShardBurst.DefaultMaterial;
+                        if (debris != null)
+                        {
+                            ShardBurst.Spawn(debris, _progress.GuidePosition + Vector3.up * 1.15f, Vector3.up, ClashGold, MemoryViolet, 18, 5.4f, 0.13f);
+                        }
                     }
 
                     _strikeTime += deltaTime;
@@ -199,7 +230,7 @@ namespace Echo.Awakening
             return gamepad && !keyboard;
         }
 
-        void UpdateCamera()
+        void UpdateCamera(bool snap)
         {
             if (_cameraRig == null || _joinManager.Players.Count == 0)
             {
@@ -223,15 +254,45 @@ namespace Echo.Awakening
             }
 
             centre /= count;
-            float fade = Mathf.InverseLerp(_config.FocusFadeEndZ, _config.FocusFadeStartZ, centre.z);
-            Vector3 lean = (_config.OpeningFocus - centre) * (_config.OpeningFocusWeight * fade);
-            lean.y = 0f;
-            _cameraRig.SetSceneFraming(_config.CameraDistance, ScreenOffsetFor(lean));
+            if (!_openingBiasReady)
+            {
+                // Capture the opening framing bias once at spawn instead of subtracting live player position each frame:
+                // Cinemachine applies CenterOffset undamped on top of a damped follow target, so subtracting live
+                // player position made the camera move in the exact opposite direction of player input (PT-13).
+                _openingBias = (_config.OpeningFocus - centre) * _config.OpeningFocusWeight;
+                _openingBias.y = 0f;
+                _openingBiasReady = true;
+                _lastCentreZ = centre.z;
+            }
+
+            float fadeStart = _config.FocusFadeStartZ;
+            float fadeEnd = Mathf.Max(_config.FocusFadeEndZ, fadeStart + 8f);
+            float fade = Mathf.InverseLerp(fadeEnd, fadeStart, centre.z);
+            Vector3 lean = _openingBias * fade;
+            Vector2 targetOffset = ScreenOffsetFor(lean);
+
+            bool jumped = Mathf.Abs(centre.z - _lastCentreZ) > 4f;
+            _lastCentreZ = centre.z;
+            if (snap || jumped || Time.deltaTime <= 0f)
+            {
+                _smoothedCenterOffset = targetOffset;
+                _centerOffsetVelocity = Vector2.zero;
+            }
+            else
+            {
+                _smoothedCenterOffset = Vector2.SmoothDamp(
+                    _smoothedCenterOffset,
+                    targetOffset,
+                    ref _centerOffsetVelocity,
+                    CenterOffsetSmoothTime);
+            }
+
+            _cameraRig.SetSceneFraming(_config.CameraDistance, _smoothedCenterOffset);
         }
 
         /// <summary>
         /// Where the group must sit in the frame for the view's centre to be <paramref name="lean"/> away from it, in
-        /// Cinemachine group-framing units (the same tangent terms it uses).
+        /// Cinemachine group-framing units (exact inverse of CinemachineGroupFraming.PerspectiveFraming).
         /// </summary>
         Vector2 ScreenOffsetFor(Vector3 lean)
         {
@@ -239,7 +300,7 @@ namespace Echo.Awakening
             Camera camera = Camera.main;
             float aspect = camera != null ? camera.aspect : 16f / 9f;
             float halfFov = (camera != null ? camera.fieldOfView : 40f) * 0.5f * Mathf.Deg2Rad;
-            float depth = Mathf.Max(1f, _config.CameraDistance + Vector3.Dot(-lean, view.forward));
+            float depth = Mathf.Max(1f, _config.CameraDistance);
             float x = -Vector3.Dot(lean, view.right) / (Mathf.Tan(halfFov * aspect) * depth);
             float y = -Vector3.Dot(lean, view.up) / (Mathf.Tan(halfFov) * depth);
             return new Vector2(Mathf.Clamp(x, -0.8f, 0.8f), Mathf.Clamp(y, -0.8f, 0.8f));

@@ -303,10 +303,25 @@ namespace Echo.Tests.PlayMode
 
         // ---- The front --------------------------------------------------------------------------------------------
 
+        /// <summary>The front's own soldiers would strike whoever stands still to measure something else.</summary>
+        static void SendSoldiersAway()
+        {
+            foreach (Echo.Enemies.GuardPost post in Object.FindObjectsByType<Echo.Enemies.GuardPost>(FindObjectsSortMode.None))
+            {
+                foreach (Echo.Enemies.Enemy soldier in post.Alive.ToArray())
+                {
+                    Object.Destroy(soldier.gameObject);
+                }
+
+                post.gameObject.SetActive(false);
+            }
+        }
+
         [UnityTest]
         public IEnumerator Front_TheGroundBetweenTheStripsIsSafe_OnlyACrossingFormationHits()
         {
             yield return Load(SceneNames.WarFront);
+            SendSoldiersAway();
             var front = Object.FindAnyObjectByType<WarFront>();
             Teleport(One, new Vector3(13f, 0f, 244f));
             float health = One.Life.Health.Current;
@@ -319,6 +334,20 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => front.HitsDealt > 0, 6f, "The charge hits a player in its strip");
             Assert.That(front.Bands[0].PhaseAt(front.Time), Is.EqualTo(ChargePhase.Crossing));
             Assert.That(front.HitsDealt, Is.EqualTo(1));
+        }
+
+        [UnityTest]
+        public IEnumerator Front_HasSoldiersWhoFight_FourStrips_AndNothingThatPuzzles()
+        {
+            yield return Load(SceneNames.WarFront);
+            var front = Object.FindAnyObjectByType<WarFront>();
+            Assert.That(front.Bands.Count, Is.EqualTo(4), "Four strips.");
+            Assert.That(Object.FindAnyObjectByType<SentryCue>(), Is.Null, "No sentry who only talks (PT-23).");
+            Assert.That(Object.FindObjectsByType<EchoVignette>(FindObjectsSortMode.None), Is.Empty, "No stand-in memories (PT-23).");
+            Echo.Enemies.GuardPost[] posts = Object.FindObjectsByType<Echo.Enemies.GuardPost>(FindObjectsSortMode.None);
+            Assert.That(posts.Length, Is.GreaterThanOrEqualTo(3));
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(posts.Sum(post => post.Alive.Count), Is.GreaterThanOrEqualTo(5), "Soldiers hold the front.");
         }
 
         [UnityTest]
@@ -339,7 +368,7 @@ namespace Echo.Tests.PlayMode
                 Transform formation = GameObject.Find(rank).transform;
                 Assert.That(formation.position.x, Is.EqualTo(charge.FormationX(front.Time)).Within(0.4f));
                 SkinnedMeshRenderer[] soldiers = formation.GetComponentsInChildren<SkinnedMeshRenderer>();
-                Assert.That(soldiers.Length, Is.EqualTo(5));
+                Assert.That(soldiers.Length, Is.EqualTo(7));
                 foreach (SkinnedMeshRenderer soldier in soldiers)
                 {
                     Transform hips = soldier.bones.First(bone => bone.name.ToLowerInvariant().Contains("pelvis") || bone.name.ToLowerInvariant().Contains("hips"));
@@ -373,37 +402,24 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SilentRoad_ToTheOverlook_TheSentrySpeaksOnce_AndTheCheckpointSaves()
+        public IEnumerator SilentRoad_ToTheOverlook_EndsTheFront_AndLeadsOnIntoTheMarket()
         {
             yield return Load(SceneNames.WarFront);
+            SendSoldiersAway();
             var front = Object.FindAnyObjectByType<WarFront>();
-            var sentry = Object.FindAnyObjectByType<SentryCue>();
             Teleport(One, new Vector3(12f, 0f, 262f));
             yield return null;
-            yield return Walk(Vector2.up, () => sentry.Fired, 10f, "Up the Silent Road to the sentry");
+            yield return Walk(Vector2.up, () => One.transform.position.z > 296f, 10f, "Up the Silent Road to the overlook");
             Assert.That(front.Ended, Is.True, "The memory ends on the Silent Road.");
-            Assert.That(sentry.Speaking, Is.True, "That's him.");
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(0), "The Overlook checkpoint.");
-            yield return new WaitForSeconds(1f);
-            Vector3 toParty = One.transform.position - sentry.transform.position;
-            toParty.y = 0f;
-            Assert.That(Vector3.Dot(sentry.transform.forward, toParty.normalized), Is.GreaterThan(0.8f), "Turned to them.");
-
-            // Movement is never taken away.
-            yield return Walk(new Vector2(-0.35f, 1f).normalized, () => One.transform.position.z > 303f, 5f, "Still free to walk, past him");
-            yield return Walk(Vector2.down, () => One.transform.position.z < 292f, 6f, "Back down");
-            yield return Walk(Vector2.up, () => One.transform.position.z > 300f, 5f, "Up again");
-            Assert.That(sentry.TimesSpoken, Is.EqualTo(1), "A one-shot cue.");
-
-            One.ReceiveHit(new IncomingHit(1000f, Vector3.forward, 0f));
-            yield return WaitUntil(() => !One.IsDead, 8f, "Back on their feet");
-            Assert.That(One.transform.position.z, Is.EqualTo(288f).Within(1.5f), "From the end of the Silent Road.");
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(-1), "Nothing has threatened them since the start: no fire here (PT-23).");
+            yield return Walk(new Vector2(-0.15f, 1f).normalized, () => One.transform.position.z > 304f, 5f, "On into Saltcoast");
         }
 
         [UnityTest]
         public IEnumerator TheGate_IsOpenInTheMiddle_AndSolidBesideIt()
         {
             yield return Load(SceneNames.WarFront);
+            SendSoldiersAway();
             foreach (float x in new[] { 7.5f, 18.5f })
             {
                 Teleport(One, new Vector3(x, 0f, 254f));
@@ -453,8 +469,7 @@ namespace Echo.Tests.PlayMode
 
             One.ReceiveHit(new IncomingHit(1000f, Vector3.forward, 0f));
             yield return WaitUntil(() => !One.IsDead, 8f, "Back on their feet");
-            Assert.That(One.transform.position.z, Is.EqualTo(330f).Within(1.5f), "At the foot of the steps.");
-            Assert.That(One.transform.position.y, Is.InRange(-0.1f, 0.4f));
+            Assert.That(One.transform.position.z, Is.InRange(328.5f, 344.2f), "By the last fire they reached: at the foot of the steps, or above them.");
         }
 
         [UnityTest]

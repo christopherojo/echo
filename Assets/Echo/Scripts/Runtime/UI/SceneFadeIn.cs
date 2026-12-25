@@ -1,3 +1,6 @@
+using Echo.Audio;
+using Echo.Vfx;
+using Echo.World;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -30,6 +33,19 @@ namespace Echo.UI
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
             _cover.enabled = !Echo.World.StageTravel.IsTravelling;
+            LowHealthVignette.Attach(transform);
+            BiomeAtmosphereVfx.Attach(gameObject);
+            SunShaftRig.Attach(gameObject);
+            CombatImpactVfx.Attach(gameObject);
+            AmbientBedRig.Attach(gameObject);
+            CheckpointBeaconInstaller.Attach(gameObject);
+            BreakableCrateInstaller.Attach(gameObject);
+            CameraOccluderFade.AttachToMainCamera();
+        }
+
+        void Start()
+        {
+            CameraOccluderFade.AttachToMainCamera();
         }
 
         void Update()

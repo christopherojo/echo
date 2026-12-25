@@ -408,7 +408,7 @@ namespace Echo.Bosses
             int id = hit.Id;
             Action parried = parryable ? () => _brain.Parried(kind, id) : (Action)null;
             float push = kind == KeeperBlow.Arc ? 0.5f : blow.Push;
-            player.ReceiveHit(new IncomingHit(blow.Damage, way, throws ? ThrownSpeed(push) : player.SpeedToSend(push), parryable, parried, throws, drags));
+            player.ReceiveHit(new IncomingHit(blow.Damage, way, throws ? ThrownSpeed(push) : player.SpeedToSend(push), parryable, parried, throws, drags, _keeper.transform.position));
         }
 
         /// <summary>Nobody stands inside him.</summary>

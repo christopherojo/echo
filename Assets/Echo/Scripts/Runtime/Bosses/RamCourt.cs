@@ -115,13 +115,14 @@ namespace Echo.Bosses
             return first;
         }
 
-        /// <summary>The standing wall on whose north side a point is sheltered from what comes out of the south; -1 for none.</summary>
-        public int Shelter(Vector2 point, float depth, float margin)
+        /// <summary>The standing wall/boulder sheltering a point from an avalanche sweeping from north (top-to-bottom) or south; -1 for none.</summary>
+        public int Shelter(Vector2 point, float depth, float margin, bool fromNorth = true)
         {
             for (int i = 0; i < Walls; i++)
             {
                 Vector2 at = Seen(i, point);
-                if (_standing[i] && at.y > 0f && at.y < depth && Mathf.Abs(at.x) < _halves[i] - margin)
+                bool leeSide = fromNorth ? (at.y < 0f && at.y > -depth) : (at.y > 0f && at.y < depth);
+                if (_standing[i] && leeSide && Mathf.Abs(at.x) < _halves[i] - margin)
                 {
                     return i;
                 }

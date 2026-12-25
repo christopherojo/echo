@@ -15,8 +15,10 @@ namespace Echo.Editor
     {
         public static void Apply()
         {
-            Apply("AwakeningLook", new Color(0.68f, 0.58f, 0.8f), new Color(1f, 0.87f, 0.74f), 1.45f, Quaternion.Euler(42f, 48f, 0f),
-                new Color(0.52f, 0.46f, 0.66f), new Color(0.44f, 0.36f, 0.5f), new Color(0.3f, 0.24f, 0.34f), new Color(0.16f, 0.08f, 0.2f), 0.22f);
+            // PT-14: Strengthened atmospheric violet-lavender horizon haze & subtle dark-violet screen edge mood lighting.
+            Apply("AwakeningLook", new Color(0.60f, 0.49f, 0.76f), new Color(1f, 0.87f, 0.74f), 1.45f, Quaternion.Euler(42f, 48f, 0f),
+                new Color(0.50f, 0.43f, 0.66f), new Color(0.42f, 0.34f, 0.52f), new Color(0.28f, 0.21f, 0.36f), new Color(0.11f, 0.04f, 0.22f), 0.34f,
+                hazeStart: 2.0f, hazeDepth: 34f, vignetteSmoothness: 0.62f);
         }
 
         /// <summary>The War Front and the road to Saltcoast (escape-08 to 10): clear, bright, blue toward the horizon.</summary>
@@ -92,7 +94,7 @@ namespace Echo.Editor
         }
 
         static void Apply(string look, Color haze, Color sunlight, float strength, Quaternion sunDirection, Color sky, Color equator, Color ground,
-            Color edges, float edgeStrength)
+            Color edges, float edgeStrength, float hazeStart = 3f, float hazeDepth = 46f, float vignetteSmoothness = 0.5f)
         {
             Light sun = Object.FindAnyObjectByType<Light>();
             sun.color = sunlight;
@@ -103,7 +105,7 @@ namespace Echo.Editor
             RenderSettings.fogMode = FogMode.Linear;
             RenderSettings.fogColor = haze;
             RenderSettings.fogStartDistance = 20f;
-            RenderSettings.fogEndDistance = 66f;
+            RenderSettings.fogEndDistance = 20f + hazeDepth;
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = sky;
             RenderSettings.ambientEquatorColor = equator;
@@ -112,17 +114,21 @@ namespace Echo.Editor
             Camera camera = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
             camera.clearFlags = CameraClearFlags.SolidColor;
             camera.backgroundColor = haze;
-            camera.gameObject.AddComponent<CameraHaze>();
+            CameraHaze cameraHaze = camera.gameObject.AddComponent<CameraHaze>();
+            var hazeSo = new SerializedObject(cameraHaze);
+            hazeSo.FindProperty("_start").floatValue = hazeStart;
+            hazeSo.FindProperty("_depth").floatValue = hazeDepth;
+            hazeSo.ApplyModifiedPropertiesWithoutUndo();
             UniversalAdditionalCameraData data = camera.GetUniversalAdditionalCameraData();
             data.renderPostProcessing = true;
             data.antialiasing = AntialiasingMode.SubpixelMorphologicalAntiAliasing;
 
             var volume = new GameObject("Look").AddComponent<Volume>();
             volume.isGlobal = true;
-            volume.sharedProfile = Profile(look, edges, edgeStrength);
+            volume.sharedProfile = Profile(look, edges, edgeStrength, vignetteSmoothness);
         }
 
-        static VolumeProfile Profile(string look, Color edges, float edgeStrength)
+        static VolumeProfile Profile(string look, Color edges, float edgeStrength, float vignetteSmoothness = 0.5f)
         {
             string path = $"Assets/Echo/Config/{look}.asset";
             var profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(path);
@@ -144,7 +150,7 @@ namespace Echo.Editor
             var vignette = Part<Vignette>(profile);
             vignette.color.Override(edges);
             vignette.intensity.Override(edgeStrength);
-            vignette.smoothness.Override(0.5f);
+            vignette.smoothness.Override(vignetteSmoothness);
             EditorUtility.SetDirty(profile);
             AssetDatabase.SaveAssets();
             return profile;

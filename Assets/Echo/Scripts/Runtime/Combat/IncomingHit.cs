@@ -26,7 +26,10 @@ namespace Echo.Combat
         /// <summary>A hook: it moves the player along whatever they were doing, though they stay on their feet.</summary>
         public readonly bool Drags;
 
-        public IncomingHit(float damage, Vector3 direction, float knockbackSpeed, bool parryable = false, Action parried = null, bool throws = false, bool drags = false)
+        /// <summary>Where the blow comes from, for one that doesn't push straight away from there, such as a sweep. A parry has to face it.</summary>
+        public readonly Vector3? From;
+
+        public IncomingHit(float damage, Vector3 direction, float knockbackSpeed, bool parryable = false, Action parried = null, bool throws = false, bool drags = false, Vector3? from = null)
         {
             Damage = damage;
             Direction = direction;
@@ -35,6 +38,7 @@ namespace Echo.Combat
             Parried = parried;
             Throws = throws;
             Drags = drags;
+            From = from;
         }
     }
 }

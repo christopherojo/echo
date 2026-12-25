@@ -73,6 +73,8 @@ namespace Echo.World
         public bool Together { get; set; }
 
         public int Needed => Together ? _config.Pours : _config.PoursAlone;
+        public int RightIndex => _right;
+        public float RightBearing => _moulds[_right];
 
         /// <summary>A blow sends it on.</summary>
         /// <param name="along">How much of the blow goes along the ring: 1 anticlockwise, -1 clockwise.</param>

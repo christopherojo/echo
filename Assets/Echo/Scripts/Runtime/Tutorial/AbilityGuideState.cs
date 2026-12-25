@@ -204,5 +204,11 @@ namespace Echo.Tutorial
 
             return null;
         }
+
+        /// <summary>No hints while something bigger is going on.</summary>
+        public static bool ShouldSuppress(bool isPaused, bool isTravelling, bool bossFight, bool bossVictory)
+        {
+            return isPaused || isTravelling || bossFight || bossVictory;
+        }
     }
 }

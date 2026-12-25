@@ -16,6 +16,9 @@ namespace Echo.Enemies
     /// <summary>Engine-independent Spitter behaviour: keep distance, aim with a tell, fire, recover.</summary>
     public sealed class RangedEnemyBrain
     {
+        public const float AimTurnMultiplier = 0.35f;
+        public const float StationaryTurnMultiplier = 0.45f;
+
         readonly RangedEnemyConfig _config;
         float _timer;
         float _staggerDuration;
@@ -74,9 +77,10 @@ namespace Echo.Enemies
                     }
 
                     State = RangedState.Reposition;
-                    Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
                     float distance = senses.ToTarget.magnitude;
                     Vector2 toward = senses.ToTarget.normalized;
+                    bool stationary = distance >= _config.PreferredMinDistance && distance <= _config.PreferredMaxDistance;
+                    Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn * (stationary ? StationaryTurnMultiplier : 1f));
                     if (_shotTimer <= 0f && senses.MayAttack && distance <= _config.PreferredMaxDistance)
                     {
                         Enter(RangedState.Aim);
@@ -95,7 +99,7 @@ namespace Echo.Enemies
                 case RangedState.Aim:
                     if (senses.HasTarget && _timer < _config.AimTime - _config.AimLockTime)
                     {
-                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
+                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn * AimTurnMultiplier);
                     }
 
                     if (_timer >= _config.AimTime)

@@ -20,6 +20,9 @@ namespace Echo.Player
     /// </summary>
     public sealed class ParryState
     {
+        /// <summary>Cosine of the maximum parry acceptance angle (70° from forward toward the attacker).</summary>
+        public const float MinFacingDot = 0.34202014f;
+
         readonly PlayerVitalsConfig _config;
         float _timer;
         float _bufferTimer;
@@ -27,6 +30,24 @@ namespace Echo.Player
         public ParryState(PlayerVitalsConfig config)
         {
             _config = config != null ? config : throw new ArgumentNullException(nameof(config));
+        }
+
+        /// <summary>
+        /// Returns true when a player facing <paramref name="defenderForward"/> is facing toward an incoming blow
+        /// travelling along <paramref name="incomingHitDirection"/> (within ~70°). Degenerate/untargeted directions
+        /// fall back to true so untargeted hits stay parryable.
+        /// </summary>
+        public static bool IsFacingIncomingHit(Vector3 defenderForward, Vector3 incomingHitDirection, float minDot = MinFacingDot)
+        {
+            var flatForward = new Vector2(defenderForward.x, defenderForward.z);
+            var flatHit = new Vector2(incomingHitDirection.x, incomingHitDirection.z);
+            if (flatForward.sqrMagnitude < 1e-6f || flatHit.sqrMagnitude < 1e-6f)
+            {
+                return true;
+            }
+
+            // incomingHitDirection is the blow's travel direction (attacker -> player), so -flatHit points toward the attacker.
+            return Vector2.Dot(flatForward.normalized, -flatHit.normalized) >= minDot;
         }
 
         public ParryPhase Phase { get; private set; }
@@ -75,6 +96,12 @@ namespace Echo.Player
 
             if (Phase == ParryPhase.Active)
             {
+                if (Echo.Menus.TestingCheats.NoCooldown)
+                {
+                    Phase = ParryPhase.Idle;
+                    return;
+                }
+
                 Phase = ParryPhase.Recovering;
                 _timer += _config.ParryWhiffRecovery;
                 if (_timer > 0f)
@@ -84,6 +111,17 @@ namespace Echo.Player
             }
 
             Phase = ParryPhase.Idle;
+        }
+
+        /// <summary>A parryable hit arrived from <paramref name="incomingHitDirection"/>. Only deflects if facing the blow.</summary>
+        public bool TryDeflect(Vector3 defenderForward, Vector3 incomingHitDirection)
+        {
+            if (Phase != ParryPhase.Active || !IsFacingIncomingHit(defenderForward, incomingHitDirection))
+            {
+                return false;
+            }
+
+            return TryDeflect();
         }
 
         /// <summary>A parryable hit arrived. Returns true if it was parried.</summary>

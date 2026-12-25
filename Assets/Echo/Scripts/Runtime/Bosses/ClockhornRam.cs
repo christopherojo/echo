@@ -73,6 +73,10 @@ namespace Echo.Bosses
         float _puff;
         bool _rang;
         bool _counted;
+        bool _hopAwayStarted;
+        float _hopTime;
+        Vector3 _hopStartPos;
+        BossCrownDrop _crownDrop;
         Vector3 _rangAt, _rangWay;
 
         public RamBrain Brain => _brain;
@@ -83,6 +87,7 @@ namespace Echo.Bosses
         public DustCloud Dust => _dust;
         public float Floor => _floor;
         public bool IsFolded => _brain.Phase == RamPhase.Folded;
+        public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
 
         /// <summary>Players it has caught, itself or its rings or the avalanche, for tests and tuning.</summary>
         public int HitsDealt { get; private set; }
@@ -140,6 +145,19 @@ namespace Echo.Bosses
             _health.Restore();
             _reel.Clear();
             _roar = 0f;
+            _hopAwayStarted = false;
+            _hopTime = 0f;
+            if (_animator != null)
+            {
+                _animator.gameObject.SetActive(true);
+            }
+
+            if (_crownDrop != null)
+            {
+                Destroy(_crownDrop.gameObject);
+                _crownDrop = null;
+            }
+
             _bar.Hide();
             Restored?.Invoke();
             Present(0f);
@@ -184,6 +202,10 @@ namespace Echo.Bosses
                 _bar.Hide();
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2.4f, Vector3.up, Violet, Color.white, 44, 9f, 0.28f);
+                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Clockhorn Ram", shardNumber: 5, delay: 0.7f, debrisMaterial: _debrisMaterial);
+                _hopAwayStarted = true;
+                _hopTime = 0f;
+                _hopStartPos = new Vector3(transform.position.x, _floor, transform.position.z);
             }
 
             return false;
@@ -269,7 +291,7 @@ namespace Echo.Bosses
         {
             HitsDealt++;
             damage *= _brain.Together ? 1f : _config.AloneDamage;
-            player.ReceiveHit(new IncomingHit(damage, push, knockback, parryable: horns, parried: horns ? _brain.Parried : (System.Action)null, throws: true));
+            player.ReceiveHit(new IncomingHit(damage, push, knockback, parryable: horns, parried: horns ? _brain.Parried : (System.Action)null, throws: true, from: transform.position));
         }
 
         /// <summary>The players as its rings see them: a wall in between keeps a ring off.</summary>
@@ -367,11 +389,17 @@ namespace Echo.Bosses
                     break;
                 case RamEventKind.WallsRaised:
                     _roar = RoarLength;
-                    CameraShake.Add(0.5f);
+                    CameraShake.Add(0.55f);
+                    break;
+                case RamEventKind.PerchStomp:
+                    CameraShake.Add(0.38f);
+                    SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.78f, pitchJitter: 0.05f, cooldown: 0.1f, worldPos: _perch);
+                    _dust.Ring(_perch, 3.2f, 22, 0.55f);
+                    ShardBurst.Spawn(_debrisMaterial, _perch + Vector3.up * 0.2f, Vector3.up, Snow, SnowShade, 10, 6f, 0.22f);
                     break;
                 case RamEventKind.SlideSent:
                     _roar = RoarLength;
-                    CameraShake.Add(0.5f);
+                    CameraShake.Add(0.65f);
                     break;
             }
         }
@@ -523,10 +551,39 @@ namespace Echo.Bosses
                     Pose("Wake", RoarFrom + RoarLength - _roar, 0.2f, dt);
                     break;
                 case RamPhase.Above:
-                    Pose("Idle", t % 2f, 0.3f, dt);
+                    // Visibly stomps its hooves while triggering the mountain avalanche down onto the arena.
+                    Pose("Stamp", Mathf.Repeat(t, 0.62f) * (34f / 30f / 0.62f), 0.1f, dt);
                     break;
                 case RamPhase.Folded:
-                    Pose("Fold", t, 0.12f, dt);
+                    if (_hopAwayStarted)
+                    {
+                        _hopTime += dt;
+                        if (_hopTime < 0.85f)
+                        {
+                            Pose("Fold", _hopTime, 0.12f, dt);
+                        }
+                        else
+                        {
+                            // Hop away up the mountain slope after dropping its Crown Piece.
+                            float u = Mathf.Clamp01((_hopTime - 0.85f) / 3.4f);
+                            Vector3 goal = _perch + new Vector3(0f, 10f, 18f);
+                            Vector3 pos = Vector3.Lerp(_hopStartPos, goal, u);
+                            float hopArc = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 5f)) * 2.8f;
+                            Vector3 dir = goal - _hopStartPos;
+                            dir.y = 0f;
+                            transform.SetPositionAndRotation(pos + Vector3.up * hopArc, Quaternion.LookRotation(dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward));
+                            Pose("Leap", 0.27f + Mathf.Repeat(u * 5f, 1f) * 0.6f, 0.08f, dt);
+                            if (u >= 1f && _animator.gameObject.activeSelf)
+                            {
+                                _animator.gameObject.SetActive(false);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        Pose("Fold", t, 0.12f, dt);
+                    }
+
                     break;
             }
 

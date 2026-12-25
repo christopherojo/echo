@@ -250,6 +250,11 @@ namespace Echo.Tests.PlayMode
             Brain.Hurt(HoundsBrain.Dusk, 9999f);
             float health = Health(One);
             yield return Until(() => Brain.IsHome, 18f, "They rest under the tree");
+            Put(One, _pair.Middle + Vector3.left * 6f);
+            yield return Until(() => _court.Piece != null && _court.Piece.IsShown, 3f, "Their piece of the crown");
+            yield return For(1f);
+            Assert.That(_court.WayOnOpen, Is.False, "Not without it.");
+            Put(One, _pair.Middle);
             yield return Until(() => _court.WayOnOpen, 3f, "The way on opens");
             Assert.That(Object.FindAnyObjectByType<ValleyMorning>().IsDay, "The haze goes");
             Assert.That((_pair[0].transform.position - _pair.Home).magnitude, Is.LessThan(0.5f));

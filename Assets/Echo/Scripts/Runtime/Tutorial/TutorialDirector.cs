@@ -19,6 +19,12 @@ namespace Echo.Tutorial
     {
         static readonly Color Ivory = new Color(1f, 0.96f, 0.86f);
         static readonly Color Miss = new Color(0.95f, 0.7f, 0.85f);
+        static readonly Color HurtColor = new Color(1f, 0.42f, 0.42f);
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+        static readonly int ColorId = Shader.PropertyToID("_Color");
+        static readonly int AlbedoId = Shader.PropertyToID("_Albedo");
+        static readonly int AlphaId = Shader.PropertyToID("_Alpha");
+        static readonly int FadeId = Shader.PropertyToID("_Fade");
 
         [SerializeField] TutorialConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -66,8 +72,6 @@ namespace Echo.Tutorial
             /// <summary>Which side the parry attacker comes from: 1 right, -1 left. Chosen between contacts, never during one.</summary>
             public float ParrySide = 1f;
             public int Teleports;
-            public float SealTime;
-            public bool SealUsed;
             public float StuckTime;
             public Vector3 LastPosition;
         }
@@ -82,10 +86,16 @@ namespace Echo.Tutorial
         bool _petalsStarted;
         bool _jumpHint;
         StarFlash[] _glints;
+        float _deathFadeTimer;
+        readonly List<Renderer> _deathRenderers = new List<Renderer>();
+        readonly List<Material> _deathFadeMaterials = new List<Material>();
+        readonly List<Color> _deathBaseColors = new List<Color>();
+        bool _deathFadePrepared;
 
         public TutorialProgress Progress => _progress;
         public MemoryReplay Replay => _replay;
         public bool DeathVisionShowing => _deathVision.Length > 0 && _deathVision[0] != null && _deathVision[0].activeSelf;
+        public float DeathFadeRemaining => _deathFadeTimer;
 
         void Awake()
         {
@@ -115,6 +125,21 @@ namespace Echo.Tutorial
             {
                 _hint.Show("");
             }
+
+            ExpandedMechanicsTrials.AttachIfAwakening(this, _joinManager, _hint);
+        }
+
+        void OnDestroy()
+        {
+            for (int i = 0; i < _deathFadeMaterials.Count; i++)
+            {
+                if (_deathFadeMaterials[i] != null)
+                {
+                    Destroy(_deathFadeMaterials[i]);
+                }
+            }
+
+            _deathFadeMaterials.Clear();
         }
 
         void Update()
@@ -202,17 +227,22 @@ namespace Echo.Tutorial
                 _shown = demo;
                 if (demo == Lesson.Death)
                 {
-                    // The pear tree where the guard really died, over the street for a moment.
+                    // The pear tree where the guard really died, over the street while the memory plays.
+                    _deathFadeTimer = 0f;
                     ShowDeathVision(true);
+                    ApplyDeathVisionAlpha(1f);
                 }
             }
             else
             {
                 if (_progress.DemoEndedThisTick == Lesson.Death)
                 {
-                    // The picture breaks at the cut; only the metallic echo is left.
-                    _replay.SetFade(0f);
-                    ShowDeathVision(false);
+                    // PT-15: Hold the dramatic assassin-kills-you memory scene and slowly fade it out over 5.0 seconds.
+                    _deathFadeTimer = Mathf.Max(0.5f, _config.DeathFadeDuration);
+                    PrepareDeathVisionFade();
+                    ShowDeathVision(true);
+                    ApplyDeathVisionAlpha(1f);
+                    _replay.SetFade(1f);
 
                     if (!_petalsStarted && _petalStream != null)
                     {
@@ -221,7 +251,24 @@ namespace Echo.Tutorial
                     }
                 }
 
-                _replay.FadeTowards(0f, 2f, deltaTime);
+                if (_deathFadeTimer > 0f)
+                {
+                    _deathFadeTimer = Mathf.Max(0f, _deathFadeTimer - deltaTime);
+                    float duration = Mathf.Max(0.5f, _config.DeathFadeDuration);
+                    float t = Mathf.Clamp01(_deathFadeTimer / duration);
+                    _replay.SetFade(t);
+                    ApplyDeathVisionAlpha(t);
+                    if (_deathFadeTimer <= 0f)
+                    {
+                        ShowDeathVision(false);
+                        _replay.SetFade(0f);
+                    }
+                }
+                else
+                {
+                    _replay.FadeTowards(0f, 2f, deltaTime);
+                }
+
                 PresentDots(null, deltaTime);
             }
         }
@@ -285,6 +332,141 @@ namespace Echo.Tutorial
             }
         }
 
+        void PrepareDeathVisionFade()
+        {
+            if (_deathFadePrepared)
+            {
+                return;
+            }
+
+            _deathFadePrepared = true;
+            _deathRenderers.Clear();
+            _deathFadeMaterials.Clear();
+            _deathBaseColors.Clear();
+            Shader transparentLit = Shader.Find("Universal Render Pipeline/Lit")
+                ?? Shader.Find("Universal Render Pipeline/Unlit")
+                ?? Shader.Find("Sprites/Default");
+
+            foreach (GameObject part in _deathVision)
+            {
+                if (part == null)
+                {
+                    continue;
+                }
+
+                foreach (Renderer r in part.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (r == null)
+                    {
+                        continue;
+                    }
+
+                    Material[] src = r.sharedMaterials;
+                    var clones = new Material[src.Length];
+                    for (int i = 0; i < src.Length; i++)
+                    {
+                        Material original = src[i];
+                        if (original == null)
+                        {
+                            continue;
+                        }
+
+                        Material clone;
+                        Color tint;
+                        if (original.HasProperty(FadeId) && original.HasProperty(AlphaId))
+                        {
+                            clone = new Material(original) { name = original.name + " (DeathFade)", hideFlags = HideFlags.DontSave };
+                            tint = Color.white;
+                        }
+                        else
+                        {
+                            tint = original.HasProperty(AlbedoId) ? original.GetColor(AlbedoId)
+                                : original.HasProperty(BaseColorId) ? original.GetColor(BaseColorId)
+                                : original.HasProperty(ColorId) ? original.GetColor(ColorId)
+                                : Color.white;
+                            tint.a = 1f;
+                            clone = new Material(transparentLit) { name = original.name + " (DeathFade)", hideFlags = HideFlags.DontSave };
+                            if (clone.HasProperty(BaseColorId))
+                            {
+                                clone.SetColor(BaseColorId, tint);
+                            }
+
+                            if (clone.HasProperty("_Surface"))
+                            {
+                                clone.SetFloat("_Surface", 1f);
+                            }
+
+                            if (clone.HasProperty("_Blend"))
+                            {
+                                clone.SetFloat("_Blend", 0f);
+                            }
+
+                            if (clone.HasProperty("_SrcBlend"))
+                            {
+                                clone.SetFloat("_SrcBlend", (float)UnityEngine.Rendering.BlendMode.SrcAlpha);
+                            }
+
+                            if (clone.HasProperty("_DstBlend"))
+                            {
+                                clone.SetFloat("_DstBlend", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+                            }
+
+                            if (clone.HasProperty("_ZWrite"))
+                            {
+                                clone.SetFloat("_ZWrite", 0f);
+                            }
+
+                            clone.SetOverrideTag("RenderType", "Transparent");
+                            clone.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+                            clone.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
+                        }
+
+                        clones[i] = clone;
+                        _deathFadeMaterials.Add(clone);
+                        _deathBaseColors.Add(tint);
+                    }
+
+                    r.sharedMaterials = clones;
+                    _deathRenderers.Add(r);
+                }
+            }
+        }
+
+        void ApplyDeathVisionAlpha(float alpha)
+        {
+            if (!_deathFadePrepared)
+            {
+                return;
+            }
+
+            float clamped = Mathf.Clamp01(alpha);
+            for (int i = 0; i < _deathFadeMaterials.Count; i++)
+            {
+                Material m = _deathFadeMaterials[i];
+                if (m == null)
+                {
+                    continue;
+                }
+
+                if (m.HasProperty(FadeId))
+                {
+                    m.SetFloat(FadeId, clamped);
+                }
+                else if (m.HasProperty(BaseColorId))
+                {
+                    Color c = _deathBaseColors[i];
+                    c.a = c.a * clamped;
+                    m.SetColor(BaseColorId, c);
+                }
+                else if (m.HasProperty(ColorId))
+                {
+                    Color c = _deathBaseColors[i];
+                    c.a = c.a * clamped;
+                    m.SetColor(ColorId, c);
+                }
+            }
+        }
+
         // ---- Practice ---------------------------------------------------------------------------------------------
 
         void UpdatePractice(float deltaTime)
@@ -308,7 +490,6 @@ namespace Echo.Tutorial
                 PracticeParry(player, state, position, deltaTime, ref chevrons, ref attacker);
                 committed |= state.Dodge != null && state.Dodge.Phase == DrillPhase.Locked;
                 committed |= state.Parry != null && (state.Parry.IsJudging || state.Parry.PhaseProgress > 0.6f);
-                UseReplaySeals(state, position, deltaTime);
                 WatchRubble(player, state, position, deltaTime);
             }
 
@@ -380,10 +561,14 @@ namespace Echo.Tutorial
                     break;
                 case ComboEvent.Finished:
                     _progress.ReportActivity(Lesson.Combo);
-                    bool first = !_progress.IsDone(Lesson.Combo);
-                    _progress.ReportSuccess(Lesson.Combo);
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, "Chained!", Ivory);
-                    if (first)
+                    int id = player.GetInstanceID();
+                    bool wasDone = _progress.IsDone(Lesson.Combo);
+                    bool partyCompleted = _progress.ReportSuccess(Lesson.Combo, id);
+                    string comboLabel = partyCompleted || wasDone
+                        ? "Chained!"
+                        : $"P{player.PlayerIndex + 1} Chained! Waiting for partner";
+                    FloatingText.Spawn(position + Vector3.up * 2.4f, comboLabel, Ivory);
+                    if (!wasDone && partyCompleted)
                     {
                         // The finisher breaks the remembered obstruction into petals.
                         Burst(SeamPosition(Lesson.Combo), 40);
@@ -397,6 +582,14 @@ namespace Echo.Tutorial
 
         void PracticeDodge(PlayerController player, PlayerState state, Vector3 position, float deltaTime, ref int trace, ref int attacker)
         {
+            int id = player.GetInstanceID();
+            // In 2P, once this player has passed Dodge, their attacker rests while their partner finishes.
+            if (_progress.HasPassed(Lesson.Dodge, id) && !_progress.IsDone(Lesson.Dodge))
+            {
+                state.Dodge = null;
+                return;
+            }
+
             // A locked thrust is still judged if the player rolls out of the practice area.
             bool locked = state.Dodge != null && state.Dodge.Phase == DrillPhase.Locked;
             if (!InPractice(Lesson.Dodge, position) && !locked)
@@ -422,18 +615,43 @@ namespace Echo.Tutorial
             switch (result)
             {
                 case DrillResult.Passed:
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, "Out of the line", Ivory);
-                    _progress.ReportSuccess(Lesson.Dodge);
+                    FloatingText.Spawn(position + Vector3.up * 2.4f, "Dodge-roll to pass!", Miss);
                     break;
                 case DrillResult.PassedWell:
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, "Rolled clear!", Ivory);
-                    _progress.ReportSuccess(Lesson.Dodge);
+                    _progress.ReportActivity(Lesson.Dodge);
+                    int streak = state.Dodge.Streak;
+                    int required = state.Dodge.RequiredStreak;
+                    if (state.Dodge.IsStreakComplete)
+                    {
+                        bool completed = _progress.ReportSuccess(Lesson.Dodge, id);
+                        string label = completed || _progress.IsDone(Lesson.Dodge)
+                            ? $"Rolled clear! ({required}/{required})"
+                            : $"P{player.PlayerIndex + 1} Passed! ({required}/{required})";
+                        FloatingText.Spawn(position + Vector3.up * 2.4f, label, Ivory);
+                        if (completed)
+                        {
+                            Burst(SeamPosition(Lesson.Dodge), 32);
+                        }
+                    }
+                    else
+                    {
+                        FloatingText.Spawn(position + Vector3.up * 2.4f, $"Dodged! ({streak}/{required})", Ivory);
+                    }
+
                     break;
                 case DrillResult.Missed:
-                    Burst(position + Vector3.up, 12);
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, "Still in the line", Miss);
+                    Burst(position + Vector3.up, 16);
+                    // PT-15: Real non-lethal damage (e.g. 15 HP) when caught by the fast lunge.
+                    float currentHp = player.Life != null ? player.Life.Health.Current : 0f;
+                    float damage = Mathf.Min(_config.DodgeDamage, Mathf.Max(0f, currentHp - 1f));
+                    if (damage > 0f)
+                    {
+                        player.ReceiveHit(new IncomingHit(damage, state.Dodge.Direction, knockbackSpeed: 3.5f, parryable: false));
+                    }
+
+                    FloatingText.Spawn(position + Vector3.up * 2.4f, damage > 0f ? $"Hit! -{Mathf.RoundToInt(damage)} HP" : "Caught!", HurtColor);
                     _lastMiss[Lesson.Dodge] = player;
-                    _progress.ReportMiss(Lesson.Dodge, player.GetInstanceID());
+                    _progress.ReportMiss(Lesson.Dodge, id);
                     break;
             }
 
@@ -448,21 +666,20 @@ namespace Echo.Tutorial
             SetActive(line, visible);
             if (visible)
             {
-                float width = drill.Phase == DrillPhase.Locked ? _config.DodgeLaneHalfWidth * 2f : 0.15f;
+                float width = drill.Phase == DrillPhase.Locked ? _config.DodgeLaneHalfWidth * 2f : 0.22f;
                 line.SetPositionAndRotation(drill.Origin + drill.Direction * (drill.Length * 0.5f) + Vector3.up * 0.03f,
                     Quaternion.LookRotation(drill.Direction, Vector3.up));
                 line.localScale = new Vector3(width, 0.02f, drill.Length);
             }
 
-            // The attacker stands where the lane starts: wind-up while it aims, the thrust once locked (frames 9 to 29
-            // of the Dodge take, the same 20 frames as the strike delay), held briefly after.
+            // The attacker starts where the lane begins and lunges rapidly forward when locked!
             if (attacker < _attackers.Length && _attackers[attacker] != null)
             {
                 PracticeAttacker who = _attackers[attacker++];
                 float frame = drill.Phase == DrillPhase.Aiming ? Mathf.Lerp(0f, DodgeTellFrame, drill.PhaseProgress)
                     : drill.Phase == DrillPhase.Locked ? Mathf.Lerp(DodgeTellFrame, DodgeThrustFrame, drill.PhaseProgress)
                     : DodgeThrustFrame;
-                who.Show(who.Clip("DodgeAssassin"), frame, DodgeThrustFrame, drill.Origin - drill.Direction * 0.8f, drill.Direction);
+                who.Show(who.Clip("DodgeAssassin"), frame, DodgeThrustFrame, drill.AttackerPosition, drill.Direction);
             }
         }
 
@@ -473,6 +690,14 @@ namespace Echo.Tutorial
 
         void PracticeParry(PlayerController player, PlayerState state, Vector3 position, float deltaTime, ref int chevrons, ref int attacker)
         {
+            int id = player.GetInstanceID();
+            // In 2P, once this player has passed Parry, their attacker rests while their partner finishes.
+            if (_progress.HasPassed(Lesson.Parry, id) && !_progress.IsDone(Lesson.Parry))
+            {
+                state.Parry = null;
+                return;
+            }
+
             if (!InPractice(Lesson.Parry, position))
             {
                 state.Parry = null;
@@ -501,13 +726,31 @@ namespace Echo.Tutorial
                     break;
                 case DrillResult.Passed:
                     state.ParryRehearsed = true;
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, "Deflected!", Ivory);
+                    _progress.ReportActivity(Lesson.Parry);
                     if (attacker < _attackers.Length && _attackers[attacker] != null)
                     {
                         StarFlash.Spawn(_glintMaterial, _attackers[attacker].BladeTip, 1.2f, 0.3f, StarHue.Gold);
                     }
 
-                    _progress.ReportSuccess(Lesson.Parry);
+                    int streak = state.Parry.Streak;
+                    int required = state.Parry.RequiredStreak;
+                    if (state.Parry.IsStreakComplete)
+                    {
+                        bool completed = _progress.ReportSuccess(Lesson.Parry, id);
+                        string label = completed || _progress.IsDone(Lesson.Parry)
+                            ? $"Deflected! ({required}/{required})"
+                            : $"P{player.PlayerIndex + 1} Passed! ({required}/{required})";
+                        FloatingText.Spawn(position + Vector3.up * 2.4f, label, Ivory);
+                        if (completed)
+                        {
+                            Burst(SeamPosition(Lesson.Parry), 32);
+                        }
+                    }
+                    else
+                    {
+                        FloatingText.Spawn(position + Vector3.up * 2.4f, $"Parried! ({streak}/{required})", Ivory);
+                    }
+
                     break;
                 case DrillResult.TooEarly:
                 case DrillResult.TooLate:
@@ -515,7 +758,7 @@ namespace Echo.Tutorial
                     FloatingText.Spawn(position + Vector3.up * 2.4f, result == DrillResult.TooEarly ? "Too early"
                         : result == DrillResult.TooLate ? "Too late" : "Missed", Miss);
                     _lastMiss[Lesson.Parry] = player;
-                    if (_progress.ReportMiss(Lesson.Parry, player.GetInstanceID()))
+                    if (_progress.ReportMiss(Lesson.Parry, id))
                     {
                         state.Parry.SlowNext();
                     }
@@ -587,31 +830,6 @@ namespace Echo.Tutorial
         {
             SetActive(_parryChevrons[index], false);
             _glints[index].Hide();
-        }
-
-        void UseReplaySeals(PlayerState state, Vector3 position, float deltaTime)
-        {
-            foreach (Lesson lesson in new[] { Lesson.Combo, Lesson.Dodge, Lesson.Parry })
-            {
-                Vector3 seal = _config.Settings(lesson).ReplaySeal;
-                var flat = new Vector2(position.x - seal.x, position.z - seal.z);
-                if (flat.magnitude > _config.ReplaySealRadius || !_progress.IsPractising(lesson))
-                {
-                    continue;
-                }
-
-                state.SealTime += deltaTime;
-                if (!state.SealUsed && state.SealTime >= _config.ReplaySealTime && _progress.Demo == null)
-                {
-                    state.SealUsed = true;
-                    _progress.RequestReplay(lesson);
-                }
-
-                return;
-            }
-
-            state.SealTime = 0f;
-            state.SealUsed = false;
         }
 
         void WatchRubble(PlayerController player, PlayerState state, Vector3 position, float deltaTime)
@@ -722,31 +940,27 @@ namespace Echo.Tutorial
             _text.Clear();
             if (_jumpHint)
             {
-                Line(Gamepad(Lesson.Pursuit) ? "A to jump, or go round" : "Space to jump, or go round");
+                Line(Gamepad(Lesson.Pursuit) ? "A — Jump over the rubble" : "Space — Jump over the rubble");
             }
 
             if (_progress.HintVisible(Lesson.Combo) && !_progress.IsDone(Lesson.Combo))
             {
-                Line((Gamepad(Lesson.Combo) ? "X" : "J or left click") + " — three light strikes, each as the last one ends" + OrWalkOn(Lesson.Combo));
+                Line((Gamepad(Lesson.Combo) ? "X" : "J or left click") + " — three light strikes, each as the last one ends" + CoopTag(Lesson.Combo));
+            }
+            else if (IsBeingPractised(Lesson.Combo) && _progress.ActivePlayerCount > 1 && _progress.PassedCount(Lesson.Combo) > 0 && !_progress.IsDone(Lesson.Combo))
+            {
+                Line((Gamepad(Lesson.Combo) ? "X" : "J") + " — light 3-hit chain" + CoopTag(Lesson.Combo));
             }
 
-            // Dodge and parry name their key from the first try; after two misses they say more.
-            if (_progress.HintVisible(Lesson.Dodge) && !_progress.IsDone(Lesson.Dodge))
+            // Dodge and parry name their key and 3-in-a-row streak requirement from the first try.
+            if (!_progress.IsDone(Lesson.Dodge) && (_progress.HintVisible(Lesson.Dodge) || IsBeingPractised(Lesson.Dodge)))
             {
-                Line("Step or roll (" + KeyFor(Lesson.Dodge, "Shift", "left trigger") + ") out of the line" + OrWalkOn(Lesson.Dodge));
-            }
-            else if (IsBeingPractised(Lesson.Dodge))
-            {
-                Line(KeyFor(Lesson.Dodge, "Shift", "Left trigger") + " — roll out of the line");
+                Line(KeyFor(Lesson.Dodge, "Shift", "Left trigger") + $" — dodge-roll {_config.DodgeRequiredStreak} lunges in a row" + CoopTag(Lesson.Dodge));
             }
 
-            if (_progress.HintVisible(Lesson.Parry) && !_progress.IsDone(Lesson.Parry))
+            if (!_progress.IsDone(Lesson.Parry) && (_progress.HintVisible(Lesson.Parry) || IsBeingPractised(Lesson.Parry)))
             {
-                Line("Parry (" + KeyFor(Lesson.Parry, "L", "B") + ") on the flash, just before the blade lands" + OrWalkOn(Lesson.Parry));
-            }
-            else if (IsBeingPractised(Lesson.Parry))
-            {
-                Line(KeyFor(Lesson.Parry, "L", "B") + " — parry on the flash");
+                Line(KeyFor(Lesson.Parry, "L", "B") + $" — parry {_config.ParryRequiredStreak} strikes in a row on the flash" + CoopTag(Lesson.Parry));
             }
 
             string words = _text.ToString();
@@ -798,8 +1012,17 @@ namespace Echo.Tutorial
             return anyGamepad || !anyKeyboard && Gamepad(lesson) ? gamepad : keyboard;
         }
 
-        /// <summary>Only once the way really is open.</summary>
-        string OrWalkOn(Lesson lesson) => _progress.IsSeamOpen(lesson) ? " — or walk on" : "";
+        /// <summary>Shows co-op completion count when 2 players are active.</summary>
+        string CoopTag(Lesson lesson)
+        {
+            int active = _progress.ActivePlayerCount;
+            if (active <= 1)
+            {
+                return "";
+            }
+
+            return $" ({_progress.PassedCount(lesson)}/{active} players)";
+        }
 
         void Line(string line)
         {

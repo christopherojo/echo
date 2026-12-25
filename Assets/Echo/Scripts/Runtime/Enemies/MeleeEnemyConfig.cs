@@ -235,7 +235,7 @@ namespace Echo.Enemies
             "so 0.5 makes it one in three.")]
         [Range(0f, 1f)] public float OtherEndChance = 0f;
 
-        [Tooltip("The share of its turning speed that is left while it winds up.")]
+        [Tooltip("The share of its turning speed that is left while it winds up; no enemy keeps more than MeleeEnemyBrain.WindupTurnMultiplier.")]
         [Range(0f, 1f)] public float WindupTurn = 1f;
 
         [Tooltip("Whoever its hook has pulled in gets its cut next, after a wind-up this long and without an echo (s). 0: they don't.")]

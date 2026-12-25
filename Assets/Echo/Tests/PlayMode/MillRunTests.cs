@@ -457,7 +457,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(Object.FindAnyObjectByType<MillHare>(), Is.Null, "The Hare stays behind.");
             yield return Walk(Vector2.up, () => Position.z > 298f, 25f, "One walk to Saltcoast Overlook");
             Assert.That(_player.IsDead, Is.False);
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(0));
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(-1), "No fire on the way: nothing threatened them on the Silent Road.");
         }
     }
 }

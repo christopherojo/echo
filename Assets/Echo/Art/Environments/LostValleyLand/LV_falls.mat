@@ -29,6 +29,7 @@ Material:
     - _Cover: 1
     - _Mirror: 0
     - _Painted: 0
+    - _Ripple: 1
     - _ShadowTint: 0.8
     - _Speed: 5
     - _Tangled: 1
@@ -36,5 +37,6 @@ Material:
     - _Bright: {r: 0.78, g: 0.86, b: 1, a: 1}
     - _Deep: {r: 0.56, g: 0.68, b: 0.92, a: 1}
     - _Foam: {r: 0.95, g: 0.93, b: 1, a: 1}
+    - _MirrorTone: {r: 1, g: 1, b: 1, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

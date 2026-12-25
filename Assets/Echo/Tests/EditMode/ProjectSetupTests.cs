@@ -25,6 +25,8 @@ namespace Echo.Tests.EditMode
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(TrainingSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Training));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(TideLockSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.TideLock));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(GreenwoodSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Greenwood));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(LostValleySceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.LostValley));
+            Assert.That(System.IO.Path.GetFileNameWithoutExtension(OldCapitalSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.OldCapital));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(MenuSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.MainMenu));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(AwakeningSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Awakening));
             Assert.That(System.IO.Path.GetFileNameWithoutExtension(ArenaSceneBuilder.ScenePath), Is.EqualTo(Echo.Menus.SceneNames.Arena));

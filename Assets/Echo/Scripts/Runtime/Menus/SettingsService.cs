@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using Echo.Audio;
 using UnityEngine;
 
 namespace Echo.Menus
@@ -28,6 +29,7 @@ namespace Echo.Menus
         public static void Apply(GameSettings settings)
         {
             AudioListener.volume = settings.MasterVolume / 100f;
+            SoundPlayer.SetMixVolumes(settings.SfxVolume / 100f, settings.MusicVolume / 100f);
             QualitySettings.vSyncCount = settings.VSync ? 1 : 0;
             Application.targetFrameRate = settings.FrameCap == 0 ? -1 : settings.FrameCap;
             if (!Application.isEditor && !Application.isBatchMode)

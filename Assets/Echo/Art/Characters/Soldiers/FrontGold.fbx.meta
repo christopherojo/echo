@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: SD_glow
+    second: {fileID: 2100000, guid: 67b9eee60f2aa7546b1279923839e250, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: SD_painted
     second: {fileID: 2100000, guid: 67b9eee60f2aa7546b1279923839e250, type: 2}
   materials:

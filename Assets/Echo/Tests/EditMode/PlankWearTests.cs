@@ -91,5 +91,36 @@ namespace Echo.Tests.EditMode
             Assert.That(_board.Wear, Is.Zero);
             Assert.That(For(0.5f, 1), Is.Zero);
         }
+
+        [Test]
+        public void OneShotTriggered_DropsAfterHalfSecond_EvenIfPlayerLeaves()
+        {
+            var cfg = ScriptableObject.CreateInstance<HighmarchConfig>();
+            cfg.OneShotTrigger = true;
+            cfg.OneShotDropTime = 0.5f;
+            var board = new PlankWear(cfg);
+
+            Assert.That(board.Tick(0, 1f), Is.False, "Untouched board stays whole.");
+            Assert.That(board.Tick(1, 0.05f), Is.False, "Brief step triggers countdown.");
+            Assert.That(board.IsTriggered, Is.True);
+            Assert.That(board.IsCreaking, Is.True);
+
+            bool broke = false;
+            for (int i = 0; i < 40; i++)
+            {
+                broke |= board.Tick(0, 0.01f);
+            }
+
+            Assert.That(broke, Is.False, "Has not reached 0.5 s yet.");
+            for (int i = 0; i < 10; i++)
+            {
+                broke |= board.Tick(0, 0.01f);
+            }
+
+            Assert.That(broke && board.IsBroken, Is.True, "Drops at 0.5 s even after stepping off.");
+            board.Restore();
+            Assert.That(board.IsTriggered || board.IsBroken, Is.False);
+            Object.DestroyImmediate(cfg);
+        }
     }
 }

@@ -89,3 +89,23 @@ MonoBehaviour:
   ReturnHarbour: {fileID: 8300000, guid: 5f74b4408b1069a46adba32bc0fd729a, type: 3}
   Gull1: {fileID: 8300000, guid: e304213f89a1b7a4ba4fb0ba6a2d7a9f, type: 3}
   Gull2: {fileID: 8300000, guid: 7be89ae0f028d604d99310705514fc2d, type: 3}
+  FlaskDrink: {fileID: 8300000, guid: 5624a144460af284183a5a04747fce01, type: 3}
+  FlaskRefill: {fileID: 8300000, guid: 381d536ff6b01b94480f01c6a0e09127, type: 3}
+  HealthMote: {fileID: 8300000, guid: 8d9215dc1093f3846945d4cde6ba27fa, type: 3}
+  MenuFocus: {fileID: 8300000, guid: cf9d5cfcdd3fec64f85ed783e8f1b071, type: 3}
+  MenuConfirm: {fileID: 8300000, guid: 3b55cfa7287f3ec44a637f4015fd605a, type: 3}
+  MenuBack: {fileID: 8300000, guid: fd53a63ae34350c499b35ba3c96c690b, type: 3}
+  AmbienceMeadowWind: {fileID: 8300000, guid: a241cf4a901d56143844247f0c06e9b6, type: 3}
+  AmbienceCoastSurf: {fileID: 8300000, guid: aa0888e25e6e7b9429ca5ee1d1639fb8, type: 3}
+  AmbienceAlpineWind: {fileID: 8300000, guid: 27d7d31bd31467347b53cfd6cef4e9ca, type: 3}
+  AmbienceForgeEmbers: {fileID: 8300000, guid: 70304038beb21fe4e9d9066d4279fd7f, type: 3}
+  AmbienceMarshNight: {fileID: 8300000, guid: be1fdccbc1201ed4482221ef1225e82c, type: 3}
+  SfxHeartbeat: {fileID: 8300000, guid: ec2342ebcb81b23419009965d90b6090, type: 3}
+  MusicTitle: {fileID: 8300000, guid: d6faccd74d4f9be4cb7d4f7e9e1676ef, type: 3}
+  MusicAwakening: {fileID: 8300000, guid: a874d0c6b02a1884e9efbb4ea2f89dcd, type: 3}
+  MusicSnow: {fileID: 8300000, guid: c0a0dc9b6d4b21e41ba484f5482bc5fa, type: 3}
+  MusicFire: {fileID: 8300000, guid: d03236a7439200348873c9538b57c725, type: 3}
+  MusicGrass: {fileID: 8300000, guid: 642858de267b83f46bd0765b9fefd27b, type: 3}
+  MusicCoast: {fileID: 8300000, guid: 86942be589b2e54439bcbb13b100a847, type: 3}
+  MusicDusk: {fileID: 8300000, guid: e5204e18c12fa734890e541bb9cbe993, type: 3}
+  MusicBoss: {fileID: 8300000, guid: b5c6710f6734e534cb1908a4f2d12148, type: 3}

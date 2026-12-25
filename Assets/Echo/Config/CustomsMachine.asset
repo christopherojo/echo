@@ -30,3 +30,38 @@ MonoBehaviour:
   ParryOpenTime: 1.8
   OpenFrom: 0.4333
   OpenTo: 1.1
+  MoveSpeed: 4.2
+  MaxRoamRadius: 9
+  RoamHalfExtents: {x: 6.4, y: 5}
+  PursuitStopDistance: 2.4
+  TurnSpeedMultiplier: 1.85
+  ChargeMinRange: 4
+  ChargeMaxRange: 10.5
+  ChargeAim: 18
+  ChargeCooldown: 4.2
+  ChargeInitialDelay: 1.5
+  ChargeWindupTime: 0.65
+  ChargeDuration: 0.75
+  ChargeSpeed: 11.5
+  ChargeRecoverTime: 1.35
+  ChargeHalfWidth: 1.15
+  ChargeReach: 1.55
+  ChargeDamage: 24
+  ChargeKnockback: 16
+  SlamEveryNthCloseAttack: 2
+  SlamWindupTime: 0.78
+  SlamTime: 1.55
+  SlamRadius: 3.4
+  SlamJumpClearance: 0.85
+  SlamDamage: 22
+  SlamKnockback: 14
+  SpinTriggerRange: 4.2
+  SpinFlankAngle: 115
+  SpinFlankTriggerTime: 0.85
+  SpinCooldown: 5.5
+  SpinWindupTime: 0.65
+  SpinDuration: 0.55
+  SpinRadius: 3.5
+  SpinDamage: 20
+  SpinKnockback: 18
+  ToppleDuration: 2.8

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -27,20 +28,34 @@ namespace Echo.Combat
         /// <param name="stoppedAttack">True if that stopped any target's attack.</param>
         public bool Apply(Collider[] buffer, HashSet<IHittable> alreadyHit, out bool hitFoe, out bool stoppedAttack)
         {
+            return Apply(buffer, alreadyHit, out hitFoe, out stoppedAttack, null);
+        }
+
+        /// <summary>Hits every target inside that is not in <paramref name="alreadyHit"/> yet and reports each landed foe hit.</summary>
+        public bool Apply(Collider[] buffer, HashSet<IHittable> alreadyHit, out bool hitFoe, out bool stoppedAttack,
+            Action<IHittable, Vector3> onHitTarget)
+        {
             int count = Physics.OverlapBoxNonAlloc(Center, Size * 0.5f, buffer, Rotation, Physics.AllLayers, QueryTriggerInteraction.Collide);
             bool landed = false;
             hitFoe = stoppedAttack = false;
             for (int i = 0; i < count; i++)
             {
-                var target = buffer[i].GetComponentInParent<IHittable>();
+                Collider col = buffer[i];
+                var target = col.GetComponentInParent<IHittable>();
                 if (target == null || !target.IsHitBy(Hit) || !alreadyHit.Add(target))
                 {
                     continue;
                 }
 
+                Vector3 hitCenter = col.bounds.center;
+                bool isFoe = target.IsFoe;
                 stoppedAttack |= target.ReceiveHit(Hit);
-                hitFoe |= target.IsFoe;
+                hitFoe |= isFoe;
                 landed = true;
+                if (isFoe && onHitTarget != null)
+                {
+                    onHitTarget(target, hitCenter);
+                }
             }
 
             if (hitFoe)

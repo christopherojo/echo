@@ -355,7 +355,9 @@ namespace Echo.Bosses
             Struck?.Invoke(hit);
             bool heavy = hit.Damage >= 18f;
             float knockback = _config.Knockback * (heavy ? 1.3f : 0.8f) * (hit.By.IsBody ? 1f : 0.7f);
-            player.ReceiveHit(new IncomingHit(hit.Damage, new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, hit.Parryable, hit.Parryable ? () => _brain.Parried(hit) : (Action)null, throws: heavy && hit.By.IsBody));
+            // Its dash slash rolls right through them and cuts from behind, sooner than anybody can turn round: a parry holds whichever way they face.
+            Vector3? from = hit.Stroke != null && hit.Stroke.Move == GuardMove.DashSlash ? player.transform.position : (Vector3?)null;
+            player.ReceiveHit(new IncomingHit(hit.Damage, new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, hit.Parryable, hit.Parryable ? () => _brain.Parried(hit) : (Action)null, throws: heavy && hit.By.IsBody, from: from));
         }
 
         /// <summary>Nobody stands inside it while it is on its feet.</summary>

@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using Echo.Awakening;
+using Echo.Bosses;
 using Echo.Combat;
 using Echo.Echoes;
 using Echo.Player;
 using Echo.Session;
+using Echo.UI;
 using Echo.World;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -22,6 +24,7 @@ namespace Echo.Tutorial
         MoveSign _sign;
         StageExit _exit;
         string _sceneName;
+        bool _bossFight;
 
         public AbilityGuideState State => _state;
 
@@ -41,11 +44,28 @@ namespace Echo.Tutorial
             return guide;
         }
 
+        void OnEnable()
+        {
+            BossGround.FightStarted += FightStarted;
+            BossGround.FightEnded += FightEnded;
+        }
+
+        void OnDisable()
+        {
+            BossGround.FightStarted -= FightStarted;
+            BossGround.FightEnded -= FightEnded;
+        }
+
+        void FightStarted() => _bossFight = true;
+        void FightEnded() => _bossFight = false;
+
         void LateUpdate()
         {
             // One sign at a time: what the way out asks for goes first.
             bool asked = _exit != null && _exit.Sign != null;
-            if (_joinManager == null || _sign == null || asked || GamePause.IsPaused || StageTravel.IsTravelling)
+            BossVictoryOverlay victory = BossVictoryOverlay.Current;
+            if (_joinManager == null || _sign == null || asked
+                || AbilityGuideState.ShouldSuppress(GamePause.IsPaused, StageTravel.IsTravelling, _bossFight, victory != null && victory.IsPlaying))
             {
                 _sign?.Hide();
                 return;

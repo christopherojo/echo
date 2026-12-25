@@ -17,7 +17,7 @@ namespace Echo.Greenwood
     public sealed class LogPond : MonoBehaviour
     {
         const int PerLane = 4;
-        const float Gap = 12f;
+        const float Gap = 18f;
 
         /// <summary>The boards lie this high over the water (m).</summary>
         const float Freeboard = 0.62f;
@@ -55,11 +55,14 @@ namespace Echo.Greenwood
 
         readonly Dictionary<PlayerController, Vector3> _firm = new Dictionary<PlayerController, Vector3>();
         readonly Dictionary<PlayerController, int> _falls = new Dictionary<PlayerController, int>();
+        readonly List<PlayerController> _aboardRiders = new List<PlayerController>();
+        readonly List<PlayerController> _settleQueue = new List<PlayerController>();
         Quaternion[] _boomsShut;
         float[] _dip;
         float[] _leverOver;
         DustCloud _spray;
         float _shut;
+        float _bridgeBlend;
 
         public LogDrift Drift { get; private set; }
         public IReadOnlyList<Transform> Rafts => _rafts;
@@ -116,6 +119,8 @@ namespace Echo.Greenwood
             }
 
             Load(dt, players);
+            float targetBlend = Drift.IsStill ? 1f : Drift.IsHeld ? Mathf.Clamp01(1f - Drift.Left / 4f) : 0f;
+            _bridgeBlend = Drift.IsStill ? 1f : Mathf.MoveTowards(_bridgeBlend, targetBlend, dt * 1.8f);
             Settle(ride: true);
             Take(players);
         }
@@ -136,29 +141,110 @@ namespace Echo.Greenwood
             return Mathf.Abs(off.y) < 0.4f && Mathf.Abs(off.x) < HalfWide && Mathf.Abs(off.z) < HalfLong;
         }
 
-        /// <summary>Puts every raft where the drift has brought it, and whoever stands on it with it.</summary>
+        /// <summary>Interpolates along a modular river loop along the shortest signed path (avoids wrap-around teleporting).</summary>
+        public static float WrapLerpAlong(float from, float to, float t, float loopLength)
+        {
+            if (loopLength <= 0.0001f)
+            {
+                return Mathf.Lerp(from, to, t);
+            }
+
+            float delta = ((to - from + loopLength * 0.5f) % loopLength + loopLength) % loopLength - loopLength * 0.5f;
+            return ((from + delta * t) % loopLength + loopLength) % loopLength;
+        }
+
+        /// <summary>Puts every raft where the drift has brought it (staggered widely while open; aligned flat when boom is held), and carries riders.</summary>
         void Settle(bool ride)
         {
             for (int i = 0; i < _rafts.Length; i++)
             {
                 int lane = i / PerLane;
-                (Vector3 place, Quaternion turn) = At(Drift.Along(lane, i % PerLane), Lanes > 1 ? 2f * lane / (Lanes - 1) - 1f : 0f);
+                float along = Drift.Along(lane, i % PerLane);
+                // When held still by the boom levers, odd lanes align cleanly with even lanes into a walkable bridge line.
+                float alignedAlong = Drift.Along(0, i % PerLane);
+                float blend = lane % 2 == 1 ? _bridgeBlend : 0f;
+                float effectiveAlong = WrapLerpAlong(along, alignedAlong, blend, Drift.Length);
+                float across = Lanes > 1 ? 2f * lane / (Lanes - 1) - 1f : 0f;
+                (Vector3 place, Quaternion turn) = At(effectiveAlong, across);
                 place.y += Freeboard - _dip[i] + 0.03f * Mathf.Sin(Time.time * 1.3f + i * 1.9f);
                 Transform raft = _rafts[i];
                 Vector3 step = place - raft.position;
+                float oldDeckY = raft.position.y;
+                float newDeckY = place.y;
+
+                // Collect all riders aboard this raft against its pre-move pose (2P-safe).
+                _aboardRiders.Clear();
+                _settleQueue.Clear();
                 if (ride && step.sqrMagnitude < 1f)
                 {
                     foreach (PlayerController player in _joinManager.Players)
                     {
-                        // Whoever jumps has left it.
-                        if (!player.IsDead && player.IsGrounded && player.Velocity.y <= 0f && Aboard(raft, player.transform.position))
+                        if (player != null && !player.IsDead && Aboard(raft, player.transform.position))
                         {
-                            player.Ride(step + Vector3.down * Press);
+                            _aboardRiders.Add(player);
                         }
                     }
                 }
 
-                raft.SetPositionAndRotation(place, turn);
+                if (_aboardRiders.Count == 0)
+                {
+                    raft.SetPositionAndRotation(place, turn);
+                    continue;
+                }
+
+                if (step.y > 0f)
+                {
+                    // Pass 1 (rising): carry all riders before moving the raft upward.
+                    for (int r = 0; r < _aboardRiders.Count; r++)
+                    {
+                        PlayerController player = _aboardRiders[r];
+                        Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                            player, step, oldDeckY, newDeckY, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                        if (carry.sqrMagnitude > 1e-10f)
+                        {
+                            player.Ride(carry);
+                        }
+
+                        if (shouldSettle)
+                        {
+                            _settleQueue.Add(player);
+                        }
+                    }
+
+                    // Pass 2: move raft + sync transforms once for all riders.
+                    raft.SetPositionAndRotation(place, turn);
+                    Physics.SyncTransforms();
+                }
+                else
+                {
+                    // Pass 1 (level/descending): move raft + sync transforms first.
+                    raft.SetPositionAndRotation(place, turn);
+                    Physics.SyncTransforms();
+
+                    // Pass 2: carry all riders cleanly.
+                    for (int r = 0; r < _aboardRiders.Count; r++)
+                    {
+                        PlayerController player = _aboardRiders[r];
+                        Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                            player, step, oldDeckY, newDeckY, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                        if (carry.sqrMagnitude > 1e-10f)
+                        {
+                            player.Ride(carry);
+                        }
+
+                        if (shouldSettle)
+                        {
+                            _settleQueue.Add(player);
+                        }
+                    }
+                }
+
+                // Pass 3: settle all queued riders onto the updated raft deck.
+                float settleDepth = Mathf.Max(Press, MovingPlatformPhysics.SettleDepthFor(step.y));
+                for (int r = 0; r < _settleQueue.Count; r++)
+                {
+                    _settleQueue[r].SettleOnPlatform(settleDepth);
+                }
             }
 
             Physics.SyncTransforms();
@@ -202,13 +288,47 @@ namespace Echo.Greenwood
                     _falls[player] = Falls(player) + 1;
                     CameraShake.Add(0.3f);
                     _spray.Ring(new Vector3(at.x, at.y + _config.WadeDepth, at.z), 0.8f, 24, 0.7f);
-                    player.CarryTo(_firm.TryGetValue(player, out Vector3 firm) ? firm : transform.position, _config.WaterDamage * (players.Count > 1 ? 1f : _config.AloneDamage));
+                    // Allow riding a passing floating log/raft safely when falling right beside it instead of instant shore reset.
+                    Transform rescueRaft = FindNearbyRaft(at, 3.2f);
+                    if (rescueRaft != null)
+                    {
+                        player.CarryTo(rescueRaft.position + Vector3.up * 0.12f, 0f);
+                    }
+                    else
+                    {
+                        player.CarryTo(_firm.TryGetValue(player, out Vector3 firm) ? firm : transform.position, _config.WaterDamage * (players.Count > 1 ? 1f : _config.AloneDamage));
+                    }
                 }
                 else if (player.IsGrounded && !Afloat(at) && IsFirm(at))
                 {
                     _firm[player] = at;
                 }
             }
+        }
+
+        Transform FindNearbyRaft(Vector3 at, float maxDist)
+        {
+            Transform best = null;
+            float bestSq = maxDist * maxDist;
+            for (int i = 0; i < _rafts.Length; i++)
+            {
+                Transform raft = _rafts[i];
+                if (raft == null || raft.position.z < _boomZ + 2f || raft.position.z > _river[0].x - 2f)
+                {
+                    continue;
+                }
+
+                Vector3 diff = raft.position - at;
+                diff.y = 0f;
+                float dSq = diff.sqrMagnitude;
+                if (dSq <= bestSq)
+                {
+                    bestSq = dSq;
+                    best = raft;
+                }
+            }
+
+            return best;
         }
 
         bool Afloat(Vector3 at)

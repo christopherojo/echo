@@ -184,10 +184,120 @@ namespace Echo.Tests.EditMode
             Assert.That(state.Tick(100f), Is.False, "Disabled gulls never fire.");
         }
 
+        // ---- MusicState -----------------------------------------------------------------------------------------
+
+        [Test]
+        public void MusicState_MapsAllCampaignBiomesToExpectedTracks()
+        {
+            Assert.That(MusicState.TrackForScene(SceneNames.Awakening), Is.EqualTo(MusicTrack.Awakening));
+            Assert.That(MusicState.TrackForScene(SceneNames.Highmarch), Is.EqualTo(MusicTrack.Snow));
+            Assert.That(MusicState.TrackForScene(SceneNames.BuriedPass), Is.EqualTo(MusicTrack.Snow));
+            Assert.That(MusicState.TrackForScene(SceneNames.Ashforge), Is.EqualTo(MusicTrack.Fire));
+            Assert.That(MusicState.TrackForScene(SceneNames.Greenwood), Is.EqualTo(MusicTrack.Grass));
+            Assert.That(MusicState.TrackForScene(SceneNames.WarFront), Is.EqualTo(MusicTrack.Coast));
+            Assert.That(MusicState.TrackForScene(SceneNames.SaltPans), Is.EqualTo(MusicTrack.Coast));
+            Assert.That(MusicState.TrackForScene(SceneNames.Fenlight), Is.EqualTo(MusicTrack.Dusk));
+            Assert.That(MusicState.TrackForScene("UnknownScene"), Is.EqualTo(MusicTrack.None));
+        }
+
+        [Test]
+        public void MusicState_CrossfadesIntoBossThemeAndBackOverOnePointEightSeconds()
+        {
+            var state = new MusicState(crossfadeDuration: 1.8f, baseVolume: 0.5f, musicVolume: 0.8f);
+            state.SetBiomeTrack(MusicTrack.Snow, immediate: true);
+
+            Assert.That(state.BiomeTrack, Is.EqualTo(MusicTrack.Snow));
+            Assert.That(state.IsBossFight, Is.False);
+            Assert.That(state.ToTrack, Is.EqualTo(MusicTrack.Snow));
+            Assert.That(state.ToWeight, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(state.ToVolume, Is.EqualTo(0.40f).Within(1e-4f));
+
+            // Boss fight begins -> crossfade Snow -> Boss over 1.8 s.
+            state.SetBossFight(true);
+            Assert.That(state.IsBossFight, Is.True);
+            Assert.That(state.FromTrack, Is.EqualTo(MusicTrack.Snow));
+            Assert.That(state.ToTrack, Is.EqualTo(MusicTrack.Boss));
+            Assert.That(state.FromWeight, Is.EqualTo(1f).Within(1e-4f));
+            Assert.That(state.ToWeight, Is.EqualTo(0f).Within(1e-4f));
+
+            state.Tick(0.9f);
+            Assert.That(state.FromWeight, Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(state.ToWeight, Is.EqualTo(0.5f).Within(1e-4f));
+            Assert.That(state.FromVolume, Is.EqualTo(0.20f).Within(1e-4f));
+            Assert.That(state.ToVolume, Is.EqualTo(0.20f).Within(1e-4f));
+
+            state.Tick(0.9f);
+            Assert.That(state.FromTrack, Is.EqualTo(MusicTrack.None));
+            Assert.That(state.ToTrack, Is.EqualTo(MusicTrack.Boss));
+            Assert.That(state.ToVolume, Is.EqualTo(0.40f).Within(1e-4f));
+
+            // Boss falls -> crossfade Boss -> Snow over 1.8 s.
+            state.SetBossFight(false);
+            Assert.That(state.IsBossFight, Is.False);
+            Assert.That(state.FromTrack, Is.EqualTo(MusicTrack.Boss));
+            Assert.That(state.ToTrack, Is.EqualTo(MusicTrack.Snow));
+
+            state.Tick(1.8f);
+            Assert.That(state.FromTrack, Is.EqualTo(MusicTrack.None));
+            Assert.That(state.ToTrack, Is.EqualTo(MusicTrack.Snow));
+            Assert.That(state.ToWeight, Is.EqualTo(1f).Within(1e-4f));
+        }
+
+        [Test]
+        public void MusicState_DucksOnParryAndScalesByMusicVolume()
+        {
+            var state = new MusicState(crossfadeDuration: 1.8f, baseVolume: 0.5f, musicVolume: 1.0f);
+            state.SetBiomeTrack(MusicTrack.Fire, immediate: true);
+
+            state.Duck(duckFraction: 0.4f, holdSeconds: 0.5f);
+            state.Tick(0.25f);
+            Assert.That(state.DuckGain, Is.LessThan(0.75f));
+            Assert.That(state.ToVolume, Is.LessThan(0.38f));
+
+            for (int i = 0; i < 20; i++)
+            {
+                state.Tick(0.1f);
+            }
+
+            Assert.That(state.DuckGain, Is.EqualTo(1f).Within(1e-3f));
+
+            state.MusicVolume = 0f;
+            Assert.That(state.ToVolume, Is.EqualTo(0f).Within(1e-5f));
+            state.MusicVolume = 0.7f;
+            Assert.That(state.ToVolume, Is.EqualTo(0.35f).Within(1e-4f));
+        }
+
+        [Test]
+        public void GameSettings_SfxAndMusicVolume_SerializeAndSanitize()
+        {
+            var defaults = new GameSettings();
+            Assert.That(defaults.SfxVolume, Is.EqualTo(100));
+            Assert.That(defaults.MusicVolume, Is.EqualTo(70));
+
+            defaults.StepSfxVolume(-1);
+            defaults.StepMusicVolume(1);
+            Assert.That(defaults.SfxVolume, Is.EqualTo(90));
+            Assert.That(defaults.MusicVolume, Is.EqualTo(80));
+
+            GameSettings roundTripped = GameSettings.FromJson(defaults.ToJson());
+            Assert.That(roundTripped.SfxVolume, Is.EqualTo(90));
+            Assert.That(roundTripped.MusicVolume, Is.EqualTo(80));
+
+            // Legacy JSON without SfxVolume/MusicVolume keeps clean defaults; out-of-range values clamp.
+            GameSettings legacy = GameSettings.FromJson("{\"MasterVolume\":60}");
+            Assert.That(legacy.MasterVolume, Is.EqualTo(60));
+            Assert.That(legacy.SfxVolume, Is.EqualTo(100));
+            Assert.That(legacy.MusicVolume, Is.EqualTo(70));
+
+            GameSettings clamped = GameSettings.FromJson("{\"SfxVolume\":-25,\"MusicVolume\":145}");
+            Assert.That(clamped.SfxVolume, Is.EqualTo(0));
+            Assert.That(clamped.MusicVolume, Is.EqualTo(100));
+        }
+
         // ---- AudioLibrary Asset Verification --------------------------------------------------------------------
 
         [Test]
-        public void AudioLibraryAsset_LoadsAll77Clips_WithExpectedImporterSettings()
+        public void AudioLibraryAsset_LoadsAll91Clips_WithExpectedImporterSettings()
         {
             AudioLibrary byPath = AssetDatabase.LoadAssetAtPath<AudioLibrary>(AudioLibraryBuilder.LibraryAssetPath);
             AudioLibrary byResource = Resources.Load<AudioLibrary>(AudioLibrary.ResourcePath);
@@ -196,7 +306,15 @@ namespace Echo.Tests.EditMode
             Assert.That(byResource, Is.SameAs(byPath), "Resources.Load must resolve the same AudioLibrary asset.");
 
             var seenClips = new HashSet<AudioClip>();
-            var stereoBeds = new HashSet<string> { "Harbour", "HighWind", "UnderSalt", "ReturnHarbour" };
+            var stereoBeds = new HashSet<string>
+            {
+                "Harbour", "HighWind", "UnderSalt", "ReturnHarbour",
+                "AmbienceMeadowWind", "AmbienceCoastSurf", "AmbienceAlpineWind", "AmbienceForgeEmbers", "AmbienceMarshNight",
+            };
+            var musicTracks = new HashSet<string>
+            {
+                "MusicTitle", "MusicAwakening", "MusicSnow", "MusicFire", "MusicGrass", "MusicCoast", "MusicDusk", "MusicBoss"
+            };
             int count = 0;
 
             foreach ((string name, AudioClip clip) in byPath.AllEntries())
@@ -210,12 +328,16 @@ namespace Echo.Tests.EditMode
                 var importer = AssetImporter.GetAtPath(clipPath) as AudioImporter;
                 Assert.That(importer, Is.Not.Null, $"Missing AudioImporter for {name} ({clipPath}).");
 
-                if (stereoBeds.Contains(name))
+                if (stereoBeds.Contains(name) || musicTracks.Contains(name))
                 {
-                    Assert.That(importer.forceToMono, Is.False, $"{name} ambient bed must stay stereo.");
+                    Assert.That(importer.forceToMono, Is.False, $"{name} must stay stereo.");
                     Assert.That(importer.defaultSampleSettings.loadType, Is.EqualTo(AudioClipLoadType.Streaming), $"{name} should stream.");
                     Assert.That(importer.defaultSampleSettings.compressionFormat, Is.EqualTo(AudioCompressionFormat.Vorbis), $"{name} should use Vorbis.");
                     Assert.That(clip.channels, Is.EqualTo(2), $"{name} should have 2 stereo channels.");
+                    if (musicTracks.Contains(name))
+                    {
+                        Assert.That(clip.length, Is.GreaterThanOrEqualTo(16f), $"{name} music loop must be at least 16 s long.");
+                    }
                 }
                 else
                 {
@@ -225,7 +347,23 @@ namespace Echo.Tests.EditMode
                 }
             }
 
-            Assert.That(count, Is.EqualTo(AudioLibrary.ExpectedClipCount), "All 77 WAV clips must be accounted for.");
+            Assert.That(count, Is.EqualTo(AudioLibrary.ExpectedClipCount), "All 91 WAV clips must be accounted for.");
+            Assert.That(byPath.MusicClip(MusicTrack.Menu), Is.SameAs(byPath.MusicTitle));
+            Assert.That(byPath.MusicTitle.length, Is.EqualTo(36f).Within(0.05f), "Dedicated title theme should be 36.0 s.");
+            Assert.That(byPath.MusicClip(MusicTrack.Awakening), Is.SameAs(byPath.MusicAwakening));
+            Assert.That(byPath.MusicClip(MusicTrack.Snow), Is.SameAs(byPath.MusicSnow));
+            Assert.That(byPath.MusicClip(MusicTrack.Fire), Is.SameAs(byPath.MusicFire));
+            Assert.That(byPath.MusicClip(MusicTrack.Grass), Is.SameAs(byPath.MusicGrass));
+            Assert.That(byPath.MusicClip(MusicTrack.Coast), Is.SameAs(byPath.MusicCoast));
+            Assert.That(byPath.MusicClip(MusicTrack.Dusk), Is.SameAs(byPath.MusicDusk));
+            Assert.That(byPath.MusicClip(MusicTrack.Boss), Is.SameAs(byPath.MusicBoss));
+            Assert.That(byPath.MusicClip(MusicTrack.None), Is.Null);
+            Assert.That(byPath.MenuFocus, Is.Not.Null);
+            Assert.That(byPath.MenuConfirm, Is.Not.Null);
+            Assert.That(byPath.MenuBack, Is.Not.Null);
+            Assert.That(byPath.FlaskDrink, Is.Not.Null);
+            Assert.That(byPath.FlaskRefill, Is.Not.Null);
+            Assert.That(byPath.HealthMote, Is.Not.Null);
         }
     }
 }

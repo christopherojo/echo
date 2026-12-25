@@ -319,15 +319,97 @@ for (cx, cz), bearing, long in (((4.3, 32.4), 205, 4.6), ((4.3, 32.4), 232, 5.4)
         path.append((q[0], height(*q) + (.0 if road_in(*q) > -.4 else .1) - (.25 if k == 8 else 0), q[1]))
     tendril(works, path, .3, .05, BARK_RED["wood"], n=8, moss=.45, flat=.55)
 
-# A cedar lies across the trail where the road begins: nobody goes back that way.
-path = []
-for k in range(8):
-    x, z = -21.6 + 11.4 * k / 7, -24.9 + .25 * sin(k * 1.3) + .1 * k
-    path.append((x, height(x, z) + .22, z))
-tendril(works, path, .62, .5, BARK_RED["wood"], n=36, moss=.5)
-for k in range(9):
-    x, z = random.uniform(-20.5, -11), -24.4 + random.uniform(.25, .5)
-    fern(V((x, height(x, z) - .03, z)), random.uniform(.35, .55), 8)
+# A weathered fallen cedar trunk lies across the trail where the road begins: nobody goes back that way.
+def spawn_fallen_cedar():
+    """Warm weathered cedar trunk with subtle mossy crown accents and organically buried, tapered root ends."""
+    # Bridge smoothly across the slight hollow of the trail instead of bending sharply like a hose!
+    x0, x1 = -23.0, -9.2
+    z0, z1 = -25.1, -24.45
+    y_left_bank = height(-20.4, -24.9)
+    y_mid_trail = height(-16.1, -24.7)
+    y_right_bank = height(-11.6, -24.5)
+    ctrl = []
+    segs = 14
+    for k in range(segs + 1):
+        u = k / segs
+        x = x0 + (x1 - x0) * u
+        # Gentle natural wood curve along Z (very subtle organic sweep, no sharp kinks).
+        z = z0 + (z1 - z0) * u + .18 * sin(u * pi)
+        # Smooth rigid-trunk arc bridging the banks, dipping gently at the center and plunging underground at both ends.
+        bank_line = y_left_bank * (1. - u) + y_right_bank * u
+        trunk_y = bank_line * (1. - .35 * sin(u * pi)) + (y_mid_trail + .36) * (.35 * sin(u * pi))
+        # Ensure it always sits grounded on or slightly in the trail earth while keeping a natural straight-ish timber spine.
+        trunk_y = max(trunk_y, height(x, z) + .16)
+        bury = smooth(.22, 0., u) + smooth(.78, 1., u)
+        y = trunk_y * (1. - bury) + (height(x, z) - .72) * bury
+        ctrl.append((x, y, z))
+    line = land.curve([(*q, 0) for q in ctrl], .30)[:, :3]
+    pts_c = [V(q) for q in line]
+    last, n, ribs = len(pts_c) - 1, 30, 16
+    points, faces, colors = [], [], []
+    bark_tones = [BARK_RED["bark"], BARK_RED["wood"], BARK_RED["oak"], BARK_RED["wood"].lerp(lin("9d6847"), .5)]
+    for i, at in enumerate(pts_c):
+        t = i / last
+        d = (pts_c[min(last, i + 1)] - pts_c[max(0, i - 1)]).normalized()
+        side = d.cross(V((0, 1, 0))).normalized()
+        up = side.cross(d)
+        up = up if up.y > 0 else -up
+        # Smooth organic taper: buried root tips thin down to 0.14m while the central trunk spans 0.45..0.54m.
+        end_taper = smooth(0., .22, t) * smooth(1., .78, t)
+        r = (.14 + .39 * end_taper) * (1.08 - .14 * t)
+        r *= 1. + .06 * noise.noise(at * .5 + V((3, 1, 7)))
+        for k in range(n):
+            a = 2 * pi * k / n
+            groove = strips(ribs * k / n, i * .22, .55, seed=2.4)[1]
+            q = r * (1. + .045 * noise.noise(V((cos(a) * 1.4, i * .16, sin(a) * 1.4))) - .055 * groove)
+            points.append(at + side * (cos(a) * q) + up * (sin(a) * q * .88))
+    for i in range(last):
+        for k in range(n):
+            a, b = i * n + k, i * n + (k + 1) % n
+            def shade(v):
+                ring_i, ang_k = v // n, v % n
+                c = sin(2 * pi * ang_k / n)
+                strip_id, groove = strips(ribs * ang_k / n, ring_i * .22, .55, seed=2.4)
+                grain = bark_tones[int(strip_id) % len(bark_tones)]
+                # Warm weathered cedar bark with crisp longitudinal fissures, rich cinnamon-red lit side, dark umber crevices.
+                wood = grain * ((.76 + .28 * max(0., c)) * (1. - .38 * groove) * (.84 + .16 * smooth(-.6, .6, c)))
+                # Subtle mossy crown patches concentrated softly along the upper crest (keeping warm cedar bark dominant).
+                crest = smooth(.48, .95, c)
+                moss_var = smooth(-.15, .55, noise.noise(points[v] * 1.25 + V((4, 2, 1))))
+                moss_amt = crest * moss_var * .64 * (1. - .32 * groove)
+                moss_col = scenekit.MOSS.lerp(scenekit.MOSS_LIT, smooth(.5, 1., c) * .6)
+                return wood.lerp(moss_col, max(0., min(.62, moss_amt)))
+            faces.append([a, a + n, b + n, b])
+            colors.append([shade(v) for v in (a, a + n, b + n, b)])
+    # Cap both buried tips cleanly so the mesh is watertight.
+    faces.append([k for k in range(n)][::-1])
+    colors.append(BARK_RED["bark"] * .7)
+    faces.append([last * n + k for k in range(n)])
+    colors.append(BARK_RED["bark"] * .7)
+    turn = (points[n] - points[0]).cross(points[1] - points[0]).dot(points[0] - pts_c[0])
+    works.add(points, [f[::-1] for f in faces] if turn < 0 else faces, colors)
+    # Small tapering secondary root fingers diving into the roadside earth at both ends.
+    for rx, rz, dx, dz in ((-20.6, -24.8, -1.5, .75), (-20.2, -25.1, -1.2, -.85), (-11.6, -24.4, 1.4, .65), (-12.0, -24.7, 1.2, -.75)):
+        rp = [
+            (rx, height(rx, rz) + .08, rz),
+            (rx + dx * .5, height(rx + dx * .5, rz + dz * .5) - .04, rz + dz * .5),
+            (rx + dx, height(rx + dx, rz + dz) - .38, rz + dz),
+        ]
+        tendril(works, rp, .20, .05, BARK_RED["wood"], n=8, moss=.35, flat=.65)
+    # Tuck moss-capped stones, ferns, and grass tufts organically around both buried ends and beneath the bridged span.
+    for bx, bz, br in ((-21.4, -24.7, .58), (-20.4, -25.4, .42), (-10.6, -24.2, .54), (-11.4, -25.1, .44)):
+        by = height(bx, bz)
+        lump(rocks, (bx, by + br * .18, bz), br, random.choice(STONES), squash=.65, n=10, bevel=.04, ao=.38, moss=.68)
+        cushion((bx, by + br * .52, bz), br * .58)
+    for fx, fz, fs in ((-21.8, -24.3, .62), (-20.9, -24.2, .56), (-19.8, -24.5, .50), (-11.2, -23.9, .58), (-10.1, -24.4, .62), (-12.4, -24.2, .48)):
+        fern(V((fx, height(fx, fz) - .03, fz)), fs, 8)
+    for k in range(12):
+        x, z = random.uniform(-21.2, -10.4), -24.5 + random.uniform(-.35, .65)
+        fern(V((x, height(x, z) - .03, z)), random.uniform(.35, .56), 8)
+    for k in range(18):
+        x, z = random.uniform(-21.5, -10.2), -24.6 + random.uniform(-.45, .55)
+        tuft(plants, V((x, height(x, z) - .02, z)), random.uniform(.16, .30), random.randint(5, 8), tints=(FERN[3], FERN[2]))
+spawn_fallen_cedar()
 
 # ---- the felled cedar over the gorge --------------------------------------------------------------------------------------
 def felled():

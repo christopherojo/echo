@@ -20,7 +20,7 @@ namespace Echo.Bosses
         [Tooltip("What its horns do to one of them.")]
         [Min(0f)] [SerializeField] float _trample = 60f;
         [SerializeField] Material _shards;
-        [SerializeField] string _slideHint = "It calls the avalanche back up. Get behind a wall.";
+        [SerializeField] string _slideHint = "It calls the avalanche downhill! Hide on the south side of a fallen boulder.";
 
         BossHerd _herd;
         int _calls;
@@ -31,6 +31,8 @@ namespace Echo.Bosses
         /// <summary>How many of its own it has run over, for tests.</summary>
         public int Trampled => _herd.Trampled;
 
+        protected override string BossTitle => "CLOCKHORN RAM";
+        protected override Transform BossFocus => _ram != null ? _ram.transform : null;
         protected override Vector3 Middle => new Vector3(_ram.Court.Middle.x, _ram.Floor, _ram.Court.Middle.y);
 
         /// <summary>Follows the Ram partway up the north slope during its avalanche so it stays in frame (issue 9).</summary>
@@ -39,6 +41,7 @@ namespace Echo.Bosses
             : Middle;
 
         protected override bool IsBeaten => _ram.IsFolded;
+        protected override bool WaitForCrownPickup => _ram.HasPendingCrownDrop;
         protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _ram.Court.Middle).magnitude < _ram.Court.Radius - 0.1f;
         protected override void StartFight() => _ram.Begin();
 

@@ -2,6 +2,16 @@ using UnityEngine;
 
 namespace Echo.Enemies
 {
+    /// <summary>How an enemy leaves the battlefield when defeated.</summary>
+    public enum EnemyDeathStyle
+    {
+        /// <summary>Hollows, growths, bugs, constructs and machines swell briefly and burst into shards.</summary>
+        Explode = 0,
+
+        /// <summary>Living or royal guards take a flash/hitstop and drop solemnly to one knee before fading away.</summary>
+        Kneel = 1,
+    }
+
     /// <summary>Tuning shared by every enemy archetype.</summary>
     public abstract class EnemyConfig : ScriptableObject
     {
@@ -14,6 +24,10 @@ namespace Echo.Enemies
 
         [Tooltip("How fast it turns toward its target (degrees per second).")]
         [Min(0f)] public float TurnSpeed = 360f;
+
+        [Header("Death")]
+        [Tooltip("Explode: Mill-Hare-style shard burst. Kneel: solemn drop to one knee before fading away.")]
+        public EnemyDeathStyle DeathStyle = EnemyDeathStyle.Explode;
 
         [Header("Awareness")]
         [Tooltip("Notices a living player within this distance (m).")]

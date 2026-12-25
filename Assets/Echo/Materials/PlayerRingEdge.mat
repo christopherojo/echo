@@ -27,11 +27,23 @@ Material:
     m_Floats:
     - _Alpha: 0.6
     - _DstBlend: 10
+    - _EchoFade: 1
     - _Shade: 0.12
     - _SrcBlend: 5
     - _Strength: 2
     - _ZWrite: 0
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _OpenA: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenB: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenCracks: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenLight: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenShare: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenTurnA: {r: 0, g: 0, b: 0, a: 0}
+    - _OpenTurnB: {r: 0, g: 0, b: 0, a: 0}
+    - _RingA: {r: 0, g: 0, b: 0, a: 0}
+    - _RingB: {r: 0, g: 0, b: 0, a: 0}
+    - _RingLight: {r: 0, g: 0, b: 0, a: 0}
+    - _RingShare: {r: 0, g: 0, b: 0, a: 0}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

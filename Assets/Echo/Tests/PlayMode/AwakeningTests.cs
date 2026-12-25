@@ -306,6 +306,44 @@ namespace Echo.Tests.PlayMode
             Assert.That(InView(camera.WorldToViewportPoint(_player.transform.position + Vector3.up)), Is.True, "Followed up the road.");
         }
 
+        [UnityTest]
+        public IEnumerator Camera_MovesInTheSameDirectionAsThePlayer_NotOpposite()
+        {
+            yield return LoadAwakening();
+            yield return new WaitForSeconds(0.5f);
+            Camera camera = Camera.main;
+
+            // Walk RIGHT (+X) from spawn: camera must move RIGHT (+X), never opposite!
+            Vector3 playerBefore = _player.transform.position;
+            Vector3 camBefore = camera.transform.position;
+            Press(_keyboard.dKey);
+            yield return new WaitForSeconds(0.45f);
+            Release(_keyboard.dKey);
+            yield return new WaitForSeconds(0.25f);
+            Assert.That(_player.transform.position.x - playerBefore.x, Is.GreaterThan(1.0f), "Player walked right.");
+            Assert.That(camera.transform.position.x - camBefore.x, Is.GreaterThan(0.2f), "PT-13: Camera must follow right (+X), not opposite.");
+
+            // Walk LEFT (-X): camera must move LEFT (-X)!
+            playerBefore = _player.transform.position;
+            camBefore = camera.transform.position;
+            Press(_keyboard.aKey);
+            yield return new WaitForSeconds(0.45f);
+            Release(_keyboard.aKey);
+            yield return new WaitForSeconds(0.25f);
+            Assert.That(_player.transform.position.x - playerBefore.x, Is.LessThan(-1.0f), "Player walked left.");
+            Assert.That(camera.transform.position.x - camBefore.x, Is.LessThan(-0.2f), "PT-13: Camera must follow left (-X), not opposite.");
+
+            // Walk FORWARD (+Z): camera must move FORWARD (+Z)!
+            playerBefore = _player.transform.position;
+            camBefore = camera.transform.position;
+            Press(_keyboard.wKey);
+            yield return new WaitForSeconds(0.55f);
+            Release(_keyboard.wKey);
+            yield return new WaitForSeconds(0.25f);
+            Assert.That(_player.transform.position.z - playerBefore.z, Is.GreaterThan(1.5f), "Player walked north.");
+            Assert.That(camera.transform.position.z - camBefore.z, Is.GreaterThan(0.2f), "PT-13: Camera must follow north (+Z), not opposite.");
+        }
+
         static bool InView(Vector3 viewport) => viewport.z > 0f && viewport.x > 0.02f && viewport.x < 0.98f && viewport.y > 0.02f && viewport.y < 0.98f;
     }
 }

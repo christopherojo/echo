@@ -11,6 +11,7 @@ Shader "Echo/Memory"
         _RimStrength ("Rim Strength", Range(0, 4)) = 1.4
         _Alpha ("Alpha", Range(0, 1)) = 0.62
         _Fade ("Fade", Range(0, 1)) = 1
+        _EchoFade ("Camera Occlusion Alpha", Range(0, 1)) = 1
     }
 
     SubShader
@@ -27,7 +28,24 @@ Shader "Echo/Memory"
             half _RimStrength;
             half _Alpha;
             half _Fade;
+            half _EchoFade;
         CBUFFER_END
+
+        void ClipEchoFade(float2 screenPos, half fade)
+        {
+            UNITY_BRANCH
+            if (fade < 0.995h)
+            {
+                static const half bayer[16] = {
+                    0.0625h, 0.5625h, 0.1875h, 0.6875h,
+                    0.8125h, 0.3125h, 0.9375h, 0.4375h,
+                    0.2500h, 0.7500h, 0.1250h, 0.6250h,
+                    1.0000h, 0.5000h, 0.8750h, 0.3750h
+                };
+                uint2 p = uint2(screenPos) & 3u;
+                clip(fade - bayer[(p.y << 2) | p.x]);
+            }
+        }
         ENDHLSL
 
         Pass
@@ -46,9 +64,10 @@ Shader "Echo/Memory"
                 return TransformObjectToHClip(positionOS.xyz);
             }
 
-            half4 Frag() : SV_Target
+            half4 Frag(float4 positionCS : SV_POSITION) : SV_Target
             {
                 clip(_Fade - 0.02);
+                ClipEchoFade(positionCS.xy, _EchoFade);
                 return 0;
             }
             ENDHLSL
@@ -97,6 +116,7 @@ Shader "Echo/Memory"
 
             half4 Frag(Varyings input) : SV_Target
             {
+                ClipEchoFade(input.positionCS.xy, _EchoFade);
                 half facing = saturate(dot(normalize(input.normalWS), normalize(input.viewWS)));
                 half rim = pow(1 - facing, 2.5);
                 // Lit a little from above, so the shape still reads from the high camera.

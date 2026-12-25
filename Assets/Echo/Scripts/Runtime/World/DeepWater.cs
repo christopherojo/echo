@@ -72,7 +72,7 @@ namespace Echo.World
         }
 
         /// <summary>There is ground on all sides of it, and none of it moves.</summary>
-        internal static bool IsFirm(Vector3 at, float reach)
+        public static bool IsFirm(Vector3 at, float reach)
         {
             for (int i = 0; i < 4; i++)
             {

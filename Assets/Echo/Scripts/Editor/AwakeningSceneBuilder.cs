@@ -79,6 +79,25 @@ namespace Echo.Editor
         };
         const string PlazaActorsSource = "Art/Blender/Awakening/Expansion/Actors";
         const string PlazaActorsFolder = Folder + "/Actors";
+        const string P0FixSource = "Art/Blender/Antigravity/p0_fixes/FBX";
+        const string P0FixFolder = "Assets/Echo/Art/Environments/AwakeningLand";
+
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "FB_Daisies", "FV_Roses", "AX_NetworkFlower", "MC_Plants",
+            "AW_Petals", "AW_ApronPlants", "AW_SculptedPlants", "AW_SculptedWater",
+            "AW_EarlyDressing_Flags", "AW_EarlyDressing_Backdrop", "AW_EarlyDressing_Plants", "AW_EarlyDressing_Water",
+            "FB_ValleyHouse", "AX_Undercroft", "AX_Aqueduct", "AX_Splinters",
+            "AW_SculptedGround",
+        };
+
+        static readonly string[] InstancedFolders =
+        {
+            "Assets/Echo/Art/Environments/Awakening/",
+            "Assets/Echo/Art/Environments/AwakeningLand/",
+            "Assets/Echo/Art/Environments/FracturedBridge/",
+            "Assets/Echo/Art/Environments/MillCourt/",
+        };
 
         [MenuItem("Echo/Build Awakening")]
         public static void Build()
@@ -90,6 +109,8 @@ namespace Echo.Editor
             ImportPlazaMemories();
             BuildGuideAssets();
             TutorialStretchBuilder.ImportAssets();
+            SculptedEarlyLandBuilder.ImportAwakening();
+            ImportApronTrim();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -104,6 +125,9 @@ namespace Echo.Editor
             GameObject scenery = PlaceLayout(SceneryPath, SceneryRootName);
             OrientLayouts(layout, scenery);
             CutAqueductOverTheRoad(layout, scenery);
+            GameObject sculpted = SculptedEarlyLandBuilder.PlaceAwakening();
+            PlaceApronTrim(sculpted.transform);
+            FixRuinedRoofMaterials(layout);
             CreateCollision(assets);
 
             var guideObject = new GameObject("Awakening Guide");
@@ -118,16 +142,48 @@ namespace Echo.Editor
             Set(director, "_hint", CreateHint(hud.transform));
             TutorialStretchBuilder.Build(assets, joinManager, director, hud, MemoryMaterial(),
                 AssetDatabase.LoadAssetAtPath<Material>(GuideMaterialPath), new[] { layout, scenery });
+            SculptedEarlyLandBuilder.HideLegacyAwakeningGround(
+                layout,
+                scenery,
+                GameObject.Find(TutorialStretchBuilder.DuelStreetRootName),
+                GameObject.Find(TutorialStretchBuilder.BridgeRootName),
+                GameObject.Find(VillageOrchardBuilder.VillageRootName),
+                GameObject.Find("Mill Pit"));
             GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Awakening, joinManager);
             PlacePlazaMemories(layout.transform);
             BuildTangleAtmosphere(joinManager, hud);
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.Apply();
+            Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
+            if (cam != null)
+            {
+                cam.farClipPlane = 1200f;
+            }
+
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Awakening scene written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            Transform[] rootTransforms = System.Array.ConvertAll(roots, go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int batched = 0;
+            foreach (Transform root in rootTransforms)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] Awakening optimized: shadowsOff={shadowsOff}, dedupedMatSlots={deduped}, instancedMats={instanced}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static void ImportPlazaMemories()
@@ -145,6 +201,106 @@ namespace Echo.Editor
                 if (File.Exists(source) && TutorialStretchBuilder.CopyIfChanged(source, destination))
                 {
                     TutorialStretchBuilder.ImportClips(destination, loop: true);
+                }
+            }
+        }
+
+        static void ImportApronTrim()
+        {
+            var mats = new Dictionary<string, Material>
+            {
+                ["AW_painted"] = AssetDatabase.LoadAssetAtPath<Material>($"{P0FixFolder}/AW_painted.mat"),
+                ["AW_leafy"] = AssetDatabase.LoadAssetAtPath<Material>($"{P0FixFolder}/AW_leafy.mat"),
+            };
+            foreach (string module in new[] { "AW_ApronProps", "AW_ApronPlants" })
+            {
+                string src = $"{P0FixSource}/{module}.fbx";
+                string dst = $"{P0FixFolder}/{module}.fbx";
+                if (File.Exists(src) || File.Exists(dst))
+                {
+                    MillToSaltcoastBuilder.ImportModel(src, dst, mats);
+                }
+            }
+        }
+
+        static void PlaceApronTrim(Transform sculptedRoot)
+        {
+            foreach (string module in new[] { "AW_ApronProps", "AW_ApronPlants" })
+            {
+                GameObject placed = MillToSaltcoastBuilder.Place(module, sculptedRoot, Vector3.zero, 0f, P0FixFolder);
+                if (placed == null)
+                {
+                    continue;
+                }
+
+                bool isPlants = module.Contains("Plants");
+                foreach (Renderer r in placed.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode = isPlants ? ShadowCastingMode.Off : ShadowCastingMode.On;
+                    r.gameObject.isStatic = true;
+                }
+            }
+        }
+
+        /// <summary>
+        /// AW_HouseRuin mixes dark AW_root slots across its roof shingles, which render nearly pitch-black against
+        /// AW_tile and read as broken cutout patches. Remap AW_root ONLY on AW_HouseRuin to weathered plum-slate shingles.
+        /// </summary>
+        static void FixRuinedRoofMaterials(GameObject layout)
+        {
+            const string darkTilePath = MaterialsFolder + "/AW_tile_dark.mat";
+            var darkTile = AssetDatabase.LoadAssetAtPath<Material>(darkTilePath);
+            bool created = darkTile == null;
+            if (created)
+            {
+                ArenaSceneBuilder.EnsureFolder(MaterialsFolder);
+                darkTile = new Material(Shader.Find("Echo/Toon")) { name = "AW_tile_dark" };
+            }
+
+            darkTile.shader = Shader.Find("Echo/Toon");
+            darkTile.SetColor("_Albedo", new Color(0.36f, 0.25f, 0.34f, 1f));
+            darkTile.SetFloat("_ShadowTint", 0.64f);
+            darkTile.SetColor("_ShadowHue", new Color(0.78f, 0.72f, 0.94f, 1f));
+            darkTile.SetFloat("_Threshold", 0.22f);
+            darkTile.SetFloat("_UseShade", 0f);
+            darkTile.SetFloat("_OutlineWidth", 0.004f);
+            darkTile.SetColor("_OutlineColor", new Color(0.11f, 0.08f, 0.16f, 1f));
+            darkTile.SetFloat("_Haze", 1f);
+            darkTile.SetFloat("_Gloom", 1f);
+            darkTile.SetFloat("_RimStrength", 0.1f);
+            darkTile.SetColor("_RimColor", new Color(0.88f, 0.8f, 1f, 1f));
+            darkTile.SetShaderPassEnabled("SRPDefaultUnlit", true);
+            darkTile.renderQueue = (int)RenderQueue.Geometry;
+            if (created)
+            {
+                AssetDatabase.CreateAsset(darkTile, darkTilePath);
+            }
+            else
+            {
+                EditorUtility.SetDirty(darkTile);
+            }
+
+            foreach (Renderer renderer in layout.GetComponentsInChildren<Renderer>(true))
+            {
+                if (!renderer.name.StartsWith("AW_HouseRuin"))
+                {
+                    continue;
+                }
+
+                Material[] mats = renderer.sharedMaterials;
+                bool changed = false;
+                for (int i = 0; i < mats.Length; i++)
+                {
+                    if (mats[i] != null && mats[i].name == "AW_root")
+                    {
+                        mats[i] = darkTile;
+                        changed = true;
+                    }
+                }
+
+                if (changed)
+                {
+                    renderer.sharedMaterials = mats;
                 }
             }
         }
@@ -213,12 +369,12 @@ namespace Echo.Editor
         {
             var root = new GameObject("Tangle Atmosphere").transform;
 
-            // Violet chasm mist below Awakening Plaza, Fractured Bridge, and Mill Pit.
+            // PT-14: Stronger atmospheric violet chasm mist curling up around Awakening's cliffs, bridge & mill flanks.
             var mist = root.gameObject.AddComponent<GorgeMist>();
             var mistSo = new SerializedObject(mist);
-            mistSo.FindProperty("_color").colorValue = new Color(0.55f, 0.44f, 0.72f, 1f);
-            mistSo.FindProperty("_top").floatValue = -1.2f;
-            mistSo.FindProperty("_depth").floatValue = 3.6f;
+            mistSo.FindProperty("_color").colorValue = new Color(0.46f, 0.34f, 0.66f, 1f);
+            mistSo.FindProperty("_top").floatValue = -2.0f;
+            mistSo.FindProperty("_depth").floatValue = 4.8f;
             mistSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Local violet network pools & warm village hearth pools driven into Echo/Toon.
@@ -229,6 +385,15 @@ namespace Echo.Editor
             AddLamp(root, "Village Hearth", new Vector3(22.5f, 1.5f, 137f), new Color(1.6f, 0.95f, 0.42f), 9f);
             AddLamp(root, "Village Stall Lamp", new Vector3(10.5f, 1.8f, 129f), new Color(1.45f, 0.9f, 0.45f), 8f);
             AddLamp(root, "Mill Ring Glow", new Vector3(13f, 1.4f, 208f), new Color(0.85f, 0.58f, 1.4f), 11f);
+            Color warmLantern = new Color(1.48f, 0.92f, 0.44f);
+            AddLamp(root, "Pursuit Lantern W", new Vector3(-3.45f, 1.65f, 21f), warmLantern, 7.5f);
+            AddLamp(root, "Pursuit Lantern E", new Vector3(3.45f, 1.65f, 31f), warmLantern, 7.5f);
+            AddLamp(root, "Combo Court Lantern W", new Vector3(-7.45f, 1.75f, 36f), warmLantern, 8.5f);
+            AddLamp(root, "Combo Court Lantern E", new Vector3(7.45f, 1.75f, 43f), warmLantern, 8.5f);
+            AddLamp(root, "Dodge Court Lantern", new Vector3(-7.45f, 1.75f, 54f), warmLantern, 8.5f);
+            AddLamp(root, "Parry Court Lantern", new Vector3(7.45f, 1.75f, 72f), warmLantern, 8.5f);
+            AddLamp(root, "Bridge Departure Lantern", new Vector3(5.4f, 1.85f, 101f), warmLantern, 9f);
+            AddLamp(root, "Bridge Village Lantern", new Vector3(10.8f, 1.85f, 118.5f), warmLantern, 9f);
 
             // Camera-following pale violet memory motes & soft pear petals.
             Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
@@ -242,34 +407,50 @@ namespace Echo.Editor
                 main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.85f, 0.72f, 1f, 0.65f), new Color(1f, 0.88f, 0.96f, 0.55f));
             }
 
-            // Short atmospheric D25 + D63 story captions (non-blocking, own dedicated Caption).
-            var notes = root.gameObject.AddComponent<StageNotes>();
-            var notesSo = new SerializedObject(notes);
-            notesSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            notesSo.FindProperty("_message").objectReferenceValue = WarFrontSceneBuilder.CreateCaption(hud.transform, "Story Notes", 1f, -215f);
-            notesSo.FindProperty("_readTime").floatValue = 6.5f;
-            (Vector3 Place, float Reach, string Words)[] beats =
-            {
-                (new Vector3(0f, 0f, 2f), 6.5f, "The network remembers this morning. It kept all of you."),
-                (new Vector3(0f, 0f, 20f), 4.8f, "Your own stance. Your own blade."),
-                (new Vector3(0f, 0f, 99f), 5.5f, "The king gave this valley up to keep the rest in the present."),
-                (new Vector3(13f, 0f, 128f), 6.5f, "They have been waiting for noon for years."),
-                (new Vector3(21.5f, 0f, 137f), 3.6f, "One place still set. Someone you both lost here."),
-                (new Vector3(13f, 0f, 193f), 5.2f, "A shard of the shattered crown lies inside. Only an echo can touch it."),
-            };
+            // Walk-through visual EchoVignettes (pure visual storytelling — zero prose text).
+            Material memoryMat = MemoryMaterial();
+            AddVignette(root, "Plaza Crown Vignette", new Vector3(0f, 0.1f, 0f), EchoVignette.VignetteKind.ShatteredCrown,
+                joinManager, memoryMat, 7.5f, new Color(0.76f, 0.54f, 1f), new Color(1f, 0.86f, 0.54f), 9f);
+            AddVignette(root, "Fractured Bridge Vignette", new Vector3(0f, 0.2f, 99f), EchoVignette.VignetteKind.SplitCrest,
+                joinManager, memoryMat, 7f, new Color(0.74f, 0.52f, 1f), new Color(0.92f, 0.78f, 1f), 8.5f);
+            AddVignette(root, "Village Hearth Vignette", new Vector3(21.5f, 0.1f, 137f), EchoVignette.VignetteKind.EmptyTable,
+                joinManager, memoryMat, 6f, new Color(0.76f, 0.56f, 1f), new Color(1f, 0.78f, 0.36f), 8f);
+            AddVignette(root, "Mill Entrance Vignette", new Vector3(13f, 0.2f, 193f), EchoVignette.VignetteKind.CrownShard,
+                joinManager, memoryMat, 6.5f, new Color(0.78f, 0.58f, 1f), new Color(1f, 0.86f, 0.44f), 9.5f);
+        }
 
-            SerializedProperty places = notesSo.FindProperty("_places");
-            SerializedProperty reaches = notesSo.FindProperty("_reaches");
-            SerializedProperty words = notesSo.FindProperty("_words");
-            places.arraySize = reaches.arraySize = words.arraySize = beats.Length;
-            for (int i = 0; i < beats.Length; i++)
-            {
-                places.GetArrayElementAtIndex(i).vector3Value = beats[i].Place;
-                reaches.GetArrayElementAtIndex(i).floatValue = beats[i].Reach;
-                words.GetArrayElementAtIndex(i).stringValue = beats[i].Words;
-            }
+        internal static EchoVignette AddVignette(Transform parent, string name, Vector3 at, EchoVignette.VignetteKind kind,
+            PlayerJoinManager joinManager, Material memoryMaterial, float triggerRadius, Color primary, Color secondary, float lightReach)
+        {
+            var go = new GameObject(name);
+            go.transform.SetParent(parent, false);
+            go.transform.position = at;
 
-            notesSo.ApplyModifiedPropertiesWithoutUndo();
+            var lightObj = new GameObject("Vignette Light");
+            lightObj.transform.SetParent(go.transform, false);
+            lightObj.transform.localPosition = Vector3.up * 1.4f;
+            var lamp = lightObj.AddComponent<SmallLight>();
+            var lampSo = new SerializedObject(lamp);
+            lampSo.FindProperty("_color").colorValue = new Color(
+                Mathf.Lerp(primary.r, secondary.r, 0.35f) * 1.15f,
+                Mathf.Lerp(primary.g, secondary.g, 0.35f) * 1.15f,
+                Mathf.Lerp(primary.b, secondary.b, 0.35f) * 1.25f);
+            lampSo.FindProperty("_reach").floatValue = lightReach;
+            lampSo.ApplyModifiedPropertiesWithoutUndo();
+
+            var vignette = go.AddComponent<EchoVignette>();
+            var so = new SerializedObject(vignette);
+            so.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            so.FindProperty("_kind").enumValueIndex = (int)kind;
+            so.FindProperty("_triggerRadius").floatValue = triggerRadius;
+            so.FindProperty("_fadeSpeed").floatValue = 2.4f;
+            so.FindProperty("_primaryColor").colorValue = primary;
+            so.FindProperty("_secondaryColor").colorValue = secondary;
+            so.FindProperty("_lightReach").floatValue = lightReach;
+            so.FindProperty("_light").objectReferenceValue = lamp;
+            so.FindProperty("_memoryMaterial").objectReferenceValue = memoryMaterial;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            return vignette;
         }
 
         static void AddLamp(Transform parent, string name, Vector3 at, Color color, float reach)

@@ -19,9 +19,9 @@ MonoBehaviour:
   - Lungers: 1
     Spitters: 1
     Boss: 0
-  FirstWaveDelay: 0.8
-  IntermissionTime: 2
-  ResultTime: 4
+  FirstWaveDelay: 0.5
+  IntermissionTime: 1.35
+  ResultTime: 2.5
   StartPadRadius: 5
   ClearedBanner: The orchard is quiet
   RestartAfterClear: 0

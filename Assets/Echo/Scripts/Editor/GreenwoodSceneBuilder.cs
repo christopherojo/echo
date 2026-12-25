@@ -32,6 +32,8 @@ namespace Echo.Editor
         const string WoodcutterConfigPath = "Assets/Echo/Config/Woodcutter.asset";
         const string LookoutConfigPath = "Assets/Echo/Config/GreenwoodLookout.asset";
         const string LookPath = "Assets/Echo/Config/GreenwoodLook.asset";
+        static readonly string[] BackdropShadowExclusions = { "Far Cedars", "GD_Plants", "GU_Plants" };
+        static readonly string[] InstancedFolders = { "Assets/Echo/Art/Environments/Greenwood/" };
 
         [MenuItem("Echo/Build Greenwood")]
         public static void Build()
@@ -70,14 +72,41 @@ namespace Echo.Editor
             placed.Scenery.Add(tree.transform);
             TutorialStretchBuilder.FadeOccluders(joinManager, placed.Scenery);
             Vector3 on = upper["onward"];
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Blockout.Area(on.x - 3f, on.x + 3f, on.z - 0.6f, on.z + 4f), Echo.Menus.SceneNames.Highmarch, null);
+            // Invisible safety floor extension beyond the open mossy arch trail so players walk off into the continuing forest.
+            GameObject trail = new GameObject("Continuing Forest Trail");
+            trail.transform.SetParent(parts, false);
+            trail.transform.position = new Vector3(on.x, on.y - 0.35f, on.z + 9.0f);
+            var trailCol = trail.AddComponent<BoxCollider>();
+            trailCol.size = new Vector3(6.6f, 0.5f, 20.0f);
+
+            GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Greenwood, joinManager);
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Blockout.Area(on.x - 3f, on.x + 3f, on.z - 0.6f, on.z + 10f), Echo.Menus.SceneNames.Highmarch, null);
             hud.AddComponent<SceneFadeIn>();
             ApplyForestLight();
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Greenwood written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            Transform[] rootTransforms = System.Array.ConvertAll(roots, go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int batched = 0;
+            foreach (Transform root in rootTransforms)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] Greenwood optimized: shadowsOff={shadowsOff}, dedupedMatSlots={deduped}, instancedMats={instanced}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         // ---- The road ---------------------------------------------------------------------------------------------

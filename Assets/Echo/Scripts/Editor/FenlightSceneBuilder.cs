@@ -34,6 +34,13 @@ namespace Echo.Editor
         /// <summary>Ground, cliffs, stone and plants come in tiles, so that what is far off screen isn't drawn.</summary>
         static readonly string[] Tiled = { "FL_Land", "FL_Cliff", "FL_Stone", "FL_Plants" };
         static readonly string[] Whole = { "FL_Light0", "FL_Light1", "FL_Light2", "FL_Light3", "FL_Far", "FL_Sky", "FL_Cloud", "FL_Glow", "FL_Water", "FL_Pool", "FL_Falls", "FL_Afloat", "FL_Deck", "FL_Rail" };
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "FL_Far", "FL_Sky", "FL_Cloud", "FL_Glow",
+            "FL_Water", "FL_Pool", "FL_Falls", "FL_Afloat",
+            "FL_Cliff", "FL_Plants",
+        };
+        static readonly string[] InstancedFolders = { "Assets/Echo/Art/Environments/FenlightLand/" };
 
         // From Art/Blender/Claude/FenlightLand/land.py.
         const float Deck = 1f, Bank = 0.74f;
@@ -101,22 +108,46 @@ namespace Echo.Editor
             Physics.SyncTransforms();
             View("Landing", joinManager, SpawnPosition, 8f, 23f, 0.56f, Stage);
             View("Gate", joinManager, Land(2f, 129f), 22f, 19.5f, 0.2f, Stage);
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-4.2f, 195.6f, 2.2f, 199.8f), "", null, travel: JourneyBuilder.TravelTo(Echo.Menus.SceneNames.Fenlight));
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-4.2f, 199.5f, 2.2f, 205.2f), Echo.Menus.SceneNames.LostValley, null);
 
             AtmosphereBuilder.ApplyFen();
+            RenderSettings.fogStartDistance = 42f;
+            RenderSettings.fogEndDistance = 108f;
             Camera camera = GameObject.FindWithTag("MainCamera").GetComponent<Camera>();
             camera.farClipPlane = 1500f;
-            Set(camera.GetComponent<CameraHaze>(), ("_ground", -3f));
-            MirrorView mirror = SaltPansSceneBuilder.BuildMirror(camera);
+            Set(camera.GetComponent<CameraHaze>(), ("_start", 13f), ("_depth", 66f), ("_ground", -3f));
+            MirrorView mirror = null; // Detached floating planar reflections disabled on Fenlight water (08_fenlight_floating_reflections.jpg).
 
             BuildTown(places, land, joinManager, hud, camera, mirror);
+            BuildDarkTunnel(null, "Greenwood Exit Path", new Vector3(-1.0f, 2.2f, 195.8f), width: 6.4f, height: 5.4f, length: 9.8f,
+                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/FL_far.mat"), $"{Folder}/FL_ExitTunnel.asset");
+            GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Fenlight, joinManager);
             hud.AddComponent<SceneFadeIn>();
             Fireflies(camera.transform);
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] Fenlight written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            Transform[] rootTransforms = Array.ConvertAll(roots, go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int batched = 0;
+            foreach (Transform root in rootTransforms)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] Fenlight optimized: shadowsOff={shadowsOff}, dedupedMatSlots={deduped}, instancedMats={instanced}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static string[] Import()
@@ -182,29 +213,34 @@ namespace Echo.Editor
             return all.Where(name => Whole.Contains(name) || Tiled.Any(tile => name.StartsWith(tile + "_"))).ToArray();
         }
 
-        /// <summary>Dark still water that gives the lanterns back.</summary>
+        /// <summary>Clear, non-reflective marsh water so submerged stone paths remain inviting and free of detached reflections.</summary>
         static Material Water()
         {
             Material water = MillToSaltcoastBuilder.ModelMaterial("FL_water", "Echo/Water", Folder);
-            water.SetColor("_Deep", new Color(0.15f, 0.16f, 0.44f));
-            water.SetColor("_Bright", new Color(0.32f, 0.35f, 0.72f));
-            water.SetColor("_Foam", new Color(0.74f, 0.78f, 1f));
-            water.SetFloat("_Speed", 0.9f);
+            water.SetColor("_Deep", new Color(0.14f, 0.22f, 0.48f));
+            water.SetColor("_Bright", new Color(0.28f, 0.42f, 0.72f));
+            water.SetColor("_Foam", new Color(0.74f, 0.80f, 1f));
+            water.SetFloat("_Speed", 0.75f);
             water.SetFloat("_Calm", 1f);
-            water.SetFloat("_Mirror", 0.6f);
-            water.SetFloat("_ShadowTint", 0.86f);
+            water.SetFloat("_Mirror", 0f);
+            water.SetFloat("_Cover", 0.54f);
+            water.SetFloat("_ShadowTint", 0.88f);
+            water.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             return water;
         }
 
-        /// <summary>The court's: ankle-deep, and clear enough to see the gold in its floor.</summary>
+        /// <summary>The court's: crystal-clear, ankle-deep, non-reflective so gold inlays and the Heron read cleanly.</summary>
         static Material Pool()
         {
             Material pool = MillToSaltcoastBuilder.ModelMaterial("FL_pool", "Echo/Water", Folder);
             pool.CopyPropertiesFromMaterial(Water());
-            pool.SetColor("_Deep", new Color(0.24f, 0.27f, 0.6f));
-            pool.SetFloat("_Speed", 0.5f);
-            pool.SetFloat("_Mirror", 0.8f);
-            pool.SetFloat("_Cover", 0.5f);
+            pool.SetColor("_Deep", new Color(0.19f, 0.24f, 0.52f));
+            pool.SetColor("_Bright", new Color(0.25f, 0.31f, 0.62f));
+            pool.SetColor("_Foam", new Color(0.68f, 0.74f, 0.96f));
+            pool.SetFloat("_Speed", 0.3f);
+            pool.SetFloat("_Calm", 0f);
+            pool.SetFloat("_Mirror", 0f);
+            pool.SetFloat("_Cover", 0.28f);
             pool.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent;
             EditorUtility.SetDirty(pool);
             return pool;
@@ -408,7 +444,7 @@ namespace Echo.Editor
             var lagoon = root.AddComponent<Lagoon>();
             Set(lagoon, ("_joinManager", joinManager), ("_config", config), ("_notes", notes), ("_afloat", new Object[] { land.Find("FL_Water"), land.Find("FL_Afloat") }),
                 ("_floats", floats.ToArray()), ("_beds", beds.ToArray()), ("_wheels", wheels.ToArray()), ("_ambush", new Object[] { ambush }),
-                ("_pool", new Vector4(Court.x, Court.z, 26f, CourtWater)), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_mirror", mirror));
+                ("_pool", new Vector4(Court.x, Court.z, 26f, CourtWater)), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()));
             return lagoon;
         }
 

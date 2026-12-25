@@ -1,8 +1,10 @@
 using System.Collections.Generic;
+using Echo.Combat;
 using Echo.Echoes;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
 namespace Echo.UI
@@ -23,6 +25,13 @@ namespace Echo.UI
 
         /// <summary>How bright a charge that is still filling looks next to a ready one.</summary>
         const float FillingAlpha = 0.45f;
+
+        const float FlaskPipSize = 12f;
+        const float FlaskPipSpacing = 22f;
+        static readonly Color P1FlaskColor = new Color(1f, 0.80f, 0.36f, 0.96f);
+        static readonly Color P2FlaskColor = new Color(0.42f, 0.94f, 0.96f, 0.96f);
+        static readonly Color EmptyFlaskBorder = new Color(1f, 0.95f, 0.84f, 0.36f);
+        static readonly Color EmptyFlaskFill = new Color(0.03f, 0.06f, 0.11f, 0.28f);
 
         [SerializeField] PlayerJoinManager _joinManager;
 
@@ -83,6 +92,7 @@ namespace Echo.UI
                         : $"P{i + 1}  {Mathf.CeilToInt(life.Health.Current)}";
                 }
                 ShowCharges(bar, player);
+                ShowFlasks(bar, player, i);
             }
         }
 
@@ -146,6 +156,127 @@ namespace Echo.UI
             }
         }
 
+        void ShowFlasks(Bar bar, PlayerController player, int playerIndex)
+        {
+            EchoFlaskState flask = player.Flask;
+            if (flask == null)
+            {
+                if (bar.FlaskRow != null)
+                {
+                    bar.FlaskRow.gameObject.SetActive(false);
+                }
+
+                return;
+            }
+
+            if (bar.FlaskRow == null)
+            {
+                CreateFlaskRow(bar);
+            }
+
+            bar.FlaskRow.gameObject.SetActive(true);
+            while (bar.FlaskPips.Count < flask.MaxCharges)
+            {
+                bar.FlaskPips.Add(CreateFlaskPip(bar, bar.FlaskPips.Count));
+            }
+
+            Color fullColor = playerIndex % 2 == 0 ? P1FlaskColor : P2FlaskColor;
+            float pulse = player.IsDrinkingFlask ? (0.82f + 0.18f * Mathf.Sin(Time.unscaledTime * 16f)) : 1f;
+            for (int i = 0; i < bar.FlaskPips.Count; i++)
+            {
+                bool show = i < flask.MaxCharges;
+                FlaskPip pip = bar.FlaskPips[i];
+                pip.Root.gameObject.SetActive(show);
+                if (!show)
+                {
+                    continue;
+                }
+
+                bool filled = i < flask.Charges;
+                pip.Fill.color = filled ? new Color(fullColor.r * pulse, fullColor.g * pulse, fullColor.b * pulse, fullColor.a) : EmptyFlaskFill;
+                pip.Border.color = filled ? new Color(1f, 0.96f, 0.86f, 0.85f) : EmptyFlaskBorder;
+            }
+
+            bool showHint = !player.IsDead && player.Life.Health.Fraction < 0.999f && flask.Charges > 0;
+            bar.FlaskHint.gameObject.SetActive(showHint);
+            if (showHint)
+            {
+                bool gamepadOnly = UsesGamepadOnly(player.InputSource);
+                bar.FlaskHint.text = gamepadOnly ? "Hold [LB]" : "Hold [Q]";
+                float hintAlpha = 0.72f + 0.28f * Mathf.Sin(Time.unscaledTime * 4f);
+                bar.FlaskHint.color = new Color(fullColor.r, fullColor.g, fullColor.b, hintAlpha);
+            }
+        }
+
+        void CreateFlaskRow(Bar bar)
+        {
+            var row = new GameObject("Echo Flask Pips", typeof(RectTransform)).GetComponent<RectTransform>();
+            row.SetParent(bar.Root, false);
+            float side = bar.Left ? 1f : 0f;
+            row.anchorMin = row.anchorMax = new Vector2(side, 0.5f);
+            row.pivot = new Vector2(bar.Left ? 0f : 1f, 0.5f);
+            row.anchoredPosition = new Vector2(bar.Left ? 18f : -18f, 0f);
+            row.sizeDelta = new Vector2(FlaskPipSpacing * 5f, 28f);
+
+            var hint = new GameObject("Hint", typeof(RectTransform)).AddComponent<Text>();
+            hint.rectTransform.SetParent(row, false);
+            hint.rectTransform.anchorMin = new Vector2(bar.Left ? 0f : 1f, 0f);
+            hint.rectTransform.anchorMax = new Vector2(bar.Left ? 0f : 1f, 0f);
+            hint.rectTransform.pivot = new Vector2(bar.Left ? 0f : 1f, 1f);
+            hint.rectTransform.anchoredPosition = new Vector2(0f, -2f);
+            hint.rectTransform.sizeDelta = new Vector2(104f, 20f);
+            hint.font = _font;
+            hint.fontSize = 15;
+            hint.fontStyle = FontStyle.Bold;
+            hint.alignment = bar.Left ? TextAnchor.UpperLeft : TextAnchor.UpperRight;
+            hint.raycastTarget = false;
+            hint.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
+            hint.gameObject.SetActive(false);
+
+            bar.FlaskRow = row;
+            bar.FlaskHint = hint;
+        }
+
+        static FlaskPip CreateFlaskPip(Bar bar, int index)
+        {
+            var root = new GameObject($"Flask {index + 1}", typeof(RectTransform)).GetComponent<RectTransform>();
+            root.SetParent(bar.FlaskRow, false);
+            float side = bar.Left ? 0f : 1f;
+            root.anchorMin = root.anchorMax = new Vector2(side, 0.5f);
+            root.pivot = new Vector2(0.5f, 0.5f);
+            float x = (bar.Left ? 1f : -1f) * (index * FlaskPipSpacing + 10f);
+            root.anchoredPosition = new Vector2(x, 0f);
+            root.sizeDelta = new Vector2(FlaskPipSize + 3f, FlaskPipSize + 3f);
+            root.localRotation = Quaternion.Euler(0f, 0f, 45f);
+
+            Image border = CreateImage("Border", root, EmptyFlaskBorder);
+            Image fill = CreateImage("Fill", root, EmptyFlaskFill);
+            fill.rectTransform.offsetMin = new Vector2(1.8f, 1.8f);
+            fill.rectTransform.offsetMax = new Vector2(-1.8f, -1.8f);
+            border.raycastTarget = fill.raycastTarget = false;
+
+            return new FlaskPip { Root = root, Border = border, Fill = fill };
+        }
+
+        static bool UsesGamepadOnly(PlayerInputSource input)
+        {
+            if (input == null)
+            {
+                return false;
+            }
+
+            bool hasGamepad = false;
+            bool hasKeyboard = false;
+            IReadOnlyList<InputDevice> devices = input.Devices;
+            for (int i = 0; i < devices.Count; i++)
+            {
+                if (devices[i] is Gamepad) hasGamepad = true;
+                else if (devices[i] is Keyboard) hasKeyboard = true;
+            }
+
+            return hasGamepad && !hasKeyboard;
+        }
+
         static Image CreateCharge(Bar bar, int index)
         {
             var root = new GameObject($"Echo Charge {index + 1}", typeof(RectTransform)).GetComponent<RectTransform>();
@@ -192,6 +323,16 @@ namespace Echo.UI
             public PlayerController Player;
             public EchoCaster Caster;
             public readonly List<Image> Charges = new List<Image>();
+            public RectTransform FlaskRow;
+            public Text FlaskHint;
+            public readonly List<FlaskPip> FlaskPips = new List<FlaskPip>();
+        }
+
+        sealed class FlaskPip
+        {
+            public RectTransform Root;
+            public Image Border;
+            public Image Fill;
         }
     }
 }

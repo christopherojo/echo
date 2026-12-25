@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: RD_glow
+    second: {fileID: 2100000, guid: c7fd294e76699e843899a1995a9e97d8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: RD_painted
     second: {fileID: 2100000, guid: c7fd294e76699e843899a1995a9e97d8, type: 2}
   materials:

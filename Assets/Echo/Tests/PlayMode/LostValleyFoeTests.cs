@@ -327,7 +327,7 @@ namespace Echo.Tests.PlayMode
             Keys.Stick = Vector2.zero;
             bool parried = false;
             yield return Do(Keys, Act.Parry, () => One.Parry.IsBusy, "They parry");
-            One.ReceiveHit(new IncomingHit(20f, Vector3.right, 5f, parryable: true, parried: () => parried = true));
+            One.ReceiveHit(new IncomingHit(20f, -One.transform.forward, 5f, parryable: true, parried: () => parried = true));
             Assert.That(parried, Is.True, "A parry is still theirs.");
 
             Put(Two, At(0f, 0f, -1.4f));

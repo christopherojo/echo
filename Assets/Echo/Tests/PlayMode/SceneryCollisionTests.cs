@@ -102,7 +102,8 @@ namespace Echo.Tests.PlayMode
             yield return Load();
             (string name, Vector3 from, Vector2 stick, System.Func<Vector3, bool> arrived, float seconds)[] legs =
             {
-                ("Pursuit street, beside the hurdle", new Vector3(1.8f, 0f, 21f), Vector2.up, p => p.z > 43f, 8f),
+                ("Pursuit street, up to the hurdle", new Vector3(1.8f, 0f, 21f), Vector2.up, p => p.z > 27f, 4f), // it has to be jumped (PT-15)
+                ("Pursuit street, behind the hurdle", new Vector3(1.8f, 0f, 29.2f), Vector2.up, p => p.z > 43f, 6f),
                 ("Dodge court", new Vector3(0f, 0f, 45f), Vector2.up, p => p.z > 61f, 6f),
                 ("Parry court", new Vector3(0f, 0f, 63f), Vector2.up, p => p.z > 79f, 6f),
                 ("Death neck to the fork", new Vector3(0f, 0f, 81f), Vector2.up, p => p.z > 98.5f, 6f),

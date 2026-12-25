@@ -243,6 +243,13 @@ namespace Echo.Editor
             float gap = Mathf.Asin(2f / CourtRadius) * Mathf.Rad2Deg;
             Arc(collision, -90f + gap, 90f - gap, "Court Rail East");
             Arc(collision, 90f + gap, 270f - gap, "Court Rail West");
+
+            // PT-14: Solid terrain collision on the flanking mossy hills & rim just before Mill Hare (Z 182..201)
+            // so players can never clip into the sculpted approach hill or rim slopes.
+            Blockout.Solid(collision, "Mill Approach Hill West", Blockout.Area(4.5f, 10.95f, 182.2f, 199.0f), 3.6f);
+            Blockout.Solid(collision, "Mill Approach Hill East", Blockout.Area(15.05f, 21.5f, 182.2f, 199.0f), 3.6f);
+            Blockout.Solid(collision, "Mill Rim Hill SW", Blockout.Area(4.5f, 10.8f, 196.8f, 200.5f), 3.2f);
+            Blockout.Solid(collision, "Mill Rim Hill SE", Blockout.Area(15.2f, 21.5f, 196.8f, 200.5f), 3.2f);
         }
 
         static void Arc(Transform parent, float fromDegrees, float toDegrees, string name)
@@ -316,6 +323,7 @@ namespace Echo.Editor
                 ghostAxis.SetParent(ghostRoot, false);
                 GameObject ghostModel = TutorialStretchBuilder.InstantiateVisual(model, ghostAxis, "Echo Model", violet);
                 ghostAnimator = ghostModel.AddComponent<Animator>();
+                ghostRoot.gameObject.SetActive(false);
                 ghost = ghostRoot;
             }
             else
@@ -498,11 +506,88 @@ namespace Echo.Editor
             var solid = gate.AddComponent<BoxCollider>();
             solid.size = new Vector3(4.6f, 3f, 0.4f);
 
-            Material panelMaterial = faint ? ArenaSceneBuilder.LoadOrCreateTransparentMaterial("GatePanelFaint", new Color(0.78f, 0.7f, 1f, 0.12f)) : memory;
-            GameObject panel = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Panel", gate.transform, panelMaterial);
-            panel.transform.localScale = faint ? new Vector3(4f, 0.25f, 0.1f) : new Vector3(4f, 3f, 0.3f);
-            panel.transform.localPosition = faint ? new Vector3(0f, -1.3f, 0f) : Vector3.zero;
-            panel.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            Material panelMaterial = faint
+                ? ArenaSceneBuilder.LoadOrCreateTransparentMaterial("GatePanelFaint", new Color(0.78f, 0.7f, 1f, 0.12f))
+                : memory;
+            if (!faint)
+            {
+                // Framed translucent violet-gold echo veil (replaces the flat pale-lavender cube while preserving exact collider).
+                panelMaterial = ModelMaterial("MillExitVeil", "Echo/Memory", CourtFolder);
+                AwakeningSceneBuilder.ConfigureMemoryMaterial(panelMaterial, new Color(0.28f, 0.14f, 0.58f), new Color(0.84f, 0.64f, 1f), 0.44f);
+                panelMaterial.SetColor("_Rim", new Color(1f, 0.86f, 0.46f, 1f));
+                panelMaterial.SetFloat("_RimStrength", 1.85f);
+                EditorUtility.SetDirty(panelMaterial);
+
+                Material frameStone = AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_stone.mat")
+                    ?? ModelMaterial("MillGateStone", "Echo/Toon", CourtFolder);
+                Material frameGold = ModelMaterial("MillGateGold", "Echo/Toon", CourtFolder);
+                frameGold.SetColor("_Albedo", new Color(0.92f, 0.72f, 0.30f));
+                frameGold.SetFloat("_ShadowTint", 0.58f);
+                frameGold.SetColor("_ShadowHue", new Color(0.85f, 0.68f, 0.48f));
+                frameGold.SetFloat("_OutlineWidth", 0.004f);
+                frameGold.SetColor("_OutlineColor", new Color(0.24f, 0.14f, 0.06f));
+                frameGold.SetFloat("_RimStrength", 0.22f);
+                frameGold.SetColor("_RimColor", new Color(1f, 0.90f, 0.58f));
+                EditorUtility.SetDirty(frameGold);
+
+                Material veilGoldRibbon = ArenaSceneBuilder.LoadOrCreateTransparentMaterial("MillGateGoldVeil", new Color(1f, 0.84f, 0.38f, 0.42f));
+                veilGoldRibbon.SetColor("_BaseColor", new Color(1f, 0.84f, 0.38f, 0.42f));
+                EditorUtility.SetDirty(veilGoldRibbon);
+
+                GameObject panel = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Panel", gate.transform, panelMaterial);
+                panel.transform.localScale = new Vector3(3.84f, 2.74f, 0.14f);
+                panel.transform.localPosition = Vector3.zero;
+                panel.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+
+                // Vertical translucent gold echo shimmer bands inside the veil.
+                foreach (float rx in new[] { -1.35f, -0.45f, 0.45f, 1.35f })
+                {
+                    GameObject ribbon = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Veil Ribbon", gate.transform, veilGoldRibbon);
+                    ribbon.transform.localPosition = new Vector3(rx, 0f, -0.02f);
+                    ribbon.transform.localScale = new Vector3(0.09f, 2.66f, 0.18f);
+                    ribbon.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                // Stone threshold sill + top cross-lintel bridging the existing MC_GatePost pillars.
+                GameObject lintel = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Frame Lintel", gate.transform, frameStone);
+                lintel.transform.localPosition = new Vector3(0f, 1.50f, 0f);
+                lintel.transform.localScale = new Vector3(4.55f, 0.32f, 0.50f);
+                GameObject sill = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Frame Sill", gate.transform, frameStone);
+                sill.transform.localPosition = new Vector3(0f, -1.42f, 0f);
+                sill.transform.localScale = new Vector3(4.30f, 0.18f, 0.46f);
+
+                // Inner antique-gold frame bars + corner brackets + diamond keystone crest.
+                foreach ((string part, Vector3 pos, Vector3 scale) in new[]
+                {
+                    ("Gold Bar Top", new Vector3(0f, 1.34f, 0f), new Vector3(4.06f, 0.10f, 0.28f)),
+                    ("Gold Bar Bottom", new Vector3(0f, -1.32f, 0f), new Vector3(4.06f, 0.08f, 0.26f)),
+                    ("Gold Bar Left", new Vector3(-1.98f, 0.01f, 0f), new Vector3(0.10f, 2.74f, 0.28f)),
+                    ("Gold Bar Right", new Vector3(1.98f, 0.01f, 0f), new Vector3(0.10f, 2.74f, 0.28f)),
+                    ("Corner TL", new Vector3(-1.86f, 1.22f, -0.04f), new Vector3(0.32f, 0.32f, 0.32f)),
+                    ("Corner TR", new Vector3(1.86f, 1.22f, -0.04f), new Vector3(0.32f, 0.32f, 0.32f)),
+                    ("Corner BL", new Vector3(-1.86f, -1.20f, -0.04f), new Vector3(0.28f, 0.28f, 0.30f)),
+                    ("Corner BR", new Vector3(1.86f, -1.20f, -0.04f), new Vector3(0.28f, 0.28f, 0.30f)),
+                })
+                {
+                    GameObject trim = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, part, gate.transform, frameGold);
+                    trim.transform.localPosition = pos;
+                    trim.transform.localScale = scale;
+                    trim.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+                }
+
+                GameObject keystone = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Keystone Crest", gate.transform, frameGold);
+                keystone.transform.localPosition = new Vector3(0f, 1.48f, -0.18f);
+                keystone.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                keystone.transform.localScale = new Vector3(0.42f, 0.42f, 0.22f);
+                keystone.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
+            else
+            {
+                GameObject panel = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Panel", gate.transform, panelMaterial);
+                panel.transform.localScale = new Vector3(4f, 0.25f, 0.1f);
+                panel.transform.localPosition = new Vector3(0f, -1.3f, 0f);
+                panel.GetComponent<Renderer>().shadowCastingMode = ShadowCastingMode.Off;
+            }
 
             foreach (float x in new[] { -2.3f, 2.3f })
             {
@@ -534,7 +619,136 @@ namespace Echo.Editor
             var approach = new GameObject("War Front Approach").transform;
             approach.SetParent(root, false);
             WarFrontSceneBuilder.PlaceApproach(approach);
+            BuildExtendedPostHareHorizon(approach);
             WarFrontSceneBuilder.CreateExit(root, joinManager, hud, Blockout.Area(9f, 17f, 224.5f, 230f), Echo.Menus.SceneNames.WarFront, arena);
+        }
+
+        /// <summary>
+        /// PT-14: Extends continuous sculpted meadow, road continuation, and distant lavender-mist ridges far north of
+        /// Mill Hare (Z = 224..350, X = -85..115) so the camera NEVER sees the cut-off edge of the world after defeating
+        /// the Mill Hare. Uses existing AW_ground / AW_stone materials with shadow casting off (0 budget cost).
+        /// </summary>
+        static void BuildExtendedPostHareHorizon(Transform parent)
+        {
+            Material groundMat = AssetDatabase.LoadAssetAtPath<Material>($"{SculptedEarlyLandBuilder.AwFolder}/AW_ground.mat")
+                ?? AssetDatabase.LoadAssetAtPath<Material>(AwakeningSceneBuilder.Folder + "/Materials/AW_grass.mat");
+            if (groundMat == null)
+            {
+                return;
+            }
+
+            const string meshPath = SculptedEarlyLandBuilder.AwFolder + "/AW_PostHareHorizon.asset";
+            Mesh mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
+            bool created = mesh == null;
+            if (created)
+            {
+                mesh = new Mesh { name = "AW_PostHareHorizon" };
+            }
+
+            const int cols = 44;
+            const int rows = 36;
+            const float xMin = -85f;
+            const float xMax = 115f;
+            const float zMin = 224f;
+            const float zMax = 352f;
+
+            var verts = new Vector3[(cols + 1) * (rows + 1)];
+            var colors = new Color[verts.Length];
+            var tris = new List<int>(cols * rows * 6);
+
+            Color meadow = new Color(0.45f, 0.56f, 0.28f, 1f);
+            Color warmRoad = new Color(0.72f, 0.62f, 0.48f, 1f);
+            Color ridgeStone = new Color(0.54f, 0.48f, 0.66f, 1f);
+            Color farMist = new Color(0.62f, 0.53f, 0.76f, 1f);
+
+            for (int r = 0; r <= rows; r++)
+            {
+                float v = r / (float)rows;
+                float z = Mathf.Lerp(zMin, zMax, v);
+                for (int c = 0; c <= cols; c++)
+                {
+                    float u = c / (float)cols;
+                    float x = Mathf.Lerp(xMin, xMax, u);
+                    float dx = Mathf.Abs(x - 13f);
+
+                    // Keep the War Front approach road corridor smoothly flush near Y = -0.15 so WF_Approach blends seamlessly.
+                    float roadMask = 1f - Mathf.SmoothStep(4.5f, 14f, dx);
+                    float farBlend = Mathf.SmoothStep(246f, 338f, z);
+                    float sideRise = Mathf.SmoothStep(14f, 65f, dx) * 14f;
+                    float rolling = Mathf.Sin(x * 0.065f + z * 0.045f) * 2.4f + Mathf.Cos(x * 0.11f - z * 0.08f) * 1.3f;
+                    float farRidge = farBlend * (8.5f + Mathf.Abs(Mathf.Sin(x * 0.055f + 0.9f)) * 18f);
+
+                    float y = -0.22f + (sideRise + rolling) * (1f - roadMask * 0.92f) + farRidge * (0.45f + 0.55f * (1f - roadMask));
+                    // Tuck just below the walkable landing at Z = 224..232 so it never z-fights the landing paving.
+                    float landingTuck = 1f - Mathf.SmoothStep(224f, 234f, z);
+                    if (dx < 11f)
+                    {
+                        y = Mathf.Lerp(y, -0.32f, landingTuck);
+                    }
+
+                    int idx = r * (cols + 1) + c;
+                    verts[idx] = new Vector3(x, y, z);
+
+                    Color col = Color.Lerp(meadow, warmRoad, roadMask * (1f - farBlend * 0.75f));
+                    col = Color.Lerp(col, ridgeStone, Mathf.Clamp01((y - 2.5f) / 14f));
+                    col = Color.Lerp(col, farMist, farBlend * 0.65f);
+                    colors[idx] = col;
+                }
+            }
+
+            for (int r = 0; r < rows; r++)
+            {
+                for (int c = 0; c < cols; c++)
+                {
+                    int i0 = r * (cols + 1) + c;
+                    int i1 = i0 + 1;
+                    int i2 = i0 + (cols + 1);
+                    int i3 = i2 + 1;
+                    tris.Add(i0);
+                    tris.Add(i2);
+                    tris.Add(i1);
+                    tris.Add(i1);
+                    tris.Add(i2);
+                    tris.Add(i3);
+                }
+            }
+
+            mesh.Clear();
+            mesh.vertices = verts;
+            mesh.colors = colors;
+            mesh.triangles = tris.ToArray();
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+
+            if (created)
+            {
+                ArenaSceneBuilder.EnsureFolder(SculptedEarlyLandBuilder.AwFolder);
+                AssetDatabase.CreateAsset(mesh, meshPath);
+            }
+            else
+            {
+                EditorUtility.SetDirty(mesh);
+            }
+
+            var horizonGo = new GameObject("AW_SculptedGround_PostHareHorizon", typeof(MeshFilter), typeof(MeshRenderer));
+            horizonGo.transform.SetParent(parent, false);
+            horizonGo.GetComponent<MeshFilter>().sharedMesh = mesh;
+            MeshRenderer mr = horizonGo.GetComponent<MeshRenderer>();
+            mr.sharedMaterial = groundMat;
+            mr.shadowCastingMode = ShadowCastingMode.Off;
+            mr.receiveShadows = false;
+            horizonGo.isStatic = true;
+
+            // PT-14: Sculpted Blender 4.2 weathered boundary obelisks, broken arch piers & mossy dry-stone walls north of Mill Hare.
+            GameObject ruins = Place("AW_PostHareRuins", parent, Vector3.zero, 0f, SculptedEarlyLandBuilder.AwFolder);
+            if (ruins != null)
+            {
+                foreach (Renderer r in ruins.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode = ShadowCastingMode.Off;
+                    r.gameObject.isStatic = true;
+                }
+            }
         }
     }
 }

@@ -6,17 +6,17 @@ namespace Echo.World
     [CreateAssetMenu(menuName = "Echo/Dry Tide Config", fileName = "DryTide")]
     public sealed class DryTideConfig : ScriptableObject
     {
-        [Tooltip("The wave rises at the channel's edge and the arrows light for this long before it moves (s).")]
-        [Min(0.05f)] public float WarningTime = 0.8f;
+        [Tooltip("The wave rises smoothly from the channel at a 45° crest angle before sweeping (s).")]
+        [Min(0.05f)] public float WarningTime = 0.70f;
 
         [Tooltip("How long it takes to cross (s). The only time it hits.")]
-        [Min(0.05f)] public float SweepTime = 1.6f;
+        [Min(0.05f)] public float SweepTime = 1.10f;
 
         [Tooltip("It sinks away in this time (s).")]
-        [Min(0.05f)] public float FallTime = 0.4f;
+        [Min(0.05f)] public float FallTime = 0.32f;
 
-        [Tooltip("Dry ground until the next one rises (s). Crossing at a run takes about 1.2 s.")]
-        [Min(0f)] public float DryTime = 2.6f;
+        [Tooltip("Dry ground until the next one rises (s). Faster and more frequent (PT-27).")]
+        [Min(0f)] public float DryTime = 1.65f;
 
         [Tooltip("The first waves only show what is coming.")]
         [Min(0)] public int HarmlessSweeps = 1;

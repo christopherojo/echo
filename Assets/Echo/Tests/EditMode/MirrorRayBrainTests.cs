@@ -318,7 +318,8 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.EchoUp, Is.False);
             Assert.That(_hits, Is.Empty);
             Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Settled));
-            Assert.That(_brain.Pose.Height, Is.LessThan(0.1f), "it lies on the water");
+            Assert.That(_brain.Pose.Height, Is.LessThan(-1.5f), "dives cleanly beneath the water surface");
+            Assert.That(_brain.SettledShadowFade, Is.EqualTo(0f).Within(0.01f), "underwater silhouette swims away and fades out");
         }
 
         [Test]

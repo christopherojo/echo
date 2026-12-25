@@ -34,9 +34,11 @@ namespace Echo.Session
     /// <summary>Immutable end-of-stage comparison of every player who took part.</summary>
     public sealed class StageStatsSnapshot
     {
-        public StageStatsSnapshot(PlayerStageStats[] players)
+        public StageStatsSnapshot(PlayerStageStats[] players, string stageScene = "", int stageCollectibleTotal = -1)
         {
             Players = players ?? Array.Empty<PlayerStageStats>();
+            StageScene = stageScene ?? string.Empty;
+            StageCollectibleTotal = stageCollectibleTotal;
             int active = 0;
             for (int i = 0; i < Players.Length; i++)
             {
@@ -51,6 +53,12 @@ namespace Echo.Session
 
         public PlayerStageStats[] Players { get; }
         public bool TwoPlayers { get; }
+
+        /// <summary>Optional scene name of the stage this tally represents (empty when unspecified).</summary>
+        public string StageScene { get; }
+
+        /// <summary>Optional live collectible total registered in the stage (-1 when unspecified).</summary>
+        public int StageCollectibleTotal { get; }
 
         /// <summary>Returns 0 if Player 1 leads, 1 if Player 2 leads, or -1 for a tie or solo run.</summary>
         public int Leader(Func<PlayerStageStats, int> selector, bool lowerIsBetter = false)
@@ -68,6 +76,61 @@ namespace Echo.Session
             }
 
             return lowerIsBetter ? (a < b ? 0 : 1) : (a > b ? 0 : 1);
+        }
+
+        /// <summary>
+        /// Counts how many of the 5 core stage categories (Damage Done, Least Damage Taken, Enemies Beaten,
+        /// Fewest Downs, Partners Helped Up) <paramref name="playerIndex"/> won in a 2P co-op stage.
+        /// </summary>
+        public int CategoryWins(int playerIndex)
+        {
+            if (!TwoPlayers || Players.Length < 2 || (playerIndex != 0 && playerIndex != 1))
+            {
+                return 0;
+            }
+
+            int wins = 0;
+            if (Leader(s => s.DamageDone, lowerIsBetter: false) == playerIndex) wins++;
+            if (Leader(s => s.DamageTaken, lowerIsBetter: true) == playerIndex) wins++;
+            if (Leader(s => s.EnemiesBeaten, lowerIsBetter: false) == playerIndex) wins++;
+            if (Leader(s => s.TimesDown, lowerIsBetter: true) == playerIndex) wins++;
+            if (Leader(s => s.PartnersHelpedUp, lowerIsBetter: false) == playerIndex) wins++;
+            return wins;
+        }
+
+        /// <summary>
+        /// Returns 0 if Player 1 is the overall 2P stage Winner/MVP, 1 if Player 2 wins, or -1 for a tie or solo run.
+        /// </summary>
+        public int OverallWinner()
+        {
+            if (!TwoPlayers || Players.Length < 2)
+            {
+                return -1;
+            }
+
+            int p1Wins = CategoryWins(0);
+            int p2Wins = CategoryWins(1);
+            if (p1Wins == p2Wins)
+            {
+                return -1;
+            }
+
+            return p1Wins > p2Wins ? 0 : 1;
+        }
+
+        /// <summary>Total collectibles found across all participating players.</summary>
+        public int TotalCollectiblesFound()
+        {
+            int total = 0;
+            for (int i = 0; i < Players.Length; i++)
+            {
+                if (Players[i].Participated)
+                {
+                    total += Mathf.Max(0, Players[i].GoldenHares);
+                }
+            }
+
+            return total;
         }
     }
 
@@ -208,7 +271,7 @@ namespace Echo.Session
                 color);
         }
 
-        public StageStatsSnapshot Snapshot(PartyConfig config = null)
+        public StageStatsSnapshot Snapshot(PartyConfig config = null, string stageScene = "", int stageCollectibleTotal = -1)
         {
             var players = new PlayerStageStats[_slots.Length];
             for (int i = 0; i < _slots.Length; i++)
@@ -216,7 +279,7 @@ namespace Echo.Session
                 players[i] = For(i, config);
             }
 
-            return new StageStatsSnapshot(players);
+            return new StageStatsSnapshot(players, stageScene, stageCollectibleTotal);
         }
 
         bool Valid(int index) => index >= 0 && index < _slots.Length;

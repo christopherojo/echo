@@ -26,6 +26,9 @@ namespace Echo.Player
         public Vector3 Velocity { get; private set; }
         public bool IsRolling { get; private set; }
 
+        /// <summary>Multiplier applied to horizontal walking/running speed (1 = normal).</summary>
+        public float SpeedMultiplier { get; set; } = 1f;
+
         /// <summary>World-space (x, z) direction of the current or most recent roll.</summary>
         public Vector2 RollDirection { get; private set; } = DefaultFacing;
 
@@ -75,10 +78,11 @@ namespace Echo.Player
             }
             else
             {
-                Vector2 target = Vector2.ClampMagnitude(input.Move, 1f) * c.MaxRunSpeed;
-                float rate = input.IsGrounded
+                float speedScale = Mathf.Max(0.25f, SpeedMultiplier);
+                Vector2 target = Vector2.ClampMagnitude(input.Move, 1f) * (c.MaxRunSpeed * speedScale);
+                float rate = (input.IsGrounded
                     ? (target.sqrMagnitude > 0f ? c.GroundAcceleration : c.GroundDeceleration)
-                    : c.AirAcceleration;
+                    : c.AirAcceleration) * Mathf.Max(1f, speedScale);
                 horizontal = Vector2.MoveTowards(horizontal, target, rate * deltaTime);
             }
 

@@ -70,5 +70,15 @@ namespace Echo.Tests.EditMode
             Assert.That(guide.IsLearned(PlayerAbility.ChargedHeavy), Is.False, "Seen is not done.");
             Assert.That(guide.MarkLearned(PlayerAbility.ChargedHeavy), Is.True);
         }
+
+        [Test]
+        public void HintsKeepQuiet_WhileSomethingBiggerIsGoingOn()
+        {
+            Assert.That(AbilityGuideState.ShouldSuppress(false, false, false, false), Is.False);
+            Assert.That(AbilityGuideState.ShouldSuppress(true, false, false, false), Is.True, "Paused.");
+            Assert.That(AbilityGuideState.ShouldSuppress(false, true, false, false), Is.True, "Between two maps.");
+            Assert.That(AbilityGuideState.ShouldSuppress(false, false, true, false), Is.True, "A boss fight.");
+            Assert.That(AbilityGuideState.ShouldSuppress(false, false, false, true), Is.True, "A boss has just been beaten.");
+        }
     }
 }

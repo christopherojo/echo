@@ -43,7 +43,8 @@ namespace Echo.Progression
         public int Level { get; private set; } = 1;
         public int Memory { get; private set; }
         public int TotalMemoryEarned { get; private set; }
-        public bool IsMaxLevel => Level >= _config.MaxLevel;
+        public int EffectiveMaxLevel => Echo.Menus.TestingCheats.EffectiveMaxLevel(_config.MaxLevel);
+        public bool IsMaxLevel => Level >= EffectiveMaxLevel;
         public int MemoryForNextLevel => IsMaxLevel ? 0 : _config.MemoryForLevel(Level);
         public float ProgressFraction => IsMaxLevel ? 1f : Math.Min(1f, (float)Memory / Math.Max(1, MemoryForNextLevel));
 
@@ -153,6 +154,22 @@ namespace Echo.Progression
             _upgrades[playerIndex].Apply(chosen, _config);
             UpgradePicked?.Invoke(playerIndex, chosen);
             return true;
+        }
+
+        /// <summary>Restores saved level and memory progress onto a fresh progression instance.</summary>
+        public void RestoreProgress(int level, int memory)
+        {
+            int clampedLevel = Math.Max(1, Math.Min(EffectiveMaxLevel, level));
+            Level = clampedLevel;
+            if (IsMaxLevel)
+            {
+                Memory = 0;
+            }
+            else
+            {
+                int cap = Math.Max(0, _config.MemoryForLevel(Level) - 1);
+                Memory = Math.Max(0, Math.Min(cap, memory));
+            }
         }
 
         void QueueOffer(int playerIndex)

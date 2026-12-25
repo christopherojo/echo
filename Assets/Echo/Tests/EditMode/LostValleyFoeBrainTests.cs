@@ -98,7 +98,7 @@ namespace Echo.Tests.EditMode
                 return Vector2.Angle(from, brain.Facing);
             }
 
-            Assert.That(Turned(1f), Is.EqualTo(50f).Within(3f));
+            Assert.That(Turned(1f), Is.EqualTo(50f * MeleeEnemyBrain.WindupTurnMultiplier).Within(1f), "As slowly as every other enemy.");
             Assert.That(Turned(0.2f), Is.EqualTo(10f).Within(1f));
         }
 

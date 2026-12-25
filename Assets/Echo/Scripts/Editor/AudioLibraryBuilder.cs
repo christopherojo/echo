@@ -8,22 +8,39 @@ using UnityEngine;
 namespace Echo.Editor
 {
     /// <summary>
-    /// Configures import settings for all 77 Echo WAV cues (DecompressOnLoad PCM for mono SFX, Streaming Vorbis for the
-    /// 4 stereo ambient beds) and builds <c>Assets/Echo/Resources/AudioLibrary.asset</c>.
+    /// Configures import settings for all 97 Echo WAV cues (DecompressOnLoad PCM for mono SFX/UI, Streaming Vorbis for the
+    /// 4 legacy + 5 living biome stereo ambient beds and 8 stereo music tracks) and builds <c>Assets/Echo/Resources/AudioLibrary.asset</c>.
     /// </summary>
     public static class AudioLibraryBuilder
     {
         public const string CombatFolder = "Assets/Echo/Audio/Combat";
         public const string SaltcoastFolder = "Assets/Echo/Audio/Saltcoast";
+        public const string UIFolder = "Assets/Echo/Audio/UI";
+        public const string MusicFolder = "Assets/Echo/Audio/Music";
+        public const string AmbienceFolder = "Assets/Echo/Audio/Ambience";
+        public const string SfxFolder = "Assets/Echo/Audio/Sfx";
         public const string ResourcesFolder = "Assets/Echo/Resources";
         public const string LibraryAssetPath = "Assets/Echo/Resources/AudioLibrary.asset";
 
-        static readonly HashSet<string> StereoAmbientBeds = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        static readonly HashSet<string> StereoStreamingCues = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
             "Harbour",
             "HighWind",
             "UnderSalt",
             "ReturnHarbour",
+            "Ambience_MeadowWind",
+            "Ambience_CoastSurf",
+            "Ambience_AlpineWind",
+            "Ambience_ForgeEmbers",
+            "Ambience_MarshNight",
+            "Music_Title",
+            "Music_Awakening",
+            "Music_Snow",
+            "Music_Fire",
+            "Music_Grass",
+            "Music_Coast",
+            "Music_Dusk",
+            "Music_Boss",
         };
 
         [MenuItem("Echo/Audio/Build Audio Library")]
@@ -34,6 +51,10 @@ namespace Echo.Editor
             var clipsByName = new Dictionary<string, AudioClip>(StringComparer.OrdinalIgnoreCase);
             ImportFolder(CombatFolder, clipsByName);
             ImportFolder(SaltcoastFolder, clipsByName);
+            ImportFolder(UIFolder, clipsByName);
+            ImportFolder(MusicFolder, clipsByName);
+            ImportFolder(AmbienceFolder, clipsByName);
+            ImportFolder(SfxFolder, clipsByName);
 
             AudioLibrary library = AssetDatabase.LoadAssetAtPath<AudioLibrary>(LibraryAssetPath);
             if (library == null)
@@ -83,7 +104,7 @@ namespace Echo.Editor
                 }
 
                 string clipName = Path.GetFileNameWithoutExtension(path);
-                ConfigureImporter(path, StereoAmbientBeds.Contains(clipName));
+                ConfigureImporter(path, StereoStreamingCues.Contains(clipName));
 
                 AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
                 if (clip == null)
@@ -148,7 +169,7 @@ namespace Echo.Editor
             {
                 if (!clips.TryGetValue(name, out AudioClip clip) || clip == null)
                 {
-                    throw new FileNotFoundException($"Required WAV '{name}.wav' was not found under {CombatFolder} or {SaltcoastFolder}.");
+                    throw new FileNotFoundException($"Required WAV '{name}.wav' was not found under {CombatFolder}, {SaltcoastFolder}, {UIFolder}, {MusicFolder}, {AmbienceFolder}, or {SfxFolder}.");
                 }
 
                 return clip;
@@ -256,6 +277,34 @@ namespace Echo.Editor
             library.ReturnHarbour = Get("ReturnHarbour");
             library.Gull1 = Get("Gull1");
             library.Gull2 = Get("Gull2");
+
+            // Echo Flask & Healing
+            library.FlaskDrink = Get("FlaskDrink");
+            library.FlaskRefill = Get("FlaskRefill");
+            library.HealthMote = Get("HealthMote");
+
+            // Menu & UI
+            library.MenuFocus = Get("MenuFocus");
+            library.MenuConfirm = Get("MenuConfirm");
+            library.MenuBack = Get("MenuBack");
+
+            // Biome & Boss Music
+            library.MusicTitle = Get("Music_Title");
+            library.MusicAwakening = Get("Music_Awakening");
+            library.MusicSnow = Get("Music_Snow");
+            library.MusicFire = Get("Music_Fire");
+            library.MusicGrass = Get("Music_Grass");
+            library.MusicCoast = Get("Music_Coast");
+            library.MusicDusk = Get("Music_Dusk");
+            library.MusicBoss = Get("Music_Boss");
+
+            // Living Biome Ambience & Low-HP Heartbeat
+            library.AmbienceMeadowWind = Get("Ambience_MeadowWind");
+            library.AmbienceCoastSurf = Get("Ambience_CoastSurf");
+            library.AmbienceAlpineWind = Get("Ambience_AlpineWind");
+            library.AmbienceForgeEmbers = Get("Ambience_ForgeEmbers");
+            library.AmbienceMarshNight = Get("Ambience_MarshNight");
+            library.SfxHeartbeat = Get("Sfx_Heartbeat");
         }
 
         static void EnsureFolder(string parent, string child)

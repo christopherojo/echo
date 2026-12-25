@@ -107,8 +107,9 @@ namespace Echo.Tutorial
     }
 
     /// <summary>
-    /// A harmless thrust trace for one player: it follows them, locks its line at the tell, and at the thrust checks
-    /// whether they left the lane. Walking out counts; rolling out counts better. No damage, no perfect dodge.
+    /// A fast lunging thrust drill for one player: tracks them briefly, locks its lane, and lunges rapidly down the lane.
+    /// Getting caught resets the streak and deals real non-lethal damage (applied by <see cref="TutorialDirector"/>).
+    /// Rolling clear builds a consecutive streak up to <see cref="TutorialConfig.DodgeRequiredStreak"/> (PT-15).
     /// </summary>
     public sealed class DodgeDrill
     {
@@ -134,6 +135,39 @@ namespace Echo.Tutorial
 
         /// <summary>0 at the start of a phase, 1 at its end.</summary>
         public float PhaseProgress { get; private set; }
+
+        /// <summary>Consecutive successful dodge rolls achieved so far.</summary>
+        public int Streak { get; private set; }
+
+        /// <summary>Consecutive dodges required to pass.</summary>
+        public int RequiredStreak => Mathf.Max(1, _config.DodgeRequiredStreak);
+
+        /// <summary>True once the player has completed the required consecutive dodge streak.</summary>
+        public bool IsStreakComplete => Streak >= RequiredStreak;
+
+        /// <summary>World position of the lunging shadow attacker (darts rapidly down the lane while locked).</summary>
+        public Vector3 AttackerPosition
+        {
+            get
+            {
+                Vector3 start = Origin - Direction * 0.8f;
+                if (Phase == DrillPhase.Aiming)
+                {
+                    return start;
+                }
+
+                float lungeDistance = Mathf.Max(0.8f, Length - 0.8f);
+                if (Phase == DrillPhase.Locked)
+                {
+                    // Fast ease-in-out lunge darting down the lane toward the player's locked spot.
+                    float t = Mathf.Clamp01(PhaseProgress);
+                    float eased = t * t * (3f - 2f * t);
+                    return start + Direction * (lungeDistance * eased);
+                }
+
+                return start + Direction * lungeDistance;
+            }
+        }
 
         public DrillResult Tick(float deltaTime, Vector3 player, bool rolling)
         {
@@ -172,10 +206,18 @@ namespace Echo.Tutorial
                     PhaseProgress = 0f;
                     if (InLane(player))
                     {
+                        Streak = 0;
                         return DrillResult.Missed;
                     }
 
-                    return _rolled ? DrillResult.PassedWell : DrillResult.Passed;
+                    if (_rolled)
+                    {
+                        Streak++;
+                        return DrillResult.PassedWell;
+                    }
+
+                    // Walking clear without rolling avoids damage, but does not advance the dodge-roll streak.
+                    return DrillResult.Passed;
 
                 default:
                     PhaseProgress = Mathf.Clamp01(_time / Mathf.Max(0.01f, _config.DodgeCooldown));
@@ -246,6 +288,15 @@ namespace Echo.Tutorial
         /// <summary>The blade has landed, and a late press would still be told so.</summary>
         public bool IsJudging { get; private set; }
 
+        /// <summary>Consecutive successful parries achieved so far.</summary>
+        public int Streak { get; private set; }
+
+        /// <summary>Consecutive parries required to pass.</summary>
+        public int RequiredStreak => Mathf.Max(1, _config.ParryRequiredStreak);
+
+        /// <summary>True once the player has completed the required consecutive parry streak.</summary>
+        public bool IsStreakComplete => Streak >= RequiredStreak;
+
         /// <summary>Back to the start of a ring (after a memory interrupted it); a pending slower ring stays slower.</summary>
         public void Restart()
         {
@@ -302,6 +353,7 @@ namespace Echo.Tutorial
             _rehearsed = true;
             if (parryActive)
             {
+                Streak++;
                 return DrillResult.Passed;
             }
 
@@ -312,6 +364,7 @@ namespace Echo.Tutorial
 
             if (early)
             {
+                Streak = 0;
                 return DrillResult.TooEarly;
             }
 
@@ -330,6 +383,7 @@ namespace Echo.Tutorial
             if (pressed)
             {
                 IsJudging = false;
+                Streak = 0;
                 return DrillResult.TooLate;
             }
 
@@ -339,6 +393,7 @@ namespace Echo.Tutorial
             }
 
             IsJudging = false;
+            Streak = 0;
             return DrillResult.Missed;
         }
     }

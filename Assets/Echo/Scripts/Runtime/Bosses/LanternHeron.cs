@@ -17,6 +17,7 @@ namespace Echo.Bosses
     public sealed class LanternHeron : MonoBehaviour, IHittable
     {
         static readonly int GloomId = Shader.PropertyToID("_Gloom");
+        static readonly int FadeId = Shader.PropertyToID("_Fade");
 
         [SerializeField] HeronConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -68,6 +69,16 @@ namespace Echo.Bosses
         readonly Dictionary<string, AnimationClip> _byName = new Dictionary<string, AnimationClip>();
         readonly List<Material> _skins = new List<Material>();
         readonly List<float> _glooms = new List<float>();
+        Renderer[] _modelRenderers = new Renderer[0];
+        Material[][] _opaqueMaterials;
+        Material[] _ghostMaterials;
+        Material _ghostMat;
+        Material _revealBeamMat;
+        bool _usingGhost;
+        float _shownOpacity = 1f;
+        bool[] _prevLit = new bool[0];
+        readonly List<(LineRenderer Beam, float Age)> _beams = new List<(LineRenderer, float)>();
+        BossCrownDrop _crownDrop;
         HeronBrain _brain;
         Health _health;
         ClipPoser _poser;
@@ -94,6 +105,7 @@ namespace Echo.Bosses
         public Vector2 Middle => _middle;
         public float Radius => _radius;
         public bool IsFolded => _brain.Phase == HeronPhase.Folded;
+        public bool HasPendingCrownDrop => _crownDrop != null && !_crownDrop.IsCollected;
         public IReadOnlyList<FireSpot> Lanterns => _lanterns;
 
         /// <summary>Where its bill ends, where its head is, and the nearer of its feet, for tests.</summary>
@@ -119,9 +131,26 @@ namespace Echo.Bosses
                 _byName[clip.name.Substring(clip.name.LastIndexOf('|') + 1)] = clip;
             }
 
-            foreach (Renderer part in _animator.GetComponentsInChildren<Renderer>(true))
+            _modelRenderers = _animator.GetComponentsInChildren<Renderer>(true);
+            _opaqueMaterials = new Material[_modelRenderers.Length][];
+            _ghostMaterials = new Material[_modelRenderers.Length];
+            Shader memoryShader = Shader.Find("Echo/Memory") ?? Shader.Find("Sprites/Default");
+            _ghostMat = new Material(memoryShader) { name = "HeronGhost" };
+            if (_ghostMat.HasProperty("_Deep"))
             {
-                foreach (Material skin in part.materials)
+                _ghostMat.SetColor("_Deep", new Color(0.42f, 0.28f, 0.72f, 1f));
+                _ghostMat.SetColor("_Bright", new Color(0.86f, 0.78f, 1f, 1f));
+                _ghostMat.SetColor("_Rim", new Color(1f, 0.9f, 0.65f, 1f));
+                _ghostMat.SetFloat("_RimStrength", 1.7f);
+                _ghostMat.SetFloat("_Alpha", 1f);
+                _ghostMat.SetFloat(FadeId, 0.14f);
+            }
+
+            for (int r = 0; r < _modelRenderers.Length; r++)
+            {
+                Renderer part = _modelRenderers[r];
+                _opaqueMaterials[r] = part.materials;
+                foreach (Material skin in _opaqueMaterials[r])
                 {
                     if (skin.HasProperty(GloomId))
                     {
@@ -129,6 +158,12 @@ namespace Echo.Bosses
                         _glooms.Add(skin.GetFloat(GloomId));
                     }
                 }
+            }
+
+            _prevLit = new bool[_lanterns.Length];
+            for (int i = 0; i < _lanterns.Length; i++)
+            {
+                _prevLit[i] = _lanterns[i] != null && _lanterns[i].Burns;
             }
 
             _poser = new ClipPoser(_animator, "Lantern Heron");
@@ -152,6 +187,25 @@ namespace Echo.Bosses
             {
                 Destroy(skin);
             }
+
+            if (_ghostMat != null)
+            {
+                Destroy(_ghostMat);
+            }
+
+            if (_revealBeamMat != null)
+            {
+                Destroy(_revealBeamMat);
+            }
+
+            for (int i = 0; i < _beams.Count; i++)
+            {
+                if (_beams[i].Beam != null)
+                {
+                    Destroy(_beams[i].Beam.gameObject);
+                }
+            }
+            _beams.Clear();
         }
 
         public void Begin()
@@ -160,9 +214,39 @@ namespace Echo.Bosses
             _health = new Health(_config.MaxHealth + _config.PartnerHealth * partners);
             _brain.Together = partners > 0;
             _brain.HealthLeft = 1f;
-            LightAll();
+            DimForOpening();
             _brain.Begin();
+            _shownOpacity = TargetOpacityForLit(_brain.Burning);
+            ApplyOpacity(_shownOpacity);
             _bar.Show(_health.Fraction);
+        }
+
+        /// <summary>Leaves a single source lantern lit at fight start so players immediately see the Heron ghostly in the dark and carry fire to reveal her.</summary>
+        void DimForOpening()
+        {
+            for (int i = 0; i < _lanterns.Length; i++)
+            {
+                if (_lanterns[i] == null)
+                {
+                    continue;
+                }
+
+                if (i == 0)
+                {
+                    _lanterns[i].Kindle();
+                }
+                else
+                {
+                    _lanterns[i].PutOut();
+                }
+
+                bool burns = _lanterns[i].Burns;
+                _brain.Lit(i, burns);
+                if (i < _prevLit.Length)
+                {
+                    _prevLit[i] = burns;
+                }
+            }
         }
 
         public void ResetFight()
@@ -173,8 +257,21 @@ namespace Echo.Bosses
             _water.Clear();
             _gustTime = -1f;
             _gust.Hide();
+            if (_crownDrop != null)
+            {
+                Destroy(_crownDrop.gameObject);
+                _crownDrop = null;
+            }
+
+            _shownOpacity = 1f;
+            ApplyOpacity(1f);
             _bar.Hide();
             LightAll();
+            for (int i = 0; i < _prevLit.Length; i++)
+            {
+                _prevLit[i] = _lanterns[i] != null && _lanterns[i].Burns;
+            }
+
             Present(0f);
         }
 
@@ -226,6 +323,7 @@ namespace Echo.Bosses
                 LightAll();
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 3.6f, Vector3.up, Violet, Color.white, 50, 9f, 0.28f);
+                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Lantern Heron", shardNumber: 7, delay: 0.75f, debrisMaterial: _debrisMaterial);
             }
 
             return false;
@@ -259,8 +357,20 @@ namespace Echo.Bosses
             ShowRing();
             for (int i = 0; i < _lanterns.Length; i++)
             {
-                _brain.Lit(i, _lanterns[i].Burns);
+                bool burns = _lanterns[i] != null && _lanterns[i].Burns;
+                _brain.Lit(i, burns);
+                if (i < _prevLit.Length && !_prevLit[i] && burns && _brain.Phase != HeronPhase.Asleep && _brain.Phase != HeronPhase.Folded)
+                {
+                    SpawnLampBeam(_lanterns[i].transform.position + Vector3.up * 2.1f);
+                }
+
+                if (i < _prevLit.Length)
+                {
+                    _prevLit[i] = burns;
+                }
             }
+
+            UpdateBeams(Time.deltaTime);
 
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             PartyFight.Collect(players, _targets);
@@ -490,8 +600,120 @@ namespace Echo.Bosses
                 _skins[i].SetFloat(GloomId, Mathf.Lerp(_glooms[i], _glooms[i] > 0f ? 1f : 0f, Night));
             }
 
+            // Visibility-per-lamp: near-invisible ghostly silhouette in the dark (0.14 -> 0.42 -> 0.70 -> 1.0).
+            float targetOpacity = _brain.Phase == HeronPhase.Asleep || _brain.Phase == HeronPhase.Folded
+                ? 1f
+                : TargetOpacityForLit(_brain.Burning);
+            _shownOpacity = Mathf.MoveTowards(_shownOpacity, targetOpacity, dt * 2.4f);
+            ApplyOpacity(_shownOpacity);
+
             PoseBody(dt);
             Cue();
+        }
+
+        public static float TargetOpacityForLit(int litCount)
+        {
+            if (litCount <= 0) return 0.14f;
+            if (litCount == 1) return 0.42f;
+            if (litCount == 2) return 0.70f;
+            return 1.0f;
+        }
+
+        void ApplyOpacity(float opacity)
+        {
+            bool ghost = opacity < 0.96f;
+            if (_ghostMat != null && _ghostMat.HasProperty(FadeId))
+            {
+                _ghostMat.SetFloat(FadeId, Mathf.Clamp(opacity, 0.14f, 1f));
+            }
+
+            if (ghost == _usingGhost)
+            {
+                return;
+            }
+
+            _usingGhost = ghost;
+            for (int r = 0; r < _modelRenderers.Length; r++)
+            {
+                Renderer part = _modelRenderers[r];
+                if (part == null)
+                {
+                    continue;
+                }
+
+                if (ghost)
+                {
+                    var slots = new Material[_opaqueMaterials[r].Length];
+                    for (int s = 0; s < slots.Length; s++)
+                    {
+                        slots[s] = _ghostMat;
+                    }
+
+                    part.sharedMaterials = slots;
+                }
+                else
+                {
+                    part.sharedMaterials = _opaqueMaterials[r];
+                }
+            }
+        }
+
+        void SpawnLampBeam(Vector3 fromLantern)
+        {
+            var go = new GameObject("Lantern Reveal Beam");
+            var line = go.AddComponent<LineRenderer>();
+            line.positionCount = 2;
+            line.startWidth = 0.24f;
+            line.endWidth = 0.1f;
+            if (_revealBeamMat == null)
+            {
+                Shader glow = Shader.Find("Echo/Glow") ?? Shader.Find("Sprites/Default");
+                _revealBeamMat = new Material(glow) { name = "RevealBeamMat" };
+                if (_revealBeamMat.HasProperty("_BaseColor"))
+                {
+                    _revealBeamMat.SetColor("_BaseColor", new Color(1f, 0.86f, 0.36f, 0.92f));
+                }
+
+                if (_revealBeamMat.HasProperty("_Strength"))
+                {
+                    _revealBeamMat.SetFloat("_Strength", 2.4f);
+                }
+            }
+
+            line.sharedMaterial = _revealBeamMat;
+            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.receiveShadows = false;
+            line.SetPosition(0, fromLantern);
+            line.SetPosition(1, _head != null ? _head.position : transform.position + Vector3.up * 2.5f);
+            _beams.Add((line, 0f));
+            ShardBurst.Spawn(_debrisMaterial, fromLantern, Vector3.up, Gold, Color.white, 16, 4.5f, 0.16f);
+            ShardBurst.Spawn(_debrisMaterial, _head != null ? _head.position : transform.position + Vector3.up * 2.5f, Vector3.up, Gold, Violet, 18, 5.2f, 0.18f);
+        }
+
+        void UpdateBeams(float dt)
+        {
+            const float BeamLife = 0.85f;
+            for (int i = _beams.Count - 1; i >= 0; i--)
+            {
+                (LineRenderer line, float age) = _beams[i];
+                age += dt;
+                if (line == null || age >= BeamLife)
+                {
+                    if (line != null)
+                    {
+                        Destroy(line.gameObject);
+                    }
+
+                    _beams.RemoveAt(i);
+                    continue;
+                }
+
+                float fade = 1f - age / BeamLife;
+                line.startWidth = 0.26f * fade;
+                line.endWidth = 0.12f * fade;
+                line.SetPosition(1, _head != null ? _head.position : transform.position + Vector3.up * 2.5f);
+                _beams[i] = (line, age);
+            }
         }
 
         void PoseBody(float dt)

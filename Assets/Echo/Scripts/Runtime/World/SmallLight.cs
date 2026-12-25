@@ -15,6 +15,23 @@ namespace Echo.World
         public float Reach => _reach;
         public Color Color => _color;
 
+        /// <summary>Updates this light's reach radius in metres at runtime.</summary>
+        public void SetReach(float reach)
+        {
+            if (float.IsNaN(reach) || float.IsInfinity(reach))
+            {
+                return;
+            }
+
+            _reach = Mathf.Max(0f, reach);
+        }
+
+        /// <summary>Updates this light's HDR colour at runtime.</summary>
+        public void SetColor(Color color)
+        {
+            _color = color;
+        }
+
         /// <summary>0 out, 1 as bright as it gets.</summary>
         public float Glow { get; set; } = 1f;
 

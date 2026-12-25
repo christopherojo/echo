@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using Echo.Combat;
 using Echo.Echoes;
 using Echo.Enemies;
 using Echo.Player;
@@ -148,10 +149,14 @@ namespace Echo.Tests.PlayMode
         }
 
         /// <summary>What a player is up to, for a failed test's message.</summary>
-        protected static string State(PlayerController player) =>
-            $"at {player.transform.position}, health {player.Life.Health.Current:F0}{(player.IsDead ? ", dead" : "")}{(player.IsStunned ? ", stunned" : "")}, " +
-            $"{(player.IsGrounded ? "grounded" : "in the air")}, velocity {player.Velocity}, attack {(player.IsAttacking ? player.CurrentAttack.ToString() : "none")}, " +
-            $"controller {(player.GetComponent<CharacterController>().enabled ? "on" : "OFF")}, script {(player.isActiveAndEnabled ? "on" : "OFF")}, paused {GamePause.IsPaused}, time x{Time.timeScale}, devices {player.InputSource?.Devices.Count}";
+        protected static string State(PlayerController player)
+        {
+            EchoCaster echo = Echoes(player);
+            string echoInfo = echo != null ? $", echo {echo.Phase} ({echo.Charges?.Ready ?? -1} chg)" : "";
+            return $"at {player.transform.position}, health {player.Life.Health.Current:F0}{(player.IsDead ? ", dead" : "")}{(player.IsStunned ? ", stunned" : "")}, " +
+                $"{(player.IsGrounded ? "grounded" : "in the air")}, velocity {player.Velocity}, attack {(player.IsAttacking ? player.CurrentAttack.ToString() : "none")}, " +
+                $"controller {(player.GetComponent<CharacterController>().enabled ? "on" : "OFF")}, script {(player.isActiveAndEnabled ? "on" : "OFF")}, paused {GamePause.IsPaused}, time x{Time.timeScale}, devices {player.InputSource?.Devices.Count}{echoInfo}";
+        }
 
         /// <summary>Holds a button until it has done its work, then lets go for a frame.</summary>
         internal IEnumerator Do(TestControls hands, Act act, System.Func<bool> done, string what)
@@ -175,12 +180,26 @@ namespace Echo.Tests.PlayMode
             yield return Frame();
         }
 
+        /// <summary>A crate that stands in the way gets smashed, as anybody would.</summary>
+        static void SmashCratesBeside(PlayerController player)
+        {
+            foreach (Collider near in Physics.OverlapSphere(player.transform.position + Vector3.up * 0.6f, 1f))
+            {
+                var crate = near.GetComponentInParent<Echo.World.BreakableCrate>();
+                if (crate != null && !crate.IsBroken)
+                {
+                    crate.ReceiveHit(new HitInfo(20f, AttackKind.Light, 0, player.transform.forward, 0f));
+                }
+            }
+        }
+
         internal IEnumerator WalkTo(TestControls hands, PlayerController player, Vector3 place, float maxSeconds = 4f)
         {
             Vector2 Away() => new Vector2(place.x - player.transform.position.x, place.z - player.transform.position.z);
             for (float t = 0f; t < maxSeconds && Away().magnitude > 0.3f; t += Time.deltaTime)
             {
                 hands.Stick = Away().normalized;
+                SmashCratesBeside(player);
                 yield return Frame();
             }
 

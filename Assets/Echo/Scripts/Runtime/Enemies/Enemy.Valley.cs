@@ -499,7 +499,7 @@ namespace Echo.Enemies
             Vector3 aside = transform.right * (CutsBack ? 1f : -1f);
             Vector3 way = pulls ? -transform.forward : (aside + transform.forward * 0.6f).normalized;
             float speed = pulls ? player.SpeedToSend(Vector3.Distance(player.transform.position, transform.position) - AtArmsLength) : attack.PlayerKnockbackSpeed;
-            player.ReceiveHit(new IncomingHit(attack.Damage, way, speed, parryable: true, parried: OnParried, drags: pulls));
+            player.ReceiveHit(new IncomingHit(attack.Damage, way, speed, parryable: true, parried: OnParried, drags: pulls, from: transform.position));
             if (pulls && player.Life.Health.Current < before)
             {
                 SoundPlayer.PlayCue(lib => lib.Hook, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: transform.position);

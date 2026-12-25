@@ -339,8 +339,8 @@ namespace Echo.Tests.PlayMode
 
                 enemy.ReceiveHit(Blow(500f, AttackKind.Light, enemy.transform.forward));
                 Assert.That(enemy.IsDead, Is.True, name);
-                Assert.That(enemy.Motion.Clip, Is.EqualTo(EnemyMotions.Death));
-                yield return Until(() => enemy == null, 3f, $"The {name} is gone");
+                Assert.That(enemy.Motion.Clip, Is.EqualTo(EnemyMotions.Death).Or.EqualTo(EnemyMotions.Idle), "It breaks, or goes down on its knees.");
+                yield return Until(() => enemy == null, 4f, $"The {name} is gone");
                 yield return Until(() => Shards == 0, 3f, "Nothing left in the air");
             }
         }

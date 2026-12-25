@@ -193,7 +193,12 @@ mx, mz = np.meshgrid(gx, gz)
 EDGE = contour(walk(mx, mz)[0] + .06, gx, gz)
 for a, b in EDGE:
     low = min(path_at(*a), path_at(*b))
-    points = [V((p[0], low + h, p[1])) for p in (a, b) for h in (-1.4, 4.2)]
+    mid_x, mid_z = (a[0] + b[0]) * .5, (a[1] + b[1]) * .5
+    # Sea-facing cliff edges get a waist-high walk parapet (0.92 m) so normal walking stays safely grounded (above
+    # CharacterController.stepOffset) while a deliberate jump vaults cleanly into the lethal deep ocean below (PT-25).
+    in_court = near_rect(mid_x, mid_z, land.SEA_COURT, 1.2) or near_rect(mid_x, mid_z, land.STEPS, 1.0)
+    top_h = 4.2 if in_court else .92
+    points = [V((p[0], low + h, p[1])) for p in (a, b) for h in (-1.4, top_h)]
     # Two sheets, one for each side: Blender drops a second face on the same corners.
     rail.add(points, [[0, 1, 3, 2]], [WHITE])
     rail.add(points, [[2, 3, 1, 0]], [WHITE])

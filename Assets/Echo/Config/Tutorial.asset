@@ -68,14 +68,21 @@ MonoBehaviour:
   ComboLength: 3
   ComboContactFrames: 100000002600000040000000
   ReminderIdle: 5
-  DodgeAimTime: 1.2
-  DodgeStrikeDelay: 0.6666667
-  DodgeLaneHalfWidth: 0.9
-  DodgeOvershoot: 1.5
-  DodgeCooldown: 1.2
-  ParryWindup: 1.2
+  DodgeAimTime: 0.85
+  DodgeStrikeDelay: 0.36
+  DodgeLaneHalfWidth: 1.25
+  DodgeOvershoot: 1.8
+  DodgeCooldown: 0.85
+  DodgeRequiredStreak: 3
+  DodgeDamage: 15
+  ParryWindup: 1.15
   ParrySlowFactor: 1.6
-  ParryCooldown: 1
+  ParryCooldown: 0.85
+  ParryRequiredStreak: 3
+  ParryCueTime: 0.3
+  ParryLateTime: 0.35
+  DeathFadeDuration: 5
+  PartnerSpacing: 2.4
   MissesForHint: 2
   ComboMissesForHint: 4
   Checkpoints:

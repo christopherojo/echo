@@ -314,6 +314,8 @@ namespace Echo.Tests.PlayMode
                         return false;
                     }
 
+                    // A parry has to face the blow.
+                    hands.Stick = far > 0.8f ? -away * 0.3f : Vector2.zero;
                     if (left < 0.1f && far < blow.Reach + 0.8f)
                     {
                         Parry(hands);

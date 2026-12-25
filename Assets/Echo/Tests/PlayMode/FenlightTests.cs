@@ -549,6 +549,11 @@ namespace Echo.Tests.PlayMode
             Assert.That(dark, Is.True, "Once every lantern was out.");
             Assert.That(repeated, Is.True, "The water repeated a strike.");
             Assert.That(Heron.Lanterns.All(lantern => lantern.Burns), Is.True);
+            yield return For(0.9f);
+            Assert.That(Arena.WayOnOpen, Is.False, "Way on stays shut until Crown Piece is collected.");
+            BossCrownDrop heronDrop = Object.FindAnyObjectByType<BossCrownDrop>();
+            Assert.That(heronDrop, Is.Not.Null);
+            Put(One, heronDrop.transform.position + Vector3.up * 0.1f);
             yield return Until(() => Arena.WayOnOpen, 8f, "The way on opens");
             Assert.That(Arena.Closed, Is.False);
             yield return Walk(6f, (2f, 0f, 182f), (2f, 0f, 185f), (0.6f, 1.1f, 189.6f), (-0.6f, 2.2f, 194f));

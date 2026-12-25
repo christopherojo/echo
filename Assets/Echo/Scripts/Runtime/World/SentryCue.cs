@@ -29,11 +29,17 @@ namespace Echo.World
         [SerializeField] AnimationClip _watch;
         [SerializeField] AnimationClip _notice;
 
+        const float AlertTrackSpeed = 38f;
+        const float AlertMaxAngle = 45f;
+
         ClipPoser _poser;
         float _watched;
         float _elapsed;
+        float _noticeLength;
         Quaternion _from;
         Quaternion _to;
+        Quaternion _anchor;
+        Quaternion _currentTrack;
 
         public bool Fired { get; private set; }
         public int TimesSpoken { get; private set; }
@@ -41,6 +47,7 @@ namespace Echo.World
 
         void Start()
         {
+            _noticeLength = _notice != null ? _notice.length : 0f;
             if (_animator != null)
             {
                 _poser = new ClipPoser(_animator, "Sentry");
@@ -88,7 +95,33 @@ namespace Echo.World
             _elapsed += Time.deltaTime;
             if (_sentry != null)
             {
-                _sentry.rotation = Quaternion.Slerp(_from, _to, Mathf.SmoothStep(0f, 1f, _elapsed / _turnTime));
+                if (_elapsed < _turnTime || _elapsed < _noticeLength)
+                {
+                    _currentTrack = Quaternion.Slerp(_from, _to, Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_elapsed / Mathf.Max(0.01f, _turnTime))));
+                    _sentry.rotation = _currentTrack;
+                }
+                else
+                {
+                    // Breathing alert stance that slowly tracks the nearest living player within ±45°.
+                    PlayerController nearest = NearestLiving(_joinManager, _sentry.position);
+                    Quaternion desired = _anchor;
+                    if (nearest != null)
+                    {
+                        Vector3 toward = nearest.transform.position - _sentry.position;
+                        toward.y = 0f;
+                        if (toward.sqrMagnitude > 0.01f)
+                        {
+                            Quaternion look = Quaternion.LookRotation(toward);
+                            float offsetYaw = Mathf.Clamp(Mathf.DeltaAngle(_anchor.eulerAngles.y, look.eulerAngles.y), -AlertMaxAngle, AlertMaxAngle);
+                            desired = Quaternion.Euler(0f, _anchor.eulerAngles.y + offsetYaw, 0f);
+                        }
+                    }
+
+                    _currentTrack = Quaternion.RotateTowards(_currentTrack, desired, AlertTrackSpeed * Time.deltaTime);
+                    float breath = _elapsed - Mathf.Max(_turnTime, _noticeLength);
+                    Quaternion sway = Quaternion.Euler(Mathf.Sin(breath * 2.1f) * 1.4f, Mathf.Sin(breath * 0.9f) * 1.6f, Mathf.Sin(breath * 1.5f) * 0.9f);
+                    _sentry.rotation = _currentTrack * sway;
+                }
             }
 
             if (Speaking && _elapsed >= _showTime)
@@ -111,6 +144,8 @@ namespace Echo.World
                 Vector3 toward = target.transform.position - _sentry.position;
                 toward.y = 0f;
                 _to = toward.sqrMagnitude > 0.01f ? Quaternion.LookRotation(toward) : _from;
+                _anchor = _to;
+                _currentTrack = _from;
             }
 
             if (_subtitle != null)
@@ -130,6 +165,33 @@ namespace Echo.World
                 {
                     best = player;
                     bestZ = player.transform.position.z;
+                }
+            }
+
+            return best;
+        }
+
+        static PlayerController NearestLiving(PlayerJoinManager joinManager, Vector3 position)
+        {
+            if (joinManager == null)
+            {
+                return null;
+            }
+
+            PlayerController best = null;
+            float bestSq = float.MaxValue;
+            foreach (PlayerController player in joinManager.Players)
+            {
+                if (player == null || player.IsDead)
+                {
+                    continue;
+                }
+
+                float sq = (player.transform.position - position).sqrMagnitude;
+                if (sq < bestSq)
+                {
+                    bestSq = sq;
+                    best = player;
                 }
             }
 

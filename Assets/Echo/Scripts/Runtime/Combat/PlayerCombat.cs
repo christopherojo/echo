@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.Vfx;
 using UnityEngine;
 
 namespace Echo.Combat
@@ -23,10 +25,12 @@ namespace Echo.Combat
 
         readonly Collider[] _overlaps = new Collider[16];
         readonly HashSet<IHittable> _hitThisSwing = new HashSet<IHittable>();
+        Action<IHittable, Vector3> _onTargetHit;
         ComboState _combo;
         int _lastSwingId = -1;
         SwingHitbox _liveHitbox;
         int _liveHitboxFrame = -1;
+        HitInfo _lastHitInfo;
         bool _swingCounted;
 
         public ComboState Combo => _combo;
@@ -50,6 +54,7 @@ namespace Echo.Combat
         void Awake()
         {
             _combo = new ComboState(_config);
+            _onTargetHit = OnTargetHit;
         }
 
         /// <summary>Stops any attack at once (e.g. when the player is hit).</summary>
@@ -62,7 +67,8 @@ namespace Echo.Combat
         /// <summary>Advances the attacks. Returns the hit-stop duration to apply if a hit landed this tick, else 0.</summary>
         public float Tick(float deltaTime, in ComboInput input)
         {
-            _combo.Tick(deltaTime * Mathf.Max(0.25f, AttackSpeedMultiplier), input);
+            float totalSpeed = AttackSpeedMultiplier * Echo.Menus.TestingCheats.EffectiveAttackSpeedMultiplier;
+            _combo.Tick(deltaTime * Mathf.Max(0.25f, totalSpeed), input);
             PlaySwingAudio();
             if (_combo.DroppedThisTick)
             {
@@ -136,11 +142,13 @@ namespace Echo.Combat
             bool finisher = kind == AttackKind.Light && _combo.HitboxStepIndex == _config.Steps.Length - 1;
             Vector3 direction = transform.forward;
             direction.y = 0f;
-            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale * Mathf.Max(0.1f, DamageMultiplier), kind, _combo.HitboxStepIndex,
-                direction.normalized, hitStop, finisher, PlayerIndex, _combo.HitboxChargeLevel);
+            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale * Mathf.Max(0.1f, DamageMultiplier) * Echo.Menus.TestingCheats.EffectiveDamageDealtMultiplier,
+                kind, _combo.HitboxStepIndex, direction.normalized, hitStop, finisher, PlayerIndex, _combo.HitboxChargeLevel);
             _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
+            _lastHitInfo = hit;
             _liveHitboxFrame = Time.frameCount;
-            bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack);
+            _onTargetHit ??= OnTargetHit;
+            bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack, _onTargetHit);
             if (!_swingCounted && hitFoe && finisher)
             {
                 _swingCounted = true;
@@ -153,6 +161,15 @@ namespace Echo.Combat
             }
 
             return landed ? hitStop : 0f;
+        }
+
+        void OnTargetHit(IHittable target, Vector3 targetPos)
+        {
+            CombatImpactVfx.SpawnHit(targetPos, _lastHitInfo.Direction, _lastHitInfo);
+            if (PlayerIndex >= 0)
+            {
+                EchoSynergyVfx.NotifyHit(target, targetPos, PlayerIndex, isEcho: false, transform.position + Vector3.up * 1.05f);
+            }
         }
 
         /// <summary>The hitbox checked this frame, if any (echoes record it).</summary>

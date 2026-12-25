@@ -45,6 +45,7 @@ namespace Echo.Bosses
 
         float _stateTime;
         Transform _centre;
+        BossEntrance _entrance;
 
         public CourtState State { get; private set; }
         public bool Closed => _wayBack.activeSelf;
@@ -52,20 +53,35 @@ namespace Echo.Bosses
         public int Wipes { get; private set; }
         protected PlayerJoinManager Party => _joinManager;
 
-        /// <summary>Raised whenever any boss fight begins, so leftover road guards can leave cleanly.</summary>
+        /// <summary>Raised whenever any boss fight begins, so leftover road guards can leave cleanly and music shifts to the boss theme.</summary>
         public static event Action FightStarted;
+
+        /// <summary>Raised whenever any boss fight ends (victory or party wipe), so music can glide back to the biome theme.</summary>
+        public static event Action FightEnded;
 
         /// <summary>Notifies listeners that a boss fight has begun.</summary>
         public static void NotifyFightStarted() => FightStarted?.Invoke();
 
+        /// <summary>Notifies listeners that a boss fight has ended.</summary>
+        public static void NotifyFightEnded() => FightEnded?.Invoke();
+
         protected abstract Vector3 Middle { get; }
         protected abstract bool IsBeaten { get; }
+
+        /// <summary>When true, keeps the exit sealed after victory until the dropped Crown Piece is collected.</summary>
+        protected virtual bool WaitForCrownPickup => false;
         protected abstract bool IsInside(Vector3 position);
         protected abstract void StartFight();
         protected abstract void ResetFight();
 
         /// <summary>What to say later in the fight, at the moment it is needed ("": nothing).</summary>
         protected virtual string Hint => "";
+
+        /// <summary>Short boss title for the non-blocking entrance reveal ("": none).</summary>
+        protected virtual string BossTitle => "";
+
+        /// <summary>Transform the entrance camera focuses briefly before returning to the party.</summary>
+        protected virtual Transform BossFocus => null;
 
         protected virtual void Awake()
         {
@@ -74,6 +90,14 @@ namespace Echo.Bosses
             _view.On = false;
             _centre = new GameObject("Middle").transform;
             _centre.SetParent(transform, false);
+        }
+
+        protected virtual void Start()
+        {
+            if (!string.IsNullOrEmpty(BossTitle))
+            {
+                _entrance = BossEntrance.Ensure(gameObject, _joinManager, BossTitle, BossFocus ?? _centre);
+            }
         }
 
         void Update()
@@ -100,6 +124,10 @@ namespace Echo.Bosses
                         StartFight();
                         NotifyFightStarted();
                         See(true);
+                        if (_entrance != null)
+                        {
+                            _entrance.Play(BossTitle, BossFocus ?? _centre);
+                        }
                     }
 
                     break;
@@ -110,6 +138,7 @@ namespace Echo.Bosses
                         Enter(CourtState.Won);
                         _wayBack.SetActive(false);
                         _words.Show("");
+                        NotifyFightEnded();
                     }
                     else if (PartyFight.EveryoneDown(_joinManager.Players))
                     {
@@ -120,6 +149,7 @@ namespace Echo.Bosses
                         Enter(CourtState.Waiting);
                         See(false);
                         _view.Stop();
+                        NotifyFightEnded();
                     }
                     else
                     {
@@ -134,7 +164,7 @@ namespace Echo.Bosses
                     break;
 
                 case CourtState.Won:
-                    if (_stateTime >= _endTime && _wayOn.activeSelf)
+                    if (_stateTime >= _endTime && _wayOn.activeSelf && !WaitForCrownPickup)
                     {
                         // The camera stays for its end.
                         _wayOn.SetActive(false);

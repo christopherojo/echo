@@ -778,5 +778,17 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **The last choice** is made with the feet: the throne (hold on) or the young tree (let go). Whoever wants something else than their partner fights for it. Blows on the partner count 40 % then and can be parried, and whoever loses gets up again. Only there can the players hurt each other.
 - **The ending is two pages of pictures,** then the comparison of the two, then the title.
 
+## D67 — Two versions become one (2026-12-25, put together by Claude, waiting for the owner's playtest and choice)
+- **Why:** Antigravity's wave 9 (`gemini/integrated-wave9`, the owner's points PT-01 to PT-48) and `main` (Lost Valley, Old Capital, the ways between maps, story pages) were made side by side. The branch `merge/main-and-wave9` has both. `main` and Antigravity's branch are unchanged.
+- **From Antigravity:** stages 1 to 8 as they are after wave 9, and what all stages share: parries only from the front, healing flasks, crates, camp fires, enemies who come near only when you do, music, menus without a mouse, saves, the testing page, crown pieces after bosses, scenery that turns see-through.
+- **From `main`:** the Lost Valley and the Old Capital, the painted roads between maps, the comparison page, the story pages without words, and the marks inside the bosses that show where to hit.
+- **Made twice, so one was left out:** Antigravity's Lost Valley and Old Capital, its Hounds and Lantern Keeper, its comic pages with captions, and its cards between maps. They can still be played on its branch.
+- **Not settled, the owner's choice:** see [the playtest page](playtests/2026-12-25-joined-version.md). Until then the crown has nine pieces after the bosses but six on the story pages.
+- **Rules that came out of joining them:**
+  - A blow that doesn't push straight away from whoever strikes (a sweep, a hook) tells where it comes from (`IncomingHit.From`), or it can't be parried from the front.
+  - An enemy turns towards you before it winds up, because it hardly turns after that. It used to strike past somebody who stood still.
+  - Crates stand at the side of the way, never in a doorway and never on the wagon's road.
+  - A stage's land (the object named "... Land") never turns see-through. It is cut into slices, and a slice that fades shows the hollow of the next one.
+
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

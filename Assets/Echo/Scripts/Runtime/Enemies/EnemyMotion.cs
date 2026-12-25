@@ -85,13 +85,13 @@ namespace Echo.Enemies
     {
         public const string Idle = "Idle";
         public const string Move = "Move";
+
+        // For those that arrive in a way of their own.
+        public const string Appear = "Appear";
         public const string Stagger = "Stagger";
         public const string StaggerHeavy = "Stagger_Heavy";
         public const string Parried = "Parried";
         public const string Death = "Death";
-
-        // For those that arrive in a way of their own.
-        public const string Appear = "Appear";
 
         // The Lunger.
         public const string Windup = "Windup";

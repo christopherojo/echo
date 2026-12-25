@@ -9,9 +9,9 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-**Since 2026-12-24, evening:** bringing together this folder and Antigravity's wave 9 (`gemini/integrated-wave9`), on a test branch in a folder of its own (`../echo-merge`). Nothing changes in this folder or in `../echo-gemini` while that goes on. The Old Capital is finished; see the last entry below.
+**2026-12-25:** nothing. The two versions of the game are joined on the test branch `merge/main-and-wave9` (folder `../echo-merge`) and wait for the owner, who plays them and chooses between the parts that exist twice ([playtest page](../../playtests/2026-12-25-joined-version.md)).
 
-**Please leave alone:** nothing in particular. New stage work should wait until the two versions are one, or it has to be merged a second time.
+**Please leave alone:** no new stage work in `echo` or `echo-gemini` until then, or the versions have to be joined a second time.
 
 **For Antigravity:** your work is on the [issue board](../../issues/README.md), and every run starts with the [prompt](../../issues/PROMPT.md).
 <!-- /working-now -->
@@ -856,3 +856,28 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 | `double-*.jpg`, `keeper-*.jpg` | Single attacks, taken in plain test halls. |
 
 **ChatGPT:** please check the look against `docs/splashart/` 22 and 23 and the paintings of the capital, above all whether the isle, the lake's reflection and the hall belong together, the double's shape beside the players', and whether the Lantern Keeper is the man on his sheet.
+
+## 2026-12-25 · Both versions in one: Antigravity's wave 9 and the last two stages · Ready for the owner's playtest and choice
+
+**The owner asked** whether Antigravity's work is in the main game. It wasn't. This puts both together on a branch of its own; `main` and `gemini/integrated-wave9` are unchanged.
+
+**Done** (`docs/DECISIONS.md` D67):
+- Stages 1 to 8 and everything the stages share come from wave 9. The Lost Valley, the Old Capital, the ways between maps, the comparison page, the story pages without words and the marks inside the bosses come from `main`.
+- All ten stages follow each other, and "Continue" now knows the last two as well.
+
+**Found and fixed on the way:**
+- A line pasted in twice by the join let the Snarebloom's prisoner go after one blow instead of two.
+- Enemies struck past somebody who stood still. They turn to you before they wind up.
+- Sweeps and hooks couldn't be parried from the front once parries had a direction.
+- Crates stood in doorways, on the wagon's road and right in front of the start. They stand at the side now, with room to walk past.
+- The see-through effect took whole slices of land with it and showed their hollow insides. It leaves the land alone.
+
+**Checks:** - EditMode 1138 of 1138. The Windows build works (1.97 GB, no warnings) and starts.
+- PlayMode: the full run had 517 tests; 506 passed. The other 11 passed afterwards, on their own: eight after the crates got their new places or without a second copy of Unity beside them, three after a fix (a crate at the start, and two tests that were at fault themselves). The full run was not repeated after those last changes.
+- All ten stages were photographed at their checkpoints: no missing materials.
+
+**Not checked:** nobody real has played it. No gamepad in hand, nobody has listened to the sounds, no frame rate measured.
+
+**Not settled:** the crown has nine pieces after the bosses but six on the story pages, and the story pages follow D63 while the owner has since said that nobody chases an assassin (PT-53). Both are on the playtest page.
+
+**ChatGPT:** please look above all at whether Antigravity's early stages and the last two belong to the same game: outlines, haze, how dark the shadows are.

@@ -53,7 +53,7 @@ namespace Echo.Tests.PlayMode
             var attackers = Object.FindObjectsByType<PracticeAttacker>(FindObjectsSortMode.None);
             Caption caption = Object.FindObjectsByType<Caption>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(c => c.name == "Tutorial Hint");
             foreach ((Lesson lesson, float z, string words) in new[]
-                { (Lesson.Dodge, 50f, "Shift / Left trigger — roll out of the line"), (Lesson.Parry, 68f, "L / B — parry on the flash") })
+                { (Lesson.Dodge, 50f, "Shift / Left trigger — dodge-roll 3 lunges in a row (0/2 players)"), (Lesson.Parry, 68f, "L / B — parry 3 strikes in a row on the flash (0/2 players)") })
             {
                 Put(One, new Vector3(-0.8f, 0f, z - 1.5f));
                 Put(Two, new Vector3(0.8f, 0f, z - 1.5f));

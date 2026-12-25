@@ -99,7 +99,7 @@ namespace Echo.Capital
                 anybody |= !player.IsDead;
             }
 
-            _fighting &= anybody;
+            Fight(_fighting && anybody);
         }
 
         void Near()
@@ -143,7 +143,7 @@ namespace Echo.Capital
 
         void DoubleStarted()
         {
-            _fighting = true;
+            Fight(true);
             if (!_doubleSeen)
             {
                 _doubleSeen = true;
@@ -153,7 +153,7 @@ namespace Echo.Capital
 
         void KeeperStarted()
         {
-            _fighting = true;
+            Fight(true);
             if (!_keeperSeen)
             {
                 _keeperSeen = true;
@@ -161,7 +161,26 @@ namespace Echo.Capital
             }
         }
 
-        void Over() => _fighting = false;
+        void Over() => Fight(false);
+
+        /// <summary>The music and the hints follow every boss fight, these two as well.</summary>
+        void Fight(bool on)
+        {
+            if (_fighting == on)
+            {
+                return;
+            }
+
+            _fighting = on;
+            if (on)
+            {
+                BossGround.NotifyFightStarted();
+            }
+            else
+            {
+                BossGround.NotifyFightEnded();
+            }
+        }
 
         void DoubleBeaten()
         {

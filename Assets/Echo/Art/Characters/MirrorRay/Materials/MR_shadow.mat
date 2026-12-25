@@ -26,6 +26,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Alpha: 0.62
+    - _EchoFade: 1
     - _Fade: 1
     - _RimStrength: 0
     m_Colors:

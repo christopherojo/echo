@@ -4,14 +4,15 @@ using UnityEngine;
 namespace Echo.Audio
 {
     /// <summary>
-    /// Strongly typed catalog of all 77 imported Echo WAV cues, stored at <c>Assets/Echo/Resources/AudioLibrary.asset</c>
-    /// so gameplay scenes can load it on demand without re-serializing every scene file.
+    /// Strongly typed catalog of all 97 imported Echo WAV cues (84 SFX/ambient/UI + 5 biome ambience beds + 8 stereo music tracks), stored at
+    /// <c>Assets/Echo/Resources/AudioLibrary.asset</c> so gameplay scenes can load it on demand without re-serializing
+    /// every scene file.
     /// </summary>
     [CreateAssetMenu(menuName = "Echo/Audio Library", fileName = "AudioLibrary")]
     public sealed class AudioLibrary : ScriptableObject
     {
         public const string ResourcePath = "AudioLibrary";
-        public const int ExpectedClipCount = 77;
+        public const int ExpectedClipCount = 97;
 
         static AudioLibrary _cached;
         static bool _triedLoad;
@@ -196,6 +197,56 @@ namespace Echo.Audio
         [Tooltip("Coastal gull call 2.")]
         public AudioClip Gull2;
 
+        [Header("Echo Flask & Healing")]
+        [Tooltip("Tactile Echo Flask uncork, liquid shimmer, and warm jade bloom.")]
+        public AudioClip FlaskDrink;
+        [Tooltip("Cascading crystalline chime + golden swell when refilling/gaining a flask charge.")]
+        public AudioClip FlaskRefill;
+        [Tooltip("Bright emerald-gold dewdrop chime on health mote pickup.")]
+        public AudioClip HealthMote;
+
+        [Header("Menu & UI")]
+        [Tooltip("Gentle muted crystal-wood tick when focusing/cycling a menu item.")]
+        public AudioClip MenuFocus;
+        [Tooltip("Warm golden bell-glass chime with soft fifth overtone on menu confirm.")]
+        public AudioClip MenuConfirm;
+        [Tooltip("Soft descending muted cello-wood / stone drop tone on menu back.")]
+        public AudioClip MenuBack;
+
+        [Header("Living Biome Ambience")]
+        [Tooltip("Stereo 16 s seamless meadow breeze, rustling leaves, and subtle distant birdsong (Awakening, Greenwood).")]
+        public AudioClip AmbienceMeadowWind;
+        [Tooltip("Stereo 16 s seamless rhythmic ocean swells, salty breeze, and distant surf hiss (WarFront, SaltPans, TideLock).")]
+        public AudioClip AmbienceCoastSurf;
+        [Tooltip("Stereo 16 s seamless crisp high-altitude wind gusts and crystalline snow shimmer (Highmarch, BuriedPass).")]
+        public AudioClip AmbienceAlpineWind;
+        [Tooltip("Stereo 16 s seamless distant kiln furnace rumble, warm updrafts, and crackling embers (Ashforge).")]
+        public AudioClip AmbienceForgeEmbers;
+        [Tooltip("Stereo 16 s seamless calm lapping dark water, soft night breeze, and sparse dusk crickets (Fenlight).")]
+        public AudioClip AmbienceMarshNight;
+
+        [Header("Low-HP Tension")]
+        [Tooltip("Warm, muffled, non-fatiguing double-thump lub-dub heartbeat cue (~0.85 s) for critical low-HP tension.")]
+        public AudioClip SfxHeartbeat;
+
+        [Header("Biome & Boss Music")]
+        [Tooltip("Stereo looping dedicated Echo Title Screen theme — intimate harp, felt piano (Echo motif), choir, and night wind (D minor).")]
+        public AudioClip MusicTitle;
+        [Tooltip("Stereo looping Awakening theme — Apocalyptic Abyss (D minor / Dorian).")]
+        public AudioClip MusicAwakening;
+        [Tooltip("Stereo looping Highmarch & Buried Pass theme — Somber Piano (F# minor).")]
+        public AudioClip MusicSnow;
+        [Tooltip("Stereo looping Ashforge theme — Energetic Cello (D Phrygian).")]
+        public AudioClip MusicFire;
+        [Tooltip("Stereo looping Greenwood theme — Lyrical Violin & Harp (G Dorian).")]
+        public AudioClip MusicGrass;
+        [Tooltip("Stereo looping War Front & Saltcoast theme — Coastal Strings & Horn (E Dorian).")]
+        public AudioClip MusicCoast;
+        [Tooltip("Stereo looping Fenlight theme — Nocturnal Lantern Celesta (C minor).")]
+        public AudioClip MusicDusk;
+        [Tooltip("Stereo looping Orchestral Boss Fight theme (C harmonic minor).")]
+        public AudioClip MusicBoss;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCache()
         {
@@ -247,10 +298,33 @@ namespace Echo.Audio
             _ => null,
         };
 
-        /// <summary>Enumerates all 77 strongly typed clip fields for validation and tests.</summary>
+        public AudioClip BiomeAmbienceClip(BiomeAmbienceKind kind) => kind switch
+        {
+            BiomeAmbienceKind.MeadowWind => AmbienceMeadowWind,
+            BiomeAmbienceKind.CoastSurf => AmbienceCoastSurf,
+            BiomeAmbienceKind.AlpineWind => AmbienceAlpineWind,
+            BiomeAmbienceKind.ForgeEmbers => AmbienceForgeEmbers,
+            BiomeAmbienceKind.MarshNight => AmbienceMarshNight,
+            _ => null,
+        };
+
+        public AudioClip MusicClip(MusicTrack track) => track switch
+        {
+            MusicTrack.Menu => MusicTitle,
+            MusicTrack.Awakening => MusicAwakening,
+            MusicTrack.Snow => MusicSnow,
+            MusicTrack.Fire => MusicFire,
+            MusicTrack.Grass => MusicGrass,
+            MusicTrack.Coast => MusicCoast,
+            MusicTrack.Dusk => MusicDusk,
+            MusicTrack.Boss => MusicBoss,
+            _ => null,
+        };
+
+        /// <summary>Enumerates all 97 strongly typed clip fields for validation and tests.</summary>
         public IEnumerable<(string Name, AudioClip Clip)> AllEntries()
         {
-            // Combat (30)
+            // Combat (33)
             yield return (nameof(AirDrop), AirDrop);
             yield return (nameof(BudRustle), BudRustle);
             yield return (nameof(ClawSnap), ClawSnap);
@@ -259,9 +333,12 @@ namespace Echo.Audio
             yield return (nameof(EchoBreak), EchoBreak);
             yield return (nameof(EchoRush), EchoRush);
             yield return (nameof(Finisher), Finisher);
+            yield return (nameof(FlaskDrink), FlaskDrink);
+            yield return (nameof(FlaskRefill), FlaskRefill);
             yield return (nameof(HareDig), HareDig);
             yield return (nameof(HareKick), HareKick);
             yield return (nameof(HareLand), HareLand);
+            yield return (nameof(HealthMote), HealthMote);
             yield return (nameof(HookLow), HookLow);
             yield return (nameof(HookThrust), HookThrust);
             yield return (nameof(Light1), Light1);
@@ -330,6 +407,29 @@ namespace Echo.Audio
             yield return (nameof(WardOpen), WardOpen);
             yield return (nameof(Winch), Winch);
             yield return (nameof(Windup), Windup);
+
+            // UI (3)
+            yield return (nameof(MenuFocus), MenuFocus);
+            yield return (nameof(MenuConfirm), MenuConfirm);
+            yield return (nameof(MenuBack), MenuBack);
+
+            // Music (8)
+            yield return (nameof(MusicTitle), MusicTitle);
+            yield return (nameof(MusicAwakening), MusicAwakening);
+            yield return (nameof(MusicSnow), MusicSnow);
+            yield return (nameof(MusicFire), MusicFire);
+            yield return (nameof(MusicGrass), MusicGrass);
+            yield return (nameof(MusicCoast), MusicCoast);
+            yield return (nameof(MusicDusk), MusicDusk);
+            yield return (nameof(MusicBoss), MusicBoss);
+
+            // Living Biome Ambience (5) & Low-HP Heartbeat (1)
+            yield return (nameof(AmbienceMeadowWind), AmbienceMeadowWind);
+            yield return (nameof(AmbienceCoastSurf), AmbienceCoastSurf);
+            yield return (nameof(AmbienceAlpineWind), AmbienceAlpineWind);
+            yield return (nameof(AmbienceForgeEmbers), AmbienceForgeEmbers);
+            yield return (nameof(AmbienceMarshNight), AmbienceMarshNight);
+            yield return (nameof(SfxHeartbeat), SfxHeartbeat);
         }
     }
 }

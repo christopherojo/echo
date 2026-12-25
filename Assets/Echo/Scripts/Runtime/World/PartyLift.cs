@@ -43,9 +43,11 @@ namespace Echo.World
         [SerializeField] Vector3 _bottomWait;
 
         readonly List<PlayerController> _riders = new List<PlayerController>();
+        readonly List<PlayerController> _settleQueue = new List<PlayerController>();
         Vector3 _rest;
 
         public LiftRide Ride { get; private set; }
+        public Vector3 DeckCenter => _platform != null ? _platform.position : transform.position;
 
         void Awake()
         {
@@ -91,18 +93,20 @@ namespace Echo.World
                 }
             }
 
+            float oldDeckY = _bottom + Ride.Height;
             float moved = Ride.Tick(_riders.Count, living, atTop, atBottom, Time.deltaTime);
+            float newDeckY = _bottom + Ride.Height;
             if (moved > 0f)
             {
-                Carry(moved);
+                Carry(moved, oldDeckY, newDeckY);
                 Present();
-                SettleRiders();
+                SettleRiders(moved);
             }
             else if (moved < 0f)
             {
                 Present();
-                Carry(moved);
-                SettleRiders();
+                Carry(moved, oldDeckY, newDeckY);
+                SettleRiders(moved);
             }
         }
 
@@ -112,23 +116,35 @@ namespace Echo.World
             return _area.Contains(new Vector2(at.x, at.z)) && above >= -RideBelow && above <= RideAbove;
         }
 
-        void Carry(float height)
+        void Carry(float height, float oldDeckY, float newDeckY)
         {
+            _settleQueue.Clear();
+            Vector3 platformDelta = Vector3.up * height;
             foreach (PlayerController rider in _riders)
             {
-                rider.Ride(Vector3.up * height);
+                Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(
+                    rider, platformDelta, oldDeckY, newDeckY, carryHorizontalWhileAirborne: false, out bool shouldSettle);
+                if (carry.sqrMagnitude > 1e-10f)
+                {
+                    rider.Ride(carry);
+                }
+
+                if (shouldSettle)
+                {
+                    _settleQueue.Add(rider);
+                }
             }
         }
 
-        void SettleRiders()
+        void SettleRiders(float moved)
         {
-            foreach (PlayerController rider in _riders)
+            float depth = Mathf.Max(Settle, MovingPlatformPhysics.SettleDepthFor(moved));
+            for (int i = 0; i < _settleQueue.Count; i++)
             {
-                if (rider.IsGrounded && rider.Velocity.y <= 0f)
-                {
-                    rider.Ride(Vector3.down * Settle);
-                }
+                _settleQueue[i].SettleOnPlatform(depth);
             }
+
+            _settleQueue.Clear();
         }
 
         void Present()

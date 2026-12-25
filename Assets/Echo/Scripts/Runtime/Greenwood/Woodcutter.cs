@@ -279,7 +279,7 @@ namespace Echo.Greenwood
             away.y = 0f;
             away = away.sqrMagnitude > 0.01f ? away.normalized : transform.forward;
             Vector3 along = Vector3.Cross(away, Vector3.up);
-            player.ReceiveHit(new IncomingHit(_config.Damage, (away + along).normalized, _config.Knockback, parryable: true, parried: Parried, throws: true));
+            player.ReceiveHit(new IncomingHit(_config.Damage, (away + along).normalized, _config.Knockback, parryable: true, parried: Parried, throws: true, from: transform.position));
         }
 
         void Parried()

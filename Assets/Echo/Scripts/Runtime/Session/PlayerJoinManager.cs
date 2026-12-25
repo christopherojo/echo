@@ -5,6 +5,7 @@ using Echo.Combat;
 using Echo.Echoes;
 using Echo.Player;
 using Echo.Progression;
+using Echo.Vfx;
 using Echo.World;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -92,6 +93,8 @@ namespace Echo.Session
 
             RefreshDevices();
             Echo.Tutorial.AbilityGuide.Attach(this);
+            CoopTetherVfx.Attach(this);
+            EchoSynergyVfx.Attach(gameObject);
         }
 
         /// <summary>Everyone who left the last stage, side by side, with the health, echoes and devices they had.</summary>

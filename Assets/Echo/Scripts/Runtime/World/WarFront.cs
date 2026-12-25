@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Echo.Audio;
+using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Session;
@@ -66,9 +68,20 @@ namespace Echo.World
         [Min(0.01f)] [SerializeField] float _vanish = 0.35f;
 
         static readonly int FadeId = Shader.PropertyToID("_Fade");
+        static readonly Color GoldTint = new Color(1f, 0.82f, 0.38f);
+        static readonly Color TideTint = new Color(0.45f, 0.72f, 1f);
+        static readonly Color EchoViolet = new Color(0.68f, 0.44f, 1f);
 
         ClipPoser[][] _posers;
         Renderer[][] _bodies;
+        Vector3[][] _soldierRestLocal;
+        ChargePhase[] _prevPhase;
+        bool[] _materialized;
+        bool[] _dissolved;
+        StarFlash[] _spearGlints;
+        DustCloud _dust;
+        Material _glintFallback;
+        float _dustTimer;
         MaterialPropertyBlock _block;
         float _sinceEnd;
         ChargeBand[] _bands;
@@ -85,18 +98,45 @@ namespace Echo.World
             _block = new MaterialPropertyBlock();
             _posers = new ClipPoser[_strips.Length][];
             _bodies = new Renderer[_strips.Length][];
+            _soldierRestLocal = new Vector3[_strips.Length][];
+            _prevPhase = new ChargePhase[_strips.Length];
+            _materialized = new bool[_strips.Length];
+            _dissolved = new bool[_strips.Length];
+            _spearGlints = new StarFlash[_strips.Length];
             _bands = new ChargeBand[_strips.Length];
+            Material debris = ShardBurst.DefaultMaterial;
+            if (debris != null)
+            {
+                _dust = new DustCloud(transform, debris, new Color(0.9f, 0.84f, 0.78f), new Color(0.65f, 0.58f, 0.7f), 160);
+            }
+
+            Shader glow = Shader.Find("Echo/Glow") ?? Shader.Find("Sprites/Default");
+            if (glow != null)
+            {
+                _glintFallback = new Material(glow) { name = "WarFront Glint", hideFlags = HideFlags.DontSave };
+            }
+
             for (int i = 0; i < _strips.Length; i++)
             {
                 Strip s = _strips[i];
                 _bands[i] = new ChargeBand(s.Z, s.Depth, s.FromX, s.ToX, s.Delay, _cycle, _warning, _cross, _formationWidth);
+                _prevPhase[i] = ChargePhase.Waiting;
                 _posers[i] = new ClipPoser[s.Soldiers.Length];
+                _soldierRestLocal[i] = new Vector3[s.Soldiers.Length];
                 for (int k = 0; k < s.Soldiers.Length; k++)
                 {
                     _posers[i][k] = new ClipPoser(s.Soldiers[k], $"{name} {i} {k}");
+                    if (s.Soldiers[k] != null)
+                    {
+                        _soldierRestLocal[i][k] = s.Soldiers[k].transform.localPosition;
+                    }
                 }
 
                 _bodies[i] = s.Formation != null ? s.Formation.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
+                if (_glintFallback != null && s.Formation != null)
+                {
+                    _spearGlints[i] = StarFlash.Create(transform, _glintFallback, StarHue.Gold);
+                }
             }
 
             Present();
@@ -152,6 +192,17 @@ namespace Echo.World
                     {
                         HitsDealt++;
                         float direction = Mathf.Sign(band.ToX - band.FromX);
+                        SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: position);
+                        SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.65f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: position);
+                        Material debris = ShardBurst.DefaultMaterial;
+                        if (debris != null)
+                        {
+                            bool gold = _strips[i].Formation != null && _strips[i].Formation.name.Contains("Gold");
+                            Color army = gold ? GoldTint : TideTint;
+                            ShardBurst.Spawn(debris, position + Vector3.up * 1.1f, new Vector3(direction, 0.45f, 0f), army, Color.white, 16, 6.2f, 0.14f);
+                        }
+
+                        CameraShake.Add(0.32f);
                         player.ReceiveHit(new IncomingHit(_damage, new Vector3(direction, 0f, 0f), _knockback));
                     }
                 }
@@ -169,29 +220,96 @@ namespace Echo.World
         void Present()
         {
             float left = Ended ? 1f - Mathf.Clamp01(_sinceEnd / 0.8f) : 1f;
+            _dustTimer += UnityEngine.Time.deltaTime;
+            bool emitDust = _dustTimer >= 0.07f;
+            if (emitDust)
+            {
+                _dustTimer = 0f;
+            }
+
+            Material debris = ShardBurst.DefaultMaterial;
             for (int i = 0; i < _strips.Length; i++)
             {
                 Strip strip = _strips[i];
                 ChargeBand band = _bands[i];
                 float t = band.CycleTime(_time);
                 float past = t - (_warning + _cross);
+                ChargePhase phase = band.PhaseAt(_time);
+                ChargePhase prev = _prevPhase[i];
+                _prevPhase[i] = phase;
+                bool gold = strip.Formation != null && strip.Formation.name.Contains("Gold");
+                Color army = gold ? GoldTint : TideTint;
                 ShowArrows(strip, t, left);
                 if (strip.Formation == null)
                 {
                     continue;
                 }
 
+                float way = Mathf.Sign(band.ToX - band.FromX);
+                if (phase == ChargePhase.Warning && prev != ChargePhase.Warning && !Ended)
+                {
+                    _materialized[i] = true;
+                    _dissolved[i] = false;
+                    SoundPlayer.PlayCue(lib => lib.SpearBrace, volume: 0.72f, pitchJitter: 0.04f, cooldown: 0.08f, worldPos: new Vector3(band.FromX, strip.Formation.position.y, band.Z));
+                    if (debris != null)
+                    {
+                        ShardBurst.Spawn(debris, new Vector3(band.FromX, strip.Formation.position.y + 0.85f, band.Z), Vector3.up, EchoViolet, army, 18, 4.8f, 0.16f);
+                    }
+                }
+                else if (phase == ChargePhase.Crossing && prev != ChargePhase.Crossing && !Ended)
+                {
+                    SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: new Vector3(band.FromX, strip.Formation.position.y, band.Z));
+                }
+
                 float fade = left * Mathf.Clamp01(t / _appear) * (1f - Mathf.Clamp01(past / _vanish));
                 bool shown = t >= 0f && past < _vanish && left > 0f;
+                if (!shown && _materialized[i] && !_dissolved[i])
+                {
+                    _dissolved[i] = true;
+                    if (debris != null)
+                    {
+                        ShardBurst.Spawn(debris, new Vector3(band.ToX, strip.Formation.position.y + 0.85f, band.Z), Vector3.up, EchoViolet, army, 18, 4.6f, 0.15f);
+                    }
+                }
+
                 strip.Formation.gameObject.SetActive(shown);
+                StarFlash glint = _spearGlints[i];
                 if (!shown)
                 {
+                    glint?.Hide();
                     continue;
                 }
 
                 float speed = (band.ToX - band.FromX) / _cross;
                 float run = Mathf.Max(0f, t - _warning);
-                strip.Formation.position = new Vector3(band.FormationX(_time) + speed * Mathf.Max(0f, past), strip.Formation.position.y, strip.Z);
+                Vector3 formationPos = new Vector3(band.FormationX(_time) + speed * Mathf.Max(0f, past), strip.Formation.position.y, strip.Z);
+                strip.Formation.position = formationPos;
+
+                // Crisp spear-tip glint during the final 0.35 s of Warning.
+                if (glint != null)
+                {
+                    if (!Ended && t >= _warning - 0.35f && t < _warning)
+                    {
+                        float p = Mathf.Clamp01((t - (_warning - 0.35f)) / 0.35f);
+                        float pulse = Mathf.Sin(p * Mathf.PI);
+                        glint.Show(formationPos + new Vector3(way * (_formationWidth * 0.65f), 1.35f, 0f), 0.72f * pulse, p * 140f, pulse * left);
+                    }
+                    else
+                    {
+                        glint.Hide();
+                    }
+                }
+
+                if (emitDust && !Ended && phase == ChargePhase.Crossing && _dust != null)
+                {
+                    for (int d = 0; d < 2; d++)
+                    {
+                        float dz = UnityEngine.Random.Range(-band.Depth * 0.38f, band.Depth * 0.38f);
+                        Vector3 at = formationPos + new Vector3(-way * 0.35f, 0.08f, dz);
+                        _dust.Throw(at, at + new Vector3(-way * UnityEngine.Random.Range(0.7f, 1.4f), UnityEngine.Random.Range(0.12f, 0.32f), UnityEngine.Random.Range(-0.25f, 0.25f)), 0.48f, 0.6f);
+                    }
+                }
+
                 for (int k = 0; k < _posers[i].Length; k++)
                 {
                     if (run <= 0f && _ready != null)
@@ -203,6 +321,15 @@ namespace Echo.World
                     {
                         float loops = Mathf.Abs(speed) * run / _stride + 0.21f * k;
                         _posers[i][k].Pose(_charge, _charge.length * Mathf.Repeat(loops, 1f));
+                    }
+
+                    // Subtle per-soldier local surge/bob (±0.08 m max) so ranks feel alive without breaking hitbox bounds.
+                    Animator soldier = strip.Soldiers[k];
+                    if (soldier != null)
+                    {
+                        float surge = run > 0f ? Mathf.Sin(run * 7.5f + k * 1.37f) * 0.08f : Mathf.Sin(t * 5f + k * 1.1f) * 0.03f;
+                        float bob = run > 0f ? Mathf.Abs(Mathf.Sin(run * 9.5f + k * 0.9f)) * 0.04f : 0f;
+                        soldier.transform.localPosition = _soldierRestLocal[i][k] + new Vector3(way * surge, bob, 0f);
                     }
                 }
 

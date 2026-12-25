@@ -171,6 +171,8 @@ namespace Echo.Tests.PlayMode
                         Pad.Stick = left < 0.4f ? off.magnitude > 0.4f ? off.normalized : -Brain.Body.Forward : Vector2.zero;
                         break;
                     default:
+                        // A parry has to face the blow.
+                        Pad.Stick = left < 0.3f && off.magnitude > 0.8f ? -off.normalized * 0.3f : Vector2.zero;
                         if (left < 0.1f && left > 0f && pressed != stroke.Next)
                         {
                             Pad.Held = Act.Parry;

@@ -43,13 +43,13 @@ namespace Echo.Editor
         /// <summary>Beside the open gate, out of the way through it.</summary>
         public static readonly Vector3 SentryPosition = new Vector3(13.3f, 0f, 306f);
 
-        /// <summary>The road in, the field, the Silent Road, its bend and Saltcoast Overlook (mill-to-saltcoast.json).</summary>
+        /// <summary>The road in, the field, the Silent Road, its bend and Saltcoast Overlook (with widened walkable coastal grass margins per PT-25).</summary>
         static readonly Rect[] Floors =
         {
             Blockout.Area(9f, 17f, 219f, 228f),
-            Blockout.Area(5f, 21f, 228f, 260f),
-            Blockout.Area(9f, 17f, 260f, 274f),
-            Blockout.Area(6f, 14f, 274f, 290f),
+            Blockout.Area(4f, 22f, 228f, 260f),
+            Blockout.Area(9f, 18.5f, 260f, 274f),
+            Blockout.Area(6f, 16f, 274f, 290f),
             Blockout.Area(2f, 18f, 290f, 307.2f),
             SaltcoastMarketBuilder.Passage,
             SaltcoastMarketBuilder.Street,
@@ -58,11 +58,33 @@ namespace Echo.Editor
         static readonly string[] Ground = { "WF_Land", "WF_Stones", "WF_Arch", "WF_Timber", "WF_Terrace", "WF_Lighthouse", "WF_GateWest", "WF_GateEast", "WF_Plants", "WF_Straw", "WF_Sea" };
         static readonly string[] Pieces = { "WF_BannerGold", "WF_BannerTide", "WF_Stakes", "WF_CartWheel", "WF_HouseA", "WF_HouseB", "WF_Ship" };
         static readonly string[] Approach = { "WF_Approach", "WF_ApproachPlants" };
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "WF_SculptedPlants", "WF_SculptedWater",
+            "WF_Plants", "WF_Straw", "WF_Sea",
+            "SM_Plants", "SM_GatePlants", "SM_Water", "SM_Town",
+            "SL_Plants", "SL_Sea", "SL_Cliff", "SL_Town",
+        };
+        static readonly string[] InstancedFolders =
+        {
+            "Assets/Echo/Art/Environments/Saltcoast/",
+            "Assets/Echo/Art/Environments/SaltcoastLand/",
+            "Assets/Echo/Art/Environments/SaltcoastMarket/",
+            "Assets/Echo/Art/Environments/TideLock/",
+            "Assets/Echo/Art/Environments/WarFrontLand/",
+            "Assets/Echo/Art/Characters/Saltcoast/",
+        };
 
-        /// <summary>One rank inside its hit box: metres ahead of the middle (x) and to its right (y).</summary>
+        /// <summary>One rank inside its hit box: metres ahead of the middle (x) and to its right (y) — 7 spear soldiers per rank (PT-23).</summary>
         static readonly Vector2[] Rank =
         {
-            new Vector2(0.25f, 0f), new Vector2(-0.05f, 1.05f), new Vector2(-0.15f, -1.05f), new Vector2(-1.1f, 0.5f), new Vector2(-1.2f, -0.55f),
+            new Vector2(0.32f, 0f),
+            new Vector2(0.05f, 0.92f),
+            new Vector2(-0.02f, -0.92f),
+            new Vector2(-0.52f, 0.45f),
+            new Vector2(-0.58f, -0.48f),
+            new Vector2(-1.05f, 1.02f),
+            new Vector2(-1.10f, -1.00f),
         };
 
         [MenuItem("Echo/Build War Front")]
@@ -73,6 +95,7 @@ namespace Echo.Editor
             SaltcoastMarketBuilder.Import();
             TideLockSceneBuilder.Import();
             SaltcoastUpperBuilder.Import();
+            SculptedEarlyLandBuilder.ImportWarFront();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -88,6 +111,8 @@ namespace Echo.Editor
 
             var pieces = new GameObject("War Front Pieces");
             PlacePieces(pieces.transform, _ => true);
+            SculptedEarlyLandBuilder.PlaceWarFront();
+            SculptedEarlyLandBuilder.HideLegacyWarFrontGround(field.gameObject);
             Transform town = new GameObject("Saltcoast Market").transform;
             var goods = new GameObject("Saltcoast Market Pieces");
             SaltcoastMarketBuilder.Place(town, goods.transform);
@@ -100,18 +125,39 @@ namespace Echo.Editor
             TutorialStretchBuilder.FadeOccluders(joinManager, scenery);
 
             BuildFront(joinManager);
-            BuildSentry(joinManager, hud);
+            BuildActiveSoldiers(joinManager);
             SaltcoastMarketBuilder.BuildPeople(joinManager);
-            CreateCheckpoint(joinManager, "Overlook Checkpoint", OverlookCheckpoint, 0);
+            BuildOceanHazard(joinManager);
+            // Overlook first checkpoint removed per PT-23 (zero-threat stretch); Market + Post-Customs checkpoints remain.
             CreateCheckpoint(joinManager, "Market Checkpoint", SaltcoastMarketBuilder.Checkpoint, 1);
             BuildCoastAtmosphereAndNotes(joinManager, hud);
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.ApplyCoast();
+            SceneCollisionSanitizer.Sanitize(scene);
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] War Front scene written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            GameObject[] roots = scene.GetRootGameObjects();
+            Transform[] rootTransforms = System.Array.ConvertAll(roots, go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int batched = 0;
+            foreach (Transform root in rootTransforms)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] WarFront optimized: shadowsOff={shadowsOff}, dedupedMatSlots={deduped}, instancedMats={instanced}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static void BuildCoastAtmosphereAndNotes(PlayerJoinManager joinManager, GameObject hud)
@@ -164,30 +210,8 @@ namespace Echo.Editor
                 overSo.ApplyModifiedPropertiesWithoutUndo();
             }
 
-            // Short atmospheric D25 story captions for the War Front and Saltcoast Market.
-            var notes = root.gameObject.AddComponent<StageNotes>();
-            var notesSo = new SerializedObject(notes);
-            notesSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            notesSo.FindProperty("_message").objectReferenceValue = CreateCaption(hud.transform, "Story Notes", 1f, -215f);
-            notesSo.FindProperty("_readTime").floatValue = 6.5f;
-            (Vector3 Place, float Reach, string Words)[] beats =
-            {
-                (new Vector3(13f, 0f, 231f), 6.5f, "When the crown broke, the five guards fought over the pieces. The war ended. The land forgot."),
-                (new Vector3(11f, 0f, 322f), 6f, "Your blade was found beside the throne. The living still remember."),
-            };
-
-            SerializedProperty places = notesSo.FindProperty("_places");
-            SerializedProperty reaches = notesSo.FindProperty("_reaches");
-            SerializedProperty words = notesSo.FindProperty("_words");
-            places.arraySize = reaches.arraySize = words.arraySize = beats.Length;
-            for (int i = 0; i < beats.Length; i++)
-            {
-                places.GetArrayElementAtIndex(i).vector3Value = beats[i].Place;
-                reaches.GetArrayElementAtIndex(i).floatValue = beats[i].Reach;
-                words.GetArrayElementAtIndex(i).stringValue = beats[i].Words;
-            }
-
-            notesSo.ApplyModifiedPropertiesWithoutUndo();
+            // Local lamp rig (confusing opening & overlook placeholder EchoVignettes removed per PT-23).
+            root.gameObject.AddComponent<LocalLampRig>();
         }
 
         // ---- Shared with the end of Awakening ---------------------------------------------------------------------
@@ -389,10 +413,30 @@ namespace Echo.Editor
             SaltcoastMarketBuilder.BuildCollision(collision);
 
             // The ruined gate: open between its jambs, with the stumps of its outer posts in front.
-            Blockout.Solid(collision, "Gate West", Blockout.Area(5f, 9.05f, 257.1f, 260f));
-            Blockout.Solid(collision, "Gate East", Blockout.Area(16.95f, 21f, 257.1f, 260f));
+            Blockout.Solid(collision, "Gate West", Blockout.Area(4f, 9.05f, 257.1f, 260f));
+            Blockout.Solid(collision, "Gate East", Blockout.Area(16.95f, 22f, 257.1f, 260f));
             Blockout.Solid(collision, "Stump West", Blockout.Area(5.4f, 6.6f, 255.75f, 256.85f));
             Blockout.Solid(collision, "Stump East", Blockout.Area(19.5f, 20.7f, 255.75f, 256.85f));
+
+            // Lower ocean-facing rails along Overlook west cliff (x ~ 2) and Market east quay (x ~ 18) to a low walk curb
+            // so players can intentionally jump into the lethal deep ocean below (PT-25) while walking stays grounded.
+            foreach (BoxCollider box in collision.GetComponentsInChildren<BoxCollider>())
+            {
+                if (!box.name.Contains("Rail"))
+                {
+                    continue;
+                }
+
+                Vector3 pos = box.transform.position;
+                bool isOverlookSeaEdge = pos.x < 2.6f && pos.z >= 289.5f && pos.z <= 307.5f;
+                bool isMarketHarbourEdge = pos.x > 17.6f && pos.z >= 308.5f && pos.z <= 333.5f;
+                if (isOverlookSeaEdge || isMarketHarbourEdge)
+                {
+                    box.transform.position = new Vector3(pos.x, 0.46f, pos.z);
+                    box.center = Vector3.zero;
+                    box.size = new Vector3(box.size.x, 0.92f, box.size.z);
+                }
+            }
 
             // Oil jars on the overlook.
             Blockout.Solid(collision, "Jars East", Blockout.Area(16.4f, 18f, 302.8f, 304.9f), 1.2f);
@@ -533,7 +577,14 @@ namespace Echo.Editor
 
         static void BuildFront(PlayerJoinManager joinManager)
         {
-            (string army, float z, float from, float to, float delay)[] bands = { ("Gold", 238f, 5f, 21f, 0f), ("Tide", 250f, 21f, 5f, 2.4f) };
+            // Expanded War Front: 4 staggered charging spear strips (28 charging soldiers total) while preserving Z=244 pocket (PT-23).
+            (string label, string army, float z, float depth, float from, float to, float delay)[] bands =
+            {
+                ("Gold", "Gold", 238f, 3f, 5f, 21f, 0f),
+                ("Tide", "Tide", 250f, 3f, 21f, 5f, 2.4f),
+                ("Tide Vanguard", "Tide", 233.6f, 2.4f, 21f, 5f, 1.2f),
+                ("Gold Rearguard", "Gold", 254.6f, 2.4f, 5f, 21f, 3.6f),
+            };
             var front = new GameObject("First War Front").AddComponent<WarFront>();
             var serialized = new SerializedObject(front);
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
@@ -544,9 +595,9 @@ namespace Echo.Editor
             Mesh chevron = Chevron();
             for (int i = 0; i < bands.Length; i++)
             {
-                (string army, float z, float from, float to, float delay) = bands[i];
+                (string label, string army, float z, float depth, float from, float to, float delay) = bands[i];
                 Quaternion heading = Quaternion.LookRotation(new Vector3(Mathf.Sign(to - from), 0f, 0f));
-                var formation = new GameObject($"{army} Rank").transform;
+                var formation = new GameObject($"{label} Rank").transform;
                 formation.SetParent(front.transform, false);
                 formation.SetPositionAndRotation(new Vector3(from, 0f, z), heading);
                 var soldiers = new List<Object>();
@@ -563,7 +614,7 @@ namespace Echo.Editor
                 const int count = 6;
                 for (int k = 0; k < count; k++)
                 {
-                    var arrow = new GameObject($"{army} Arrow {k + 1}", typeof(MeshFilter), typeof(MeshRenderer));
+                    var arrow = new GameObject($"{label} Arrow {k + 1}", typeof(MeshFilter), typeof(MeshRenderer));
                     arrow.transform.SetParent(front.transform, false);
                     arrow.transform.SetPositionAndRotation(new Vector3(Mathf.Lerp(from, to, (k + 0.75f) / (count + 0.5f)), 0.07f, z), heading);
                     arrow.GetComponent<MeshFilter>().sharedMesh = chevron;
@@ -575,7 +626,7 @@ namespace Echo.Editor
 
                 SerializedProperty strip = list.GetArrayElementAtIndex(i);
                 strip.FindPropertyRelative("Z").floatValue = z;
-                strip.FindPropertyRelative("Depth").floatValue = 3f;
+                strip.FindPropertyRelative("Depth").floatValue = depth;
                 strip.FindPropertyRelative("FromX").floatValue = from;
                 strip.FindPropertyRelative("ToX").floatValue = to;
                 strip.FindPropertyRelative("Delay").floatValue = delay;
@@ -585,6 +636,48 @@ namespace Echo.Editor
             }
 
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>Active attacking Wayguard spear skirmishers contesting the War Front battlefield and Silent Road (PT-23).</summary>
+        static void BuildActiveSoldiers(PlayerJoinManager joinManager)
+        {
+            GameObject prefabGo = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Wayguard.prefab");
+            Echo.Enemies.Enemy wayguard = prefabGo != null ? prefabGo.GetComponent<Echo.Enemies.Enemy>() : null;
+            if (wayguard == null)
+            {
+                Debug.LogWarning("[Echo] Wayguard.prefab missing; skipping active WarFront skirmishers.");
+                return;
+            }
+
+            Transform guards = new GameObject("WarFront Active Soldiers").transform;
+            System.Func<float, float, Vector3> flat = (x, z) => new Vector3(x, 0f, z);
+
+            HighmarchSceneBuilder.PostGuard("WarFront Flank", guards, joinManager,
+                always: new[] { (wayguard, 7.6f, 241.8f, 145f), (wayguard, 18.4f, 246.2f, 215f) },
+                forTwo: new[] { (wayguard, 8.8f, 246.8f, 155f), (wayguard, 17.2f, 241.2f, 205f) },
+                called: false, onLand: flat);
+
+            HighmarchSceneBuilder.PostGuard("WarFront Gate", guards, joinManager,
+                always: new[] { (wayguard, 10.4f, 255.2f, 175f), (wayguard, 15.6f, 255.2f, 185f) },
+                forTwo: new[] { (wayguard, 13.0f, 261.5f, 180f), (wayguard, 11.4f, 264.8f, 170f) },
+                called: false, onLand: flat);
+
+            HighmarchSceneBuilder.PostGuard("Silent Road", guards, joinManager,
+                always: new[] { (wayguard, 12.6f, 270.0f, 190f) },
+                forTwo: new[] { (wayguard, 9.6f, 276.0f, 175f) },
+                called: false, onLand: flat);
+        }
+
+        static void BuildOceanHazard(PlayerJoinManager joinManager)
+        {
+            var hazard = new GameObject("Ocean Water Hazard").AddComponent<OceanWaterHazard>();
+            var so = new SerializedObject(hazard);
+            so.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            so.FindProperty("_splitZ").floatValue = 307f;
+            so.FindProperty("_warFrontWaterY").floatValue = -3.8f;
+            so.FindProperty("_saltcoastWaterY").floatValue = -1.35f;
+            so.FindProperty("_drownDamage").floatValue = 1000f;
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>A broad flat arrowhead pointing +Z, 2.3 m across.</summary>
@@ -625,25 +718,6 @@ namespace Echo.Editor
             solid.center = new Vector3(0f, 1f, 0f);
             solid.radius = 0.4f;
             solid.height = 2f;
-        }
-
-        static void BuildSentry(PlayerJoinManager joinManager, GameObject hud)
-        {
-            // Looking out to sea until the party arrives.
-            var sentry = new GameObject("Saltcoast Sentry").transform;
-            sentry.SetPositionAndRotation(SentryPosition, Quaternion.LookRotation(Vector3.left));
-            Animator animator = PlaceSoldier("Sentry", sentry, Vector3.zero, shadows: true);
-            MakeSolid(sentry.gameObject);
-
-            var cue = sentry.gameObject.AddComponent<SentryCue>();
-            var serialized = new SerializedObject(cue);
-            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_sentry").objectReferenceValue = sentry;
-            serialized.FindProperty("_subtitle").objectReferenceValue = CreateCaption(hud.transform, "Subtitle", 0f, 210f);
-            serialized.FindProperty("_animator").objectReferenceValue = animator;
-            serialized.FindProperty("_watch").objectReferenceValue = Clip("Watch");
-            serialized.FindProperty("_notice").objectReferenceValue = Clip("Notice");
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

@@ -351,14 +351,14 @@ namespace Echo.Tests.PlayMode
             yield return Begin();
             Box(new Vector3(-30f, -1f, -10f), new Vector3(30f, 0f, 10f));
             var lunger = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Lunger.prefab").GetComponent<Enemy>();
-            Put(One, At(-1f, 0f, 0f));
+            Put(One, At(3f, 0f, 0f));
             var post = Part<GuardPost>(("_joinManager", Party), ("_prefabs", new[] { lunger, lunger, lunger }), ("_places", new[] { At(16f, 0f, 0f), At(18f, 0f, 3f), At(18f, 0f, -3f) }),
                 ("_yaws", new[] { 270f, 270f, 270f }), ("_forTwo", 2));
             yield return For(0.3f);
             Assert.That(post.Alive.Count, Is.EqualTo(1));
 
             yield return Join();
-            Put(Two, At(-2f, 0f, 1f));
+            Put(Two, At(2f, 0f, 1f));
             yield return For(0.3f);
             Assert.That(post.Alive.Count, Is.EqualTo(1), "Nobody appears out of thin air before the party's eyes.");
             Put(One, At(-20f, 0f, 0f));
@@ -375,8 +375,8 @@ namespace Echo.Tests.PlayMode
             Box(new Vector3(-30f, -1f, -10f), new Vector3(30f, 0f, 10f));
             var lunger = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Lunger.prefab").GetComponent<Enemy>();
             var spitter = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Spitter.prefab").GetComponent<Enemy>();
-            Put(One, At(-15f, 0f, 0f));
-            Put(Two, At(-15f, 0f, 2f));
+            Put(One, At(-9f, 0f, 0f));
+            Put(Two, At(-9f, 0f, 2f));
             var prefabs = new[] { lunger, lunger, spitter, lunger, lunger, spitter, lunger };
             var places = new[] { At(4f, 0f, 0f), At(6f, 0f, 2f), At(6f, 0f, -2f), At(8f, 0f, 1f), At(8f, 0f, -1f), At(10f, 0f, 2f), At(10f, 0f, -2f) };
             var yaws = new[] { 270f, 270f, 270f, 270f, 270f, 270f, 270f };

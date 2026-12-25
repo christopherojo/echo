@@ -1,5 +1,7 @@
+using System;
 using System.Collections.Generic;
 using Echo.Combat;
+using Echo.Vfx;
 using UnityEngine;
 
 namespace Echo.Echoes
@@ -30,6 +32,8 @@ namespace Echo.Echoes
         readonly Collider[] _overlaps = new Collider[16];
         readonly HashSet<IHittable> _hitThisSwing = new HashSet<IHittable>();
         readonly List<SwingHitbox> _hits = new List<SwingHitbox>();
+        Action<IHittable, Vector3> _onTargetHit;
+        int _activeAttackerIndex = -1;
         MaterialPropertyBlock _block;
         Renderer[] _renderers;
         Transform[] _parts;
@@ -159,7 +163,17 @@ namespace Echo.Echoes
             var weaker = new HitInfo(hit.Damage * _config.DamageScale, hit.Kind, hit.StepIndex, hit.Direction, hit.HitStop,
                 hit.IsFinisher, hit.AttackerIndex, hit.ChargeLevel, isEcho: true);
             var hitbox = new SwingHitbox(recorded.SwingId, recorded.Center + _slide, recorded.Rotation, recorded.Size, weaker);
-            hitbox.Apply(_overlaps, _hitThisSwing, out _, out _);
+            _activeAttackerIndex = hit.AttackerIndex;
+            _onTargetHit ??= OnTargetHit;
+            hitbox.Apply(_overlaps, _hitThisSwing, out _, out _, _onTargetHit);
+        }
+
+        void OnTargetHit(IHittable target, Vector3 targetPos)
+        {
+            if (_activeAttackerIndex >= 0)
+            {
+                EchoSynergyVfx.NotifyHit(target, targetPos, _activeAttackerIndex, isEcho: true, transform.position + Vector3.up * 1.05f);
+            }
         }
 
         /// <summary>Aim help: drift toward an enemy just before and during a swing, and back to the recorded path after it.</summary>

@@ -1,4 +1,5 @@
 using System;
+using Echo.Menus;
 using UnityEngine;
 
 namespace Echo.Audio
@@ -6,8 +7,8 @@ namespace Echo.Audio
     /// <summary>
     /// Scene-level pooled sound-effect player using Unity's built-in <see cref="AudioSource"/>.
     /// Shares the scene's single camera <see cref="AudioListener"/> (never adds one), uses unscaled time so hit-stop
-    /// never pitch-warps bells or parries, applies mild screen-X stereo panning, and throttles duplicate co-op triggers
-    /// through <see cref="CueLimiter"/>.
+    /// never pitch-warps bells or parries, applies mild screen-X stereo panning, scales by the player's SFX volume
+    /// setting, and throttles duplicate co-op triggers through <see cref="CueLimiter"/>.
     /// </summary>
     public sealed class SoundPlayer : MonoBehaviour
     {
@@ -16,30 +17,44 @@ namespace Echo.Audio
 
         static SoundPlayer _current;
         static AmbienceRig _ambience;
+        static AmbientBedRig _biomeAmbience;
+        static MusicRig _music;
+        static float _sfxVolume = 1f;
+        static float _musicVolume = MusicState.DefaultMusicVolume;
 
         readonly CueLimiter _limiter = new CueLimiter(defaultCooldown: 0.04f, maxVoicesPerCue: 2);
         AudioSource[] _sources;
+        float[] _slotBaseVolumes;
         int[] _tokens;
         int[] _cueIds;
         int _nextSlot;
         int _nextToken;
 
         public static AudioLibrary Library => AudioLibrary.Load();
+        public static float SfxVolume => _sfxVolume;
+        public static float MusicVolume => _musicVolume;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
         {
             _current = null;
             _ambience = null;
+            _biomeAmbience = null;
+            _music = null;
+            _sfxVolume = 1f;
+            _musicVolume = MusicState.DefaultMusicVolume;
         }
 
-        /// <summary>Ensures the scene host has both a <see cref="SoundPlayer"/> and an <see cref="AmbienceRig"/>.</summary>
+        /// <summary>Ensures the scene host has <see cref="SoundPlayer"/>, <see cref="AmbienceRig"/>, and <see cref="MusicRig"/>.</summary>
         public static SoundPlayer Attach(GameObject host)
         {
             if (host == null)
             {
                 return null;
             }
+
+            GameSettings settings = SettingsService.Current;
+            SetMixVolumes(settings.SfxVolume / 100f, settings.MusicVolume / 100f);
 
             if (!host.TryGetComponent(out SoundPlayer player))
             {
@@ -51,14 +66,51 @@ namespace Echo.Audio
                 rig = host.AddComponent<AmbienceRig>();
             }
 
+            if (!host.TryGetComponent(out MusicRig music))
+            {
+                music = host.AddComponent<MusicRig>();
+            }
+
             _current = player;
             _ambience = rig;
+            _music = music;
             return player;
+        }
+
+        /// <summary>Updates separate SFX and Music mix scales (0..1) across active scene audio rigs.</summary>
+        public static void SetMixVolumes(float sfxVolume, float musicVolume)
+        {
+            _sfxVolume = Mathf.Clamp01(sfxVolume);
+            _musicVolume = Mathf.Clamp01(musicVolume);
+
+            if (_current != null)
+            {
+                _current.RefreshActiveVolumes();
+            }
+
+            if (_ambience != null)
+            {
+                _ambience.RefreshVolume();
+            }
+
+            if (_biomeAmbience != null)
+            {
+                _biomeAmbience.RefreshVolume();
+            }
+
+            if (_music != null)
+            {
+                _music.SetMusicVolume(_musicVolume);
+            }
         }
 
         internal static void RegisterAmbience(AmbienceRig rig)
         {
             _ambience = rig;
+            if (_ambience != null && _biomeAmbience != null && _biomeAmbience.IsBedActive)
+            {
+                _ambience.SetSuperseded(true);
+            }
         }
 
         internal static void UnregisterAmbience(AmbienceRig rig)
@@ -69,9 +121,54 @@ namespace Echo.Audio
             }
         }
 
+        internal static void RegisterBiomeAmbience(AmbientBedRig rig)
+        {
+            _biomeAmbience = rig;
+            bool active = _biomeAmbience != null && _biomeAmbience.IsBedActive;
+            if (_ambience != null)
+            {
+                _ambience.SetSuperseded(active);
+            }
+
+            if (_biomeAmbience != null)
+            {
+                _biomeAmbience.RefreshVolume();
+            }
+        }
+
+        internal static void UnregisterBiomeAmbience(AmbientBedRig rig)
+        {
+            if (_biomeAmbience == rig)
+            {
+                _biomeAmbience = null;
+                if (_ambience != null)
+                {
+                    _ambience.SetSuperseded(false);
+                }
+            }
+        }
+
+        internal static void RegisterMusic(MusicRig rig)
+        {
+            _music = rig;
+            if (rig != null)
+            {
+                rig.SetMusicVolume(_musicVolume);
+            }
+        }
+
+        internal static void UnregisterMusic(MusicRig rig)
+        {
+            if (_music == rig)
+            {
+                _music = null;
+            }
+        }
+
         void Awake()
         {
             _sources = new AudioSource[PoolSize];
+            _slotBaseVolumes = new float[PoolSize];
             _tokens = new int[PoolSize];
             _cueIds = new int[PoolSize];
             for (int i = 0; i < PoolSize; i++)
@@ -142,12 +239,22 @@ namespace Echo.Audio
             return player != null ? player.PlayInternal(clip, volume, pitchJitter, cooldown, worldPos) : default;
         }
 
-        /// <summary>Briefly ducks the active scene's ambient bed (e.g. for parries and bells).</summary>
+        /// <summary>Briefly ducks the active scene's ambient bed and music (e.g. for parries and bells).</summary>
         public static void DuckAmbience(float duckFraction = 0.45f, float holdSeconds = 0.55f)
         {
             if (_ambience != null)
             {
                 _ambience.Duck(duckFraction, holdSeconds);
+            }
+
+            if (_biomeAmbience != null)
+            {
+                _biomeAmbience.Duck(duckFraction, holdSeconds);
+            }
+
+            if (_music != null)
+            {
+                _music.Duck(duckFraction * 0.75f, holdSeconds);
             }
         }
 
@@ -197,12 +304,29 @@ namespace Echo.Audio
 
             source.Stop();
             source.clip = clip;
-            source.volume = Mathf.Clamp01(volume);
+            _slotBaseVolumes[slot] = Mathf.Clamp01(volume);
+            source.volume = Mathf.Clamp01(_slotBaseVolumes[slot] * _sfxVolume);
             source.pitch = pitchJitter > 0f ? 1f + UnityEngine.Random.Range(-pitchJitter, pitchJitter) : 1f;
             source.panStereo = PanFor(worldPos);
             source.Play();
 
             return new SoundHandle(this, slot, token);
+        }
+
+        void RefreshActiveVolumes()
+        {
+            if (_sources == null || _slotBaseVolumes == null)
+            {
+                return;
+            }
+
+            for (int i = 0; i < _sources.Length; i++)
+            {
+                if (_sources[i] != null && _sources[i].isPlaying)
+                {
+                    _sources[i].volume = Mathf.Clamp01(_slotBaseVolumes[i] * _sfxVolume);
+                }
+            }
         }
 
         int PickSlot()

@@ -40,11 +40,14 @@ namespace Echo.Bosses
         public LanternHeron Heron => _heron;
         public IReadOnlyList<Enemy> Herd => _herd.Living;
 
+        protected override string BossTitle => "LANTERN HERON";
+        protected override Transform BossFocus => _heron != null ? _heron.transform : null;
         protected override Vector3 Middle => new Vector3(_heron.Middle.x, _heron.Floor, _heron.Middle.y);
 
         /// <summary>A little toward the heron: in the air it goes past every edge.</summary>
         protected override Vector3 Watched => Vector3.Lerp(Middle, new Vector3(_heron.Brain.Position.x, Middle.y, _heron.Brain.Position.y), 0.35f);
         protected override bool IsBeaten => _heron.IsFolded;
+        protected override bool WaitForCrownPickup => _heron.HasPendingCrownDrop;
         protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _heron.Middle).magnitude < _heron.Radius - 0.1f;
         protected override void StartFight() => _heron.Begin();
 

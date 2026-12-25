@@ -61,6 +61,19 @@ namespace Echo.Combat
             }
         }
 
+        /// <summary>Restores up to <paramref name="amount"/> HP if alive. Returns the actual amount healed.</summary>
+        public float Heal(float amount)
+        {
+            if (IsDead || amount <= 0f || Current >= Max)
+            {
+                return 0f;
+            }
+
+            float before = Current;
+            Current = Math.Min(Max, Current + amount);
+            return Current - before;
+        }
+
         public void Restore()
         {
             Current = Max;

@@ -185,9 +185,11 @@ namespace Echo.Tests.PlayMode
                 $"At the lane's start ({attacker.Body} vs {origin}).");
             Transform trace = GameObject.Find("Tutorial Stretch").transform.Find("Dodge Trace 1");
             yield return WaitUntil(() => trace.gameObject.activeSelf && trace.localScale.x > 1f, 5f, "The lane locks.");
-            yield return new WaitForSeconds(0.4f);
+            yield return new WaitForSeconds(0.25f);
             Assert.That(attacker.Frame, Is.GreaterThan(9f), "Thrusting after the tell.");
-            Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max), "Harmless.");
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(_player.Life.Health.Current, Is.LessThan(_player.Life.Health.Max), "PT-15: Fast lunge deals real non-lethal damage when caught.");
+            Assert.That(_player.Life.Health.Current, Is.GreaterThanOrEqualTo(1f), "Never lethal.");
         }
 
         [UnityTest]

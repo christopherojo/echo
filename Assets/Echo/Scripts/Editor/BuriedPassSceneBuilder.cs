@@ -27,10 +27,18 @@ namespace Echo.Editor
     {
         public const string ScenePath = "Assets/Echo/Scenes/BuriedPass.unity";
         const string Source = "Art/Blender/Claude/BuriedPassLand/FBX";
+        const string P0FixSource = "Art/Blender/Antigravity/p0_fixes/FBX";
         const string Folder = "Assets/Echo/Art/Environments/BuriedPassLand";
         const string LandName = "Buried Pass Land";
 
         static readonly string[] Modules = { "BP_Land", "BP_Cliff", "BP_Stone", "BP_Plants", "BP_Light", "BP_Far", "BP_Sky", "BP_Cloud", "BP_Glow", "BP_Rail" };
+        static readonly string[] BackdropShadowExclusions =
+        {
+            "BP_Land", "BP_Cliff", "BP_Plants", "BP_Light", "BP_Far",
+            "BP_Sky", "BP_Cloud", "BP_Glow", "BP_BannerCleanCloth",
+        };
+        static readonly string[] InstancedFolders = { "Assets/Echo/Art/Environments/BuriedPassLand/" };
+        static readonly string[] P0Fixes = { "BP_KeepFoundation", "BP_BannerCleanStone", "BP_BannerCleanCloth" };
         static readonly string[] Parts = { "BP_Wagon", "BP_Wall", "BP_Rubble", "BP_Lump", "BP_Bars" };
 
         public static readonly Vector3 SpawnPosition = new Vector3(-4.2f, 0.05f, 2f);
@@ -67,6 +75,7 @@ namespace Echo.Editor
             var places = JsonUtility.FromJson<Places>(File.ReadAllText($"{Source}/places.json"));
             Transform land = new GameObject(LandName).transform;
             PlaceModules(land, Modules, "BP_Land", "BP_Rail", new[] { "BP_Sky", "BP_Cloud", "BP_Far", "BP_Light", "BP_Glow" }, places.solids, Folder);
+            ApplyP0VisualFixes(land);
             Physics.SyncTransforms();
 
             View("Door", joinManager, SpawnPosition, 0.5f, 22f, 0.6f, "BuriedPass");
@@ -78,13 +87,16 @@ namespace Echo.Editor
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), ++order);
             }
 
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-2.6f, 164.6f, 2.6f, 169f), Echo.Menus.SceneNames.Ashforge, null);
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-2.6f, 171.0f, 2.6f, 176.5f), Echo.Menus.SceneNames.Ashforge, null);
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Pass Message", 1f, -225f);
             Transform guards = new GameObject("Buried Pass Guards").transform;
             GuardPost[] called = PostGuards(guards, joinManager);
             BuildGale(places, joinManager, words, called);
             ClockhornRamBuilder.Build(joinManager, hud, words, places.walls, Folder, Land);
+            BuildDarkTunnel(guards.parent, "Ashforge Cave Tunnel", new Vector3(0f, 16f, 167.8f), width: 3.8f, height: 4.2f, length: 9.8f,
+                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/BP_far.mat"), $"{Folder}/BP_ExitTunnel.asset");
+            GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.BuriedPass, joinManager);
 
             hud.AddComponent<SceneFadeIn>();
             AtmosphereBuilder.ApplyPass();
@@ -98,11 +110,31 @@ namespace Echo.Editor
             mist.FindProperty("_depth").floatValue = 7f;
             mist.ApplyModifiedPropertiesWithoutUndo();
             RisingSnow(camera.transform);
+            SceneCollisionSanitizer.Sanitize(scene);
+            OptimizeScene(scene);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
             AssetDatabase.SaveAssets();
             Debug.Log($"[Echo] The Buried Pass written to {ScenePath}");
+        }
+
+        static void OptimizeScene(Scene scene)
+        {
+            Transform[] roots = System.Array.ConvertAll(scene.GetRootGameObjects(), go => go.transform);
+            int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
+            int instanced = ScenePerfOptimizer.EnableGpuInstancing(roots, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(roots);
+            HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            int cleared = ScenePerfOptimizer.ClearBatchingStatic(dynamicRoots);
+            int batched = 0;
+            foreach (Transform root in roots)
+            {
+                batched += ScenePerfOptimizer.MarkStaticBatchingSafe(root, dynamicRoots);
+            }
+
+            Debug.Log($"[EchoPerf] BuriedPass optimized: shadowsOff={shadowsOff}, instancedMats={instanced}, dedupedMatSlots={deduped}, staticCleared={cleared}, staticBatchedAdded={batched}");
+            Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
         static void Import()
@@ -152,6 +184,41 @@ namespace Echo.Editor
 
                 MillToSaltcoastBuilder.ImportModel($"{Source}/{module}.fbx", $"{Folder}/{module}.fbx", own);
             }
+
+            foreach (string fix in P0Fixes)
+            {
+                string src = $"{P0FixSource}/{fix}.fbx";
+                string dst = $"{Folder}/{fix}.fbx";
+                if (File.Exists(src) || File.Exists(dst))
+                {
+                    MillToSaltcoastBuilder.ImportModel(src, dst, materials);
+                }
+            }
+        }
+
+        /// <summary>
+        /// Places P0 visual fixes (zero collider, checkpoint, wagon, or RamArena changes):
+        /// BP_KeepFoundation grounds the west keep wall and south tower deep into the snow slope, and BP_BannerClean
+        /// stands clear of the parapet/lanterns (the colliding banner at (-4.6, -3.6) and hard rock/snow checkerboard
+        /// were fixed directly in Art/Blender/Claude/BuriedPassLand/build.py).
+        /// </summary>
+        static void ApplyP0VisualFixes(Transform land)
+        {
+            foreach (string fix in P0Fixes)
+            {
+                GameObject placed = MillToSaltcoastBuilder.Place(fix, land, Vector3.zero, 0f, Folder);
+                if (placed == null)
+                {
+                    continue;
+                }
+
+                bool isCloth = fix == "BP_BannerCleanCloth";
+                foreach (Renderer r in placed.GetComponentsInChildren<Renderer>(true))
+                {
+                    r.shadowCastingMode = isCloth ? UnityEngine.Rendering.ShadowCastingMode.Off : UnityEngine.Rendering.ShadowCastingMode.On;
+                    r.gameObject.isStatic = true;
+                }
+            }
         }
 
         // ---- The gale road -----------------------------------------------------------------------------------------
@@ -163,16 +230,16 @@ namespace Echo.Editor
             GameObject wagon = Child("Wagon", root.transform, road[0]);
             ClockhornRamBuilder.Part("BP_Wagon", wagon.transform, Folder);
             var solid = wagon.AddComponent<BoxCollider>();
-            solid.center = new Vector3(0f, 1.5f, 0f);
-            solid.size = new Vector3(2.5f, 3f, 3.8f);
+            solid.center = new Vector3(-0.16f, 1.6f, 0f);
+            solid.size = new Vector3(2.8f, 3.2f, 3.8f);
             wagon.AddComponent<Rigidbody>().isKinematic = true;
 
             // Snow across the whole road, just beyond where the wagon stops.
             Vector3 last = road[road.Length - 1], way = last - road[road.Length - 2];
             GameObject block = Child("Snow Block", root.transform, last + way.normalized * 0.9f, Quaternion.LookRotation(new Vector3(way.x, 0f, way.z)));
             var wall = block.AddComponent<BoxCollider>();
-            wall.center = Vector3.up * 2f;
-            wall.size = new Vector3(11f, 6f, 1.4f);
+            wall.center = Vector3.up * 2.1f;
+            wall.size = new Vector3(11f, 4.2f, 3.0f);
             for (int i = 0; i < 9; i++)
             {
                 GameObject lump = Child("Lump", block.transform, block.transform.TransformPoint(new Vector3((i - 4) * 1.15f, -0.25f, 0.35f * Mathf.Sin(i * 2.4f))), Quaternion.Euler(0f, i * 67f, 0f));

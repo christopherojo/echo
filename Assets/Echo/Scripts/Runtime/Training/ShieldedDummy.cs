@@ -1,7 +1,9 @@
+using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
 using Echo.Player;
 using Echo.Session;
+using Echo.Vfx;
 using UnityEngine;
 
 namespace Echo.Training
@@ -55,8 +57,18 @@ namespace Echo.Training
                 result == GuardResult.Blocked ? new Color(0.75f, 0.75f, 0.75f) : new Color(1f, 0.85f, 0.3f));
             if (result != GuardResult.Blocked)
             {
-                ShardBurst.Spawn(_debrisMaterial, _shield.position, transform.forward + Vector3.up * 0.4f, ShieldColor, ShieldChip,
-                    broken ? 26 : 8, broken ? 7f : 4.5f, broken ? 0.3f : 0.16f);
+                Vector3 hitPos = _shield != null ? _shield.position : transform.position + Vector3.up * 1.1f;
+                if (_debrisMaterial != null)
+                {
+                    ShardBurst.Spawn(_debrisMaterial, hitPos, transform.forward + Vector3.up * 0.4f, ShieldColor, ShieldChip,
+                        broken ? 26 : 8, broken ? 7f : 4.5f, broken ? 0.3f : 0.16f);
+                }
+
+                if (broken)
+                {
+                    CombatImpactVfx.SpawnGuardBreak(hitPos, hit.Direction, playAudio: true);
+                    CameraShake.Add(0.38f);
+                }
             }
 
             return false;
