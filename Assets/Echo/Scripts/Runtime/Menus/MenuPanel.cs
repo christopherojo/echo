@@ -8,9 +8,11 @@ namespace Echo.Menus
     public sealed class MenuPanel
     {
         readonly List<Selectable> _items = new List<Selectable>();
+        readonly float _itemHeight;
 
-        public MenuPanel(Transform canvas, string name, string title, Color background)
+        public MenuPanel(Transform canvas, string name, string title, Color background, float itemHeight = MenuUi.ItemHeight, float spacing = 10f, float titleHeight = 104f, int titleFontSize = 64)
         {
+            _itemHeight = itemHeight;
             var root = new GameObject(name, typeof(RectTransform));
             root.transform.SetParent(canvas, false);
             var image = root.AddComponent<Image>();
@@ -31,7 +33,7 @@ namespace Echo.Menus
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
             rect.sizeDelta = new Vector2(name == LevelsPanel.Name ? 780f : MenuUi.ColumnWidth, 0f);
             var layout = column.AddComponent<VerticalLayoutGroup>();
-            layout.spacing = 10f;
+            layout.spacing = spacing;
             layout.childAlignment = TextAnchor.MiddleCenter;
             layout.childControlWidth = true;
             layout.childControlHeight = true;
@@ -41,7 +43,7 @@ namespace Echo.Menus
             Column = column.transform;
 
             Name = name;
-            TitleText = MenuUi.CreateText(Column, "Title", title, 64, TextAnchor.MiddleCenter, 104f);
+            TitleText = MenuUi.CreateText(Column, "Title", title, titleFontSize, TextAnchor.MiddleCenter, titleHeight);
             TitleText.fontStyle = FontStyle.Normal;
             TitleText.color = MenuUi.IvoryText;
         }
@@ -72,16 +74,28 @@ namespace Echo.Menus
 
         public Button AddButton(string label, UnityEngine.Events.UnityAction onClick)
         {
-            Button button = MenuUi.CreateButton(Column, label, onClick);
+            Button button = MenuUi.CreateButton(Column, label, onClick, selectOnHover: true, height: _itemHeight);
             Add(button);
             return button;
         }
 
         public CycleRow AddCycleRow(string label, System.Func<string> value, System.Action<int> step)
         {
-            CycleRow row = MenuUi.CreateCycleRow(Column, label, value, step);
+            CycleRow row = MenuUi.CreateCycleRow(Column, label, value, step, height: _itemHeight);
             Add(row);
             return row;
+        }
+
+        /// <summary>Updates displayed values on all cycle rows (e.g. after Reset Cheats).</summary>
+        public void RefreshCycleRows()
+        {
+            foreach (Selectable item in _items)
+            {
+                if (item is CycleRow row)
+                {
+                    row.Refresh();
+                }
+            }
         }
 
         public Text AddText(string content, int fontSize, TextAnchor alignment, float height)

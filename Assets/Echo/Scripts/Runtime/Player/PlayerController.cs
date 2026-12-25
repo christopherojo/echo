@@ -99,8 +99,13 @@ namespace Echo.Player
         bool _wasGrounded;
         int _platformGroundedFrame = -10;
 
+        float _lastLuckyCueTime = -10f;
+
         /// <summary>Monotonic count of non-ignored hits taken by this player (used to interrupt partner revives).</summary>
         public int HitsTaken { get; private set; }
+
+        /// <summary>Monotonic count of incoming attacks dodged automatically by the Lucky cheat.</summary>
+        public int LuckyMisses { get; private set; }
 
         public int PlayerIndex { get; private set; }
         public Vector3 Velocity => _motor.Velocity;
@@ -259,6 +264,18 @@ namespace Echo.Player
             }
         }
 
+        void RegisterLuckyMiss()
+        {
+            LuckyMisses++;
+            float now = Time.time;
+            if (now - _lastLuckyCueTime >= 0.25f)
+            {
+                _lastLuckyCueTime = now;
+                FloatingText.Spawn(transform.position + Vector3.up * 2.35f, "MISS!", new Color(1f, 0.92f, 0.45f));
+                SoundPlayer.PlayCue(lib => lib.Roll, volume: 0.48f, pitchJitter: 0.08f, cooldown: 0.12f, worldPos: transform.position);
+            }
+        }
+
         /// <summary>Puts something into their hands.</summary>
         public void Take(ILoad load) => Load = load;
 
@@ -274,6 +291,12 @@ namespace Echo.Player
         /// <summary>Something has hold of them: they drop what they carry and can't walk until freed.</summary>
         public void Seize(IHolder holder)
         {
+            if (TestingCheats.Lucky)
+            {
+                RegisterLuckyMiss();
+                return;
+            }
+
             Holder = holder;
             Load = null;
             _motor.Stop();
@@ -295,6 +318,12 @@ namespace Echo.Player
         {
             if (IsDead)
             {
+                return;
+            }
+
+            if (TestingCheats.Lucky)
+            {
+                RegisterLuckyMiss();
                 return;
             }
 
@@ -412,6 +441,12 @@ namespace Echo.Player
         {
             if (_life.IsDead)
             {
+                return;
+            }
+
+            if (TestingCheats.Lucky)
+            {
+                RegisterLuckyMiss();
                 return;
             }
 
@@ -799,6 +834,7 @@ namespace Echo.Player
                 isLocked: attacking || stunned || parrying, lockedHorizontalVelocity: attackVelocity, gravityScale: gravityScale);
             ClearPendingPresses();
 
+            _motor.SpeedMultiplier = TestingCheats.EffectiveMoveSpeedMultiplier;
             Vector3 delta = _motor.Tick(motorInput, deltaTime);
             if (!_wasRolling && _motor.IsRolling)
             {

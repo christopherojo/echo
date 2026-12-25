@@ -67,7 +67,8 @@ namespace Echo.Combat
         /// <summary>Advances the attacks. Returns the hit-stop duration to apply if a hit landed this tick, else 0.</summary>
         public float Tick(float deltaTime, in ComboInput input)
         {
-            _combo.Tick(deltaTime * Mathf.Max(0.25f, AttackSpeedMultiplier), input);
+            float totalSpeed = AttackSpeedMultiplier * Echo.Menus.TestingCheats.EffectiveAttackSpeedMultiplier;
+            _combo.Tick(deltaTime * Mathf.Max(0.25f, totalSpeed), input);
             PlaySwingAudio();
             if (_combo.DroppedThisTick)
             {

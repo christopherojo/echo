@@ -137,26 +137,85 @@ namespace Echo.Menus
             return button;
         }
 
-        public static CycleRow CreateCycleRow(Transform parent, string label, System.Func<string> value, System.Action<int> step)
+        public static CycleRow CreateCycleRow(Transform parent, string label, System.Func<string> value, System.Action<int> step, float height = ItemHeight)
         {
-            GameObject item = CreateItem(parent, label, true, out Image topRule, out Image bottomRule);
+            GameObject item = CreateItem(parent, label, true, out Image topRule, out Image bottomRule, height);
             var row = item.AddComponent<CycleRow>();
             Style(row);
-            Text labelText = CreateText(item.transform, "Label", label, 26, TextAnchor.MiddleLeft, 0f);
-            Stretch(labelText.rectTransform, 26f);
-            Text valueText = CreateText(item.transform, "Value", string.Empty, 26, TextAnchor.MiddleRight, 0f);
-            Stretch(valueText.rectTransform, 26f);
-            row.Initialize(valueText, value, step);
-            item.AddComponent<MenuItemVisual>().Bind(labelText, valueText, topRule, bottomRule);
+
+            int fontSize = height < 50f ? 22 : 26;
+            Text labelText = CreateText(item.transform, "Label", label, fontSize, TextAnchor.MiddleLeft, 0f);
+            RectTransform labelRect = labelText.rectTransform;
+            labelRect.anchorMin = new Vector2(0f, 0f);
+            labelRect.anchorMax = new Vector2(0.55f, 1f);
+            labelRect.offsetMin = new Vector2(24f, 0f);
+            labelRect.offsetMax = new Vector2(-6f, 0f);
+
+            Text leftArrow = CreateCycleArrow(item.transform, "Left Arrow", "<", row, -1, 0.55f, 0.64f, fontSize + 2);
+            Text valueText = CreateText(item.transform, "Value", string.Empty, fontSize, TextAnchor.MiddleCenter, 0f);
+            RectTransform valueRect = valueText.rectTransform;
+            valueRect.anchorMin = new Vector2(0.64f, 0f);
+            valueRect.anchorMax = new Vector2(0.89f, 1f);
+            valueRect.offsetMin = Vector2.zero;
+            valueRect.offsetMax = Vector2.zero;
+            Text rightArrow = CreateCycleArrow(item.transform, "Right Arrow", ">", row, 1, 0.89f, 0.98f, fontSize + 2);
+
+            row.Initialize(valueText, value, step, usesDedicatedArrows: true);
+            item.AddComponent<MenuItemVisual>().Bind(labelText, valueText, topRule, bottomRule, leftArrow, rightArrow);
             return row;
         }
 
-        static GameObject CreateItem(Transform parent, string name, bool selectOnHover, out Image topRule, out Image bottomRule)
+        static Text CreateCycleArrow(Transform parent, string name, string glyph, CycleRow row, int direction, float minX, float maxX, int fontSize)
+        {
+            var holder = new GameObject(name, typeof(RectTransform), typeof(Image));
+            holder.transform.SetParent(parent, false);
+            var bg = holder.GetComponent<Image>();
+            bg.color = new Color(1f, 0.855f, 0.592f, 0f);
+            bg.raycastTarget = true;
+
+            var rect = (RectTransform)holder.transform;
+            rect.anchorMin = new Vector2(minX, 0.08f);
+            rect.anchorMax = new Vector2(maxX, 0.92f);
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            Text arrowText = CreateText(holder.transform, "Glyph", glyph, fontSize, TextAnchor.MiddleCenter, 0f);
+            Stretch(arrowText.rectTransform, 0f);
+            arrowText.fontStyle = FontStyle.Bold;
+            arrowText.color = GoldAccent;
+
+            holder.AddComponent<CycleArrowButton>().Bind(row, direction, bg, arrowText);
+            return arrowText;
+        }
+
+        public static Button CreateButton(Transform parent, string label, UnityEngine.Events.UnityAction onClick, bool selectOnHover, float height)
+        {
+            GameObject item = CreateItem(parent, label, selectOnHover, out Image topRule, out Image bottomRule, height);
+            var button = item.AddComponent<Button>();
+            Style(button);
+            bool isBack = label == "Back";
+            button.onClick.AddListener(() =>
+            {
+                if (!isBack)
+                {
+                    PlayConfirmSfx();
+                }
+
+                onClick?.Invoke();
+            });
+            int fontSize = height < 50f ? 24 : 28;
+            Text text = CreateText(item.transform, "Label", label, fontSize, TextAnchor.MiddleCenter, 0f);
+            Stretch(text.rectTransform, 0f);
+            item.AddComponent<MenuItemVisual>().Bind(text, null, topRule, bottomRule);
+            return button;
+        }
+
+        static GameObject CreateItem(Transform parent, string name, bool selectOnHover, out Image topRule, out Image bottomRule, float height = ItemHeight)
         {
             var item = new GameObject(name, typeof(RectTransform));
             item.transform.SetParent(parent, false);
             item.AddComponent<Image>().color = Color.white;
-            item.AddComponent<LayoutElement>().preferredHeight = ItemHeight;
+            item.AddComponent<LayoutElement>().preferredHeight = height;
             if (selectOnHover)
             {
                 item.AddComponent<SelectOnHover>();
@@ -208,17 +267,21 @@ namespace Echo.Menus
         {
             Text _primary;
             Text _secondary;
+            Text _leftArrow;
+            Text _rightArrow;
             Image _topRule;
             Image _bottomRule;
             bool _selected;
             bool _hovered;
 
-            public void Bind(Text primary, Text secondary, Image topRule, Image bottomRule)
+            public void Bind(Text primary, Text secondary, Image topRule, Image bottomRule, Text leftArrow = null, Text rightArrow = null)
             {
                 _primary = primary;
                 _secondary = secondary;
                 _topRule = topRule;
                 _bottomRule = bottomRule;
+                _leftArrow = leftArrow;
+                _rightArrow = rightArrow;
                 Apply();
             }
 
@@ -262,8 +325,58 @@ namespace Echo.Menus
                 Color ruleCol = lit ? ActiveRule : SubtleRule;
                 if (_primary != null) _primary.color = textCol;
                 if (_secondary != null) _secondary.color = textCol;
+                if (_leftArrow != null) _leftArrow.color = lit ? GoldAccent : new Color(0.88f, 0.78f, 0.56f, 0.85f);
+                if (_rightArrow != null) _rightArrow.color = lit ? GoldAccent : new Color(0.88f, 0.78f, 0.56f, 0.85f);
                 if (_topRule != null) _topRule.color = ruleCol;
                 if (_bottomRule != null) _bottomRule.color = ruleCol;
+            }
+        }
+
+        /// <summary>Dedicated clickable &lt; / &gt; arrow target on a <see cref="CycleRow"/> so mouse clicks always step cleanly.</summary>
+        sealed class CycleArrowButton : MonoBehaviour, IPointerClickHandler, IPointerEnterHandler, IPointerExitHandler
+        {
+            static readonly Color HoverFill = new Color(1f, 0.855f, 0.592f, 0.18f);
+            static readonly Color IdleFill = new Color(1f, 0.855f, 0.592f, 0f);
+
+            CycleRow _row;
+            int _direction;
+            Image _bg;
+            Text _glyph;
+
+            public void Bind(CycleRow row, int direction, Image bg, Text glyph)
+            {
+                _row = row;
+                _direction = direction;
+                _bg = bg;
+                _glyph = glyph;
+            }
+
+            public void OnPointerClick(PointerEventData eventData)
+            {
+                if (eventData.button != PointerEventData.InputButton.Left || _row == null)
+                {
+                    return;
+                }
+
+                if (EventSystem.current != null)
+                {
+                    EventSystem.current.SetSelectedGameObject(_row.gameObject);
+                }
+
+                _row.Step(_direction);
+                eventData.Use();
+            }
+
+            public void OnPointerEnter(PointerEventData eventData)
+            {
+                if (_bg != null) _bg.color = HoverFill;
+                if (_glyph != null) _glyph.color = Color.white;
+            }
+
+            public void OnPointerExit(PointerEventData eventData)
+            {
+                if (_bg != null) _bg.color = IdleFill;
+                if (_glyph != null) _glyph.color = GoldAccent;
             }
         }
     }

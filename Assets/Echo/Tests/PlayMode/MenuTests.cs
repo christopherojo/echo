@@ -38,6 +38,7 @@ namespace Echo.Tests.PlayMode
             }
 
             SettingsService.Set(SettingsService.Load());
+            TestingCheats.Reset();
             GamePause.Resume();
             base.TearDown();
         }
@@ -271,6 +272,110 @@ namespace Echo.Tests.PlayMode
             yield return null;
             yield return Tap(_keyboard.jKey);
             Assert.That(SettingsService.Current.MasterVolume, Is.EqualTo(60), "J submits CycleRow in MenuStack.");
+            pause.Close();
+        }
+
+        [UnityTest]
+        public IEnumerator TestingPanel_ArrowsStepBothWays_AndNewCheatsApplyLive()
+        {
+            yield return Load(SceneNames.Arena);
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            PlayerController player = Object.FindAnyObjectByType<PlayerJoinManager>().Players[0];
+
+            // Open Pause -> Testing & Cheats.
+            pause.Open();
+            yield return null;
+            Click(pause.Stack, TestingPanel.Name);
+            yield return null;
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo(TestingPanel.Name));
+
+            var walkRow = (CycleRow)pause.Stack.Current.Find("Walking Speed");
+            var atkRow = (CycleRow)pause.Stack.Current.Find("Attack Speed");
+            var capRow = (CycleRow)pause.Stack.Current.Find("Level Cap");
+            var luckyRow = (CycleRow)pause.Stack.Current.Find("Lucky (Attacks Miss)");
+            Assert.That(walkRow, Is.Not.Null);
+            Assert.That(atkRow, Is.Not.Null);
+            Assert.That(capRow, Is.Not.Null);
+            Assert.That(luckyRow, Is.Not.Null);
+
+            // Dedicated < and > arrow click targets must step backward (-1) and forward (+1) respectively.
+            Transform leftArrow = walkRow.transform.Find("Left Arrow");
+            Transform rightArrow = walkRow.transform.Find("Right Arrow");
+            Assert.That(leftArrow, Is.Not.Null, "CycleRow exposes dedicated clickable Left Arrow.");
+            Assert.That(rightArrow, Is.Not.Null, "CycleRow exposes dedicated clickable Right Arrow.");
+
+            var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
+            ExecuteEvents.Execute(leftArrow.gameObject, click, ExecuteEvents.pointerClickHandler);
+            Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(0.75f), "Clicking < decreases Walking Speed.");
+            Assert.That(walkRow.ValueText, Does.Contain("0.75x"));
+
+            ExecuteEvents.Execute(rightArrow.gameObject, click, ExecuteEvents.pointerClickHandler);
+            ExecuteEvents.Execute(rightArrow.gameObject, click, ExecuteEvents.pointerClickHandler);
+            ExecuteEvents.Execute(rightArrow.gameObject, click, ExecuteEvents.pointerClickHandler);
+            ExecuteEvents.Execute(rightArrow.gameObject, click, ExecuteEvents.pointerClickHandler);
+            Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(2f), "Clicking > increases Walking Speed.");
+            Assert.That(walkRow.ValueText, Does.Contain("2x"));
+
+            // Keyboard LeftArrow / RightArrow on Attack Speed and Level Cap.
+            EventSystem.current.SetSelectedGameObject(atkRow.gameObject);
+            yield return null;
+            yield return Tap(_keyboard.rightArrowKey);
+            Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(1.25f));
+            yield return Tap(_keyboard.leftArrowKey);
+            yield return Tap(_keyboard.leftArrowKey);
+            Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(0.75f));
+
+            EventSystem.current.SetSelectedGameObject(capRow.gameObject);
+            yield return null;
+            yield return Tap(_keyboard.leftArrowKey);
+            Assert.That(TestingCheats.LevelCapOverride, Is.EqualTo(-1), "Left arrow wraps Level Cap to Unlimited.");
+            Assert.That(capRow.ValueText, Does.Contain("Unlimited"));
+
+            // Enable Lucky and verify every incoming attack & drain misses completely.
+            ExecuteEvents.Execute(luckyRow.transform.Find("Right Arrow").gameObject, click, ExecuteEvents.pointerClickHandler);
+            Assert.That(TestingCheats.Lucky, Is.True);
+            Assert.That(luckyRow.ValueText, Does.Contain("On"));
+
+            pause.Close();
+            yield return null;
+
+            float startHp = player.Life.Health.Current;
+            player.ReceiveHit(new Echo.Combat.IncomingHit(45f, Vector3.back, 8f, throws: true));
+            player.Drain(25f);
+            Assert.That(player.Life.Health.Current, Is.EqualTo(startHp), "Lucky causes incoming hits and drains to miss.");
+            Assert.That(player.HitsTaken, Is.Zero, "Lucky prevents HitsTaken increments.");
+            Assert.That(player.IsStunned, Is.False, "Lucky prevents hit-stun/knockback.");
+            Assert.That(player.LuckyMisses, Is.EqualTo(2), "LuckyMisses counts dodged incoming attacks.");
+
+            // Walking Speed 2x runs noticeably faster than 1x.
+            TestingCheats.MoveSpeedMultiplier = 1f;
+            Vector3 start1x = player.transform.position;
+            Press(_keyboard.wKey);
+            for (float t = 0f; t < 0.35f; t += Time.deltaTime) yield return null;
+            Release(_keyboard.wKey);
+            float dist1x = Vector3.Distance(start1x, player.transform.position);
+
+            TestingCheats.MoveSpeedMultiplier = 2f;
+            Vector3 start2x = player.transform.position;
+            Press(_keyboard.wKey);
+            for (float t = 0f; t < 0.35f; t += Time.deltaTime) yield return null;
+            Release(_keyboard.wKey);
+            float dist2x = Vector3.Distance(start2x, player.transform.position);
+            Assert.That(dist2x, Is.GreaterThan(dist1x * 1.45f), "2x Walking Speed covers significantly more distance.");
+
+            // Reset Cheats refreshes all CycleRow labels immediately.
+            pause.Open();
+            yield return null;
+            Click(pause.Stack, TestingPanel.Name);
+            yield return null;
+            Click(pause.Stack, "Reset Cheats");
+            Assert.That(TestingCheats.Lucky, Is.False);
+            Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(1f));
+            Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(1f));
+            Assert.That(TestingCheats.LevelCapOverride, Is.EqualTo(0));
+            Assert.That(walkRow.ValueText, Does.Contain("1x"));
+            Assert.That(luckyRow.ValueText, Does.Contain("Off"));
+            Assert.That(capRow.ValueText, Does.Contain("Default"));
             pause.Close();
         }
     }
