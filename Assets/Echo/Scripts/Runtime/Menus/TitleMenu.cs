@@ -1,3 +1,4 @@
+using Echo.Combat;
 using Echo.Progression;
 using Echo.Session;
 using UnityEngine;
@@ -21,6 +22,7 @@ namespace Echo.Menus
             GamePause.Resume();
             PartyHandoff.Clear();
             JourneyProgression.Clear();
+            MoveLedger.Clear();
             MenuUi.EnsureEventSystem();
             Canvas canvas = MenuUi.CreateCanvas("Title Menu", 0);
             canvas.transform.SetParent(transform, false);

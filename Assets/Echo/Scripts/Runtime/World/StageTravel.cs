@@ -49,6 +49,7 @@ namespace Echo.World
         AsyncOperation _load;
         StoryPageConfig _story;
         GameObject _menuInput;
+        RectTransform _corner;
         Part _part;
         bool _held;
 
@@ -72,7 +73,8 @@ namespace Echo.World
         }
 
         /// <summary>The party leaves its stage. An end of the journey leads to the title screen instead, over the same pages.</summary>
-        public static bool Begin(StageTravelConfig config, PlayerJoinManager joinManager, string scene, int shards, Action failed = null)
+        /// <param name="ending">The story page that ends the journey, before they compare themselves for the last time (optional).</param>
+        public static bool Begin(StageTravelConfig config, PlayerJoinManager joinManager, string scene, int shards, Action failed = null, string ending = null)
         {
             if (IsTravelling)
             {
@@ -84,7 +86,7 @@ namespace Echo.World
             travel._shards = shards;
             travel._failed = failed;
             SoundPlayer.PlayCue(lib => lib.Travel, volume: 0.85f, pitchJitter: 0f, cooldown: 0.1f);
-            travel.StartCoroutine(travel.Travel());
+            travel.StartCoroutine(travel.Travel(ending));
             return true;
         }
 
@@ -170,7 +172,7 @@ namespace Echo.World
 
         // ---- The way ----------------------------------------------------------------------------------------------
 
-        IEnumerator Travel()
+        IEnumerator Travel(string ending)
         {
             Script(_joinManager, Vector2.zero);
             yield return Fade(_group, 0f, 1f, _config.FadeTime);
@@ -191,6 +193,11 @@ namespace Echo.World
             foreach (PlayerController player in players)
             {
                 colors.Add(player.Color);
+            }
+
+            if (ending != null)
+            {
+                yield return End(ending, colors);
             }
 
             _road = TravelRoad.Create(transform, _config, colors);
@@ -247,7 +254,8 @@ namespace Echo.World
             Destroy(panel.gameObject);
             Destroy(_road.gameObject);
             _road = null;
-            yield return Tell(story, colors);
+            yield return Tell(story, _story, colors);
+            yield return Waiting(() => story.Tick(Step, 1f, false));
             yield return Arrive();
         }
 
@@ -273,7 +281,8 @@ namespace Echo.World
                     yield return null;
                 }
 
-                yield return Tell(story, new List<Color> { InkUi.Gold });
+                yield return Tell(story, _story, new List<Color> { InkUi.Gold });
+                yield return Waiting(() => story.Tick(Step, 1f, false));
             }
 
             yield return Arrive();
@@ -304,16 +313,16 @@ namespace Echo.World
         }
 
         /// <summary>The story page: a press brings the next panel, holding leaves it, and at its end everybody is asked again.</summary>
-        IEnumerator Tell(StoryPagePlayer story, IReadOnlyList<Color> colors)
+        IEnumerator Tell(StoryPagePlayer story, StoryPageConfig pages, IReadOnlyList<Color> colors)
         {
             _part = Part.Story;
             _party.Ask();
             var holds = new HoldToSkip[_party.Seats];
             var marks = new ReadyMark[_party.Seats];
-            RectTransform corner = InkUi.Place(InkUi.Child<RectTransform>("Buttons", transform), 0f, 0f, 1920f, 1080f);
+            RectTransform corner = _corner = InkUi.Place(InkUi.Child<RectTransform>("Buttons", transform), 0f, 0f, 1920f, 1080f);
             for (int i = 0; i < holds.Length; i++)
             {
-                holds[i] = new HoldToSkip(_story.SkipHold);
+                holds[i] = new HoldToSkip(pages.SkipHold);
                 marks[i] = ReadyMark.Create(corner, colors[i], 804f - (holds.Length - 1 - i) * 106f, -485f, 84f);
             }
 
@@ -353,8 +362,38 @@ namespace Echo.World
                 story.Tick(Step, 1f, true);
                 yield return null;
             }
+        }
 
-            yield return Waiting(() => story.Tick(Step, 1f, false));
+        /// <summary>How it all ended, in pictures.</summary>
+        IEnumerator End(string ending, IReadOnlyList<Color> colors)
+        {
+            ResourceRequest asked = StoryPageLink.LoadAsync(ending);
+            yield return asked;
+            var link = asked.asset as StoryPageLink;
+            if (link == null || link.Config == null)
+            {
+                yield break;
+            }
+
+            _party = new ReadyParty(colors.Count, _config.ReadyBeat, DevicesOf);
+            StoryPagePlayer story = StoryPagePlayer.Create(transform, link.Config);
+            for (float t = 0f; t < 1f; t += Step / 0.6f)
+            {
+                story.Tick(Step, InkUi.InOut(t), false);
+                yield return null;
+            }
+
+            yield return Tell(story, link.Config, colors);
+            Destroy(_corner.gameObject);
+            for (float t = 1f; t > 0f; t -= Step / 0.6f)
+            {
+                story.Tick(Step, InkUi.InOut(t), false);
+                yield return null;
+            }
+
+            Destroy(story.gameObject);
+            _party.Dispose();
+            _party = null;
         }
 
         void ListenAtSeats()

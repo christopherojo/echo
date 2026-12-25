@@ -1,0 +1,370 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echo.Bosses
+{
+    /// <summary>First part: he holds on to every stroke. The pole, the lantern on its chain, and the arcs it leaves in the air.</summary>
+    public sealed partial class KeeperBrain
+    {
+        const int ArcPoints = 23;
+
+        readonly List<KeeperArc> _arcs = new List<KeeperArc>();
+        readonly List<KeeperArc> _toCut = new List<KeeperArc>();
+        int _arcsDrawn;
+        int _cutter = -1;
+        float _arcsAge;
+        Vector2 _aim;
+        bool _leftArc;
+
+        /// <summary>Those that hang in the air, in the order he drew them.</summary>
+        public IReadOnlyList<KeeperArc> Arcs => _arcs;
+
+        /// <summary>Arcs cut loose since he last shut the lantern: so many of its panes are cracked.</summary>
+        public int Cracks { get; private set; }
+
+        /// <summary>How far he has shut the lantern (0 to 1).</summary>
+        public float LanternShut => Act == KeeperAct.Shut ? Mathf.Clamp01((Time - 0.5f) / 0.5f) : 0f;
+
+        void ClearPole()
+        {
+            _arcs.Clear();
+            _toCut.Clear();
+            Cracks = 0;
+            _cutter = -1;
+            _arcsAge = 0f;
+        }
+
+        void StalkWithPole(in BossTarget target, float dt)
+        {
+            Vector2 off = Flat(target) - Position;
+            float far = off.magnitude;
+            Face(Flat(target), _config.PoleTurn, dt);
+            bool shuts = _arcs.Count >= _config.ArcsForShut || _arcs.Count > 0 && _arcsAge >= _config.ArcsTime;
+            if (_pause <= 0f && shuts && (Wanted == null || Wanted == KeeperAct.Shut))
+            {
+                Attack(KeeperAct.Shut);
+                _toCut.Clear();
+                _toCut.AddRange(_arcs);
+                return;
+            }
+
+            if (_pause <= 0f && Vector2.Angle(Forward, off) < 40f)
+            {
+                KeeperAct? next = Pick((KeeperAct.Swing, far < 4.2f ? far > _config.Inside ? 3f : 0.6f : 0f), (KeeperAct.Drop, far > 1f && far < 3.8f ? 2f : 0f),
+                    (KeeperAct.Prod, far < _config.Prod.Reach ? far < 1.4f ? 4f : 1f : 0f));
+                if (next != null)
+                {
+                    _leftArc = false;
+                    Attack(next.Value);
+                    return;
+                }
+            }
+
+            // He comes when he wants to strike or they are far off; otherwise he keeps his distance and goes round them.
+            float wish = _config.PoleDistance + (_pause > 0f ? 0.5f : -0.4f);
+            Vector2 toward = far > 0.01f ? off / far : Forward;
+            if (far > wish + 0.3f)
+            {
+                Walk(toward * (far > 5f || _pause <= 0f ? _config.StrideSpeed : _config.WalkSpeed), dt);
+            }
+            else if (far < wish - 0.7f && _pause > 0f)
+            {
+                Walk(-toward * 1.4f, dt);
+            }
+            else
+            {
+                Walk(new Vector2(toward.y, -toward.x) * (_sideWay * 1.2f), dt);
+            }
+        }
+
+        void TickPole(float dt)
+        {
+            bool found = TryFind(TargetId, out BossTarget target);
+            switch (Act)
+            {
+                case KeeperAct.Swing:
+                case KeeperAct.SwingBack:
+                    TickSwing(target, found, dt);
+                    break;
+                case KeeperAct.Drop:
+                    if (found && Time < KeeperMoves.DropFrom - 0.22f)
+                    {
+                        Face(Flat(target), _config.PoleTurn * 0.8f, dt);
+                    }
+
+                    if (found && Time > 0.45f && Time < 0.95f)
+                    {
+                        StepTo(target, 1.8f, 1.9f, dt);
+                    }
+
+                    TickDrop();
+                    break;
+                case KeeperAct.Prod:
+                    if (found && Time < KeeperMoves.ProdFrom - 0.1f)
+                    {
+                        Face(Flat(target), _config.PoleTurn * 1.4f, dt);
+                    }
+
+                    if (Passed(KeeperMoves.ProdFrom))
+                    {
+                        Say(KeeperEventKind.Came);
+                    }
+
+                    if (During(new Vector2(KeeperMoves.ProdFrom, KeeperMoves.ProdTo)))
+                    {
+                        foreach (BossTarget player in _players)
+                        {
+                            if (Reaches(player, _config.Prod.Reach, 32f))
+                            {
+                                Catch(player, KeeperBlow.Prod, 0, Flat(player) - Position);
+                            }
+                        }
+                    }
+
+                    EndsAfter(KeeperMoves.ProdTo, _config.Prod.After);
+                    break;
+                case KeeperAct.Shut:
+                    TickShut();
+                    break;
+            }
+        }
+
+        /// <summary>He can act again so long after a blow.</summary>
+        void EndsAfter(float blow, float after)
+        {
+            if (Time >= blow + after)
+            {
+                Stalk(0f);
+            }
+        }
+
+        void TickSwing(in BossTarget target, bool found, float dt)
+        {
+            float pace = _config.SwingPace, poleAt = KeeperMoves.ActTime(Act, KeeperMoves.PoleFrames(Act).x / 30f, pace);
+            if (found && Time < poleAt - 0.1f)
+            {
+                Face(Flat(target), _config.PoleTurn * 0.7f, dt);
+                if (Time > poleAt - 0.45f)
+                {
+                    // Only the lantern reaches whoever stands their ground; who comes nearer than that gets the pole as well.
+                    StepTo(target, 3.4f, _config.Pole.Reach + 0.4f, dt);
+                }
+            }
+
+            // The pole first. It only pushes them about; whoever is just parrying isn't hurt by it.
+            float frame = KeeperMoves.ClipTime(Act, Time, pace) * 30f, frameBefore = KeeperMoves.ClipTime(Act, _before, pace) * 30f;
+            Vector2 poleSpan = KeeperMoves.PoleFrames(Act);
+            if (Passed(poleAt))
+            {
+                Say(KeeperEventKind.PoleSwept);
+            }
+
+            if (frame >= poleSpan.x && frameBefore <= poleSpan.y)
+            {
+                Sweep(KeeperBlow.Pole, 0, _config.Pole.Reach, KeeperMoves.PoleBearing(Act, Mathf.Max(frameBefore, poleSpan.x)), KeeperMoves.PoleBearing(Act, Mathf.Min(frame, poleSpan.y)));
+            }
+
+            // Then the lantern, which hangs back on its chain.
+            float at = KeeperMoves.LanternFrame(Act, Time, pace, _config.LanternBehind), before = KeeperMoves.LanternFrame(Act, _before, pace, _config.LanternBehind);
+            Vector2 span = KeeperMoves.LanternFrames(Act);
+            if (before < span.x && at >= span.x)
+            {
+                Say(KeeperEventKind.LanternSwept);
+            }
+
+            if (at >= span.x && before <= span.y)
+            {
+                Sweep(KeeperBlow.Lantern, 1, _config.Lantern.Reach, KeeperMoves.Bearing(KeeperMoves.Lantern(Act, Mathf.Max(before, span.x))), KeeperMoves.Bearing(KeeperMoves.Lantern(Act, Mathf.Min(at, span.y))));
+            }
+
+            if (!_leftArc && at >= KeeperMoves.ArcFrames(Act).y)
+            {
+                LeaveArc();
+            }
+
+            // Still somebody there: at once back again.
+            if (Act == KeeperAct.Swing && Passed(KeeperMoves.ActTime(Act, KeeperMoves.SwingGoesBack, pace)) && _arcs.Count < _config.ArcsForShut && Wanted == null && SomebodyBefore(3.7f, 110f))
+            {
+                _leftArc = false;
+                Attack(KeeperAct.SwingBack);
+                return;
+            }
+
+            float over = KeeperMoves.ActTime(Act, Act == KeeperAct.Swing ? KeeperMoves.SwingNext : KeeperMoves.SwingBackNext, pace);
+            EndsAfter(over - _config.Lantern.After, _config.Lantern.After);
+        }
+
+        bool SomebodyBefore(float distance, float angle)
+        {
+            foreach (BossTarget player in _players)
+            {
+                if (Reaches(player, distance, angle))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Everybody between two ways he sweeps over (degrees, to his right).</summary>
+        void Sweep(KeeperBlow blow, int which, float reach, float from, float to)
+        {
+            Vector2 along = Way(Heading + to + (to > from ? 70f : -70f));
+            foreach (BossTarget player in _players)
+            {
+                Vector2 off = Flat(player) - Position;
+                float far = off.magnitude;
+                if (!player.Alive || far < _config.Inside || far > reach + BodyReach)
+                {
+                    continue;
+                }
+
+                float bearing = Mathf.DeltaAngle(Heading, HeadingOf(off)), beside = Mathf.Atan2(0.3f, far) * Mathf.Rad2Deg;
+                if (bearing >= Mathf.Min(from, to) - beside && bearing <= Mathf.Max(from, to) + beside)
+                {
+                    Catch(player, blow, which, along + off / far * 0.6f);
+                }
+            }
+        }
+
+        void TickDrop()
+        {
+            if (Passed(KeeperMoves.DropFrom))
+            {
+                Say(KeeperEventKind.Came, Position + Forward * 2.4f, 0);
+            }
+
+            if (During(new Vector2(KeeperMoves.DropFrom, KeeperMoves.DropTo)))
+            {
+                foreach (BossTarget player in _players)
+                {
+                    Vector2 off = Flat(player) - Position;
+                    float ahead = Vector2.Dot(off, Forward), aside = Mathf.Abs(Vector2.Dot(off, Right));
+                    if (player.Alive && ahead > 0.6f && ahead <= _config.Drop.Reach + BodyReach && aside <= _config.DropHalf + BodyReach)
+                    {
+                        Catch(player, KeeperBlow.Drop, 0, Forward);
+                    }
+                }
+            }
+
+            if (!_leftArc && Time >= KeeperMoves.DropTo)
+            {
+                LeaveArc();
+            }
+
+            EndsAfter(KeeperMoves.DropTo, _config.Drop.After);
+        }
+
+        /// <summary>The way the lantern went stays in the air.</summary>
+        void LeaveArc()
+        {
+            _leftArc = true;
+            Vector2 span = KeeperMoves.ArcFrames(Act), ahead = Forward, right = Right;
+            bool upright = Act == KeeperAct.Drop;
+            var points = new Vector3[ArcPoints];
+            for (int i = 0; i < ArcPoints; i++)
+            {
+                Vector3 local = KeeperMoves.Lantern(Act, Mathf.Lerp(span.x, span.y, i / (ArcPoints - 1f)));
+                Vector2 at = Position + right * local.x + ahead * local.z;
+                // Those of the two swings hang at the height of a chest.
+                points[i] = new Vector3(at.x, upright ? Below(Mathf.Max(local.y, 0.35f)) : Mathf.Lerp(local.y, 1.15f, 0.65f), at.y);
+            }
+
+            if (_arcs.Count == 0)
+            {
+                _arcsAge = 0f;
+            }
+
+            _arcs.Add(new KeeperArc(_arcsDrawn++, points, upright));
+            Say(KeeperEventKind.ArcLeft, _arcs[_arcs.Count - 1].Number);
+        }
+
+        /// <summary>The top of an upright arc stays below 3 m, without a corner in it.</summary>
+        static float Below(float height) => height < 1.6f ? height : 1.6f + 1.4f * (1f - Mathf.Exp((1.6f - height) / 1.4f));
+
+        void TickArcs(float dt)
+        {
+            _arcsAge += _arcs.Count > 0 ? dt : 0f;
+            foreach (KeeperArc arc in _arcs)
+            {
+                arc.Age += dt;
+                arc.Flare = Act == KeeperAct.Shut ? FlareOf(_toCut.IndexOf(arc)) : 0f;
+            }
+        }
+
+        float CutsAt(int place) => KeeperMoves.ShutAt + _config.ArcEvery * place;
+
+        /// <summary>First the light runs through all of them once in their order, softly; then each one flares before it cuts.</summary>
+        float FlareOf(int place)
+        {
+            if (place < 0)
+            {
+                return 0f;
+            }
+
+            float shows = 0.45f * Mathf.Clamp01(1f - Mathf.Abs(Time - 0.3f - _config.ArcEvery * place) / 0.2f);
+            return Mathf.Max(shows, Mathf.Clamp01((Time - CutsAt(place) + _config.ArcFlare) / Mathf.Max(0.01f, _config.ArcFlare)));
+        }
+
+        void TickShut()
+        {
+            for (int i = 0; i < _toCut.Count; i++)
+            {
+                KeeperArc arc = _toCut[i];
+                if (!Passed(CutsAt(i)) || !_arcs.Contains(arc))
+                {
+                    continue;
+                }
+
+                foreach (BossTarget player in _players)
+                {
+                    if (player.Alive && arc.Away(Flat(player)) <= _config.Arc.Reach * 0.5f + BodyReach + 0.1f)
+                    {
+                        Catch(player, KeeperBlow.Arc, 10 + i, Flat(player) - Position);
+                    }
+                }
+
+                _arcs.Remove(arc);
+                Say(KeeperEventKind.ArcCut, arc.Number);
+            }
+
+            if (Time >= CutsAt(Mathf.Max(0, _toCut.Count - 1)) + _config.Arc.After)
+            {
+                _toCut.Clear();
+                Cracks = 0;
+                Stalk(0f);
+            }
+        }
+
+        /// <summary>A blow on a hanging arc: its light goes home into the lantern, and he turns to whoever it was.</summary>
+        public bool CutLoose(int number, int player)
+        {
+            KeeperArc arc = _arcs.Find(one => one.Number == number);
+            if (arc == null || Stage != KeeperStage.Fight)
+            {
+                return false;
+            }
+
+            _arcs.Remove(arc);
+            Cracks++;
+            _cutter = player;
+            Say(KeeperEventKind.ArcLoosed, number);
+            if (Cracks >= _config.CutsToBurst(Together) && Act != KeeperAct.Open)
+            {
+                Burst();
+            }
+
+            return true;
+        }
+
+        void Burst()
+        {
+            _arcs.Clear();
+            _toCut.Clear();
+            Cracks = 0;
+            Say(KeeperEventKind.Burst);
+            OpenUp(KeeperOpening.Burst);
+        }
+    }
+}

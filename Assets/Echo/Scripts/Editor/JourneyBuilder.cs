@@ -25,7 +25,7 @@ namespace Echo.Editor
         static readonly string[] Stages =
         {
             SceneNames.Awakening, SceneNames.WarFront, SceneNames.SaltPans, SceneNames.Greenwood, SceneNames.Highmarch,
-            SceneNames.BuriedPass, SceneNames.Ashforge, SceneNames.Fenlight, SceneNames.LostValley, "OldCapital",
+            SceneNames.BuriedPass, SceneNames.Ashforge, SceneNames.Fenlight, SceneNames.LostValley, SceneNames.OldCapital,
         };
 
         /// <summary>The road to a stage. Without a stage of its own (a test's exit) it is the first one.</summary>
@@ -67,7 +67,11 @@ namespace Echo.Editor
             var exit = UnityEngine.Object.FindAnyObjectByType<StageExit>(FindObjectsInactive.Include);
             if (exit == null)
             {
-                Debug.LogWarning($"[Echo] {stage} has no way out.");
+                if (next.Length > 0)
+                {
+                    Debug.LogWarning($"[Echo] {stage} has no way out.");
+                }
+
                 return;
             }
 

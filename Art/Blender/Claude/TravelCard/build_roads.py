@@ -49,6 +49,9 @@ LANDS = {
     "LostValley": dict(
         file="LostValleyLand/LostValleyLand", road=[(-12.6, 6, 15.1), (-12, 9, 14.8), (-5, 16, 13.6), (0, 24, 12.4)], tilt=17,
         haze=("e6d2ee", .5, 70, 330), sun=(3.6, "ffe2c0"), air=("c4b8ec", .8), water="6f9fc8"),
+    "OldCapital": dict(
+        file="OldCapitalLand/OldCapitalLand", road=[(-1.6, -8, 20), (-1.7, -3, 20), (-1.1, 3, 20), (-.3, 9, 20)], tilt=5, ends=((.40, .17), (.50, .325)),
+        haze=("b49ad6", .5, 70, 300), sun=(3., "fff0dc"), air=("b3a2ea", .8), water="7a68b8", mirror=.8),
 }
 
 

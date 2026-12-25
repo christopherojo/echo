@@ -101,6 +101,7 @@ namespace Echo.Echoes
             if (_recorder.FinishedThisTick)
             {
                 _ghost.Replay(_player.Color);
+                MoveLedger.Current.CountEcho(_player.PlayerIndex);
                 SoundPlayer.PlayCue(lib => lib.Replay, volume: 0.85f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position);
             }
             else if (_recorder.Phase == EchoPhase.Recording)

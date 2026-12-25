@@ -1,0 +1,90 @@
+using System;
+using System.Collections;
+using System.Linq;
+using Echo.Bosses;
+using Echo.Player;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+using Object = UnityEngine.Object;
+
+namespace Echo.Tests.PlayMode
+{
+    /// <summary>The Lantern Keeper's own hall, played through the players' controls.</summary>
+    public abstract class KeeperHands : HandsOnTests
+    {
+        protected KeeperFight Fight { get; private set; }
+        protected KeeperBrain Brain => Fight.Brain;
+
+        [UnityTearDown]
+        public IEnumerator Release()
+        {
+            Time.captureFramerate = 0;
+            Fight = null; // every test comes into a fresh hall
+            yield break;
+        }
+
+        protected static float Health(PlayerController player) => player.Life.Health.Current;
+        protected Vector3 On(Vector2 at) => Fight.Middle + new Vector3(at.x, 0f, at.y);
+        protected Vector2 At(PlayerController player) => new Vector2(player.transform.position.x - Fight.Middle.x, player.transform.position.z - Fight.Middle.z);
+
+        /// <summary>A place seen from him: so far ahead, and to his right.</summary>
+        protected Vector2 Off(float ahead, float right = 0f) => Brain.Position + Brain.Forward * ahead + Brain.Right * right;
+
+        /// <summary>Into the hall, but not yet onto his floor.</summary>
+        protected IEnumerator Enter(bool two)
+        {
+            Time.captureFramerate = 60;
+            yield return Load("Assets/Echo/Scenes/KeeperHall.unity");
+            if (two)
+            {
+                yield return Join();
+            }
+
+            Fight = Object.FindAnyObjectByType<KeeperFight>();
+            Assert.That(Brain.Stage, Is.EqualTo(KeeperStage.Away));
+        }
+
+        /// <summary>Into one part of the fight, against only one of his attacks if so wanted.</summary>
+        protected IEnumerator Into(KeeperPart part, KeeperAct? only = null, bool two = true, int fewer = 0)
+        {
+            if (Fight == null)
+            {
+                yield return Enter(two);
+            }
+
+            Heal();
+            Fight.SkipTo(part, fewer);
+            Brain.Wanted = only;
+            Put(One, On(new Vector2(-1.5f, -2f)));
+            if (Party.Players.Count > 1)
+            {
+                Put(Two, On(new Vector2(1.5f, -2f)));
+            }
+
+            yield return Frame();
+        }
+
+        protected void Heal()
+        {
+            foreach (PlayerController player in Party.Players.Where(player => !player.IsDead))
+            {
+                player.Life.Health.Restore();
+            }
+        }
+
+        /// <summary>Every frame until then.</summary>
+        protected IEnumerator While(Func<bool> until, float longest, string what, Action each = null)
+        {
+            for (float t = 0f; t < longest && !until(); t += Time.deltaTime)
+            {
+                each?.Invoke();
+                yield return Frame();
+            }
+
+            Assert.That(until(), Is.True, () => $"{what} (he: {Brain.Stage} {Brain.Part} {Brain.Act} {Brain.Time:F2} s at {Brain.Position}; player 1: {State(One)})");
+        }
+
+        protected IEnumerator Act(KeeperAct act, float time, Action each = null) => While(() => Brain.Act == act && Brain.Time >= time, 40f, $"{act} at {time} s", each);
+    }
+}

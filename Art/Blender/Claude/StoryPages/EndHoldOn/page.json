@@ -1,0 +1,223 @@
+{
+ "paper": "141022",
+ "pages": [
+  {
+   "panels": [
+    {
+     "name": "threads",
+     "shape": [
+      [
+       0.0208,
+       0.037
+      ],
+      [
+       0.5521,
+       0.037
+      ],
+      [
+       0.5885,
+       0.963
+      ],
+      [
+       0.0208,
+       0.963
+      ]
+     ],
+     "enter": "fade",
+     "seconds": 3.6,
+     "ink": 0.007,
+     "layers": [
+      {
+       "file": "01_threads_a.png",
+       "from": [
+        0.03,
+        0,
+        1.1628
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "01_threads_b.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        0.7
+       ]
+      }
+     ],
+     "shake": 0.0,
+     "sound": "Refuge"
+    },
+    {
+     "name": "still",
+     "shape": [
+      [
+       0.5656,
+       0.037
+      ],
+      [
+       0.9792,
+       0.037
+      ],
+      [
+       0.9792,
+       0.963
+      ],
+      [
+       0.6021,
+       0.963
+      ]
+     ],
+     "enter": "up",
+     "seconds": 4.2,
+     "ink": 0.007,
+     "layers": [
+      {
+       "file": "02_still_a.png",
+       "from": [
+        0,
+        -0.03,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "02_still_b.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        0.7
+       ]
+      }
+     ],
+     "shake": 0.0,
+     "sound": "Reform"
+    }
+   ]
+  },
+  {
+   "panels": [
+    {
+     "name": "forever",
+     "shape": [
+      [
+       0.0,
+       0.0
+      ],
+      [
+       1.0,
+       0.0
+      ],
+      [
+       1.0,
+       1.0
+      ],
+      [
+       0.0,
+       1.0
+      ]
+     ],
+     "enter": "fade",
+     "seconds": 7.0,
+     "ink": 0.0,
+     "layers": [
+      {
+       "file": "03_forever_a.png",
+       "from": [
+        0,
+        -0.02,
+        1.1016
+       ],
+       "to": [
+        0,
+        0,
+        1.08
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "03_forever_b.png",
+       "from": [
+        0,
+        0,
+        1.08
+       ],
+       "to": [
+        0,
+        0,
+        1.08
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        0.7
+       ]
+      },
+      {
+       "file": "03_forever_c.png",
+       "from": [
+        0,
+        -0.08,
+        1.08
+       ],
+       "to": [
+        0,
+        0,
+        1.08
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        1
+       ]
+      }
+     ],
+     "shake": 0.0,
+     "sound": "Travel"
+    }
+   ]
+  }
+ ]
+}

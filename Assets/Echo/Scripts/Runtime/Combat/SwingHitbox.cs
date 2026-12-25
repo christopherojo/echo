@@ -33,7 +33,7 @@ namespace Echo.Combat
             for (int i = 0; i < count; i++)
             {
                 var target = buffer[i].GetComponentInParent<IHittable>();
-                if (target == null || !alreadyHit.Add(target))
+                if (target == null || !target.IsHitBy(Hit) || !alreadyHit.Add(target))
                 {
                     continue;
                 }
@@ -41,6 +41,11 @@ namespace Echo.Combat
                 stoppedAttack |= target.ReceiveHit(Hit);
                 hitFoe |= target.IsFoe;
                 landed = true;
+            }
+
+            if (hitFoe)
+            {
+                MoveLedger.Current.CountBlow(Hit.AttackerIndex, Hit, SwingId);
             }
 
             return landed;

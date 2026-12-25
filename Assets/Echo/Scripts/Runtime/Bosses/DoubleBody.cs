@@ -1,0 +1,463 @@
+using System;
+using System.Collections.Generic;
+using Echo.Audio;
+using Echo.Combat;
+using Echo.Session;
+using UnityEngine;
+using Random = UnityEngine.Random;
+
+namespace Echo.Bosses
+{
+    /// <summary>
+    /// The double that can be struck: poses the guard's model as the <see cref="DoubleBrain"/> says and takes the blades. Eyes, cracks and
+    /// the broken ring round its feet shine in the colour of whoever's moves it has. Its breast is bright while it is open. Every
+    /// blow it doesn't know breaks a piece out of it that stays gone.
+    /// </summary>
+    public sealed class DoubleBody : MonoBehaviour, IHittable
+    {
+        /// <summary>A piece that flew off and lies on the floor for a while.</summary>
+        sealed class Loose
+        {
+            public Transform Body;
+            public Mesh Mesh;
+            public Vector3 Speed;
+            public Vector3 Spin;
+            public float Age;
+            public float Lives;
+        }
+
+        [SerializeField] DoubleFigure _figure;
+        [SerializeField] Collider _collider;
+
+        [Header("Its light")]
+        [Tooltip("Whatever shines in its player's colour.")]
+        [SerializeField] Renderer[] _styled = new Renderer[0];
+        [SerializeField] Renderer _heart;
+        [SerializeField] int _heartSlot;
+
+        [Tooltip("Where the light in its breast is, on its bones.")]
+        [SerializeField] Transform _breast;
+
+        [Tooltip("The cracks in its blade, from the grip to the tip.")]
+        [SerializeField] Renderer[] _blade = new Renderer[0];
+        [SerializeField] Transform _ring;
+
+        [Header("What breaks out of it")]
+        [Tooltip("One for each blow it doesn't know, in this order.")]
+        [SerializeField] Renderer[] _small = new Renderer[0];
+
+        [Tooltip("Gone from the second part on, and from the third.")]
+        [SerializeField] Renderer[] _second = new Renderer[0];
+        [SerializeField] Renderer[] _third = new Renderer[0];
+
+        [Header("Its end")]
+        [SerializeField] Renderer[] _mask = new Renderer[0];
+
+        [Tooltip("What isn't cloak: all of it is gone when the cloak sinks down.")]
+        [SerializeField] Renderer[] _limbs = new Renderer[0];
+        [SerializeField] Material _debrisMaterial;
+        [SerializeField] Material _glintMaterial;
+
+        /// <summary>How strongly its breast shines behind its sword, where only its back is free, and open.</summary>
+        const float Covered = 0.3f, Bare = 3.6f;
+        const float StyleStrength = 2.6f, Gravity = 14f;
+
+        static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), StrengthId = Shader.PropertyToID("_Strength");
+        static readonly Color Violet = new Color(0.62f, 0.4f, 1f), Pale = new Color(0.93f, 0.9f, 1f);
+
+        readonly List<Loose> _loose = new List<Loose>();
+        DoubleBrain _brain;
+        DoubleConfig _config;
+        Func<int, Color> _colorOf;
+        Func<int, Vector3> _whereIs;
+        HitReel _reel;
+        StarFlash _glint, _light;
+        MaterialPropertyBlock _block;
+        Color _old = Violet, _new = Violet;
+        float _floor;
+        float _turned = 1f;
+        float _shines;
+        float _beat;
+        float _burst;
+        int _lost;
+        int _part = 1;
+
+        public DoubleFigure Figure => _figure;
+        public Vector3 Heart => _breast.position;
+
+        /// <summary>The colour it shines in; while it turns its sword over, the one that is coming.</summary>
+        public Color Color => _new;
+
+        /// <summary>For tests: blows that rang, that got in, and that broke something out.</summary>
+        public int Rings { get; private set; }
+        public int Cuts { get; private set; }
+        public int PiecesOut { get; private set; }
+
+        /// <summary>Which part of its blade already shines in the new colour (0 to 1).</summary>
+        public float Turned => _turned;
+
+        public void Wake(DoubleBrain brain, DoubleConfig config, Func<int, Color> colorOf, Func<int, Vector3> whereIs, float floor)
+        {
+            _brain = brain;
+            _config = config;
+            _colorOf = colorOf;
+            _whereIs = whereIs;
+            _floor = floor;
+            if (_reel == null)
+            {
+                _reel = new HitReel(_figure.Model, white: 0.55f);
+                _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+                _light = StarFlash.Create(transform.parent, _glintMaterial);
+                _block = new MaterialPropertyBlock();
+            }
+
+            MakeWhole();
+        }
+
+        /// <summary>Visible, or not here.</summary>
+        public void Show(bool here)
+        {
+            _figure.Model.SetActive(here);
+            _ring.gameObject.SetActive(here);
+            if (!here)
+            {
+                _collider.enabled = false;
+                _glint.Hide();
+                _light.Hide();
+            }
+        }
+
+        // ---- Swords ---------------------------------------------------------------------------------------------------------
+
+        public bool ReceiveHit(in HitInfo hit)
+        {
+            if (_brain == null || hit.AttackerIndex < 0 || hit.AttackerIndex >= MoveLedger.Players || !MoveLedger.TryName(hit, out GuardMove move))
+            {
+                return false;
+            }
+
+            Vector3 where = _whereIs(hit.AttackerIndex);
+            Vector2 from = hit.IsEcho ? _brain.Body.At - new Vector2(hit.Direction.x, hit.Direction.z) * 1.4f : new Vector2(where.x, where.z);
+            float before = _brain.Health;
+            DoubleWound wound = _brain.Strike(hit.AttackerIndex, move, Mathf.Max(0, hit.StepIndex), hit.Damage, from, hit.IsHeavy, hit.HitStop, Time.time, hit.IsEcho);
+            Color color = _colorOf(hit.AttackerIndex);
+            Vector3 at = transform.position + Vector3.up * 1.15f - hit.Direction * 0.45f;
+            switch (wound.Taken)
+            {
+                case DoubleTaken.Missed:
+                    return false;
+                case DoubleTaken.Answered:
+                    SoundPlayer.PlayCue(lib => lib.Parry, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: at);
+                    Sparks(at, color, 16, 6.5f);
+                    return true;
+                case DoubleTaken.Rang:
+                    Rings++;
+                    bool expected = wound.Read == BlowRead.Known;
+                    SoundPlayer.PlayCue(lib => lib.Shield, volume: expected ? 0.95f : 0.7f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at);
+                    Sparks(at, expected ? color : Pale, expected ? 14 : 7, expected ? 6f : 4.2f);
+                    return false;
+            }
+
+            Cuts++;
+            float damage = before - _brain.Health;
+            StageStats.Current?.RecordDamageDone(hit.AttackerIndex, damage, _brain.IsDown);
+            FloatingText.Spawn(at + Vector3.up * 1.1f, Mathf.Max(1, Mathf.RoundToInt(damage)).ToString(), hit.DisplayColor);
+            _reel.Hit(hit.HitStop);
+            if (wound.Read == BlowRead.Known)
+            {
+                // It knew: the blade is met on the way in.
+                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at);
+                Sparks(at, color, 14, 6f);
+            }
+            else
+            {
+                SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.95f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
+                ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, Violet, Pale, wound.Read == BlowRead.Unknown ? 18 : 9, 5.5f, 0.14f);
+            }
+
+            return wound.Taken == DoubleTaken.BrokeCharge;
+        }
+
+        void Sparks(Vector3 at, Color color, int count, float speed) =>
+            ShardBurst.Spawn(_debrisMaterial, at, Vector3.up + Random.insideUnitSphere * 0.5f, color, Color.white, count, speed, 0.1f);
+
+        // ---- Pieces ---------------------------------------------------------------------------------------------------------
+
+        /// <summary>Everything back in its place.</summary>
+        public void MakeWhole()
+        {
+            foreach (Renderer[] group in new[] { _small, _second, _third, _mask, _limbs })
+            {
+                foreach (Renderer one in group)
+                {
+                    one.enabled = true;
+                }
+            }
+
+            foreach (Loose one in _loose)
+            {
+                Destroy(one.Body.gameObject);
+                Destroy(one.Mesh);
+            }
+
+            _loose.Clear();
+            _figure.transform.localScale = Vector3.one;
+            _reel.Clear();
+            _lost = PiecesOut = 0;
+            _part = 1;
+            _shines = 0f;
+            _turned = 1f;
+        }
+
+        /// <summary>Breaks out what is missing by now.</summary>
+        void Break()
+        {
+            while (_lost < _brain.PiecesLost)
+            {
+                if (_lost < _small.Length && _small[_lost].enabled)
+                {
+                    Shed(_small[_lost], 3.4f);
+                    PiecesOut++;
+                    SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: Heart);
+                }
+
+                _lost++;
+            }
+
+            while (_part < _brain.Part)
+            {
+                _part++;
+                foreach (Renderer one in _part == 2 ? _second : _third)
+                {
+                    PiecesOut += one.enabled ? 1 : 0;
+                    Shed(one, 4.6f);
+                }
+
+                SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: Heart);
+                ShardBurst.Spawn(_debrisMaterial, Heart, Vector3.up, Violet, Pale, 34, 7f, 0.2f);
+            }
+        }
+
+        /// <summary>A piece leaves it for good. What can be seen of it flies off, falls and lies there for a while.</summary>
+        void Shed(Renderer piece, float speed, float lives = 2.6f)
+        {
+            if (!piece.enabled)
+            {
+                return;
+            }
+
+            piece.enabled = false;
+            Transform from = piece.transform;
+            Mesh mesh, baked = null;
+            if (piece is SkinnedMeshRenderer skin)
+            {
+                mesh = baked = new Mesh { name = piece.name };
+                skin.BakeMesh(mesh, useScale: true);
+            }
+            else
+            {
+                mesh = piece.GetComponent<MeshFilter>().sharedMesh;
+            }
+
+            // It tumbles about its own middle.
+            Transform body = new GameObject("Broken " + piece.name).transform;
+            var shape = new GameObject("Shape", typeof(MeshFilter), typeof(MeshRenderer));
+            shape.GetComponent<MeshFilter>().sharedMesh = mesh;
+            shape.GetComponent<MeshRenderer>().sharedMaterials = piece.sharedMaterials;
+            shape.transform.SetParent(from, false);
+            Vector3 scale = from.lossyScale;
+            shape.transform.localScale = baked != null ? new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z) : Vector3.one;
+            body.position = shape.transform.TransformPoint(mesh.bounds.center);
+            shape.transform.SetParent(body, true);
+            Vector3 way = body.position - (transform.position + Vector3.up * 0.95f);
+            way.y = Mathf.Max(0.2f, way.y);
+            _loose.Add(new Loose
+            {
+                Body = body, Mesh = baked, Lives = lives,
+                Speed = (way.normalized + Vector3.up * 0.8f + Random.insideUnitSphere * 0.35f) * speed,
+                Spin = Random.insideUnitSphere * 420f,
+            });
+        }
+
+        void Fall(float dt)
+        {
+            for (int i = _loose.Count - 1; i >= 0; i--)
+            {
+                Loose one = _loose[i];
+                one.Age += dt;
+                one.Speed += Vector3.down * (Gravity * dt);
+                one.Body.position += one.Speed * dt;
+                one.Body.Rotate(one.Spin * dt, Space.World);
+                if (one.Body.position.y < _floor + 0.06f)
+                {
+                    one.Body.position = new Vector3(one.Body.position.x, _floor + 0.06f, one.Body.position.z);
+                    one.Speed = new Vector3(one.Speed.x * 0.4f, Mathf.Abs(one.Speed.y) > 1.6f ? -one.Speed.y * 0.3f : 0f, one.Speed.z * 0.4f);
+                    one.Spin *= 0.3f;
+                }
+
+                float left = one.Lives - one.Age;
+                one.Body.localScale = Vector3.one * Mathf.Clamp01(left / 0.5f);
+                if (left <= 0f)
+                {
+                    Destroy(one.Body.gameObject);
+                    Destroy(one.Mesh);
+                    _loose.RemoveAt(i);
+                }
+            }
+        }
+
+        // ---- Looks ----------------------------------------------------------------------------------------------------------
+
+        /// <summary>In the fight: where and how the brain has it, after the brain's tick.</summary>
+        public void Present(float dt)
+        {
+            DoubleFighter who = _brain.Body;
+            _reel.Tick(dt);
+            Break();
+            Fall(dt);
+            _figure.Stand(new Vector3(who.At.x, _floor + who.Height, who.At.y), who.Heading);
+            if (DoublePoses.Of(who, _config) is DoublePose pose)
+            {
+                _figure.Pose(pose, dt);
+            }
+            else
+            {
+                _figure.Go(who.Velocity.magnitude, dt);
+            }
+
+            if (who.Act == DoubleAct.Slip && _brain.CanBeReached)
+            {
+                _figure.Lean(who.SlipsTo - who.At, 24f * Mathf.Clamp01(who.Time / _config.LeanTime));
+            }
+
+            _collider.enabled = _brain.CanBeReached;
+            bool turns = who.Act == DoubleAct.TurnOver;
+            Color style = _colorOf(who.Style);
+            if (turns && _new != style)
+            {
+                (_old, _new, _turned) = (_new, style, 0f);
+            }
+            else if (!turns && _new != style)
+            {
+                (_old, _new) = (style, style);
+            }
+
+            _turned = turns ? Mathf.Clamp01(who.Time / (_config.TurnOverTime * 0.85f)) : 1f;
+            Light(dt, _brain.IsOpen, who.Act == DoubleAct.Attack && who.Stroke.CanBeBroken ? who.Stroke.Time / who.Stroke.Windup : 0f);
+        }
+
+        /// <summary>In a scene: its light alone, all in one colour.</summary>
+        /// <param name="awake">0: dark. 1: as in the fight.</param>
+        public void Glow(Color color, float awake, float dt)
+        {
+            (_old, _new) = (_turned >= 1f ? color : _old, color);
+            Light(dt, open: false, 0f, awake);
+        }
+
+        /// <param name="charge">How far a charge has come that can still be broken (0 to 1).</param>
+        void Light(float dt, bool open, float charge, float awake = 1f)
+        {
+            // The light runs along the blade; eyes, cracks and ring follow when it has reached the tip.
+            Color body = _turned >= 1f ? _new : _old;
+            _burst = Mathf.Max(0f, _burst - dt * 3f);
+            if (_turned < 1f)
+            {
+                _burst = 1f;
+            }
+
+            foreach (Renderer one in _styled)
+            {
+                Dye(one, body, StyleStrength * awake * (1f + (_turned >= 1f ? _burst * 0.6f : 0f)));
+            }
+
+            for (int i = 0; i < _blade.Length; i++)
+            {
+                float at = (i + 0.5f) / _blade.Length, edge = Mathf.Clamp01(1f - Mathf.Abs(at - _turned) * 5f) * (_turned < 1f ? 1f : 0f);
+                // While it charges, white climbs up the blade: at the tip it is too late to break it.
+                bool charged = at < charge * 1.2f;
+                Dye(_blade[i], charged ? Color.Lerp(_new, Color.white, 0.8f) : at < _turned ? _new : _old, (StyleStrength + edge * 2.4f + (charged ? 1.4f : 0f)) * awake);
+            }
+
+            _ring.SetPositionAndRotation(new Vector3(transform.position.x, _floor + 0.045f, transform.position.z), Quaternion.Euler(0f, Time.time * -38f, 0f));
+            _beat = (_beat + dt * (open ? 2.6f : 0.9f)) % 1f;
+            float pulse = 0.5f + 0.5f * Mathf.Cos(_beat * Mathf.PI * 2f);
+            _shines = Mathf.MoveTowards(_shines, open ? Bare : Covered, dt * 14f);
+            _block.Clear();
+            _block.SetFloat(StrengthId, _shines * (0.75f + 0.25f * pulse) * awake);
+            _heart.SetPropertyBlock(_block, _heartSlot);
+            if (open)
+            {
+                Camera view = Camera.main;
+                Vector3 at = Heart;
+                _light.Show(view != null ? at + (view.transform.position - at).normalized * 0.35f : at, 0.34f + 0.12f * pulse, 0f, Mathf.Clamp01(_shines / Bare));
+            }
+            else
+            {
+                _light.Hide();
+            }
+
+            _figure.Trail.Dye(_new, 1f);
+            _figure.Trail.Follow(_figure.Grip, _figure.Tip, _brain != null && DoublePoses.Cuts(_brain.Body, _config));
+        }
+
+        void Dye(Renderer one, Color color, float strength)
+        {
+            one.GetPropertyBlock(_block);
+            _block.SetColor(BaseColorId, color);
+            _block.SetFloat(StrengthId, strength);
+            one.SetPropertyBlock(_block);
+        }
+
+        /// <summary>A glint at its tip just before a blow that can be parried.</summary>
+        public void Cue(float timeToBlow) => ParryCue.Show(_glint, _figure.Tip, timeToBlow, _config.ParryCueTime);
+
+        /// <summary>The flash on its blade while it charges.</summary>
+        public void Flash(bool last) => StarFlash.Spawn(_glintMaterial, _figure.Tip, last ? 1.15f : 0.7f, last ? 0.3f : 0.2f);
+
+        // ---- Its end --------------------------------------------------------------------------------------------------------
+
+        public void DropMask()
+        {
+            foreach (Renderer one in _mask)
+            {
+                Shed(one, 1.6f, 1.1f);
+            }
+        }
+
+        /// <summary>What was in the cloak is gone.</summary>
+        public void Vanish()
+        {
+            foreach (Renderer one in _limbs)
+            {
+                one.enabled = false;
+            }
+
+            _collider.enabled = false;
+            _ring.gameObject.SetActive(false);
+            _light.Hide();
+            _glint.Hide();
+            ShardBurst.Spawn(_debrisMaterial, Heart, Vector3.up, Violet, Pale, 46, 5.5f, 0.18f);
+        }
+
+        /// <summary>The empty cloak sinks down.</summary>
+        /// <param name="share">0 to 1.</param>
+        public void Sink(float share)
+        {
+            float down = Mathf.SmoothStep(0f, 1f, share);
+            _figure.transform.localScale = new Vector3(1f + 0.7f * down, Mathf.Lerp(1f, 0.16f, down), 1f + 0.7f * down);
+        }
+
+        void OnDestroy()
+        {
+            foreach (Loose one in _loose)
+            {
+                if (one.Body != null)
+                {
+                    Destroy(one.Body.gameObject);
+                }
+
+                Destroy(one.Mesh);
+            }
+        }
+    }
+}

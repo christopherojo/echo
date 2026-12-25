@@ -117,6 +117,27 @@ beast gives which piece is not decided anywhere. To take it out, delete the pane
 | before_you | m12, m03 | An empty throne, and on its steps the lamp: somebody was here before you. |
 | yourself | m20 | And at the end waits your own mask. |
 
+## EndHoldOn
+
+The ending on the throne's side. `StageTravel` shows it after the choice, then the comparison and the title.
+
+| Panel | Picture | What the player should understand |
+|---|---|---|
+| threads | 22 | The capital stands whole again, held up by golden threads. |
+| still | 22 | You sit on the throne now, without your mask, the light on your head. |
+| forever | 22 | Everything is there, and nothing moves any more. It stays like this. |
+
+## EndLetGo
+
+The ending on the tree's side.
+
+| Panel | Picture | What the player should understand |
+|---|---|---|
+| laid_down | 23 | Mask, sword and sash lie in the grass, laid down. |
+| tree | 23 | The young tree blossoms. |
+| grown_over | 23 | Grass grows through the crown. |
+| morning | 23 | The throne is empty and overgrown, the sky is open: morning. |
+
 ## Left open on purpose
 
 Who wore the mask that night, who the lost person was, and who carries the lamp. The Keeper's face with the piece (`m21`) appears nowhere; only the lamp in

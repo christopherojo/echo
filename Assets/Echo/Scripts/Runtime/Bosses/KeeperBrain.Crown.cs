@@ -1,0 +1,756 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Echo.Bosses
+{
+    /// <summary>
+    /// Third part: he holds on to the moment. He floats and looks at somebody in the light in the middle of the hall: the lighthouse, a lamp
+    /// that burns for one of them, his open hands, the lantern on its short chain.
+    /// </summary>
+    public sealed partial class KeeperBrain
+    {
+        readonly List<KeeperLampFor> _lamps = new List<KeeperLampFor>();
+        readonly Dictionary<int, (int Side, float Time)> _struck = new Dictionary<int, (int, float)>();
+        readonly Dictionary<int, float> _inBeam = new Dictionary<int, float>();
+        readonly Dictionary<int, float> _against = new Dictionary<int, float>();
+        readonly List<float> _turnsAt = new List<float>();
+        KeeperAct _next;
+        float _chase;
+        float _beamRest;
+        float _lampRest;
+        float _graspRest;
+        float _beamWay;
+        float _undisturbed;
+        int _lampsLit;
+        int _lampNumber;
+
+        /// <summary>Where somebody is seen in the light.</summary>
+        public Vector2 Outline => new Vector2(0f, 1.9f);
+
+        /// <summary>How clearly (0 to 1).</summary>
+        public float Clearness { get; private set; }
+
+        /// <summary>How often the outline has grown clearer since he was last opened.</summary>
+        public int ClearSteps { get; private set; }
+
+        /// <summary>The way the first beam points (degrees, 0 toward +z), how fast it turns, and how many there are.</summary>
+        public float BeamHeading { get; private set; }
+        public float BeamSpeed { get; private set; }
+        public int BeamCount => Together ? 2 : 1;
+
+        /// <summary>How bright the lighthouse shines (0 to 1).</summary>
+        public float BeamLight => Act == KeeperAct.BeamStart ? Mathf.Clamp01((Time - 0.4f) / 0.8f) * 0.35f : Act == KeeperAct.Beam ? 1f : Act == KeeperAct.BeamEnd ? 1f - Time / KeeperMoves.BeamEnd : 0f;
+
+        /// <summary>The lamps that burn for one of them.</summary>
+        public IReadOnlyList<KeeperLampFor> Lamps => _lamps;
+
+        /// <summary>What is left of a player's own light while a lamp burns for them.</summary>
+        public float LightOf(int player)
+        {
+            foreach (KeeperLampFor lamp in _lamps)
+            {
+                if (lamp.Owner == player)
+                {
+                    return lamp.Share;
+                }
+            }
+
+            return 1f;
+        }
+
+        /// <summary>How strongly his hands draw them in (0 to 1).</summary>
+        public float Pulling => Act == KeeperAct.Grasp && Time >= KeeperMoves.PullFrom && Time < KeeperMoves.HandsClose ? Mathf.Clamp01((Time - KeeperMoves.PullFrom) / 0.35f) : 0f;
+
+        /// <summary>The fallen one he lights the way to, or -1.</summary>
+        public int Fallen
+        {
+            get
+            {
+                foreach (BossTarget player in _players)
+                {
+                    if (!player.Alive)
+                    {
+                        return player.Id;
+                    }
+                }
+
+                return -1;
+            }
+        }
+
+        void ClearCrown()
+        {
+            _lamps.Clear();
+            _struck.Clear();
+            _inBeam.Clear();
+            _against.Clear();
+            _next = KeeperAct.BeamStart;
+            _chase = _undisturbed = _beamRest = 0f;
+            _lampRest = 6f;
+            _graspRest = 4f;
+            _lampsLit = 0;
+            ClearSteps = 0;
+            BeamSpeed = 0f;
+        }
+
+        void Disturbed()
+        {
+            _undisturbed = 0f;
+            ClearSteps = 0;
+        }
+
+        /// <summary>As long as nobody disturbs him, somebody in the light grows clearer.</summary>
+        void TickOutline(float dt)
+        {
+            if (Part != KeeperPart.Crown)
+            {
+                return;
+            }
+
+            _beamRest -= dt;
+            _lampRest -= dt;
+            _graspRest -= dt;
+            _undisturbed += Act == KeeperAct.Open || Act == KeeperAct.Rise ? 0f : dt;
+            if (_undisturbed >= _config.OutlineTime && ClearSteps < _config.OutlineSteps)
+            {
+                _undisturbed = 0f;
+                ClearSteps++;
+            }
+
+            float wanted = Act == KeeperAct.Rise && Time < KeeperMoves.RiseShreds ? 0f : Act == KeeperAct.Open ? 0.08f : 0.3f + 0.7f * ClearSteps / _config.OutlineSteps;
+            Clearness = Mathf.MoveTowards(Clearness, wanted, dt * (Act == KeeperAct.Open ? 0.8f : 0.3f));
+        }
+
+        // ---- Between two attacks --------------------------------------------------------------------------------------------
+
+        void StalkInTheAir(in BossTarget target, float dt)
+        {
+            if (LongestAlone > _config.LeaveAlone && Wanted == null)
+            {
+                _pause = Mathf.Min(_pause, 0.25f);
+            }
+
+            if (_pause > 0f)
+            {
+                // He drifts round whoever he sees there and hardly looks at them.
+                Vector2 off = Position - Outline;
+                Vector2 round = off.sqrMagnitude > 0.01f ? off.normalized : Vector2.down;
+                Vector2 side = new Vector2(round.y, -round.x) * _sideWay;
+                Walk((side + round * Mathf.Clamp(3.4f - off.magnitude, -1f, 1f)) * (_config.DriftSpeed * 0.6f), dt);
+                Face(Outline, _config.CrownTurn * 0.6f, dt);
+                _next = NextInTheAir();
+                _chase = 0f;
+                return;
+            }
+
+            _chase += dt;
+            Vector2 way;
+            switch (_next)
+            {
+                case KeeperAct.BeamStart:
+                    way = -Position;
+                    if (way.magnitude < 0.12f)
+                    {
+                        StartBeam();
+                        return;
+                    }
+
+                    Walk(way.normalized * Mathf.Min(_config.DriftFast, way.magnitude / dt), dt);
+                    Face(Vector2.zero, _config.CrownTurn, dt);
+                    return;
+                case KeeperAct.LightLamp:
+                    Face(Flat(target), _config.CrownTurn, dt);
+                    if (Vector2.Angle(Forward, Flat(target) - Position) < 12f)
+                    {
+                        Attack(KeeperAct.LightLamp);
+                    }
+
+                    return;
+                case KeeperAct.Grasp:
+                    way = Between() - Position;
+                    if (OthersWithin(_config.PullReach - 1f))
+                    {
+                        _graspRest = 11f;
+                        _struck.Clear();
+                        _against.Clear();
+                        Attack(KeeperAct.Grasp);
+                        return;
+                    }
+
+                    Walk(way.normalized * _config.DriftFast, dt);
+                    Face(Between(), _config.CrownTurn, dt);
+                    _next = _chase > 4f ? KeeperAct.Flail : _next;
+                    return;
+                case KeeperAct.Guide:
+                    Attack(KeeperAct.Guide);
+                    return;
+            }
+
+            way = Flat(target) - Position;
+            Face(Flat(target), _config.CrownTurn, dt);
+            if (way.magnitude < 3.9f && (way.magnitude < 0.8f || Vector2.Angle(Forward, way) < 45f))
+            {
+                Attack(KeeperAct.Flail);
+                return;
+            }
+
+            StepTo(target, _config.DriftFast, 1.4f, dt);
+        }
+
+        KeeperAct NextInTheAir()
+        {
+            if (Wanted != null)
+            {
+                return Wanted.Value;
+            }
+
+            if (OneIsDown)
+            {
+                // No lamp and no hands now. He lights the way to the fallen one, and swings only now and then.
+                return _last == KeeperAct.Guide ? KeeperAct.Flail : KeeperAct.Guide;
+            }
+
+            foreach (BossTarget player in _players)
+            {
+                if (player.Alive && _alone[player.Id] > _config.LeaveAlone)
+                {
+                    TargetId = player.Id;
+                    return KeeperAct.Flail;
+                }
+            }
+
+            if (_next != KeeperAct.Flail && _next != KeeperAct.Guide && _chase == 0f && Time > 0.05f)
+            {
+                return _next;
+            }
+
+            return Pick((KeeperAct.Flail, 2.4f), (KeeperAct.BeamStart, _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < 4f ? 4f : 0f), (KeeperAct.LightLamp, _lampRest <= 0f && _lamps.Count == 0 ? 4f : 0f),
+                (KeeperAct.Grasp, _graspRest <= 0f && _lamps.Count == 0 ? 3f : 0f)) ?? KeeperAct.Flail;
+        }
+
+        /// <summary>How long the one he has left alone longest has been untouched (s).</summary>
+        float LongestAlone
+        {
+            get
+            {
+                float longest = 0f;
+                foreach (BossTarget player in _players)
+                {
+                    longest = Mathf.Max(longest, player.Alive ? _alone[player.Id] : 0f);
+                }
+
+                return longest;
+            }
+        }
+
+        bool OthersWithin(float distance)
+        {
+            foreach (BossTarget player in _players)
+            {
+                if ((Flat(player) - Position).magnitude > distance)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        void TickCrown(float dt)
+        {
+            bool found = TryFind(TargetId, out BossTarget target);
+            switch (Act)
+            {
+                case KeeperAct.Rise:
+                    if (Passed(KeeperMoves.RiseDropsHooks))
+                    {
+                        Say(KeeperEventKind.HooksDropped);
+                    }
+
+                    if (Passed(KeeperMoves.RiseShreds))
+                    {
+                        Say(KeeperEventKind.ShredsOn);
+                    }
+
+                    if (Time >= KeeperMoves.Rise)
+                    {
+                        Stalk(0f);
+                        _next = KeeperAct.BeamStart;
+                        _pause = 0f;
+                    }
+
+                    break;
+                case KeeperAct.BeamStart:
+                    if (Time >= KeeperMoves.BeamStart)
+                    {
+                        Do(KeeperAct.Beam);
+                        Say(KeeperEventKind.BeamLit);
+                    }
+
+                    break;
+                case KeeperAct.Beam:
+                    TickBeam(dt);
+                    break;
+                case KeeperAct.BeamEnd:
+                    if (Time >= KeeperMoves.BeamEnd)
+                    {
+                        Stalk(0f);
+                    }
+
+                    break;
+                case KeeperAct.LightLamp:
+                    if (Passed(KeeperMoves.LampUp) && !OneIsDown)
+                    {
+                        LightLamps();
+                    }
+
+                    EndsAfter(KeeperMoves.LampUp, _config.LampAfter);
+                    break;
+                case KeeperAct.Grasp:
+                    TickGrasp(dt);
+                    break;
+                case KeeperAct.Flail:
+                    TickFlail(target, found, dt);
+                    break;
+                case KeeperAct.Guide:
+                    TickGuide(dt);
+                    break;
+            }
+        }
+
+        // ---- The lighthouse -------------------------------------------------------------------------------------------------
+
+        void StartBeam()
+        {
+            _beamRest = 15f;
+            _struck.Clear();
+            _inBeam.Clear();
+            Position = Vector2.zero;
+            // It lights up beside them, never on them.
+            Vector2 way = Between();
+            BeamHeading = HeadingOf(way.sqrMagnitude > 0.01f ? way : Vector2.down) + (Together ? 90f : 150f);
+            Heading = BeamHeading;
+            _beamWay = Together ? _sideWay : -1f;
+            BeamSpeed = 0f;
+            _turnsAt.Clear();
+            _turnsAt.Add((Together ? Mathf.Lerp(0.3f, 0.45f, Roll()) : Mathf.Lerp(0.55f, 0.7f, Roll())) * _config.BeamTime);
+            if (Together && Roll() < 0.6f)
+            {
+                _turnsAt.Add(Mathf.Lerp(0.65f, 0.8f, Roll()) * _config.BeamTime);
+            }
+
+            Attack(KeeperAct.BeamStart);
+        }
+
+        /// <summary>How fast it turns at its fastest.</summary>
+        public float BeamTurns => _config.BeamTurn * (1f + _config.BeamFaster * ClearSteps);
+
+        void TickBeam(float dt)
+        {
+            float lead = 0f;
+            foreach (float turn in _turnsAt)
+            {
+                if (Passed(turn))
+                {
+                    _beamWay = -_beamWay;
+                    Say(KeeperEventKind.BeamTurned);
+                }
+
+                if (Time < turn && Time > turn - _config.BeamWarns)
+                {
+                    lead = -_beamWay * 42f;
+                }
+            }
+
+            BeamSpeed = Mathf.MoveTowards(BeamSpeed, _beamWay * BeamTurns, 130f * dt);
+            BeamHeading += BeamSpeed * dt;
+            Heading = Mathf.MoveTowardsAngle(Heading, BeamHeading + lead, (Mathf.Abs(BeamSpeed) + 110f) * dt);
+            foreach (BossTarget player in _players)
+            {
+                InBeam(player, dt);
+            }
+
+            if (Time >= _config.BeamTime)
+            {
+                Do(KeeperAct.BeamEnd);
+            }
+        }
+
+        void InBeam(in BossTarget player, float dt)
+        {
+            Vector2 at = Flat(player) - Position;
+            bool inside = false;
+            for (int i = 0; i < BeamCount && player.Alive; i++)
+            {
+                Vector2 way = Way(BeamHeading + 180f * i);
+                float along = Vector2.Dot(at, way);
+                inside |= along > 0.6f && along <= _config.Beam.Reach && Mathf.Abs(Cross(way, at)) <= _config.BeamWidth * 0.5f + BodyReach;
+            }
+
+            float left = _inBeam.TryGetValue(player.Id, out float rest) ? rest - dt : 0f;
+            if (inside && left <= 0f)
+            {
+                _alone[player.Id] = 0f;
+                _hits.Add(new KeeperHit(player.Id, KeeperBlow.Beam, at.sqrMagnitude > 0.01f ? at.normalized : Forward));
+                left = 0.9f;
+            }
+
+            _inBeam[player.Id] = left;
+        }
+
+        /// <summary>A blow that isn't meant for his crown: on the lantern of the lighthouse, or while his hands are open.</summary>
+        bool Touched(int player, Vector2 way)
+        {
+            if (Act == KeeperAct.Beam)
+            {
+                Vector2 beam = Way(BeamHeading);
+                if (!Together)
+                {
+                    // From behind it, where it is dark.
+                    if (Vector2.Dot(beam, -way) > -0.2f)
+                    {
+                        return false;
+                    }
+
+                    Say(KeeperEventKind.BeamStruck, player);
+                    OpenUp(KeeperOpening.Beam);
+                    return true;
+                }
+
+                int side = Cross(beam, -way) > 0f ? 1 : -1;
+                _struck[player] = (side, Time);
+                Say(KeeperEventKind.BeamStruck, player);
+                foreach (KeyValuePair<int, (int Side, float Time)> other in _struck)
+                {
+                    if (other.Key != player && other.Value.Side != side && Time - other.Value.Time <= _config.BeamWithin)
+                    {
+                        OpenUp(KeeperOpening.Beam);
+                        break;
+                    }
+                }
+
+                return true;
+            }
+
+            if (Act != KeeperAct.Grasp || Time < KeeperMoves.PullFrom || Time >= KeeperMoves.HandsClose)
+            {
+                return false;
+            }
+
+            _struck[player] = (0, Time);
+            if (!Together)
+            {
+                if (Time >= KeeperMoves.HandsClose - _config.GraspLast)
+                {
+                    OpenUp(KeeperOpening.Grasp);
+                }
+
+                return true;
+            }
+
+            foreach (KeyValuePair<int, (int Side, float Time)> other in _struck)
+            {
+                if (other.Key != player && Time - other.Value.Time <= _config.GraspWithin)
+                {
+                    OpenUp(KeeperOpening.Grasp);
+                    break;
+                }
+            }
+
+            return true;
+        }
+
+        // ---- A lamp for you -------------------------------------------------------------------------------------------------
+
+        void LightLamps()
+        {
+            _lampRest = 14f;
+            _lampsLit++;
+            if (Together && _lampsLit > 1)
+            {
+                foreach (BossTarget player in _players)
+                {
+                    LightFor(player);
+                }
+            }
+            else if (TryFind(TargetId, out BossTarget target) && target.Alive)
+            {
+                LightFor(target);
+            }
+        }
+
+        /// <summary>It hangs far from whoever it burns for, and from the other lamp.</summary>
+        void LightFor(in BossTarget player)
+        {
+            Vector2 from = Flat(player), best = Vector2.zero;
+            float most = float.MinValue;
+            for (int i = 0; i < 24; i++)
+            {
+                Vector2 at = Vector2.ClampMagnitude(from + Way(i * 15f) * _config.LampAway, _radius - 2f);
+                float worth = Mathf.Min((at - from).magnitude, _config.LampAway) * 2f + Mathf.Min((at - Position).magnitude, 5f);
+                foreach (KeeperLampFor lamp in _lamps)
+                {
+                    worth += Mathf.Min((at - lamp.At).magnitude, 14f);
+                }
+
+                foreach (BossTarget other in _players)
+                {
+                    worth += other.Id != player.Id ? Mathf.Min((at - Flat(other)).magnitude, 9f) * 0.5f : 0f;
+                }
+
+                if (worth > most)
+                {
+                    most = worth;
+                    best = at;
+                }
+            }
+
+            var lit = new KeeperLampFor(_lampNumber++, player.Id, best, Together ? _config.LampTime : _config.LampTimeAlone);
+            _lamps.Add(lit);
+            Say(KeeperEventKind.LampLit, best, lit.Number);
+        }
+
+        void TickLamps(float dt)
+        {
+            for (int i = _lamps.Count - 1; i >= 0; i--)
+            {
+                KeeperLampFor lamp = _lamps[i];
+                if (OneIsDown)
+                {
+                    // He burns nobody's light while one of them is down.
+                    _lamps.RemoveAt(i);
+                    Say(KeeperEventKind.LampOut, lamp.At, lamp.Number);
+                    continue;
+                }
+
+                lamp.Left -= dt;
+                if (lamp.Left <= 0f)
+                {
+                    _lamps.RemoveAt(i);
+                    _hits.Add(new KeeperHit(lamp.Owner, KeeperBlow.Lamp, Vector2.zero));
+                    Say(KeeperEventKind.LampBurnt, lamp.At, lamp.Number);
+                }
+            }
+        }
+
+        /// <summary>Whoever it burns for can't put it out; the other one can. Alone you may do it yourself.</summary>
+        public bool StrikeLamp(int number, int player, bool heavy)
+        {
+            KeeperLampFor lamp = _lamps.Find(one => one.Number == number);
+            if (lamp == null)
+            {
+                return false;
+            }
+
+            if (Together && lamp.Owner == player)
+            {
+                Say(KeeperEventKind.LampRefused, lamp.At, number);
+                return false;
+            }
+
+            lamp.Blows += heavy ? _config.LampBlows : 1;
+            bool gone = lamp.Blows >= _config.LampBlows;
+            if (gone)
+            {
+                _lamps.Remove(lamp);
+            }
+
+            Say(gone ? KeeperEventKind.LampOut : KeeperEventKind.LampStruck, lamp.At, number);
+            return true;
+        }
+
+        // ---- His hands ------------------------------------------------------------------------------------------------------
+
+        void TickGrasp(float dt)
+        {
+            if (OneIsDown)
+            {
+                Stalk(0f);
+                return;
+            }
+
+            Face(Between(), _config.CrownTurn * 0.3f, dt);
+            if (Passed(KeeperMoves.PullFrom))
+            {
+                Say(KeeperEventKind.Pulls);
+            }
+
+            if (Pulling > 0f)
+            {
+                foreach (BossTarget player in _players)
+                {
+                    DrawIn(player, dt);
+                }
+            }
+
+            if (Passed(KeeperMoves.HandsClose))
+            {
+                Say(KeeperEventKind.HandsClosed);
+            }
+
+            if (During(new Vector2(KeeperMoves.HandsClose, KeeperMoves.HandsClosed)))
+            {
+                foreach (BossTarget player in _players)
+                {
+                    if (Reaches(player, _config.Hands.Reach, 180f))
+                    {
+                        Catch(player, KeeperBlow.Hands, 0, Flat(player) - Position);
+                    }
+                }
+            }
+
+            EndsAfter(KeeperMoves.HandsClosed, _config.Hands.After);
+        }
+
+        void DrawIn(in BossTarget player, float dt)
+        {
+            Vector2 way = Position - Flat(player);
+            float far = way.magnitude;
+            if (!player.Alive || far > _config.PullReach || far < 0.01f)
+            {
+                return;
+            }
+
+            way /= far;
+            // Only what they do themselves counts as running against it.
+            if (Vector2.Dot(_step[player.Id], -way) > 2f * dt)
+            {
+                float time = (_against.TryGetValue(player.Id, out float before) ? before : 0f) + dt;
+                if (time >= 0.5f)
+                {
+                    time -= 0.5f;
+                    _hits.Add(new KeeperHit(player.Id, KeeperBlow.Pull, way));
+                }
+
+                _against[player.Id] = time;
+            }
+
+            Pull(player.Id, way * Mathf.Min(_config.PullSpeed * Pulling * dt, Mathf.Max(0f, far - 1.35f)));
+        }
+
+        // ---- The lantern on its short chain ---------------------------------------------------------------------------------
+
+        void TickFlail(in BossTarget target, bool found, float dt)
+        {
+            Vector2[] strokes = KeeperMoves.Flail;
+            if (found && target.Alive && Time < strokes[3].x)
+            {
+                Face(Flat(target), Time < 0.4f ? _config.CrownTurn : _config.CrownTurn * 0.7f, dt);
+                if (Time > 0.35f)
+                {
+                    StepTo(target, _config.FlailSpeed, 1.3f, dt);
+                }
+            }
+
+            for (int i = 0; i < strokes.Length; i++)
+            {
+                if (Passed(strokes[i].x))
+                {
+                    Say(KeeperEventKind.Came, i);
+                }
+
+                if (!During(strokes[i]))
+                {
+                    continue;
+                }
+
+                foreach (BossTarget player in _players)
+                {
+                    if (Reaches(player, _config.Flail.Reach, 85f))
+                    {
+                        Catch(player, KeeperBlow.Flail, i, Flat(player) - Position);
+                    }
+                }
+            }
+
+            EndsAfter(strokes[3].y, _config.Flail.After);
+        }
+
+        // ---- Even now -------------------------------------------------------------------------------------------------------
+
+        void TickGuide(float dt)
+        {
+            if (!TryFind(Fallen, out BossTarget fallen))
+            {
+                Stalk(0f);
+                return;
+            }
+
+            Face(Flat(fallen), 70f, dt);
+            if (Time >= 5f)
+            {
+                Stalk(0f);
+            }
+        }
+
+        // ---- To be seen -----------------------------------------------------------------------------------------------------
+
+        /// <summary>Seconds until a blow that can be parried reaches somebody there, or -1.</summary>
+        public float TimeToBlow(int id, Vector2 place)
+        {
+            Vector2 off = place - Position;
+            float far = off.magnitude;
+            switch (Act)
+            {
+                case KeeperAct.Swing:
+                case KeeperAct.SwingBack:
+                    if (far > _config.Lantern.Reach + 1f || far < _config.Inside)
+                    {
+                        return -1f;
+                    }
+
+                    float bearing = Mathf.DeltaAngle(Heading, HeadingOf(off));
+                    Vector2 span = KeeperMoves.LanternFrames(Act);
+                    float sign = Mathf.Sign(KeeperMoves.Bearing(KeeperMoves.Lantern(Act, span.y)) - KeeperMoves.Bearing(KeeperMoves.Lantern(Act, span.x)));
+                    for (float t = Time; t < Time + 1.4f; t += 1f / 60f)
+                    {
+                        float frame = KeeperMoves.LanternFrame(Act, t, _config.SwingPace, _config.LanternBehind);
+                        if (frame > span.y)
+                        {
+                            return -1f;
+                        }
+
+                        if (frame >= span.x && (KeeperMoves.Bearing(KeeperMoves.Lantern(Act, frame)) - bearing) * sign >= 0f)
+                        {
+                            return t - Time;
+                        }
+                    }
+
+                    return -1f;
+                case KeeperAct.Prod:
+                    return far < _config.Prod.Reach + 0.6f ? KeeperMoves.ProdFrom - Time : -1f;
+                case KeeperAct.Both:
+                    float soonest = -1f;
+                    foreach (Hook hook in _hooks)
+                    {
+                        float left = hook.LandsAt - Time;
+                        if (hook.Id == id && left > 0f && (soonest < 0f || left < soonest))
+                        {
+                            soonest = left;
+                        }
+                    }
+
+                    return soonest;
+                case KeeperAct.Dance:
+                    return far < _config.Dance.Reach + 2f ? NextOf(KeeperMoves.Dance) : -1f;
+                case KeeperAct.Flail:
+                    return far < _config.Flail.Reach + 2f ? NextOf(KeeperMoves.Flail) : -1f;
+                default:
+                    return -1f;
+            }
+        }
+
+        float NextOf(Vector2[] blows)
+        {
+            foreach (Vector2 blow in blows)
+            {
+                if (blow.x > Time)
+                {
+                    return blow.x - Time;
+                }
+            }
+
+            return -1f;
+        }
+    }
+}

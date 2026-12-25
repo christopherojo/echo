@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Echo.Audio;
+using Echo.Combat;
 using Echo.Echoes;
 using Echo.Player;
 using Echo.Progression;
@@ -70,6 +71,7 @@ namespace Echo.Session
         void Awake()
         {
             StageStats.Bind(_stats);
+            MoveLedger.Current.BeginStage(gameObject.scene.name);
             SoundPlayer.Attach(gameObject);
             // Join/leave listen to every device; gameplay actions are per player.
             _sessionActions = Instantiate(_controls);

@@ -293,6 +293,7 @@ MonoBehaviour:
   _forTwo: 1
   _unseenFrom: 20
   _onCall: 1
+  _floor: {fileID: 0}
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _arriveRange: 24
   _maxActiveTogether: 4
@@ -13100,6 +13101,7 @@ MonoBehaviour:
   _forTwo: 1
   _unseenFrom: 20
   _onCall: 1
+  _floor: {fileID: 0}
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _arriveRange: 24
   _maxActiveTogether: 4
@@ -14499,14 +14501,14 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageExit
   _joinManager: {fileID: 398821275}
-  _config: {fileID: 11400000, guid: ee68a0b411c2ad648bba76bc5fb0133b, type: 2}
+  _config: {fileID: 11400000, guid: f08cebdf648ee3d4fa2de919e385b7b7, type: 2}
   _area:
     serializedVersion: 2
     x: 1
     y: 241
     width: 10
     height: 6
-  _nextScene: 
+  _nextScene: OldCapital
   _arena: {fileID: 0}
 --- !u!4 &670121818
 Transform:
@@ -17877,6 +17879,7 @@ MonoBehaviour:
   _forTwo: 0
   _unseenFrom: 20
   _onCall: 0
+  _floor: {fileID: 0}
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _arriveRange: 24
   _maxActiveTogether: 4
@@ -20697,6 +20700,7 @@ MonoBehaviour:
   _forTwo: 1
   _unseenFrom: 20
   _onCall: 0
+  _floor: {fileID: 0}
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _arriveRange: 24
   _maxActiveTogether: 4
@@ -22877,6 +22881,7 @@ MonoBehaviour:
   _forTwo: 2
   _unseenFrom: 20
   _onCall: 0
+  _floor: {fileID: 0}
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _arriveRange: 24
   _maxActiveTogether: 4
@@ -27629,6 +27634,7 @@ MonoBehaviour:
   _forTwo: 1
   _unseenFrom: 20
   _onCall: 1
+  _floor: {fileID: 0}
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _arriveRange: 24
   _maxActiveTogether: 4
@@ -28200,6 +28206,7 @@ MonoBehaviour:
   _forTwo: 1
   _unseenFrom: 20
   _onCall: 0
+  _floor: {fileID: 0}
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _arriveRange: 24
   _maxActiveTogether: 4
@@ -28296,6 +28303,7 @@ MonoBehaviour:
   _forTwo: 2
   _unseenFrom: 20
   _onCall: 1
+  _floor: {fileID: 0}
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _arriveRange: 24
   _maxActiveTogether: 4
@@ -32349,6 +32357,7 @@ MonoBehaviour:
   _forTwo: 1
   _unseenFrom: 20
   _onCall: 0
+  _floor: {fileID: 0}
   _shards: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _arriveRange: 24
   _maxActiveTogether: 4

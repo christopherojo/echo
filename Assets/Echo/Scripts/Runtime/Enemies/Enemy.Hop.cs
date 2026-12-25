@@ -31,9 +31,18 @@ namespace Echo.Enemies
         /// <summary>Moved along with the platform it stands on.</summary>
         public void Ride(Vector3 delta)
         {
-            if (!IsDead && _characterController.enabled)
+            if (IsDead)
+            {
+                return;
+            }
+
+            if (_characterController.enabled)
             {
                 _characterController.Move(delta);
+            }
+            else
+            {
+                transform.position += delta; // still arriving
             }
         }
 

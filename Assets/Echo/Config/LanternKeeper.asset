@@ -1,0 +1,156 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dcbdf080e20bd3d48bd88df97558f676, type: 3}
+  m_Name: LanternKeeper
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.LanternKeeperConfig
+  PieceHealth: 220
+  PieceHealthAlone: 105
+  SideShare: 0.3
+  SideLeaves: 0.5
+  BreastShare: 1.4
+  FrontAngle: 78
+  Points:
+    Damage: 10
+    Reach: 0
+    Push: 4
+    After: 0
+  AfterPiece: 0.7
+  OpenLantern: 1.8
+  OpenBurst: 3.6
+  OpenBoth: 4
+  OpenOne: 1
+  OpenDance: 1.8
+  OpenTrip: 4
+  OpenBeam: 4
+  OpenGrasp: 3.4
+  OpenFlail: 1.4
+  WalkSpeed: 1.7
+  StrideSpeed: 3.4
+  PoleTurn: 170
+  PoleDistance: 2.7
+  RunSpeed: 6.5
+  HooksTurn: 380
+  DriftSpeed: 3
+  DriftFast: 5.5
+  CrownTurn: 200
+  PolePause: {x: 0.45, y: 0.9}
+  HooksPause: {x: 0.3, y: 0.65}
+  CrownPause: {x: 0.6, y: 1}
+  AlonePause: 0.4
+  LeaveAlone: 9
+  Inside: 1.15
+  Pole:
+    Damage: 10
+    Reach: 2.3
+    Push: 0.8
+    After: 0.6
+  Lantern:
+    Damage: 18
+    Reach: 3.2
+    Push: 1.8
+    After: 0.6
+  Drop:
+    Damage: 22
+    Reach: 2.9
+    Push: 2.4
+    After: 0.8
+  DropHalf: 0.45
+  Prod:
+    Damage: 8
+    Reach: 1.8
+    Push: 2
+    After: 0.5
+  SwingPace: 0.5
+  LanternBehind: 2
+  ArcsForShut: 4
+  ArcsTime: 9
+  Arc:
+    Damage: 14
+    Reach: 0.6
+    Push: 0
+    After: 0.8
+  ArcEvery: 0.2
+  ArcFlare: 0.32
+  CutsForBurst: 3
+  CutsForBurstAlone: 2
+  Both:
+    Damage: 20
+    Reach: 6
+    Push: 1
+    After: 0.9
+  BothWithin: 0.35
+  BothAims: 0.1
+  BothHalf: 0.9
+  BothApart: 0.5
+  Dance:
+    Damage: 12
+    Reach: 2
+    Push: 0.6
+    After: 0.8
+  DanceLast:
+    Damage: 20
+    Reach: 2.1
+    Push: 2.4
+    After: 0.8
+  DanceStep: 1.5
+  Snatch:
+    Damage: 10
+    Reach: 2.3
+    Push: 3
+    After: 0.7
+  SnatchHigh: 0.35
+  TieTime: 9
+  TieLength: 6
+  TieDraws: 2.5
+  TieTightens: 0.8
+  TripPace: 2.5
+  TripGrace: 0.35
+  TieRest: 9
+  EchoBehind: 1.5
+  Beam:
+    Damage: 14
+    Reach: 19
+    Push: 2.6
+    After: 0
+  BeamWidth: 1.4
+  BeamTime: 9
+  BeamTurn: 44
+  BeamFaster: 0.13
+  BeamWarns: 0.6
+  BeamWithin: 0.6
+  LampTime: 8
+  LampTimeAlone: 12
+  LampAway: 12
+  LampBlows: 2
+  LampAfter: 0.5
+  Hands:
+    Damage: 24
+    Reach: 2.6
+    Push: 3.5
+    After: 0.9
+  PullReach: 12
+  PullSpeed: 4.6
+  PullDamage: 4
+  GraspWithin: 0.5
+  GraspLast: 0.7
+  Flail:
+    Damage: 12
+    Reach: 2.2
+    Push: 1.2
+    After: 0.8
+  FlailSpeed: 5
+  OutlineTime: 12
+  OutlineSteps: 3
+  VigilTime: 2
+  VigilReach: 2.4
+  ParryCueTime: 0.34
+  BodyRadius: 0.42

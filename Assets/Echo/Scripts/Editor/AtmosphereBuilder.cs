@@ -68,6 +68,13 @@ namespace Echo.Editor
                 new Color(0.6f, 0.54f, 0.86f), new Color(0.52f, 0.44f, 0.68f), new Color(0.4f, 0.34f, 0.54f), new Color(0.16f, 0.06f, 0.3f), 0.18f);
         }
 
+        /// <summary>The Old Capital (docs/splashart/20-old-capital.png): lilac haze round a sun gone dark, and what light there is comes low and warm.</summary>
+        public static void ApplyCapital()
+        {
+            Apply("CapitalLook", new Color(0.63f, 0.53f, 0.8f), new Color(1f, 0.9f, 0.78f), 1.26f, Quaternion.Euler(40f, 38f, 0f),
+                new Color(0.52f, 0.46f, 0.74f), new Color(0.44f, 0.37f, 0.58f), new Color(0.33f, 0.27f, 0.46f), new Color(0.1f, 0.03f, 0.24f), 0.24f);
+        }
+
         /// <summary>The grade inside a cave, over the stage's own while <paramref name="host"/> is switched on.</summary>
         public static void Cave(GameObject host)
         {

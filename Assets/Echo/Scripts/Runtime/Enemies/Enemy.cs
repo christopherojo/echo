@@ -118,6 +118,10 @@ namespace Echo.Enemies
         public Health Health { get; private set; }
         public bool IsDead => Health.IsDead;
 
+        /// <summary>A blow of its own is on the way: rolling now is a dodge (<see cref="MoveLedger"/>).</summary>
+        public bool IsWindingUp => !IsDead && (_melee != null ? _melee.IsTelegraphing || _melee.IsCharging : _ranged != null ? _ranged.IsTelegraphing
+            : _pip != null ? _pip.IsAttacking : _boss != null && _boss.IsTelegraphing);
+
         /// <summary>It has a shell and lies on its back.</summary>
         public bool IsTipped => _melee != null && _melee.IsTipped;
         public MeleeEnemyBrain Melee => _melee;

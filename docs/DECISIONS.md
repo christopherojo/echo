@@ -763,11 +763,20 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **How the way between two maps goes:** a short run on a painted road, the page that compares the two, the story page, the stage. Each page waits until everybody has pressed ready; a second press takes it back. Holding the button for 0.6 s skips the story, and one player's hold is enough. Stories also come from the title's level choice.
 
 ## D65 — The Lost Valley, and the campaign in one line (2026-12-24, chosen by Claude, waiting for the owner's playtest)
-- **The campaign runs through:** Awakening, the War Front, the salt pans, Greenwood, Highmarch, the Buried Pass, Ashforge, Fenlight, the Lost Valley. `JourneyBuilder` connects them; it has to run again after any stage scene is rebuilt. The Old Capital joins when it is there.
+- **The campaign runs through:** Awakening, the War Front, the salt pans, Greenwood, Highmarch, the Buried Pass, Ashforge, Fenlight, the Lost Valley. The Old Capital ends it (D66). `JourneyBuilder` connects them; it has to run again after any stage scene is rebuilt.
 - **The valley's three homes can be put to rest in any order.** Each lacks one thing (the mill's crank, the market's guests, the washing's pole). Each home at rest puts four arches back into the broken bridge, frees its slope from the haze and gives the kite a ribbon.
 - **Falling into the deep** puts you back on your last firm ground and costs 14 health, alone 60 % of that. A second fall within two seconds costs nothing.
 - **The mill's wheel** throws whoever steps on while the race drives it. Somebody at the brake makes it slow enough to ride, or driftwood does if nobody is left above.
 - **The boss is two hounds,** one of the dawn and one of the dusk, to be hit in the ribs from the side. Whichever is down is woken by the other, so the pair has to share the work. After a howl it is night and only the dark one is solid, then morning and only the pale one ([sheet](design/enemies/lost-valley.md)).
+
+## D66 — The Old Capital, the two last fights and the choice (2026-12-24, chosen by Claude within D63, waiting for the owner's playtest)
+- **The crown's isle hangs in the sky on three roots** and comes down a step with each one that lets go. That is how far you are, and one sees it from everywhere. The three jobs come in a fixed order: the scales, the runner on the round bridge, the hand in the lake.
+- **The lake shows what is gone.** Whoever goes through the well in the hand walks in the reflection, where the pillars still stand. Going through it keeps you below; standing in it for 1.1 s brings you up. There is room below for one.
+- **No new creatures here.** The guests of the five kingdoms come back as echoes, three at a time for two players.
+- **The double learns from the whole campaign.** A counter (`MoveLedger`) keeps what each player struck with, parried and rolled away from, from the title on. Your favourite moves hardly hurt it, and it uses them against you.
+- **The Lantern Keeper is the one who did it.** The six pieces of the crown are his health; each one that is struck out changes how he fights. Nobody strikes a last blow: at the end you both stand beside him until he lets go.
+- **The last choice** is made with the feet: the throne (hold on) or the young tree (let go). Whoever wants something else than their partner fights for it. Blows on the partner count 40 % then and can be parried, and whoever loses gets up again. Only there can the players hurt each other.
+- **The ending is two pages of pictures,** then the comparison of the two, then the title.
 
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

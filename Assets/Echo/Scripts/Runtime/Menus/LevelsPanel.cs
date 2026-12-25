@@ -39,6 +39,7 @@ namespace Echo.Menus
             new LevelEntry("Ashforge", "The cold works and the Kiln Pangolin", SceneNames.Ashforge),
             new LevelEntry("Fenlight", "A dark town and the Lantern Heron", SceneNames.Fenlight),
             new LevelEntry("The Lost Valley", "Three homes and the two Hounds", SceneNames.LostValley),
+            new LevelEntry("The Old Capital", "Three roots, the night and the Lantern Keeper", SceneNames.OldCapital),
         };
 
         public static readonly IReadOnlyList<LevelEntry> Practice = new[]

@@ -271,6 +271,54 @@ namespace Echo.Tests.EditMode
             Assert.That(hand.Curl(2), Is.Zero);
         }
 
+        // ---- the well ------------------------------------------------------------------------------------------------------
+
+        static bool StandInWell(MirrorWell well, int player, float seconds)
+        {
+            bool turned = false;
+            for (float t = 0f; t < seconds; t += Step)
+            {
+                turned |= well.Step(player, true, Step);
+            }
+
+            return turned;
+        }
+
+        [Test]
+        public void TheWell_TurnsWhoeverStepsIn_AndNotAgainWhileTheyStandThere()
+        {
+            var well = new MirrorWell(1f);
+            Assert.That(well.Step(0, true, Step), Is.True);
+            Assert.That(well.Below, Is.EqualTo(0));
+            Assert.That(StandInWell(well, 0, 5f), Is.False, "They haven't left it yet");
+            Assert.That(well.Below, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheWell_LetsWhoeverIsBelowPassThrough_AndBringsThemUpWhenTheyStay()
+        {
+            var well = new MirrorWell(1f);
+            well.Step(0, true, Step);
+            well.Step(0, false, Step);
+            StandInWell(well, 0, 0.6f);
+            well.Step(0, false, Step);
+            Assert.That(well.Below, Is.EqualTo(0), "Only passing through");
+            Assert.That(StandInWell(well, 0, 1.1f), Is.True);
+            Assert.That(well.Below, Is.EqualTo(-1));
+            Assert.That(StandInWell(well, 0, 3f), Is.False, "And stays above");
+            Assert.That(well.Below, Is.EqualTo(-1));
+        }
+
+        [Test]
+        public void TheWell_HasRoomForOne()
+        {
+            var well = new MirrorWell(1f);
+            well.Step(0, true, Step);
+            well.Step(0, false, Step);
+            Assert.That(well.Step(1, true, Step), Is.True);
+            Assert.That(well.Below, Is.EqualTo(1));
+        }
+
         // ---- the last choice -----------------------------------------------------------------------------------------------
 
         void Stand(LastChoice choice, Side one, Side two, float seconds)

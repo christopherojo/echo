@@ -1,0 +1,104 @@
+{
+  "LK_painted": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "LK_breast": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "LK_echo": {
+    "kind": "glow",
+    "color": "#a86bff",
+    "strength": 2.4,
+    "alpha": 1.0
+  },
+  "LK_cloak": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "LK_flaps": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "LK_shred": {
+    "kind": "glow",
+    "color": "#7440d6",
+    "strength": 1.5,
+    "alpha": 0.78
+  },
+  "LK_lamp": {
+    "kind": "glow",
+    "color": "#a86bff",
+    "strength": 2.4,
+    "alpha": 1.0
+  },
+  "LK_ghost": {
+    "kind": "glow",
+    "color": "#eadcff",
+    "strength": 2.8,
+    "alpha": 1.0
+  },
+  "LK_heart": {
+    "kind": "glow",
+    "color": "#b57cff",
+    "strength": 2.6,
+    "alpha": 1.0
+  },
+  "LK_lantern": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "LK_lamp_warm": {
+    "kind": "glow",
+    "color": "#ffc56a",
+    "strength": 2.2,
+    "alpha": 1.0
+  },
+  "LK_flame": {
+    "kind": "glow",
+    "color": "#fff3cf",
+    "strength": 2.8,
+    "alpha": 1.0
+  },
+  "LK_heart_warm": {
+    "kind": "glow",
+    "color": "#ffc56a",
+    "strength": 2.2,
+    "alpha": 1.0
+  },
+  "LK_small": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "LK_small_light": {
+    "kind": "glow",
+    "color": "#ffc56a",
+    "strength": 2.2,
+    "alpha": 1.0
+  },
+  "LK_crown": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "LK_crown_light": {
+    "kind": "glow",
+    "color": "#a86bff",
+    "strength": 2.4,
+    "alpha": 1.0
+  }
+}

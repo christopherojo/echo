@@ -19,7 +19,7 @@ MonoBehaviour:
   ReadyBeat: 0.45
   RevealTime: 0.45
   RunInTime: 0.6
-  Picture: {fileID: 2800000, guid: 9d6b0e3e0d037044992b762a5d142f34, type: 3}
+  Picture: {fileID: 2800000, guid: 8bea6ba4ea9723146914c16a51c02fe8, type: 3}
   Runner:
   - {fileID: 2800000, guid: b8033aeb2acdaa742bef21bf22949171, type: 3}
   - {fileID: 2800000, guid: ad284a543b3e2cf4181616544703432e, type: 3}
@@ -49,8 +49,10 @@ MonoBehaviour:
   RunDistance: 0.325
   RunnerGap: 0.034
   Path:
-  - {x: 0.2881, y: 0.2675, z: 0.0926}
-  - {x: 0.3749, y: 0.3036, z: 0.0905}
-  - {x: 0.4552, y: 0.3371, z: 0.0883}
-  - {x: 0.5297, y: 0.3682, z: 0.0863}
-  - {x: 0.5878, y: 0.3925, z: 0.0846}
+  - {x: 0.4, y: 0.1614, z: 0.088}
+  - {x: 0.4175, y: 0.2009, z: 0.0805}
+  - {x: 0.4335, y: 0.2307, z: 0.0748}
+  - {x: 0.4533, y: 0.2593, z: 0.0693}
+  - {x: 0.4702, y: 0.282, z: 0.0649}
+  - {x: 0.4869, y: 0.3035, z: 0.0607}
+  - {x: 0.5005, y: 0.3206, z: 0.0574}

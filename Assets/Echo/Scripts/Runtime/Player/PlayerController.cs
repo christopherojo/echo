@@ -33,6 +33,9 @@ namespace Echo.Player
         const float KnockdownDrop = 0.62f;
         const float KnockdownGetUpTime = 0.22f;
 
+        /// <summary>What stands around somebody who rolls; used and forgotten at once.</summary>
+        static readonly Collider[] Nearby = new Collider[128];
+
         [SerializeField] MovementConfig _config;
         [SerializeField] PlayerVitalsConfig _vitals;
 
@@ -170,6 +173,9 @@ namespace Echo.Player
         /// <summary>What has them by the leg, or null.</summary>
         public IHolder Holder { get; private set; }
         public Color Color { get; private set; } = Color.white;
+
+        /// <summary>What is left of their own light (0 to 1) while something else burns it.</summary>
+        public float LightShare { get; set; } = 1f;
 
         public void Initialize(int playerIndex, PlayerInputSource input, Transform cameraTransform,
             IReadOnlyList<PlayerController> party, PartyConfig partyConfig, Vector3 spawnPosition)
@@ -321,6 +327,7 @@ namespace Echo.Player
             if (hit.Parryable && _parry.TryDeflect())
             {
                 ParriesLanded++;
+                MoveLedger.Current.CountParry(PlayerIndex);
                 hit.Parried?.Invoke();
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _vitals.ParryHitStop);
                 SoundPlayer.PlayCue(lib => lib.Parry, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position, duckAmbience: true);
@@ -621,6 +628,10 @@ namespace Echo.Player
             if (!_wasRolling && _motor.IsRolling)
             {
                 SoundPlayer.PlayCue(lib => lib.Roll, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                if (IsDodging())
+                {
+                    MoveLedger.Current.CountRoll(PlayerIndex);
+                }
             }
 
             TickFootsteps(deltaTime, grounded, attacking, stunned, parrying);
@@ -650,6 +661,27 @@ namespace Echo.Player
             UpdateVisual(deltaTime);
             UpdateMovementDust(grounded);
             _hitStopTimer = Mathf.Max(_hitStopTimer, hitStop);
+        }
+
+        /// <summary>Rolling now is more than running about: a boss's blow is on its way close by, or an enemy winds up there.</summary>
+        bool IsDodging()
+        {
+            if (ParryCue.IsComing(transform.position, MoveLedger.RollReach))
+            {
+                return true;
+            }
+
+            int count = Physics.OverlapSphereNonAlloc(transform.position, MoveLedger.RollReach, Nearby, Physics.AllLayers, QueryTriggerInteraction.Collide);
+            for (int i = 0; i < count; i++)
+            {
+                Enemy foe = Nearby[i].GetComponentInParent<Enemy>();
+                if (foe != null && foe.IsWindingUp)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         void UpdateMovementDust(bool grounded)
@@ -775,6 +807,11 @@ namespace Echo.Player
             else if (_life.IsProtected && Mathf.Repeat(Time.time, ProtectionFlickerPeriod) < ProtectionFlickerPeriod * 0.5f)
             {
                 target = Color.Lerp(Color, Color.white, 0.6f);
+            }
+
+            if (LightShare < 1f && _flashTimer <= 0f)
+            {
+                target *= Mathf.Lerp(0.12f, 1f, LightShare);
             }
 
             if (target != _appliedColor)
@@ -971,6 +1008,15 @@ namespace Echo.Player
             }
 
             return best;
+        }
+
+        /// <summary>Back on their feet where they lie, without anybody's help.</summary>
+        public void GetUp()
+        {
+            if (_life.IsDead)
+            {
+                Revive();
+            }
         }
 
         void Revive()

@@ -1,11 +1,11 @@
 # Level sheet: the Old Capital
 
-**Status:** planned, 2026-12-24. First shape of the land in Blender, nothing in Unity. Story from D25 and D63, rules from D48 to D53 and D62.
+**Status:** plan approved and the finished land built in Blender, 2026-12-24. Nothing in Unity yet. Story from D25 and D63, rules from D48 to D53 and D62.
 
 The last stage. The king died here and the crown broke here. All names are working names. The two last fights are in [their own sheet](../enemies/old-capital.md); this one gives them their floor.
 
 **Pictures to match:** `docs/splashart/20-old-capital.png` above all, then `21-last-watch.png`, `22-hold-on.png`, `23-let-go.png`, `03-regicide.png`.
-**Land:** `Art/Blender/Claude/OldCapitalLand/` (`land.py` holds every number below, `map.py` measures them, `build.py` makes the models, `views.py` takes the pictures).
+**Land:** `Art/Blender/Claude/OldCapitalLand/` (`land.py` holds every number below, `map.py` measures them, `parts.py` roots and houses, `build.py` makes the models, `views.py` takes the pictures). `FBX/places.json` has every place, opening, checkpoint, solid and pivot.
 
 ## The point of it
 
@@ -36,20 +36,22 @@ Unity's own coordinates (x east, y up, z north), metres. "Height" is the floor.
 
 | # | Place | Middle (x, z) | Radius | Height | What happens |
 |---|---|---|---|---|---|
-| 1 | **The hollow root** | 4, -28 | 6 | 21 | You come out of the Lost Valley. No enemies |
-| 2 | **The broken bridge** | -2, -2 | 7.5 | 20 | The bridge breaks off at (0, 16). **The camera takes its first look: picture 20.** Isle, dark sun, town. 4 s |
-| 3 | **The terrace** | -47, 31 | 11.8 | 13 | Checkpoint. First fight |
-| 4 | **The scales** | west pan -58.5, 53; east pan -36.8, 53 | 8.5 each | 13, moves 3 m up and down | **Job 1.** The first root |
-| 5 | **The king's square** | 0, 53 | 12 | 12 | Second fight. From the bridge to it you see the isle in the water, lower than before |
-| 6 | **The hanging garden** | 4, 87 | 7 | 7 | A way round, for whoever looks. Quiet. A small lamp burns here, of the kind you know from Fenlight |
-| 6b | **The spur** | 36.4, 58 | 7.2 | 8 | Checkpoint |
+| 1 | **The hollow root** | 4.3, -28 | 5.8 | 21 | You come out of the Lost Valley. No enemies |
+| 2 | **The broken bridge** | -1.7, -2.2 | 7.4 | 20 | The bridge breaks off at (0, 16). **The camera takes its first look: picture 20.** Isle, dark sun, town. 4 s |
+| 3 | **The terrace** | -49.1, 29.9 | 11.1 | 13 | Checkpoint. First fight. Its other half broke off along a diagonal and lies in the lake |
+| 4 | **The scales** | west pan -59.4, 55; east pan -37.4, 55 | 10 each | 13, moves 3 m up and down | **Job 1.** The first root |
+| 5 | **The king's square** | -1.7, 53 | 10.6 | 12 | Second fight, the largest before the hall. A dry fountain with a rim to step over, a raised walk in the west, the overturned table of the feast. From the bridge to it you see the isle in the water, lower than before |
+| 6 | **The hanging garden** | 4.3, 86.3 | 7.1 | 7 | A way round, for whoever looks. Quiet. A small lamp burns here, of the kind you know from Fenlight |
+| 6b | **The bastion** | 37, 58.1 | 6.9 | 7.6 | Checkpoint |
 | 7 | **The round bridge** | 52, 80 | ring, middle line 12.2, 5.8 wide | 6.5 | **Job 2.** The second root, wound round a bollard |
-| 8 | **The hand** | 0, 118 | 14 | 0, the lake itself | Checkpoint. **Job 3.** The third root. The well is in the middle, radius 1.7 |
+| 8 | **The hand** | 0, 118 | 13.1 | 0, the lake itself | Checkpoint. **Job 3.** The third root. The well is in the middle, radius 1.7 |
 | 9 | **The night walk** | -20.6, 149; then 1, 161.6; then 14.8, 168.6 | 6.6, 7, 6.4 | 0 | Quiet. Three scenes on the water |
 | 10 | **The hall** | 0, 198 | **18** | 1 | Checkpoint. **Both last fights, and the duel** |
 | 11 | **The step of the choice** | throne -12.5, 228.5; crown's stand 0, 226.5; young tree 12.5, 228.5 | 38 m wide, 13 m deep | 2.2 | Checkpoint. The end |
 
-From 5 there are two ways to 7: over the spur, or down through the garden. Both are worth going. The direct way is 398 m.
+From 5 there are two ways to 7: over the bastion, or down through the garden. Both are worth going. The direct way is 401 m, 57 s at 7 m/s.
+
+The radius is that of the largest circle that fits in. **Only the pans and the hall are round;** every other room has an outline of its own, with broken edges. The floors are flat, steps in them and between them are 0.25 m at most.
 
 ## The three jobs
 
@@ -65,16 +67,16 @@ Two squares of the town hang from one great root like the pans of a pair of scal
 - Nobody falls: the pans have rims, and whoever is knocked off is put back.
 
 ### 2. The runner on the round bridge: corner it
-That night the hollow copy ran through the town in your cloak, so that everybody saw *you* run. Its echo still runs, with the root's loose end round its wrist.
+A guard of the town ran for help that night and never got there. His echo still runs his round, with the root's loose end wound round his wrist.
 - **The rule:** it flees from whoever is nearest, and it is a little faster than you. It can't leave the ring, the root holds it.
 - **The aim:** come at it from both sides at once. Then it turns at bay and strikes once. Hit it or parry, and one coil comes off the bollard. The whole root jerks. It leaps over you and runs on. Three times.
 - **It changes:** the second time it turns round when only one of you runs. The third time it jumps the gap over the bollard once.
-- **What it tells:** you only ever see your own cloak from behind. When you have it, there is no face under the hood.
-- It is an echo of that flight, not the double itself. The double stands in the hall.
+- **What it tells:** when you have him the third time, he holds out what he carried: a lamp that went out. Then he may stop, and he fades.
+- **Nobody here looks like the players.** Their double's entrance in the hall is the first time that they see themselves.
 
 ### 3. The hand: open it, from both sides of the water
 The third root ends in a hand. Its five fingers clutch five pillars. Above, only stumps are left. In the water the pillars stand.
-- **The well** is a ring of gold in the middle. Who steps into it changes places with their reflection. They are in the water now, upside down, feet to feet with the one above. It takes one at a time: when the second steps in, the first comes out.
+- **The well** is a ring of gold in the middle. Who steps into it changes places with their reflection. They are in the water now, upside down, feet to feet with the one above. It takes one at a time: when the second steps in, the first comes out. **Going through it** keeps you below; **standing in it** for 1.1 s brings you up (built so on 2026-12-24, because everybody who crossed it came up by mistake).
 - **In the water** gates of gold stand between the pillars. They are the only thing there that stops you.
 - **One step:** the one in the water strikes the pillar until it falls. So it has never stood above, the finger holds nothing and curls up. Under it a gold ring lies bare. The one above strikes the ring, and the next gate in the water opens. Five times, once round.
 - You can change places whenever you like. You will want to, because of the enemies.
@@ -100,26 +102,26 @@ Their numbers stay as they are in their configs. The rooms are what is new.
 
 About 90 s, no enemies, no hurry. You walk over the lake between columns that stand only in the water. **You walk the night backwards,** from its end to its beginning. Each scene plays forward, round you, in violet.
 
-**Your reflection isn't yours.** Feet to feet with each of you walks somebody taller, dark, with a small light in the hand. You never see a face. You see the night from that side.
+**Your reflection isn't yours.** Feet to feet with each of you walks somebody taller, in a dark cloak, with a small lamp in the hand. You never see a face. (Decided: it gives nothing away.) You see the night from that side.
 
 1. **Under the pear tree** (-20.6, 149). The fight with which the game began, from the other side: your guard comes running at *you*, fights, and falls. It is the same recording, turned round.
-2. **The street** (1, 161.6). Somebody in your cloak runs towards you and right through you. In the water the windows light up behind it, one after the other, and people point.
-3. **The watch post** (14.8, 168.6). A guard sleeps on his feet. A hand sets a lamp down beside him, gently, and takes his sword. Something pale stands next to it and tries on his way of standing.
+2. **The street** (1, 161.6). Somebody runs towards you and right through you, only a shadow, too fast to see who. In the water the windows light up behind it, one after the other, and people point the way it went.
+3. **The watch post** (14.8, 168.6). A guard sleeps on his feet. A hand sets a lamp down beside him, gently, and takes his sword. Something pale stands behind it, turned away.
 4. The beginning of the night is **in the hall**. There the king reaches for his crown, and this is the entrance of the double.
 
 This shows how it was done, not by whom. The lamp is a clue, and so is the one in the garden. The answer comes with the Lantern Keeper's entrance.
 
 ## The hall
 
-One round, flat, empty floor, radius 18, on the isle. A low wall runs along its southern half, 0.9 m outside the floor; in the north stand four broken pillars, also outside. Nothing on it, nothing in front of the camera.
+One round, flat, empty floor, radius 18, on the isle. A low wall in pieces runs round it, 0.95 m outside the floor; in the north stand four broken pillars, also outside. Nothing on it, nothing in front of the camera.
 
 - **The double** is fought here (it needs 12 m). This is where the king died. The two gold rings at 5 and 12 m are inlays, not marks for an attack.
-- **The Lantern Keeper** is fought here (17 to 19 m). The low wall is the rim to run along. His ring of small lamps hangs on the wall and the pillars, one every 24 degrees. The hook for the lamp is on the pillar at 48 degrees, on the right at the back.
-- **Between the two fights** there is a checkpoint, so nobody has to beat the double twice.
+- **The Lantern Keeper** is fought here (17 to 19 m). The low wall is the rim to run along. His small lamps burn where the hall's own flames did, on the wall and the pillars. The hook for the last one is on the pillar at the back on the right.
+- **Between the two fights:** the double stays beaten, so nobody has to beat it twice. Whoever goes down comes back on the steps in front of the hall and walks in when they are ready. While somebody fights, golden bars stand across the way back; those across the way up sink when the Keeper lets go.
 
 ## The choice
 
-The Lantern Keeper lets go of the crown, and it lies on the floor of the hall. **The hall stays as it is:** his lamps burn warm again, and he kneels where he was.
+The Lantern Keeper ends his fight near **(0, 212)**, at the foot of the steps, so that he, the crown, the throne and the tree are in one picture. The floor there is empty. He lets go of the crown, and it lies in front of him. **The hall stays as it is:** his lamps burn warm again, and he kneels where he was.
 
 North of the hall, one flat rise up, all in one picture:
 - **on the left the throne:** hold on. Gold light, everything whole, everything still (picture 22);
@@ -140,20 +142,25 @@ Each of you walks to one side and stays there 2 s; a ring of light runs round yo
 
 ## Length
 
-Not measured, only added up: walking 1 min, three jobs about 2 to 2.5 min each, two fights 1.5 min, the night 1.5 min. **About 11 min to the hall.** The double 2 min, the Lantern Keeper 3 to 5, entrances and choice 1 to 2. **About 18 to 20 in all.** That is a little over the 12 to 18 that were asked for. If it drags, the fight in the king's square goes first.
+Not measured, only added up: walking 1 min, three jobs about 2 to 2.5 min each, two fights 1.5 min, the night 1.5 min. **About 11 min to the hall.** The double 2 min, the Lantern Keeper 3 to 5, entrances and choice 1 to 2. **About 18 to 20 in all.** That is a little over the 12 to 18 that were asked for. Decided: the king's square stays the large fight, and the others get smaller (terrace, scales, round bridge). The lead session measures it in Unity.
 
-**Checkpoints:** the terrace, the spur, the hand, the hall, between the two fights, before the choice.
+**Checkpoints:** the terrace, the bastion, the hand, the steps to the hall, before the choice.
 **Golden hares,** three: on the drum of the bollard, in the garden behind the lamp, and one that you see only in the water by the hand.
 
 ## What the lead session needs for this
 
-- **The lake as a mirror.** No reflection camera: a second copy of the land, bridges, roots and isle with `scale y = -1`, seen through a half clear surface. `OC_Night` takes the place of `OC_City` below. The copy needs its own simple shader, because its light comes from the wrong side; `views.py` has it in `mirrored()`. With the copies about 670,000 triangles stand in the scene, of which the ground is 331,000. So in the game the ground needs tiles, and its copy should be a coarser one.
-- **The isle, the roots:** `OC_Isle` goes to 36, 24, 12, 0 (`land.HANGS`), its copy to the same below. `OC_IsleKeel` disappears when it is down. The roots that hold it are drawn once for each height; the slide in between is the game's.
+- **The lake as a mirror.** The reflecting camera that the salt pans and Fenlight have (`MirrorView`). It sees everything, with two exceptions: **`OC_Night*` only it sees** (the whole town, its lit windows, the columns of the night walk, the hand's pillars and gates, upright in their true place, nothing below 0), **`OC_City*` it never sees** (the broken town, footings in the lake, stumps).
+- **The lake's surface:** `OC_Water` is one flat sheet at 0, left out where land stands. `OC_WaterIsle` is the part under the isle and disappears when the isle is down. `OC_Glass` is what one walks on, `OC_Kerb` the stones at its edge.
+- **What glows** has uv.x = 1, and uv.y runs along it in metres, so the crown's power can flow through the gold. `OC_GoldA`, `B`, `C` lead to the three jobs and go dark when their root lets go.
+- **The isle, the roots:** all pieces whose names begin with `OC_Isle`, `OC_Keel`, `OC_Crown` and the lamps of the hall go to 36, 24, 12, 0 (`hangs` in `places.json`). The keel disappears when it is down. The roots that hold it (`OC_HawserA_0`, `B_0/1`, `C_0/1/2`) are drawn once for each height; the slide in between is the game's.
+- **Pieces** have an origin of their own; `pieces` in `places.json` says where they stand, some of them several times.
+- **Houses have no backs:** the camera always looks north, so walls that face due north are left out.
 - **The hand is cheaper than it looks.** The player in the water stays on the same flat floor and only changes the collision layer. Only the picture is turned over. Blows reach only things on the same layer; the Wakeblade's reach both.
+- **The pans' floor** can be the mesh of `OC_Pan` itself or the simpler `OC_PanFloor` (never shown, convex, 6.2 m deep, moves with the pan). Their rim is `OC_Rail`, which doesn't move: round the pans it reaches from 8.6 to 20.2 m, enough for every height. **The pans should stay level until both of you stand on them,** each on their own; then the two quays shut. Otherwise the first one's weight locks the second one out.
 - **The pans** are moving floors for players and enemies. That is the largest risk in job 1: try it with cubes first.
-- **The runner** needs only: run, strike, hit, leap. It can use the guard's own model and clips, in violet and with the hood up.
+- **The runner** needs only: run, strike, hit, leap. It can use the players' clips, but not their look: he is a guard of the town, in violet.
 - **The recording of the opening fight** must be replayable turned by 180 degrees under one parent.
-- **Walk only on:** land, bridges, pans, `on_glass` and the isle. The rest of the lake has a wall that nobody sees, under the line of kerb stones.
+- **Walk only on:** land, bridges, pans, `on_glass` and the isle. The rest of the lake has a wall that nobody sees (`OC_Rail`). It is one line round all floors together, with the pans level and the isle down, so no joint is closed by it. `closed` in `places.json` has the three boxes that keep a way shut, one for each root; `pans_closed` has the two between quay and pan, for as long as the pans aren't level.
 
 ## What comes from Codex's studies
 
@@ -162,10 +169,7 @@ Not measured, only added up: walking 1 min, three jobs about 2 to 2.5 min each, 
 
 ## Open
 
-- **Where the crown lies at the end.** The bosses' sheet lets him kneel anywhere. It would be best if the third part ended near the steps in the north (0, 212), so that he, the crown, the throne and the tree are in one picture.
-- **Whether the runner may show the copy before the double.** If that takes something away from the double's entrance, the runner can be one of the town's guards with the same job.
-- **The pans** have a radius of 8.5, less than the 11 to 14 of D62. There are two of them side by side, but it has to be tried whether they feel narrow.
-- **Length:** see above.
+- Whether the pans (radius 10 now) still feel narrow with two and three enemies on them.
 - What the lost person was to you and to him. The scenes work without saying it.
 
 ## Order of work
@@ -174,5 +178,4 @@ Not measured, only added up: walking 1 min, three jobs about 2 to 2.5 min each, 
 2. The hall and the two fights. They are the risk, and they need nothing from the rest.
 3. The hand, then the scales, then the runner.
 4. The enemies in their rooms.
-5. Dressing the land.
-6. The night walk, the choice, the endings.
+5. The night walk, the choice, the endings.

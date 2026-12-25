@@ -9,7 +9,7 @@ Model and clips of the assassin: `Art/Blender/Claude/LanternKeeper/`. The double
 | **What** | the hollow copy of you that was used to frame you | Fenlight's guard-lord, the kind one. He lost the person you lost |
 | **The idea** | it knows everything you have ever done. **Do what you never do** | he holds on: to every stroke, to you two, to the moment. **What he holds, the other one lets go** |
 | **Fights with** | your own moves, counted since the first stage | a pole lantern, then two hooks on a chain, then the crown itself |
-| **Health for two / alone** | 520 / 260 | six pieces of the crown, 150 / 75 each |
+| **Health for two / alone** (as built, after measuring) | 1120 / 520; with the 520 / 260 first planned a skilled pair was through in under a minute | six pieces of the crown, 220 / 105 each; first planned 150 / 75 |
 | **Should last** | 90 to 120 s | 3 to 5 min |
 | **How it ends** | it falls apart: there was nobody in it | he lets go. Nobody strikes the last blow |
 

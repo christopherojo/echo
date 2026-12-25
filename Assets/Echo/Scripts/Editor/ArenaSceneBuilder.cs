@@ -237,6 +237,11 @@ namespace Echo.Editor
                 scenes.Add(new EditorBuildSettingsScene(LostValleySceneBuilder.ScenePath, true));
             }
 
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(OldCapitalSceneBuilder.ScenePath) != null)
+            {
+                scenes.Add(new EditorBuildSettingsScene(OldCapitalSceneBuilder.ScenePath, true));
+            }
+
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 

@@ -1,0 +1,26 @@
+{
+  "DB_hollow": {
+    "kind": "toon",
+    "color": "#ffffff",
+    "shade": true,
+    "shadow": 0.6
+  },
+  "DB_heart": {
+    "kind": "glow",
+    "color": "#b57cff",
+    "strength": 2.6,
+    "alpha": 1.0
+  },
+  "DB_cracks": {
+    "kind": "glow",
+    "color": "#a86bff",
+    "strength": 2.4,
+    "alpha": 1.0
+  },
+  "DB_echo": {
+    "kind": "glow",
+    "color": "#a86bff",
+    "strength": 2.4,
+    "alpha": 1.0
+  }
+}

@@ -30,6 +30,9 @@ namespace Echo.Enemies
         [Tooltip("Empty until it is called.")]
         [SerializeField] bool _onCall;
 
+        [Tooltip("With this, their places are on a floor that moves: they go up and down with it.")]
+        [SerializeField] Transform _floor;
+
         [Tooltip("With this, those who are called rise out of a burst of violet shards, in plain sight. Without, they are placed where nobody looks.")]
         [SerializeField] Material _shards;
 
@@ -74,6 +77,13 @@ namespace Echo.Enemies
 
         bool Together => _joinManager.Players.Count > 1;
 
+        Vector3 _floorRest;
+
+        void Awake()
+        {
+            _floorRest = _floor != null ? _floor.position : Vector3.zero;
+        }
+
         void OnEnable()
         {
             BossGround.FightStarted += OnBossFightStarted;
@@ -102,6 +112,18 @@ namespace Echo.Enemies
                 _arrived = true;
                 SetUp(pendingArrival: false);
             }
+        }
+
+        /// <summary>A group on call that has been beaten comes once more; one that is still there stays as it is.</summary>
+        public void CallAgain()
+        {
+            if (_onCall && Cleared)
+            {
+                Cleared = false;
+                _called = false;
+            }
+
+            Call();
         }
 
         void OnBossFightStarted()
@@ -155,7 +177,7 @@ namespace Echo.Enemies
             for (int n = 0; n < count && _nextIndex < _order.Count; n++)
             {
                 int i = _order[_nextIndex++];
-                Vector3 at = _places[i];
+                Vector3 at = _places[i] + (_floor != null ? _floor.position - _floorRest : Vector3.zero);
                 if (isReinforcement)
                 {
                     at = SafeReinforcementSpot(at);

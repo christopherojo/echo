@@ -1,0 +1,762 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Echo.Bosses;
+using Echo.Combat;
+using NUnit.Framework;
+using UnityEngine;
+
+namespace Echo.Tests.EditMode
+{
+    /// <summary>The rules of the players' own double (docs/design/enemies/old-capital.md).</summary>
+    public class DoubleBrainTests
+    {
+        const float Tick = 1f / 60f;
+
+        DoubleConfig _config;
+        DoubleBrain _brain;
+        readonly List<DoubleFoe> _foes = new List<DoubleFoe>();
+        readonly List<DoubleEvent> _told = new List<DoubleEvent>();
+        readonly List<DoubleHit> _hits = new List<DoubleHit>();
+        float _now;
+
+        [SetUp]
+        public void SetUp() => _config = ScriptableObject.CreateInstance<DoubleConfig>();
+
+        [TearDown]
+        public void TearDown() => UnityEngine.Object.DestroyImmediate(_config);
+
+        static float[] Shares(params (GuardMove move, float share)[] of)
+        {
+            var shares = new float[MoveLedger.Moves];
+            foreach ((GuardMove move, float share) in of)
+            {
+                shares[(int)move] = share;
+            }
+
+            return shares;
+        }
+
+        static readonly float[] ComboLover = Shares((GuardMove.LightCombo, 0.45f), (GuardMove.Heavy, 0.2f), (GuardMove.Aerial, 0.1f), (GuardMove.DashSlash, 0.05f), (GuardMove.Echo, 0.2f));
+        static readonly float[] Jumper = Shares((GuardMove.JumpingHeavy, 0.4f), (GuardMove.Aerial, 0.25f), (GuardMove.RollingLunge, 0.15f), (GuardMove.Roll, 0.2f));
+        static readonly float[] Parrier = Shares((GuardMove.ChargedHeavy, 0.3f), (GuardMove.DashSlash, 0.15f), (GuardMove.LightCombo, 0.15f), (GuardMove.Parry, 0.3f), (GuardMove.Roll, 0.1f));
+
+        void Fight(float[] one, float[] two = null, int seed = 5)
+        {
+            _brain = new DoubleBrain(_config, new DoubleGround(Vector2.zero, 17.4f), new[] { one, two ?? one }, seed) { Together = two != null };
+            _foes.Clear();
+            _foes.Add(new DoubleFoe(0, new Vector2(-3f, -6f)));
+            if (two != null)
+            {
+                _foes.Add(new DoubleFoe(1, new Vector2(3f, -6f)));
+            }
+
+            _told.Clear();
+            _hits.Clear();
+            _now = 0f;
+            _brain.Stand(Vector2.zero, 180f);
+            _brain.Begin();
+        }
+
+        void Step()
+        {
+            _now += Tick;
+            _hits.AddRange(_brain.Tick(Tick, _foes));
+            _told.AddRange(_brain.Events);
+        }
+
+        void Until(Func<bool> done, float most, string what)
+        {
+            for (float t = 0f; t < most && !done(); t += Tick)
+            {
+                Step();
+            }
+
+            Assert.That(done(), Is.True, what);
+        }
+
+        void Move(int id, Vector2 at, bool alive = true) => _foes[id] = new DoubleFoe(id, at, alive);
+
+        DoubleWound Hit(int player, GuardMove move, float damage, Vector2 from, int step = 0) =>
+            _brain.Strike(player, move, step, damage, from, move != GuardMove.LightCombo, 0f, _now);
+
+        void UntilOpen() => Until(() => _brain.IsOpen, 20f, "It opens");
+
+        void HurtTo(float share)
+        {
+            for (int i = 0; i < 400 && _brain.Health > _brain.MaxHealth * share; i++)
+            {
+                UntilOpen();
+                _brain.Strike(0, (GuardMove)(1 + i % 6), 0, 6f, _brain.Body.At, false, 0f, _now, echo: true);
+            }
+
+            Assert.That(_brain.Health, Is.LessThanOrEqualTo(_brain.MaxHealth * share));
+        }
+
+        // ---- Its hand -------------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void TheHandIsWhatYouUseMost_AndTheHabitToo()
+        {
+            var hand = new DoubleHand(_config, Jumper, new System.Random(1));
+            Assert.That(hand.Attacks, Is.EqualTo(new[] { GuardMove.JumpingHeavy, GuardMove.Aerial, GuardMove.RollingLunge }));
+            Assert.That(hand.Habit, Is.EqualTo(GuardMove.Roll));
+            Assert.That(hand.Attacks, Has.No.Member(hand.Least));
+            Assert.That(new DoubleHand(_config, ComboLover, new System.Random(1)).Habit, Is.EqualTo(GuardMove.Echo));
+        }
+
+        [Test]
+        public void TooFewMoves_AreFilledUpFromTheGuardsSchool()
+        {
+            var hand = new DoubleHand(_config, Shares((GuardMove.Aerial, 0.5f), (GuardMove.Heavy, 0.5f)), new System.Random(1));
+            Assert.That(hand.Attacks, Is.EquivalentTo(new[] { GuardMove.Aerial, GuardMove.Heavy, GuardMove.LightCombo }));
+            Assert.That(hand.Habit, Is.EqualTo(GuardMove.Parry));
+        }
+
+        [Test]
+        public void NoAttackComesMoreThanTheMostOfOne_AndNoneThreeTimesRunning([Values(1, 2, 3)] int seed)
+        {
+            foreach (float[] shares in new[] { ComboLover, Jumper, Parrier, Shares((GuardMove.JumpingHeavy, 1f)) })
+            {
+                var hand = new DoubleHand(_config, shares, new System.Random(seed));
+                Assert.That(hand.Shares.Sum(), Is.EqualTo(1f).Within(0.001f));
+                Assert.That(hand.Shares.Max(), Is.LessThanOrEqualTo(_config.MostOfOne + 0.001f));
+                GuardMove[] picks = Enumerable.Range(0, 600).Select(_ => hand.Pick(false, out DoubleRhythm _)).ToArray();
+                Assert.That(picks.GroupBy(move => move).Max(group => group.Count()) / 600f, Is.LessThan(_config.MostOfOne + 0.05f));
+                for (int i = 2; i < picks.Length; i++)
+                {
+                    Assert.That(picks[i] == picks[i - 1] && picks[i] == picks[i - 2], Is.False, "Three times running.");
+                }
+            }
+        }
+
+        [Test]
+        public void WhoKnowsOnlyOneMove_GetsItInThreeRhythms_AndTheRestFromTheSchool()
+        {
+            var hand = new DoubleHand(_config, Shares((GuardMove.JumpingHeavy, 0.8f), (GuardMove.Aerial, 0.2f)), new System.Random(3));
+            Assert.That(hand.IsOneTrick, Is.True);
+            Assert.That(hand.Attacks, Is.EqualTo(new[] { GuardMove.JumpingHeavy, GuardMove.LightCombo, GuardMove.Heavy }));
+            var seen = new List<DoubleRhythm>();
+            for (int i = 0; i < 60; i++)
+            {
+                GuardMove move = hand.Pick(false, out DoubleRhythm rhythm);
+                Assert.That(move == GuardMove.JumpingHeavy || rhythm == DoubleRhythm.Plain, Is.True);
+                if (move == GuardMove.JumpingHeavy)
+                {
+                    Assert.That(seen.Count == 0 || seen[seen.Count - 1] != rhythm, Is.True, "The same way twice running.");
+                    seen.Add(rhythm);
+                }
+            }
+
+            Assert.That(seen.Distinct().Count(), Is.EqualTo(3));
+            Assert.That(new DoubleHand(_config, ComboLover, new System.Random(3)).IsOneTrick, Is.False);
+        }
+
+        [Test]
+        public void WhatYouDoLeast_ComesOnlyInTheLastPart()
+        {
+            var hand = new DoubleHand(_config, Jumper, new System.Random(3));
+            Assert.That(Enumerable.Range(0, 200).Select(_ => hand.Pick(false, out DoubleRhythm _)).ToArray(), Has.No.Member(hand.Least));
+            Assert.That(Enumerable.Range(0, 200).Select(_ => hand.Pick(true, out DoubleRhythm _)).ToArray(), Has.Member(hand.Least));
+        }
+
+        // ---- What it knows --------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void AKnownBlowGoesThroughWeakly_AnOrdinaryOneInFull_AnUnknownOneDeep()
+        {
+            var memory = new DoubleMemory(_config, new[] { Shares((GuardMove.LightCombo, 0.3f), (GuardMove.Heavy, 0.24f), (GuardMove.Aerial, 0.23f), (GuardMove.DashSlash, 0.2f), (GuardMove.JumpingHeavy, 0.03f)) });
+            Assert.That(memory.Read(0, GuardMove.LightCombo), Is.EqualTo(BlowRead.Known));
+            Assert.That(memory.Through(0, GuardMove.LightCombo), Is.EqualTo(0.4f).Within(0.06f));
+            Assert.That(memory.Read(0, GuardMove.Heavy), Is.EqualTo(BlowRead.Ordinary));
+            Assert.That(memory.Through(0, GuardMove.Heavy), Is.EqualTo(1f));
+            Assert.That(memory.Read(0, GuardMove.JumpingHeavy), Is.EqualTo(BlowRead.Unknown));
+            Assert.That(memory.Through(0, GuardMove.JumpingHeavy), Is.EqualTo(1.4f));
+        }
+
+        [Test]
+        public void ANewTrickIsAnOldOneAfterEightToTenBlows()
+        {
+            var memory = new DoubleMemory(_config, new[] { ComboLover });
+            int blows = 0;
+            while (memory.Share(0, GuardMove.RollingLunge) <= _config.KnownFrom && blows < 100)
+            {
+                memory.Learn(0, GuardMove.RollingLunge, 0, blows * 3f);
+                blows++;
+            }
+
+            Assert.That(blows, Is.InRange(8, 10));
+        }
+
+        [Test]
+        public void EveryMoveAloneGetsWorseUntilItHardlyDoesAnything([Values(0, 1, 2, 3, 4, 5, 6)] int which)
+        {
+            var move = (GuardMove)which;
+            foreach (float[] shares in new[] { ComboLover, Jumper, Parrier, new MoveLedger().Shares(0) })
+            {
+                var memory = new DoubleMemory(_config, new[] { shares });
+                float before = float.MaxValue, all = 0f;
+                for (int i = 0; i < 30; i++)
+                {
+                    memory.Learn(0, move, 0, i * 3f);
+                    float through = memory.Through(0, move);
+                    Assert.That(through, Is.LessThanOrEqualTo(before + 0.0001f), $"Blow {i}");
+                    before = through;
+                    all += through;
+                }
+
+                Assert.That(before, Is.LessThan(0.04f), "Hardly anything.");
+                Assert.That(all, Is.LessThan(5f), "Thirty blows are worth less than five fresh ones.");
+            }
+        }
+
+        [Test]
+        public void ChangingAboutWorks()
+        {
+            foreach (float[] shares in new[] { ComboLover, Jumper, Parrier })
+            {
+                var memory = new DoubleMemory(_config, new[] { shares });
+                float all = 0f;
+                for (int i = 0; i < 35; i++)
+                {
+                    var move = (GuardMove)(i % MoveLedger.Attacks);
+                    memory.Learn(0, move, 0, i * 3f);
+                    all += memory.Through(0, move);
+                }
+
+                Assert.That(all / 35f, Is.GreaterThan(0.75f), "Whoever uses all they have gets nearly everything through.");
+            }
+        }
+
+        [Test]
+        public void EachPlayerHasTheirOwnList()
+        {
+            var memory = new DoubleMemory(_config, new[] { ComboLover, Jumper });
+            Assert.That(memory.Read(0, GuardMove.LightCombo), Is.EqualTo(BlowRead.Known));
+            Assert.That(memory.Read(1, GuardMove.LightCombo), Is.EqualTo(BlowRead.Unknown), "Fight like your partner.");
+            for (int i = 0; i < 9; i++)
+            {
+                memory.Learn(0, GuardMove.Heavy, 0, i * 3f);
+            }
+
+            Assert.That(memory.Read(1, GuardMove.Heavy), Is.EqualTo(BlowRead.Unknown), "What one of you shows it says nothing of the other.");
+        }
+
+        [Test]
+        public void TheCutsOfOneComboAreOneBlow()
+        {
+            var memory = new DoubleMemory(_config, new[] { Jumper });
+            Assert.That(memory.Learn(0, GuardMove.LightCombo, 0, 1f), Is.True);
+            Assert.That(memory.Learn(0, GuardMove.LightCombo, 1, 1.5f), Is.False);
+            Assert.That(memory.Learn(0, GuardMove.LightCombo, 2, 2f), Is.False);
+            Assert.That(memory.InARow(0, GuardMove.LightCombo), Is.EqualTo(1));
+            Assert.That(memory.Learn(0, GuardMove.LightCombo, 0, 3f), Is.True);
+        }
+
+        // ---- Its attacks ----------------------------------------------------------------------------------------------------
+
+        /// <summary>Plays one stroke against somebody who does as told, and says when it met them.</summary>
+        List<float> Play(GuardMove move, Func<float, Vector2> player, out DoubleStroke stroke, DoubleRhythm rhythm = DoubleRhythm.Plain)
+        {
+            stroke = new DoubleStroke(_config, move, rhythm, 0, 0);
+            var ground = new DoubleGround(Vector2.zero, 17.4f);
+            Vector2 at = Vector2.zero, blowFrom = at;
+            float heading = DoubleStroke.Heading(player(0f));
+            stroke.Begin(at, heading, 1f);
+            var met = new List<float>();
+            int seen = -1;
+            while (!stroke.IsOver)
+            {
+                float before = stroke.Time;
+                stroke.Tick(Tick, player(before), ref at, ref heading, ground);
+                for (int i = 0; i < stroke.AllBlows.Length; i++)
+                {
+                    DoubleBlow blow = stroke.AllBlows[i];
+                    if (stroke.Time < blow.At || before > blow.At + _config.BlowTime)
+                    {
+                        continue;
+                    }
+
+                    if (seen < i)
+                    {
+                        seen = i;
+                        blowFrom = at;
+                    }
+
+                    if (stroke.HitBy[i] == 0 && blow.Reaches(player(stroke.Time) - (blow.Straight ? blowFrom : at), DoubleStroke.Forward(heading)))
+                    {
+                        stroke.HitBy[i] = 1;
+                        met.Add(stroke.Time);
+                    }
+                }
+            }
+
+            return met;
+        }
+
+        [Test]
+        public void EveryAttackMeetsSomebodyWhoOnlyStandsThere([Values(0, 1, 2, 3, 4, 5, 6)] int which, [Values] DoubleRhythm rhythm)
+        {
+            var move = (GuardMove)which;
+            foreach (float distance in new[] { 1.3f, _config.For(move).From })
+            {
+                List<float> met = Play(move, _ => new Vector2(0f, distance), out DoubleStroke stroke, rhythm);
+                Assert.That(met.Count, Is.EqualTo(stroke.AllBlows.Length), $"{move} from {distance} m");
+            }
+        }
+
+        [Test]
+        public void TheWindUpsAndTheLateThirdCutAreAsWritten()
+        {
+            var combo = new DoubleStroke(_config, GuardMove.LightCombo, DoubleRhythm.Plain, 0, 0);
+            Assert.That(combo.AllBlows.Select(blow => blow.At).ToArray(), Is.EqualTo(new[] { 0.5f, 0.92f, 1.52f }).Within(0.001f));
+            Assert.That(combo.AllBlows.Select(blow => blow.Damage).ToArray(), Is.EqualTo(new[] { 10f, 10f, 16f }));
+            Assert.That(new DoubleStroke(_config, GuardMove.Heavy, DoubleRhythm.Plain, 0, 0).Windup, Is.EqualTo(0.65f).Within(0.001f));
+            Assert.That(new DoubleStroke(_config, GuardMove.Heavy, DoubleRhythm.Held, 0, 0).Windup, Is.EqualTo(0.975f).Within(0.001f));
+        }
+
+        static Func<float, Vector2> Runs(Vector2 from, float after, Vector2 way) => t => from + way.normalized * (7f * Mathf.Max(0f, t - after));
+
+        [Test]
+        public void TheHeavy_MissesWhoStepsAside() =>
+            Assert.That(Play(GuardMove.Heavy, Runs(new Vector2(0f, 2f), 0.45f, Vector2.right), out _), Is.Empty);
+
+        [Test]
+        public void TheLunge_MissesWhoTakesHalfAStepAside() =>
+            Assert.That(Play(GuardMove.RollingLunge, Runs(new Vector2(0f, 5f), 0.4f, Vector2.right), out _), Is.Empty);
+
+        [Test]
+        public void TheJump_MissesWhoWalksUnderItAndOutBehind() =>
+            Assert.That(Play(GuardMove.JumpingHeavy, Runs(new Vector2(0f, 4f), 0.3f, Vector2.down), out _), Is.Empty);
+
+        [Test]
+        public void TheDashSlash_ReachesWhoBacksOff() =>
+            Assert.That(Play(GuardMove.DashSlash, Runs(new Vector2(0f, 3f), 0.15f, Vector2.up), out _), Is.Not.Empty);
+
+        [Test]
+        public void TheCombo_LeavesWhoBacksOffAfterTheSecondCut() =>
+            Assert.That(Play(GuardMove.LightCombo, Runs(new Vector2(0f, 2f), 0.98f, Vector2.up), out _).Count, Is.EqualTo(2));
+
+        [Test]
+        public void AnEchoRepeatsAStrokeFromTheSameSpotInTheSameWay([Values(0, 1, 2, 3, 4, 5, 6)] int which)
+        {
+            var ground = new DoubleGround(Vector2.zero, 17.4f);
+            var stroke = new DoubleStroke(_config, (GuardMove)which, DoubleRhythm.Plain, 0, 0);
+            Vector2 at = new Vector2(1f, 1f), target = new Vector2(2f, 4.5f);
+            float heading = 0f;
+            stroke.Begin(at, heading, -1f);
+            while (!stroke.IsOver)
+            {
+                target += Vector2.right * (2f * Tick);
+                stroke.Tick(Tick, target, ref at, ref heading, ground);
+            }
+
+            var echo = new DoubleStroke(stroke, 1, 0.5f);
+            Vector2 again = echo.From;
+            float turned = 0f;
+            Assert.That(again, Is.EqualTo(new Vector2(1f, 1f)));
+            while (!echo.IsOver)
+            {
+                echo.Tick(Tick, new Vector2(-9f, -9f), ref again, ref turned, ground);
+            }
+
+            Assert.That((again - at).magnitude, Is.LessThan(0.35f));
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(turned, heading)), Is.LessThan(8f));
+            Assert.That(echo.Style, Is.EqualTo(1));
+        }
+
+        // ---- Blows it takes -------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void ItsSwordIsInTheWayFromTheFront_ItsBackIsNot_AndOpenItIsOpen()
+        {
+            Fight(ComboLover, Jumper);
+            Step();
+            Assert.That(Hit(0, GuardMove.Heavy, 20f, _brain.Body.At + _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.Rang));
+            DoubleWound back = Hit(0, GuardMove.Heavy, 20f, _brain.Body.At - _brain.Body.Forward);
+            Assert.That(back.Taken, Is.EqualTo(DoubleTaken.Cut));
+            Assert.That(back.Damage, Is.EqualTo(20f * _brain.Memory.Through(0, GuardMove.Heavy) * _config.BackShare).Within(0.01f));
+            UntilOpen();
+            Assert.That(Hit(1, GuardMove.Heavy, 20f, _brain.Body.At + _brain.Body.Forward).Damage, Is.EqualTo(28f).Within(0.01f), "Player 2 never uses it.");
+        }
+
+        [Test]
+        public void ABlowItDoesntKnowBreaksAPieceOut_AndAKnownOneDoesnt()
+        {
+            Fight(ComboLover, Jumper);
+            UntilOpen();
+            Hit(0, GuardMove.LightCombo, 10f, _brain.Body.At);
+            Assert.That(_brain.PiecesLost, Is.Zero);
+            Hit(0, GuardMove.RollingLunge, 10f, _brain.Body.At);
+            Assert.That(_brain.PiecesLost, Is.EqualTo(1));
+            _brain.Reset();
+            Assert.That(_brain.PiecesLost, Is.Zero, "Whole again when you come back.");
+        }
+
+        [Test]
+        public void AHeavyBlowBreaksItsCharge_UntilTheSecondFlash()
+        {
+            Fight(Shares((GuardMove.ChargedHeavy, 1f)), Shares((GuardMove.ChargedHeavy, 1f)));
+            Until(() => _brain.Body.Act == DoubleAct.Attack && _brain.Body.Stroke.CanBeBroken && _brain.Body.Stroke.Time > 0.5f, 60f, "It charges");
+            Assert.That(Hit(0, GuardMove.LightCombo, 10f, _brain.Body.At + _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.Rang), "A light one doesn't.");
+            Assert.That(Hit(0, GuardMove.Heavy, 10f, _brain.Body.At + _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.BrokeCharge));
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.BrokenOpen));
+            Until(() => _brain.Body.Act == DoubleAct.Attack && _brain.Body.Stroke.Move == GuardMove.ChargedHeavy && !_brain.Body.Stroke.CanBeBroken, 60f, "It charges again");
+            Assert.That(Hit(0, GuardMove.Heavy, 10f, _brain.Body.At + _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.Rang), "Too late.");
+        }
+
+        [Test]
+        public void ItNeverTakesItsStanceTwice_WithoutAnAttackBetween()
+        {
+            Fight(Parrier, Parrier);
+            for (float t = 0f; t < 90f; t += Tick)
+            {
+                Step();
+            }
+
+            DoubleEventKind[] order = _told.Where(one => one.Who.IsBody && (one.Kind == DoubleEventKind.TookStance || one.Kind == DoubleEventKind.Began)).Select(one => one.Kind).ToArray();
+            Assert.That(order.Count(one => one == DoubleEventKind.TookStance), Is.GreaterThan(4));
+            for (int i = 1; i < order.Length; i++)
+            {
+                Assert.That(order[i] == DoubleEventKind.TookStance && order[i - 1] == DoubleEventKind.TookStance, Is.False);
+            }
+        }
+
+        [Test]
+        public void ItsStanceAnswersFromTheFront_AndNotFromBehind()
+        {
+            Fight(Parrier, Parrier);
+            Until(() => _brain.Body.Act == DoubleAct.Stance, 60f, "It takes its stance");
+            Vector2 front = _brain.Body.At + _brain.Body.Forward * 1.5f, behind = _brain.Body.At - _brain.Body.Forward * 1.5f;
+            Assert.That(Hit(1, GuardMove.Heavy, 10f, behind).Taken, Is.EqualTo(DoubleTaken.Cut));
+            Move(0, front);
+            _hits.Clear();
+            Assert.That(Hit(0, GuardMove.Heavy, 10f, front).Taken, Is.EqualTo(DoubleTaken.Answered));
+            float asked = _now;
+            Until(() => _hits.Any(hit => hit.Act == DoubleAct.Riposte), 1f, "The answer");
+            Assert.That(_now - asked, Is.EqualTo(_config.RiposteTime).Within(0.04f));
+            Assert.That(_hits.Last().Damage, Is.EqualTo(_config.RiposteDamage));
+        }
+
+        [Test]
+        public void WhenTheStanceEndsItIsOpen()
+        {
+            Fight(Parrier, Parrier);
+            Until(() => _brain.Body.Act == DoubleAct.Stance, 60f, "It takes its stance");
+            float since = _now;
+            UntilOpen();
+            Assert.That(_now - since, Is.EqualTo(_config.StanceTime).Within(0.05f));
+            Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.StanceOpen));
+        }
+
+        [Test]
+        public void WhoRollsALot_MeetsOneThatSlipsAwayFromTheLastBlow()
+        {
+            Fight(Jumper, Jumper);
+            UntilOpen();
+            Vector2 at = _brain.Body.At;
+            Hit(0, GuardMove.LightCombo, 5f, at + Vector2.up, 0);
+            Assert.That(_brain.Body.Act, Is.EqualTo(DoubleAct.Open));
+            Hit(0, GuardMove.LightCombo, 5f, at + Vector2.up, 1);
+            Assert.That(_brain.Body.Act, Is.EqualTo(DoubleAct.Slip));
+            Until(() => !_brain.CanBeReached, 0.3f, "It rolls before the third");
+            Until(() => _brain.Body.Act == DoubleAct.Attack, 1f, "It comes back with its next attack");
+            Assert.That((_brain.Body.At - at).magnitude, Is.GreaterThan(2.4f));
+        }
+
+        [Test]
+        public void YourFavouriteFromTooFarAway_LuresItIntoTheAir()
+        {
+            Fight(ComboLover, ComboLover);
+            Until(() => _brain.Body.Act == DoubleAct.Stalk && _brain.Body.Time > 0.1f, 10f, "It is on its way");
+            _foes[0] = new DoubleFoe(0, _brain.Body.At + Vector2.down * 4.5f, strikes: GuardMove.DashSlash);
+            Step();
+            Assert.That(_brain.Body.Act, Is.Not.EqualTo(DoubleAct.Snap), "It doesn't expect that one.");
+            Until(() => _brain.Body.Act == DoubleAct.Stalk && _brain.Body.Time > 0.1f, 10f, "On its way again");
+            _foes[0] = new DoubleFoe(0, _brain.Body.At + Vector2.down * 4.5f, strikes: GuardMove.LightCombo);
+            Step();
+            Assert.That(_brain.Body.Act, Is.EqualTo(DoubleAct.Snap));
+            Move(0, _foes[0].At);
+            Move(1, _foes[0].At + Vector2.right);
+            _hits.Clear();
+            UntilOpen();
+            Assert.That(_hits, Is.Empty, "It struck the air.");
+            Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.BaitOpen));
+        }
+
+        [Test]
+        public void AParriedThirdCutOpensItForLong()
+        {
+            Fight(Shares((GuardMove.LightCombo, 1f)), Shares((GuardMove.LightCombo, 1f)));
+            foreach (int parry in new[] { 1, 2 })
+            {
+                _hits.Clear();
+                Until(() => _hits.Any(hit => hit.Stroke != null && hit.Stroke.Move == GuardMove.LightCombo && hit.Blow == parry), 60f, "A cut lands");
+                _brain.Parried(_hits.Last());
+                if (parry == 1)
+                {
+                    Assert.That(_brain.Body.Act, Is.EqualTo(DoubleAct.Attack), "The second goes on into the third.");
+                }
+            }
+
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.ThirdParriedOpen));
+        }
+
+        // ---- The three parts ------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void FirstItGoesAtOneOfYouWithTheOthersStyle_ThenItTurnsItsSwordOver()
+        {
+            Fight(ComboLover, Jumper);
+            var rounds = new List<int> { 0 };
+            for (float t = 0f; t < 60f; t += Tick)
+            {
+                Step();
+                foreach (DoubleEvent one in _brain.Events)
+                {
+                    if (one.Kind == DoubleEventKind.Began)
+                    {
+                        Assert.That(one.Who.Style, Is.EqualTo(1 - one.Who.Target), "Your partner's moves come at you.");
+                        Assert.That(_brain.Hand(one.Who.Style).Attacks, Has.Member(one.Who.Stroke.Move));
+                        rounds[rounds.Count - 1]++;
+                    }
+                    else if (one.Kind == DoubleEventKind.TurnedOver)
+                    {
+                        rounds.Add(0);
+                    }
+                }
+            }
+
+            Assert.That(rounds.Count, Is.GreaterThan(5));
+            Assert.That(rounds.Max(), Is.LessThanOrEqualTo(_config.RoundMost));
+            Assert.That(_told.Any(one => one.Kind == DoubleEventKind.Split), Is.False);
+        }
+
+        [Test]
+        public void FromTwoThirdsOnEveryThirdAttackIsPlayedAgain_InTheOtherColour_FromWhereItStood()
+        {
+            Fight(Parrier, Parrier);
+            HurtTo(0.6f);
+            Assert.That(_brain.Part, Is.EqualTo(2));
+            int echoes = 0, attacks = 0, style = 0;
+            Vector2 from = default;
+            float planted = 0f;
+            for (float t = 0f; t < 60f; t += Tick)
+            {
+                Step();
+                foreach (DoubleEvent one in _brain.Events)
+                {
+                    switch (one.Kind)
+                    {
+                        case DoubleEventKind.Began:
+                            attacks++;
+                            break;
+                        case DoubleEventKind.EchoPlanted:
+                            (from, planted, style) = (one.At, _now, one.Who.Style);
+                            break;
+                        case DoubleEventKind.EchoPlays:
+                            echoes++;
+                            Assert.That(_now - planted, Is.EqualTo(_config.EchoAfter).Within(0.05f));
+                            Assert.That((one.At - from).magnitude, Is.LessThan(0.3f));
+                            Assert.That(one.Who.Style, Is.EqualTo(1 - style));
+                            break;
+                    }
+                }
+            }
+
+            Assert.That(echoes, Is.EqualTo(attacks / 3f).Within(1.5f));
+        }
+
+        [Test]
+        public void InTheLastPartItIsTheTwoOfYou_EachWithTheirOwnMoves_ThenItStandsStill()
+        {
+            Fight(ComboLover, Jumper);
+            HurtTo(0.6f);
+            HurtTo(0.3f);
+            Assert.That(_brain.Part, Is.EqualTo(3));
+            _told.Clear();
+            int together = 0, still = 0;
+            for (float t = 0f; t < 60f; t += Tick)
+            {
+                Step();
+                foreach (DoubleEvent one in _brain.Events)
+                {
+                    if (one.Kind == DoubleEventKind.Began)
+                    {
+                        Assert.That(one.Who.Style, Is.EqualTo(one.Who.Target), "Now your own moves come at you.");
+                    }
+
+                    still += one.Kind == DoubleEventKind.Opened && _brain.Body.Lasts == _config.StillTime ? 1 : 0;
+                }
+
+                together += _brain.Body.Act == DoubleAct.Attack && _brain.Twin.Act == DoubleAct.Attack ? 1 : 0;
+                Assert.That(_brain.Twin.Act == DoubleAct.Away || _brain.Twin.Style != _brain.Body.Style, Is.True);
+            }
+
+            Assert.That(_told.Count(one => one.Kind == DoubleEventKind.Split), Is.GreaterThan(4));
+            Assert.That(still, Is.GreaterThan(4));
+            Assert.That(together * Tick, Is.GreaterThan(4f), "They strike at the same time.");
+            Assert.That(_told.Any(one => one.Kind == DoubleEventKind.EchoPlanted && !one.Who.IsBody), Is.False);
+        }
+
+        [Test]
+        public void Alone_ItHasYourStyle_AndNoEchoPlaysWhileItStrikes()
+        {
+            Fight(Jumper);
+            Assert.That(_brain.MaxHealth, Is.EqualTo(_config.HealthAlone));
+            foreach (float share in new[] { 0.6f, 0.3f })
+            {
+                HurtTo(share);
+                _told.Clear();
+                for (float t = 0f; t < 40f; t += Tick)
+                {
+                    Step();
+                    Assert.That(_brain.Body.Style, Is.Zero);
+                    Assert.That(_brain.Playing.Count > 0 && _brain.Body.Act == DoubleAct.Attack, Is.False, "At the same time.");
+                }
+
+                Assert.That(_told.Count(one => one.Kind == DoubleEventKind.EchoPlays), Is.GreaterThan(2));
+                Assert.That(_told.Any(one => one.Kind == DoubleEventKind.Split), Is.False);
+            }
+        }
+
+        [Test]
+        public void ItFallsWhenItsHealthIsGone_AndHurtsNobodyAnyMore()
+        {
+            Fight(ComboLover, Jumper);
+            HurtTo(0.6f);
+            HurtTo(0.3f);
+            HurtTo(0f);
+            Assert.That(_brain.IsDown, Is.True);
+            _hits.Clear();
+            for (float t = 0f; t < 5f; t += Tick)
+            {
+                Step();
+            }
+
+            Assert.That(_hits, Is.Empty);
+            Assert.That(_brain.CanBeReached, Is.False);
+        }
+
+        // ---- Nobody is left alone -------------------------------------------------------------------------------------------
+
+        [Test]
+        public void ThereIsNoSafeSpot([Values(0, 1, 2)] int part)
+        {
+            foreach (float angle in new[] { 0f, 60f, 120f, 180f, 240f, 300f })
+            {
+                foreach (float radius in new[] { 0f, 9f, 18f })
+                {
+                    Fight(ComboLover, Parrier, seed: (int)angle + (int)radius);
+                    Vector2 corner = DoubleStroke.Forward(angle) * radius;
+                    Move(0, corner);
+                    Move(1, Vector2.ClampMagnitude(-corner + Vector2.right * 2f, 18f));
+                    for (int i = 0; i < part; i++)
+                    {
+                        HurtTo(i == 0 ? 0.6f : 0.3f);
+                    }
+
+                    var last = new[] { _now, _now };
+                    int seen = _told.Count;
+                    for (float t = 0f; t < 45f; t += Tick)
+                    {
+                        _hits.Clear();
+                        Step();
+                        foreach (DoubleHit hit in _hits)
+                        {
+                            last[hit.Id] = _now;
+                        }
+
+                        Assert.That(_now - Mathf.Min(last[0], last[1]), Is.LessThan(20f), () => $"Part {part + 1}, players at {corner} and opposite, hits at {last[0]:F1} and {last[1]:F1}: "
+                            + string.Join(", ", _told.Skip(seen).Select(one => $"{one.Kind} {(one.Who.IsBody ? "" : "echo ")}{one.Who.Target}")));
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void ItNeverStandsAround()
+        {
+            Fight(ComboLover, Jumper);
+            float idle = 0f, most = 0f;
+            for (float t = 0f; t < 90f; t += Tick)
+            {
+                Step();
+                bool waits = _brain.Body.Act == DoubleAct.Stalk && _brain.Body.Velocity.magnitude < 1f;
+                idle = waits ? idle + Tick : 0f;
+                most = Mathf.Max(most, idle);
+            }
+
+            Assert.That(most, Is.LessThan(0.6f));
+        }
+
+        [Test]
+        public void WhoeverRunsAway_IsCaught()
+        {
+            Fight(ComboLover, Parrier);
+            float angle = 0f;
+            for (float t = 0f; t < 30f; t += Tick)
+            {
+                // Round and round along the edge, as fast as anybody can.
+                angle += 7f / 16f * Mathf.Rad2Deg * Tick;
+                Move(0, DoubleStroke.Forward(angle) * 16f);
+                Move(1, DoubleStroke.Forward(angle + 170f) * 16f);
+                Step();
+            }
+
+            Assert.That(_told.Count(one => one.Kind == DoubleEventKind.Began), Is.GreaterThanOrEqualTo(8));
+        }
+
+        [Test]
+        public void WhileOneIsDownItStandsOverThem_AndStillGoesForTheOther()
+        {
+            Fight(ComboLover, Jumper);
+            Step();
+            Move(1, new Vector2(6f, 4f), alive: false);
+            Until(() => _brain.StandsOver == 1, 15f, "It stands over them");
+            Assert.That((_brain.Body.At - _foes[1].At).magnitude, Is.LessThan(1.2f));
+            _hits.Clear();
+            Until(() => _hits.Any(hit => hit.Id == 0), 15f, "It goes for the other one");
+            Until(() => _brain.StandsOver == 1, 20f, "And comes back");
+            Move(1, new Vector2(6f, 4f));
+            Until(() => _brain.StandsOver < 0, 1f, "Up again");
+        }
+
+        // ---- Different pairs ------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void DifferentHabitsMakeDifferentFights()
+        {
+            var fights = new List<float[]>();
+            foreach (float[] one in new[] { ComboLover, Jumper, Parrier })
+            {
+                Fight(one, one);
+                var shares = new float[MoveLedger.Attacks];
+                int began = 0;
+                for (float t = 0f; t < 120f; t += Tick)
+                {
+                    Step();
+                    foreach (DoubleEvent told in _brain.Events)
+                    {
+                        if (told.Kind == DoubleEventKind.Began)
+                        {
+                            shares[(int)told.Who.Stroke.Move]++;
+                            began++;
+                        }
+                    }
+                }
+
+                fights.Add(Array.ConvertAll(shares, count => count / began));
+            }
+
+            for (int i = 0; i < fights.Count; i++)
+            {
+                float[] a = fights[i], b = fights[(i + 1) % fights.Count];
+                float alike = a.Select((share, n) => Mathf.Min(share, b[n])).Sum();
+                Assert.That(alike, Is.LessThan(0.5f), "Two pairs with other habits have less than half of its attacks in common.");
+            }
+        }
+    }
+}

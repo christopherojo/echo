@@ -36,6 +36,9 @@ namespace Echo.Menus
         /// <summary>The Lost Valley, whose last morning can't end: three homes, the bridge, the two Hounds; Fenlight's arch leads there.</summary>
         public const string LostValley = "LostValley";
 
+        /// <summary>The Old Capital, the last stage: three roots round the lake, the night walk, and the hall on the crown's isle; the valley leads there.</summary>
+        public const string OldCapital = "OldCapital";
+
         /// <summary>Greenwood (D60, D61), from the ridge to the Root Hall. Only the level selector leads there so far.</summary>
         public const string Greenwood = "Greenwood";
     }

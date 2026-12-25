@@ -64,11 +64,32 @@ namespace Echo.Capital
         [Min(1)] public int RingBlows = 3;
         [Min(0f)] public float FingerTime = 1.6f;
 
-        [Tooltip("Changing places with the reflection takes so long (s).")]
-        [Min(0f)] public float TurnTime = 0.7f;
+        [Tooltip("Whoever is in the water comes up again after standing in the well for so long (s). Just passing through it, they stay down.")]
+        [Min(0f)] public float TurnTime = 1.1f;
+
+        [Header("The hall")]
+        [Tooltip("How near the camera comes while the double fights here, and while the Keeper does (m). It draws back by itself when they spread out.")]
+        [Min(1f)] public float DoubleNear = 14.5f;
+        [Min(1f)] public float KeeperNear = 16f;
+
+        [Tooltip("From the end of the first fight until the second one can begin (s).")]
+        [Min(0f)] public float Breath = 3f;
+
+        [Tooltip("The crown lies before the Keeper for so long, and takes so long to its stand between the throne and the tree (s).")]
+        [Min(0f)] public float CrownLies = 1.8f;
+        [Min(0.1f)] public float CrownFlies = 2.8f;
 
         [Header("The choice")]
         [Tooltip("Whoever stands on a side for so long has chosen it (s).")]
         [Min(0.1f)] public float ChoiceTime = 2f;
+
+        [Tooltip("In the duel a blow costs the other one this share of what it would cost an enemy, and pushes so hard (m/s). A parried one costs whoever struck it so much.")]
+        [Range(0f, 1f)] public float DuelShare = 0.4f;
+        [Min(0f)] public float DuelPush = 5f;
+        [Min(0f)] public float DuelParryDamage = 6f;
+
+        [Tooltip("The loser gets up again after so long (s). From the decision, or from there, it is so long until the last page (s).")]
+        [Min(0f)] public float DuelRise = 1.8f;
+        [Min(0f)] public float EndAfter = 2f;
     }
 }

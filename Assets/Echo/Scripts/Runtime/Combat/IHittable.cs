@@ -8,5 +8,8 @@ namespace Echo.Combat
 
         /// <summary>False for things that aren't fought: hitting them earns no echo charge, and an echo's aim help ignores them.</summary>
         bool IsFoe => true;
+
+        /// <summary>False for blows that go right through it: they neither land nor count.</summary>
+        bool IsHitBy(in HitInfo hit) => true;
     }
 }

@@ -1,0 +1,379 @@
+using System.Collections.Generic;
+using System.Linq;
+using Echo.Awakening;
+using Echo.Bosses;
+using Echo.CameraRig;
+using Echo.Session;
+using Unity.Cinemachine;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.SceneManagement;
+using static Echo.Editor.FenlightSceneBuilder;
+using static Echo.Editor.HighmarchSceneBuilder;
+using Object = UnityEngine.Object;
+
+namespace Echo.Editor
+{
+    /// <summary>
+    /// The Lantern Keeper, last boss of the Old Capital. Model and clips are Art/Blender/Claude/LanternKeeper. <see cref="Build"/> makes prefabs,
+    /// materials and the config asset; <see cref="Place"/> puts the whole fight under any object of the open scene; <see cref="BuildHall"/> makes
+    /// a scene of its own to try it in (not in the build list). Run with -executeMethod Echo.Editor.LanternKeeperBuilder.BuildHall.
+    /// </summary>
+    public static class LanternKeeperBuilder
+    {
+        public const string ScenePath = "Assets/Echo/Scenes/KeeperHall.unity";
+        const string Source = "Art/Blender/Claude/LanternKeeper";
+        const string Folder = "Assets/Echo/Art/Characters/LanternKeeper";
+        const string ModelPath = Folder + "/LanternKeeper.fbx", ClipsPath = Folder + "/LanternKeeper_Animations.fbx", ShapesPath = Folder + "/LanternKeeperShapes.asset";
+        const string PrefabFolder = "Assets/Echo/Prefabs/Bosses";
+        const string PrefabPath = PrefabFolder + "/LanternKeeper.prefab", LampPath = PrefabFolder + "/KeeperLamp.prefab";
+        const string ConfigPath = "Assets/Echo/Config/LanternKeeper.asset";
+
+        // The small lamps round the hall: one every 24 degrees, and the one he hangs up himself at 48.
+        const int Lamps = 15, LastLamp = 2;
+        const float LampHeight = 2.1f, LampOut = 0.2f;
+
+        [MenuItem("Echo/Build Lantern Keeper")]
+        public static void Build()
+        {
+            ArenaSceneBuilder.EnsureFolder(PrefabFolder);
+            ArenaSceneBuilder.LoadOrCreateAsset<LanternKeeperConfig>(ConfigPath);
+            CharacterBuilder.CopyModel(Source, Folder, "LanternKeeper");
+            TutorialStretchBuilder.ImportClips(ClipsPath, loop: false);
+            Dictionary<string, Material> materials = CharacterBuilder.BuildMaterials($"{Folder}/LanternKeeper.materials.json", $"{Folder}/Materials");
+            var importer = (ModelImporter)AssetImporter.GetAtPath(ModelPath);
+            importer.animationType = ModelImporterAnimationType.Generic;
+            importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
+            importer.preserveHierarchy = true;
+            importer.isReadable = true;
+            HighmarchFoeBuilder.ImportShape(importer, materials);
+            BuildKeeper(materials);
+            AssetDatabase.SaveAssets();
+        }
+
+        static Material Light() => MillToSaltcoastBuilder.ModelMaterial("LK_keeperlight", "Echo/KeeperLight", $"{Folder}/Materials");
+
+        static Material Plain(string name, Color color)
+        {
+            Material material = MillToSaltcoastBuilder.ModelMaterial(name, "Echo/Toon", $"{Folder}/Materials");
+            material.SetColor("_Albedo", color);
+            return material;
+        }
+
+        static Material Chain() => Plain("LK_chain", new Color(0.62f, 0.5f, 0.66f));
+
+        static void BuildKeeper(Dictionary<string, Material> materials)
+        {
+            var keeper = new GameObject("LanternKeeper");
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(ModelPath), keeper.transform);
+            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            Transform[] bones = model.GetComponentsInChildren<Transform>();
+            Transform Bone(string bone) => bones.First(one => one.name == bone);
+
+            // The file looks the other way.
+            model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * model.transform.localRotation;
+            SkinnedMeshRenderer[] skins = model.GetComponentsInChildren<SkinnedMeshRenderer>();
+            foreach (SkinnedMeshRenderer skin in skins)
+            {
+                skin.localBounds = new Bounds(skin.localBounds.center, skin.localBounds.size * 2.4f);
+                if (skin.name.EndsWith("Light") || skin.name.EndsWith("Shreds"))
+                {
+                    skin.shadowCastingMode = ShadowCastingMode.Off;
+                }
+            }
+
+            Animator animator = model.TryGetComponent(out Animator own) ? own : model.AddComponent<Animator>();
+            AnimationClip[] clips = TutorialStretchBuilder.LoadClips(ClipsPath).ToArray();
+            SkinnedMeshRenderer Skin(string name) => skins.First(one => one.name == "LK_" + name);
+
+            AssetDatabase.DeleteAsset(ShapesPath);
+            SkinnedMeshRenderer crown = Skin("Crown");
+            var pieces = new List<Object>();
+            for (int i = 1; i <= KeeperBrain.AllPieces; i++)
+            {
+                Mesh piece = Piece(crown, "crown_" + i);
+                Keep(piece);
+                pieces.Add(piece);
+            }
+
+            // Where the lamp hangs once he has hung it up, and its shape there.
+            AnimationClip hang = clips.First(clip => clip.name.Substring(clip.name.LastIndexOf('|') + 1) == "HangLamp");
+            hang.SampleAnimation(model, KeeperMoves.LampHangs);
+            SkinnedMeshRenderer lampSkin = Skin("SmallLamp");
+            Mesh lamp = Hanging(lampSkin, keeper.transform, out Vector3 hangs);
+            Keep(lamp);
+            Debug.Log($"[Echo] Lantern Keeper: the lamp hangs at {hangs}, {pieces.Count} crown pieces, first {((Mesh)pieces[0]).vertexCount} corners, {clips.Length} clips");
+            BuildLamp(lamp, lampSkin.sharedMaterials);
+            clips.First(clip => clip.name.Substring(clip.name.LastIndexOf('|') + 1) == "Idle").SampleAnimation(model, 0f);
+
+            var body = keeper.AddComponent<CapsuleCollider>();
+            body.isTrigger = true;
+            body.center = new Vector3(0f, 1.1f, 0f);
+            body.radius = 0.5f;
+            body.height = 2.2f;
+            var part = keeper.AddComponent<LanternKeeper>();
+            Set(part, ("_animator", animator), ("_clips", clips), ("_body", body), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_glintMaterial", ArenaSceneBuilder.ParryGlintMaterial()), ("_light", Light()),
+                ("_chainMaterial", Chain()), ("_pieceShapes", pieces.ToArray()), ("_pieceMaterial", materials["LK_crown"]), ("_lampHangs", hangs));
+            PrefabUtility.SaveAsPrefabAsset(keeper, PrefabPath);
+            Object.DestroyImmediate(keeper);
+        }
+
+        static void Keep(Mesh mesh)
+        {
+            if (AssetDatabase.LoadAssetAtPath<Mesh>(ShapesPath) == null)
+            {
+                AssetDatabase.CreateAsset(mesh, ShapesPath);
+            }
+            else
+            {
+                AssetDatabase.AddObjectToAsset(mesh, ShapesPath);
+            }
+        }
+
+        /// <summary>The part of a skinned shape that hangs on one bone, in that bone's space.</summary>
+        static Mesh Piece(SkinnedMeshRenderer skin, string bone)
+        {
+            Mesh whole = skin.sharedMesh;
+            int index = System.Array.FindIndex(skin.bones, one => one.name == bone);
+            BoneWeight[] weights = whole.boneWeights;
+            Matrix4x4 toBone = whole.bindposes[index];
+            Vector3[] places = whole.vertices, normals = whole.normals;
+            Vector2[] uv = whole.uv;
+            Color[] colors = whole.colors;
+            var kept = new Dictionary<int, int>();
+            var vertices = new List<Vector3>();
+            var ways = new List<Vector3>();
+            var uvs = new List<Vector2>();
+            var tints = new List<Color>();
+            var triangles = new List<int>();
+            int[] all = whole.triangles;
+            for (int i = 0; i < all.Length; i += 3)
+            {
+                if (weights[all[i]].boneIndex0 != index)
+                {
+                    continue;
+                }
+
+                for (int k = 0; k < 3; k++)
+                {
+                    int from = all[i + k];
+                    if (!kept.TryGetValue(from, out int to))
+                    {
+                        to = vertices.Count;
+                        kept.Add(from, to);
+                        vertices.Add(toBone.MultiplyPoint3x4(places[from]));
+                        ways.Add(toBone.MultiplyVector(normals[from]).normalized);
+                        uvs.Add(uv.Length > 0 ? uv[from] : Vector2.zero);
+                        if (colors.Length > 0)
+                        {
+                            tints.Add(colors[from]);
+                        }
+                    }
+
+                    triangles.Add(to);
+                }
+            }
+
+            var piece = new Mesh { name = bone };
+            piece.SetVertices(vertices);
+            piece.SetNormals(ways);
+            piece.SetUVs(0, uvs);
+            if (tints.Count > 0)
+            {
+                piece.SetColors(tints);
+            }
+
+            piece.SetTriangles(triangles, 0);
+            piece.RecalculateBounds();
+            return piece;
+        }
+
+        /// <summary>A skinned shape as it hangs now, from its highest point down.</summary>
+        static Mesh Hanging(SkinnedMeshRenderer skin, Transform holder, out Vector3 top)
+        {
+            var baked = new Mesh();
+            skin.BakeMesh(baked, true);
+            Matrix4x4 toHolder = holder.worldToLocalMatrix * Matrix4x4.TRS(skin.transform.position, skin.transform.rotation, skin.transform.lossyScale);
+            Vector3[] vertices = baked.vertices.Select(toHolder.MultiplyPoint3x4).ToArray();
+            Vector3[] normals = baked.normals.Select(way => toHolder.MultiplyVector(way).normalized).ToArray();
+            var bounds = new Bounds(vertices[0], Vector3.zero);
+            foreach (Vector3 vertex in vertices)
+            {
+                bounds.Encapsulate(vertex);
+            }
+
+            Vector3 from = new Vector3(bounds.center.x, bounds.max.y, bounds.center.z);
+            top = from;
+            var mesh = new Mesh { name = "Small Lamp" };
+            mesh.SetVertices(vertices.Select(vertex => vertex - from).ToArray());
+            mesh.SetNormals(normals);
+            mesh.SetUVs(0, baked.uv);
+            if (baked.colors.Length > 0)
+            {
+                mesh.SetColors(baked.colors);
+            }
+
+            mesh.subMeshCount = baked.subMeshCount;
+            for (int i = 0; i < baked.subMeshCount; i++)
+            {
+                mesh.SetTriangles(baked.GetTriangles(i), i);
+            }
+
+            mesh.RecalculateBounds();
+            Object.DestroyImmediate(baked);
+            return mesh;
+        }
+
+        static void BuildLamp(Mesh shape, Material[] materials)
+        {
+            var lamp = new GameObject("KeeperLamp");
+            GameObject body = Child("Shape", lamp.transform, Vector3.zero);
+            body.AddComponent<MeshFilter>().sharedMesh = shape;
+            var renderer = body.AddComponent<MeshRenderer>();
+            renderer.sharedMaterials = materials;
+            Set(lamp.AddComponent<KeeperLampLight>(), ("_shape", renderer), ("_light", Light()), ("_glowing", System.Array.FindIndex(materials, one => one.name.StartsWith("LK_small_light"))),
+                ("_below", -shape.bounds.center.y));
+            PrefabUtility.SaveAsPrefabAsset(lamp, LampPath);
+            Object.DestroyImmediate(lamp);
+        }
+
+        // ---- In a scene -----------------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// The whole fight on a flat round floor, under <paramref name="parent"/>. It begins when somebody comes in, and tells the stage by its
+        /// events Started, Lost and Beaten. After <see cref="Build"/>.
+        /// </summary>
+        /// <param name="centre">The middle of the floor, on it (world).</param>
+        /// <param name="posts">The small lamps hang on posts of their own just outside the floor. Off: from hooks the stage has there.</param>
+        public static KeeperFight Place(Transform parent, Vector3 centre, float radius, Vector3[] hooks = null, int last = LastLamp)
+        {
+            int count = hooks?.Length ?? Lamps;
+            GameObject root = Child("Lantern Keeper", parent, centre);
+            root.transform.rotation = Quaternion.identity;
+            var keeper = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath), root.transform);
+            GameObject ring = Child("Small Lamps", root.transform, centre);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(LampPath);
+            Material wood = Plain("LK_post", new Color(0.3f, 0.21f, 0.34f));
+            var lamps = new List<Object>();
+            for (int i = 0; i < count; i++)
+            {
+                Vector3 way = hooks != null ? Vector3.ProjectOnPlane(hooks[i] - centre, Vector3.up) : Quaternion.Euler(0f, i * 360f / Lamps, 0f) * Vector3.forward;
+                Quaternion turn = Quaternion.LookRotation(way);
+                var lamp = (GameObject)PrefabUtility.InstantiatePrefab(prefab, ring.transform);
+                lamp.name = "Lamp " + (i + 1);
+                lamp.transform.SetPositionAndRotation(hooks != null ? hooks[i] : centre + turn * new Vector3(0f, LampHeight, radius + LampOut), turn);
+                lamps.Add(lamp.GetComponent<KeeperLampLight>());
+                if (hooks == null)
+                {
+                    Post(ring.transform, centre + turn * new Vector3(0f, 0f, radius + 0.72f), turn, wood);
+                }
+            }
+
+            GameObject lost = Child("Lost One", root.transform, centre);
+            var fight = root.AddComponent<KeeperFight>();
+            Set(fight, ("_config", ArenaSceneBuilder.LoadOrCreateAsset<LanternKeeperConfig>(ConfigPath)), ("_joinManager", Object.FindAnyObjectByType<PlayerJoinManager>()), ("_keeper", keeper.GetComponent<LanternKeeper>()),
+                ("_radius", radius), ("_lamps", lamps.ToArray()), ("_lastLamp", last), ("_lampPrefab", prefab.GetComponent<KeeperLampLight>()), ("_lostOne", lost), ("_light", Light()), ("_chainMaterial", Chain()),
+                ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()));
+            return fight;
+        }
+
+        /// <summary>A thin post with an arm over the rim, and a hook on it.</summary>
+        static void Post(Transform parent, Vector3 foot, Quaternion turn, Material wood)
+        {
+            GameObject post = Child("Post", parent, foot);
+            post.transform.rotation = turn;
+            Rod(post.transform, new Vector3(0f, 1.2f, 0f), new Vector3(0.09f, 1.2f, 0.09f), Quaternion.identity, wood);
+            Rod(post.transform, new Vector3(0f, 2.37f, -0.24f), new Vector3(0.06f, 0.32f, 0.06f), Quaternion.Euler(82f, 0f, 0f), wood);
+            Rod(post.transform, new Vector3(0f, 2.24f, -0.52f), new Vector3(0.025f, 0.15f, 0.025f), Quaternion.identity, wood);
+            Rod(post.transform, new Vector3(0f, 0.05f, 0f), new Vector3(0.3f, 0.05f, 0.3f), Quaternion.identity, wood);
+        }
+
+        static void Rod(Transform parent, Vector3 at, Vector3 size, Quaternion turn, Material material)
+        {
+            GameObject rod = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            Object.DestroyImmediate(rod.GetComponent<Collider>());
+            rod.transform.SetParent(parent, false);
+            rod.transform.localPosition = at;
+            rod.transform.localRotation = turn;
+            rod.transform.localScale = size;
+            rod.GetComponent<MeshRenderer>().sharedMaterial = material;
+        }
+
+        // ---- A hall to try it in --------------------------------------------------------------------------------------------
+
+        [MenuItem("Echo/Build Keeper Hall")]
+        public static void BuildHall()
+        {
+            // Where it lies in the Old Capital, so that nothing works only at the origin.
+            const float radius = 18f;
+            var centre = new Vector3(0f, 1f, 198f);
+            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
+            Vector3 spawn = centre + new Vector3(0f, 0.1f, -radius - 4f);
+            ArenaSceneBuilder.CreatePartyCameraAndHud(assets, spawn);
+            AwakeningSceneBuilder.AimCampaignCamera(Object.FindAnyObjectByType<SharedCameraRig>(), ArenaSceneBuilder.LoadOrCreateAsset<AwakeningConfig>(AwakeningSceneBuilder.ConfigPath), spawn);
+            Build();
+            Transform hall = new GameObject("Hall").transform;
+            Material stone = Plain("LK_hall_floor", new Color(0.8f, 0.75f, 0.8f)), dark = Plain("LK_hall_wall", new Color(0.62f, 0.56f, 0.7f));
+            Slab(hall, "Floor", new Vector3(0f, -0.25f, 0f), new Vector3((radius + 0.9f) * 2f, 0.25f, (radius + 0.9f) * 2f), stone);
+            Slab(hall, "Edge", new Vector3(0f, -0.9f, 0f), new Vector3((radius + 1.6f) * 2f, 0.6f, (radius + 1.6f) * 2f), dark);
+            ArenaSceneBuilder.CreateBlock("Way In", hall, new Vector3(0f, -0.25f, -radius - 4.6f), new Vector3(6f, 0.5f, 9f), stone);
+
+            // A low wall round the south, open where they come in; broken pillars in the north. Nobody walks off.
+            for (int i = 0; i < 48; i++)
+            {
+                float angle = i * 7.5f;
+                Quaternion turn = Quaternion.Euler(0f, angle, 0f);
+                bool south = angle > 90f && angle < 270f, way = Mathf.Abs(angle - 180f) < 9f;
+                if (south && !way)
+                {
+                    ArenaSceneBuilder.CreateBlock("Low Wall", hall, turn * new Vector3(0f, 0.35f, radius + 1.1f), new Vector3(2.55f, 0.7f, 0.4f), dark).transform.rotation = turn;
+                }
+
+                if (!way)
+                {
+                    var barrier = new GameObject("Edge").AddComponent<BoxCollider>();
+                    barrier.transform.SetParent(hall, false);
+                    barrier.transform.SetPositionAndRotation(turn * new Vector3(0f, 2f, radius + 1.2f), turn);
+                    barrier.size = new Vector3(2.7f, 4f, 0.5f);
+                }
+            }
+
+            foreach ((float angle, float height) in new[] { (-60f, 3.4f), (-22f, 5.2f), (24f, 4.1f), (62f, 2.6f) })
+            {
+                Slab(hall, "Pillar", Quaternion.Euler(0f, angle, 0f) * new Vector3(0f, height * 0.5f, radius + 2.6f), new Vector3(1.7f, height * 0.5f, 1.7f), dark);
+            }
+
+            // The Old Capital's evening, near enough to judge him in.
+            AtmosphereBuilder.ApplyValley();
+            var haze = new Color(0.63f, 0.53f, 0.8f);
+            RenderSettings.fogColor = haze;
+            RenderSettings.ambientSkyColor = new Color(0.52f, 0.46f, 0.74f);
+            RenderSettings.ambientEquatorColor = new Color(0.44f, 0.37f, 0.58f);
+            RenderSettings.ambientGroundColor = new Color(0.33f, 0.27f, 0.46f);
+            GameObject.FindWithTag("MainCamera").GetComponent<Camera>().backgroundColor = haze;
+            Light sun = Object.FindAnyObjectByType<Light>();
+            sun.color = new Color(1f, 0.9f, 0.78f);
+            sun.intensity = 1.26f;
+            sun.transform.rotation = Quaternion.Euler(40f, 38f, 0f);
+            hall.position = centre;
+            Place(hall, centre, radius);
+            EditorSceneManager.SaveScene(scene, ScenePath);
+            AssetDatabase.SaveAssets();
+        }
+
+        static void Slab(Transform parent, string name, Vector3 at, Vector3 size, Material material)
+        {
+            GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            slab.name = name;
+            Object.DestroyImmediate(slab.GetComponent<Collider>());
+            slab.transform.SetParent(parent, false);
+            slab.transform.localPosition = at;
+            slab.transform.localScale = size;
+            slab.GetComponent<MeshRenderer>().sharedMaterial = material;
+            slab.AddComponent<MeshCollider>();
+        }
+    }
+}

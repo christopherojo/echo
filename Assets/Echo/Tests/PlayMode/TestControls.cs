@@ -114,7 +114,10 @@ namespace Echo.Tests.PlayMode
         {
             Keys = new TestControls(InputSystem.AddDevice<Keyboard>());
             Pad = new TestControls(InputSystem.AddDevice<Gamepad>());
-            yield return SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
+            // A scene that isn't in the build is given by its path.
+            yield return scene.EndsWith(".unity")
+                ? UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(scene, new LoadSceneParameters(LoadSceneMode.Single))
+                : SceneManager.LoadSceneAsync(scene, LoadSceneMode.Single);
             yield return null;
             Party = Object.FindAnyObjectByType<PlayerJoinManager>();
         }

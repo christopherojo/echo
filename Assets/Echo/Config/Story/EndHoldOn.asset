@@ -1,0 +1,93 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7176939444f1714d9b0d640102488e3, type: 3}
+  m_Name: EndHoldOn
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Story.StoryPageConfig
+  Paper: {r: 0.078431375, g: 0.0627451, b: 0.13333334, a: 1}
+  Pages:
+  - Panels:
+    - Name: threads
+      Shape:
+      - {x: 0.0208, y: 0.037}
+      - {x: 0.5521, y: 0.037}
+      - {x: 0.5885, y: 0.963}
+      - {x: 0.0208, y: 0.963}
+      Enter: 4
+      Seconds: 3.6
+      Ink: 0.007
+      Shake: 0
+      Sound: {fileID: 8300000, guid: 581172bce43d5954e89f0d40ba8c7345, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: 388ef4a64e64a0943a8e839258c724dd, type: 3}
+        From: {x: 0.03, y: 0, z: 1.1628}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: 419e882963b08024eb0cfe6765060b99, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 0, y: 0.7}
+    - Name: still
+      Shape:
+      - {x: 0.5656, y: 0.037}
+      - {x: 0.9792, y: 0.037}
+      - {x: 0.9792, y: 0.963}
+      - {x: 0.6021, y: 0.963}
+      Enter: 2
+      Seconds: 4.2
+      Ink: 0.007
+      Shake: 0
+      Sound: {fileID: 8300000, guid: e664911c25850af41ab21296cd7c212a, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: 629261bc6f30824419999b1febab39e1, type: 3}
+        From: {x: 0, y: -0.03, z: 1.1742}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: bf253415d98017a469a94a443135e3f8, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 0, y: 0.7}
+  - Panels:
+    - Name: forever
+      Shape:
+      - {x: 0, y: 0}
+      - {x: 1, y: 0}
+      - {x: 1, y: 1}
+      - {x: 0, y: 1}
+      Enter: 4
+      Seconds: 7
+      Ink: 0
+      Shake: 0
+      Sound: {fileID: 8300000, guid: 4d8cb4ea6475c9546984f3510db5605a, type: 3}
+      Layers:
+      - Picture: {fileID: 2800000, guid: 165af64479c37314198038868736705e, type: 3}
+        From: {x: 0, y: -0.02, z: 1.1016}
+        To: {x: 0, y: 0, z: 1.08}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+      - Picture: {fileID: 2800000, guid: 45c6714e033b5324fa43f24429f25d7e, type: 3}
+        From: {x: 0, y: 0, z: 1.08}
+        To: {x: 0, y: 0, z: 1.08}
+        Adds: 1
+        Alpha: {x: 0, y: 0.7}
+      - Picture: {fileID: 2800000, guid: 6fadfb1a9ef1fb54ab47c287850a464e, type: 3}
+        From: {x: 0, y: -0.08, z: 1.08}
+        To: {x: 0, y: 0, z: 1.08}
+        Adds: 1
+        Alpha: {x: 0, y: 1}
+  Material: {fileID: 2100000, guid: 27c2259a5e749e947883fc7b15380241, type: 2}
+  Stand: 0.9
+  Turn: 0.4
+  SkipHold: 0.6

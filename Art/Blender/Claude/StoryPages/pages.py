@@ -13,6 +13,7 @@ from book import PAPER
 from inkkit import HERE
 
 import awakening  # noqa: F401
+import endings  # noqa: F401
 import kingdoms  # noqa: F401
 from telling import BOOK
 

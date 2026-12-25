@@ -9,11 +9,11 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-**Since 2026-12-24, 14:00:** the Old Capital, the last stage (`docs/design/levels/old-capital.md`), with its two fights: the players' own double, and the Lantern Keeper. After that the early bosses (issue 25). The Lost Valley and the way between two maps are finished; see the last entry below.
+**Since 2026-12-24, evening:** bringing together this folder and Antigravity's wave 9 (`gemini/integrated-wave9`), on a test branch in a folder of its own (`../echo-merge`). Nothing changes in this folder or in `../echo-gemini` while that goes on. The Old Capital is finished; see the last entry below.
 
-**Please leave alone:** `Art/Blender/Claude/{OldCapitalLand,LanternKeeper,MillHare,GuardLord}/`, `docs/design/levels/old-capital.md`, `docs/design/enemies/old-capital.md`, `Runtime/Capital/`, `Runtime/Bosses/`, `LevelsPanel.cs`, `SceneNames.cs`, `JourneyBuilder.cs`, and every new file in `Assets/Echo/` with "OldCapital", "Capital", "Lantern Keeper" or "Double" in its name.
+**Please leave alone:** nothing in particular. New stage work should wait until the two versions are one, or it has to be merged a second time.
 
-**For Antigravity:** your work is on the [issue board](../../issues/README.md), and every run starts with the [prompt](../../issues/PROMPT.md). Issues 17 and 20 to 22 are yours.
+**For Antigravity:** your work is on the [issue board](../../issues/README.md), and every run starts with the [prompt](../../issues/PROMPT.md).
 <!-- /working-now -->
 
 ---
@@ -797,3 +797,62 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 | `12-stories.jpg` | One comic page from each stage. |
 
 **ChatGPT:** please check the look against `docs/splashart/04-the-lost.png`, `05-first-tangle.png`, `29` and `30`, above all the balance of violet haze and warm light, the Hounds' shape, and whether the story pages belong together. `PAGES.md` lists the pictures that would help most.
+
+## 2026-12-24 19:31 · The Old Capital: the last stage, both last fights, and two endings · Ready for art review, awaiting the owner's playtest
+
+**The owner asked** for the last stages, for bosses that are all different, for progress one can see, and for an ending in which both players choose (D63). With this the campaign can be played from Awakening to the end.
+
+**Done** (`docs/DECISIONS.md` D66):
+- **The Old Capital** (`docs/design/levels/old-capital.md`): one sculpted land round a lake. The crown's isle hangs in the sky on three roots, and with each root that lets go it comes down a step. The lake shows the city as it was.
+- **Three jobs:** the scales, whose pans sink under whoever stands on them; the runner on the round bridge, who is caught only between two; the hand in the lake, which one of you opens from below, in the reflection, while the other one works above.
+- **The night walk** over the lake, without enemies: the night with which the game began, seen from the other side.
+- **The double.** It fights with your own moves. A counter keeps what each of you has used since Awakening; your favourites hardly hurt it.
+- **The Lantern Keeper.** The six pieces of the crown are his health, and he fights differently after every two of them. At the end nobody strikes: you stand beside him until he lets go.
+- **The last choice:** walk to the throne or to the young tree. If you want different things, you fight for it, down in the hall. Whoever loses gets up again.
+- **Two endings** in comic pages, then the comparison of the two players, then the title.
+- **The road picture** from the Lost Valley to the Old Capital, and the stage in the Level selector.
+
+**Checks:**
+- EditMode 951 of 951.
+- PlayMode: all 487 passed. In the long run of every stage three slipped while two copies of Unity ran side by side (a walk in the tutorial, Ashforge's hoist, Greenwood's gate); each passed on its own afterwards. The last two have done that before.
+- One player alone can finish all three jobs (a test of its own for each).
+- The Windows build works. It has grown to 1.85 GB; making it smaller is still to do.
+- **Found and fixed on the way:** whoever crossed the well came up again by mistake. The camera stayed so far away that both last fights were tiny. A second crown stood by the throne while the Keeper still wore his.
+
+**Measured with simulated players** (they read the enemy's state directly, so they say nothing about how readable it is):
+
+| | A skilled pair | A middling pair | Alone |
+|---|---|---|---|
+| The double | won 6 of 6, 72 to 123 s | won 4 of 4, 3 to 6 downs | won 2 of 4 |
+| The Lantern Keeper | won 2 of 3, 193 and 228 s | lost all, in the second part | skilled: lost all; near perfect: won 2 of 3 |
+| Only jumping heavies, or only light cuts | lost every fight | | lost every fight |
+
+**Not checked:** nobody real has played it. No gamepad in hand, and nobody has listened to the sounds. The length of the whole stage is only an estimate (18 to 20 minutes).
+
+**What I see myself:**
+- The double stands open about 45 % of the time against a good pair. It may be a little too easy for the owner.
+- The Keeper is hard: a middling pair doesn't get past his second part. That is on purpose (D53), but it is the first thing to look at after the playtest.
+- When both of you stand close to the double, they can hide it.
+- The hall's floor is all one mauve; the double's violet lantern at the end hardly stands out against it.
+- The hint pictures for attacks can still pop up during the last fights if nobody has used that attack before.
+
+**Pictures,** in [claude-status/2026-12-24-old-capital/](claude-status/2026-12-24-old-capital/):
+
+| Picture | What to check |
+|---|---|
+| `01-the-isle-hangs-in-the-sky.jpg` | The first look from the bridge: the eclipse, the isle on its roots, the city below. |
+| `02-scales.jpg` | The two pans, tipped by whoever stands on them. |
+| `03-round-bridge.jpg` | The ring on which the runner is caught, and the root wound round the bollard. |
+| `04-hand.jpg` | One above the water, one below, where the pillars still stand. |
+| `05-night-walk.jpg` | Somebody dark runs through the night; windows light up in the water. |
+| `06-the-night-the-king-fell.jpg` | The entrance of the double. |
+| `07-double.jpg` | The double in the hall. |
+| `08-lantern-keeper-comes.jpg` | He has hung up his last lamp and takes off his hat. |
+| `09-lighthouse.jpg` | The third part of his fight. |
+| `10-he-lets-go.jpg` | Both beside him; the crown rises, the lamps are warm again. |
+| `11-the-choice.jpg` | The throne on the left, the young tree on the right, the crown between them. |
+| `12-two-endings.jpg` | The pages of both endings. |
+| `13-road.jpg` | The road picture that leads here. |
+| `double-*.jpg`, `keeper-*.jpg` | Single attacks, taken in plain test halls. |
+
+**ChatGPT:** please check the look against `docs/splashart/` 22 and 23 and the paintings of the capital, above all whether the isle, the lake's reflection and the hall belong together, the double's shape beside the players', and whether the Lantern Keeper is the man on his sheet.

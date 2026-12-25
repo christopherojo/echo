@@ -1,4 +1,5 @@
 using System.Collections;
+using Echo.Capital;
 using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
@@ -198,18 +199,23 @@ namespace Echo.Tests.PlayMode
             Assert.That(Time.timeScale, Is.EqualTo(1f));
         }
 
-        [UnityTest, Timeout(120000)]
-        public IEnumerator AtTheEndOfTheRoad_TheComparisonLeadsBackToTheTitle()
+        [UnityTest, Timeout(180000)]
+        public IEnumerator AtTheEndOfTheRoad_TheLastPagesLeadBackToTheTitle()
         {
-            yield return Load(SceneNames.LostValley); // the last one there is
-            var exit = Object.FindAnyObjectByType<StageExit>();
-            Assert.That(exit.NextScene, Is.Empty);
-            Vector3 over = new Vector3(exit.transform.position.x, 60f, exit.transform.position.z);
-            Assert.That(Physics.Raycast(over, Vector3.down, out RaycastHit ground, 100f, ~0, QueryTriggerInteraction.Ignore), Is.True);
-            _manager.Players[0].PlaceAt(ground.point + Vector3.up * 0.1f);
-            yield return WaitUntil(() => StageTravel.Ready != null, 8f, "The comparison asks");
-            yield return OnTheWay.Tap(_keyboard);
-            yield return WaitUntil(() => Scene == SceneNames.MainMenu && !StageTravel.IsTravelling, 25f, "Back at the title");
+            yield return Load(SceneNames.OldCapital);
+            Assert.That(Object.FindAnyObjectByType<StageExit>(), Is.Null, "There is nowhere left to go");
+            var isle = Object.FindAnyObjectByType<CapitalIsle>();
+            for (int i = 0; i < 3; i++)
+            {
+                isle.LoosenNext();
+            }
+
+            yield return WaitUntil(() => isle.IsDown, 20f, "The isle is down");
+            var choice = Object.FindAnyObjectByType<CapitalChoice>();
+            choice.Open();
+            _manager.Players[0].PlaceAt(choice.PlaceOf(Side.LetGo) + Vector3.up * 0.1f);
+            yield return WaitUntil(() => StageTravel.Showing == StageTravel.Part.Story, 15f, "How it ended");
+            yield return OnTheWay.GoOn(() => Scene == SceneNames.MainMenu && !StageTravel.IsTravelling, 40f, "Back at the title", _keyboard);
             Assert.That(Object.FindAnyObjectByType<TitleMenu>(), Is.Not.Null);
             Assert.That(Time.timeScale, Is.EqualTo(1f));
             Assert.That(PartyHandoff.Current, Is.Null);

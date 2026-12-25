@@ -597,7 +597,7 @@ namespace Echo.Editor
         // ---- Memories ---------------------------------------------------------------------------------------------
 
         /// <summary>Both models under one parent, at the same transform, with the same axis correction.</summary>
-        static MemoryReplay BuildMemoryPair(Transform root, Material ivory)
+        internal static MemoryReplay BuildMemoryPair(Transform root, Material ivory)
         {
             var pair = new GameObject("Memory Pair");
             pair.transform.SetParent(root, false);

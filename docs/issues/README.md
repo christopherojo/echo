@@ -144,8 +144,8 @@ Nothing at the moment. The owner's answers are in D63.
 
 The Lost Valley, the Old Capital, new bosses and enemies, boss entrances, the customs machine, and showing progress in puzzles. New since 2026-12-24 (D64):
 
-- **23 · Between two maps, and the story pages. Done on 2026-12-24, on `main`** (story pages for all ten stages, roads for all but the Old Capital): the road picture, the ready-up, the page that compares the two players, and a page of wordless panels at the start of each stage. `StageTravel*`, `StageSummaryPanel`, `StageExit`, `Echo.Story`.
+- **23 · Between two maps, and the story pages. Done on 2026-12-24, on `main`** (story pages for all ten stages, roads to all of them): the road picture, the ready-up, the page that compares the two players, and a page of wordless panels at the start of each stage. `StageTravel*`, `StageSummaryPanel`, `StageExit`, `Echo.Story`.
 - **24 · Where to hit. Done on 2026-12-24, on `main`** ([WHERE_TO_HIT.md](../design/WHERE_TO_HIT.md)): the hovering marks of issue 6 are replaced by something the body itself shows. `BossBodyMarks`, `BossMarkShapes`, the bosses in `Runtime/Bosses/`.
 - **The Lost Valley. Done on 2026-12-24, on `main`,** with its people, its three enemies and the two Hounds ([sheet](../design/levels/lost-valley.md)). Antigravity's `gemini/w8-lostvalley-oldcapital` was started from an unfinished copy of it. The version on `main` is the one to build on.
-- **The Old Capital:** Claude is building it now. The land in `gemini/w8-lostvalley-oldcapital` is an early draft of Claude's own.
+- **The Old Capital. Done on 2026-12-24, on `main`,** with its three jobs, the double, the Lantern Keeper, the choice and both endings ([sheet](../design/levels/old-capital.md), D66). The land in `gemini/w8-lostvalley-oldcapital` is an early draft of Claude's own.
 - **25 · The early bosses:** Mill Hare, customs machine and Guard-lord brought up to the later ones. For the customs machine, Antigravity's `gemini/w8-customs-machine-chase-charge` (pursuit, bull-rush, shield slam) is the starting point; Claude checks it and brings it over.
