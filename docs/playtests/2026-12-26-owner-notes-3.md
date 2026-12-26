@@ -75,3 +75,30 @@ Word for word, numbers added; they go on from the [second notes](2026-12-25-owne
 
 ## While the build was being made, the same day
 * **N268** for the settings page and other menues, if 2 players have joined, maybe they can have theri colours flowers on the menu, and they each can control their own but whoever clicks first dictates where the page goes.
+
+## After the build of 10:10, the same day
+* **N269** In the testing sections, you know how we have levels, maybe we can also have one for bosses which just teleports you to the beginning of the boss battle.
+* **N270** Also in single player can we just have the original flower
+* **N271** Also I think for 2 player the glow of the flow should match the flower colour or be complementary
+
+## After somebody else had played it, the same day
+* **N272** It should tell you to use wasd if the player doesn't move from the starting spot.
+* **N273** Play tester said it wasn't clear whether the assassin ripped the crown apart or it broke when the guy put it on, it also wasn't clear that the crown was what was holding the evil back, and not just time.
+* **N274** If the player fails the dodge or the parry 3 times in a row, the animation showing them what to do should replay.
+* **N275** The echo crystals should disappear and refill only if someone could activate the refill.
+* **N276** Instead of things found, maybe just write trinkets.
+* **N277** For the controls you should have the keyboard separate from the controller one in the middle, so someone doesn't read space J down left, maybe put the diagram in the middle or split them to 2
+* **N278** In the pause menu you should be able to see past comics of stages you've already beat
+* **N279** If one player is taking too long to get to the level exit you should guide them towards the level exit not just show their picture and where they are.
+* **N280** Also I think it'd be nice to allow up to 3 save files like most games
+* **N281** Maybe the lantern guy could give you plus 15  or plus 30 health each time you see him, so he's helpful
+* **N282** Also I think you spawn too may health points from killing enemies in the game. I was rarely ever at low health, also for the tutorial, maybe you start with half health and no pots.
+* **N283** Or maybe the health points spawn rate and loot crate luck rate can be changed
+* **N284** also for the controls menu, player 2 shouldn't be able to change or highlight over player 1's controls and vice versa.
+
+## While that was being built: the Old Capital boss
+
+* **N285** for the old capital boss, he seems to fall on the ground for no reason, i dont think he should be on all fours, at worst maybe he can fall on one knee and look like hes breathing heavy or something, or he can just be walking
+* **N286** also his sweeping attacks, as the fight continues he can do them faster and he can also do more than 360 spins sometimes rather than only doing a small fan shape.
+* **N287** he is maybe allowed to spawn more than one boss as he loses more health in his final stage
+* **N288** also his stomp attack takes too long for him to fall on the ground its very predictable and easy to dodge, maybe when hes at the peak of his jump you can't see his shadow on the ground, then as he lands it gets bigger very quickly and when he hits the ground the screen shakes.

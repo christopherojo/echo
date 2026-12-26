@@ -22,6 +22,12 @@ namespace Echo.World
         [Min(0f)] public float FightReach = 12f;
 
         [Header("What he does")]
+        [Tooltip("Health each player gets from his lamp at every meeting. Whoever isn't hurt gets it when they come back wounded (N281).")]
+        [Min(0f)] public float Gift = 30f;
+
+        [Tooltip("After the greeting, whoever is this near to him gets what is left of it (m).")]
+        [Min(0f)] public float GiftReach = 5f;
+
         [Tooltip("The war's gate is up after so long (s).")]
         [Min(0.1f)] public float GateTime = 2.2f;
 

@@ -65,6 +65,7 @@ namespace Echo.Tutorial
             for (int i = 0; i < _drinkSigns.Length; i++)
             {
                 _drinkSigns[i] = PlaceSign.Create(transform, $"Flask Sign {i + 1}");
+                _drinkSigns[i].PadOf = i;
             }
 
             _loops = new TeachingLoop[_barriers.Length];
@@ -263,6 +264,11 @@ namespace Echo.Tutorial
                 if (player != null && !player.IsDead && IsBefore(thing, player))
                 {
                     bool plays = AwakeningDirector.UsesGamepad(player);
+                    if (plays && !pad)
+                    {
+                        _sign.PadOf = player.PlayerIndex;
+                    }
+
                     pad |= plays;
                     keyboard |= !plays;
                 }

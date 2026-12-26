@@ -22,6 +22,13 @@ namespace Echo.Tests.PlayMode
         TrainingSpawner _spawner;
         PlayerController _player;
 
+        /// <summary>The way there from the title may still be on the screen, and nobody could join in the next test.</summary>
+        public override void TearDown()
+        {
+            Echo.World.StageTravel.Abandon();
+            base.TearDown();
+        }
+
         IEnumerator LoadTraining()
         {
             InputSystem.AddDevice<Keyboard>();

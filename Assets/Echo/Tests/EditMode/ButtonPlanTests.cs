@@ -40,6 +40,41 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void EachPad_HasASetOfItsOwn_AndTheKeysAreThereOnce()
+        {
+            Assert.That(ButtonPlan.ColumnOf(0, pad: true), Is.EqualTo(ButtonPlan.Pad));
+            Assert.That(ButtonPlan.ColumnOf(1, pad: true), Is.EqualTo(ButtonPlan.SecondPad));
+            Assert.That(ButtonPlan.ColumnOf(1, pad: false), Is.EqualTo(ButtonPlan.Keys));
+
+            var plan = new ButtonPlan();
+            plan.Set(ButtonPlan.SecondPad, GameButton.Jump, "<Gamepad>/buttonNorth");
+            plan.Set(ButtonPlan.SecondPad, GameButton.HeavyAttack, "<Gamepad>/buttonSouth");
+            Assert.That(plan.CanSave, Is.True, "The same button on the other pad is no clash.");
+            Assert.That(plan.Instead("<Gamepad>/buttonSouth", 0), Is.EqualTo("<Gamepad>/buttonSouth"), "The first player's stays.");
+            Assert.That(plan.Instead("<Gamepad>/buttonSouth", 1), Is.EqualTo("<Gamepad>/buttonNorth"));
+            Assert.That(plan.Instead("<Keyboard>/k", 1), Is.EqualTo("<Keyboard>/k"));
+
+            plan.Set(ButtonPlan.SecondPad, GameButton.Echo, "<Gamepad>/buttonNorth");
+            Assert.That(plan.FirstClash(ButtonPlan.SecondPad), Is.EqualTo("<Gamepad>/buttonNorth"));
+            Assert.That(plan.FirstClash(ButtonPlan.Pad), Is.Null);
+            Assert.That(plan.FirstClash(ButtonPlan.Keys), Is.Null);
+        }
+
+        [Test]
+        public void OneColumn_CanBeTakenOver_AndTheOthersStay()
+        {
+            var draft = new ButtonPlan();
+            draft.Set(ButtonPlan.Keys, GameButton.Jump, "<Keyboard>/f");
+            draft.Set(ButtonPlan.SecondPad, GameButton.Echo, "<Gamepad>/rightTrigger");
+            var saved = new ButtonPlan();
+            saved.Take(draft, ButtonPlan.SecondPad);
+            Assert.That(saved.SameAs(draft, ButtonPlan.SecondPad), Is.True);
+            Assert.That(saved.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/space"), "The other one hasn't saved.");
+            draft.Set(ButtonPlan.SecondPad, GameButton.Echo, "<Gamepad>/rightStickPress");
+            Assert.That(saved.At(ButtonPlan.SecondPad, GameButton.Echo), Is.EqualTo("<Gamepad>/rightTrigger"), "It is a copy.");
+        }
+
+        [Test]
         public void WhatIsFixed_CanNotBeTaken()
         {
             foreach (FixedButton one in FixedButton.All)
@@ -60,8 +95,11 @@ namespace Echo.Tests.EditMode
             var plan = new ButtonPlan();
             plan.Set(ButtonPlan.Keys, GameButton.Up, "<Keyboard>/z");
             plan.Set(ButtonPlan.Pad, GameButton.Parry, "<Gamepad>/rightTrigger");
-            var back = new ButtonPlan(plan.ToSave(ButtonPlan.Keys), plan.ToSave(ButtonPlan.Pad));
+            plan.Set(ButtonPlan.SecondPad, GameButton.Parry, "<Gamepad>/rightStickPress");
+            var back = new ButtonPlan(plan.ToSave(ButtonPlan.Keys), plan.ToSave(ButtonPlan.Pad), plan.ToSave(ButtonPlan.SecondPad));
             Assert.That(back.SameAs(plan), Is.True);
+
+            Assert.That(plan.Clone().SameAs(plan), Is.True);
 
             var broken = new ButtonPlan(new[] { null, "", "nonsense", "<Gamepad>/start" }, new[] { "<Gamepad>/start" });
             Assert.That(broken.SameAs(new ButtonPlan()), Is.True);

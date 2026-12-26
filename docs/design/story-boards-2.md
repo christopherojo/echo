@@ -1,6 +1,6 @@
 # The story pages, drawn anew (storyboard)
 
-For N001 to N004, N036, N065, N076, N094, N151, N152, and after the third playtest N220, N238, N241, N250 and N265. No words on any page. It replaces the pages described in [story/PAGES.md](story/PAGES.md).
+For N001 to N004, N036, N065, N076, N094, N151, N152, and after the third playtest N220, N238, N241, N250 and N265, and after somebody else had played it N273. No words on any page. It replaces the pages described in [story/PAGES.md](story/PAGES.md).
 
 **How they are made:** in Blender, from the game's own lands and the game's own figures in their own clips, lit and inked in one way
 (`Art/Blender/Claude/StoryPages`). Nobody can look different in two pictures, because it is the same figure.
@@ -23,19 +23,23 @@ The owner asks whether the last boss is an echo of the king, remembered wrongly.
 The hollow double is that false memory. The page `LastWatch` stands between the double and him. It shows the murder as everyone remembers it,
 then the same picture as it was, and then why he did it.
 
-## Awakening, the opening (nine pages)
+## Awakening, the opening (ten pages)
+**What a stranger has to understand (N273):** the light that keeps the violet off the land comes out of the crown; the crown breaks by itself, on his head, with nobody's hand on it;
+and because it is broken, not because time has passed, the violet floods the land. The same **golden light** says it every time: a wall before the king, a ring round the land on every map, and in `reaches` the ring that breaks. The pieces, the first echoes and the breaking ring stand on one page, so that one follows from the other; the years come only on the next.
+
 | Page | Panel | What is in it |
 |---|---|---|
 | 1 | king | The crowned king on his terrace, his city whole behind him. **His guards stand round him, you two nearest, and one sees your faces.** |
 | 1 | before | The valley in bloom. The lost one flies a kite, the friend has an arm round those shoulders, you two stand with them. |
 | 1 | worse | The same place, the same frame: violet roots break out of the ground, the kite lies there, the lost one looks round. |
 | 1 | gone | The same frame a third time: the roots have closed round the lost one. |
-| 2 | spreads | The king's map by candle light: the violet tangle grows over the valley, four times, further each time. |
-| 2 | cross | The king leans over the map, brush in hand, and strikes the valley out: two red strokes, one after the other. |
-| 2 | given | Over the king's shoulder: both of you hold up your hands against it. The friend stands behind, a hand on his breast. |
+| 2 | holds | **The key picture.** The king with the crown blazing on his head, his arms low and behind him: the light comes out of the crown alone. It stands as a golden dome over you two, the people and the city. Outside it everything is violet; the thorns run against the light, burn, and have to curl back. |
+| 2 | spreads | The king's map by candle light. Over the castle the crown, round the land its golden ring. The violet tangle grows in the valley, three times, further each time, and comes as far as the ring and no further; where it touches, the light flares. |
+| 2 | cross | The king leans over the map, brush in hand, and strikes the valley out: two red strokes, one after the other. The ring runs round everything but the valley. |
+| 2 | given | Over the king's shoulder: both of you hold up your hands against it. The friend stands behind, a hand on his breast. The ring lies on the map here too. |
 | 3 | behind | Night. The king alone at the map, his back to the door. The hooded one behind him has your sword raised. |
 | 3 | blow | The blow, in two colours only: the blade down, the king falling, the crown in the air. |
-| 3 | stolen | The king lies dead. Your sword stands beside him. The hooded one steals out of the door with the crown. |
+| 3 | stolen | The king lies dead. Your sword stands beside him. The hooded one steals out of the door with the crown. **Off the king's head its glow dies down in his hand, and violet light comes up in the windows.** |
 | 4 | accused | From above: the king dead, your sword at your feet, you two in the middle with open hands, **and all round you a full circle of guards who all point at you.** |
 | 4 | look | On the wall, before the moon: a last look at each other, the masks in your hands. |
 | 4 | masked | The same frame: the masks are on. |
@@ -46,16 +50,18 @@ then the same picture as it was, and then why he did it.
 | 6 | felled | One stroke for both, in two colours like the king's, but cold. Your masks fly off, cracked. |
 | 6 | dead | From above: you lie side by side with closed eyes, your hands touch, the broken masks beside you. Nothing moves but the petals. |
 | 6 | graves | Your two swords upright in the stone, a cracked mask at each. He goes, and the gold light goes with him. |
-| 7 | tries | On a roof in the moonlight the hooded one puts the stolen crown on his own head. |
-| 7 | bursts | It bursts: white light, nine points fly off. **This is the only time the crown breaks, in all the pages.** |
-| 7 | scatter | Gold streaks come down all over the land. One point stays in his open hand. |
-| 7 | loose | Without the crown nothing holds the past: the first echoes come out of the violet valley. |
-| 8 | reaches | The king's map as a land. Violet breaks through his cross and takes place after place. |
-| 8 | age1 to age4 | One village, four times from the same spot: in bloom; a woman meets her own echo; echo soldiers come and people leave; snow, and only echoes left, doing what the living did in age1. |
-| 9 | kept | **The frame of `graves`, a hundred years on:** the swords overgrown, the masks still there. |
-| 9 | remembers | Light runs in from the land to that place; it shows you as you were, then makes you again, cracks in the masks and all. |
-| 9 | eyes1, eyes2 | The eyes light up in the masks, amber and teal. |
-| 9 | wakes | You help each other up, a small lamp beside you, gold light far off. |
+| 7 | tries | On a roof in the moonlight the hooded one lifts the stolen crown over his head. It is whole. |
+| 7 | worn | The same place a breath later: it sits on his head, whole and shining, and his arms are spread wide, far from it. |
+| 7 | cracks | Close, only hood, shoulders and crown, no hand in the picture: violet white cracks run through the crown, three times further. |
+| 7 | bursts | Large: it bursts on his head. White light, nine points fly off it in a bow, his arms are thrown wide. **This is the only time the crown breaks, in all the pages, and in no picture is there a hand on it.** |
+| 8 | scatter | Gold streaks come down all over the land, and the golden ring round it grows weak. One point stays in his open hand. |
+| 8 | loose | Without the crown nothing holds the past: the first echoes come out of the violet valley. |
+| 8 | reaches | The king's map as a land. **The golden ring cracks, breaks and flies off in pieces, and in the same moment** the violet breaks through his cross and takes place after place. |
+| 9 | age1 to age4 | A page of its own, all four equally large. One village, four times from the same spot: in bloom; a woman meets her own echo; echo soldiers come and people leave; snow, and only echoes left, doing what the living did in age1. |
+| 10 | kept | **The frame of `graves`, a hundred years on:** the swords overgrown, the masks still there. |
+| 10 | remembers | Light runs in from the land to that place; it shows you as you were, then makes you again, cracks in the masks and all. |
+| 10 | eyes1, eyes2 | The eyes light up in the masks, amber and teal. |
+| 10 | wakes | You help each other up, a small lamp beside you, gold light far off. |
 
 That you died is told four times, without blood: the stroke, the closed eyes, the graves, and the same graves a hundred years later. Only then the world remembers you.
 

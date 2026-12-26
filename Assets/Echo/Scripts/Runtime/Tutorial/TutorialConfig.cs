@@ -261,6 +261,12 @@ namespace Echo.Tutorial
         [Tooltip("The same for the combo, where a miss is a broken chain. Higher, because loose swings break one easily.")]
         [Min(1)] public int ComboMissesForHint = 4;
 
+        [Tooltip("Whoever fails the dodge or the parry this many times in a row sees its memory again (N274).")]
+        [Min(1)] public int MissesForReplay = 3;
+
+        [Tooltip("That memory plays so many times slower.")]
+        [Min(1f)] public float ReplaySlowFactor = 1.5f;
+
         [Header("Things in the way")]
         [Tooltip("Heavy blows the barricade on the village road takes from each player.")]
         [Min(1)] public int BarricadeBlows = 1;

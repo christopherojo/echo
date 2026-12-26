@@ -224,8 +224,12 @@ namespace Echo.Tests.PlayMode
             Assert.That(Echoes(One).Charges.Ready, Is.Zero, "They have it once it has reached them.");
             yield return Until(() => Echoes(One).Charges.Ready == 1, 1f, "It has.");
             Assert.That(spring.IsCalling(One), Is.False);
-            yield return Until(() => spring.Full >= 1f, 4f, "Full again.");
+            yield return Until(() => spring.Full <= 0f, 2f, "Nobody needs one now: the crystal is gone (N275).");
             Assert.That(Echoes(One).Charges.Parts, Is.EqualTo(3), "One, and no more while they have it.");
+            Put(One, Beside[East]);
+            yield return For(0.2f);
+            Assert.That(Echoes(One).Charges.TrySpend(), Is.True);
+            yield return Until(() => spring.Full >= 1f, 4f, "It grows for whoever has none left.");
         }
 
         IEnumerator RollLungeEast()

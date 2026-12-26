@@ -244,7 +244,7 @@ namespace Echo.UI
                 // Their own button beside it, for as long as drinking would help.
                 bool asks = !down && left < 0.999f && flask != null && flask.Charges > 0 && !player.IsDrinkingFlask;
                 _ready = Mathf.MoveTowards(_ready, asks ? 1f : 0f, Time.deltaTime * 4f);
-                Sprite button = _glyphs.ButtonOf(GameButton.Heal, HudCorner.OnPad(player.InputSource));
+                Sprite button = _glyphs.ButtonOf(GameButton.Heal, HudCorner.OnPad(player.InputSource), player.PlayerIndex);
                 _drink.sprite = button;
                 _drink.preserveAspect = true;
                 _drink.enabled = button != null && _ready > 0f;

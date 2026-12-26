@@ -54,6 +54,9 @@ namespace Echo.Progression
         /// <summary>What each of them had there. Older saves have none: they begin with everything.</summary>
         public List<SavedRest> Rests = new List<SavedRest>();
 
+        /// <summary>Not from a save, but the beginning of this boss fight: the party stands exactly there, and what is done is written there.</summary>
+        [NonSerialized] public BossStart Boss;
+
         /// <summary>Whether it can be used: a file somebody broke must not put anybody into nowhere.</summary>
         public bool IsWhole => Lit && Order >= 0 && IsNumber(Position.x) && IsNumber(Position.y) && IsNumber(Position.z) && IsNumber(Yaw);
 
@@ -80,7 +83,7 @@ namespace Echo.Progression
 
         public SavedCheckpoint Copy()
         {
-            var copy = new SavedCheckpoint { Lit = Lit, Order = Order, Position = Position, Yaw = Yaw };
+            var copy = new SavedCheckpoint { Lit = Lit, Order = Order, Position = Position, Yaw = Yaw, Boss = Boss };
             foreach (SavedWork work in Works)
             {
                 copy.Works.Add(new SavedWork { Id = work.Id, Done = work.Done });

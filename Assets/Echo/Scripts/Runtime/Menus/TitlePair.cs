@@ -28,6 +28,7 @@ namespace Echo.Menus
         readonly Image[] _masks = new Image[PlayerDeviceRoster.MaxPlayers];
         HoldToSkip _hold = new HoldToSkip(HoldTime);
         Gamepad _holding;
+        RectTransform _row;
         Image _ring;
         CanvasGroup _button;
         PenText _words;
@@ -58,6 +59,9 @@ namespace Echo.Menus
             return pair;
         }
 
+        /// <summary>The page they stand on is built anew: they come along.</summary>
+        public void MoveTo(Transform page) => _row.SetParent(page, false);
+
         void Awake() => _roster.StartSolo(InputSystem.devices);
 
         void OnEnable() => InputSystem.onDeviceChange += OnDeviceChange;
@@ -83,7 +87,7 @@ namespace Echo.Menus
         void Draw(Transform page)
         {
             EchoGlyphs glyphs = EchoGlyphs.Load();
-            RectTransform row = InkUi.Child<RectTransform>("Players", page);
+            RectTransform row = _row = InkUi.Child<RectTransform>("Players", page);
             InkUi.Place(row, 0f, 0f, 0f, 0f);
             row.anchorMin = row.anchorMax = new Vector2(0.5f, 0f);
             row.anchoredPosition = new Vector2(0f, 86f);

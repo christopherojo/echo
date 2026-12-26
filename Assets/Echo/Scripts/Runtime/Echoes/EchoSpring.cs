@@ -11,7 +11,7 @@ namespace Echo.Echoes
     /// <summary>
     /// The fountain of echo: whoever comes to it without a charge gets one, so a puzzle can always be tried again without a fight.
     /// The crystal over the bowl goes out to them in drops of light, into them and on into their sign in the corner of the screen,
-    /// and then it grows again. Somebody who has been without an echo for a while, and needs one here, is called: drops of light
+    /// and it is gone. It grows again only once somebody has no echo left, and so could take one (N275). Somebody who has been without an echo for a while, and needs one here, is called: drops of light
     /// come to them from the bowl.
     /// </summary>
     [ExecuteAlways]
@@ -36,8 +36,9 @@ namespace Echo.Echoes
         bool _hasOrbRest;
         float _flare;
 
-        /// <summary>1: full; it sinks as it gives and fills again by itself.</summary>
-        float _full = 1f;
+        /// <summary>1: the crystal is whole. It goes as it gives, or when nobody needs one, and grows for whoever does.</summary>
+        float _full;
+        Vector3 _orbitRest = Vector3.one;
         EchoMotes _motes;
         TideLock _lock;
         readonly bool[] _giving = new bool[PlayerDeviceRoster.MaxPlayers];
@@ -46,6 +47,8 @@ namespace Echo.Echoes
         int _sent;
 
         const float LeftAfterGiving = 0.15f;
+        const float Ripe = 0.9f;
+        const float GoesIn = 0.7f;
         const float CallEvery = 0.13f;
 
         /// <summary>Whether this player still needs an echo here; asked before calling them. Left out: as long as the bells keep the way shut.</summary>
@@ -54,7 +57,7 @@ namespace Echo.Echoes
         /// <summary>Its light is out looking for this player.</summary>
         public bool IsCalling(PlayerController player) => _config != null && player.PlayerIndex < _without.Length && _without[player.PlayerIndex] >= _config.SpringCallAfter;
 
-        /// <summary>How full it is (0 to 1).</summary>
+        /// <summary>How much of the crystal is there (0 to 1).</summary>
         public float Full => _full;
 
         void Awake()
@@ -65,6 +68,12 @@ namespace Echo.Echoes
                 _hasOrbRest = true;
             }
 
+            if (_essenceOrbit != null)
+            {
+                _orbitRest = _essenceOrbit.localScale;
+            }
+
+            _full = Application.isPlaying ? 0f : 1f;
             ApplyCrystalVisuals(2.5f);
         }
 
@@ -110,7 +119,9 @@ namespace Echo.Echoes
                 return;
             }
 
-            _full = Mathf.MoveTowards(_full, 1f, Time.deltaTime / Mathf.Max(0.1f, _config != null ? _config.SpringFillTime : 1f));
+            bool wanted = AnyoneWithout();
+            float takes = wanted && _config != null ? _config.SpringFillTime : GoesIn;
+            _full = Mathf.MoveTowards(_full, wanted ? 1f : 0f, Time.deltaTime / Mathf.Max(0.1f, takes));
             bool beckons = false;
             if (_joinManager != null && _config != null)
             {
@@ -121,6 +132,26 @@ namespace Echo.Echoes
             }
 
             AnimateEssenceOrb(beckons);
+        }
+
+        /// <summary>Somebody could take one: they live and have none left.</summary>
+        bool AnyoneWithout()
+        {
+            if (_joinManager == null)
+            {
+                return false;
+            }
+
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != null && !player.IsDead && player.PlayerIndex < _giving.Length && !_giving[player.PlayerIndex]
+                    && player.TryGetComponent(out EchoCaster caster) && caster.Charges.Ready == 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Gives to them, or calls them. True while they have none and are near.</summary>
@@ -139,7 +170,11 @@ namespace Echo.Echoes
             if (away <= _config.SpringRadius)
             {
                 _without[who] = 0f;
-                Give(player, caster);
+                if (_full >= Ripe)
+                {
+                    Give(player, caster);
+                }
+
                 return true;
             }
 
@@ -263,17 +298,18 @@ namespace Echo.Echoes
                 float bob = Mathf.Sin(t * 2.4f) * 0.14f;
                 _essenceOrb.localPosition = _orbRestLocal + Vector3.up * bob;
                 _essenceOrb.localRotation = Quaternion.Euler(12f * Mathf.Sin(t * 1.7f), t * 52f, 0f);
-                _essenceOrb.localScale = Vector3.one * (pulse * Mathf.SmoothStep(0.05f, 1f, _full));
+                _essenceOrb.localScale = Vector3.one * (pulse * Mathf.SmoothStep(0f, 1f, _full));
             }
 
             if (_essenceOrbit != null)
             {
                 _essenceOrbit.localRotation = Quaternion.Euler(18f, -t * 95f, 14f);
+                _essenceOrbit.localScale = _orbitRest * Mathf.SmoothStep(0f, 1f, _full);
             }
 
             if (_essenceLight != null)
             {
-                _essenceLight.intensity = ((beckon ? 4.2f : 2.2f) + 0.5f * Mathf.Sin(t * 3.5f)) * Mathf.Lerp(0.3f, 1f, _full) + 2.0f * _flare;
+                _essenceLight.intensity = ((beckon ? 4.2f : 2.2f) + 0.5f * Mathf.Sin(t * 3.5f)) * _full + 2.0f * _flare;
             }
 
             float rim = (beckon ? 3.1f : 2.45f) + 0.35f * Mathf.Sin(t * 3.2f) + 1.4f * _flare;

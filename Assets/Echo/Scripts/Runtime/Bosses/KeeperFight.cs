@@ -696,6 +696,7 @@ namespace Echo.Bosses
                 KeeperBlow.Leap => _config.Leap,
                 KeeperBlow.StrikeIn => _config.StrikeIn,
                 KeeperBlow.Past => _config.Past,
+                KeeperBlow.Spin => _config.Spin,
                 _ => _config.Flail,
             };
             int id = hit.Id, number = hit.Past;
@@ -708,14 +709,14 @@ namespace Echo.Bosses
             bool parryable = kind == KeeperBlow.Lantern || kind == KeeperBlow.Prod || kind == KeeperBlow.Hook || kind == KeeperBlow.Cut || kind == KeeperBlow.LastCut || kind == KeeperBlow.Flail || kind == KeeperBlow.Reap || kind == KeeperBlow.Mirror
                 || kind == KeeperBlow.Pounce || past != null && past.CanBeParried;
             bool throws = kind == KeeperBlow.Lantern || kind == KeeperBlow.Drop || kind == KeeperBlow.Hook || kind == KeeperBlow.LastCut || kind == KeeperBlow.Snatch || kind == KeeperBlow.Hands || kind == KeeperBlow.Ward || kind == KeeperBlow.Crush || kind == KeeperBlow.Reap
-                || kind == KeeperBlow.Pounce || kind == KeeperBlow.Leap || kind == KeeperBlow.StrikeIn || past != null && past.Kind != KeeperPastKind.Heron;
+                || kind == KeeperBlow.Pounce || kind == KeeperBlow.Leap || kind == KeeperBlow.StrikeIn || kind == KeeperBlow.Spin || past != null && past.Kind != KeeperPastKind.Heron;
             bool drags = kind == KeeperBlow.Prod || kind == KeeperBlow.Beam || kind == KeeperBlow.Arc || kind == KeeperBlow.Palm || kind == KeeperBlow.Past && !throws;
             Action parried = parryable ? () => _brain.Parried(kind, id, number) : (Action)null;
             float push = kind == KeeperBlow.Arc ? 0.5f : blow.Push;
 
             // Echoes and the lantern from outside come from somewhere else than he does: that is where they have to look to parry.
             Vector3 from = past != null ? Middle + new Vector3(past.At.x, 0f, past.At.y) : kind == KeeperBlow.Mirror || kind == KeeperBlow.StrikeIn ? player.transform.position - way.normalized * 1.2f : _keeper.transform.position;
-            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(blow.Damage), way, throws ? ThrownSpeed(push) : player.SpeedToSend(push), parryable, parried, throws, drags, from));
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(blow.Damage * (past != null ? past.Damage : 1f)), way, throws ? ThrownSpeed(push) : player.SpeedToSend(push), parryable, parried, throws, drags, from));
         }
 
         /// <summary>Nobody stands inside him.</summary>
@@ -726,8 +727,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            float size = _brain.Size, lies = _keeper.LiesAhead;
-
+            float size = _brain.Size;
             foreach (PlayerController player in players)
             {
                 if (player == null || player.IsDead || player.transform.position.y > Middle.y + 1.7f * size)
@@ -738,15 +738,15 @@ namespace Echo.Bosses
                 Vector2 at = Flat(player.transform.position - Middle);
                 if (!_brain.HasBurst && _brain.Lift < 2.4f && !_brain.IsOutside)
                 {
-                    // Lying on its hands the great echo is long: nobody stands in its back either.
-                    float along = Mathf.Clamp(Vector2.Dot(at - _brain.Position, _brain.Forward), 0f, lies);
-                    PushOut(player, at - _brain.Position - _brain.Forward * along, _config.BodyRadius * size);
+                    PushOut(player, at - _brain.Position, _config.BodyRadius * size);
                 }
 
                 if (_brain.HasMan && player.transform.position.y < Middle.y + 1.7f)
                 {
-                    Vector2 off = at - _brain.Man, lies_ = _brain.Man.normalized;
-                    PushOut(player, off - lies_ * Mathf.Clamp(Vector2.Dot(off, lies_), -HalfLong, HalfLong), _config.BodyRadius);
+                    // He is long only where he lies.
+                    Vector2 off = at - _brain.Man, lies = _brain.Man.normalized;
+                    float half = _brain.ManTime > _brain.ManLies ? HalfLong : 0f;
+                    PushOut(player, off - lies * Mathf.Clamp(Vector2.Dot(off, lies), -half, half), _config.BodyRadius);
                 }
             }
         }
@@ -1210,7 +1210,7 @@ namespace Echo.Bosses
             }
 
             Vector3 under = Middle + new Vector3(_brain.ShadowAt.x, 0f, _brain.ShadowAt.y);
-            _shade.Lay(under + Vector3.up * 1.2f, 3f, _brain.ShadowWide * Mathf.Lerp(0.5f, 1f, dark));
+            _shade.Lay(under + Vector3.up * 1.2f, 3f, _brain.ShadowWide);
             if (dark > 0.8f)
             {
                 // The air it pushes ahead of it.
@@ -1296,6 +1296,13 @@ namespace Echo.Bosses
                     CameraShake.Add(0.3f);
                     Sound(lib => lib.ShieldCrack, 1f, _keeper.Lantern, 0f);
                     ShardBurst.Spawn(_debrisMaterial, _keeper.Lantern, Vector3.up, KeeperLight.WarmPale, KeeperLight.Warm, 22, 6f, 0.15f);
+                    if (_brain.FallsDown)
+                    {
+                        // His knee meets the floor.
+                        BossSounds.Do(lib => lib.LordLand, at, 0.7f, _brain.Part == KeeperPart.Echo ? 0.8f : 1.2f);
+                        _dust.Ring(at, 0.5f * _brain.Size, 20, 0.45f);
+                    }
+
                     break;
                 case KeeperEventKind.PieceFell:
                     Sound(lib => lib.EchoBreak, 1f, at, 0f, true);
@@ -1467,6 +1474,16 @@ namespace Echo.Bosses
                     BossSounds.Do(lib => lib.LordLand, at, 1f, falls ? 0.6f : 1.05f);
                     CameraShake.Add(falls ? 1f : 0.4f);
                     _dust.Ring(at, (falls ? _config.Leap.Reach : 1f), falls ? 44 : 20, falls ? 0.7f : 0.45f);
+                    if (falls)
+                    {
+                        // All of the hall feels it.
+                        CameraShake.AddImpulse(Vector3.down, 1f);
+                        CameraShake.PunchFov(2.2f);
+                        Sound(lib => lib.IsleCrash, 0.8f, at);
+                        _dust.Ring(at, _config.Leap.Reach * 1.7f, 36, 0.55f);
+                        ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.3f, Vector3.up, KeeperLight.Pale, KeeperLight.Violet, 44, 11f, 0.2f);
+                    }
+
                     if (!falls)
                     {
                         Sound(lib => lib.ShieldCrack, 0.6f, _keeper.Lantern);
@@ -1493,6 +1510,19 @@ namespace Echo.Bosses
                 case KeeperEventKind.PastStrikes:
                     BossSounds.Do(lib => lib.KeeperPole, at, 1f, 0.85f);
                     _dust.Ring(at, 0.9f, 14, 0.4f);
+                    break;
+                case KeeperEventKind.Dives:
+                    // It is heard a moment before it is there.
+                    BossSounds.Warn(lib => lib.WingDive, at, 1f, 0.8f);
+                    break;
+                case KeeperEventKind.PastBreaks:
+                    // One sees why it goes down on its knee: that light was its own, and comes home into its breast.
+                    Sound(lib => lib.EchoBreak, 1f, at, 0f);
+                    for (int i = 0; i < 5; i++)
+                    {
+                        LifeMote.Fly(transform, _drop, at + Vector3.up * (0.6f + 0.3f * i), () => _keeper.Heart, 0.24f + 0.04f * i, 1.5f, KeeperLight.Warm, KeeperLight.WarmPale, 1.4f, 0f, null);
+                    }
+
                     break;
                 case KeeperEventKind.PastGone:
                     Sound(lib => lib.EchoBreak, 0.7f, at, 0.05f);
@@ -1639,6 +1669,10 @@ namespace Echo.Bosses
                     break;
                 case KeeperAct.Palm:
                     BossSounds.Warn(lib => lib.Surge, at, 1f, 0.8f);
+                    break;
+                case KeeperAct.Spin:
+                    // Not the one that goes with a blow to be parried.
+                    BossSounds.Warn(lib => lib.Winch, at, 1f, 1.15f);
                     break;
                 case KeeperAct.Reap:
                     BossSounds.Warn(lib => lib.Winch, at, 1f, 0.8f);

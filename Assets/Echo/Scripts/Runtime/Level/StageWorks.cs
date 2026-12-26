@@ -54,7 +54,7 @@ namespace Echo.Level
             _works ??= Find(gameObject.scene);
             if (_from != null)
             {
-                PutBack(_works, _from.Works);
+                PutBack(_works, _from.Boss != null ? _from.Boss.WorksOf(_works.Select(work => work.Key)) : _from.Works);
                 _from = null;
                 _party.StandAtCheckpoint();
                 SoundPlayer.EndWaking();

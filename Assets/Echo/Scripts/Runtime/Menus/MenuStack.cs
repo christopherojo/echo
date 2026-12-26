@@ -44,6 +44,12 @@ namespace Echo.Menus
 
         public void Back()
         {
+            if (MenuKeys.Choosing)
+            {
+                // Nobody takes the page from somebody who is just choosing a button on it.
+                return;
+            }
+
             if (_stack.Count <= 1)
             {
                 if (_cancelAtRoot != null)
@@ -72,8 +78,21 @@ namespace Echo.Menus
         {
             IReadOnlyList<IReadOnlyList<InputDevice>> seats = _seats?.Invoke();
             _pair.Turn();
-            _pair.Set(seats != null && seats.Count >= MenuPair.Players);
+            _pair.Set(seats);
+            PageOfSides(seats);
             _pair.Show(Current);
+        }
+
+        /// <summary>The page on which each has a side of their own, if it is the one that shows: it hears whose devices are whose.</summary>
+        ButtonsPage PageOfSides(IReadOnlyList<IReadOnlyList<InputDevice>> seats)
+        {
+            if (!Current.Root.TryGetComponent(out ButtonsPage page))
+            {
+                return null;
+            }
+
+            page.Sit(seats, _pair);
+            return page;
         }
 
         /// <summary>Hides every panel.</summary>
@@ -85,20 +104,26 @@ namespace Echo.Menus
             }
 
             _stack.Clear();
-            _pair.Set(false);
+            _pair.Set(null);
         }
 
         /// <summary>Call every frame while the menu is open.</summary>
         public void Tick()
         {
-            if (Current == null || MenuKeys.Choosing)
+            if (Current == null)
             {
                 return;
             }
 
             IReadOnlyList<IReadOnlyList<InputDevice>> seats = _seats?.Invoke();
             bool two = seats != null && seats.Count >= MenuPair.Players;
-            _pair.Set(two);
+            ButtonsPage sides = PageOfSides(seats);
+            if (MenuKeys.Choosing && !two)
+            {
+                return;
+            }
+
+            _pair.Set(seats);
             if (!two && MenuUi.CancelPressedThisFrame())
             {
                 Back();
@@ -115,7 +140,7 @@ namespace Echo.Menus
             if (two)
             {
                 MenuPanel page = Current;
-                _pair.Tick(page, seats, Back, () => Current == page);
+                _pair.Tick(page, seats, Back, () => Current == page, player => sides != null && sides.IsBusy(player));
                 if (Current != null)
                 {
                     _pair.Show(Current);

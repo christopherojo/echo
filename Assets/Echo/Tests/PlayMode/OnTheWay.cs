@@ -48,12 +48,20 @@ namespace Echo.Tests.PlayMode
 
         public static IEnumerator Tap(InputDevice hand)
         {
-            for (int i = 0; i < 6; i++)
+            // The input system drops events whose time is a little older than the last one's: until the device has it, then three frames.
+            foreach (bool down in new[] { true, false })
             {
-                Set(hand, i < 3);
-                yield return null;
+                int there = 0;
+                for (int i = 0; i < 1000 && there < 3; i++)
+                {
+                    Set(hand, down);
+                    yield return null;
+                    there += IsDown(hand) == down ? 1 : 0;
+                }
             }
         }
+
+        static bool IsDown(InputDevice hand) => hand is Gamepad pad ? pad.buttonSouth.isPressed : hand is Keyboard keys && keys.spaceKey.isPressed;
 
         public static void Set(InputDevice hand, bool down)
         {

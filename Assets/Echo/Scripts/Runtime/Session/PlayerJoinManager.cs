@@ -63,6 +63,11 @@ namespace Echo.Session
 
         public IReadOnlyList<PlayerController> Players => _players;
 
+        /// <summary>Whom the camera has to show before the others, as they are looking for the way; null for nobody.</summary>
+        public PlayerController Favoured { get; set; }
+
+        const float BesideFavoured = 0.35f;
+
         /// <summary>Per-player combat and survival tally for the current stage.</summary>
         public StageStats Stats => _stats;
 
@@ -148,7 +153,7 @@ namespace Echo.Session
             {
                 // The stage may have been built anew since: where it stands now counts.
                 float far = (lit.transform.position - checkpoint.Position).sqrMagnitude;
-                if (lit.Order == checkpoint.Order && far < nearest)
+                if (checkpoint.Boss == null && lit.Order == checkpoint.Order && far < nearest)
                 {
                     nearest = far;
                     place = lit.transform.position;
@@ -302,7 +307,8 @@ namespace Echo.Session
                 if (place >= 0)
                 {
                     CinemachineTargetGroup.Target target = _targetGroup.Targets[place];
-                    target.Weight = player.IsDead && IsFarFromTheOthers(player) ? 0f : Mathf.MoveTowards(target.Weight, 1f, Time.deltaTime / ReframeTime);
+                    target.Weight = player.IsDead && IsFarFromTheOthers(player) ? 0f
+                        : Mathf.MoveTowards(target.Weight, Favoured == null || Favoured == player ? 1f : BesideFavoured, Time.deltaTime / ReframeTime);
                     _targetGroup.Targets[place] = target;
                 }
             }
@@ -443,7 +449,7 @@ namespace Echo.Session
         PlayerController SpawnPlayer(int playerIndex, Vector3 position, Quaternion rotation)
         {
             PlayerController player = Instantiate(_playerPrefab, position, rotation);
-            var input = new PlayerInputSource(_controls);
+            var input = new PlayerInputSource(_controls, playerIndex);
             if (StageTravel.Showing == StageTravel.Part.Arriving || StoryInterlude.IsShown)
             {
                 // Still behind the picture: stand still until the run in. A journey that hasn't left yet ends when another

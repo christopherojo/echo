@@ -51,14 +51,23 @@ namespace Echo.Menus
         [Tooltip("How hard the fights are, a DifficultyLevel.")]
         public int Difficulty = (int)DifficultyLevel.AsMany;
 
+        [Tooltip("How much health falls from enemies, one of HealthShares.")]
+        public int HealthFromFoes = 2;
+
+        [Tooltip("How often a crate has something in it, one of CrateIntervals.")]
+        public int CrateLuck = 1;
+
         [Tooltip("In menus J goes on and K goes back, as A and B do on a pad.")]
         public bool JAndKInMenus = true;
 
         [Tooltip("The keys the players have chosen, in the order of GameButton; empty: the usual ones.")]
         public string[] Keys = Array.Empty<string>();
 
-        [Tooltip("The same for the pads.")]
+        [Tooltip("The same for the first player's pad.")]
         public string[] PadButtons = Array.Empty<string>();
+
+        [Tooltip("The same for the second player's pad; empty: as the first one's.")]
+        public string[] SecondPadButtons = Array.Empty<string>();
 
         [Tooltip("How strongly the camera shakes (%), one of ShakeOptions.")]
         public int ScreenShake = 100;
@@ -93,6 +102,8 @@ namespace Echo.Menus
 
             ScreenShake = Nearest(ShakeOptions, ScreenShake);
             Difficulty = Mathf.Clamp(Difficulty, 0, DifficultyNames.Length - 1);
+            HealthFromFoes = Mathf.Clamp(HealthFromFoes, 0, HealthShares.Length - 1);
+            CrateLuck = Mathf.Clamp(CrateLuck, 0, CrateIntervals.Length - 1);
             Buttons = Buttons;
             CloakOne = Mathf.Clamp(CloakOne, 0, CloakColours.Count - 1);
             CloakTwo = Mathf.Clamp(CloakTwo, 0, CloakColours.Count - 1);
@@ -125,19 +136,34 @@ namespace Echo.Menus
         /// <summary>Right is always harder; it stops at either end.</summary>
         public void StepDifficulty(int direction) => Difficulty = Mathf.Clamp(Difficulty + Math.Sign(direction), 0, DifficultyNames.Length - 1);
 
-        /// <summary>What every button does. A file in which two do the same loads as the usual ones.</summary>
+        static readonly float[] HealthShares = { 0f, 0.5f, 1f, 2.5f };
+        static readonly string[] HealthNames = { "None", "Little", "Usual", "Plenty" };
+
+        /// <summary>One crate in so many gives something.</summary>
+        static readonly int[] CrateIntervals = { 30, 15, 8, 4 };
+        static readonly string[] CrateNames = { "Rarely", "Usual", "Often", "Very often" };
+
+        /// <summary>To multiply the chance of health from an enemy with.</summary>
+        public float HealthShare => HealthShares[HealthFromFoes];
+        public string HealthLabel => HealthNames[HealthFromFoes];
+        public int CrateInterval => CrateIntervals[CrateLuck];
+        public string CrateLabel => CrateNames[CrateLuck];
+
+        /// <summary>Right is always more; both stop at either end.</summary>
+        public void StepHealthFromFoes(int direction) => HealthFromFoes = Mathf.Clamp(HealthFromFoes + Math.Sign(direction), 0, HealthShares.Length - 1);
+
+        public void StepCrateLuck(int direction) => CrateLuck = Mathf.Clamp(CrateLuck + Math.Sign(direction), 0, CrateIntervals.Length - 1);
+
+        /// <summary>What every button does. A device on which two do the same loads with the usual ones.</summary>
         public ButtonPlan Buttons
         {
-            get
-            {
-                var plan = new ButtonPlan(Keys, PadButtons);
-                return plan.CanSave ? plan : new ButtonPlan();
-            }
+            get => new ButtonPlan(Keys, PadButtons, SecondPadButtons).PutRight();
 
             set
             {
                 Keys = value.ToSave(ButtonPlan.Keys);
                 PadButtons = value.ToSave(ButtonPlan.Pad);
+                SecondPadButtons = value.ToSave(ButtonPlan.SecondPad);
             }
         }
 

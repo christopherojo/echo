@@ -61,7 +61,7 @@ namespace Echo.Bosses
             _plan = null;
         }
 
-        bool IsAttackOfHooks => Act == KeeperAct.Both || Act == KeeperAct.Dance || Act == KeeperAct.Snatch;
+        bool IsAttackOfHooks => Act == KeeperAct.Both || Act == KeeperAct.Dance || Act == KeeperAct.Snatch || Act == KeeperAct.Spin;
 
         void StalkWithHooks(in BossTarget target, float dt)
         {
@@ -88,6 +88,7 @@ namespace Echo.Bosses
                 KeeperAct.Bind => CanTie(),
                 KeeperAct.Both => CanThrow(),
                 KeeperAct.Snatch => far < 2.1f * Size,
+                KeeperAct.Spin => far < SpinComes,
                 _ => far < 2.4f + Size && Vector2.Angle(Forward, off) < 60f,
             };
             if (_pause <= 0f && can)
@@ -112,7 +113,7 @@ namespace Echo.Bosses
             bool near = Pair && (Flat(_standing[0]) - Flat(_standing[1])).magnitude < 9.5f;
             bool leftAlone = _alone[target.Id] > _config.LeaveAlone && Wanted == null;
             return Pick((KeeperAct.Dance, 3f), (KeeperAct.Both, !leftAlone && _bothRest <= 0f && !OneIsDown && (near || !Pair) ? 3.5f : 0f), (KeeperAct.Bind, !leftAlone && CanTie() ? IsAlwaysNext() : 0f),
-                (KeeperAct.Snatch, Beside(2.4f) > 1 ? 3.5f : 1.3f));
+                (KeeperAct.Snatch, Beside(2.4f) > 1 ? 3.5f : 1.3f), (KeeperAct.Spin, SpinOften(0f)));
         }
 
         /// <summary>A place from which he reaches two of them.</summary>
@@ -204,6 +205,9 @@ namespace Echo.Bosses
                     break;
                 case KeeperAct.Dance:
                     TickDance(target, found, dt);
+                    break;
+                case KeeperAct.Spin:
+                    TickSpin(target, found, dt);
                     break;
                 case KeeperAct.Snatch:
                     if (Passed(KeeperMoves.SnatchFrom))
@@ -325,7 +329,7 @@ namespace Echo.Bosses
                 float steps = 0.24f, from = cuts[i].x - steps * 0.7f;
                 if (found && Time >= from && Time < from + steps)
                 {
-                    StepTo(target, _config.DanceStep / steps, 1.2f * Size, dt);
+                    StepTo(target, _config.DanceStep / steps * Pace, 1.2f * Size, dt);
                 }
 
                 if (Passed(cuts[i].x))

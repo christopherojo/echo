@@ -6,7 +6,7 @@ import numpy as np
 
 import inkkit as ink
 from journey import PLACES
-from opening import country, on_map
+from opening import country, curtain, on_map, on_map_, SHORE, WALL
 from drawing import finish
 from scenes import AMBER, CLOAKS, guard, LANDS, lit, look, scene, sheet, sky, stick, TEAL, thorns, turned, V
 from stagekit import bpy, CLAUDE, kind_of, land_paint, lin, _mix, _node, _step
@@ -56,6 +56,9 @@ def loose(p, s):
     eye = (-3.4, -26.4)
     them = [echo(s, *who, to=eye, z=12.03) for who in (("Kite", "KiteMaker_LookPast", -4.0, -30.4), ("Baker", "Baker_Rest", -6.3, -32.2), ("Miller", "Miller_Rest", -2.2, -32.4), ("Washer", "Washer_Rest", -1.0, -34.6), ("Gold", "Watch", -3.1, -35.8))]
     roots = [q for i, (w, r) in enumerate((((( -9.5, -35, 11.5), (-8.6, -32, 14.6), (-7.4, -29.6, 13.4), (-6.6, -28.2, 12.1)), .20), (((3.5, -36, 11.5), (2.2, -32.5, 15.0), (.2, -29.8, 13.6), (-1.0, -28.6, 12.1)), .24), (((-6, -39, 11), (-7.5, -38, 17.5), (-3.5, -37.4, 19.0), (1.5, -36.8, 16.5)), .30))) for q in thorns(s, w, r, 20 + i)]
+    for i in range(7):                                      # where the great one comes out of the ground
+        w = .2 + .9 * i
+        roots += thorns(s, [V((-6.2, -38.8, 12.0)) + V((np.cos(w) * r, np.sin(w) * r * .9, h)) for r, h in ((.05, .5), (.55, .42), (1.05, .30), (1.6 + .2 * (i % 3), -.05))], .13, 80 + i)
     dark = lambda a: ink.grade(a, expose=.66, sat=.9, contrast=1.22, tint="b48cff", dark="1a0f3c", light="d9a8ff", tone=.35)
     p.back(them + roots, dark, come=(0, 0, 1.05))
     p.glow(DEEP, ((-4.0, -39, 14.6), .34, .8), alpha=(.2, 1))
@@ -90,16 +93,33 @@ def grown(places, step, from_=None):
 
 @scene("Awakening", "reaches")
 def reaches(p, s):
-    """The king's map as a land once more. Year after year more of it is violet."""
+    """The king's map as a land once more. The golden light round it breaks, and in the same moment the violet runs over the land."""
     p.eye(s, (0, -19.6, 9.6), (0, .55, -.55), 55)
     s.air("8f86d0", .75)
     s.sun(2.3, "ffe0c0", -58, 34)
     m = country(s)
     shot = finish(s.shoot(p.w, p.h, only=[m]), outer=1.5 * p.fine, inner=.8 * p.fine)
-    p.painting(ink.over(sky(p, "8f86d0", "2a2560", "a59adc", .5, .3, 5), shot), come=(0, 0, 1.05))
+    land = ink.over(sky(p, "8f86d0", "2a2560", "a59adc", .5, .3, 5), shot)
+    round_ = np.vstack([SHORE, WALL])
+    light = lambda some, high=.55, **how: curtain(p, [on_map_(q) for q in some], high, **how)
+    held = light(round_)
+    p.painting(ink.over(land, held), come=(0, 0, 1.05))
+    # It cracks, then it is gone: the land without it comes over the land with it, and its pieces fly.
+    q = np.random.default_rng(3)
+    cuts = np.sort(q.choice(np.arange(6, len(round_) - 6), 30, replace=False))
+    gaps = np.array([[9., 9.] if min(abs(i - c) for c in cuts) < 3 else r for i, r in enumerate(round_)])
+    p.painting(ink.over(land, light(gaps, strength=.9)), come=(0, 0, 1.05), when=(.15, .165))
+    p.painting(land, come=(0, 0, 1.05), when=(.22, .245))
+    for k in range(3):
+        bits = np.full_like(round_, 9.)
+        for i, (a, b) in enumerate(zip(cuts, cuts[1:])):
+            if i % 3 == k:
+                bits[a + 3:b - 2] = round_[a + 3:b - 2]
+        p.painting(light(bits, .60, thick=.0046), come=((-.004, .003, .001)[k], (.0, .01, -.004)[k], 1.03), end=((-.045, .050, .010)[k], (.10, .13, .07)[k], (1.10, 1.06, 1.16)[k]), when=(.21, .22), alpha=(1, 0))
+    p.glow("fff0c0", *((on_map_(r, high=.02), .05, .55) for r in round_[::38]), when=(.17, .215), alpha=(1, 0))
     steps = ([("Valley", "Coast"), ("Valley", "Fen"), ("Valley", "Capital")], [("Coast", "Pans"), ("Fen", "Forge")], [("Pans", "Wood"), ("Forge", "Pass"), ("Capital", "March")])
     for i, way in enumerate(steps):
-        a, b = .10 + .28 * i, .30 + .28 * i
+        a, b = .235 + .23 * i, .43 + .23 * i
         taken = grown(way, i)(s)
         p.people(taken, land=False, when=(a, b), come=(0, 0, 1.05), outer=1.1, inner=.45)
         p.glow(DEEP, *((on_map(e, high=.03), .10, .55) for _, e in way), when=(a + .05, b + .06))
@@ -118,7 +138,7 @@ ROOTS = ((((-6.5, -131, -.4), (-8.6, -129.6, 1.9), (-10.8, -128.8, 1.5), (-12.2,
 
 
 def village(p, s, k):
-    p.eye(s, (-13, -121.0, 3.0), (-13.2, -133.0, .75), 45)
+    p.eye(s, (-13, -121.0, 3.0), (-13.2, -133.0, .95), 60)
     lit(s, "Waking", (60, 60, -64, 62)[k], (44, 34, 20, 24)[k], (1.1, 1.0, .9, .7)[k], (1., .95, .9, .9)[k])
     season(s, ("spring", "autumn", "autumn", "winter")[k])
     if k == 3:                                              # the roof has fallen in; its beams stand yet

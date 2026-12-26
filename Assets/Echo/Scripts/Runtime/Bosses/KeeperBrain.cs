@@ -55,6 +55,8 @@ namespace Echo.Bosses
         Vector2 _givesWay;
         KeeperAct _last;
         int _inARow;
+        float _pace = 1f;
+        float _weary;
 
         public KeeperBrain(LanternKeeperConfig config, float radius, int seed = 1)
         {
@@ -146,6 +148,12 @@ namespace Echo.Bosses
             return sum;
         }
 
+        /// <summary>How far the part he fights in now is (0 to 1): what they have taken of its two pieces.</summary>
+        public float Spent => Pieces <= 0 ? 1f : Mathf.Clamp01(1f - (Pieces - (AllPieces - 2 * ((int)Part + 1)) - 1 + PieceLeft) * 0.5f);
+
+        /// <summary>How many times as fast this attack runs. The first cut of the dance is as short as it may be.</summary>
+        public float Pace => Act == KeeperAct.Dance && Time < KeeperMoves.Dance[0].x ? 1f : _pace;
+
         /// <summary>Points struck out of the crown since he last drew from it: then they come back.</summary>
         public int PointsGone => Mathf.Clamp(AllPieces - 2 * (int)Part - Pieces, 0, 2);
 
@@ -228,6 +236,7 @@ namespace Echo.Bosses
             _givesWay = Vector2.zero;
             _inARow = 0;
             _last = KeeperAct.Idle;
+            _weary = _lastHang = 0f;
             ClearPole();
             ClearHooks();
             ClearCrown();
@@ -324,7 +333,7 @@ namespace Echo.Bosses
             _pull.Clear();
             _manTime += HasMan && !IsStillHeld ? dt : 0f;
             _before = Time;
-            Time += dt;
+            Time += dt * Pace;
             Velocity = Vector2.zero;
             GiveWay(dt);
             TickAct(dt);
@@ -427,6 +436,11 @@ namespace Echo.Bosses
                     if (Time >= RallyTime)
                     {
                         Stalk(0f);
+                        if (Part >= KeeperPart.Crown && (FallsDown || Opening == KeeperOpening.Worn))
+                        {
+                            _weary = _config.WearyTime;
+                            _pause = Mathf.Max(_pause, _weary);
+                        }
                     }
 
                     break;
@@ -477,9 +491,15 @@ namespace Echo.Bosses
 
         float OpensAfter => FallsDown ? KeeperMoves.TripOpens : KeeperMoves.ReelOpens;
 
-        /// <summary>He is off his feet while he is open; the great echo always is, so that its breast comes down to their blades.</summary>
-        public bool FallsDown => Opening == KeeperOpening.Trip || Part == KeeperPart.Echo;
-        float RallyTime => FallsDown ? KeeperMoves.TripEnd : Part == KeeperPart.Crown ? KeeperMoves.CrownRally : KeeperMoves.Rally;
+        /// <summary>
+        /// A blow of theirs has put him down on one knee, and he is out of breath: his legs were taken away, or something came back into the
+        /// great echo's breast. When only a piece of the crown has worn away he stays on his feet: nobody would see why he falls.
+        /// </summary>
+        public bool FallsDown => Opening == KeeperOpening.Trip || Part == KeeperPart.Echo && Opening != KeeperOpening.Worn;
+
+        /// <summary>He has his breath back in a moment; until then he goes slowly, bent, and on his feet.</summary>
+        public bool IsWeary => Act == KeeperAct.Stalk && _weary > 0f;
+        float RallyTime => FallsDown ? KeeperMoves.TripEnd : Part >= KeeperPart.Crown ? KeeperMoves.CrownRally : KeeperMoves.Rally;
 
         float OpenFor(KeeperOpening opening) => opening switch
         {
@@ -709,6 +729,7 @@ namespace Echo.Bosses
             Vector2 pause = Part == KeeperPart.Pole ? _config.PolePause : Part == KeeperPart.Hooks ? _config.HooksPause : Part == KeeperPart.Crown ? _config.CrownPause : _config.EchoPause;
             _pause = BossNumbers.Rest(Mathf.Lerp(pause.x, pause.y, Roll()) * (IsLast ? _config.LastPauses : 1f) + (Together ? 0f : _config.AlonePause) + (OneIsDown ? _config.DownPause : 0f)) + more;
             _sideWay = Roll() < 0.5f ? 1f : -1f;
+            _weary = 0f;
             int before = TargetId;
             ChooseTarget();
             _follows = turns;
@@ -729,6 +750,7 @@ namespace Echo.Bosses
         void TickStalk(float dt)
         {
             _pause -= dt;
+            _weary -= dt;
             if (!TryFind(TargetId, out BossTarget target) || !target.Alive)
             {
                 ChooseTarget();
@@ -847,9 +869,24 @@ namespace Echo.Bosses
         {
             Act = act;
             Time = _before = 0f;
+            float winds = WindsUp(act);
+            _pace = winds > 0f ? _config.Tempo(Spent, winds, Difficulty.BossSpeed) : 1f;
             _done[(int)act]++;
             _caught.Clear();
         }
+
+        /// <summary>His sweeping attacks grow quicker with the fight: how long each is wound up at usual speed (s); 0 for everything else.</summary>
+        float WindsUp(KeeperAct act) => act switch
+        {
+            KeeperAct.Swing or KeeperAct.SwingBack => KeeperMoves.ActTime(act, KeeperMoves.PoleFrames(act).x / 30f, _config.SwingPace),
+            // The first cut keeps its time, and the second never comes sooner than 0.3 s after it.
+            KeeperAct.Dance => (KeeperMoves.Dance[1].x - KeeperMoves.Dance[0].x) * _config.ShortestWindUp / 0.3f,
+            KeeperAct.Flail => KeeperMoves.Flail[0],
+            KeeperAct.Palm => KeeperMoves.PalmFrom,
+            KeeperAct.Reap => KeeperMoves.ReapFrom,
+            KeeperAct.Spin => KeeperMoves.SpinFrom,
+            _ => 0f,
+        };
 
         void After(float time, KeeperAct next)
         {
@@ -870,11 +907,13 @@ namespace Echo.Bosses
         void Catch(in BossTarget player, KeeperBlow blow, int which, Vector2 push)
         {
             _alone[player.Id] = 0f;
-            if (_caught.Add(player.Id * 100 + which))
+            if (_caught.Add(CaughtAs(player.Id, which)))
             {
                 _hits.Add(new KeeperHit(player.Id, blow, push.sqrMagnitude > 0.0001f ? push.normalized : Forward));
             }
         }
+
+        static int CaughtAs(int player, int which) => player * 100 + which;
 
         /// <summary>Within this distance, which grows with him, and this far off the way he looks.</summary>
         bool Reaches(in BossTarget player, float distance, float angle)
@@ -961,7 +1000,7 @@ namespace Echo.Bosses
         void Walk(Vector2 velocity, float dt)
         {
             Vector2 before = Position;
-            Position = Kept(Position + velocity * dt);
+            Position = Kept(Position + velocity * (dt * (IsWeary ? _config.WearySpeed : 1f)));
             Velocity = (Position - before) / dt;
         }
 

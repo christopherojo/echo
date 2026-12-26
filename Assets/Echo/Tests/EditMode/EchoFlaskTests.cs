@@ -93,19 +93,6 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void HealthOrbDropChance_ScalesWithWoundsAndGuaranteesHeavyOrBoss()
-        {
-            Assert.That(EchoFlaskConfig.ComputeHealthOrbDropChance(0.35f, 0.40f, 1.0f, isHeavyOrBoss: false),
-                Is.EqualTo(0.35f).Within(1e-4f));
-            Assert.That(EchoFlaskConfig.ComputeHealthOrbDropChance(0.35f, 0.40f, 0.5f, isHeavyOrBoss: false),
-                Is.EqualTo(0.55f).Within(1e-4f));
-            Assert.That(EchoFlaskConfig.ComputeHealthOrbDropChance(0.35f, 0.40f, 0.0f, isHeavyOrBoss: false),
-                Is.EqualTo(0.75f).Within(1e-4f));
-            Assert.That(EchoFlaskConfig.ComputeHealthOrbDropChance(0.35f, 0.40f, 1.0f, isHeavyOrBoss: true),
-                Is.EqualTo(1.0f).Within(1e-4f));
-        }
-
-        [Test]
         public void Health_Heal_ClampsToMaxAndIgnoresDead()
         {
             var health = new Health(100f);

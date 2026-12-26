@@ -14,6 +14,8 @@ namespace Echo.Menus
         public const string NumbersRow = "Damage numbers";
 
         public const string DifficultyRow = "Difficulty";
+        public const string HealthRow = "Health from enemies";
+        public const string CrateRow = "Finds in crates";
         public const string MenuKeysRow = "J / K in menus";
 
         public static MenuPanel Create(Transform canvas, Color background, System.Action back)
@@ -23,6 +25,8 @@ namespace Echo.Menus
             CloakRow.Add(panel, 0);
             CloakRow.Add(panel, 1);
             panel.AddCycleRow(DifficultyRow, () => SettingsService.Current.DifficultyLabel, direction => Change(s => s.StepDifficulty(direction)));
+            panel.AddCycleRow(HealthRow, () => SettingsService.Current.HealthLabel, direction => Change(s => s.StepHealthFromFoes(direction)));
+            panel.AddCycleRow(CrateRow, () => SettingsService.Current.CrateLabel, direction => Change(s => s.StepCrateLuck(direction)));
 
             List<Vector2Int> resolutions = SettingsService.ResolutionOptions();
 

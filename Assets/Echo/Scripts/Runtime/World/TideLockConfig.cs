@@ -47,7 +47,7 @@ namespace Echo.World
         [Tooltip("Its light takes so long to reach them; then they have the charge (s).")]
         [Min(0.05f)] public float SpringFlowTime = 0.5f;
 
-        [Tooltip("After giving it is full again in this time; it gives in between as well (s).")]
+        [Tooltip("The crystal grows in this time once somebody has no echo left; then it can give (s).")]
         [Min(0.1f)] public float SpringFillTime = 2.2f;
 
         [Tooltip("Whoever needs an echo and is this near (m) without one for so long (s) is called by drops of light.")]

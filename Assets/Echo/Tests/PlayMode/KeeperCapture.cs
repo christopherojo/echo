@@ -243,7 +243,7 @@ namespace Echo.Tests.PlayMode
                 Brain.StrikeLantern(i % 2, 1f, false, out _);
             }
 
-            yield return Shot("74-on-its-hands", KeeperAct.Open, 1.2f, () => Stand(Off(1.8f, -1.8f), Off(1.8f, 1.8f)));
+            yield return Shot("74-on-its-knee", KeeperAct.Open, 1.2f, () => Stand(Off(1.8f, -1.8f), Off(1.8f, 1.8f)));
             yield return Into(KeeperPart.Echo, KeeperAct.Palm);
             yield return Shot("75-hand-gathers", KeeperAct.Palm, KeeperMoves.PalmFrom - 0.2f, apart);
             yield return Shot("76-hand-sweeps", KeeperAct.Palm, KeeperMoves.PalmFrom + 0.5f, apart);
@@ -254,8 +254,26 @@ namespace Echo.Tests.PlayMode
             yield return Shot("79-their-own", KeeperAct.Mirror, KeeperMoves.MirrorStrikes - 0.7f, apart);
             yield return Shot("80-they-strike", KeeperAct.Mirror, KeeperMoves.MirrorStrikes - 0.05f);
             yield return Into(KeeperPart.Echo, KeeperAct.Leap);
-            yield return Shot("81-shadow", KeeperAct.Leap, Brain.LeapLands(0) - 0.4f);
-            yield return Shot("82-lands", KeeperAct.Leap, Brain.LeapLands(0) + 0.1f);
+            yield return While(() => Brain.ShadowDark > 0.7f, 30f, "It falls", Heal);
+            Shoot("81-shadow");
+            yield return While(() => Brain.Act == KeeperAct.Leap && Brain.Time > Brain.LeapLands(0) + 0.1f, 2f, "It lands", Heal);
+            Shoot("82-lands");
+            foreach (KeeperPart part in new[] { KeeperPart.Pole, KeeperPart.Hooks, KeeperPart.Crown })
+            {
+                yield return Into(part, KeeperAct.Spin);
+                yield return Shot($"85-spin-{part}-winds", KeeperAct.Spin, KeeperMoves.SpinFrom - 0.2f);
+                yield return Shot($"85-spin-{part}-round", KeeperAct.Spin, KeeperMoves.SpinFrom + 0.6f);
+            }
+
+            yield return Into(KeeperPart.Echo, KeeperAct.Call, fewer: 1);
+            for (int i = 0; i < 2000 && Brain.Share > 0.2f; i++)
+            {
+                Brain.Strike(0, Brain.Forward, false, 2f, out _);
+            }
+
+            yield return While(() => Brain.Pasts.Count == 3, 40f, "Three of them", Heal);
+            yield return For(0.4f);
+            Shoot("86-three-at-once");
             foreach (KeeperPastKind kind in Enum.GetValues(typeof(KeeperPastKind)))
             {
                 yield return Into(KeeperPart.Echo, KeeperAct.Call);

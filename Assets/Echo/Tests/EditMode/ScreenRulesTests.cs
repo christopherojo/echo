@@ -158,7 +158,7 @@ namespace Echo.Tests.EditMode
         {
             EchoGlyphs glyphs = EchoGlyphs.Load();
             Assert.That(glyphs.Letters.IsReady, Is.True, "Run InterfaceKitBuilder.Build.");
-            foreach (string words in LevelsPanel.Stages.Concat(LevelsPanel.Practice).Select(level => level.Title + level.About).Append("1920 x 1080, 80% (V-Sync on) 1.25x & Cheats").Concat(QuestionWords()))
+            foreach (string words in LevelsPanel.Stages.Concat(LevelsPanel.Practice).Select(level => level.Title + level.About).Concat(BossStart.All.Select(boss => boss.Title)).Append("1920 x 1080, 80% (V-Sync on) 1.25x & Cheats").Concat(QuestionWords()))
             {
                 foreach (char letter in words.Where(letter => letter != ' '))
                 {
@@ -188,7 +188,8 @@ namespace Echo.Tests.EditMode
             yield return LostWords.Quit(SceneNames.WarFront, false, save);
             yield return LostWords.Quit(SceneNames.Arena, true, save);
             yield return LostWords.Restart;
-            yield return LostWords.Everything + LevelsPanel.ClearLabel + TitleMenu.KeepAllLabel + TitleMenu.ClearAllLabel + "Delete everything?";
+            yield return LostWords.Journey(save) + TitleMenu.DeleteLabel + "Delete this journey?";
+            yield return JourneysPanel.Name + JourneysPanel.EmptyLabel + JourneysPanel.FinishedLabel + JourneysPanel.DeleteLabel + StoriesPanel.Name + "Stars";
             yield return TitlePair.JoinWords + TitlePair.LeaveWords + TitlePair.PadWords + "Player 1 2";
             yield return "Begin anew? Begin again? Leave?" + TitleMenu.KeepLabel + TitleMenu.BeginLabel + PauseMenu.StayLabel + PauseMenu.LeaveLabel + PadLostPage.GoOnLabel;
         }

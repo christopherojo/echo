@@ -616,6 +616,7 @@ namespace Echo.Capital
                     keys |= device is Keyboard;
                 }
 
+                _sign.PadOf = under.PlayerIndex;
                 _sign.Show(PlayerAbility.PlungingSmash, keys, pad);
             }
             else if (_sign != null && _sign.Shown.HasValue)

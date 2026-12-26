@@ -90,7 +90,7 @@ namespace Echo.Tests.PlayMode
     {
         internal TestControls Keys { get; private set; }
         internal TestControls Pad { get; private set; }
-        protected PlayerJoinManager Party { get; private set; }
+        protected PlayerJoinManager Party { get; set; }
         protected PlayerController One => Party.Players[0];
         protected PlayerController Two => Party.Players[1];
         protected static EchoCaster Echoes(PlayerController player) => player.GetComponent<EchoCaster>();

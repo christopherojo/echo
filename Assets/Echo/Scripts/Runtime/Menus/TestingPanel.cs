@@ -8,8 +8,8 @@ namespace Echo.Menus
 {
     /// <summary>
     /// The tucked-away Testing page. First whose switches the rows below it change, player 1's, player 2's or both; then what counts
-    /// for everybody, and what is done at once: heal, one level up, all levels, everything as usual again. In a stage the way to the
-    /// level list as well (<see cref="LevelsPanel"/>; the title has it in plain sight).
+    /// for everybody, and what is done at once: heal, one level up, all levels, everything as usual again. At its top the way to every
+    /// boss (<see cref="BossesPanel"/>), and in a stage to the level list as well (<see cref="LevelsPanel"/>; the title has it in plain sight).
     /// </summary>
     public static class TestingPanel
     {
@@ -39,7 +39,7 @@ namespace Echo.Menus
         public const string ResetLabel = "Reset cheats";
 
         /// <param name="openLevels">Null where the level list has its own place.</param>
-        public static MenuPanel Create(Transform canvas, Color background, Action openLevels, Action back, PlayerJoinManager joinManager = null)
+        public static MenuPanel Create(Transform canvas, Color background, Action openLevels, Action openBosses, Action back, PlayerJoinManager joinManager = null)
         {
             var panel = new MenuPanel(canvas, Name, "Testing & Cheats", background, itemHeight: 50f, spacing: 2f, titleHeight: 78f, titleFontSize: 52);
             panel.LetScroll();
@@ -48,6 +48,8 @@ namespace Echo.Menus
             {
                 panel.AddButton(LevelsPanel.Name, () => openLevels());
             }
+
+            panel.AddButton(BossesPanel.Name, () => openBosses());
 
             // 0 and 1 are the players, 2 is both.
             int who = PlayerDeviceRoster.MaxPlayers;

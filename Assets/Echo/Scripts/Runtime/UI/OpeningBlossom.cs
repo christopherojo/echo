@@ -8,6 +8,9 @@ namespace Echo.UI
     {
         const int Petals = 5;
 
+        /// <summary>The warm light behind the gold one.</summary>
+        static readonly Color GoldGlow = new Color(1f, 0.72f, 0.3f);
+
         readonly Image[] _petals = new Image[Petals];
         Image _glow;
         Image _heart;
@@ -18,7 +21,7 @@ namespace Echo.UI
             OpeningBlossom blossom = InkUi.Child<OpeningBlossom>("Blossom", parent);
             InkUi.Place(blossom, x, y, size, size);
             blossom._size = size;
-            blossom._glow = InkUi.Picture("Glow", blossom.transform, glyphs.Glow, new Color(1f, 0.72f, 0.3f, 0f), 0f, 0f, size * 2.6f, size * 2.6f);
+            blossom._glow = InkUi.Picture("Glow", blossom.transform, glyphs.Glow, new Color(GoldGlow.r, GoldGlow.g, GoldGlow.b, 0f), 0f, 0f, size * 2.6f, size * 2.6f);
             for (int i = 0; i < Petals; i++)
             {
                 blossom._petals[i] = InkUi.Picture("Petal", blossom.transform, glyphs.Petal, InkUi.Gold, 0f, 0f, size, size);
@@ -29,15 +32,21 @@ namespace Echo.UI
             return blossom;
         }
 
-        /// <summary>Petals of another colour than gold.</summary>
-        public void Paint(Color color)
+        /// <summary>Petals of another colour than gold, and the light behind them.</summary>
+        public void Paint(Color petals, Color glow)
         {
             foreach (Image petal in _petals)
             {
-                color.a = petal.color.a;
-                petal.color = color;
+                petals.a = petal.color.a;
+                petal.color = petals;
             }
+
+            glow.a = _glow.color.a;
+            _glow.color = glow;
         }
+
+        /// <summary>Gold again, as it was made.</summary>
+        public void PaintGold() => Paint(InkUi.Gold, GoldGlow);
 
         /// <param name="t">0 closed and unseen, 1 open.</param>
         public void Open(float t)

@@ -167,6 +167,7 @@ namespace Echo.Tutorial
             for (int i = 0; i < _signs.Length; i++)
             {
                 _signs[i] = PlaceSign.Create(transform, $"Player Sign {i + 1}");
+                _signs[i].PadOf = i;
                 _calls[i] = new PupilCall();
                 _lights[i] = PupilLight.Create(transform, $"Player Light {i + 1}");
             }
@@ -767,7 +768,7 @@ namespace Echo.Tutorial
             switch (result)
             {
                 case DrillResult.PassedWell:
-                    _progress.ReportActivity(Lesson.Dodge);
+                    _progress.ReportActivity(Lesson.Dodge, id);
                     if (drill.IsStreakComplete)
                     {
                         PassDrill(Lesson.Dodge, player);
@@ -857,7 +858,7 @@ namespace Echo.Tutorial
                     break;
                 case DrillResult.Passed:
                     state.ParryRehearsed = true;
-                    _progress.ReportActivity(Lesson.Parry);
+                    _progress.ReportActivity(Lesson.Parry, id);
                     if (who != null)
                     {
                         StarFlash.Spawn(_glintMaterial, who.BladeTip, 1.2f, 0.3f, StarHue.Gold);

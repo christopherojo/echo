@@ -10,13 +10,17 @@ using UnityEngine.UI;
 namespace Echo.Menus
 {
     /// <summary>
-    /// The page on which the players choose their own keys and buttons. What they choose stands in a <see cref="Draft"/>, marked as
-    /// new, and counts only once it is saved; leaving the page forgets it. While something stands twice in a column both are red
-    /// and it can't be saved. While it listens for a press, that press means nothing else anywhere.
+    /// The page on which the players choose their own keys and buttons: what it is for in the middle, and on either side of it what
+    /// one presses (<see cref="ButtonSides"/>). One alone has both sides, of two each has their own and can't touch the other's.
+    /// What they choose stands in a <see cref="Draft"/>, marked as new, and counts only once it is saved; leaving the page forgets
+    /// it. While something stands twice on a side both are red and it can't be saved. While it listens to somebody, what they
+    /// press means nothing else anywhere.
     /// </summary>
     public sealed class ButtonsPage : MonoBehaviour
     {
         const float RowHeight = 45f;
+        const float HeadHeight = 50f;
+        const float FixedHeight = 35f;
 
         /// <summary>These belong to the machine.</summary>
         static readonly HashSet<Key> NotOurs = new HashSet<Key>
@@ -50,31 +54,92 @@ namespace Echo.Menus
             ("Hold Backspace", "Hold Back"),
         };
 
+        /// <summary>What stands on one side besides the rows.</summary>
+        sealed class Side
+        {
+            public Image Panel;
+            public Image Mask;
+            public Text Device;
+            public Text[] Fixed;
+            public Image New;
+            public Image[] Twice;
+        }
+
+        /// <summary>What a player is just choosing.</summary>
+        sealed class Choice
+        {
+            /// <summary>The row that waits for a press, and for which column; null: none does.</summary>
+            public ButtonRow Row;
+            public int Column;
+            public int Since;
+
+            /// <summary>What was chosen or called it off, until they let go of it.</summary>
+            public ButtonControl Held;
+            public int BusyUntil = -1;
+        }
+
         readonly List<ButtonRow> _rows = new List<ButtonRow>();
-        readonly List<(FixedButton button, Text keys, Text pad)> _fixed = new List<(FixedButton, Text, Text)>();
+        readonly Side[] _side = { new Side(), new Side() };
+        readonly Choice[] _choices = { new Choice(), new Choice() };
+        readonly ButtonSides _sides = new ButtonSides();
+        MenuPair _pair;
+        IReadOnlyList<IReadOnlyList<InputDevice>> _seats;
+        RectTransform _first;
+        RectTransform _last;
         Button _save;
         CanvasGroup _saveGroup;
-        Image[] _twice;
-        ButtonRow _listening;
-        int _since;
-        ButtonControl _held;
         bool _quiet;
         bool _before = true;
 
-        /// <summary>What stands on the page.</summary>
+        /// <summary>What stands on the page, for everybody.</summary>
         public ButtonPlan Draft { get; private set; } = new ButtonPlan();
 
-        readonly int[] _columns = new int[MenuPair.Players];
-        int _by;
+        /// <summary>Whether two have the page between them.</summary>
+        public bool AreTwo => _sides.AreTwo;
 
-        /// <summary>In which column whoever did something last is; the rows share it.</summary>
-        public int Column => _columns[_by];
+        /// <summary>On which side this player is.</summary>
+        public int SideOf(int player) => _sides.SideOf(player);
 
-        public int ColumnOf(int player) => _columns[player];
+        /// <summary>Which column of the plan stands on that side.</summary>
+        public int ColumnAt(int side) => _sides.ColumnAt(side);
 
-        public bool IsListening => _listening != null;
+        /// <summary>Whose doing it is that something happens now.</summary>
+        internal int Acting => _sides.AreTwo && _pair != null ? _pair.Acting : 0;
 
-        public bool CanSave => Draft.CanSave && !Draft.SameAs(OwnButtons.Current);
+        public bool IsListening => IsListeningTo(0) || IsListeningTo(1);
+
+        public bool IsListeningTo(int player) => _choices[player].Row != null;
+
+        /// <summary>Whether what that player presses now means only what they are choosing.</summary>
+        internal bool IsBusy(int player) => Time.frameCount <= _choices[player].BusyUntil;
+
+        /// <summary>Whether that player has something new of their own, and none of it stands twice.</summary>
+        public bool CanSave(int player) => TwiceOf(player) == null && HasNew(player);
+
+        bool HasNew(int player)
+        {
+            for (int column = 0; column < ButtonPlan.Columns; column++)
+            {
+                if (_sides.Owns(player, column) && !Draft.SameAs(OwnButtons.Current, column))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>The first path that stands twice in what is that player's, or null.</summary>
+        string TwiceOf(int player)
+        {
+            string twice = null;
+            for (int column = 0; column < ButtonPlan.Columns && twice == null; column++)
+            {
+                twice = _sides.Owns(player, column) ? Draft.FirstClash(column) : null;
+            }
+
+            return twice;
+        }
 
         public ButtonRow Row(GameButton button) => _rows.Find(row => row.Button == button);
 
@@ -87,9 +152,28 @@ namespace Echo.Menus
 
         void Build(MenuPanel panel)
         {
-            Transform head = Line(panel, 40f);
-            Write(head, "Keyboard", InkUi.Gold, ButtonPlan.Keys, 28);
-            Write(head, "Controller", InkUi.Gold, ButtonPlan.Pad, 28);
+            EchoGlyphs glyphs = EchoGlyphs.Load();
+            for (int i = 0; i < ButtonSides.Count; i++)
+            {
+                // A pull of the brush from top to bottom behind each side: nobody reads across from one to the other.
+                _side[i].Panel = InkUi.Picture("Side", panel.Column, glyphs.Board, InkUi.Night, 0f, 0f, 0f, 0f);
+                _side[i].Panel.gameObject.AddComponent<LayoutElement>().ignoreLayout = true;
+                _side[i].Panel.transform.localRotation = Quaternion.Euler(0f, 0f, i == ButtonSides.Left ? 90f : -90f);
+                _side[i].Panel.transform.SetAsFirstSibling();
+                _side[i].Fixed = new Text[FixedButton.All.Count];
+            }
+
+            _first = Line(panel, HeadHeight);
+            for (int i = 0; i < ButtonSides.Count; i++)
+            {
+                RectTransform head = InkUi.Child<RectTransform>("Head", _first);
+                InkUi.Stretch(head);
+                head.anchorMin = new Vector2(ButtonRow.From[i], 0f);
+                head.anchorMax = new Vector2(ButtonRow.To[i], 1f);
+                _side[i].Mask = InkUi.Picture("Player", head, glyphs.Guard, InkUi.Cream, ButtonRow.Outwards(i) * 126f, 0f, 58f, 58f);
+                _side[i].Device = InkMenu.Write(head, "Device", string.Empty, 34, TextAnchor.MiddleCenter, 0f, 1f);
+            }
+
             foreach ((GameButton button, string label) in Labels)
             {
                 _rows.Add(ButtonRow.Create(panel, this, button, label, RowHeight));
@@ -97,169 +181,231 @@ namespace Echo.Menus
 
             for (int i = 0; i < FixedButton.All.Count; i++)
             {
-                Transform line = Line(panel, 36f);
-                InkMenu.Write(line, "Label", FixedButton.All[i].Name, 25, TextAnchor.MiddleLeft, 0.02f, 0.34f);
-                _fixed.Add((FixedButton.All[i], Write(line, FixedWords[i].keys, InkUi.Cream, ButtonPlan.Keys, 25), Write(line, FixedWords[i].pad, InkUi.Cream, ButtonPlan.Pad, 25)));
+                _last = Line(panel, FixedHeight);
+                InkMenu.Write(_last, "Label", FixedButton.All[i].Name, 25, TextAnchor.MiddleCenter, ButtonRow.MiddleFrom, ButtonRow.MiddleTo);
+                for (int side = 0; side < ButtonSides.Count; side++)
+                {
+                    PenText words = InkMenu.Write(_last, "Words", string.Empty, 25, ButtonRow.Towards(side), ButtonRow.From[side], ButtonRow.To[side]);
+                    ButtonRow.KeepFree(words, side, ButtonRow.Margin);
+                    _side[side].Fixed[i] = words;
+                }
             }
 
             _save = panel.AddButton(ControlsPanel.SaveLabel, Save);
             _saveGroup = _save.gameObject.AddComponent<CanvasGroup>();
-            _twice = new Image[2];
-            for (int i = 0; i < _twice.Length; i++)
+            for (int i = 0; i < ButtonSides.Count; i++)
             {
-                // Why it can't be saved: the one that stands there twice.
-                _twice[i] = InkUi.Picture("Twice", _save.transform, null, ButtonRow.Wrong, 110f + i * 56f, 0f, 52f, 42f);
-                _twice[i].preserveAspect = true;
-                _twice[i].gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
+                // Whose there is something new, and why it can't be saved: the one that stands there twice.
+                _side[i].New = BesideSave(glyphs.Diamond, i, 150f, 20f, 20f);
+                _side[i].Twice = new[] { BesideSave(null, i, 156f, 52f, 42f), BesideSave(null, i, 212f, 52f, 42f) };
             }
 
-            panel.AddButton(ControlsPanel.UsualLabel, () => Draft = new ButtonPlan());
+            panel.AddButton(ControlsPanel.UsualLabel, () => TakeOwn(Acting, new ButtonPlan(), Draft));
         }
 
-        static Transform Line(MenuPanel panel, float height)
+        Image BesideSave(Sprite sprite, int side, float away, float width, float height)
+        {
+            Image image = InkUi.Picture("Beside", _save.transform, sprite, InkUi.Gold, ButtonRow.Outwards(side) * away, 0f, width, height);
+            image.preserveAspect = true;
+            image.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
+            return image;
+        }
+
+        static RectTransform Line(MenuPanel panel, float height)
         {
             RectTransform line = InkUi.Child<RectTransform>("Line", panel.Column);
             line.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
             return line;
         }
 
-        static Text Write(Transform line, string words, Color color, int column, int size)
-        {
-            PenText text = InkMenu.Write(line, "Words", words, size, TextAnchor.MiddleLeft, ButtonRow.From[column], ButtonRow.To[column]);
-            text.color = color;
-            return text;
-        }
-
         /// <summary>What was not saved when the page was left is gone.</summary>
         void OnEnable()
         {
             Draft = OwnButtons.Current.Clone();
-            _by = 0;
-            _columns[0] = LastInput.OnPad(InputSystem.devices) ? ButtonPlan.Pad : ButtonPlan.Keys;
-            // Only a pad can join as the second.
-            _columns[1] = ButtonPlan.Pad;
+            _sides.Begin(LastInput.OnPad(InputSystem.devices) ? ButtonSides.Right : ButtonSides.Left);
         }
 
         void OnDisable()
         {
-            _listening = null;
-            _held = null;
+            foreach (Choice choice in _choices)
+            {
+                choice.Row = null;
+                choice.Held = null;
+            }
+
             Quiet(false);
         }
 
-        public void GoTo(int column)
+        /// <summary>Told all the time by the menu this page is in (<see cref="MenuStack"/>).</summary>
+        /// <param name="seats">The devices of each who is there; null or fewer than two: one alone.</param>
+        internal void Sit(IReadOnlyList<IReadOnlyList<InputDevice>> seats, MenuPair pair)
         {
-            if (_listening == null && Column != column)
+            _pair = pair;
+            _seats = seats;
+            if (_sides.Sit(seats))
             {
-                _columns[_by] = column;
+                // Somebody has come or gone: the sides are others' now.
+                foreach (Choice choice in _choices)
+                {
+                    choice.Row = null;
+                }
+            }
+        }
+
+        /// <summary>To the other side; of two nobody leaves their own.</summary>
+        public void GoTo(int side)
+        {
+            if (!IsListening && _sides.Go(side))
+            {
                 MenuUi.PlaySelectSfx();
             }
         }
 
-        /// <summary>What comes next is this player's doing. While it listens it stays with whoever chose the place.</summary>
-        internal void By(int player)
+        internal bool ListensFor(ButtonRow row, int side)
         {
-            if (_listening == null)
+            for (int i = 0; i < _choices.Length; i++)
             {
-                _by = player;
+                if (_choices[i].Row == row && _sides.SideOf(i) == side)
+                {
+                    return true;
+                }
             }
+
+            return false;
         }
 
-        internal bool ListensFor(ButtonRow row, int column) => _listening == row && Column == column;
-
-        internal void Listen(ButtonRow row, int column)
+        /// <summary>Waits for what this player presses next; not on a side that isn't theirs.</summary>
+        internal void Listen(int player, ButtonRow row, int side)
         {
-            if (_listening != null || MenuKeys.Choosing || !ButtonPlan.CanChoose(column, row.Button))
+            int column = _sides.ColumnAt(side);
+            if (IsBusy(player) || !_sides.May(player, side) || !ButtonPlan.CanChoose(column, row.Button))
             {
                 return;
             }
 
-            _listening = row;
-            _since = Time.frameCount;
-            MenuKeys.KeepChoosing();
+            Choice choice = _choices[player];
+            choice.Row = row;
+            choice.Column = column;
+            choice.Since = Time.frameCount;
+            StayBusy(choice);
             Quiet(true);
             MenuUi.PlayConfirmSfx();
         }
 
+        static void StayBusy(Choice choice)
+        {
+            choice.BusyUntil = Time.frameCount + 1;
+            MenuKeys.KeepChoosing();
+        }
+
+        /// <summary>Only what is theirs who saves; what the other one has chosen stays as new as it was.</summary>
         void Save()
         {
-            if (!CanSave)
+            int player = Acting;
+            if (!CanSave(player))
             {
                 return;
             }
 
             GameSettings settings = SettingsService.Current.Clone();
-            settings.Buttons = Draft;
+            ButtonPlan plan = settings.Buttons;
+            TakeOwn(player, Draft, plan);
+            settings.Buttons = plan;
             SettingsService.Set(settings);
+        }
+
+        /// <summary>All that is that player's becomes in <paramref name="to"/> as it is in <paramref name="from"/>.</summary>
+        void TakeOwn(int player, ButtonPlan from, ButtonPlan to)
+        {
+            for (int column = 0; column < ButtonPlan.Columns; column++)
+            {
+                if (_sides.Owns(player, column))
+                {
+                    to.Take(from, column);
+                }
+            }
         }
 
         void Update()
         {
-            // The press that chose the place isn't the one it waits for.
-            if (_listening != null && Time.frameCount > _since)
+            for (int i = 0; i < _choices.Length; i++)
             {
-                Hear();
-            }
+                Choice choice = _choices[i];
+                // The press that chose the place isn't the one it waits for.
+                if (choice.Row != null && Time.frameCount > choice.Since)
+                {
+                    Hear(choice, _sides.AreTwo ? _seats[i] : InputSystem.devices);
+                }
 
-            if (_held != null && (!_held.device.added || !_held.isPressed))
-            {
-                _held = null;
-            }
+                if (choice.Held != null && (!choice.Held.device.added || !choice.Held.isPressed))
+                {
+                    choice.Held = null;
+                }
 
-            if (_listening != null || _held != null)
-            {
-                MenuKeys.KeepChoosing();
+                if (choice.Row != null || choice.Held != null)
+                {
+                    StayBusy(choice);
+                }
             }
 
             Quiet(MenuKeys.Choosing);
             Show();
         }
 
-        /// <summary>The first new press in the column that listens. Esc, Start, the mouse or the other kind of device call it off.</summary>
-        void Hear()
+        /// <summary>The first new press on their own devices, of the kind it waits for. Esc, Start, the mouse or their other kind of device call it off.</summary>
+        void Hear(Choice choice, IReadOnlyList<InputDevice> devices)
         {
-            for (int i = 0; i < InputSystem.devices.Count && _listening != null; i++)
+            bool there = false;
+            for (int i = 0; i < devices.Count && choice.Row != null; i++)
             {
-                switch (InputSystem.devices[i])
+                switch (devices[i])
                 {
                     case Keyboard keys:
+                        there |= !ButtonPlan.IsPad(choice.Column);
                         foreach (KeyControl key in keys.allKeys)
                         {
                             if (key != null && key.wasPressedThisFrame && !NotOurs.Contains(key.keyCode))
                             {
-                                Heard(key, ButtonPlan.Keys, $"<Keyboard>/{key.name}", key.keyCode == Key.Escape);
+                                Heard(choice, key, isPad: false, $"<Keyboard>/{key.name}", key.keyCode == Key.Escape);
                                 break;
                             }
                         }
 
                         break;
                     case Gamepad pad:
+                        there |= ButtonPlan.IsPad(choice.Column);
                         foreach ((ButtonControl button, string name) in Of(pad))
                         {
                             if (button.wasPressedThisFrame)
                             {
-                                Heard(button, ButtonPlan.Pad, $"<Gamepad>/{name}", button == pad.startButton);
+                                Heard(choice, button, isPad: true, $"<Gamepad>/{name}", button == pad.startButton);
                                 break;
                             }
                         }
 
                         break;
                     case Mouse mouse when mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame:
-                        _listening = null;
+                        choice.Row = null;
                         break;
                 }
             }
+
+            if (_sides.AreTwo && !there)
+            {
+                // Their pad has just been pulled out, and nobody else can call it off for them.
+                choice.Row = null;
+            }
         }
 
-        void Heard(ButtonControl control, int column, string path, bool callsOff)
+        void Heard(Choice choice, ButtonControl control, bool isPad, string path, bool callsOff)
         {
-            if (column == Column && !callsOff)
+            if (isPad == ButtonPlan.IsPad(choice.Column) && !callsOff)
             {
-                Draft.Set(column, _listening.Button, path);
+                Draft.Set(choice.Column, choice.Row.Button, path);
             }
 
-            _listening = null;
-            _held = control;
+            choice.Row = null;
+            choice.Held = control;
             MenuUi.PlaySelectSfx();
         }
 
@@ -297,20 +443,61 @@ namespace Echo.Menus
 
         void Show()
         {
-            string twice = Draft.FirstClash();
-            _save.interactable = CanSave;
-            _saveGroup.alpha = CanSave ? 1f : 0.35f;
-            Sprite picture = twice != null ? EchoGlyphs.Load().PictureOf(twice) : null;
-            foreach (Image one in _twice)
+            bool any = false;
+            for (int i = 0; i < _side.Length; i++)
             {
-                one.sprite = picture;
-                one.enabled = picture != null;
+                Side side = _side[i];
+                int column = _sides.ColumnAt(i);
+                bool two = _sides.AreTwo;
+                Color own = two ? MenuFlowers.ColourOf(i) : InkUi.Gold;
+                side.Mask.enabled = two && side.Mask.sprite != null;
+                side.Mask.color = own;
+                side.Device.color = own;
+                Say(side.Device, ButtonPlan.IsPad(column) ? "Controller" : "Keyboard");
+                Color ground = two ? Color.Lerp(InkUi.Night, own, 0.12f) : InkUi.Night;
+                ground.a = 0.62f;
+                side.Panel.color = ground;
+                Lay(side.Panel, i);
+                for (int k = 0; k < side.Fixed.Length; k++)
+                {
+                    Say(side.Fixed[k], ButtonPlan.IsPad(column) ? FixedWords[k].pad : FixedWords[k].keys);
+                    Tint(side.Fixed[k], Draft.Clashes(column, FixedButton.All[k]));
+                }
+
+                // One alone saves both sides at once.
+                string twice = two ? TwiceOf(i) : Draft.FirstClash(column);
+                bool isNew = two ? HasNew(i) : !Draft.SameAs(OwnButtons.Current, column);
+                any |= CanSave(two ? i : 0);
+                side.New.enabled = isNew && twice == null && side.New.sprite != null;
+                side.New.color = own;
+                Sprite picture = twice != null ? EchoGlyphs.Load().PictureOf(twice) : null;
+                foreach (Image one in side.Twice)
+                {
+                    one.sprite = picture;
+                    one.enabled = picture != null;
+                    one.color = ButtonRow.Wrong;
+                }
             }
 
-            foreach ((FixedButton button, Text keys, Text pad) in _fixed)
+            _save.interactable = any;
+            _saveGroup.alpha = any ? 1f : 0.35f;
+        }
+
+        /// <summary>From above the head to below the last line, wherever the menu has put them.</summary>
+        void Lay(Image panel, int side)
+        {
+            float wide = ((RectTransform)_first.parent).rect.width;
+            float top = _first.localPosition.y + HeadHeight * 0.5f, bottom = _last.localPosition.y - FixedHeight * 0.5f;
+            // It lies on its side: its length is the height.
+            panel.rectTransform.sizeDelta = new Vector2(top - bottom + 110f, wide * (ButtonRow.To[side] - ButtonRow.From[side]) + 70f);
+            panel.rectTransform.anchoredPosition = new Vector2(wide * ((ButtonRow.To[side] + ButtonRow.From[side]) * 0.5f - 0.5f), (top + bottom) * 0.5f);
+        }
+
+        internal static void Say(Text text, string words)
+        {
+            if (text.text != words)
             {
-                Tint(keys, Draft.Clashes(ButtonPlan.Keys, button));
-                Tint(pad, Draft.Clashes(ButtonPlan.Pad, button));
+                text.text = words;
             }
         }
 

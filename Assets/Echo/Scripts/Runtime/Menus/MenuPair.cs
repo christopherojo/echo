@@ -25,9 +25,6 @@ namespace Echo.Menus
         public const int Everybody = -1;
         public const int Players = 2;
 
-        /// <summary>The mouse stays with the first player when somebody joins.</summary>
-        const int Pointer = 0;
-
         /// <summary>A press of the other one so soon after the page has changed was meant for the page before (s).</summary>
         public const float Settle = 0.3f;
 
@@ -38,7 +35,8 @@ namespace Echo.Menus
         readonly bool[] _holds = new bool[Players];
         GameObject _shown;
         int _last;
-        int _acting = Pointer;
+        int? _acting;
+        int _pointer;
         int _turnedBy;
         float _turnedAt = -10f;
 
@@ -48,6 +46,9 @@ namespace Echo.Menus
         /// <summary>The line this player is on.</summary>
         public Selectable At(int player) => _at[player];
 
+        /// <summary>Whose doing it is that something happens now; whatever no device of theirs did is the mouse's.</summary>
+        public int Acting => _acting ?? _pointer;
+
         /// <summary>Another page has come.</summary>
         public void Turn()
         {
@@ -55,13 +56,16 @@ namespace Echo.Menus
             // Whoever is still running, or going down the page before, lets go first.
             Array.Fill(_holds, true);
             _shown = null;
-            _last = _turnedBy = _acting;
+            _last = _turnedBy = Acting;
             _turnedAt = Time.unscaledTime;
         }
 
         /// <summary>From one mark for everybody to one for each, or back.</summary>
-        public void Set(bool on)
+        /// <param name="seats">The devices of each who is there; null or fewer than two: one mark.</param>
+        public void Set(IReadOnlyList<IReadOnlyList<InputDevice>> seats)
         {
+            bool on = seats != null && seats.Count >= Players;
+            _pointer = on ? WhoPoints(seats) : 0;
             if (on)
             {
                 // Each frame: whoever chose a button may have given the menu back to all devices.
@@ -71,10 +75,27 @@ namespace Echo.Menus
             {
                 Listen(true);
                 Array.Clear(_at, 0, Players);
-                _last = Pointer;
+                _last = _pointer;
             }
 
             IsOn = on;
+        }
+
+        /// <summary>Who has the mouse: whoever has the keys.</summary>
+        static int WhoPoints(IReadOnlyList<IReadOnlyList<InputDevice>> seats)
+        {
+            for (int i = 0; i < Players; i++)
+            {
+                foreach (InputDevice device in seats[i])
+                {
+                    if (device is Mouse)
+                    {
+                        return i;
+                    }
+                }
+            }
+
+            return 0;
         }
 
         static void Listen(bool all)
@@ -87,7 +108,8 @@ namespace Echo.Menus
 
         /// <summary>What both do in this frame, until one of them has changed the page.</summary>
         /// <param name="isSame">Whether the page is still the one it was.</param>
-        public void Tick(MenuPanel page, IReadOnlyList<IReadOnlyList<InputDevice>> seats, Action back, Func<bool> isSame)
+        /// <param name="isBusy">Whether what that player presses now means something else.</param>
+        public void Tick(MenuPanel page, IReadOnlyList<IReadOnlyList<InputDevice>> seats, Action back, Func<bool> isSame, Func<int, bool> isBusy)
         {
             if (EventSystem.current == null)
             {
@@ -98,16 +120,17 @@ namespace Echo.Menus
             for (int i = 0; i < Players; i++)
             {
                 Vector2 push = MenuPress.Way(seats[i]);
-                _holds[i] &= push.magnitude > LetGo;
+                bool busy = isBusy(i);
+                _holds[i] = busy || _holds[i] && push.magnitude > LetGo;
                 Vector2Int way = _steps[i].Tick(_holds[i] ? Vector2.zero : push, Time.unscaledDeltaTime);
-                if (_at[i] == null)
+                if (busy || _at[i] == null)
                 {
                     continue;
                 }
 
                 if (way != Vector2Int.zero)
                 {
-                    Move(i, way);
+                    Do(i, () => Move(i, way));
                 }
 
                 if (i != _turnedBy && Time.unscaledTime - _turnedAt < Settle)
@@ -142,7 +165,7 @@ namespace Echo.Menus
             }
             finally
             {
-                _acting = Pointer;
+                _acting = null;
             }
         }
 
@@ -181,8 +204,8 @@ namespace Echo.Menus
             Selectable item = selected != null && selected.activeInHierarchy ? selected.GetComponent<Selectable>() : null;
             if (item != null && selected != _shown)
             {
-                _at[Pointer] = item;
-                _last = _shown == null ? _last : Pointer;
+                _at[_pointer] = item;
+                _last = _shown == null ? _last : _pointer;
                 _shown = selected;
             }
 

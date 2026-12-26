@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Bosses;
+using Echo.Echoes;
 using Echo.Enemies;
 using Echo.Level;
 using Echo.Player;
@@ -11,7 +13,7 @@ namespace Echo.World
 {
     /// <summary>
     /// The friend in one kingdom (<see cref="LanternFriend"/>): waits near the way, greets whoever comes, helps once
-    /// (<see cref="FriendHelp"/>), and stays there from then on. Nobody can bump into him, strike him or be held up by him.
+    /// (<see cref="FriendHelp"/>), and stays there from then on. His lamp heals whoever is hurt (<see cref="LampGift"/>). Nobody can bump into him, strike him or be held up by him.
     /// </summary>
     public sealed class Lamplighter : MonoBehaviour, IStageWork
     {
@@ -29,7 +31,12 @@ namespace Echo.World
         [SerializeField] Vector3 _middle;
         [SerializeField] bool _helpsFirst;
 
+        static readonly Color LampGold = new Color(1f, 0.82f, 0.42f);
+
         FriendVisit _visit;
+        LampGift _gift;
+        EchoMotes _motes;
+        float _flare;
         float _near;
         float _veryNear;
         float _looked;
@@ -48,6 +55,7 @@ namespace Echo.World
             _visit = new FriendVisit(_helpsFirst);
             _near = _helpsFirst ? _config.NearGate : _waits == "Mourn" ? _config.NearHome : _config.Near;
             _veryNear = _helpsFirst ? _config.VeryNearGate : _config.VeryNear;
+            _gift = new LampGift(PlayerDeviceRoster.MaxPlayers, _config.Gift);
             _help.Take(this);
         }
 
@@ -57,6 +65,7 @@ namespace Echo.World
         public void SetDone(int done)
         {
             _visit.Finish();
+            _gift.Finish();
             _help.Restore();
         }
 
@@ -84,9 +93,69 @@ namespace Echo.World
             }
 
             _help.Go(dt);
+            if (_visit.Phase != VisitPhase.Waits && _visit.Phase != VisitPhase.Rises)
+            {
+                Heal();
+            }
+
+            _flare = Mathf.MoveTowards(_flare, 0f, dt * 0.8f);
             float shine = _visit.Phase == VisitPhase.Helps ? 1f : _visit.Phase == VisitPhase.Stays ? far < _near + 3f ? 0.8f : 0.35f : 0f;
-            _friend.Brighter = Mathf.MoveTowards(_friend.Brighter, shine, dt * 1.5f);
+            _friend.Brighter = Mathf.MoveTowards(_friend.Brighter, Mathf.Max(shine, _flare), dt * (_flare > shine ? 5f : 1.5f));
         }
+
+        /// <summary>Light runs from his lamp into everybody near who is hurt, and heals them.</summary>
+        void Heal()
+        {
+            const int Drops = 14;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player == null || player.IsDead || !IsNear(player.transform.position))
+                {
+                    continue;
+                }
+
+                float given = _gift.Take(player.PlayerIndex, player.Life.Health.Max - player.Life.Health.Current);
+                if (given <= 0f)
+                {
+                    continue;
+                }
+
+                if (_motes == null)
+                {
+                    _motes = new GameObject("Lamp Motes").AddComponent<EchoMotes>();
+                    _motes.transform.SetParent(transform, false);
+                }
+
+                _flare = 1f;
+                SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.7f, pitchJitter: 0f, cooldown: 0.08f, worldPos: _friend.Lamp);
+                Vector3 last = player.transform.position + Vector3.up * 1.15f;
+                Vector3 Chest() => player != null ? last = player.transform.position + Vector3.up * 1.15f : last;
+                for (int i = 0; i < Drops; i++)
+                {
+                    Action arrives = i == Drops / 2 ? () => Reach(player, given) : (Action)null;
+                    _motes.Send(_friend.Lamp, Chest, 0.05f * i, 0.8f, 0.7f + 0.3f * (i % 3), 0.5f * Mathf.Sin(i * 2.4f), 0.17f, LampGold, PlayerController.HealColor, arrives: arrives);
+                }
+            }
+        }
+
+        void Reach(PlayerController player, float given)
+        {
+            if (player == null)
+            {
+                return;
+            }
+
+            float healed = player.ReceiveHeal(given);
+            if (healed < given)
+            {
+                _gift.Return(player.PlayerIndex, given - healed);
+            }
+        }
+
+        bool IsNear(Vector3 at) => Within(at, _middle, _near) || Within(at, _friend.transform.position, _config.GiftReach);
+
+        static bool Within(Vector3 at, Vector3 of, float reach) =>
+            new Vector2(at.x - of.x, at.z - of.z).sqrMagnitude <= reach * reach && Mathf.Abs(at.y - of.y) < 6f;
 
         void Begin()
         {

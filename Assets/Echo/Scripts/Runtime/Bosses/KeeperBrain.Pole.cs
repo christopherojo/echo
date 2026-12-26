@@ -51,7 +51,7 @@ namespace Echo.Bosses
             if (_pause <= 0f && Vector2.Angle(Forward, off) < 40f)
             {
                 KeeperAct? next = Pick((KeeperAct.Swing, far < 4.2f ? far > _config.Inside ? 3f : 2f : 0f), (KeeperAct.Drop, far > 1f && far < 3.8f ? 2f : 0f),
-                    (KeeperAct.Prod, far < _config.Prod.Reach ? far < 1.4f ? 4f : 1f : 0f));
+                    (KeeperAct.Prod, far < _config.Prod.Reach ? far < 1.4f ? 4f : 1f : 0f), (KeeperAct.Spin, SpinOften(far)));
                 if (next != null)
                 {
                     _leftArc = false;
@@ -122,6 +122,9 @@ namespace Echo.Bosses
                     }
 
                     EndsAfter(KeeperMoves.ProdTo, _config.Prod.After);
+                    break;
+                case KeeperAct.Spin:
+                    TickSpin(target, found, dt);
                     break;
                 case KeeperAct.Shut:
                     TickShut();

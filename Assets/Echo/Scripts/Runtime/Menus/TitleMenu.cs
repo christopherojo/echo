@@ -4,7 +4,6 @@ using Echo.Progression;
 using Echo.Session;
 using Echo.UI;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Echo.Menus
@@ -18,14 +17,15 @@ namespace Echo.Menus
     {
         public const string PlayLabel = "Play";
         public const string ContinueLabel = "Continue";
-        public const string NewJourneyLabel = "New Journey";
         public const string KeepLabel = "Keep my journey";
         public const string BeginLabel = "Begin anew";
-        public const string KeepAllLabel = "Keep everything";
-        public const string ClearAllLabel = "Delete everything";
+        public const string DeleteLabel = "Delete it";
 
         MenuStack _stack;
         MenuPanel _root;
+        MenuPanel _testing;
+        MenuPanel _settings;
+        MenuPanel _controls;
         Canvas _canvas;
         TitlePair _pair;
 
@@ -47,48 +47,60 @@ namespace Echo.Menus
             _canvas = canvas;
 
             _stack = new MenuStack(cancelAtRoot: null, () => _pair != null ? _pair.Seats : null);
-            MenuPanel testing = TestingPanel.Create(canvas.transform, MenuUi.DeepNight, null, _stack.Back);
-            MenuPanel settings = SettingsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
-            MenuPanel controls = ControlsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
-            testing.SetVisible(false);
-            settings.SetVisible(false);
-            controls.SetVisible(false);
+            _testing = TestingPanel.Create(canvas.transform, MenuUi.DeepNight, null,
+                () => BossesPanel.Open(canvas.transform, MenuUi.DeepNight, _stack, PlayBoss), _stack.Back);
+            _settings = SettingsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
+            _controls = ControlsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
+            _testing.SetVisible(false);
+            _settings.SetVisible(false);
+            _controls.SetVisible(false);
+            _root = BuildRoot();
+            _pair = TitlePair.Create(gameObject, _root.Root.transform);
+            _stack.Push(_root);
+        }
 
-            _root = new MenuPanel(canvas.transform, "Title", string.Empty, MenuUi.DeepNight);
-            _root.TitleText.gameObject.SetActive(false);
-            TitleLetters.Create(_root.Column, 300f);
-            var colRect = (RectTransform)_root.Column;
+        /// <summary>The first page, by what there is to go on with. Levels and stars are those of the journey that was played last.</summary>
+        MenuPanel BuildRoot()
+        {
+            var root = new MenuPanel(_canvas.transform, "Title", string.Empty, MenuUi.DeepNight);
+            root.TitleText.gameObject.SetActive(false);
+            TitleLetters.Create(root.Column, 300f);
+            var colRect = (RectTransform)root.Column;
             colRect.sizeDelta = new Vector2(540f, 0f);
 
-            bool showContinue = JourneySave.CanUseDisk && JourneySave.HasActiveRun;
-            if (showContinue)
+            JourneySave.LeaveEmpty();
+            bool any = JourneySave.CanUseDisk && JourneySave.AnyUsed;
+            if (JourneySave.CanUseDisk && JourneySave.HasActiveRun)
             {
-                ShowWhere(_root.AddButton(ContinueLabel, ContinueJourney).transform, JourneySave.Current.CurrentStageScene);
-                _root.AddButton(NewJourneyLabel, AskForANewJourney);
+                ShowWhere(root.AddButton(ContinueLabel, ContinueJourney).transform, JourneySave.Current.CurrentStageScene);
             }
-            else
+            else if (!JourneySave.Current.Finished)
             {
-                _root.AddButton(PlayLabel, StartNewJourney);
+                // Nothing would be lost by it. After an ending the journeys come first.
+                root.AddButton(PlayLabel, () => BeginJourney(JourneySave.Slot));
             }
 
-            _root.AddButton(LevelsPanel.Name, () => LevelsPanel.Open(canvas.transform, MenuUi.DeepNight, _stack, PlayStage,
-                HasAnythingToClear ? AskToClearAll : (System.Action)null));
-            _root.AddButton(SettingsPanel.Name, () => _stack.Push(settings));
-            _root.AddButton(ControlsPanel.Name, () => _stack.Push(controls));
-            _root.AddButton("Quit", Quit);
+            if (any)
+            {
+                root.AddButton(JourneysPanel.Name, OpenJourneys);
+            }
+
+            root.AddButton(LevelsPanel.Name, () => LevelsPanel.Open(_canvas.transform, MenuUi.DeepNight, _stack, PlayStage));
+            root.AddButton(SettingsPanel.Name, () => _stack.Push(_settings));
+            root.AddButton(ControlsPanel.Name, () => _stack.Push(_controls));
+            root.AddButton("Quit", Quit);
 
             // Tuck Testing cleanly into the bottom-right corner.
-            Button testingButton = _root.AddButton(TestingPanel.Name, () => _stack.Push(testing));
-            MenuUi.TuckToBottomRight(testingButton, _root.Root.transform, 170f);
+            Button testingButton = root.AddButton(TestingPanel.Name, () => _stack.Push(_testing));
+            MenuUi.TuckToBottomRight(testingButton, root.Root.transform, 170f);
 
             int stars = JourneySave.CanUseDisk ? Echo.World.StageStars.Count() : 0;
             if (stars > 0)
             {
-                CreateStarBadge(_root.Root.transform, stars);
+                CreateStarBadge(root.Root.transform, stars);
             }
 
-            _pair = TitlePair.Create(gameObject, _root.Root.transform);
-            _stack.Push(_root);
+            return root;
         }
 
         /// <summary>Beside Continue: the name of the stage it leads to.</summary>
@@ -107,27 +119,53 @@ namespace Echo.Menus
             SetOut(JourneySave.Current.CurrentStageScene);
         }
 
-        void AskForANewJourney()
+        void OpenJourneys() => JourneysPanel.Open(_canvas.transform, MenuUi.DeepNight, _stack, GoWith, AskToDelete);
+
+        /// <summary>Goes on with this journey, or begins it. One that has ended is only begun anew after asking.</summary>
+        void GoWith(int slot)
         {
-            QuestionPanel.Open(_canvas.transform, MenuUi.DeepNight, _stack, NewJourneyLabel, "Title", "Begin anew?",
-                LostWords.NewJourney(JourneySave.Current), KeepLabel, BeginLabel, StartNewJourney);
+            JourneySaveData save = JourneySave.Peek(slot);
+            if (save.HasActiveRun)
+            {
+                JourneySave.Choose(slot);
+                ContinueJourney();
+            }
+            else if (save.Finished)
+            {
+                QuestionPanel.Open(_canvas.transform, MenuUi.DeepNight, _stack, JourneysPanel.RowOf(slot), "Title", "Begin anew?",
+                    LostWords.NewJourney(save), KeepLabel, BeginLabel, () => BeginJourney(slot));
+            }
+            else
+            {
+                BeginJourney(slot);
+            }
         }
 
-        static bool HasAnythingToClear => JourneySave.CanUseDisk && (!JourneySave.Current.IsBlank || JourneySave.Current.FurthestStageIndex > 0 || Echo.World.StageStars.Count() > 0);
-
-        /// <summary>For somebody new at this computer: as if nobody had ever played.</summary>
-        void AskToClearAll()
+        void AskToDelete(int slot)
         {
-            QuestionPanel.Open(_canvas.transform, MenuUi.DeepNight, _stack, LevelsPanel.ClearLabel, "Title", "Delete everything?",
-                LostWords.Everything, KeepAllLabel, ClearAllLabel, () =>
+            QuestionPanel.Open(_canvas.transform, MenuUi.DeepNight, _stack, JourneysPanel.DeleteOf(slot), "Title", "Delete this journey?",
+                LostWords.Journey(JourneySave.Peek(slot)), KeepLabel, DeleteLabel, () =>
                 {
-                    JourneySave.ClearAll();
-                    SceneManager.LoadScene(SceneNames.MainMenu);
+                    JourneySave.Delete(slot);
+                    ShowAgain();
                 });
         }
 
-        void StartNewJourney()
+        /// <summary>Another journey may be the last one now: the title is put together anew, and leads back to the page with the journeys. Whoever stands there stays.</summary>
+        void ShowAgain()
         {
+            _stack.Clear();
+            MenuPanel before = _root;
+            _root = BuildRoot();
+            _pair.MoveTo(_root.Root.transform);
+            Destroy(before.Root);
+            _stack.Push(_root);
+            OpenJourneys();
+        }
+
+        void BeginJourney(int slot)
+        {
+            JourneySave.Choose(slot);
             JourneySave.StartNewJourney();
             JourneyProgression.Clear();
             JourneyFlasks.Clear();
@@ -138,6 +176,12 @@ namespace Echo.Menus
         {
             JourneySave.PlayStage(JourneyProgression.Current);
             SetOut(level.Scene);
+        }
+
+        void PlayBoss(BossStart boss)
+        {
+            JourneySave.PlayBoss(boss, JourneyProgression.Current);
+            SetOut(boss.Scene);
         }
 
         /// <summary>Everybody who stands on the title comes along.</summary>

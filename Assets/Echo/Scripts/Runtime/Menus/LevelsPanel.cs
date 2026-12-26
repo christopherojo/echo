@@ -32,7 +32,6 @@ namespace Echo.Menus
     public static class LevelsPanel
     {
         public const string Name = "Levels";
-        public const string ClearLabel = "Clear stars and progress";
         const float Width = 960f;
         const float Dark = 0.34f;
 
@@ -75,22 +74,9 @@ namespace Echo.Menus
 
         /// <summary>Built anew each time, for what is open and which stars there are changes.</summary>
         /// <param name="go">Starts the chosen one.</param>
-        /// <param name="clear">Asked to delete everything, stars and all, for somebody new; null while there is nothing to delete.</param>
-        public static MenuPanel Open(Transform canvas, Color background, MenuStack stack, Action<LevelEntry> go, Action clear = null)
+        public static MenuPanel Open(Transform canvas, Color background, MenuStack stack, Action<LevelEntry> go)
         {
-            var panel = new MenuPanel(canvas, Name, Name, background, itemHeight: 52f, spacing: 4f, titleHeight: 86f, titleFontSize: 54);
-            ((RectTransform)panel.Column).sizeDelta = new Vector2(Width, 0f);
-
-            // The paintings are bright in the middle: a dark band behind the words, soft at its sides.
-            Color night = InkUi.Night;
-            for (int i = 0; i < 3; i++)
-            {
-                night.a = 0.34f;
-                Image band = InkUi.Picture("Band", panel.Root.transform, null, night, 0f, 0f, Width + 90f + i * 90f, 1400f);
-                band.enabled = true;
-                band.transform.SetSiblingIndex(panel.Column.GetSiblingIndex());
-            }
-
+            MenuPanel panel = List(canvas, Name, background);
             foreach (LevelEntry stage in Stages)
             {
                 Add(panel, stage, go);
@@ -104,20 +90,52 @@ namespace Echo.Menus
 
             panel.AddText("", 1, TextAnchor.MiddleCenter, 12f);
             panel.AddButton("Back", stack.Back);
-            if (clear != null)
-            {
-                MenuUi.TuckToBottomRight(panel.AddButton(ClearLabel, () => clear()), panel.Root.transform, 330f);
-            }
-
             panel.Root.AddComponent<GoneWhenClosed>();
             stack.Push(panel);
             return panel;
         }
 
+        /// <summary>An empty page for a list of places, wide enough for a name and a few words about it.</summary>
+        internal static MenuPanel List(Transform canvas, string name, Color background)
+        {
+            var panel = new MenuPanel(canvas, name, name, background, itemHeight: 52f, spacing: 4f, titleHeight: 86f, titleFontSize: 54);
+            ((RectTransform)panel.Column).sizeDelta = new Vector2(Width, 0f);
+            Darken(panel, Width);
+            return panel;
+        }
+
+        /// <summary>The paintings are bright in the middle: a dark band behind the words, soft at its sides.</summary>
+        internal static void Darken(MenuPanel panel, float width)
+        {
+            Color night = InkUi.Night;
+            night.a = 0.78f;
+            SoftBand band = SoftBand.Create(panel.Root.transform, night, width, 1400f, 260f);
+            band.transform.SetSiblingIndex(panel.Column.GetSiblingIndex());
+        }
+
+        /// <summary>A line of the list, its name at the left.</summary>
+        /// <param name="left">Where the name begins, from the line's edge.</param>
+        internal static Button Row(MenuPanel panel, string name, float left, UnityEngine.Events.UnityAction go)
+        {
+            Button button = panel.AddButton(name, go);
+            Text title = button.GetComponentInChildren<Text>();
+            title.alignment = TextAnchor.MiddleLeft;
+            MenuUi.Stretch(title.rectTransform, 24f);
+            title.rectTransform.offsetMin = new Vector2(left, title.rectTransform.offsetMin.y);
+            return button;
+        }
+
+        /// <summary>The few words at the right.</summary>
+        internal static void Tell(Button row, string words)
+        {
+            PenText about = PenText.Create("About", row.transform, words, 23, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.7f));
+            MenuUi.Stretch(about.rectTransform, 24f);
+        }
+
         static void Add(MenuPanel panel, LevelEntry level, Action<LevelEntry> go)
         {
             bool open = IsOpen(level);
-            Button button = panel.AddButton(level.Title, () =>
+            Button button = Row(panel, level.Title, 66f, () =>
             {
                 if (open)
                 {
@@ -125,10 +143,6 @@ namespace Echo.Menus
                 }
             });
             button.interactable = open;
-            Text title = button.GetComponentInChildren<Text>();
-            title.alignment = TextAnchor.MiddleLeft;
-            MenuUi.Stretch(title.rectTransform, 24f);
-            title.rectTransform.offsetMin = new Vector2(66f, title.rectTransform.offsetMin.y);
             if (!open)
             {
                 // Its name to look forward to, and nothing of what waits there.
@@ -137,8 +151,7 @@ namespace Echo.Menus
             }
 
             Echo.World.StageStars.Show(button.transform, level.Scene, 34f, 40f);
-            PenText about = PenText.Create("About", button.transform, level.About, 23, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.7f));
-            MenuUi.Stretch(about.rectTransform, 24f);
+            Tell(button, level.About);
         }
     }
 }

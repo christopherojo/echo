@@ -55,9 +55,13 @@ namespace Echo.Tutorial
             public float IdleTime;
             public float QueuedTime;
             public bool Replay;
+
+            /// <summary>The replay is for somebody who failed several times running: it doesn't wait for their drill, and is slower.</summary>
+            public bool Urgent;
             public readonly HashSet<int> Watched = new HashSet<int>();
             public readonly HashSet<int> Passed = new HashSet<int>();
             public readonly Dictionary<int, int> Misses = new Dictionary<int, int>();
+            public readonly Dictionary<int, int> Running = new Dictionary<int, int>();
         }
 
         readonly TutorialConfig _config;
@@ -90,7 +94,7 @@ namespace Echo.Tutorial
 
         public float DemoFrame => _demoTime * _config.Fps;
 
-        /// <summary>Speed of the playing memory (slower for a replay after missed parries).</summary>
+        /// <summary>Speed of the playing memory (slower for a replay after several misses running).</summary>
         public float DemoSpeed { get; private set; } = 1f;
 
         /// <summary>The playing memory just ended (this tick).</summary>
@@ -297,6 +301,7 @@ namespace Echo.Tutorial
                 foreach (State state in _states)
                 {
                     state.Misses.Remove(id);
+                    state.Running.Remove(id);
                     state.Passed.Remove(id);
                 }
             }
@@ -352,7 +357,7 @@ namespace Echo.Tutorial
                 State state = _states[(int)lesson];
                 bool wantsFirst = state.Phase == LessonPhase.Queued;
                 bool wantsReplay = state.Replay && state.Phase != LessonPhase.Queued;
-                if (!wantsFirst && !wantsReplay || !wantsFirst && HoldReplays)
+                if (!wantsFirst && !wantsReplay || !wantsFirst && HoldReplays && !state.Urgent)
                 {
                     continue;
                 }
@@ -371,14 +376,15 @@ namespace Echo.Tutorial
                     return;
                 }
 
-                state.Replay = false;
+                float speed = state.Urgent && !wantsFirst ? 1f / _config.ReplaySlowFactor : 1f;
+                state.Replay = state.Urgent = false;
                 state.QueuedTime = 0f;
                 if (wantsFirst)
                 {
                     state.Phase = LessonPhase.Demonstrating;
                 }
 
-                Begin(lesson, players, 1f);
+                Begin(lesson, players, speed);
                 return;
             }
         }
@@ -480,6 +486,13 @@ namespace Echo.Tutorial
             state.Hint = false;
         }
 
+        /// <summary>This player did it right: what they missed before no longer counts as in a row.</summary>
+        public void ReportActivity(Lesson lesson, int id)
+        {
+            ReportActivity(lesson);
+            _states[(int)lesson].Running.Remove(id);
+        }
+
         /// <summary>Marks every currently active player as having passed (convenience overload for solo / tests).</summary>
         public void ReportSuccess(Lesson lesson)
         {
@@ -541,8 +554,8 @@ namespace Echo.Tutorial
         }
 
         /// <summary>
-        /// A player missed. After enough misses they get a helpful binding-aware hint; a missed parry also replays the
-        /// memory once, slower. The seam stays closed until every active player actually passes the lesson (PT-15).
+        /// A player missed. After enough misses they get a helpful binding-aware hint. Whoever fails a dodge or a parry
+        /// <see cref="TutorialConfig.MissesForReplay"/> times in a row is shown its memory again, slower, every time (N274). The seam stays closed until every active player actually passes the lesson (PT-15).
         /// Returns true when this miss showed the hint.
         /// </summary>
         public bool ReportMiss(Lesson lesson, int id)
@@ -550,17 +563,23 @@ namespace Echo.Tutorial
             State state = _states[(int)lesson];
             int misses = MissesOf(lesson, id) + 1;
             state.Misses[id] = misses;
+            if (lesson == Lesson.Dodge || lesson == Lesson.Parry)
+            {
+                state.Running.TryGetValue(id, out int running);
+                state.Running[id] = ++running;
+                if (running >= _config.MissesForReplay && Demo == null)
+                {
+                    state.Running.Clear();
+                    state.Replay = state.Urgent = true;
+                }
+            }
+
             if (misses != (lesson == Lesson.Combo ? _config.ComboMissesForHint : _config.MissesForHint))
             {
                 return false;
             }
 
             state.Hint = true;
-            if (lesson == Lesson.Parry && Demo == null)
-            {
-                Begin(lesson, System.Array.Empty<TutorialPlayer>(), 1f / _config.ParrySlowFactor);
-            }
-
             return true;
         }
 
@@ -587,7 +606,7 @@ namespace Echo.Tutorial
             state.Hint = false;
             if (IsOver(lesson))
             {
-                state.Replay = false;
+                state.Replay = state.Urgent = false;
             }
         }
     }

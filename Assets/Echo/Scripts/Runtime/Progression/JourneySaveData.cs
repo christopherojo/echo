@@ -20,7 +20,7 @@ namespace Echo.Progression
     [Serializable]
     public sealed class JourneySaveData
     {
-        public const int CurrentVersion = 3;
+        public const int CurrentVersion = 4;
 
         /// <summary>Campaign stages in journey order, matching <see cref="LevelsPanel.Stages"/>.</summary>
         public static readonly string[] CampaignStages =
@@ -59,11 +59,32 @@ namespace Echo.Progression
         /// <summary>The last checkpoint lit in <see cref="CurrentStageScene"/>. Saves from before version 3 have none: they go on from the stage's beginning.</summary>
         public SavedCheckpoint Checkpoint = new SavedCheckpoint();
 
+        /// <summary>The stages this journey has come to, by scene: what was told before them can be looked at again. Older saves have every stage up to where they stand.</summary>
+        public List<string> StagesMet = new List<string>();
+
+        /// <summary>The page that told the end of this journey; empty while it goes on, and in saves from before version 4.</summary>
+        public string Ending = string.Empty;
+
+        /// <summary>Who was left at that end: 0 everybody, 1 or 2 only that player (<see cref="Echo.Capital.WhoIsLeft"/>).</summary>
+        public int EndingAlone;
+
         /// <summary>True only when the saved run has got to a checkpoint or to a campaign stage beyond Awakening, and hasn't ended.</summary>
         public bool HasActiveRun => !Finished && (StageIndexFor(CurrentStageScene) > 0 || Checkpoint.Lit);
 
         /// <summary>No journey that has got anywhere: whatever is played now is one.</summary>
         public bool IsBlank => !Finished && !HasActiveRun;
+
+        /// <summary>Whether there is anything in it that somebody would miss: a journey, a stage reached, or something found.</summary>
+        public bool IsUsed => !IsBlank || FurthestStageIndex > 0 || CaughtHareIds.Count > 0;
+
+        /// <summary>The journey has come to this stage.</summary>
+        public void Meet(string sceneName)
+        {
+            if (StageIndexFor(sceneName) >= 0 && !StagesMet.Contains(sceneName))
+            {
+                StagesMet.Add(sceneName);
+            }
+        }
 
         /// <summary>Whether somebody has been to this stage before. The first is always open; what is no stage has nothing to reach.</summary>
         public bool HasReached(string sceneName) => StageIndexFor(sceneName) <= FurthestStageIndex;
@@ -116,6 +137,19 @@ namespace Echo.Progression
             Run ??= new JourneyTally();
             Checkpoint ??= new SavedCheckpoint();
             Checkpoint.Sanitize();
+            Ending ??= string.Empty;
+            EndingAlone = Math.Max(0, Math.Min(PlayerDeviceRoster.MaxPlayers, EndingAlone));
+            StagesMet ??= new List<string>();
+            StagesMet.RemoveAll(scene => StageIndexFor(scene) < 0);
+            if (StagesMet.Count == 0 && !IsBlank)
+            {
+                // From before version 4: the journey goes from stage to stage, so it has been to all of them.
+                for (int i = 0; i <= currentIndex; i++)
+                {
+                    StagesMet.Add(CampaignStages[i]);
+                }
+            }
+
             if (Picks == null)
             {
                 Picks = new List<SavedPicks>();
@@ -171,6 +205,7 @@ namespace Echo.Progression
 
             CurrentStageScene = CampaignStages[index];
             Reach(sceneName);
+            Meet(sceneName);
             SharedLevel = Math.Max(1, sharedLevel);
             SharedMemory = Math.Max(0, sharedMemory);
             if (picks != null)
@@ -278,6 +313,9 @@ namespace Echo.Progression
             Picks.Clear();
             Run = new JourneyTally();
             Checkpoint = new SavedCheckpoint();
+            StagesMet.Clear();
+            Ending = string.Empty;
+            EndingAlone = 0;
         }
 
         public JourneySaveData Clone()
@@ -294,6 +332,9 @@ namespace Echo.Progression
                 GoldenHaresCaughtTotal = GoldenHaresCaughtTotal,
                 Run = Run != null ? Run.Copy() : new JourneyTally(),
                 Checkpoint = Checkpoint != null ? Checkpoint.Copy() : new SavedCheckpoint(),
+                StagesMet = StagesMet != null ? new List<string>(StagesMet) : new List<string>(),
+                Ending = Ending,
+                EndingAlone = EndingAlone,
                 CaughtHareIds = CaughtHareIds != null ? new List<string>(CaughtHareIds) : new List<string>(),
             };
             copy.Sanitize();

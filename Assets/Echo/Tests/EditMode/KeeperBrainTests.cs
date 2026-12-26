@@ -821,7 +821,7 @@ namespace Echo.Tests.EditMode
                     Assert.That(_brain.TargetId, Is.EqualTo(1 - falls), Now());
                     Assert.That(_hits.All(hit => hit.Id != falls), Now());
                     Assert.That(_brain.Lamps.All(lamp => lamp.Owner != falls), Now());
-                    Assert.That(_brain.Pasts.All(past => past.TargetId != falls || past.Broken || past.Strikes), Now());
+                    Assert.That(_brain.Pasts.All(past => past.TargetId != falls || past.Broken || past.Strikes || past.IsSpent), Now());
                     Assert.That(_brain.Mirrors.All(mirror => mirror.Player != falls || mirror.Struck), Now());
                 }
             }
@@ -854,7 +854,7 @@ namespace Echo.Tests.EditMode
                         told++;
                     }
 
-                    came[who] |= _hits.Any(hit => hit.Id == who && IsParried(hit.Blow));
+                    came[who] |= _hits.Any(hit => hit.Id == who && (IsParried(hit.Blow) || IsPastParried(hit)));
 
                     if (due[who] >= 0f && now > due[who] + 0.07f)
                     {
@@ -875,6 +875,8 @@ namespace Echo.Tests.EditMode
                 Assert.That(kept / (float)told, Is.GreaterThan(0.94f), $"{told} times: " + string.Join(", ", broken));
             }
 
+            // The sign also goes with the echo of a beaten boss, where that one can be parried.
+            bool IsPastParried(KeeperHit hit) => hit.Blow == KeeperBlow.Past && _brain.Pasts.Any(past => past.Number == hit.Past && past.CanBeParried);
             bool IsParried(KeeperBlow blow) => blow == KeeperBlow.Lantern || blow == KeeperBlow.Prod || blow == KeeperBlow.Hook || blow == KeeperBlow.Cut || blow == KeeperBlow.LastCut || blow == KeeperBlow.Flail || blow == KeeperBlow.Pounce || blow == KeeperBlow.Reap || blow == KeeperBlow.Mirror;
         }
 
@@ -950,6 +952,119 @@ namespace Echo.Tests.EditMode
             Only(KeeperAct.Flail, KeeperPart.Crown, new Vector2(0f, -5f), new Vector2(3f, 17f));
             Until(() => _brain.Act != KeeperAct.Flail, 4f, "over", () => _at[0] = Off(_config.Flail.Reach * 1.4f));
             Assert.That(Count(KeeperBlow.Flail, 0) > 0, Is.EqualTo(size > 1.5f));
+        }
+
+        // ---- Quicker, and all the way round -----------------------------------------------------------------------------------
+
+        [Test]
+        public void HisSweeps_GrowQuickerWithTheFight_ButNeverTooShortToBeSeen()
+        {
+            Assert.That(_config.Tempo(0f, 1f, 1f), Is.EqualTo(1f));
+            Assert.That(_config.Tempo(1f, 2f, 1f), Is.EqualTo(_config.TempoMost));
+            Assert.That(_config.Tempo(0.5f, 2f, 1f), Is.InRange(1.01f, _config.TempoMost - 0.01f));
+            foreach (float faster in new[] { 1f, 1.15f, 1.3f })
+            {
+                for (float winds = 0.3f; winds < 1.6f; winds += 0.1f)
+                {
+                    float tempo = _config.Tempo(1f, winds, faster);
+                    Assert.That(tempo, Is.InRange(1f, _config.TempoMost));
+                    Assert.That(tempo == 1f || winds / (tempo * faster) >= _config.ShortestWindUp - 0.001f, $"{winds:F1} s, {faster} times as fast");
+                }
+            }
+        }
+
+        [TestCase(KeeperAct.Swing, KeeperPart.Pole, KeeperBlow.Lantern, 2.6f)]
+        [TestCase(KeeperAct.Flail, KeeperPart.Crown, KeeperBlow.Flail, 2f)]
+        [TestCase(KeeperAct.Reap, KeeperPart.Echo, KeeperBlow.Reap, 6f)]
+        public void Quicker_TheSignStillSaysWhenTheBlowComes(KeeperAct act, KeeperPart part, KeeperBlow blow, float far)
+        {
+            var lasted = new float[2];
+            for (int fewer = 0; fewer < 2; fewer++)
+            {
+                Begin(part, new Vector2(0f, -4f), new Vector2(0f, -15f));
+                _brain.SkipTo(part, fewer);
+                _brain.Wanted = act;
+                Until(() => _brain.Act == act, 25f, act.ToString());
+                _hits.Clear();
+                Assert.That(_brain.Pace, fewer == 0 ? Is.EqualTo(1f) : Is.GreaterThan(1.05f));
+                float time = 0f, due = -1f;
+                Until(() => Count(blow, 0) > 0, 4f, "it lands", () =>
+                {
+                    _at[0] = Off(far);
+                    float next = _brain.TimeToBlow(0, _at[0]);
+                    due = next > 0f ? time + next : due;
+                    time += Step;
+                });
+                Assert.That(due, Is.EqualTo(time).Within(act == KeeperAct.Reap ? 0.05f : 0.13f));
+                lasted[fewer] = time;
+            }
+
+            Assert.That(lasted[1], Is.LessThan(lasted[0] - 0.05f));
+        }
+
+        [Test]
+        public void Spin_GoesAllTheWayRound_BehindHimToo_AndWhoeverIsFarOrInTheAirIsSafe([Values(KeeperPart.Pole, KeeperPart.Hooks, KeeperPart.Crown)] KeeperPart part)
+        {
+            Only(KeeperAct.Spin, part, new Vector2(0f, 2.4f), new Vector2(1f, 2.4f));
+            float round = 0f, before = _brain.SpinHeading;
+            Until(() => _brain.Time >= _brain.SpinEnds, 5f, "round", () =>
+            {
+                // While he winds up they stand before him: then one is behind his back, and the other one a little too far away.
+                bool goes = _brain.Time >= KeeperMoves.SpinFrom - 0.2f;
+                _at[0] = Off(goes ? -1.8f : 2.4f);
+                _at[1] = Off(goes ? -_config.Spin.Reach - 1f : 2.4f);
+                Assert.That(_hits.Count == 0 || _brain.Time >= KeeperMoves.SpinFrom, "He winds up first");
+                Assert.That(_brain.TimeToBlow(0, _at[0]), Is.LessThan(0f), "No parry against that");
+                round += !goes ? 0f : Mathf.Abs(Mathf.DeltaAngle(before, _brain.SpinHeading));
+                before = _brain.SpinHeading;
+            });
+            Assert.That(round, Is.InRange(1.4f * 360f, 2.05f * 360f));
+            Assert.That(Count(KeeperBlow.Spin, 0), Is.InRange(1, 2), "Once for each time round");
+            Assert.That(Count(KeeperBlow.Spin, 1), Is.Zero);
+            Only(KeeperAct.Spin, part, new Vector2(0f, 2.4f), new Vector2(1f, 2.4f));
+            for (float t = 0f; _brain.Act == KeeperAct.Spin && t < 6f; t += Step)
+            {
+                _hits.AddRange(_brain.Tick(Step, _at.Select((at, i) => new BossTarget(i, new Vector3(at.x, 1f, at.y), true)).ToList()));
+            }
+
+            Assert.That(Count(KeeperBlow.Spin), Is.Zero, "Over it");
+        }
+
+        [Test]
+        public void Spin_NotAtTheBeginningOfAPart_ThenNowAndThen_NeverTwiceInARow([Values(KeeperPart.Pole, KeeperPart.Hooks, KeeperPart.Crown)] KeeperPart part)
+        {
+            Assert.That(_config.SpinWeight(1f), Is.GreaterThan(2f * _config.SpinWeight(0.2f)), "More and more often");
+            for (int fewer = 0; fewer < 2; fewer++)
+            {
+                Begin(part, new Vector2(0f, -4f), new Vector2(1f, -4f));
+                _brain.SkipTo(part, fewer);
+                var acts = new List<KeeperAct>();
+                KeeperAct was = KeeperAct.Idle;
+                For(200f, () =>
+                {
+                    // They keep near him, but on their own feet: whoever turned with him would never be before him.
+                    for (int i = 0; i < 2; i++)
+                    {
+                        Vector2 off = _at[i] - _brain.Position;
+                        Run(i, _brain.Position + (off.sqrMagnitude > 0.01f ? off.normalized : Vector2.down) * 2f);
+                    }
+
+                    if (_brain.Act != was)
+                    {
+                        was = _brain.Act;
+                        if (was != KeeperAct.Stalk)
+                        {
+                            acts.Add(was);
+                        }
+                    }
+                });
+                int spins = acts.Count(act => act == KeeperAct.Spin);
+                Assert.That(spins, fewer == 0 ? Is.Zero : Is.InRange(2, acts.Count / 2));
+                for (int i = 1; i < acts.Count; i++)
+                {
+                    Assert.That(acts[i] != KeeperAct.Spin || acts[i - 1] != KeeperAct.Spin);
+                }
+            }
         }
 
         // ---- The great echo -------------------------------------------------------------------------------------------------

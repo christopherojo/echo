@@ -27,7 +27,7 @@ namespace Echo.Player
         const float FallsAgainWithin = 3f;
 
         static readonly Color ParryColor = new Color(0.35f, 0.95f, 1f);
-        static readonly Color HealColor = new Color(0.42f, 0.98f, 0.66f);
+        public static readonly Color HealColor = new Color(0.42f, 0.98f, 0.66f);
         static readonly Color DrinkGlowColor = new Color(1f, 0.86f, 0.42f);
         const float ProtectionFlickerPeriod = 0.12f;
 

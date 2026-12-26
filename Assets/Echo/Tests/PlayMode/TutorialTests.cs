@@ -196,7 +196,7 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => _player.transform.position.z > 32.5f, 8f, "Jumped cleanly over the rubble hurdle.");
             Release(_keyboard.wKey);
             Assert.That(_director.Progress.IsDone(Lesson.Pursuit), Is.True);
-            Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max), "The pursuit memory never hurts.");
+            Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max * 0.5f).Within(0.01f), "The pursuit memory never hurts.");
         }
 
         [UnityTest]
@@ -282,13 +282,28 @@ namespace Echo.Tests.PlayMode
             yield return WalkInto(50f);
             yield return WaitForPractice(Lesson.Dodge);
             Teleport(_player, new Vector3(9f, 0f, 61f));
+            float before = _player.Life.Health.Current;
             yield return WaitUntil(() => _director.Progress.MissesOf(Lesson.Dodge, _player.GetInstanceID()) >= 1, 10f, "Dodge drill reaches the barrier.");
-            Assert.That(_player.Life.Health.Current, Is.LessThan(_player.Life.Health.Max), "Lunge hurts at the barrier.");
+            Assert.That(_player.Life.Health.Current, Is.LessThan(before), "Lunge hurts at the barrier.");
 
             yield return WalkInto(68f);
             yield return WaitForPractice(Lesson.Parry);
             Teleport(_player, new Vector3(-9f, 0f, 79f));
             yield return WaitUntil(() => _director.Progress.MissesOf(Lesson.Parry, _player.GetInstanceID()) >= 1, 14f, "Parry drill reaches the barrier.");
+        }
+
+        [UnityTest]
+        public IEnumerator Dodge_ThreeMissesInARow_ShowIt_Again()
+        {
+            yield return Load();
+            yield return WalkInto(50f);
+            yield return WaitForPractice(Lesson.Dodge);
+            Teleport(_player, new Vector3(0f, 0f, 56f));
+            int shown = _director.Progress.DemoCount(Lesson.Dodge);
+            yield return WaitUntil(() => _director.Progress.MissesOf(Lesson.Dodge, _player.GetInstanceID()) >= 3, 30f, "Standing there, they are hit three times.");
+            yield return WaitUntil(() => _director.Progress.Demo == Lesson.Dodge, 1f, "The memory shows it once more (N274).");
+            Assert.That(_director.Progress.DemoCount(Lesson.Dodge), Is.EqualTo(shown + 1));
+            yield return WaitUntil(() => _director.DodgeOf(_player) != null, 15f, "And then it is their turn again.");
         }
 
         [UnityTest]
@@ -397,8 +412,8 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => _director.DodgeOf(_player) != null, 2f, "The whole garden counts.");
             int shown = _director.Progress.DemoCount(Lesson.Dodge);
             yield return WaitUntil(() => _director.IsCalled(_player), _director.Config.CallAfter + 4f, "The lesson waits for them: they stand in their own light.");
-            Assert.That(_director.Progress.DemoCount(Lesson.Dodge), Is.EqualTo(shown), "No memory took the attacker away.");
-            Assert.That(_director.DodgeOf(_player), Is.Not.Null);
+            Assert.That(_director.Progress.DemoCount(Lesson.Dodge), Is.LessThanOrEqualTo(shown + 1), "The memory only shows it again after three misses in a row (N274).");
+            yield return WaitUntil(() => _director.DodgeOf(_player) != null, 15f, "It didn't take the attacker away for good.");
             Teleport(_player, new Vector3(0f, 0f, 41f));
             yield return WaitUntil(() => _director.DodgeOf(_player) == null, 2f, "Away.");
             Teleport(_player, new Vector3(6f, 0f, 58f));

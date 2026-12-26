@@ -4,6 +4,7 @@ using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Level;
 using Echo.Player;
+using Echo.Progression;
 using Echo.Session;
 using Echo.Tutorial;
 using UnityEngine;
@@ -31,7 +32,8 @@ namespace Echo.Awakening
         readonly List<PlayerSample> _samples = new List<PlayerSample>(PlayerDeviceRoster.MaxPlayers);
         readonly Dictionary<int, int> _teleports = new Dictionary<int, int>();
         AwakeningProgress _progress;
-        PlaceSign _moveSign;
+        readonly PlaceSign[] _moveSigns = new PlaceSign[PlayerDeviceRoster.MaxPlayers];
+        readonly bool[] _woke = new bool[PlayerDeviceRoster.MaxPlayers];
         float _strikeTime;
         float _moteTimer;
         bool _openingBiasReady;
@@ -52,8 +54,8 @@ namespace Echo.Awakening
         /// <summary>The fog they wake in, at the start of a journey.</summary>
         public Waking Waking => _waking;
 
-        /// <summary>The keys or the stick, over somebody who hasn't moved for a while.</summary>
-        public PlaceSign MoveSign => _moveSign;
+        /// <summary>The keys or the stick, over a player who hasn't moved for a while.</summary>
+        public PlaceSign MoveSign(int player = 0) => _moveSigns[player];
 
         /// <summary>Developer flag: the party went through the arch.</summary>
         public bool IsComplete => _progress != null && _progress.IsComplete;
@@ -67,7 +69,11 @@ namespace Echo.Awakening
                 _cameraRig.transform.rotation = Quaternion.Euler(_config.CameraPitch, 0f, 0f);
             }
 
-            _moveSign = PlaceSign.Create(transform, "Move Sign");
+            for (int i = 0; i < _moveSigns.Length; i++)
+            {
+                _moveSigns[i] = PlaceSign.Create(transform, $"Move Sign {i + 1}");
+                _moveSigns[i].PadOf = i;
+            }
         }
 
         public int Done => IsComplete ? 1 : 0;
@@ -87,8 +93,37 @@ namespace Echo.Awakening
             UpdateCamera(snap: true);
         }
 
+        /// <summary>
+        /// Whoever wakes here is hurt and has nothing to drink: what heals means something from the start (N282). Not for a party
+        /// that goes on from a checkpoint.
+        /// </summary>
+        void WakeHurt()
+        {
+            if (IsComplete || _joinManager.CameBackTo != null)
+            {
+                return;
+            }
+
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player == null || player.IsDead || player.PlayerIndex >= _woke.Length || _woke[player.PlayerIndex])
+                {
+                    continue;
+                }
+
+                _woke[player.PlayerIndex] = true;
+                player.Life.Health.Set(player.Life.Health.Max * _config.WakingHealth);
+                if (player.Flask != null)
+                {
+                    player.Flask.SetCharges(_config.WakingFlasks);
+                    JourneyFlasks.Set(player.PlayerIndex, _config.WakingFlasks);
+                }
+            }
+        }
+
         void Update()
         {
+            WakeHurt();
             if (_waking != null && _waking.Holding)
             {
                 // Nobody has woken yet: the past guard waits, and appears once there is somebody to see him.
@@ -210,14 +245,36 @@ namespace Echo.Awakening
         void UpdateHint()
         {
             PlayerController trailing = _progress.HintVisible ? TrailingPlayer() : null;
-            if (trailing == null)
+            for (int i = 0; i < _moveSigns.Length; i++)
             {
-                _moveSign.Hide();
-                return;
+                PlayerController player = i < _joinManager.Players.Count ? _joinManager.Players[i] : null;
+                if (player == null || player != trailing && !_progress.NeedsKeys(player.GetInstanceID()))
+                {
+                    _moveSigns[i].Hide();
+                    continue;
+                }
+
+                bool pad = UsesGamepad(player);
+                _moveSigns[i].Show(SignAct.Move, player.transform.position + Vector3.up * 2.2f + Beside(player), !pad, pad);
+                _moveSigns[i].Call(_joinManager.Players.Count > 1 ? player.Color : (Color?)null);
+            }
+        }
+
+        /// <summary>Two who stand close together have their signs further apart, or keys and stick would read as one.</summary>
+        Vector3 Beside(PlayerController player)
+        {
+            const float Apart = 3.4f;
+            foreach (PlayerController other in _joinManager.Players)
+            {
+                float away = other != null ? player.transform.position.x - other.transform.position.x : 0f;
+                if (other != null && other != player && Mathf.Abs(away) < Apart)
+                {
+                    float side = away != 0f ? Mathf.Sign(away) : player.PlayerIndex == 0 ? -1f : 1f;
+                    return Vector3.right * (side * (Apart - Mathf.Abs(away)) * 0.5f);
+                }
             }
 
-            bool pad = UsesGamepad(trailing);
-            _moveSign.Show(SignAct.Move, trailing.transform.position + Vector3.up * 2.2f, !pad, pad);
+            return Vector3.zero;
         }
 
         PlayerController TrailingPlayer()

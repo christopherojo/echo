@@ -6,7 +6,7 @@ namespace Echo.Menus
 {
     /// <summary>
     /// The blossoms beside a line of a menu. One in gold before it while there is one mark for everybody; with two players the
-    /// first has theirs before the line and the second behind it, each in the colour of their cloak.
+    /// first has theirs before the line and the second behind it, each in the colour of their cloak, and so is the light behind it.
     /// </summary>
     public sealed class MenuFlowers
     {
@@ -40,7 +40,14 @@ namespace Echo.Menus
                 _flowers[i].Open(_open[i]);
                 if (_open[i] > 0f)
                 {
-                    _flowers[i].Paint(who == MenuPair.Everybody ? InkUi.Gold : ColourOf(i));
+                    if (who == MenuPair.Everybody)
+                    {
+                        _flowers[i].PaintGold();
+                    }
+                    else
+                    {
+                        _flowers[i].Paint(ColourOf(i), CloakColours.For(i));
+                    }
                 }
 
                 Lit = Mathf.Max(Lit, _open[i]);

@@ -364,8 +364,8 @@ namespace Echo.Tests.PlayMode
             yield return null;
             var page = Object.FindAnyObjectByType<ButtonsPage>();
             var save = (Button)pause.Stack.Current.Find(ControlsPanel.SaveLabel);
-            page.GoTo(ButtonPlan.Keys);
-            Assert.That(page.CanSave, Is.False, "Nothing is new.");
+            page.GoTo(ButtonSides.Left);
+            Assert.That(page.CanSave(0), Is.False, "Nothing is new.");
 
             // K means only what it is chosen for, and Esc only ends the choosing.
             ButtonRow jump = page.Row(GameButton.Jump);
@@ -393,9 +393,9 @@ namespace Echo.Tests.PlayMode
             yield return null;
             Assert.That(page.Draft.SameAs(new ButtonPlan()), Is.True);
 
-            page.GoTo(ButtonPlan.Keys);
+            page.GoTo(ButtonSides.Left);
             yield return Choose(jump, _keyboard.fKey);
-            page.GoTo(ButtonPlan.Pad);
+            page.GoTo(ButtonSides.Right);
             yield return Choose(page.Row(GameButton.Echo), _gamepad.rightTrigger);
             Click(pause.Stack, ControlsPanel.SaveLabel);
             Assert.That(SettingsService.Load().Buttons.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/f"), "Saved.");

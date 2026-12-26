@@ -59,6 +59,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(he.Friend.GetComponentsInChildren<Collider>(true), Is.Empty, "Nobody can bump into him.");
             Assert.That(he.Phase, Is.EqualTo(VisitPhase.Waits));
 
+            One.Life.Health.Set(One.Life.Health.Max * 0.4f);
+            float hurt = One.Life.Health.Current;
             Put(One, Ground(place.From));
             Assert.That(Sees(One.transform.position + Vector3.up * 1.6f, he.Friend.Head), Is.True, "Seen from the way.");
             yield return Until(() => he.Phase != VisitPhase.Waits, 3f, "He notices them");
@@ -74,6 +76,8 @@ namespace Echo.Tests.PlayMode
                 yield return Frame();
             }
 
+            // What he throws or lights for them may heal as well.
+            Assert.That(One.Life.Health.Current, Is.GreaterThanOrEqualTo(hurt + he.Config.Gift - 0.1f), "His lamp healed them (N281).");
             Assert.That(he.HasHelped && he.Aid.IsGiven, Is.True, () => $"He has helped ({he.Phase}, {he.Friend.Now}).");
             Assert.That(he.Friend.Greeting.IsDone, Is.True, "And greeted.");
             Vector3 stays = he.Friend.transform.position;
@@ -81,7 +85,9 @@ namespace Echo.Tests.PlayMode
 
             // Away and back again: he is there, and that is all.
             Put(One, Ground(place.From));
+            One.Life.Health.Set(hurt);
             yield return For(2.5f);
+            Assert.That(One.Life.Health.Current, Is.LessThan(hurt + he.Config.Gift), "His lamp heals once.");
             Assert.That(he.Phase, Is.EqualTo(VisitPhase.Stays));
             Assert.That(he.Friend.Now, Is.EqualTo(he.Aid.Rest));
         }

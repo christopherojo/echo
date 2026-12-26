@@ -217,7 +217,7 @@ namespace Echo.World
             List<Color> walking = colors.Where((_, seat) => Capital.WhoIsLeft.Has(seat)).ToList();
             _road = TravelRoad.Create(transform, _config, walking, _joinManager.gameObject.scene.name);
             _party = new ReadyParty(players.Count, _config.ReadyBeat, DevicesOf);
-            StageTally stage = Remember(out StageStatsSnapshot summary, out int[] finders);
+            StageTally stage = Remember(ending, out StageStatsSnapshot summary, out int[] finders);
             // The end of the journey: the title is only asked for once the credits have all their pictures.
             bool over = _scene == Menus.SceneNames.MainMenu && StageCollectiblesCatalog.IsCampaignStage(stage.Scene);
             ResourceRequest figures = GuardFigures.LoadAsync();
@@ -285,7 +285,8 @@ namespace Echo.World
         }
 
         /// <summary>What they did in the stage they leave, kept for the end of the journey too.</summary>
-        StageTally Remember(out StageStatsSnapshot summary, out int[] finders)
+        /// <param name="ending">The page that has told the end, if this is one.</param>
+        StageTally Remember(string ending, out StageStatsSnapshot summary, out int[] finders)
         {
             string scene = _joinManager.gameObject.scene.name;
             // Settles whose numbers these are: the journey's, or those of a stage played again, which nobody keeps.
@@ -302,7 +303,7 @@ namespace Echo.World
             JourneyTally.Current.Keep(scene, summary, finds != null ? finds.Found : 0, finders.Length, grown.Level);
             if (onJourney && _scene == Menus.SceneNames.MainMenu && StageCollectiblesCatalog.IsCampaignStage(scene))
             {
-                Progression.JourneySave.OnEnding();
+                Progression.JourneySave.OnEnding(ending);
             }
 
             return JourneyTally.Current.Of(scene);

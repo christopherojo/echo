@@ -111,6 +111,9 @@ namespace Echo.Bosses
 
         /// <summary>It staggers and bursts.</summary>
         Fall,
+
+        /// <summary>He winds up far the other way and goes round with all he holds, once and a half or twice: it reaches everybody about him.</summary>
+        Spin,
     }
 
     /// <summary>What has opened him.</summary>
@@ -183,6 +186,9 @@ namespace Echo.Bosses
 
         /// <summary>An echo of a boss they have beaten.</summary>
         Past,
+
+        /// <summary>He goes round with his weapon.</summary>
+        Spin,
     }
 
     /// <summary>What became of a blow on him.</summary>
@@ -319,6 +325,12 @@ namespace Echo.Bosses
         /// <summary>The great echo staggers, and bursts. The crown is free.</summary>
         Falls,
         Shattered,
+
+        /// <summary>It has chosen where it comes down, and falls: from now on its shadow is there.</summary>
+        Dives,
+
+        /// <summary>The echo of a beaten boss has been parried: its light goes home into the great one, and hurts it. The index: its number.</summary>
+        PastBreaks,
     }
 
     public readonly struct KeeperEvent

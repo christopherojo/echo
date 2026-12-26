@@ -188,6 +188,19 @@ namespace Echo.Tests.PlayMode
         bool Leaves()
         {
             Vector2 off = Me - He.ShadowAt;
+            if (He.Act == KeeperAct.Leap)
+            {
+                // There is only time for a roll, as soon as they have seen it.
+                if (_answers && He.ShadowDark > 0f && off.magnitude < _fight.Config.Leap.Reach + 0.6f)
+                {
+                    _hands.Stick = off.sqrMagnitude > 0.01f ? off.normalized : Turned(_side * 90f);
+                    Press(He.Time - He.LeapDives(He.LeapNow) > _late * 0.8f + Mathf.Abs(_error) ? Act.Roll : Act.None);
+                    return true;
+                }
+
+                return false;
+            }
+
             if (!_answers || He.ShadowDark < 0.6f || off.magnitude > He.ShadowWide + 0.8f)
             {
                 return false;
@@ -265,14 +278,11 @@ namespace Echo.Tests.PlayMode
             return true;
         }
 
-        /// <summary>The nearest spot of him that a blade can reach: lying on its hands the great echo is long.</summary>
-        Vector2 Nearest => He.Position + He.Forward * Mathf.Clamp(Vector2.Dot(Me - He.Position, He.Forward), 0f, _fight.Keeper.LiesAhead);
-
         void Strike(bool heavy = false)
         {
-            if ((Me - Nearest).magnitude < 1.7f + 0.42f * He.Size)
+            if (Far < 1.7f + 0.42f * He.Size)
             {
-                Lean(Nearest);
+                Lean(He.Position);
                 Press(heavy ? Act.Heavy : Act.Light);
             }
         }
@@ -317,9 +327,11 @@ namespace Echo.Tests.PlayMode
             switch (He.Act)
             {
                 case KeeperAct.Open:
-                    float lies = _fight.Keeper.LiesAhead;
-                    Go(lies > 0f ? Off(lies, _id == 0 ? 2.4f : -2.4f) : Off(0.75f + 0.42f * He.Size, _id == 0 ? 0.6f : -0.6f), 0.35f);
+                    Go(Off(0.75f + 0.42f * He.Size, _id == 0 ? 0.6f : -0.6f), 0.35f);
                     Strike();
+                    return;
+                case KeeperAct.Spin:
+                    Spin();
                     return;
                 case KeeperAct.Swing:
                 case KeeperAct.SwingBack:
@@ -532,6 +544,29 @@ namespace Echo.Tests.PlayMode
             }
 
             Strike();
+        }
+
+        /// <summary>Out of its reach if there is time for it, or over it each time it comes past.</summary>
+        void Spin()
+        {
+            Vector2 off = Me - He.Position;
+            float reach = _fight.Config.Spin.Reach * He.Size + 0.6f;
+            if (!_answers || off.magnitude > reach)
+            {
+                return;
+            }
+
+            if (off.magnitude > reach - 6f * Mathf.Max(0f, KeeperMoves.SpinFrom - He.Time))
+            {
+                _hands.Stick = off.sqrMagnitude > 0.01f ? off.normalized : Turned(_side * 90f);
+            }
+
+            // It goes round to his left.
+            float comes = Mathf.Max(0f, KeeperMoves.SpinFrom - He.Time) + Mathf.Repeat(He.SpinHeading - Mathf.Atan2(off.x, off.y) * Mathf.Rad2Deg, 360f) / 360f * KeeperMoves.SpinRound;
+            if (He.Time + comes < He.SpinEnds && comes / He.Pace + _error < 0.22f && _me.IsGrounded)
+            {
+                Leap();
+            }
         }
 
         // ---- The arcs -------------------------------------------------------------------------------------------------------

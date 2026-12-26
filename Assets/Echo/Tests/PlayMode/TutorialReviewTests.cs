@@ -186,7 +186,7 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(0.25f);
             Assert.That(attacker.Frame, Is.GreaterThan(9f), "Thrusting after the tell.");
             yield return new WaitForSeconds(0.3f);
-            Assert.That(_player.Life.Health.Current, Is.LessThan(_player.Life.Health.Max), "PT-15: Fast lunge deals real non-lethal damage when caught.");
+            Assert.That(_player.Life.Health.Current, Is.LessThan(_player.Life.Health.Max * 0.5f), "PT-15: Fast lunge deals real non-lethal damage when caught.");
             Assert.That(_player.Life.Health.Current, Is.GreaterThanOrEqualTo(1f), "Never lethal.");
         }
 

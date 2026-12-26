@@ -6,8 +6,8 @@ using UnityEditor;
 
 namespace Echo.Tests.EditMode
 {
-    /// <summary>The pages before Awakening tell one thing after the other: the king, the murder, everybody points at them,
-    /// the masks, the flight, their death, the crown broken, years of echo, the world remembers, they wake.</summary>
+    /// <summary>The pages before Awakening tell one thing after the other: the king and what his crown holds back, the murder, everybody points at them,
+    /// the masks, the flight, their death, the crown that held the echoes back broken on his head, years of echo, the world remembers, they wake.</summary>
     public class OpeningStoryTests
     {
         [Test]
@@ -18,12 +18,21 @@ namespace Echo.Tests.EditMode
             string[] panels = story.Pages.SelectMany(page => page.Panels).Select(panel => panel.Name).ToArray();
             string[] order = 
             {
-                "king", "given", "blow", "stolen", "accused", "look", "masked", "flee", "follows", "stand", "battle", "felled", "dead", "graves",
-                "tries", "bursts", "loose", "reaches", "age1", "age4", "kept", "remembers", "eyes1", "eyes2", "wakes",
+                "king", "holds", "spreads", "cross", "given", "blow", "stolen", "accused", "look", "masked", "flee", "follows", "stand", "battle", "felled", "dead", "graves",
+                "tries", "worn", "cracks", "bursts", "scatter", "loose", "reaches", "age1", "age4", "kept", "remembers", "eyes1", "eyes2", "wakes",
             };
             Assert.That(panels.Where(order.Contains), Is.EqualTo(order), "Built from page.json by StoryPageBuilder.");
             Assert.That(panels.Last(), Is.EqualTo("wakes"));
             EveryPictureIsThere(story);
+        }
+
+        [Test]
+        public void TheCrown_BreaksOnOnePage_AndWhatItHeldBackComesOnTheNext()
+        {
+            string[][] pages = Story("Awakening").Pages.Select(page => page.Panels.Select(panel => panel.Name).ToArray()).ToArray();
+            int breaks = System.Array.FindIndex(pages, page => page.Contains("bursts"));
+            Assert.That(pages[breaks], Is.EqualTo(new[] { "tries", "worn", "cracks", "bursts" }));
+            Assert.That(pages[breaks + 1], Is.EqualTo(new[] { "scatter", "loose", "reaches" }));
         }
 
         [TestCase("WarFront", "memory")]

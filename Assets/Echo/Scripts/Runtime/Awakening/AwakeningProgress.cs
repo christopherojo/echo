@@ -52,7 +52,13 @@ namespace Echo.Awakening
             public float FurthestZ;
             public bool Crossed;
             public bool Seen;
+            public Vector3 Began;
+            public bool HasWalked;
+            public float Waited;
         }
+
+        /// <summary>From here on somebody has left the spot they began on (m).</summary>
+        const float Walked = 0.6f;
 
         readonly AwakeningConfig _config;
         readonly Vector3[] _path;
@@ -115,6 +121,9 @@ namespace Echo.Awakening
         /// <summary>The players being tracked (those in the last tick's samples).</summary>
         public int PlayerCount => _tracks.Count;
 
+        /// <summary>This player has stood on the spot they began on for so long that they may not know how to walk.</summary>
+        public bool NeedsKeys(int id) => !IsComplete && _tracks.TryGetValue(id, out Track track) && !track.HasWalked && track.Waited >= _config.KeysAfter;
+
         public bool HasCrossed(int id) => _tracks.TryGetValue(id, out Track track) && track.Crossed;
 
         /// <summary>Northmost point reached by the player furthest behind (m); the repeat and hint follow them.</summary>
@@ -152,6 +161,11 @@ namespace Echo.Awakening
                 return;
             }
 
+            foreach (Track track in _tracks.Values)
+            {
+                track.Waited += deltaTime;
+            }
+
             _elapsed += deltaTime;
             if (!CueStarted && (anyMoving || _elapsed >= _config.IdleStartDelay))
             {
@@ -182,7 +196,7 @@ namespace Echo.Awakening
                 if (!_tracks.TryGetValue(sample.Id, out Track track))
                 {
                     // A join already beyond the line counts as through.
-                    track = new Track { LastZ = z, FurthestZ = z, Crossed = z >= crossing };
+                    track = new Track { LastZ = z, FurthestZ = z, Crossed = z >= crossing, Began = sample.Position };
                     _tracks.Add(sample.Id, track);
                 }
                 else if (sample.Teleported)
@@ -190,6 +204,7 @@ namespace Echo.Awakening
                     // Respawned after a fall: their crossing and progress start again from where they are.
                     track.Crossed = !IsComplete && z >= crossing;
                     track.FurthestZ = z;
+                    track.Began = sample.Position;
                 }
                 else if (track.LastZ < crossing && z >= crossing)
                 {
@@ -201,6 +216,9 @@ namespace Echo.Awakening
                     track.Crossed = false;
                 }
 
+                Vector3 way = sample.Position - track.Began;
+                way.y = 0f;
+                track.HasWalked |= way.sqrMagnitude > Walked * Walked;
                 track.FurthestZ = Mathf.Max(track.FurthestZ, z);
                 track.LastZ = z;
                 track.Seen = true;

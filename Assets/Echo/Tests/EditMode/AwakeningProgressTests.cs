@@ -187,6 +187,21 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void WhoeverStaysWhereTheyWoke_SeesTheKeys_UntilTheyWalk()
+        {
+            const int Two = 2;
+            Run(_config.KeysAfter - 0.2f, At(One, -2f), At(Two, -2f, x: 2f));
+            Assert.That(_progress.NeedsKeys(One), Is.False, "Not at once.");
+            Run(0.4f, At(One, 0f, moving: true), At(Two, -2f, x: 2f));
+            Assert.That(_progress.NeedsKeys(One), Is.False, "They know.");
+            Assert.That(_progress.NeedsKeys(Two), Is.True, "Their partner doesn't.");
+            Run(0.2f, At(One, 0f), At(Two, -2f, moving: true, x: 3f));
+            Assert.That(_progress.NeedsKeys(Two), Is.False);
+            Run(20f, At(One, 0f), At(Two, -2f, x: 3f));
+            Assert.That(_progress.NeedsKeys(Two), Is.False, "Never again.");
+        }
+
+        [Test]
         public void Repeat_StartsAheadOfTheTrailingPlayer_AndProgressHidesTheHint()
         {
             Tick(At(One, 5f, moving: true));

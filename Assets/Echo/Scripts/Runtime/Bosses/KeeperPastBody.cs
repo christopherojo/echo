@@ -152,7 +152,7 @@ namespace Echo.Bosses
 
         void Move(KeeperPast past, Vector3 middle, float pace, float dt)
         {
-            float t = past.Time, left = past.BlowAt - t, winds = KeeperPast.Winds(_kind), share = Mathf.Clamp01(1f - left / winds), gone = -left, lasts = KeeperPast.Lasts(_kind);
+            float t = past.Time, left = past.BlowAt - t, winds = KeeperPast.Winds(_kind), share = Mathf.Clamp01(1f - left / winds), gone = -left, lasts = past.Takes;
             bool ends = !past.Strikes && gone > 0f;
             switch (_kind)
             {
@@ -251,7 +251,7 @@ namespace Echo.Bosses
         /// <summary>The Ray hangs over them, tips over, goes by low and rises again.</summary>
         void Fly(KeeperPast past, Vector3 middle, float left, float share, float dt)
         {
-            float away = past.Strikes || left > 0f ? 0f : past.Time - past.BlowAt - KeeperPast.Lasts(_kind) + 0.4f, dives = left > 0f ? Mathf.SmoothStep(0f, 1f, (share - 0.55f) / 0.45f) : 1f, beats = Mathf.Sin(_clock * 7f);
+            float away = past.Strikes || left > 0f ? 0f : past.Time - past.BlowAt - past.Takes + 0.4f, dives = left > 0f ? Mathf.SmoothStep(0f, 1f, (share - 0.55f) / 0.45f) : 1f, beats = Mathf.Sin(_clock * 7f);
             var pose = new RayPose
             {
                 Position = Flat(middle) + past.At,

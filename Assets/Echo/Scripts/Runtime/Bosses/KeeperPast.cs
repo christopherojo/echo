@@ -47,17 +47,27 @@ namespace Echo.Bosses
         /// <summary>So much floor (m) it gives up to come from where they see it.</summary>
         const float Unseen = 9f;
 
+        /// <summary>Several of them stand at least so far from each other (m).</summary>
+        const float Apart = 4.5f;
+
         const float LordReach = 3.3f, HoundReach = 2.4f, Crouches = 0.55f, BeamTurn = 78f, BodyReach = 0.25f, LordSpeed = 4.6f, HoundSpeed = 12f;
 
         readonly HashSet<int> _caught = new HashSet<int>();
-        readonly float _radius, _sweep;
+        readonly float _radius, _sweep, _stands;
         Vector2 _from;
         Vector2 _aim;
         float _ends = float.MaxValue;
 
         /// <param name="turn">Which side it comes from (0 to 1): the first one from there with enough floor, and one they can see: the camera looks north, so behind them is the edge of the picture.</param>
-        public KeeperPast(int number, KeeperPastKind kind, int target, Vector2 at, float turn, float radius)
+        /// <param name="waits">It stands there for so much longer before it winds up: others are there that come before it (s).</param>
+        /// <param name="strikes">So much of its damage it does (share).</param>
+        /// <param name="goes">So long is its way, for those that run, roll and fly (share).</param>
+        /// <param name="others">They are there already: it comes from somewhere else.</param>
+        public KeeperPast(int number, KeeperPastKind kind, int target, Vector2 at, float turn, float radius, float waits = 0f, float strikes = 1f, float goes = 1f, IReadOnlyList<KeeperPast> others = null)
         {
+            Damage = strikes;
+            Takes = Lasts(kind) * (Speed(kind) > 0f ? goes : 1f);
+            _stands = Comes + Mathf.Max(0f, waits);
             Number = number;
             Kind = kind;
             TargetId = target;
@@ -69,6 +79,11 @@ namespace Echo.Bosses
                 Vector2 way = Way(turn * 360f + i * 22.5f), place = Vector2.ClampMagnitude(at + way * far, radius - 1.2f);
                 Vector2 off = place - at;
                 float worth = Mathf.Min(off.magnitude, far) - 0.03f * i - Unseen * Mathf.Max(0f, -off.y / Mathf.Max(1f, off.magnitude) - 0.1f);
+                for (int other = 0; others != null && other < others.Count; other++)
+                {
+                    worth -= Mathf.Max(0f, Apart - (place - others[other].At).magnitude) * 1.5f;
+                }
+
                 if (worth > most)
                 {
                     most = worth;
@@ -79,7 +94,7 @@ namespace Echo.Bosses
             _from = At;
             _aim = at;
             Heading = HeadingOf(at - At);
-            BlowAt = kind == KeeperPastKind.Hound ? float.MaxValue : Comes + Winds(kind);
+            BlowAt = kind == KeeperPastKind.Hound ? float.MaxValue : _stands + Winds(kind);
         }
 
         public int Number { get; }
@@ -87,6 +102,10 @@ namespace Echo.Bosses
         public int TargetId { get; private set; }
         public Vector2 At { get; private set; }
         public float Heading { get; private set; }
+
+        /// <summary>How much of its usual damage it does, and how long its way takes at most (s).</summary>
+        public float Damage { get; }
+        public float Takes { get; }
 
         /// <summary>How high it is off the floor (m).</summary>
         public float Height { get; private set; }
@@ -97,6 +116,9 @@ namespace Echo.Bosses
 
         /// <summary>It strikes, or is on its way.</summary>
         public bool Strikes => Time >= StrikesFrom && Time < _ends;
+
+        /// <summary>It has done what it came for, or was broken: it only fades, and harms nobody any more.</summary>
+        public bool IsSpent => Time >= _ends;
         public bool IsOver => Time >= _ends + Goes;
 
         /// <summary>It has been parried, or whoever called it needs it no more.</summary>
@@ -106,8 +128,8 @@ namespace Echo.Bosses
         public float Shown => Mathf.Clamp01(Time / Comes) * Mathf.Clamp01(1f - (Time - _ends) / Goes);
 
         /// <summary>The way its light points (the Heron's), and how bright it is (0 to 1).</summary>
-        public float BeamHeading => Heading + _sweep * BeamTurn * (Mathf.Clamp01((Time - BlowAt) / Lasts(Kind)) - 0.5f);
-        public float BeamLight => Kind != KeeperPastKind.Heron || Time > _ends + 0.25f ? 0f : Time < BlowAt ? 0.3f * Mathf.Clamp01((Time - Comes) / 0.4f) : Mathf.Clamp01(1f - (Time - _ends) / 0.25f);
+        public float BeamHeading => Heading + _sweep * BeamTurn * (Mathf.Clamp01((Time - BlowAt) / Takes) - 0.5f);
+        public float BeamLight => Kind != KeeperPastKind.Heron || Time > _ends + 0.25f ? 0f : Time < BlowAt ? 0.3f * Mathf.Clamp01((Time - _stands) / 0.4f) : Mathf.Clamp01(1f - (Time - _ends) / 0.25f);
 
         public bool CanBeParried => IsParryable(Kind);
         public static bool IsParryable(KeeperPastKind kind) => kind == KeeperPastKind.GuardLord || kind == KeeperPastKind.Hound;
@@ -153,6 +175,9 @@ namespace Echo.Bosses
         /// <summary>The Guard-lord's swing and the bite land at their blow; the others set out then.</summary>
         float StrikesFrom => CanBeParried ? BlowAt - 0.12f : BlowAt;
 
+        /// <summary>Another one strikes just now: it crouches a moment longer.</summary>
+        internal void Holds(float longer) => BlowAt += Time < BlowAt && BlowAt < float.MaxValue ? longer : 0f;
+
         /// <summary>It goes to pieces now.</summary>
         public void Break()
         {
@@ -189,7 +214,7 @@ namespace Echo.Bosses
             if (sets)
             {
                 _from = At;
-                _ends = BlowAt + Lasts(Kind);
+                _ends = BlowAt + Takes;
             }
 
             if (Time >= BlowAt)
@@ -227,18 +252,18 @@ namespace Echo.Bosses
             float far = way.magnitude;
 
             // The last of it stands fast: from there on they can get out of its way.
-            if (Kind == KeeperPastKind.Heron ? Time < Comes : left > (CanBeParried ? 0.12f : 0.2f))
+            if (Kind == KeeperPastKind.Heron ? Time < _stands : left > (CanBeParried ? 0.12f : 0.2f))
             {
                 Heading = far > 0.05f ? Mathf.MoveTowardsAngle(Heading, HeadingOf(way), 420f * dt) : Heading;
                 _aim = there;
             }
 
-            if (Kind == KeeperPastKind.GuardLord && Time > Comes && left > 0.24f && far > 2.2f)
+            if (Kind == KeeperPastKind.GuardLord && Time > _stands && left > 0.24f && far > 2.2f)
             {
                 At += way / far * Mathf.Min(LordSpeed * dt, far - 2.2f);
             }
 
-            if (Kind != KeeperPastKind.Hound || Time < Comes)
+            if (Kind != KeeperPastKind.Hound || Time < _stands)
             {
                 return;
             }
@@ -246,7 +271,7 @@ namespace Echo.Bosses
             if (BlowAt == float.MaxValue)
             {
                 At += far > 0.1f ? way / far * Mathf.Min(HoundSpeed * dt, far) : Vector2.zero;
-                BlowAt = far < 3f || Time > Comes + 1.6f ? Time + Crouches : BlowAt;
+                BlowAt = far < 3f || Time > _stands + 1.6f ? Time + Crouches : BlowAt;
             }
             else if (left < 0.2f && far > 1.3f)
             {
@@ -261,10 +286,10 @@ namespace Echo.Bosses
             switch (Kind)
             {
                 case KeeperPastKind.Hare:
-                    float share = Mathf.Clamp01(gone / Lasts(Kind));
+                    float share = Mathf.Clamp01(gone / Takes);
                     At = Vector2.Lerp(_from, _aim, share);
                     Height = 4f * 2.9f * share * (1f - share);
-                    if (gone + dt >= Lasts(Kind))
+                    if (gone + dt >= Takes)
                     {
                         Height = 0f;
                         At = _aim;

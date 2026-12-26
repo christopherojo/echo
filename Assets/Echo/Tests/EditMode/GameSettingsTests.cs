@@ -99,6 +99,30 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void AFileFromBeforeEachPadHadItsOwnButtons_GivesBothTheSame_AndFromThenOnTheyAreApart()
+        {
+            string[] shared = new ButtonPlan().ToSave(ButtonPlan.Pad);
+            shared[(int)GameButton.Echo] = "<Gamepad>/rightTrigger";
+            string old = $"{{\"MasterVolume\":40,\"PadButtons\":[{string.Join(",", System.Array.ConvertAll(shared, one => $"\"{one}\""))}]}}";
+            GameSettings settings = GameSettings.FromJson(old);
+            Assert.That(settings.Buttons.At(ButtonPlan.Pad, GameButton.Echo), Is.EqualTo("<Gamepad>/rightTrigger"));
+            Assert.That(settings.Buttons.At(ButtonPlan.SecondPad, GameButton.Echo), Is.EqualTo("<Gamepad>/rightTrigger"), "As they had it.");
+
+            ButtonPlan plan = settings.Buttons;
+            plan.Set(ButtonPlan.Pad, GameButton.Echo, "<Gamepad>/rightStickPress");
+            settings.Buttons = plan;
+            GameSettings loaded = GameSettings.FromJson(settings.ToJson());
+            Assert.That(loaded.Buttons.At(ButtonPlan.Pad, GameButton.Echo), Is.EqualTo("<Gamepad>/rightStickPress"));
+            Assert.That(loaded.Buttons.At(ButtonPlan.SecondPad, GameButton.Echo), Is.EqualTo("<Gamepad>/rightTrigger"), "The second player's stays.");
+
+            plan.Set(ButtonPlan.SecondPad, GameButton.Echo, "<Gamepad>/buttonSouth");
+            settings.Buttons = plan;
+            loaded = GameSettings.FromJson(settings.ToJson());
+            Assert.That(loaded.Buttons.At(ButtonPlan.SecondPad, GameButton.Echo), Is.EqualTo("<Gamepad>/rightShoulder"), "Two on one: the usual ones,");
+            Assert.That(loaded.Buttons.At(ButtonPlan.Pad, GameButton.Echo), Is.EqualTo("<Gamepad>/rightStickPress"), "but only on that pad.");
+        }
+
+        [Test]
         public void AnOldFile_WithTheDamageOfThePlayersInIt_StillLoads()
         {
             GameSettings old = GameSettings.FromJson("{\"MasterVolume\":40,\"DamageTakenOne\":25,\"DamageTakenTwo\":300}");
