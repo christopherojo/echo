@@ -71,10 +71,8 @@ namespace Echo.World
 
         [SerializeField] Lamp[] _lamps = new Lamp[0];
 
-        [Header("Words")]
+        [Tooltip("What the dark is drawn on.")]
         [SerializeField] Transform _hud;
-        [SerializeField] Caption _message;
-        [SerializeField] string _name = "";
 
         readonly List<Traveller> _party = new List<Traveller>();
         readonly Vector4[] _places = new Vector4[MostLamps];
@@ -89,7 +87,7 @@ namespace Echo.World
         Color _openMist;
         Quaternion _openSun;
         float _openClosest;
-        float _nameLeft;
+        GlyphSign _sign;
         bool _peeking;
 
         /// <summary>The party is in the cave, and it is the cave's air that is seen.</summary>
@@ -131,7 +129,13 @@ namespace Echo.World
 
         void Update()
         {
-            if (GamePause.IsPaused || IsPassing || StageTravel.IsTravelling)
+            if (StageTravel.IsTravelling)
+            {
+                BeginWhereTheyStand();
+                return;
+            }
+
+            if (GamePause.IsPaused || IsPassing)
             {
                 return;
             }
@@ -144,24 +148,27 @@ namespace Echo.World
 
             Follow();
             StageGate[] gates = InCave ? _out : _in;
-            string words = "";
+            PlayerController missing = null;
+            Vector3 door = Vector3.zero;
             for (int i = 0; i < gates.Length; i++)
             {
                 if (gates[i].Tick(_party, Time.deltaTime))
                 {
                     gates[i].Rearm();
+                    Point(null, door);
                     StartCoroutine(Pass(_doors[i], !InCave));
                     return;
                 }
 
                 if (gates[i].Phase == GatePhase.Waiting)
                 {
-                    words = $"Waiting for Player {gates[i].Missing[0] + 1}";
+                    missing = _joinManager.Players[gates[i].Missing[0]];
+                    Vector2 middle = (InCave ? _doors[i].Inside : _doors[i].Outside).center;
+                    door = new Vector3(middle.x, missing.transform.position.y, middle.y);
                 }
             }
 
-            _nameLeft = Mathf.Max(0f, _nameLeft - Time.deltaTime);
-            Say(words.Length == 0 && _nameLeft > 0f ? _name : words);
+            Point(missing, door);
         }
 
         void LateUpdate()
@@ -200,6 +207,16 @@ namespace Echo.World
             }
         }
 
+        /// <summary>Whoever goes on from a checkpoint in the cave finds it as it is in there before the picture is faded in.</summary>
+        void BeginWhereTheyStand()
+        {
+            if (!InCave && _joinManager.CameBackTo != null && _joinManager.Players.Count > 0 && IsInside(_joinManager.Players[0].transform.position))
+            {
+                Wear(true);
+                _rig.Cut();
+            }
+        }
+
         bool IsInside(Vector3 at)
         {
             foreach (Rect area in _cave)
@@ -216,7 +233,6 @@ namespace Echo.World
         IEnumerator Pass(Door door, bool inward)
         {
             IsPassing = true;
-            Say("");
             Hold(Vector2.zero);
             for (float t = 0f; t < _look.FadeTime; t += Time.deltaTime)
             {
@@ -243,7 +259,6 @@ namespace Echo.World
 
             Hold(null);
             IsPassing = false;
-            _nameLeft = inward ? _look.NameTime : 0f;
             yield return Clear();
         }
 
@@ -375,12 +390,25 @@ namespace Echo.World
             }
         }
 
-        void Say(string words)
+        /// <summary>Shows who the others are waiting for at a doorway, and where they are; the same sign as at a stage's end.</summary>
+        void Point(PlayerController missing, Vector3 door)
         {
-            if (words != _message.Shown)
+            if (missing == null)
             {
-                _message.Show(words);
+                if (_sign != null)
+                {
+                    _sign.Hide();
+                }
+
+                return;
             }
+
+            if (_sign == null)
+            {
+                _sign = GlyphSign.Create(transform, "Cave Sign", GlyphSign.UnderTheLevel);
+            }
+
+            _sign.Show(EchoGlyphs.Load().Guard, missing.Color, GlyphSign.Angle(_camera, door, missing.transform.position));
         }
     }
 }

@@ -5,55 +5,108 @@ using UnityEngine;
 
 namespace Echo.World
 {
-    /// <summary>
-    /// Metadata describing the optional collectibles / Easter eggs present in a single stage so
-    /// <see cref="Echo.UI.StageStatsCard"/> always displays the accurate collectible label and
-    /// <c>found / total</c> ratio (and never falsely implies missing collectibles when a stage has none).
-    /// </summary>
+    /// <summary>A stage's things to find: what they are called and where they lie.</summary>
     public readonly struct StageCollectibleInfo
     {
-        public StageCollectibleInfo(string stageScene, string stageTitle, string collectibleName, int expectedCount)
+        public StageCollectibleInfo(string stageScene, string stageTitle, string collectibleName, params FindSpot[] spots)
         {
             StageScene = stageScene ?? string.Empty;
             StageTitle = stageTitle ?? string.Empty;
-            CollectibleName = string.IsNullOrEmpty(collectibleName) ? "Golden hares" : collectibleName;
-            ExpectedCount = Mathf.Max(0, expectedCount);
+            CollectibleName = string.IsNullOrEmpty(collectibleName) ? StageCollectiblesCatalog.DefaultCollectibleName : collectibleName;
+            Spots = spots ?? Array.Empty<FindSpot>();
         }
 
         public string StageScene { get; }
         public string StageTitle { get; }
         public string CollectibleName { get; }
-        public int ExpectedCount { get; }
+        public IReadOnlyList<FindSpot> Spots { get; }
+        public int ExpectedCount => Spots.Count;
         public bool HasCollectibles => ExpectedCount > 0;
     }
 
     /// <summary>
-    /// Authoritative catalog mapping every campaign stage (01 Awakening through 10 Old Capital) and practice
-    /// scene to its collectible name and expected total count.
+    /// What there is to find in every stage, each in its own theme (docs/design/things-to-find.md). The order counts: the
+    /// number of a spot is what the save remembers. <see cref="LostParcels"/> puts them out when a stage loads.
     /// </summary>
     public static class StageCollectiblesCatalog
     {
-        public const string DefaultCollectibleName = "Golden hares";
+        public const string DefaultCollectibleName = "Things to find";
 
         static readonly StageCollectibleInfo[] CampaignEntries =
         {
-            new StageCollectibleInfo(SceneNames.Awakening, "Awakening", "Golden hares", 3),
-            new StageCollectibleInfo(SceneNames.WarFront, "War Front & Saltcoast", "Harbor hares", 1),
-            new StageCollectibleInfo(SceneNames.SaltPans, "The Salt Pans", "Tide hares", 1),
-            new StageCollectibleInfo(SceneNames.Highmarch, "Highmarch's Road", "Ridge hares", 1),
-            new StageCollectibleInfo(SceneNames.BuriedPass, "The Buried Pass", "Pass hares", 1),
-            new StageCollectibleInfo(SceneNames.Ashforge, "Ashforge", "Kiln relics", 1),
-            new StageCollectibleInfo(SceneNames.Fenlight, "Fenlight", "Marsh hares", 1),
-            new StageCollectibleInfo(SceneNames.Greenwood, "Greenwood", "Grove hares", 1),
-            new StageCollectibleInfo(SceneNames.LostValley, "The Lost Valley", "Valley hares", 1),
-            new StageCollectibleInfo(SceneNames.OldCapital, "The Old Capital", "Crown relics", 1),
+            new StageCollectibleInfo(SceneNames.Awakening, "Awakening", "Whirligigs",
+                new FindSpot(5.2f, 0f, -2.5f),                          // the garden's edge, in sight: this is what they look like
+                new FindSpot(18f, 1.7f, 73f, FindKind.Boxed),            // the belvedere over the valley, a few steps off the road
+                new FindSpot(4.3f, 0f, 141.6f),                         // inside the open cottage
+                new FindSpot(-12.6f, -3.9f, 113.6f),                    // down the stairs, where the path ends beside the brook
+                new FindSpot(19.2f, 0f, 165f)),                         // the orchard's far corner
+            new StageCollectibleInfo(SceneNames.WarFront, "War Front & Saltcoast", "Toy boats",
+                new FindSpot(17.5f, 0f, 232f),
+                new FindSpot(6.5f, 0f, 240f, FindKind.Boxed),
+                new FindSpot(14.2f, 0f, 318.6f, FindKind.Given),        // the porter in the market
+                new FindSpot(4.8f, 0f, 326.6f),                         // behind the salt stall
+                new FindSpot(64.6f, 0.75f, 386f),                       // the islet's far end, out by the sea
+                new FindSpot(18f, 4.4f, 400.5f),                        // the back of the hill, where the road turns away
+                new FindSpot(11f, 2.9f, 191.4f)),                       // the old camp on the walk before the front, beside its rack of spears
+            new StageCollectibleInfo(SceneNames.SaltPans, "The Salt Pans", "Glass floats",
+                new FindSpot(-29.6f, 1.24f, 20.6f),
+                new FindSpot(-37f, 1.39f, 27f),
+                new FindSpot(-40.6f, 1.35f, 56.4f),
+                new FindSpot(29.7f, 5.03f, 51.6f),
+                new FindSpot(21.8f, 5.02f, 75.3f),
+                new FindSpot(-39.6f, 1.24f, 68f),
+                new FindSpot(17.6f, 1.25f, 28f)),
+            new StageCollectibleInfo(SceneNames.Highmarch, "Highmarch's Road", "Lost parcels",
+                new FindSpot(18.8f, -6.59f, -24f),
+                new FindSpot(51.8f, 12.5f, 61.4f),
+                new FindSpot(-5.4f, 14.5f, 61.2f),
+                new FindSpot(-12.4f, 12.4f, 80.4f),
+                new FindSpot(0.9f, 15.06f, 101.4f),
+                new FindSpot(22.8f, 25.5f, 128f)),
+            new StageCollectibleInfo(SceneNames.BuriedPass, "The Buried Pass", "Flock bells",
+                new FindSpot(-5.6f, 0.1f, 6f),                          // behind them as they come in
+                new FindSpot(27.5f, -1.6f, 35.5f),
+                new FindSpot(15.5f, 1.46f, 47f, FindKind.Boxed),
+                new FindSpot(5f, 4f, 57.8f),                            // behind the rock in the bend
+                new FindSpot(31f, 11.4f, 98f)),
+            new StageCollectibleInfo(SceneNames.Ashforge, "Ashforge", "Bronze salamanders",
+                new FindSpot(-16.2f, -3.2f, 13f),
+                new FindSpot(-17.5f, 3f, 47f, FindKind.Boxed),
+                new FindSpot(18f, 7.4f, 87f),
+                new FindSpot(-5f, 7.6f, 103f),
+                new FindSpot(55f, 1.4f, 29.8f, FindKind.Sealed)),       // the bottom main's secret
+            new StageCollectibleInfo(SceneNames.Fenlight, "Fenlight", "Firefly jars",
+                new FindSpot(-9.2f, 1f, 39.5f),                         // the end of the broken jetty
+                new FindSpot(-22.5f, 1f, 13f),
+                new FindSpot(-34f, -2.1f, 85.5f),                       // up the dry river
+                new FindSpot(20.5f, 1.05f, 92f, FindKind.Boxed),
+                new FindSpot(37f, 1f, 96.5f)),
+            new StageCollectibleInfo(SceneNames.Greenwood, "Greenwood", "Wooden owls",
+                new FindSpot(-10.5f, 6.96f, -10.5f),
+                new FindSpot(18f, 2.5f, 32f),
+                new FindSpot(-11.5f, 3.3f, 37f),                        // behind the lodge
+                new FindSpot(-21.5f, 7f, 113f, FindKind.Boxed),
+                new FindSpot(12.4f, 13.5f, 136f),                       // up in the treetops
+                new FindSpot(57f, 15.9f, 196f)),
+            new StageCollectibleInfo(SceneNames.LostValley, "The Lost Valley", "Paper kites",
+                new FindSpot(-5.8f, 16.6f, -7.3f, FindKind.Given),      // the kite maker beside the pear road
+                new FindSpot(8.6f, 12f, 31f),
+                new FindSpot(-55f, 5f, 72.5f, FindKind.Boxed),
+                new FindSpot(58f, 14f, 61.5f),
+                new FindSpot(17f, 0f, 111f)),
+            new StageCollectibleInfo(SceneNames.OldCapital, "The Old Capital", "King's knights",
+                new FindSpot(-26f, 12.96f, 55f),
+                new FindSpot(-59f, 13f, 25f),
+                new FindSpot(-5f, 7f, 90.5f, FindKind.Boxed),
+                new FindSpot(51f, 6.5f, 93.6f),                         // the far side of the ring
+                new FindSpot(-25.5f, 0f, 148f)),
         };
 
         static readonly StageCollectibleInfo[] PracticeEntries =
         {
-            new StageCollectibleInfo(SceneNames.Arena, "Combat Arena", "Stage relics", 0),
-            new StageCollectibleInfo(SceneNames.Training, "Training Ground", "Stage relics", 0),
-            new StageCollectibleInfo(SceneNames.TideLock, "Twin Bells", "Stage relics", 0),
+            new StageCollectibleInfo(SceneNames.Arena, "Combat Arena", null),
+            new StageCollectibleInfo(SceneNames.Training, "Training Ground", null),
+            new StageCollectibleInfo(SceneNames.TideLock, "Twin Bells", null),
         };
 
         /// <summary>All 10 campaign stages in campaign journey order.</summary>
@@ -64,7 +117,7 @@ namespace Echo.World
         {
             if (string.IsNullOrEmpty(sceneName))
             {
-                return new StageCollectibleInfo(string.Empty, string.Empty, DefaultCollectibleName, 0);
+                return new StageCollectibleInfo(string.Empty, string.Empty, DefaultCollectibleName);
             }
 
             for (int i = 0; i < CampaignEntries.Length; i++)
@@ -83,7 +136,7 @@ namespace Echo.World
                 }
             }
 
-            return new StageCollectibleInfo(sceneName, sceneName, DefaultCollectibleName, 0);
+            return new StageCollectibleInfo(sceneName, sceneName, DefaultCollectibleName);
         }
 
         /// <summary>True when <paramref name="sceneName"/> is one of the 10 campaign stages.</summary>

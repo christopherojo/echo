@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Tollbell
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 46
+  Voice: 8
   MoveSpeed: 4
   TurnSpeed: 320
   AggroRange: 14
@@ -35,7 +36,7 @@ MonoBehaviour:
   RespawnDelay: 6
   FlankDashBonus: 1.6
   DashInterruptsTelegraph: 1
-  AttackRange: 13
+  AttackRange: 8.5
   WindupTime: 1.1
   WindupLockTime: 0
   StrikeTime: 0.267
@@ -98,8 +99,13 @@ MonoBehaviour:
   TollRadius: 14
   TollTime: 6
   TollHaste: 1.35
+  RingRadius: 9
+  RingSpeed: 13
+  RingDamage: 6
+  RingDaze: 1
+  RingRest: 5
   RestTime: 6
-  WaitDistance: 8
+  WaitDistance: 7.5
   CircleSpeed: 3.4
   Stride: 2.2
   ShellDamage: 1

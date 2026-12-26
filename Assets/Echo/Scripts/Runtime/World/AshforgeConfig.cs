@@ -10,21 +10,48 @@ namespace Echo.World
         [Tooltip("Standing this near a valve holds it open (m).")]
         [Min(0.1f)] public float ValveReach = 1.7f;
 
-        [Tooltip("Once nobody holds a valve, the channels beside it stay cold this long (s): two have to leapfrog, one has to run.")]
-        [Min(0f)] public float HoldTogether = 2f;
-        [Min(0f)] public float HoldAlone = 4.4f;
+        [Tooltip("With the quay's water on: once nobody holds a valve, the channels beside it stay cold this long (s). Two have to leapfrog, one has to run.")]
+        [Min(0f)] public float HoldTogether = 2.6f;
+        [Min(0f)] public float HoldAlone = 5f;
 
-        [Tooltip("With the quay's water on, they stay cold this many times as long.")]
-        [Min(1f)] public float PressureShare = 1.6f;
+        [Tooltip("Without it a valve only spits: a channel turns hard for so long, too short for anybody to cross, and then not again for so long (s).")]
+        [Min(0f)] public float SpitTime = 0.4f;
+        [Min(0f)] public float SpitRest = 1.3f;
 
         [Tooltip("The last part of that, in which a channel glows and gives (s).")]
         [Min(0f)] public float ThawTime = 0.9f;
 
-        [Tooltip("What falling in costs.")]
-        [Min(0f)] public float SlagDamage = 20f;
-
         [Tooltip("Firm ground reaches at least this far round whoever stands on it (m).")]
         [Min(0f)] public float FirmReach = 0.7f;
+
+        [Header("Columns of metal in the lake")]
+        [Tooltip("How high one climbs over the lake (m).")]
+        [Min(0f)] public float ColumnHeight = 3.5f;
+
+        [Tooltip("It rests this long between two climbs, against two and against one (s).")]
+        [Min(0f)] public float ColumnRest = 3f;
+        [Min(0f)] public float ColumnRestAlone = 5.5f;
+
+        [Tooltip("Somebody has to be this near to where it can come down (m).")]
+        [Min(0f)] public float ColumnReach = 9f;
+
+        [Tooltip("It climbs for so long; its first drops fly for so long (s).")]
+        [Min(0.1f)] public float ColumnSwell = 1.3f;
+        [Min(0.05f)] public float ColumnDropFlight = 0.5f;
+
+        [Tooltip("The first drops lie there this long before the rest comes down on them; the rest is in the air for so long of that (s).")]
+        [Min(0.1f)] public float ColumnWarning = 1.3f;
+        [Min(0.1f)] public float ColumnFlight = 0.6f;
+
+        [Tooltip("What comes down reaches this far (m), and stays hot for so long (s). A channel is 3.5 m wide.")]
+        [Min(0f)] public float SplashRadius = 1.2f;
+        [Min(0f)] public float SplashHot = 2.4f;
+        [Min(0f)] public float SplashDamage = 20f;
+        [Min(0f)] public float SplashKnockback = 5f;
+
+        [Tooltip("Every step into it while it is hot, and what it does to an enemy as it comes down.")]
+        [Min(0f)] public float SplashBurn = 8f;
+        [Min(0f)] public float SplashCrush = 30f;
 
         [Header("Side wheels")]
         [Tooltip("Someone has to stay at one this long (s).")]
@@ -101,9 +128,15 @@ namespace Echo.World
         [Tooltip("What is left of it with the smithy's counterweight.")]
         [Range(0f, 1f)] public float WeightedShare = 0.8f;
 
+        [Tooltip("Never more enemies on it at once than this, alone and with two: the platform is small. The next one waits until there is room.")]
+        [Min(1)] public int HoistMost = 2;
+        [Min(1)] public int HoistMostForTwo = 4;
+
+        [Tooltip("Between one who comes aboard and the next (s).")]
+        [Min(0f)] public float HoistBoardsEvery = 0.9f;
+
         [Tooltip("It goes once everybody has stood on it this long (s).")]
         [Min(0f)] public float HoistHold = 0.8f;
-        [Min(0f)] public float HoistFallDamage = 16f;
 
         [Header("One alone")]
         [Tooltip("Share of all this damage that somebody playing alone takes.")]

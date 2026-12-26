@@ -46,6 +46,14 @@ namespace Echo.World
         /// <summary>Somebody has ridden it up from the bottom: from now on it can be called.</summary>
         public bool Opened { get; private set; }
 
+        /// <summary>It has been ridden before, and rests at this end.</summary>
+        public void Restore(bool atTop)
+        {
+            Opened = true;
+            Phase = atTop ? LiftPhase.AtTop : LiftPhase.AtBottom;
+            Height = atTop ? _height : 0f;
+        }
+
         /// <summary>Advances the lift. Returns how far it went this tick (m, up is positive).</summary>
         /// <param name="aboard">Living players standing on it.</param>
         /// <param name="living">Living players, aboard or not.</param>

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Raker
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 60
+  Voice: 2
   MoveSpeed: 2.6
   TurnSpeed: 240
   AggroRange: 10

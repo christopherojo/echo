@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -9,7 +10,7 @@ namespace Echo.World
     /// An open lift the party rides together; <see cref="LiftRide"/> decides when. It carries whoever stands on it, and each
     /// end has a gate that is open only while the platform rests there.
     /// </summary>
-    public sealed class PartyLift : MonoBehaviour
+    public sealed class PartyLift : MonoBehaviour, IStageWork
     {
         // Within this of the waiting spot is waiting there (m).
         const float WaitReach = 2.6f;
@@ -48,6 +49,15 @@ namespace Echo.World
 
         public LiftRide Ride { get; private set; }
         public Vector3 DeckCenter => _platform != null ? _platform.position : transform.position;
+
+        /// <summary>0: nobody has ridden it yet. 1: it is at the bottom, 2: at the top, or on its way there.</summary>
+        public int Done => !Ride.Opened ? 0 : Ride.Phase == LiftPhase.AtTop || Ride.Phase == LiftPhase.Rising ? 2 : 1;
+
+        public void SetDone(int done)
+        {
+            Ride.Restore(atTop: done == 2);
+            Present();
+        }
 
         void Awake()
         {
@@ -110,7 +120,8 @@ namespace Echo.World
             }
         }
 
-        bool IsAboard(Vector3 at)
+        /// <summary>Whether somebody at this place stands on it, also while it is not running.</summary>
+        public bool IsAboard(Vector3 at)
         {
             float above = at.y - (_bottom + Ride.Height);
             return _area.Contains(new Vector2(at.x, at.z)) && above >= -RideBelow && above <= RideAbove;
@@ -120,6 +131,7 @@ namespace Echo.World
         {
             _settleQueue.Clear();
             Vector3 platformDelta = Vector3.up * height;
+            MovingPlatformPhysics.CarryLying(_joinManager.Players, at => at.y - oldDeckY >= -RideBelow && at.y - oldDeckY <= RideAbove && _area.Contains(new Vector2(at.x, at.z)), platformDelta);
             foreach (PlayerController rider in _riders)
             {
                 Vector3 carry = MovingPlatformPhysics.ComputeCarryForPlayer(

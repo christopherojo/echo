@@ -20,7 +20,6 @@ namespace Echo.Bosses
         [Tooltip("What its horns do to one of them.")]
         [Min(0f)] [SerializeField] float _trample = 60f;
         [SerializeField] Material _shards;
-        [SerializeField] string _slideHint = "It calls the avalanche downhill! Hide on the south side of a fallen boulder.";
 
         BossHerd _herd;
         int _calls;
@@ -42,17 +41,28 @@ namespace Echo.Bosses
 
         protected override bool IsBeaten => _ram.IsFolded;
         protected override bool WaitForCrownPickup => _ram.HasPendingCrownDrop;
-        protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _ram.Court.Middle).magnitude < _ram.Court.Radius - 0.1f;
-        protected override void StartFight() => _ram.Begin();
 
-        /// <summary>The first avalanche is announced; after that the party knows it.</summary>
-        protected override string Hint => _ram.Brain.Avalanches == 0 && (_ram.Brain.Phase == RamPhase.Leave || _ram.Brain.Phase == RamPhase.Above) ? _slideHint : "";
+        /// <summary>Whoever goes over the court's edge still belongs to it: the edge brings them back, not the closed gate.</summary>
+        protected override bool IsInside(Vector3 position)
+        {
+            Vector2 off = new Vector2(position.x, position.z) - _ram.Court.Middle;
+            float radius = _ram.Court.Radius;
+            return off.magnitude < radius - 0.1f || off.magnitude < radius + 10f && off.y > 1.6f - radius;
+        }
+
+        protected override void StartFight()
+        {
+            _ram.Begin();
+            _calls = _ram.Brain.Avalanches;
+        }
 
         protected override void Awake()
         {
             base.Awake();
             _herd = new BossHerd(_calf, _places, _shards);
         }
+
+        protected override void LieBeaten(bool pieceTaken) => _ram.BeGone(pieceTaken);
 
         protected override void ResetFight()
         {

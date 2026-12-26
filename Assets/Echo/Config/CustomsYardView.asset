@@ -16,6 +16,6 @@ MonoBehaviour:
   Distance: 24.5
   Below: 0.08
   ClearAir: 35
-  Inner: 5.5
-  Outer: 9
+  Inner: 8
+  Outer: 12
   Smoothing: 0.55

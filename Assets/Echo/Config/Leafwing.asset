@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Leafwing
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 30
+  Voice: 6
   MoveSpeed: 6
   TurnSpeed: 420
   AggroRange: 13

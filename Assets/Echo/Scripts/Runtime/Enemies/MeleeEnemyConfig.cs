@@ -218,7 +218,7 @@ namespace Echo.Enemies
         [Tooltip("How high above them (m).")]
         [Min(0f)] public float HoverHeight = 3.2f;
 
-        [Tooltip("Its lunge is the stroke of a bell: it hurts nobody, but all other enemies near stop waiting for their turns and hurry. Alone, it comes for you.")]
+        [Tooltip("Its lunge is the stroke of a bell: a ring of air goes out and dazes whoever it meets, and all other enemies near stop waiting for their turns and hurry. Alone, it comes for you.")]
         public bool Tolls;
 
         [Tooltip("How far it carries (m), how long it works (s), and how much faster they walk.")]
@@ -226,19 +226,23 @@ namespace Echo.Enemies
         [Min(0f)] public float TollTime = 6f;
         [Min(1f)] public float TollHaste = 1.35f;
 
-        [Header("Lost Valley")]
-        [Tooltip("Its echo goes first: a pale picture of it makes the whole stroke so long before the real one (s), and hurts nobody. The " +
-            "wind-up times hold both, the echo's lead and its own. 0: none.")]
-        [Min(0f)] public float EchoLead = 0f;
+        [Tooltip("The ring of air: how far it goes (m) and how fast (m/s). A roll as it passes goes through it, a parry toward the bell throws it back.")]
+        [Min(0f)] public float RingRadius = 9f;
+        [Min(1f)] public float RingSpeed = 13f;
 
-        [Tooltip("After a cut that came as its echo showed it, the chance that the next one comes from the other end. Never twice running, " +
-            "so 0.5 makes it one in three.")]
+        [Tooltip("What it does: some damage, and nothing but a parry for so long (s). After that no bell dazes them again for the rest (s).")]
+        [Min(0f)] public float RingDamage = 6f;
+        [Min(0f)] public float RingDaze = 1f;
+        [Min(0f)] public float RingRest = 5f;
+
+        [Header("Lost Valley")]
+        [Tooltip("The chance that a cut is followed at once by one back from the other end. Never twice running, so 0.5 makes it one in three.")]
         [Range(0f, 1f)] public float OtherEndChance = 0f;
 
         [Tooltip("The share of its turning speed that is left while it winds up; no enemy keeps more than MeleeEnemyBrain.WindupTurnMultiplier.")]
         [Range(0f, 1f)] public float WindupTurn = 1f;
 
-        [Tooltip("Whoever its hook has pulled in gets its cut next, after a wind-up this long and without an echo (s). 0: they don't.")]
+        [Tooltip("Whoever its hook has pulled in gets its cut next, after a wind-up this long (s); a second cut from the other end takes as long. 0: they don't.")]
         [Min(0f)] public float FollowUpTime = 0f;
 
         [Tooltip("Blows that come from within this angle of straight behind it (degrees) count so many times.")]

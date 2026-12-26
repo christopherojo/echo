@@ -146,17 +146,21 @@ SWINGS = {
                   foot_r=(0.0, -0.04, 0.0)), "inout"),
     ]),
     # Rolling lunge -- thrusts in Kingdom Come: Deliverance 2: hands chambered at the right hip, then a straight
-    # two-handed thrust with the whole body behind it and the back leg driving. 0.08 s, 0.16 s, 0.5 s.
+    # two-handed thrust with the whole body behind it and both feet off the ground. It carries him too far: he lands on one
+    # foot, tips over it, catches himself with the other and stands up again. 0.08 s, 0.16 s, 0.62 s.
     "Lunge": dict(keys=[
         (0, dict(twist=-35.0, bend=10.0, drop=0.15, two=1.0, r_dir=V(0.45, -0.35, -0.2), r_reach=0.55,
                  r_elbow=V(0.5, -0.6, -0.6), blade=V(0.05, 1.0, 0.05), edge=V(0.0, 0.0, -1.0),
-                 l_elbow=V(-0.4, -0.6, -0.7), foot_r=(0.05, -0.2, 0.0)), "linear"),
-        (3, dict(twist=-10.0, bend=22.0, drop=0.18, shift=(0.0, 0.2, 0.0), r_dir=V(0.15, 0.98, -0.05), r_reach=1.0,
-                 blade=V(0.02, 1.0, -0.02), foot_l=(0.0, 0.35, 0.0), foot_r=(0.03, -0.3, 0.0)), "in"),
-        (7, dict(shift=(0.0, 0.28, 0.0), bend=24.0), "out"),
-        (14, dict(twist=-15.0, bend=12.0, drop=0.12, shift=(0.0, 0.22, 0.0), r_dir=V(0.4, 0.4, -0.6), r_reach=0.85,
-                  two=0.5, blade=V(0.3, 0.85, -0.4), edge=V(0.0, 0.35, -1.0), foot_r=(0.0, -0.15, 0.0)), "inout"),
-        (22, dict(twist=0.0, bend=7.0, drop=0.06, shift=(0.0, 0.14, 0.0), r_dir=V(0.5, 0.25, -0.83), r_reach=0.93,
+                 l_elbow=V(-0.4, -0.6, -0.7), foot_l=(0.0, 0.1, 0.1), foot_r=(0.05, -0.2, 0.06)), "linear"),
+        (3, dict(twist=-10.0, bend=20.0, drop=-0.04, shift=(0.0, 0.2, 0.0), r_dir=V(0.15, 0.98, -0.05), r_reach=1.0,
+                 blade=V(0.02, 1.0, -0.02), foot_l=(0.0, 0.32, 0.24), foot_r=(0.03, -0.34, 0.3)), "in"),
+        (7, dict(shift=(0.0, 0.28, 0.0), bend=26.0, drop=0.16, foot_l=(0.0, 0.38, 0.0), foot_r=(0.03, -0.3, 0.12)), "out"),
+        (12, dict(twist=22.0, bend=46.0, drop=0.2, shift=(0.05, 0.4, 0.0), two=0.0, r_dir=V(0.35, 0.65, -0.65), r_reach=0.95,
+                  blade=V(0.2, 0.75, -0.62), edge=V(0.0, 0.35, -1.0), l_dir=V(-0.9, -0.25, 0.25), l_reach=0.95,
+                  l_elbow=V(-0.3, -0.7, -0.5), foot_r=(0.03, 0.05, 0.16)), "out"),
+        (17, dict(twist=-16.0, bend=34.0, drop=0.17, shift=(-0.05, 0.36, 0.0), r_dir=V(0.7, 0.3, -0.6), blade=V(0.55, 0.55, -0.62),
+                  l_dir=V(-0.8, 0.35, -0.2), foot_l=(0.0, 0.3, 0.0), foot_r=(0.03, 0.48, 0.0)), "inout"),
+        (26, dict(twist=0.0, bend=7.0, drop=0.06, shift=(0.0, 0.14, 0.0), r_dir=V(0.5, 0.25, -0.83), r_reach=0.93,
                   r_elbow=V(0.5, -0.4, -0.75), blade=V(0.45, 0.75, -0.48), two=0.0, l_dir=V(-0.35, 0.12, -0.93),
                   l_reach=0.93, l_elbow=V(-0.5, -0.4, -0.75), foot_l=(0.0, 0.14, 0.0), foot_r=(0.0, 0.0, 0.0)),
          "inout"),
@@ -194,15 +198,21 @@ SWINGS = {
                   blade=V(0.0, 0.25, -0.97), foot_l=(0.0, -0.25, 0.4), foot_r=(0.0, -0.4, 0.35)), "inout"),
         (16, dict(bend=42.0, foot_l=(0.0, -0.28, 0.42), foot_r=(0.0, -0.42, 0.36)), "inout"),
     ]),
-    # ...then the landing drives the sword into the ground in front, held on impact. 0.08 s cut, 0.42 s recovery.
+    # ...then the landing drives the sword into the ground in front, where it sticks: he pulls at it, and it comes out with a
+    # jerk that throws him back a little. 0.08 s cut, 0.7 s recovery.
     "Plunge_Land": dict(keys=[
         (0, dict(bend=40.0, drop=-0.05, shift=(0.0, 0.1, 0.0), two=1.0, r_dir=V(0.05, 0.55, -0.83), r_reach=1.0,
                  r_elbow=V(0.6, -0.3, -0.7), blade=V(0.0, 0.25, -0.97), edge=V(0.0, -0.94, -0.35),
                  l_elbow=V(-0.6, -0.3, -0.7), foot_l=(-0.05, 0.1, 0.0), foot_r=(0.05, -0.15, 0.0)), "linear"),
-        (2, dict(bend=42.0, drop=0.26, shift=(0.0, 0.14, 0.0), r_dir=V(0.05, 0.8, -0.6), blade=V(0.0, 0.55, -0.84),
+        # Arms almost straight down over the grip: any further forward, and the wrists can't point the blade at the ground.
+        (2, dict(bend=42.0, drop=0.27, shift=(0.0, 0.14, 0.0), r_dir=V(0.0, 0.15, -0.99), r_reach=0.98,
+                 r_elbow=V(0.9, -0.2, -0.2), blade=V(0.0, 0.3, -0.95), edge=V(0.0, -0.95, -0.3), l_elbow=V(-0.9, -0.2, -0.2),
                  foot_l=(-0.05, 0.2, 0.0), foot_r=(0.05, -0.2, 0.0)), "in"),
-        (8, dict(bend=38.0, drop=0.24), "out"),
-        (15, dict(bend=12.0, drop=0.08, shift=(0.0, 0.05, 0.0), r_dir=V(0.5, 0.25, -0.83), r_reach=0.93,
+        (7, dict(bend=40.0, drop=0.25), "out"),
+        (11, dict(bend=28.0, drop=0.34, shift=(0.0, 0.03, 0.0), r_dir=V(0.0, 0.33, -0.94), r_reach=1.0, foot_r=(0.05, -0.3, 0.0)), "inout"),
+        (15, dict(bend=-8.0, drop=0.13, shift=(0.0, -0.1, 0.0), r_dir=V(0.2, 0.75, 0.3), r_reach=0.85, blade=V(0.05, 0.75, 0.65),
+                  edge=V(0.0, 0.65, -0.75), foot_l=(-0.05, 0.12, 0.05)), "in"),
+        (23, dict(bend=12.0, drop=0.08, shift=(0.0, 0.05, 0.0), r_dir=V(0.5, 0.25, -0.83), r_reach=0.93,
                   r_elbow=V(0.5, -0.4, -0.75), blade=V(0.45, 0.75, -0.48), edge=V(0.0, 0.35, -1.0), two=0.0,
                   l_dir=V(-0.35, 0.12, -0.93), l_reach=0.93, l_elbow=V(-0.5, -0.4, -0.75), foot_l=(0.0, 0.0, 0.0),
                   foot_r=(0.0, 0.0, 0.0)), "inout"),
@@ -558,14 +568,16 @@ if __name__ == "__main__":
     scene = bpy.context.scene
     arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
     idle = next(a for a in bpy.data.actions if a.name.endswith("Sword_Idle"))
+    if os.environ.get("ECHO_ONLY"):
+        SWINGS = {name: SWINGS[name] for name in os.environ["ECHO_ONLY"].split(",")}
     started = time.time()
     actions = build_swings(arm, idle)
     print(f"[Echo] baked {len(actions)} swings in {time.time() - started:.1f}s")
     cam, target, sun = bpy.data.objects["Camera"], bpy.data.objects["CameraTarget"], bpy.data.objects["Key"]
     STRIPS = {"Slash1": (0, 4, 6, 8, 9, 11, 14, 21), "Slash2": (0, 3, 5, 7, 8, 10, 13, 21),
               "Finisher": (0, 4, 7, 9, 10, 11, 13, 20), "Heavy_Charge": (0, 6, 12), "Heavy": (0, 4, 8, 10, 19, 29),
-              "Dash": (0, 2, 4, 8, 14), "Lunge": (0, 3, 7, 14, 22), "Aerial": (0, 4, 6, 8, 12, 17),
-              "Plunge_Air": (0, 4, 6, 8, 12, 16), "Plunge_Land": (0, 2, 8, 15),
+              "Dash": (0, 2, 4, 8, 14), "Lunge": (0, 3, 7, 12, 17, 26), "Aerial": (0, 4, 6, 8, 12, 17),
+              "Plunge_Air": (0, 4, 6, 8, 12, 16), "Plunge_Land": (0, 2, 7, 11, 15, 23),
               "Parry": (0, 3, 5, 8, 16), "Parry_Deflect": (0, 2, 4, 10)}
     VIEWS = ((30, 8), (200, 50))  # (yaw, elevation): front three-quarter, and the game camera behind the player
     only = os.environ.get("ECHO_ONLY")

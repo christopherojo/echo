@@ -89,7 +89,7 @@ namespace Echo.Editor
                 flame.receiveShadows = false;
             }
 
-            // Its plates: head, chest, back and rump.
+            // Its plates: head, chest, back and rump. As drawn; the whole dog grows by HoundsConfig.Size when it wakes.
             var body = hound.AddComponent<BoxCollider>();
             body.isTrigger = true;
             body.center = new Vector3(0f, 0.95f, 0.15f);
@@ -140,16 +140,15 @@ namespace Echo.Editor
             Set(both, ("_config", ArenaSceneBuilder.LoadOrCreateAsset<HoundsConfig>(ConfigPath)), ("_joinManager", joinManager), ("_hounds", hounds.ToArray()), ("_middle", new Vector2(middle.x, middle.z)),
                 ("_radius", Radius), ("_perches", Perches), ("_home", Home), ("_homeHeading", HomeHeading), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_bar", Bar(hud)));
 
-            Material glow = TideLockSceneBuilder.Glow();
-            GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, new Vector3(2f, middle.y, 186.8f), 7f, 0f, glow);
-            GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, new Vector3(8.4f, middle.y, 221.4f), 9f, 14f, glow);
+            GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, new Vector3(2f, middle.y, 186.8f), 7f, 0f, MistGateBuilder.Valley, low: true);
+            GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, new Vector3(8.4f, middle.y, 221.4f), 9f, 14f, MistGateBuilder.Valley);
 
             bool made = AssetDatabase.LoadAssetAtPath<OverlookConfig>(ViewPath) == null;
             var config = ArenaSceneBuilder.LoadOrCreateAsset<OverlookConfig>(ViewPath);
             if (made)
             {
                 config.Pitch = 34f;
-                config.Distance = 21f;
+                config.Distance = 18f;
                 config.Below = 0f;
                 config.ClearAir = 40f;
                 config.Inner = 40f;
@@ -170,7 +169,7 @@ namespace Echo.Editor
             var arena = court.gameObject.AddComponent<HoundsCourt>();
             Set(arena, ("_joinManager", joinManager), ("_startZ", middle.z - 13.5f), ("_wayBack", back), ("_wayOn", on), ("_view", view), ("_entryView", GameObject.Find("NorthBank Overlook").GetComponent<CameraOverlook>()),
                 ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()), ("_middleWeight", 0.8f), ("_words", silent), ("_hint", ""), ("_hintTime", 0f), ("_endTime", 9.5f),
-                ("_hounds", both), ("_morning", morning), ("_sun", Object.FindAnyObjectByType<Light>()), ("_camera", GameObject.FindWithTag("MainCamera").GetComponent<Camera>()));
+                ("_hounds", both), ("_morning", morning), ("_sun", AtmosphereBuilder.Sun()), ("_camera", GameObject.FindWithTag("MainCamera").GetComponent<Camera>()));
             return arena;
         }
 
@@ -189,6 +188,7 @@ namespace Echo.Editor
             };
 
             AnimationClip run = TutorialStretchBuilder.LoadClips(ClipsPath).First(clip => clip.name.Substring(clip.name.LastIndexOf('|') + 1) == "Run");
+            float size = ArenaSceneBuilder.LoadOrCreateAsset<HoundsConfig>(ConfigPath).Size;
             Transform all = new GameObject("Hounds Running Ahead").transform;
             foreach ((string name, Vector2 near, float reach, Vector2[] corners) in runs)
             {
@@ -198,6 +198,7 @@ namespace Echo.Editor
                 foreach (string dog in new[] { "HoundDawn", "HoundDusk" })
                 {
                     GameObject holder = Child(dog, root.transform, places[0]);
+                    holder.transform.localScale = Vector3.one * size;
                     var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/{dog}.fbx"), holder.transform);
                     PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
                     FaceForward(model.transform, holder.transform);

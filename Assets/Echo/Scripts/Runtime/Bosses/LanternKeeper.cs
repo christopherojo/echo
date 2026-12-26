@@ -13,7 +13,8 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// The Lantern Keeper's body: poses his model as the <see cref="KeeperBrain"/> says, and takes the blades. The cloak is closed over the lamp
-    /// on his breast until he is opened; the crown over his head has six pieces, and turns its points against whatever comes from above.
+    /// on his breast until he is opened; the crown over his head has six pieces, and turns its points against whatever comes from above. He grows
+    /// with every part, and in the last one this body is his echo: he himself crawls away and lies at the edge (<see cref="KeeperMan"/>).
     /// </summary>
     public sealed class LanternKeeper : MonoBehaviour, IHittable
     {
@@ -27,6 +28,9 @@ namespace Echo.Bosses
         [SerializeField] Material _light;
         [SerializeField] Material _chainMaterial;
 
+        [Tooltip("What his echo is made of, and he more and more (Echo/KeeperEcho).")]
+        [SerializeField] Material _echoSkin;
+
         [Tooltip("The six pieces of the crown, each a shape in the space of its own bone.")]
         [SerializeField] Mesh[] _pieceShapes = new Mesh[0];
         [SerializeField] Material _pieceMaterial;
@@ -34,20 +38,37 @@ namespace Echo.Bosses
         [Tooltip("Where the small lamp hangs once he has hung it up: to his right, up, ahead (m).")]
         [SerializeField] Vector3 _lampHangs = new Vector3(0f, 2.1f, 0.5f);
 
+        /// <summary>The lantern of the great echo is so many times as large as his.</summary>
+        const float GreatLantern = 2.3f;
+
         // The ground speeds his gaits were drawn for (m/s).
         const float Walk = 1.6f, Back = 1.3f, Side = 1.2f, HooksWalk = 2.4f, Run = 6.5f, Drift = 3f;
 
-        static readonly int StrengthId = Shader.PropertyToID("_Strength");
+        /// <summary>How much of him is echo in each part (0 to 1).</summary>
+        static readonly float[] Echoes = { 0f, 0.38f, 0.7f, 1f };
+
+        static readonly int StrengthId = Shader.PropertyToID("_Strength"), AlbedoId = Shader.PropertyToID("_Albedo"), UseShadeId = Shader.PropertyToID("_UseShade"), ShadowTintId = Shader.PropertyToID("_ShadowTint");
+        static readonly int ShareId = Shader.PropertyToID("_Share"), BrightId = Shader.PropertyToID("_Bright"), VeinsId = Shader.PropertyToID("_Veins"), FlaresId = Shader.PropertyToID("_Flares"), FloorId = Shader.PropertyToID("_Floor"), SizeId = Shader.PropertyToID("_Size");
+
+        /// <summary>What of him becomes light. What shines by itself stays as it is, and so does the gold of the crown.</summary>
+        static readonly string[] Skin = { "Body", "FightFace", "FightCloak", "FightShreds", "Lantern" };
         static readonly string[] Kind = { "KindFace", "KindCloak", "KindHat", "KindLight" }, Fight = { "FightFace", "FightCloak", "FightLight" };
 
         readonly Dictionary<string, AnimationClip> _byName = new Dictionary<string, AnimationClip>();
         readonly Dictionary<string, SkinnedMeshRenderer> _meshes = new Dictionary<string, SkinnedMeshRenderer>();
-        readonly Transform[] _crown = new Transform[KeeperBrain.AllPieces], _hooks = new Transform[2], _hands = new Transform[2];
+        readonly Transform[] _crown = new Transform[KeeperBrain.CrownPoints], _hooks = new Transform[2], _hands = new Transform[2];
         readonly Vector3[] _hookOut = new Vector3[2];
         readonly bool[] _driven = new bool[2];
         readonly KeeperChain[] _chains = new KeeperChain[2];
         readonly StarFlash[] _glints = new StarFlash[2];
         readonly List<Material> _materials = new List<Material>();
+        readonly List<(Renderer Renderer, Material[] Own, Material[] Echo)> _skins = new List<(Renderer, Material[], Material[])>();
+        readonly List<Material> _echoes = new List<Material>();
+        KeeperMan _man;
+        KeeperStuckLantern _stuck;
+        Color _bright, _veins;
+        bool _isGreat, _isLight;
+        float _echo;
         KeeperBrain _brain;
         LanternKeeperConfig _config;
         ClipPoser _poser;
@@ -56,6 +77,7 @@ namespace Echo.Bosses
         BossHitZones.Zone _heartZone, _lanternZone, _crownZone;
         KeeperCrown _pieces;
         KeeperChain _between;
+        KeeperFlames _flames;
         MeshRenderer _lanternHalo, _heartHalo;
         MaterialPropertyBlock _block;
         Transform _lamp, _heart, _small, _head;
@@ -63,9 +85,13 @@ namespace Echo.Bosses
         Action<int> _pricked;
         GameObject _hat;
         float _clock;
+
+        // Which way he looked in the last frame, and how fast he turns: above zero to his right (degrees, degrees/s).
+        float _heading, _turning;
         float _stride;
         float _spikes;
         float _shut;
+        float _sinks;
         float _glows;
         float _flash;
         bool _hatLies;
@@ -80,11 +106,13 @@ namespace Echo.Bosses
         public Vector3 LampHangs => _lampHangs;
         public KeeperCrown Crown => _pieces;
 
-        /// <summary>His lantern has been shut for good.</summary>
-        public bool LanternOut { get; set; }
+        /// <summary>He himself, thrown out of his echo.</summary>
+        public KeeperMan Man => _man;
 
-        /// <summary>Blows that rang, that went into the crown's points, and that counted, for tests.</summary>
-        public int Rings { get; private set; }
+        /// <summary>What echoes are made of here, for those round the hall as well.</summary>
+        public Material EchoSkin => _echoSkin;
+
+        /// <summary>Blows that went into the crown's points, and all that counted, for tests.</summary>
         public int Pricks { get; private set; }
         public int Cuts { get; private set; }
 
@@ -120,6 +148,10 @@ namespace Echo.Bosses
             }
 
             _block = new MaterialPropertyBlock();
+
+            // Before anything else hangs on it.
+            _man = new KeeperMan(transform.parent, _animator.gameObject, Clip);
+            Skins();
             _poser = new ClipPoser(_animator, name);
             _reel = new HitReel(_animator.gameObject, white: 0.4f);
             _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, KeeperLight.Violet, core: 0.3f);
@@ -136,6 +168,8 @@ namespace Echo.Bosses
             _between = new KeeperChain(transform.parent, "His Chain", KeeperChain.Link, _chainMaterial);
             _lanternHalo = KeeperLight.Halo(transform.parent, "Lantern Halo", Made(0.3f));
             _heartHalo = KeeperLight.Halo(transform.parent, "Heart Halo", Made(0.4f));
+            _flames = new KeeperFlames(transform.parent, Made(0.45f), Mathf.Max(config.BeamFlames, config.GraspFlames, Mathf.Max(config.BeamFlamesAlone, config.GraspFlamesAlone, config.StuckFlames)));
+            _stuck = KeeperStuckLantern.Create(transform.parent, _body.gameObject.layer, StruckLantern);
             Present(0f, Array.Empty<PlayerController>());
         }
 
@@ -146,8 +180,84 @@ namespace Echo.Bosses
             return made;
         }
 
+        /// <summary>Everything painted on him has a twin of light, in which he can turn into an echo step by step.</summary>
+        void Skins()
+        {
+            _bright = _echoSkin.GetColor(BrightId);
+            _veins = _echoSkin.GetColor(VeinsId);
+            var made = new Dictionary<Material, Material>();
+            foreach (string one in Skin)
+            {
+                if (!_meshes.TryGetValue(one, out SkinnedMeshRenderer mesh))
+                {
+                    continue;
+                }
+
+                Material[] own = mesh.sharedMaterials, echo = mesh.sharedMaterials;
+                for (int i = 0; i < own.Length; i++)
+                {
+                    if (own[i] == null || !own[i].HasProperty(AlbedoId))
+                    {
+                        continue;
+                    }
+
+                    if (!made.TryGetValue(own[i], out Material twin))
+                    {
+                        twin = new Material(_echoSkin) { name = own[i].name };
+                        twin.SetColor(AlbedoId, own[i].GetColor(AlbedoId));
+                        twin.SetFloat(UseShadeId, own[i].GetFloat(UseShadeId));
+                        twin.SetFloat(ShadowTintId, own[i].GetFloat(ShadowTintId));
+                        made.Add(own[i], twin);
+                        _materials.Add(twin);
+                        _echoes.Add(twin);
+                    }
+
+                    echo[i] = twin;
+                }
+
+                _skins.Add((mesh, own, echo));
+            }
+        }
+
+        /// <summary>More of him is echo after every draught from the crown, and in the last part all of it.</summary>
+        void Turn(float dt)
+        {
+            _isGreat = _brain.Part == KeeperPart.Echo && (_brain.Act != KeeperAct.Tear || _brain.Time >= KeeperMoves.TearsOut);
+            int part = (int)_brain.Part;
+            float wanted = _brain.Drawing > 0f && part > 0 ? Mathf.Lerp(Echoes[part - 1], Echoes[part], _brain.Grown) : Echoes[part];
+            _echo = dt > 0f ? Mathf.MoveTowards(_echo, wanted, dt * 1.5f) : wanted;
+            bool light = _echo > 0.004f;
+            if (light != _isLight)
+            {
+                _isLight = light;
+                foreach ((Renderer renderer, Material[] own, Material[] echo) in _skins)
+                {
+                    renderer.sharedMaterials = light ? echo : own;
+                }
+            }
+
+            if (!light)
+            {
+                return;
+            }
+
+            // Open, it burns warm from within; struck, it flares; and before it bursts it grows white.
+            float bursts = _brain.Act == KeeperAct.Fall ? Mathf.Clamp01(_brain.Time / KeeperMoves.ShatterAt) : 0f, flares = Mathf.Max(0.5f * _flash * _echo, 0.85f * bursts * bursts);
+            Color bright = Color.Lerp(_bright, KeeperLight.Warm * 1.2f, 0.45f * _glows), veins = Color.Lerp(_veins, KeeperLight.WarmPale * 2.2f, 0.8f * _glows);
+            foreach (Material one in _echoes)
+            {
+                one.SetFloat(ShareId, _echo);
+                one.SetColor(BrightId, bright);
+                one.SetColor(VeinsId, veins);
+                one.SetFloat(FlaresId, flares);
+                one.SetFloat(FloorId, transform.parent.position.y);
+                one.SetFloat(SizeId, _brain.Size);
+            }
+        }
+
         void OnDestroy()
         {
+            _man?.Destroy();
             _poser?.Destroy();
             _materials.ForEach(Destroy);
         }
@@ -156,7 +266,6 @@ namespace Echo.Bosses
         public void Restore()
         {
             _pieces.Restore();
-            LanternOut = false;
             _driven[0] = _driven[1] = false;
             _reel.Clear();
             HideCue();
@@ -168,8 +277,19 @@ namespace Echo.Bosses
         {
             KeeperAct was = _brain.Act;
             bool above = hit.Kind == AttackKind.AerialHeavy;
-            KeeperAnswer answer = _brain.Strike(hit.AttackerIndex, _way(hit), above, hit.Damage, out float counted);
-            Vector3 at = Heart - hit.Direction * 0.4f;
+            KeeperAnswer answer = _brain.Strike(hit.AttackerIndex, _way(hit), above, hit.Damage, out float counted, hit.IsHeavy);
+            if (answer == KeeperAnswer.Past)
+            {
+                return false;
+            }
+
+            // Shut, a great body is struck at its feet, and there one sees it.
+            bool cut = answer == KeeperAnswer.Cut, low = !cut && _brain.Size > 1.3f;
+            Vector3 at = low ? transform.position + Vector3.up * 1.5f - hit.Direction * (_config.BodyRadius * _brain.Size) : Heart - hit.Direction * 0.4f;
+            Cuts++;
+            StageStats.Current?.RecordDamageDone(hit.AttackerIndex, counted, _brain.Pieces == 0, boss: true);
+            _reel.Hit(cut ? hit.HitStop : 0f);
+            _flash = _isGreat ? 1f : _flash;
             switch (answer)
             {
                 case KeeperAnswer.Points:
@@ -183,34 +303,60 @@ namespace Echo.Bosses
                     }
 
                     break;
-                case KeeperAnswer.Rang:
-                    Rings++;
-                    SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.75f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
-                    _zones.Ring(at, hit.Direction);
-                    break;
                 case KeeperAnswer.Touched:
-                    _flash = 1f;
-                    SoundPlayer.PlayCue(lib => lib.BellEast, volume: 0.5f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
-                    ShardBurst.Spawn(_debrisMaterial, _brain.Act == KeeperAct.Grasp ? at : Lantern, Vector3.up - hit.Direction, KeeperLight.Pale, KeeperLight.Violet, 14, 5f, 0.13f);
+                    // One flame less, and every one sounds a little higher than the last.
+                    FlameLess(hit, was);
                     break;
-                case KeeperAnswer.Grazed:
-                case KeeperAnswer.Cut:
-                    bool cut = answer == KeeperAnswer.Cut;
-                    Cuts++;
-                    StageStats.Current?.RecordDamageDone(hit.AttackerIndex, counted, _brain.Pieces == 0);
-                    _reel.Hit(cut ? hit.HitStop : 0f);
-                    SoundPlayer.PlayCue(lib => lib.BladeHit, volume: cut ? 0.95f : 0.6f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
-                    ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, cut ? KeeperLight.Violet : new Color(0.24f, 0.18f, 0.42f), cut ? Color.white : KeeperLight.Violet, hit.IsHeavy ? 13 : cut ? 8 : 4, 5f, 0.14f);
-                    if (counted >= 0.5f)
-                    {
-                        FloatingText.Spawn(at + Vector3.up * 1f, Mathf.RoundToInt(counted).ToString(), hit.DisplayColor);
-                    }
-
+                default:
+                    ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, cut ? KeeperLight.Warm : new Color(0.24f, 0.18f, 0.42f), cut ? Color.white : KeeperLight.Violet, hit.IsHeavy ? 16 : cut ? 11 : 4, 5f, 0.14f);
                     break;
             }
 
+            SwordSounds.Hit(hit, at, cut ? 1f : 0.55f);
+
+            Tell(hit, at, counted, cut);
             return _brain.Act == KeeperAct.Open && was != KeeperAct.Open;
         }
+
+        /// <summary>What it did, always: dull while his light burns, in their own colour while it is out.</summary>
+        static void Tell(in HitInfo hit, Vector3 at, float counted, bool cut)
+        {
+            if (counted <= 0f)
+            {
+                return;
+            }
+
+            Color shown = cut ? hit.DisplayColor : Color.Lerp(hit.DisplayColor, new Color(0.45f, 0.42f, 0.55f), 0.65f);
+            FloatingText.Spawn(at + Vector3.up * (cut ? 1f : 0.7f), Mathf.Max(1, Mathf.RoundToInt(counted)).ToString(), shown);
+        }
+
+        void FlameLess(in HitInfo hit, KeeperAct was)
+        {
+            _flash = 1f;
+            float gone = 1f - _brain.Flames / (float)Mathf.Max(1, _brain.FlamesLit);
+            SoundPlayer.PlayCue(lib => lib.BellEast, volume: 0.6f, pitchJitter: 0f, cooldown: 0.03f, worldPos: FlamesAt(was), pitch: 0.9f + 0.6f * gone);
+            ShardBurst.Spawn(_debrisMaterial, FlamesAt(was), Vector3.up - hit.Direction, KeeperLight.Pale, KeeperLight.Violet, 14, 5f, 0.13f);
+        }
+
+        /// <summary>A blow on the great lantern while it sticks in the floor.</summary>
+        bool StruckLantern(HitInfo hit)
+        {
+            if (!_brain.StrikeLantern(hit.AttackerIndex, hit.Damage, hit.IsHeavy, out float counted))
+            {
+                return false;
+            }
+
+            Cuts++;
+            StageStats.Current?.RecordDamageDone(hit.AttackerIndex, counted, _brain.Pieces == 0, boss: true);
+            FlameLess(hit, KeeperAct.Stamp);
+            Vector3 at = Lantern - hit.Direction * 0.5f;
+            SwordSounds.Hit(hit, at, 0.8f);
+            Tell(hit, at + Vector3.up * 0.5f, counted, false);
+            return _brain.Act == KeeperAct.Open;
+        }
+
+        /// <summary>The flames burn round his lantern, or round his breast while he holds them.</summary>
+        Vector3 FlamesAt(KeeperAct act) => act == KeeperAct.Grasp || act == KeeperAct.Open && _brain.Opening == KeeperOpening.Grasp ? Heart : Lantern;
 
         // ---- Looks ----------------------------------------------------------------------------------------------------------
 
@@ -229,24 +375,60 @@ namespace Echo.Bosses
         public void Present(float dt, IReadOnlyList<PlayerController> players)
         {
             _clock += dt;
-            _reel.Tick(dt);
-            transform.localPosition = new Vector3(_brain.Position.x, 0f, _brain.Position.y);
-            transform.localRotation = Quaternion.Euler(0f, _brain.Heading, 0f);
+            float moves = _reel.Tick(dt);
             _body.enabled = _brain.CanBeStruck;
+
+            // Down on its hands the great echo is longer than it is wide: its breast is what they strike.
+            bool lies = LiesAhead > 0f;
+            _body.direction = lies ? 2 : 1;
+            _body.center = lies ? new Vector3(0f, 0.45f + Sunk, LiesAhead * 0.5f / _brain.Size) : new Vector3(0f, 1.1f, 0f);
+            _body.radius = 0.5f;
+            _body.height = lies ? LiesAhead / _brain.Size + 1f : 2.2f;
+            Turn(dt);
             Dress();
-            Act(dt);
-            HangBehind();
+            if (moves > 0f)
+            {
+                // A blow that counts stops his body where it is; the fight itself goes on.
+                _sinks = Mathf.MoveTowards(_sinks, _isGreat && _brain.IsOpen ? 1f : 0f, dt * 2.5f);
+                transform.localPosition = new Vector3(_brain.Position.x, -Sunk * _brain.Size, _brain.Position.y);
+                transform.localRotation = Quaternion.Euler(0f, _brain.Heading + _brain.BodyTurn, 0f);
+                float bursts = _brain.Act == KeeperAct.Fall ? Mathf.Clamp01(_brain.Time / KeeperMoves.ShatterAt) : 0f;
+                transform.localScale = Vector3.one * (_brain.Size * (1f + bursts * (0.1f + 0.03f * Mathf.Sin(_brain.Time * 55f))));
+                _turning = Mathf.Lerp(_turning, Mathf.Clamp(Mathf.DeltaAngle(_heading, _brain.Heading) / dt, -300f, 300f), 1f - Mathf.Exp(-12f * dt));
+                _heading = _brain.Heading;
+                Act(moves);
+                HangBehind();
+            }
+
             ThrowHooks(dt);
-            _spikes = Mathf.MoveTowards(_spikes, 0f, dt * 3.2f);
+            _spikes = _brain.Act == KeeperAct.Ward && _brain.Time < _brain.WardAt ? Mathf.MoveTowards(_spikes, 1f, dt * 5f) : Mathf.MoveTowards(_spikes, 0f, dt * 3.2f);
             _pieces.Present(_brain, dt, _spikes);
             Glow(dt);
-            _heartZone.Kind = !_brain.CanBeStruck ? (BodyZoneKind?)null : _brain.IsOpen || _brain.Pulling > 0f ? BodyZoneKind.Open : BodyZoneKind.Shielded;
-            _heartZone.Wide = _brain.IsOpen;
-            _lanternZone.Kind = _brain.Act == KeeperAct.Beam ? BodyZoneKind.Open : (BodyZoneKind?)null;
-            _lanternZone.Wide = _brain.Act == KeeperAct.Beam;
-            _crownZone.Kind = _brain.CanBeStruck && !_brain.IsOpen ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
+            _man.Present(_brain, dt);
+            _stuck.Present(Lantern, _brain.IsStuck);
+            if (_brain.HasBurst)
+            {
+                foreach (SkinnedMeshRenderer mesh in _meshes.Values)
+                {
+                    mesh.enabled = false;
+                }
+
+                _lanternHalo.enabled = _heartHalo.enabled = false;
+            }
+
+            _heartZone.Kind = !_brain.CanBeStruck ? (BodyZoneKind?)null : _brain.IsDark || _brain.Act == KeeperAct.Grasp && _brain.Flames > 0 ? BodyZoneKind.Open : BodyZoneKind.Shielded;
+            _heartZone.Wide = _brain.IsDark;
+            _lanternZone.Kind = _brain.Act == KeeperAct.Beam || _brain.IsStuck ? BodyZoneKind.Open : (BodyZoneKind?)null;
+            _lanternZone.Wide = _brain.Act == KeeperAct.Beam || _brain.IsStuck;
+            _crownZone.Kind = _brain.CanBeStruck && !_brain.IsDark ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
             _zones.Tick(_brain.Share, players);
         }
+
+        /// <summary>Open, the great echo sinks into the floor by so much of its size, until its breast is where their blades are.</summary>
+        float Sunk => 0.15f * Mathf.SmoothStep(0f, 1f, _sinks);
+
+        /// <summary>How far ahead of its feet the great echo lies while it is open (m).</summary>
+        public float LiesAhead => _isGreat && _brain.IsOpen ? 0.75f * _brain.Size : 0f;
 
         /// <summary>Which of his looks he wears.</summary>
         void Dress()
@@ -265,14 +447,11 @@ namespace Echo.Bosses
             KeeperAct act = _brain.Act;
             float t = _brain.Time;
             bool hooks = _brain.Part == KeeperPart.Hooks && (act != KeeperAct.Break || t >= KeeperMoves.BreakChange) || act == KeeperAct.Rise && t < KeeperMoves.RiseDropsHooks;
-            bool warm = _brain.Stage == KeeperStage.LettingGo && LanternOut || _brain.Stage == KeeperStage.Over;
-            Wear("FightLight", !kind && !warm);
-            Wear("KindLight", kind || warm);
             Wear("Pole", _brain.Part == KeeperPart.Pole || act == KeeperAct.Break && t < KeeperMoves.BreakChange);
             Wear("Hooks", hooks);
             Wear("Crown", !kind || act == KeeperAct.Unveil && t >= KeeperMoves.CrownShown);
             Wear("CrownLight", !kind && _brain.Stage == KeeperStage.Fight);
-            Wear("FightShreds", _brain.Part == KeeperPart.Crown && (act != KeeperAct.Rise || t >= KeeperMoves.RiseShreds));
+            Wear("FightShreds", _brain.Part >= KeeperPart.Crown && (act != KeeperAct.Rise || t >= KeeperMoves.RiseShreds));
             Wear("SmallLamp", act == KeeperAct.HangLamp && t > 8 / 30f && t < KeeperMoves.LampHangs || act == KeeperAct.LightLamp && t < KeeperMoves.LampUp);
         }
 
@@ -293,7 +472,7 @@ namespace Echo.Bosses
                     Loop(_brain.Unveiled ? "FightIdle" : "Idle", 0.2f, dt);
                     break;
                 case KeeperAct.TurnRound:
-                    Loop("TurnR", 0.15f, dt);
+                    TurnOnTheSpot("Turn", KindTurn, 0.15f, dt);
                     break;
                 case KeeperAct.Unveil:
                     Pose("Entrance", t, 0.2f, dt);
@@ -313,19 +492,45 @@ namespace Echo.Bosses
                 case KeeperAct.SwingBack:
                     Pose(_brain.Act.ToString(), KeeperMoves.ClipTime(_brain.Act, t, _config.SwingPace), _brain.Act == KeeperAct.Swing ? 0.1f : 0.04f, dt);
                     break;
+                case KeeperAct.Ward:
+                    Pose("Ward", KeeperMoves.WardClip(t * KeeperMoves.WardAt / _brain.WardAt), 0.06f, dt);
+                    break;
                 case KeeperAct.Open:
                     Reel(t, dt);
                     break;
                 case KeeperAct.Rally:
-                    Pose(_brain.Opening == KeeperOpening.Trip ? "TripEnd" : Of("Rally"), t, 0.12f, dt);
+                    Pose(_brain.FallsDown ? "TripEnd" : Of("Rally"), t, 0.12f, dt);
                     break;
                 case KeeperAct.Break:
                     Pose("Part", t, 0.12f, dt);
                     break;
+                case KeeperAct.Tear when t < KeeperMoves.CrownReel:
+                    Pose("CrownReel", t, 0.1f, dt);
+                    break;
+                case KeeperAct.Tear when t < KeeperMoves.TearsOut:
+                    Loop("CrownOpen", 0.12f, dt);
+                    break;
+                case KeeperAct.Tear:
+                    Pose("Rise", t - KeeperMoves.TearsOut, 0.3f, dt);
+                    break;
+                case KeeperAct.Stamp:
+                    Pose("Drop", KeeperMoves.StampClip(t, _config.StuckTime), 0.14f, dt);
+                    break;
+                case KeeperAct.Palm:
+                    Palm(t, dt);
+                    break;
+                case KeeperAct.Reap:
+                    // It whirls the lantern overhead, lets it fly, and turns with it.
+                    Pose("Bind", Mathf.Min(t / KeeperMoves.ReapFrom, 1f) * Clip("Bind").length, 0.14f, dt);
+                    break;
+                case KeeperAct.Mirror:
+                    Pose("LightLamp", t, 0.16f, dt);
+                    break;
+                case KeeperAct.Fall:
+                    Loop("TripOpen", 0.15f, dt * 2f);
+                    break;
                 case KeeperAct.Beam:
-                case KeeperAct.KneelHold:
-                case KeeperAct.LetGoHold:
-                    Loop(_brain.Act.ToString(), 0.12f, dt);
+                    Loop("Beam", 0.12f, dt);
                     break;
                 case KeeperAct.Guide:
                     if (t < KeeperMoves.BeamStart)
@@ -338,12 +543,6 @@ namespace Echo.Bosses
                     }
 
                     break;
-                case KeeperAct.LetGo when _brain.LettingGo <= 0f:
-                    Loop("KneelHold", 0.2f, dt);
-                    break;
-                case KeeperAct.LetGo:
-                    Pose("LetGo", _brain.LettingGo, 0.25f, dt);
-                    break;
                 default:
                     Pose(_brain.Act.ToString(), t, 0.12f, dt);
                     break;
@@ -353,9 +552,23 @@ namespace Echo.Bosses
         /// <summary>The clips of the second and third part have its name in front.</summary>
         string Of(string clip) => _brain.Part == KeeperPart.Hooks ? "Hooks" + clip : _brain.Part == KeeperPart.Crown ? "Crown" + clip : clip;
 
+        /// <summary>Its arm goes with the hand of light over the floor, and the second time back.</summary>
+        void Palm(float t, float dt)
+        {
+            float again = KeeperMoves.PalmFrom + KeeperMoves.PalmTakes + KeeperMoves.PalmWaits * 0.5f;
+            bool second = _brain.IsLast && t > again;
+            float from = second ? KeeperMoves.PalmFrom + KeeperMoves.PalmTakes + KeeperMoves.PalmWaits : KeeperMoves.PalmFrom;
+            Vector2 swing = KeeperMoves.LanternFrames(KeeperAct.Swing);
+            bool right = KeeperMoves.Bearing(KeeperMoves.Lantern(KeeperAct.Swing, swing.y)) > KeeperMoves.Bearing(KeeperMoves.Lantern(KeeperAct.Swing, swing.x));
+            KeeperAct arm = right == _brain.SweepWay > 0f != second ? KeeperAct.Swing : KeeperAct.SwingBack;
+            Vector2 span = KeeperMoves.LanternFrames(arm) / 30f;
+            float share = (t - from) / KeeperMoves.PalmTakes, time = share < 0f ? span.x * (second ? 1f : t / from) : share < 1f ? Mathf.Lerp(span.x, span.y, share) : span.y + (share - 1f) * KeeperMoves.PalmTakes;
+            Pose(arm.ToString(), time, second ? 0.25f : 0.14f, dt);
+        }
+
         void Reel(float t, float dt)
         {
-            if (_brain.Opening == KeeperOpening.Trip)
+            if (_brain.FallsDown)
             {
                 if (t < KeeperMoves.Trip)
                 {
@@ -380,11 +593,23 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>How fast he turns in his turning steps as they are drawn (degrees/s).</summary>
+        const float KindTurn = 110f, FightTurn = 130f, HooksTurn = 200f;
+
+        /// <summary>Faster than his feet could hide.</summary>
+        bool Turns => Mathf.Abs(_turning) > 35f;
+
+        /// <param name="steps">The two takes' name, without the L or R at its end.</param>
+        void TurnOnTheSpot(string steps, float drawnFor, float fade, float dt) =>
+            Gait(steps + (_turning < 0f ? "L" : "R"), drawnFor, Mathf.Clamp(Mathf.Abs(_turning), 40f, drawnFor * 1.6f), fade, dt);
+
         /// <summary>Between two attacks.</summary>
         void Go(float dt)
         {
-            float ahead = Vector2.Dot(_brain.Velocity, _brain.Forward), aside = Vector2.Dot(_brain.Velocity, _brain.Right), speed = _brain.Velocity.magnitude;
-            if (_brain.Part == KeeperPart.Crown)
+            // The larger he is, the fewer steps he needs for it.
+            Vector2 goes = _brain.Velocity / _brain.Size;
+            float ahead = Vector2.Dot(goes, _brain.Forward), aside = Vector2.Dot(goes, _brain.Right), speed = goes.magnitude;
+            if (_brain.Part >= KeeperPart.Crown)
             {
                 if (speed > 0.5f)
                 {
@@ -405,6 +630,10 @@ namespace Echo.Bosses
                 {
                     Gait("HooksWalk", HooksWalk, speed, 0.16f, dt);
                 }
+                else if (Turns)
+                {
+                    TurnOnTheSpot("HooksTurn", HooksTurn, 0.12f, dt);
+                }
                 else
                 {
                     Loop("HooksIdle", 0.18f, dt);
@@ -412,7 +641,14 @@ namespace Echo.Bosses
             }
             else if (speed < 0.25f)
             {
-                Loop("FightIdle", 0.2f, dt);
+                if (Turns)
+                {
+                    TurnOnTheSpot("FightTurn", FightTurn, 0.15f, dt);
+                }
+                else
+                {
+                    Loop("FightIdle", 0.2f, dt);
+                }
             }
             else if (Mathf.Abs(ahead) >= Mathf.Abs(aside))
             {
@@ -428,6 +664,28 @@ namespace Echo.Bosses
         void HangBehind()
         {
             KeeperAct act = _brain.Act;
+            float t = _brain.Time;
+            Vector3 middle = transform.parent.position + new Vector3(_brain.Position.x, 0f, _brain.Position.y);
+
+            // As large as all of it the lantern would look higher than they can jump.
+            _lamp.localScale = Vector3.one * (_isGreat ? Mathf.Min(1f, GreatLantern / _brain.Size) : 1f);
+            switch (act)
+            {
+                case KeeperAct.Stamp:
+                    // It comes down exactly where the rings run out from, and stays there.
+                    var stuck = new Vector3(_brain.StuckAt.x, 0.7f, _brain.StuckAt.y);
+                    float there = Mathf.Clamp01((t - KeeperMoves.StampAt + 0.14f) / 0.14f), out_ = Mathf.Clamp01((t - KeeperMoves.StampAt - _config.StuckTime) / 0.5f);
+                    _lamp.position = Vector3.Lerp(_lamp.position, transform.parent.position + stuck, there * there * (1f - out_));
+                    return;
+                case KeeperAct.Palm:
+                    _lamp.position = LeftHand + Vector3.down * (0.35f * _brain.Size);
+                    return;
+                case KeeperAct.Reap:
+                    Vector3 way = Quaternion.Euler(0f, _brain.ReapHeading, 0f) * Vector3.forward;
+                    _lamp.position = Vector3.Lerp(_lamp.position, middle + way * (_config.Reap.Reach * 0.96f) + Vector3.up * 0.6f, _brain.ReapOut);
+                    return;
+            }
+
             if (!KeeperMoves.IsSwing(act))
             {
                 return;
@@ -442,7 +700,7 @@ namespace Echo.Bosses
         /// <summary>They fly out of his hands on their chains, and back unless they are held.</summary>
         void ThrowHooks(float dt)
         {
-            float floor = transform.position.y;
+            float floor = transform.parent.position.y;
             bool throws = _brain.Act == KeeperAct.Both, hangs = _brain.Act == KeeperAct.Open && (_brain.Opening == KeeperOpening.Both || _brain.Opening == KeeperOpening.One);
             for (int i = 0; i < 2; i++)
             {
@@ -491,6 +749,23 @@ namespace Echo.Bosses
         /// <summary>His one chain: from hand to hand, in loops round his feet, or whirled over his head.</summary>
         void BetweenHands(float floor)
         {
+            if (_isGreat)
+            {
+                // The great lantern on its long chain.
+                bool flies = _brain.Act == KeeperAct.Stamp || _brain.Act == KeeperAct.Reap;
+                if (flies && !_brain.HasBurst)
+                {
+                    float taut = (_lamp.position - RightHand).magnitude;
+                    _between.Show(RightHand, _lamp.position, taut * (_brain.IsStuck ? 1.06f : 1f), floor, 0.6f);
+                }
+                else
+                {
+                    _between.Hide();
+                }
+
+                return;
+            }
+
             if (!_meshes["Hooks"].enabled)
             {
                 _between.Hide();
@@ -504,13 +779,13 @@ namespace Echo.Bosses
                 case KeeperAct.Snatch when t < KeeperMoves.SnatchTo + 0.25f:
                     // It lies there in a wide loop, he takes it in both hands, and it whips up off the floor.
                     float comes = Mathf.SmoothStep(0f, 1f, t / 0.4f), whips = Mathf.Clamp01((t - KeeperMoves.SnatchFrom + 0.06f) / 0.1f), done = Mathf.Clamp01((t - KeeperMoves.SnatchTo) / 0.25f);
-                    float radius = Mathf.Lerp(Mathf.Lerp(0.5f, _config.Snatch.Reach * 0.9f, comes), _config.Snatch.Reach, whips) * (1f - 0.7f * done);
+                    float reach = _config.Snatch.Reach * _brain.Size, radius = Mathf.Lerp(Mathf.Lerp(0.5f, reach * 0.9f, comes), reach, whips) * (1f - 0.7f * done);
                     _between.Loop(middle + Vector3.up * (0.05f + 0.22f * whips), radius, _brain.Heading + 200f * comes + 260f * whips, 0.96f, Vector3.zero, 0.25f + 0.75f * whips);
                     break;
                 case KeeperAct.Bind when t < KeeperMoves.BindAt:
                     // Faster and faster.
                     float share = Mathf.Clamp01((t - 0.25f) / 0.4f), turns = 540f * t * (0.6f + 0.9f * t);
-                    _between.Loop(middle + Vector3.up * 2.55f, Mathf.Lerp(0.3f, 1.5f, share), turns, 0.62f, new Vector3(9f * Mathf.Sin(t * 9f), 0f, 9f * Mathf.Cos(t * 9f)), 0.2f + 0.6f * share);
+                    _between.Loop(middle + Vector3.up * (2.55f * _brain.Size), Mathf.Lerp(0.3f, 1.5f, share) * _brain.Size, turns, 0.62f, new Vector3(9f * Mathf.Sin(t * 9f), 0f, 9f * Mathf.Cos(t * 9f)), 0.2f + 0.6f * share);
                     break;
                 case KeeperAct.Bind:
                     _between.Hide();
@@ -526,7 +801,7 @@ namespace Echo.Bosses
                         break;
                     }
 
-                    _between.Show(_hands[0].position, _hands[1].position, 1.9f, floor, 0.08f);
+                    _between.Show(_hands[0].position, _hands[1].position, 1.9f * _brain.Size, floor, 0.08f);
                     break;
             }
         }
@@ -535,27 +810,30 @@ namespace Echo.Bosses
 
         void Glow(float dt)
         {
-            bool open = _brain.IsOpen, warm = !_brain.Unveiled;
+            // One sign for one rule: while his own light burns he is shut, while it is out his heart burns warm and wide, and he is open.
+            bool open = _brain.IsDark, warm = !_brain.Unveiled;
             float beats = open ? 0.75f + 0.25f * Mathf.Sin(_clock * Mathf.PI * 2f * 2.4f) : 1f;
-            float heart = open ? 4f * beats : _brain.Stage == KeeperStage.Fight ? 0.7f : 2.2f;
-            _glows = Mathf.MoveTowards(_glows, open ? 1f : 0f, dt * 6f);
+            float heart = open ? 5f * beats : _brain.Stage == KeeperStage.Fight ? 0.7f : 2.2f;
+            _glows = Mathf.MoveTowards(_glows, open ? 1f : 0f, dt * 8f);
             _flash = Mathf.MoveTowards(_flash, 0f, dt * 5f);
             Strength("FightLight", "LK_heart", heart);
 
-            _shut = Mathf.MoveTowards(_shut, LanternOut ? 1f : _brain.LanternShut, dt * 5f);
-            float shines = _brain.Act == KeeperAct.Beam || _brain.Act == KeeperAct.BeamStart ? 3.6f : 2.4f + 0.35f * _brain.Cracks;
-            shines = shines * (1f - 0.92f * _shut) + _flash;
+            _shut = Mathf.MoveTowards(_shut, _brain.LanternShut, dt * 5f);
+            float shines = _brain.Act == KeeperAct.Beam || _brain.Act == KeeperAct.BeamStart || _brain.IsStuck ? 3.6f : 2.4f + 0.35f * _brain.Cracks;
+            float dark = Mathf.Max(_shut, _glows);
+            shines = shines * (1f - 0.94f * dark) + _flash * (1f - _glows);
             foreach (string glass in new[] { "LK_lamp", "LK_ghost", "LK_flame" })
             {
                 Strength("Lantern", glass, shines);
             }
 
             Color light = warm ? KeeperLight.Warm : KeeperLight.Violet, pale = warm ? KeeperLight.WarmPale : KeeperLight.Pale;
-            float around = (_brain.Act == KeeperAct.Beam ? 1.5f : 0.62f + 0.12f * _brain.Cracks) * (1f - _shut) + _flash * 0.8f;
-            KeeperLight.FaceCamera(_lanternHalo.transform, Lantern, _brain.Act == KeeperAct.Beam ? 3.4f : 1.5f);
+            float around = (_brain.Act == KeeperAct.Beam ? 1.5f : 0.62f + 0.12f * _brain.Cracks) * (1f - dark) + _flash * 0.8f * (1f - _glows);
+            KeeperLight.FaceCamera(_lanternHalo.transform, Lantern, (_brain.Act == KeeperAct.Beam ? 3.4f : 1.5f) * Mathf.Min(_brain.Size, 2.4f));
             KeeperLight.Shine(_lanternHalo, _block, light, pale, around);
-            KeeperLight.FaceCamera(_heartHalo.transform, Heart, 1.5f, 0.5f);
-            KeeperLight.Shine(_heartHalo, _block, KeeperLight.Violet, KeeperLight.Pale, _glows * 1.1f * beats + _brain.Pulling * 0.4f);
+            KeeperLight.FaceCamera(_heartHalo.transform, Heart, Mathf.Lerp(1.5f, 3.6f, _glows) * Mathf.Min(_brain.Size, 2.2f), 0.5f * _brain.Size);
+            KeeperLight.Shine(_heartHalo, _block, Color.Lerp(KeeperLight.Violet, KeeperLight.Warm, _glows), Color.Lerp(KeeperLight.Pale, KeeperLight.WarmPale, _glows), _glows * 1.3f * beats + _brain.Pulling * 0.4f);
+            _flames.Show(FlamesAt(_brain.Act), _brain.Flames, _brain.FlamesLit, _brain.Act == KeeperAct.Stamp ? 1.35f : (_brain.Act == KeeperAct.Grasp ? 1f : 0.85f) * _brain.Size, 0.6f * Mathf.Min(_brain.Size, 1.4f), _brain.Flames > 0 || open, dt);
         }
 
         void Strength(string mesh, string material, float strength)
@@ -602,16 +880,34 @@ namespace Echo.Bosses
                 }
             }
 
+            if (act == KeeperAct.Mirror)
+            {
+                // Those are on the blades of their own echoes.
+                return;
+            }
+
             bool dance = act == KeeperAct.Dance, last = dance && _brain.Time > KeeperMoves.Dance[1].x, left = dance && _brain.Time > KeeperMoves.Dance[0].x;
             Vector3 tip = act == KeeperAct.Prod ? transform.position + transform.forward * 1.1f + Vector3.up * 0.8f : dance ? Hook(left && !last ? 1 : 0) : Lantern;
             ParryCue.Show(_glints[0], tip, soonest, _config.ParryCueTime);
             ParryCue.Show(_glints[1], Hook(1), last ? soonest : 0f, _config.ParryCueTime);
         }
 
+        /// <summary>The same on the blade of a player's own echo.</summary>
+        public void Glint(int player, Vector3 tip, float left) => ParryCue.Show(_glints[player % _glints.Length], tip, left, _config.ParryCueTime);
+
         public void HideCue()
         {
             _glints[0].Hide();
             _glints[1].Hide();
+        }
+
+        /// <summary>He laid it down there before the party left the game.</summary>
+        public void LeaveHat(Vector3 at, float heading)
+        {
+            transform.SetPositionAndRotation(at, Quaternion.Euler(0f, heading, 0f));
+            transform.localScale = Vector3.one;
+            Pose("Unveil", KeeperMoves.HatDown, 0f, 0f);
+            LeaveHat();
         }
 
         /// <summary>The hat stays where he has laid it down.</summary>

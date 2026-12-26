@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Stumplash
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 64
+  Voice: 7
   MoveSpeed: 0
   TurnSpeed: 220
   AggroRange: 11

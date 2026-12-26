@@ -58,7 +58,7 @@ MonoBehaviour:
   LightFlinchDuration: 0.2
   WaitDistance: 3
   CircleSpeed: 1.6
-  Stride: 4.95
+  Stride: 3.8
   ShellDamage: 0.3
   TippedTime: 2.8
   RightingTime: 0.5

@@ -18,9 +18,19 @@ namespace Echo.Bosses
         protected override Transform BossFocus => _ray != null ? _ray.transform : null;
         protected override Vector3 Middle => new Vector3(_ray.Pool.Centre.x, _ray.transform.position.y, _ray.Pool.Centre.y);
         protected override bool IsBeaten => _ray.IsSettled;
+        protected override bool PieceLeft => _ray.CrownDrop != null && !_ray.CrownDrop.IsCollected;
         protected override bool IsInside(Vector3 position) => position.z >= _nearZ && _ray.Pool.Share(new Vector2(position.x, position.z)) < 1.08f;
         protected override void StartFight() => _ray.Begin();
         protected override void ResetFight() => _ray.ResetFight();
+
+        protected override void LieBeaten(bool pieceTaken)
+        {
+            _ray.BeGone(pieceTaken);
+            if (_crownGate != null)
+            {
+                _crownGate.SetActive(!pieceTaken);
+            }
+        }
 
         protected override void Awake()
         {

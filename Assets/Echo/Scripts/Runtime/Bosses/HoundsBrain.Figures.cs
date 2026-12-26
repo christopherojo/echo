@@ -6,15 +6,18 @@ namespace Echo.Bosses
     /// <summary>What the two do together, one figure after the other.</summary>
     public sealed partial class HoundsBrain
     {
-        // The first round shows each once. Never the same twice in a row.
+        // The hunt again and again, and between two hunts something that takes both of them. Never the same twice in a row.
         static readonly HoundsFigure[] Order =
         {
-            HoundsFigure.Cross, HoundsFigure.Vault, HoundsFigure.Herd, HoundsFigure.Tug, HoundsFigure.Cross, HoundsFigure.Herd,
-            HoundsFigure.Vault, HoundsFigure.Tug, HoundsFigure.Herd, HoundsFigure.Cross, HoundsFigure.Tug, HoundsFigure.Vault,
+            HoundsFigure.Hunt, HoundsFigure.Drive, HoundsFigure.Cross, HoundsFigure.Feint, HoundsFigure.Vault, HoundsFigure.Hunt, HoundsFigure.Herd,
+            HoundsFigure.Drive, HoundsFigure.Tug, HoundsFigure.Feint, HoundsFigure.Hunt, HoundsFigure.Cross, HoundsFigure.Vault, HoundsFigure.Herd,
         };
 
         // Lengths that only make a way look right (m).
-        const float Lope = 8f, PastPrey = 3.8f, Lead = 2.6f, Near = 0.9f, InTheRing = 1.3f, NudgeFar = 1.28f, NipRest = 2.4f, NipDelay = 0.2f;
+        const float Lope = 8f, PastPrey = 4.2f, Lead = 2.8f, Near = 0.9f, InTheRing = 1.3f, NipRest = 2.4f, NipDelay = 0.2f;
+
+        /// <summary>How far beside the fallen one it stands so that its nose touches it, as drawn.</summary>
+        const float NudgeFar = 1.28f;
 
         readonly Dictionary<int, Vector2> _stood = new Dictionary<int, Vector2>();
         readonly float[] _run = new float[2];
@@ -32,6 +35,7 @@ namespace Echo.Bosses
         float _open;
         float _nipRest;
         float _ringFar;
+        int _cuts;
         Vector2 _ring;
         Vector2 _axis;
         Vector2 _mark;
@@ -47,6 +51,7 @@ namespace Echo.Bosses
             _step = 0;
             _relieved = false;
             _near[0] = _near[1] = 0f;
+            _chains[0] = _chains[1] = _returns[0] = _returns[1] = false;
             _done[(int)figure]++;
             foreach (Hound dog in _dogs)
             {
@@ -80,6 +85,10 @@ namespace Echo.Bosses
                 case HoundsFigure.Herd: Herd(dt); break;
                 case HoundsFigure.Vault: Vault(dt); break;
                 case HoundsFigure.Tug: Tug(dt); break;
+                case HoundsFigure.Drive: Drive(dt); break;
+                case HoundsFigure.Feint: Feint(dt); break;
+                case HoundsFigure.Hunt: Hunt(dt); break;
+                case HoundsFigure.Bait: Bait(dt); break;
                 case HoundsFigure.After: After(dt); break;
                 case HoundsFigure.Watch: Watch(dt); break;
                 case HoundsFigure.Howl: HowlTogether(dt); break;
@@ -222,13 +231,17 @@ namespace Echo.Bosses
         {
             foreach (Hound dog in _dogs)
             {
-                if (dog.IsFree)
+                if (dog.IsFree && Hunts(dog))
                 {
                     Circle(dog, dt);
                 }
+                else if (dog.IsFree)
+                {
+                    Pace(dog, dt);
+                }
             }
 
-            float time = Mathf.Lerp(_config.ProwlTimeLate, _config.ProwlTime, Share);
+            float time = Mathf.Lerp(_config.ProwlTimeLate, _config.ProwlTime, Share) * (Together ? _config.ProwlTogether : 1f);
             if (FigureTime >= time && BothFree)
             {
                 Next();
@@ -299,7 +312,8 @@ namespace Echo.Bosses
                 return;
             }
 
-            HoundsFigure figure = Wanted ?? Order[_next++ % Order.Length];
+            // A memory takes part in nothing: then the other hunts alone.
+            HoundsFigure figure = Wanted ?? (Light != HoundLight.Both ? HoundsFigure.Hunt : Order[_next++ % Order.Length]);
             if (figure == HoundsFigure.Herd && Room(Flat(next)) < _config.HerdFar - 2.2f)
             {
                 // There is no room for a ring round somebody at the wall.
@@ -326,7 +340,7 @@ namespace Echo.Bosses
                 if (FigureTime == _clock && _clock <= dt)
                 {
                     _axis = Axis(at);
-                    _again = _howls > 0;
+                    _again = Hard;
                 }
 
                 Vector2 mark = Inside(at, 3.3f);
@@ -458,8 +472,23 @@ namespace Echo.Bosses
             Vector2 at = Flat(prey);
             if (_step == 0 && _clock <= dt)
             {
+                _cuts = 0;
                 _ringFar = _config.HerdFar;
                 _ring = Inside(at, _ringFar + _config.HerdLane + 1f);
+            }
+
+            if (_step == 1 && Together && _cuts < _config.HerdCuts && _clock > _config.HerdTime * (_cuts + 0.8f) / (_config.HerdCuts + 0.8f))
+            {
+                // One breaks out of the ring and cuts straight through it: the middle isn't safe either.
+                Hound cuts = _dogs[(_cuts + _done[(int)HoundsFigure.Herd]) % 2];
+                _cuts++;
+                if (cuts.IsFree)
+                {
+                    _left = !_left;
+                    Say(HoundEventKind.Growled, cuts);
+                    Charge(cuts, at + Going(prey.Id) * 0.1f, _left);
+                    cuts.RunsOn = true;
+                }
             }
 
             bool there = true;
@@ -750,6 +779,12 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (!Hunts(_second))
+            {
+                Pace(_second, dt);
+                return;
+            }
+
             if (!alone && _step == 1 && _clock > _config.CreepTime * 0.5f && _nipRest <= 0f && (Flat(friend) - _second.Position).magnitude < _config.PounceFar + 1.5f)
             {
                 _nipRest = NipRest;
@@ -770,6 +805,13 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (!Hunts(_second))
+            {
+                Pace(_second, dt);
+                return;
+            }
+
+            bool crowded = (_second.Position - _first.Position).magnitude < 2.4f * _config.Size;
             if (alone)
             {
                 Vector2 off = _second.Position - at;
@@ -789,8 +831,16 @@ namespace Echo.Bosses
             Vector2 to = Flat(friend) - _first.Position;
             if ((Flat(friend) - _second.Position).magnitude < _config.PounceFar + 0.8f && _nipRest <= 0f)
             {
+                // Right beside the other one it has no room to spring.
                 _nipRest = NipRest;
-                Pounce(_second, friend.Id);
+                if (crowded)
+                {
+                    Snap(_second, friend.Id, 1);
+                }
+                else
+                {
+                    Pounce(_second, friend.Id);
+                }
             }
             else
             {
@@ -814,7 +864,11 @@ namespace Echo.Bosses
             {
                 if (dog.IsFree)
                 {
-                    if (open != null && open != dog && !_relieved && Nearest(open.Position, out BossTarget striker))
+                    if (!Hunts(dog))
+                    {
+                        Pace(dog, dt);
+                    }
+                    else if (open != null && open != dog && !_relieved && Nearest(open.Position, out BossTarget striker))
                     {
                         Relieve(dog, open, striker, dt);
                     }
@@ -854,7 +908,7 @@ namespace Echo.Bosses
             float far = (dog.Position - at).magnitude;
             bool clear = Vector2.Angle(at - dog.Position, open.Position - at) > 50f || far < 0.1f;
             bool strikes = (at - open.Position).magnitude < 3f;
-            if (_open >= _config.ReliefTime && strikes && clear && far > _config.ReliefFrom * 0.72f && far < _config.ReliefFrom * 1.7f)
+            if (_open >= (Together ? _config.ReliefTimeTogether : _config.ReliefTime) && strikes && clear && far > _config.ReliefFrom * 0.72f && far < _config.ReliefFrom * 1.7f)
             {
                 dog.Do(HoundAct.Stare);
                 Say(HoundEventKind.Growled, dog);
@@ -873,12 +927,6 @@ namespace Echo.Bosses
             }
 
             Hound dog = Other(fallen);
-            if (dog.Act == HoundAct.Tug)
-            {
-                Release();
-                dog.Do(HoundAct.LetGo, Hound.LetGoTime);
-            }
-
             if (!dog.IsFree)
             {
                 return;
@@ -889,7 +937,7 @@ namespace Echo.Bosses
             if (dog.Act == HoundAct.Nudge)
             {
                 dog.Face(fallen.Position, dt);
-                if (dog.Time >= _config.NudgeTime && far < _config.GuardReach)
+                if (dog.Time >= (Together ? _config.NudgeTimeTogether : _config.NudgeTime) && far < _config.GuardReach)
                 {
                     dog.Do(HoundAct.Guard);
                     _warned = near.Id;
@@ -906,18 +954,42 @@ namespace Echo.Bosses
                 {
                     // Whoever it growled at, or two at its sides would have it turn to and fro and never spring.
                     BossTarget prey = Find(_warned, out BossTarget warned) ? warned : near;
-                    if (dog.Face(Flat(prey), dt) && dog.Time >= _config.GuardTime || dog.Time >= _config.GuardTime + 0.6f)
+                    float warns = Together ? _config.GuardTimeTogether : _config.GuardTime;
+                    if (dog.Face(Flat(prey), dt) && dog.Time >= warns || dog.Time >= warns + 0.6f)
                     {
-                        Pounce(dog, prey.Id);
+                        // Whoever is right before it is snapped at, whoever is farther off gets it at them.
+                        if ((Flat(prey) - dog.Position).magnitude < _config.SnapReach + 0.6f)
+                        {
+                            Snap(dog, prey.Id, 2);
+                            _chains[dog.Index] = Hard;
+                        }
+                        else
+                        {
+                            Pounce(dog, prey.Id);
+                            dog.GoesOn = Hard;
+                        }
                     }
                 }
+            }
+            else if (_drives && any && far < _config.GuardReach)
+            {
+                _drives = false;
+                dog.Do(HoundAct.Guard);
+                _warned = near.Id;
+                Say(HoundEventKind.Growled, dog);
             }
             else
             {
                 // Between whoever is nearest and the fallen one, at its side: head and tail are in the way elsewhere.
+                float beside = NudgeFar * _config.Size;
                 if (_step == 0)
                 {
                     _side = any && Vector2.Dot(Flat(near) - fallen.Position, fallen.Right) < 0f ? -1 : 1;
+                    if (Room(fallen.Position + fallen.Right * (_side * beside)) < 1.2f)
+                    {
+                        _side = -_side; // the wall is there
+                    }
+
                     Step(1);
                 }
 
@@ -926,10 +998,11 @@ namespace Echo.Bosses
                     dog.Do(HoundAct.Go);
                 }
 
-                Vector2 place = fallen.Position + fallen.Right * (_side * NudgeFar);
-                if (dog.GoTo(Round(dog.Position, place, fallen.Position, NudgeFar - 0.1f), _config.RunSpeed, dt) && dog.Face(fallen.Position, dt))
+                Vector2 place = Inside(fallen.Position + fallen.Right * (_side * beside), 1.1f);
+                if (dog.GoTo(Round(dog.Position, place, fallen.Position, beside - 0.1f), _config.RunSpeed, dt) && dog.Face(fallen.Position, dt))
                 {
                     dog.Do(HoundAct.Nudge);
+                    Say(HoundEventKind.Rescues, dog);
                     Step(0);
                 }
             }
@@ -945,7 +1018,7 @@ namespace Echo.Bosses
                 foreach (Hound dog in _dogs)
                 {
                     float side = dog.Index == Dawn ? -1f : 1f;
-                    Vector2 place = _middle + new Vector2(side * 2f, 1f);
+                    Vector2 place = _middle + new Vector2(side * 2.6f, 1f);
                     there &= Take(dog, place, place + new Vector2(side * 2f, -5f), dt);
                 }
 
@@ -965,7 +1038,7 @@ namespace Echo.Bosses
                 _howls++;
                 _turn = 0;
                 TurnTheLight();
-                _events.Add(new HoundEvent(HoundEventKind.Howled, Dawn, _middle));
+                Say(HoundEventKind.Howled, Dawn, _middle);
                 Step(2);
             }
             else if (_step == 2 && BothFree)
@@ -988,9 +1061,9 @@ namespace Echo.Bosses
             foreach (Hound dog in _dogs)
             {
                 // Dusk lies across Dawn's neck: its place is measured from hers.
-                Vector2 place = dog.Index == Dawn ? Home : Home + right * 0.6f - ahead * 0.06f;
+                Vector2 place = dog.Index == Dawn ? Home : Home + (right * 0.6f - ahead * 0.06f) * _config.Size;
                 float side = dog.Index == Dawn ? -0.5f : 0.9f;
-                Vector2 before = place - ahead * 2.6f + right * side;
+                Vector2 before = place - ahead * 3.4f + right * (side * _config.Size);
                 if (dog.Act == HoundAct.Rest)
                 {
                     dog.Position = place;
@@ -1033,9 +1106,7 @@ namespace Echo.Bosses
             {
                 foreach (Hound dog in _dogs)
                 {
-                    dog.Do(HoundAct.Rest);
-                    dog.Position = dog.Index == Dawn ? Home : Home + right * 0.6f - ahead * 0.06f;
-                    dog.Heading = HomeHeading;
+                    LieDownAtHome(dog);
                 }
 
                 IsHome = true;

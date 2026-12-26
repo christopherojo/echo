@@ -1,4 +1,6 @@
 using System.Collections.Generic;
+using Echo.Session;
+using Echo.UI;
 using UnityEngine;
 
 namespace Echo.Menus
@@ -7,10 +9,25 @@ namespace Echo.Menus
     public static class SettingsPanel
     {
         public const string Name = "Settings";
+        public const string NamesRow = "Show names and effects";
+        public const string ShakeRow = "Screen shake";
+        public const string VibrationRow = "Vibration";
+        public const string NumbersRow = "Damage numbers";
+
+        public static string DamageRow(int player) => $"Damage to player {player + 1}";
 
         public static MenuPanel Create(Transform canvas, Color background, System.Action back)
         {
-            var panel = new MenuPanel(canvas, Name, "Settings", background);
+            var panel = new MenuPanel(canvas, Name, "Settings", background, itemHeight: 50f, spacing: 4f, titleHeight: 78f, titleFontSize: 52);
+            CloakRow.Add(panel, 0);
+            CloakRow.Add(panel, 1);
+            for (int i = 0; i < PlayerDeviceRoster.MaxPlayers; i++)
+            {
+                int player = i;
+                panel.AddCycleRow(DamageRow(player), () => $"{SettingsService.Current.DamageTakenOf(player)}%",
+                    direction => Change(s => s.StepDamageTaken(player, direction)));
+            }
+
             List<Vector2Int> resolutions = SettingsService.ResolutionOptions();
 
             panel.AddCycleRow("Display mode", () => SettingsService.Current.Fullscreen ? "Fullscreen" : "Windowed",
@@ -37,8 +54,12 @@ namespace Echo.Menus
             panel.AddCycleRow("Master volume", () => $"{SettingsService.Current.MasterVolume}%", direction => Change(s => s.StepVolume(direction)));
             panel.AddCycleRow("SFX volume", () => $"{SettingsService.Current.SfxVolume}%", direction => Change(s => s.StepSfxVolume(direction)));
             panel.AddCycleRow("Music volume", () => $"{SettingsService.Current.MusicVolume}%", direction => Change(s => s.StepMusicVolume(direction)));
+            panel.AddCycleRow(ShakeRow, () => GameSettings.ShakeLabel(SettingsService.Current.ScreenShake), direction => Change(s => s.StepScreenShake(direction)));
+            panel.AddCycleRow(VibrationRow, () => SettingsService.Current.Vibration ? "On" : "Off", _ => Change(s => s.Vibration = !s.Vibration));
+            panel.AddCycleRow(NumbersRow, () => SettingsService.Current.DamageNumbers ? "On" : "Off", _ => Change(s => s.DamageNumbers = !s.DamageNumbers));
             panel.AddCycleRow("Auto-return when down", () => SettingsService.Current.AutoReturnOnDown ? "On" : "Off",
                 _ => Change(s => s.AutoReturnOnDown = !s.AutoReturnOnDown));
+            panel.AddCycleRow(NamesRow, () => SymbolNames.Shown ? "On" : "Off", _ => SymbolNames.Shown = !SymbolNames.Shown);
             panel.AddButton("Back", () => back());
             return panel;
         }

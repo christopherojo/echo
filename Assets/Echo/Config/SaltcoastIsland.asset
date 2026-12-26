@@ -17,7 +17,7 @@ MonoBehaviour:
     Spitters: 0
     Boss: 0
   - Lungers: 2
-    Spitters: 0
+    Spitters: 1
     Boss: 0
   FirstWaveDelay: 0.3
   IntermissionTime: 1.2

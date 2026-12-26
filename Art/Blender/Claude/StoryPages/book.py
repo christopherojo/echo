@@ -6,6 +6,7 @@ Every layer is written with a rim round that view (REST), and in the end all lay
 Before that they come from a little to the side or nearer: that is the depth.
 """
 import json
+import os
 from pathlib import Path
 
 import numpy as np
@@ -13,12 +14,15 @@ import numpy as np
 from inkkit import F, HERE, bits, blur, crop, light, read, resize, rim, save, smooth, rgb, sample
 
 PAPER, BONE = "141022", "e9dcc3"
+OUT = Path(os.environ.get("ECHO_PAGES", HERE))      # where the finished pages go; somewhere else to try things out
 PAGE = (1920, 1080)
+WORN = (.95, .55, .20), (.20, .70, .85)     # CloakColours: what the first and the second player wear until they choose
+CLOTH = .72         # how strongly the cloth takes the colour (StoryPagePlayer)
 REST = 1.14         # scale of every layer when its panel has come to rest
 
 
 class Panel:
-    def __init__(self, name, corners, view=None, enter="fade", seconds=3., ink=.007, shake=0., sound="", rest=REST, big=1280, dense=1.08):
+    def __init__(self, name, corners, view=None, enter="fade", seconds=3., ink=.007, shake=0., sound="", rest=REST, big=2048, dense=1.3):
         """corners: in a page of 1920 x 1080 from the top left, any turn. view: x, y (middle), width in the painting."""
         self.name, self.enter, self.seconds, self.ink, self.shake, self.sound, self.rest = name, enter, seconds, ink, shake, sound, rest
         c = [(x / PAGE[0], 1 - y / PAGE[1]) for x, y in corners]
@@ -29,6 +33,7 @@ class Panel:
         w, h = (self.box[2] - self.box[0]) * PAGE[0], (self.box[3] - self.box[1]) * PAGE[1]
         k = min(dense, big / max(w, h))
         self.w, self.h = round(w * k), round(h * k)
+        self.fine = k / 1.08                                # the ink was chosen for pictures of that density
         self.view = view
         self.layers = []
 
@@ -58,31 +63,37 @@ class Panel:
         return np.dstack([crop(c, r, self.w, self.h, sharp), smooth(crop(a, r, self.w, self.h), .06, .94)])
 
     # -- layers: a = picture in the panel's own size, with or without alpha
-    def put(self, a, come=(0, 0, 1.), add=False, alpha=(1, 1), end=(0, 0, 1.)):
-        """come: where the layer starts (x, y as shares of the panel, right and up; scale against its rest). end: the same for the end."""
+    def put(self, a, come=(0, 0, 1.), add=False, alpha=(1, 1), end=(0, 0, 1.), when=None, drawn=False, dye=0):
+        """
+        come: where the layer starts (x, y as shares of the panel, right and up; scale against its rest). end: the same for the end.
+        when: it comes from this to that share of the panel's seconds; drawn: along the panel's longer side, as with a brush.
+        dye: 1 or 2, the game gives it the colour the first or the second player wears.
+        """
         # A light that starts so small or so far aside that its own edge is in sight ends softly before it.
         if add and max(abs(come[0]), abs(come[1])) > self.rest * come[2] / 2 - .5:
             a = rim(a, .14)
-        self.layers.append(dict(a=a, come=come, end=end, add=add, alpha=alpha))
+        self.layers.append(dict(a=a, come=come, end=end, add=add, alpha=alpha, when=when, drawn=drawn, dye=dye))
         return self
 
-    def write(self, folder, number):
+    def write(self, folder):
         out = []
         for i, l in enumerate(self.layers):
             a = l["a"]
-            file = f"{number:02}_{self.name}_{chr(97 + i)}.png"
+            file = f"{self.name}_{chr(97 + i)}.png"
             if a.shape[2] == 4 and not l["add"] and a[..., 3].min() > .999:
                 a = a[..., :3]
             if a.shape[2] == 4:
                 a = a.copy()
                 a[a[..., 3] < 1 / 400] = 0
-            if l["add"] or a.shape[2] == 4 and max(a.shape[:2]) > 900 and l.get("soft"):
-                pass
             save(folder / file, a)
             frm = [round(l["come"][0], 4), round(l["come"][1], 4), round(self.rest * l["come"][2], 4)]
             to = [round(l["end"][0], 4), round(l["end"][1], 4), round(self.rest * l["end"][2], 4)]
             self.check(file, a, l["add"], frm, to)
             out.append({"file": file, "from": frm, "to": to, "blend": "add" if l["add"] else "normal", "alpha": list(l["alpha"])})
+            if l["when"]:
+                out[-1].update(when=list(l["when"]), drawn=l["drawn"])
+            if l["dye"]:
+                out[-1]["dye"] = l["dye"]
         return {"name": self.name, "shape": [[round(x, 4), round(y, 4)] for x, y in self.shape], "enter": self.enter, "seconds": self.seconds,
                 "ink": self.ink, "layers": out, "shake": self.shake, "sound": self.sound}
 
@@ -115,7 +126,7 @@ class Player:
     ENTER = .38
 
     def __init__(self, stage, width=1280):
-        self.folder = HERE / stage
+        self.folder = OUT / stage
         self.data = json.loads((self.folder / "page.json").read_text(encoding="utf-8"))
         self.W, self.H = width, round(width * 9 / 16)
         self.cache = {}
@@ -177,10 +188,23 @@ class Player:
             a = self.layer(l["file"], bw, bh)
             x, y, s = (f + (g - f) * k for f, g in zip(l["from"], l["to"]))
             al = l["alpha"][0] + (l["alpha"][1] - l["alpha"][0]) * min(k, 1)
+            if l.get("when"):
+                a0, a1 = l["when"]
+                come = min(max((t / p["seconds"] - a0) / (a1 - a0), 0), 1)
+                if come <= 0:
+                    continue
+                if l.get("drawn"):
+                    along = (xx - X0) / bw if bw > bh else (yy - Y0) / bh
+                    al = al * np.clip((come * 1.1 - along) / .1, 0, 1)[..., None]
+                else:
+                    al = al * come * come * (3 - 2 * come)
             cover = max(bw / a.shape[1], bh / a.shape[0]) * s
             u = (xx - (X0 + X1) / 2 - x * bw) / cover + a.shape[1] / 2 - .5
             v = (yy - (Y0 + Y1) / 2 + y * bh) / cover + a.shape[0] / 2 - .5
             q = sample(a, u, v)
+            if l.get("dye"):
+                worn = np.array(WORN[l["dye"] - 1], F)
+                q = np.dstack([q[..., :3] * (worn if l["blend"] == "add" else 1 + (worn - 1) * CLOTH), q[..., 3:]])
             m = q[..., 3:] * al * ((u > -1) & (u < a.shape[1]) & (v > -1) & (v < a.shape[0]))[..., None]
             pic = np.clip(pic + q[..., :3] * m, 0, 1) if l["blend"] == "add" else pic * (1 - m) + q[..., :3] * m
         ink = p["ink"] * H

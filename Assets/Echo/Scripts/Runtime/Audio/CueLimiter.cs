@@ -64,6 +64,12 @@ namespace Echo.Audio
             return true;
         }
 
+        /// <summary>It was heard so short a time ago that hearing it again would only be louder.</summary>
+        public bool IsCooling(int cueId, float now, float cooldown = -1f)
+        {
+            return _slots.TryGetValue(cueId, out CueSlot slot) && now - slot.LastPlayed < (cooldown >= 0f ? cooldown : _defaultCooldown);
+        }
+
         /// <summary>Frees one active voice slot for <paramref name="cueId"/> when a sound is stopped early.</summary>
         public void Release(int cueId, float now)
         {

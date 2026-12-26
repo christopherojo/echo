@@ -20,6 +20,8 @@ Shader "Echo/Toon"
         _Gloom ("Goes dark in a cave (less than 1: keeps some of its own light)", Range(0, 1)) = 1
         // How much of the Lost Valley's haze lies on it: its land, but nobody who walks there.
         _Tangled ("Loses its colours in the valley's haze", Range(0, 1)) = 0
+        _Faded ("Has lost its colours for good: cold and pale", Range(0, 1)) = 0
+        _Living ("But not around here (xyz), as far as this (w)", Vector) = (0, 0, 0, 0)
         // Hit flashes and tints set through a property block: rgb is the colour, alpha how much of it.
         _FlashColor ("Flash Colour", Color) = (1, 1, 1, 0)
         // The light inside a boss and the ring along its shield (EchoOpenings.hlsl); BossHitZones sets them by property block. All 0: neither.
@@ -65,6 +67,8 @@ Shader "Echo/Toon"
             half4 _RimColor;
             half _RimStrength;
             half _Tangled;
+            half _Faded;
+            float4 _Living;
             half _EchoFade;
         CBUFFER_END
         #include "EchoTangle.hlsl"
@@ -132,6 +136,10 @@ Shader "Echo/Toon"
 
         half3 Aired(half3 color, half fog, float3 positionWS)
         {
+            // The Old Capital, where the haze never drew back: bone where the sun finds it, cold grey violet in the shade.
+            half grey = dot(color, half3(0.3, 0.59, 0.11));
+            half living = smoothstep(_Living.w, _Living.w * 0.55 - 0.001, distance(positionWS, _Living.xyz));
+            color = lerp(color, grey * lerp(half3(0.9, 0.88, 1.14), half3(0.99, 0.99, 1.05), smoothstep(0.15, 0.7, grey)), _Faded * (1 - living));
             color = Tangle(color, positionWS, _Tangled);
             color = lerp(color, MixFog(color, fog), _Haze);
             float swell = sin(positionWS.x * 0.21 + _Time.y * 0.24) * sin(positionWS.z * 0.17 - _Time.y * 0.19);

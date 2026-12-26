@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: OrchardFight
   m_EditorClassIdentifier: Echo.Runtime::Echo.Arena.WaveConfig
   Waves:
-  - Lungers: 2
-    Spitters: 0
-    Boss: 0
-  - Lungers: 1
+  - Lungers: 4
     Spitters: 1
     Boss: 0
+  - Lungers: 3
+    Spitters: 1
+    Boss: 1
   FirstWaveDelay: 0.5
   IntermissionTime: 1.35
   ResultTime: 2.5
   StartPadRadius: 5
-  ClearedBanner: The orchard is quiet
+  ClearedBanner: 
   RestartAfterClear: 0

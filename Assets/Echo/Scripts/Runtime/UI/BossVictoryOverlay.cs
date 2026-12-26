@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace Echo.UI
 {
     /// <summary>
-    /// Minimalist drawn boss victory card and unscaled slow-mo finisher beat matching <c>BossEntrance</c>.
+    /// The end of a boss: a stroke of light with its name below, nothing that says what everybody has just seen, and an unscaled slow-mo finisher beat matching <c>BossEntrance</c>.
     /// Created on demand the first time a boss is genuinely defeated (never on party wipe, never requiring scene rebuilds),
     /// guarantees once-per-boss firing, respects <see cref="GamePause.IsPaused"/>, and always restores
     /// <c>Time.timeScale = 1f</c> on completion, disable, or destroy.
@@ -17,18 +17,15 @@ namespace Echo.UI
     public sealed class BossVictoryOverlay : MonoBehaviour
     {
         const float MaxRuleWidth = 580f;
-        const float RuleHeight = 2.5f;
+        const float RuleHeight = 9f;
         const float MaxScrimAlpha = 0.44f;
         const float MaxGlowAlpha = 0.34f;
         const int ScrimWidth = 256;
         const int ScrimHeight = 128;
 
-        static readonly Color HeadlineColor = new Color(0.99f, 0.91f, 0.66f, 1f);
-        static readonly Color SubtitleColor = new Color(0.97f, 0.94f, 0.88f, 0.96f);
-        static readonly Color EyebrowColor = new Color(0.94f, 0.80f, 0.44f, 0.86f);
+        static readonly Color NameColor = new Color(0.97f, 0.94f, 0.88f, 0.96f);
         static readonly Color RuleColor = new Color(0.95f, 0.78f, 0.38f, 0.94f);
         static readonly Color CrestColor = new Color(1f, 0.92f, 0.62f, 0.98f);
-        static readonly Color OutlineColor = new Color(0.05f, 0.03f, 0.06f, 0.94f);
         static readonly Color GlowTint = new Color(0.96f, 0.76f, 0.34f, 1f);
 
         static BossVictoryOverlay _current;
@@ -41,9 +38,7 @@ namespace Echo.UI
         CanvasGroup _cardGroup;
         Image _scrim;
         Image _glow;
-        Text _eyebrow;
-        Text _headline;
-        Text _subtitle;
+        Text _name;
         RectTransform _ruleRect;
 
         Texture2D _scrimTexture;
@@ -54,6 +49,9 @@ namespace Echo.UI
         public static BossVictoryOverlay Current => _current;
         public BossVictoryState State => _state;
         public bool IsPlaying => _state.IsActive;
+
+        /// <summary>The word for a fallen boss has the screen: whatever else there is to show waits for it.</summary>
+        public static bool IsOnScreen => _current != null && _current.IsPlaying;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -106,6 +104,7 @@ namespace Echo.UI
                 return false;
             }
 
+            CrownProgressOverlay.DismissImmediate();
             EnsureOverlay();
             ConfigureText(normalized);
             ApplyVisuals();
@@ -238,23 +237,9 @@ namespace Echo.UI
 
         void ConfigureText(string bossTitle)
         {
-            bool hasTitle = !string.IsNullOrWhiteSpace(bossTitle);
-            bool disarmed = BossVictoryState.IsDisarmedBoss(bossTitle);
-
-            if (_eyebrow != null)
+            if (_name != null)
             {
-                _eyebrow.text = disarmed ? string.Empty : "V I C T O R Y";
-                _eyebrow.gameObject.SetActive(!disarmed && hasTitle);
-            }
-
-            if (_headline != null)
-            {
-                _headline.text = _state.SpacedOutcome;
-            }
-
-            if (_subtitle != null)
-            {
-                _subtitle.text = hasTitle ? bossTitle.ToUpperInvariant() : "V I C T O R Y";
+                _name.text = bossTitle.ToUpperInvariant();
             }
         }
 
@@ -350,19 +335,12 @@ namespace Echo.UI
             _cardGroup.blocksRaycasts = false;
             _cardGroup.interactable = false;
 
-            Font font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-
-            _eyebrow = CreateText("Eyebrow", cardObj.transform, font, 19, EyebrowColor, new Vector2(0f, 64f), new Vector2(900f, 34f));
-            _eyebrow.fontStyle = FontStyle.Normal;
-
-            _headline = CreateText("Headline", cardObj.transform, font, 74, HeadlineColor, new Vector2(0f, 18f), new Vector2(1300f, 96f));
-            _headline.fontStyle = FontStyle.Bold;
-
-            // Expanding warm-gold hairline rule + rotated diamond crest matching BossEntrance.
+            // Expanding brush stroke with a diamond on it.
             Image rule = CreateImage("Victory Rule", cardObj.transform, RuleColor);
+            rule.sprite = EchoGlyphs.Load().Stroke;
             _ruleRect = rule.rectTransform;
             _ruleRect.anchorMin = _ruleRect.anchorMax = _ruleRect.pivot = new Vector2(0.5f, 0.5f);
-            _ruleRect.anchoredPosition = new Vector2(0f, -32f);
+            _ruleRect.anchoredPosition = new Vector2(0f, 22f);
             _ruleRect.sizeDelta = new Vector2(0f, RuleHeight);
 
             Image crest = CreateImage("Victory Crest", rule.transform, CrestColor);
@@ -372,8 +350,7 @@ namespace Echo.UI
             crestRect.sizeDelta = new Vector2(12f, 12f);
             crestRect.localRotation = Quaternion.Euler(0f, 0f, 45f);
 
-            _subtitle = CreateText("Boss Subtitle", cardObj.transform, font, 26, SubtitleColor, new Vector2(0f, -66f), new Vector2(1000f, 44f));
-            _subtitle.fontStyle = FontStyle.Bold;
+            _name = CreateText("Boss Name", cardObj.transform, 50, NameColor, new Vector2(0f, -34f), new Vector2(1200f, 64f));
         }
 
         static Image CreateImage(string objName, Transform parent, Color color)
@@ -385,24 +362,10 @@ namespace Echo.UI
             return img;
         }
 
-        static Text CreateText(string objName, Transform parent, Font font, int fontSize, Color color, Vector2 pos, Vector2 size)
+        static Text CreateText(string objName, Transform parent, int fontSize, Color color, Vector2 pos, Vector2 size)
         {
-            var text = new GameObject(objName, typeof(RectTransform)).AddComponent<Text>();
-            RectTransform rect = text.rectTransform;
-            rect.SetParent(parent, false);
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = pos;
-            rect.sizeDelta = size;
-            text.font = font;
-            text.fontSize = fontSize;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            text.color = color;
-            text.raycastTarget = false;
-
-            var outline = text.gameObject.AddComponent<Outline>();
-            outline.effectColor = OutlineColor;
-            outline.effectDistance = fontSize >= 50 ? new Vector2(3f, -3f) : new Vector2(1.5f, -1.5f);
+            PenText text = PenText.Create(objName, parent, string.Empty, fontSize, TextAnchor.MiddleCenter, color);
+            InkUi.Place(text, pos.x, pos.y, size.x, size.y);
             return text;
         }
 

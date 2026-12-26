@@ -88,10 +88,10 @@ namespace Echo.Editor
 
             const float height = 1.9f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Raker", 0.45f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Raker", scale, afterimage: true);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Raker", scale);
             ArenaSceneBuilder.AddEnemyTrail(root, visual, "Rake");
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.5f, back, fill);
-            ArenaSceneBuilder.SaveEnemyPrefab(root, RakerPrefabPath, config, visual, bar, null, null, null, null);
+            ArenaSceneBuilder.SaveEnemyPrefab(root, RakerPrefabPath, config, visual, bar, null, null, null);
         }
 
         /// <summary>
@@ -148,9 +148,9 @@ namespace Echo.Editor
             // Low, so that somebody who jumps its charge passes over all of it.
             const float height = 0.72f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Pan Skate", 0.36f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "PanSkate", 1f, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "PanSkate", 1f);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.75f, back, fill);
-            ArenaSceneBuilder.SaveEnemyPrefab(root, SkatePrefabPath, config, visual, bar, null, null, null, null);
+            ArenaSceneBuilder.SaveEnemyPrefab(root, SkatePrefabPath, config, visual, bar, null, null, null);
         }
     }
 }

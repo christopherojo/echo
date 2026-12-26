@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Echo.Tests.EditMode
 {
-    /// <summary>The Old Capital's plain rules: the scales, the runner on the ring, the hand, and the last choice.</summary>
+    /// <summary>The Old Capital's plain rules: the scales, the runner on the ring, and the hand. The choice: see LastChoiceTests.</summary>
     public class CapitalRulesTests
     {
         const float Step = 0.02f;
@@ -89,6 +89,34 @@ namespace Echo.Tests.EditMode
             Assert.That(scales.Rise(0), Is.Zero);
         }
 
+        [Test]
+        public void WhoeverPushesAgainstAWayOff_IsLetOff_AndTheWeightsCountAgainAfterwards()
+        {
+            var scales = new Scales(_config);
+            Weigh(scales, 2f, 0f);
+            Assert.That(scales.Rise(0), Is.EqualTo(-2f).Within(0.01f));
+            scales.Tick(Step, 2f, 0f, leaves: true);
+            Assert.That(scales.LetsOff, Is.False, "Not for a step that way in a fight");
+            float took = 0f;
+            for (; took < 5f && Mathf.Abs(scales.Rise(0)) > 0.05f; took += Step)
+            {
+                scales.Tick(Step, 2f, 0f, leaves: true);
+            }
+
+            Assert.That(took, Is.LessThan(1.2f), "Nobody waits at a wall");
+            Weigh(scales, 2f, 0f, _config.LeaveStays + 4f);
+            Assert.That(scales.Rise(0), Is.EqualTo(-2f).Within(0.01f));
+        }
+
+        [Test]
+        public void ARoot_GivesFirst_AndStrikesTheLakeWhileTheCameraLooks()
+        {
+            Assert.That(RootFall.Drop(_config, 0f), Is.Zero);
+            Assert.That(RootFall.Drop(_config, _config.RootGives), Is.LessThan(0.5f));
+            Assert.That(RootFall.Drop(_config, 2f), Is.GreaterThan(RootFall.Drop(_config, 1f)));
+            Assert.That(RootFall.Drop(_config, 3.6f), Is.GreaterThan(39f), "The first root hangs highest: 39 m at its upper end");
+        }
+
         // ---- the runner ----------------------------------------------------------------------------------------------------
 
         /// <summary>Runs it against hunters who move toward it at a player's pace, or stand.</summary>
@@ -144,10 +172,87 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void OneWhoOnlyRunsAfterIt_NeverCatchesIt()
+        public void WhileItRuns_NobodyCatchesItFromBehind()
         {
             var chase = new Chase(_config, -60f);
+            chase.Runner.OnlyRuns = true;
             Assert.That(chase.Until(() => chase.Runner.State != RunnerState.Runs, 40f), Is.False);
+        }
+
+        /// <summary>It has turned on the one who runs after it, and strikes.</summary>
+        Chase Struck(int coils = 0)
+        {
+            var chase = new Chase(_config, -60f);
+            for (int i = 0; i < coils; i++)
+            {
+                Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Open, 40f), Is.True);
+                Assert.That(chase.Runner.Catch(), Is.True);
+            }
+
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Lunges, 20f), Is.True);
+            return chase;
+        }
+
+        [Test]
+        public void EveryFewSeconds_ItTurnsOnThem_AndDrawsBackBeforeItStrikes()
+        {
+            var chase = new Chase(_config, -60f);
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Draws, 8f), Is.True);
+            Assert.That(chase.Runner.CanBeCaught, Is.False, "A blade still goes through it");
+            Assert.That(chase.Runner.Whole, Is.GreaterThanOrEqualTo(0.7f), "Long enough to see it");
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Lunges, _config.DrawTime + 0.1f), Is.True);
+            Assert.That(chase.Until(() => chase.Runner.State != RunnerState.Lunges, _config.LungeTime + 0.1f), Is.True);
+            Assert.That(chase.Runner.State, Is.EqualTo(RunnerState.Open), "It has met nobody");
+            Assert.That(chase.Runner.Catch(), Is.True);
+        }
+
+        [Test]
+        public void AParry_CatchesItInItsBlow_AndABladeDoesnt()
+        {
+            RunnerChase runner = Struck().Runner;
+            Assert.That(runner.Catch(), Is.False);
+            Assert.That(runner.Catch(parried: true), Is.True);
+            Assert.That(runner.Coils, Is.EqualTo(_config.Coils - 1));
+        }
+
+        [Test]
+        public void ABlowThatHurt_LeavesItNoOpening()
+        {
+            Chase chase = Struck();
+            chase.Runner.Land();
+            Assert.That(chase.Until(() => chase.Runner.State != RunnerState.Lunges, 1f), Is.True);
+            Assert.That(chase.Runner.State, Is.EqualTo(RunnerState.Runs));
+        }
+
+        [Test]
+        public void EachTimeItWasCaught_ItStrikesOnceMoreInARow()
+        {
+            Chase chase = Struck(coils: 1);
+            Assert.That(chase.Until(() => chase.Runner.State != RunnerState.Lunges, 1f), Is.True);
+            Assert.That(chase.Runner.State, Is.EqualTo(RunnerState.Draws));
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Open, 2f), Is.True);
+        }
+
+        [Test]
+        public void ItGathersSpeed_AndNeverJumps()
+        {
+            var chase = new Chase(_config, -80f, 80f);
+            float last = 0f, pace = 0f;
+            bool ran = false;
+            chase.Until(() =>
+            {
+                bool runs = chase.Runner.State == RunnerState.Runs || chase.Runner.State == RunnerState.Comes || chase.Runner.State == RunnerState.Baulks;
+                if (runs && ran)
+                {
+                    Assert.That(Mathf.Abs(Mathf.DeltaAngle(last, chase.Runner.Angle)) * Mathf.Deg2Rad * Radius, Is.LessThan(_config.RunnerSpeedInBell * Step + 0.01f));
+                    Assert.That(Mathf.Abs(chase.Runner.Pace - pace), Is.LessThan(_config.RunnerGathers * Step + 0.01f));
+                }
+
+                ran = runs;
+                last = chase.Runner.Angle;
+                pace = chase.Runner.Pace;
+                return false;
+            }, 40f);
         }
 
         [Test]
@@ -165,6 +270,7 @@ namespace Echo.Tests.EditMode
         public void ThreeTimesCaught_ItIsHeld()
         {
             var chase = new Chase(_config, -80f, 80f);
+            chase.Runner.OnlyRuns = true; // caught between them, and not after a blow of its own
             int crossings = 0;
             for (int coil = _config.Coils; coil > 0; coil--)
             {
@@ -206,6 +312,21 @@ namespace Echo.Tests.EditMode
         {
             var chase = new Chase(_config, -60f) { Alone = true };
             Assert.That(chase.Until(() => chase.Runner.CanBeCaught, 40f), Is.True);
+        }
+
+        [Test]
+        public void WhoeverBarsItsWay_MakesItStopShort_AndThenItTurnsRound()
+        {
+            var chase = new Chase(_config, 90f);
+            chase.Moves[0] = false;
+            chase.Runner.OnlyRuns = true;
+            int way = chase.Runner.Way;
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Baulks, 20f), Is.True);
+            float at = chase.Runner.Angle;
+            Assert.That(chase.Runner.CanBeCaught, Is.False, "One alone hasn't caught it");
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Runs, _config.BaulkTime + 0.1f), Is.True);
+            Assert.That(chase.Runner.Way, Is.EqualTo(-way));
+            Assert.That(Mathf.Abs(Mathf.DeltaAngle(at, chase.Runner.Angle)) * Mathf.Deg2Rad * Radius, Is.LessThan(1.5f), "It slid to a stop there");
         }
 
         [Test]
@@ -319,60 +440,17 @@ namespace Echo.Tests.EditMode
             Assert.That(well.Below, Is.EqualTo(1));
         }
 
-        // ---- the last choice -----------------------------------------------------------------------------------------------
-
-        void Stand(LastChoice choice, Side one, Side two, float seconds)
-        {
-            for (float t = 0f; t < seconds; t += Step)
-            {
-                choice.Stand(0, one, Step);
-                choice.Stand(1, two, Step);
-            }
-        }
-
         [Test]
-        public void TheSameSide_IsTheEnding()
+        public void AJumpingStrike_BreaksOutOfTheWater_ForTheOneInItOnly()
         {
-            var choice = new LastChoice(_config, 2);
-            Stand(choice, Side.LetGo, Side.None, 5f);
-            Assert.That(choice.IsMade, Is.False, "It takes both");
-            Stand(choice, Side.LetGo, Side.LetGo, _config.ChoiceTime + 0.1f);
-            Assert.That(choice.IsMade, Is.True);
-            Assert.That(choice.Divides, Is.False);
-            Assert.That(choice.Ending, Is.EqualTo(Side.LetGo));
-        }
-
-        [Test]
-        public void WhoeverWalksOver_StartsAgain()
-        {
-            var choice = new LastChoice(_config, 2);
-            Stand(choice, Side.HoldOn, Side.None, _config.ChoiceTime * 0.9f);
-            Stand(choice, Side.LetGo, Side.None, _config.ChoiceTime * 0.5f);
-            Assert.That(choice.Share(0), Is.EqualTo(0.5f).Within(0.05f));
-        }
-
-        [Test]
-        public void DifferentSides_AreSettledByTheWinner_Once()
-        {
-            var choice = new LastChoice(_config, 2);
-            Stand(choice, Side.HoldOn, Side.LetGo, _config.ChoiceTime + 0.1f);
-            Assert.That(choice.Divides, Is.True);
-            Assert.That(choice.Ending, Is.EqualTo(Side.None));
-            choice.Win(1);
-            choice.Win(0);
-            Assert.That(choice.Ending, Is.EqualTo(Side.LetGo));
-        }
-
-        [Test]
-        public void Alone_YouSimplyChoose()
-        {
-            var choice = new LastChoice(_config, 1);
-            for (float t = 0f; t < _config.ChoiceTime + 0.1f; t += Step)
-            {
-                choice.Stand(0, Side.HoldOn, Step);
-            }
-
-            Assert.That(choice.Ending, Is.EqualTo(Side.HoldOn));
+            var well = new MirrorWell(1f);
+            Assert.That(well.BreakOut(0), Is.False, "Nobody is in it");
+            well.Step(0, true, Step);
+            well.Step(0, false, Step);
+            Assert.That(well.BreakOut(1), Is.False, "The other one stands above");
+            Assert.That(well.Below, Is.EqualTo(0));
+            Assert.That(well.BreakOut(0), Is.True);
+            Assert.That(well.Below, Is.EqualTo(-1));
         }
     }
 }

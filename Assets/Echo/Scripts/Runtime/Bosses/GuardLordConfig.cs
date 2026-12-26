@@ -56,6 +56,56 @@ namespace Echo.Bosses
         [Tooltip("Below these shares of it she fights harder, and raises her ward once each time.")]
         public float[] Stages = { 0.66f, 0.33f };
 
+        [Header("Before the duel: her rounds, and out through her door")]
+        [Tooltip("Walking her rounds (m/s).")]
+        [Min(0f)] public float RoundSpeed = 1.7f;
+
+        [Tooltip("She stops this long at each bell and at the steps (s).")]
+        [Min(0.1f)] public float RoundStop = 2.4f;
+
+        [Tooltip("With somebody this near she goes in and the door shuts (m from the middle of her court). Everybody 6 m further off: out again.")]
+        [Min(0f)] public float HeedRange = 24f;
+
+        [Tooltip("The way back is shut, both bells ring, and after this long the door bursts open (s) ...")]
+        [Min(0f)] public float EntranceWait = 1.1f;
+
+        [Tooltip("... she dashes to the middle in this time (s) ...")]
+        [Min(0.05f)] public float EntranceRun = 0.55f;
+
+        [Tooltip("... and rises before she starts (s).")]
+        [Min(0f)] public float EntranceRest = 0.45f;
+
+        [Header("Against two")]
+        [Tooltip("Her pauses, times this.")]
+        [Range(0f, 1f)] public float TogetherPause = 0.62f;
+
+        [Tooltip("After every other attack she leaves the recovery out: this long after the blow she goes for the partner (s).")]
+        [Min(0f)] public float ChainAfter = 0.34f;
+
+        [Tooltip("After a dash past one she turns on her heel, this long after the blow, and dashes back past the partner (s).")]
+        [Min(0f)] public float DashBackAfter = 0.15f;
+
+        [Tooltip("Whoever has cut at her for this much since her last attack gets the next one, wherever they stand.")]
+        [Min(0f)] public float Grudge = 20f;
+
+        [Tooltip("An opening is over once it has cost her this much: she hops away and strikes back. Otherwise two would skip a whole stage in one.")]
+        [Min(1f)] public float TogetherOpenRoom = 90f;
+
+        [Tooltip("From the second stage on a leap sends a ring of water out from under the hook, this long after it lands (s).")]
+        [Min(0f)] public float LeapWaveAfter = 0.15f;
+
+        [Tooltip("Rings of water, one this often (s).")]
+        [Min(0.1f)] public float TogetherWaveEvery = 1.6f;
+
+        [Tooltip("A struck bell stays silent this long (s): each must strike one, at nearly the same moment.")]
+        [Min(0.1f)] public float TogetherQuietTime = 0.9f;
+
+        [Tooltip("So many joint strokes until the ward breaks ...")]
+        [Min(1)] public int TogetherStrokes = 2;
+
+        [Tooltip("... and this long between them the bells don't answer (s).")]
+        [Min(0f)] public float TogetherRest = 2.4f;
+
         [Header("Between attacks: she closes in, circles, backs away")]
         [Tooltip("Shortest time between two attacks: at first, and after each stage (s).")]
         public float[] Pauses = { 0.8f, 0.6f, 0.42f };
@@ -72,7 +122,7 @@ namespace Echo.Bosses
         [Min(0f)] public float WalkSpeed = 2.5f;
 
         [Tooltip("The same, when they are far away (m/s).")]
-        [Min(0f)] public float HurrySpeed = 3.7f;
+        [Min(0f)] public float HurrySpeed = 4.4f;
 
         [Tooltip("Circling and backing off (m/s). Her take keeps pace at 1.47.")]
         [Min(0f)] public float SideSpeed = 1.6f;
@@ -137,6 +187,13 @@ namespace Echo.Bosses
         public LordMove Dash = new LordMove
         {
             Lock = 0.6f, TurnSpeed = 220f, MoveFrom = 0.6667f, MoveTo = 1.0667f, Distance = 8f, HitFrom = 0.6667f, HitTo = 1.0667f, Length = 1.8333f,
+            Damage = 20f, Knockback = 12f,
+        };
+
+        [Tooltip("The way back. It follows the same take, wound back to the coil first.")]
+        public LordMove DashBack = new LordMove
+        {
+            Lock = 0.5f, TurnSpeed = 420f, MoveFrom = 0.5667f, MoveTo = 0.9667f, Distance = 8f, HitFrom = 0.5667f, HitTo = 0.9667f, Length = 1.7333f,
             Damage = 20f, Knockback = 12f,
         };
 
@@ -216,13 +273,16 @@ namespace Echo.Bosses
         [Tooltip("Feet at least this high are clear of a ring (m).")]
         [Min(0f)] public float WaveHeight = 0.42f;
 
-        [Tooltip("A ring is gone this far out (m).")]
-        [Min(0f)] public float WaveReach = 10.5f;
+        [Tooltip("It swells up over this much of its way (m).")]
+        [Min(0f)] public float WaveSwell = 1.6f;
+
+        [Tooltip("A ring runs this far out (m): past the corners of the court, where it falls over the edge.")]
+        [Min(0f)] public float WaveReach = 14.5f;
         [Min(0f)] public float WaveDamage = 12f;
         [Min(0f)] public float WaveKnockback = 7f;
 
-        [Tooltip("A struck bell stays silent this long (s). Both silent at once break the ward.")]
-        [Min(0.1f)] public float BellQuietTime = 3f;
+        [Tooltip("A struck bell stays silent this long (s). Both silent at once break the ward. For one player.")]
+        [Min(0.1f)] public float BellQuietTime = 3.6f;
 
         [Header("Openings: she can do nothing")]
         [Tooltip("After the ward breaks (s).")]

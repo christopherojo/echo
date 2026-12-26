@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Session;
@@ -7,8 +8,8 @@ using UnityEngine;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// Shows the Clockhorn Ram's court as it is: walls that stand, lie broken or stand up again stone by stone, and the
-    /// avalanche, a front of tumbling snow that parts round every wall still standing.
+    /// Shows the Clockhorn Ram's court as it is: walls that stand or lie broken, boulders and rocks on their way down, each over
+    /// its own shade, and the avalanche, a front of tumbling snow that parts round everything still standing.
     /// </summary>
     public sealed class RamStones : MonoBehaviour
     {
@@ -18,25 +19,48 @@ namespace Echo.Bosses
         [SerializeField] GameObject[] _walls = new GameObject[0];
         [SerializeField] GameObject[] _rubble = new GameObject[0];
 
+        [Tooltip("Inside each wall: the masonry it starts as, and the boulder that lies there later.")]
+        [SerializeField] GameObject[] _masonry = new GameObject[0];
+        [SerializeField] GameObject[] _boulders = new GameObject[0];
+
         [Tooltip("One lump of the avalanche, about 2 m wide.")]
         [SerializeField] GameObject _lump;
+
+        [Tooltip("A small falling rock, about 2 m wide.")]
+        [SerializeField] GameObject _rock;
         [SerializeField] Material _debrisMaterial;
 
-        const float LumpEvery = 1.35f, DropTime = 0.72f, DropHeight = 20f;
+        [Tooltip("The see-through dark under what falls.")]
+        [SerializeField] Material _shade;
+
+        const float LumpEvery = 1.35f, DropHeight = 24f;
+
+        /// <summary>A wall is a thin thing, a boulder is not (m).</summary>
+        const float WallDepth = 0.9f, BoulderDepth = 2.2f;
 
         static readonly Color Stone = new Color(0.55f, 0.52f, 0.6f);
         static readonly Color StoneLit = new Color(0.8f, 0.78f, 0.88f);
-        static readonly Color Violet = new Color(0.66f, 0.42f, 1f);
+
+        /// <summary>A small rock and its shade.</summary>
+        sealed class Falling
+        {
+            public Transform Body;
+            public Vector3 Spin;
+        }
 
         readonly List<Transform[]> _fronts = new List<Transform[]>();
-        float[] _dropped;
-        bool[] _landed;
+        readonly List<Falling> _rocks = new List<Falling>();
+        readonly List<FallShade> _shades = new List<FallShade>();
+        BoxCollider[] _solid;
 
         void Awake()
         {
-            _dropped = new float[_walls.Length];
-            _landed = new bool[_walls.Length];
+            _solid = System.Array.ConvertAll(_walls, wall => wall.GetComponent<BoxCollider>());
             _lump.SetActive(false);
+            if (_rock != null)
+            {
+                _rock.SetActive(false);
+            }
         }
 
         void OnEnable()
@@ -51,6 +75,14 @@ namespace Echo.Bosses
             _ram.Restored -= Restore;
         }
 
+        void OnDestroy()
+        {
+            foreach (FallShade shade in _shades)
+            {
+                shade.Remove();
+            }
+        }
+
         void Start() => Restore();
 
         void Restore()
@@ -58,16 +90,33 @@ namespace Echo.Bosses
             for (int i = 0; i < _walls.Length; i++)
             {
                 Set(i, true);
-                _dropped[i] = 1f;
-                _landed[i] = true;
-                Stand(i);
             }
         }
 
+        /// <summary>Puts a wall, a boulder or what is left of either where the court says it is.</summary>
         void Set(int wall, bool stands)
         {
+            Vector2 at = _ram.Court.Centre(wall);
+            var place = new Vector3(at.x, _ram.Floor, at.y);
+            Quaternion turn = Quaternion.Euler(0f, _ram.Court.Yaw(wall), 0f);
+            _walls[wall].transform.SetPositionAndRotation(place, turn);
+            _rubble[wall].transform.SetPositionAndRotation(place, turn);
+            Become(wall, _ram.Court.IsBoulder(wall));
+            _solid[wall].enabled = stands;
             _walls[wall].SetActive(stands);
             _rubble[wall].SetActive(!stands);
+        }
+
+        void Become(int wall, bool boulder)
+        {
+            if (wall < _boulders.Length && wall < _masonry.Length)
+            {
+                _boulders[wall].SetActive(boulder);
+                _masonry[wall].SetActive(!boulder);
+            }
+
+            Vector3 size = _solid[wall].size;
+            _solid[wall].size = new Vector3(size.x, size.y, boulder ? BoulderDepth : WallDepth);
         }
 
         void Show(RamEvent one)
@@ -82,38 +131,34 @@ namespace Echo.Bosses
                     ShardBurst.Spawn(_debrisMaterial, at + along + Vector3.up * 0.9f, Vector3.up + Random.insideUnitSphere * 0.5f, Stone, StoneLit, 7, 6.5f, 0.34f);
                 }
 
+                BossSounds.Do(lib => lib.RamCrash, at, 0.9f, 1.1f);
                 _ram.Dust.Ring(at, 3f, 30, 0.7f);
             }
-            else if (one.Kind == RamEventKind.WallsRaised)
+            else if (one.Kind == RamEventKind.RockLoose)
             {
-                // Always drop a fresh volley of cover boulders visibly from the sky before the downhill avalanche sweeps.
-                for (int i = 0; i < _walls.Length; i++)
-                {
-                    Set(i, true);
-                    _dropped[i] = -i * 0.14f; // stagger boulders falling from the sky
-                    _landed[i] = false;
-                    Stand(i);
-                    ShardBurst.Spawn(_debrisMaterial, _walls[i].transform.position + Vector3.up * 0.3f, Vector3.up, Violet, Color.white, 12, 4f, 0.18f);
-                }
+                Vector3 above = Ground(one.At) + Vector3.up * 8f;
+                SoundPlayer.PlayCue(lib => lib.AirDrop, volume: one.Index >= 0 ? 0.75f : 0.4f, pitchJitter: 0.12f, cooldown: 0.12f, worldPos: above);
+            }
+            else if (one.Kind == RamEventKind.RockDown && one.Index >= 0)
+            {
+                Set(one.Index, true);
+                Vector3 at = Ground(one.At);
+                CameraShake.Add(0.45f);
+                BossSounds.Do(lib => lib.RamHooves, at, 0.95f, 0.75f);
+                ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.5f, Vector3.up, Stone, StoneLit, 18, 6f, 0.28f);
+                _ram.Dust.Ring(at, 3.6f, 34, 0.7f);
+            }
+            else if (one.Kind == RamEventKind.RockDown)
+            {
+                Vector3 at = Ground(one.At);
+                CameraShake.Add(0.2f);
+                SoundPlayer.PlayCue(lib => lib.ShellShatter, volume: 0.6f, pitchJitter: 0.1f, cooldown: 0.05f, worldPos: at);
+                ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.3f, Vector3.up, Stone, StoneLit, 14, 6f, 0.26f);
+                _ram.Dust.Ring(at, _ram.Config.RockRadius, 18, 0.5f);
             }
         }
 
-        /// <summary>A cover boulder drops visibly from the sky onto the arena with impact debris on landing.</summary>
-        void Stand(int wall)
-        {
-            float clamped = Mathf.Clamp01(_dropped[wall]);
-            float fall = 1f - clamped * clamped;
-            Transform stones = _walls[wall].transform;
-            stones.localScale = Vector3.one;
-            stones.position = new Vector3(stones.position.x, _ram.Floor + DropHeight * fall, stones.position.z);
-            if (!_landed[wall] && clamped >= 1f)
-            {
-                _landed[wall] = true;
-                CameraShake.Add(0.32f);
-                ShardBurst.Spawn(_debrisMaterial, stones.position + Vector3.up * 0.5f, Vector3.up, Stone, StoneLit, 16, 6f, 0.28f);
-                _ram.Dust.Ring(stones.position, 2.8f, 22, 0.55f);
-            }
-        }
+        Vector3 Ground(Vector2 at) => new Vector3(at.x, _ram.Floor, at.y);
 
         void LateUpdate()
         {
@@ -122,15 +167,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            for (int i = 0; i < _walls.Length; i++)
-            {
-                if (!_landed[i])
-                {
-                    _dropped[i] += Time.deltaTime / DropTime;
-                    Stand(i);
-                }
-            }
-
+            Fall();
             Warn();
             SnowSlides slides = _ram.Brain.Slides;
             while (_fronts.Count < slides.Count)
@@ -144,7 +181,79 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>While the Ram stomps on the north perch, snow streams downhill (north to south) across the court.</summary>
+        // ---- What falls -------------------------------------------------------------------------------------------------------
+
+        void Fall()
+        {
+            IReadOnlyList<RockFall.Rock> falling = _ram.Brain.Rocks.Falling;
+            int small = 0, shades = 0;
+            foreach (RockFall.Rock rock in falling)
+            {
+                if (rock.Fallen <= 0f)
+                {
+                    continue;
+                }
+
+                // Faster and faster, and its shade closes in and sharpens under it.
+                float u = rock.Share;
+                float height = DropHeight * (1f - u * u);
+                Vector3 at = Ground(rock.At);
+                if (rock.IsBoulder)
+                {
+                    Transform stones = _walls[rock.Wall].transform;
+                    _walls[rock.Wall].SetActive(true);
+                    _rubble[rock.Wall].SetActive(false);
+                    _solid[rock.Wall].enabled = false;
+                    Become(rock.Wall, true);
+                    stones.SetPositionAndRotation(at + Vector3.up * height, Quaternion.Euler(24f * (1f - u), rock.Yaw, 16f * (1f - u)));
+                }
+                else if (_rock != null)
+                {
+                    if (small == _rocks.Count)
+                    {
+                        _rocks.Add(new Falling { Body = Instantiate(_rock, transform).transform, Spin = Random.onUnitSphere * 260f });
+                    }
+
+                    Falling one = _rocks[small++];
+                    one.Body.gameObject.SetActive(true);
+                    one.Body.position = at + Vector3.up * (height + 0.5f);
+                    one.Body.rotation = Quaternion.Euler(one.Spin * rock.Fallen);
+                }
+
+                if (_shade != null)
+                {
+                    if (shades == _shades.Count)
+                    {
+                        _shades.Add(new FallShade(_shade, "Rock Shade"));
+                    }
+
+                    _shades[shades++].Lay(at + Vector3.up * 0.6f, 2f, rock.Radius * Mathf.Lerp(0.35f, 1f, Mathf.Sqrt(u)));
+                }
+            }
+
+            for (int i = small; i < _rocks.Count; i++)
+            {
+                _rocks[i].Body.gameObject.SetActive(false);
+            }
+
+            for (int i = shades; i < _shades.Count; i++)
+            {
+                _shades[i].Hide();
+            }
+
+            // One that was still in the air as the fight ended: what lay there lies there again.
+            for (int i = 0; i < _walls.Length; i++)
+            {
+                if (!_ram.Court.IsStanding(i) && _walls[i].activeSelf && !_ram.Brain.Rocks.Replaces(i))
+                {
+                    Set(i, false);
+                }
+            }
+        }
+
+        // ---- The avalanche ------------------------------------------------------------------------------------------------------
+
+        /// <summary>While the Ram stomps up on its perch, thin snow already streams downhill and parts round whatever will give shelter.</summary>
         void Warn()
         {
             if (_ram.Brain.Phase != RamPhase.Above)
@@ -153,12 +262,28 @@ namespace Echo.Bosses
             }
 
             RamCourt court = _ram.Court;
-            for (int i = 0; i < 2; i++)
+            for (int i = 0; i < 4; i++)
             {
-                var from = new Vector3(court.Middle.x + Random.Range(-1f, 1f) * court.Radius, _ram.Floor + Random.Range(0.2f, 0.9f), court.Middle.y + court.Radius * Random.Range(0.65f, 1f));
-                _ram.Dust.Throw(from, from + new Vector3(Random.Range(-0.5f, 0.5f), Random.Range(-0.2f, 0.2f), Random.Range(-9f, -4f)), 0.32f, 1f);
+                float x = court.Middle.x + Random.Range(-1f, 1f) * court.Radius;
+                float z = court.Middle.y + court.Radius * Random.Range(-0.8f, 1f);
+                var at = new Vector2(x, z);
+                if (Sheltered(at))
+                {
+                    continue; // still air in the lee
+                }
+
+                float run = Random.Range(2.5f, 5f);
+                for (int tries = 0; tries < 4 && Sheltered(at + Vector2.down * run); tries++)
+                {
+                    run *= 0.6f;
+                }
+
+                var from = new Vector3(x, _ram.Floor + Random.Range(0.15f, 0.9f), z);
+                _ram.Dust.Throw(from, from + new Vector3(Random.Range(-0.4f, 0.4f), Random.Range(-0.1f, 0.2f), -run), 0.3f, 0.8f);
             }
         }
+
+        bool Sheltered(Vector2 at) => _ram.Court.Shelter(at, _ram.Config.LeeDepth + 0.6f, 0f, fromNorth: true) >= 0;
 
         Transform[] Front()
         {

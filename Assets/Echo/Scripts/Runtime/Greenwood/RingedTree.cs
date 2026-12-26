@@ -1,12 +1,13 @@
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Level;
 using Echo.World;
 using UnityEngine;
 
 namespace Echo.Greenwood
 {
     /// <summary>The banded cedar on the brink of the gorge. The woodcutters' strokes fell it; it comes down across the gorge and is the way over.</summary>
-    public sealed class RingedTree : MonoBehaviour
+    public sealed class RingedTree : MonoBehaviour, IStageWork
     {
         static readonly Color Dust = new Color(0.72f, 0.62f, 0.5f), Leaf = new Color(0.55f, 0.64f, 0.3f), Pale = new Color(0.98f, 0.9f, 0.74f);
 
@@ -36,6 +37,17 @@ namespace Echo.Greenwood
         float _fallen;
 
         public bool IsDown { get; private set; }
+
+        public int Done => IsDown || _timber.IsFelled ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _shiver = 0f;
+            _fallen = 1f;
+            IsDown = true;
+            _trunk.SetPositionAndRotation(_lies, Quaternion.Euler(0f, 0f, 90f));
+            Hold(standing: false);
+        }
 
         void Awake()
         {
@@ -79,7 +91,9 @@ namespace Echo.Greenwood
                 lean = Mathf.Lerp(lean, 90f, _fallen * _fallen * _fallen);
             }
 
-            _trunk.SetPositionAndRotation(Vector3.Lerp(_stands, _lies, Mathf.InverseLerp(0.55f, 1f, _fallen)), Quaternion.Euler(0f, 0f, lean));
+            // And toward the side they have cut more on, until it goes.
+            float aside = 1.2f * Mathf.Clamp(_timber.CutsOn(1) - _timber.CutsOn(0), -2, 2) * (1f - _fallen);
+            _trunk.SetPositionAndRotation(Vector3.Lerp(_stands, _lies, Mathf.InverseLerp(0.55f, 1f, _fallen)), Quaternion.Euler(aside, 0f, lean));
             if (_fallen < 1f)
             {
                 return;

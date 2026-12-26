@@ -3,154 +3,181 @@ using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Session;
-using Echo.UI;
 using UnityEngine;
 
 namespace Echo.World
 {
     /// <summary>
-    /// End-of-Highmarch keep double doors: solid BoxColliders while shut (never clip-through!), sealed with a violet
-    /// rune bar while the Yard guards live, and smoothly swinging open outward into the dark Buried Pass tunnel once
-    /// the Yard is cleared.
+    /// The keep's double door at the end of Highmarch. A beam bars it while the yard is guarded. Then the beam breaks and falls,
+    /// the leaves come ajar with a breath of snow, and they swing wide for whoever walks up to them.
     /// </summary>
-    public sealed class HighmarchInnerDoor : MonoBehaviour
+    public sealed class HighmarchInnerDoor : MonoBehaviour, IStageWork
     {
         [SerializeField] PlayerJoinManager _joinManager;
+        [SerializeField] HighmarchConfig _config;
         [SerializeField] GuardPost _yardGuard;
         [SerializeField] Transform _leftHinge;
         [SerializeField] Transform _rightHinge;
         [SerializeField] Collider _leftBlock;
         [SerializeField] Collider _rightBlock;
-        [SerializeField] GameObject _sealBar;
+        [SerializeField] Transform _bar;
         [SerializeField] Material _debrisMaterial;
-        [SerializeField] Caption _message;
-        [SerializeField] Rect _noticeArea;
         [SerializeField] float _openAngle = 104f;
-        [SerializeField] float _openTime = 1.25f;
 
-        const string LockedText = "Sealed. Defeat the yard's guards to unbar the keep.";
+        [Tooltip("The way is free once they have turned this far (degrees).")]
+        [SerializeField] float _clearAngle = 50f;
 
-        float _opened;
-        bool _unlocked;
-        Quaternion _leftClosed;
-        Quaternion _rightClosed;
+        const float AjarTime = 0.8f, BarHeight = 1.9f, LookTime = 3.2f, LookFrom = 45f;
 
-        public bool IsUnlocked => _unlocked;
-        public bool IsOpen => _opened >= 0.99f;
+        static readonly Color Timber = new Color(0.45f, 0.32f, 0.24f);
+        static readonly Color Snow = new Color(0.94f, 0.96f, 1f);
+        static readonly Color SnowShade = new Color(0.7f, 0.76f, 0.92f);
+
+        Quaternion _leftClosed, _rightClosed;
+        Vector3 _barAt;
+        DustCloud _dust;
+        float _time;
+        float _ajar;
+        float _wide;
+        float _fall;
+        bool _barDown;
+
+        /// <summary>The yard is free.</summary>
+        public bool IsUnlocked { get; private set; }
+
+        /// <summary>It stands ajar, or further open.</summary>
+        public bool IsAjar => _ajar >= 1f;
+        public bool IsOpen => _wide >= 0.99f;
+
+        /// <summary>How far each leaf has turned (degrees).</summary>
+        public float Angle { get; private set; }
+
+        /// <summary>1: it stands ajar. 2: wide open.</summary>
+        public int Done => IsOpen ? 2 : IsUnlocked ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            IsUnlocked = _barDown = true;
+            _bar.gameObject.SetActive(false);
+            _time = _config.KeepBarFalls + 1f;
+            _ajar = 1f;
+            _wide = done == 2 ? 1f : 0f;
+            Turn();
+        }
 
         void Awake()
         {
-            if (_leftHinge != null)
-            {
-                _leftClosed = _leftHinge.localRotation;
-            }
-
-            if (_rightHinge != null)
-            {
-                _rightClosed = _rightHinge.localRotation;
-            }
-
-            SetBlocking(true);
+            _leftClosed = _leftHinge.localRotation;
+            _rightClosed = _rightHinge.localRotation;
+            _barAt = _bar.localPosition;
+            _dust = new DustCloud(transform, _debrisMaterial, Snow, SnowShade, 160);
         }
-
-        void Start()
-        {
-            if (GuardsCleared())
-            {
-                Unlock(silent: true);
-            }
-        }
-
-        bool GuardsCleared() => _yardGuard == null || _yardGuard.Cleared;
 
         void Update()
         {
-            if (GamePause.IsPaused)
+            if (GamePause.IsPaused || IsOpen)
             {
                 return;
             }
 
-            if (!_unlocked)
+            float dt = Time.deltaTime;
+            if (!IsUnlocked)
             {
-                if (GuardsCleared())
+                if (_yardGuard != null && !_yardGuard.Cleared)
                 {
-                    Unlock(silent: false);
+                    return;
                 }
-                else if (_message != null)
+
+                IsUnlocked = true;
+                if (PartyFight.Anyone(_joinManager.Players, at => (at - transform.position).sqrMagnitude < LookFrom * LookFrom))
                 {
-                    bool near = PartyFight.Anyone(_joinManager.Players, at => _noticeArea.Contains(new Vector2(at.x, at.z)));
-                    if (near && _message.Shown.Length == 0)
-                    {
-                        _message.Show(LockedText);
-                    }
-                    else if (!near && _message.Shown == LockedText)
-                    {
-                        _message.Show("");
-                    }
+                    MechanismCameraFocus.Play(this, transform.position + Vector3.up * 2.2f, LookTime, focusWeight: 9f);
                 }
             }
 
-            if (!_unlocked || _opened >= 1f)
+            _time += dt;
+            DropBar(dt);
+            if (_time >= _config.KeepBarFalls + 0.5f)
             {
+                if (_ajar <= 0f)
+                {
+                    Burst();
+                }
+
+                _ajar = Mathf.MoveTowards(_ajar, 1f, dt / AjarTime);
+            }
+
+            if (_wide > 0f || IsAjar && PartyFight.Anyone(_joinManager.Players, IsNear))
+            {
+                if (_wide <= 0f)
+                {
+                    SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.7f, pitchJitter: 0.03f, cooldown: 0.1f, worldPos: transform.position);
+                }
+
+                _wide = Mathf.MoveTowards(_wide, 1f, dt / _config.KeepSwing);
+            }
+
+            Turn();
+        }
+
+        void Turn()
+        {
+            // It gives with a jerk, sticks, and later swings heavily.
+            float ajar = _config.KeepAjar * (1f - Mathf.Pow(1f - _ajar, 3f));
+            Angle = Mathf.Lerp(ajar, _openAngle, Mathf.SmoothStep(0f, 1f, _wide));
+            _leftHinge.localRotation = _leftClosed * Quaternion.Euler(0f, -Angle, 0f);
+            _rightHinge.localRotation = _rightClosed * Quaternion.Euler(0f, Angle, 0f);
+            _leftBlock.enabled = _rightBlock.enabled = Angle < _clearAngle;
+        }
+
+        bool IsNear(Vector3 at) => (at - transform.position).sqrMagnitude < _config.KeepNear * _config.KeepNear;
+
+        /// <summary>The beam cracks in its brackets, tips and drops.</summary>
+        void DropBar(float dt)
+        {
+            if (_barDown || _time < _config.KeepBarFalls)
+            {
+                if (!_barDown)
+                {
+                    _bar.localPosition = _barAt + Vector3.up * (0.03f * Mathf.Sin(_time * 55f) * Mathf.Clamp01(_time * 2f));
+                }
+
                 return;
             }
 
-            _opened = Mathf.MoveTowards(_opened, 1f, Time.deltaTime / Mathf.Max(0.05f, _openTime));
-            float eased = Mathf.SmoothStep(0f, 1f, _opened);
-            if (_leftHinge != null)
+            if (_fall <= 0f)
             {
-                _leftHinge.localRotation = _leftClosed * Quaternion.Euler(0f, -_openAngle * eased, 0f);
+                SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: _bar.position);
+                CameraShake.Add(0.35f);
             }
 
-            if (_rightHinge != null)
+            _fall += dt;
+            float drop = 0.5f * 16f * _fall * _fall;
+            _bar.localPosition = _barAt + new Vector3(0f, -Mathf.Min(drop, BarHeight), -0.5f * Mathf.Clamp01(_fall * 2f));
+            _bar.localRotation = Quaternion.Euler(0f, 0f, 14f * Mathf.Clamp01(_fall * 2.5f));
+            if (drop >= BarHeight)
             {
-                _rightHinge.localRotation = _rightClosed * Quaternion.Euler(0f, _openAngle * eased, 0f);
-            }
-
-            if (_opened >= 0.6f)
-            {
-                SetBlocking(false);
-            }
-        }
-
-        void Unlock(bool silent)
-        {
-            _unlocked = true;
-            if (_sealBar != null)
-            {
-                _sealBar.SetActive(false);
-            }
-
-            if (_message != null && _message.Shown == LockedText)
-            {
-                _message.Show("");
-            }
-
-            if (!silent)
-            {
-                SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position);
-                CameraShake.Add(0.55f);
-                if (_debrisMaterial != null)
+                _barDown = true;
+                _bar.gameObject.SetActive(false);
+                CameraShake.Add(0.45f);
+                SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: _bar.position);
+                for (int i = -2; i <= 2; i++)
                 {
-                    ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2.2f, Vector3.back,
-                        new Color(1f, 0.84f, 0.36f), new Color(0.68f, 0.42f, 1f), 26, 7f, 0.2f);
+                    ShardBurst.Spawn(_debrisMaterial, _bar.position + Vector3.right * (i * 0.8f) + Vector3.up * 0.2f, Vector3.up + Vector3.back * 0.5f, Timber, Timber * 0.6f, 7, 4f, 0.24f);
                 }
-
-                MechanismCameraFocus.Play(this, transform.position + Vector3.up * 2.2f, 1.3f, focusWeight: 8f, initialShake: 0.25f);
             }
         }
 
-        void SetBlocking(bool solid)
+        /// <summary>The leaves break loose: the cold from behind them blows out through the gap.</summary>
+        void Burst()
         {
-            if (_leftBlock != null)
+            SoundPlayer.PlayCue(lib => lib.StoneGrind, volume: 0.85f, pitchJitter: 0f, cooldown: 0.05f, worldPos: transform.position);
+            CameraShake.Add(0.4f);
+            for (int i = 0; i < 4; i++)
             {
-                _leftBlock.enabled = solid;
-            }
-
-            if (_rightBlock != null)
-            {
-                _rightBlock.enabled = solid;
+                _dust.Fan(transform.position + Vector3.up * (0.3f + i * 0.9f), Vector3.back, 26f, 4.5f, 12, 0.55f);
             }
         }
     }

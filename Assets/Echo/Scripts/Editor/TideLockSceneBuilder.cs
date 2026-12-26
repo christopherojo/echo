@@ -127,6 +127,7 @@ namespace Echo.Editor
         /// </summary>
         /// <param name="before">The floor it joins in the south, if any.</param>
         /// <param name="after">The floor it joins in the north, if any.</param>
+        /// <param name="hud">Not used any more: the lock says nothing in words.</param>
         internal static List<Object> BuildLock(float height, Rect[] floors, Rect? before, Rect? after, PlayerJoinManager joinManager, GameObject hud)
         {
             TideLockConfig config = Config();
@@ -135,7 +136,7 @@ namespace Echo.Editor
             Transform collision = new GameObject("Tide Lock Collision").transform;
             BuildCollision(collision, floors, before, after);
             Transform pieces = new GameObject("Tide Lock Pieces").transform;
-            BuildBells(pieces, config, joinManager, hud);
+            BuildBells(pieces, config, joinManager);
             Transform spring = BuildSpring(SpringPosition, config, joinManager);
             foreach (Transform root in new[] { court, collision, pieces, spring })
             {
@@ -268,17 +269,22 @@ namespace Echo.Editor
         internal static void StandBlock(Transform collision, Vector3 bell) =>
             Blockout.Solid(collision, "Bell Stand", Blockout.Area(bell.x - 0.92f, bell.x + 0.92f, bell.z - 0.32f, bell.z + 0.32f));
 
-        static void BuildBells(Transform pieces, TideLockConfig config, PlayerJoinManager joinManager, GameObject hud)
+        static void BuildBells(Transform pieces, TideLockConfig config, PlayerJoinManager joinManager)
         {
             GameObject gate = Place("TL_LiftGate", pieces, Gate);
             var block = Blockout.Solid(pieces, "Lift Gate Block", Blockout.Area(Bridge.xMin, Bridge.xMax, Gate.z - 0.4f, Gate.z + 0.3f));
             Blockout.ClearStatic(block);
 
+            // Under the pieces, so that the lock's floor height lifts what hangs on it too. It keeps its own parts movable.
+            var tideLock = new GameObject("Twin Bells").AddComponent<TideLock>();
+            tideLock.transform.SetParent(pieces, false);
             Material glow = Glow();
-            var bells = new Object[PairedBells.Count];
-            var dials = new Object[PairedBells.Count];
-            var lines = new Object[PairedBells.Count];
-            for (int i = 0; i < PairedBells.Count; i++)
+            var bells = new Object[BellVoices.Bells];
+            var dials = new Object[BellVoices.Bells];
+            var lines = new Object[BellVoices.Bells];
+            var echoDials = new Object[BellVoices.Bells];
+            var echoLines = new Object[BellVoices.Bells];
+            for (int i = 0; i < BellVoices.Bells; i++)
             {
                 float side = i == 0 ? -1f : 1f;
                 Place("TL_Stand", pieces, Bells[i]);
@@ -294,18 +300,34 @@ namespace Echo.Editor
                 GameObject line = Place("TL_Conduit", pieces, (from + to) * 0.5f, yaw);
                 line.transform.localScale = Vector3.Scale(line.transform.localScale, new Vector3(1f, 1f, along.magnitude / 4.69f));
                 lines[i] = LitLine(pieces, from, to, glow);
+
+                // For two: the echo's dial under the other, and its line along the outer side of the first.
+                GameObject echoDial = Place("TL_Receiver", tideLock.transform, new Vector3(Gate.x + 2.72f * side, 1.6f, 355.07f));
+                foreach (Renderer part in echoDial.GetComponentsInChildren<Renderer>())
+                {
+                    part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                }
+
+                foreach (Transform part in echoDial.GetComponentsInChildren<Transform>())
+                {
+                    Blockout.ClearStatic(part.gameObject);
+                }
+
+                echoDials[i] = echoDial.GetComponentInChildren<Renderer>();
+                Vector3 beside = Vector3.right * 0.34f * side;
+                echoLines[i] = LitLine(tideLock.transform, from + beside, to + beside, glow);
             }
 
-            var tideLock = new GameObject("Twin Bells").AddComponent<TideLock>();
             var serialized = new SerializedObject(tideLock);
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serialized.FindProperty("_config").objectReferenceValue = config;
             TutorialStretchBuilder.SetArray(serialized.FindProperty("_bells"), bells);
             TutorialStretchBuilder.SetArray(serialized.FindProperty("_dials"), dials);
             TutorialStretchBuilder.SetArray(serialized.FindProperty("_lines"), lines);
+            TutorialStretchBuilder.SetArray(serialized.FindProperty("_echoDials"), echoDials);
+            TutorialStretchBuilder.SetArray(serialized.FindProperty("_echoLines"), echoLines);
             serialized.FindProperty("_gate").objectReferenceValue = gate.transform;
             serialized.FindProperty("_gateBlock").objectReferenceValue = block.GetComponent<Collider>();
-            serialized.FindProperty("_message").objectReferenceValue = WarFrontSceneBuilder.CreateCaption(hud.transform, "Bell Message", 0f, 110f);
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

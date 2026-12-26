@@ -22,7 +22,7 @@ namespace Echo.Editor
         // Highmarch reaches from its camp at -7.5 m up to the keep; whatever falls this far has fallen off it.
         const float Bottom = -30f;
 
-        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Move", "Charge", "Under" };
+        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Move", "Move_Left", "Move_Right", "Charge", "Under" };
 
         [MenuItem("Echo/Build Highmarch Foes")]
         public static void Build()
@@ -101,9 +101,9 @@ namespace Echo.Editor
 
             const float height = 1.2f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Ramkin", 0.5f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Ramkin", 1f, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Ramkin", 1f);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.65f, back, fill);
-            ArenaSceneBuilder.SaveEnemyPrefab(root, RamkinPrefabPath, config, visual, bar, null, null, null, null);
+            ArenaSceneBuilder.SaveEnemyPrefab(root, RamkinPrefabPath, config, visual, bar, null, null, null);
         }
 
         /// <summary>Keeps you at the end of its lance. Inside it the thrust can't reach you, only a shove. Catches smashes from above.</summary>
@@ -157,10 +157,10 @@ namespace Echo.Editor
 
             const float height = 1.9f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Wayguard", 0.45f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Wayguard", scale, afterimage: true);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Wayguard", scale);
             ArenaSceneBuilder.AddEnemyTrail(root, visual, "Lance");
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.6f, back, fill);
-            ArenaSceneBuilder.SaveEnemyPrefab(root, WayguardPrefabPath, config, visual, bar, null, null, null, null);
+            ArenaSceneBuilder.SaveEnemyPrefab(root, WayguardPrefabPath, config, visual, bar, null, null, null);
         }
 
         /// <summary>Rooted. Its bell opens and it throws a fan of three slow shards, then needs a long while for the next.</summary>
@@ -197,12 +197,12 @@ namespace Echo.Editor
             const float scale = 1.1f;
             const float height = 1.5f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Rimebell", 0.5f, height, out Transform visual);
-            Animator animator = ArenaSceneBuilder.AddEnemyModel(root, visual, "Rimebell", scale, afterimage: false);
+            Animator animator = ArenaSceneBuilder.AddEnemyModel(root, visual, "Rimebell", scale);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.75f, back, fill);
             var rooted = root.AddComponent<RootedBase>();
             Set(rooted, "_roots", ArenaSceneBuilder.FindChild(animator.transform, "roots"));
             Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, RimebellPrefabPath, config, visual, bar,
-                ArenaSceneBuilder.FindChild(animator.transform, "muzzle"), null, null, null);
+                ArenaSceneBuilder.FindChild(animator.transform, "muzzle"), null, null);
             Set(prefab, "_shardPrefab", shard);
             PrefabUtility.SavePrefabAsset(prefab.gameObject);
         }
@@ -256,6 +256,7 @@ namespace Echo.Editor
             model.animationType = ModelImporterAnimationType.Generic;
             model.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
             ImportShape(model, materials);
+            EnemyCharacterBuilder.AddSteps(name, clips, ImportClips);
             BuildController($"{folder}/{name}.controller", clips);
 
             if (name == "Rimebell")

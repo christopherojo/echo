@@ -135,14 +135,14 @@ namespace Echo.Editor
         [MenuItem("Echo/Build Old Capital")]
         public static void Build()
         {
-            string[] modules = Import();
+            Places places = JsonUtility.FromJson<Places>(File.ReadAllText($"{Source}/places.json"));
+            string[] modules = Import(places);
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
             (PlayerJoinManager joinManager, GameObject hud) = ArenaSceneBuilder.CreatePartyCameraAndHud(assets, SpawnPosition);
             AwakeningSceneBuilder.AimCampaignCamera(Object.FindAnyObjectByType<SharedCameraRig>(),
                 ArenaSceneBuilder.LoadOrCreateAsset<AwakeningConfig>(AwakeningSceneBuilder.ConfigPath), SpawnPosition);
 
-            Places places = JsonUtility.FromJson<Places>(File.ReadAllText($"{Source}/places.json"));
             Transform land = new GameObject(LandName).transform;
             PlaceModules(land, modules, "OC_Land", "OC_Rail", Lit, places.solids, Folder);
             Floor(land.Find("OC_Boards"));
@@ -190,7 +190,7 @@ namespace Echo.Editor
             }
         }
 
-        static string[] Import()
+        static string[] Import(Places places)
         {
             ArenaSceneBuilder.EnsureFolder(Folder);
             Material Painted(string name, bool outlined) => MillToSaltcoastBuilder.PaintedMaterial(name, outlined, Folder);
@@ -205,8 +205,8 @@ namespace Echo.Editor
                 ["OC_night"] = Painted("OC_night", false),
                 ["OC_shard"] = Unshaded("OC_shard", new Color(1.25f, 1.15f, 1.5f), Folder),
                 ["OC_sky"] = Unshaded("OC_sky", Color.white, Folder),
-                ["OC_glow"] = Unshaded("OC_glow", new Color(1.7f, 1.45f, 1.6f), Folder),
-                ["OC_gold"] = Unshaded("OC_gold", new Color(1.35f, 1.25f, 1.05f), Folder),
+                ["OC_glow"] = Unshaded("OC_glow", new Color(1.5f, 1.45f, 1.8f), Folder),
+                ["OC_gold"] = Unshaded("OC_gold", new Color(0.98f, 1.02f, 1.3f), Folder), // worn thin
                 ["OC_water"] = Water(),
             };
             Material ground = Painted("OC_ground", false);
@@ -219,7 +219,20 @@ namespace Echo.Editor
                 shaded.SetColor("_OutlineColor", new Color(0.2f, 0.13f, 0.3f)); // where a wall is open behind, one sees this: a deep shade
             }
 
-            ground.SetColor("_Albedo", new Color(0.7f, 0.65f, 0.7f)); // the pale guards have to stand out from it
+            // The worst of the lost lands (the owner's N218): pale, cold and dead, with hardly a colour left. Only what still holds on,
+            // the roots, keeps some of its violet. The ground stays the darker: the pale guards have to stand out from it.
+            materials["OC_painted"].SetColor("_Albedo", new Color(1.04f, 1.04f, 1.08f));
+            materials["OC_far"].SetColor("_Albedo", new Color(1f, 1f, 1.05f));
+            ground.SetColor("_Albedo", new Color(0.86f, 0.87f, 0.92f));
+            // One thing is alive: the young tree at the choice, and the grass around it.
+            Vector3 tree = At(places.choice.let_go) + new Vector3(0f, 2.4f, 2.6f);
+            var living = new Vector4(tree.x, tree.y, tree.z, 10f);
+            foreach ((string name, float faded) in new[] { ("OC_painted", 0.86f), ("OC_far", 0.8f), ("OC_leafy", 0.88f), ("OC_cloth", 0.6f), ("OC_soft", 0.45f), ("OC_unseen", 0.86f) })
+            {
+                materials[name].SetFloat("_Faded", faded);
+                materials[name].SetVector("_Living", living);
+            }
+
             materials["OC_night"].SetFloat("_ShadowTint", 0.9f);
             materials["OC_night"].SetFloat("_Haze", 0.4f);
             foreach (string clear in new[] { "OC_far", "OC_sky", "OC_glow", "OC_gold" })
@@ -271,19 +284,19 @@ namespace Echo.Editor
             water.SetFloat("_Speed", 0.12f);
             water.SetFloat("_Painted", 1f);
             water.SetFloat("_Calm", 1f);
-            water.SetFloat("_Mirror", 0.94f);
+            water.SetFloat("_Mirror", 0.66f); // any clearer, and nobody sees where the water is
             water.SetFloat("_Ripple", 0.16f);
             water.SetColor("_MirrorTone", new Color(0.74f, 0.66f, 0.92f));
             water.SetFloat("_ShadowTint", 0.92f);
             return water;
         }
 
-        /// <summary>Where one walks on it, it is a little brighter: a pane of light.</summary>
+        /// <summary>Where one walks on it, it is brighter and mirrors less: a pane of light one can stand on.</summary>
         static Material Glass()
         {
             Material glass = MillToSaltcoastBuilder.ModelMaterial("OC_glass", "Echo/Water", Folder);
             glass.CopyPropertiesFromMaterial(Water());
-            glass.SetFloat("_Mirror", 0.9f);
+            glass.SetFloat("_Mirror", 0.44f);
             glass.SetColor("_MirrorTone", new Color(0.86f, 0.8f, 1f));
             glass.SetColor("_Deep", new Color(0.62f, 0.55f, 0.86f));
             glass.SetColor("_Bright", new Color(0.88f, 0.82f, 1f));
@@ -310,11 +323,9 @@ namespace Echo.Editor
                 RestAt(name, Land(x, z), order);
             void RestAt(string name, Vector3 at, int order) =>
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", at, order, LevelPath, 7f, again: true);
-            Rest("Terrace", -47f, 23f, 0);
             Rest("Spur", 36.4f, 56f, 1);
-            Rest("Hand", 11.6f, 116f, 2);
+            Rest("Square", -22f, 55.2f, 1); // in the middle of the bridge to the scales, away from its edges
             RestAt("Hall", OnLand(0f, 177.6f, "Capital"), 3); // on the steps: whoever comes back walks in when they are ready
-            RestAt("Choice", new Vector3(0f, 2.2f, 223f), 4);
         }
 
         static Placed[] All(Places places, string name) => places.placed.Where(one => one.name == name).ToArray();
@@ -331,7 +342,7 @@ namespace Echo.Editor
             var config = ArenaSceneBuilder.LoadOrCreateAsset<CapitalConfig>(ConfigPath);
             Material debris = ArenaSceneBuilder.DebrisMaterial();
             Transform capital = new GameObject("Capital").transform;
-            CapitalIsle isle = BuildIsle(places, capital, land, joinManager, config);
+            CapitalIsle isle = BuildIsle(places, capital, land, joinManager, config, debris);
             BuildScales(places, capital, joinManager, config, isle, debris);
             BuildRunner(places, capital, joinManager, config, isle, debris);
             BuildHand(places, capital, joinManager, config, isle, debris);
@@ -345,13 +356,160 @@ namespace Echo.Editor
                 }
             }
 
+            // The bridge that breaks off at the first look: its rails run on past its last boards, and one could walk out between them and down
+            // onto land that nobody was meant to reach. Golden bars stand before the break, and nobody gets through above them either.
+            GameObject broken = Child("Broken End", capital, new Vector3(-3.6f, 20f, 14.9f));
+            Transform low = Child("Low", broken.transform, broken.transform.position).transform;
+            Model("OC_NightGate", low, Folder);
+            broken.transform.localScale = new Vector3(7.2f / 11.6f, 1f, 1f);
+            low.localScale = new Vector3(1f, 0.34f, 1f);
+            var stops = Child("Closed for Good", capital, new Vector3(0f, 22f, 14.9f)).AddComponent<BoxCollider>();
+            stops.size = new Vector3(8f, 12f, 0.3f);
+
             // Whoever goes over an edge falls into the lake, and never far enough to land on it: only its floor by the hand can be walked on.
             var falls = ArenaSceneBuilder.LoadOrCreateAsset<ValleyConfig>("Assets/Echo/Config/OldCapitalFalls.asset");
             Set(Child("Lake", capital, SpawnPosition).AddComponent<ValleyDeep>(), ("_joinManager", joinManager), ("_config", falls), ("_water", -1.2f),
-                ("_from", new[] { new Vector3(-90f, -20f, 20f) }), ("_to", new[] { new Vector3(-26f, 8f, 80f) }));
+                ("_from", new[] { new Vector3(-90f, -20f, 20f), new Vector3(-14f, -20f, 6f) }), ("_to", new[] { new Vector3(-26f, 8f, 80f), new Vector3(20f, 16f, 40f) }));
+            BuildWays(capital, joinManager, isle);
+            BuildGuests(capital, joinManager, isle, debris);
         }
 
-        static CapitalIsle BuildIsle(Places places, Transform capital, Transform land, PlayerJoinManager joinManager, CapitalConfig config)
+        /// <summary>
+        /// Who isn't part of a job: on every stretch between two of them stand echoes of one place they have come through, and those of the jobs
+        /// belong to another one each. Coast, forest, frost, embers, salt, the round bridge's mixture, valley, dusk; and over the lake one of each.
+        /// Two or three kinds at once, more only for two players, and never where the camera looks away (<see cref="CapitalLook"/>).
+        /// For two a few more come at the terrace, on the pans, on the shore and over the lake when the first are nearly beaten: one of each of
+        /// other regions (N147, N194, N199; <see cref="SecondWave"/>).
+        /// </summary>
+        static void BuildGuests(Transform capital, PlayerJoinManager joinManager, CapitalIsle isle, Material debris)
+        {
+            (Enemy ramkin, Enemy wayguard, Enemy rimebell) = HighmarchFoeBuilder.Load();
+            (Enemy cinderfin, Enemy hookhand, Enemy slagtoad) = AshforgeFoeBuilder.Load();
+            (Enemy wakeblade, Enemy snuffwing, Enemy falselight) = FenlightFoeBuilder.Load();
+            (Enemy stumplash, Enemy leafwing, Enemy tollbell) = GreenwoodFoeBuilder.Load();
+            (Enemy raker, Enemy skate, Enemy crab, Enemy spitter, Enemy lunger) = PansFoeBuilder.Load();
+            (Enemy gleaner, Enemy snarebloom, Enemy pipback) = LostValleyFoeBuilder.Load();
+            Transform guards = GameObject.Find("Capital Guards").transform;
+            GuardPost Post(string name, (Enemy, float, float, float)[] always, (Enemy, float, float, float)[] forTwo, Func<float, float, Vector3> on) =>
+                PostGuard(name, guards, joinManager, always, forTwo, false, on, debris);
+
+            GuardPost first = Post("Forecourt", new[] { (lunger, -2.4f, -1f, 170f), (crab, 1f, -2.4f, 180f) }, new[] { (lunger, -4f, -3.4f, 150f), (crab, -1f, 1f, 180f) }, Land);
+            Post("Way Down", new[] { (stumplash, -26f, -1f, 110f), (leafwing, -22f, -2.4f, 95f) }, new[] { (leafwing, -29.6f, 1.6f, 120f) }, Land);
+            Post("Terrace", new[] { (wayguard, -51f, 34f, 170f), (ramkin, -45.6f, 31f, 180f) }, new[] { (rimebell, -47.5f, 36.4f, 185f), (ramkin, -52.6f, 30.4f, 160f), (wayguard, -44.6f, 33.4f, 190f) }, Land);
+            Post("King's Square", new[] { (raker, 1.6f, 57.4f, 250f), (skate, -2f, 52f, 270f) }, new[] { (crab, 4.6f, 56f, 250f), (skate, 3.4f, 50.6f, 270f), (raker, -2f, 57f, 240f) }, Land);
+            Post("Shore", new[] { (gleaner, 28f, 106.6f, 40f), (pipback, 24f, 109.8f, 50f) }, new[] { (pipback, 32.6f, 102.4f, 35f) }, Land);
+            Post("Lake", new[] { (cinderfin, -8.4f, 139.6f, 160f), (ramkin, -11.4f, 141f, 150f) }, new[] { (wakeblade, -5.6f, 137.6f, 165f) }, (x, z) => new Vector3(x, 0f, z));
+            Set(isle, ("_lookAfter", first), ("_lookNear", 14f));
+
+            GuardPost Named(string name) => guards.Find($"{name} Guard").GetComponent<GuardPost>();
+
+            // Up the way from where one comes, and all on ground that has been measured (OldCapitalLand.blend).
+            void Second(string after, string[] beside, Func<float, float, Vector3> on, params (string name, Transform floor, (Enemy, float x, float z, float)[] foes)[] groups)
+            {
+                GuardPost[] posts = groups.Select(group =>
+                {
+                    GuardPost post = PostGuard(group.name, guards, joinManager, Array.Empty<(Enemy, float, float, float)>(), group.foes, true, on, debris);
+                    if (group.floor != null)
+                    {
+                        Set(post, ("_floor", group.floor)); // a pan goes up and down with them
+                    }
+
+                    return post;
+                }).ToArray();
+                Set(Child($"{after} Second Wave", guards, posts[0].transform.position).AddComponent<SecondWave>(), ("_joinManager", joinManager), ("_after", Named(after)),
+                    ("_beside", beside.Select(name => (Object)Named(name)).ToArray()), ("_second", posts.Cast<Object>().ToArray()),
+                    ("_places", groups.SelectMany(group => group.foes).Select(foe => on(foe.x, foe.z)).ToArray()));
+            }
+
+            Vector3 OnPan(float x, float z) => new Vector3(x, 13f, z);
+            Vector3 OnLake(float x, float z) => new Vector3(x, 0f, z);
+            Transform Pan(string name) => (Transform)new SerializedObject(Named(name)).FindProperty("_floor").objectReferenceValue;
+            Second("Terrace", Array.Empty<string>(), Land, ("Terrace Second", null, new[] { (cinderfin, -54.4f, 36f, 165f), (raker, -49.4f, 39.4f, 180f), (gleaner, -43.4f, 37f, 200f) }));
+            Second("Scales", new[] { "West Pan", "East Pan" }, OnPan, ("West Pan Second", Pan("West Pan"), new[] { (ramkin, -62.2f, 59.8f, 160f), (crab, -56.4f, 60.4f, 190f) }),
+                ("East Pan Second", Pan("East Pan"), new[] { (stumplash, -40.2f, 60.2f, 170f), (pipback, -34.4f, 59.8f, 200f) }));
+            Second("Shore", Array.Empty<string>(), Land, ("Shore Second", null, new[] { (hookhand, 18.6f, 112.8f, 55f), (leafwing, 15.4f, 113.8f, 60f), (crab, 17f, 115.2f, 50f) }));
+            Second("Lake", Array.Empty<string>(), OnLake, ("Lake Second", null, new[] { (lunger, -14f, 143f, 130f), (stumplash, -16.6f, 142.8f, 120f), (pipback, -15.6f, 145f, 130f) }));
+
+            string[][] at = { new[] { "Terrace", "Terrace Second", "Scales", "West Pan", "East Pan", "West Pan Second", "East Pan Second" }, new[] { "Round Bridge", "Bridge Bell" }, new[] { "Hand", "Hand Second", "Hand Third" } };
+            var serialized = new SerializedObject(isle);
+            for (int i = 0; i < at.Length; i++)
+            {
+                SerializedProperty hold = serialized.FindProperty("_holds").GetArrayElementAtIndex(i);
+                Fill(hold.FindPropertyRelative("Guests"), at[i].Select(name => (Object)Named(name)).ToArray());
+                GuardPost next = Named(new[] { "King's Square", "Shore", "Lake" }[i]);
+                Fill(hold.FindPropertyRelative("Next"), new Object[] { next });
+                next.gameObject.SetActive(false); // and with it, whoever comes second there
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            var dress = guards.gameObject.AddComponent<EchoDress>();
+            Set(dress, ("_posts", guards.GetComponentsInChildren<GuardPost>(true).Cast<Object>().ToArray()));
+            (Enemy[] foes, Color edge, ParticleSystem motes)[] regions =
+            {
+                // The coast's drops, the pass's snow, the forge's embers, the wood's leaves, the lamps' sparks, the valley's petals.
+                (new[] { raker, skate, crab, spitter, lunger }, new Color(0.45f, 1.75f, 1.75f), Motes("Drops", guards, new Color(0.75f, 1f, 1f), 0.05f, -0.2f, 1.1f, 0.1f, 0.7f, false)),
+                (new[] { ramkin, wayguard, rimebell }, new Color(0.95f, 1.5f, 2.3f), Motes("Snow", guards, Color.white, 0.08f, -0.45f, 0f, 0.3f, 1.6f, false)),
+                (new[] { cinderfin, hookhand, slagtoad }, new Color(2.3f, 0.95f, 0.35f), Motes("Embers", guards, new Color(1f, 0.5f, 0.14f), 0.06f, 1.1f, 0f, 0.35f, 1.1f, false)),
+                (new[] { stumplash, leafwing, tollbell }, new Color(0.8f, 1.85f, 0.5f), Motes("Leaves", guards, new Color(0.5f, 0.78f, 0.3f), 0.11f, -0.55f, 0f, 0.6f, 1.7f, true)),
+                (new[] { wakeblade, snuffwing, falselight }, new Color(2f, 1.65f, 0.5f), Motes("Sparks", guards, new Color(1f, 0.88f, 0.45f), 0.09f, 0.08f, 0f, 0.7f, 1.4f, false)),
+                (new[] { gleaner, snarebloom, pipback }, new Color(2.1f, 0.7f, 1.45f), Motes("Petals", guards, new Color(1f, 0.55f, 0.76f), 0.11f, 0.3f, 0f, 0.6f, 1.7f, true)),
+            };
+            var dressed = new SerializedObject(dress);
+            Fill(dressed.FindProperty("_regions"), regions.Length, (item, i) =>
+            {
+                Fill(item.FindPropertyRelative("Foes"), regions[i].foes.Cast<Object>().ToArray());
+                item.FindPropertyRelative("Edge").colorValue = regions[i].edge;
+                item.FindPropertyRelative("Motes").objectReferenceValue = regions[i].motes;
+            });
+            dressed.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>What a region's foes carry about them. It is strewn by <see cref="EchoDress"/>.</summary>
+        /// <param name="rises">Up, or down if less than nothing (m/s).</param>
+        /// <param name="sheets">Small turning sheets, like leaves; otherwise soft points.</param>
+        static ParticleSystem Motes(string name, Transform parent, Color color, float size, float rises, float gravity, float sways, float lives, bool sheets)
+        {
+            var motes = Child(name, parent, Vector3.zero).AddComponent<ParticleSystem>();
+            ParticleSystem.MainModule main = motes.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(lives * 0.7f, lives * 1.2f);
+            main.startSpeed = 0f;
+            main.startSize = new ParticleSystem.MinMaxCurve(size * 0.7f, size * 1.3f);
+            main.startColor = color;
+            main.gravityModifier = gravity;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 120;
+            ParticleSystem.EmissionModule emission = motes.emission;
+            emission.rateOverTime = 0f;
+            ParticleSystem.ShapeModule shape = motes.shape;
+            shape.enabled = false;
+            ParticleSystem.VelocityOverLifetimeModule way = motes.velocityOverLifetime;
+            way.enabled = true;
+            way.space = ParticleSystemSimulationSpace.World;
+            way.x = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
+            way.y = new ParticleSystem.MinMaxCurve(rises * 0.7f, rises * 1.3f);
+            way.z = new ParticleSystem.MinMaxCurve(-0.15f, 0.15f);
+            ParticleSystem.NoiseModule noise = motes.noise;
+            noise.enabled = true;
+            noise.strength = sways;
+            noise.frequency = 0.6f;
+            ParticleSystem.SizeOverLifetimeModule fades = motes.sizeOverLifetime;
+            fades.enabled = true;
+            fades.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.15f, 1f), new Keyframe(0.7f, 1f), new Keyframe(1f, 0f)));
+            if (sheets)
+            {
+                main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+                ParticleSystem.RotationOverLifetimeModule turns = motes.rotationOverLifetime;
+                turns.enabled = true;
+                turns.z = new ParticleSystem.MinMaxCurve(-2.5f, 2.5f);
+            }
+
+            var renderer = motes.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = sheets ? TutorialStretchBuilder.PetalMaterial() : AssetDatabase.LoadAssetAtPath<Material>("Assets/Echo/Art/Environments/HighmarchLand/HM_flake.mat");
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            return motes;
+        }
+
+        static CapitalIsle BuildIsle(Places places, Transform capital, Transform land, PlayerJoinManager joinManager, CapitalConfig config, Material debris)
         {
             GameObject isle = Child("Isle", capital, new Vector3(0f, 0f, 198f));
             var airborne = new List<Object> { land.Find("OC_WaterIsle").gameObject };
@@ -372,6 +530,10 @@ namespace Echo.Editor
                     {
                         Shadowless(part);
                     }
+                    else if (name == "OC_Crown")
+                    {
+                        LanternKeeperBuilder.Gild(part);
+                    }
                 }
             }
 
@@ -380,18 +542,84 @@ namespace Echo.Editor
             LensSettings lens = eye.Lens;
             lens.FarClipPlane = 1500f; // as far as the game's own camera, or the lake's mirror goes astray
             eye.Lens = lens;
+            Set(look, ("_joinManager", joinManager));
+            // The lake where a root strikes it.
+            var fall = Child("Root Fall", capital, Vector3.zero).AddComponent<RootFall>();
+            Set(fall, ("_config", config), ("_water", Water()), ("_foam", Unshaded("OC_foam", new Color(1.05f, 1f, 1.15f), Folder)), ("_debrisMaterial", debris));
             var control = capital.gameObject.AddComponent<CapitalIsle>();
             GameObject[] closed = Shut(places.closed, capital);
-            Set(control, ("_joinManager", joinManager), ("_config", config), ("_look", look), ("_isle", isle.transform), ("_airborne", airborne.ToArray()), ("_closed", closed),
+            Set(control, ("_joinManager", joinManager), ("_config", config), ("_look", look), ("_fall", fall), ("_debrisMaterial", debris), ("_isle", isle.transform), ("_airborne", airborne.ToArray()), ("_closed", closed),
                 ("_lookFrom", At(places.first_look.camera)), ("_lookAt", At(places.first_look.aim)), ("_lookWide", places.first_look.fov), ("_lookWhere", At(places.first_look.party)));
 
             // Roots A, B and C hold it at first; then B and C, drawn again for the next height; then C alone.
             string[][] holds = { new[] { "OC_HawserA_0", "OC_HawserB_0", "OC_HawserC_0" }, new[] { "OC_HawserB_1", "OC_HawserC_1" }, new[] { "OC_HawserC_2" } };
             var serialized = new SerializedObject(control);
             Fill(serialized.FindProperty("_holds"), holds.Length, (item, i) =>
-                Fill(item.FindPropertyRelative("Models"), holds[i].Select(name => (Object)Put(All(places, name).Single(), capital)).ToArray()));
+            {
+                GameObject[] models = holds[i].Select(name => Put(All(places, name).Single(), capital)).ToArray();
+                Fill(item.FindPropertyRelative("Models"), models.Cast<Object>().ToArray());
+                Vector3[] line = Underside(models[0]);
+                Fill(item.FindPropertyRelative("Line"), line.Length, (point, k) => point.vector3Value = line[k]);
+            });
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return control;
+        }
+
+        /// <summary>Along a root from the south to the north, every so often the lowest it hangs there: there it strikes the lake first.</summary>
+        static Vector3[] Underside(GameObject root)
+        {
+            Vector3[] points = root.GetComponentsInChildren<MeshFilter>().SelectMany(part => part.sharedMesh.vertices.Select(part.transform.TransformPoint)).ToArray();
+            float from = points.Min(point => point.z), to = points.Max(point => point.z);
+            int parts = Mathf.Clamp(Mathf.RoundToInt((to - from) / 15f), 4, 9);
+            return points.GroupBy(point => Mathf.Min(parts - 1, (int)((point.z - from) / (to - from) * parts)))
+                .Select(piece => new Vector3(piece.Average(point => point.x), piece.Min(point => point.y), piece.Average(point => point.z))).OrderBy(point => point.z).ToArray();
+        }
+
+        /// <summary>The way to each job as lights run along it: from the start to the scales, on to the round bridge, to the hand, and over the lake to the hall.</summary>
+        static void BuildWays(Transform capital, PlayerJoinManager joinManager, CapitalIsle isle)
+        {
+            (Vector3 look, Vector3[] path)[] all =
+            {
+                (new Vector3(-15f, 19f, -4.4f), new[]
+                {
+                    new Vector3(4f, 21f, -29f), new Vector3(3f, 20.8f, -20f), new Vector3(0f, 20.3f, -12f), new Vector3(-2f, 20f, -5f), new Vector3(-7f, 20f, -3.4f),
+                    new Vector3(-11.2f, 19.8f, -4f), new Vector3(-15f, 18.9f, -4.4f), new Vector3(-24f, 17.4f, -2f), new Vector3(-32.6f, 15.8f, 4f), new Vector3(-39.6f, 14.3f, 11.6f),
+                    new Vector3(-45f, 13f, 20f), new Vector3(-49.4f, 13f, 30f), new Vector3(-52f, 13f, 38f),
+                }),
+                (new Vector3(-14f, 12.2f, 54.8f), new[]
+                {
+                    new Vector3(-57f, 13f, 55f), new Vector3(-48.4f, 13.1f, 55f), new Vector3(-37.4f, 13f, 55f), new Vector3(-27.2f, 13f, 54.6f), new Vector3(-21f, 12.7f, 55.4f), new Vector3(-14f, 12.2f, 54.8f), new Vector3(-9f, 12f, 54f),
+                    new Vector3(0f, 12f, 50f), new Vector3(9f, 12f, 52.4f), new Vector3(13.2f, 12f, 51.2f), new Vector3(19.8f, 10f, 50.6f), new Vector3(26.6f, 7.6f, 52.2f),
+                    new Vector3(32f, 7.6f, 55.6f), new Vector3(39.4f, 7.6f, 63f), new Vector3(41f, 7.5f, 65.4f), new Vector3(43f, 6.5f, 68.9f), new Vector3(44.4f, 6.5f, 71.2f),
+                }),
+                (new Vector3(36f, 5f, 98f), new[]
+                {
+                    new Vector3(43f, 6.5f, 88.6f), new Vector3(40.8f, 6.5f, 91.4f), new Vector3(38.4f, 5.9f, 94.6f), new Vector3(33.6f, 4.2f, 101f), new Vector3(28f, 2.3f, 107f),
+                    new Vector3(21.6f, 0.9f, 111.6f), new Vector3(16.6f, 0.12f, 114.3f), new Vector3(13f, 0.12f, 115.6f), new Vector3(3f, 0f, 118f),
+                }),
+                (new Vector3(-10f, 0f, 140f), new[]
+                {
+                    new Vector3(0f, 0f, 121f), new Vector3(-3.5f, 0f, 131f), new Vector3(-20.6f, 0f, 149f), new Vector3(1f, 0f, 161.6f), new Vector3(14.8f, 0f, 168.6f),
+                    new Vector3(2.8f, 0.1f, 175.2f), new Vector3(0f, 1f, 180f),
+                }),
+            };
+            var ways = Child("Ways", capital, SpawnPosition).AddComponent<CapitalWays>();
+            Set(ways, ("_joinManager", joinManager), ("_isle", isle), ("_light", LanternKeeperBuilder.Light()));
+            var serialized = new SerializedObject(ways);
+            Fill(serialized.FindProperty("_ways"), all.Length, (item, i) =>
+            {
+                item.FindPropertyRelative("Look").vector3Value = all[i].look;
+                Fill(item.FindPropertyRelative("Path"), all[i].path.Length, (point, k) => point.vector3Value = all[i].path[k] + Vector3.up * 0.55f);
+            });
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>A heart that beats while it can be struck, and the root round it.</summary>
+        static RootHeart Beats(GameObject on, Transform heart, IEnumerable<Transform> root, float wide)
+        {
+            var beats = on.AddComponent<RootHeart>();
+            Set(beats, ("_heart", heart), ("_root", root.Cast<Object>().ToArray()), ("_light", LanternKeeperBuilder.Light()), ("_wide", wide));
+            return beats;
         }
 
         static GameObject[] Shut(Closed[] ways, Transform parent) => ways.Select(one =>
@@ -420,21 +648,14 @@ namespace Echo.Editor
             foreach (Placed one in All(places, "OC_Pan"))
             {
                 GameObject pan = Put(one, root.transform);
-                Mesh floor = AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/OC_Pan.fbx").GetComponentInChildren<MeshFilter>().sharedMesh;
-                MeshFilter drawn = pan.GetComponentInChildren<MeshFilter>();
-                drawn.gameObject.AddComponent<MeshCollider>().sharedMesh = floor;
                 pan.AddComponent<Rigidbody>().isKinematic = true;
-
-                // Risen, it must not let anybody walk in under it.
-                for (int i = 0; i < 24; i++)
-                {
-                    Quaternion turn = Quaternion.Euler(0f, i * 15f, 0f);
-                    var skirt = Child("Skirt", pan.transform, pan.transform.position + turn * new Vector3(0f, -2.4f, places.scales.radius - 0.5f), turn).AddComponent<BoxCollider>();
-                    skirt.size = new Vector3(places.scales.radius * 0.27f, 4f, 0.3f);
-                }
-
+                // One walks on a smooth round floor and not on the slabs that are drawn: in their joints, and on the knobs that the ropes hold,
+                // one got stuck. It goes down far enough that nobody walks in under a risen pan.
+                Floor(Model("OC_PanFloor", pan.transform, Folder).transform);
                 pans.Add(pan.transform);
             }
+
+            PanBridge bridge = BuildPanBridge(root.transform, pans[0], debris);
 
             Placed[] ropes = All(places, "OC_Rope"), hearts = All(places, "OC_KnotHeart");
             var knots = new List<ScaleKnot>();
@@ -452,26 +673,26 @@ namespace Echo.Editor
                 reach.center = new Vector3(0f, -0.4f, -1.1f);
                 reach.size = new Vector3(3f, 2.8f, 3.2f);
                 var part = knot.AddComponent<ScaleKnot>();
-                Set(part, ("_scales", scales), ("_pan", i), ("_strands", strands), ("_heart", beating.transform), ("_debrisMaterial", debris));
+                Set(part, ("_scales", scales), ("_pan", i), ("_strands", strands), ("_heart", beating.transform), ("_debrisMaterial", debris),
+                    ("_beats", Beats(knot, beating.transform, strands.Select(strand => ((GameObject)strand).transform), 4.6f)));
                 knots.Add(part);
             }
 
-            Enemy w = HighmarchFoeBuilder.Load().wayguard, t = AshforgeFoeBuilder.Load().slagtoad;
+            // Embers here: whoever comes along with something heavy is welcome on the other pan. Each fight is another mix, so that two have to
+            // share it out. Never more than four at once (GuardPost); the rest rise when some have fallen.
+            (Enemy cinderfin, Enemy hookhand, Enemy t) = AshforgeFoeBuilder.Load();
             Transform guards = new GameObject("Capital Guards").transform;
             var none = Array.Empty<(Enemy, float, float, float)>();
-            GuardPost Post(string name, (Enemy, float, float, float)[] always, (Enemy, float, float, float)[] forTwo, bool called, Func<float, float, Vector3> on) =>
-                PostGuard(name, guards, joinManager, always, forTwo, called, on, debris);
-            Vector3 OnPan(float x, float z) => new Vector3(x, 13f, z);
-            (Enemy raker, Enemy bell) = HookAndBell();
-            Post("Terrace", new[] { (w, -51f, 34f, 170f), (t, -48f, 37f, 180f) }, new[] { (w, -44.6f, 33.4f, 190f) }, false, Land);
-            Post("King's Square", new[] { (raker, 1.6f, 57.4f, 250f), (bell, -4.4f, 60f, 200f) }, new[] { (w, 3.4f, 50.6f, 270f) }, false, Land);
-            Post("Scales", new[] { (t, -36f, 58f, 200f) }, new[] { (w, -61.4f, 58.6f, 170f), (w, -39.6f, 60f, 190f) }, false, OnPan);
-            GuardPost west = Post("West Pan", new[] { (t, -61f, 58f, 160f) }, none, true, OnPan), east = Post("East Pan", new[] { (t, -35.6f, 58f, 200f) }, none, true, OnPan);
+            GuardPost Post(string name, (Enemy, float, float, float)[] always, (Enemy, float, float, float)[] forTwo, bool called) =>
+                PostGuard(name, guards, joinManager, always, forTwo, called, (x, z) => new Vector3(x, 13f, z), debris);
+            Post("Scales", new[] { (t, -36f, 58f, 200f) }, new[] { (cinderfin, -61.4f, 58.6f, 170f), (hookhand, -39.6f, 60f, 190f), (t, -57f, 59f, 170f) }, false);
+            GuardPost west = Post("West Pan", new[] { (t, -61f, 58f, 160f) }, none, true), east = Post("East Pan", new[] { (t, -35.6f, 58f, 200f) }, none, true);
             Set(west, ("_floor", pans[0]));
             Set(east, ("_floor", pans[1]));
 
             Set(scales, ("_joinManager", joinManager), ("_config", config), ("_isle", isle), ("_pans", pans.Cast<Object>().ToArray()), ("_radius", places.scales.radius),
-                ("_heavy", new Object[] { t.Config }), ("_more", new Object[] { west, east }), ("_shut", Shut(places.pans_closed, root.transform)));
+                ("_heavy", new Object[] { t.Config }), ("_more", new Object[] { west, east }), ("_shut", Shut(places.pans_closed, root.transform)), ("_bridge", bridge),
+                ("_shine", LanternKeeperBuilder.Light()), ("_hearts", knots.Select(knot => (Object)knot.transform).ToArray()));
             var serialized = new SerializedObject(scales);
             Fill(serialized.FindProperty("_ropes"), ropes.Length, (item, i) =>
             {
@@ -481,6 +702,142 @@ namespace Echo.Editor
                 item.FindPropertyRelative("Length").floatValue = 10f;
             });
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// Between the pans there is a gap of two metres, and the land's unseen rail runs round both of them. Where the bridge comes down a piece
+        /// of it is taken out, and walls that go away with the bridge stand there instead.
+        /// </summary>
+        static PanBridge BuildPanBridge(Transform root, Transform west, Material debris)
+        {
+            const float half = 1.75f, foot = -49.7f, end = -47f, middle = 55f;
+            GameObject holder = Child("Pan Bridge", root, new Vector3((foot + end) / 2f, 13f, middle));
+            foreach (MeshCollider rail in GameObject.Find(LandName).transform.Find("OC_Rail").GetComponentsInChildren<MeshCollider>())
+            {
+                rail.sharedMesh = Without(rail.sharedMesh, rail.transform, "OC_Rail_open", at => at.x > -50.2f && at.x < -46.6f && Mathf.Abs(at.z - middle) < half);
+            }
+
+            BoxCollider Wall(string name, Vector3 at, Vector3 size)
+            {
+                var wall = Child(name, holder.transform, at).AddComponent<BoxCollider>();
+                wall.size = size;
+                return wall;
+            }
+
+            Object[] shut = new[] { -49.3f, -47.5f }.Select(x => (Object)Wall("Shut until it lies", new Vector3(x, 14.4f, middle), new Vector3(0.1f, 11.6f, 2f * half + 0.3f)).gameObject).ToArray();
+            foreach (float side in new[] { -1f, 1f })
+            {
+                Wall("Its Side", new Vector3(-48.4f, 14.4f, middle + side * (half + 0.1f)), new Vector3(2.3f, 11.6f, 0.2f));
+            }
+
+            BoxCollider floor = Wall("Its Floor", new Vector3(-48.4f, 12.55f, middle), new Vector3(3.2f, 1f, 2f * half));
+            floor.enabled = false;
+
+            // It stands on the west pan and goes up and down with it. Lying, its top is a hand's breadth over the floor.
+            GameObject slab = Child("Slab", west, new Vector3(foot, 13f, middle));
+            Mesh pan = west.GetComponentsInChildren<MeshFilter>().First(part => part.GetComponent<Renderer>().enabled).sharedMesh;
+            var body = new GameObject("Stone", typeof(MeshFilter), typeof(MeshRenderer));
+            body.transform.SetParent(slab.transform, false);
+            body.GetComponent<MeshFilter>().sharedMesh = SlabMesh(end - foot, half - 0.1f, pan.colors);
+            body.GetComponent<MeshRenderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/OC_painted.mat");
+            var bridge = holder.AddComponent<PanBridge>();
+            Set(bridge, ("_slab", slab.transform), ("_floor", floor), ("_shut", shut), ("_debrisMaterial", debris));
+            return bridge;
+        }
+
+        /// <summary>The same surface without the faces whose middle lies there (in the world), saved beside the land.</summary>
+        static Mesh Without(Mesh whole, Transform at, string name, Func<Vector3, bool> there)
+        {
+            Vector3[] points = whole.vertices;
+            int[] faces = whole.triangles;
+            var left = new List<int>();
+            for (int i = 0; i < faces.Length; i += 3)
+            {
+                if (!there(at.TransformPoint((points[faces[i]] + points[faces[i + 1]] + points[faces[i + 2]]) / 3f)))
+                {
+                    left.AddRange(new[] { faces[i], faces[i + 1], faces[i + 2] });
+                }
+            }
+
+            if (left.Count == faces.Length)
+            {
+                throw new InvalidOperationException($"{whole.name}: nothing to take out for {name}.");
+            }
+
+            return Saved(new Mesh { indexFormat = IndexFormat.UInt32, vertices = points, triangles = left.ToArray() }, name);
+        }
+
+        static Mesh Saved(Mesh made, string name)
+        {
+            made.name = name;
+            made.RecalculateBounds();
+            string path = $"{Folder}/{name}.asset";
+            var saved = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if (saved == null)
+            {
+                AssetDatabase.CreateAsset(made, path);
+                return made;
+            }
+
+            EditorUtility.CopySerialized(made, saved);
+            EditorUtility.SetDirty(saved);
+            Object.DestroyImmediate(made);
+            return saved;
+        }
+
+        /// <summary>
+        /// Four worn blocks in a row, standing on the foot (0, 0, 0): <paramref name="high"/> up, and as wide to both sides. When it has fallen
+        /// toward +x its western face lies on top. In the greys of the pan's own stones.
+        /// </summary>
+        static Mesh SlabMesh(float high, float half, Color[] stones)
+        {
+            Color[] pale = stones.OrderByDescending(one => one.grayscale).Skip(stones.Length / 10).Take(Mathf.Max(1, stones.Length / 3)).ToArray();
+            Color stone = pale.Length == 0 ? new Color(0.72f, 0.68f, 0.74f) : new Color(pale.Average(one => one.r), pale.Average(one => one.g), pale.Average(one => one.b), 1f);
+            const float thick = 0.34f, over = 0.08f, edge = 0.06f;
+            const int blocks = 4;
+            var points = new List<Vector3>();
+            var colours = new List<Color>();
+            var faces = new List<int>();
+            for (int b = 0; b < blocks; b++)
+            {
+                float low = high * b / blocks + 0.02f, top = high * (b + 1) / blocks - 0.02f, worn = b % 2 * 0.05f;
+                // West is what will be its upper side, a little over the floor; the rest of it hangs in the gap.
+                Vector3 min = new Vector3(-over, low, -half + worn), max = new Vector3(thick - over, top, half - 0.05f + worn);
+                var ring = new[] { (0f, edge), (edge, 0f), (max.x - min.x, 0f) };
+                Color own = stone * (0.94f + 0.04f * (b * 7 % 3));
+                own.a = 1f;
+                Vector3[] Around((float deep, float inward) at) => new[]
+                {
+                    new Vector3(min.x + at.deep, min.y + at.inward, min.z + at.inward), new Vector3(min.x + at.deep, min.y + at.inward, max.z - at.inward),
+                    new Vector3(min.x + at.deep, max.y - at.inward, max.z - at.inward), new Vector3(min.x + at.deep, max.y - at.inward, min.z + at.inward),
+                };
+                void Quad(Vector3 a, Vector3 c, Vector3 d, Vector3 e, float shade)
+                {
+                    int n = points.Count;
+                    points.AddRange(new[] { a, c, d, e });
+                    colours.AddRange(Enumerable.Repeat(new Color(own.r * shade, own.g * shade, own.b * shade, 1f), 4));
+                    faces.AddRange(new[] { n, n + 1, n + 2, n, n + 2, n + 3 });
+                }
+
+                Vector3[] face = Around(ring[0]);
+                Quad(face[0], face[1], face[2], face[3], 1f);
+                for (int r = 1; r < ring.Length; r++)
+                {
+                    Vector3[] inner = Around(ring[r - 1]), outer = Around(ring[r]);
+                    for (int i = 0; i < 4; i++)
+                    {
+                        int next = (i + 1) % 4;
+                        Quad(inner[next], inner[i], outer[i], outer[next], r == 1 ? 1.08f : 0.78f);
+                    }
+                }
+
+                Vector3[] back = Around(ring[ring.Length - 1]);
+                Quad(back[3], back[2], back[1], back[0], 0.7f);
+            }
+
+            var mesh = new Mesh { vertices = points.ToArray(), colors = colours.ToArray(), triangles = faces.ToArray() };
+            mesh.RecalculateNormals();
+            return Saved(mesh, "OC_PanSlab");
         }
 
         static (Enemy raker, Enemy bell) HookAndBell() =>
@@ -503,10 +860,16 @@ namespace Echo.Editor
             return memory;
         }
 
-        /// <summary>Somebody in the players' own shape, as the lake remembers them.</summary>
+        /// <summary>
+        /// Somebody in the players' own shape, as the lake remembers them. The model looks backwards: it is turned on a holder of its own, which
+        /// the clips never touch, or they would all run backwards.
+        /// </summary>
         static Animator Remembered(Transform holder, string material, Color deep, Color bright, float alpha)
         {
-            var model = (GameObject)PrefabUtility.InstantiatePrefab(CharacterBuilder.LoadModel(), holder);
+            Transform axis = new GameObject("Axis").transform;
+            axis.SetParent(holder, false);
+            axis.localRotation = Quaternion.Euler(0f, 180f, 0f);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(CharacterBuilder.LoadModel(), axis);
             Material memory = Memory(material, deep, bright, alpha);
             foreach (Renderer part in model.GetComponentsInChildren<Renderer>())
             {
@@ -538,16 +901,15 @@ namespace Echo.Editor
 
             Transform guards = GameObject.Find("Capital Guards").transform;
             (Enemy raker, Enemy bell) = HookAndBell();
-            var none = Array.Empty<(Enemy, float, float, float)>();
-            GuardPost first = PostGuard("Round Bridge", guards, joinManager, new[] { (raker, 60f, 88.6f, 200f) }, none, false, Land, debris);
-            GuardPost later = PostGuard("Bridge Bell", guards, joinManager, new[] { (bell, 52f, 92.2f, 180f) }, none, true, Land, debris);
+            GuardPost first = PostGuard("Round Bridge", guards, joinManager, new[] { (raker, 60f, 88.6f, 200f) }, new[] { (HighmarchFoeBuilder.Load().ramkin, 46.5f, 90.9f, 160f) }, false, Land, debris);
+            GuardPost later = PostGuard("Bridge Bell", guards, joinManager, new[] { (bell, 52f, 92.2f, 180f) }, new[] { (FenlightFoeBuilder.Load().snuffwing, 41f, 84f, 100f) }, true, Land, debris);
 
             var runner = root.AddComponent<BridgeRunner>();
             Set(runner, ("_joinManager", joinManager), ("_config", config), ("_isle", isle), ("_middle", middle), ("_radius", places.ring.radius), ("_half", places.ring.half),
                 ("_coils", coils), ("_body", body.transform), ("_animator", animator), ("_wrist", Bone(animator.transform, "hand_l")), ("_tether", tether),
                 ("_run", GuardClip("Sprint_Loop")), ("_jog", GuardClip("Jog_Fwd_Loop")), ("_breath", GuardClip("Guard_Idle")), ("_strike", GuardClip("Heavy")),
                 ("_hit", GuardClip("Hit_Chest")), ("_air", GuardClip("Jump_Loop")), ("_held", GuardClip("Death01")), ("_guests", new Object[] { first, later }), ("_later", later),
-                ("_debrisMaterial", debris), ("_glintMaterial", ArenaSceneBuilder.ParryGlintMaterial()));
+                ("_debrisMaterial", debris), ("_glintMaterial", ArenaSceneBuilder.ParryGlintMaterial()), ("_light", LanternKeeperBuilder.Light()));
         }
 
         // ---- The third root: the hand ----------------------------------------------------------------------------------
@@ -555,7 +917,7 @@ namespace Echo.Editor
         static HandPart Part(string name, Placed one, Transform parent, CapitalHand hand, int index, bool inTheWater, float high)
         {
             GameObject holder = Child($"{name} {index}", parent, At(one.at), Quaternion.Euler(0f, one.yaw, 0f));
-            Model(one.name, holder.transform, Folder);
+            GameObject drawn = Model(one.name, holder.transform, Folder);
             GameObject heart = Child("Heart", holder.transform, At(one.at) + Vector3.up * high);
             Model("OC_KnotHeart", heart.transform, Folder);
             Shadowless(heart);
@@ -565,7 +927,8 @@ namespace Echo.Editor
             }
 
             var part = holder.AddComponent<HandPart>();
-            Set(part, ("_hand", hand), ("_index", index), ("_inTheWater", inTheWater), ("_heart", heart.transform));
+            Set(part, ("_hand", hand), ("_index", index), ("_inTheWater", inTheWater), ("_heart", heart.transform),
+                ("_beats", Beats(holder, heart.transform, new[] { drawn.transform }, inTheWater ? 5f : 3.6f)));
             return part;
         }
 
@@ -633,15 +996,21 @@ namespace Echo.Editor
                 }
             }
 
-            Enemy blade = FenlightFoeBuilder.Load().wakeblade;
+            // Whoever is above has them alone while the other one is in the water: two at a time, and never the same two.
+            (Enemy blade, Enemy snuffwing, Enemy _) = FenlightFoeBuilder.Load();
+            Enemy hookhand = AshforgeFoeBuilder.Load().hookhand, rimebell = HighmarchFoeBuilder.Load().rimebell;
             Transform guards = GameObject.Find("Capital Guards").transform;
-            var none = Array.Empty<(Enemy, float, float, float)>();
             Vector3 OnWater(float x, float z) => new Vector3(x, 0f, z);
-            GuardPost Post(string name, float x, float z, float yaw, bool called) => PostGuard(name, guards, joinManager, new[] { (blade, x, z, yaw) }, none, called, OnWater, debris);
-            Object[] posts = { Post("Hand", -3f, 122.6f, 160f, false), Post("Hand Second", 3.4f, 122.4f, 200f, true), Post("Hand Third", -9f, 115.4f, 90f, true) };
+            GuardPost Post(string name, float x, float z, float yaw, bool called, Enemy forTwo, float x2, float z2) =>
+                PostGuard(name, guards, joinManager, new[] { (blade, x, z, yaw) }, new[] { (forTwo, x2, z2, yaw) }, called, OnWater, debris);
+            Object[] posts =
+            {
+                Post("Hand", -3f, 122.6f, 160f, false, snuffwing, 4f, 123f), Post("Hand Second", 3.4f, 122.4f, 200f, true, hookhand, -4f, 113f),
+                Post("Hand Third", -9f, 115.4f, 90f, true, rimebell, 9f, 115f),
+            };
 
             Set(hand, ("_joinManager", joinManager), ("_config", config), ("_isle", isle), ("_well", well), ("_radius", places.hand.well * 0.55f), ("_pillars", pillars), ("_rings", rings),
-                ("_fingers", fingers), ("_whole", whole.transform), ("_guards", posts), ("_debrisMaterial", debris));
+                ("_fingers", fingers), ("_whole", whole.transform), ("_guards", posts), ("_debrisMaterial", debris), ("_light", LanternKeeperBuilder.Light()));
             var serialized = new SerializedObject(hand);
             Fill(serialized.FindProperty("_gates"), gates.Count, (item, i) =>
             {
@@ -718,7 +1087,12 @@ namespace Echo.Editor
                 return (Object)other;
             }).ToArray();
 
-            Material ivory = AwakeningSceneBuilder.MemoryMaterial();
+            // The same two as in the gardens, he in the lake's ivory.
+            Material ivory = MillToSaltcoastBuilder.ModelMaterial("OC_duel_guard", "Echo/Remembered", Folder);
+            ivory.SetColor("_Deep", IvoryDeep);
+            ivory.SetColor("_Bright", IvoryBright);
+            ivory.SetColor("_Rim", new Color(0.42f, 0.3f, 0.6f));
+            ivory.SetFloat("_RimStrength", 0.5f);
             var duel = TutorialStretchBuilder.BuildMemoryPair(root, ivory);
 
             // Down the street, right through them, and on the way they came.
@@ -776,7 +1150,7 @@ namespace Echo.Editor
             Transform[] flames = isle.Cast<Transform>().Where(one => one.name == "Flame" && (one.position - middle).sqrMagnitude < 21f * 21f).ToArray();
             Vector3 hook = At(places.hook);
             int last = Enumerable.Range(0, flames.Length).OrderBy(i => (flames[i].position - hook).sqrMagnitude).First();
-            var keeper = LanternKeeperBuilder.Place(root.transform, middle, places.arena.radius, flames.Select(one => one.position).ToArray(), last);
+            var keeper = LanternKeeperBuilder.Place(root.transform, middle, places.arena.radius, flames.Select(one => one.position).ToArray(), last, isle);
 
             // Golden bars across an opening, in the south so low that they hide nobody; what stops anybody is higher.
             Transform Bars(string name, Vector3 at, float wide, float high)
@@ -794,7 +1168,8 @@ namespace Echo.Editor
 
             Set(root.AddComponent<CapitalHall>(), ("_joinManager", joinManager), ("_config", config), ("_choice", choice), ("_rig", Object.FindAnyObjectByType<SharedCameraRig>()),
                 ("_look", capital.Find("Look").GetComponent<CapitalLook>()), ("_crown", isle.Find("Crown")),
-                ("_double", DoubleBuilder.Place(root.transform, middle, places.arena.radius)), ("_keeper", keeper), ("_flames", flames.Select(one => (Object)one.gameObject).ToArray()),
+                ("_double", DoubleBuilder.Place(root.transform, middle, places.arena.radius)), ("_keeper", keeper),
+                ("_reveal", CapitalChoiceBuilder.Reveal(root.transform, middle, isle.Find("Crown"), joinManager, keeper, flames.Select(one => (Object)one.gameObject).ToArray())),
                 ("_back", Bars("Way Back", new Vector3(0f, 1f, 180.2f), 7.8f, 0.2f)), ("_ahead", Bars("Way Up", new Vector3(0f, 1f, 215.9f), 10.8f, 0.5f)));
         }
 
@@ -802,43 +1177,7 @@ namespace Echo.Editor
 
         static CapitalChoice BuildChoice(Places places, Transform capital, PlayerJoinManager joinManager, CapitalConfig config, Material debris)
         {
-            GameObject root = Child("Last Choice", capital, At(places.choice.crown));
-            Material light = MillToSaltcoastBuilder.ModelMaterial("OC_ring_of_light", "Universal Render Pipeline/Particles/Unlit", Folder);
-            light.SetColor("_BaseColor", new Color(1.6f, 1.6f, 1.6f));
-            var sides = new List<Object>();
-            var breath = new List<Object>();
-            var lights = new List<Object>();
-            foreach ((string name, float[] at, Color color, Vector3 blow) in new[]
-            {
-                ("Hold On", places.choice.hold_on, new Color(1f, 0.8f, 0.38f), new Vector3(0f, 0.7f, 0f)),
-                ("Let Go", places.choice.let_go, new Color(1f, 0.97f, 0.92f), new Vector3(1.5f, 0.25f, -0.5f)),
-            })
-            {
-                GameObject place = Child(name, root.transform, At(at));
-                ParticleSystem air = HighmarchSceneBuilder.Flakes($"{name} Air", place.transform, 0f, new ParticleSystem.MinMaxCurve(0.05f, 0.13f),
-                    new ParticleSystem.MinMaxCurve(blow.x * 0.6f, blow.x * 1.3f + 0.05f), new ParticleSystem.MinMaxCurve(blow.y * 0.6f, blow.y * 1.4f));
-                air.transform.localPosition = new Vector3(0f, 1.4f, 1.4f);
-                ParticleSystem.MainModule main = air.main;
-                main.prewarm = false;
-                main.startLifetime = 3.6f;
-                main.startColor = color;
-                ParticleSystem.ShapeModule shape = air.shape;
-                shape.scale = new Vector3(8f, 2.4f, 7f);
-                var lamp = Child($"{name} Light", place.transform, place.transform.position + new Vector3(0f, 3f, 1f)).AddComponent<Light>();
-                lamp.type = LightType.Point;
-                lamp.range = 13f;
-                lamp.color = color;
-                lamp.intensity = 0f;
-                sides.Add(place.transform);
-                breath.Add(air);
-                lights.Add(lamp);
-            }
-
-            var choice = root.AddComponent<CapitalChoice>();
-            Set(choice, ("_joinManager", joinManager), ("_config", config), ("_travel", JourneyBuilder.TravelTo(Echo.Menus.SceneNames.OldCapital)), ("_debrisMaterial", debris),
-                ("_ringMaterial", light), ("_places", sides.ToArray()), ("_breath", breath.ToArray()), ("_lights", lights.ToArray()),
-                ("_crown", capital.GetComponentsInChildren<Transform>().Single(part => part.name == "Crown").gameObject));
-            return choice;
+            return CapitalChoiceBuilder.Build(capital, joinManager, config, debris, At(places.choice.hold_on), At(places.choice.let_go), At(places.choice.crown), At(places.arena.at));
         }
     }
 }

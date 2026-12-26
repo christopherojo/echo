@@ -16,6 +16,9 @@ namespace Echo.Menus
         Action<int> _step;
         bool _usesDedicatedArrows;
 
+        /// <summary>What it shows may have changed: for a row that shows more than its value.</summary>
+        public event Action Refreshed;
+
         /// <summary>Formatted display text including chevron brackets for tests and accessibility.</summary>
         public string ValueText => _getValue != null ? $"<   {_getValue()}   >" : (_value != null ? _value.text : string.Empty);
 
@@ -47,6 +50,8 @@ namespace Echo.Menus
             {
                 _value.text = _usesDedicatedArrows ? _getValue() : $"<   {_getValue()}   >";
             }
+
+            Refreshed?.Invoke();
         }
 
         public override void OnMove(AxisEventData eventData)

@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Player;
 using Echo.Session;
 using UnityEngine;
 using Random = UnityEngine.Random;
@@ -10,8 +12,9 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// The double that can be struck: poses the guard's model as the <see cref="DoubleBrain"/> says and takes the blades. Eyes, cracks and
-    /// the broken ring round its feet shine in the colour of whoever's moves it has. Its breast is bright while it is open. Every
-    /// blow it doesn't know breaks a piece out of it that stays gone.
+    /// the broken ring round its feet shine in the colour of whoever's moves it has. While it is open the light gets out of its breast, as
+    /// with every boss; its back glows a little all the time. A blow on its sword sends a ring along it, drives it back and loosens the
+    /// light in the blade, until the sword is knocked aside. What it loses breaks out of it and stays gone.
     /// </summary>
     public sealed class DoubleBody : MonoBehaviour, IHittable
     {
@@ -63,13 +66,19 @@ namespace Echo.Bosses
         const float StyleStrength = 2.6f, Gravity = 14f;
 
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor"), StrengthId = Shader.PropertyToID("_Strength");
-        static readonly Color Violet = new Color(0.62f, 0.4f, 1f), Pale = new Color(0.93f, 0.9f, 1f);
+        static readonly Color Violet = new Color(0.62f, 0.4f, 1f), Pale = new Color(0.93f, 0.9f, 1f), Inside = new Color(0.8f, 0.62f, 1f);
+
+        /// <summary>The number over a blow that its sword has taken most of.</summary>
+        static readonly Color Dull = new Color(0.72f, 0.7f, 0.8f);
 
         readonly List<Loose> _loose = new List<Loose>();
         DoubleBrain _brain;
         DoubleConfig _config;
         Func<int, Color> _colorOf;
         Func<int, Vector3> _whereIs;
+        IReadOnlyList<PlayerController> _players;
+        BossHitZones _zones;
+        BossHitZones.Zone _open, _back;
         HitReel _reel;
         StarFlash _glint, _light;
         MaterialPropertyBlock _block;
@@ -88,7 +97,7 @@ namespace Echo.Bosses
         /// <summary>The colour it shines in; while it turns its sword over, the one that is coming.</summary>
         public Color Color => _new;
 
-        /// <summary>For tests: blows that rang, that got in, and that broke something out.</summary>
+        /// <summary>For tests: blows on its sword, blows that got in, and those that broke something out.</summary>
         public int Rings { get; private set; }
         public int Cuts { get; private set; }
         public int PiecesOut { get; private set; }
@@ -96,12 +105,13 @@ namespace Echo.Bosses
         /// <summary>Which part of its blade already shines in the new colour (0 to 1).</summary>
         public float Turned => _turned;
 
-        public void Wake(DoubleBrain brain, DoubleConfig config, Func<int, Color> colorOf, Func<int, Vector3> whereIs, float floor)
+        public void Wake(DoubleBrain brain, DoubleConfig config, Func<int, Color> colorOf, Func<int, Vector3> whereIs, IReadOnlyList<PlayerController> players, float floor)
         {
             _brain = brain;
             _config = config;
             _colorOf = colorOf;
             _whereIs = whereIs;
+            _players = players;
             _floor = floor;
             if (_reel == null)
             {
@@ -109,6 +119,9 @@ namespace Echo.Bosses
                 _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
                 _light = StarFlash.Create(transform.parent, _glintMaterial);
                 _block = new MaterialPropertyBlock();
+                _zones = BossHitZones.Create(transform, _figure.Model, _debrisMaterial, Inside);
+                _open = _zones.Weak("breast", "spine_03", new Vector3(0f, 1.34f, 0.12f), 0.65f);
+                _back = _zones.Weak("back", "spine_03", new Vector3(0f, 1.3f, -0.16f), 0.5f);
             }
 
             MakeWhole();
@@ -129,6 +142,9 @@ namespace Echo.Bosses
 
         // ---- Swords ---------------------------------------------------------------------------------------------------------
 
+        /// <summary>In the air and in a roll a blade goes right past it, and may still meet it a moment later.</summary>
+        public bool IsHitBy(in HitInfo hit) => _brain != null && _brain.CanBeReached;
+
         public bool ReceiveHit(in HitInfo hit)
         {
             if (_brain == null || hit.AttackerIndex < 0 || hit.AttackerIndex >= MoveLedger.Players || !MoveLedger.TryName(hit, out GuardMove move))
@@ -139,40 +155,46 @@ namespace Echo.Bosses
             Vector3 where = _whereIs(hit.AttackerIndex);
             Vector2 from = hit.IsEcho ? _brain.Body.At - new Vector2(hit.Direction.x, hit.Direction.z) * 1.4f : new Vector2(where.x, where.z);
             float before = _brain.Health;
+            bool bare = _brain.IsOpen;
             DoubleWound wound = _brain.Strike(hit.AttackerIndex, move, Mathf.Max(0, hit.StepIndex), hit.Damage, from, hit.IsHeavy, hit.HitStop, Time.time, hit.IsEcho);
             Color color = _colorOf(hit.AttackerIndex);
             Vector3 at = transform.position + Vector3.up * 1.15f - hit.Direction * 0.45f;
-            switch (wound.Taken)
+            if (wound.Taken == DoubleTaken.Missed)
             {
-                case DoubleTaken.Missed:
-                    return false;
-                case DoubleTaken.Answered:
-                    SoundPlayer.PlayCue(lib => lib.Parry, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: at);
-                    Sparks(at, color, 16, 6.5f);
-                    return true;
-                case DoubleTaken.Rang:
-                    Rings++;
-                    bool expected = wound.Read == BlowRead.Known;
-                    SoundPlayer.PlayCue(lib => lib.Shield, volume: expected ? 0.95f : 0.7f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at);
-                    Sparks(at, expected ? color : Pale, expected ? 14 : 7, expected ? 6f : 4.2f);
-                    return false;
+                return false;
+            }
+
+            float damage = before - _brain.Health;
+            bool onTheSword = wound.Taken == DoubleTaken.Guarded || wound.Taken == DoubleTaken.BrokeGuard || wound.Taken == DoubleTaken.Answered;
+            StageStats.Current?.RecordDamageDone(hit.AttackerIndex, damage, _brain.IsDown);
+            FloatingText.Spawn(at + Vector3.up * 1.1f, Mathf.Max(1, Mathf.RoundToInt(damage)).ToString(), onTheSword ? Dull : hit.DisplayColor);
+            if (onTheSword)
+            {
+                // The clang of its sword, and under it what got through: a few chips fly.
+                Rings++;
+                bool answered = wound.Taken == DoubleTaken.Answered;
+                SoundPlayer.PlayCue(lib => answered ? lib.Parry : lib.Shield, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at);
+                SwordSounds.Hit(hit, at, 0.4f);
+                _zones.Ring(at, hit.Direction);
+                ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, answered ? color : Violet, Pale, answered ? 14 : 4, 4.5f, 0.1f);
+                return answered || wound.Taken == DoubleTaken.BrokeGuard;
             }
 
             Cuts++;
-            float damage = before - _brain.Health;
-            StageStats.Current?.RecordDamageDone(hit.AttackerIndex, damage, _brain.IsDown);
-            FloatingText.Spawn(at + Vector3.up * 1.1f, Mathf.Max(1, Mathf.RoundToInt(damage)).ToString(), hit.DisplayColor);
             _reel.Hit(hit.HitStop);
-            if (wound.Read == BlowRead.Known)
+            bool known = wound.Read == BlowRead.Known;
+            SwordSounds.Hit(hit, at, known ? 0.8f : 1f);
+            ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, Violet, Pale, (bare ? 16 : 7) + (wound.Read == BlowRead.Unknown ? 10 : 0), bare ? 6.5f : 4.5f, bare ? 0.16f : 0.12f);
+            if (known)
             {
-                // It knew: the blade is met on the way in.
-                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at);
-                Sparks(at, color, 14, 6f);
+                // It knew this one, and turns a little of it aside.
+                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.35f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at);
+                Sparks(at, color, 8, 5f);
             }
-            else
+
+            if (bare && hit.IsHeavy)
             {
-                SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.95f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
-                ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, Violet, Pale, wound.Read == BlowRead.Unknown ? 18 : 9, 5.5f, 0.14f);
+                CameraShake.Add(0.14f);
             }
 
             return wound.Taken == DoubleTaken.BrokeCharge;
@@ -330,7 +352,12 @@ namespace Echo.Bosses
                 _figure.Lean(who.SlipsTo - who.At, 24f * Mathf.Clamp01(who.Time / _config.LeanTime));
             }
 
-            _collider.enabled = _brain.CanBeReached;
+            bool reached = _brain.CanBeReached;
+            _collider.enabled = reached;
+            _open.Kind = !reached ? (BodyZoneKind?)null : _brain.IsOpen ? BodyZoneKind.Open : BodyZoneKind.Shielded;
+            _open.Wide = _brain.IsOpen;
+            _back.Kind = reached ? BodyZoneKind.Open : (BodyZoneKind?)null;
+            _zones.Tick(_brain.Health / _brain.MaxHealth, _players);
             bool turns = who.Act == DoubleAct.TurnOver;
             Color style = _colorOf(who.Style);
             if (turns && _new != style)
@@ -365,9 +392,10 @@ namespace Echo.Bosses
                 _burst = 1f;
             }
 
+            float worn = _brain != null ? 1f - _brain.Health / _brain.MaxHealth : 0f, strain = _brain != null && _brain.IsFighting ? _brain.Strain : 0f;
             foreach (Renderer one in _styled)
             {
-                Dye(one, body, StyleStrength * awake * (1f + (_turned >= 1f ? _burst * 0.6f : 0f)));
+                Dye(one, body, StyleStrength * (1f + 0.45f * worn) * awake * (1f + (_turned >= 1f ? _burst * 0.6f : 0f)));
             }
 
             for (int i = 0; i < _blade.Length; i++)
@@ -375,7 +403,11 @@ namespace Echo.Bosses
                 float at = (i + 0.5f) / _blade.Length, edge = Mathf.Clamp01(1f - Mathf.Abs(at - _turned) * 5f) * (_turned < 1f ? 1f : 0f);
                 // While it charges, white climbs up the blade: at the tip it is too late to break it.
                 bool charged = at < charge * 1.2f;
-                Dye(_blade[i], charged ? Color.Lerp(_new, Color.white, 0.8f) : at < _turned ? _new : _old, (StyleStrength + edge * 2.4f + (charged ? 1.4f : 0f)) * awake);
+
+                // Where blows have loosened it, its light flickers; when that reaches the tip the sword is knocked aside.
+                float loose = at < strain && !charged ? 0.5f + 0.5f * Mathf.Sin(Time.time * 34f + i * 2.4f) : 0f;
+                Color color = charged ? Color.Lerp(_new, Color.white, 0.8f) : Color.Lerp(at < _turned ? _new : _old, Color.white, 0.6f * loose);
+                Dye(_blade[i], color, (StyleStrength + edge * 2.4f + (charged ? 1.4f : 0f) + 1.8f * loose) * awake);
             }
 
             _ring.SetPositionAndRotation(new Vector3(transform.position.x, _floor + 0.045f, transform.position.z), Quaternion.Euler(0f, Time.time * -38f, 0f));

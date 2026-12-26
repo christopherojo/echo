@@ -1,25 +1,21 @@
 using Echo.Audio;
 using Echo.Bosses;
 using Echo.CameraRig;
-using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Session;
-using Echo.UI;
 using UnityEngine;
-using UnityEngine.Rendering;
 
 namespace Echo.World
 {
     /// <summary>
     /// A winch with two levers that are struck in turn until gates somewhere else open. Two players take a lever each, keep the
     /// wheel from running back, and hold off the guards its noise calls in. One player gets by with a few strokes and no such
-    /// guards. Once wound it stays wound, also after a wipe. Optionally locked while room guards remain alive.
+    /// guards. Once wound it stays wound, also after a wipe. Ice can hold it fast until the guards of its hall are beaten;
+    /// after that a lever that wants striking nods and shines. How far it is wound shows on it (<see cref="WinchShow"/>).
     /// </summary>
-    public sealed class Winch : MonoBehaviour
+    public sealed class Winch : MonoBehaviour, IStageWork
     {
-        static readonly Color LockedTint = new Color(0.66f, 0.34f, 1f, 0.72f);
-        static readonly Color UnlockedTint = new Color(1f, 0.84f, 0.34f, 0.9f);
-
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] HighmarchConfig _config;
 
@@ -29,51 +25,79 @@ namespace Echo.World
         [Tooltip("The wheel: turns about its local Z.")]
         [SerializeField] Transform _wheel;
 
-        [Tooltip("What it opens.")]
+        [Tooltip("What it opens: plain gates, or the great one.")]
         [SerializeField] LiftGate[] _gates = new LiftGate[0];
+        [SerializeField] HeavyGate _greatGate;
 
         [Tooltip("With two players, each of these comes running once the wheel is this far round: the first at the first stroke, the rest spread over the work.")]
         [SerializeField] GuardPost[] _relief = new GuardPost[0];
 
-        [Tooltip("Optional guard post that locks these levers until defeated.")]
+        [Tooltip("Optional: the levers are fast in the ice until these are beaten.")]
         [SerializeField] GuardPost _roomGuard;
+        [SerializeField] WinchIce _ice;
 
-        [Tooltip("Optional camera focus target shown when the gate grinds open (1.8 s cutscene).")]
+        [Tooltip("Optional: what shows how far it is.")]
+        [SerializeField] WinchShow _show;
+
+        [Tooltip("Where the camera looks as the great gate opens.")]
         [SerializeField] Vector3 _gateFocusPosition;
-        [SerializeField] bool _playGateCutscene;
         [SerializeField] CavePassage _cavePassage;
-        [SerializeField] Material _debrisMaterial;
 
-        [Tooltip("Tells the party what to do and what happened.")]
-        [SerializeField] Caption _message;
-        [SerializeField] string _words = "";
+        /// <summary>The camera looks at the ice as it goes if somebody is this near (m).</summary>
+        const float ThawSeenFrom = 30f;
+
+        /// <summary>The snow that comes down half way is watched for so long before the camera looks at the gate (s).</summary>
+        const float SnowFirst = 1f;
 
         WinchWork _work;
         Quaternion _wheelRest;
-        CaptionVoice _voice;
-        GameObject[] _lockRings;
-        Material _lockMat;
-        Material _unlockMat;
-        bool _wasLocked;
-        float _unlockPulse;
+        readonly bool[] _next = new bool[WinchWork.Levers];
         float _shown;
-        float _sinceDone;
+        bool _thawing;
+        float _sinceHalf;
+        bool _glanced;
 
         public bool IsTurned => _work.IsDone;
-        public bool AreLeversLocked => _roomGuard != null && !_roomGuard.Cleared;
+
+        /// <summary>Its hall is still guarded, or the ice has not let go of it yet.</summary>
+        public bool IsFrozen => IsGuarded || _ice != null && !_ice.IsLoose;
+
+        bool IsGuarded => _roomGuard != null && !_roomGuard.Cleared;
 
         /// <summary>0 at rest, 1 when it is wound up.</summary>
         public float Share => _work.Share(Together);
 
         bool Together => _joinManager.Players.Count > 1;
 
+        /// <summary>1: the ice has let go of it. 2: it is wound up as well.</summary>
+        public int Done => IsTurned ? 2 : _thawing ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _thawing = true;
+            if (_ice != null)
+            {
+                _ice.BeGone();
+            }
+
+            if (done < 2)
+            {
+                return;
+            }
+
+            _work.Finish();
+            _shown = 1f;
+            _glanced = true;
+            if (_show != null)
+            {
+                _show.Finish();
+            }
+        }
+
         void Awake()
         {
             _work = new WinchWork(_config);
-            _voice = new CaptionVoice(_message);
             _wheelRest = _wheel.localRotation;
-            _wasLocked = AreLeversLocked;
-            BuildLockRings();
             foreach (WinchLever lever in _levers)
             {
                 lever.Struck += OnStruck;
@@ -91,96 +115,38 @@ namespace Echo.World
             }
         }
 
-        void BuildLockRings()
-        {
-            Shader glow = Shader.Find("Echo/Glow") ?? Shader.Find("Unlit/Color");
-            _lockMat = new Material(glow) { name = "WinchLockRing" };
-            SetGlow(_lockMat, LockedTint, 1.5f);
-            _unlockMat = new Material(glow) { name = "WinchUnlockRing" };
-            SetGlow(_unlockMat, UnlockedTint, 2.2f);
-
-            _lockRings = new GameObject[_levers.Length];
-            for (int i = 0; i < _levers.Length; i++)
-            {
-                if (_levers[i] == null)
-                {
-                    continue;
-                }
-
-                GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-                ring.name = "Lever Lock Ring";
-                Destroy(ring.GetComponent<Collider>());
-                ring.transform.SetParent(_levers[i].transform, false);
-                ring.transform.localPosition = new Vector3(0f, 0.08f, -0.35f);
-                ring.transform.localScale = new Vector3(1.25f, 0.03f, 1.25f);
-                var r = ring.GetComponent<Renderer>();
-                r.sharedMaterial = _lockMat;
-                r.shadowCastingMode = ShadowCastingMode.Off;
-                r.receiveShadows = false;
-                ring.SetActive(_wasLocked);
-                _lockRings[i] = ring;
-            }
-        }
-
-        static void SetGlow(Material mat, Color color, float strength)
-        {
-            if (mat.HasProperty("_BaseColor"))
-            {
-                mat.SetColor("_BaseColor", color);
-            }
-            else
-            {
-                mat.color = color;
-            }
-
-            if (mat.HasProperty("_Strength"))
-            {
-                mat.SetFloat("_Strength", strength);
-            }
-
-            if (mat.HasProperty("_Alpha"))
-            {
-                mat.SetFloat("_Alpha", color.a);
-            }
-        }
-
         void OnStruck(WinchLever lever)
         {
-            if (AreLeversLocked)
+            if (IsFrozen)
             {
-                Vector3 pos = lever != null ? lever.transform.position + Vector3.up * 1.4f : transform.position + Vector3.up * 1.4f;
-                SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.7f, pitchJitter: 0.04f, cooldown: 0.1f, worldPos: pos);
-                FloatingText.Spawn(pos, "LOCKED", new Color(0.82f, 0.54f, 1f));
-                CameraShake.Add(0.15f);
+                if (_ice != null)
+                {
+                    _ice.Chip(lever.transform.position + new Vector3(0f, 0.6f, -0.6f));
+                }
+
                 return;
             }
 
             if (!_work.Strike(System.Array.IndexOf(_levers, lever), Together))
             {
+                if (!IsTurned)
+                {
+                    // This one is down: a dead knock, and nothing moves.
+                    SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.35f, pitchJitter: 0.05f, cooldown: 0.12f, worldPos: lever.transform.position);
+                }
+
                 return;
             }
 
-            Vector3 soundPos = _wheel != null ? _wheel.position : transform.position;
-            SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: soundPos);
+            if (_show != null)
+            {
+                _show.Stroke(Share);
+            }
+
+            SoundPlayer.PlayCue(lib => lib.Winch, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: _wheel.position);
             if (IsTurned)
             {
-                SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.9f, pitchJitter: 0f, cooldown: 0.08f, worldPos: soundPos);
-                CameraShake.Add(0.95f);
-                foreach (LiftGate gate in _gates)
-                {
-                    gate.Open();
-                }
-
-                if (_playGateCutscene)
-                {
-                    if (_cavePassage != null)
-                    {
-                        _cavePassage.PeekOutdoors(1.9f);
-                    }
-
-                    MechanismCameraFocus.Play(this, _gateFocusPosition, duration: 1.8f, focusWeight: 12f,
-                        initialShake: 0.8f, continuousShake: 0.45f, letterbox: true);
-                }
+                OpenUp();
             }
             else if (Together)
             {
@@ -194,6 +160,73 @@ namespace Echo.World
             }
         }
 
+        /// <summary>Half way, once the snow is down, somebody alone sees what it is all for: the gate has come ajar. Two have their hands full.</summary>
+        void GlanceAtGate(float dt)
+        {
+            if (_glanced || _greatGate == null || _work.LoadsDown == 0)
+            {
+                return;
+            }
+
+            _sinceHalf += dt;
+            if (_sinceHalf < SnowFirst)
+            {
+                return;
+            }
+
+            _glanced = true;
+            if (IsTurned || Together)
+            {
+                return;
+            }
+
+            if (_cavePassage != null)
+            {
+                _cavePassage.PeekOutdoors(_config.WinchGlance + 0.1f);
+            }
+
+            _greatGate.Rattle();
+            MechanismCameraFocus.Play(this, _gateFocusPosition, duration: _config.WinchGlance, focusWeight: 12f);
+        }
+
+        void OpenUp()
+        {
+            SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.9f, pitchJitter: 0f, cooldown: 0.08f, worldPos: _wheel.position);
+            CameraShake.Add(0.5f);
+            foreach (LiftGate gate in _gates)
+            {
+                gate.Open();
+            }
+
+            if (_greatGate == null)
+            {
+                return;
+            }
+
+            // The whole of it is worth seeing, unless somebody is still at their throats.
+            _greatGate.Open();
+            float look = AnyRelief() ? _config.GateGlance : _greatGate.Time + 0.5f;
+            if (_cavePassage != null)
+            {
+                _cavePassage.PeekOutdoors(look + 0.1f);
+            }
+
+            MechanismCameraFocus.Play(this, _gateFocusPosition, duration: look, focusWeight: 12f, letterbox: true);
+        }
+
+        bool AnyRelief()
+        {
+            foreach (GuardPost post in _relief)
+            {
+                if (post != null && post.Alive.Count > 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         void Update()
         {
             if (GamePause.IsPaused)
@@ -201,102 +234,31 @@ namespace Echo.World
                 return;
             }
 
-            bool locked = AreLeversLocked;
-            if (_wasLocked && !locked)
+            if (_ice != null && !_thawing && !IsGuarded)
             {
-                _unlockPulse = 1.6f;
-                Vector3 soundPos = _wheel != null ? _wheel.position : transform.position;
-                SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.1f, worldPos: soundPos);
-                CameraShake.Add(0.3f);
-                for (int i = 0; i < _levers.Length; i++)
+                _thawing = true;
+                _ice.Melt(_config.WinchThaw);
+                if (PartyFight.Anyone(_joinManager.Players, at => (at - transform.position).sqrMagnitude < ThawSeenFrom * ThawSeenFrom))
                 {
-                    if (_levers[i] != null && _debrisMaterial != null)
-                    {
-                        ShardBurst.Spawn(_debrisMaterial, _levers[i].transform.position + Vector3.up * 0.9f, Vector3.up, UnlockedTint, Color.white, 16, 5f, 0.16f);
-                    }
+                    MechanismCameraFocus.Play(this, _wheel.position + new Vector3(0f, -0.6f, -2f), _config.WinchThaw + 0.4f, focusWeight: 6f);
                 }
             }
 
-            _wasLocked = locked;
-            _unlockPulse = Mathf.Max(0f, _unlockPulse - Time.deltaTime);
-            UpdateLockRings(locked);
-
             _work.Tick(Time.deltaTime, Together);
+            GlanceAtGate(Time.deltaTime);
+            bool near = !IsFrozen && !IsTurned && PartyFight.Anyone(_joinManager.Players, at => (at - transform.position).sqrMagnitude < _config.WinchHintRange * _config.WinchHintRange);
             for (int i = 0; i < _levers.Length; i++)
             {
                 _levers[i].IsDown = !_work.IsUp(i);
+                _levers[i].Nods = _next[i] = near && _work.IsUp(i);
             }
 
             _shown = Mathf.MoveTowards(_shown, Share, Time.deltaTime / _config.WinchTurnTime);
             _wheel.localRotation = _wheelRest * Quaternion.Euler(0f, 0f, 360f * _config.WinchTurns * _shown);
-            _sinceDone = IsTurned ? _sinceDone + Time.deltaTime : 0f;
-            string line = Line();
-            _voice.Say(line, news: line == _words);
-        }
-
-        void UpdateLockRings(bool locked)
-        {
-            if (_lockRings == null)
+            if (_show != null)
             {
-                return;
+                _show.Tick(Time.deltaTime, _shown, _work.LoadsDown, _next, _work.IsSlipping(Together));
             }
-
-            for (int i = 0; i < _lockRings.Length; i++)
-            {
-                GameObject ring = _lockRings[i];
-                if (ring == null)
-                {
-                    continue;
-                }
-
-                bool show = !IsTurned && (locked || _unlockPulse > 0f);
-                if (ring.activeSelf != show)
-                {
-                    ring.SetActive(show);
-                }
-
-                if (!show)
-                {
-                    continue;
-                }
-
-                var r = ring.GetComponent<Renderer>();
-                if (r != null)
-                {
-                    r.sharedMaterial = locked ? _lockMat : _unlockMat;
-                }
-
-                float scale = locked
-                    ? 1.15f + 0.18f * Mathf.Sin(Time.time * 4f + i)
-                    : 1.35f + (1.6f - _unlockPulse) * 0.9f;
-                ring.transform.localScale = new Vector3(scale, 0.03f, scale);
-            }
-        }
-
-        string Line()
-        {
-            if (IsTurned)
-            {
-                return _sinceDone < _config.MessageTime ? _words : "";
-            }
-
-            bool near = PartyFight.Anyone(_joinManager.Players, at => (at - transform.position).sqrMagnitude < _config.WinchHintRange * _config.WinchHintRange);
-            if (!near)
-            {
-                return "";
-            }
-
-            if (AreLeversLocked)
-            {
-                return "Clear the winch hall to unlock the levers";
-            }
-
-            if (_unlockPulse > 0f)
-            {
-                return "The winch unlocks!";
-            }
-
-            return Together ? "Take a lever each and strike in turn" : "Strike the levers in turn";
         }
     }
 }

@@ -7,12 +7,53 @@ namespace Echo.Bosses
     {
         /// <summary>Waiting for the fight to start.</summary>
         Dormant,
+
+        /// <summary>The fight begins: it drums on the ground.</summary>
+        Rouse,
         Idle,
+
+        /// <summary>A light spring to another spot. It hurts nobody.</summary>
+        Hop,
+
+        /// <summary>Crouched for a leap.</summary>
         Tell,
         Leap,
         Recover,
         BackKick,
+        Box,
+
+        /// <summary>One slow blow with all its weight behind it, only in its armour: the one to parry.</summary>
+        Haymaker,
+        Sweep,
+        Stones,
+
+        /// <summary>Gathered on the wall round the court.</summary>
+        Perch,
+
+        /// <summary>Off the wall, feet first.</summary>
+        Dive,
+
+        /// <summary>The dive met nobody: on its belly. Open.</summary>
+        Splat,
+
+        /// <summary>Parried, struck by its own stone, or knocked off the wall. Open.</summary>
+        Reel,
+
+        /// <summary>Half its health is gone: it bursts out of its armour.</summary>
+        Shed,
         Defeated,
+    }
+
+    public enum HareLeap
+    {
+        Big,
+        Small,
+
+        /// <summary>Over somebody's head.</summary>
+        Vault,
+
+        /// <summary>Onto the wall.</summary>
+        Rim,
     }
 
     public enum HareEventKind
@@ -20,10 +61,33 @@ namespace Echo.Bosses
         /// <summary>Touchdown: <see cref="HareEvent.Hits"/> are the players inside the landing circle.</summary>
         Landing,
         Kick,
+        Jab,
 
-        /// <summary>A violet echo of this landing is waiting to repeat the impact.</summary>
-        EchoPlaced,
-        EchoImpact,
+        /// <summary>The slow blow with all its weight.</summary>
+        Haymaker,
+
+        /// <summary>Both fists on the ground.</summary>
+        Slam,
+        Sweep,
+        Dive,
+
+        /// <summary>A volley left its feet.</summary>
+        StonesOut,
+
+        /// <summary>A stone met somebody; <see cref="HareEvent.Stone"/> says which.</summary>
+        StoneHit,
+
+        /// <summary>A stone burst on the court's wall.</summary>
+        StoneBroke,
+
+        /// <summary>A parried stone came back to it.</summary>
+        StoneHome,
+
+        /// <summary>Its hind foot struck the ground.</summary>
+        Drum,
+
+        /// <summary>The armour flew.</summary>
+        Shed,
     }
 
     public readonly struct HareEvent
@@ -33,105 +97,203 @@ namespace Echo.Bosses
 
         /// <summary>Ids of the players this resolves against, each once.</summary>
         public readonly IReadOnlyList<int> Hits;
+        public readonly int Stone;
 
-        public HareEvent(HareEventKind kind, Vector3 centre, IReadOnlyList<int> hits)
+        public HareEvent(HareEventKind kind, Vector3 centre, IReadOnlyList<int> hits = null, int stone = -1)
         {
             Kind = kind;
             Centre = centre;
-            Hits = hits;
+            Hits = hits ?? System.Array.Empty<int>();
+            Stone = stone;
         }
     }
 
     /// <summary>
-    /// The Mill Hare's timing and decisions, engine-free. Every attempt opens with the standard leap: Idle (pick a player),
-    /// Tell (the marker follows them, then locks, clamped inside the court), Leap (a parabola), one landing resolved at
-    /// touchdown, then a safe Recover. Only after a recovery may it BackKick, once, at a player still close behind it,
-    /// and it must leap again before another kick. Below half health every second leap leaves an echo that repeats the
-    /// impact after a delay, with a longer recovery. Defeat, a wipe or a reset clears everything pending.
+    /// The Mill Hare's timing and decisions, engine-free. It never stands still for long: it hops round its target, then does a chain
+    /// of moves that ends in an opening. It aims where a runner is going, not where they are. It has an answer to whoever walks circles
+    /// round it (a low sweep), stays far away (paving stones), stands before it (its fists), stands behind it (its hind feet), or
+    /// charges a blow (over their head, and a kick from behind). While it wears its armour one of its chains in two is one slow,
+    /// plain blow that asks to be parried and throws it down for long. With half its health gone it bursts out of its armour, is quicker,
+    /// chains more leaps and kicks, and dives feet first off the wall round the court. It never does the same chain twice running.
     /// </summary>
-    public sealed class MillHareBrain
+    public sealed partial class MillHareBrain
     {
+        /// <summary>One link of a chain.</summary>
+        enum Step
+        {
+            Big,
+            Small,
+            Vault,
+            Rim,
+            Kick,
+            Box,
+            Sweep,
+            Stones,
+
+            /// <summary>Up close to its target, for the blow that follows. It hurts nobody.</summary>
+            Near,
+            Haymaker,
+        }
+
+        static readonly Step[] Opener = { Step.Big };
+        static readonly Step[] OffTheWall = { Step.Rim };
+
+        static readonly Step[] AllItsWeight = { Step.Near, Step.Haymaker };
+
+        static readonly Step[][] Armoured =
+        {
+            Opener,
+            new[] { Step.Small, Step.Big },
+            new[] { Step.Small, Step.Box },
+            new[] { Step.Big, Step.Kick },
+        };
+
+        static readonly Step[][] Bare =
+        {
+            new[] { Step.Small, Step.Small, Step.Big },
+            OffTheWall,
+            new[] { Step.Small, Step.Sweep, Step.Big },
+            new[] { Step.Rim, Step.Rim },
+            new[] { Step.Small, Step.Big, Step.Kick },
+            new[] { Step.Vault, Step.Kick },
+        };
+
         readonly MillHareConfig _config;
         readonly Vector3 _centre;
+        readonly float _floor;
         readonly Vector3 _home;
         readonly Vector3 _homeFacing;
+        readonly int _seed;
         readonly List<HareEvent> _events = new List<HareEvent>();
+        readonly Queue<Step> _chain = new Queue<Step>();
+        readonly HashSet<int> _struck = new HashSet<int>();
+        readonly HashSet<int> _volleyHit = new HashSet<int>();
+        readonly List<MillHareStone> _stones = new List<MillHareStone>();
 
+        System.Random _random;
+        string _lastChain;
         int _targetCursor;
-        int _targetId = -1;
-        Vector3 _launchFrom;
-        bool _echoThisLeap;
-        bool _kickReady;
-        int _leapsBelowHalf;
-        bool _kickResolved;
-        float _recoverLength;
+        int _hopsLeft;
+        int _stoneId;
+        int _sweepWay;
+        int _sinceHaymaker;
+        bool _provoked;
+        bool _answered;
+        float _perchHurt;
+        Vector3 _from;
+        Vector3 _to;
+        float _fromHeight;
+        float _toHeight;
 
-        public MillHareBrain(MillHareConfig config, Vector3 arenaCentre, Vector3 home, Vector3 homeFacing)
+        /// <param name="seed">For the order of its chains.</param>
+        public MillHareBrain(MillHareConfig config, Vector3 arenaCentre, Vector3 home, Vector3 homeFacing, int seed = 1)
         {
             _config = config;
             _centre = Flat(arenaCentre);
+            _floor = arenaCentre.y;
             _home = Flat(home);
             _homeFacing = Flat(homeFacing).normalized;
+            _seed = seed;
             Reset();
         }
 
         public HarePhase Phase { get; private set; }
 
-        /// <summary>Seconds into the current phase.</summary>
+        /// <summary>Seconds into the current phase, on the clock of its take: a wind-up it hurries runs faster than time.</summary>
         public float PhaseTime { get; private set; }
 
-        /// <summary>Ground position (Y 0); <see cref="Height"/> is the arc above it.</summary>
+        /// <summary>How long the current phase lasts; 0 for one without an end.</summary>
+        public float PhaseLength { get; private set; }
+
+        /// <summary>0 to 1 through the current phase.</summary>
+        public float Share => PhaseLength > 0f ? Mathf.Clamp01(PhaseTime / PhaseLength) : 0f;
+
+        /// <summary>Ground position (Y 0); <see cref="Height"/> is above it.</summary>
         public Vector3 Position { get; private set; }
 
         public float Height { get; private set; }
         public Vector3 Facing { get; private set; }
 
-        /// <summary>Where the landing warning is drawn while <see cref="MarkerVisible"/>.</summary>
-        public Vector3 MarkerCentre { get; private set; }
+        /// <summary>How far a sweep has turned it from <see cref="Facing"/> (degrees).</summary>
+        public float Spin { get; private set; }
 
-        public bool MarkerVisible => Phase == HarePhase.Tell || Phase == HarePhase.Leap;
+        /// <summary>The leap it is crouched for, in, or coming out of.</summary>
+        public HareLeap Leaping { get; private set; }
+
+        /// <summary>Where the leap or dive under way comes down.</summary>
+        public Vector3 LandsAt { get; private set; }
+
+        /// <summary>It has made up its mind where to.</summary>
         public bool TargetLocked { get; private set; }
 
-        /// <summary>The rear wedge is drawn from the kick's start until it lands.</summary>
-        public bool KickWarningVisible => Phase == HarePhase.BackKick && !_kickResolved;
+        /// <summary>Whom it is after; -1 for nobody.</summary>
+        public int TargetId { get; private set; } = -1;
 
-        public bool EchoPending { get; private set; }
-        public Vector3 EchoCentre { get; private set; }
+        /// <summary>0 to 1; the owner sets it.</summary>
+        public float HealthLeft { get; set; }
 
-        /// <summary>Seconds until the pending echo repeats the impact.</summary>
-        public float EchoRemaining { get; private set; }
+        /// <summary>Its armour is gone.</summary>
+        public bool IsBare { get; private set; }
 
-        /// <summary>Set by the owner from the Hare's health.</summary>
-        public bool BelowHalf { get; set; }
+        /// <summary>What it knows about the players.</summary>
+        public MillHareWatch Watch { get; } = new MillHareWatch();
+
+        public IReadOnlyList<MillHareStone> Flying => _stones;
 
         public int Leaps { get; private set; }
+        public int Vaults { get; private set; }
         public int Kicks { get; private set; }
+        public int Boxes { get; private set; }
+        public int Haymakers { get; private set; }
+        public int Sweeps { get; private set; }
+        public int Volleys { get; private set; }
+        public int Dives { get; private set; }
+        public int Hops { get; private set; }
+        public int Reels { get; private set; }
 
-        /// <summary>Length of the current recovery (longer after a leap that left an echo).</summary>
-        public float RecoverLength => _recoverLength;
+        /// <summary>A blow counts in full now.</summary>
+        public bool IsOpen
+        {
+            get
+            {
+                switch (Phase)
+                {
+                    case HarePhase.Recover: return Leaping == HareLeap.Big;
+                    case HarePhase.BackKick: return PhaseTime >= KickFlop && PhaseTime < KickUp;
+                    case HarePhase.Haymaker: return PhaseTime >= HaymakerStuck && PhaseTime < HaymakerUp;
+                    case HarePhase.Box: return IsBare && PhaseTime >= SlamAt && PhaseTime < SlamUp;
+                    case HarePhase.Splat: return PhaseTime < KickUp - KickFlop;
+                    case HarePhase.Reel: return true;
+                    default: return false;
+                }
+            }
+        }
 
-        /// <summary>Back to the start: dormant at home, nothing pending.</summary>
+        /// <summary>The share of a blow's damage that counts.</summary>
+        public float DamageShare => IsOpen ? 1f : _config.GuardedShare;
+
+        /// <summary>Back to the start: dormant at home in its armour, nothing on its way.</summary>
         public void Reset()
         {
-            Phase = HarePhase.Dormant;
-            PhaseTime = 0f;
-            Position = _home;
-            Height = 0f;
+            _random = new System.Random(_seed);
+            _chain.Clear();
+            _stones.Clear();
+            _events.Clear();
+            Watch.Clear();
+            Position = LandsAt = _from = _to = _home;
+            Height = _fromHeight = _toHeight = 0f;
             Facing = _homeFacing;
-            MarkerCentre = _home;
-            TargetLocked = false;
-            EchoPending = false;
-            EchoRemaining = 0f;
-            BelowHalf = false;
-            Leaps = 0;
-            Kicks = 0;
-            _leapsBelowHalf = 0;
-            _kickReady = false;
-            _kickResolved = false;
-            _echoThisLeap = false;
-            _targetId = -1;
-            _targetCursor = 0;
-            _recoverLength = _config.RecoverDuration;
+            Leaping = HareLeap.Big;
+            HealthLeft = 1f;
+            IsBare = TargetLocked = _provoked = _answered = false;
+            Leaps = Vaults = Kicks = Boxes = Haymakers = Sweeps = Volleys = Dives = Hops = Reels = 0;
+            TargetId = -1;
+            _targetCursor = _hopsLeft = _stoneId = 0;
+            _sweepWay = 1;
+            _sinceHaymaker = _config.HaymakerEvery; // Right after the first leap, so everyone meets it early.
+            _perchHurt = 0f;
+            _lastChain = null;
+            Enter(HarePhase.Dormant);
         }
 
         /// <summary>Starts the fight (from dormant only).</summary>
@@ -139,17 +301,47 @@ namespace Echo.Bosses
         {
             if (Phase == HarePhase.Dormant)
             {
-                Enter(HarePhase.Idle);
+                Enter(HarePhase.Rouse, ThumpTime);
             }
         }
 
-        /// <summary>Ends the fight for good: nothing pending, nothing drawn, no more hits.</summary>
+        /// <summary>Ends the fight for good: nothing on its way, no more hits.</summary>
         public void Defeat()
         {
-            EchoPending = false;
+            _chain.Clear();
+            _stones.Clear();
             TargetLocked = false;
-            Height = 0f;
+            Position = ClampToCourt(Position);
             Enter(HarePhase.Defeated);
+        }
+
+        /// <summary>A blow landed on it: it doesn't wait any longer, and enough of them knock it off the wall.</summary>
+        /// <param name="damage">Before the guard's share.</param>
+        public void Hurt(float damage)
+        {
+            _provoked = true;
+            if (Phase == HarePhase.Perch)
+            {
+                _perchHurt += damage;
+                if (_perchHurt >= _config.PerchTopple)
+                {
+                    Reel();
+                }
+            }
+        }
+
+        /// <summary>Somebody parried its feet or fists.</summary>
+        public void Parried()
+        {
+            if (Phase == HarePhase.Haymaker)
+            {
+                Reel(_config.HaymakerReel);
+            }
+            else if (Phase == HarePhase.BackKick || Phase == HarePhase.Box || Phase == HarePhase.Sweep || Phase == HarePhase.Dive
+                || Phase == HarePhase.Splat || Phase == HarePhase.Recover)
+            {
+                Reel();
+            }
         }
 
         /// <summary>Advances by <paramref name="dt"/>; returns what resolved this tick (valid until the next call).</summary>
@@ -158,111 +350,354 @@ namespace Echo.Bosses
             _events.Clear();
             if (Phase == HarePhase.Dormant || Phase == HarePhase.Defeated)
             {
-                if (Phase == HarePhase.Defeated)
-                {
-                    PhaseTime += dt;
-                }
-
+                PhaseTime += dt;
+                Height = Mathf.MoveTowards(Height, 0f, 12f * dt);
                 return _events;
             }
 
-            TickEcho(dt, players);
-            PhaseTime += dt;
+            bool stands = Phase != HarePhase.Hop && Phase != HarePhase.Leap && Phase != HarePhase.Dive && Phase != HarePhase.Box && Phase != HarePhase.Haymaker;
+            Watch.Tick(dt, players, Position, stands, _config.FarDistance);
+            TickStones(dt, players);
+            if (!IsBare && HealthLeft <= _config.ShedAt && (Phase == HarePhase.Idle || IsOpen))
+            {
+                Shed();
+            }
+
+            float before = PhaseTime;
+            PhaseTime += dt * Pace;
             switch (Phase)
             {
+                case HarePhase.Rouse:
+                    Drum(before, ThumpDrums);
+                    if (Over)
+                    {
+                        GoIdle();
+                        _hopsLeft = 0;
+                    }
+
+                    break;
                 case HarePhase.Idle:
-                    if (PhaseTime >= _config.IdlePause && PickTarget(players))
+                    TickIdle(players);
+                    break;
+                case HarePhase.Hop:
+                    Fly(_config.HopHeight);
+                    if (Over && _chain.Count > 0)
                     {
-                        Enter(HarePhase.Tell);
-                        TrackTarget(players);
+                        Next(players);
+                    }
+                    else if (Over)
+                    {
+                        Enter(HarePhase.Idle, Pause);
                     }
 
                     break;
-
                 case HarePhase.Tell:
-                    if (!TargetLocked)
-                    {
-                        TrackTarget(players);
-                        if (PhaseTime >= _config.LockTime)
-                        {
-                            TargetLocked = true;
-                        }
-                    }
-
-                    if (PhaseTime >= _config.TellDuration)
-                    {
-                        Launch();
-                    }
-
+                    TickTell(players);
                     break;
-
                 case HarePhase.Leap:
-                    float t = Mathf.Clamp01(PhaseTime / _config.LeapDuration);
-                    Position = Vector3.Lerp(_launchFrom, MarkerCentre, t);
-                    Height = 4f * _config.LeapHeight * t * (1f - t);
-                    if (PhaseTime >= _config.LeapDuration)
+                    Fly(HeightOfLeap);
+                    if (Over)
                     {
                         Touchdown(players);
                     }
 
                     break;
-
-                case HarePhase.Recover:
-                    if (PhaseTime >= _recoverLength)
-                    {
-                        if (_kickReady && AnyoneBehind(players))
-                        {
-                            _kickReady = false;
-                            _kickResolved = false;
-                            Kicks++;
-                            Enter(HarePhase.BackKick);
-                        }
-                        else
-                        {
-                            Enter(HarePhase.Idle);
-                        }
-                    }
-
-                    break;
-
                 case HarePhase.BackKick:
-                    if (!_kickResolved && PhaseTime >= _config.KickHitTime)
+                    if (Passes(before, KickAt))
                     {
-                        _kickResolved = true;
                         _events.Add(new HareEvent(HareEventKind.Kick, Position, Behind(players)));
                     }
 
-                    if (PhaseTime >= _config.KickDuration)
-                    {
-                        Enter(HarePhase.Idle);
-                    }
-
+                    NextIfOver(players);
+                    break;
+                case HarePhase.Box:
+                    TickBox(dt, before, players);
+                    break;
+                case HarePhase.Haymaker:
+                    TickHaymaker(dt, before, players);
+                    break;
+                case HarePhase.Sweep:
+                    TickSweep(players);
+                    break;
+                case HarePhase.Stones:
+                    TickThrow(dt, before, players);
+                    break;
+                case HarePhase.Perch:
+                    TickPerch(players);
+                    break;
+                case HarePhase.Dive:
+                    TickDive(players);
+                    break;
+                case HarePhase.Reel:
+                    TickReel(players);
+                    break;
+                case HarePhase.Shed:
+                    TickShed(before, players);
+                    break;
+                default:
+                    NextIfOver(players);
                     break;
             }
 
             return _events;
         }
 
-        void TickEcho(float dt, IReadOnlyList<BossTarget> players)
+        bool Over => PhaseTime >= PhaseLength;
+        bool Passes(float before, float moment) => before < moment && PhaseTime >= moment;
+
+        /// <summary>Its wind-ups run faster without the armour, up to the blow. What comes after keeps its time.</summary>
+        float Pace
         {
-            if (!EchoPending)
+            get
+            {
+                bool winds = Phase == HarePhase.BackKick && PhaseTime < KickAt || Phase == HarePhase.Stones && PhaseTime < StonesAt
+                    || Phase == HarePhase.Box && PhaseTime < SlamAt || Phase == HarePhase.Sweep && PhaseTime < SweepEnd;
+                return IsBare && winds ? _config.BarePace : 1f;
+            }
+        }
+
+        float Pause => IsBare ? _config.IdlePauseBare : _config.IdlePause;
+
+        void Enter(HarePhase phase, float length = 0f)
+        {
+            Phase = phase;
+            PhaseTime = 0f;
+            PhaseLength = length;
+            Spin = 0f;
+            _struck.Clear();
+        }
+
+        // ---- What next ----------------------------------------------------------------------------------------------------
+
+        void GoIdle()
+        {
+            _hopsLeft = IsBare ? 1 + _random.Next(2) : 1;
+            _provoked = false;
+            TargetLocked = false;
+            Enter(HarePhase.Idle, Pause);
+        }
+
+        void NextIfOver(IReadOnlyList<BossTarget> players)
+        {
+            if (Over)
+            {
+                Next(players);
+            }
+        }
+
+        /// <summary>The next link of the chain. After the last it looks for its next target, unless somebody stands right behind it.</summary>
+        void Next(IReadOnlyList<BossTarget> players)
+        {
+            Height = 0f;
+            if (!IsBare && HealthLeft <= _config.ShedAt)
+            {
+                Shed();
+            }
+            else if (_chain.Count > 0)
+            {
+                Start(_chain.Dequeue(), players);
+            }
+            else if (Phase == HarePhase.Recover && Leaping == HareLeap.Big && Behind(players).Count > 0)
+            {
+                Start(Step.Kick, players);
+            }
+            else
+            {
+                GoIdle();
+            }
+        }
+
+        /// <summary>It wears its armour, and has done enough of its own chains since the last one; its answers don't count.</summary>
+        bool HaymakerIsDue => !IsBare && _sinceHaymaker >= _config.HaymakerEvery;
+
+        void TickIdle(IReadOnlyList<BossTarget> players)
+        {
+            if (!Find(players, TargetId, out _) && !PickTarget(players))
             {
                 return;
             }
 
-            EchoRemaining -= dt;
-            if (EchoRemaining <= 0f)
+            LookAtTarget(players);
+            if (Leaps == 0)
             {
-                EchoPending = false;
-                _events.Add(new HareEvent(HareEventKind.EchoImpact, EchoCentre, Inside(players, EchoCentre)));
+                // Every fight opens with the great leap, so everyone sees it once before anything else.
+                if (Over)
+                {
+                    Follow(Opener, players);
+                }
+
+                return;
+            }
+
+            if (PhaseTime < 0.08f || Answer(players) || !Over && !_provoked)
+            {
+                return;
+            }
+
+            if (_hopsLeft > 0 && !_provoked)
+            {
+                _hopsLeft--;
+                Hop(players);
+                return;
+            }
+
+            _answered = false;
+            PickTarget(players);
+            // Not for somebody who is running round it: they would never even see it.
+            if (HaymakerIsDue && Mathf.Abs(Watch.CircleOf(TargetId)) < _config.CircleAngle * 0.4f)
+            {
+                _sinceHaymaker = 0;
+                Follow(AllItsWeight, players);
+                return;
+            }
+
+            _sinceHaymaker++;
+            Step[][] all = IsBare ? Bare : Armoured;
+            int pick = _random.Next(all.Length);
+            Follow(Name(all[pick]) == _lastChain ? all[(pick + 1) % all.Length] : all[pick], players);
+        }
+
+        /// <summary>
+        /// Does something about what a player keeps doing. After an answer it does a chain of its own first, or somebody who stays
+        /// close could keep it from ever leaping; only for a charged blow it always has time, though not twice running.
+        /// </summary>
+        bool Answer(IReadOnlyList<BossTarget> players)
+        {
+            foreach (BossTarget player in players)
+            {
+                if (player.Alive && AnswerTo(player, players))
+                {
+                    Watch.Forget(player.Id);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        bool AnswerTo(BossTarget player, IReadOnlyList<BossTarget> players)
+        {
+            Vector3 offset = Flat(player.Position) - Position;
+            float away = offset.magnitude;
+            float angle = away > 0.01f ? Vector3.Angle(Facing, offset) : 0f;
+            if (Watch.ChargeOf(player.Id) >= _config.ChargeTime && away < _config.ChargeNear)
+            {
+                _answered = false;
+                return Try(player.Id, players, Step.Vault, Step.Kick);
+            }
+
+            float circle = Watch.CircleOf(player.Id);
+            if (Mathf.Abs(circle) >= _config.CircleAngle)
+            {
+                // Its legs come round to meet them.
+                _sweepWay = circle > 0f ? -1 : 1;
+                return away <= _config.SweepRange - 0.2f ? Try(player.Id, players, Step.Sweep) : Try(player.Id, players, Step.Small, Step.Sweep);
+            }
+
+            if (Watch.FarOf(player.Id) >= _config.FarTime)
+            {
+                return Try(player.Id, players, Step.Stones);
+            }
+
+            if (away < _config.KickRange - 0.3f && angle > 180f - _config.KickHalfAngle)
+            {
+                return Try(player.Id, players, Step.Kick);
+            }
+
+            // Without its armour it would rather leap, unless they strike at it; and its slow blow goes before its quick ones.
+            bool ready = !HaymakerIsDue && (_provoked || Over && !IsBare) && !_lastChain.EndsWith(nameof(Step.Box));
+            return ready && away < _config.BoxRange + 0.4f && angle < 70f && Try(player.Id, players, Step.Box);
+        }
+
+        bool Try(int id, IReadOnlyList<BossTarget> players, params Step[] chain)
+        {
+            if (_answered || Name(chain) == _lastChain)
+            {
+                return false;
+            }
+
+            _answered = true;
+            TargetId = id;
+            Follow(chain, players);
+            return true;
+        }
+
+        void Follow(Step[] chain, IReadOnlyList<BossTarget> players)
+        {
+            _lastChain = Name(chain);
+            _chain.Clear();
+            foreach (Step step in chain)
+            {
+                _chain.Enqueue(step);
+            }
+
+            Start(_chain.Dequeue(), players);
+        }
+
+        static string Name(Step[] chain) => string.Join(",", chain);
+
+        void Start(Step step, IReadOnlyList<BossTarget> players)
+        {
+            // In a chain of leaps the players take turns.
+            bool leap = step == Step.Small || step == Step.Big || step == Step.Rim;
+            if (leap && Phase != HarePhase.Idle && !PickTarget(players))
+            {
+                _chain.Clear();
+                GoIdle();
+                return;
+            }
+
+            TargetLocked = false;
+            switch (step)
+            {
+                case Step.Big:
+                    Crouch(HareLeap.Big, _config.TellDuration, players);
+                    break;
+                case Step.Small:
+                    Crouch(HareLeap.Small, _config.SmallTell, players);
+                    break;
+                case Step.Vault:
+                    Crouch(HareLeap.Vault, _config.SmallTell, players);
+                    break;
+                case Step.Rim:
+                    Crouch(HareLeap.Rim, _config.SmallTell, players);
+                    break;
+                case Step.Kick:
+                    if (Behind(players, 1.2f).Count == 0)
+                    {
+                        // Nobody there any more.
+                        GoIdle();
+                        return;
+                    }
+
+                    Kicks++;
+                    Enter(HarePhase.BackKick, KickTime);
+                    break;
+                case Step.Box:
+                    Boxes++;
+                    LookAtTarget(players);
+                    Enter(HarePhase.Box, IsBare ? BoxLongTime : BoxTime);
+                    break;
+                case Step.Near:
+                    ComeNear(players);
+                    break;
+                case Step.Haymaker:
+                    Haymakers++;
+                    LookAtTarget(players);
+                    Enter(HarePhase.Haymaker, HaymakerTime);
+                    break;
+                case Step.Sweep:
+                    Sweeps++;
+                    Enter(HarePhase.Sweep, SweepTime);
+                    break;
+                case Step.Stones:
+                    Volleys++;
+                    Enter(HarePhase.Stones, StonesTime);
+                    break;
             }
         }
 
-        void Enter(HarePhase phase)
-        {
-            Phase = phase;
-            PhaseTime = 0f;
-        }
+        // ---- Players ------------------------------------------------------------------------------------------------------
 
         bool PickTarget(IReadOnlyList<BossTarget> players)
         {
@@ -272,94 +707,60 @@ namespace Echo.Bosses
                 int index = (_targetCursor + step) % players.Count;
                 if (players[index].Alive)
                 {
-                    _targetId = players[index].Id;
+                    TargetId = players[index].Id;
                     _targetCursor = index + 1;
-                    TargetLocked = false;
                     return true;
                 }
             }
 
+            TargetId = -1;
             return false;
         }
 
-        void TrackTarget(IReadOnlyList<BossTarget> players)
+        static bool Find(IReadOnlyList<BossTarget> players, int id, out BossTarget found)
         {
             foreach (BossTarget player in players)
             {
-                if (player.Id == _targetId && player.Alive)
+                if (player.Id == id && player.Alive)
                 {
-                    MarkerCentre = ClampToCourt(player.Position);
-                    break;
+                    found = player;
+                    return true;
                 }
             }
 
-            Vector3 toward = MarkerCentre - Position;
-            if (toward.sqrMagnitude > 0.01f)
-            {
-                Facing = toward.normalized;
-            }
+            found = default;
+            return false;
         }
 
-        /// <summary>Keeps a landing point (and its whole warning) inside the court.</summary>
-        public Vector3 ClampToCourt(Vector3 point)
+        void LookAtTarget(IReadOnlyList<BossTarget> players)
         {
-            Vector3 offset = Flat(point) - _centre;
-            float limit = Mathf.Max(0f, _config.ArenaRadius - _config.ArenaMargin);
-            if (offset.magnitude > limit)
+            if (Find(players, TargetId, out BossTarget target))
             {
-                offset = offset.normalized * limit;
+                Face(Flat(target.Position) - Position);
             }
-
-            return _centre + offset;
         }
 
-        void Launch()
+        void Face(Vector3 way)
         {
-            TargetLocked = true;
-            _launchFrom = Position;
-            Vector3 toward = MarkerCentre - Position;
-            if (toward.sqrMagnitude > 0.01f)
+            if (way.sqrMagnitude > 0.01f)
             {
-                Facing = toward.normalized;
+                Facing = way.normalized;
             }
-
-            Leaps++;
-            _kickReady = true;
-            _echoThisLeap = false;
-            if (BelowHalf)
-            {
-                _leapsBelowHalf++;
-                _echoThisLeap = _leapsBelowHalf % _config.EchoEvery == 0;
-            }
-
-            Enter(HarePhase.Leap);
         }
 
-        void Touchdown(IReadOnlyList<BossTarget> players)
-        {
-            Position = MarkerCentre;
-            Height = 0f;
-            TargetLocked = false;
-            _events.Add(new HareEvent(HareEventKind.Landing, Position, Inside(players, Position)));
-            _recoverLength = _config.RecoverDuration;
-            if (_echoThisLeap)
-            {
-                EchoPending = true;
-                EchoCentre = Position;
-                EchoRemaining = _config.EchoDelay;
-                _recoverLength += _config.EchoRecoveryBonus;
-                _events.Add(new HareEvent(HareEventKind.EchoPlaced, Position, System.Array.Empty<int>()));
-            }
+        /// <summary>Keeps a point inside the court.</summary>
+        public Vector3 ClampToCourt(Vector3 point) => _centre + Vector3.ClampMagnitude(Flat(point) - _centre, Mathf.Max(0f, _config.ArenaRadius - _config.ArenaMargin));
 
-            Enter(HarePhase.Recover);
-        }
+        /// <summary>Players within kick range inside the rear cone; the flanks and the front are safe.</summary>
+        public List<int> Behind(IReadOnlyList<BossTarget> players, float more = 0f) => InCone(players, -Facing, _config.KickRange + more, _config.KickHalfAngle);
 
-        List<int> Inside(IReadOnlyList<BossTarget> players, Vector3 centre)
+        List<int> InCone(IReadOnlyList<BossTarget> players, Vector3 way, float range, float halfAngle)
         {
             var hits = new List<int>();
             foreach (BossTarget player in players)
             {
-                if (player.Alive && (Flat(player.Position) - centre).magnitude <= _config.LandingRadius)
+                Vector3 offset = Flat(player.Position) - Position;
+                if (player.Alive && offset.magnitude <= range && (offset.sqrMagnitude < 0.0001f || Vector3.Angle(way, offset) <= halfAngle))
                 {
                     hits.Add(player.Id);
                 }
@@ -368,22 +769,12 @@ namespace Echo.Bosses
             return hits;
         }
 
-        bool AnyoneBehind(IReadOnlyList<BossTarget> players) => Behind(players).Count > 0;
-
-        /// <summary>Players within kick range inside the rear cone; the flanks and the front are safe.</summary>
-        public List<int> Behind(IReadOnlyList<BossTarget> players)
+        static List<int> Within(IReadOnlyList<BossTarget> players, Vector3 centre, float radius)
         {
             var hits = new List<int>();
-            Vector3 back = -Facing;
             foreach (BossTarget player in players)
             {
-                Vector3 offset = Flat(player.Position) - Position;
-                if (!player.Alive || offset.magnitude > _config.KickRange)
-                {
-                    continue;
-                }
-
-                if (offset.sqrMagnitude < 0.0001f || Vector3.Angle(back, offset) <= _config.KickHalfAngle)
+                if (player.Alive && (Flat(player.Position) - centre).magnitude <= radius)
                 {
                     hits.Add(player.Id);
                 }

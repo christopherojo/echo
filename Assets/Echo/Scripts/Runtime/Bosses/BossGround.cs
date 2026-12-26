@@ -1,5 +1,6 @@
 using System;
 using Echo.CameraRig;
+using Echo.Level;
 using Echo.Session;
 using Echo.UI;
 using Echo.World;
@@ -13,7 +14,7 @@ namespace Echo.Bosses
     /// off it, while the shared camera takes in all of it. A wipe opens the way back and starts it over; once the boss is
     /// beaten the way on is open.
     /// </summary>
-    public abstract class BossGround : MonoBehaviour
+    public abstract class BossGround : MonoBehaviour, IStageWork
     {
         [SerializeField] PlayerJoinManager _joinManager;
 
@@ -70,6 +71,9 @@ namespace Echo.Bosses
 
         /// <summary>When true, keeps the exit sealed after victory until the dropped Crown Piece is collected.</summary>
         protected virtual bool WaitForCrownPickup => false;
+
+        /// <summary>It is beaten, and nobody has taken its piece of the crown yet.</summary>
+        protected virtual bool PieceLeft => WaitForCrownPickup;
         protected abstract bool IsInside(Vector3 position);
         protected abstract void StartFight();
         protected abstract void ResetFight();
@@ -82,6 +86,25 @@ namespace Echo.Bosses
 
         /// <summary>Transform the entrance camera focuses briefly before returning to the party.</summary>
         protected virtual Transform BossFocus => null;
+
+        /// <summary>1: beaten, but its piece of the crown still lies there. 2: that is taken too.</summary>
+        public int Done => State != CourtState.Won ? 0 : PieceLeft ? 1 : 2;
+
+        public void SetDone(int done)
+        {
+            Enter(CourtState.Won);
+            _stateTime = _endTime;
+            LieBeaten(pieceTaken: done >= 2);
+            _wayBack.SetActive(false);
+            _wayOn.SetActive(done < 2);
+            _view.On = false;
+            _entryView.On = true;
+        }
+
+        /// <summary>The boss fell before the party left the game: nothing of it is there but, unless somebody took it, its piece of the crown.</summary>
+        protected virtual void LieBeaten(bool pieceTaken)
+        {
+        }
 
         protected virtual void Awake()
         {
@@ -144,6 +167,7 @@ namespace Echo.Bosses
                     {
                         Wipes++;
                         ResetFight();
+                        BreakableCrate.MendAll(IsInside);
                         _wayBack.SetActive(false);
                         _words.Show("");
                         Enter(CourtState.Waiting);

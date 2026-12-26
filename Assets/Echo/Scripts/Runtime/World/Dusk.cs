@@ -69,6 +69,13 @@ namespace Echo.World
 
         public void LightUp(int quarter) => _burning[quarter] = true;
 
+        /// <summary>That quarter has been lit for long.</summary>
+        public void BeLit(int quarter)
+        {
+            _burning[quarter] = true;
+            _glow[quarter] = 1f;
+        }
+
         void OnDisable() => Shader.SetGlobalVector(GloomId, Vector4.zero);
 
         void LateUpdate()

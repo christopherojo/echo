@@ -1,9 +1,11 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.RegularExpressions;
 using Echo.Awakening;
 using Echo.CameraRig;
 using Echo.Session;
+using Echo.Tutorial;
 using Echo.World;
 using UnityEditor;
 using UnityEditor.Animations;
@@ -11,14 +13,13 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
-using UnityEngine.UI;
 
 namespace Echo.Editor
 {
     /// <summary>
-    /// Generates Awakening, the campaign's first scene (docs/gameplay/opening/AWAKENING.md): the plaza and the road to
-    /// the broken arch from the two Blender layouts (Art/Blender/Awakening), invisible collision blockout, the usual
-    /// party, shared camera and HUD, and the harmless past guard that runs to the arch.
+    /// Generates Awakening, the campaign's first scene (docs/gameplay/opening/AWAKENING.md): the land from the waking garden to
+    /// the coast's pass (Art/Blender/Claude/AwakeningLand, at Unity's own coordinates; WIRING.md there says what stands where),
+    /// the usual party, shared camera and HUD, the waking in the fog, and the harmless past guard who runs ahead.
     /// Run with -executeMethod Echo.Editor.AwakeningSceneBuilder.Build (it also rebuilds the shared prefabs). Existing
     /// config, look and material assets are kept, so tuning and a swapped guide look survive a rebuild.
     /// </summary>
@@ -28,14 +29,19 @@ namespace Echo.Editor
         public const string ConfigPath = "Assets/Echo/Config/Awakening.asset";
         public const string GuideLookPath = "Assets/Echo/Config/AwakeningGuideLook.asset";
         public const string Folder = "Assets/Echo/Art/Environments/Awakening";
-        public const string LayoutPath = Folder + "/AwakeningLayout.fbx";
-        public const string SceneryPath = Folder + "/AwakeningScenery.fbx";
         public const string GuideMaterialPath = Folder + "/Guide/AwakeningGuide.mat";
         public const string GuideControllerPath = Folder + "/Guide/AwakeningGuide.controller";
         const string MaterialsFolder = Folder + "/Materials";
 
-        const string LayoutSource = "Art/Blender/Awakening/AwakeningLayout.fbx";
-        const string ScenerySource = "Art/Blender/Awakening/Expansion/Scenery.fbx";
+        const string LandSource = "Art/Blender/Claude/AwakeningLand/FBX";
+
+        /// <summary>What stands in the gaps of the walls, before the hidden rail, and the fallen wall of the jump (verge.py). Only to be seen: no solids.</summary>
+        const string VergeSource = "Art/Blender/Claude/AwakeningLand/Verge";
+        const string HurdleModule = "WK_Hurdle";
+        const string LandFolder = "Assets/Echo/Art/Environments/AwakeningLand";
+        static readonly string[] Tiled = { "WK_Land", "WK_Cliff", "WK_Stone", "WK_Plants", "WK_Verge", "WK_Hedge" };
+        static readonly string[] Lit = { "WK_Far", "WK_Sky", "WK_Cloud", "WK_Glow", "WK_Water", "WK_Falls" };
+
         static readonly string[] PaletteSources =
         {
             "Art/Blender/Awakening/modules.json", "Art/Blender/Awakening/Expansion/modules.json", "Art/Blender/FracturedBridge/modules.json",
@@ -43,59 +49,65 @@ namespace Echo.Editor
             "Art/Blender/OrchardCrossing/MillRun/modules.json",
         };
 
-        public const string LayoutRootName = "Awakening Layout";
-        public const string SceneryRootName = "Awakening Scenery";
+        /// <summary>Everything one walks on. A root called "... Land" never turns see-through.</summary>
+        public const string LandName = "Awakening Land";
+
+        /// <summary>What does turn see-through before a player: the two open houses, the tent and the fire by the brook.</summary>
+        public const string HousesName = "Awakening Houses";
         public const string CollisionRootName = "Awakening Collision";
 
         /// <summary>Player 1's feet: below the tree, left of the seal.</summary>
         public static readonly Vector3 SpawnPosition = new Vector3(-3f, 0.05f, -2f);
 
-        // Spatial contract (AWAKENING.md), Unity metres, +Z toward the arch.
-        public static readonly Vector3 PlazaCentre = new Vector3(0f, -0.2f, 0f);
-        public static readonly Vector3 PlazaSize = new Vector3(16f, 0.4f, 12f);
-        public static readonly Vector3 RoadCentre = new Vector3(0f, -0.2f, 13f);
-        public static readonly Vector3 RoadSize = new Vector3(4f, 0.4f, 14f);
+        /// <summary>The great pear in the waking garden; its trunk is not among the land's own solids.</summary>
         public static readonly Vector3 TreeTrunk = new Vector3(-5.48f, 0f, 0.8f);
         public const float TrunkRadius = 0.8f;
-        /// <summary>The first arch's road, as a floor rectangle (x, z). The tutorial street continues from its north end.</summary>
-        public static Rect RoadArea => Rect.MinMaxRect(RoadCentre.x - RoadSize.x * 0.5f, RoadCentre.z - RoadSize.z * 0.5f,
-            RoadCentre.x + RoadSize.x * 0.5f, RoadCentre.z + RoadSize.z * 0.5f);
 
-        /// <summary>Invisible rails along every edge; taller than any jump.</summary>
+        /// <summary>Invisible rails; taller than any jump.</summary>
         public const float RailHeight = 4f;
-        const float RailThickness = 0.5f;
 
         // Materials that read as memory rather than matter: luminous pale violet-white Echo/Memory glow, no shadows.
         static readonly HashSet<string> MemoryPalette = new HashSet<string> { "ghost", "mist", "faint", "lilac" };
         static readonly HashSet<string> NoOutlinePalette = new HashSet<string> { "grass", "leaf", "leaves", "petal", "petals", "blossom", "ground", "soil", "path", "flagstone", "paving", "earth", "moss" };
         static readonly Color MemoryColor = new Color(0.78f, 0.66f, 1f, 0.28f);
 
-        static readonly (string Name, Vector3 Position, float Yaw)[] PlazaMemories =
-        {
-            ("Carrier", new Vector3(-3.39f, -1f, 8.81f), 29.2f),
-            ("Merchant", new Vector3(6.55f, -1f, 8.41f), 11.5f),
-            ("Pipback", new Vector3(-4.05f, 0f, -1.32f), 168.4f),
-            ("Bellwing", new Vector3(-3.41f, 2.04f, 0.65f), 30.4f),
-        };
-        const string PlazaActorsSource = "Art/Blender/Awakening/Expansion/Actors";
-        const string PlazaActorsFolder = Folder + "/Actors";
-        const string P0FixSource = "Art/Blender/Antigravity/p0_fixes/FBX";
-        const string P0FixFolder = "Assets/Echo/Art/Environments/AwakeningLand";
+        // The guard on their knees over the sword, and getting up; the same skeleton as the players'.
+        const string WakingSource = "Art/Blender/OpeningCast/FBX";
+        const string WakingFolder = Folder + "/Waking";
 
-        static readonly string[] BackdropShadowExclusions =
+        /// <summary>The ground and the rock have their shade painted on; that leaves the shadows' budget to walls, trees and people.</summary>
+        static readonly string[] BackdropShadowExclusions = { "WK_Land", "WK_Cliff", "WK_Verge", "WK_Hedge", "MC_Plants" };
+
+        /// <summary>WIRING.md, places.json: the lamps that stand modelled in the land.</summary>
+        static readonly (string Name, Vector3 At)[] Lanterns =
         {
-            "FB_Daisies", "FV_Roses", "AX_NetworkFlower", "MC_Plants",
-            "AW_Petals", "AW_ApronPlants", "AW_SculptedPlants", "AW_SculptedWater",
-            "AW_EarlyDressing_Flags", "AW_EarlyDressing_Backdrop", "AW_EarlyDressing_Plants", "AW_EarlyDressing_Water",
-            "FB_ValleyHouse", "AX_Undercroft", "AX_Aqueduct", "AX_Splinters",
-            "AW_SculptedGround",
+            ("Road Lantern", new Vector3(-1.8f, 1.91f, 18.6f)), ("Herb Garden Lantern", new Vector3(-15.6f, 1.71f, 43.25f)),
+            ("Training Ring Lantern", new Vector3(15.15f, 0.36f, 59.4f)), ("Water Garden Lantern", new Vector3(-17.65f, 1.98f, 77.85f)),
+            ("Bridge Lantern", new Vector3(8f, -1.07f, 98.2f)), ("Village Lantern W", new Vector3(9.2f, 1.33f, 122f)),
+            ("Village Lantern E", new Vector3(17f, 1.33f, 121.25f)), ("Lane Lantern", new Vector3(22.85f, 1.86f, 151.15f)),
+            ("Orchard Lantern", new Vector3(8.15f, 1.33f, 162.75f)), ("Knoll Lantern", new Vector3(4.5f, 2.97f, 186.85f)),
+            ("Climb Lantern", new Vector3(20.6f, 3.13f, 227.1f)), ("Pass Lantern", new Vector3(25.4f, 6.77f, 246.25f)),
         };
+
+        [System.Serializable]
+        sealed class Piece
+        {
+            public string module;
+            public float[] at;
+            public float yaw;
+        }
+
+        [System.Serializable]
+        sealed class Places
+        {
+            public HighmarchSceneBuilder.SolidPlace[] solids;
+            public Piece[] pieces;
+        }
 
         static readonly string[] InstancedFolders =
         {
             "Assets/Echo/Art/Environments/Awakening/",
             "Assets/Echo/Art/Environments/AwakeningLand/",
-            "Assets/Echo/Art/Environments/FracturedBridge/",
             "Assets/Echo/Art/Environments/MillCourt/",
         };
 
@@ -104,13 +116,11 @@ namespace Echo.Editor
         {
             // Import before the scene exists: NewScene unloads unused assets, which would invalidate references.
             UpgradeAllPaletteMaterials();
-            ImportLayout(LayoutSource, LayoutPath);
-            ImportLayout(ScenerySource, SceneryPath);
-            ImportPlazaMemories();
+            SculptedEarlyLandBuilder.ImportAwakening();
+            string[] modules = ImportLand();
+            ImportWaking();
             BuildGuideAssets();
             TutorialStretchBuilder.ImportAssets();
-            SculptedEarlyLandBuilder.ImportAwakening();
-            ImportApronTrim();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -121,14 +131,12 @@ namespace Echo.Editor
             SharedCameraRig rig = Object.FindAnyObjectByType<SharedCameraRig>();
             AimCampaignCamera(rig, config, config.OpeningFocus);
 
-            GameObject layout = PlaceLayout(LayoutPath, LayoutRootName);
-            GameObject scenery = PlaceLayout(SceneryPath, SceneryRootName);
-            OrientLayouts(layout, scenery);
-            CutAqueductOverTheRoad(layout, scenery);
-            GameObject sculpted = SculptedEarlyLandBuilder.PlaceAwakening();
-            PlaceApronTrim(sculpted.transform);
-            FixRuinedRoofMaterials(layout);
-            CreateCollision(assets);
+            var places = JsonUtility.FromJson<Places>(File.ReadAllText($"{LandSource}/places.json"));
+            PlaceLand(modules, places);
+            GameObject houses = PlaceHouses(places);
+            StandTrunk();
+            Physics.SyncTransforms();
+            PlaceLookouts(joinManager);
 
             var guideObject = new GameObject("Awakening Guide");
             var guide = guideObject.AddComponent<AwakeningGuide>();
@@ -139,19 +147,10 @@ namespace Echo.Editor
             Set(director, "_joinManager", joinManager);
             Set(director, "_guide", guide);
             Set(director, "_cameraRig", rig);
-            Set(director, "_hint", CreateHint(hud.transform));
-            TutorialStretchBuilder.Build(assets, joinManager, director, hud, MemoryMaterial(),
-                AssetDatabase.LoadAssetAtPath<Material>(GuideMaterialPath), new[] { layout, scenery });
-            SculptedEarlyLandBuilder.HideLegacyAwakeningGround(
-                layout,
-                scenery,
-                GameObject.Find(TutorialStretchBuilder.DuelStreetRootName),
-                GameObject.Find(TutorialStretchBuilder.BridgeRootName),
-                GameObject.Find(VillageOrchardBuilder.VillageRootName),
-                GameObject.Find("Mill Pit"));
-            GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Awakening, joinManager);
-            PlacePlazaMemories(layout.transform);
-            BuildTangleAtmosphere(joinManager, hud);
+            Set(director, "_waking", BuildWaking(config, joinManager));
+            TutorialStretchBuilder.Build(assets, joinManager, director, hud,
+                AssetDatabase.LoadAssetAtPath<Material>(GuideMaterialPath), houses);
+            BuildTangleAtmosphere();
             hud.AddComponent<Echo.UI.SceneFadeIn>();
             AtmosphereBuilder.Apply();
             Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
@@ -161,6 +160,7 @@ namespace Echo.Editor
             }
 
             OptimizeScene(scene);
+            LamplighterStages.Awakening(joinManager);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
@@ -173,9 +173,16 @@ namespace Echo.Editor
             GameObject[] roots = scene.GetRootGameObjects();
             Transform[] rootTransforms = System.Array.ConvertAll(roots, go => go.transform);
             int shadowsOff = ScenePerfOptimizer.DisableBackdropShadows(scene, BackdropShadowExclusions);
-            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
+            // Instancing first: it counts when materials are compared, and one that is new in this build doesn't have it yet.
             int instanced = ScenePerfOptimizer.EnableGpuInstancing(rootTransforms, InstancedFolders);
+            int deduped = ScenePerfOptimizer.DeduplicateIdenticalMaterials(rootTransforms);
             HashSet<Transform> dynamicRoots = ScenePerfOptimizer.CollectDynamicRoots(scene);
+            foreach (ExpandedMechanicsTrials lessons in Object.FindObjectsByType<ExpandedMechanicsTrials>(FindObjectsSortMode.None))
+            {
+                // What breaks, sways and sinks must not become part of the still scenery.
+                dynamicRoots.Add(lessons.transform);
+            }
+
             int batched = 0;
             foreach (Transform root in rootTransforms)
             {
@@ -186,163 +193,197 @@ namespace Echo.Editor
             Debug.Log(ScenePerfOptimizer.FormatStats(ScenePerfOptimizer.MeasureScene(scene)));
         }
 
-        static void ImportPlazaMemories()
+        static void ImportWaking()
         {
-            if (!Directory.Exists(PlazaActorsSource))
+            ArenaSceneBuilder.EnsureFolder(WakingFolder);
+            foreach (string take in new[] { "WakeHold", "WakeRise" })
             {
-                return;
-            }
-
-            ArenaSceneBuilder.EnsureFolder(PlazaActorsFolder);
-            foreach ((string name, Vector3 _, float _) in PlazaMemories)
-            {
-                string source = $"{PlazaActorsSource}/{name}.fbx";
-                string destination = $"{PlazaActorsFolder}/{name}.fbx";
-                if (File.Exists(source) && TutorialStretchBuilder.CopyIfChanged(source, destination))
+                string destination = $"{WakingFolder}/{take}.fbx";
+                if (TutorialStretchBuilder.CopyIfChanged($"{WakingSource}/{take}.fbx", destination))
                 {
-                    TutorialStretchBuilder.ImportClips(destination, loop: true);
+                    TutorialStretchBuilder.ImportClips(destination, loop: take == "WakeHold");
                 }
             }
         }
 
-        static void ImportApronTrim()
+        /// <summary>The fog at the start of a journey (<see cref="Waking"/>); it begins by itself when one is due.</summary>
+        static Waking BuildWaking(AwakeningConfig config, PlayerJoinManager joinManager)
         {
-            var mats = new Dictionary<string, Material>
+            var waking = new GameObject("Waking").AddComponent<Waking>();
+            Set(waking, "_config", config);
+            Set(waking, "_joinManager", joinManager);
+            Set(waking, "_kneel", TutorialStretchBuilder.LoadClips($"{WakingFolder}/WakeHold.fbx").FirstOrDefault());
+            Set(waking, "_rise", TutorialStretchBuilder.LoadClips($"{WakingFolder}/WakeRise.fbx").FirstOrDefault());
+
+            // Motes from all round that fly together where a figure comes to be.
+            var motes = new GameObject("Gathering Motes").AddComponent<ParticleSystem>();
+            motes.transform.SetParent(waking.transform, false);
+            motes.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            ParticleSystem.MainModule main = motes.main;
+            main.playOnAwake = false;
+            main.loop = true;
+            main.duration = 5f;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(1.3f, 1.7f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(-1.9f, -1.5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.05f, 0.14f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.72f, 0.52f, 1f, 0.8f), new Color(0.96f, 0.9f, 1f, 0.9f));
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            main.maxParticles = 400;
+            ParticleSystem.EmissionModule emission = motes.emission;
+            emission.rateOverTime = 110f;
+            ParticleSystem.ShapeModule shape = motes.shape;
+            shape.shapeType = ParticleSystemShapeType.Sphere;
+            shape.radius = 2.8f;
+            shape.radiusThickness = 0.2f;
+            ParticleSystem.NoiseModule swirl = motes.noise;
+            swirl.enabled = true;
+            swirl.strength = 0.5f;
+            swirl.frequency = 0.4f;
+            ParticleSystem.SizeOverLifetimeModule size = motes.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.3f, 1f), new Keyframe(1f, 0.5f)));
+            var renderer = motes.GetComponent<ParticleSystemRenderer>();
+            Material mote = MillToSaltcoastBuilder.ModelMaterial("WakingMote", "Universal Render Pipeline/Particles/Unlit", WakingFolder);
+            mote.SetColor("_BaseColor", new Color(1.7f, 1.55f, 1.9f));
+            mote.SetTexture("_BaseMap", AssetDatabase.GetBuiltinExtraResource<Texture2D>("Default-Particle.psd"));
+            mote.SetFloat("_Surface", 1f);
+            mote.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            mote.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            mote.SetFloat("_ZWrite", 0f);
+            mote.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            mote.renderQueue = (int)RenderQueue.Transparent;
+            renderer.sharedMaterial = mote;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            motes.gameObject.SetActive(false);
+            Set(waking, "_motes", motes);
+            return waking;
+        }
+
+        // ---- The land ----------------------------------------------------------------------------------------------
+
+        /// <summary>Brings the land in with its materials. Returns what is part of the ground; the pieces with a place of their own are left out.</summary>
+        static string[] ImportLand()
+        {
+            ArenaSceneBuilder.EnsureFolder(LandFolder);
+            Material Painted(string name, bool outlined = false) => MillToSaltcoastBuilder.PaintedMaterial(name, outlined, LandFolder);
+            Material ground = Painted("WK_ground");
+            var materials = new Dictionary<string, Material>
             {
-                ["AW_painted"] = AssetDatabase.LoadAssetAtPath<Material>($"{P0FixFolder}/AW_painted.mat"),
-                ["AW_leafy"] = AssetDatabase.LoadAssetAtPath<Material>($"{P0FixFolder}/AW_leafy.mat"),
+                ["WK_ground"] = ground,
+                ["WK_unseen"] = ground,
+                ["WK_painted"] = Painted("WK_painted", outlined: true),
+                ["WK_leafy"] = Painted("WK_leafy"),
+                ["WK_far"] = Painted("WK_far"),
+                ["WK_cloud"] = Painted("WK_cloud"),
+                ["WK_sky"] = HighmarchSceneBuilder.Unshaded("WK_sky", Color.white, LandFolder),
+                ["WK_glow"] = HighmarchSceneBuilder.Unshaded("WK_glow", new Color(1.5f, 1.42f, 1.5f), LandFolder),
+                ["WK_water"] = LandWater("WK_water", new Color(0.29f, 0.5f, 0.62f), new Color(0.48f, 0.74f, 0.8f), 1.8f),
+                ["WK_falls"] = LandWater("WK_falls", new Color(0.6f, 0.76f, 0.88f), new Color(0.84f, 0.92f, 0.98f), 5f),
             };
-            foreach (string module in new[] { "AW_ApronProps", "AW_ApronPlants" })
+            // Painted with their own distance: the haze would lie on them twice.
+            materials["WK_sky"].SetFloat("_Haze", 0f);
+            materials["WK_far"].SetFloat("_Haze", 0f);
+            Material cloud = materials["WK_cloud"];
+            cloud.SetFloat("_Haze", 0.35f);
+            cloud.SetFloat("_ShadowTint", 0.92f);
+            cloud.SetColor("_ShadowHue", new Color(0.94f, 0.88f, 1.1f));
+            cloud.SetFloat("_Threshold", 0.12f);
+            foreach (Material material in materials.Values)
             {
-                string src = $"{P0FixSource}/{module}.fbx";
-                string dst = $"{P0FixFolder}/{module}.fbx";
-                if (File.Exists(src) || File.Exists(dst))
-                {
-                    MillToSaltcoastBuilder.ImportModel(src, dst, mats);
-                }
+                EditorUtility.SetDirty(material);
             }
+
+            string[] sources = new[] { LandSource, VergeSource }.SelectMany(folder => Directory.GetFiles(folder, "WK_*.fbx")).OrderBy(Path.GetFileName).ToArray();
+            foreach (string source in sources)
+            {
+                string module = Path.GetFileNameWithoutExtension(source);
+                var own = new Dictionary<string, Material>(materials);
+                if (module.StartsWith("WK_Land") || module.StartsWith("WK_Cliff"))
+                {
+                    own["WK_painted"] = ground; // its shade is painted on, and an ink line round every tile would show
+                }
+
+                MillToSaltcoastBuilder.ImportModel(source, $"{LandFolder}/{module}.fbx", own);
+            }
+
+            return sources.Select(Path.GetFileNameWithoutExtension).Where(name => Lit.Contains(name) || name == "WK_Rail" || Tiled.Any(tile => name.StartsWith(tile + "_"))).ToArray();
         }
 
-        static void PlaceApronTrim(Transform sculptedRoot)
+        static Material LandWater(string name, Color deep, Color bright, float speed)
         {
-            foreach (string module in new[] { "AW_ApronProps", "AW_ApronPlants" })
+            Material water = MillToSaltcoastBuilder.ModelMaterial(name, "Echo/Water", LandFolder);
+            water.SetColor("_Deep", deep);
+            water.SetColor("_Bright", bright);
+            water.SetColor("_Foam", new Color(0.95f, 0.95f, 1f));
+            water.SetFloat("_Speed", speed);
+            water.SetFloat("_ShadowTint", 0.8f);
+            return water;
+        }
+
+        static void PlaceLand(string[] modules, Places places)
+        {
+            Transform land = new GameObject(LandName).transform;
+            HighmarchSceneBuilder.PlaceModules(land, modules, "WK_Land", "WK_Rail", Lit, places.solids, LandFolder);
+
+            // The west house's roof: from its cupboard one got onto the walls, through the tiles and over the rail behind it.
+            Blockout.Box(land, "Solid", new Vector3(4.4f, 4.4f, 125f), new Vector3(6.4f, 1.9f, 6.4f), Quaternion.identity);
+
+            // The jump's solid is TutorialStretchBuilder's; without this there is nothing to see of it.
+            HighmarchSceneBuilder.Model(HurdleModule, land, LandFolder);
+
+            // Trees along the way throw their shadow on it. Those far out don't: nobody sees it, and it would be most of the budget.
+            foreach (Transform plants in land)
             {
-                GameObject placed = MillToSaltcoastBuilder.Place(module, sculptedRoot, Vector3.zero, 0f, P0FixFolder);
-                if (placed == null)
+                if (!plants.name.StartsWith("WK_Plants"))
                 {
                     continue;
                 }
 
-                bool isPlants = module.Contains("Plants");
-                foreach (Renderer r in placed.GetComponentsInChildren<Renderer>(true))
+                foreach (Renderer renderer in plants.GetComponentsInChildren<Renderer>())
                 {
-                    r.shadowCastingMode = isPlants ? ShadowCastingMode.Off : ShadowCastingMode.On;
-                    r.gameObject.isStatic = true;
-                }
-            }
-        }
-
-        /// <summary>
-        /// AW_HouseRuin mixes dark AW_root slots across its roof shingles, which render nearly pitch-black against
-        /// AW_tile and read as broken cutout patches. Remap AW_root ONLY on AW_HouseRuin to weathered plum-slate shingles.
-        /// </summary>
-        static void FixRuinedRoofMaterials(GameObject layout)
-        {
-            const string darkTilePath = MaterialsFolder + "/AW_tile_dark.mat";
-            var darkTile = AssetDatabase.LoadAssetAtPath<Material>(darkTilePath);
-            bool created = darkTile == null;
-            if (created)
-            {
-                ArenaSceneBuilder.EnsureFolder(MaterialsFolder);
-                darkTile = new Material(Shader.Find("Echo/Toon")) { name = "AW_tile_dark" };
-            }
-
-            darkTile.shader = Shader.Find("Echo/Toon");
-            darkTile.SetColor("_Albedo", new Color(0.36f, 0.25f, 0.34f, 1f));
-            darkTile.SetFloat("_ShadowTint", 0.64f);
-            darkTile.SetColor("_ShadowHue", new Color(0.78f, 0.72f, 0.94f, 1f));
-            darkTile.SetFloat("_Threshold", 0.22f);
-            darkTile.SetFloat("_UseShade", 0f);
-            darkTile.SetFloat("_OutlineWidth", 0.004f);
-            darkTile.SetColor("_OutlineColor", new Color(0.11f, 0.08f, 0.16f, 1f));
-            darkTile.SetFloat("_Haze", 1f);
-            darkTile.SetFloat("_Gloom", 1f);
-            darkTile.SetFloat("_RimStrength", 0.1f);
-            darkTile.SetColor("_RimColor", new Color(0.88f, 0.8f, 1f, 1f));
-            darkTile.SetShaderPassEnabled("SRPDefaultUnlit", true);
-            darkTile.renderQueue = (int)RenderQueue.Geometry;
-            if (created)
-            {
-                AssetDatabase.CreateAsset(darkTile, darkTilePath);
-            }
-            else
-            {
-                EditorUtility.SetDirty(darkTile);
-            }
-
-            foreach (Renderer renderer in layout.GetComponentsInChildren<Renderer>(true))
-            {
-                if (!renderer.name.StartsWith("AW_HouseRuin"))
-                {
-                    continue;
-                }
-
-                Material[] mats = renderer.sharedMaterials;
-                bool changed = false;
-                for (int i = 0; i < mats.Length; i++)
-                {
-                    if (mats[i] != null && mats[i].name == "AW_root")
+                    if (Mathf.Abs(renderer.bounds.center.x - 8f) < 24f)
                     {
-                        mats[i] = darkTile;
-                        changed = true;
+                        renderer.shadowCastingMode = ShadowCastingMode.On;
                     }
                 }
-
-                if (changed)
-                {
-                    renderer.sharedMaterials = mats;
-                }
             }
         }
 
-        static void PlacePlazaMemories(Transform parent)
+        static GameObject PlaceHouses(Places places)
         {
-            Material memory = MemoryMaterial();
-            var group = new GameObject("Plaza Memories").transform;
-            group.SetParent(parent, false);
-            for (int i = 0; i < PlazaMemories.Length; i++)
+            var houses = new GameObject(HousesName);
+            foreach (Piece piece in places.pieces)
             {
-                (string name, Vector3 position, float yaw) = PlazaMemories[i];
-                string path = $"{PlazaActorsFolder}/{name}.fbx";
-                var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                AnimationClip[] clips = TutorialStretchBuilder.LoadClips(path);
-                if (model == null || clips.Length == 0)
-                {
-                    continue;
-                }
-
-                var wrapper = new GameObject(name + " Memory").transform;
-                wrapper.SetParent(group, false);
-                wrapper.SetPositionAndRotation(position, Quaternion.Euler(0f, yaw, 0f));
-                var axis = new GameObject(name + " Axis").transform;
-                axis.SetParent(wrapper, false);
-                axis.localRotation = Quaternion.Euler(0f, 180f, 0f);
-                GameObject instance = TutorialStretchBuilder.InstantiateVisual(model, axis, name + " Model", memory);
-                foreach (Renderer r in instance.GetComponentsInChildren<Renderer>(true))
-                {
-                    r.shadowCastingMode = ShadowCastingMode.Off;
-                }
-
-                Animator animator = instance.AddComponent<Animator>();
-                animator.applyRootMotion = false;
-                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                var actor = wrapper.gameObject.AddComponent<MemoryEchoActor>();
-                var serialized = new SerializedObject(actor);
-                serialized.FindProperty("_animator").objectReferenceValue = animator;
-                serialized.FindProperty("_clip").objectReferenceValue = clips[0];
-                serialized.FindProperty("_phase").floatValue = 0.27f * i % 1f;
-                serialized.ApplyModifiedPropertiesWithoutUndo();
+                var at = new Vector3(piece.at[0], piece.at[1], piece.at[2]);
+                GameObject holder = HighmarchSceneBuilder.Child(piece.module, houses.transform, at, Quaternion.Euler(0f, piece.yaw, 0f));
+                HighmarchSceneBuilder.Model(piece.module, holder.transform, LandFolder);
             }
+
+            return houses;
+        }
+
+        static void StandTrunk()
+        {
+            Transform root = new GameObject(CollisionRootName).transform;
+            var trunk = new GameObject("Tree Trunk") { isStatic = true };
+            trunk.transform.SetParent(root, false);
+            trunk.transform.position = TreeTrunk;
+            var capsule = trunk.AddComponent<CapsuleCollider>();
+            capsule.radius = TrunkRadius;
+            capsule.height = 4f;
+            capsule.center = new Vector3(0f, 2f, 0f);
+        }
+
+        /// <summary>Places from which one sees far: the camera sinks and looks out while everybody stands there.</summary>
+        static void PlaceLookouts(PlayerJoinManager joinManager)
+        {
+            void Look(string name, float x, float z, float pitch, float distance) =>
+                HighmarchSceneBuilder.View(name, joinManager, HighmarchSceneBuilder.OnLand(x, z, LandName), pitch, distance, 0.4f, "Awakening");
+            Look("Valley", 4.2f, 18.2f, 13f, 25f);
+            Look("Belvedere", 18f, 71.8f, 12f, 24f);
+            Look("Brook", 3f, 97f, 16f, 26f);
+            Look("Mill", 7.8f, 188.8f, 13f, 25f);
+            Look("Coast", 28.5f, 253f, 13f, 29f);
         }
 
         static void UpgradeAllPaletteMaterials()
@@ -365,16 +406,16 @@ namespace Echo.Editor
             }
         }
 
-        static void BuildTangleAtmosphere(PlayerJoinManager joinManager, GameObject hud)
+        static void BuildTangleAtmosphere()
         {
             var root = new GameObject("Tangle Atmosphere").transform;
 
-            // PT-14: Stronger atmospheric violet chasm mist curling up around Awakening's cliffs, bridge & mill flanks.
+            // Violet mist in the ravine, over the river (-9) and below the brook, where one walks (-4.4).
             var mist = root.gameObject.AddComponent<GorgeMist>();
             var mistSo = new SerializedObject(mist);
             mistSo.FindProperty("_color").colorValue = new Color(0.46f, 0.34f, 0.66f, 1f);
-            mistSo.FindProperty("_top").floatValue = -2.0f;
-            mistSo.FindProperty("_depth").floatValue = 4.8f;
+            mistSo.FindProperty("_top").floatValue = -7f;
+            mistSo.FindProperty("_depth").floatValue = 6f;
             mistSo.ApplyModifiedPropertiesWithoutUndo();
 
             // Local violet network pools & warm village hearth pools driven into Echo/Toon.
@@ -382,18 +423,16 @@ namespace Echo.Editor
             AddLamp(root, "Plaza Seal Glow", new Vector3(0f, 1.2f, 0f), new Color(0.85f, 0.6f, 1.4f), 8f);
             AddLamp(root, "Pear Root Glow", new Vector3(-5.2f, 1.4f, 1.2f), new Color(0.8f, 0.55f, 1.35f), 7f);
             AddLamp(root, "Death Tree Glow", new Vector3(0f, 1.8f, 88f), new Color(0.9f, 0.62f, 1.45f), 9f);
-            AddLamp(root, "Village Hearth", new Vector3(22.5f, 1.5f, 137f), new Color(1.6f, 0.95f, 0.42f), 9f);
-            AddLamp(root, "Village Stall Lamp", new Vector3(10.5f, 1.8f, 129f), new Color(1.45f, 0.9f, 0.45f), 8f);
+            AddLamp(root, "Village Hearth", new Vector3(20.4f, 1.2f, 139f), new Color(1.6f, 0.95f, 0.42f), 9f);
+            AddLamp(root, "Village Stall Lamp", new Vector3(8.7f, 1.8f, 128.9f), new Color(1.45f, 0.9f, 0.45f), 8f);
             AddLamp(root, "Mill Ring Glow", new Vector3(13f, 1.4f, 208f), new Color(0.85f, 0.58f, 1.4f), 11f);
             Color warmLantern = new Color(1.48f, 0.92f, 0.44f);
-            AddLamp(root, "Pursuit Lantern W", new Vector3(-3.45f, 1.65f, 21f), warmLantern, 7.5f);
-            AddLamp(root, "Pursuit Lantern E", new Vector3(3.45f, 1.65f, 31f), warmLantern, 7.5f);
-            AddLamp(root, "Combo Court Lantern W", new Vector3(-7.45f, 1.75f, 36f), warmLantern, 8.5f);
-            AddLamp(root, "Combo Court Lantern E", new Vector3(7.45f, 1.75f, 43f), warmLantern, 8.5f);
-            AddLamp(root, "Dodge Court Lantern", new Vector3(-7.45f, 1.75f, 54f), warmLantern, 8.5f);
-            AddLamp(root, "Parry Court Lantern", new Vector3(7.45f, 1.75f, 72f), warmLantern, 8.5f);
-            AddLamp(root, "Bridge Departure Lantern", new Vector3(5.4f, 1.85f, 101f), warmLantern, 9f);
-            AddLamp(root, "Bridge Village Lantern", new Vector3(10.8f, 1.85f, 118.5f), warmLantern, 9f);
+            foreach ((string name, Vector3 at) in Lanterns)
+            {
+                AddLamp(root, name, at, warmLantern, 8.5f);
+            }
+
+            AddLamp(root, "Brook Fire", new Vector3(-15.7f, -3.6f, 105.2f), new Color(1.7f, 0.86f, 0.36f), 9f);
 
             // Camera-following pale violet memory motes & soft pear petals.
             Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
@@ -406,51 +445,6 @@ namespace Echo.Editor
                 ParticleSystem.MainModule main = motes.main;
                 main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.85f, 0.72f, 1f, 0.65f), new Color(1f, 0.88f, 0.96f, 0.55f));
             }
-
-            // Walk-through visual EchoVignettes (pure visual storytelling — zero prose text).
-            Material memoryMat = MemoryMaterial();
-            AddVignette(root, "Plaza Crown Vignette", new Vector3(0f, 0.1f, 0f), EchoVignette.VignetteKind.ShatteredCrown,
-                joinManager, memoryMat, 7.5f, new Color(0.76f, 0.54f, 1f), new Color(1f, 0.86f, 0.54f), 9f);
-            AddVignette(root, "Fractured Bridge Vignette", new Vector3(0f, 0.2f, 99f), EchoVignette.VignetteKind.SplitCrest,
-                joinManager, memoryMat, 7f, new Color(0.74f, 0.52f, 1f), new Color(0.92f, 0.78f, 1f), 8.5f);
-            AddVignette(root, "Village Hearth Vignette", new Vector3(21.5f, 0.1f, 137f), EchoVignette.VignetteKind.EmptyTable,
-                joinManager, memoryMat, 6f, new Color(0.76f, 0.56f, 1f), new Color(1f, 0.78f, 0.36f), 8f);
-            AddVignette(root, "Mill Entrance Vignette", new Vector3(13f, 0.2f, 193f), EchoVignette.VignetteKind.CrownShard,
-                joinManager, memoryMat, 6.5f, new Color(0.78f, 0.58f, 1f), new Color(1f, 0.86f, 0.44f), 9.5f);
-        }
-
-        internal static EchoVignette AddVignette(Transform parent, string name, Vector3 at, EchoVignette.VignetteKind kind,
-            PlayerJoinManager joinManager, Material memoryMaterial, float triggerRadius, Color primary, Color secondary, float lightReach)
-        {
-            var go = new GameObject(name);
-            go.transform.SetParent(parent, false);
-            go.transform.position = at;
-
-            var lightObj = new GameObject("Vignette Light");
-            lightObj.transform.SetParent(go.transform, false);
-            lightObj.transform.localPosition = Vector3.up * 1.4f;
-            var lamp = lightObj.AddComponent<SmallLight>();
-            var lampSo = new SerializedObject(lamp);
-            lampSo.FindProperty("_color").colorValue = new Color(
-                Mathf.Lerp(primary.r, secondary.r, 0.35f) * 1.15f,
-                Mathf.Lerp(primary.g, secondary.g, 0.35f) * 1.15f,
-                Mathf.Lerp(primary.b, secondary.b, 0.35f) * 1.25f);
-            lampSo.FindProperty("_reach").floatValue = lightReach;
-            lampSo.ApplyModifiedPropertiesWithoutUndo();
-
-            var vignette = go.AddComponent<EchoVignette>();
-            var so = new SerializedObject(vignette);
-            so.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            so.FindProperty("_kind").enumValueIndex = (int)kind;
-            so.FindProperty("_triggerRadius").floatValue = triggerRadius;
-            so.FindProperty("_fadeSpeed").floatValue = 2.4f;
-            so.FindProperty("_primaryColor").colorValue = primary;
-            so.FindProperty("_secondaryColor").colorValue = secondary;
-            so.FindProperty("_lightReach").floatValue = lightReach;
-            so.FindProperty("_light").objectReferenceValue = lamp;
-            so.FindProperty("_memoryMaterial").objectReferenceValue = memoryMaterial;
-            so.ApplyModifiedPropertiesWithoutUndo();
-            return vignette;
         }
 
         static void AddLamp(Transform parent, string name, Vector3 at, Color color, float reach)
@@ -683,24 +677,6 @@ namespace Echo.Editor
             }
         }
 
-        internal static Material TransparentLit(Color color)
-        {
-            var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
-            material.SetColor("_BaseColor", color);
-            material.SetFloat("_Smoothness", 0.1f);
-            material.SetFloat("_Surface", 1f);
-            material.SetFloat("_Blend", 0f);
-            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
-            material.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
-            material.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
-            material.SetFloat("_DstBlendAlpha", (float)BlendMode.OneMinusSrcAlpha);
-            material.SetFloat("_ZWrite", 0f);
-            material.SetOverrideTag("RenderType", "Transparent");
-            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
-            material.renderQueue = (int)RenderQueue.Transparent;
-            return material;
-        }
-
         internal static Material MemoryMaterial()
         {
             string path = $"{MaterialsFolder}/AW_Memory.mat";
@@ -726,82 +702,18 @@ namespace Echo.Editor
             return material;
         }
 
-        /// <summary>One instance of a layout at the origin. Memory architecture turns translucent; small drifting bits cast no shadow.</summary>
-        /// <summary>
-        /// The expansion's aqueduct crosses the street at Z 29 with its tops above the paving: a false wall in the
-        /// pursuit lane (tutorial review R02). The two spans over the road (centres within 4 m of X 0) go; the outer
-        /// arches stay. No collider or second jump replaces them.
-        /// </summary>
-        static void CutAqueductOverTheRoad(params GameObject[] roots)
-        {
-            var cut = new List<GameObject>();
-            foreach (GameObject root in roots)
-            {
-                foreach (Transform piece in root.GetComponentsInChildren<Transform>(true))
-                {
-                    if (!piece.name.StartsWith("AX_Aqueduct") || !piece.TryGetComponent(out Renderer renderer))
-                    {
-                        continue;
-                    }
-
-                    Vector3 centre = renderer.bounds.center;
-                    if (Mathf.Abs(centre.x) < 4f && Mathf.Abs(centre.z - 29f) < 3f)
-                    {
-                        cut.Add(piece.gameObject);
-                    }
-                }
-            }
-
-            foreach (GameObject piece in cut)
-            {
-                Object.DestroyImmediate(piece);
-            }
-
-            Debug.Log($"[Echo] Aqueduct spans cut over the road: {cut.Count}.");
-        }
-
+        /// <summary>One instance of a layout at the origin; what is see-through throws no shadow.</summary>
         internal static GameObject PlaceLayout(string path, string name)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
             instance.name = name;
             instance.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
-            Material memory = MemoryMaterial();
             foreach (Renderer renderer in instance.GetComponentsInChildren<Renderer>(true))
             {
-                string objectName = renderer.name;
-                bool isMemory = objectName.StartsWith("AW_HouseMemory") || objectName.StartsWith("AX_Memory");
-                if (isMemory)
-                {
-                    var materials = new Material[renderer.sharedMaterials.Length];
-                    for (int i = 0; i < materials.Length; i++)
-                    {
-                        materials[i] = memory;
-                    }
-
-                    renderer.sharedMaterials = materials;
-                }
-
-                bool castsNoShadow = isMemory || objectName.StartsWith("AW_Drift") || objectName.StartsWith("AW_Drop")
-                    || objectName.StartsWith("AW_Petals") || objectName.StartsWith("AX_MemoryThread") || objectName.StartsWith("AX_RisingWater");
-                foreach (Material material in renderer.sharedMaterials)
-                {
-                    castsNoShadow |= material != null && material.renderQueue >= (int)RenderQueue.Transparent;
-                }
-
-                if (castsNoShadow)
+                if (renderer.sharedMaterials.Any(material => material != null && material.renderQueue >= (int)RenderQueue.Transparent))
                 {
                     renderer.shadowCastingMode = ShadowCastingMode.Off;
-                }
-
-                bool drifts = objectName.StartsWith("AW_Drift") || objectName.StartsWith("AX_RisingWater")
-                    || objectName.StartsWith("AW_HouseMemory") || objectName.StartsWith("FB_OldSpan")
-                    || objectName.StartsWith("FB_FloodSpan") || objectName.StartsWith("FB_SpiralSpan");
-                if (drifts && renderer.GetComponent<TangleDrift>() == null)
-                {
-                    TangleDrift drift = renderer.gameObject.AddComponent<TangleDrift>();
-                    bool big = objectName.StartsWith("AW_HouseMemory") || objectName.StartsWith("FB_");
-                    drift.Configure(big ? 0.06f : 0.16f, big ? 0.65f : 1.15f, big ? 0.4f : 1.8f);
                 }
             }
 
@@ -811,111 +723,6 @@ namespace Echo.Editor
             }
 
             return instance;
-        }
-
-        /// <summary>
-        /// The tree belongs on the left and the arch ahead. If the importer turned the layouts round on both axes, turn
-        /// their visual roots 180 degrees about Y (collision is built separately, in Unity coordinates).
-        /// </summary>
-        static void OrientLayouts(GameObject layout, GameObject scenery)
-        {
-            Bounds? tree = BoundsOf(layout, "AW_PearTree");
-            Bounds? arch = BoundsOf(layout, "AW_ArchLeft");
-            if (tree == null || arch == null)
-            {
-                Debug.LogWarning("[Echo] Awakening layout has no AW_PearTree or AW_ArchLeft; orientation not checked.");
-                return;
-            }
-
-            if (tree.Value.center.x > 0f && arch.Value.center.z < 0f)
-            {
-                layout.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
-                scenery.transform.rotation = Quaternion.Euler(0f, 180f, 0f);
-                Debug.Log("[Echo] Awakening layouts turned 180 degrees to put the tree left and the arch ahead.");
-            }
-        }
-
-        public static Bounds? BoundsOf(GameObject root, string prefix)
-        {
-            Bounds? bounds = null;
-            foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
-            {
-                if (!renderer.name.StartsWith(prefix))
-                {
-                    continue;
-                }
-
-                if (bounds == null)
-                {
-                    bounds = renderer.bounds;
-                }
-                else
-                {
-                    Bounds grown = bounds.Value;
-                    grown.Encapsulate(renderer.bounds);
-                    bounds = grown;
-                }
-            }
-
-            return bounds;
-        }
-
-        // ---- Collision ---------------------------------------------------------------------------------------------
-
-        /// <summary>
-        /// Two continuous floors, rails along every edge (open only into the 4 m road), the trunk, and a visible
-        /// temporary end at Z 19. Floors and rails are invisible: the layout is the picture.
-        /// </summary>
-        static void CreateCollision(SharedAssets assets)
-        {
-            Transform root = new GameObject(CollisionRootName).transform;
-            Collider("Plaza Floor", root, PlazaCentre, PlazaSize);
-            Collider("Road Floor", root, RoadCentre, RoadSize);
-
-            float plazaWest = PlazaCentre.x - PlazaSize.x * 0.5f;
-            float plazaEast = PlazaCentre.x + PlazaSize.x * 0.5f;
-            float plazaSouth = PlazaCentre.z - PlazaSize.z * 0.5f;
-            float plazaNorth = PlazaCentre.z + PlazaSize.z * 0.5f;
-            float roadWest = RoadCentre.x - RoadSize.x * 0.5f;
-            float roadEast = RoadCentre.x + RoadSize.x * 0.5f;
-            float roadNorth = RoadCentre.z + RoadSize.z * 0.5f;
-            float half = RailThickness * 0.5f;
-            float railY = RailHeight * 0.5f;
-
-            Collider("Rail West", root, new Vector3(plazaWest - half, railY, PlazaCentre.z), new Vector3(RailThickness, RailHeight, PlazaSize.z + RailThickness * 2f));
-            Collider("Rail East", root, new Vector3(plazaEast + half, railY, PlazaCentre.z), new Vector3(RailThickness, RailHeight, PlazaSize.z + RailThickness * 2f));
-            Collider("Rail South", root, new Vector3(PlazaCentre.x, railY, plazaSouth - half), new Vector3(PlazaSize.x, RailHeight, RailThickness));
-
-            // North edge: shoulders either side of the road's opening.
-            float westShoulder = roadWest - plazaWest;
-            float eastShoulder = plazaEast - roadEast;
-            Collider("Rail North West", root, new Vector3(plazaWest + westShoulder * 0.5f, railY, plazaNorth + half), new Vector3(westShoulder, RailHeight, RailThickness));
-            Collider("Rail North East", root, new Vector3(roadEast + eastShoulder * 0.5f, railY, plazaNorth + half), new Vector3(eastShoulder, RailHeight, RailThickness));
-
-            float roadLength = roadNorth - plazaNorth;
-            float roadMid = (roadNorth + plazaNorth) * 0.5f;
-            Collider("Road Rail West", root, new Vector3(roadWest - half, railY, roadMid), new Vector3(RailThickness, RailHeight, roadLength + RailThickness));
-            Collider("Road Rail East", root, new Vector3(roadEast + half, railY, roadMid), new Vector3(RailThickness, RailHeight, roadLength + RailThickness));
-
-            // The road continues into the tutorial street (TutorialStretchBuilder); the old temporary end at Z 19 is gone.
-
-            var trunk = new GameObject("Tree Trunk");
-            trunk.transform.SetParent(root, false);
-            trunk.transform.position = TreeTrunk;
-            var capsule = trunk.AddComponent<CapsuleCollider>();
-            capsule.radius = TrunkRadius;
-            capsule.height = 4f;
-            capsule.center = new Vector3(0f, 2f, 0f);
-            trunk.isStatic = true;
-        }
-
-        static void Collider(string name, Transform parent, Vector3 centre, Vector3 size)
-        {
-            var block = new GameObject(name);
-            block.transform.SetParent(parent, false);
-            block.transform.position = centre;
-            block.AddComponent<BoxCollider>().size = size;
-            block.isStatic = true;
         }
 
         // ---- Guide ---------------------------------------------------------------------------------------------
@@ -987,29 +794,6 @@ namespace Echo.Editor
                 look.Controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(GuideControllerPath);
                 look.Material = AssetDatabase.LoadAssetAtPath<Material>(GuideMaterialPath);
             });
-        }
-
-        // ---- HUD ---------------------------------------------------------------------------------------------
-
-        static Text CreateHint(Transform hud)
-        {
-            var text = new GameObject("Movement Hint", typeof(RectTransform)).AddComponent<Text>();
-            text.transform.SetParent(hud, false);
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            text.fontSize = 34;
-            text.alignment = TextAnchor.MiddleCenter;
-            text.color = new Color(1f, 0.97f, 0.9f, 0.9f);
-            text.raycastTarget = false;
-            var shadow = text.gameObject.AddComponent<Shadow>();
-            shadow.effectDistance = new Vector2(2f, -2f);
-            var rect = (RectTransform)text.transform;
-            rect.anchorMin = new Vector2(0.5f, 0f);
-            rect.anchorMax = new Vector2(0.5f, 0f);
-            rect.pivot = new Vector2(0.5f, 0f);
-            rect.anchoredPosition = new Vector2(0f, 90f);
-            rect.sizeDelta = new Vector2(900f, 60f);
-            text.text = "";
-            return text;
         }
     }
 }

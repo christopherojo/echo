@@ -10,9 +10,9 @@
 ## Behaviour
 | Attack | Wind-up (s) | Active (s) | Recovery (s) | Damage | Parryable | How you read it from the body |
 |--------|-------------|------------|--------------|--------|-----------|-------------------------------|
-| Sweep (close) | 0.9 | 0.2 | 0.9 | 20 | Yes (35 poise) | Maul hauled back over its right shoulder, torso wound far round, left foot forward; its afterimage shows the end of the swing |
-| Slam (leap) | 0.5 | on landing, 3.2 m | 1.0 | 25 | No | Drops into a deep crouch with the maul raised overhead in both hands; the landing spot is marked |
-| Charge (far) | 0.8 (stops aiming 0.3 before) | until 14 m or a wall | 0.8 (2.5 stunned on a wall) | 20 | No | Head down, left shoulder forward, maul dragged low behind, the back foot scrapes twice; the lane is marked |
+| Sweep (close) | 0.9 | 0.2 | 0.9 | 20 | Yes (35 poise) | Maul hauled back over its right shoulder, torso wound far round, left foot forward; gold glint |
+| Slam (leap) | 0.5 | on landing, 3.2 m | 1.0 | 25 | No | Drops into a deep crouch with the maul raised overhead in both hands |
+| Charge (far) | 0.8 (stops aiming 0.3 before) | until 14 m or a wall | 0.8 (2.5 stunned on a wall) | 20 | No | Head down, left shoulder forward, maul dragged low behind, the back foot scrapes twice |
 
 Phase two (below half health): every wind-up 25% shorter, summons Lungers once.
 

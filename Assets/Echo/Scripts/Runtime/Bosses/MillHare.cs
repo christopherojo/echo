@@ -6,15 +6,15 @@ using Echo.Player;
 using Echo.Session;
 using Echo.World;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace Echo.Bosses
 {
     /// <summary>
-    /// The Mill Hare in the scene: runs the <see cref="MillHareBrain"/>, carries the wrapper along the leap, poses the
-    /// model from its takes, stirs up the dust that shows where it lands and kicks (no marks on the ground, D49), shows the
-    /// echo of its landing as a violet ghost, keeps players out of its body and legs, and applies each resolved hit through the players' normal defence. Its landing and kick throw
-    /// whoever they catch; the kick can be parried.
+    /// The Mill Hare in the scene: runs the <see cref="MillHareBrain"/>, carries the wrapper along its leaps, poses the model from its
+    /// takes, keeps players out of its body and legs, and applies each resolved hit through the players' normal defence. Everything it
+    /// is about to do is told by its body: where it looks and crouches, the shade under it in the air, the paw that glints before a
+    /// blow that can be parried. No marks and no pictures of a blow before it comes (D49, N131). Halfway through it bursts out of its
+    /// armour, and the light inside it lies bare.
     /// </summary>
     public sealed class MillHare : MonoBehaviour, IHittable
     {
@@ -27,6 +27,9 @@ namespace Echo.Bosses
         [SerializeField] AnimationClip[] _clips = new AnimationClip[0];
         [SerializeField] SkinnedMeshRenderer _body;
 
+        [Tooltip("The plates it loses halfway through.")]
+        [SerializeField] SkinnedMeshRenderer _shell;
+
         [Tooltip("Index of the hip-core material on the body (flashes before a kick); -1 if none.")]
         [SerializeField] int _coreMaterialIndex = -1;
 
@@ -36,11 +39,14 @@ namespace Echo.Bosses
         [Tooltip("Toon material with vertex colour, for dust and shards.")]
         [SerializeField] Material _debrisMaterial;
 
-        [Tooltip("Glow material for the star that bursts out of it.")]
+        [Tooltip("The paving stones it shoots.")]
+        [SerializeField] Material _stoneMaterial;
 
-        [Header("The echo of its landing")]
-        [SerializeField] Transform _echoGhost;
-        [SerializeField] Animator _echoGhostAnimator;
+        [Tooltip("The glint on the paw that is about to strike.")]
+        [SerializeField] Material _glintMaterial;
+
+        [Tooltip("The shade under it while it is in the air.")]
+        [SerializeField] Material _shadeMaterial;
 
         [Header("HUD")]
         [SerializeField] RectTransform _bar;
@@ -50,47 +56,69 @@ namespace Echo.Bosses
         const float PlantedHeight = 0.55f;
 
         /// <summary>How quickly the body turns to a new facing (1/s).</summary>
-        const float TurnSharpness = 9f;
+        const float TurnSharpness = 11f;
+
+        /// <summary>From one take into the next (s).</summary>
+        const float Fade = 0.07f;
+
+        /// <summary>How far its head turns from its body (degrees).</summary>
+        const float HeadTurn = 55f;
+
+        /// <summary>Most takes are called what the phase is.</summary>
+        static readonly string[] TakeOf = System.Enum.GetNames(typeof(HarePhase));
 
         static readonly Color Stone = new Color(0.83f, 0.75f, 0.7f);
         static readonly Color Dust = new Color(0.66f, 0.58f, 0.6f);
         static readonly Color Brass = new Color(0.87f, 0.66f, 0.31f);
         static readonly Color Violet = new Color(0.62f, 0.28f, 1f);
-
         static readonly Color PaleDust = new Color(0.9f, 0.84f, 0.8f);
         static readonly Color PaleViolet = new Color(0.86f, 0.72f, 1f);
 
         MillHareBrain _brain;
         Health _health;
         ClipPoser _poser;
-        ClipPoser _ghostPoser;
         readonly List<BossTarget> _targets = new List<BossTarget>();
         readonly Dictionary<string, AnimationClip> _byTake = new Dictionary<string, AnimationClip>();
-        MaterialPropertyBlock _coreBlock;
-        Vector3 _echoFacing;
+        readonly Dictionary<int, Transform> _stones = new Dictionary<int, Transform>();
+        readonly List<int> _landed = new List<int>();
         readonly List<Vector2> _planted = new List<Vector2>(4);
+        MaterialPropertyBlock _coreBlock;
+        Transform _head, _foreLeft, _foreRight, _hindLeft, _hindRight;
         Vector3 _shownFacing;
-        float _impactFlash;
+        float _headYaw;
         float _hitFlash;
         float _hitStop;
+        float _drum = -1f;
+        float _notice;
+        int _returnedBy;
         bool _flopped;
         DustCloud _dust;
         DustCloud _violet;
+        FallShade _shade;
+        StarFlash _glint;
+        StarFlash _stoneGlint;
         HitReel _reel;
-        SoundHandle _repeatWarningHandle;
+        BossShatter _shatter;
+        BossProgress _progress;
+        Mesh _slab;
 
         public MillHareBrain Brain => _brain;
         public Health Health => _health;
 
-        /// <summary>The dust of its leaps and kicks, and the violet of its echo.</summary>
+        /// <summary>The dust of its leaps and kicks.</summary>
         public DustCloud LandingDust => _dust;
-        public DustCloud EchoDust => _violet;
         public MillHareConfig Config => _config;
         public bool IsDefeated => _brain.Phase == HarePhase.Defeated;
         public bool IsActive => _brain.Phase != HarePhase.Dormant && !IsDefeated;
 
+        /// <summary>The plates it starts the fight in are still on it.</summary>
+        public bool HasArmour => _shell != null && _shell.enabled;
+
+        /// <summary>It is drumming at somebody who comes near, before the fight.</summary>
+        public bool IsDrumming => _drum >= 0f;
+
         /// <summary>It overloaded and burst after its defeat: nothing of the body is left.</summary>
-        public bool HasBurst { get; private set; }
+        public bool HasBurst => _shatter != null && _shatter.IsGone;
 
         /// <summary>Hits this Hare has dealt to players (each resolved hit once), for tests and tuning.</summary>
         public int HitsDealt { get; private set; }
@@ -100,73 +128,93 @@ namespace Echo.Bosses
         void Awake()
         {
             _health = new Health(_config.MaxHealth);
-            _brain = new MillHareBrain(_config, _arenaCentre, transform.position, transform.forward);
+            _progress = new BossProgress(new[] { _config.ShedAt });
+            _brain = new MillHareBrain(_config, _arenaCentre, transform.position, transform.forward, System.Environment.TickCount);
             foreach (AnimationClip clip in _clips)
             {
-                foreach (string take in new[] { "BackKick", "Idle", "Tell", "Leap", "Recover", "Defeat" })
+                if (clip != null)
                 {
-                    if (clip != null && clip.name.Contains(take) && !_byTake.ContainsKey(take))
-                    {
-                        _byTake[take] = clip;
-                        break;
-                    }
+                    _byTake[clip.name] = clip;
                 }
             }
 
             if (_animator != null)
             {
                 _poser = new ClipPoser(_animator, "Mill Hare");
-            }
+                _reel = new HitReel(_animator.gameObject);
+                foreach (Transform bone in _animator.GetComponentsInChildren<Transform>())
+                {
+                    switch (bone.name)
+                    {
+                        case "Head": _head = bone; break;
+                        case "ForePawL": _foreLeft = bone; break;
+                        case "ForePawR": _foreRight = bone; break;
+                        case "HindPawL": _hindLeft = bone; break;
+                        case "HindPawR": _hindRight = bone; break;
+                    }
+                }
 
-            if (_echoGhostAnimator != null)
-            {
-                _ghostPoser = new ClipPoser(_echoGhostAnimator, "Mill Hare Echo");
+                PrepareZones();
             }
 
             _coreBlock = new MaterialPropertyBlock();
             _shownFacing = _brain.Facing;
             _dust = new DustCloud(transform.parent, _debrisMaterial, PaleDust, Dust);
             _violet = new DustCloud(transform.parent, _debrisMaterial, PaleViolet, Violet, 250);
-            _reel = _animator != null ? new HitReel(_animator.gameObject) : null;
-            if (_animator != null)
-            {
-                PrepareZones();
-            }
-
-            HideWarnings();
+            _shade = new FallShade(_shadeMaterial, "Hare's Shade");
+            _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+            _stoneGlint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+            UI.BrushedBar.Dress(_bar, _barFill, _config.ShedAt);
             ShowBar(false);
-            Apply();
+            Apply(0f);
         }
 
         void OnDestroy()
         {
-            _repeatWarningHandle.Stop();
             _poser?.Destroy();
-            _ghostPoser?.Destroy();
+            _shade?.Remove();
+            if (_slab != null)
+            {
+                Destroy(_slab);
+            }
         }
 
         /// <summary>The fight starts (the arena calls this).</summary>
         public void Begin()
         {
+            _drum = -1f;
+            float left = _progress.Start;
+            _health.Set(_health.Max * left);
+            _brain.HealthLeft = left;
             _brain.Begin();
             ShowBar(true);
             SoundPlayer.PlayCue(lib => lib.HareDig, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
         }
 
-        /// <summary>Back to the start after a wipe: full health, dormant at home, nothing pending.</summary>
+        /// <summary>Back to the start after a wipe: full health, in its armour, dormant at home, nothing on its way.</summary>
         public void ResetFight()
         {
-            _repeatWarningHandle.Stop();
+            if (_shatter != null)
+            {
+                _shatter.Restore();
+            }
+
+            _progress.Lost(_health.Fraction);
             _brain.Reset();
             _health.Restore();
             _reel?.Clear();
             _hitStop = 0f;
+            _drum = -1f;
+            _notice = 0f;
             _flopped = false;
             _shownFacing = _brain.Facing;
-            SetBurst(false);
-            HideWarnings();
+            if (_shell != null)
+            {
+                _shell.enabled = true;
+            }
+
             ShowBar(false);
-            Apply();
+            Apply(0f);
         }
 
         public bool ReceiveHit(in HitInfo hit)
@@ -176,25 +224,35 @@ namespace Echo.Bosses
                 return false;
             }
 
-            float beforeHealth = _health.Current;
-            bool defeated = _health.Damage(hit.Damage);
-            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, defeated);
-            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: transform.position);
-            FloatingText.Spawn(transform.position + Vector3.up * 2f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
-            _hitFlash = 0.12f;
+            float damage = hit.Damage * _brain.DamageShare;
+            SwordSounds.Hit(hit, transform.position);
             _reel?.Hit(hit.HitStop);
-            _brain.BelowHalf = _health.Fraction <= 0.5f;
+            _brain.Hurt(hit.Damage);
+            Suffer(damage, hit.AttackerIndex, hit.DisplayColor);
+            return false;
+        }
+
+        void Suffer(float damage, int attacker, Color shown)
+        {
+            float beforeHealth = _health.Current;
+            bool defeated = _health.Damage(damage);
+            StageStats.Current?.RecordDamageDone(attacker, beforeHealth - _health.Current, defeated, boss: true);
+            FloatingText.Spawn(transform.position + Vector3.up * 2f, Mathf.RoundToInt(damage).ToString(), shown);
+            _hitFlash = 0.12f;
+            _brain.HealthLeft = _health.Fraction;
             if (_health.IsDead)
             {
-                _repeatWarningHandle.Stop();
                 SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Defeat();
-                HideWarnings();
+                if (_animator != null)
+                {
+                    _shatter = BossShatter.Play(_animator.gameObject, _debrisMaterial, Stone, Brass, _config.BurstTime);
+                }
+
                 Defeated?.Invoke();
             }
 
             UpdateBar();
-            return false;
         }
 
         void Update()
@@ -213,48 +271,50 @@ namespace Echo.Bosses
             }
 
             _targets.Clear();
+            _brain.Watch.Charging.Clear();
             IReadOnlyList<PlayerController> players = Players;
             for (int i = 0; i < players.Count; i++)
             {
-                if (players[i] != null)
+                if (players[i] == null)
                 {
-                    _targets.Add(new BossTarget(i, players[i].transform.position, !players[i].IsDead));
+                    continue;
+                }
+
+                _targets.Add(new BossTarget(i, players[i].transform.position, !players[i].IsDead, players[i].IsPlunging));
+                if (players[i].IsCharging)
+                {
+                    _brain.Watch.Charging.Add(i);
                 }
             }
 
             HarePhase before = _brain.Phase;
-            IReadOnlyList<HareEvent> events = _brain.Tick(dt, _targets);
-            foreach (HareEvent hareEvent in events)
+            foreach (HareEvent hareEvent in _brain.Tick(dt, _targets))
             {
-                Resolve(hareEvent, players);
+                Show(hareEvent);
+                Strike(hareEvent, players);
+                if (IsDefeated)
+                {
+                    // Its own stone was the last blow.
+                    break;
+                }
             }
 
-            if (before != HarePhase.Recover && _brain.Phase == HarePhase.Recover)
+            _brain.ReckonBlow(_targets);
+            if (_brain.Phase != before)
             {
-                SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.95f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _brain.Position);
-                _impactFlash = 0.18f;
-                CameraShake.Add(0.7f);
-                Chips(_brain.Position, Vector3.up, Dust, Stone, 16, 6f, 0.2f);
-                _dust.Ring(_brain.Position, _config.LandingRadius, 56, 0.85f);
+                ShowStart(before);
             }
 
-            if (_brain.Phase != HarePhase.BackKick)
+            bool belly = _brain.Phase == HarePhase.BackKick && _brain.PhaseTime >= MillHareBrain.KickFlop || _brain.Phase == HarePhase.Splat;
+            if (belly && !_flopped)
             {
-                _flopped = false;
-            }
-            else if (!_flopped && _brain.PhaseTime >= _config.KickFlopTime)
-            {
-                _flopped = true;
                 CameraShake.Add(0.5f);
                 _dust.Ring(_brain.Position, 1.6f, 22, 0.6f);
             }
 
-            if (IsDefeated && !HasBurst && _brain.PhaseTime >= _config.BurstTime)
-            {
-                Burst();
-            }
-
-            Apply();
+            _flopped = belly;
+            Notice(dt);
+            Apply(dt);
         }
 
         /// <summary>After every player has moved this frame: nobody ends it inside the Hare.</summary>
@@ -296,58 +356,16 @@ namespace Echo.Bosses
         IReadOnlyList<PlayerController> Players =>
             _joinManager != null ? _joinManager.Players : (IReadOnlyList<PlayerController>)System.Array.Empty<PlayerController>();
 
-        void Chips(Vector3 position, Vector3 direction, Color from, Color to, int count, float speed, float size)
-        {
-            ShardBurst.Spawn(_debrisMaterial, position + Vector3.up * 0.15f, direction, from, to, count, speed, size);
-        }
+        // ---- Its blows ------------------------------------------------------------------------------------------------------
 
-        /// <summary>The end: the plates fly apart and settle around it. No star: that is the hostile laser's cue.</summary>
-        void Burst()
+        void Strike(in HareEvent hareEvent, IReadOnlyList<PlayerController> players)
         {
-            SetBurst(true);
-            CameraShake.Add(1f);
-            Vector3 centre = transform.position + Vector3.up * 0.9f;
-            ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 0.15f, Vector3.up, Stone, Color.white, 60, 7.5f, 0.55f, settle: true);
-            ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 0.15f, Vector3.up, Brass, Brass, 18, 8f, 0.4f, settle: true);
-            Chips(centre, Vector3.up, Violet, new Color(0.9f, 0.75f, 1f), 24, 9f, 0.24f);
-        }
-
-        void SetBurst(bool burst)
-        {
-            HasBurst = burst;
-            if (_body != null)
+            if (hareEvent.Kind == HareEventKind.StoneHome)
             {
-                _body.enabled = !burst;
-            }
-        }
-
-        void Resolve(HareEvent hareEvent, IReadOnlyList<PlayerController> players)
-        {
-            switch (hareEvent.Kind)
-            {
-                case HareEventKind.EchoPlaced:
-                    _echoFacing = _brain.Facing;
-                    _repeatWarningHandle.Stop();
-                    _repeatWarningHandle = SoundPlayer.PlayCue(lib => lib.RepeatWarning, volume: 0.85f, pitchJitter: 0f, cooldown: 0f, worldPos: _brain.EchoCentre);
-                    return;
-                case HareEventKind.EchoImpact:
-                    _repeatWarningHandle.Stop();
-                    SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: hareEvent.Centre);
-                    _impactFlash = 0.18f;
-                    CameraShake.Add(0.5f);
-                    Chips(hareEvent.Centre, Vector3.up, Violet, new Color(0.9f, 0.75f, 1f), 12, 6f, 0.2f);
-                    _violet.Ring(hareEvent.Centre, _config.LandingRadius, 52, 0.8f);
-                    break;
-                case HareEventKind.Kick:
-                    SoundPlayer.PlayCue(lib => lib.HareKick, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _brain.Position);
-                    CameraShake.Add(0.35f);
-                    _dust.Fan(_brain.Position, -_brain.Facing, _config.KickHalfAngle, _config.KickRange, 40, 0.75f);
-                    break;
+                Suffer(_config.StoneReturnDamage, _returnedBy, Brass);
+                return;
             }
 
-            bool kick = hareEvent.Kind == HareEventKind.Kick;
-            float damage = kick ? _config.KickDamage : hareEvent.Kind == HareEventKind.EchoImpact ? _config.EchoDamage : _config.LandingDamage;
-            float knockback = kick ? _config.KickKnockback : _config.LandingKnockback;
             foreach (int id in hareEvent.Hits)
             {
                 if (id < 0 || id >= players.Count || players[id] == null || players[id].IsDead)
@@ -355,68 +373,278 @@ namespace Echo.Bosses
                     continue;
                 }
 
-                Vector3 away = players[id].transform.position - hareEvent.Centre;
-                away.y = 0f;
-                Vector3 direction = kick ? -_brain.Facing : away.sqrMagnitude > 0.01f ? away.normalized : _brain.Facing;
                 HitsDealt++;
-                _hitStop = _config.ImpactHitStop;
-                players[id].ReceiveHit(new IncomingHit(damage, direction, knockback, parryable: kick, throws: true));
+                if (hareEvent.Kind != HareEventKind.StoneHit)
+                {
+                    _hitStop = _config.ImpactHitStop;
+                }
+
+                players[id].ReceiveHit(Blow(hareEvent, id, players[id].transform.position));
             }
         }
 
-        // ---- Presentation ------------------------------------------------------------------------------------------
+        IncomingHit Blow(HareEvent hareEvent, int id, Vector3 at)
+        {
+            Vector3 away = at - hareEvent.Centre;
+            away.y = 0f;
+            away = away.sqrMagnitude > 0.01f ? away.normalized : _brain.Facing;
+            switch (hareEvent.Kind)
+            {
+                case HareEventKind.Kick:
+                    return new IncomingHit(_config.KickDamage, -_brain.Facing, _config.KickKnockback, true, _brain.Parried, throws: true);
+                case HareEventKind.Jab:
+                    return new IncomingHit(_config.JabDamage, away, _config.JabKnockback, true, _brain.Parried);
+                case HareEventKind.Haymaker:
+                    return new IncomingHit(_config.HaymakerDamage, away, _config.HaymakerKnockback, true, _brain.Parried, throws: true);
+                case HareEventKind.Sweep:
+                    return new IncomingHit(_config.SweepDamage, away, _config.SweepKnockback, true, _brain.Parried, throws: true);
+                case HareEventKind.Dive:
+                    return new IncomingHit(_config.DiveDamage, _brain.Facing, _config.DiveKnockback, true, _brain.Parried, throws: true);
+                case HareEventKind.StoneHit:
+                    int stone = hareEvent.Stone;
+                    return new IncomingHit(_config.StoneDamage, WayOf(stone, away), _config.JabKnockback, true, () =>
+                    {
+                        _returnedBy = id;
+                        _brain.ParriedStone(stone);
+                    });
+                case HareEventKind.Slam:
+                    return new IncomingHit(_config.SlamDamage, away, _config.LandingKnockback, throws: true);
+                case HareEventKind.Shed:
+                    return new IncomingHit(_config.ShedDamage, away, _config.LandingKnockback, throws: true);
+                default:
+                    bool big = _brain.Leaping == HareLeap.Big;
+                    return new IncomingHit(big ? _config.LandingDamage : _config.SmallDamage, away, _config.LandingKnockback, throws: big);
+            }
+        }
 
-        void Apply()
+        Vector3 WayOf(int stone, Vector3 otherwise)
+        {
+            foreach (MillHareStone one in _brain.Flying)
+            {
+                if (one.Id == stone)
+                {
+                    return one.Velocity.normalized;
+                }
+            }
+
+            return otherwise;
+        }
+
+        // ---- Presentation ---------------------------------------------------------------------------------------------------
+
+        void Chips(Vector3 position, Vector3 direction, Color from, Color to, int count, float speed, float size, bool settle = false)
+        {
+            ShardBurst.Spawn(_debrisMaterial, position + Vector3.up * 0.15f, direction, from, to, count, speed, size, settle);
+        }
+
+        /// <summary>What everybody sees and hears of a blow.</summary>
+        void Show(in HareEvent hareEvent)
+        {
+            Vector3 at = hareEvent.Centre;
+            switch (hareEvent.Kind)
+            {
+                case HareEventKind.Landing:
+                    bool big = _brain.Leaping == HareLeap.Big;
+                    SoundPlayer.PlayCue(lib => lib.HareLand, volume: big ? 0.95f : 0.7f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at);
+                    CameraShake.Add(big ? 0.7f : 0.3f);
+                    Chips(at, Vector3.up, Dust, Stone, big ? 16 : 7, 6f, 0.2f);
+                    _dust.Ring(at, big ? _config.LandingRadius : _config.SmallRadius, big ? 56 : 26, big ? 0.85f : 0.6f);
+                    break;
+                case HareEventKind.Slam:
+                    SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.95f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at);
+                    CameraShake.Add(0.6f);
+                    Chips(at, Vector3.up, Dust, Stone, 14, 6f, 0.2f);
+                    _dust.Ring(at, _config.SlamRadius, 44, 0.8f);
+                    break;
+                case HareEventKind.Kick:
+                    SoundPlayer.PlayCue(lib => lib.HareKick, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: at);
+                    CameraShake.Add(0.35f);
+                    _dust.Fan(at, -_brain.Facing, _config.KickHalfAngle, _config.KickRange, 40, 0.75f);
+                    break;
+                case HareEventKind.Jab:
+                    BossSounds.Do(lib => lib.HareKick, at, 0.7f, 1.3f);
+                    break;
+                case HareEventKind.Haymaker:
+                    BossSounds.Do(lib => lib.HareKick, at, 1f, 0.8f);
+                    CameraShake.Add(0.45f);
+                    _dust.Fan(at, _brain.Facing, _config.HaymakerHalfAngle, _config.HaymakerRange, 34, 0.7f);
+                    break;
+                case HareEventKind.Sweep:
+                    if (_brain.PhaseTime < MillHareBrain.SweepStart + 0.06f)
+                    {
+                        BossSounds.Do(lib => lib.WoodLash, at, 0.95f, 0.85f);
+                        CameraShake.Add(0.25f);
+                    }
+
+                    break;
+                case HareEventKind.StonesOut:
+                    SoundPlayer.PlayCue(lib => lib.HareKick, volume: 0.9f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at);
+                    CameraShake.Add(0.3f);
+                    Chips(at, Vector3.up - _brain.Facing, Dust, Stone, 12, 6f, 0.18f);
+                    _dust.Fan(at, -_brain.Facing, 40f, 2.6f, 26, 0.7f);
+                    break;
+                case HareEventKind.StoneHit:
+                case HareEventKind.StoneBroke:
+                    SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.6f, pitchJitter: 0.08f, cooldown: 0.04f, worldPos: at);
+                    Chips(at, Vector3.up, Stone, Dust, 8, 5f, 0.18f);
+                    break;
+                case HareEventKind.StoneHome:
+                    SoundPlayer.PlayCue(lib => lib.ShellShatter, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
+                    CameraShake.Add(0.4f);
+                    Chips(at, Vector3.up, Stone, Brass, 14, 6f, 0.2f);
+                    break;
+                case HareEventKind.Drum:
+                    Drummed(1f);
+                    break;
+                case HareEventKind.Shed:
+                    LoseArmour();
+                    break;
+            }
+        }
+
+        /// <summary>Its hind foot has struck the ground.</summary>
+        void Drummed(float strength)
+        {
+            Vector3 foot = _hindRight != null ? _hindRight.position : transform.position - transform.forward;
+            foot.y = transform.position.y;
+            SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.6f * strength, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: foot);
+            CameraShake.Add(0.22f * strength);
+            _dust.Ring(foot, 0.9f, 14, 0.5f);
+        }
+
+        /// <summary>The plates fly off and lie round it; what is left is dark wood with the light bare on its back.</summary>
+        void LoseArmour()
+        {
+            if (_shell != null)
+            {
+                _shell.enabled = false;
+            }
+
+            SoundPlayer.PlayCue(lib => lib.ShellShatter, volume: 1f, pitchJitter: 0f, cooldown: 0.1f, worldPos: transform.position);
+            CameraShake.Add(1f);
+            Vector3 back = _brain.Position + Vector3.up * 1.1f;
+            Chips(back, Vector3.up, Stone, Color.white, 42, 7.5f, 0.5f, settle: true);
+            Chips(back, Vector3.up, Brass, Brass, 10, 7f, 0.3f, settle: true);
+            Chips(back, Vector3.up, Violet, PaleViolet, 20, 8f, 0.2f);
+            _violet.Ring(_brain.Position, _config.ShedRadius, 52, 0.8f);
+        }
+
+        /// <summary>A new phase has begun this frame.</summary>
+        void ShowStart(HarePhase before)
+        {
+            Vector3 hind = _brain.Position - _brain.Facing * 1.1f;
+            switch (_brain.Phase)
+            {
+                case HarePhase.Tell:
+                case HarePhase.Stones:
+                case HarePhase.BackKick:
+                    BossSounds.Warn(lib => lib.HareDig, hind, 0.8f);
+                    break;
+                case HarePhase.Haymaker:
+                    BossSounds.Warn(lib => lib.HareTell, hind, 1f, 0.8f);
+                    break;
+                case HarePhase.Box:
+                case HarePhase.Perch:
+                case HarePhase.Sweep:
+                    BossSounds.Warn(lib => lib.HareTell, hind);
+                    break;
+                case HarePhase.Leap:
+                case HarePhase.Hop:
+                    _dust.Scuff(hind, 0.7f, _brain.Phase == HarePhase.Hop ? 6 : 16, 0.5f);
+                    break;
+                case HarePhase.Dive:
+                    BossSounds.Do(lib => lib.HareDig, hind, 1f, 0.75f);
+                    Chips(_brain.Position, Vector3.up - _brain.Facing, Stone, Dust, 14, 6f, 0.22f);
+                    break;
+                case HarePhase.Reel when before == HarePhase.Haymaker:
+                    // All that weight comes back at it: this parry is worth waiting for.
+                    CameraShake.Add(0.8f);
+                    Chips(_brain.Position + Vector3.up, Vector3.up, Brass, Color.white, 18, 7f, 0.2f);
+                    _dust.Ring(_brain.Position, 2f, 30, 0.7f);
+                    break;
+                case HarePhase.Reel:
+                    CameraShake.Add(0.4f);
+                    break;
+            }
+        }
+
+        /// <summary>Before the fight: it has seen whoever comes over the hill, and drums at them.</summary>
+        void Notice(float dt)
+        {
+            if (_brain.Phase != HarePhase.Dormant)
+            {
+                return;
+            }
+
+            _notice -= dt;
+            if (_drum < 0f)
+            {
+                if (_notice <= 0f && Nearest(_config.NoticeDistance, out _))
+                {
+                    _drum = 0f;
+                    _notice = _config.NoticeAgain;
+                }
+
+                return;
+            }
+
+            float before = _drum;
+            _drum += dt;
+            foreach (float moment in MillHareBrain.ThumpDrums)
+            {
+                if (before < moment && _drum >= moment)
+                {
+                    Drummed(0.6f);
+                }
+            }
+
+            if (_drum >= MillHareBrain.ThumpTime)
+            {
+                _drum = -1f;
+            }
+        }
+
+        bool Nearest(float within, out Vector3 at)
+        {
+            at = default;
+            float best = within * within;
+            foreach (BossTarget player in _targets)
+            {
+                float away = (player.Position - transform.position).sqrMagnitude;
+                if (player.Alive && away < best)
+                {
+                    best = away;
+                    at = player.Position;
+                }
+            }
+
+            return best < within * within;
+        }
+
+        void Apply(float dt)
         {
             // It turns its body to a new target instead of snapping round.
-            _shownFacing = Vector3.Slerp(_shownFacing, _brain.Facing, 1f - Mathf.Exp(-TurnSharpness * Time.deltaTime));
+            HarePhase phase = _brain.Phase;
+            _shownFacing = Vector3.Slerp(_shownFacing, _brain.Facing, 1f - Mathf.Exp(-TurnSharpness * dt));
             _shownFacing.y = 0f;
-            if (_shownFacing.sqrMagnitude < 0.01f || _brain.Phase == HarePhase.Leap && _brain.PhaseTime <= Time.deltaTime)
+            if (_shownFacing.sqrMagnitude < 0.01f || phase == HarePhase.Leap || phase == HarePhase.Dive || phase == HarePhase.Sweep || phase == HarePhase.Reel)
             {
                 _shownFacing = _brain.Facing;
             }
 
-            transform.SetPositionAndRotation(_brain.Position + Vector3.up * _brain.Height, Quaternion.LookRotation(_shownFacing, Vector3.up));
-            PoseModel();
-
-            float dt = Time.deltaTime;
-            if (_brain.MarkerVisible && _brain.TargetLocked)
-            {
-                // On its way down: the air it pushes ahead of it.
-                float near = _brain.Phase == HarePhase.Leap ? Mathf.Clamp01(_brain.PhaseTime / Mathf.Max(0.01f, _config.LeapDuration)) : 0f;
-                _dust.Gust(_brain.MarkerCentre, _config.LandingRadius, near, dt);
-            }
-
-            if (_brain.KickWarningVisible && Random.value < dt * 26f)
-            {
-                // The hind feet scrape before they fly out.
-                Vector3 hind = _brain.Position - _brain.Facing * 1.1f;
-                _dust.Throw(hind, hind - _brain.Facing * Random.Range(0.5f, 1.4f) + Vector3.Cross(Vector3.up, _brain.Facing) * Random.Range(-0.8f, 0.8f) + Vector3.up * 0.2f, 0.32f, 0.5f);
-            }
-
-            bool echo = _brain.EchoPending;
-            if (echo)
-            {
-                // Drawn in from the edge of the coming blow, thicker as it comes due.
-                _violet.DrawIn(_brain.EchoCentre, _config.LandingRadius, 1f - Mathf.Clamp01(_brain.EchoRemaining / Mathf.Max(0.01f, _config.EchoDelay)), dt);
-            }
-
-            if (_echoGhost != null)
-            {
-                _echoGhost.gameObject.SetActive(echo || _impactFlash > 0f && _echoGhost.gameObject.activeSelf);
-                if (echo)
-                {
-                    _echoGhost.SetPositionAndRotation(_brain.EchoCentre, Quaternion.LookRotation(_echoFacing, Vector3.up));
-                    _ghostPoser?.Pose(Take("Recover"), 0f);
-                }
-            }
-
-            _impactFlash = Mathf.Max(0f, _impactFlash - dt);
+            transform.SetPositionAndRotation(_brain.Position + Vector3.up * _brain.Height, Quaternion.AngleAxis(_brain.Spin, Vector3.up) * Quaternion.LookRotation(_shownFacing, Vector3.up));
+            PoseModel(dt);
+            TurnHead(dt);
+            ShowShade(dt);
+            ShowStones();
+            ShowDust(dt);
             _hitFlash = Mathf.Max(0f, _hitFlash - dt);
-            FlashCores(_brain.KickWarningVisible || _hitFlash > 0f || IsDefeated);
+            bool kicks = phase == HarePhase.BackKick && _brain.NextBlow > 0f || phase == HarePhase.Perch || phase == HarePhase.Shed && _brain.PhaseTime < MillHareBrain.ShedBurst;
+            FlashCores(kicks || _hitFlash > 0f || IsDefeated);
+            ShowGlints();
         }
 
-        void PoseModel()
+        void PoseModel(float dt)
         {
             if (_poser == null)
             {
@@ -426,34 +654,270 @@ namespace Echo.Bosses
             float t = _brain.PhaseTime;
             switch (_brain.Phase)
             {
+                case HarePhase.Dormant when _drum >= 0f:
+                    Pose("Thump", _drum, dt, 0.15f);
+                    break;
                 case HarePhase.Dormant:
+                    Loop("Idle", Time.time, dt);
+                    break;
+                case HarePhase.Rouse:
+                    Pose("Thump", t, dt, 0.15f);
+                    break;
                 case HarePhase.Idle:
-                    // From the loop's first frame each time: every other take ends on that pose.
-                    AnimationClip idle = Take("Idle");
-                    float clock = _brain.Phase == HarePhase.Idle ? t : Time.time;
-                    _poser.Pose(idle, idle != null ? clock % idle.length : 0f);
+                    Loop(_brain.IsBare ? "IdleBare" : "Idle", Time.time, dt);
                     break;
                 case HarePhase.Tell:
-                    _poser.Pose(Take("Tell"), t);
-                    break;
                 case HarePhase.Leap:
-                    _poser.Pose(Take("Leap"), t);
+                case HarePhase.Hop:
+                case HarePhase.Perch:
+                case HarePhase.Reel:
+                    Stretch(TakeOf[(int)_brain.Phase], dt);
+                    break;
+                case HarePhase.Recover when _brain.Leaping == HareLeap.Big:
+                    Stretch("Recover", dt);
                     break;
                 case HarePhase.Recover:
-                    // A longer recovery (after an echo) is spent winded, not standing idle.
-                    AnimationClip recover = Take("Recover");
-                    _poser.Pose(recover, recover != null ? t * recover.length / Mathf.Max(0.01f, _brain.RecoverLength) : 0f);
+                    Pose("Recover", t, dt);
                     break;
-                case HarePhase.BackKick:
-                    _poser.Pose(Take("BackKick"), t);
+                case HarePhase.Box:
+                    Pose(_brain.IsBare ? "BoxLong" : "Box", t, dt);
+                    break;
+                case HarePhase.Splat:
+                    Pose("BackKick", MillHareBrain.KickFlop + t, dt);
                     break;
                 case HarePhase.Defeated:
-                    _poser.Pose(Take("Defeat"), t);
+                    Pose("Defeat", t, dt);
+                    break;
+                default:
+                    Pose(TakeOf[(int)_brain.Phase], t, dt);
                     break;
             }
         }
 
         AnimationClip Take(string name) => _byTake.TryGetValue(name, out AnimationClip clip) ? clip : null;
+
+        void Pose(string take, float time, float dt, float fade = Fade) => _poser.Pose(Take(take), time, fade, dt);
+
+        void Loop(string take, float clock, float dt)
+        {
+            AnimationClip clip = Take(take);
+            _poser.Pose(clip, clip != null ? clock % clip.length : 0f, 0.12f, dt);
+        }
+
+        /// <summary>The whole take over the whole phase, however long that is.</summary>
+        void Stretch(string take, float dt)
+        {
+            AnimationClip clip = Take(take);
+            _poser.Pose(clip, clip != null ? _brain.Share * clip.length : 0f, Fade, dt);
+        }
+
+        /// <summary>Its eyes are where it is going: on its way to a leap, on the place it will land. Otherwise on whoever it is after.</summary>
+        void TurnHead(float dt)
+        {
+            if (_head == null)
+            {
+                return;
+            }
+
+            Vector3 at = default;
+            bool looks = false;
+            switch (_brain.Phase)
+            {
+                case HarePhase.Dormant:
+                    looks = Nearest(_config.NoticeDistance, out at);
+                    break;
+                case HarePhase.Tell:
+                case HarePhase.Leap:
+                    at = _brain.LandsAt;
+                    looks = true;
+                    break;
+                case HarePhase.Idle:
+                case HarePhase.Hop:
+                case HarePhase.Perch:
+                case HarePhase.Box:
+                case HarePhase.Haymaker:
+                    foreach (BossTarget player in _targets)
+                    {
+                        if (player.Alive && player.Id == _brain.TargetId)
+                        {
+                            at = player.Position;
+                            looks = true;
+                        }
+                    }
+
+                    break;
+            }
+
+            Vector3 way = at - transform.position;
+            way.y = 0f;
+            float yaw = looks && way.sqrMagnitude > 0.5f ? Mathf.Clamp(Vector3.SignedAngle(transform.forward, way, Vector3.up), -HeadTurn, HeadTurn) : 0f;
+            _headYaw = Mathf.Lerp(_headYaw, yaw, 1f - Mathf.Exp(-12f * dt));
+            _head.Rotate(Vector3.up, _headYaw, Space.World);
+        }
+
+        /// <summary>In the air its own shade travels under it, and grows to what it will strike as it comes down.</summary>
+        void ShowShade(float dt)
+        {
+            if (_brain.Phase != HarePhase.Leap || _brain.Leaping == HareLeap.Rim)
+            {
+                _shade.Hide();
+                return;
+            }
+
+            float share = _brain.Share;
+            float reach = _brain.Leaping == HareLeap.Big ? _config.LandingRadius : _config.SmallRadius;
+            _shade.Lay(_brain.Position + Vector3.up * 1.2f, 3f, Mathf.Lerp(0.8f, reach, share * share));
+            if (share > 0.6f)
+            {
+                // The air it pushes ahead of it.
+                _dust.Gust(_brain.LandsAt, reach, share, dt);
+            }
+        }
+
+        void ShowDust(float dt)
+        {
+            Vector3 hind = _brain.Position - _brain.Facing * 1.1f;
+            bool scrapes = _brain.Phase == HarePhase.BackKick && _brain.PhaseTime < MillHareBrain.KickAt || _brain.Phase == HarePhase.Stones && _brain.PhaseTime < MillHareBrain.StonesAt
+                || _brain.Phase == HarePhase.Tell && _brain.Leaping == HareLeap.Big;
+            if (scrapes && Random.value < dt * 26f)
+            {
+                // The hind feet scrape before they fly out.
+                Vector3 side = Vector3.Cross(Vector3.up, _brain.Facing);
+                _dust.Throw(hind, hind - _brain.Facing * Random.Range(0.5f, 1.4f) + side * Random.Range(-0.8f, 0.8f) + Vector3.up * 0.2f, 0.32f, 0.5f);
+            }
+
+            if (_brain.Phase == HarePhase.Sweep && _brain.Spin != 0f && _brain.PhaseTime < MillHareBrain.SweepEnd)
+            {
+                // What its legs drag over the ground.
+                Vector3 legs = _brain.Position - transform.forward * (_config.SweepRange - 0.5f);
+                _dust.Scuff(legs, 0.4f, 2, 0.55f);
+            }
+
+            if (_brain.IsBare && IsActive && _hindLeft != null && _hindRight != null && Random.value < dt * 9f)
+            {
+                Vector3 from = Random.value < 0.5f ? _hindLeft.position : _hindRight.position;
+                _violet.Throw(from, from + Random.insideUnitSphere * 0.4f + Vector3.up * 0.5f, 0.22f, 0.5f);
+            }
+        }
+
+        void ShowGlints()
+        {
+            if (_hindLeft != null && _hindRight != null && _foreLeft != null && _foreRight != null)
+            {
+                Vector3 tip = (_hindLeft.position + _hindRight.position) * 0.5f;
+                if (_brain.Phase == HarePhase.Box)
+                {
+                    tip = _brain.NextJab % 2 == 0 ? _foreLeft.position : _foreRight.position;
+                }
+                else if (_brain.Phase == HarePhase.Haymaker)
+                {
+                    tip = _foreRight.position;
+                }
+
+                ParryCue.Show(_glint, tip, _brain.NextBlow, _config.ParryCueTime);
+            }
+
+            // Of a volley only the stone that is next to reach somebody glints.
+            float soonest = 0f;
+            Vector3 at = default;
+            foreach (MillHareStone stone in _brain.Flying)
+            {
+                foreach (BossTarget player in _targets)
+                {
+                    Vector3 to = player.Position - stone.Position;
+                    to.y = 0f;
+                    Vector3 way = stone.Velocity.normalized;
+                    float along = Vector3.Dot(to, way);
+                    if (stone.Returned || !player.Alive || along <= 0f || (to - way * along).magnitude > 1f)
+                    {
+                        continue;
+                    }
+
+                    float time = along / _config.StoneSpeed;
+                    if (soonest <= 0f || time < soonest)
+                    {
+                        soonest = time;
+                        at = stone.Position;
+                    }
+                }
+            }
+
+            ParryCue.Show(_stoneGlint, at, soonest, _config.ParryCueTime);
+        }
+
+        /// <summary>One slab for every stone in the air.</summary>
+        void ShowStones()
+        {
+            _landed.Clear();
+            _landed.AddRange(_stones.Keys);
+            foreach (MillHareStone stone in _brain.Flying)
+            {
+                _landed.Remove(stone.Id);
+                if (!_stones.TryGetValue(stone.Id, out Transform slab))
+                {
+                    _stones[stone.Id] = slab = Slab();
+                }
+
+                slab.position = stone.Position;
+                slab.rotation = Quaternion.LookRotation(stone.Velocity) * Quaternion.Euler(Time.time * 620f, stone.Id * 47f, 0f);
+            }
+
+            foreach (int gone in _landed)
+            {
+                Destroy(_stones[gone].gameObject);
+                _stones.Remove(gone);
+            }
+        }
+
+        Transform Slab()
+        {
+            if (_slab == null)
+            {
+                _slab = MakeSlab();
+            }
+
+            var slab = new GameObject("Paving Stone");
+            slab.transform.SetParent(transform.parent, false);
+            slab.AddComponent<MeshFilter>().sharedMesh = _slab;
+            slab.AddComponent<MeshRenderer>().sharedMaterial = _stoneMaterial;
+            return slab.transform;
+        }
+
+        /// <summary>A flat stone with six uneven sides and flat faces.</summary>
+        static Mesh MakeSlab()
+        {
+            float[] reach = { 0.46f, 0.38f, 0.5f, 0.42f, 0.47f, 0.36f };
+            var corners = new List<Vector3>();
+            var faces = new List<int>();
+            void Face(Vector3 a, Vector3 b, Vector3 c)
+            {
+                corners.Add(a);
+                corners.Add(b);
+                corners.Add(c);
+                faces.Add(corners.Count - 3);
+                faces.Add(corners.Count - 2);
+                faces.Add(corners.Count - 1);
+            }
+
+            for (int i = 0; i < reach.Length; i++)
+            {
+                int next = (i + 1) % reach.Length;
+                float a = i * Mathf.PI / 3f, b = next * Mathf.PI / 3f;
+                Vector3 one = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * reach[i], two = new Vector3(Mathf.Cos(b), 0f, Mathf.Sin(b)) * reach[next];
+                Vector3 up = Vector3.up * 0.13f;
+                Face(up, two * 0.88f + up, one * 0.88f + up);
+                Face(-up, one - up, two - up);
+                Face(one - up, one * 0.88f + up, two * 0.88f + up);
+                Face(one - up, two * 0.88f + up, two - up);
+            }
+
+            var mesh = new Mesh { name = "Paving Stone", hideFlags = HideFlags.DontSave };
+            mesh.SetVertices(corners);
+            mesh.SetTriangles(faces, 0);
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            return mesh;
+        }
 
         void FlashCores(bool on)
         {
@@ -474,15 +938,6 @@ namespace Echo.Bosses
             _coreBlock.SetColor("_BaseColor", Color.Lerp(new Color(0.7f, 0.28f, 1f), Color.white, glow));
             _coreBlock.SetColor("_EmissionColor", new Color(0.8f, 0.4f, 1f) * (2f * glow));
             _body.SetPropertyBlock(_coreBlock, _coreMaterialIndex);
-        }
-
-        void HideWarnings()
-        {
-            _impactFlash = 0f;
-            if (_echoGhost != null)
-            {
-                _echoGhost.gameObject.SetActive(false);
-            }
         }
 
         void ShowBar(bool show)
@@ -529,7 +984,7 @@ namespace Echo.Bosses
 
             bool there = IsActive && !HasBurst;
             _coreLeft.Kind = _coreRight.Kind = there ? BodyZoneKind.Open : (BodyZoneKind?)null;
-            _coreLeft.Wide = _coreRight.Wide = there && (_brain.Phase == HarePhase.Recover || _brain.Phase == HarePhase.BackKick && _brain.PhaseTime >= _config.KickHitTime);
+            _coreLeft.Wide = _coreRight.Wide = there && _brain.IsOpen;
             _zones.Tick(_health.Fraction, Players);
         }
     }

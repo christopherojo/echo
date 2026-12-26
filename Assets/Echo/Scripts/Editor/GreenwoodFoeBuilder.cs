@@ -110,9 +110,9 @@ namespace Echo.Editor
 
             const float height = 1.6f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Stumplash", 0.6f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Stumplash", 1f, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Stumplash", 1f);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.9f, back, fill);
-            ArenaSceneBuilder.SaveEnemyPrefab(root, StumplashPrefabPath, config, visual, bar, null, null, null, null);
+            ArenaSceneBuilder.SaveEnemyPrefab(root, StumplashPrefabPath, config, visual, bar, null, null, null);
         }
 
         /// <summary>
@@ -167,9 +167,9 @@ namespace Echo.Editor
 
             const float height = 1.1f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Leafwing", 0.5f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Leafwing", 1f, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Leafwing", 1f);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.55f, back, fill);
-            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, LeafwingPrefabPath, config, visual, bar, null, null, null, null);
+            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, LeafwingPrefabPath, config, visual, bar, null, null, null);
             var serialized = new SerializedObject(prefab);
             serialized.FindProperty("_shade").objectReferenceValue = Shade();
             serialized.ApplyModifiedPropertiesWithoutUndo();
@@ -200,10 +200,15 @@ namespace Echo.Editor
                 made.TollRadius = 14f;
                 made.TollTime = 6f;
                 made.TollHaste = 1.35f;
+                made.RingRadius = 9f;
+                made.RingSpeed = 13f;
+                made.RingDamage = 6f;
+                made.RingDaze = 1f;
+                made.RingRest = 5f;
                 made.DustLight = new Color(1f, 0.9f, 0.6f);
                 made.DustShade = new Color(0.94f, 0.74f, 0.4f);
 
-                made.AttackRange = 13f;
+                made.AttackRange = 8.5f;
                 made.WindupTime = 1.1f;
                 made.WindupLockTime = 0f;
                 made.WindupStepBack = 0f;
@@ -223,7 +228,7 @@ namespace Echo.Editor
                     WindupTime = 0.567f, WindupLockTime = 0.12f, StrikeTime = 0.2f, StepDistance = 0.5f, RecoverTime = 0.8f, Damage = 13f,
                     PlayerKnockbackSpeed = 8f, HitboxCenter = new Vector3(0f, 0.9f, 0.9f), HitboxSize = new Vector3(1.4f, 1.7f, 1.7f), RecoverStep = -0.6f,
                 };
-                made.WaitDistance = 8f;
+                made.WaitDistance = 7.5f;
                 made.CircleSpeed = 3.4f;
                 made.RestTime = 6f;
                 made.FlankDashBonus = 1.6f;
@@ -232,9 +237,9 @@ namespace Echo.Editor
 
             const float height = 1.35f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Tollbell", 0.5f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Tollbell", 1f, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Tollbell", 1f);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.75f, back, fill);
-            ArenaSceneBuilder.SaveEnemyPrefab(root, TollbellPrefabPath, config, visual, bar, null, null, null, null);
+            ArenaSceneBuilder.SaveEnemyPrefab(root, TollbellPrefabPath, config, visual, bar, null, null, null);
         }
     }
 }

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Ramkin
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 40
+  Voice: 3
   MoveSpeed: 4.2
   TurnSpeed: 380
   AggroRange: 11

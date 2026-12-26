@@ -7,11 +7,6 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: AW_ground
-    second: {fileID: 2100000, guid: 426ab32ce72ff8f46bba9c51e00e000f, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
       name: AW_leafy
     second: {fileID: 2100000, guid: 399580c64b554e442b98086b0ebe1e6b, type: 2}
   - first:
@@ -19,11 +14,6 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: AW_painted
     second: {fileID: 2100000, guid: 0eaac4be40a9e4e458418f607220b0a9, type: 2}
-  - first:
-      type: UnityEngine:Material
-      assembly: UnityEngine.CoreModule
-      name: AW_water
-    second: {fileID: 2100000, guid: 0779bb3be04143445867b52a10453286, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

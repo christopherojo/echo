@@ -68,6 +68,22 @@ MonoBehaviour:
   WingKnockback: 15
   Passes: 1
   PassesTogether: 2
+  ReelTime: 0.9
+  Seen:
+  - 0
+  - 0.2
+  - 0.45
+  - 0.75
+  - 1
+  Eyes: 0.25
+  EyeSize: {x: 0.36, y: 0.085}
+  WakeBlows: 2
+  SeenByLamp: 0.65
+  SeenStuck: 0.85
+  CarriedReach: 5
+  DarkLasts: 14
+  DarkLastsAlone: 10
+  ReturnEvery: 0.3
   DarkStrikes: 6
   DarkStrikesAlone: 4
   DarkWindup: 0.66

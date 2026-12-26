@@ -107,7 +107,8 @@ namespace Echo.Tests.EditMode
             data.ResetActiveRun();
             Assert.That(data.HasActiveRun, Is.False);
             Assert.That(data.CurrentStageScene, Is.EqualTo(SceneNames.Awakening));
-            Assert.That(data.FurthestStageIndex, Is.EqualTo(0));
+            Assert.That(data.HasReached(SceneNames.Highmarch), Is.True, "The level list stays open as far as they have ever been.");
+            Assert.That(data.HasReached(SceneNames.BuriedPass), Is.False);
             Assert.That(data.SharedLevel, Is.EqualTo(1));
             Assert.That(data.SharedMemory, Is.EqualTo(0));
             Assert.That(data.GoldenHaresCaughtTotal, Is.EqualTo(1));
@@ -143,6 +144,60 @@ namespace Echo.Tests.EditMode
             JourneySave.ClearAll();
             Assert.That(File.Exists(_tempPath), Is.False);
             Assert.That(JourneySave.HasActiveRun, Is.False);
+        }
+
+        [Test]
+        public void ACheckpoint_KeepsLevelAndUpgrades_ButOnlyForTheStageTheJourneyStandsAt_AndNeverLess()
+        {
+            ProgressionConfig config = ScriptableObject.CreateInstance<ProgressionConfig>();
+            try
+            {
+                var progression = new SharedProgression(config);
+                progression.AddMemory(progression.MemoryForNextLevel);
+                progression.TryPick(1, 0, out UpgradeKind chosen);
+                JourneySave.RecordStageReached(SceneNames.Greenwood, 1, 0);
+                JourneySave.ContinueJourney(null);
+                JourneySave.OnCheckpoint(SceneNames.WarFront, progression);
+                Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(1), "An earlier stage, played again.");
+                JourneySave.OnCheckpoint(SceneNames.Greenwood, progression);
+                JourneySave.ResetCache();
+                Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(2));
+                JourneySave.ContinueJourney(null);
+
+                JourneySave.OnCheckpoint(SceneNames.Greenwood, new SharedProgression(config));
+                Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(2), "A fresh start of the same stage takes nothing.");
+
+                var again = new SharedProgression(config);
+                JourneySave.ApplyToProgression(again);
+                Assert.That(again.UpgradesFor(1).CountOf(chosen), Is.EqualTo(1));
+                Assert.That(again.PendingCountFor(1), Is.EqualTo(0));
+                Assert.That(again.PendingCountFor(0), Is.EqualTo(1), "Player 1 still has a choice.");
+
+                JourneySave.StartNewJourney();
+                Assert.That(JourneySave.Current.Picks, Is.Empty);
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
+        public void ASaveFromBeforeUpgradesWereKept_OffersThemAnew()
+        {
+            ProgressionConfig config = ScriptableObject.CreateInstance<ProgressionConfig>();
+            try
+            {
+                JourneySaveData old = JourneySaveData.FromJson(@"{ ""Version"": 1, ""CurrentStageScene"": ""Greenwood"", ""SharedLevel"": 4, ""SharedMemory"": 3 }");
+                var progression = new SharedProgression(config);
+                progression.GoBackTo(old.Progress());
+                Assert.That(progression.Level, Is.EqualTo(4));
+                Assert.That(progression.PendingCountFor(0), Is.EqualTo(3));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
         }
 
         [Test]

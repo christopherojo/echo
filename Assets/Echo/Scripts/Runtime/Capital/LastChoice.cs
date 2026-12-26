@@ -9,60 +9,127 @@ namespace Echo.Capital
         LetGo,
     }
 
+    /// <summary>What a press has come to in the last choice.</summary>
+    public enum SignChange
+    {
+        None,
+        Set,
+        TakenBack,
+    }
+
     /// <summary>
-    /// Hold on, or let go: each of them walks to one side and stays there. Until everybody has chosen, anybody can think again.
+    /// Hold on, or let go. Standing somewhere decides nothing: whoever stands in a place and holds the button sets their sign there, and a
+    /// second press takes it back. Only when everybody has set theirs is it made, and it is seen for a moment before anything comes of it.
     /// </summary>
     public sealed class LastChoice
     {
         readonly CapitalConfig _config;
         readonly Side[] _at;
-        readonly float[] _time;
+        readonly Side[] _sign;
+        readonly bool[] _holding;
+        readonly float[] _held;
+        float _seen;
 
         public LastChoice(CapitalConfig config, int players)
         {
             _config = config;
             _at = new Side[players];
-            _time = new float[players];
+            _sign = new Side[players];
+            _holding = new bool[players];
+            _held = new float[players];
         }
 
-        /// <summary>Everybody has chosen; nothing changes any more.</summary>
+        public int Players => _at.Length;
+
+        /// <summary>Everybody has set their sign; nothing changes any more.</summary>
         public bool IsMade { get; private set; }
 
-        /// <summary>They stand on different sides, so one of the two has to win first.</summary>
+        /// <summary>It is made, and everybody has had the time to see it.</summary>
+        public bool IsSeen => IsMade && _seen >= _config.ChoiceSeen;
+
+        /// <summary>They want different things, so one of the two has to win first.</summary>
         public bool Divides { get; private set; }
 
         /// <summary>What it will be. None until it is settled.</summary>
         public Side Ending { get; private set; }
 
-        public Side Of(int player) => _at[player];
+        /// <summary>Where a player stands right now.</summary>
+        public Side At(int player) => _at[player];
 
-        /// <summary>0 to 1: the ring of light round that player.</summary>
-        public float Share(int player) => Mathf.Clamp01(_time[player] / _config.ChoiceTime);
+        /// <summary>Where a player has set their sign.</summary>
+        public Side Sign(int player) => _sign[player];
 
-        public void Stand(int player, Side side, float dt)
+        /// <summary>How long they have held the button, 0 to 1.</summary>
+        public float Share(int player) => Mathf.Clamp01(_held[player] / _config.SignTime);
+
+        /// <summary>One player goes on by a frame.</summary>
+        /// <param name="at">The place they stand in.</param>
+        /// <param name="pressed">Their button went down in this frame. Only a fresh press starts anything.</param>
+        public SignChange Tick(int player, Side at, bool pressed, bool held, float dt)
         {
             if (IsMade)
             {
-                return;
+                return SignChange.None;
             }
 
-            _time[player] = side == Side.None || side != _at[player] ? 0f : _time[player] + dt;
-            _at[player] = side;
-            for (int i = 0; i < _at.Length; i++)
+            if (at != _at[player])
             {
-                if (_time[i] < _config.ChoiceTime)
+                _at[player] = at;
+                _holding[player] = false;
+                _held[player] = 0f;
+            }
+
+            if (pressed && at != Side.None)
+            {
+                if (_sign[player] == at)
+                {
+                    _sign[player] = Side.None;
+                    return SignChange.TakenBack;
+                }
+
+                _holding[player] = true;
+            }
+
+            _holding[player] &= held;
+            _held[player] = _holding[player] ? _held[player] + dt : Mathf.Max(0f, _held[player] - dt * 3f);
+            if (!_holding[player] || _held[player] < _config.SignTime)
+            {
+                return SignChange.None;
+            }
+
+            _sign[player] = at;
+            _holding[player] = false;
+            _held[player] = 0f;
+            Settle();
+            return SignChange.Set;
+        }
+
+        void Settle()
+        {
+            foreach (Side sign in _sign)
+            {
+                if (sign == Side.None)
                 {
                     return;
                 }
             }
 
             IsMade = true;
-            foreach (Side other in _at)
+            foreach (Side sign in _sign)
             {
-                Divides |= other != _at[0];
+                Divides |= sign != _sign[0];
             }
 
-            Ending = Divides ? Side.None : _at[0];
+            Ending = Divides ? Side.None : _sign[0];
+        }
+
+        /// <summary>Once it is made: the moment in which everybody sees it.</summary>
+        public void See(float dt)
+        {
+            if (IsMade)
+            {
+                _seen += dt;
+            }
         }
 
         /// <summary>The duel is over.</summary>
@@ -70,7 +137,7 @@ namespace Echo.Capital
         {
             if (Divides && Ending == Side.None)
             {
-                Ending = _at[player];
+                Ending = _sign[player];
             }
         }
     }

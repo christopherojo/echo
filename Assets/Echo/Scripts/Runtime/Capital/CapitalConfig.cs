@@ -11,6 +11,11 @@ namespace Echo.Capital
         public float[] Hangs = { 36f, 24f, 12f, 0f };
         [Min(0.1f)] public float SinkTime = 6f;
 
+        [Tooltip("A root that has let go gives for so long (s) and then falls this hard (m/s2). How much the picture shakes when it strikes the lake (0 to 1).")]
+        [Min(0f)] public float RootGives = 0.6f;
+        [Min(0.1f)] public float RootPull = 11f;
+        [Range(0f, 1f)] public float ThudShake = 0.95f;
+
         [Header("The scales")]
         [Tooltip("What somebody weighs: a player, an ordinary guest, a heavy one.")]
         [Min(0f)] public float PlayerWeight = 1f;
@@ -22,20 +27,29 @@ namespace Echo.Capital
         [Min(0f)] public float MostRise = 3f;
         [Min(0.1f)] public float PanSpeed = 0.9f;
 
+        [Tooltip("Whoever stands before a way off a pan and pushes toward it for so long (s) wants to leave: the pans come level this fast (m/s), and stay so long after they have stopped pushing (s).")]
+        [Min(0f)] public float LeaveAfter = 0.2f;
+        [Min(0.1f)] public float LeaveSpeed = 2.6f;
+        [Min(0f)] public float LeaveStays = 1.4f;
+
         [Tooltip("The knot behind a pan is within reach once the pan has risen so far; alone, so far (m). It has so many strands.")]
         [Min(0f)] public float KnotRise = 1.85f;
         [Min(0f)] public float KnotRiseAlone = 0.85f;
         [Min(1)] public int Strands = 6;
 
         [Header("The runner on the round bridge")]
-        [Tooltip("How fast it runs, and while the bell rings (m/s). A player runs 7.")]
+        [Tooltip("How fast it runs, and while the bell rings (m/s). A player runs 7. It gathers speed and loses it this fast (m/s2).")]
         [Min(0.1f)] public float RunnerSpeed = 7.5f;
         [Min(0.1f)] public float RunnerSpeedInBell = 9f;
+        [Min(1f)] public float RunnerGathers = 22f;
 
         [Tooltip("It turns round for somebody this near ahead of it, and goes easy once everybody is this far away (m along the ring).")]
         [Min(0.1f)] public float ShyOf = 6.5f;
-        [Min(0.1f)] public float AtEase = 15f;
+        [Min(0.1f)] public float AtEase = 11f;
         [Min(0f)] public float EasySpeed = 2.4f;
+
+        [Tooltip("When it finds its way barred it stops short for so long, looks at whoever stands there, and turns round (s).")]
+        [Min(0f)] public float BaulkTime = 0.4f;
 
         [Tooltip("With somebody this near on both sides it stands at bay (m).")]
         [Min(0.1f)] public float BayReach = 4.6f;
@@ -44,6 +58,30 @@ namespace Echo.Capital
         [Min(0.05f)] public float BayTime = 0.8f;
         [Min(0.05f)] public float OpenTime = 1.1f;
         [Min(0f)] public float RunnerDamage = 14f;
+
+        [Tooltip("It has run for so long and turns on whoever is nearest; alone, after so long (s).")]
+        [Min(0.1f)] public float TurnsAfter = 2.8f;
+        [Min(0.1f)] public float TurnsAfterAlone = 4.6f;
+
+        [Tooltip("It comes at them this fast (m/s), for so long at most (s), until it is this near (m).")]
+        [Min(0.1f)] public float ComesSpeed = 6.5f;
+        [Min(0.1f)] public float ComesTime = 2.6f;
+        [Min(0.1f)] public float ComesNear = 4.4f;
+
+        [Tooltip("Then it draws back for so long; before a second and a third blow for so long (s).")]
+        [Min(0.05f)] public float DrawTime = 0.75f;
+        [Min(0.05f)] public float DrawAgainTime = 0.5f;
+
+        [Tooltip("It leaps at them for so long (s) and so far at most (m), and stops so far before them (m).")]
+        [Min(0.05f)] public float LungeTime = 0.3f;
+        [Min(0f)] public float LungeFar = 5f;
+        [Min(0f)] public float LungeShort = 1.3f;
+
+        [Tooltip("Blows in a row: one, and one more for each time it was caught, up to so many. Alone it is always one.")]
+        [Min(1)] public int MostBlows = 3;
+
+        [Tooltip("When the last one meets nobody it stands open for so long (s).")]
+        [Min(0.05f)] public float MissedTime = 1.6f;
 
         [Tooltip("Caught, it reels so long (s), and then leaps so far over them (m along the ring) in so long (s).")]
         [Min(0f)] public float ReelTime = 1.3f;
@@ -57,6 +95,10 @@ namespace Echo.Capital
         [Tooltip("Alone, it stops for breath every so often, for so long (s).")]
         [Min(0.1f)] public float BreathEvery = 7f;
         [Min(0f)] public float BreathTime = 1.7f;
+
+        [Tooltip("If nobody has caught it after so long, two of light show it once: they close in from both sides, this fast (s, m/s).")]
+        [Min(0f)] public float ShownAfter = 24f;
+        [Min(0.1f)] public float ShownSpeed = 8.5f;
 
         [Header("The hand")]
         [Tooltip("Blows until a pillar in the water falls, and until the ring under its finger breaks. A finger needs so long to curl up (s).")]
@@ -72,24 +114,51 @@ namespace Echo.Capital
         [Min(1f)] public float DoubleNear = 14.5f;
         [Min(1f)] public float KeeperNear = 16f;
 
-        [Tooltip("From the end of the first fight until the second one can begin (s).")]
+        [Tooltip("The hall is quiet for so long after the first fight, before he comes (s).")]
         [Min(0f)] public float Breath = 3f;
 
         [Tooltip("The crown lies before the Keeper for so long, and takes so long to its stand between the throne and the tree (s).")]
         [Min(0f)] public float CrownLies = 1.8f;
         [Min(0.1f)] public float CrownFlies = 2.8f;
 
-        [Header("The choice")]
-        [Tooltip("Whoever stands on a side for so long has chosen it (s).")]
-        [Min(0.1f)] public float ChoiceTime = 2f;
+        [Header("What it is about")]
+        [Tooltip("The camera looks at the throne for so long, and then at the tree, each with what it would become (s).")]
+        [Min(0.1f)] public float VisionTime = 2.6f;
 
-        [Tooltip("In the duel a blow costs the other one this share of what it would cost an enemy, and pushes so hard (m/s). A parried one costs whoever struck it so much.")]
+        [Header("The choice")]
+        [Tooltip("Whoever holds their button for so long in a place sets their sign there (s). When everybody has, it can be seen for so long before anything comes of it (s).")]
+        [Min(0.1f)] public float SignTime = 1f;
+        [Min(0f)] public float ChoiceSeen = 1.5f;
+
+        [Tooltip("The places reach so far (m).")]
+        [Min(0.5f)] public float PlaceRadius = 2.3f;
+
+        [Header("The duel")]
+        [Tooltip("The camera looks at the crown while it breaks, and then at the two (s).")]
+        [Min(0.1f)] public float BreakTime = 2.4f;
+        [Min(0.1f)] public float FacingTime = 2.4f;
+
+        [Tooltip("They stand so far from each other when it begins, and nobody gets further than this from the middle (m).")]
+        [Min(1f)] public float DuelApart = 5.4f;
+        [Min(3f)] public float DuelRadius = 9f;
+
+        [Tooltip("In the duel a blow costs the other one this share of what it would cost an enemy, and never more than this share of a whole life. It pushes so hard (m/s). A parried one costs whoever struck it so much.")]
         [Range(0f, 1f)] public float DuelShare = 0.4f;
+        [Range(0.05f, 1f)] public float DuelMost = 0.22f;
         [Min(0f)] public float DuelPush = 5f;
         [Min(0f)] public float DuelParryDamage = 6f;
 
-        [Tooltip("The loser gets up again after so long (s). From the decision, or from there, it is so long until the last page (s).")]
-        [Min(0f)] public float DuelRise = 1.8f;
+        [Tooltip("How much damage a player takes is a setting (0 to 300 %). Here it counts no less and no more than this, or the duel could go on for ever, or be over at once.")]
+        public Vector2 DuelHandicap = new Vector2(0.5f, 2f);
+
+        [Tooltip("After so long both grow tired (s): they lose this share of a life a second, but never the last of it.")]
+        [Min(1f)] public float DuelTires = 60f;
+        [Range(0f, 0.2f)] public float DuelTiring = 0.02f;
+
+        [Tooltip("The winner goes to the loser and helps them up. If that takes longer than this, they get up by themselves (s).")]
+        [Min(0f)] public float DuelRise = 6f;
+
+        [Tooltip("From the decision, or from when the loser stands again, it is so long until the last page (s).")]
         [Min(0f)] public float EndAfter = 2f;
     }
 }

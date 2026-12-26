@@ -1,3 +1,4 @@
+using Echo.Audio;
 using System;
 using System.Collections.Generic;
 using Echo.Combat;
@@ -17,6 +18,9 @@ namespace Echo.Echoes
             Hidden,
             Marker,
             Replaying,
+
+            /// <summary>Its replay is over or something has hold of it: it stands still for a while.</summary>
+            Held,
             Fading,
         }
 
@@ -47,9 +51,14 @@ namespace Echo.Echoes
         float _alpha;
         float _time;
         int _swingId;
+        float _stays;
 
         public bool IsVisible => _mode != Mode.Hidden;
         public bool IsReplaying => _mode == Mode.Replaying;
+        public bool IsHeld => _mode == Mode.Held;
+
+        /// <summary>How often it has swung its sword, all replays together: somebody may hear it.</summary>
+        public int Swings { get; private set; }
 
         /// <summary>
         /// Prepares the copy. <paramref name="playerParts"/> are the recorded transforms: the player itself, then
@@ -92,7 +101,31 @@ namespace Echo.Echoes
             _time = -_config.ReplayDelay;
             _swingId = -1;
             _hitThisSwing.Clear();
+            _stays = 0f;
             Show(Mode.Replaying);
+        }
+
+        /// <summary>It is there for at least so much longer (s): once its replay is over it stands still, and only then does it fade.</summary>
+        public void Linger(float seconds) => _stays = Mathf.Max(_stays, seconds);
+
+        /// <summary>Something has hold of it: it stops where it is and stays there for so long (s).</summary>
+        public void Hold(float seconds)
+        {
+            if (_mode == Mode.Replaying || _mode == Mode.Held)
+            {
+                _mode = Mode.Held;
+                _stays = seconds;
+            }
+        }
+
+        /// <summary>It flies to pieces.</summary>
+        public void Shatter()
+        {
+            if (_mode == Mode.Replaying || _mode == Mode.Held)
+            {
+                ShardBurst.Spawn(ShardBurst.DefaultMaterial, transform.position + Vector3.up * 1.1f, Vector3.up, _color, Color.white, 24, 6f, 0.16f);
+                Hide();
+            }
         }
 
         /// <summary>Stops and fades from wherever it is.</summary>
@@ -112,9 +145,18 @@ namespace Echo.Echoes
                 return;
             }
 
+            _stays -= deltaTime;
             if (_mode == Mode.Replaying)
             {
                 TickReplay(deltaTime);
+            }
+            else if (_mode == Mode.Held)
+            {
+                SetAlpha(Mathf.MoveTowards(_alpha, _config.ReplayAlpha, AppearSpeed * deltaTime));
+                if (_stays <= 0f)
+                {
+                    _mode = Mode.Fading;
+                }
             }
             else if (_mode == Mode.Fading)
             {
@@ -147,7 +189,7 @@ namespace Echo.Echoes
 
             if (_time >= _recording.Duration)
             {
-                _mode = Mode.Fading;
+                _mode = _stays > 0f ? Mode.Held : Mode.Fading;
             }
         }
 
@@ -156,7 +198,9 @@ namespace Echo.Echoes
             if (recorded.SwingId != _swingId)
             {
                 _swingId = recorded.SwingId;
+                Swings++;
                 _hitThisSwing.Clear();
+                SoundPlayer.PlayCue(lib => lib.EchoSwing, volume: 0.85f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: transform.position);
             }
 
             HitInfo hit = recorded.Hit;
@@ -206,7 +250,7 @@ namespace Echo.Echoes
             for (int i = 0; i < count; i++)
             {
                 var candidate = _overlaps[i].GetComponentInParent<IHittable>();
-                if (candidate == null || !candidate.IsFoe)
+                if (candidate == null || !candidate.IsFoe || !candidate.IsHitBy(hitbox.Hit))
                 {
                     continue;
                 }

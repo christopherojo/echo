@@ -20,36 +20,15 @@ namespace Echo.Editor
         {
             GreenwoodSceneBuilder.Build();
             FenlightSceneBuilder.Build();
-            RefreshWarFront();
+            WarFrontSceneBuilder.Build();
             Debug.Log("[Echo] Wave 6 Track 1: rebuilt Greenwood, Fenlight, and WarFront.");
         }
 
         public static void BuildFenlightAndWarFront()
         {
             FenlightSceneBuilder.Build();
-            RefreshWarFront();
-            Debug.Log("[Echo] Wave 6 Track 1: rebuilt Fenlight and refreshed WarFront.");
-        }
-
-        static void RefreshWarFront()
-        {
-            SculptedEarlyLandBuilder.ImportWarFront();
-            Scene scene = EditorSceneManager.OpenScene(WarFrontSceneBuilder.ScenePath, OpenSceneMode.Single);
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                if (root.name == SculptedEarlyLandBuilder.WfRootName)
-                {
-                    UnityEngine.Object.DestroyImmediate(root);
-                }
-            }
-
-            SculptedEarlyLandBuilder.PlaceWarFront();
-            MethodInfo opt = typeof(WarFrontSceneBuilder).GetMethod("OptimizeScene", BindingFlags.Static | BindingFlags.NonPublic)
-                ?? throw new InvalidOperationException("WarFrontSceneBuilder.OptimizeScene not found.");
-            opt.Invoke(null, new object[] { scene });
-            EditorSceneManager.SaveScene(scene, WarFrontSceneBuilder.ScenePath);
-            AssetDatabase.SaveAssets();
-            Debug.Log($"[Echo] WarFront refreshed and saved to {WarFrontSceneBuilder.ScenePath}");
+            WarFrontSceneBuilder.Build();
+            Debug.Log("[Echo] Wave 6 Track 1: rebuilt Fenlight and WarFront.");
         }
 
         public static void Run()

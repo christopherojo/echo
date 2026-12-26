@@ -31,6 +31,9 @@ namespace Echo.Editor
         internal const string Folder = "Assets/Echo/Art/Environments/FenlightLand";
         const string LandName = "Fenlight Land";
 
+        /// <summary>What stands high over the gate and its dam: from the heron's court the camera looks through it, so it has to fade by itself.</summary>
+        static readonly Bounds GateRoofs = BuriedPassSceneBuilder.Within(new Vector3(-20f, 5.2f, 138f), new Vector3(24f, 20f, 146f));
+
         /// <summary>Ground, cliffs, stone and plants come in tiles, so that what is far off screen isn't drawn.</summary>
         static readonly string[] Tiled = { "FL_Land", "FL_Cliff", "FL_Stone", "FL_Plants" };
         static readonly string[] Whole = { "FL_Light0", "FL_Light1", "FL_Light2", "FL_Light3", "FL_Far", "FL_Sky", "FL_Cloud", "FL_Glow", "FL_Water", "FL_Pool", "FL_Falls", "FL_Afloat", "FL_Deck", "FL_Rail" };
@@ -50,6 +53,8 @@ namespace Echo.Editor
         internal static readonly Vector3 Court = new Vector3(2f, 0f, 168f);
         internal const float CourtRadius = 17.5f, CourtWater = 0.13f;
 
+        /// <summary>Behind the round place at the end of the court's way.</summary>
+        static readonly Vector3 WayOut = new Vector3(-1f, 2.2f, 201.6f);
         public static readonly Vector3 SpawnPosition = new Vector3(0f, Deck + 0.05f, 0f);
 
         [Serializable]
@@ -105,10 +110,15 @@ namespace Echo.Editor
                 boards.GetComponent<Renderer>().enabled = false;
             }
 
+            foreach (Transform stone in land.Cast<Transform>().Where(one => one.name.StartsWith("FL_Stone")).ToArray())
+            {
+                BuriedPassSceneBuilder.StandAlone(stone, $"Gate Roofs {stone.name.Substring("FL_Stone".Length).Trim('_')}".Trim(), GateRoofs, default, Folder);
+            }
+
             Physics.SyncTransforms();
             View("Landing", joinManager, SpawnPosition, 8f, 23f, 0.56f, Stage);
             View("Gate", joinManager, Land(2f, 129f), 22f, 19.5f, 0.2f, Stage);
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-4.2f, 199.5f, 2.2f, 205.2f), Echo.Menus.SceneNames.LostValley, null);
+            CaveWay.WalkOn(WarFrontSceneBuilder.CreateExit(null, joinManager, hud, CaveWay.Leave(WayOut, 5f, 14f), Echo.Menus.SceneNames.LostValley, null));
 
             AtmosphereBuilder.ApplyFen();
             RenderSettings.fogStartDistance = 42f;
@@ -119,12 +129,11 @@ namespace Echo.Editor
             MirrorView mirror = null; // Detached floating planar reflections disabled on Fenlight water (08_fenlight_floating_reflections.jpg).
 
             BuildTown(places, land, joinManager, hud, camera, mirror);
-            BuildDarkTunnel(null, "Greenwood Exit Path", new Vector3(-1.0f, 2.2f, 195.8f), width: 6.4f, height: 5.4f, length: 9.8f,
-                AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/FL_far.mat"), $"{Folder}/FL_ExitTunnel.asset");
-            GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Fenlight, joinManager);
+            CaveWay.Build(land, "Fen Cave", WayOut, width: 5f, height: 4.4f, length: 14f, AssetDatabase.LoadAssetAtPath<Material>($"{Folder}/FL_painted.mat"), Folder);
             hud.AddComponent<SceneFadeIn>();
             Fireflies(camera.transform);
             OptimizeScene(scene);
+            LamplighterStages.Fenlight(joinManager);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
@@ -295,7 +304,7 @@ namespace Echo.Editor
             var config = ArenaSceneBuilder.LoadOrCreateAsset<FenlightConfig>("Assets/Echo/Config/Fenlight.asset");
             Material debris = ArenaSceneBuilder.DebrisMaterial();
             Transform town = new GameObject("Town").transform;
-            StageNotes notes = BuildNotes(places, town, joinManager, hud);
+            StageNotes notes = BuildNotes(town, joinManager, hud);
             GuardPost[] called = PostGuards(new GameObject("Fenlight Guards").transform, joinManager);
             Lagoon lagoon = BuildLagoon(places, land, town, joinManager, config, notes, mirror, called[2]);
 
@@ -305,7 +314,7 @@ namespace Echo.Editor
             Model("FL_Hand", lantern.transform, Folder);
             Transform inside = Fire(lantern.transform, new Vector3(0f, -0.7f, 0f), 0.44f);
             var flame = light.AddComponent<Flame>();
-            Set(flame, ("_joinManager", joinManager), ("_config", config), ("_notes", notes), ("_model", lantern.transform), ("_fire", inside), ("_debrisMaterial", debris), ("_lagoon", lagoon));
+            Set(flame, ("_joinManager", joinManager), ("_config", config), ("_model", lantern.transform), ("_fire", inside), ("_debrisMaterial", debris), ("_lagoon", lagoon));
 
             BuildFire("Shrine", "FL_Shrine", At(places.shrine), 1.2f, 1.15f, 1.25f, town, joinManager, burns: true);
             Vector3[] back = { Land(-36f, 43f), Land(14f, 92.6f), Land(2f, 130.6f) };
@@ -320,7 +329,7 @@ namespace Echo.Editor
                 BuildReeds(place, town, config, flame, debris);
             }
 
-            BuildSpare(new Vector3(-23.4f, Deck, 15.4f), town, joinManager, flame, notes, debris);
+            BuildSpare(new Vector3(-23.4f, Deck, 15.4f), town, joinManager, flame, debris);
 
             GameObject great = Child("Great Lantern", town, At(places.great));
             Renderer paper = Model("FL_Great", great.transform, Folder).GetComponentInChildren<Renderer>();
@@ -334,13 +343,8 @@ namespace Echo.Editor
             GameObject gate = Child("Gate", town, At(places.gate));
             Model("FL_Gate", gate.transform, Folder);
             Floor(gate, new Vector3(0f, 2.3f, 0f), new Vector3(6f, 4.6f, 0.6f)); // no higher than it sinks
-            Set(town.gameObject.AddComponent<LanternTown>(), ("_beacons", beacons), ("_dusk", dusk), ("_notes", notes), ("_leaf", turns.transform), ("_gate", gate.transform),
-                ("_posts", new Object[] { called[0], called[1] }), ("_words", new[]
-                {
-                    "The net yard burns. Stairs lead down into the lagoon.",
-                    "The sluice burns, and a bridge comes down. Two wheels raise the water.",
-                    "The great lantern burns. All of Fenlight wakes.",
-                }));
+            Set(town.gameObject.AddComponent<LanternTown>(), ("_beacons", beacons), ("_dusk", dusk), ("_leaf", turns.transform), ("_gate", gate.transform),
+                ("_posts", new Object[] { called[0], called[1] }));
 
             var posts = new List<FireSpot>();
             foreach (Place place in places.posts)
@@ -354,7 +358,7 @@ namespace Echo.Editor
             }
 
             var words = (Caption)new SerializedObject(notes).FindProperty("_message").objectReferenceValue;
-            Set(notes, ("_ground", LanternHeronBuilder.Build(joinManager, hud, words, posts.ToArray(), dusk)));
+            Set(notes, ("_ground", LanternHeronBuilder.Build(joinManager, hud, words, posts.ToArray(), dusk, flame)));
         }
 
         static void Floor(GameObject host, Vector3 center, Vector3 size)
@@ -406,12 +410,12 @@ namespace Echo.Editor
             Set(root.AddComponent<DryReeds>(), ("_config", config), ("_flame", flame), ("_model", model.transform), ("_wall", wall), ("_fires", fires), ("_debrisMaterial", debris));
         }
 
-        static void BuildSpare(Vector3 at, Transform town, PlayerJoinManager joinManager, Flame flame, StageNotes notes, Material debris)
+        static void BuildSpare(Vector3 at, Transform town, PlayerJoinManager joinManager, Flame flame, Material debris)
         {
             GameObject root = Child("Spare Lantern", town, at);
             GameObject model = Child("Lantern", root.transform, at + Vector3.up * 1.7f);
             Model("FL_Hand", model.transform, Folder).transform.localScale *= 1.35f;
-            Set(root.AddComponent<SpareLantern>(), ("_joinManager", joinManager), ("_flame", flame), ("_notes", notes), ("_model", model.transform), ("_debrisMaterial", debris));
+            Set(root.AddComponent<SpareLantern>(), ("_joinManager", joinManager), ("_flame", flame), ("_model", model.transform), ("_debrisMaterial", debris));
             Set(Child("Glint", model.transform, model.transform.position + Vector3.down * 0.5f).AddComponent<SmallLight>(), ("_color", new Color(0.8f, 0.7f, 0.5f)), ("_reach", 3.5f));
         }
 
@@ -444,6 +448,8 @@ namespace Echo.Editor
             var lagoon = root.AddComponent<Lagoon>();
             Set(lagoon, ("_joinManager", joinManager), ("_config", config), ("_notes", notes), ("_afloat", new Object[] { land.Find("FL_Water"), land.Find("FL_Afloat") }),
                 ("_floats", floats.ToArray()), ("_beds", beds.ToArray()), ("_wheels", wheels.ToArray()), ("_ambush", new Object[] { ambush }),
+                // Under the landing and beside the first boardwalk, where there is no way up again.
+                ("_sinks", new[] { new Vector4(-8f, -7f, 10.5f, 11f), new Vector4(14f, 17f, 25.5f, 42f) }),
                 ("_pool", new Vector4(Court.x, Court.z, 26f, CourtWater)), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()));
             return lagoon;
         }
@@ -470,23 +476,11 @@ namespace Echo.Editor
             return dusk;
         }
 
-        static StageNotes BuildNotes(Places places, Transform town, PlayerJoinManager joinManager, GameObject hud)
+        /// <summary>No place says anything: the stage shows what it wants. Only the court needs the caption.</summary>
+        static StageNotes BuildNotes(Transform town, PlayerJoinManager joinManager, GameObject hud)
         {
-            (Vector3 at, float reach, string words)[] lines =
-            {
-                (SpawnPosition, 6f, "The great lantern over the gate is out. The gate opens to its light."),
-                (At(places.shrine), 6f, "The last light. Stand by it to take it. Attack throws it."),
-                (new Vector3(-7f, Deck, 38.4f), 4f, "Too far with the light in your hands. Not too far to throw it."),
-                (At(places.reeds[0].at), 4.5f, "Dry reeds. They burn."),
-                (At(places.reeds[1].at), 4.5f, "Dry reeds. They burn."),
-                (At(places.beacons[0].at), 5f, "A dead beacon. Bring the light close."),
-                (Land(-33f, 65f), 5f, "Fenlight's lanterns hang still. Not all of these do."),
-                (At(places.wheels[0].at), 3.6f, "The sluice. Both wheels must be home at once."),
-                (At(places.wheels[1].at), 3.6f, "The sluice. Both wheels must be home at once."),
-            };
             var notes = Child("Notes", town, Vector3.zero).AddComponent<StageNotes>();
-            Set(notes, ("_joinManager", joinManager), ("_message", WarFrontSceneBuilder.CreateCaption(hud.transform, "Town Message", 1f, -225f)),
-                ("_places", lines.Select(line => line.at).ToArray()), ("_reaches", lines.Select(line => line.reach).ToArray()), ("_words", lines.Select(line => line.words).ToArray()));
+            Set(notes, ("_joinManager", joinManager), ("_message", WarFrontSceneBuilder.CreateCaption(hud.transform, "Town Message", 1f, -225f)));
             return notes;
         }
 
@@ -507,15 +501,15 @@ namespace Echo.Editor
             Post("Net Yard", new[] { (w, -34f, 46f, 140f), (w, -39.4f, 41f, 100f), (s, -36f, 49f, 170f) }, new[] { (w, -36.6f, 39.6f, 60f), (s, -31.6f, 48f, 160f), (s, -41.4f, 44.6f, 110f) });
 
             // Under the town. A few of its lanterns are none.
-            Post("False Lights", new[] { (f, -29.6f, 71.4f, 150f), (f, -14f, 72f, 230f), (f, -6.6f, 61.4f, 330f), (f, 8.8f, 70.4f, 230f) }, new[] { (f, -21f, 66.4f, 20f), (f, 2.8f, 67.2f, 200f) });
+            Post("False Lights", new[] { (f, -29.6f, 71.4f, 150f), (f, -14f, 72f, 230f), (f, -6.6f, 61.4f, 330f), (f, 8.8f, 70.4f, 230f) }, Array.Empty<(Enemy, float, float, float)>()); // the two groups beside them come as well
             Post("Old Road", new[] { (w, -19.4f, 71.6f, 270f), (s, -22.4f, 72.4f, 260f) }, new[] { (w, -18.4f, 68.2f, 280f), (s, -16.6f, 70.4f, 270f) });
-            Post("Old Square", new[] { (w, 1.6f, 65.4f, 260f), (w, 2.6f, 61.8f, 280f) }, new[] { (w, -2f, 60.8f, 300f), (s, 4f, 64f, 270f), (s, 0f, 66.6f, 240f) });
+            Post("Old Square", new[] { (w, 1.6f, 65.4f, 260f), (w, 2.6f, 61.8f, 280f) }, new[] { (w, -2f, 60.8f, 300f), (s, 4f, 64f, 270f) });
             Post("Sluice", new[] { (w, 14f, 92f, 190f), (s, 9.4f, 95f, 160f) }, new[] { (w, 18f, 94.4f, 210f), (s, 18.6f, 90.6f, 210f) });
             Post("Gate", new[] { (w, -1.4f, 131.6f, 110f), (w, 5f, 133.6f, 130f), (s, 1.6f, 134f, 140f) }, new[] { (w, -3.4f, 127.4f, 90f), (s, 7.6f, 131f, 130f), (s, -4f, 134f, 120f) });
 
-            // Moths over the open water, on the way across the floats.
-            Post("Near Water", new[] { (s, 41.6f, 113f, 200f) }, new[] { (s, 34f, 111f, 160f), (s, 33f, 122.6f, 120f) }, air: true);
-            Post("Far Water", new[] { (s, 20.8f, 123.6f, 110f) }, new[] { (s, 26f, 115.4f, 60f), (s, 14.4f, 121.4f, 100f) }, air: true);
+            // Moths over the open water, on the way across the floats. Few: whoever they hit there mostly goes in, and that costs a help.
+            Post("Near Water", new[] { (s, 41.6f, 113f, 200f) }, new[] { (s, 34f, 111f, 160f) }, air: true);
+            Post("Far Water", new[] { (s, 20.8f, 123.6f, 110f) }, new[] { (s, 14.4f, 121.4f, 100f) }, air: true);
             return new[]
             {
                 Post("First Beacon", new[] { (s, -42f, 44f, 60f), (s, -32f, 41f, 320f) }, new[] { (w, -34f, 49.6f, 220f), (s, -38f, 38.4f, 0f) }, called: true),

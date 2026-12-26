@@ -1,7 +1,9 @@
 using System.Collections.Generic;
+using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -10,9 +12,11 @@ namespace Echo.World
 {
     /// <summary>
     /// The cargo sled up to the kiln court (<see cref="HoistRide"/>). It carries whoever stands on it; enemies come aboard on the
-    /// way and drag it, so it only gets on once they are off it. Whoever goes over its edge is put back on it, hurt; enemies fall.
+    /// way and drag it, so it only gets on once they are off it. Whoever goes over its edge is put back on it, hurt; enemies mind
+    /// the edge and only fall if a blow throws them. Once its gear is in place a light runs down its chain to it, and the smithy's
+    /// counterweight hangs beside it for all to see.
     /// </summary>
-    public sealed class Hoist : MonoBehaviour
+    public sealed class Hoist : MonoBehaviour, IStageWork
     {
         const float RideBelow = 0.5f, RideAbove = 3f, Settle = 0.05f;
 
@@ -22,12 +26,22 @@ namespace Echo.World
         /// <summary>Somebody this near its foot waits for it (m).</summary>
         const float WaitReach = 10f;
 
-        static readonly Color MemoryColor = new Color(0.62f, 0.4f, 1f);
+        /// <summary>Its own attacks don't carry an enemy nearer to the edge than this (m); for so long after a blow they may (s).</summary>
+        const float EdgeKeep = 0.55f, Thrown = 0.7f;
+
+        /// <summary>An enemy no higher than this over the floor stands on it (m).</summary>
+        const float StandsUpTo = 0.25f;
+
+        /// <summary>Nobody comes aboard nearer to a player than this (m).</summary>
+        const float BoardClear = 2.2f;
+
+        /// <summary>The counterweight falls this fast once it is hung on, and strikes the end of its chain (m/s).</summary>
+        const float WeightFalls = 9f;
+
+        static readonly Color MemoryColor = new Color(0.62f, 0.4f, 1f), SparkColor = new Color(1f, 0.78f, 0.35f);
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] AshforgeConfig _config;
-        [SerializeField] StageNotes _notes;
-
         [Tooltip("The platform, with its collider; its floor is at its origin.")]
         [SerializeField] Transform _sled;
         [SerializeField] Vector3 _below;
@@ -45,6 +59,16 @@ namespace Echo.World
         [Tooltip("The smithy's counterweight.")]
         [SerializeField] HandWheel _counterweight;
 
+        [Tooltip("The weight on its chain beside the foot, and the chain: one metre long, hanging from its origin.")]
+        [SerializeField] Transform _weight;
+        [SerializeField] Transform _weightChain;
+
+        [Tooltip("How far under the pulley the weight hangs: before, once it is on, and with the sled at the top (m).")]
+        [SerializeField] Vector3 _weightHangs = new Vector3(1.4f, 4.2f, 10f);
+
+        [Tooltip("The lamps from the drive along the chain, down to the sled.")]
+        [SerializeField] LampRun _lamps;
+
         [Header("Who comes aboard")]
         [SerializeField] Enemy[] _boarders = new Enemy[0];
 
@@ -58,9 +82,11 @@ namespace Echo.World
         readonly List<PlayerController> _settleQueue = new List<PlayerController>();
         readonly List<Enemy> _enemies = new List<Enemy>();
         Collider _sledFloor;
+        readonly Dictionary<Enemy, (float health, float free)> _footing = new Dictionary<Enemy, (float, float)>();
         bool[] _boarded;
-        bool _crowdNoted;
-        Transform _boardingRing;
+        float _hang;
+        float _strain;
+        float _boardRest;
 
         public HoistRide Ride { get; private set; }
 
@@ -78,42 +104,48 @@ namespace Echo.World
             _sledFloor = _sled != null ? _sled.GetComponent<Collider>() : null;
             Ride = new HoistRide(Vector3.Distance(_below, _above), _config.HoistSpeed, _config.HoistHold);
             _boarded = new bool[_boarders.Length];
-            BuildBoardingCue();
+            _hang = _weightHangs.x;
             Present();
         }
 
-        void BuildBoardingCue()
+        const int GearIn = 1, IsUp = 2, WeightOn = 4;
+
+        /// <summary>Its gear is in, it is at the top, the counterweight hangs on it: one bit each.</summary>
+        public int Done => (Ride.Phase != HoistPhase.Idle ? GearIn : 0) | (Ride.Phase == HoistPhase.Above ? IsUp : 0) | (_counterweight.IsDone ? WeightOn : 0);
+
+        public void SetDone(int done)
         {
-            Shader glow = Shader.Find("Echo/Glow") ?? Shader.Find("Unlit/Color");
-            var cueMat = new Material(glow) { name = "HoistGuideCue" };
-            if (cueMat.HasProperty("_BaseColor"))
+            if ((done & IsUp) != 0)
             {
-                cueMat.SetColor("_BaseColor", new Color(1f, 0.78f, 0.28f, 0.65f));
-            }
-            if (cueMat.HasProperty("_Strength"))
-            {
-                cueMat.SetFloat("_Strength", 1.7f);
-            }
-            if (cueMat.HasProperty("_Alpha"))
-            {
-                cueMat.SetFloat("_Alpha", 0.65f);
+                Ride.StandAbove();
             }
 
-            GameObject ring = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            ring.name = "Hoist Boarding Cue";
-            Destroy(ring.GetComponent<Collider>());
-            ring.transform.SetParent(_sled, false);
-            ring.transform.localPosition = Vector3.up * 0.08f;
-            ring.transform.localScale = new Vector3(3.6f, 0.025f, 3.6f);
-            var r = ring.GetComponent<Renderer>();
-            r.sharedMaterial = cueMat;
-            r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-            r.receiveShadows = false;
-            _boardingRing = ring.transform;
+            if ((done & GearIn) != 0)
+            {
+                StandReady();
+            }
+
+            if ((done & WeightOn) != 0)
+            {
+                _hang = Mathf.Lerp(_weightHangs.y, _weightHangs.z, Ride.Share);
+            }
         }
 
-        /// <summary>The gear is in its hub.</summary>
-        public void Release() => Ride.Start();
+        /// <summary>The gear has been in its hub for long.</summary>
+        public void StandReady()
+        {
+            Ride.Start();
+            _lamps.LightUp();
+            Present();
+        }
+
+        /// <summary>The gear is in its hub: the light runs down the chain to the sled, and the camera with it.</summary>
+        public void Release()
+        {
+            Ride.Start();
+            _lamps.Wave.Start();
+            MechanismCameraFocus.Play(this, _below + Vector3.up * 1.5f, duration: 2.4f, focusWeight: 7f);
+        }
 
         bool IsAboard(Vector3 at)
         {
@@ -142,6 +174,7 @@ namespace Echo.World
                 }
             }
 
+            Hang(Time.deltaTime);
             if (moved != 0f)
             {
                 Carry((_above - _below).normalized * moved);
@@ -156,11 +189,70 @@ namespace Echo.World
                 return;
             }
 
-            Board();
-            if (crowd > 0 && !_crowdNoted && !_counterweight.IsDone)
+            Board(Time.deltaTime);
+            KeepOn();
+            Strain(crowd, Time.deltaTime);
+        }
+
+        /// <summary>The counterweight drops as soon as it is hung on, and goes down as the sled goes up.</summary>
+        void Hang(float dt)
+        {
+            float wanted = _counterweight.IsDone ? Mathf.Lerp(_weightHangs.y, _weightHangs.z, Ride.Share) : _weightHangs.x;
+            if (_hang < wanted && wanted - _hang <= WeightFalls * dt && _hang < _weightHangs.y)
             {
-                _crowdNoted = true;
-                _notes.Say("Their weight drags the hoist. Clear it!", 4f);
+                CameraShake.Add(0.45f);
+                ShardBurst.Spawn(_debrisMaterial, _weight.position, Vector3.up, SparkColor, Color.white, 26, 6f, 0.16f);
+                ShardBurst.Spawn(_debrisMaterial, _sled.position + Vector3.up * 0.3f, Vector3.up, SparkColor, Color.white, 16, 5f, 0.14f);
+            }
+
+            _hang = Mathf.MoveTowards(_hang, wanted, WeightFalls * dt);
+            _weight.position = _weightChain.position + Vector3.down * _hang;
+            _weightChain.localScale = new Vector3(1f, _hang, 1f);
+        }
+
+        /// <summary>With enemies on it and no counterweight it grinds along its track: sparks fly, and it shivers.</summary>
+        void Strain(int crowd, float dt)
+        {
+            if (crowd == 0 || _counterweight.IsDone || (_strain -= dt) > 0f)
+            {
+                return;
+            }
+
+            _strain = 0.35f;
+            CameraShake.Add(0.05f);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                ShardBurst.Spawn(_debrisMaterial, _sled.position + new Vector3(side * _half.x * 0.8f, -0.3f, _half.y * 0.8f), Vector3.back + Vector3.down * 0.3f, SparkColor, Color.white, 5, 5f, 0.1f);
+            }
+        }
+
+        /// <summary>Those who came aboard don't run or lunge over the edge. Only a blow throws them off.</summary>
+        void KeepOn()
+        {
+            foreach (Enemy enemy in _enemies)
+            {
+                float health = enemy.Health.Current;
+                (float health, float free) footing = _footing.TryGetValue(enemy, out (float, float) known) ? known : (health, 0f);
+                footing = (health, health < footing.health ? Time.time + Thrown : footing.free);
+                _footing[enemy] = footing;
+                Vector3 off = enemy.transform.position - _sled.position;
+                if (Time.time < footing.free || off.y < -RideBelow || off.y > RideAbove || Mathf.Abs(off.x) > _half.x + 0.9f || Mathf.Abs(off.z) > _half.y + 0.9f)
+                {
+                    continue;
+                }
+
+                var back = new Vector3(Mathf.Clamp(off.x, EdgeKeep - _half.x, _half.x - EdgeKeep) - off.x, 0f, Mathf.Clamp(off.z, EdgeKeep - _half.y, _half.y - EdgeKeep) - off.z);
+                if (back != Vector3.zero)
+                {
+                    // A little up as well if it has sunk beside the floor, or that would be a wall to it.
+                    enemy.Ride(back + Vector3.up * Mathf.Max(0f, -off.y));
+                }
+
+                // Lifted, it no longer knows that it stands, and feet in the air feel no edge: put it down on the floor again.
+                if (Mathf.Abs(off.x) < _half.x && Mathf.Abs(off.z) < _half.y && off.y < StandsUpTo)
+                {
+                    enemy.Ride(Vector3.down * Settle);
+                }
             }
         }
 
@@ -169,7 +261,6 @@ namespace Echo.World
             _riders.Clear();
             living = 0;
             waitsBelow = false;
-            bool together = _joinManager.Players.Count > 1;
             foreach (PlayerController player in _joinManager.Players)
             {
                 Vector3 at = player.transform.position;
@@ -187,7 +278,7 @@ namespace Echo.World
                 if (!aboard && !below && Ride.Phase == HoistPhase.Climbing && at.y < _sled.position.y - Fallen)
                 {
                     Falls++;
-                    player.CarryTo(_sled.position + Vector3.up * 0.1f, _config.HoistFallDamage * (together ? 1f : _config.AloneDamage));
+                    player.FallOff(_sled.position + Vector3.up * 0.1f, nearPartner: true);
                     aboard = !player.IsDead;
                 }
 
@@ -223,6 +314,7 @@ namespace Echo.World
             float oldDeckY = SledDeckTopY;
             float newDeckY = oldDeckY + by.y;
             bool up = by.y > 0f;
+            MovingPlatformPhysics.CarryLying(_joinManager.Players, IsAboard, by);
             if (!up)
             {
                 Present();
@@ -266,8 +358,10 @@ namespace Echo.World
             _settleQueue.Clear();
         }
 
-        void Board()
+        /// <summary>One by one, and only while there is room: whoever finds it full waits, and misses it if it gets to the top first.</summary>
+        void Board(float dt)
         {
+            _boardRest -= dt;
             bool together = _joinManager.Players.Count > 1;
             for (int i = 0; i < _boarders.Length; i++)
             {
@@ -276,13 +370,26 @@ namespace Echo.World
                     continue;
                 }
 
-                _boarded[i] = true;
                 if (_boardForTwo[i] && !together)
                 {
+                    _boarded[i] = true;
                     continue;
                 }
 
-                Vector3 at = _sled.position + new Vector3(_boardPlace[i].x, 0.08f, _boardPlace[i].y);
+                if (_boardRest > 0f || _enemies.Count >= (together ? _config.HoistMostForTwo : _config.HoistMost))
+                {
+                    return;
+                }
+
+                _boarded[i] = true;
+                _boardRest = _config.HoistBoardsEvery;
+                Vector3 place = new Vector3(_boardPlace[i].x, 0.08f, _boardPlace[i].y);
+                if (PartyFight.Anyone(_joinManager.Players, player => (player - _sled.position - place).sqrMagnitude < BoardClear * BoardClear))
+                {
+                    place = new Vector3(-place.x, place.y, -place.z);
+                }
+
+                Vector3 at = _sled.position + place;
                 Vector3 inward = _sled.position - at;
                 inward.y = 0f;
                 Enemy enemy = Instantiate(_boarders[i], at, Quaternion.LookRotation(inward.sqrMagnitude > 0.01f ? inward : Vector3.back));
@@ -305,6 +412,8 @@ namespace Echo.World
             }
 
             _enemies.Clear();
+            _footing.Clear();
+            _boardRest = 0f;
             System.Array.Clear(_boarded, 0, _boarded.Length);
         }
 
@@ -316,17 +425,6 @@ namespace Echo.World
             _railsAbove.SetActive(above);
             _gateBelow.SetActive(!below);
             _gateAbove.SetActive(!above);
-            if (_boardingRing != null)
-            {
-                bool showCue = Ride.Phase == HoistPhase.Below || Ride.Phase == HoistPhase.Idle;
-                _boardingRing.gameObject.SetActive(showCue);
-                if (showCue)
-                {
-                    float pulse = 3.2f + 0.65f * Mathf.Sin(Time.time * 4f);
-                    _boardingRing.localScale = new Vector3(pulse, 0.025f, pulse);
-                }
-            }
-
             Physics.SyncTransforms();
         }
     }

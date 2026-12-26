@@ -74,6 +74,21 @@ namespace Echo.Valley
             }
         }
 
+        /// <summary>They let go long ago.</summary>
+        public void BeGone()
+        {
+            IsGone = true;
+            foreach (Renderer part in _parts)
+            {
+                part.enabled = false;
+            }
+
+            if (_held != null)
+            {
+                _held.SetActive(false);
+            }
+        }
+
         /// <summary>This has left their hands: it doesn't go when they do.</summary>
         public void HandOver(Transform thing) => _parts = Array.FindAll(_parts, part => !part.transform.IsChildOf(thing));
 

@@ -16,48 +16,52 @@ MonoBehaviour:
   Pursuit:
     Take: Pursuit
     TriggerZ: 13
-    Origin: {x: 0, y: 0, z: 25}
-    Yaw: 0
-    EndFrame: -1
+    Origin: {x: 0.78, y: 0, z: 25.1}
+    Yaw: -15
     PracticeZ: {x: 0, y: 0}
     SeamZ: -1
+    SeamX: 0
+    FollowsGround: 1
     ReplaySeal: {x: 0, y: 0, z: 0}
   Combo:
     Take: Combo
     TriggerZ: 32
     Origin: {x: -1, y: 0, z: 39}
     Yaw: 90
-    EndFrame: -1
     PracticeZ: {x: 33, y: 37}
-    SeamZ: 44
+    SeamZ: 44.5
+    SeamX: -8
+    FollowsGround: 0
     ReplaySeal: {x: -5.5, y: 0, z: 34.5}
   Dodge:
     Take: Dodge
     TriggerZ: 50
-    Origin: {x: -1, y: 0, z: 57}
+    Origin: {x: 3, y: 0, z: 55}
     Yaw: 90
-    EndFrame: -1
-    PracticeZ: {x: 51, y: 56}
-    SeamZ: 62
+    PracticeZ: {x: 45.5, y: 62.3}
+    SeamZ: 62.3
+    SeamX: 9
+    FollowsGround: 0
     ReplaySeal: {x: -5.5, y: 0, z: 52.5}
   Parry:
     Take: Parry
     TriggerZ: 68
     Origin: {x: -1, y: 0, z: 75}
     Yaw: 90
-    EndFrame: -1
-    PracticeZ: {x: 69, y: 74}
-    SeamZ: 80
+    PracticeZ: {x: 66.8, y: 80.2}
+    SeamZ: 80.2
+    SeamX: -9
+    FollowsGround: 0
     ReplaySeal: {x: -5.5, y: 0, z: 70.5}
   Death:
-    Take: Death
+    Take: LostBattle
     TriggerZ: 82
-    Origin: {x: -1, y: 0, z: 88}
+    Origin: {x: -4.5, y: 0, z: 85.9}
     Yaw: 90
-    EndFrame: 32
     PracticeZ: {x: 0, y: 0}
     SeamZ: -1
     ReplaySeal: {x: 0, y: 0, z: 0}
+  CourtHalfWidth: 13
   PartyNearby: 10
   PartyWait: 3
   ReplaySealTime: 1
@@ -68,9 +72,14 @@ MonoBehaviour:
   ComboLength: 3
   ComboContactFrames: 100000002600000040000000
   ReminderIdle: 5
+  CallAfter: 7
+  CallAfterPartner: 2.5
   DodgeAimTime: 0.85
-  DodgeStrikeDelay: 0.36
-  DodgeLaneHalfWidth: 1.25
+  DodgeStrikeDelay: 0.42
+  DodgeLaneHalfWidth: 1
+  DodgeFurthest: 6.5
+  DodgeNearest: 2.6
+  DodgeApproachSpeed: 11
   DodgeOvershoot: 1.8
   DodgeCooldown: 0.85
   DodgeRequiredStreak: 3
@@ -81,17 +90,36 @@ MonoBehaviour:
   ParryRequiredStreak: 3
   ParryCueTime: 0.3
   ParryLateTime: 0.35
+  ParryDamage: 10
+  ParryLinger: 0.35
+  ParryDistance: 1.7
+  DeathContacts:
+  - Frame: 30
+    At: {x: 0.12, y: 1.66, z: -1.53}
+  - Frame: 48
+    At: {x: 0.14, y: 1.29, z: -1.05}
+  - Frame: 104
+    At: {x: -0.12, y: 1.51, z: -0.39}
+  - Frame: 132
+    At: {x: 0, y: 0.03, z: -1.07}
+  - Frame: 160
+    At: {x: -0.23, y: 1.67, z: 0.73}
+  DeathBlow:
+    Frame: 252
+    At: {x: 0, y: 1.1, z: 0.79}
+  DeathLookShare: 0.45
+  DeathLookFurthest: 2.3
+  DeathLookDistance: 17.5
+  DeathLookLeave: 9
   DeathFadeDuration: 5
   PartnerSpacing: 2.4
   MissesForHint: 2
   ComboMissesForHint: 4
+  BarricadeBlows: 1
+  WalledGateBlows: 1
   Checkpoints:
-  - {x: 0, y: 0, z: 34}
-  - {x: 0, y: 0, z: 52}
-  - {x: 0, y: 0, z: 70}
-  - {x: 2, y: 0, z: 96}
-  - {x: 12, y: 0, z: 118}
-  - {x: 13, y: 0, z: 150}
-  - {x: 13, y: 0, z: 187}
-  - {x: 13, y: 0, z: 197.5}
-  - {x: 13, y: 0, z: 219}
+  - {x: 0, y: 0.05, z: 52}
+  - {x: 2, y: 0.05, z: 96}
+  - {x: 13, y: 0.05, z: 150}
+  - {x: 13, y: 0.05, z: 197.5}
+  - {x: 13, y: 0.05, z: 219}

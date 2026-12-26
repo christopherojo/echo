@@ -1,4 +1,7 @@
+using System;
 using System.Collections.Generic;
+using Echo.Progression;
+using Echo.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -22,11 +25,16 @@ namespace Echo.Menus
         public string Scene { get; }
     }
 
-    /// <summary>The title screen's level selector: every stage in the order of the journey, then the places to practise.</summary>
+    /// <summary>
+    /// The level selector: every stage in the order of the journey, then the places to practise. Stages nobody has reached yet lie
+    /// in the dark and can't be chosen, unless the testing page opens them all.
+    /// </summary>
     public static class LevelsPanel
     {
         public const string Name = "Levels";
+        public const string ClearLabel = "Clear stars and progress";
         const float Width = 960f;
+        const float Dark = 0.34f;
 
         public static readonly IReadOnlyList<LevelEntry> Stages = new[]
         {
@@ -49,34 +57,87 @@ namespace Echo.Menus
             new LevelEntry("Twin Bells (test)", "The planted echo as a puzzle", SceneNames.TideLock),
         };
 
-        public static MenuPanel Create(Transform canvas, Color background, System.Action back)
+        public static string TitleOf(string scene)
         {
-            var panel = new MenuPanel(canvas, Name, Name, background);
-            ((RectTransform)panel.Column).sizeDelta = new Vector2(Width, 0f);
             foreach (LevelEntry stage in Stages)
             {
-                Add(panel, stage);
+                if (stage.Scene == scene)
+                {
+                    return stage.Title;
+                }
             }
 
-            panel.AddText("Practice", 28, TextAnchor.LowerCenter, 56f);
+            return scene;
+        }
+
+        /// <summary>Whether it may be started from here.</summary>
+        public static bool IsOpen(LevelEntry level) => TestingCheats.AllStages || JourneySave.Current.HasReached(level.Scene);
+
+        /// <summary>Built anew each time, for what is open and which stars there are changes.</summary>
+        /// <param name="go">Starts the chosen one.</param>
+        /// <param name="clear">Asked to delete everything, stars and all, for somebody new; null while there is nothing to delete.</param>
+        public static MenuPanel Open(Transform canvas, Color background, MenuStack stack, Action<LevelEntry> go, Action clear = null)
+        {
+            var panel = new MenuPanel(canvas, Name, Name, background, itemHeight: 52f, spacing: 4f, titleHeight: 86f, titleFontSize: 54);
+            ((RectTransform)panel.Column).sizeDelta = new Vector2(Width, 0f);
+
+            // The paintings are bright in the middle: a dark band behind the words, soft at its sides.
+            Color night = InkUi.Night;
+            for (int i = 0; i < 3; i++)
+            {
+                night.a = 0.34f;
+                Image band = InkUi.Picture("Band", panel.Root.transform, null, night, 0f, 0f, Width + 90f + i * 90f, 1400f);
+                band.enabled = true;
+                band.transform.SetSiblingIndex(panel.Column.GetSiblingIndex());
+            }
+
+            foreach (LevelEntry stage in Stages)
+            {
+                Add(panel, stage, go);
+            }
+
+            panel.AddText("Practice", 28, TextAnchor.LowerCenter, 48f);
             foreach (LevelEntry place in Practice)
             {
-                Add(panel, place);
+                Add(panel, place, go);
             }
 
             panel.AddText("", 1, TextAnchor.MiddleCenter, 12f);
-            panel.AddButton("Back", () => back());
+            panel.AddButton("Back", stack.Back);
+            if (clear != null)
+            {
+                MenuUi.TuckToBottomRight(panel.AddButton(ClearLabel, () => clear()), panel.Root.transform, 330f);
+            }
+
+            panel.Root.AddComponent<GoneWhenClosed>();
+            stack.Push(panel);
             return panel;
         }
 
-        static void Add(MenuPanel panel, LevelEntry level)
+        static void Add(MenuPanel panel, LevelEntry level, Action<LevelEntry> go)
         {
-            Button button = panel.AddButton(level.Title, () => Echo.World.StageTravel.Enter(level.Scene));
+            bool open = IsOpen(level);
+            Button button = panel.AddButton(level.Title, () =>
+            {
+                if (open)
+                {
+                    go(level);
+                }
+            });
+            button.interactable = open;
             Text title = button.GetComponentInChildren<Text>();
             title.alignment = TextAnchor.MiddleLeft;
             MenuUi.Stretch(title.rectTransform, 24f);
-            Text about = MenuUi.CreateText(button.transform, "About", level.About, 24, TextAnchor.MiddleRight, 0f);
-            about.color = new Color(1f, 1f, 1f, 0.75f);
+            title.rectTransform.offsetMin = new Vector2(66f, title.rectTransform.offsetMin.y);
+            if (!open)
+            {
+                // Its name to look forward to, and nothing of what waits there.
+                button.gameObject.AddComponent<CanvasGroup>().alpha = Dark;
+                return;
+            }
+
+            Echo.World.StageStars.Show(button.transform, level.Scene, 34f, 40f);
+            PenText about = PenText.Create("About", button.transform, level.About, 23, TextAnchor.MiddleRight, new Color(1f, 1f, 1f, 0.7f));
             MenuUi.Stretch(about.rectTransform, 24f);
         }
     }

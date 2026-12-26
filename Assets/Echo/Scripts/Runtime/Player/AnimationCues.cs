@@ -24,7 +24,9 @@ namespace Echo.Player
         };
 
         int _lastSwingId;
+        int _lastHits;
         bool _wasStunned;
+        bool _wasThrown;
         bool _wasCharging;
         bool _wasPlunging;
         bool _wasParrying;
@@ -42,6 +44,9 @@ namespace Echo.Player
         /// <summary>The player was just stunned by a hit.</summary>
         public bool HitTaken { get; private set; }
 
+        /// <summary>A heavy blow just took them off their feet, or did so again while they were down.</summary>
+        public bool ThrownDown { get; private set; }
+
         /// <summary>A parry was just pressed.</summary>
         public bool ParryStarted { get; private set; }
 
@@ -56,6 +61,14 @@ namespace Echo.Player
             ParryLanded = deflected && !_wasDeflected;
             _wasParrying = parrying;
             _wasDeflected = deflected;
+        }
+
+        /// <summary>Which hits throw them down: <paramref name="hits"/> counts the hits they have taken.</summary>
+        public void TickThrown(bool thrown, int hits)
+        {
+            ThrownDown = thrown && (!_wasThrown || hits != _lastHits);
+            _wasThrown = thrown;
+            _lastHits = hits;
         }
 
         public void Tick(int swingId, bool stunned, bool attacking = false, bool charging = false, bool plunging = false)

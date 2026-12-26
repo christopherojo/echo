@@ -33,10 +33,18 @@ namespace Echo.Tests.PlayMode
             _isle = The<CapitalIsle>();
         }
 
+        /// <summary>The camera is back from whatever it looked at, and everybody may walk again.</summary>
+        protected IEnumerator Seen()
+        {
+            yield return For(0.1f);
+            yield return Until(() => !_isle.Look.Holds, 12f, "The camera comes back");
+            yield return Frame();
+        }
+
         /// <summary>No guests, now or later.</summary>
         protected static void NobodyElse()
         {
-            foreach (GuardPost post in Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None))
+            foreach (GuardPost post in Object.FindObjectsByType<GuardPost>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
                 post.enabled = false;
             }
@@ -87,14 +95,104 @@ namespace Echo.Tests.PlayMode
         public IEnumerator AtTheStub_TheCameraLooksUpOnce_AndComesBack()
         {
             yield return Arrive();
+            NobodyElse();
             Transform eye = Camera.main.transform;
             Assert.That(eye.forward.y, Is.LessThan(-0.3f));
             Put(One, new Vector3(-0.6f, 20.2f, 8f));
             Put(Two, new Vector3(0.8f, 20.2f, 8f));
+            yield return For(0.2f);
+            Vector3 stood = One.transform.position;
+            Keys.Stick = Vector2.down;
             yield return Until(() => eye.forward.y > -0.1f, 5f, "It looks out over the lake");
-            yield return Until(() => eye.forward.y < -0.3f, 9f, "And comes back");
+            yield return Until(() =>
+            {
+                Assert.That(Vector3.Distance(One.transform.position, stood), Is.LessThan(0.3f), "Nobody walks while the camera is away");
+                return !_isle.Look.Holds;
+            }, 12f, "And comes back");
+            Assert.That(eye.forward.y, Is.LessThan(-0.3f), "All the way, before they walk");
+            yield return For(0.6f);
+            Assert.That(One.transform.position.z, Is.LessThan(stood.z - 1f), "Then they do");
+            Keys.Stick = Vector2.zero;
             yield return For(3f);
             Assert.That(eye.forward.y, Is.LessThan(-0.3f));
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator APress_EndsTheFirstLook_AndIsNoBlow()
+        {
+            yield return Arrive();
+            NobodyElse();
+            Transform eye = Camera.main.transform;
+            Put(One, new Vector3(-0.6f, 20.2f, 8f));
+            Put(Two, new Vector3(0.8f, 20.2f, 8f));
+            yield return Until(() => _isle.Look.Holds, 2f, "It looks");
+            yield return For(1.6f);
+            Keys.Held = Act.Light;
+            yield return For(0.1f);
+            Keys.Held = Act.None;
+            yield return Until(() => !_isle.Look.Holds, 1f, "Back at once");
+            Assert.That(eye.forward.y, Is.LessThan(-0.3f));
+            Assert.That(One.IsAttacking, Is.False);
+            yield return For(1f);
+            Assert.That(_isle.Look.Holds || _isle.Look.IsLooking, Is.False, "And the second look isn't shown either");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheBrokenEnd_CantBeWalkedOff()
+        {
+            yield return Arrive();
+            NobodyElse();
+            for (int i = 0; i < 3; i++)
+            {
+                Put(One, new Vector3(i * 1.6f - 1.6f, 20.2f, 12.6f));
+                Put(Two, new Vector3(0f, 20.2f, 8f));
+                yield return Seen();
+                Keys.Stick = Vector2.up;
+                yield return For(1.6f);
+                Keys.Stick = Vector2.zero;
+                Assert.That(One.transform.position.z, Is.LessThan(15f));
+                Assert.That(One.transform.position.y, Is.GreaterThan(19f), "Still on the bridge");
+            }
+        }
+
+        // ---- Which way now ---------------------------------------------------------------------------------------------------
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheLights_LeadToTheNextJob_AndOnlyToThat()
+        {
+            yield return Arrive();
+            NobodyElse();
+            var ways = The<CapitalWays>();
+            for (int i = 0; i < 3; i++)
+            {
+                yield return For(1.5f);
+                Assert.That(ways.Leads, Is.EqualTo(i));
+                for (int way = 0; way < 4; way++)
+                {
+                    Assert.That(ways.Light(way).Shown, way == i ? Is.GreaterThan(0.8f) : Is.EqualTo(0f), $"Way {way} after {i} roots");
+                }
+
+                _isle.LoosenNext();
+            }
+
+            yield return Until(() => _isle.IsDown, 9f, "The isle is down");
+            yield return For(1.5f);
+            Assert.That(ways.Light(3).Shown, Is.GreaterThan(0.8f), "Over the lake");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheLakesPeople_LookWhereThePlayersWouldLook()
+        {
+            yield return Arrive();
+            Transform own = One.GetComponentInChildren<Animator>().transform;
+            float turned = Mathf.DeltaAngle(One.transform.eulerAngles.y, own.eulerAngles.y);
+            foreach (string name in new[] { "Bridge Runner", "Runner", "Visitor", "Sleeping Guard", "Pale One", "Other 0", "Other 1" })
+            {
+                Transform holder = name == "Bridge Runner" ? The<BridgeRunner>().transform.Find("Runner")
+                    : The<NightWalk>().GetComponentsInChildren<NightFigure>(true).Single(one => one.name == name).transform;
+                Transform model = holder.GetComponentInChildren<Animator>(true).transform;
+                Assert.That(Mathf.DeltaAngle(holder.eulerAngles.y + turned, model.eulerAngles.y), Is.EqualTo(0f).Within(1f), name);
+            }
         }
 
         // ---- The scales ------------------------------------------------------------------------------------------------------
@@ -118,6 +216,7 @@ namespace Echo.Tests.PlayMode
             Put(Two, new Vector3(East.x, 15.1f, East.z));
             yield return Until(() => Mathf.Abs(scales.Rules.Rise(0)) < 0.05f, 6f, "One on each: they are level");
             Assert.That(scales.Reaches(0) || scales.Reaches(1), Is.False);
+            yield return Until(() => scales.Leads == 0, 2f, "Lights climb from the other pan to the first knot");
 
             // The knot is out of reach from a level pan. With two guests beside the partner it isn't.
             for (int pan = 0; pan < 2; pan++)
@@ -137,6 +236,7 @@ namespace Echo.Tests.PlayMode
                     Object.Destroy(guest.gameObject);
                 }
 
+                yield return Seen();
                 yield return WalkTo(hands, cutter, here);
                 yield return For(4f);
             }
@@ -145,14 +245,137 @@ namespace Echo.Tests.PlayMode
             Assert.That(_isle.Loose, Is.EqualTo(1));
             yield return Until(() => _isle.Height < 24.01f, 9f, "The isle comes down a step");
             Assert.That(scales.Rules.Rise(0), Is.EqualTo(0f).Within(0.05f), "And the pans are level for good");
-            Put(One, East + Vector3.left * 2f);
+            Put(One, West);
+            yield return WalkTo(Keys, One, East + Vector3.left * 2f, 6f);
+            Assert.That(One.transform.position.y, Is.EqualTo(13f).Within(0.3f), "Over the bridge between the pans, and not round the square");
+
+            // Only now: farther apart than the two may be, nobody gets.
             yield return WalkTo(Pad, Two, new Vector3(-22f, 13f, 54.6f), 6f);
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator WhoeverWantsOffAPan_IsLetOff()
+        {
+            yield return Arrive();
+            NobodyElse();
+            var scales = The<CapitalScales>();
+            Put(One, West + Vector3.back * 4f);
+            Put(Two, West + Vector3.right * 2f);
+            yield return Until(() => scales.Rules.Rise(1) > 1.95f, 6f, "Both on one pan: it has sunk");
+            Vector3 way = new Vector3(-55.448f, 0f, 45.894f), out_ = new Vector3(0.55f, 0f, -0.84f);
+            yield return WalkTo(Keys, One, way - out_ * 1.2f + Vector3.up * One.transform.position.y);
+            Keys.Stick = new Vector2(out_.x, out_.z);
+            yield return For(3f);
+            Keys.Stick = Vector2.zero;
+            Assert.That(One.transform.position.z, Is.LessThan(44.5f), "Out over the quay");
+            Assert.That(One.transform.position.y, Is.EqualTo(13f).Within(0.4f));
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator ARootThatLetsGo_StrikesTheLake_WhileTheCameraLooks()
+        {
+            yield return Arrive();
+            NobodyElse();
+            var fall = The<RootFall>();
+            for (int i = 0; i < 3; i++)
+            {
+                _isle.LoosenNext();
+                yield return Until(() => fall.HasStruck, 5f, $"Root {i} strikes");
+                Assert.That(_isle.Look.IsLooking, Is.True);
+                Assert.That(fall.Rings, Is.GreaterThan(0));
+                yield return Seen();
+                yield return For(3f);
+            }
+
+            yield return For(2f);
+            Assert.That(fall.Rings, Is.EqualTo(0), "The lake lies still again");
+        }
+
+        // ---- The guests ------------------------------------------------------------------------------------------------------
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator EveryStretchHasItsEchoes_NeverMoreThanFourAtOnce_AndTheyAreGoneWithTheirRoot()
+        {
+            yield return Arrive();
+            var dress = The<EchoDress>();
+            GuardPost Post(string name) => Object.FindObjectsByType<GuardPost>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(one => one.name == $"{name} Guard");
+            IEnumerator Meet(string name, Vector3 near)
+            {
+                GuardPost post = Post(name);
+                Put(One, near);
+                Put(Two, near + Vector3.right * 0.8f);
+                yield return Until(() => post.Arrived, 3f, name);
+                yield return Frame();
+                Assert.That(post.Alive.Count, Is.InRange(3, 4), name);
+                Assert.That(post.Alive.Select(one => one.name).Distinct().Count(), Is.InRange(2, 3), $"{name}: a mixture, but one can still read it");
+                Assert.That(post.Alive.All(dress.IsDressed), Is.True, $"{name}: drawn as echoes");
+                One.Life.Health.Restore();
+                Two.Life.Health.Restore();
+            }
+
+            yield return Meet("Forecourt", new Vector3(-1f, 20.2f, -8f));
+            Post("Forecourt").enabled = false; // Nobody beats them here, and the next group would wait for that.
+            yield return Meet("Way Down", new Vector3(-16f, 19.2f, -4.2f));
+            yield return Meet("Terrace", new Vector3(-48f, 13.2f, 24f));
+            yield return Meet("Scales", new Vector3(-37.4f, 13.2f, 52f));
+            foreach ((string gone, string next, Vector3 near) in new[]
+            {
+                ("Scales", "King's Square", new Vector3(2f, 12.2f, 48f)), ("Round Bridge", "Shore", new Vector3(32.8f, 4.6f, 101.4f)), ("Hand", "Lake", new Vector3(-4f, 0.2f, 134f)),
+            })
+            {
+                Assert.That(Post(next).isActiveAndEnabled, Is.False, $"{next}: not while the way there is shut");
+                _isle.LoosenNext();
+                yield return For(0.2f);
+                Assert.That(Post(gone).Alive.Any(one => one != null), Is.False, $"{gone}: nobody is struck while they look");
+                yield return Seen();
+                yield return Meet(next, near);
+            }
+
+            Assert.That(dress.Materials, Is.LessThan(120));
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator ForTwo_ASecondGroupOfOtherRegions_ComesWhenTheFirstIsBeaten_NeverMoreThanFive([Values("Terrace", "Shore", "Lake")] string place)
+        {
+            yield return Arrive();
+            var dress = The<EchoDress>();
+            GuardPost Post(string name) => Object.FindObjectsByType<GuardPost>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(one => one.name == $"{name} Guard");
+            int Standing() => Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None).Count(one => !one.IsDead && !one.IsPendingArrival);
+            GuardPost first = Post(place), second = Post($"{place} Second");
+            first.gameObject.SetActive(true);
+            Vector3 near = place == "Terrace" ? new Vector3(-48f, 13.2f, 27f) : place == "Shore" ? new Vector3(28f, 2.6f, 106.4f) : new Vector3(-6f, 0.2f, 136.4f);
+            Put(One, near);
+            Put(Two, near + Vector3.right * 0.8f);
+            yield return Until(() => first.Arrived, 3f, "The first are there");
+            yield return Frame();
+            string[] before = first.Alive.Select(one => one.name).ToArray();
+            int most = 0;
+            yield return Until(() =>
+            {
+                One.Life.Health.Restore();
+                Two.Life.Health.Restore();
+                foreach (Enemy guest in first.Alive.Where(one => one != null).ToArray())
+                {
+                    Object.Destroy(guest.gameObject);
+                }
+
+                // Nobody stands where they rise.
+                Put(One, near);
+                Put(Two, near + Vector3.right * 0.8f);
+                most = Mathf.Max(most, Standing());
+                return second.Alive.Count > 0;
+            }, 12f, "The second come");
+            Assert.That(Mathf.Max(most, Standing()), Is.LessThanOrEqualTo(5));
+            Assert.That(second.Alive.Count, Is.EqualTo(3));
+            Assert.That(second.Alive.Select(dress.RegionOf).Distinct().Count(), Is.EqualTo(3), "One of each of three regions");
+            Assert.That(second.Alive.All(one => dress.RegionOf(one) >= 0), Is.True);
+            Assert.That(second.Alive.Select(one => one.name).Intersect(before), Is.Empty, "Others than before");
         }
 
         // ---- The runner ------------------------------------------------------------------------------------------------------
 
         [UnityTest, Timeout(180000)]
-        public IEnumerator TheRunner_IsCaughtOnlyBetweenTwo_AndThreeTimesFreesTheRoot()
+        public IEnumerator TheRunner_TurnsOnThem_AndCaughtThreeTimes_FreesTheRoot()
         {
             yield return Arrive();
             NobodyElse();
@@ -164,6 +387,7 @@ namespace Echo.Tests.PlayMode
             Put(Two, middle + Vector3.back * 12.2f + Vector3.right);
             yield return Until(() => runner.Chase.State == RunnerState.Runs, 2f, "It runs");
 
+            float Angle(PlayerController player) => Mathf.Atan2(player.transform.position.z - middle.z, player.transform.position.x - middle.x) * Mathf.Rad2Deg;
             Vector2 Round(PlayerController player, float way)
             {
                 Vector3 off = player.transform.position - middle;
@@ -174,13 +398,26 @@ namespace Echo.Tests.PlayMode
             }
 
 
-            // One after it alone never gets there.
-            for (float t = 0f; t < 6f; t += Time.deltaTime)
+            // It doesn't only run: it turns on whoever comes after it, and when its blow meets nobody it stands open.
+            bool turned = false;
+            int blows = 0;
+            yield return Until(() =>
             {
-                Keys.Stick = Round(One, 1f);
-                yield return Frame();
-                Assert.That(runner.Chase.State, Is.EqualTo(RunnerState.Runs));
-            }
+                RunnerState state = runner.Chase.State;
+                turned |= state == RunnerState.Draws;
+                bool near = Vector3.Distance(One.transform.position, runner.At) < 2.2f;
+                if (near)
+                {
+                    Turn(One, runner.At);
+                }
+
+                Keys.Stick = near || state == RunnerState.Draws ? Vector2.zero : Round(One, runner.Chase.Along(Angle(One)) < 0f ? 1f : -1f);
+                Keys.Held = state == RunnerState.Lunges ? Act.Roll : near && state == RunnerState.Open && blows++ % 8 < 4 ? Act.Light : Act.None;
+                One.Life.Health.Restore();
+                return runner.Chase.Coils < 3;
+            }, 60f, "Caught after it has missed");
+            Keys.Held = Act.None;
+            Assert.That(turned, Is.True);
 
             // From both sides: one goes one way round, the other one the other way.
             int frame = 0;
@@ -189,13 +426,15 @@ namespace Echo.Tests.PlayMode
                 foreach ((TestControls hands, PlayerController player, float way) in new[] { (Keys, One, 1f), (Pad, Two, -1f) })
                 {
                     bool near = Vector3.Distance(player.transform.position, runner.At) < 2.6f;
-                    if (near)
+                    bool strikes = runner.Chase.State == RunnerState.Draws || runner.Chase.State == RunnerState.Lunges;
+                    if (near || strikes)
                     {
                         Turn(player, runner.At);
                     }
 
-                    hands.Stick = near ? Vector2.zero : Round(player, way);
-                    hands.Held = near && runner.Chase.State == RunnerState.Open && frame % 8 < 4 ? Act.Light : Act.None;
+                    hands.Stick = near || strikes ? Vector2.zero
+                        : Round(player, runner.Chase.State != RunnerState.Open ? way : runner.Chase.Along(Angle(player)) < 0f ? 1f : -1f);
+                    hands.Held = runner.Chase.State == RunnerState.Lunges ? Act.Parry : near && runner.Chase.CanBeCaught && frame % 8 < 4 ? Act.Light : Act.None;
                     player.Life.Health.Restore();
                 }
 
@@ -222,7 +461,7 @@ namespace Echo.Tests.PlayMode
             var hand = The<CapitalHand>();
             Put(One, Well + Vector3.right * 4f);
             Put(Two, Well + Vector3.right * 5f);
-            yield return For(0.5f);
+            yield return Seen();
             Assert.That(hand.Turns.Below, Is.EqualTo(-1));
 
             // The one above can do nothing to a pillar that isn't there.
@@ -272,6 +511,45 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest, Timeout(120000)]
+        public IEnumerator InTheWater_OnesOutlineStaysAbove_AndAJumpingStrikeBreaksOut()
+        {
+            yield return Arrive();
+            NobodyElse();
+            _isle.LoosenNext();
+            _isle.LoosenNext();
+            yield return For(7f);
+            var hand = The<CapitalHand>();
+            Put(One, Well + Vector3.right * 4f);
+            Put(Two, Well + Vector3.back * 5f);
+            yield return For(1.5f);
+            Assert.That(hand.WellShines, Is.GreaterThan(0.8f), "Here");
+            Assert.That(hand.PartShines, Is.EqualTo(0f));
+            Assert.That(hand.ShowsOutline(0), Is.False);
+
+            yield return Seen();
+            yield return WalkTo(Keys, One, Well);
+            yield return WalkTo(Keys, One, Well + Vector3.forward * 4f);
+            yield return For(1.5f);
+            Assert.That(hand.Turns.Below, Is.EqualTo(0));
+            Assert.That(hand.ShowsOutline(0), Is.True, "Nobody only vanishes");
+            Assert.That(hand.WellShines, Is.EqualTo(0f));
+            Assert.That(hand.PartShines, Is.GreaterThan(0.8f), "Now over the pillar");
+            Assert.That(Vector3.Distance(hand.PartShown, hand.PillarAt(0)), Is.LessThan(0.5f));
+
+            for (float t = 0f; t < 2f && hand.Turns.Below == 0; t += Time.deltaTime)
+            {
+                Keys.Held = t < 0.08f ? Act.Jump : t > 0.24f && t < 0.32f ? Act.Heavy : Act.None;
+                yield return Frame();
+            }
+
+            Keys.Held = Act.None;
+            Assert.That(hand.Turns.Below, Is.EqualTo(-1), "Up through the water");
+            yield return For(1.2f);
+            Assert.That(hand.ShowsOutline(0), Is.False);
+            Assert.That(One.GetComponentsInChildren<SkinnedMeshRenderer>().Any(part => part.gameObject.layer == CapitalLayers.OnlyMirrored), Is.False);
+        }
+
+        [UnityTest, Timeout(120000)]
         public IEnumerator TheWell_HasRoomForOne()
         {
             yield return Arrive();
@@ -279,6 +557,7 @@ namespace Echo.Tests.PlayMode
             var hand = The<CapitalHand>();
             Put(One, Well + Vector3.right * 3f);
             Put(Two, Well + Vector3.back * 3f);
+            yield return Seen();
             yield return WalkTo(Keys, One, Well);
             Assert.That(hand.Turns.Below, Is.EqualTo(0));
 
@@ -358,7 +637,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest, Timeout(120000)]
-        public IEnumerator WhoeverFallsIntoTheLake_ComesBackWithALittleLess()
+        public IEnumerator WhoeverFallsIntoTheLake_LiesAtTheCheckpoint_UntilHelpedUp()
         {
             yield return Arrive();
             NobodyElse();
@@ -367,88 +646,9 @@ namespace Echo.Tests.PlayMode
             yield return For(1f);
             Put(One, new Vector3(-48.4f, 14f, 62f));
             yield return Until(() => One.Life.Health.Current < 100f, 6f, "Down between the pans");
-            yield return Until(() => One.transform.position.y > 9f && One.IsGrounded, 8f, "Back up");
-            Assert.That(One.IsDead, Is.False);
-            Assert.That(One.Life.Health.Current, Is.LessThan(100f));
-        }
-
-        // ---- The last choice ------------------------------------------------------------------------------------------------------
-
-        IEnumerator AtTheChoice()
-        {
-            yield return Arrive();
-            NobodyElse();
-            for (int i = 0; i < 3; i++)
-            {
-                _isle.LoosenNext();
-            }
-
-            yield return Until(() => _isle.IsDown, 9f, "The isle is down");
-            Put(One, new Vector3(-1.5f, 2.2f, 222f));
-            Put(Two, new Vector3(1.5f, 2.2f, 222f));
-            yield return For(0.5f);
-            The<CapitalChoice>().Open();
-        }
-
-        [UnityTest, Timeout(180000)]
-        public IEnumerator TheSameSide_EndsItThere()
-        {
-            yield return AtTheChoice();
-            var choice = The<CapitalChoice>();
-            yield return WalkTo(Keys, One, choice.PlaceOf(Side.LetGo) + Vector3.left, 6f);
-            yield return For(1f);
-            Assert.That(choice.Choice.Share(0), Is.GreaterThan(0.4f));
-            Assert.That(choice.Choice.IsMade, Is.False);
-            yield return WalkTo(Pad, Two, choice.PlaceOf(Side.LetGo) + Vector3.right, 6f);
-            yield return Until(() => choice.Choice.IsMade, 4f, "Both have chosen");
-            Assert.That(choice.Choice.Ending, Is.EqualTo(Side.LetGo));
-            yield return UntilReal(() => Echo.World.StageTravel.Showing == Echo.World.StageTravel.Part.Story, 8f, "The ending's pages");
-            Assert.That(Object.FindAnyObjectByType<Echo.Story.StoryPagePlayer>(), Is.Not.Null);
-        }
-
-        [UnityTest, Timeout(180000)]
-        public IEnumerator DifferentSides_AreFoughtOut_AndTheLoserGetsUpAgain()
-        {
-            yield return AtTheChoice();
-            var choice = The<CapitalChoice>();
-            Assert.That(One.GetComponent<DuelBody>(), Is.Null);
-            yield return WalkTo(Keys, One, choice.PlaceOf(Side.HoldOn), 6f);
-            yield return WalkTo(Pad, Two, choice.PlaceOf(Side.LetGo), 6f);
-            yield return Until(() => choice.IsDuel, 4f, "They want different things");
-            Put(One, new Vector3(0f, 1f, 200f));
-            Put(Two, new Vector3(0f, 1f, 201.4f));
-            yield return For(0.3f);
-            float whole = Two.Life.Health.Current, own = One.Life.Health.Current;
-            yield return Strike(Keys, One, Two.transform.position, () => Two.Life.Health.Current < whole, 3f, "A blow lands on the partner");
-            Assert.That(One.Life.Health.Current, Is.EqualTo(own), "And not on oneself");
-            Two.Life.Health.Set(2f);
-            int frame = 0;
-            yield return Until(() =>
-            {
-                Vector3 way = Two.transform.position - One.transform.position;
-                Turn(One, Two.transform.position);
-                Keys.Stick = way.magnitude > 1.6f ? new Vector2(way.x, way.z).normalized : Vector2.zero;
-                Keys.Held = frame++ % 8 < 4 && way.magnitude < 2f ? Act.Light : Act.None;
-                return Two.IsDead;
-            }, 8f, "Two goes down");
-            Keys.Held = Act.None;
-            Keys.Stick = Vector2.zero;
-            yield return Frame();
-            Assert.That(choice.Choice.Ending, Is.EqualTo(Side.HoldOn));
-            yield return Until(() => !Two.IsDead, 4f, "And gets up again");
-            Assert.That(choice.IsDuel, Is.False);
-            yield return UntilReal(() => Echo.World.StageTravel.Showing == Echo.World.StageTravel.Part.Story, 8f, "The ending's pages");
-        }
-
-        /// <summary>For what goes on while the stage stands still.</summary>
-        IEnumerator UntilReal(System.Func<bool> done, float maxSeconds, string what)
-        {
-            for (float t = 0f; t < maxSeconds && !done(); t += Time.unscaledDeltaTime)
-            {
-                yield return Frame();
-            }
-
-            Assert.That(done(), Is.True, what);
+            yield return Until(() => One.IsDead && One.LiesAtCheckpoint, 4f, "Out of the water, and down");
+            Put(Two, One.transform.position + Vector3.right * 1.2f + Vector3.up * 0.1f);
+            yield return Until(() => !One.IsDead, 8f, "Helped up");
         }
     }
 }

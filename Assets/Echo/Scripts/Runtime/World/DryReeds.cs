@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using Echo.Combat;
+using Echo.Level;
 using Echo.Session;
 using UnityEngine;
 
 namespace Echo.World
 {
     /// <summary>A wall of dry reeds across the way. A sword does nothing to it; the party's light burns it down.</summary>
-    public sealed class DryReeds : MonoBehaviour
+    public sealed class DryReeds : MonoBehaviour, IStageWork
     {
         static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static readonly Color Ember = new Color(1f, 0.55f, 0.16f), Ash = new Color(0.2f, 0.17f, 0.24f);
@@ -32,6 +33,16 @@ namespace Echo.World
             _renderers = _model.GetComponentsInChildren<Renderer>();
             _block = new MaterialPropertyBlock();
             Show(0f);
+        }
+
+        public int Done => _burnt >= 0f ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _burnt = _config.ReedTime;
+            Show(1f);
+            _wall.enabled = false;
+            _model.gameObject.SetActive(false);
         }
 
         void Update()

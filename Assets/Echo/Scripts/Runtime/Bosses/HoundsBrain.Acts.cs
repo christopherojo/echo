@@ -18,6 +18,7 @@ namespace Echo.Bosses
         readonly HashSet<int>[] _struck = { new HashSet<int>(), new HashSet<int>() };
         readonly Dictionary<int, float> _bumped = new Dictionary<int, float>();
         readonly int[] _preyOf = { -1, -1 };
+        readonly float[] _leapFar = new float[2];
         float _tugged;
         float _dragged;
 
@@ -94,6 +95,15 @@ namespace Echo.Bosses
                 case HoundAct.Tug:
                     TickTug(dog, dt);
                     break;
+                case HoundAct.Snap:
+                    TickSnap(dog, dt, Passed(_config.SnapTime * Hound.SnapShare));
+                    break;
+                case HoundAct.Back:
+                    TickBack(dog, dt);
+                    break;
+                case HoundAct.Worry:
+                    TickWorry(dog, dt, Passed(Hound.GrabAt));
+                    break;
             }
         }
 
@@ -101,6 +111,7 @@ namespace Echo.Bosses
         void Finish(Hound dog, float open, float speed)
         {
             dog.Speed = speed;
+            open *= Together ? _config.OpenTogether : 1f;
             if (dog.Caught)
             {
                 dog.Do(HoundAct.Go);
@@ -146,6 +157,8 @@ namespace Echo.Bosses
             // Into the air: it skids. It never runs into the wall either.
             if (over && dog.RunsOn)
             {
+                _returns[dog.Index] = _chains[dog.Index];
+                _chains[dog.Index] = false;
                 dog.Do(HoundAct.Go);
             }
             else if (over && (!dog.Caught || dog.Time >= Hound.BiteTime || Room(dog.Position + dog.Way * 2f) < 1.4f))
@@ -168,7 +181,7 @@ namespace Echo.Bosses
                 Vector2 off = Flat(player) - dog.Position;
                 float along = Vector2.Dot(off, dog.Way), toTheRight = Vector2.Dot(off, right), aside = dog.BitesLeft ? -toTheRight : toTheRight;
                 bool body = Mathf.Abs(aside) < _config.BodyRadius + 0.3f && along > 0f && along < _config.BodyFront + 0.35f;
-                bool teeth = bites && aside > -_config.BiteOther && aside < _config.BiteReach && along > -0.45f && along < 1.4f;
+                bool teeth = bites && aside > -_config.BiteOther && aside < _config.BiteReach && along > -0.5f && along < 1.3f * _config.Size;
                 if (player.Alive && (body || teeth) && player.Position.y < _config.BodyHeight && _struck[dog.Index].Add(player.Id))
                 {
                     dog.Caught |= dog.Solid;
@@ -202,7 +215,17 @@ namespace Echo.Bosses
                 }
             }
 
-            if (dog.Time >= Hound.VaultTime)
+            if (dog.Time < Hound.VaultTime)
+            {
+                return;
+            }
+
+            if (Hard && Find(TargetId, out BossTarget prey) && (Flat(prey) - dog.Position).magnitude < _config.PounceFar + 2f)
+            {
+                // Under the leap they got away. Now it snaps at them.
+                Snap(dog, prey.Id, 2);
+            }
+            else
             {
                 Finish(dog, _config.LandOpen, 4f);
             }
@@ -210,9 +233,19 @@ namespace Echo.Bosses
 
         // ---- The spring -----------------------------------------------------------------------------------------------------
 
-        void Pounce(Hound dog, int id)
+        void Pounce(Hound dog, int id) => Pounce(dog, id, _config.PounceFar);
+
+        /// <summary>High up, and down with its whole weight, wider than a spring. It can't be parried: there is no glint at its teeth. One gets out of there.</summary>
+        void LeapHigh(Hound dog, int id)
+        {
+            Pounce(dog, id, _config.LeapFar);
+            dog.High = true;
+        }
+
+        void Pounce(Hound dog, int id, float far)
         {
             _preyOf[dog.Index] = id;
+            _leapFar[dog.Index] = far;
             dog.Do(HoundAct.Pounce);
             dog.Low = false;
             dog.From = dog.To = dog.Position;
@@ -220,17 +253,35 @@ namespace Echo.Bosses
             Say(HoundEventKind.Growled, dog);
         }
 
+        /// <summary>One that runs this fast is somewhere else by the time the other comes down (m/s).</summary>
+        const float PassesBy = 5f;
+
         /// <summary>Where it comes down this far ahead, or less far, if the other stands there: its paws still reach whoever is at its side.</summary>
         Vector2 ShortOfTheOther(Hound dog, float far)
         {
-            const float room = 1.8f;
+            float room = 1.5f * _config.Size;
             Hound other = Other(dog);
-            while (dog.Solid && other.Solid && !other.IsDown && far > 0.4f && (dog.Position + dog.Forward * far - other.Position).magnitude < room)
+            while (dog.Solid && other.Solid && !other.IsDown && other.Speed < PassesBy && far > 0.4f && (dog.Position + dog.Forward * far - other.Position).magnitude < room)
             {
                 far -= 0.1f;
             }
 
             return Inside(dog.Position + dog.Forward * far);
+        }
+
+        /// <summary>How fast a spring can still be turned aside in the air (m/s).</summary>
+        const float SwerveSpeed = 3.5f;
+
+        /// <summary>The other one drags somebody about while this one is in the air: it comes down beside it, not on it.</summary>
+        void KeepClearOfTheOther(Hound dog, float dt)
+        {
+            Hound other = Other(dog);
+            Vector2 off = dog.To - other.Position;
+            float room = 1.5f * _config.Size;
+            if (dog.Solid && other.Solid && !other.IsDown && other.Speed < PassesBy && off.magnitude < room && off.sqrMagnitude > 1e-4f)
+            {
+                dog.To = Inside(Vector2.MoveTowards(dog.To, other.Position + off.normalized * room, SwerveSpeed * dt));
+            }
         }
 
         void TickPounce(Hound dog, float dt, bool lands)
@@ -243,14 +294,16 @@ namespace Echo.Bosses
                 {
                     Vector2 at = Flat(prey) + Going(prey.Id) * 0.1f;
                     dog.Face(at, dt);
-                    dog.To = ShortOfTheOther(dog, Mathf.Clamp((at - dog.Position).magnitude - Hound.PounceAhead, 0.4f, _config.PounceFar));
+                    dog.To = ShortOfTheOther(dog, Mathf.Clamp((at - dog.Position).magnitude - dog.PounceAhead, 0.4f, _leapFar[dog.Index]));
                 }
             }
             else if (dog.Time < Hound.PounceAt + dt)
             {
+                KeepClearOfTheOther(dog, dt);
                 dog.Position = Vector2.Lerp(dog.From, dog.To, (dog.Time - Hound.PounceUp) / (Hound.PounceAt - Hound.PounceUp));
             }
 
+            dog.Soar();
             if (lands)
             {
                 Say(HoundEventKind.Landed, dog);
@@ -258,21 +311,118 @@ namespace Echo.Bosses
 
             if (dog.Time > Hound.PounceAt - Early * 0.5f && dog.Time < Hound.PounceAt + Late)
             {
-                Vector2 paws = dog.Position + dog.Forward * Hound.PounceAhead;
+                Vector2 paws = dog.Position + dog.Forward * dog.PounceAhead;
                 foreach (BossTarget player in _players)
                 {
                     Vector2 off = Flat(player) - paws;
-                    if (player.Alive && off.magnitude < _config.PounceRadius && player.Position.y < _config.BodyHeight && _struck[dog.Index].Add(player.Id))
+                    if (player.Alive && off.magnitude < (dog.High ? _config.LandRadius : _config.PounceRadius) && player.Position.y < _config.BodyHeight && _struck[dog.Index].Add(player.Id))
                     {
                         dog.Caught |= dog.Solid;
-                        Hit(dog, player.Id, HoundBlow.Pounce, dog.Forward + off * 0.4f);
+                        Hit(dog, player.Id, dog.High ? HoundBlow.Landing : HoundBlow.Pounce, dog.Forward + off * 0.4f);
                     }
                 }
             }
 
-            if (dog.Time >= (dog.Caught ? Hound.PounceTime : Hound.PounceAt + _config.PounceOpen))
+            if (dog.GoesOn && dog.Time >= Hound.PounceAt + (Together ? _config.ChainRest : _config.ChainRestAlone))
+            {
+                // Whoever jumped over it is still in the air.
+                bool any = Nearest(dog.Position, out BossTarget near);
+                Snap(dog, any ? near.Id : -1, 1);
+                dog.High = true;
+            }
+            else if (!dog.GoesOn && dog.Time >= (dog.Caught ? Hound.PounceTime : Hound.PounceAt + _config.PounceOpen * (Together ? _config.OpenTogether : 1f)))
             {
                 dog.Do(HoundAct.Go);
+            }
+        }
+
+        // ---- Snap after snap ------------------------------------------------------------------------------------------------
+
+        void Snap(Hound dog, int id, int count)
+        {
+            _preyOf[dog.Index] = id;
+            dog.Do(HoundAct.Snap);
+            dog.Low = false;
+            dog.Snaps = count - 1;
+            _struck[dog.Index].Clear();
+            Say(HoundEventKind.Growled, dog);
+        }
+
+        void TickSnap(Hound dog, float dt, bool closes)
+        {
+            float shuts = _config.SnapTime * Hound.SnapShare;
+            dog.Speed = 0f;
+            bool any = Find(_preyOf[dog.Index], out BossTarget prey);
+            if (any && dog.Time < shuts * 0.5f)
+            {
+                dog.Face(Flat(prey), dt);
+            }
+            else if (dog.Time < shuts && (!any || (Flat(prey) - dog.Position).magnitude > _config.BodyFront + 0.5f))
+            {
+                dog.Position += dog.Forward * (_config.SnapStep / (shuts * 0.5f) * dt);
+            }
+
+            if (closes)
+            {
+                Say(HoundEventKind.Snapped, dog);
+            }
+
+            if (dog.Time > shuts - Early * 0.5f && dog.Time < shuts + Late)
+            {
+                foreach (BossTarget player in _players)
+                {
+                    Vector2 off = Flat(player) - dog.Position;
+                    bool before = off.magnitude < _config.SnapReach && Vector2.Angle(off, dog.Forward) < _config.SnapAngle;
+                    if (player.Alive && before && player.Position.y < (dog.High ? _config.HighSnap : _config.BodyHeight) && _struck[dog.Index].Add(player.Id))
+                    {
+                        dog.Caught |= dog.Solid;
+                        Hit(dog, player.Id, HoundBlow.Snap, dog.Forward);
+                    }
+                }
+            }
+
+            if (dog.Time < _config.SnapTime)
+            {
+                return;
+            }
+
+            if (dog.Snaps > 0)
+            {
+                dog.Do(HoundAct.Snap);
+                dog.Snaps--;
+                _struck[dog.Index].Clear();
+            }
+            else if (_chains[dog.Index])
+            {
+                // The rhythm breaks: after the snaps it leaps, and that can't be parried.
+                _chains[dog.Index] = false;
+                LeapHigh(dog, _preyOf[dog.Index]);
+            }
+            else
+            {
+                Finish(dog, _config.SnapOpen, 1f);
+            }
+        }
+
+        // ---- It gives way, and charges --------------------------------------------------------------------------------------
+
+        void TickBack(Hound dog, float dt)
+        {
+            if (!Find(_preyOf[dog.Index], out BossTarget prey))
+            {
+                dog.Do(HoundAct.Go);
+                return;
+            }
+
+            dog.Speed = 0f;
+            dog.Face(Flat(prey), dt);
+            dog.GiveWay(_config.BackSpeed, dt);
+            if (dog.Time >= _config.BackTime || Room(dog.Position - dog.Forward) < 1.3f)
+            {
+                _left = !_left;
+                Charge(dog, Flat(prey) + Going(prey.Id) * 0.15f, _left);
+                dog.RunsOn = _chains[dog.Index];
+                dog.Low = true;
             }
         }
 
@@ -389,7 +539,7 @@ namespace Echo.Bosses
         public Hound Holder => Held < 0 ? null : _dogs[Dawn].Act == HoundAct.Tug ? _dogs[Dawn] : _dogs[Dusk];
 
         /// <summary>Where whoever is dragged along belongs: at its teeth.</summary>
-        public Vector2 Mouth(Hound dog) => dog.Position + dog.Forward * (Hound.GrabAhead + 0.28f);
+        public Vector2 Mouth(Hound dog) => dog.Position + dog.Forward * (dog.GrabAhead + 0.2f);
 
         void Release()
         {
@@ -425,8 +575,15 @@ namespace Echo.Bosses
         {
             Hound dog = _dogs[index];
             var at = new Vector2(player.x, player.z);
-            float left = (dog.Act == HoundAct.Bite ? Hound.BiteAt : dog.Act == HoundAct.Pounce ? Hound.PounceAt : dog.Act == HoundAct.Grab ? Hound.GrabAt : 0f) - dog.Time;
-            if (!dog.Solid || left <= 0f)
+            float left = dog.Act switch
+            {
+                HoundAct.Bite => Hound.BiteAt,
+                HoundAct.Pounce => Hound.PounceAt,
+                HoundAct.Grab => Hound.GrabAt,
+                HoundAct.Snap => _config.SnapTime * Hound.SnapShare,
+                _ => 0f,
+            } - dog.Time;
+            if (!dog.Solid || left <= 0f || dog.Act == HoundAct.Pounce && dog.High)
             {
                 return -1f;
             }
@@ -440,7 +597,11 @@ namespace Echo.Bosses
             }
             else if (dog.Act == HoundAct.Pounce)
             {
-                near = (at - dog.To - dog.Forward * Hound.PounceAhead).magnitude < _config.PounceRadius + 0.5f;
+                near = (at - dog.To - dog.Forward * dog.PounceAhead).magnitude < _config.PounceRadius + 0.5f;
+            }
+            else if (dog.Act == HoundAct.Snap)
+            {
+                near = (at - dog.Position).magnitude < _config.SnapReach + _config.SnapStep && Vector2.Angle(at - dog.Position, dog.Forward) < _config.SnapAngle + 15f;
             }
             else
             {

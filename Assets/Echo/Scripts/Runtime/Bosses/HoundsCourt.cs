@@ -47,6 +47,7 @@ namespace Echo.Bosses
         bool _known;
         bool _turned;
         bool _rests;
+        bool _pieceTaken;
         BossCrownDrop _piece;
 
         public ValleyHounds Hounds => _hounds;
@@ -55,7 +56,7 @@ namespace Echo.Bosses
         protected override bool IsBeaten => _hounds.Brain.IsWon;
 
         /// <summary>Their piece of the crown lies in the middle once both rest; the way on waits until somebody has it.</summary>
-        protected override bool WaitForCrownPickup => _piece == null || !_piece.IsCollected;
+        protected override bool WaitForCrownPickup => !_pieceTaken && (_piece == null || !_piece.IsCollected);
         public BossCrownDrop Piece => _piece;
         protected override bool IsInside(Vector3 position)
         {
@@ -66,6 +67,17 @@ namespace Echo.Bosses
         protected override Vector3 Watched => _hounds.Brain.IsWon ? Vector3.Lerp(Middle, _hounds.Home, 0.6f) : Middle;
         protected override void StartFight() => _hounds.Begin(again: Wipes > 0);
         protected override void ResetFight() => _hounds.ResetFight();
+
+        protected override void LieBeaten(bool pieceTaken)
+        {
+            _hounds.RestAtHome();
+            _rests = true;
+            _pieceTaken = pieceTaken;
+            if (!pieceTaken)
+            {
+                _piece = BossCrownDrop.Left(Middle, Party.Players, "Valley Hounds", shardNumber: 8);
+            }
+        }
 
         void LateUpdate()
         {

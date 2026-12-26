@@ -1,6 +1,6 @@
 # Draft: echo charges and the planted echo
 
-**Status: sections 1 (charges, trial) and 2 (the planted echo) are built as a test version. The rest is ideas for the user to pick from.** Builds on D25 (planted and parry echo) and D26 (every move has a reason).
+**Status: sections 1 (charges, trial), 2 (the planted echo) and 2b (against bosses) are built as a test version. The rest is ideas for the user to pick from.** Builds on D25 (planted and parry echo) and D26 (every move has a reason).
 
 ## The loop
 **Fight well → earn a charge → spend it on an echo.** The same echo that flanks a shielded enemy holds a switch in a puzzle.
@@ -49,6 +49,28 @@ Not chosen: parry only (players who can't parry would never see the echo), or an
 
 **Later:** stagger chains. You and your echo together could keep an enemy stuck, twice as much in co-op, so echoes may need a limit on how often they stagger (user agrees this comes down the line).
 
+## 2b. The planted echo against bosses
+**Built 2026-12-25 for the last three; the numbers are for playtesting.** From the owner's notes N053 and N054: being the distraction while the echo does the work shouldn't only be used once, and there should be reasons to parry for a charge. Each use follows from what the boss is. It is shown, never written, and never the only way to win.
+
+| Boss | What the echo does there |
+|---|---|
+| Customs machine | Stands before its shield and holds its gaze, while you go round to the bell |
+| Mirror Ray | Stirs the pool: it goes for those waves instead of yours |
+| Lantern Keeper | Its stroke counts from where it stands, so it can take the side you leave; and it can strike his crown's points, which would prick you |
+| The double | Your echo's strokes are answered like yours, but teach it nothing new |
+| **Belfry Stag** | It goes by its ears. An echo's **sword** rings in its bells, and it runs at that, even with a post in between (its eyes would mind the post). Then it stands open, or its rack is caught |
+| **Lantern Heron** | In the dark, the echo is the only **light**. It strikes at that, its bill sticks and its body shows. No lantern comes back for it: that stays the reward of a parry or a late dodge |
+| **The two Hounds** | The echo is something that **runs**. The nearer one bites into it and can't let go, while the other stands there without its partner, then comes for whoever strikes the held one. It also leads the one on guard away from a fallen one, unless it is already getting it up |
+
+| | Stag | Heron | Hounds |
+|---|---|---|---|
+| It has to be | At least 5 m from it when the sword rings; it goes for that up to 2 s later | Every lantern out | Within 10 m, and no attack for two under way |
+| Open for about | 2 s, or 2.5 s in a post (4 s if a player leads it there) | 2.5 s stuck, about 2 s of it open | 2.1 s; the other waits 0.9 s |
+| Falls for none again for | 16 s | 16 s | 20 s, both of them |
+| And longer after each time by | 8 s | 8 s | 8 s |
+
+So six times in three minutes at the very most, some twelve seconds of openings: worth a charge, never a fight. The wind-up before the blow stays, so whoever stands near the echo can still be hit. Numbers: `Bait...` in `BelfryStag.asset`, `LanternHeron.asset`, `ValleyHounds.asset`; the rule: `EchoBait`.
+
 ## 3. What else a charge could buy
 
 | Idea | What it does | Fits because | Verdict |
@@ -56,7 +78,7 @@ Not chosen: parry only (players who can't parry would never see the echo), or an
 | **Echoed heavy** | Hold a charged heavy with a charge ready: an afterimage lands the same blow again half a second later | Best answer to guards and the Bulwark; simple to read | **Try first after the planted echo** |
 | **Wake a memory** | Spend a charge at a network node: a broken bridge, door or platform returns as it once was, for a while | Uses the story's own idea; gives puzzles and exploration a use for charges | **Try in the first puzzle room** |
 | Parry echo (D25) | Spend a charge on a parry: an echo counterattacks for you | Already planned (M17) | Later; may make parries too strong if they also earn charges |
-| Decoy | Enemies attack your planted echo for a few seconds | Strong in solo play | Could simply be part of the planted echo |
+| Decoy | Enemies attack your planted echo for a few seconds | Strong in solo play | Part of the planted echo against some bosses (2b) |
 | Lend a charge | Give your partner a charge, or bring them back sooner when they fall | Very co-op | Later; needs co-op playtests |
 | Healing | Spend a charge to heal | Common in other games | **Avoid:** players would save charges and never use echoes |
 

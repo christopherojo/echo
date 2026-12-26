@@ -90,7 +90,7 @@ namespace Echo.Tests.EditMode
             stats.RecordDamageTaken(0, 40f, false);
             var both = new StageComparison(stats.Snapshot());
             Assert.That(both.Two, Is.True);
-            Assert.That(both.Rows.Count, Is.EqualTo(6));
+            Assert.That(both.Rows.Count, Is.EqualTo(7));
             Assert.That(both.Rows[0].Better, Is.EqualTo(1), "More dealt.");
             Assert.That(both.Rows[0].Share(1), Is.EqualTo(1f));
             Assert.That(both.Rows[0].Share(0), Is.EqualTo(60f / 90f).Within(0.01f));
@@ -103,7 +103,7 @@ namespace Echo.Tests.EditMode
             solo.MarkJoined(0);
             solo.RecordDamageDone(0, 60f, false);
             var alone = new StageComparison(solo.Snapshot());
-            Assert.That(alone.Rows.Count, Is.EqualTo(5), "Nobody to help up.");
+            Assert.That(alone.Rows.Count, Is.EqualTo(7), "The same rows alone.");
             Assert.That(alone.Rows[0].Better, Is.EqualTo(-1), "Compared with nothing.");
             Assert.That(alone.Ahead(0), Is.True);
         }

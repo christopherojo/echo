@@ -1,5 +1,8 @@
+using System.Collections.Generic;
 using Echo.Player;
+using Echo.Progression;
 using Echo.Session;
+using Echo.Story;
 using Echo.UI;
 using Echo.World;
 using UnityEngine;
@@ -10,15 +13,18 @@ using UnityEngine.UI;
 namespace Echo.Menus
 {
     /// <summary>
-    /// In-game pause menu with full keyboard/gamepad navigation (including Attack confirm <c>J</c> / Gamepad <c>X</c>
-    /// via <see cref="MenuStack"/>), an on-demand <c>Stage Stats</c> screen inside the pause menu, and a non-blocking
-    /// centered live Stage Stats HUD toggle bound to <c>I</c> (Keyboard) / <c>L3</c> (Gamepad left-stick click) so it
-    /// never collides with <see cref="ProgressionHud"/>'s <c>Tab</c> / <c>D-pad Down</c> upgrade drawer.
+    /// The pause menu, for keyboard and pads: what each player has chosen (<see cref="UpgradesPanel"/>), the numbers of this
+    /// stage (<see cref="StageStatsPage"/>), settings and the way out. The numbers can also be looked at while playing, with
+    /// <c>I</c> or a click of the left stick; <c>Tab</c> and <c>D-pad Down</c> belong to <see cref="ProgressionHud"/>.
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour
     {
         public const string StageStatsLabel = "Stage Stats";
-        const float QuickStatsRefreshInterval = 0.25f;
+        public const string RestartLabel = "Restart";
+        public const string QuitLabel = "Quit to title";
+        public const string StayLabel = "Stay";
+        public const string BeginAgainLabel = "Begin again";
+        public const string LeaveLabel = "Leave";
         static readonly Color Background = new Color(0f, 0f, 0f, 0.75f);
 
         [SerializeField] PlayerJoinManager _joinManager;
@@ -27,9 +33,8 @@ namespace Echo.Menus
         MenuStack _stack;
         MenuPanel _root;
         MenuPanel _statsPanel;
-        RectTransform _statsCardHolder;
+        StageStatsPage _statsPage;
         GameObject _quickStatsOverlay;
-        float _quickStatsRefreshTimer;
 
         public bool IsOpen => GamePause.IsPaused;
         public bool IsStatsOverlayOpen => _quickStatsOverlay != null && _quickStatsOverlay.activeSelf;
@@ -42,12 +47,11 @@ namespace Echo.Menus
             _canvas.transform.SetParent(transform, false);
 
             _stack = new MenuStack(cancelAtRoot: Close);
-            MenuPanel levels = LevelsPanel.Create(_canvas.transform, Background, _stack.Back);
-            MenuPanel testing = TestingPanel.Create(_canvas.transform, Background, () => _stack.Push(levels), _stack.Back, _joinManager);
+            MenuPanel testing = TestingPanel.Create(_canvas.transform, Background,
+                () => LevelsPanel.Open(_canvas.transform, Background, _stack, PlayStage), _stack.Back, _joinManager);
             MenuPanel settings = SettingsPanel.Create(_canvas.transform, Background, _stack.Back);
             MenuPanel controls = ControlsPanel.Create(_canvas.transform, Background, _stack.Back);
             _statsPanel = BuildStageStatsPanel(_canvas.transform);
-            levels.SetVisible(false);
             testing.SetVisible(false);
             settings.SetVisible(false);
             controls.SetVisible(false);
@@ -55,18 +59,19 @@ namespace Echo.Menus
 
             _root = new MenuPanel(_canvas.transform, "Paused", "Paused", Background);
             _root.AddButton("Resume", Close);
+            _root.AddButton(UpgradesPanel.Name, () => UpgradesPanel.Open(_canvas.transform, Background, _stack));
             _root.AddButton(StageStatsLabel, OpenStageStats);
-            _root.AddButton("Restart", () => LoadScene(SceneManager.GetActiveScene().name));
+            _root.AddButton(RestartLabel, AskToRestart);
             _root.AddButton(SettingsPanel.Name, () => _stack.Push(settings));
             _root.AddButton(ControlsPanel.Name, () => _stack.Push(controls));
             _root.AddButton(TestingPanel.Name, () => _stack.Push(testing));
-            _root.AddButton("Quit to title", () => LoadScene(SceneNames.MainMenu));
+            _root.AddButton(QuitLabel, AskToQuit);
             _root.SetVisible(false);
         }
 
         void Update()
         {
-            if (StageTravel.IsTravelling)
+            if (StageTravel.IsTravelling || StoryInterlude.IsShown)
             {
                 HideQuickStatsOverlay();
                 return;
@@ -78,16 +83,6 @@ namespace Echo.Menus
                 if (FreshQuickStatsTogglePress())
                 {
                     ToggleStatsOverlay();
-                }
-
-                if (IsStatsOverlayOpen)
-                {
-                    _quickStatsRefreshTimer += Time.unscaledDeltaTime;
-                    if (_quickStatsRefreshTimer >= QuickStatsRefreshInterval)
-                    {
-                        _quickStatsRefreshTimer = 0f;
-                        RebuildQuickStatsCard();
-                    }
                 }
 
                 if (pausePressed)
@@ -137,14 +132,14 @@ namespace Echo.Menus
             GamePause.Resume();
         }
 
-        /// <summary>Opens the live Stage Stats screen inside the pause menu.</summary>
+        /// <summary>Opens the numbers of this stage inside the pause menu.</summary>
         public void OpenStageStats()
         {
             RefreshStageStatsPanel();
             _stack.Push(_statsPanel);
         }
 
-        /// <summary>Toggles the non-blocking centered live mid-stage Stats HUD overlay (<c>I</c> / <c>L3</c>).</summary>
+        /// <summary>Shows or hides the numbers of this stage while the game goes on.</summary>
         public void ToggleStatsOverlay()
         {
             if (IsStatsOverlayOpen)
@@ -159,22 +154,8 @@ namespace Echo.Menus
         public void ShowQuickStatsOverlay()
         {
             HideQuickStatsOverlay();
-            StageStatsSnapshot snapshot = CaptureLiveSnapshot();
-            if (snapshot == null)
-            {
-                return;
-            }
-
-            _quickStatsOverlay = new GameObject("Live Stage Stats Overlay", typeof(RectTransform));
-            _quickStatsOverlay.transform.SetParent(_canvas.transform, false);
-            var rootRect = (RectTransform)_quickStatsOverlay.transform;
-            rootRect.anchorMin = Vector2.zero;
-            rootRect.anchorMax = Vector2.one;
-            rootRect.offsetMin = Vector2.zero;
-            rootRect.offsetMax = Vector2.zero;
-
-            _quickStatsRefreshTimer = 0f;
-            RebuildQuickStatsCard();
+            StageStatsPage page = StageStatsPage.Open(_canvas.transform, Party, small: true);
+            _quickStatsOverlay = page != null ? page.gameObject : null;
         }
 
         public void HideQuickStatsOverlay()
@@ -184,92 +165,34 @@ namespace Echo.Menus
                 Destroy(_quickStatsOverlay);
                 _quickStatsOverlay = null;
             }
-
-            _quickStatsRefreshTimer = 0f;
-        }
-
-        void RebuildQuickStatsCard()
-        {
-            if (_quickStatsOverlay == null)
-            {
-                return;
-            }
-
-            for (int i = _quickStatsOverlay.transform.childCount - 1; i >= 0; i--)
-            {
-                Destroy(_quickStatsOverlay.transform.GetChild(i).gameObject);
-            }
-
-            StageStatsSnapshot snapshot = CaptureLiveSnapshot();
-            if (snapshot == null)
-            {
-                return;
-            }
-
-            // Center cleanly so it never overlaps P1/P2 health/flask bars or ProgressionHud drawers.
-            RectTransform card = StageStatsCard.Build(
-                _quickStatsOverlay.transform,
-                snapshot,
-                SceneManager.GetActiveScene().name,
-                GoldenHareTracker.TotalInStage);
-            if (card != null)
-            {
-                card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
-                card.anchoredPosition = new Vector2(0f, -12f);
-            }
         }
 
         MenuPanel BuildStageStatsPanel(Transform canvasTransform)
         {
-            var panel = new MenuPanel(canvasTransform, StageStatsLabel, "Stage Stats", Background);
-            ((RectTransform)panel.Column).sizeDelta = new Vector2(720f, 0f);
-
-            var holder = new GameObject("Stats Card Holder", typeof(RectTransform), typeof(LayoutElement));
-            holder.transform.SetParent(panel.Column, false);
-            holder.GetComponent<LayoutElement>().preferredHeight = 412f;
-            _statsCardHolder = (RectTransform)holder.transform;
-
+            var panel = new MenuPanel(canvasTransform, StageStatsLabel, string.Empty, new Color(InkUi.Night.r, InkUi.Night.g, InkUi.Night.b, 0.94f));
+            panel.TitleText.gameObject.SetActive(false);
+            var column = (RectTransform)panel.Column;
+            column.anchoredPosition = new Vector2(0f, -490f);
+            column.sizeDelta = new Vector2(340f, 0f);
             panel.AddButton("Back", _stack.Back);
             return panel;
         }
 
         void RefreshStageStatsPanel()
         {
-            if (_statsCardHolder == null)
+            if (_statsPage != null)
             {
-                return;
+                Destroy(_statsPage.gameObject);
             }
 
-            for (int i = _statsCardHolder.childCount - 1; i >= 0; i--)
+            _statsPage = StageStatsPage.Open(_statsPanel.Root.transform, Party, small: false);
+            if (_statsPage != null)
             {
-                Destroy(_statsCardHolder.GetChild(i).gameObject);
-            }
-
-            StageStatsSnapshot snapshot = CaptureLiveSnapshot();
-            if (snapshot == null)
-            {
-                return;
-            }
-
-            RectTransform card = StageStatsCard.Build(_statsCardHolder, snapshot, SceneManager.GetActiveScene().name, GoldenHareTracker.TotalInStage);
-            if (card != null)
-            {
-                card.anchorMin = card.anchorMax = card.pivot = new Vector2(0.5f, 0.5f);
-                card.anchoredPosition = Vector2.zero;
+                _statsPage.transform.SetAsFirstSibling();
             }
         }
 
-        StageStatsSnapshot CaptureLiveSnapshot()
-        {
-            PlayerJoinManager manager = _joinManager != null ? _joinManager : FindAnyObjectByType<PlayerJoinManager>();
-            StageStats stats = manager != null && manager.Stats != null ? manager.Stats : StageStats.Current;
-            if (stats == null)
-            {
-                return null;
-            }
-
-            return stats.Snapshot(manager != null ? manager.PartyConfig : null, SceneManager.GetActiveScene().name, GoldenHareTracker.TotalInStage);
-        }
+        PlayerJoinManager Party => _joinManager != null ? _joinManager : FindAnyObjectByType<PlayerJoinManager>();
 
         bool AnyPlayerPressedPause()
         {
@@ -306,6 +229,47 @@ namespace Echo.Menus
             }
 
             return false;
+        }
+
+        void AskToRestart()
+        {
+            QuestionPanel.Open(_canvas.transform, Background, _stack, RestartLabel, "Paused", "Begin again?", LostWords.Restart, StayLabel, BeginAgainLabel, () =>
+            {
+                string scene = SceneManager.GetActiveScene().name;
+                if (PartyHandoff.For(scene) == null)
+                {
+                    PartyHandoff.SetOut(scene, Seats());
+                }
+
+                LoadScene(scene);
+            });
+        }
+
+        void AskToQuit()
+        {
+            string lost = LostWords.Quit(SceneManager.GetActiveScene().name, JourneySave.IsOnJourney, JourneySave.Current);
+            QuestionPanel.Open(_canvas.transform, Background, _stack, QuitLabel, "Paused", "Leave?", lost, StayLabel, LeaveLabel, () => LoadScene(SceneNames.MainMenu));
+        }
+
+        /// <summary>Straight to another stage from a stage, everybody together. The party keeps what it has grown to.</summary>
+        void PlayStage(LevelEntry level)
+        {
+            JourneySave.PlayStage(null);
+            PartyHandoff.SetOut(level.Scene, Seats());
+            StageTravel.Enter(level.Scene);
+        }
+
+        /// <summary>The devices of everybody who plays.</summary>
+        List<IReadOnlyList<InputDevice>> Seats()
+        {
+            var seats = new List<IReadOnlyList<InputDevice>>();
+            PlayerJoinManager party = Party;
+            for (int i = 0; party != null && i < party.Players.Count; i++)
+            {
+                seats.Add(party.Players[i].InputSource.Devices);
+            }
+
+            return seats;
         }
 
         static void LoadScene(string sceneName)

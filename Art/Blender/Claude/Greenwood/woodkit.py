@@ -80,6 +80,7 @@ def lantern(p):
 def lamp_post(x, y, z, toward):
     d = V((toward[0], 0, toward[1])).normalized()
     foot, top = V((x, y, z)), V((x, y + 2.7, z))
+    block(x, y + 1.35, z, .24, 2.7, .24)
     tube(works, foot - V((0, .4, 0)), top, .085, .065, RAIL_WOOD[1], n=8, bevel=.012, ao=.1)
     tube(works, foot, foot + V((0, .3, 0)), .13, .11, BRASS, n=8, bevel=.015, ao=0)
     last = top
@@ -234,6 +235,12 @@ HEART = [lin(h) for h in ("c08a58", "b57d4d", "cb9762")]
 SOLIDS, LOGWOOD = [], lin("6f4a36")
 def block(x, y, z, w, h, d, yaw=0.):
     SOLIDS.append(dict(x=round(x, 3), y=round(y, 3), z=round(z, 3), w=w, h=h, d=d, yaw=yaw))
+def rail_block(a, b, tall=1.25, thick=.16):
+    """A solid rail from one place to another, both at its foot."""
+    a, b = V(a), V(b)
+    d, c = b - a, (a + b) / 2
+    flat = math.hypot(d.x, d.z)
+    SOLIDS.append(dict(x=round(c.x, 3), y=round(c.y + tall / 2, 3), z=round(c.z, 3), w=thick, h=tall, d=round(d.length, 3), yaw=round(degrees(math.atan2(d.x, d.z)), 2), pitch=round(-degrees(math.atan2(d.y, flat)), 2)))
 def crate(x, z, s, yaw, y=None):
     y = path_y(x, z) if y is None else y
     box(works, (x, y + s / 2, z), (s, s, s), yaw, tint=PLANK[1], bevel=.02)

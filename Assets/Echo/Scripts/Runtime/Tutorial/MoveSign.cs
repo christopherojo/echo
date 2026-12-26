@@ -14,6 +14,9 @@ namespace Echo.Tutorial
         const float Picture = 138f;
         const float Loop = 1.9f;
 
+        /// <summary>From the top edge to its middle: clear of the party level above it, whose blot ends at 141.</summary>
+        const float Below = 218f;
+
         CanvasGroup _group;
         Image _back;
         Image _move;
@@ -36,7 +39,7 @@ namespace Echo.Tutorial
             MoveSign sign = InkUi.Child<MoveSign>("Move Sign", root.transform);
             RectTransform place = InkUi.Place(sign, 0f, 0f, 0f, 0f);
             place.anchorMin = place.anchorMax = new Vector2(0.5f, 1f);
-            place.anchoredPosition = new Vector2(0f, -142f);
+            place.anchoredPosition = new Vector2(0f, -Below);
             sign.Build(EchoGlyphs.Load());
             return sign;
         }

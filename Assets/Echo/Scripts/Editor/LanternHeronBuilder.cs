@@ -25,7 +25,7 @@ namespace Echo.Editor
         static readonly string Folder = $"Assets/Echo/Art/Characters/{Name}";
 
         /// <summary>Builds the fight; returns its ground, on which nothing else may speak.</summary>
-        internal static HeronArena Build(PlayerJoinManager joinManager, GameObject hud, Caption words, FireSpot[] lanterns, Dusk dusk)
+        internal static HeronArena Build(PlayerJoinManager joinManager, GameObject hud, Caption words, FireSpot[] lanterns, Dusk dusk, Flame flame)
         {
             CharacterBuilder.CopyModel(Source, Folder, Name);
             Dictionary<string, Material> materials = CharacterBuilder.BuildMaterials($"{Folder}/{Name}.materials.json", $"{Folder}/Materials");
@@ -41,11 +41,10 @@ namespace Echo.Editor
             importer.avatarSetup = ModelImporterAvatarSetup.NoAvatar;
             importer.preserveHierarchy = true;
             HighmarchFoeBuilder.ImportShape(importer, materials);
-            Material violet = Unshaded("Heron_light", new Color(0.5f, 0.27f, 1.2f), Folder);
-            Material pale = Unshaded("Heron_lip", new Color(1.05f, 0.7f, 1.75f), Folder);
-            Material plain = Unshaded("Heron_ring", new Color(0.3f, 0.34f, 0.68f), Folder);
-            Material foam = Unshaded("Heron_foam", new Color(0.56f, 0.6f, 0.92f), Folder);
-            foreach (Material own in new[] { violet, pale, plain, foam })
+            // Water and nothing else: what the court's pool does must not look like magic.
+            Material plain = Unshaded("Heron_ring", new Color(0.2f, 0.36f, 0.6f), Folder);
+            Material foam = Unshaded("Heron_foam", new Color(0.66f, 0.8f, 0.95f), Folder);
+            foreach (Material own in new[] { plain, foam })
             {
                 own.SetFloat("_Gloom", 0f);
                 EditorUtility.SetDirty(own);
@@ -53,7 +52,7 @@ namespace Echo.Editor
 
             File.Copy($"{Source}/{Bill}.fbx", $"{Folder}/{Bill}.fbx", overwrite: true);
             AssetDatabase.ImportAsset($"{Folder}/{Bill}.fbx", ImportAssetOptions.ForceUpdate);
-            HighmarchFoeBuilder.ImportShape((ModelImporter)AssetImporter.GetAtPath($"{Folder}/{Bill}.fbx"), materials.Keys.ToDictionary(key => key, _ => violet));
+            HighmarchFoeBuilder.ImportShape((ModelImporter)AssetImporter.GetAtPath($"{Folder}/{Bill}.fbx"), materials.Keys.ToDictionary(key => key, _ => foam));
 
             Vector3 middle = FenlightSceneBuilder.Court;
             Transform court = new GameObject("Drowned Court").transform;
@@ -84,6 +83,27 @@ namespace Echo.Editor
             Touchable(head, head.position, head.position + (end.position - head.position) * 0.2f, 0.85f);
             Touchable(head, head.position + (end.position - head.position) * 0.2f, end.position, 0.5f);
 
+            // The slits of its eyes, where the drawing has them: beside its head, along the bill and a little inward.
+            Vector3 fore = (Bone("bill").position - head.position).normalized, over = Vector3.Cross(fore, Vector3.right);
+            Transform Eye(float side)
+            {
+                Transform eye = new GameObject("Eye").transform;
+                eye.SetParent(head, false);
+                Vector3 scale = eye.lossyScale;
+                eye.localScale = new Vector3(1f / scale.x, 1f / scale.y, 1f / scale.z);
+                eye.SetPositionAndRotation(head.position + fore * 0.42f + over * 0.1f + Vector3.right * (side * 0.24f), Quaternion.LookRotation(fore + Vector3.right * (side * -0.2f), over));
+                return eye;
+            }
+
+            // Light in the shape of the bird, and bright enough for a blue night: nobody takes it for the real one.
+            Material echo = MillToSaltcoastBuilder.ModelMaterial("Heron_echo", "Echo/Memory", Folder);
+            echo.SetColor("_Deep", new Color(0.56f, 0.24f, 1f));
+            echo.SetColor("_Bright", new Color(1.05f, 0.84f, 1.15f));
+            echo.SetColor("_Rim", new Color(1f, 0.82f, 1f));
+            echo.SetFloat("_RimStrength", 1.1f);
+            echo.SetFloat("_Alpha", 0.6f);
+            echo.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 10; // after the court's water, which would lie over it
+
             GameObject bill = Place(Bill, court);
             bill.transform.position = middle;
             bill.SetActive(false);
@@ -94,8 +114,9 @@ namespace Echo.Editor
                 ("_lanterns", lanterns), ("_animator", animator), ("_clips", TutorialStretchBuilder.LoadClips($"{Folder}/{Name}_Animations.fbx").ToArray()), ("_head", head), ("_bill", end),
                 ("_feet", new Object[] { Bone("leg_r_c"), Bone("leg_l_c") }), ("_wingTips", new Object[] { Tip(Bone("feather_r9"), holder.transform, 3f), Tip(Bone("feather_l9"), holder.transform, 3f) }),
                 ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_glintMaterial", ArenaSceneBuilder.ParryGlintMaterial()),
-                ("_light", violet), ("_lip", pale), ("_plain", plain), ("_foam", foam), ("_waterBill", bill), ("_bar", SaltcoastUpperBuilder.Bar(hud, "The Lantern Heron")));
-            return BuildArena(court, heron, joinManager, words, dusk, middle);
+                ("_eyes", new Object[] { Eye(1f), Eye(-1f) }), ("_echoMaterial", echo), ("_eyeMaterial", ArenaSceneBuilder.ParryGlintMaterial()),
+                ("_flame", flame), ("_plain", plain), ("_foam", foam), ("_waterBill", bill), ("_bar", SaltcoastUpperBuilder.Bar(hud, "The Lantern Heron")));
+            return BuildArena(court, heron, joinManager, words, dusk, flame, middle);
         }
 
         static GameObject Place(string name, Transform holder)
@@ -131,11 +152,10 @@ namespace Echo.Editor
             shape.height = (to - from).magnitude + radius * 2f;
         }
 
-        static HeronArena BuildArena(Transform court, LanternHeron heron, PlayerJoinManager joinManager, Caption words, Dusk dusk, Vector3 middle)
+        static HeronArena BuildArena(Transform court, LanternHeron heron, PlayerJoinManager joinManager, Caption words, Dusk dusk, Flame flame, Vector3 middle)
         {
-            Material glow = TideLockSceneBuilder.Glow();
-            GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, middle + new Vector3(0f, 0f, -17.3f), 7f, 0f, glow);
-            GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, middle + new Vector3(0f, 0f, 17.4f), 7f, 0f, glow);
+            GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, middle + new Vector3(0f, 0f, -17.3f), 7f, 0f, MistGateBuilder.Lamps, low: true);
+            GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, middle + new Vector3(0f, 0f, 17.4f), 7f, 0f, MistGateBuilder.Lamps);
 
             // From high over the middle, so that the heron is seen coming from every side.
             const string viewPath = "Assets/Echo/Config/FenlightCourtView.asset";
@@ -162,7 +182,7 @@ namespace Echo.Editor
             var arena = court.gameObject.AddComponent<HeronArena>();
             FenlightSceneBuilder.Set(arena, ("_joinManager", joinManager), ("_heron", heron), ("_startZ", 155f), ("_wayBack", back), ("_wayOn", on), ("_view", view),
                 ("_entryView", GameObject.Find("Gate Overlook").GetComponent<CameraOverlook>()), ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()), ("_words", words), ("_hint", ""), ("_hintTime", 0f),
-                ("_endTime", 4f), ("_dusk", dusk), ("_moth", FenlightFoeBuilder.Load().Item2), ("_places", places.Select(at => middle + new Vector3(at.x, 1.4f, at.y)).ToArray()), ("_shards", ArenaSceneBuilder.DebrisMaterial()));
+                ("_endTime", 4f), ("_dusk", dusk), ("_flame", flame), ("_moth", FenlightFoeBuilder.Load().Item2), ("_places", places.Select(at => middle + new Vector3(at.x, 1.4f, at.y)).ToArray()), ("_shards", ArenaSceneBuilder.DebrisMaterial()));
             return arena;
         }
     }

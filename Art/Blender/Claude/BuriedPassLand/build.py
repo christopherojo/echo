@@ -469,7 +469,7 @@ def blossoming(x, y, z, tall, lean):
             for j in range(4):
                 t = pi * j / 2
                 d, e = side * cos(t) + other * sin(t), other * cos(t) - side * sin(t)
-                plants.add([c, c + (d * .7 + e * .45) * s, c + d * s * 1.25, c + (d * .7 - e * .45) * s], [[0, 1, 2, 3], [3, 2, 1, 0]], [tint, tint])
+                plants.add([c, c + (d * .7 + e * .45) * s, c + d * s * 1.25, c + (d * .7 - e * .45) * s] * 2, [[3, 2, 1, 0], [4, 5, 6, 7]], [tint, tint])   # each side has its own points, or Blender keeps only one
 for x, z, tall, lean in ((-6.4, 9.6, 3.4, 1.4), (45.6, 33.6, 3.2, -1.6), (-1.6, 48.4, 3., 1.2), (21.6, 104.8, 3.2, 1.1), (12.4, 134.6, 3., 1.3), (-7, 160.6, 3.2, 1.4)):
     if inside_at(x, z) < -.4:
         blossoming(x, ground_at(x, z), z, tall, lean)

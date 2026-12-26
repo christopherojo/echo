@@ -14,8 +14,7 @@ namespace Echo.Capital
 
         [Tooltip("What beats while it is this one's turn.")]
         [SerializeField] Transform _heart;
-
-        float _shaken;
+        [SerializeField] RootHeart _beats;
 
         public bool IsFoe => false;
 
@@ -25,17 +24,13 @@ namespace Echo.Capital
         {
             if (_hand.Struck(this, _index, _inTheWater, hit))
             {
-                _shaken = 1f;
+                _beats.Wince(hit.Direction, true);
             }
 
             return false;
         }
 
         /// <param name="turn">It can be struck now.</param>
-        public void Present(bool turn, float dt)
-        {
-            _shaken = Mathf.MoveTowards(_shaken, 0f, dt * 4f);
-            _heart.localScale = Vector3.MoveTowards(_heart.localScale, Vector3.one * (turn ? 1.1f + 0.22f * Mathf.Sin(Time.time * 7f) + 0.35f * _shaken : 0f), dt * 5f);
-        }
+        public void Present(bool turn) => _beats.IsThere = _beats.IsOpen = turn;
     }
 }

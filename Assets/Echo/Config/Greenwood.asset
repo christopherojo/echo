@@ -13,19 +13,15 @@ MonoBehaviour:
   m_Name: Greenwood
   m_EditorClassIdentifier: Echo.Runtime::Echo.Greenwood.GreenwoodConfig
   BarStrokes: 2
-  TreeStrokes: 5
+  TreeStrokes: 4
   TreeStrokesAlone: 3
   Bite: 0.8
   SwingTime: 1.5
   FallTime: 1.7
   DriftSpeed: 2.6
-  DriftChange: 2.4
-  LeverReach: 1.7
-  BoomHold: 1
-  BoomHoldAlone: 7
-  BoomTime: 0.9
   RaftDip: 0.1
+  RaftSink: 1.3
+  RaftSinkTime: 2.2
+  RaftRise: 0.6
   WadeDepth: 0.5
-  WaterDamage: 14
-  AloneDamage: 0.6
   FirmReach: 0.5

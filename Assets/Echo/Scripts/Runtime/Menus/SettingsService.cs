@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using Echo.Audio;
+using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Menus
@@ -8,7 +9,8 @@ namespace Echo.Menus
     /// <summary>Loads the saved settings at startup, applies them, and saves changes (PlayerPrefs).</summary>
     public static class SettingsService
     {
-        public const string PrefsKey = "Echo.Settings";
+        /// <summary>Automated runs keep their own, so they neither play with nor change what the people at this machine have set.</summary>
+        public static string PrefsKey => Application.isBatchMode ? "Echo.Settings.Automated" : "Echo.Settings";
 
         static GameSettings _current;
 
@@ -20,10 +22,15 @@ namespace Echo.Menus
         public static void Set(GameSettings settings)
         {
             settings.Sanitize();
+            GameSettings before = Current;
             _current = settings.Clone();
             Apply(_current);
             PlayerPrefs.SetString(PrefsKey, _current.ToJson());
             PlayerPrefs.Save();
+            if (before.CloakOne != _current.CloakOne || before.CloakTwo != _current.CloakTwo)
+            {
+                CloakColours.Tell();
+            }
         }
 
         public static void Apply(GameSettings settings)

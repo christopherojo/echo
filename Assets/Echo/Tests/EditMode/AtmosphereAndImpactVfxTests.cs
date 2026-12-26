@@ -172,14 +172,13 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void CombatImpactVfx_DashColorsSeparatePlayerOneGoldAndPlayerTwoCyan()
+        public void CombatImpactVfx_DashIsInTheCloaksColour()
         {
-            Color p1 = CombatImpactVfx.DashColorFor(0, Color.gray);
-            Color p2 = CombatImpactVfx.DashColorFor(1, Color.gray);
+            Color amber = CombatImpactVfx.DashColorFor(new Color(1f, 0.7f, 0.2f));
+            Color teal = CombatImpactVfx.DashColorFor(new Color(0.2f, 0.8f, 0.9f));
 
-            Assert.That(p1.r, Is.GreaterThan(p1.b), "Player 1 dash echo should be gold.");
-            Assert.That(p2.b, Is.GreaterThan(p2.r), "Player 2 dash echo should be cyan-teal.");
-            Assert.That(Vector4.Distance(p1, p2), Is.GreaterThan(0.5f), "P1 and P2 dash colors must be clearly distinct.");
+            Assert.That(amber.r, Is.GreaterThan(amber.b));
+            Assert.That(teal.b, Is.GreaterThan(teal.r));
         }
 
         static void AssertValidLayer(in AtmosphereLayerSpec spec, string scene)

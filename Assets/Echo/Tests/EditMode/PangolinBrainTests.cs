@@ -185,7 +185,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void BrokenBlades_LeaveItsCoatThinner_ForGood()
+        public void BrokenBlades_LeaveItsCoatThinner()
         {
             Started(together: true);
             List<BossTarget> players = Players(new Vector2(-9f, -9f), new Vector2(9f, -9f));
@@ -201,6 +201,126 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Coat, Is.EqualTo(Mathf.Lerp(_config.CoatShare, _config.BareShare, 1f / _config.BladesToBare)).Within(0.001f));
             _brain.Reset();
             Assert.That(_brain.Coat, Is.EqualTo(_config.CoatShare));
+        }
+
+        // ---- its blades grow again --------------------------------------------------------------------------------------------
+
+        /// <summary>Breaks everything it throws until so many are gone.</summary>
+        void BreakBlades(int count, System.Func<List<BossTarget>> players) => Until(() =>
+        {
+            for (int i = 0; i < _brain.Blades.Count && _brain.Blades.Broken < count; i++)
+            {
+                if (_brain.Blades.State(i) == BladeState.Stands)
+                {
+                    _brain.BreakBlade(i);
+                }
+            }
+
+            return _brain.Blades.Broken >= count;
+        }, players, 90f);
+
+        [Test]
+        public void BrokenBlades_GrowAgain_AwayFromEverybody_AfterAWhile([Values(false, true)] bool together)
+        {
+            Started(together);
+            System.Func<List<BossTarget>> players = () => together ? Players(new Vector2(-9f, -9f), new Vector2(9f, -9f)) : Players(new Vector2(-9f, -9f));
+            BreakBlades(4, players);
+            float bare = 0f;
+            Until(() =>
+            {
+                bare += Step;
+                return _brain.Phase == PangolinPhase.Regrow;
+            }, players);
+            Assert.That(bare, Is.GreaterThan(_config.BareTime - Step * 3f), "It stays bare long enough to be worth it.");
+            Assert.That(_brain.Share(fromAbove: false), Is.GreaterThan(_config.CoatShare), "It can be struck while they grow.");
+            Until(() => _brain.Phase != PangolinPhase.Regrow, players, _config.RegrowBrace + _config.RegrowMost + 0.1f);
+            Assert.That(_brain.Blades.Broken, Is.Zero);
+            Assert.That(Count(PangolinEventKind.BladeGrown), Is.GreaterThanOrEqualTo(4));
+        }
+
+        [Test]
+        public void StruckHardEnoughWhileTheyGrow_ItIsFelled_AndStaysBare()
+        {
+            Started(together: true);
+            System.Func<List<BossTarget>> players = () => Players(new Vector2(-9f, -9f), new Vector2(9f, -9f));
+            BreakBlades(6, players);
+            Until(() => _brain.Phase == PangolinPhase.Regrow && _brain.PhaseTime > 0.2f, players);
+            _brain.Hurt(_config.RegrowStop * 0.5f);
+            Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Regrow), "One blow is not enough.");
+            _brain.Hurt(_config.RegrowStop * 0.5f);
+            Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Reel));
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.Blades.Broken, Is.GreaterThan(0));
+            float later = 0f;
+            Until(() =>
+            {
+                later += Step;
+                return _brain.Phase == PangolinPhase.Regrow;
+            }, players);
+            Assert.That(later, Is.GreaterThan(_config.RegrowAgain - 0.1f), "It does not try again at once.");
+        }
+
+        [Test]
+        public void Chased_ItStillGetsRoundToGrowingThem()
+        {
+            Started();
+            System.Func<List<BossTarget>> close = () => Players(_brain.Position + _brain.Forward * 3f);
+            BreakBlades(3, () => Players(Far));
+            Until(() => _brain.Phase == PangolinPhase.Regrow, close, 60f);
+        }
+
+        /// <summary>
+        /// The whole fight by numbers: players who stay near it and strike whenever they may, send most balls back, break some blades and
+        /// go after it when it grows them. It must fall in good time, though its coat always comes back.
+        /// </summary>
+        [Test]
+        public void ItsCoatComesBack_ButTheFightEnds([Values(false, true)] bool together, [Values(0, 2)] int breaks)
+        {
+            Started(together);
+            int party = together ? 2 : 1, broke = 0;
+            float whole = _config.MaxHealth + _config.PartnerHealth * (party - 1), left = whole, time = 0f, wait = 0f;
+            for (; time < 420f && left > 0f; time += Step)
+            {
+                Vector2 side = new Vector2(_brain.Forward.y, -_brain.Forward.x) * 3f;
+                Tick(together ? Players(_brain.Position + side, _brain.Position - side) : Players(_brain.Position + side));
+                if (_events.Count > 0 && _events[_events.Count - 1].Kind == PangolinEventKind.Thrown)
+                {
+                    broke = 0;
+                }
+
+                for (int i = 0; i < _brain.Blades.Count && broke < breaks; i++)
+                {
+                    if (_brain.Blades.State(i) == BladeState.Stands)
+                    {
+                        _brain.BreakBlade(i);
+                        broke++;
+                    }
+                }
+
+                // One swing of twelve every six tenths of a second each, and every other ball comes back.
+                if ((wait -= Step) > 0f)
+                {
+                    continue;
+                }
+
+                wait = 0.6f;
+                if (_brain.Phase == PangolinPhase.Roll && !_brain.Digs && _brain.Speed > 5f && Mathf.Repeat(time, 2.4f) < 1.2f)
+                {
+                    _brain.SendBack(-_brain.Forward);
+                }
+
+                float damage = 12f * party * _brain.Share(fromAbove: false);
+                if (damage > 0f)
+                {
+                    _brain.Hurt(damage);
+                    left -= damage;
+                    _brain.HealthLeft = Mathf.Max(0.001f, left / whole);
+                }
+            }
+
+            TestContext.WriteLine($"{party} player(s), {breaks} blades a throw: {time:F0} s");
+            Assert.That(left, Is.LessThanOrEqualTo(0f), $"{left / whole:P0} left after {time:F0} s");
+            Assert.That(time, Is.GreaterThan(40f), "Nor does it fall at once.");
         }
 
         // ---- its blades ------------------------------------------------------------------------------------------------------
@@ -350,6 +470,30 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Attacks(PangolinAttack.Throw), Is.GreaterThan(1));
             Assert.That(_brain.Attacks(PangolinAttack.Rake) + _brain.Attacks(PangolinAttack.Whip), Is.GreaterThan(0));
             Assert.That(_hits.Select(hit => hit.Id).Distinct().Count(), Is.EqualTo(2), "Nowhere in the court is it safe to stand.");
+        }
+
+        /// <summary>Whoever stays put and only breaks what comes to stand beside them is struck again and again, at the edge as in the middle.</summary>
+        [Test]
+        public void NowhereIsSafe_EvenWhileItGrowsItsBlades([Values(0f, 5f, 10f, 15.8f)] float out_, [Values(0f, 130f, 250f)] float bearing)
+        {
+            Started(health: 0.9f);
+            float a = bearing * Mathf.Deg2Rad;
+            Vector2 place = new Vector2(Mathf.Sin(a), Mathf.Cos(a)) * out_;
+            List<BossTarget> players = Players(place);
+            for (float t = 0f; t < 75f; t += Step)
+            {
+                Tick(players);
+                for (int i = 0; i < _brain.Blades.Count; i++)
+                {
+                    if (_brain.Blades.State(i) == BladeState.Stands && (_brain.Blades.At(i) - place).magnitude < 3f)
+                    {
+                        _brain.BreakBlade(i);
+                    }
+                }
+            }
+
+            Assert.That(_hits.Count, Is.GreaterThan(5));
+            Assert.That(Count(PangolinEventKind.BladeGrown), Is.GreaterThan(0));
         }
 
         [Test]

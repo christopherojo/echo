@@ -15,6 +15,12 @@ namespace Echo.Combat
     {
         const float SwordRestYaw = 35f;
 
+        /// <summary>The scrape starts this long after the landing (s); the blade is free 0.3 s later, as in the animation.</summary>
+        const int FullCharge = 2;
+        const float PullSoundAfterLanding = 0.14f;
+
+        float _pullSoundIn;
+
         /// <summary>How long a plunge takes to bring the raised sword down to the strike pose (s).</summary>
         const float PlungeSwingTime = 0.1f;
 
@@ -51,6 +57,9 @@ namespace Echo.Combat
         /// <summary>Per-player upgrade multiplier for sword attack speed (D63).</summary>
         public float AttackSpeedMultiplier { get; set; } = 1f;
 
+        /// <summary>How fast the sword is right now: attacks run this many times their usual speed.</summary>
+        public float AttackSpeed => Mathf.Max(0.25f, AttackSpeedMultiplier * Echo.Menus.TestingCheats.EffectiveAttackSpeedMultiplier);
+
         void Awake()
         {
             _combo = new ComboState(_config);
@@ -67,14 +76,8 @@ namespace Echo.Combat
         /// <summary>Advances the attacks. Returns the hit-stop duration to apply if a hit landed this tick, else 0.</summary>
         public float Tick(float deltaTime, in ComboInput input)
         {
-            float totalSpeed = AttackSpeedMultiplier * Echo.Menus.TestingCheats.EffectiveAttackSpeedMultiplier;
-            _combo.Tick(deltaTime * Mathf.Max(0.25f, totalSpeed), input);
+            _combo.Tick(deltaTime * AttackSpeed, input);
             PlaySwingAudio();
-            if (_combo.DroppedThisTick)
-            {
-                FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "too early", new Color(0.75f, 0.75f, 0.75f));
-            }
-
             float hitStop = 0f;
             if (_combo.HitboxLiveThisTick)
             {
@@ -94,6 +97,21 @@ namespace Echo.Combat
 
         void PlaySwingAudio()
         {
+            // The jumping heavy: the sword goes into the ground, and he has to pull it out.
+            if (_combo.LandedThisTick && _combo.Kind == AttackKind.AerialHeavy)
+            {
+                SoundPlayer.PlayCue(lib => lib.SwordStuck, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.1f, worldPos: transform.position);
+                _pullSoundIn = PullSoundAfterLanding;
+            }
+            else if (_pullSoundIn > 0f)
+            {
+                _pullSoundIn = _combo.Kind == AttackKind.AerialHeavy ? _pullSoundIn - Time.deltaTime : 0f;
+                if (_pullSoundIn <= 0f && _combo.Kind == AttackKind.AerialHeavy)
+                {
+                    SoundPlayer.PlayCue(lib => lib.SwordPull, volume: 0.8f, pitchJitter: 0.02f, cooldown: 0.1f, worldPos: transform.position);
+                }
+            }
+
             if (_combo.StartedThisTick)
             {
                 switch (_combo.Kind)
@@ -114,22 +132,33 @@ namespace Echo.Combat
 
                         break;
                     case AttackKind.Heavy:
-                        SoundPlayer.PlayCue(lib => lib.Windup, volume: 0.75f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
+                        SoundPlayer.PlayCue(lib => lib.Windup, volume: 0.8f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
+                        break;
+                    case AttackKind.DashHeavy:
+                        SoundPlayer.PlayCue(lib => lib.LungeHeavy, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
                         break;
                     case AttackKind.Dash:
-                    case AttackKind.DashHeavy:
                         SoundPlayer.PlayCue(lib => lib.Lunge, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
                         break;
-                    case AttackKind.Aerial:
                     case AttackKind.AerialHeavy:
+                        SoundPlayer.PlayCue(lib => lib.Plunge, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                        break;
+                    case AttackKind.Aerial:
                         SoundPlayer.PlayCue(lib => lib.AirDrop, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
                         break;
                 }
             }
 
+            if (_combo.ChargeLevelUpThisTick)
+            {
+                bool last = _combo.ChargeLevel >= FullCharge;
+                SoundPlayer.PlayCue(lib => last ? lib.ChargeLevel2 : lib.ChargeLevel1, volume: 0.85f, pitchJitter: 0f, cooldown: 0.05f, worldPos: transform.position, rank: SoundRank.Player);
+            }
+
             if (_combo.ReleasedThisTick)
             {
-                SoundPlayer.PlayCue(lib => lib.Heavy, volume: 0.95f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
+                bool full = _combo.ChargeLevel >= FullCharge;
+                SoundPlayer.PlayCue(lib => full ? lib.HeavyFull : lib.Heavy, volume: 0.95f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
             }
         }
 

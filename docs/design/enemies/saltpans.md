@@ -2,7 +2,7 @@
 
 Two ordinary enemies and the boss of Saltcoast's salt pans. Names are working names (D31). Numbers are the configs' on
 2026-12-23 (`Assets/Echo/Config/Raker.asset`, `PanSkate.asset`, `MirrorRay.asset`); tune them there. Models and clips:
-`Art/Blender/Claude/PansFoes/` and `Art/Blender/Claude/MirrorRay/`.
+`Art/Blender/Claude/PansFoes/` and `Art/Blender/Claude/MirrorRay/`. The Ray was changed on 2026-12-25 (D68), and that version hasn't been played yet.
 
 ![Raker and Pan Skate](../../gameplay/claude-models/PansFoes.jpg)
 
@@ -24,14 +24,14 @@ Two ordinary enemies and the boss of Saltcoast's salt pans. Names are working na
 - **Raker:** parry either swing. Or let the hook miss and go in, or let it pull you and hit first: it is open for 1.1 s.
   It climbs after you onto the floes. Lead it down into a wave.
 - **Pan Skate:** jump it, then hit it while it turns. A step aside is not enough, because its wings are wide. It dives under a
-  smash from the air (D48), so strike it from the ground.
+  smash from the air (D48), so strike it from the ground. A light cut in a jump does 1.6 times and knocks it down.
 - **Together:** the Raker wants you to stand still for a parry and the skate wants you to jump. That is the point of mixing them.
 
 ## The Mirror Ray
 ![The Mirror Ray over its pool](../../gameplay/claude-models/MirrorRay.jpg)
 
 It is always moving, and the pool has no safe spot (D49). Its shell turns every blade. Only the brass relay on each flank can be
-hurt, and only while its lid is up. All its charge gone, it settles on the water. It isn't killed.
+hurt, and only while its lid is up. All its charge gone, it settles on the water, dives and swims away. It isn't killed.
 
 | Attack | What it does | Answer | Opening |
 |---|---|---|---|
@@ -39,10 +39,13 @@ hurt, and only while its lid is up. All its charge gone, it settles on the water
 | **Breach** | dives, follows as a shadow, bursts out where the water swells, 28 damage; ring waves run outward | leave the swell, jump the ring | 2.5 s |
 | **Skip** | skips across the pool like a stone, 5.6 m a leap, 28 damage where it touches | stand where it leaps over, or leave its line | 2.4 s |
 | **Tail** | swings behind it, 18 damage | jump it, or don't linger behind | none |
-| **Reflection** | from half its charge (82% for two), the reflection rises and repeats the attack from the other side | read both; the reflection's wing can be parried too | none |
+| **Slap** | once both relays have given all they can in one opening, it slaps the water with both wings and is off; a ring runs out | jump the ring, or be gone in time | none |
+| **Reflection** | from half its charge (90% for two), the reflection rises and repeats the attack from the other side for three quarters of the damage | read both; the reflection's wing can be parried too | none |
 
-- **Charge:** 320 alone, 880 for two. One relay only takes so much in one opening, so two players do best with one at each flank.
-- **From 42% for two,** the reflection attacks at the same time as the Ray, not after it.
+- **Charge:** 320 alone, 880 for two. One relay only takes so much in one opening (105 alone, 85 for two), so two players do best with one at each flank.
+- **From half for two,** the reflection attacks almost at the same time as the Ray, not after it.
+- **Your planted echo is a lure.** Where it wades, violet rings that hurt nobody run over the water. The Ray comes up under them, lies open for
+  3.3 s, and its reflection breaks.
 
 ## Status
 - [x] Behaviour, models and animations

@@ -1,26 +1,36 @@
 using System.Collections.Generic;
 using System.Linq;
 using Echo.Audio;
+using Echo.Bosses;
 using Echo.Combat;
 using Echo.Echoes;
+using Echo.Level;
 using Echo.Player;
 using Echo.Progression;
+using Echo.Story;
 using Echo.Vfx;
 using Echo.World;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace Echo.Session
 {
     /// <summary>
-    /// Owns the local party: spawns player 1 with every device, lets a second player join or leave from another
-    /// device, keeps each player's device list current and keeps the shared camera's target group in sync. A party that
+    /// Owns the local party: spawns player 1 with every device, lets a second player join from another device and leave again
+    /// by holding a button, notices when the pad somebody plays with is gone, keeps each player's device list current and keeps the shared camera's target group in sync. A party that
     /// travelled here from another stage (<see cref="PartyHandoff"/>) arrives as it left.
     /// </summary>
     public sealed class PlayerJoinManager : MonoBehaviour
     {
         const string SessionMap = "Session";
+
+        /// <summary>How long the camera takes to bring somebody back into the picture whom it had left behind (s).</summary>
+        const float ReframeTime = 0.8f;
+
+        /// <summary>How long the button has to be held to leave (s): nobody goes by a slip of the thumb.</summary>
+        public const float LeaveHold = 1f;
 
         [SerializeField] PlayerController _playerPrefab;
         [SerializeField] InputActionAsset _controls;
@@ -35,6 +45,16 @@ namespace Echo.Session
         InputActionAsset _sessionActions;
         InputAction _join;
         InputAction _leave;
+        readonly bool[] _padLost = new bool[PlayerDeviceRoster.MaxPlayers];
+        HoldToSkip _leaving = new HoldToSkip(LeaveHold);
+        bool _shutIn;
+        Pose _beginning;
+
+        /// <summary>How far player 2 has held the button to leave, 0 to 1.</summary>
+        public float LeaveShare => _leaving.Share;
+
+        /// <summary>Whose pad was pulled out while they played with it, until it is back or somebody goes on without it; otherwise -1.</summary>
+        public int PadLostBy => System.Array.IndexOf(_padLost, true);
 
         public IReadOnlyList<PlayerController> Players => _players;
 
@@ -46,6 +66,13 @@ namespace Echo.Session
 
         /// <summary>Order of the checkpoint the spawn point was last moved to; -1 at the level start.</summary>
         public int CheckpointOrder { get; private set; } = -1;
+
+        /// <summary>Where the party comes back to, and which way they look there when Continue brings them.</summary>
+        public Vector3 SpawnPosition => _spawnPoint.position;
+        public float SpawnYaw => _spawnPoint.eulerAngles.y;
+
+        /// <summary>The checkpoint Continue brought them to; null when they began the stage at its beginning.</summary>
+        public SavedCheckpoint CameBackTo { get; private set; }
 
         /// <summary>
         /// Moves the party's spawn point to a checkpoint, for every current and future player. Ignored unless
@@ -74,11 +101,18 @@ namespace Echo.Session
             StageStats.Bind(_stats);
             MoveLedger.Current.BeginStage(gameObject.scene.name);
             SoundPlayer.Attach(gameObject);
+            StageGrowth.Attach(this);
             // Join/leave listen to every device; gameplay actions are per player.
             _sessionActions = Instantiate(_controls);
             InputActionMap session = _sessionActions.FindActionMap(SessionMap, throwIfNotFound: true);
             _join = session.FindAction("Join", throwIfNotFound: true);
             _leave = session.FindAction("Leave", throwIfNotFound: true);
+
+            CameBackTo = JourneySave.EnterStage(gameObject.scene.name);
+            if (CameBackTo != null)
+            {
+                GoOnFrom(CameBackTo);
+            }
 
             PartyState arriving = PartyHandoff.For(gameObject.scene.name);
             if (arriving != null && arriving.Members.Count > 0)
@@ -95,6 +129,67 @@ namespace Echo.Session
             Echo.Tutorial.AbilityGuide.Attach(this);
             CoopTetherVfx.Attach(this);
             EchoSynergyVfx.Attach(gameObject);
+        }
+
+        /// <summary>The stage is as it was at that checkpoint, and everybody who comes stands there.</summary>
+        void GoOnFrom(SavedCheckpoint checkpoint)
+        {
+            _beginning = new Pose(_spawnPoint.position, _spawnPoint.rotation);
+            CheckpointOrder = checkpoint.Order;
+            Vector3 place = checkpoint.Position;
+            float nearest = float.MaxValue;
+            foreach (Checkpoint lit in FindObjectsByType<Checkpoint>(FindObjectsSortMode.None))
+            {
+                // The stage may have been built anew since: where it stands now counts.
+                float far = (lit.transform.position - checkpoint.Position).sqrMagnitude;
+                if (lit.Order == checkpoint.Order && far < nearest)
+                {
+                    nearest = far;
+                    place = lit.transform.position;
+                }
+            }
+
+            _spawnPoint.SetPositionAndRotation(place, Quaternion.Euler(0f, checkpoint.Yaw, 0f));
+            for (int i = 0; i < checkpoint.Players.Count; i++)
+            {
+                StageNumbers.Restore(_stats, i, checkpoint.Players[i]);
+            }
+
+            StageWorks.Attach(this).GoOnFrom(checkpoint);
+        }
+
+        /// <summary>
+        /// Everybody side by side at the checkpoint, now that the stage around it is as it was left. If there is no ground any
+        /// more, they begin the stage at its beginning instead.
+        /// </summary>
+        public void StandAtCheckpoint()
+        {
+            Physics.SyncTransforms();
+            if (!Physics.Raycast(_spawnPoint.position + Vector3.up, Vector3.down, 4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                Debug.LogWarning($"[Echo] No ground at the saved checkpoint {CheckpointOrder}: the stage begins at its beginning.");
+                CheckpointOrder = -1;
+                _spawnPoint.SetPositionAndRotation(_beginning.position, _beginning.rotation);
+            }
+
+            // They stand there already, and mustn't be in their own way.
+            foreach (PlayerController player in _players)
+            {
+                player.GetComponent<CharacterController>().enabled = false;
+            }
+
+            Physics.SyncTransforms();
+            Vector3 place = _spawnPoint.position;
+            for (int i = 0; i < _players.Count; i++)
+            {
+                float side = (i - (_players.Count - 1) * 0.5f) * _partyConfig.JoinSpawnOffset;
+                Vector3 beside = side == 0f ? place
+                    : JoinPlacement.Choose(place, _spawnPoint.right * Mathf.Sign(side), Mathf.Abs(side), place, candidate => IsSafeSpawn(candidate, place));
+                _players[i].SetRespawnPoint(place);
+                _players[i].GetComponent<CharacterController>().enabled = true;
+                _players[i].PlaceAt(beside);
+                Physics.SyncTransforms();
+            }
         }
 
         /// <summary>Everyone who left the last stage, side by side, with the health, echoes and devices they had.</summary>
@@ -120,8 +215,9 @@ namespace Echo.Session
 
         void OnEnable()
         {
+            BossGround.FightStarted += OnFightStarted;
+            BossGround.FightEnded += OnFightEnded;
             _join.performed += OnJoin;
-            _leave.performed += OnLeave;
             _sessionActions.FindActionMap(SessionMap).Enable();
             InputSystem.onDeviceChange += OnDeviceChange;
         }
@@ -129,6 +225,8 @@ namespace Echo.Session
         void OnDisable()
         {
             InputSystem.onDeviceChange -= OnDeviceChange;
+            BossGround.FightStarted -= OnFightStarted;
+            BossGround.FightEnded -= OnFightEnded;
             if (_sessionActions == null)
             {
                 return;
@@ -136,7 +234,6 @@ namespace Echo.Session
 
             _sessionActions.FindActionMap(SessionMap).Disable();
             _join.performed -= OnJoin;
-            _leave.performed -= OnLeave;
         }
 
         void OnDestroy()
@@ -145,9 +242,80 @@ namespace Echo.Session
             Destroy(_sessionActions);
         }
 
+        /// <summary>The ways off a boss's ground are shut now: whoever is down comes along, and nobody leaves by falling.</summary>
+        void OnFightStarted()
+        {
+            _shutIn = true;
+            foreach (PlayerController player in _players)
+            {
+                player.IsShutIn = true;
+                player.LieBesidePartner();
+            }
+        }
+
+        void OnFightEnded()
+        {
+            _shutIn = false;
+            foreach (PlayerController player in _players)
+            {
+                player.IsShutIn = false;
+            }
+        }
+
+        void Update()
+        {
+            // Not from behind a page, and nobody leaves their partner alone with a boss.
+            bool free = !GamePause.IsPaused && !StageTravel.IsTravelling && !StoryInterlude.IsShown && !_shutIn && _players.Count > 1;
+            bool pressed = false;
+            bool held = false;
+            for (int i = 0; free && i < _leave.controls.Count; i++)
+            {
+                if (_leave.controls[i] is ButtonControl button && _roster.PlayerIndexOf(button.device) == _players.Count - 1)
+                {
+                    pressed |= button.wasPressedThisFrame;
+                    held |= button.isPressed;
+                }
+            }
+
+            if (_leaving.Tick(pressed, held, Time.unscaledDeltaTime) && free)
+            {
+                _leaving = new HoldToSkip(LeaveHold);
+                Leave(_players.Count - 1);
+            }
+        }
+
+        /// <summary>
+        /// Somebody who lies far away at the checkpoint isn't in the picture, or the one who still stands would be pushed out of it;
+        /// the mask at the edge of the screen shows the way to them. With nobody standing everything stays as it is.
+        /// </summary>
+        void LateUpdate()
+        {
+            if (PartyFight.EveryoneDown(_players))
+            {
+                return;
+            }
+
+            foreach (PlayerController player in _players)
+            {
+                int place = _targetGroup.FindMember(player.transform);
+                if (place >= 0)
+                {
+                    CinemachineTargetGroup.Target target = _targetGroup.Targets[place];
+                    target.Weight = player.IsDead && IsFarFromTheOthers(player) ? 0f : Mathf.MoveTowards(target.Weight, 1f, Time.deltaTime / ReframeTime);
+                    _targetGroup.Targets[place] = target;
+                }
+            }
+        }
+
+        bool IsFarFromTheOthers(PlayerController fallen)
+        {
+            float far = _partyConfig.FallenOutOfFrameFrom;
+            return !PartyFight.Anyone(_players, at => (at - fallen.transform.position).sqrMagnitude < far * far);
+        }
+
         void OnJoin(InputAction.CallbackContext context)
         {
-            if (GamePause.IsPaused || StageTravel.IsTravelling || !_roster.TryJoin(context.control.device, out int playerIndex))
+            if (GamePause.IsPaused || StageTravel.IsTravelling || StoryInterlude.IsShown || !_roster.TryJoin(context.control.device, out int playerIndex))
             {
                 return;
             }
@@ -188,19 +356,39 @@ namespace Echo.Session
             return !Physics.Linecast(anchor + eye, feet + eye, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
-        void OnLeave(InputAction.CallbackContext context)
+        /// <summary>Their devices go to player 1.</summary>
+        void Leave(int playerIndex)
         {
-            int playerIndex = _roster.PlayerIndexOf(context.control.device);
-            if (GamePause.IsPaused || StageTravel.IsTravelling || !_roster.TryLeave(playerIndex))
+            if (!_roster.TryLeave(playerIndex))
             {
                 return;
             }
 
+            _padLost[playerIndex] = false;
             PlayerController leaving = _players[playerIndex];
             _players.RemoveAt(playerIndex);
             _targetGroup.RemoveMember(leaving.transform);
             Destroy(leaving.gameObject);
             RefreshDevices();
+        }
+
+        /// <summary>
+        /// Goes on although a pad is missing. Whoever has nothing else to play with can't stay: the other one plays on alone, with
+        /// everything that is there.
+        /// </summary>
+        public void GoOnWithoutPad()
+        {
+            int lost = PadLostBy;
+            if (lost < 0)
+            {
+                return;
+            }
+
+            _padLost[lost] = false;
+            if (_roster.DevicesFor(lost).Count == 0)
+            {
+                Leave(_players.Count - 1);
+            }
         }
 
         void OnDeviceChange(InputDevice device, InputDeviceChange change)
@@ -209,34 +397,71 @@ namespace Echo.Session
             {
                 case InputDeviceChange.Added:
                 case InputDeviceChange.Reconnected:
-                    _roster.AddDevice(device);
+                    if (device is Gamepad && PadLostBy >= 0)
+                    {
+                        GiveBack(device, PadLostBy);
+                    }
+                    else
+                    {
+                        _roster.AddDevice(device);
+                    }
+
                     RefreshDevices();
                     break;
                 case InputDeviceChange.Removed:
                 case InputDeviceChange.Disconnected:
+                    int owner = _roster.PlayerIndexOf(device);
+                    bool played = owner >= 0 && device is Gamepad && LastInput.Latest(_roster.DevicesFor(owner)) == device;
                     _roster.RemoveDevice(device);
+                    if (owner >= 0 && (played || _roster.DevicesFor(owner).Count == 0))
+                    {
+                        _padLost[owner] = true;
+                    }
+
                     RefreshDevices();
                     break;
             }
+        }
+
+        /// <summary>The next pad that comes is theirs, whatever else they still have.</summary>
+        void GiveBack(InputDevice pad, int playerIndex)
+        {
+            _padLost[playerIndex] = false;
+            var groups = new List<IReadOnlyList<InputDevice>>();
+            for (int i = 0; i < _roster.PlayerCount; i++)
+            {
+                IReadOnlyList<InputDevice> own = _roster.DevicesFor(i);
+                groups.Add(i == playerIndex ? own.Append(pad).ToList() : own.ToList());
+            }
+
+            _roster.Restore(groups, InputSystem.devices);
         }
 
         PlayerController SpawnPlayer(int playerIndex, Vector3 position, Quaternion rotation)
         {
             PlayerController player = Instantiate(_playerPrefab, position, rotation);
             var input = new PlayerInputSource(_controls);
-            if (StageTravel.IsTravelling)
+            if (StageTravel.Showing == StageTravel.Part.Arriving || StoryInterlude.IsShown)
             {
-                // Still behind the picture: stand still until the run in.
+                // Still behind the picture: stand still until the run in. A journey that hasn't left yet ends when another
+                // stage comes, and would never give them back.
                 input.Scripted = Vector2.zero;
             }
 
             player.Initialize(playerIndex, input, _cameraTransform, _players, _partyConfig, _spawnPoint.position);
+            player.IsShutIn = _shutIn;
             _stats.MarkJoined(playerIndex);
             SharedProgression prog = JourneyProgression.Current;
             prog.EnsurePlayerCaughtUp(playerIndex);
             player.ApplyUpgrades(prog.UpgradesFor(playerIndex), grantNew: false);
+            if (CameBackTo != null && playerIndex < CameBackTo.Rests.Count)
+            {
+                player.BeginWith(CameBackTo.Rests[playerIndex]);
+            }
+
             _players.Insert(playerIndex, player);
             _targetGroup.AddMember(player.transform, 1f, _partyConfig.CameraFramingRadius);
+            Rumble.Attach(player);
             return player;
         }
 

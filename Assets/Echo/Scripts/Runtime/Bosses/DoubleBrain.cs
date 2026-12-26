@@ -8,8 +8,9 @@ namespace Echo.Bosses
     /// <summary>
     /// The players' own double, engine-free (docs/design/enemies/old-capital.md). It fights with their attacks: at one of them with the
     /// other's, a few at a time, then it turns its sword over and changes. From two thirds on it plants echoes of what it just did, from
-    /// one third on its echo fights beside it, and each goes at one of them with their own moves. Its sword meets what comes from the front;
-    /// it lies open after each attack, and to blows it doesn't know. All places are on the floor (x, z).
+    /// one third on its echo fights beside it, and each goes at one of them with their own moves. Every blow that meets it costs it something:
+    /// little while its sword is in front of it, more from behind, all of it while it stands open after an attack. Enough blows on the
+    /// sword knock it aside, and that opens it as well. All places are on the floor (x, z).
     /// </summary>
     public sealed partial class DoubleBrain
     {
@@ -32,6 +33,13 @@ namespace Echo.Bosses
         float _rolls;
         float _baits;
         float _guards;
+        float _strain;
+        float _rested;
+        float _twinStrain;
+        Vector2 _recoil;
+        int _lessons;
+        bool _chained;
+        int _worn;
         int _attacks;
         int _over = -1;
         bool _second;
@@ -78,8 +86,14 @@ namespace Echo.Bosses
         public int StandsOver => Body.Act == DoubleAct.Stance ? _over : -1;
         public bool IsDown => Body.Act == DoubleAct.Down;
 
-        /// <summary>It can be struck wherever a blade comes from.</summary>
-        public bool IsOpen => Body.Act == DoubleAct.Open;
+        /// <summary>Its breast lies bare: a blow does all it can, wherever it comes from. Also while it kneels between two parts.</summary>
+        public bool IsOpen => Body.Act == DoubleAct.Open || Body.Act == DoubleAct.Break;
+
+        /// <summary>How far its sword is from being knocked aside (0: firm, 1: gone).</summary>
+        public float Strain => _strain / (Together ? _config.SwordHoldsTogether : _config.SwordHoldsAlone);
+
+        /// <summary>The same for its echo in the last part, before it bursts.</summary>
+        public float TwinStrain => _twinStrain / _config.TwinHolds;
         public bool IsFighting => Body.Act != DoubleAct.Away && Body.Act != DoubleAct.Story && Body.Act != DoubleAct.Down;
 
         public DoubleHand Hand(int player) => _hands[player];
@@ -101,7 +115,11 @@ namespace Echo.Bosses
             Part = 1;
             PiecesLost = 0;
             _frozen = _rolls = _baits = _guards = 0f;
-            _attacks = 0;
+            _strain = _rested = _twinStrain = 0f;
+            _recoil = Vector2.zero;
+            _chained = false;
+            _lessons = Lessons;
+            _attacks = _worn = 0;
             _over = -1;
             _second = _split = _echoedLast = _stood = false;
         }
@@ -116,9 +134,16 @@ namespace Echo.Bosses
         }
 
         /// <summary>It becomes solid, and the fight begins.</summary>
-        public void Begin()
+        /// <param name="left">What is left of its health (0 to 1): the testing switch lets a lost fight go on.</param>
+        public void Begin(float left = 1f)
         {
-            Health = MaxHealth;
+            Health = MaxHealth * left;
+            Part = PartNow;
+            for (_worn = Mathf.FloorToInt((1f - left) * _config.WornPieces); PiecesLost < _worn; PiecesLost++)
+            {
+                Tell(DoubleEventKind.PieceLost, Body);
+            }
+
             Body.Style = Together ? 1 : 0;
             Body.Target = 0;
             Tell(DoubleEventKind.Woke, Body);
@@ -161,6 +186,13 @@ namespace Echo.Bosses
                 return;
             }
 
+            _rested += deltaTime;
+            if (_rested > _config.SwordRestsAfter)
+            {
+                _strain = Mathf.MoveTowards(_strain, 0f, _config.SwordRestsBy * deltaTime);
+            }
+
+            Recoil(deltaTime);
             float held = Mathf.Min(_frozen, deltaTime);
             _frozen -= held;
             Act(Body, deltaTime - held);
@@ -170,6 +202,20 @@ namespace Echo.Bosses
             }
 
             TickEchoes(deltaTime);
+        }
+
+        /// <summary>A blow on its sword drives it back a little, unless it is in the middle of something.</summary>
+        void Recoil(float dt)
+        {
+            if (Body.Act != DoubleAct.Stalk && Body.Act != DoubleAct.TurnOver)
+            {
+                _recoil = Vector2.zero;
+                return;
+            }
+
+            Vector2 step = _recoil * Mathf.Min(1f, dt / RecoilTime);
+            _recoil -= step;
+            Body.At = _ground.Inside(Body.At + step);
         }
 
         void See(IReadOnlyList<DoubleFoe> foes, float dt)
@@ -226,7 +272,12 @@ namespace Echo.Bosses
 
         // ---- Blows it takes -------------------------------------------------------------------------------------------------
 
-        /// <summary>A player's blade reached it. It learns from each one, whether it did anything or not.</summary>
+        const float RecoilTime = 0.09f;
+
+        /// <summary>So many openings are longer, unless somebody makes use of one before.</summary>
+        const int Lessons = 3;
+
+        /// <summary>A player's blade reached it. It learns from each one, and each one costs it something.</summary>
         /// <param name="step">Which cut of a light combo, from 0.</param>
         /// <param name="from">Where the one who struck stands.</param>
         /// <param name="heavy">A blow that can break a charge.</param>
@@ -244,24 +295,32 @@ namespace Echo.Bosses
             BlowRead read = Memory.Read(player, move);
             Vector2 off = from - Body.At;
             bool front = off.sqrMagnitude < 0.01f || Vector2.Angle(off, Body.Forward) < _config.FrontAngle;
+            float whole = damage * Memory.Through(player, move);
             if (front && Body.Act == DoubleAct.Stance)
             {
-                Answer(player, off);
-                return new DoubleWound(DoubleTaken.Answered, read, 0f);
+                float chip = whole * _config.GuardShare;
+                Hurt(chip);
+                if (Body.Act == DoubleAct.Stance)
+                {
+                    Answer(player, off);
+                }
+
+                return new DoubleWound(DoubleTaken.Answered, read, chip);
             }
 
             bool breaks = heavy && Body.Act == DoubleAct.Attack && Body.Stroke.CanBeBroken;
             if (front && !IsOpen && !breaks)
             {
-                return new DoubleWound(DoubleTaken.Rang, read, 0f);
+                return OnTheSword(whole, off, heavy, read);
             }
 
-            float dealt = damage * Memory.Through(player, move) * (IsOpen || breaks ? 1f : _config.BackShare);
+            float dealt = whole * (IsOpen || breaks ? 1f : _config.BackShare);
+            _lessons = IsOpen ? 0 : _lessons;
             _frozen = Mathf.Max(_frozen, still);
             if (breaks)
             {
                 Tell(DoubleEventKind.ChargeBroken, Body);
-                Open(Body, _config.BrokenOpen);
+                Open(Body, _config.BrokenOpen, knocked: true);
             }
 
             Hurt(dealt);
@@ -271,8 +330,8 @@ namespace Echo.Bosses
                 Tell(DoubleEventKind.PieceLost, Body);
             }
 
-            // Whoever rolls out of everything has taught it to slip away before the last blow of a combo.
-            if (!echo && move == GuardMove.LightCombo && step == 1 && CanBeReached && _hands[Body.Style].Habit == GuardMove.Roll && _rolls <= 0f)
+            // Whoever rolls out of everything has taught it to slip away before the last blow of a combo. Not while it stands open: open is open.
+            if (!echo && !IsOpen && move == GuardMove.LightCombo && step == 1 && CanBeReached && _hands[Body.Style].Habit == GuardMove.Roll && _rolls <= 0f)
             {
                 Slip(off);
             }
@@ -280,8 +339,66 @@ namespace Echo.Bosses
             return new DoubleWound(breaks ? DoubleTaken.BrokeCharge : DoubleTaken.Cut, read, dealt);
         }
 
+        /// <summary>Its sword is in the way: a little goes through, it is driven back, and at last the sword is knocked aside.</summary>
+        DoubleWound OnTheSword(float whole, Vector2 off, bool heavy, BlowRead read)
+        {
+            float dealt = whole * _config.GuardShare;
+            _recoil = off.sqrMagnitude > 0.01f ? -off.normalized * (_config.Recoil * (heavy ? 1.5f : 1f)) : Vector2.zero;
+            _strain += whole * (heavy ? _config.HeavyStrain : 1f);
+            _rested = 0f;
+            Hurt(dealt);
+            if (Strain < 1f || !IsFighting || IsOpen)
+            {
+                return new DoubleWound(DoubleTaken.Guarded, read, dealt);
+            }
+
+            _strain = 0f;
+            _second = false;
+            Tell(DoubleEventKind.GuardBroken, Body);
+            Open(Body, _config.KnockedOpen, knocked: true);
+            return new DoubleWound(DoubleTaken.BrokeGuard, read, dealt);
+        }
+
+        /// <summary>
+        /// A player's blade reached one of its echoes. One that only repeats a stroke bursts. The one that fights beside it is a part of it:
+        /// the blow costs it health, and after enough of them that echo bursts too and leaves it open.
+        /// </summary>
+        public DoubleWound StrikeEcho(DoubleFighter who, int player, GuardMove move, int step, float damage, float now, bool echo = false)
+        {
+            if (who != Twin && _playing.Remove(who))
+            {
+                Tell(DoubleEventKind.EchoBurst, who);
+                return new DoubleWound(DoubleTaken.Cut, BlowRead.Ordinary, 0f);
+            }
+
+            if (who != Twin || Twin.Act == DoubleAct.Away || !IsFighting)
+            {
+                return new DoubleWound(DoubleTaken.Missed, BlowRead.Ordinary, 0f);
+            }
+
+            if (!echo)
+            {
+                Memory.Learn(player, move, step, now);
+            }
+
+            BlowRead read = Memory.Read(player, move);
+            float whole = damage * Memory.Through(player, move), dealt = whole * _config.TwinShare;
+            _twinStrain += whole;
+            bool bursts = TwinStrain >= 1f;
+            Hurt(dealt);
+            if (bursts && !IsDown)
+            {
+                Tell(DoubleEventKind.EchoBurst, Twin);
+                Twin.Enter(DoubleAct.Away);
+                _split = _second = false;
+                Open(Body, _config.TwinBurstOpen, knocked: true);
+            }
+
+            return new DoubleWound(DoubleTaken.Cut, read, dealt);
+        }
+
         /// <summary>False while it is in the air, rolls away or isn't there at all.</summary>
-        public bool CanBeReached => IsFighting && Body.Act != DoubleAct.Break && Body.Height < 1.3f && !(Body.Act == DoubleAct.Slip && Body.Time > _config.LeanTime);
+        public bool CanBeReached => IsFighting && Body.Height < 1.3f && !(Body.Act == DoubleAct.Slip && Body.Time > _config.LeanTime);
 
         void Hurt(float damage)
         {
@@ -292,16 +409,27 @@ namespace Echo.Bosses
                 return;
             }
 
-            int part = Health > MaxHealth * _config.SecondPart ? 1 : Health > MaxHealth * _config.ThirdPart ? 2 : 3;
+            // It wears down where one can see it: at each of these steps something breaks off.
+            for (int gone = Mathf.FloorToInt((1f - Health / MaxHealth) * _config.WornPieces); _worn < gone; _worn++)
+            {
+                PiecesLost++;
+                Tell(DoubleEventKind.PieceLost, Body);
+            }
+
+            int part = PartNow;
             if (part > Part)
             {
                 Part = part;
                 _planted.Clear();
                 Join();
+                _strain = 0f;
+                _second = _split = false;
                 Body.Enter(DoubleAct.Break, _config.BreakTime);
                 Tell(DoubleEventKind.PartBegan, Body);
             }
         }
+
+        int PartNow => Health > MaxHealth * _config.SecondPart ? 1 : Health > MaxHealth * _config.ThirdPart ? 2 : 3;
 
         void Fall()
         {

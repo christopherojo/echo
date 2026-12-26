@@ -83,7 +83,9 @@ namespace Echo.Echoes
             if (pressed && _recorder.Phase == EchoPhase.Idle && Charges.Ready == 0)
             {
                 pressed = false;
-                FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "no charge", new Color(0.75f, 0.75f, 0.75f));
+                // Nothing left to make one of: it sputters.
+                var grey = new Color(0.62f, 0.62f, 0.66f);
+                ShardBurst.Spawn(ShardBurst.DefaultMaterial, transform.position + Vector3.up * 1.1f, Vector3.down, grey, grey, 4, 1.6f, 0.07f);
             }
 
             bool interrupted = _player.IsDead || _player.IsStunned || _player.TeleportCount != _teleports;
@@ -117,7 +119,6 @@ namespace Echo.Echoes
             {
                 // A new echo replaces the old one at once.
                 _ghost.Dismiss();
-                FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "echo ready", _player.Color);
             }
         }
 
@@ -131,7 +132,7 @@ namespace Echo.Echoes
             _attacksStopped = _combat.AttacksStopped;
             if (parts > 0 && Charges.Earn(parts))
             {
-                FloatingText.Spawn(transform.position + Vector3.up * 2.8f, "+1 echo", _player.Color);
+                FloatingText.Spawn(transform.position + Vector3.up * 2.8f, "+1", _player.Color);
             }
         }
 

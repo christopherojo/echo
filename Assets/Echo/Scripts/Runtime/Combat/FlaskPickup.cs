@@ -161,7 +161,7 @@ namespace Echo.Combat
             if (receiver.AddFlaskCharge(1))
             {
                 SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.72f, pitchJitter: 0.025f, cooldown: 0.06f, worldPos: receiver.transform.position);
-                FloatingText.Spawn(receiver.transform.position + Vector3.up * 2.55f, "+1 Flask", CrystalColor);
+                FloatingText.Spawn(receiver.transform.position + Vector3.up * 2.55f, "+1", CrystalColor);
             }
 
             Destroy(gameObject);

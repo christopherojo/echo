@@ -36,7 +36,6 @@ namespace Echo.Training
 
         readonly List<Enemy> _alive = new List<Enemy>();
         readonly Dictionary<TrainingEnemy, Button> _buttons = new Dictionary<TrainingEnemy, Button>();
-        Text _hint;
         Text _count;
         Text _cameraDistance;
         Text _echoAim;
@@ -114,13 +113,6 @@ namespace Echo.Training
                 ColorBlock colors = pair.Value.colors;
                 colors.normalColor = pair.Key == kind ? MenuUi.SelectedColor : MenuUi.ItemColor;
                 pair.Value.colors = colors;
-            }
-
-            if (_hint != null)
-            {
-                _hint.text = kind == null
-                    ? "Pick an enemy, then click the ground to place it."
-                    : $"Left-click the ground to place {Article(kind.Value)}.\nRight-click to stop.";
             }
         }
 
@@ -281,8 +273,6 @@ namespace Echo.Training
                 });
                 ShowEchoAim();
             }
-
-            _hint = MenuUi.CreateText(panel.transform, "Hint", string.Empty, 20, TextAnchor.UpperLeft, 56f);
         }
 
         /// <summary>Every player gets all their echo charges, to practise without earning them.</summary>
@@ -318,7 +308,5 @@ namespace Echo.Training
             button.GetComponentInChildren<Text>().fontSize = 24;
             return button;
         }
-
-        static string Article(TrainingEnemy kind) => kind == TrainingEnemy.Bulwark ? "the Bulwark" : $"a {kind}";
     }
 }

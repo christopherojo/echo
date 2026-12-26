@@ -309,12 +309,20 @@ class Land:
         apart = np.minimum.reduce([-in_polygon(x, z, c) for c in (LOG_COURT, STUMP_COURT)] + [-in_rect(x, z, r[0]) for r in BRIDGES]
                                   + [-in_rect(x, z, (lx - lodge_size(t)[0], lx + lodge_size(t)[0], lz - lodge_size(t)[1], lz + lodge_size(t)[1])) for lx, lz, t, _ in LODGES])
         apart = np.minimum(apart, np.hypot(x - HOLLOW[0], z - HOLLOW[1] - .6) - 6.6)   # the great cedar's own bark is its bank
+        apart = np.minimum(apart, -in_rect(x, z, LIFT))
         bank = smooth(-.5, -1.5, on_road) * smooth(-6.5, -2.8, on_road) * smooth(1.6, 3.2, self.edge) * smooth(.8, 2.4, apart)
         h = h + (1.45 + .5 * rough(x, z, 3.1, 47, 2)) * level * bank
         h = np.minimum(h, sight(x, z, self.inside, self.path))
         # The road, let into it. Under a bridge there is none.
         soft = 1.15 + .5 * rough(x, z, 3, 61, 2)
         h = h + (y - h) * smooth(0, 1, (on_road + soft) / soft)
+        # Nothing of it comes up through what people stand on: the bridges, the boards, and the lift's floor, which lies in a pit of its own.
+        for bridge in BRIDGES:
+            h = np.where(in_rect(x, z, bridge[0]) >= 0, np.minimum(h, bridge_floor(x, z, bridge) - .03), h)
+        boards, top = deck(x, z)
+        h = np.where((boards > -.3) & (z < DECK_LINES[2][-1][1]), np.minimum(h, top - .14), h)
+        shaft = (LIFT[0] - .6, LIFT[1] + .6, LIFT[2] + .1, LIFT[3] + .9)
+        h = np.minimum(h, np.where(in_rect(x, z, shaft) >= 0, YARD_Y - .75, 1e9))
         self.ground = h
 
     def __call__(self, field, x, z):

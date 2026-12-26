@@ -17,7 +17,7 @@ namespace Echo.World
     /// <summary>
     /// Takes the party from one stage to the next: fades out, shows the road with the party on it and what each of them did,
     /// then the coming stage's story, and lets them run in. Nothing goes on by itself: every page waits until all who have
-    /// something to press are ready. The next scene loads meanwhile; if it can't be, the old stage simply comes back.
+    /// something to press are ready. After the last stage come the whole journey, the credits and the title screen. The next scene loads meanwhile; if it can't be, the old stage simply comes back.
     /// Lives outside both scenes and removes itself when it is done.
     /// </summary>
     public sealed class StageTravel : MonoBehaviour
@@ -28,9 +28,16 @@ namespace Echo.World
             None,
             Leaving,
             Comparison,
+
+            /// <summary>The whole journey, after the last stage.</summary>
+            Journey,
+            Credits,
             Story,
             Arriving,
         }
+
+        /// <summary>A button held this long leaves the credits (s).</summary>
+        const float LeaveCredits = 0.8f;
 
         /// <summary>A slow frame while loading must not swallow what should be seen.</summary>
         const float LongestStep = 0.1f;
@@ -52,6 +59,7 @@ namespace Echo.World
         RectTransform _corner;
         Part _part;
         bool _held;
+        bool _titleAsked;
 
         /// <summary>From leaving one stage until control returns in the next: no pausing, joining or hazards.</summary>
         public static bool IsTravelling => _current != null;
@@ -74,7 +82,10 @@ namespace Echo.World
 
         /// <summary>The party leaves its stage. An end of the journey leads to the title screen instead, over the same pages.</summary>
         /// <param name="ending">The story page that ends the journey, before they compare themselves for the last time (optional).</param>
-        public static bool Begin(StageTravelConfig config, PlayerJoinManager joinManager, string scene, int shards, Action failed = null, string ending = null)
+        /// <param name="onward">Where they walk on by themselves until it is dark, as on the stick (optional: they stand).</param>
+        /// <param name="fade">How long it takes to get dark (s), instead of the config's time (optional).</param>
+        public static bool Begin(StageTravelConfig config, PlayerJoinManager joinManager, string scene, int shards, Action failed = null, string ending = null,
+            Vector2 onward = default, float fade = 0f)
         {
             if (IsTravelling)
             {
@@ -86,11 +97,11 @@ namespace Echo.World
             travel._shards = shards;
             travel._failed = failed;
             SoundPlayer.PlayCue(lib => lib.Travel, volume: 0.85f, pitchJitter: 0f, cooldown: 0.1f);
-            travel.StartCoroutine(travel.Travel(ending));
+            travel.StartCoroutine(travel.Travel(ending, onward, fade > 0f ? fade : config.FadeTime));
             return true;
         }
 
-        /// <summary>From the title screen into a stage: its story first, if it has one.</summary>
+        /// <summary>From the title screen into a stage: its story first, if it has one. Told to everybody who sets out (<see cref="PartyHandoff.SetOut"/>).</summary>
         public static void Enter(string scene)
         {
             if (IsTravelling || !Application.CanStreamedLevelBeLoaded(scene))
@@ -172,10 +183,11 @@ namespace Echo.World
 
         // ---- The way ----------------------------------------------------------------------------------------------
 
-        IEnumerator Travel(string ending)
+        IEnumerator Travel(string ending, Vector2 onward, float fade)
         {
+            Script(_joinManager, onward);
+            yield return Fade(_group, 0f, 1f, fade);
             Script(_joinManager, Vector2.zero);
-            yield return Fade(_group, 0f, 1f, _config.FadeTime);
             if (!Application.CanStreamedLevelBeLoaded(_scene))
             {
                 yield return Fade(_group, 1f, 0f, _config.FadeTime);
@@ -200,9 +212,11 @@ namespace Echo.World
                 yield return End(ending, colors);
             }
 
-            _road = TravelRoad.Create(transform, _config, colors);
+            _road = TravelRoad.Create(transform, _config, colors, _joinManager.gameObject.scene.name);
             _party = new ReadyParty(players.Count, _config.ReadyBeat, DevicesOf);
-            StageStatsSnapshot summary = _joinManager.Stats?.Snapshot(_joinManager.PartyConfig);
+            StageTally stage = Remember(out StageStatsSnapshot summary, out int[] finders);
+            // The end of the journey: the title is only asked for once the credits have all their pictures.
+            bool over = _scene == Menus.SceneNames.MainMenu && StageCollectiblesCatalog.IsCampaignStage(stage.Scene);
             ResourceRequest figures = GuardFigures.LoadAsync();
             _part = Part.Comparison;
             StageSummaryPanel panel = null;
@@ -215,23 +229,31 @@ namespace Echo.World
                 if (panel == null && shown >= _config.CompareAfter && figures.isDone)
                 {
                     panel = StageSummaryPanel.Build(transform, summary, figures.asset as GuardFigures);
+                    panel.ShowStage(stage, finders);
                     // Everything the pages need is in memory before the scene is asked for: from then on the queue belongs to it.
-                    StartLoading();
+                    if (!over)
+                    {
+                        StartLoading();
+                    }
                 }
 
                 _party.Open = panel != null && shown >= _config.CompareAfter + 0.5f;
                 ListenAtSeats();
                 if (panel != null)
                 {
-                    for (int i = 0; i < _party.Seats; i++)
-                    {
-                        panel.Show(players[i].PlayerIndex, _party.Ready.IsReady(i), _party.Ready.IsHere(i), _party.Button(i).OnPad, Step);
-                    }
-
+                    ShowSeats(panel, players);
                     panel.Tick(Step);
                 }
 
                 yield return null;
+            }
+
+            if (over)
+            {
+                yield return Finish(panel, players, figures.asset as GuardFigures, ending, colors);
+                yield return Waiting(() => _road.Tick(Step, true));
+                yield return Arrive();
+                yield break;
             }
 
             if (_story == null)
@@ -259,6 +281,156 @@ namespace Echo.World
             yield return Arrive();
         }
 
+        /// <summary>What they did in the stage they leave, kept for the end of the journey too.</summary>
+        StageTally Remember(out StageStatsSnapshot summary, out int[] finders)
+        {
+            string scene = _joinManager.gameObject.scene.name;
+            // Settles whose numbers these are: the journey's, or those of a stage played again, which nobody keeps.
+            bool onJourney = Progression.JourneySave.IsOnJourney;
+            LostParcels finds = LostParcels.Current;
+            finders = new int[finds != null ? finds.Total : 0];
+            for (int i = 0; i < finders.Length; i++)
+            {
+                finders[i] = finds.FinderOf(i);
+            }
+
+            Progression.SharedProgression grown = Progression.JourneyProgression.Current;
+            summary = _joinManager.Stats.Snapshot(_joinManager.PartyConfig, scene, finders.Length, player => grown.UpgradesFor(player).TotalPicked);
+            JourneyTally.Current.Keep(scene, summary, finds != null ? finds.Found : 0, finders.Length, grown.Level);
+            if (onJourney && _scene == Menus.SceneNames.MainMenu && StageCollectiblesCatalog.IsCampaignStage(scene))
+            {
+                Progression.JourneySave.OnEnding();
+            }
+
+            return JourneyTally.Current.Of(scene);
+        }
+
+        void ShowSeats(StageSummaryPanel panel, IReadOnlyList<PlayerController> players)
+        {
+            for (int i = 0; i < _party.Seats; i++)
+            {
+                panel.Show(players[i].PlayerIndex, _party.Ready.IsReady(i), _party.Ready.IsHere(i), _party.Button(i).OnPad, Step);
+            }
+        }
+
+        /// <summary>The end of the journey: all of it on one page, then the credits.</summary>
+        IEnumerator Finish(StageSummaryPanel last, IReadOnlyList<PlayerController> players, GuardFigures figures, string ending, IReadOnlyList<Color> colors)
+        {
+            _part = Part.Journey;
+            _party.Ask();
+            StageSummaryPanel panel = StageSummaryPanel.Build(transform, JourneyTally.Current.Sum(_joinManager.PartyConfig), figures);
+            panel.ShowJourney(JourneyTally.Current);
+            SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.7f, pitchJitter: 0f, cooldown: 0f);
+            for (float shown = 0f; !_party.Ready.Done; shown += Step)
+            {
+                _road.Tick(Step, true);
+                if (last != null)
+                {
+                    last.Tick(Step, shown / 0.45f);
+                    if (shown >= 0.45f)
+                    {
+                        Destroy(last.gameObject);
+                        last = null;
+                    }
+                }
+
+                _party.Open = shown >= 1f;
+                ListenAtSeats();
+                ShowSeats(panel, players);
+                panel.Tick(Step);
+                yield return null;
+            }
+
+            yield return Roll(panel, ending, colors);
+        }
+
+        /// <summary>The credits end by themselves, with their music. A press makes them go faster for a while, and whoever holds theirs leaves them for all.</summary>
+        IEnumerator Roll(StageSummaryPanel panel, string ending, IReadOnlyList<Color> colors)
+        {
+            _part = Part.Credits;
+            _party.Ask();
+            CreditsPage credits = CreditsPage.Create(transform, CreditsConfig.Load(), ending);
+            var holds = new HoldToSkip[_party.Seats];
+            var marks = new ReadyMark[_party.Seats];
+            for (int i = 0; i < marks.Length; i++)
+            {
+                holds[i] = new HoldToSkip(LeaveCredits);
+                marks[i] = ReadyMark.Create(credits.transform, colors[i], 804f - (marks.Length - 1 - i) * 76f, -485f, 60f);
+            }
+
+            float asked = float.PositiveInfinity;
+            bool enough = false;
+            for (float shown = 0f; !credits.AtEnd && !enough; shown += Step)
+            {
+                _road.Tick(Step, true);
+                if (panel != null)
+                {
+                    panel.Tick(Step, shown / 0.45f);
+                    if (shown >= 0.45f)
+                    {
+                        Destroy(panel.gameObject);
+                        panel = null;
+                    }
+                }
+
+                credits.Tick(Step);
+                ListenAtSeats();
+                asked += Step;
+                for (int i = 0; i < marks.Length; i++)
+                {
+                    ConfirmButton button = _party.Button(i);
+                    if (button.PressedThisFrame)
+                    {
+                        credits.Hurry();
+                        asked = 0f;
+                    }
+
+                    enough |= holds[i].Tick(button.PressedThisFrame, button.Held, Step);
+                    if (holds[i].Share > 0f)
+                    {
+                        asked = 0f;
+                    }
+                }
+
+                // The buttons show themselves once somebody has pressed one, and not for long.
+                float visible = 0.7f * (1f - InkUi.Part(asked, 2f, 0.6f));
+                for (int i = 0; i < marks.Length; i++)
+                {
+                    marks[i].Show(Step, visible, false, _party.Ready.IsHere(i), _party.Button(i).OnPad, holds[i].Share);
+                }
+
+                AskForTitle(credits, credits.HasAll);
+                yield return null;
+            }
+
+            AskForTitle(credits, true);
+            if (panel != null)
+            {
+                Destroy(panel.gameObject);
+            }
+
+            float fade = credits.AtEnd ? 1.6f : 1.1f;
+            SoundPlayer.EndCredits(fade);
+            for (float t = 0f; t < 1f; t += Step / fade)
+            {
+                credits.Tick(Step, t);
+                _road.Alpha = 1f - t;
+                yield return null;
+            }
+
+            Destroy(credits.gameObject);
+        }
+
+        void AskForTitle(CreditsPage credits, bool now)
+        {
+            if (now && !_titleAsked)
+            {
+                _titleAsked = true;
+                credits.Seal();
+                StartLoading();
+            }
+        }
+
         IEnumerator EnterFromTitle()
         {
             // The menu behind must not hear what is pressed on the page.
@@ -273,7 +445,16 @@ namespace Echo.World
 
             if (_story != null)
             {
-                _party = new ReadyParty(1, _config.ReadyBeat, _ => null);
+                // One alone may use whatever is plugged in; two have brought their own from the title.
+                PartyState together = PartyHandoff.For(_scene);
+                int seats = together != null ? together.Members.Count : 1;
+                var colors = new List<Color>();
+                for (int i = 0; i < seats; i++)
+                {
+                    colors.Add(seats > 1 ? CloakColours.For(i) : InkUi.Gold);
+                }
+
+                _party = new ReadyParty(seats, _config.ReadyBeat, seat => seats > 1 ? together.Members[seat].Devices.FindAll(device => device.added) : null);
                 StoryPagePlayer story = StoryPagePlayer.Create(transform, _story);
                 for (float t = 0f; t < 1f; t += Step / 0.35f)
                 {
@@ -281,7 +462,7 @@ namespace Echo.World
                     yield return null;
                 }
 
-                yield return Tell(story, _story, new List<Color> { InkUi.Gold });
+                yield return Tell(story, _story, colors);
                 yield return Waiting(() => story.Tick(Step, 1f, false));
             }
 
@@ -296,6 +477,9 @@ namespace Echo.World
         {
             EchoGlyphs.Load();
             AudioLibrary.Load();
+            ThingsToFindConfig.Load();
+            BossSigns.Load();
+            CreditsConfig.Load();
             ResourceRequest story = StoryPageLink.LoadAsync(_scene);
             story.completed += _ =>
             {
@@ -306,24 +490,24 @@ namespace Echo.World
                 }
 
                 var link = story.asset as StoryPageLink;
-                _story = link != null && link.Config != null && link.Config.Pages.Length > 0 ? link.Config : null;
+                // Back to a checkpoint: this stage's story has been told.
+                _story = !Echo.Progression.JourneySave.GoesToCheckpoint && link != null && link.Config != null && link.Config.Pages.Length > 0 ? link.Config : null;
                 _load = SceneManager.LoadSceneAsync(_scene, LoadSceneMode.Single);
                 _load.allowSceneActivation = false;
             };
         }
 
-        /// <summary>The story page: a press brings the next panel, holding leaves it, and at its end everybody is asked again.</summary>
+        /// <summary>The story page: a press brings the next panel, everybody holding leaves it, and at its end everybody is asked again.</summary>
         IEnumerator Tell(StoryPagePlayer story, StoryPageConfig pages, IReadOnlyList<Color> colors)
         {
             _part = Part.Story;
             _party.Ask();
-            var holds = new HoldToSkip[_party.Seats];
+            var holds = new SkipTogether(_party.Seats, pages.SkipHold);
             var marks = new ReadyMark[_party.Seats];
             RectTransform corner = _corner = InkUi.Place(InkUi.Child<RectTransform>("Buttons", transform), 0f, 0f, 1920f, 1080f);
-            for (int i = 0; i < holds.Length; i++)
+            for (int i = 0; i < marks.Length; i++)
             {
-                holds[i] = new HoldToSkip(pages.SkipHold);
-                marks[i] = ReadyMark.Create(corner, colors[i], 804f - (holds.Length - 1 - i) * 106f, -485f, 84f);
+                marks[i] = ReadyMark.Create(corner, colors[i], 804f - (marks.Length - 1 - i) * 106f, -485f, 84f);
             }
 
             float shown = 0f;
@@ -335,7 +519,7 @@ namespace Echo.World
                 bool wasOpen = _party.Open;
                 _party.Open = askNow;
                 ListenAtSeats();
-                for (int i = 0; i < holds.Length; i++)
+                for (int i = 0; i < marks.Length; i++)
                 {
                     ConfirmButton button = _party.Button(i);
                     if (!wasOpen)
@@ -345,19 +529,21 @@ namespace Echo.World
                             story.Clock.Next();
                         }
 
-                        skipped |= holds[i].Tick(button.PressedThisFrame, button.Held, Step);
+                        holds.Tick(i, button.PressedThisFrame, button.Held, Step);
                     }
                     else
                     {
-                        holds[i].Tick(false, false, Step);
+                        holds.Tick(i, false, false, Step);
                     }
 
                     // Small and dim while the page plays, there to be found; asking, once it is over.
                     float size = Mathf.MoveTowards(marks[i].transform.localScale.x, askNow ? 1f : 0.7f, Step * 2f);
                     marks[i].transform.localScale = Vector3.one * (shown <= Step ? 0.7f : size);
-                    marks[i].Show(Step, InkUi.Part(shown, 0.4f, 0.4f) * Mathf.Lerp(0.6f, 1f, (size - 0.7f) / 0.3f + holds[i].Share),
-                        _party.Ready.IsReady(i), _party.Ready.IsHere(i), button.OnPad, holds[i].Share);
+                    marks[i].Show(Step, InkUi.Part(shown, 0.4f, 0.4f) * Mathf.Lerp(0.6f, 1f, (size - 0.7f) / 0.3f + holds.Share(i)),
+                        _party.Ready.IsReady(i), _party.Ready.IsHere(i), button.OnPad, holds.Share(i));
                 }
+
+                skipped = !wasOpen && holds.Agreed(_party.Ready.IsHere);
 
                 story.Tick(Step, 1f, true);
                 yield return null;

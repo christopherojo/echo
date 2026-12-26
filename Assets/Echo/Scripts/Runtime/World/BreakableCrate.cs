@@ -104,7 +104,20 @@ namespace Echo.World
 
         Renderer[] _renderers;
         Collider[] _colliders;
+        Bounds _body;
         bool _broken;
+        readonly List<Renderer> _hidden = new List<Renderer>();
+        readonly List<Collider> _opened = new List<Collider>();
+
+        /// <summary>The room it takes up, or took up before it broke.</summary>
+        public Bounds Body
+        {
+            get
+            {
+                EnsureCached();
+                return _body;
+            }
+        }
 
         public bool IsBroken => _broken;
         public bool IsFoe => false;
@@ -122,11 +135,77 @@ namespace Echo.World
             if (_renderers == null)
             {
                 _renderers = GetComponentsInChildren<Renderer>(true);
+                _body = new Bounds(transform.position + Vector3.up * 0.45f, Vector3.one * 0.9f);
+                for (int i = 0; i < _renderers.Length; i++)
+                {
+                    if (i == 0)
+                    {
+                        _body = _renderers[i].bounds;
+                    }
+                    else
+                    {
+                        _body.Encapsulate(_renderers[i].bounds);
+                    }
+                }
             }
 
             if (_colliders == null)
             {
                 _colliders = GetComponentsInChildren<Collider>(true);
+            }
+        }
+
+        /// <summary>Gives it a body that stops people, unless it has one already.</summary>
+        internal void MakeSolid()
+        {
+            EnsureCached();
+            foreach (Collider collider in _colliders)
+            {
+                if (collider != null && collider.enabled && !collider.isTrigger)
+                {
+                    return;
+                }
+            }
+
+            AddBoxes(transform, _body, trigger: false);
+            _colliders = GetComponentsInChildren<Collider>(true);
+        }
+
+        /// <summary>A box round each of its meshes, turned as the mesh is; round the whole of it if it has none.</summary>
+        internal static void AddBoxes(Transform target, Bounds whole, bool trigger)
+        {
+            bool any = false;
+            foreach (MeshRenderer renderer in target.GetComponentsInChildren<MeshRenderer>())
+            {
+                // A statically batched piece has the mesh of the whole batch, so only its place in the world says how large it is.
+                if (renderer.isPartOfStaticBatch || !renderer.TryGetComponent(out MeshFilter filter) || filter.sharedMesh == null)
+                {
+                    Upright(renderer.bounds);
+                }
+                else
+                {
+                    var box = renderer.gameObject.AddComponent<BoxCollider>();
+                    box.isTrigger = trigger;
+                    box.center = filter.sharedMesh.bounds.center;
+                    box.size = filter.sharedMesh.bounds.size;
+                }
+
+                any = true;
+            }
+
+            if (!any)
+            {
+                Upright(whole);
+            }
+
+            void Upright(Bounds bounds)
+            {
+                var body = new GameObject("Body");
+                body.transform.position = bounds.center;
+                body.transform.SetParent(target, true);
+                var box = body.AddComponent<BoxCollider>();
+                box.isTrigger = trigger;
+                box.size = bounds.size;
             }
         }
 
@@ -150,9 +229,10 @@ namespace Echo.World
             {
                 for (int i = 0; i < _renderers.Length; i++)
                 {
-                    if (_renderers[i] != null)
+                    if (_renderers[i] != null && _renderers[i].enabled)
                     {
                         _renderers[i].enabled = false;
+                        _hidden.Add(_renderers[i]);
                     }
                 }
             }
@@ -161,9 +241,10 @@ namespace Echo.World
             {
                 for (int i = 0; i < _colliders.Length; i++)
                 {
-                    if (_colliders[i] != null)
+                    if (_colliders[i] != null && _colliders[i].enabled)
                     {
                         _colliders[i].enabled = false;
+                        _opened.Add(_colliders[i]);
                     }
                 }
             }
@@ -188,7 +269,35 @@ namespace Echo.World
                 GrantLoot(loot, center, hit.AttackerIndex);
             }
 
+            // What stood on it comes down with it.
+            foreach (BreakableCrate above in BreakableCrateSolids.LeftInTheAir(this))
+            {
+                above.ReceiveHit(hit);
+            }
+
             return false;
+        }
+
+        /// <summary>Whole again, as it was before it broke.</summary>
+        public void Mend()
+        {
+            _hidden.ForEach(renderer => renderer.enabled = true);
+            _opened.ForEach(collider => collider.enabled = true);
+            _hidden.Clear();
+            _opened.Clear();
+            _broken = false;
+        }
+
+        /// <summary>Those that broke in there stand again: a boss fight that begins anew begins with them.</summary>
+        public static void MendAll(System.Func<Vector3, bool> inside)
+        {
+            foreach (BreakableCrate crate in FindObjectsByType<BreakableCrate>(FindObjectsSortMode.None))
+            {
+                if (crate._broken && inside(crate.Body.center))
+                {
+                    crate.Mend();
+                }
+            }
         }
 
         Vector3 ComputeCenter()
@@ -226,7 +335,6 @@ namespace Echo.World
                     if (players != null && players.Count > 0)
                     {
                         MemoryOrb.SpawnAmount(center, BreakableCrateLoot.ExpBurstAmount, players, orbCount: 3);
-                        FloatingText.Spawn(center + Vector3.up * 1.15f, $"+{BreakableCrateLoot.ExpBurstAmount} EXP", ExpColor);
                     }
                     break;
 
@@ -234,13 +342,12 @@ namespace Echo.World
                     if (TryGrantEchoCharge(players, attackerIndex, center))
                     {
                         SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.65f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: center);
-                        FloatingText.Spawn(center + Vector3.up * 1.15f, "+1 Echo Charge", EchoColor);
+                        FloatingText.Spawn(center + Vector3.up * 1.15f, "+1", EchoColor);
                     }
                     else if (players != null && players.Count > 0)
                     {
                         // If all echo charges are already full, fall back to +15 EXP so the roll never feels wasted.
                         MemoryOrb.SpawnAmount(center, BreakableCrateLoot.ExpBurstAmount, players, orbCount: 3);
-                        FloatingText.Spawn(center + Vector3.up * 1.15f, $"+{BreakableCrateLoot.ExpBurstAmount} EXP", ExpColor);
                     }
                     break;
             }

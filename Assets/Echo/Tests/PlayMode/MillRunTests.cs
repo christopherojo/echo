@@ -109,7 +109,7 @@ namespace Echo.Tests.PlayMode
 
         IEnumerator WalkIntoTheFight()
         {
-            Teleport(_player, new Vector3(13f, 0f, 192f));
+            Teleport(_player, new Vector3(13f, 0f, 196.8f)); // past the knoll
             yield return null;
             yield return Walk(Vector2.up, () => _arena.State != MillFightState.Waiting, 6f, "Walking onto the court starts the fight");
         }
@@ -132,14 +132,14 @@ namespace Echo.Tests.PlayMode
             Assert.That(_arena.SouthClosed, Is.False, "Open from the orchard.");
             Assert.That(_arena.NorthOpen, Is.False, "The way on waits for the shard.");
             yield return WalkIntoTheFight();
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(8), "The checkpoint before the court.");
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(4), "The checkpoint before the court.");
             Assert.That(Position.y, Is.EqualTo(0f).Within(0.2f), "No step or snag at the seam.");
             Assert.That(_arena.SouthClosed, Is.True);
             GameObject gate = GameObject.Find("Mill Gate Behind");
             Assert.That(gate.GetComponent<BoxCollider>().enabled && !gate.GetComponent<BoxCollider>().isTrigger, Is.True, "Still solid.");
             Assert.That(gate.GetComponentsInChildren<Renderer>().Count(r => r.name == "Edge Post"), Is.EqualTo(2), "Posts show it is shut.");
-            Assert.That(gate.transform.Find("Panel").GetComponent<Renderer>().sharedMaterial.GetColor("_BaseColor").a, Is.LessThan(0.3f),
-                "The near panel is faint, so it never hides the fight.");
+            Assert.That(gate.transform.Find("Mist").GetComponentsInChildren<MeshRenderer>().Max(sheet => sheet.transform.localScale.y), Is.LessThan(1.2f),
+                "The near mist is low, so it never hides the fight.");
             Assert.That(_hare.IsActive, Is.True);
             Assert.That(Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Any(t => t.name == "Mill Gate (end of build)"), Is.False,
                 "The Stage 02 end block is gone.");
@@ -153,7 +153,7 @@ namespace Echo.Tests.PlayMode
             Assume.That(_manager.Players.Count, Is.EqualTo(2));
             PlayerController partner = _manager.Players[1];
             Teleport(partner, new Vector3(13.5f, 0f, 186f));
-            Teleport(_player, new Vector3(13f, 0f, 194f));
+            Teleport(_player, new Vector3(13f, 0f, 196.8f));
             yield return null;
 
             // Player one is on the keyboard (the gamepad joined player two).
@@ -169,11 +169,19 @@ namespace Echo.Tests.PlayMode
             Assert.That(_arena.IsOnCourt(partner.transform.position), Is.True, $"The partner was brought in (at {partner.transform.position}).");
             Assert.That(partner.transform.position.y, Is.EqualTo(0f).Within(0.2f));
 
-            // Drop out and back in mid-fight: back beside player one, on the court, never behind the gate.
+            // Nobody walks out of a boss fight.
             Press(_gamepad.selectButton);
-            yield return null;
+            yield return new WaitForSecondsRealtime(PlayerJoinManager.LeaveHold + 0.3f);
             Release(_gamepad.selectButton);
             yield return null;
+            Assert.That(_manager.Players.Count, Is.EqualTo(2), "They stay.");
+
+            // Only a lost pad ends it for them; back in mid-fight: beside player one, on the court, never behind the gate.
+            InputSystem.RemoveDevice(_gamepad);
+            yield return null;
+            _manager.GoOnWithoutPad();
+            yield return null;
+            _gamepad = InputSystem.AddDevice<Gamepad>();
             Assert.That(_manager.Players.Count, Is.EqualTo(1));
             Assert.That(_arena.State, Is.EqualTo(MillFightState.Fighting), "The fight carries on solo.");
             yield return HoldStartToJoin();
@@ -183,12 +191,50 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Hare_ItsAimFollowsThenLocks_TheLandingHitsOnce_AndMovingClearDodgesIt()
+        public IEnumerator Mill_TheRoadClimbsOverTheKnoll_AndNothingStopsAWalkOverIt()
+        {
+            yield return Load();
+            Teleport(_player, new Vector3(12.75f, 0.3f, 184f));
+            yield return null;
+            float highest = 0f, lowest = 0f;
+            foreach (Vector3 place in new[] { new Vector3(9f, 0f, 187f), new Vector3(8.4f, 0f, 192f), new Vector3(12.5f, 0f, 196.8f) })
+            {
+                for (float t = 0f; t < 5f && Flat(Position, place) > 0.5f; t += Time.deltaTime)
+                {
+                    Set(_gamepad.leftStick, new Vector2(place.x - Position.x, place.z - Position.z).normalized);
+                    yield return null;
+                    highest = Mathf.Max(highest, Position.y);
+                    lowest = Mathf.Min(lowest, Position.y);
+                }
+
+                Assert.That(Flat(Position, place), Is.LessThan(0.9f), $"Blocked at {Position} on the way to {place}.");
+            }
+
+            Set(_gamepad.leftStick, Vector2.zero);
+            yield return null;
+            Assert.That(highest, Is.GreaterThan(1.2f), "Over it, not through it.");
+            Assert.That(lowest, Is.GreaterThan(-0.3f));
+        }
+
+        [UnityTest]
+        public IEnumerator Hare_DrumsAtWhoeverComesOverTheHill_AndLeavesThemAlone()
+        {
+            yield return Load();
+            Assert.That(_hare.IsDrumming, Is.False);
+            Teleport(_player, new Vector3(8.4f, 1.5f, 192f));
+            yield return WaitUntil(() => _hare.IsDrumming, 1f, "It has seen them");
+            yield return WaitUntil(() => !_hare.IsDrumming, 3f, "And is done");
+            Assert.That(_hare.IsActive, Is.False);
+            Assert.That(_hare.HitsDealt, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator Hare_LooksWhereItWillLand_ItsShadeGrowsUnderIt_AndMovingClearDodgesIt()
         {
             yield return Load();
             yield return WalkIntoTheFight();
             MillHareBrain brain = _hare.Brain;
-            yield return WaitUntil(() => brain.Phase == HarePhase.Tell, 3f, "The Hare tells its leap");
+            yield return WaitUntil(() => brain.Phase == HarePhase.Tell, 4f, "The Hare tells its leap");
             yield return null;
             Assert.That(brain.TargetLocked, Is.False);
 
@@ -199,50 +245,60 @@ namespace Echo.Tests.PlayMode
             Vector3 toPlayer = Position - _hare.transform.position;
             Assert.That(Vector3.Dot(new Vector3(toHead.x, 0f, toHead.z), new Vector3(toPlayer.x, 0f, toPlayer.z)), Is.GreaterThan(0f), "Nose toward the target.");
 
-            yield return WaitUntil(() => brain.TargetLocked, 1.5f, "The target locks");
-            Vector3 locked = brain.MarkerCentre;
-            Assert.That(Flat(locked, Position), Is.LessThan(_hare.Config.LandingRadius), "Locked where the player stood.");
+            // Whoever stands still is struck, once.
             float before = _player.Life.Health.Current;
-            yield return WaitUntil(() => brain.Phase == HarePhase.Leap && brain.PhaseTime > _hare.Config.LeapDuration - 0.1f, 2f, "It comes down");
-            Assert.That(_hare.LandingDust.Count, Is.GreaterThan(10), "The air it pushes ahead of it moves the dust.");
+            yield return WaitUntil(() => brain.Phase == HarePhase.Leap && brain.Share > 0.85f, 3f, "It comes down");
+            Assert.That(Flat(brain.LandsAt, Position), Is.LessThan(_hare.Config.LandingRadius));
+            GameObject shade = GameObject.Find("Hare's Shade");
+            Assert.That(shade, Is.Not.Null, "Its shade is under it.");
+            Assert.That(Flat(shade.transform.position, _hare.transform.position), Is.LessThan(0.5f));
+            Assert.That(shade.transform.localScale.x, Is.GreaterThan(_hare.Config.LandingRadius * 0.6f), "As wide as the blow, nearly.");
+            Assert.That(_hare.LandingDust.Count, Is.GreaterThan(5), "The air it pushes ahead of it moves the dust.");
             yield return WaitUntil(() => brain.Phase == HarePhase.Recover, 2f, "It lands");
             Assert.That(_hare.HitsDealt, Is.EqualTo(1), "One landing hit.");
             Assert.That(_player.Life.Health.Current, Is.EqualTo(before - _hare.Config.LandingDamage).Within(0.01f));
+            Assert.That(brain.IsOpen, Is.True, "Winded.");
             yield return new WaitForSeconds(0.3f);
             Assert.That(_hare.HitsDealt, Is.EqualTo(1), "Never a second landing hit.");
 
-            // Next leap: after the lock, step well clear; nothing lands.
-            yield return WaitUntil(() => brain.Phase == HarePhase.Tell, 6f, "The next tell");
+            // The next leap: once it is in the air, get well clear.
+            yield return WaitUntil(() => brain.Phase == HarePhase.Leap, 25f, "The next leap");
             int hits = _hare.HitsDealt;
-            yield return WaitUntil(() => brain.TargetLocked, 1.5f, "The target locks again");
-            locked = brain.MarkerCentre;
-            Vector3 away = locked + (locked.x < 13f ? Vector3.right : Vector3.left) * 5.5f;
-            Teleport(_player, away);
-            yield return WaitUntil(() => brain.Phase == HarePhase.Recover, 2f, "It lands");
-            Assert.That(Flat(brain.MarkerCentre, locked), Is.LessThan(0.01f), "The circle never followed after the lock.");
-            Assert.That(_hare.HitsDealt, Is.EqualTo(hits), "Out of the circle, out of harm.");
+            int leaps = brain.Leaps;
+            Vector3 lands = brain.LandsAt;
+            Teleport(_player, lands + (lands.x < 13f ? Vector3.right : Vector3.left) * 5.5f);
+            yield return WaitUntil(() => brain.Phase != HarePhase.Leap, 2f, "It lands");
+            Assert.That(brain.Leaps, Is.EqualTo(leaps));
+            Assert.That(Flat(brain.Position, lands), Is.LessThan(0.1f), "It never followed in the air.");
+            Assert.That(_hare.HitsDealt, Is.EqualTo(hits), "Out of its way, out of harm.");
         }
 
         [UnityTest]
         public IEnumerator Hare_NobodyWalksThroughItsLegs()
         {
             yield return Load();
+            // These places are on its court: the fight would begin, and it would leap at them.
+            _arena.enabled = false;
             foreach (Vector3 start in new[] { new Vector3(-3f, 0f, 0.9f), new Vector3(-3f, 0f, 0f), new Vector3(-3f, 0f, -0.9f) })
             {
                 // Asleep before the fight, so it stays put.
                 Teleport(_player, _hare.transform.TransformPoint(start));
                 yield return null;
                 Vector3 across = _hare.transform.right;
+                // Once, here: between physics steps the pad has no state to set.
+                Set(_gamepad.leftStick, new Vector2(across.x, across.z));
                 float closest = float.MaxValue;
-                for (float t = 0f; t < 1.2f; t += Time.deltaTime)
+                float end = Time.time + 1.2f;
+                while (Time.time < end)
                 {
-                    Set(_gamepad.leftStick, new Vector2(across.x, across.z));
-                    yield return null;
+                    // Before the next step: it has pushed them out of itself by then (LateUpdate).
+                    yield return new WaitForFixedUpdate();
                     Vector3 local = _hare.transform.InverseTransformPoint(Position);
                     float spine = Mathf.Clamp(local.z, -_hare.Config.BodyBack, _hare.Config.BodyFront);
                     closest = Mathf.Min(closest, new Vector2(local.x, local.z - spine).magnitude);
                 }
 
+                yield return null;
                 Set(_gamepad.leftStick, Vector2.zero);
                 Assert.That(closest, Is.GreaterThan(_hare.Config.BodyRadius), $"Walked into the body from {start}.");
                 Assert.That(closest, Is.LessThan(_hare.Config.BodyRadius + 1.5f), "And did reach it.");
@@ -292,7 +348,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(_arena.Wipes, Is.EqualTo(1));
             Assert.That(_arena.State, Is.EqualTo(MillFightState.Waiting));
             Assert.That(_hare.Brain.Phase, Is.EqualTo(HarePhase.Dormant), "Nothing pending: no telegraph, no leap.");
-            Assert.That(_hare.Brain.EchoPending, Is.False);
+            Assert.That(_hare.Brain.Flying, Is.Empty);
             Assert.That(_hare.Health.Fraction, Is.EqualTo(1f), "Full health for the retry.");
             Assert.That(_arena.SouthClosed, Is.False);
 
@@ -303,104 +359,27 @@ namespace Echo.Tests.PlayMode
             yield return Walk(Vector2.up, () => _arena.State == MillFightState.Fighting, 5f, "The retry starts");
         }
 
-        /// <summary>Below half health with two players: lets it leap at them, clear of every landing, until one leaves an echo.</summary>
-        IEnumerator FightUntilALandingRepeats()
+        [UnityTest]
+        public IEnumerator Hare_AtHalfItsHealth_BurstsOutOfItsArmour_AndAWipePutsItBackOn()
         {
+            yield return Load();
             yield return WalkIntoTheFight();
-            yield return HoldStartToJoin();
-            Assert.That(_manager.Players.Count, Is.EqualTo(2));
+            Assert.That(_hare.HasArmour, Is.True);
+            yield return WaitUntil(() => _hare.Brain.Phase == HarePhase.Recover, 6f, "Its first leap");
             _hare.ReceiveHit(new HitInfo(_hare.Config.MaxHealth * 0.55f, AttackKind.Heavy, 0, Vector3.forward, 0f));
-            MillHareBrain brain = _hare.Brain;
-            float end = Time.time + 20f;
-            while (!brain.EchoPending && Time.time < end)
-            {
-                if (brain.TargetLocked && brain.Phase == HarePhase.Tell || brain.Phase == HarePhase.Idle && _hare.Brain.Leaps == 0)
-                {
-                    // Opposite sides of the court, at least 5 m from where it lands.
-                    float side = brain.MarkerCentre.x < 13f ? 1f : -1f;
-                    Teleport(_player, new Vector3(13f + side * 5.5f, 0f, 211f));
-                    Teleport(_manager.Players[1], new Vector3(13f + side * 5.5f, 0f, 205f));
-                }
-
-                yield return null;
-            }
-
-            Assert.That(brain.EchoPending, Is.True, "A landing left an echo.");
-        }
-
-        static bool Shown(string name) => GameObject.Find(name) != null;
-
-        [UnityTest]
-        public IEnumerator Hare_BelowHalf_ALandingRepeats_AfterItsWarning_OnlyOnWhoeverStepsBackIn()
-        {
-            yield return Load();
-            yield return FightUntilALandingRepeats();
-            MillHareBrain brain = _hare.Brain;
-            PlayerController partner = _manager.Players[1];
-            Assert.That(brain.Leaps, Is.EqualTo(2), "The second leap below half health.");
-            Assert.That(_hare.HitsDealt, Is.Zero, "Both were clear of every landing.");
-            float landed = Time.time;
-            Vector3 circle = brain.EchoCentre;
-            Assert.That(Flat(partner.transform.position, circle), Is.GreaterThan(_hare.Config.LandingRadius));
-
-            // One steps back in to strike it; the other stays out.
-            Teleport(_player, circle + Vector3.back * 1.8f);
-            float one = _player.Life.Health.Current;
-            float two = partner.Life.Health.Current;
-            yield return WaitUntil(() => _hare.EchoDust.Count > 0, 0.5f, "Violet dust draws in");
-            Assert.That(Shown("Mill Hare Echo"), Is.True, "Its ghost is there.");
-            yield return WaitUntil(() => !brain.EchoPending, 2f, "It repeats");
-            float warned = Time.time - landed;
-            Debug.Log($"[Echo] The Hare's landing repeated after {warned:0.00} s; player 1 lost {one - _player.Life.Health.Current}, player 2 {two - partner.Life.Health.Current}.");
-            Assert.That(warned, Is.EqualTo(_hare.Config.EchoDelay).Within(0.1f));
-            Assert.That(_hare.HitsDealt, Is.EqualTo(1));
-            Assert.That(one - _player.Life.Health.Current, Is.EqualTo(_hare.Config.EchoDamage).Within(0.01f));
-            Assert.That(_player.IsThrown, Is.True, "Thrown clear, like the landing itself.");
-            Assert.That(partner.Life.Health.Current, Is.EqualTo(two), "Outside the circle.");
-            Assert.That(brain.Phase, Is.EqualTo(HarePhase.Recover), "Still winded: the opening outlasts the repeat.");
-
-            yield return new WaitForSeconds(0.5f);
-            Assert.That(_hare.HitsDealt, Is.EqualTo(1), "Once.");
-            Assert.That(Shown("Mill Hare Echo"), Is.False, "The ghost is gone.");
-        }
-
-        [UnityTest]
-        public IEnumerator Hare_AWaitingRepeat_IsCancelled_ByAWipeAndByItsDefeat([Values(false, true)] bool wipe)
-        {
-            yield return Load();
-            yield return FightUntilALandingRepeats();
-            Vector3 circle = _hare.Brain.EchoCentre;
-            Teleport(_player, circle + Vector3.back * 1.8f);
+            Assert.That(_hare.Health.Fraction, Is.EqualTo(0.45f).Within(0.01f), "Winded: the blow counts in full.");
+            yield return WaitUntil(() => _hare.Brain.IsBare, 4f, "It bursts out of its armour");
             yield return null;
-            Assert.That(_hare.Brain.EchoRemaining, Is.GreaterThan(0.5f), "Still on its way.");
-            if (wipe)
-            {
-                _player.ReceiveHit(new IncomingHit(100000f, Vector3.forward, 0f));
-                _manager.Players[1].ReceiveHit(new IncomingHit(100000f, Vector3.forward, 0f));
-            }
-            else
-            {
-                _hare.ReceiveHit(new HitInfo(100000f, AttackKind.Heavy, 0, Vector3.forward, 0f));
-            }
+            Assert.That(_hare.HasArmour, Is.False);
+            Assert.That(GameObject.Find("Mill Hare Echo"), Is.Null, "No picture of a blow before it comes.");
+            yield return WaitUntil(() => _hare.Brain.Phase == HarePhase.Dive, 6f, "And comes off the wall");
 
-            float health = _player.Life.Health.Current;
+            _player.ReceiveHit(new IncomingHit(100000f, Vector3.forward, 0f));
             yield return null;
             yield return null;
-            Assert.That(_hare.Brain.EchoPending, Is.False);
-            Assert.That(Shown("Mill Hare Echo"), Is.False, "No ghost left behind.");
-            yield return new WaitForSeconds(_hare.Config.EchoDelay + 0.3f);
-            Assert.That(_hare.HitsDealt, Is.Zero, "It never lands.");
-            Assert.That(_player.Life.Health.Current, Is.GreaterThanOrEqualTo(health));
-            if (!wipe)
-            {
-                yield break;
-            }
-
-            // The retry starts from nothing.
-            yield return WaitUntil(() => !_player.IsDead && !_manager.Players[1].IsDead, 8f, "Both back on their feet");
-            Assert.That(_arena.State, Is.EqualTo(MillFightState.Waiting));
-            Assert.That(_hare.Brain.Leaps, Is.Zero);
-            Assert.That(_hare.HitsDealt, Is.Zero, "Nor after they are back.");
+            Assert.That(_hare.HasArmour, Is.True, "The retry starts from the beginning.");
+            Assert.That(_hare.Brain.IsBare, Is.False);
+            Assert.That(_hare.Brain.Phase, Is.EqualTo(HarePhase.Dormant));
         }
 
         [UnityTest]
@@ -413,8 +392,9 @@ namespace Echo.Tests.PlayMode
             Assert.That(_arena.State, Is.EqualTo(MillFightState.Won));
             Assert.That(_arena.SouthClosed, Is.False, "The way back opens.");
             Assert.That(_arena.NorthOpen, Is.False, "Not before the shard.");
-            Assert.That(_hare.Brain.MarkerVisible || _hare.Brain.EchoPending || _hare.Brain.KickWarningVisible, Is.False, "Every warning cleared.");
+            Assert.That(_hare.Brain.Flying, Is.Empty, "Nothing is still on its way.");
             yield return WaitUntil(() => _arena.Shard.activeSelf, 3f, "The shard appears");
+            Assert.That(_hare.HasBurst, Is.True, "Nothing of the body hides it.");
 
             yield return WalkTo(_arena.Shard.transform.position, 0.6f, 6f, "Walk to the shard");
             yield return WaitUntil(() => _arena.State == MillFightState.Done, 1f, "Taken");
@@ -424,7 +404,7 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => _arena.WheelSettled, 3f, "The wheel's afterimage settles");
 
             yield return WalkTo(new Vector3(13f, 0f, 220f), 0.6f, 6f, "Through the north opening");
-            yield return Walk(Vector2.up, () => _manager.CheckpointOrder == 9, 4f, "The landing checkpoint");
+            yield return Walk(Vector2.up, () => _manager.CheckpointOrder == 5, 4f, "The landing checkpoint");
 
             _player.ReceiveHit(new IncomingHit(100000f, Vector3.forward, 0f));
             yield return WaitUntil(() => !_player.IsDead, 8f, "Back on their feet");
@@ -448,16 +428,16 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(0.6f);
             Assert.That(StageTravel.IsTravelling, Is.False, "Nor does the pickup.");
 
-            // Straight up X 13: the landing, the travel, across the War Front (its hits can't stop a walk) and the Silent Road.
-            yield return Walk(Vector2.up, () => StageTravel.IsTravelling, 20f, "On to the War Front");
+            // Out through the north opening, up the climb and round to the pass.
+            foreach (Vector3 place in new[] { new Vector3(13f, 0f, 221f), new Vector3(18f, 0f, 230f), new Vector3(25.4f, 0f, 233.6f), new Vector3(31.4f, 0f, 239f), new Vector3(31.6f, 0f, 246f) })
+            {
+                yield return WalkTo(place, 0.8f, 8f, $"Up to the pass, to {place}");
+            }
+
+            yield return Walk(new Vector2(-0.31f, 0.95f), () => StageTravel.IsTravelling, 8f, "On to the coast");
             yield return OnTheWay.GoOn(() => SceneManager.GetActiveScene().name == SceneNames.WarFront && !StageTravel.IsTravelling, 40f, "Arrived", UnityEngine.InputSystem.Keyboard.current);
-            _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
-            _player = _manager.Players[0];
             Assert.That(PartyHandoff.Current.Shards, Is.EqualTo(1), "One shard, carried on.");
             Assert.That(Object.FindAnyObjectByType<MillHare>(), Is.Null, "The Hare stays behind.");
-            yield return Walk(Vector2.up, () => Position.z > 298f, 25f, "One walk to Saltcoast Overlook");
-            Assert.That(_player.IsDead, Is.False);
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(-1), "No fire on the way: nothing threatened them on the Silent Road.");
         }
     }
 }

@@ -1,8 +1,11 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Echo.Awakening;
 using Echo.Bosses;
 using Echo.CameraRig;
+using Echo.Capital;
+using Echo.Enemies;
 using Echo.Session;
 using Unity.Cinemachine;
 using UnityEditor;
@@ -10,6 +13,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 using static Echo.Editor.FenlightSceneBuilder;
 using static Echo.Editor.HighmarchSceneBuilder;
 using Object = UnityEngine.Object;
@@ -26,9 +30,9 @@ namespace Echo.Editor
         public const string ScenePath = "Assets/Echo/Scenes/KeeperHall.unity";
         const string Source = "Art/Blender/Claude/LanternKeeper";
         const string Folder = "Assets/Echo/Art/Characters/LanternKeeper";
-        const string ModelPath = Folder + "/LanternKeeper.fbx", ClipsPath = Folder + "/LanternKeeper_Animations.fbx", ShapesPath = Folder + "/LanternKeeperShapes.asset";
+        const string ModelPath = Folder + "/LanternKeeper.fbx", ClipsPath = Folder + "/LanternKeeper_Animations.fbx", DyingPath = Folder + "/LanternKeeper_Dying.fbx", ShapesPath = Folder + "/LanternKeeperShapes.asset";
         const string PrefabFolder = "Assets/Echo/Prefabs/Bosses";
-        const string PrefabPath = PrefabFolder + "/LanternKeeper.prefab", LampPath = PrefabFolder + "/KeeperLamp.prefab";
+        const string PrefabPath = PrefabFolder + "/LanternKeeper.prefab", LampPath = PrefabFolder + "/KeeperLamp.prefab", EchoPath = PrefabFolder + "/KeeperEcho.prefab", TwinPath = PrefabFolder + "/Double.prefab";
         const string ConfigPath = "Assets/Echo/Config/LanternKeeper.asset";
 
         // The small lamps round the hall: one every 24 degrees, and the one he hangs up himself at 48.
@@ -42,6 +46,11 @@ namespace Echo.Editor
             ArenaSceneBuilder.LoadOrCreateAsset<LanternKeeperConfig>(ConfigPath);
             CharacterBuilder.CopyModel(Source, Folder, "LanternKeeper");
             TutorialStretchBuilder.ImportClips(ClipsPath, loop: false);
+
+            // How he crawls away from his echo and lies down (dying.py).
+            File.Copy($"{Source}/LanternKeeper_Dying.fbx", DyingPath, true);
+            AssetDatabase.ImportAsset(DyingPath);
+            TutorialStretchBuilder.ImportClips(DyingPath, loop: false);
             Dictionary<string, Material> materials = CharacterBuilder.BuildMaterials($"{Folder}/LanternKeeper.materials.json", $"{Folder}/Materials");
             var importer = (ModelImporter)AssetImporter.GetAtPath(ModelPath);
             importer.animationType = ModelImporterAnimationType.Generic;
@@ -49,11 +58,16 @@ namespace Echo.Editor
             importer.preserveHierarchy = true;
             importer.isReadable = true;
             HighmarchFoeBuilder.ImportShape(importer, materials);
+            EchoOfThem();
             BuildKeeper(materials);
             AssetDatabase.SaveAssets();
         }
 
-        static Material Light() => MillToSaltcoastBuilder.ModelMaterial("LK_keeperlight", "Echo/KeeperLight", $"{Folder}/Materials");
+        /// <summary>Light that hangs in the air (Echo/KeeperLight): his, and the Old Capital's signs.</summary>
+        internal static Material Light() => MillToSaltcoastBuilder.ModelMaterial("LK_keeperlight", "Echo/KeeperLight", $"{Folder}/Materials");
+
+        /// <summary>What becomes of him while he draws from the crown, and what stands round the hall (Echo/KeeperEcho).</summary>
+        static Material EchoSkin() => MillToSaltcoastBuilder.ModelMaterial("LK_keeperecho", "Echo/KeeperEcho", $"{Folder}/Materials");
 
         static Material Plain(string name, Color color)
         {
@@ -85,13 +99,13 @@ namespace Echo.Editor
             }
 
             Animator animator = model.TryGetComponent(out Animator own) ? own : model.AddComponent<Animator>();
-            AnimationClip[] clips = TutorialStretchBuilder.LoadClips(ClipsPath).ToArray();
+            AnimationClip[] clips = TutorialStretchBuilder.LoadClips(ClipsPath).Concat(TutorialStretchBuilder.LoadClips(DyingPath)).ToArray();
             SkinnedMeshRenderer Skin(string name) => skins.First(one => one.name == "LK_" + name);
 
             AssetDatabase.DeleteAsset(ShapesPath);
             SkinnedMeshRenderer crown = Skin("Crown");
             var pieces = new List<Object>();
-            for (int i = 1; i <= KeeperBrain.AllPieces; i++)
+            for (int i = 1; i <= KeeperBrain.CrownPoints; i++)
             {
                 Mesh piece = Piece(crown, "crown_" + i);
                 Keep(piece);
@@ -115,9 +129,21 @@ namespace Echo.Editor
             body.height = 2.2f;
             var part = keeper.AddComponent<LanternKeeper>();
             Set(part, ("_animator", animator), ("_clips", clips), ("_body", body), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_glintMaterial", ArenaSceneBuilder.ParryGlintMaterial()), ("_light", Light()),
-                ("_chainMaterial", Chain()), ("_pieceShapes", pieces.ToArray()), ("_pieceMaterial", materials["LK_crown"]), ("_lampHangs", hangs));
+                ("_chainMaterial", Chain()), ("_echoSkin", EchoSkin()), ("_pieceShapes", pieces.ToArray()), ("_pieceMaterial", materials["LK_crown"]), ("_lampHangs", hangs));
             PrefabUtility.SaveAsPrefabAsset(keeper, PrefabPath);
             Object.DestroyImmediate(keeper);
+        }
+
+        /// <summary>The figure of light the double leaves behind, as a prefab of its own: round the hall, and beside the players.</summary>
+        static void EchoOfThem()
+        {
+            var twin = AssetDatabase.LoadAssetAtPath<GameObject>(TwinPath);
+            DoubleGhost from = twin.GetComponentsInChildren<DoubleGhost>(true).First(one => one.name == "Echo 0");
+            GameObject copy = Object.Instantiate(from.gameObject);
+            copy.name = "KeeperEcho";
+            copy.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+            PrefabUtility.SaveAsPrefabAsset(copy, EchoPath);
+            Object.DestroyImmediate(copy);
         }
 
         static void Keep(Mesh mesh)
@@ -247,7 +273,8 @@ namespace Echo.Editor
         /// </summary>
         /// <param name="centre">The middle of the floor, on it (world).</param>
         /// <param name="posts">The small lamps hang on posts of their own just outside the floor. Off: from hooks the stage has there.</param>
-        public static KeeperFight Place(Transform parent, Vector3 centre, float radius, Vector3[] hooks = null, int last = LastLamp)
+        /// <param name="ruins">What one sees round the hall and what has no colliders in the game: he crawls out between it.</param>
+        public static KeeperFight Place(Transform parent, Vector3 centre, float radius, Vector3[] hooks = null, int last = LastLamp, Transform ruins = null)
         {
             int count = hooks?.Length ?? Lamps;
             GameObject root = Child("Lantern Keeper", parent, centre);
@@ -273,10 +300,107 @@ namespace Echo.Editor
 
             GameObject lost = Child("Lost One", root.transform, centre);
             var fight = root.AddComponent<KeeperFight>();
+            (Enemy raker, _, _, Enemy spitter, Enemy lunger) = PansFoeBuilder.Load();
             Set(fight, ("_config", ArenaSceneBuilder.LoadOrCreateAsset<LanternKeeperConfig>(ConfigPath)), ("_joinManager", Object.FindAnyObjectByType<PlayerJoinManager>()), ("_keeper", keeper.GetComponent<LanternKeeper>()),
                 ("_radius", radius), ("_lamps", lamps.ToArray()), ("_lastLamp", last), ("_lampPrefab", prefab.GetComponent<KeeperLampLight>()), ("_lostOne", lost), ("_light", Light()), ("_chainMaterial", Chain()),
-                ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()));
+                ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()), ("_bar", BuildBar(root.transform)),
+                ("_fighters", new Object[] { lunger, raker }), ("_shooter", spitter), ("_dress", root.AddComponent<EchoDress>()), ("_echoOfThem", AssetDatabase.LoadAssetAtPath<GameObject>(EchoPath).GetComponent<DoubleGhost>()));
+            Survey(fight, ruins);
             return fight;
+        }
+
+        /// <summary>The ways out for the man who crawls, and from where one sees him there. For as long as that takes the ruins have colliders.</summary>
+        static void Survey(KeeperFight fight, Transform ruins)
+        {
+            var made = new List<Collider>();
+            string[] soft = { "Plants", "Flame", "Crown", "Keel" };
+            foreach (MeshFilter one in ruins != null ? ruins.GetComponentsInChildren<MeshFilter>() : new MeshFilter[0])
+            {
+                if (one.GetComponent<Collider>() == null && one.TryGetComponent(out MeshRenderer shown) && shown.enabled && !soft.Any(word => one.name.Contains(word) || one.transform.parent.name.Contains(word)))
+                {
+                    var body = one.gameObject.AddComponent<MeshCollider>();
+                    body.sharedMesh = one.sharedMesh;
+                    made.Add(body);
+                }
+            }
+
+            Physics.SyncTransforms();
+            fight.Survey();
+            foreach (Collider one in made)
+            {
+                Object.DestroyImmediate(one);
+            }
+
+            EditorUtility.SetDirty(fight);
+            var ways = new SerializedObject(fight).FindProperty("_ways");
+            Debug.Log($"[Echo] Lantern Keeper: {ways.arraySize} ways out, {string.Join(" ", Enumerable.Range(0, ways.arraySize).Select(i => ways.GetArrayElementAtIndex(i).FindPropertyRelative("Heading").floatValue))} degrees; {made.Count} ruins looked at");
+        }
+
+        /// <summary>
+        /// The crown on its stand in the comic's gold (Echo/KeeperGold): light outside, dark inside, bright edges, a violet stone in every point.
+        /// </summary>
+        internal static void Gild(GameObject crown)
+        {
+            MeshRenderer[] parts = crown.GetComponentsInChildren<MeshRenderer>();
+            Material gold = MillToSaltcoastBuilder.ModelMaterial("LK_gold", "Echo/KeeperGold", $"{Folder}/Materials");
+
+            // The shader draws in the crown's own space (up is up, its middle is 0), whatever way the mesh lies in its file.
+            Matrix4x4 own = crown.transform.worldToLocalMatrix * parts[0].transform.localToWorldMatrix;
+            gold.SetVector("_Right", own.GetRow(0));
+            gold.SetVector("_Up", own.GetRow(1));
+            gold.SetVector("_Ahead", own.GetRow(2));
+
+            // Nine points stand evenly round it. How they are turned one sees by their tips.
+            Vector2 sum = Vector2.zero;
+            foreach (Vector3 corner in parts[0].GetComponent<MeshFilter>().sharedMesh.vertices)
+            {
+                Vector3 at = own.MultiplyPoint3x4(corner);
+                if (at.y > 0.95f)
+                {
+                    float turn = Mathf.Atan2(at.z, at.x) * 9f;
+                    sum += new Vector2(Mathf.Cos(turn), Mathf.Sin(turn));
+                }
+            }
+
+            gold.SetFloat("_Turn", Mathf.Atan2(sum.y, sum.x) / 9f);
+            foreach (MeshRenderer part in parts)
+            {
+                part.sharedMaterials = Enumerable.Repeat(gold, part.sharedMaterials.Length).ToArray();
+            }
+        }
+
+        /// <summary>One long pull of the brush (<see cref="KeeperBar"/> draws it). On a canvas of its own, so that it needs nothing from the stage.</summary>
+        static KeeperBar BuildBar(Transform root)
+        {
+            var canvas = new GameObject("Keeper Bar", typeof(RectTransform)).AddComponent<Canvas>();
+            canvas.transform.SetParent(root, false);
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            var scaler = canvas.gameObject.AddComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920f, 1080f);
+            scaler.matchWidthOrHeight = 0.5f;
+            RectTransform place = Box("Place", canvas.transform, Color.clear, 0f).rectTransform;
+            place.anchorMin = place.anchorMax = place.pivot = new Vector2(0.5f, 0f);
+            place.anchoredPosition = new Vector2(0f, 70f);
+            place.sizeDelta = new Vector2(1000f, 40f);
+            RectTransform row = Box("Row", place, Color.clear, 0f).rectTransform;
+            var bar = canvas.gameObject.AddComponent<KeeperBar>();
+            Set(bar, ("_row", row));
+            canvas.gameObject.SetActive(false);
+            return bar;
+        }
+
+        static Image Box(string name, Transform parent, Color color, float inset)
+        {
+            Image image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
+            image.rectTransform.SetParent(parent, false);
+            image.rectTransform.anchorMin = Vector2.zero;
+            image.rectTransform.anchorMax = Vector2.one;
+            image.rectTransform.offsetMin = Vector2.one * inset;
+            image.rectTransform.offsetMax = Vector2.one * -inset;
+            image.color = color;
+            image.raycastTarget = false;
+            return image;
         }
 
         /// <summary>A thin post with an arm over the rim, and a hook on it.</summary>
@@ -354,7 +478,7 @@ namespace Echo.Editor
             RenderSettings.ambientEquatorColor = new Color(0.44f, 0.37f, 0.58f);
             RenderSettings.ambientGroundColor = new Color(0.33f, 0.27f, 0.46f);
             GameObject.FindWithTag("MainCamera").GetComponent<Camera>().backgroundColor = haze;
-            Light sun = Object.FindAnyObjectByType<Light>();
+            Light sun = AtmosphereBuilder.Sun();
             sun.color = new Color(1f, 0.9f, 0.78f);
             sun.intensity = 1.26f;
             sun.transform.rotation = Quaternion.Euler(40f, 38f, 0f);

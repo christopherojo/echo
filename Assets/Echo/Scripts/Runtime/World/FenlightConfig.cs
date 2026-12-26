@@ -15,7 +15,13 @@ namespace Echo.World
         [Min(0f)] public float RestTime = 0.9f;
 
         [Tooltip("The share of their speed that is left to whoever carries it.")]
-        [Range(0.1f, 1f)] public float CarrySpeed = 0.66f;
+        [Range(0.1f, 1f)] public float CarrySpeed = 0.82f;
+
+        [Tooltip("The same while they are in the air: the gap in the boards has to stay too wide for the light.")]
+        [Range(0.1f, 1f)] public float CarryJump = 0.62f;
+
+        [Tooltip("The same in the drowned court, on the ground and in the air.")]
+        [Range(0.1f, 1f)] public float CarrySpeedFight = 0.95f;
 
         [Header("Throwing it")]
         [Tooltip("How far (m), how fast (m/s) and how high above a straight line (m) it flies.")]
@@ -63,9 +69,8 @@ namespace Echo.World
         [Tooltip("The water takes so long from low to high (s).")]
         [Min(0.1f)] public float RiseTime = 9f;
 
-        [Tooltip("Deeper than this it takes whoever is in it (m), and that costs them so much.")]
+        [Tooltip("Deeper than this it takes whoever is in it (m).")]
         [Min(0f)] public float WadeDepth = 0.75f;
-        [Min(0f)] public float WaterDamage = 16f;
 
         [Tooltip("Firm ground reaches at least this far round whoever stands on it (m).")]
         [Min(0f)] public float FirmReach = 0.6f;

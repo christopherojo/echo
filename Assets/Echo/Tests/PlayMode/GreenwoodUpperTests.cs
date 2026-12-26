@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.Linq;
 using Echo.Bosses;
 using Echo.Combat;
@@ -28,7 +29,7 @@ namespace Echo.Tests.PlayMode
         static RingedTree Tree => Object.FindAnyObjectByType<RingedTree>();
 
         // The middle of the road, x and z, as in Art/Blender/Claude/Greenwood/land.py.
-        static readonly Vector2[] ToTheLift = { P(3.05f, 64f), P(3.1f, 70f), P(-3.6f, 75.4f), P(-9.6f, 77f), P(-16f, 80.4f), P(-22f, 86.4f), P(-22.6f, 93f), P(-18.4f, 99.6f), P(-15.2f, 99.6f), P(-14.6f, 106f), P(-13f, 114f), P(-13f, 119.4f) };
+        static readonly Vector2[] ToTheLift = { P(3.05f, 64f), P(3.1f, 70f), P(-3.6f, 75.4f), P(-9.6f, 77f), P(-16f, 80.4f), P(-22f, 86.4f), P(-22.6f, 93f), P(-21f, 97.4f), P(-18.4f, 99.6f), P(-15.2f, 99.6f), P(-14.6f, 106f), P(-13f, 114f), P(-13f, 119.4f) };
         static readonly Vector2[] OverTheTreetops = { P(-13f, 124f), P(-9.6f, 127.2f), P(-3f, 128.7f), P(3.6f, 131.2f), P(8f, 133f), P(11.6f, 135f), P(13.2f, 136.3f), P(16.4f, 139f), P(19.6f, 143.2f), P(21.4f, 149f) };
         static readonly Vector2[] UpTheClimb = { P(58.6f, 159f), P(64.4f, 167f), P(66f, 176f), P(61.4f, 183.6f), P(55.2f, 188f) };
         static readonly Vector2[] OutOfTheCourt = { P(8.4f, 203f), P(5.6f, 206.9f), P(2.4f, 211f), P(-1.6f, 218f) };
@@ -100,7 +101,7 @@ namespace Echo.Tests.PlayMode
         {
             while (!timber.IsFelled)
             {
-                timber.Chop(timber.transform.position, Vector3.back);
+                timber.Chop(timber.transform.position, timber.transform.position);
             }
         }
 
@@ -224,6 +225,24 @@ namespace Echo.Tests.PlayMode
             GuardPost holders = GameObject.Find("Lift Wheel Guard").GetComponent<GuardPost>();
             yield return Walk(ToTheLift.Take(ToTheLift.Length - 2).ToArray());
             Assert.That(snag.IsFree, Is.False);
+
+            // Too soon: the vines hold it against their weight, and show it.
+            Assert.That(snag.Strain, Is.Zero);
+            Vector3 on = On(-13f, 119.4f, 10f);
+            yield return Until(() =>
+            {
+                Heal();
+                if (Vector3.ProjectOnPlane(One.transform.position - on, Vector3.up).magnitude > 1.6f)
+                {
+                    Put(One, on);
+                }
+
+                return snag.Held >= 2;
+            }, 12f, "The wheel pulls, and slips");
+            Assert.That(snag.IsFree, Is.False);
+            Assert.That(One.transform.position.y, Is.LessThan(on.y + 1.6f), "It stays where it is.");
+            Put(One, On(-14.6f, 106f, 10f));
+            yield return Until(() => snag.Strain <= 0f, 2f, "They ease off");
             yield return Until(() =>
             {
                 Heal();
@@ -238,12 +257,34 @@ namespace Echo.Tests.PlayMode
             yield return Walk(ToTheLift[ToTheLift.Length - 2], ToTheLift[ToTheLift.Length - 1]);
             yield return Until(() =>
             {
-                Assert.That(_words.Shown, Does.Not.Contain("hangs fast"), "It goes now.");
+                Assert.That(_words.Shown, Is.Empty);
                 return One.transform.position.y > 13.4f;
             }, 12f, "It carries them up");
             yield return For(1f);
             yield return Walk(OverTheTreetops);
             Assert.That(One.transform.position.y, Is.EqualTo(6.4f).Within(0.4f), "Down at the river.");
+        }
+
+        /// <summary>Nothing sticks out of the boards: there is room for everybody, everywhere on them.</summary>
+        [UnityTest]
+        public IEnumerator TheLiftsFloor_IsFreeFromEdgeToEdge()
+        {
+            yield return Begin();
+            for (float x = -1.9f; x <= 1.91f; x += 0.475f)
+            {
+                for (float z = -1.9f; z <= 1.91f; z += 0.475f)
+                {
+                    Assert.That(On(-13f + x, 119.4f + z, 9.6f).y, Is.EqualTo(7f).Within(0.03f), $"{x}, {z} from its middle");
+                }
+            }
+
+            foreach (Vector2 corner in new[] { P(0f, 0f), P(-1.4f, -1.4f), P(1.4f, 1.4f) })
+            {
+                Put(One, new Vector3(-13f + corner.x, 7.05f, 119.4f + corner.y));
+                yield return For(0.3f);
+                Assert.That(One.IsGrounded, Is.True);
+                Assert.That(One.transform.position.y, Is.EqualTo(7f).Within(0.12f));
+            }
         }
 
         // ---- The pond ----------------------------------------------------------------------------------------------------------
@@ -283,7 +324,13 @@ namespace Echo.Tests.PlayMode
             Put(One, shore);
             yield return For(0.5f);
             Transform[] rafts = Pond.Rafts.ToArray();
-            Vector3 between = Enumerable.Range(0, 40).Select(i => new Vector3(34f + i * 0.4f, 6.4f, 156f)).First(at => rafts.All(raft => (raft.position - at).magnitude > 3.6f));
+            Vector3 between = default;
+            yield return Until(() =>
+            {
+                IEnumerable<Vector3> free = Enumerable.Range(0, 40).Select(i => new Vector3(34f + i * 0.4f, 6.4f, 156f)).Where(at => rafts.All(raft => (raft.position - at).magnitude > 3.6f));
+                between = free.FirstOrDefault();
+                return free.Any();
+            }, 6f, "Open water");
             Put(One, between);
             yield return Until(() => Pond.Falls(One) == 1, 3f, "The river takes them");
             yield return For(1f);
@@ -359,38 +406,44 @@ namespace Echo.Tests.PlayMode
             hands.Held = there && (under != null || onto >= 0) ? Act.Jump : Act.None;
         }
 
-        /// <summary>Boom lever holds the staggered rafts aligned so a solo player crosses safely across.</summary>
+        /// <summary>Nothing holds the rafts still: one jumps from one to the next as they go.</summary>
         [UnityTest, Timeout(240000)]
-        public IEnumerator Alone_LeverAlignsRafts_ToReachTheOtherBank()
+        public IEnumerator Alone_JumpingFromRaftToRaft_TheyReachTheOtherBank()
         {
             yield return Begin();
-            Vector3 lever = Pond.Lever(0);
-            Put(One, On(lever.x, lever.z - 0.9f, 9f));
-            yield return Until(() => Pond.Drift.IsStill, 12f, "The boom lever stops and aligns the rafts");
-            Assert.That(Pond.Drift.IsStill, Is.True);
-            Put(One, On(28.6f, 155f, 9f));
-            yield return For(0.5f);
-            Transform midRaft = Pond.Rafts.OrderBy(one => Mathf.Abs(one.position.x - 42f) + Mathf.Abs(one.position.z - 155f)).First();
-            Assert.That(Pond.Rafts.Where(r => Mathf.Abs(r.position.z - midRaft.position.z) < 0.8f).Count(), Is.GreaterThanOrEqualTo(4), "Held rafts align into a bridge across the river.");
+            Put(One, On(28.6f, 156f, 9f));
+            int onto = -1;
+            float travelled = 0f, last = Pond.Drift.Travel;
+            yield return Until(() =>
+            {
+                Heal();
+                travelled += Mathf.Repeat(Pond.Drift.Travel - last, Pond.Drift.Length);
+                last = Pond.Drift.Travel;
+                StepOver(Pond, Keys, One, ref onto);
+                return One.IsGrounded && One.transform.position.x > 53f;
+            }, 90f, "Over the river");
+            Keys.Held = Act.None;
+            Keys.Stick = Vector2.zero;
+            Debug.Log($"[Echo] Over the pond after {travelled:0} m of drift, {Pond.Falls(One)} times in the water.");
+            Assert.That(travelled, Is.GreaterThan(4f), "They never stopped.");
         }
 
+        /// <summary>A raft carries one of them. Under two it goes down.</summary>
         [UnityTest, Timeout(120000)]
-        public IEnumerator Together_OneHoldsTheLever_TheRaftsLieStill_AndTheOtherWalksOver()
+        public IEnumerator Together_OnOneRaft_ItGoesUnderWithThem()
         {
             yield return Begin(two: true);
-            Vector3 lever = Pond.Lever(0);
-            Put(Two, On(lever.x, lever.z - 0.9f, 9f));
-            Put(One, On(28.6f, 155f, 9f));
-            yield return Until(() => Pond.Drift.IsStill, 12f, "The boom holds them");
-            Assert.That(_words.Shown, Does.Contain("lever"));
-            Transform raft = Pond.Rafts.OrderBy(one => Mathf.Abs(one.position.z - 153f) + Mathf.Abs(one.position.x - 42f)).First();
-            Vector3 lies = raft.position;
-            Put(One, raft.position + Vector3.up * 0.1f);
-            yield return For(3f);
-            Assert.That(Vector3.ProjectOnPlane(raft.position - lies, Vector3.up).magnitude, Is.LessThan(0.05f));
-            Assert.That(One.IsGrounded, Is.True);
-            Put(Two, On(23f, 153f, 9f));
-            yield return Until(() => !Pond.Drift.IsStill, 12f, "Let go, they drift on");
+            Put(One, On(27f, 154f, 9f));
+            Put(Two, On(27f, 156f, 9f));
+            yield return For(0.5f);
+            Transform raft = Pond.Rafts.Where(one => one.position.z > 155f && one.position.z < 162f).OrderByDescending(one => one.position.z).First();
+            float lies = raft.position.y;
+            Put(One, raft.position + raft.forward * 1.2f + Vector3.up * 0.1f);
+            yield return For(1f);
+            Assert.That(raft.position.y, Is.GreaterThan(lies - 0.3f), "One is no trouble.");
+            Put(One, raft.position + raft.forward * 1.2f + Vector3.up * 0.1f);
+            Put(Two, raft.position - raft.forward * 1.2f + Vector3.up * 0.1f);
+            yield return Until(() => Pond.Falls(One) + Pond.Falls(Two) > 0, 4f, "It goes down");
         }
 
         // ---- The ringed cedar --------------------------------------------------------------------------------------------------
@@ -507,7 +560,7 @@ namespace Echo.Tests.PlayMode
                 BehindAPost(One);
                 return Stag.Brain.Phase == StagPhase.Snag;
             }, 60f, "Its rack is caught");
-            Assert.That(_words.Shown, Is.EqualTo("").Or.Contains("post"));
+            Assert.That(_words.Shown, Is.Empty);
             float before = Stag.Health.Current;
             Vector2 aside = Vector2.Perpendicular(Stag.Brain.Forward);
             Stag.ReceiveHit(new HitInfo(20f, AttackKind.Light, 0, new Vector3(-aside.x, 0f, -aside.y), 0f));
@@ -515,6 +568,35 @@ namespace Echo.Tests.PlayMode
             yield return Until(() => Stag.Brain.Phase != StagPhase.Snag, 6f, "It tears itself free");
             Assert.That(Enumerable.Range(0, 4).Count(Stag.Court.IsStanding), Is.EqualTo(3));
             Assert.That(GameObject.Find("Stub"), Is.Not.Null);
+        }
+
+        /// <summary>Beaten while its rack is still in a post: the post stands still again, and nothing of it hides the crown's piece.</summary>
+        [UnityTest, Timeout(240000)]
+        public IEnumerator BeatenInAPost_ThePostStandsStill_AndItBursts()
+        {
+            yield return BeginFight();
+            yield return Until(() =>
+            {
+                Heal();
+                BehindAPost(One);
+                return Stag.Brain.Phase == StagPhase.Snag;
+            }, 60f, "Its rack is caught");
+            Vector2 aside = Vector2.Perpendicular(Stag.Brain.Forward);
+            Stag.ReceiveHit(new HitInfo(100000f, AttackKind.Light, 0, new Vector3(-aside.x, 0f, -aside.y), 0f));
+            Assert.That(Stag.IsBeaten, Is.True);
+            yield return For(0.2f);
+            Transform[] posts = Arena.GetComponentsInChildren<CapsuleCollider>().Where(post => post.name == "Post").Select(post => post.transform).ToArray();
+            Assert.That(posts, Is.Not.Empty);
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.That(posts.All(post => Quaternion.Angle(post.localRotation, Quaternion.identity) < 0.01f), Is.True, "It still shakes.");
+                yield return Frame();
+            }
+
+            BossShatter body = Stag.GetComponentInChildren<BossShatter>();
+            yield return Until(() => body.IsGone, 4f, "It bursts");
+            Assert.That(body.GetComponentsInChildren<Renderer>().Any(part => part.enabled), Is.False);
+            yield return Until(() => Object.FindAnyObjectByType<BossCrownDrop>().IsRevealed, 6f, "The crown's piece is there");
         }
 
         [UnityTest, Timeout(240000)]
@@ -582,7 +664,9 @@ namespace Echo.Tests.PlayMode
                 Heal();
                 for (int i = 0; i < StagWood.MostEchoes; i++)
                 {
-                    echo |= Stag.Brain.Wood.Echo(i).Used;
+                    StagWood.EchoRun run = Stag.Brain.Wood.Echo(i);
+                    echo |= run.Used;
+                    Assert.That(run.Used && run.Age < 0f && Stag.transform.parent.Find($"Echo {i + 1}").gameObject.activeSelf, Is.False, "Nothing of it is seen before it runs.");
                 }
 
                 wings |= Arena.Herd.Count > 0;
@@ -602,7 +686,7 @@ namespace Echo.Tests.PlayMode
             BossCrownDrop stagDrop = Object.FindAnyObjectByType<BossCrownDrop>();
             Assert.That(stagDrop, Is.Not.Null, "Belfry Stag drops a Crown Piece on defeat.");
             Assert.That(Arena.WayOnOpen, Is.False, "Way on stays shut until Crown Piece is collected.");
-            yield return For(1.6f);
+            yield return Until(() => stagDrop.IsRevealed, 5f, "The crown's piece lies there");
             if (stagDrop != null && !stagDrop.IsCollected)
             {
                 Put(One, stagDrop.transform.position + Vector3.up * 0.1f);

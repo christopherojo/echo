@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Lunger
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 40
+  Voice: 1
   MoveSpeed: 3.5
   TurnSpeed: 360
   AggroRange: 9

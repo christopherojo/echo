@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Echo.Audio;
 using Echo.Combat;
+using Echo.Player;
 using Echo.Session;
 using Echo.World;
 using UnityEngine;
@@ -10,9 +11,9 @@ using UnityEngine.Rendering;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// One of the two Hounds in the scene: poses its model as the <see cref="HoundsBrain"/> says and takes the blades. Plates and
-    /// blades of hair turn them away; only the light behind its open ribs can be hurt, from the side. The light says all of it: bright
-    /// and quick when it is open, dark when nothing can hurt it, and beating faster and faster while a fallen one wakes.
+    /// One of the two Hounds in the scene: poses its model as the <see cref="HoundsBrain"/> says and takes the blades. On its guard its
+    /// plates turn every one away and its light is out. While it is open its ribs burst with light, it sags and pants, and every
+    /// blade counts. A fallen one's light beats faster and faster while it wakes.
     /// </summary>
     public sealed class ValleyHound : MonoBehaviour, IHittable
     {
@@ -39,8 +40,14 @@ namespace Echo.Bosses
         /// <summary>It runs above this speed (m/s).</summary>
         const float RunsFrom = 3.4f;
 
-        // How strongly the light shines when it can't be reached, can be, and is open.
-        const float Dark = 0.06f, Lit = 1.5f, Burning = 3.4f;
+        // How strongly the light shines when nothing can hurt it, and when it is open.
+        const float Dark = 0.05f, Burning = 3.6f;
+
+        // How far it sags while it is open and on its feet, how much its flanks heave with that, and how often a second.
+        const float Sag = 0.07f, Heave = 0.03f, Pants = 2.2f;
+
+        /// <summary>One swing may reach two parts of it; it counts once (s).</summary>
+        const float OneSwing = 0.18f;
 
         static readonly int StrengthId = Shader.PropertyToID("_Strength");
         static readonly int FadeId = Shader.PropertyToID("_Fade");
@@ -59,11 +66,17 @@ namespace Echo.Bosses
         float _beat;
         float _shines;
         float _lean;
+        float _nose;
         float _headed;
+        float _sags;
+        float _pants;
+        BossHitZones _zones;
+        BossHitZones.Zone _left, _right, _face, _back;
+        readonly Dictionary<(int, bool, AttackKind, int), float> _swings = new Dictionary<(int, bool, AttackKind, int), float>();
         bool _solid = true;
         bool _rang;
         bool _counted;
-        Vector3 _rangAt;
+        Vector3 _rangAt, _rangWay;
 
         public Hound Dog => _dog;
         public Vector3 Heart => _heart.position;
@@ -80,6 +93,7 @@ namespace Echo.Bosses
             _dog = brain.Dog(index);
             _config = config;
             _floor = transform.position.y;
+            transform.localScale = Vector3.one * config.Size;
             foreach (AnimationClip clip in _clips)
             {
                 _byName[clip.name.Substring(clip.name.LastIndexOf('|') + 1)] = clip;
@@ -94,42 +108,51 @@ namespace Echo.Bosses
             _reel = new HitReel(_animator.gameObject, white: 0.45f);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
             _block = new MaterialPropertyBlock();
-            Present(0f);
+
+            // As drawn: the ribs 0.3 m to either side of the heart, the face, the blades on its back.
+            _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, _light, core: 0.2f);
+            _left = _zones.Weak("ribs_l", _heart.name, new Vector3(-0.3f, 1.16f, 0f) * config.Size, 0.75f * config.Size);
+            _right = _zones.Weak("ribs_r", _heart.name, new Vector3(0.3f, 1.16f, 0f) * config.Size, 0.75f * config.Size);
+            _face = _zones.Plate("face", "head", new Vector3(0f, 1.5f, 1f) * config.Size);
+            _back = _zones.Plate("back", _heart.name, new Vector3(0f, 1.5f, -0.3f) * config.Size);
+            Present(0f, System.Array.Empty<PlayerController>());
         }
 
         void OnDestroy() => _poser?.Destroy();
 
         // ---- Swords ---------------------------------------------------------------------------------------------------------
 
-        /// <summary>On its plates.</summary>
+        /// <summary>Wherever a blade reaches it: whether it is open says if that counts, and the way it came how much.</summary>
         public bool ReceiveHit(in HitInfo hit)
         {
-            _rang = true;
-            _rangAt = transform.position + Vector3.up * (hit.Kind == AttackKind.AerialHeavy ? 1.5f : 1.1f) - hit.Direction * 0.5f;
-            return false;
-        }
-
-        /// <summary>A blade reached its ribs. From the front, from behind or from above it still meets a plate first.</summary>
-        internal bool ReceiveInTheRibs(in HitInfo hit)
-        {
             float share = _brain.ShareOf(_dog.Index, new Vector2(hit.Direction.x, hit.Direction.z), hit.Kind == AttackKind.AerialHeavy);
-            if (share <= 0f)
+            var swing = (hit.AttackerIndex, hit.IsEcho, hit.Kind, hit.StepIndex);
+            if (_swings.TryGetValue(swing, out float last) && Time.time >= last && Time.time - last < OneSwing)
             {
-                return ReceiveHit(hit);
+                return false;
             }
 
+            if (share <= 0f)
+            {
+                _rang = true;
+                _rangAt = transform.position + (Vector3.up * (hit.Kind == AttackKind.AerialHeavy ? 1.5f : 1.1f) - hit.Direction * 0.5f) * _config.Size;
+                _rangWay = hit.Direction;
+                return false;
+            }
+
+            _swings[swing] = Time.time;
             _counted = true;
             Cuts++;
             float before = _dog.Health, damage = hit.Damage * share;
             HoundAct was = _dog.Act;
             bool down = _dog.IsDown;
             _brain.Hurt(_dog.Index, damage);
-            StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _dog.Health, _brain.IsWon);
+            StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _dog.Health, _brain.IsWon, boss: true);
             _dog.Still = Mathf.Max(_dog.Still, hit.HitStop);
             _reel.Hit(hit.HitStop);
             _shines = 0f;
             Vector3 at = Heart - hit.Direction * 0.3f;
-            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
+            SwordSounds.Hit(hit, at);
             ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, _light, Color.white, hit.IsHeavy ? 12 : 7, 5f, 0.14f);
             if (!down)
             {
@@ -146,7 +169,7 @@ namespace Echo.Bosses
             {
                 Rings++;
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: _rangAt);
-                ShardBurst.Spawn(_debrisMaterial, _rangAt, Vector3.up + Random.insideUnitSphere * 0.4f, new Color(0.95f, 0.92f, 0.86f), Color.white, 7, 4.4f, 0.09f);
+                _zones.Ring(_rangAt, _rangWay);
             }
 
             _rang = _counted = false;
@@ -164,7 +187,7 @@ namespace Echo.Bosses
         void Gait(string name, float drawnFor, float speed, float fade, float dt)
         {
             float length = Clip(name).length;
-            _stride = (_stride + dt * speed / drawnFor / length) % 1f;
+            _stride = Mathf.Repeat(_stride + dt * speed / (drawnFor * _config.Size) / length, 1f);
             Pose(name, _stride * length, fade, dt);
         }
 
@@ -172,8 +195,8 @@ namespace Echo.Bosses
         static float Stretched(float t, float asDrawn, float takes, float drawn) =>
             t < asDrawn ? t : Mathf.Lerp(asDrawn, drawn, (t - asDrawn) / Mathf.Max(0.05f, takes - asDrawn));
 
-        /// <param name="dt">None while it holds still because a blade bit.</param>
-        public void Present(float deltaTime)
+        /// <param name="deltaTime">None passes while it holds still because a blade bit.</param>
+        public void Present(float deltaTime, IReadOnlyList<PlayerController> players)
         {
             ShowRing();
             _reel.Tick(deltaTime);
@@ -186,7 +209,8 @@ namespace Echo.Bosses
             }
 
             Lean(dt);
-            transform.SetPositionAndRotation(new Vector3(_dog.Position.x, _floor + _dog.Height, _dog.Position.y), Quaternion.Euler(0f, _dog.Heading, 0f) * Quaternion.Euler(0f, 0f, _lean));
+            Pant(dt);
+            transform.SetPositionAndRotation(new Vector3(_dog.Position.x, _floor + _dog.Height, _dog.Position.y), Quaternion.Euler(0f, _dog.Heading, 0f) * Quaternion.Euler(-_nose, 0f, _lean));
             _body.enabled = _ribs.enabled = here && _dog.Solid;
             if (!here)
             {
@@ -198,6 +222,27 @@ namespace Echo.Bosses
             Act(dt);
             _ribs.transform.SetPositionAndRotation(_heart.position, Quaternion.Euler(0f, _dog.Heading, 0f));
             Glow(deltaTime);
+            ShowOpenings(players);
+        }
+
+        /// <summary>Open and on its feet it sinks down and its flanks heave, so that the body says it too.</summary>
+        void Pant(float dt)
+        {
+            bool spent = _dog.IsOpen && _dog.Act != HoundAct.Tug && _dog.Act != HoundAct.Worry && _dog.Act != HoundAct.Nudge && _dog.Act != HoundAct.Flat && _dog.Act != HoundAct.Reel;
+            _sags = Mathf.MoveTowards(_sags, spent ? 1f : 0f, dt * (spent ? 5f : 8f));
+            _pants = Mathf.Repeat(_pants + dt * Pants, 1f);
+            float high = 1f - _sags * (Sag - Heave * Mathf.Sin(_pants * Mathf.PI * 2f)), wide = 1f + _sags * Heave * 0.8f * Mathf.Sin(_pants * Mathf.PI * 2f);
+            transform.localScale = new Vector3(wide, high, 1f) * _config.Size;
+        }
+
+        /// <summary>The same sign as on every boss: light pours out of what is open, and what is shut is dull and rings.</summary>
+        void ShowOpenings(IReadOnlyList<PlayerController> players)
+        {
+            bool there = _dog.Solid && !_brain.IsWon, open = there && _dog.IsOpen;
+            _left.Kind = _right.Kind = !there ? (BodyZoneKind?)null : open || _dog.IsDown ? BodyZoneKind.Open : BodyZoneKind.Shielded;
+            _left.Wide = _right.Wide = open;
+            _face.Kind = _back.Kind = there && !open && !_dog.IsDown ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
+            _zones.Tick(_dog.Share, players);
         }
 
         /// <summary>It leans into the bends it runs.</summary>
@@ -207,6 +252,10 @@ namespace Echo.Bosses
             _headed = _dog.Heading;
             bool runs = _dog.Act == HoundAct.Go || _dog.Act == HoundAct.Charge;
             float wanted = runs ? -Mathf.Clamp(bend * _dog.Speed / RunClip * 0.075f, -15f, 15f) : 0f;
+
+            // For a high leap it crouches lower and then stands steep in the air; snapping upwards it lifts its whole front.
+            float up = !_dog.High ? 0f : _dog.Act == HoundAct.Snap ? 20f : _dog.Time < Hound.PounceUp ? -9f : Mathf.Lerp(26f, -14f, (_dog.Time - Hound.PounceUp) / (Hound.PounceAt - Hound.PounceUp));
+            _nose = Mathf.MoveTowards(_nose, up, dt * 260f);
             _lean = dt > 0f ? Mathf.Lerp(_lean, wanted, 1f - Mathf.Exp(-9f * dt)) : _lean;
         }
 
@@ -240,7 +289,7 @@ namespace Echo.Bosses
                     Loop("Stare", 0.16f, dt);
                     break;
                 case HoundAct.Charge:
-                    Gait("Run", RunClip, Mathf.Max(4f, _dog.Speed), 0.08f, dt);
+                    Gait(_dog.Low ? "RunLow" : "Run", RunClip, Mathf.Max(4f, _dog.Speed), 0.08f, dt);
                     break;
                 case HoundAct.Bite:
                     Pose(_dog.BitesLeft ? "BiteLeft" : "Bite", t, 0.08f, dt);
@@ -261,7 +310,7 @@ namespace Echo.Bosses
                     Pose("LeapOff", t, 0.06f, dt);
                     break;
                 case HoundAct.Pounce:
-                    Pose("Pounce", _dog.Caught ? t : Stretched(t, Hound.PounceAt, Hound.PounceAt + _config.PounceOpen, Hound.PounceTime), 0.08f, dt);
+                    Pose("Pounce", _dog.Caught || _dog.GoesOn ? t : Stretched(t, Hound.PounceAt, Hound.PounceAt + _config.PounceOpen, Hound.PounceTime), 0.08f, dt);
                     break;
                 case HoundAct.Creep:
                     Gait("Creep", CreepClip, _dog.Speed, 0.2f, dt);
@@ -272,8 +321,22 @@ namespace Echo.Bosses
                 case HoundAct.Tug:
                     Gait("Tug", TugClip, _config.TugSpeed, 0.1f, dt);
                     break;
+                case HoundAct.Worry when t < Hound.GrabAt:
+                    Pose("Grab", t, 0.08f, dt);
+                    break;
+                case HoundAct.Worry:
+                    // It pulls and pulls, and nothing gives.
+                    Gait("Tug", TugClip, _config.TugSpeed * 1.3f, 0.1f, dt);
+                    break;
                 case HoundAct.LetGo:
                     Pose("LetGo", Stretched(t, 0.3f, _dog.OpenTime, Hound.LetGoTime), 0.06f, dt);
+                    break;
+                case HoundAct.Snap:
+                    Pose("Grab", t * Hound.GrabTime / _config.SnapTime, 0.07f, dt);
+                    break;
+                case HoundAct.Back:
+                    // Head low, teeth bared, step by step away.
+                    Gait("Tug", TugClip, _config.BackSpeed, 0.12f, dt);
                     break;
                 case HoundAct.Howl:
                     Pose("Howl", t, 0.2f, dt);
@@ -345,13 +408,13 @@ namespace Echo.Bosses
             }
             else
             {
-                quick = _dog.IsOpen ? 2.6f : 1.1f;
-                wanted = _dog.IsOpen ? Burning : _dog.IsLit ? Lit : Dark;
+                quick = _dog.IsOpen ? Pants : 0.8f;
+                wanted = _dog.IsOpen ? Burning : Dark;
                 pulse = _dog.IsOpen ? 0.3f : 0.12f;
             }
 
             _beat = (_beat + dt * quick) % 1f;
-            _shines = Mathf.MoveTowards(_shines, wanted, dt * 9f);
+            _shines = Mathf.MoveTowards(_shines, wanted, dt * (wanted > _shines ? 26f : 12f));
             _block.Clear();
             _block.SetFloat(StrengthId, _shines * (1f - pulse + pulse * Mathf.Cos(_beat * Mathf.PI * 2f)));
             _block.SetFloat(FadeId, 1f);

@@ -108,12 +108,12 @@ namespace Echo.Tutorial
         public LessonPhase PhaseOf(Lesson lesson) => _states[(int)lesson].Phase;
         public bool IsDone(Lesson lesson) => _states[(int)lesson].Phase == LessonPhase.Done;
 
-        /// <summary>The lesson's way on is open (passed, or the player chose to go on after missing).</summary>
-        public bool IsSeamOpen(Lesson lesson) => _states[(int)lesson].SeamOpen;
+        /// <summary>The lesson's way on is open: passed, or somebody is beyond them all and no curtain may hang between them and the camera.</summary>
+        public bool IsSeamOpen(Lesson lesson) => _states[(int)lesson].SeamOpen || IsTriggered(Lesson.Death);
 
         public bool HintVisible(Lesson lesson) => _states[(int)lesson].Hint;
 
-        /// <summary>Set while a practice strike is committed: an idle reminder waits until it has finished.</summary>
+        /// <summary>Set while somebody is at a drill that shows itself what to do: a memory would only take their attacker away.</summary>
         public bool HoldReplays { get; set; }
         public int DemoCount(Lesson lesson) => _states[(int)lesson].Demos;
         public bool HasWatched(Lesson lesson, int id) => _states[(int)lesson].Watched.Contains(id);
@@ -152,6 +152,36 @@ namespace Echo.Tutorial
         public bool CrossedFrame(int frame)
         {
             return Demo != null && _previousDemoFrame < frame && DemoFrame >= frame;
+        }
+
+        /// <summary>
+        /// The party goes on from a checkpoint of the way. What everybody had passed is passed, and so is what lies behind them
+        /// altogether; in whose court they stand, that lesson begins, as they won't cross its line again.
+        /// </summary>
+        /// <param name="done">One bit for each lesson that was done.</param>
+        public void Restore(int done, int checkpoint)
+        {
+            CheckpointReached = Mathf.Min(checkpoint, _config.Checkpoints.Length - 1);
+            float z = CheckpointReached >= 0 ? _config.Checkpoints[CheckpointReached].z : float.NegativeInfinity;
+            foreach (Lesson lesson in Order)
+            {
+                LessonSettings settings = _config.Settings(lesson);
+                if ((done & 1 << (int)lesson) != 0)
+                {
+                    Complete(lesson);
+                }
+                else if (settings.TriggerZ <= z)
+                {
+                    if (System.Array.IndexOf(Practised, lesson) >= 0 && settings.SeamZ > z)
+                    {
+                        _states[(int)lesson].Phase = LessonPhase.Queued;
+                    }
+                    else
+                    {
+                        Complete(lesson);
+                    }
+                }
+            }
         }
 
         /// <param name="openingComplete">The first arch is done (Awakening's flag).</param>
@@ -216,7 +246,7 @@ namespace Echo.Tutorial
                 {
                     state.Phase = LessonPhase.Queued;
                 }
-                else if (state.Phase != LessonPhase.Queued && Demo != lesson && !state.Watched.Contains(id) && !state.Replay)
+                else if (state.Phase != LessonPhase.Queued && Demo != lesson && !state.Watched.Contains(id) && !state.Replay && !IsOver(lesson))
                 {
                     // Someone sprinted ahead: replay for the slower player when they arrive.
                     state.Replay = true;
@@ -238,6 +268,9 @@ namespace Echo.Tutorial
                 }
             }
         }
+
+        /// <summary>A drill everybody has passed: neither its memory nor its attacker comes back.</summary>
+        bool IsOver(Lesson lesson) => IsDone(lesson) && System.Array.IndexOf(Practised, lesson) >= 0;
 
         bool IsTriggered(Lesson lesson) => PhaseOf(lesson) != LessonPhase.Waiting;
 
@@ -369,12 +402,12 @@ namespace Echo.Tutorial
             }
         }
 
-        static readonly Lesson[] Practised = { Lesson.Combo, Lesson.Dodge, Lesson.Parry };
+        public static readonly Lesson[] Practised = { Lesson.Combo, Lesson.Dodge, Lesson.Parry };
 
         /// <summary>
         /// Reminders: while someone is in a court still being practised and nothing has progressed for
         /// <see cref="TutorialConfig.ReminderIdle"/> seconds (counted from the end of the last viewing), the memory comes
-        /// back. Only real progress (a new combo step) resets the wait; idling, wandering and misses never put it off.
+        /// back, unless a drill holds it (<see cref="HoldReplays"/>). Only real progress (a new combo step) resets the wait; idling, wandering and misses never put it off.
         /// After two viewings the hint shows too. It stops once the lesson is passed or nobody is in the court.
         /// </summary>
         void AdvanceIdle(float deltaTime, IReadOnlyList<TutorialPlayer> players)
@@ -436,9 +469,7 @@ namespace Echo.Tutorial
 
         float DurationOf(Lesson lesson)
         {
-            float full = _durations != null && (int)lesson < _durations.Length ? _durations[(int)lesson] : 1f;
-            int end = _config.Settings(lesson).EndFrame;
-            return end >= 0 ? Mathf.Min(full, end / _config.Fps) : full;
+            return _durations != null && (int)lesson < _durations.Length ? _durations[(int)lesson] : 1f;
         }
 
         /// <summary>A player did something real toward the lesson (a light swing for the combo).</summary>
@@ -554,6 +585,10 @@ namespace Echo.Tutorial
             state.Phase = LessonPhase.Done;
             state.SeamOpen = true;
             state.Hint = false;
+            if (IsOver(lesson))
+            {
+                state.Replay = false;
+            }
         }
     }
 }

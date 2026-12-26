@@ -10,8 +10,8 @@ using UnityEngine;
 namespace Echo.World
 {
     /// <summary>
-    /// The dry tide in the scene: runs one <see cref="TideCycle"/> while somebody is near, shows its wave and the arrows that
-    /// warn of it, and carries whoever it catches back to the last ledge they stood on. Enemies have no such luck: it
+    /// The dry tide in the scene: runs one <see cref="TideCycle"/> while somebody is near, shows its wave from
+    /// the sea up the beach, through the channel and down into the sea again, and carries whoever it catches back to the last ledge they stood on. Enemies have no such luck: it
     /// throws them over and hurts them, so luring them in is worth it. The wave runs along this object's X; players cross
     /// along its Z.
     /// </summary>
@@ -25,7 +25,7 @@ namespace Echo.World
         [Tooltip("Where it can hit, seen from here: x min, z min, width, depth. The ledges are at both ends of its depth.")]
         [SerializeField] Rect _channel;
 
-        [Tooltip("The crest rises here and falls there (X).")]
+        [Tooltip("The crest comes into the channel here and leaves it there (X).")]
         [SerializeField] float _fromX = -4f;
         [SerializeField] float _toX = 4f;
 
@@ -45,14 +45,14 @@ namespace Echo.World
         [Tooltip("Ripples per second.")]
         [SerializeField] float _ripple = 2.6f;
 
-        [Tooltip("Optional legacy arrows (unused after PT-27 wave crest overhaul).")]
-        [SerializeField] Renderer[] _arrows = new Renderer[0];
+        [Tooltip("Outside the channel the ground falls away to the sea: from this far out (m) ...")]
+        [SerializeField] float _shore = 4.4f;
 
-        [Tooltip("Crest pitch angle (degrees) as the wave rises out of the channel ground (PT-27).")]
-        [SerializeField] float _riseCrestAngle = 45f;
+        [Tooltip("... over this many metres ...")]
+        [Min(0.1f)] [SerializeField] float _beach = 4f;
 
-        [Tooltip("Vertical rise depth below the channel floor as the wave emerges (m).")]
-        [SerializeField] float _riseDepth = 0.72f;
+        [Tooltip("... down to the water, this far below the channel's floor (m). The wave swells up there and rolls up the beach.")]
+        [Min(0f)] [SerializeField] float _seaDepth = 2.7f;
 
         static readonly Color FoamColor = new Color(0.94f, 0.99f, 1f);
         static readonly Color CrestCyan = new Color(0.45f, 0.86f, 0.96f);
@@ -180,37 +180,13 @@ namespace Echo.World
 
             if (shown && _wave != null)
             {
+                // Low and broad out in the sea, then steeper and higher the nearer it comes; on the other side the same back.
                 float h = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(_cycle.Height));
-                float yOffset;
-                float tiltZ;
-                float scaleY;
-                switch (_cycle.Phase)
-                {
-                    case TidePhase.Rising:
-                        // Rise smoothly out of the sand channel at a 45° forward cresting angle (PT-27).
-                        yOffset = Mathf.Lerp(-_riseDepth, 0f, h);
-                        tiltZ = -Mathf.Lerp(_riseCrestAngle, 22f, h * h);
-                        scaleY = Mathf.Lerp(0.32f, 1.05f, h);
-                        break;
-
-                    case TidePhase.Sweeping:
-                        // Lean dynamically forward into the rapid surge with subtle crest swell.
-                        float sweepU = Mathf.Clamp01(_cycle.PhaseTime / Mathf.Max(0.05f, _config.SweepTime));
-                        yOffset = 0.04f * Mathf.Sin(sweepU * Mathf.PI);
-                        tiltZ = -Mathf.Lerp(24f, 14f, sweepU);
-                        scaleY = 1.0f + 0.08f * Mathf.Sin(sweepU * Mathf.PI);
-                        break;
-
-                    default: // Falling
-                        yOffset = Mathf.Lerp(-_riseDepth, 0f, h);
-                        tiltZ = -Mathf.Lerp(36f, 14f, h);
-                        scaleY = Mathf.Lerp(0.20f, 1.0f, h);
-                        break;
-                }
-
-                _wave.localPosition = new Vector3(_cycle.CrestX, _waveBaseY + yOffset, _waveBaseZ);
-                _wave.localRotation = Quaternion.Euler(0f, 0f, tiltZ);
-                _wave.localScale = new Vector3(1f, Mathf.Max(0.05f, scaleY), 1f);
+                float x = _cycle.CrestX;
+                float slope = Mathf.Atan2(Shore(x + 0.6f) - Shore(x - 0.6f), 1.2f) * Mathf.Rad2Deg;
+                _wave.localPosition = new Vector3(x, _waveBaseY + Shore(x), _waveBaseZ);
+                _wave.localRotation = Quaternion.Euler(0f, 0f, slope - 12f * h);
+                _wave.localScale = new Vector3(Mathf.Lerp(1.9f, 1f, h), Mathf.Lerp(0.22f, 1.05f, h), 1f);
                 Ripple();
 
                 // Emit crisp sea-spray along the rising & sweeping wave crest.
@@ -222,22 +198,16 @@ namespace Echo.World
                     if (debris != null)
                     {
                         float alongZ = Random.Range(_channel.yMin * 0.75f, _channel.yMax * 0.75f);
-                        Vector3 at = transform.TransformPoint(new Vector3(_cycle.CrestX, 0.35f * h, alongZ));
+                        Vector3 at = transform.TransformPoint(new Vector3(x, 0.35f * h + Shore(x), alongZ));
                         Vector3 dir = (transform.right * 0.8f + Vector3.up * 0.7f).normalized;
                         ShardBurst.Spawn(debris, at, dir, FoamColor, CrestCyan, 4, 4.4f, 0.12f);
                     }
                 }
             }
-
-            // Keep any legacy arrows completely hidden (removed in PT-27).
-            for (int i = 0; i < _arrows.Length; i++)
-            {
-                if (_arrows[i] != null)
-                {
-                    _arrows[i].enabled = false;
-                }
-            }
         }
+
+        /// <summary>How high the ground, or the sea, stands here over the channel's floor (m).</summary>
+        float Shore(float x) => -_seaDepth * Mathf.SmoothStep(0f, 1f, (Mathf.Abs(x) - _shore) / _beach);
 
         void Ripple()
         {

@@ -316,7 +316,7 @@ def emblem(module, at, right, s, tint=GOLD_LIT, out=V((0, 0, -.03))):
         a, b = (at + right * u[0] * s + up * u[1] * s + out for u in (p, q))
         d = (b - a).normalized()
         n = d.cross(right.cross(up)).normalized() * s * .055
-        module.add([a - n, a + n, b + n, b - n], [[0, 1, 2, 3], [3, 2, 1, 0]], [tint, tint])
+        module.add([a - n, a + n, b + n, b - n] * 2, [[3, 2, 1, 0], [4, 5, 6, 7]], [tint, tint])   # each side has its own points, or Blender keeps only one
 
 def banner(x, y, z, tall=4.6, wide=1.05, yaw=0., cloth=CRIMSON, foot=True, streamer=True):
     right, away = V((cos(radians(yaw)), 0, -sin(radians(yaw)))), V((sin(radians(yaw)), 0, cos(radians(yaw))))

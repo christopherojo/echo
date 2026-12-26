@@ -31,7 +31,7 @@ namespace Echo.Bosses
 
     /// <summary>
     /// The blades the Kiln Pangolin throws, engine-free and seen from above (x, z): they fly out in a fan, stand in the floor for
-    /// a while, rattle, and fly home to wherever it is by then, through whoever is in between. A broken one never comes home.
+    /// a while, rattle, and fly home to wherever it is by then, through whoever is in between. A broken one doesn't come home; it has to grow again.
     /// </summary>
     public sealed class PangolinBlades
     {
@@ -84,7 +84,12 @@ namespace Echo.Bosses
 
         /// <summary>Which came down since the last call of <see cref="Tick"/>.</summary>
         public IReadOnlyList<int> Landed => _landed;
+
+        /// <summary>How many are in pieces and have not grown again.</summary>
         public int Broken { get; private set; }
+
+        /// <summary>One has grown again.</summary>
+        public void Regrow() => Broken = Mathf.Max(0, Broken - 1);
 
         /// <summary>How many are neither home nor broken.</summary>
         public int Out

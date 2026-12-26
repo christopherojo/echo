@@ -12,6 +12,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0624d6ba6e5e97b4a853bcaaf7c85a77, type: 3}
   m_Name: Awakening
   m_EditorClassIdentifier: Echo.Runtime::Echo.Awakening.AwakeningConfig
+  WakingGather: 4.2
+  WakingRise: 1.4
+  WakingClear: 5
+  WakingHurry: 1.2
+  WakingSight: 3
+  WakingFog: {r: 0.44, g: 0.33, b: 0.66, a: 1}
+  WakingDistance: 11
   GuidePath:
   - {x: 0, y: 0, z: 1.5}
   - {x: 0, y: 0, z: 6}
@@ -26,7 +33,7 @@ MonoBehaviour:
   RepeatLead: 2
   HintAfterRepeats: 2
   CrossingZ: 10
-  LandingCheckpoint: {x: 0, y: 0, z: 12}
+  LandingCheckpoint: {x: 0, y: 0.1, z: 12}
   CameraPitch: 29
   CameraDistance: 20.5
   OpeningFocus: {x: 0, y: 0, z: 3.9}

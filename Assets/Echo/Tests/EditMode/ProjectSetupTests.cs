@@ -72,36 +72,40 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void AwakeningScene_LayoutsAppearOnce_InMetres_TreeLeftArchAhead_OnlyPropsSolid()
+        public void AwakeningScene_LandAppearsOnce_TheRightWayRound_AndHoldsWhoWalksOnIt()
         {
             Scene scene = EditorSceneManager.OpenScene(AwakeningSceneBuilder.ScenePath, OpenSceneMode.Additive);
             try
             {
                 GameObject[] roots = scene.GetRootGameObjects();
-                Assert.That(roots.Count(root => root.name == AwakeningSceneBuilder.LayoutRootName), Is.EqualTo(1));
-                Assert.That(roots.Count(root => root.name == AwakeningSceneBuilder.SceneryRootName), Is.EqualTo(1));
-                GameObject layout = roots.Single(root => root.name == AwakeningSceneBuilder.LayoutRootName);
-                GameObject scenery = roots.Single(root => root.name == AwakeningSceneBuilder.SceneryRootName);
+                Transform land = roots.Single(root => root.name == AwakeningSceneBuilder.LandName).transform;
+                Assert.That(roots.Count(root => root.name == AwakeningSceneBuilder.HousesName), Is.EqualTo(1));
+                Assert.That(roots.Any(root => root.name == "Awakening Layout" || root.name == "Duel Street" || root.name == "Forgotten Village"), Is.False, "The old land is gone.");
 
-                Renderer flagstone = layout.GetComponentsInChildren<Renderer>().First(renderer => renderer.name.StartsWith("AW_Flagstone1"));
-                Assert.That(flagstone.bounds.size.x, Is.EqualTo(2f).Within(0.1f), "A flagstone spans 2 m.");
-                Assert.That(flagstone.bounds.size.z, Is.EqualTo(2f).Within(0.1f));
+                Transform rail = land.Find("WK_Rail");
+                Assert.That(rail.GetComponentsInChildren<Renderer>().Any(renderer => renderer.enabled), Is.False, "Nobody sees the rail...");
+                Assert.That(rail.GetComponentsInChildren<MeshCollider>().All(solid => solid.enabled && solid.sharedMesh != null), Is.True, "...but it holds.");
 
-                Bounds tree = AwakeningSceneBuilder.BoundsOf(layout, "AW_PearTree").Value;
-                Bounds arch = AwakeningSceneBuilder.BoundsOf(layout, "AW_ArchLeft").Value;
-                Assert.That(tree.center.x, Is.LessThan(-2f), "Tree on the left.");
-                Assert.That(arch.center.z, Is.GreaterThan(6f), "Arch ahead.");
-                // Solid props get collision; the walkable paving, petals and memories never do.
-                Collider[] solid = layout.GetComponentsInChildren<Collider>(true).Concat(scenery.GetComponentsInChildren<Collider>(true)).ToArray();
-                Assert.That(solid.Any(c => c.name.StartsWith("AW_Well")), Is.True, "The well is solid.");
-                Assert.That(solid.Any(c => c.name.StartsWith("AX_Handcart")), Is.True, "The handcart is solid.");
-                Assert.That(solid.Where(c => c.name.StartsWith("AW_Flagstone") || c.name.StartsWith("AW_Petals") || c.name.StartsWith("AW_HouseMemory")
-                    || c.name.StartsWith("AX_Aqueduct") || c.name.StartsWith("AW_Marker")), Is.Empty, "Paving, petals, memories, the aqueduct and edge markers stay open.");
-
-                foreach (Renderer memory in layout.GetComponentsInChildren<Renderer>().Where(renderer => renderer.name.StartsWith("AW_HouseMemory")))
+                Physics.SyncTransforms();
+                // The garden, the road's rise, the brook in the west, the belvedere in the east, the coast's pass.
+                foreach (Vector3 at in new[] { Vector3.zero, new Vector3(4.2f, 1.14f, 18.2f), new Vector3(-12.6f, -3.9f, 113.6f), new Vector3(18f, 1.7f, 71.8f), new Vector3(28f, 6.4f, 254f) })
                 {
-                    Assert.That(memory.shadowCastingMode, Is.EqualTo(ShadowCastingMode.Off), "The memory house casts no shadow.");
+                    float highest = Physics.RaycastAll(at + Vector3.up * 30f, Vector3.down, 60f).Where(hit => hit.collider is MeshCollider && hit.collider.transform.IsChildOf(land) && hit.normal.y > 0.5f)
+                        .Select(hit => hit.point.y).DefaultIfEmpty(float.MinValue).Max();
+                    Assert.That(highest, Is.EqualTo(at.y).Within(0.15f), $"The ground at {at}.");
                 }
+
+                // The rail holds from either side: at the lookout over the brook, and on the bridge's west side.
+                foreach ((Vector3 on, Vector3 over) in new[] { (new Vector3(10.6f, 1f, 105.4f), new Vector3(17f, 1f, 105.4f)), (new Vector3(5f, 1f, 104.4f), new Vector3(-1f, 1f, 104.4f)) })
+                {
+                    foreach ((Vector3 from, Vector3 to) in new[] { (on, over), (over, on) })
+                    {
+                        Assert.That(Physics.RaycastAll(from, to - from, Vector3.Distance(from, to)).Any(hit => hit.collider.transform.IsChildOf(rail)), Is.True, $"The rail between {from} and {to}.");
+                    }
+                }
+
+                Collider trunk = roots.Single(root => root.name == AwakeningSceneBuilder.CollisionRootName).GetComponentInChildren<CapsuleCollider>();
+                Assert.That(trunk.transform.position.x, Is.LessThan(-2f), "The great pear stands on the left, and is solid.");
             }
             finally
             {
@@ -109,7 +113,33 @@ namespace Echo.Tests.EditMode
             }
         }
 
+        /// <summary>A model whose material isn't found by its name is drawn in the importer's plain white, without its paint.</summary>
         [TestCase(AwakeningSceneBuilder.ScenePath)]
+        [TestCase(WarFrontSceneBuilder.ScenePath)]
+        [TestCase(SaltPansSceneBuilder.ScenePath)]
+        [TestCase(GreenwoodSceneBuilder.ScenePath)]
+        [TestCase(HighmarchSceneBuilder.ScenePath)]
+        [TestCase(BuriedPassSceneBuilder.ScenePath)]
+        [TestCase(AshforgeSceneBuilder.ScenePath)]
+        [TestCase(FenlightSceneBuilder.ScenePath)]
+        [TestCase(LostValleySceneBuilder.ScenePath)]
+        [TestCase(OldCapitalSceneBuilder.ScenePath)]
+        public void EverythingIsPainted(string scenePath)
+        {
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            try
+            {
+                string[] plain = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Renderer>(true))
+                    .Where(one => one.sharedMaterials.Any(material => material != null && AssetDatabase.GetAssetPath(material).EndsWith(".fbx", System.StringComparison.OrdinalIgnoreCase)))
+                    .Select(one => one.name).Distinct().ToArray();
+                Assert.That(plain, Is.Empty, string.Join(", ", plain));
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, removeScene: true);
+            }
+        }
+
         [TestCase(WarFrontSceneBuilder.ScenePath)]
         public void Rails_NeverStandInAFloor(string scenePath)
         {
@@ -153,11 +183,10 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void AwakeningRails_AreTallerThanAJump_AndTheRoadFitsTwoPlayers()
+        public void Rails_AreTallerThanAJump()
         {
             var movement = AssetDatabase.LoadAssetAtPath<Echo.Player.MovementConfig>(ArenaSceneBuilder.MovementConfigPath);
             Assert.That(AwakeningSceneBuilder.RailHeight, Is.GreaterThan(movement.JumpHeight + 1.5f));
-            Assert.That(AwakeningSceneBuilder.RoadSize.x, Is.GreaterThanOrEqualTo(4f), "The 4 m opening stays clear.");
         }
 
         [Test]
@@ -355,6 +384,23 @@ namespace Echo.Tests.EditMode
                 {
                     Assert.That(property.objectReferenceValue, Is.Not.Null, $"{component.GetType().Name}.{property.name} is not assigned.");
                 }
+            }
+        }
+
+        /// <summary>A builder once gave the sun's colour to a lamp, and the stage kept Unity's plain white sun.</summary>
+        [Test]
+        public void EveryStage_HasOneSun_InItsOwnColour([Values("Awakening", "WarFront", "SaltPans", "Greenwood", "Highmarch", "BuriedPass", "Ashforge", "Fenlight", "LostValley", "OldCapital")] string stage)
+        {
+            Scene scene = EditorSceneManager.OpenScene($"Assets/Echo/Scenes/{stage}.unity", OpenSceneMode.Additive);
+            try
+            {
+                Light[] suns = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<Light>(true)).Where(light => light.type == LightType.Directional).ToArray();
+                Assert.That(suns.Length, Is.EqualTo(1));
+                Assert.That(suns[0].color, Is.Not.EqualTo(Color.white), "The stage's own light.");
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
             }
         }
 

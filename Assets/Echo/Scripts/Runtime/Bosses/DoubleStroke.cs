@@ -311,14 +311,6 @@ namespace Echo.Bosses
             return step;
         }
 
-        /// <summary>Where it will be a moment from now, if nothing changes: that is where its pale picture stands.</summary>
-        public Vector2 Ahead(Vector2 at, float seconds)
-        {
-            Way(_step, out float sets, out float there, out _);
-            float gone = Gone(Time, sets, there), left = 1f - gone;
-            return left > 0.0001f ? at + (_to[_step] - at) * ((Gone(Time + seconds, sets, there) - gone) / left) : at;
-        }
-
         /// <summary>Its feet over the floor.</summary>
         public float Height(float time)
         {

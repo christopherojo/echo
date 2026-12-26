@@ -11,21 +11,12 @@ using Random = UnityEngine.Random;
 namespace Echo.Enemies
 {
     /// <summary>
-    /// The Lost Valley's own: the Gleaner whose echo makes each stroke before it does and whose basket spills, the Snarebloom that
-    /// holds somebody by the leg, and the Pipback that is an egg, a ball and a flying point. The last two live by rules of their own
+    /// The Lost Valley's own: the Gleaner that mows there and back and whose basket spills, the Snarebloom that holds somebody by the
+    /// leg, and the Pipback that is an egg, a ball and a flying point. The last two live by rules of their own
     /// (<see cref="SnarebloomBrain"/>, <see cref="PipbackBrain"/>); this shows them and lets them touch the players.
     /// </summary>
     public sealed partial class Enemy : IHolder
     {
-        /// <summary>One whole stroke for the echo to make, and when its blade begins to cut (s).</summary>
-        [Serializable]
-        public struct PictureStroke
-        {
-            public AnimationClip Clip;
-            public float Contact;
-        }
-
-        static readonly int PictureAlphaId = Shader.PropertyToID("_Alpha");
         static readonly Color PearLight = new Color(1f, 0.86f, 0.42f), PearDark = new Color(0.75f, 0.52f, 0.18f);
         static readonly Color StoneLight = new Color(0.95f, 0.93f, 0.9f), StoneDark = new Color(0.68f, 0.64f, 0.66f);
 
@@ -38,18 +29,28 @@ namespace Echo.Enemies
         /// <summary>It draws its prisoner into its middle this quickly (per second), and its light swells this long before it flares (s).</summary>
         const float DrawsIn = 14f, Swells = 0.4f;
 
+        /// <summary>Two flowers this near each other don't stir at the same time (m), and one looks for a new place only while somebody is this near.</summary>
+        const float OneAtATime = 5f, Abroad = 16f;
+
+        /// <summary>Two of them never lie nearer to each other than this (m).</summary>
+        const float Between = 2.4f;
+
+        /// <summary>It looks at so many places before it chooses, and goes only where the ground is as even as this, a step at a time (m).</summary>
+        const int Tries = 16;
+        const float Uneven = 0.1f, Climbs = 0.32f, Steep = 0.55f, APace = 0.6f, ItsRim = 0.75f;
+
+        static readonly int TangledId = Shader.PropertyToID("_Tangled"), AlbedoId = Shader.PropertyToID("_Albedo"), RimId = Shader.PropertyToID("_RimStrength");
+        static readonly int OutlineId = Shader.PropertyToID("_OutlineWidth"), StrengthId = Shader.PropertyToID("_Strength");
+
         /// <summary>A rolling Pipback reaches this much further than its body (m), and turns over at this speed (degrees per second).</summary>
         const float RollReach = 0.22f, TurnsOver = 900f;
+
+        /// <summary>How quickly it rocks before it rolls (radians per second).</summary>
+        const float RocksAt = 15f;
 
         [Header("Lost Valley")]
         [Tooltip("Where it can be hurt: the Gleaner's basket, the Snarebloom's light, the Pipback's works.")]
         [SerializeField] Transform _weakSpot;
-
-        [Tooltip("Gleaner only: its echo, a second model that is off until it is needed; its strokes; the trail of its blade.")]
-        [SerializeField] Animator _picture;
-        [SerializeField] PictureStroke[] _pictureStrokes = Array.Empty<PictureStroke>();
-        [SerializeField] TrailRenderer _pictureTrail;
-        [SerializeField, Range(0f, 1f)] float _pictureAlpha = 0.6f;
 
         [Tooltip("Snarebloom only: the stone people walk over while it lies closed, and where a sword finds it (a trigger).")]
         [SerializeField] Collider _slab;
@@ -70,13 +71,9 @@ namespace Echo.Enemies
         DustCloud _grit;
         float _flinchUntil = float.NegativeInfinity;
 
-        EchoFeint _feint;
-        ClipPoser _poser;
-        Renderer[] _pictureParts;
-        MaterialPropertyBlock _pictureBlock;
         MeleeState _lastGleaner;
-        bool _echoCut;
-        bool _bodyMoved;
+        bool _cutsBack;
+        bool _mowsOn;
         bool _spilled;
         int _spills;
         PlayerController _hooked;
@@ -85,6 +82,15 @@ namespace Echo.Enemies
         bool _settled;
         bool _flared;
         float _tug;
+
+        readonly Dictionary<PlayerController, float> _onTheGround = new Dictionary<PlayerController, float>();
+        readonly RaycastHit[] _inItsWay = new RaycastHit[8];
+        SnareState _lastSnare;
+        SnareMound _mound;
+        Vector3 _planted, _from, _goal;
+        float _deep, _stony = 1f, _grinds;
+        PlayerController _freed;
+        float _freedAt = float.NegativeInfinity;
 
         int _rolledBy = -1;
         float _rolled;
@@ -95,8 +101,8 @@ namespace Echo.Enemies
         public SnarebloomBrain Snare => _snare;
         public PipbackBrain Pip => _pip;
 
-        /// <summary>Which way a Gleaner's strokes go; null for one without an echo that goes first.</summary>
-        public EchoFeint Feint => _feint;
+        /// <summary>A Gleaner's cut goes from its left hand to its right.</summary>
+        public bool CutsBack => _cutsBack;
 
         /// <summary>Whom a Snarebloom has by the leg, or null.</summary>
         public PlayerController Prisoner => _prisoner;
@@ -104,20 +110,19 @@ namespace Echo.Enemies
         /// <summary>A Gleaner struck in the basket: it scrabbles for its pears.</summary>
         public bool IsSpilled => _spilled && !IsDead && _melee.State == MeleeState.Stagger;
 
-        bool EchoGoesFirst => _feint != null;
+        /// <summary>It is a Gleaner, with a hook and a basket.</summary>
+        bool IsGleaner => _melee != null && _config is MeleeEnemyConfig { SpillTime: > 0f };
         bool IsRolling => _pip != null && !IsDead && _pip.State == PipState.Rolling;
+        bool IsBowling => _pip != null && !IsDead && _pip.State == PipState.Bowl;
         bool Flinching => Time.time < _flinchUntil;
         bool ValleyIsRoused => _pip != null ? _pip.State != PipState.Idle : _snare != null && _snare.State != SnareState.Closed;
 
-        /// <summary>Its cut goes from its left hand to its right. The quick one after a pull always comes from the right.</summary>
-        bool CutsBack => !_melee.IsFollowingUp && _feint.RealBack;
-
         void CreateValley()
         {
-            if (_config is MeleeEnemyConfig { EchoLead: > 0f })
+            if (_pip != null)
             {
-                _feint = new EchoFeint();
-                CreatePicture();
+                // Two of them don't do the same at the same time.
+                _pip.Next = (PipAttack)Random.Range(0, 3);
             }
 
             if (_snare == null && _pip == null)
@@ -141,6 +146,10 @@ namespace Echo.Enemies
                 _characterController.enabled = false;
                 _slab.enabled = _reach.enabled = false;
                 Motion = new EnemyMotion(ValleyMotions.Closed); // it has no idle clip
+                var config = (SnarebloomConfig)_config;
+                _deep = config.SunkShut;
+                _snare.Patience = config.Patience * Random.Range(0.6f, 1.4f);
+                _mound = new SnareMound(transform, _debrisMaterial);
             }
         }
 
@@ -170,7 +179,19 @@ namespace Echo.Enemies
 
             if (_snare != null && !_snare.CanBeHurt)
             {
-                Ring(hit);
+                // Whoever comes down on it from above bursts it open, even below the ground.
+                if (hit.Kind == AttackKind.AerialHeavy && _snare.Burst())
+                {
+                    StarFlash.Spawn(_glintMaterial, LightAt, 1.1f, 0.25f, StarHue.Gold);
+                    ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 0.2f, Vector3.up, StoneLight, StoneDark, 14, 5f, 0.13f);
+                    return true;
+                }
+
+                if (!_snare.IsBuried)
+                {
+                    Ring(hit);
+                }
+
                 return false;
             }
 
@@ -205,7 +226,7 @@ namespace Echo.Enemies
         void EndValley()
         {
             LetGoOfPrisoner();
-            if (EchoGoesFirst || _snare != null || _pip != null)
+            if (IsGleaner || _snare != null || _pip != null)
             {
                 // Hit stop isn't counted down any more once it is dead, and would hold it in the first frame of its fall.
                 _hitStopTimer = 0f;
@@ -214,7 +235,7 @@ namespace Echo.Enemies
             _snare?.Kill();
             _pip?.Kill();
             _flare?.Hide();
-            HidePicture();
+            _mound?.Dispose();
             if (_slab != null)
             {
                 _slab.enabled = _reach.enabled = false;
@@ -243,35 +264,36 @@ namespace Echo.Enemies
             if (_pip != null)
             {
                 GroundSpeed = _pip.Velocity.magnitude;
-                motion = ValleyMotions.Pip(_pip, (PipbackConfig)_config, Flinching, GroundSpeed, _reactionTake);
+                _footwork.Tick(Ahead, _pip.Velocity);
+                motion = ValleyMotions.Pip(_pip, (PipbackConfig)_config, Flinching, GroundSpeed, _reactionTake, _footwork.Way);
                 return true;
             }
 
-            if (!EchoGoesFirst)
+            if (!IsGleaner)
             {
                 return false;
             }
 
             GroundSpeed = _melee.Velocity.magnitude;
-            motion = ValleyMotions.Gleaner(_melee, (MeleeEnemyConfig)_config, CutsBack, IsSpilled, _reaction, GroundSpeed, IsSpilled ? _spills : _reactionTake);
+            motion = ValleyMotions.Gleaner(_melee, (MeleeEnemyConfig)_config, CutsBack, IsSpilled, _reaction, GroundSpeed, IsSpilled ? _spills : _reactionTake, _footwork.Way);
             return true;
         }
 
-        /// <summary>A Pipback on its spring reddens like everybody who is about to strike.</summary>
+        /// <summary>A Pipback on its spring, or rocking, reddens like everybody who is about to strike.</summary>
         bool ValleyTint(out Color tint)
         {
             tint = default;
-            if (_pip == null || _pip.State != PipState.Ready)
+            if (_pip == null || _pip.State != PipState.Ready && _pip.State != PipState.Rock)
             {
                 return false;
             }
 
-            float progress = Mathf.Clamp01(_pip.Time / Mathf.Max(0.05f, ((PipbackConfig)_config).ReadyTime));
+            float progress = Mathf.Clamp01(_pip.Time / Mathf.Max(0.05f, _pip.State == PipState.Rock ? ((PipbackConfig)_config).RockTime : _pip.ReadyFor));
             tint = Tint(ToonSwingTint, 0.25f * progress * (0.5f + 0.5f * Mathf.Sin(progress * progress * 40f)));
             return true;
         }
 
-        /// <summary>After the animation has posed it: its echo, the light that flares, the turning egg.</summary>
+        /// <summary>After the animation has posed it: the light that flares, the turning egg.</summary>
         void ShowValley()
         {
             if (IsDead || !HasArrived)
@@ -279,11 +301,7 @@ namespace Echo.Enemies
                 return;
             }
 
-            if (EchoGoesFirst)
-            {
-                ShowPicture();
-            }
-            else if (_snare != null)
+            if (_snare != null)
             {
                 ShowSnare();
             }
@@ -296,148 +314,37 @@ namespace Echo.Enemies
         // ---- the Gleaner -------------------------------------------------------------------------------------------------
 
         /// <summary>
-        /// While its echo is ahead of it: which stroke it makes, how far it is (1: its blade goes) and how clearly it shows.
+        /// Picks the end its next cut comes from as it begins, and gives it its sound. Now and then it mows back the other way at once,
+        /// and whoever its hook has pulled in is cut from the right.
         /// </summary>
-        public bool TryGetPicture(out string clip, out float progress, out float strength)
-        {
-            clip = null;
-            progress = strength = 0f;
-            if (!EchoGoesFirst || IsDead || _melee.State != MeleeState.Windup || _melee.IsFollowingUp)
-            {
-                return false;
-            }
-
-            var config = (MeleeEnemyConfig)_config;
-            float windup = _melee.CurrentWindup, elapsed = _melee.WindupProgress * windup;
-            clip = _melee.Attack != MeleeAttackKind.Cut ? ValleyMotions.Pull : _feint.ShownBack ? ValleyMotions.SweepBack : ValleyMotions.Sweep;
-            progress = EchoLead.Progress(elapsed, windup, config.EchoLead);
-            strength = EchoLead.Strength(elapsed, windup, config.EchoLead, config.Attack(_melee.Attack).StrikeTime);
-            return strength > 0f;
-        }
-
-        /// <summary>The echo's blade is going over the ground, harming nobody.</summary>
-        public bool EchoCuts
-        {
-            get
-            {
-                if (!EchoGoesFirst || IsDead || _melee.State != MeleeState.Windup || _melee.IsFollowingUp)
-                {
-                    return false;
-                }
-
-                var config = (MeleeEnemyConfig)_config;
-                return EchoLead.Cuts(_melee.WindupProgress * _melee.CurrentWindup, _melee.CurrentWindup, config.EchoLead, config.Attack(_melee.Attack).StrikeTime);
-            }
-        }
-
-        void CreatePicture()
-        {
-            if (_picture == null)
-            {
-                return;
-            }
-
-            _pictureParts = _picture.GetComponentsInChildren<Renderer>(true);
-            _pictureBlock = new MaterialPropertyBlock();
-            _poser = new ClipPoser(_picture, "Gleaner's Echo");
-            _picture.gameObject.SetActive(false);
-        }
-
-        /// <summary>It steps out of the body to where the real stroke will be made, makes it, and is gone.</summary>
-        void ShowPicture()
-        {
-            if (_poser == null)
-            {
-                return;
-            }
-
-            if (!TryGetPicture(out string clip, out float progress, out float strength))
-            {
-                HidePicture();
-                return;
-            }
-
-            _picture.gameObject.SetActive(true);
-            float ahead = ((MeleeEnemyConfig)_config).Attack(_melee.Attack).StepDistance;
-            _picture.transform.localPosition = new Vector3(0f, 0f, ahead * Mathf.SmoothStep(0f, 1f, progress / 0.4f));
-            foreach (PictureStroke stroke in _pictureStrokes)
-            {
-                if (stroke.Clip != null && stroke.Clip.name == clip)
-                {
-                    _poser.Pose(stroke.Clip, progress * stroke.Contact);
-                }
-            }
-
-            _pictureBlock.SetFloat(PictureAlphaId, strength * _pictureAlpha);
-            foreach (Renderer part in _pictureParts)
-            {
-                if (!(part is TrailRenderer))
-                {
-                    part.SetPropertyBlock(_pictureBlock);
-                }
-            }
-
-            if (_pictureTrail != null)
-            {
-                _pictureTrail.emitting = progress > 0.93f && strength > 0.5f;
-            }
-        }
-
-        void HidePicture()
-        {
-            if (_picture != null && _picture.gameObject.activeSelf)
-            {
-                if (_pictureTrail != null)
-                {
-                    _pictureTrail.emitting = false;
-                    _pictureTrail.Clear();
-                }
-
-                _picture.gameObject.SetActive(false);
-            }
-        }
-
-        /// <summary>Picks the ends of its next cut as it begins, and gives each part of it its sound.</summary>
         void StirGleaner()
         {
-            if (!EchoGoesFirst)
+            if (!IsGleaner)
             {
                 return;
             }
 
             SweepTheSmasherAway();
             var config = (MeleeEnemyConfig)_config;
-            bool begins = _melee.State == MeleeState.Windup && _lastGleaner != MeleeState.Windup;
+            MeleeState was = _lastGleaner;
             _lastGleaner = _melee.State;
             _spilled &= _melee.State == MeleeState.Stagger;
-            if (begins)
-            {
-                _echoCut = _bodyMoved = false;
-                if (!_melee.IsFollowingUp)
-                {
-                    if (_melee.Attack == MeleeAttackKind.Cut)
-                    {
-                        _feint.Next(config.OtherEndChance, Random.value, Random.value);
-                    }
-
-                    SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.45f, pitchJitter: 0.03f, cooldown: 0.06f, worldPos: transform.position);
-                }
-            }
-
-            if (_melee.State != MeleeState.Windup)
+            if (was == _melee.State)
             {
                 return;
             }
 
-            if (!_echoCut && EchoCuts)
+            if (_melee.State == MeleeState.Strike)
             {
-                _echoCut = true;
-                SoundPlayer.PlayCue(lib => lib.HookLow, volume: 0.35f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: transform.position);
+                _mowsOn = _melee.Attack == MeleeAttackKind.Cut && !_melee.IsFollowingUp && Random.value < config.OtherEndChance;
+                if (_mowsOn)
+                {
+                    _melee.Hooked();
+                }
             }
-
-            if (!_bodyMoved && !EchoLead.BodyWaits(_melee.WindupProgress * _melee.CurrentWindup, _melee.IsFollowingUp ? 0f : config.EchoLead))
+            else if (_melee.State == MeleeState.Windup)
             {
-                _bodyMoved = true;
+                _cutsBack = _melee.IsFollowingUp ? _mowsOn && !_cutsBack : Random.value < 0.5f;
                 SoundPlayer.PlayCue(lib => lib.SpearBrace, volume: 0.6f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: transform.position);
             }
         }
@@ -449,7 +356,7 @@ namespace Echo.Enemies
         void HookTheSmasher(in HitInfo hit)
         {
             // Somebody's planted echo may come down on it while they are elsewhere.
-            if (!EchoGoesFirst || hit.IsEcho || ((MeleeEnemyConfig)_config).CatchDamage <= 0f)
+            if (!IsGleaner || hit.IsEcho || ((MeleeEnemyConfig)_config).CatchDamage <= 0f)
             {
                 return;
             }
@@ -538,20 +445,42 @@ namespace Echo.Enemies
             }
 
             int standing = 0;
-            bool near = false, inTheWay = false;
+            bool near = false, inTheWay = false, abroad = false;
             foreach (PlayerController player in _players ?? Array.Empty<PlayerController>())
             {
-                if (player != null && !player.IsDead)
+                if (player == null || player.IsDead)
                 {
-                    standing++;
-                    near |= IsOver(player, config.WakeRadius, Over);
-                    inTheWay |= IsOver(player, config.WakeRadius + player.BodyRadius, Over);
+                    continue;
                 }
+
+                standing++;
+                float landed = player.IsGrounded ? (_onTheGround.TryGetValue(player, out float before) ? before : 0f) + dt : 0f;
+                _onTheGround[player] = landed;
+                Vector3 off = player.transform.position - transform.position;
+                bool level = Mathf.Abs(off.y) < Over + 0.3f;
+                near |= level && !JustFreed(player) && _snare.Feels(new Vector2(off.x, off.z), new Vector2(player.Velocity.x, player.Velocity.z), landed);
+                inTheWay |= IsOver(player, config.WakeRadius + player.BodyRadius, Over);
+                abroad |= off.sqrMagnitude < Abroad * Abroad;
             }
 
             _snare.Together = standing > 1;
-            SnareState was = _snare.State;
-            _snare.Tick(dt, near, !AnotherHasSomebody());
+            _snare.Tick(dt, near && !AnotherStirs(), !AnotherHasSomebody(), abroad, !inTheWay);
+            if (_snare.DigsThisTick)
+            {
+                _slab.enabled = false;
+                _from = _goal = transform.position;
+                if (FindPlace(config, out Vector3 place))
+                {
+                    _goal = place;
+                    _snare.GoUnder(Vector3.Distance(_from, _goal) / config.UnderSpeed);
+                }
+            }
+
+            if (_snare.State == SnareState.Under)
+            {
+                Burrow(dt);
+            }
+
             if (_snare.SnapsThisTick)
             {
                 Bite(config);
@@ -562,15 +491,200 @@ namespace Echo.Enemies
             bool closed = _snare.State == SnareState.Closed || _snare.State == SnareState.Tremble;
             _slab.enabled = closed && (_slab.enabled || !inTheWay);
             _reach.enabled = true;
-            if (was != _snare.State)
+            if (_lastSnare != _snare.State)
             {
+                _lastSnare = _snare.State;
                 SnareChanged();
             }
 
-            if (_snare.State == SnareState.Tremble && Random.value < dt * 26f)
+            // Shut it looks like the paving and has lost its colours to the haze as that has; it takes them back as it lifts.
+            bool stone = _snare.State == SnareState.Closed || _snare.IsBuried;
+            _stony = Mathf.MoveTowards(_stony, stone ? 1f : 0f, dt * (stone ? 2.5f : 7f));
+            _block.SetFloat(TangledId, _stony);
+            _block.SetColor(AlbedoId, Color.Lerp(Color.white, config.StoneHue, _stony));
+            _block.SetFloat(RimId, 0.08f * (1f - _stony));
+            _block.SetFloat(OutlineId, 0.005f * (1f - _stony));
+
+            // Its one sign for whoever looks: the light in its cracks comes and goes, and now and then a little dust falls into them.
+            _block.SetFloat(StrengthId, Mathf.Lerp(1.7f, 0.55f + 0.4f * Mathf.Sin(Time.time * 1.9f + _planted.x), _stony));
+            float dusty = _snare.State == SnareState.Tremble ? 40f : _snare.State == SnareState.Closed ? 0.9f : _snare.State == SnareState.Dig || _snare.State == SnareState.Rise ? 46f : 0f;
+            if (Random.value < dt * dusty)
             {
                 Vector3 rim = Quaternion.Euler(0f, Random.value * 360f, 0f) * Vector3.forward;
-                _grit?.Throw(transform.position + rim * 0.6f + Vector3.up * 0.2f, transform.position + rim * 0.95f + Vector3.up * 0.45f, 0.2f, 0.4f);
+                bool still = _snare.State == SnareState.Closed;
+                _grit?.Throw(transform.position + rim * 0.6f + Vector3.up * 0.1f, transform.position + rim * (still ? 0.7f : 0.95f) + Vector3.up * (still ? 0.25f : 0.45f), still ? 0.1f : 0.22f, still ? 0.6f : 0.4f);
+            }
+        }
+
+        /// <summary>One of them close by is about to snap: they don't take somebody between them.</summary>
+        bool AnotherStirs()
+        {
+            foreach (Enemy other in Everyone)
+            {
+                if (other != this && _snare.State == SnareState.Closed && other._snare is { State: SnareState.Tremble or SnareState.Snap }
+                    && (other.transform.position - transform.position).sqrMagnitude < OneAtATime * OneAtATime)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Whoever has just got out of one isn't taken by the next.</summary>
+        bool JustFreed(PlayerController player)
+        {
+            float grace = ((SnarebloomConfig)_config).FreedGrace;
+            foreach (Enemy other in Everyone)
+            {
+                if (other._snare != null && ReferenceEquals(other._freed, player) && Time.time - other._freedAt < grace)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // ---- below the ground ----
+
+        /// <summary>A better place to lie in wait: ahead of somebody, on even ground it can reach, and fair to everybody.</summary>
+        bool FindPlace(SnarebloomConfig config, out Vector3 best)
+        {
+            best = transform.position;
+            float most = 0f;
+            for (int i = 0; i < Tries; i++)
+            {
+                Vector3 way = Quaternion.Euler(0f, (i + Random.value) * 360f / Tries, 0f) * Vector3.forward * Random.Range(config.RoamLeast, config.RoamMost);
+                Vector3 there = transform.position + way, fromHome = there - _planted;
+                fromHome.y = 0f;
+                float worth = fromHome.magnitude > config.RoamHome || !IsClearOfOthers(there) ? -1f : float.MaxValue;
+                foreach (PlayerController player in _players ?? Array.Empty<PlayerController>())
+                {
+                    if (worth > 0f && player != null && !player.IsDead)
+                    {
+                        Vector3 off = player.transform.position - there;
+                        float hers = SnarebloomBrain.Worth(config, new Vector2(off.x, off.z), new Vector2(player.Velocity.x, player.Velocity.z));
+                        worth = hers < 0f ? -1f : worth == float.MaxValue ? hers : Mathf.Max(worth, hers);
+                    }
+                }
+
+                if (worth > most && worth < float.MaxValue && CanDigTo(there, out Vector3 ground))
+                {
+                    most = worth;
+                    best = ground;
+                }
+            }
+
+            return most > 0f;
+        }
+
+        bool IsClearOfOthers(Vector3 there)
+        {
+            foreach (Enemy other in Everyone)
+            {
+                if (other != this && other._snare != null && !other.IsDead
+                    && ((other.transform.position - there).sqrMagnitude < Between * Between || other._snare.IsBuried && (other._goal - there).sqrMagnitude < Between * Between))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Step by step over the ground, with no wall, edge or stair in the way, to where it is even all round.</summary>
+        bool CanDigTo(Vector3 there, out Vector3 ground)
+        {
+            ground = transform.position;
+            Vector3 way = there - ground;
+            way.y = 0f;
+            int steps = Mathf.CeilToInt(way.magnitude / APace);
+            for (int i = 1; i <= steps; i++)
+            {
+                Vector3 next = transform.position + way * ((float)i / steps);
+                next.y = ground.y;
+                if (!GroundAt(next, out Vector3 at) || Mathf.Abs(at.y - ground.y) > Climbs)
+                {
+                    return false;
+                }
+
+                ground = at;
+            }
+
+            if (!Slope(ground, out _))
+            {
+                return false;
+            }
+
+            Vector3 low = transform.position + Vector3.up * 0.8f, across = ground + Vector3.up * 0.8f - low;
+            int count = Physics.SphereCastNonAlloc(low, 0.35f, across.normalized, _inItsWay, across.magnitude + 0.4f, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            for (int i = 0; i < count; i++)
+            {
+                if (!IsSomebody(_inItsWay[i].collider))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Which way the ground faces there, all round it. False if it is no even slope: a step, an edge, a stone.</summary>
+        static bool Slope(Vector3 at, out Vector3 up)
+        {
+            up = Vector3.up;
+            Vector3 sum = Vector3.zero;
+            for (int i = 0; i < 3; i++)
+            {
+                Vector3 way = Quaternion.Euler(0f, i * 60f, 0f) * Vector3.forward * ItsRim, across = Vector3.Cross(Vector3.up, way);
+                if (!GroundAt(at + way, out Vector3 one) || !GroundAt(at - way, out Vector3 two) || Mathf.Abs((one.y + two.y) * 0.5f - at.y) > Uneven || Mathf.Abs(one.y - two.y) > Steep)
+                {
+                    return false;
+                }
+
+                // Each pair says how it tilts along its own line.
+                sum += Vector3.Cross(one - two, across).normalized;
+            }
+
+            up = sum.sqrMagnitude > 0.01f ? sum.normalized : Vector3.up;
+            return true;
+        }
+
+        static bool IsSomebody(Collider one) => one.GetComponentInParent<PlayerController>() != null || one.GetComponentInParent<Enemy>() != null;
+
+        static bool GroundAt(Vector3 at, out Vector3 ground)
+        {
+            bool any = Physics.Raycast(at + Vector3.up * 0.7f, Vector3.down, out RaycastHit hit, 1.4f, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+            ground = hit.point;
+            return any && hit.normal.y > 0.9f && hit.rigidbody == null && !IsSomebody(hit.collider);
+        }
+
+        /// <summary>On its way: the earth heaves over it, and that is to be seen and heard.</summary>
+        void Burrow(float dt)
+        {
+            Vector3 at = Vector3.Lerp(_from, _goal, _snare.Way);
+            at.y = transform.position.y;
+            transform.position = GroundAt(at, out Vector3 ground) ? ground : Vector3.Lerp(_from, _goal, _snare.Way);
+            LieEven(_snare.Way);
+            if (_from == _goal)
+            {
+                return;
+            }
+
+            Vector3 way = (_goal - _from).normalized;
+            _mound.Heave(transform.position, way, Vector3.Distance(_from, transform.position));
+            if (_snare.Way < 1f && Random.value < dt * 50f)
+            {
+                Vector3 aside = Vector3.Cross(Vector3.up, way) * (Random.value < 0.5f ? 1f : -1f);
+                _grit?.Throw(transform.position + aside * 0.25f, transform.position + aside * Random.Range(0.5f, 0.8f) - way * 0.4f + Vector3.up * 0.3f, 0.26f, 0.5f);
+            }
+
+            _grinds -= dt;
+            if (_grinds <= 0f)
+            {
+                _grinds = 0.24f;
+                SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.4f, pitchJitter: 0.12f, cooldown: 0.05f, worldPos: transform.position);
             }
         }
 
@@ -583,7 +697,22 @@ namespace Echo.Enemies
                 transform.position = ground.point;
             }
 
+            if (!_settled)
+            {
+                _planted = _from = _goal = transform.position;
+                LieEven(1f);
+            }
+
             _settled = true;
+        }
+
+        /// <summary>It lies as the ground does.</summary>
+        void LieEven(float share)
+        {
+            if (Slope(transform.position, out Vector3 up))
+            {
+                transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.FromToRotation(transform.up, up) * transform.rotation, share);
+            }
         }
 
         bool IsOver(PlayerController player, float radius, float height)
@@ -615,7 +744,7 @@ namespace Echo.Enemies
             float nearest = float.MaxValue;
             foreach (PlayerController player in _players ?? Array.Empty<PlayerController>())
             {
-                if (player == null || player.IsDead || player.IsRolling || player.Life.IsProtected || player.Holder != null || !IsOver(player, config.GrabRadius, config.GrabHeight))
+                if (player == null || player.IsDead || player.IsRolling || player.Life.IsProtected || player.Holder != null || JustFreed(player) || !IsOver(player, config.GrabRadius, config.GrabHeight))
                 {
                     continue;
                 }
@@ -676,6 +805,8 @@ namespace Echo.Enemies
             if (_prisoner != null)
             {
                 _prisoner.Free(this);
+                _freed = _prisoner;
+                _freedAt = Time.time;
             }
 
             _prisoner = null;
@@ -703,10 +834,16 @@ namespace Echo.Enemies
         void SnareChanged()
         {
             Vector3 at = transform.position;
+            if (_snare.State != SnareState.Under)
+            {
+                _mound.Settle();
+            }
+
             switch (_snare.State)
             {
                 case SnareState.Tremble:
-                    SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.6f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
+                    SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.9f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at, rank: SoundRank.Warning);
+                    _grit?.Ring(at, 0.9f, 10, 0.24f);
                     break;
                 case SnareState.Snap:
                     SoundPlayer.PlayCue(lib => lib.ClawSnap, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
@@ -720,6 +857,13 @@ namespace Echo.Enemies
                 case SnareState.Close:
                     SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.45f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: at);
                     break;
+                case SnareState.Dig:
+                    SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.6f, pitchJitter: 0.08f, cooldown: 0.05f, worldPos: at);
+                    break;
+                case SnareState.Rise:
+                    _snare.Patience = ((SnarebloomConfig)_config).Patience * Random.Range(0.6f, 1.4f);
+                    SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.35f, pitchJitter: 0.08f, cooldown: 0.05f, worldPos: at);
+                    break;
             }
         }
 
@@ -731,6 +875,23 @@ namespace Echo.Enemies
                 // Closed it is a stone; and while it holds somebody they are to be seen, not a bar in front of them.
                 _healthBarFill.parent.gameObject.SetActive(_snare.CanBeHurt && !_snare.IsHolding);
             }
+
+            // How deep it lies: shut it is a stone among stones, it lifts as it trembles, and it sinks away when it digs.
+            var config = (SnarebloomConfig)_config;
+            float wanted = _snare.State switch
+            {
+                SnareState.Closed => config.SunkShut,
+                SnareState.Tremble => config.SunkShut * 0.35f,
+                SnareState.Close => config.SunkShut * Mathf.Clamp01(_snare.Time / config.CloseTime),
+                SnareState.Dig => config.SunkUnder,
+                SnareState.Under => config.SunkUnder,
+                SnareState.Rise => config.SunkShut,
+                _ => 0f,
+            };
+            float quick = _snare.State == SnareState.Dig ? config.SunkUnder / config.DigTime : _snare.State == SnareState.Rise ? config.SunkUnder / config.RiseTime : 2.5f;
+            _deep = Mathf.MoveTowards(_deep, wanted, Time.deltaTime * quick);
+            _visual.localPosition = _restVisualLocalPos + Vector3.down * _deep;
+            _mound.Tick(Time.deltaTime);
 
             _tug = Mathf.MoveTowards(_tug, 0f, Time.deltaTime * 4f);
             _visual.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 55f) * 5f * _tug);
@@ -777,7 +938,7 @@ namespace Echo.Enemies
             }
 
             Vector2 velocity = _pip.Velocity;
-            if (_pip.State != PipState.Rolling && IsAtADrop(velocity))
+            if (!IsRolling && IsAtADrop(velocity))
             {
                 // It minds the edge itself, but it can be knocked over it.
                 velocity = Vector2.zero;
@@ -790,12 +951,20 @@ namespace Echo.Enemies
             _verticalSpeed = _characterController.isGrounded ? -2f : _verticalSpeed - Gravity * dt;
             _characterController.Move(new Vector3(velocity.x, _verticalSpeed, velocity.y) * dt);
             transform.rotation = Quaternion.LookRotation(new Vector3(_pip.Facing.x, 0f, _pip.Facing.y), Vector3.up);
-            if (IsRolling)
+            if (IsRolling || IsBowling)
             {
                 Vector3 right = transform.right;
                 float along = Vector2.Dot(_pip.Roll, new Vector2(right.x, right.z));
                 _rolled = Mathf.Repeat(_rolled - along * dt / Mathf.Max(0.05f, _eggHeight) * Mathf.Rad2Deg, 360f);
-                BowlOver(config);
+                if (IsBowling)
+                {
+                    RunDown(config);
+                }
+                else
+                {
+                    BowlOver(config);
+                }
+
                 if (_characterController.isGrounded && Random.value < dt * 40f)
                 {
                     _grit?.Scuff(transform.position, 0.25f, 1, 0.22f);
@@ -829,7 +998,7 @@ namespace Echo.Enemies
             PipBlow answer = _pip.Take(new Vector2(hit.Direction.x, hit.Direction.z), hit.IsHeavy, hit.Kind == AttackKind.AerialHeavy);
             if (IsRolling)
             {
-                SetOff(hit);
+                SetOff(hit.AttackerIndex, hit.Direction, hit.HitStop);
             }
 
             if (answer == PipBlow.Rings)
@@ -842,17 +1011,17 @@ namespace Echo.Enemies
         }
 
         /// <summary>Off it goes, in the name of whoever struck it.</summary>
-        void SetOff(in HitInfo hit)
+        void SetOff(int by, Vector3 way, float stop)
         {
-            _rolledBy = hit.AttackerIndex;
+            _rolledBy = by;
             _rolledInto.Clear();
             _knockback = Vector2.zero;
-            _hitStopTimer = hit.HitStop;
+            _hitStopTimer = stop;
             PassThroughPlayers(true);
             Vector3 at = transform.position + Vector3.up * _eggHeight;
             SoundPlayer.PlayCue(lib => lib.ShellFlip, volume: 0.9f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
             StarFlash.Spawn(_glintMaterial, at, 0.8f, 0.2f, StarHue.Gold);
-            ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.5f, StoneLight, SparkColor, 10, 5f, 0.1f);
+            ShardBurst.Spawn(_debrisMaterial, at, -way + Vector3.up * 0.5f, StoneLight, SparkColor, 10, 5f, 0.1f);
             CameraShake.Add(0.25f);
         }
 
@@ -868,13 +1037,53 @@ namespace Echo.Enemies
             }
         }
 
+        /// <summary>It has rolled at somebody: whoever it reaches is struck, once. They can jump it, and a parry sends it back in their name.</summary>
+        void RunDown(PipbackConfig config)
+        {
+            NewAttack(_pip.LeapId);
+            foreach (PlayerController player in _players ?? Array.Empty<PlayerController>())
+            {
+                if (player == null || player.IsDead || _hitThisAttack.Contains(player))
+                {
+                    continue;
+                }
+
+                Vector3 off = player.transform.position - transform.position;
+                bool level = off.y < _eggHeight * 2f && off.y > -1.2f;
+                off.y = 0f;
+                if (!level || off.magnitude > _characterController.radius + player.BodyRadius + RollReach)
+                {
+                    continue;
+                }
+
+                _hitThisAttack.Add(player);
+                _hitStopTimer = Mathf.Max(_hitStopTimer, _config.HitLandedStop);
+                Vector3 way = new Vector3(_pip.Roll.x, 0f, _pip.Roll.y).normalized;
+                player.ReceiveHit(new IncomingHit(config.BowlDamage, way, config.BowlKnockbackSpeed, parryable: true, parried: () => SendBack(player, way)));
+                if (!IsBowling)
+                {
+                    return;
+                }
+            }
+        }
+
+        void SendBack(PlayerController player, Vector3 way)
+        {
+            if (!IsDead)
+            {
+                var config = (PipbackConfig)_config;
+                _pip.KnockAway(new Vector2(-way.x, -way.z), config.RollSpeed + config.RollSpeedUp);
+                SetOff(player.PlayerIndex, -way, _config.ParriedHitStop);
+            }
+        }
+
         /// <summary>Whoever of the others stands in its way is struck and staggers, and it comes off them slower.</summary>
         void BowlOver(PipbackConfig config)
         {
             for (int i = Everyone.Count - 1; i >= 0 && IsRolling; i--)
             {
                 Enemy other = Everyone[i];
-                if (other == this || other.IsDead || !other.HasArrived || _rolledInto.Contains(other))
+                if (other == this || other.IsDead || !other.HasArrived || other._snare is { IsBuried: true } || _rolledInto.Contains(other))
                 {
                     continue;
                 }
@@ -916,7 +1125,7 @@ namespace Echo.Enemies
             }
 
             var face = new Vector2(hit.normal.x, hit.normal.z);
-            if (!IsRolling)
+            if (!IsRolling && !IsBowling)
             {
                 TurnPipBack();
                 return;
@@ -970,15 +1179,23 @@ namespace Echo.Enemies
         void PipChanged()
         {
             Vector3 at = transform.position;
-            if (_pip.State != PipState.Rolling)
+            if (!IsRolling)
             {
-                PassThroughPlayers(false);
+                PassThroughPlayers(IsBowling);
             }
 
             switch (_pip.State)
             {
                 case PipState.Curl:
                     SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.5f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
+                    break;
+                case PipState.Rock:
+                    SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.7f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
+                    SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.6f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
+                    break;
+                case PipState.Bowl:
+                    SoundPlayer.PlayCue(lib => lib.ShellFlip, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
+                    _grit?.Ring(at, 0.9f, 12, 0.28f);
                     break;
                 case PipState.Ready:
                     SoundPlayer.PlayCue(lib => lib.ClawTell, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
@@ -1001,7 +1218,17 @@ namespace Echo.Enemies
         void ShowPip()
         {
             float dt = Time.deltaTime;
-            if (!IsRolling)
+            if (_pip.State == PipState.Rock)
+            {
+                // To and fro, further each time.
+                float share = Mathf.Clamp01(_pip.Time / Mathf.Max(0.05f, ((PipbackConfig)_config).RockTime));
+                _rolled = Mathf.MoveTowardsAngle(_rolled, Mathf.Sin(_pip.Time * RocksAt) * Mathf.Lerp(8f, 46f, share), TurnsOver * dt);
+                if (Random.value < dt * 18f)
+                {
+                    _grit?.Scuff(transform.position, 0.3f, 1, 0.2f);
+                }
+            }
+            else if (!IsRolling && !IsBowling)
             {
                 // It comes to rest on its feet, or on its back.
                 _rolled = Mathf.MoveTowardsAngle(_rolled, _pip.IsOnItsBack ? 180f : 0f, TurnsOver * dt);
@@ -1028,7 +1255,14 @@ namespace Echo.Enemies
             }
 
             float way = Mathf.Max(0f, Vector3.Distance(_target.transform.position, transform.position) - 1f);
-            float left = way / Mathf.Max(0.1f, config.LeapDistance / config.LeapTime) + (_pip.State == PipState.Ready ? config.ReadyTime - _pip.Time : 0f);
+            if (_pip.State == PipState.Rock || IsBowling)
+            {
+                float comes = way / Mathf.Max(0.1f, config.BowlSpeed) + (IsBowling ? 0f : config.RockTime - _pip.Time);
+                ParryCue.Show(_flare, transform.position + Vector3.up * (_eggHeight * 2f), comes, config.ParryCueTime);
+                return;
+            }
+
+            float left = way / Mathf.Max(0.1f, config.LeapDistance / config.LeapTime) + (_pip.State == PipState.Ready ? _pip.ReadyFor - _pip.Time : 0f);
             ParryCue.Show(_flare, _spike.position, left, config.ParryCueTime);
         }
     }

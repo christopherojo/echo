@@ -41,6 +41,15 @@ namespace Echo.Valley
             return true;
         }
 
+        /// <summary>As if this home had had what it needs for a long time.</summary>
+        public void Settle(int home)
+        {
+            if (Rest(home))
+            {
+                _since[_since.Count - 1] = 3600f;
+            }
+        }
+
         public void Tick(float dt)
         {
             for (int i = 0; i < _since.Count; i++)

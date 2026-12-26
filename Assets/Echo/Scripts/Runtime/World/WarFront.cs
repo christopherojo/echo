@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -9,13 +10,14 @@ using UnityEngine;
 namespace Echo.World
 {
     /// <summary>
-    /// The First War Front: two remembered formations charge across their own strips of the road on a fixed cycle
-    /// (<see cref="ChargeBand"/>). The ranks heave up their spears, level them and coil before any motion, while arrows
-    /// light across their strip the way they will run; only a formation that is moving can hit, once per player per charge;
-    /// the ground between the strips is always safe. No gates. Once every living player is past <see cref="_endZ"/> (the
-    /// Silent Road), the memory ends. The clock stands still until an arriving party has control.
+    /// The First War Front: remembered ranks charge across their own strips of the road on a fixed cycle
+    /// (<see cref="ChargeBand"/>). A rank heaves up its spears, levels them and coils before any motion, with a gleam on the
+    /// spears at the end; only a rank that is moving can hit, once per player per charge. Between the strips archers shoot
+    /// (<see cref="ArcherLine"/>), and in the gate the two armies fight in the way (<see cref="MeleeKnot"/>). Once every
+    /// living player is past <see cref="_endZ"/> (the Silent Road), the memory ends. The clock stands still until an
+    /// arriving party has control. How loud all of it is goes by how near the party has come (<see cref="BattleHearing"/>).
     /// </summary>
-    public sealed class WarFront : MonoBehaviour
+    public sealed class WarFront : MonoBehaviour, IStageWork
     {
         [System.Serializable]
         public sealed class Strip
@@ -30,22 +32,11 @@ namespace Echo.World
             public Transform Formation;
 
             public Animator[] Soldiers = new Animator[0];
-
-            [Tooltip("Arrows on the ground, in the order they light up.")]
-            public Renderer[] Arrows = new Renderer[0];
         }
 
         [SerializeField] PlayerJoinManager _joinManager;
+        [SerializeField] WarFrontConfig _config;
         [SerializeField] Strip[] _strips = new Strip[0];
-        [Min(0.1f)] [SerializeField] float _cycle = 4.8f;
-        [Min(0f)] [SerializeField] float _warning = 1.2f;
-        [Min(0.1f)] [SerializeField] float _cross = 1.6f;
-
-        [Tooltip("The formation's size along X (m).")]
-        [Min(0.1f)] [SerializeField] float _formationWidth = 2.4f;
-
-        [SerializeField] float _damage = 15f;
-        [SerializeField] float _knockback = 7f;
         [SerializeField] float _playerRadius = 0.4f;
 
         [Tooltip("The memory ends once every living player is past this Z.")]
@@ -85,13 +76,24 @@ namespace Echo.World
         MaterialPropertyBlock _block;
         float _sinceEnd;
         ChargeBand[] _bands;
+        Rect _field;
         float _time;
         readonly HashSet<(int strip, int player, int cycle)> _struck = new HashSet<(int, int, int)>();
 
         public IReadOnlyList<ChargeBand> Bands => _bands;
         public float Time => _time;
         public bool Ended { get; private set; }
+
+        /// <summary>1 while the memory lasts; fades to 0 once it has ended.</summary>
+        public float Left => Ended ? 1f - Mathf.Clamp01(_sinceEnd / 0.8f) : 1f;
+
+        /// <summary>The front stands still: paused, or its party isn't here yet.</summary>
+        public static bool Waits => GamePause.IsPaused || StageTravel.IsTravelling;
+
         public int HitsDealt { get; private set; }
+
+        /// <summary>How loud the battle is for whoever is nearest to it: 0 far off, 1 at its edge. All its sounds go by this.</summary>
+        public float Loudness { get; private set; }
 
         void Awake()
         {
@@ -116,10 +118,19 @@ namespace Echo.World
                 _glintFallback = new Material(glow) { name = "WarFront Glint", hideFlags = HideFlags.DontSave };
             }
 
+            float south = _endZ, west = float.MaxValue, east = float.MinValue;
+            foreach (Strip strip in _strips)
+            {
+                south = Mathf.Min(south, strip.Z - strip.Depth * 0.5f);
+                west = Mathf.Min(west, Mathf.Min(strip.FromX, strip.ToX));
+                east = Mathf.Max(east, Mathf.Max(strip.FromX, strip.ToX));
+            }
+
+            _field = Rect.MinMaxRect(west, south, east, _endZ);
             for (int i = 0; i < _strips.Length; i++)
             {
                 Strip s = _strips[i];
-                _bands[i] = new ChargeBand(s.Z, s.Depth, s.FromX, s.ToX, s.Delay, _cycle, _warning, _cross, _formationWidth);
+                _bands[i] = new ChargeBand(s.Z, s.Depth, s.FromX, s.ToX, s.Delay, _config.Cycle, _config.Warning, _config.Cross, _config.FormationWidth);
                 _prevPhase[i] = ChargePhase.Waiting;
                 _posers[i] = new ClipPoser[s.Soldiers.Length];
                 _soldierRestLocal[i] = new Vector3[s.Soldiers.Length];
@@ -142,6 +153,15 @@ namespace Echo.World
             Present();
         }
 
+        public int Done => Ended ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            Ended = true;
+            _sinceEnd = 2f;
+            Present();
+        }
+
         void OnDestroy()
         {
             foreach (ClipPoser[] rank in _posers)
@@ -155,7 +175,7 @@ namespace Echo.World
 
         void Update()
         {
-            if (GamePause.IsPaused || StageTravel.IsTravelling || (Ended && _sinceEnd > 1f))
+            if (Waits || (Ended && _sinceEnd > 1f))
             {
                 return;
             }
@@ -171,6 +191,7 @@ namespace Echo.World
 
             _time += UnityEngine.Time.deltaTime;
             IReadOnlyList<PlayerController> players = _joinManager.Players;
+            Listen(players);
             bool anyoneBefore = false;
             bool anyoneAlive = false;
             for (int p = 0; p < players.Count; p++)
@@ -203,7 +224,7 @@ namespace Echo.World
                         }
 
                         CameraShake.Add(0.32f);
-                        player.ReceiveHit(new IncomingHit(_damage, new Vector3(direction, 0f, 0f), _knockback));
+                        player.ReceiveHit(new IncomingHit(_config.RankDamage, new Vector3(direction, 0f, 0f), _config.RankKnockback));
                     }
                 }
             }
@@ -217,9 +238,28 @@ namespace Echo.World
             Present();
         }
 
+        void Listen(IReadOnlyList<PlayerController> players)
+        {
+            float nearest = float.MaxValue;
+            foreach (PlayerController player in players)
+            {
+                if (player != null && !player.IsDead)
+                {
+                    Vector3 at = player.transform.position;
+                    nearest = Mathf.Min(nearest, BattleHearing.Distance(_field, new Vector2(at.x, at.z)));
+                }
+            }
+
+            if (nearest < float.MaxValue)
+            {
+                Loudness = BattleHearing.Loudness(nearest, _config.HearFull, _config.HearFrom);
+            }
+        }
+
         void Present()
         {
-            float left = Ended ? 1f - Mathf.Clamp01(_sinceEnd / 0.8f) : 1f;
+            float left = Left;
+            float warning = _config.Warning;
             _dustTimer += UnityEngine.Time.deltaTime;
             bool emitDust = _dustTimer >= 0.07f;
             if (emitDust)
@@ -233,13 +273,12 @@ namespace Echo.World
                 Strip strip = _strips[i];
                 ChargeBand band = _bands[i];
                 float t = band.CycleTime(_time);
-                float past = t - (_warning + _cross);
+                float past = t - (warning + _config.Cross);
                 ChargePhase phase = band.PhaseAt(_time);
                 ChargePhase prev = _prevPhase[i];
                 _prevPhase[i] = phase;
                 bool gold = strip.Formation != null && strip.Formation.name.Contains("Gold");
                 Color army = gold ? GoldTint : TideTint;
-                ShowArrows(strip, t, left);
                 if (strip.Formation == null)
                 {
                     continue;
@@ -250,15 +289,19 @@ namespace Echo.World
                 {
                     _materialized[i] = true;
                     _dissolved[i] = false;
-                    SoundPlayer.PlayCue(lib => lib.SpearBrace, volume: 0.72f, pitchJitter: 0.04f, cooldown: 0.08f, worldPos: new Vector3(band.FromX, strip.Formation.position.y, band.Z));
+                    if (Loudness > 0f)
+                    {
+                        SoundPlayer.PlayCue(lib => lib.SpearBrace, volume: 0.95f * Loudness, pitchJitter: 0.04f, cooldown: 0.08f, worldPos: new Vector3(band.FromX, strip.Formation.position.y, band.Z), rank: Loudness >= 1f ? SoundRank.Warning : SoundRank.Small);
+                    }
+
                     if (debris != null)
                     {
                         ShardBurst.Spawn(debris, new Vector3(band.FromX, strip.Formation.position.y + 0.85f, band.Z), Vector3.up, EchoViolet, army, 18, 4.8f, 0.16f);
                     }
                 }
-                else if (phase == ChargePhase.Crossing && prev != ChargePhase.Crossing && !Ended)
+                else if (phase == ChargePhase.Crossing && prev != ChargePhase.Crossing && !Ended && Loudness > 0f)
                 {
-                    SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: new Vector3(band.FromX, strip.Formation.position.y, band.Z));
+                    SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.8f * Loudness, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: new Vector3(band.FromX, strip.Formation.position.y, band.Z));
                 }
 
                 float fade = left * Mathf.Clamp01(t / _appear) * (1f - Mathf.Clamp01(past / _vanish));
@@ -280,19 +323,19 @@ namespace Echo.World
                     continue;
                 }
 
-                float speed = (band.ToX - band.FromX) / _cross;
-                float run = Mathf.Max(0f, t - _warning);
+                float speed = (band.ToX - band.FromX) / _config.Cross;
+                float run = Mathf.Max(0f, t - warning);
                 Vector3 formationPos = new Vector3(band.FormationX(_time) + speed * Mathf.Max(0f, past), strip.Formation.position.y, strip.Z);
                 strip.Formation.position = formationPos;
 
                 // Crisp spear-tip glint during the final 0.35 s of Warning.
                 if (glint != null)
                 {
-                    if (!Ended && t >= _warning - 0.35f && t < _warning)
+                    if (!Ended && t >= warning - 0.35f && t < warning)
                     {
-                        float p = Mathf.Clamp01((t - (_warning - 0.35f)) / 0.35f);
+                        float p = Mathf.Clamp01((t - (warning - 0.35f)) / 0.35f);
                         float pulse = Mathf.Sin(p * Mathf.PI);
-                        glint.Show(formationPos + new Vector3(way * (_formationWidth * 0.65f), 1.35f, 0f), 0.72f * pulse, p * 140f, pulse * left);
+                        glint.Show(formationPos + new Vector3(way * (_config.FormationWidth * 0.65f), 1.35f, 0f), 0.72f * pulse, p * 140f, pulse * left);
                     }
                     else
                     {
@@ -315,7 +358,7 @@ namespace Echo.World
                     if (run <= 0f && _ready != null)
                     {
                         // Not quite in step, but all of them set before the first one moves.
-                        _posers[i][k].Pose(_ready, _ready.length * Mathf.Clamp01((t - 0.03f * k) / (_warning - 0.03f * k)));
+                        _posers[i][k].Pose(_ready, _ready.length * Mathf.Clamp01((t - 0.03f * k) / (warning - 0.03f * k)));
                     }
                     else if (_charge != null)
                     {
@@ -339,22 +382,6 @@ namespace Echo.World
                 {
                     body.SetPropertyBlock(_block);
                 }
-            }
-        }
-
-        /// <summary>Lights the arrows one after another through the warning; they go out behind the charge.</summary>
-        void ShowArrows(Strip strip, float t, float left)
-        {
-            for (int k = 0; k < strip.Arrows.Length; k++)
-            {
-                float place = (k + 0.5f) / strip.Arrows.Length;
-                float lit = Mathf.Clamp01((t / _warning - place * 0.75f) * 8f);
-                float passed = Mathf.Clamp01(((t - _warning) / _cross - place) * 8f);
-                float glow = t < 0f ? 0f : lit * (1f - passed) * left;
-                strip.Arrows[k].enabled = glow > 0.01f;
-                _block.Clear();
-                _block.SetFloat(FadeId, glow);
-                strip.Arrows[k].SetPropertyBlock(_block);
             }
         }
     }

@@ -1,0 +1,38 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c3f3be1b5f31d944dba41210dd29a0cb, type: 3}
+  m_Name: RoadDye
+  m_EditorClassIdentifier: Echo.Runtime::Echo.UI.RoadDye
+  Running:
+  - {fileID: 2800000, guid: d6f41e13f5fbaab4fad7808c18ee34fd, type: 3}
+  - {fileID: 2800000, guid: b1d43feebf5e4bb43bf71c00c21f2124, type: 3}
+  - {fileID: 2800000, guid: 7307a7ced20c02f4b8bf77e009dfd5f0, type: 3}
+  - {fileID: 2800000, guid: 5434c626473d2f047b6c4818a3026e5f, type: 3}
+  - {fileID: 2800000, guid: 74a6535a4abe90b4dba61de8ea467422, type: 3}
+  - {fileID: 2800000, guid: 6261b7f26c48692458c6e11fcfd73c5c, type: 3}
+  - {fileID: 2800000, guid: 6fec91840b69bb0428637c4a09da04b8, type: 3}
+  - {fileID: 2800000, guid: bb61df31b95332d4f92bc8b0f94ca6e4, type: 3}
+  - {fileID: 2800000, guid: 5f15484ef0b5f354f8798842056c0e8f, type: 3}
+  - {fileID: 2800000, guid: ec6bafc620d0b7f49a5c34365581e85c, type: 3}
+  Standing:
+  - {fileID: 2800000, guid: 17bf21ef89ce5004f8336e7a16b6a1d7, type: 3}
+  - {fileID: 2800000, guid: 41b4f661f9af78c4ca8f9b07bcdfb54c, type: 3}
+  - {fileID: 2800000, guid: 4a7001ec68c44b74c821bf1cc06c7b64, type: 3}
+  - {fileID: 2800000, guid: e5ac299b37435a542b3c2cad4cc4f661, type: 3}
+  - {fileID: 2800000, guid: a6be62dc37fb9f342b1ae6695d9b5fcc, type: 3}
+  - {fileID: 2800000, guid: 24bc1883e3d891b45818caa4a44558b5, type: 3}
+  - {fileID: 2800000, guid: 90132844c871a48449e998eb11b01f94, type: 3}
+  - {fileID: 2800000, guid: 0984cf0441869834092d0e1ca1176ce0, type: 3}
+  - {fileID: 2800000, guid: 070d9dc4e43408b44bc0b73e734d3940, type: 3}
+  - {fileID: 2800000, guid: 5c865f0080dd11e4da9de11ae925d717, type: 3}
+  - {fileID: 2800000, guid: f440e8b09f4781e47afc08f307e1bd60, type: 3}
+  - {fileID: 2800000, guid: 7839b7bc2d2220b4faa1131bb9367eb3, type: 3}

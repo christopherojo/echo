@@ -53,7 +53,58 @@ namespace Echo.Tests.EditMode
 
             Assert.That(new Vector2Int(settings.Width, settings.Height), Is.EqualTo(new Vector2Int(2560, 1440)));
             settings.StepResolution(1, options);
-            Assert.That(new Vector2Int(settings.Width, settings.Height), Is.EqualTo(new Vector2Int(1280, 720)), "Wraps around.");
+            Assert.That(new Vector2Int(settings.Width, settings.Height), Is.EqualTo(new Vector2Int(2560, 1440)), "It stops at the largest.");
+            for (int i = 0; i < 5; i++)
+            {
+                settings.StepResolution(-1, options);
+            }
+
+            Assert.That(new Vector2Int(settings.Width, settings.Height), Is.EqualTo(new Vector2Int(1280, 720)), "And at the smallest.");
+        }
+
+        [Test]
+        public void DamageTaken_RightIsMore_StopsAtBothEnds_AndEachPlayerHasTheirOwn()
+        {
+            var settings = new GameSettings();
+            Assert.That(settings.DamageTakenOf(0), Is.EqualTo(100), "As it should be, until somebody changes it.");
+            settings.StepDamageTaken(0, 1);
+            Assert.That(settings.DamageTakenOf(0), Is.EqualTo(150));
+            Assert.That(settings.DamageTakenOf(1), Is.EqualTo(100), "The other one's stays.");
+            for (int i = 0; i < 20; i++)
+            {
+                settings.StepDamageTaken(0, 1);
+                settings.StepDamageTaken(1, -1);
+            }
+
+            Assert.That(settings.DamageTakenOf(0), Is.EqualTo(300), "It stops at the most.");
+            Assert.That(settings.DamageTakenOf(1), Is.EqualTo(0), "And at nothing.");
+            settings.StepDamageTaken(1, 1);
+            Assert.That(settings.DamageTakenOf(1), Is.EqualTo(10));
+        }
+
+        [Test]
+        public void ShakeVibrationAndNumbers_AreOnAtFirst_AreSaved_AndRepaired()
+        {
+            GameSettings old = GameSettings.FromJson("{\"MasterVolume\":40}");
+            Assert.That(old.ShakeShare, Is.EqualTo(1f));
+            Assert.That(old.Vibration, Is.True);
+            Assert.That(old.DamageNumbers, Is.True);
+
+            var settings = new GameSettings { Vibration = false, DamageNumbers = false };
+            settings.StepScreenShake(-1);
+            Assert.That(GameSettings.ShakeLabel(settings.ScreenShake), Is.EqualTo("Half"));
+            settings.StepScreenShake(-1);
+            settings.StepScreenShake(-1);
+            settings.DamageTakenOne = 25;
+            GameSettings loaded = GameSettings.FromJson(settings.ToJson());
+            Assert.That(loaded.ShakeShare, Is.EqualTo(0f));
+            Assert.That(loaded.Vibration, Is.False);
+            Assert.That(loaded.DamageNumbers, Is.False);
+            Assert.That(loaded.DamageTakenOf(0), Is.EqualTo(25));
+
+            GameSettings broken = GameSettings.FromJson("{\"ScreenShake\":70,\"DamageTakenTwo\":9000}");
+            Assert.That(broken.ScreenShake, Is.EqualTo(50));
+            Assert.That(broken.DamageTakenOf(1), Is.EqualTo(300));
         }
 
         [Test]

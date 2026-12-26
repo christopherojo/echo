@@ -72,22 +72,13 @@ namespace Echo.Session
 
         void Look(IReadOnlyList<InputDevice> devices)
         {
-            double pad = -1d;
-            double keys = -1d;
+            HasDevice = false;
             for (int i = 0; i < devices.Count; i++)
             {
-                if (devices[i] is Gamepad)
-                {
-                    pad = Math.Max(pad, devices[i].lastUpdateTime);
-                }
-                else if (devices[i] is Keyboard)
-                {
-                    keys = Math.Max(keys, devices[i].lastUpdateTime);
-                }
+                HasDevice |= devices[i] is Gamepad || devices[i] is Keyboard;
             }
 
-            HasDevice = pad >= 0d || keys >= 0d;
-            OnPad = pad >= 0d && pad >= keys;
+            OnPad = LastInput.OnPad(devices);
         }
 
         public void Dispose()

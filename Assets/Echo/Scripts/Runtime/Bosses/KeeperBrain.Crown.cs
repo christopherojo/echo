@@ -10,7 +10,6 @@ namespace Echo.Bosses
     public sealed partial class KeeperBrain
     {
         readonly List<KeeperLampFor> _lamps = new List<KeeperLampFor>();
-        readonly Dictionary<int, (int Side, float Time)> _struck = new Dictionary<int, (int, float)>();
         readonly Dictionary<int, float> _inBeam = new Dictionary<int, float>();
         readonly Dictionary<int, float> _against = new Dictionary<int, float>();
         readonly List<float> _turnsAt = new List<float>();
@@ -23,6 +22,8 @@ namespace Echo.Bosses
         float _undisturbed;
         int _lampsLit;
         int _lampNumber;
+        int _flames;
+        bool _turnedBack;
 
         /// <summary>Where somebody is seen in the light.</summary>
         public Vector2 Outline => new Vector2(0f, 1.9f);
@@ -41,8 +42,23 @@ namespace Echo.Bosses
         /// <summary>How bright the lighthouse shines (0 to 1).</summary>
         public float BeamLight => Act == KeeperAct.BeamStart ? Mathf.Clamp01((Time - 0.4f) / 0.8f) * 0.35f : Act == KeeperAct.Beam ? 1f : Act == KeeperAct.BeamEnd ? 1f - Time / KeeperMoves.BeamEnd : 0f;
 
+        /// <summary>
+        /// The flames of the light he is using: of the lantern while it is a lighthouse, or of his open hands. Every blow on him puts one out,
+        /// and with the last one he is open.
+        /// </summary>
+        public int Flames => Act == KeeperAct.BeamStart || Act == KeeperAct.Beam || Act == KeeperAct.Grasp && Time < KeeperMoves.HandsClose || IsStuck ? _flames : 0;
+
+        /// <summary>With how many he began.</summary>
+        public int FlamesLit { get; private set; }
+
+        /// <summary>How much of the light he used last still burned at the end of it (0 to 1).</summary>
+        public float FlamesShare => FlamesLit > 0 ? _flames / (float)FlamesLit : 1f;
+
         /// <summary>The lamps that burn for one of them.</summary>
         public IReadOnlyList<KeeperLampFor> Lamps => _lamps;
+
+        /// <summary>One sip of a lamp, as a share of its owner's whole health.</summary>
+        public float SipShare => _config.LampDrinks * _config.LampSip / (Together ? _config.LampTime : _config.LampTimeAlone);
 
         /// <summary>What is left of a player's own light while a lamp burns for them.</summary>
         public float LightOf(int player)
@@ -81,9 +97,9 @@ namespace Echo.Bosses
         void ClearCrown()
         {
             _lamps.Clear();
-            _struck.Clear();
             _inBeam.Clear();
             _against.Clear();
+            _flames = FlamesLit = 0;
             _next = KeeperAct.BeamStart;
             _chase = _undisturbed = _beamRest = 0f;
             _lampRest = 6f;
@@ -104,6 +120,7 @@ namespace Echo.Bosses
         {
             if (Part != KeeperPart.Crown)
             {
+                Clearness = Mathf.MoveTowards(Clearness, 0f, dt * 0.5f);
                 return;
             }
 
@@ -136,7 +153,7 @@ namespace Echo.Bosses
                 Vector2 off = Position - Outline;
                 Vector2 round = off.sqrMagnitude > 0.01f ? off.normalized : Vector2.down;
                 Vector2 side = new Vector2(round.y, -round.x) * _sideWay;
-                Walk((side + round * Mathf.Clamp(3.4f - off.magnitude, -1f, 1f)) * (_config.DriftSpeed * 0.6f), dt);
+                Walk((side + round * Mathf.Clamp(2.4f + Size - off.magnitude, -1f, 1f)) * (_config.DriftSpeed * 0.6f), dt);
                 Face(Outline, _config.CrownTurn * 0.6f, dt);
                 _next = NextInTheAir();
                 _chase = 0f;
@@ -171,8 +188,8 @@ namespace Echo.Bosses
                     if (OthersWithin(_config.PullReach - 1f))
                     {
                         _graspRest = 11f;
-                        _struck.Clear();
                         _against.Clear();
+                        Kindle(_config.GraspFlames, _config.GraspFlamesAlone);
                         Attack(KeeperAct.Grasp);
                         return;
                     }
@@ -188,13 +205,13 @@ namespace Echo.Bosses
 
             way = Flat(target) - Position;
             Face(Flat(target), _config.CrownTurn, dt);
-            if (way.magnitude < 3.9f && (way.magnitude < 0.8f || Vector2.Angle(Forward, way) < 45f))
+            if (way.magnitude < 2.9f + Size && (way.magnitude < 0.8f * Size || Vector2.Angle(Forward, way) < 45f))
             {
                 Attack(KeeperAct.Flail);
                 return;
             }
 
-            StepTo(target, _config.DriftFast, 1.4f, dt);
+            StepTo(target, _config.DriftFast, 1.4f * Size, dt);
         }
 
         KeeperAct NextInTheAir()
@@ -224,7 +241,7 @@ namespace Echo.Bosses
                 return _next;
             }
 
-            return Pick((KeeperAct.Flail, 2.4f), (KeeperAct.BeamStart, _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < 4f ? 4f : 0f), (KeeperAct.LightLamp, _lampRest <= 0f && _lamps.Count == 0 ? 4f : 0f),
+            return Pick((KeeperAct.Flail, 1.6f), (KeeperAct.BeamStart, _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < 4f ? 4f : 0f), (KeeperAct.LightLamp, _lampRest <= 0f && _lamps.Count == 0 ? 4f : 0f),
                 (KeeperAct.Grasp, _graspRest <= 0f && _lamps.Count == 0 ? 3f : 0f)) ?? KeeperAct.Flail;
         }
 
@@ -272,6 +289,7 @@ namespace Echo.Bosses
                         Say(KeeperEventKind.ShredsOn);
                     }
 
+                    SayGrown();
                     if (Time >= KeeperMoves.Rise)
                     {
                         Stalk(0f);
@@ -323,7 +341,8 @@ namespace Echo.Bosses
         void StartBeam()
         {
             _beamRest = 15f;
-            _struck.Clear();
+            _turnedBack = false;
+            Kindle(_config.BeamFlames, _config.BeamFlamesAlone);
             _inBeam.Clear();
             Position = Vector2.zero;
             // It lights up beside them, never on them.
@@ -398,63 +417,28 @@ namespace Echo.Bosses
             _inBeam[player.Id] = left;
         }
 
-        /// <summary>A blow that isn't meant for his crown: on the lantern of the lighthouse, or while his hands are open.</summary>
-        bool Touched(int player, Vector2 way)
+        void Kindle(int together, int alone) => _flames = FlamesLit = Together ? together : alone;
+
+        /// <summary>A blow on him while he uses his light: some of its flames go out, and with the last one all of it.</summary>
+        bool PutOut(bool heavy)
         {
-            if (Act == KeeperAct.Beam)
-            {
-                Vector2 beam = Way(BeamHeading);
-                if (!Together)
-                {
-                    // From behind it, where it is dark.
-                    if (Vector2.Dot(beam, -way) > -0.2f)
-                    {
-                        return false;
-                    }
-
-                    Say(KeeperEventKind.BeamStruck, player);
-                    OpenUp(KeeperOpening.Beam);
-                    return true;
-                }
-
-                int side = Cross(beam, -way) > 0f ? 1 : -1;
-                _struck[player] = (side, Time);
-                Say(KeeperEventKind.BeamStruck, player);
-                foreach (KeyValuePair<int, (int Side, float Time)> other in _struck)
-                {
-                    if (other.Key != player && other.Value.Side != side && Time - other.Value.Time <= _config.BeamWithin)
-                    {
-                        OpenUp(KeeperOpening.Beam);
-                        break;
-                    }
-                }
-
-                return true;
-            }
-
-            if (Act != KeeperAct.Grasp || Time < KeeperMoves.PullFrom || Time >= KeeperMoves.HandsClose)
+            if (Flames <= 0)
             {
                 return false;
             }
 
-            _struck[player] = (0, Time);
-            if (!Together)
+            _flames = Mathf.Max(0, _flames - (heavy ? _config.HeavyPutsOut : 1));
+            Say(KeeperEventKind.FlameOut, _flames);
+            if (_flames == 0)
             {
-                if (Time >= KeeperMoves.HandsClose - _config.GraspLast)
-                {
-                    OpenUp(KeeperOpening.Grasp);
-                }
-
-                return true;
+                OpenUp(Act == KeeperAct.Grasp ? KeeperOpening.Grasp : Act == KeeperAct.Stamp ? KeeperOpening.Stuck : KeeperOpening.Beam);
             }
-
-            foreach (KeyValuePair<int, (int Side, float Time)> other in _struck)
+            else if (Act == KeeperAct.Beam && Together && !_turnedBack && _flames * 2 <= FlamesLit)
             {
-                if (other.Key != player && Time - other.Value.Time <= _config.GraspWithin)
-                {
-                    OpenUp(KeeperOpening.Grasp);
-                    break;
-                }
+                // Half of them are out, and he turns the light back against whoever walks along with it. His body goes first, as always.
+                _turnedBack = true;
+                _turnsAt.RemoveAll(turn => turn > Time && turn < Time + 2f);
+                _turnsAt.Add(Time + _config.BeamWarns);
             }
 
             return true;
@@ -505,7 +489,7 @@ namespace Echo.Bosses
                 }
             }
 
-            var lit = new KeeperLampFor(_lampNumber++, player.Id, best, Together ? _config.LampTime : _config.LampTimeAlone);
+            var lit = new KeeperLampFor(_lampNumber++, player.Id, best, Together ? _config.LampTime : _config.LampTimeAlone, _config.LampFlames);
             _lamps.Add(lit);
             Say(KeeperEventKind.LampLit, best, lit.Number);
         }
@@ -523,40 +507,76 @@ namespace Echo.Bosses
                     continue;
                 }
 
+                // Struck, it chokes for a moment and drinks nothing.
+                if (lamp.Chokes > 0f)
+                {
+                    lamp.Chokes -= dt;
+                    continue;
+                }
+
+                // It drinks of its owner as long as it burns. What it has drunk is his in the end.
                 lamp.Left -= dt;
+                if (lamp.Burns - lamp.Left >= (lamp.Sips + 1) * _config.LampSip)
+                {
+                    lamp.Sips++;
+                    _hits.Add(new KeeperHit(lamp.Owner, KeeperBlow.Lamp, Vector2.zero));
+                }
+
                 if (lamp.Left <= 0f)
                 {
                     _lamps.RemoveAt(i);
-                    _hits.Add(new KeeperHit(lamp.Owner, KeeperBlow.Lamp, Vector2.zero));
+                    PieceLeft = Pieces > 0 ? Mathf.Min(1f, PieceLeft + _config.LampFeedsHim) : 0f;
                     Say(KeeperEventKind.LampBurnt, lamp.At, lamp.Number);
                 }
             }
         }
 
-        /// <summary>Whoever it burns for can't put it out; the other one can. Alone you may do it yourself.</summary>
-        public bool StrikeLamp(int number, int player, bool heavy)
+        /// <summary>Anybody's blow puts out one of its flames, a heavy one more. When the last lamp goes out, so does his own light: he is open.</summary>
+        public bool StrikeLamp(int number, bool heavy)
         {
             KeeperLampFor lamp = _lamps.Find(one => one.Number == number);
-            if (lamp == null)
+            if (lamp == null || Stage != KeeperStage.Fight)
             {
                 return false;
             }
 
-            if (Together && lamp.Owner == player)
+            lamp.Flames = Mathf.Max(0, lamp.Flames - (heavy ? _config.HeavyPutsOut : 1));
+            lamp.Chokes = _config.LampChokes;
+            if (lamp.Flames > 0)
             {
-                Say(KeeperEventKind.LampRefused, lamp.At, number);
-                return false;
+                Say(KeeperEventKind.LampStruck, lamp.At, number);
+                return true;
             }
 
-            lamp.Blows += heavy ? _config.LampBlows : 1;
-            bool gone = lamp.Blows >= _config.LampBlows;
-            if (gone)
+            _lamps.Remove(lamp);
+            Say(KeeperEventKind.LampOut, lamp.At, number);
+            if (_lamps.Count == 0 && Act != KeeperAct.Open)
             {
-                _lamps.Remove(lamp);
+                OpenUp(KeeperOpening.Lamp);
             }
 
-            Say(gone ? KeeperEventKind.LampOut : KeeperEventKind.LampStruck, lamp.At, number);
             return true;
+        }
+
+        /// <summary>Whoever stands nearest to a lamp that burns, or -1: he goes for them.</summary>
+        int ClosestToALamp()
+        {
+            int closest = -1;
+            float least = _config.LampGuards;
+            foreach (KeeperLampFor lamp in _lamps)
+            {
+                foreach (BossTarget player in _players)
+                {
+                    float far = (Flat(player) - lamp.At).magnitude;
+                    if (player.Alive && far < least)
+                    {
+                        least = far;
+                        closest = player.Id;
+                    }
+                }
+            }
+
+            return closest;
         }
 
         // ---- His hands ------------------------------------------------------------------------------------------------------
@@ -625,7 +645,7 @@ namespace Echo.Bosses
                 _against[player.Id] = time;
             }
 
-            Pull(player.Id, way * Mathf.Min(_config.PullSpeed * Pulling * dt, Mathf.Max(0f, far - 1.35f)));
+            Pull(player.Id, way * Mathf.Min(_config.PullSpeed * Pulling * dt, Mathf.Max(0f, far - 1.35f * Size)));
         }
 
         // ---- The lantern on its short chain ---------------------------------------------------------------------------------
@@ -638,7 +658,7 @@ namespace Echo.Bosses
                 Face(Flat(target), Time < 0.4f ? _config.CrownTurn : _config.CrownTurn * 0.7f, dt);
                 if (Time > 0.35f)
                 {
-                    StepTo(target, _config.FlailSpeed, 1.3f, dt);
+                    StepTo(target, Together ? _config.FlailSpeed : _config.FlailSpeedAlone, 1.3f * Size, dt);
                 }
             }
 
@@ -732,9 +752,13 @@ namespace Echo.Bosses
 
                     return soonest;
                 case KeeperAct.Dance:
-                    return far < _config.Dance.Reach + 2f ? NextOf(KeeperMoves.Dance) : -1f;
+                    return far < _config.Dance.Reach * Size + 2f ? NextOf(KeeperMoves.Dance) : -1f;
                 case KeeperAct.Flail:
-                    return far < _config.Flail.Reach + 2f ? NextOf(KeeperMoves.Flail) : -1f;
+                    return far < _config.Flail.Reach * Size + 2f ? NextOf(KeeperMoves.Flail) : -1f;
+                case KeeperAct.Reap:
+                    return TimeToReap(off);
+                case KeeperAct.Mirror:
+                    return TimeToMirror(id);
                 default:
                     return -1f;
             }

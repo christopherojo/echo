@@ -25,11 +25,16 @@ namespace Echo.Editor
         /// <summary>Every clip the player plays, baked on the model's own skeleton in Blender.</summary>
         public const string AnimationsPath = Folder + "/EchoGuard_Animations.fbx";
 
-        const string IdleClip = "Guard_Idle";
+        /// <summary>The rolling and the jumping heavy with their long ends (Art/Blender/strong_moves.py); they replace the clips of the same name.</summary>
+        const string StrongMovesPath = Folder + "/EchoGuard_Strong.fbx";
+
+        /// <summary>Everything between the blows: standing, jumping, landing, falling, getting up, helping, and what the arms do (Art/Blender/Claude/PlayerMoves).</summary>
+        const string MovesPath = Folder + "/EchoGuard_Moves.fbx";
+
+        const string IdleClip = "Breathe_Loop";
         const string WalkClip = "Walk_Loop";
         const string JogClip = "Jog_Fwd_Loop";
         const string SprintClip = "Sprint_Loop";
-        const string AirClip = "Jump_Loop";
         const string HitClip = "Hit_Chest";
         const string DeathClip = "Death01";
 
@@ -69,6 +74,13 @@ namespace Echo.Editor
             // Idle and sword swings of our own (Art/Blender/sword_swings.py), locomotion and reactions from the library,
             // all exported from the model's skeleton with the sword hand gripping.
             Dictionary<string, AnimationClip> clips = ImportAnimations(AnimationsPath);
+            foreach (string path in new[] { StrongMovesPath, MovesPath })
+            {
+                foreach (KeyValuePair<string, AnimationClip> newer in ImportAnimations(path))
+                {
+                    clips[newer.Key] = newer.Value;
+                }
+            }
 
             ImportModel();
             BuildController(clips);
@@ -93,7 +105,7 @@ namespace Echo.Editor
             {
                 string name = clip.takeName.Substring(clip.takeName.LastIndexOf('|') + 1);
                 clip.name = name;
-                clip.loopTime = name.EndsWith("_Loop") || name == IdleClip;
+                clip.loopTime = name.EndsWith("_Loop") || name == "Guard_Idle";
                 settings.Add(clip);
             }
 
@@ -240,9 +252,19 @@ namespace Echo.Editor
             AssetDatabase.DeleteAsset(ControllerPath);
             AnimatorController controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
             controller.AddParameter("Speed", AnimatorControllerParameterType.Float);
+            controller.AddParameter(new AnimatorControllerParameter { name = "Pace", type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
             controller.AddParameter("Grounded", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Rise", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Lands", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Rolling", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Dead", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Raising", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Raise", AnimatorControllerParameterType.Float);
+            controller.AddParameter("Helping", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Resting", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Throw", AnimatorControllerParameterType.Trigger);
+            controller.AddParameter("Lying", AnimatorControllerParameterType.Bool);
+            controller.AddParameter("Down", AnimatorControllerParameterType.Bool);
             controller.AddParameter("Attack", AnimatorControllerParameterType.Trigger);
             controller.AddParameter("AttackClip", AnimatorControllerParameterType.Int);
             controller.AddParameter("Attacking", AnimatorControllerParameterType.Bool);
@@ -262,13 +284,20 @@ namespace Echo.Editor
             tree.blendParameter = "Speed";
             tree.useAutomaticThresholds = false;
             tree.AddChild(clips[IdleClip], 0f);
-            tree.AddChild(clips[WalkClip], 1.5f);
-            tree.AddChild(clips[JogClip], 4.5f);
-            tree.AddChild(clips[SprintClip], 7f);
+            tree.AddChild(clips[WalkClip], PlayerAnimator.WalkSpeed);
+            tree.AddChild(clips[JogClip], PlayerAnimator.JogSpeed);
+            tree.AddChild(clips[SprintClip], PlayerAnimator.SprintSpeed);
+            locomotion.speedParameter = "Pace";
+            locomotion.speedParameterActive = true;
             machine.defaultState = locomotion;
 
-            AnimatorState air = machine.AddState("Air");
-            air.motion = clips[AirClip];
+            // In the air: stretched going up, gathered at the top, reaching for the ground coming down.
+            AnimatorState air = controller.CreateBlendTreeInController("Air", out BlendTree jump, 0);
+            jump.blendParameter = "Rise";
+            jump.useAutomaticThresholds = false;
+            jump.AddChild(clips["Air_Fall_Loop"], -9f);
+            jump.AddChild(clips["Air_Top_Loop"], 1f);
+            jump.AddChild(clips["Air_Rise_Loop"], 7f);
             AnimatorState roll = machine.AddState("Roll");
             roll.motion = clips[PlayerAnimator.RollClipName];
             roll.speedParameter = "RollSpeed";
@@ -278,8 +307,41 @@ namespace Echo.Editor
             AnimatorState death = machine.AddState("Death");
             death.motion = clips[DeathClip];
 
-            Transition(locomotion, air, 0.1f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
+            Transition(locomotion, air, 0.07f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
+
+            // Down again: deep into the knees standing, one long step into the run otherwise, and nothing at all off a kerb.
+            AnimatorState land = machine.AddState("Land");
+            land.motion = clips["Land"];
+            AnimatorState landRun = machine.AddState("Land_Run");
+            landRun.motion = clips["Land_Run"];
+            const float walking = 2f;
+            foreach ((AnimatorState to, AnimatorConditionMode than) in new[] { (land, AnimatorConditionMode.Less), (landRun, AnimatorConditionMode.Greater) })
+            {
+                AnimatorStateTransition touch = Transition(air, to, 0.04f);
+                touch.AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
+                touch.AddCondition(AnimatorConditionMode.If, 0f, "Lands");
+                touch.AddCondition(than, walking, "Speed");
+                Transition(to, air, 0.07f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
+            }
+
             Transition(air, locomotion, 0.08f).AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
+            Transition(land, locomotion, 0.1f).AddCondition(AnimatorConditionMode.Greater, walking, "Speed");
+            ExitTransition(land, locomotion, 0.1f);
+            Transition(landRun, land, 0.08f).AddCondition(AnimatorConditionMode.Less, walking, "Speed");
+            ExitTransition(landRun, locomotion, 0.08f);
+
+            // Nothing has happened for a while: a look round, the sword from one shoulder to the other.
+            AnimatorState rest = machine.AddState("Rest");
+            rest.motion = clips["Rest_Loop"];
+            Transition(locomotion, rest, 0.35f).AddCondition(AnimatorConditionMode.If, 0f, "Resting");
+            Transition(rest, locomotion, 0.15f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Resting");
+
+            // Down on a knee beside a fallen partner, until they do anything else.
+            AnimatorState help = machine.AddState("Help");
+            help.motion = clips["Help_Loop"];
+            Transition(locomotion, help, 0.18f).AddCondition(AnimatorConditionMode.If, 0f, "Helping");
+            Transition(rest, help, 0.18f).AddCondition(AnimatorConditionMode.If, 0f, "Helping");
+            Transition(help, locomotion, 0.12f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Helping");
 
             AnimatorStateTransition toRoll = AnyState(machine, roll, 0.05f, false);
             toRoll.AddCondition(AnimatorConditionMode.If, 0f, "Rolling");
@@ -316,10 +378,66 @@ namespace Echo.Editor
             toHit.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
             ExitTransition(hit, locomotion, 0.15f);
 
-            AnyState(machine, death, 0.1f, false).AddCondition(AnimatorConditionMode.If, 0f, "Dead");
+            // Off their feet: on their back, lying there, and up again as the stun runs out.
+            AnimatorState thrown = machine.AddState("Thrown");
+            thrown.motion = clips["Thrown"];
+            AnimatorState getUp = machine.AddState("Get_Up");
+            getUp.motion = clips["Get_Up"];
+            AnimatorStateTransition toThrown = AnyState(machine, thrown, 0.05f, true);
+            toThrown.AddCondition(AnimatorConditionMode.If, 0f, "Throw");
+            toThrown.AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
+            Transition(thrown, getUp, 0.05f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Lying");
+            Transition(getUp, locomotion, 0.12f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Down");
+
+            AnimatorStateTransition toDeath = AnyState(machine, death, 0.1f, false);
+            toDeath.AddCondition(AnimatorConditionMode.If, 0f, "Dead");
+            toDeath.AddCondition(AnimatorConditionMode.IfNot, 0f, "Raising");
             Transition(death, locomotion, 0.2f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
 
+            // A partner helps: the fallen one comes up as far as the help has come, and sinks back when it is broken off.
+            AnimatorState raise = machine.AddState("Raise");
+            raise.motion = clips["Raise"];
+            raise.timeParameter = "Raise";
+            raise.timeParameterActive = true;
+            Transition(death, raise, 0.12f).AddCondition(AnimatorConditionMode.If, 0f, "Raising");
+            Transition(raise, locomotion, 0.18f).AddCondition(AnimatorConditionMode.IfNot, 0f, "Dead");
+
+            AddArms(controller, clips);
             EditorUtility.SetDirty(controller);
+        }
+
+        /// <summary>A second layer for the chest, the arms and the head, over whatever the legs do. PlayerAnimator picks its state and its weight.</summary>
+        static void AddArms(AnimatorController controller, Dictionary<string, AnimationClip> clips)
+        {
+            var mask = new AvatarMask { name = "Arms" };
+            Transform model = LoadModel().transform;
+            Transform[] bones = model.GetComponentsInChildren<Transform>(true);
+            mask.transformCount = bones.Length;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                string path = AnimationUtility.CalculateTransformPath(bones[i], model);
+                mask.SetTransformPath(i, path);
+                mask.SetTransformActive(i, path.Contains("/spine_02"));
+            }
+
+            AssetDatabase.AddObjectToAsset(mask, controller);
+            var machine = new AnimatorStateMachine { name = "Arms", hideFlags = HideFlags.HideInHierarchy };
+            AssetDatabase.AddObjectToAsset(machine, controller);
+            machine.defaultState = machine.AddState("None");
+            foreach ((ArmGesture gesture, string clip) in new[]
+                { (ArmGesture.Call, "Call"), (ArmGesture.Drink, "Drink"), (ArmGesture.Carry, "Carry_Loop"), (ArmGesture.Lantern, "Lantern_Loop") })
+            {
+                machine.AddState(gesture.ToString()).motion = clips[clip];
+            }
+
+            controller.AddLayer(new AnimatorControllerLayer
+            {
+                name = "Arms",
+                defaultWeight = 0f,
+                avatarMask = mask,
+                blendingMode = AnimatorLayerBlendingMode.Override,
+                stateMachine = machine,
+            });
         }
 
         static AnimatorStateTransition Transition(AnimatorState from, AnimatorState to, float blend)

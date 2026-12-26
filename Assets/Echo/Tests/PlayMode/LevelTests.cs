@@ -94,6 +94,7 @@ namespace Echo.Tests.PlayMode
             Teleport(_player, first.transform.position);
             yield return WaitUntil(() => first.IsReached, 1f, "Checkpoint reached.");
             Assert.That(_manager.CheckpointOrder, Is.EqualTo(0));
+            yield return new WaitForSeconds(1f); // it is safe ground once they have stood there
 
             // Step off the plateau's east edge into the pit.
             Teleport(_player, first.transform.position + new Vector3(12f, 0f, 0f));

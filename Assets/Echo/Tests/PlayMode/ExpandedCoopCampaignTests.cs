@@ -23,7 +23,7 @@ namespace Echo.Tests.PlayMode
 {
     /// <summary>
     /// Wave 5 Track 4: Expanded 2P co-op campaign verification (MainMenu music, all 8 campaign stages + TideLock,
-    /// EchoVignette activation, Echo Flask drink + checkpoint refill without losing banked charges, cheats, zero
+    /// Echo Flask drink + checkpoint refill without losing banked charges, cheats, zero
     /// unhandled exceptions/asserts) and batchmode-safe live gameplay screenshot capture with P1 + P2 + HUD.
     /// </summary>
     public class ExpandedCoopCampaignTests : InputTestFixture
@@ -65,7 +65,7 @@ namespace Echo.Tests.PlayMode
 
         [UnityTest]
         [Timeout(300000)]
-        public IEnumerator Coop2P_FullCampaign_WithCheats_Flasks_AndVignettes_ZeroErrors()
+        public IEnumerator Coop2P_FullCampaign_WithCheats_AndFlasks_ZeroErrors()
         {
             EnsureDevices();
             StartLogCapture();
@@ -107,7 +107,7 @@ namespace Echo.Tests.PlayMode
                 }
                 scenesToVerify.Add(("TideLock", SceneNames.TideLock));
 
-                bool verifiedVignetteAndFlask = false;
+                bool verifiedFlask = false;
                 bool verifiedTideLockCove = false;
 
                 foreach ((string title, string sceneName) in scenesToVerify)
@@ -155,34 +155,9 @@ namespace Echo.Tests.PlayMode
 
                     if (sceneName == SceneNames.Awakening)
                     {
-                        // 3. EchoVignette activation (Plaza Crown Vignette at (0, 0.1, 0), radius 7.5 m covers spawn).
-                        EchoVignette[] vignettes = Object.FindObjectsByType<EchoVignette>(FindObjectsSortMode.None);
-                        Assert.That(vignettes.Length, Is.GreaterThan(0), "Awakening must contain at least one EchoVignette.");
-
-                        EchoVignette activatedVignette = null;
-                        float vignetteDeadline = Time.realtimeSinceStartup + 2.0f;
-                        while (activatedVignette == null && Time.realtimeSinceStartup < vignetteDeadline)
-                        {
-                            foreach (EchoVignette v in vignettes)
-                            {
-                                if (v != null && v.IsActivated)
-                                {
-                                    activatedVignette = v;
-                                    break;
-                                }
-                            }
-                            if (activatedVignette == null)
-                            {
-                                yield return null;
-                            }
-                        }
-
-                        Assert.That(activatedVignette, Is.Not.Null, "Awakening EchoVignette should activate when P1/P2 stand near it.");
-                        Assert.That(activatedVignette.IsActivated, Is.True, "EchoVignette.IsActivated must be true.");
-
-                        // 4. End-to-end Echo Flask drink + checkpoint refill without dropping banked charges.
+                        // 3. End-to-end Echo Flask drink + checkpoint refill without dropping banked charges.
                         yield return VerifyEchoFlaskEndToEnd(p1);
-                        verifiedVignetteAndFlask = true;
+                        verifiedFlask = true;
                     }
                     else if (sceneName == SceneNames.TideLock)
                     {
@@ -193,7 +168,7 @@ namespace Echo.Tests.PlayMode
                     }
                 }
 
-                Assert.That(verifiedVignetteAndFlask, Is.True, "Awakening EchoVignette & Echo Flask checks must have run.");
+                Assert.That(verifiedFlask, Is.True, "The Echo Flask check must have run.");
                 Assert.That(verifiedTideLockCove, Is.True, "TideLock sculpted cove check must have run.");
                 Assert.That(_capturedErrors, Is.Empty,
                     $"Unexpected exceptions/asserts across MainMenu + 9 scenes:\n{string.Join("\n---\n", _capturedErrors)}");
@@ -216,7 +191,7 @@ namespace Echo.Tests.PlayMode
             string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "playtests", "gameplay-live"));
             Directory.CreateDirectory(outDir);
 
-            // 1. Awakening Plaza (P1 + P2 + active EchoVignette silhouette).
+            // 1. Awakening Plaza (P1 + P2).
             yield return SceneManager.LoadSceneAsync(SceneNames.Awakening, LoadSceneMode.Single);
             yield return WaitFrames(3);
             PlayerJoinManager awakeningManager = Object.FindAnyObjectByType<PlayerJoinManager>();
@@ -226,7 +201,6 @@ namespace Echo.Tests.PlayMode
 
             TeleportOnGround(awakeningManager.Players[0], -1.9f, -1.6f, expectedY: 0f, yaw: 28f);
             TeleportOnGround(awakeningManager.Players[1], 2.0f, -1.3f, expectedY: 0f, yaw: -28f);
-            yield return WaitForAwakeningPlazaVignette(0.22f, 4.5f);
             string shot1 = Path.Combine(outDir, "01_awakening_plaza_live.png");
             RenderLiveShotToPng(shot1, new Vector3(0f, 1.0f, 0.3f), new Vector3(0f, 9.2f, -14.8f));
 
@@ -454,36 +428,6 @@ namespace Echo.Tests.PlayMode
             float deadline = Time.realtimeSinceStartup + maxSeconds;
             while (player != null && !player.IsGrounded && Time.realtimeSinceStartup < deadline)
             {
-                yield return null;
-            }
-        }
-
-        static IEnumerator WaitForAwakeningPlazaVignette(float minProgress, float maxSeconds)
-        {
-            EchoVignette plazaVignette = null;
-            foreach (EchoVignette v in Object.FindObjectsByType<EchoVignette>(FindObjectsSortMode.None))
-            {
-                if (v != null && v.Kind == EchoVignette.VignetteKind.ShatteredCrown)
-                {
-                    plazaVignette = v;
-                    break;
-                }
-            }
-
-            if (plazaVignette == null)
-            {
-                yield return new WaitForSeconds(1.2f);
-                yield break;
-            }
-
-            float deadline = Time.realtimeSinceStartup + maxSeconds;
-            while (Time.realtimeSinceStartup < deadline)
-            {
-                if (plazaVignette.IsActivated && plazaVignette.Progress >= minProgress)
-                {
-                    break;
-                }
-
                 yield return null;
             }
         }

@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: acbd06161f3134f478068cca94f84cfb, type: 3}
+  m_Name: CrabPack
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.CrabPackConfig
+  ApartTime: 3
+  PincerTime: 4.5
+  FlankRadius: 3.1
+  FlankHaste: 1.6
+  FlankWithin: 45
+  FlankMost: 2.2
+  PincerSpacing: 0.5
+  HelpAfter: 0.4
+  HelpHaste: 1.8
+  HelpReach: 1.7
+  HelpLeast: 0.8
+  HelpRest: 7

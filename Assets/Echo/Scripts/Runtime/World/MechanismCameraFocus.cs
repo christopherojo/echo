@@ -1,8 +1,11 @@
 using System;
+using System.Collections.Generic;
 using Echo.CameraRig;
+using Echo.Player;
 using Echo.Session;
 using Unity.Cinemachine;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
 namespace Echo.World
@@ -10,18 +13,24 @@ namespace Echo.World
     /// <summary>
     /// Brief non-blocking camera pan/focus cutscene over a mechanism (Highmarch gate opening, Ashforge valve turning)
     /// using CinemachineTargetGroup framing so solo and 2P co-op cameras pan smoothly to show what changed and return
-    /// cleanly to the players.
+    /// cleanly to the players: early, once one of them moves or strikes (<see cref="CameraLook"/>).
     /// </summary>
     public sealed class MechanismCameraFocus : MonoBehaviour
     {
+        /// <summary>How far a stick has to be pushed to mean it.</summary>
+        const float Pushed = 0.6f;
+
+        // What has been looked at since the game was started: the same place, from the same place, as long.
+        static readonly HashSet<string> Seen = new HashSet<string>();
+
+        PlayerJoinManager _joinManager;
+        CameraLook _look;
         CinemachineTargetGroup _group;
         Transform _anchor;
         RectTransform _topBar;
         RectTransform _bottomBar;
         GameObject _barsRoot;
         Action _onComplete;
-        float _duration;
-        float _elapsed;
         float _peakWeight;
         float _continuousShake;
         bool _useLetterbox;
@@ -53,7 +62,8 @@ namespace Echo.World
             focus.transform.position = targetWorldPos;
             focus._group = group;
             focus._anchor = focus.transform;
-            focus._duration = duration;
+            focus._joinManager = FindAnyObjectByType<PlayerJoinManager>();
+            focus._look = new CameraLook(duration, seen: !Seen.Add($"{SceneManager.GetActiveScene().name} {host.name} {Vector3Int.RoundToInt(targetWorldPos)} {duration:0.0}"));
             focus._peakWeight = Mathf.Max(1f, focusWeight);
             focus._continuousShake = continuousShake;
             focus._useLetterbox = letterbox;
@@ -68,6 +78,9 @@ namespace Echo.World
 
             return focus;
         }
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        static void ForgetAll() => Seen.Clear();
 
         void BuildBars()
         {
@@ -108,17 +121,23 @@ namespace Echo.World
                 return;
             }
 
-            _elapsed += Time.deltaTime;
-            float u = Mathf.Clamp01(_elapsed / _duration);
+            bool moves = false, acts = false;
+            if (_joinManager != null)
+            {
+                foreach (PlayerController player in _joinManager.Players)
+                {
+                    if (player != null && !player.IsDead)
+                    {
+                        moves |= player.InputSource != null && player.InputSource.Move.sqrMagnitude > Pushed * Pushed;
+                        acts |= player.IsAttacking || player.IsRolling;
+                    }
+                }
+            }
 
-            // Smooth ease in (0..0.22), hold (0.22..0.72), smooth ease out (0.72..1.0).
-            float blend = u < 0.22f
-                ? Mathf.SmoothStep(0f, 1f, u / 0.22f)
-                : u > 0.72f
-                    ? Mathf.SmoothStep(1f, 0f, (u - 0.72f) / 0.28f)
-                    : 1f;
+            _look.Tick(Time.deltaTime, moves, acts);
+            float blend = _look.Share;
 
-            if (_continuousShake > 0f && u < 0.85f)
+            if (_continuousShake > 0f && blend > 0f)
             {
                 CameraShake.Add(_continuousShake * Time.deltaTime);
             }
@@ -141,7 +160,7 @@ namespace Echo.World
                 _bottomBar.sizeDelta = new Vector2(0f, h);
             }
 
-            if (_elapsed >= _duration)
+            if (_look.IsOver)
             {
                 Finish();
             }

@@ -32,7 +32,13 @@ namespace Echo.Tutorial
             public AnimationPlayableOutput Output;
             public AnimationClipPlayable Playable;
             public AnimationClip Clip;
+
+            /// <summary>The wrapper that is lifted, and the bone that says where on the land the figure is.</summary>
+            public Transform Stand;
+            public Transform Hips;
         }
+
+        static readonly RaycastHit[] Below = new RaycastHit[16];
 
         Dictionary<string, AnimationClip> _index;
         Actor _guardActor;
@@ -41,11 +47,15 @@ namespace Echo.Tutorial
         Renderer[] _assassinRenderers;
         MaterialPropertyBlock _block;
         int _alphaId;
+        static readonly int FadeId = Shader.PropertyToID("_Fade");
 
         public Transform Guard => _guard;
         public Transform Assassin => _assassin;
         public float Fade { get; private set; }
         public string Take { get; private set; }
+
+        /// <summary>Where a beat of the take being shown happens.</summary>
+        public Vector3 PlaceOf(MemoryBeat beat) => transform.position + transform.rotation * beat.At;
 
         void Awake()
         {
@@ -86,7 +96,15 @@ namespace Echo.Tutorial
             animator.runtimeAnimatorController = null;
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            var actor = new Actor { Graph = PlayableGraph.Create(name) };
+            var actor = new Actor { Graph = PlayableGraph.Create(name), Stand = model.parent };
+            foreach (Transform bone in model.GetComponentsInChildren<Transform>(true))
+            {
+                if (bone.name == "pelvis")
+                {
+                    actor.Hips = bone;
+                }
+            }
+
             actor.Graph.SetTimeUpdateMode(DirectorUpdateMode.Manual);
             actor.Output = AnimationPlayableOutput.Create(actor.Graph, name, animator);
             return actor;
@@ -126,13 +144,18 @@ namespace Echo.Tutorial
 
         public bool Has(string take) => ByName.ContainsKey(take + "Guard") && ByName.ContainsKey(take + "Assassin");
 
-        /// <summary>Poses both actors at <paramref name="time"/> of a take, with the pair at one origin and facing.</summary>
-        public void Show(string take, Vector3 origin, float yaw, float time)
+        /// <summary>
+        /// Poses both actors at <paramref name="time"/> of a take, with the pair at one origin and facing. The takes were made on
+        /// level ground: with <paramref name="followGround"/> each of them is lifted onto the land it runs over.
+        /// </summary>
+        public void Show(string take, Vector3 origin, float yaw, float time, bool followGround = false)
         {
             Take = take;
             transform.SetPositionAndRotation(origin, Quaternion.Euler(0f, yaw, 0f));
             Pose(_guardActor, take + "Guard", time);
             Pose(_assassinActor, take + "Assassin", time);
+            Lift(_guardActor, followGround);
+            Lift(_assassinActor, followGround);
         }
 
         void Pose(Actor actor, string clipName, float time)
@@ -158,6 +181,35 @@ namespace Echo.Tutorial
 
             actor.Playable.SetTime(Mathf.Clamp(time, 0f, clip.length));
             actor.Graph.Evaluate(0f);
+        }
+
+        /// <summary>The land is a mesh; whatever stands on it (the hurdle they leap) is a box, and those don't count.</summary>
+        void Lift(Actor actor, bool followGround)
+        {
+            if (actor == null || actor.Stand == null || actor.Stand == transform)
+            {
+                return;
+            }
+
+            float height = transform.position.y;
+            if (followGround && actor.Hips != null)
+            {
+                Vector3 from = new Vector3(actor.Hips.position.x, transform.position.y + 3f, actor.Hips.position.z);
+                int count = Physics.RaycastNonAlloc(from, Vector3.down, Below, 6f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                float highest = float.MinValue;
+                for (int i = 0; i < count; i++)
+                {
+                    if (Below[i].collider is MeshCollider && Below[i].normal.y > 0.5f)
+                    {
+                        highest = Mathf.Max(highest, Below[i].point.y);
+                    }
+                }
+
+                height = highest > float.MinValue ? highest : height;
+            }
+
+            Vector3 at = actor.Stand.position;
+            actor.Stand.position = new Vector3(at.x, height, at.z);
         }
 
         public void FadeTowards(float target, float speed, float deltaTime)
@@ -186,7 +238,9 @@ namespace Echo.Tutorial
 
                 renderer.enabled = visible;
                 renderer.GetPropertyBlock(_block);
-                _block.SetFloat(_alphaId, alpha);
+                // A figure of light with a line round it (Echo/Remembered) fades as a whole, and is as solid as its material says.
+                bool whole = renderer.sharedMaterial != null && renderer.sharedMaterial.HasProperty(FadeId);
+                _block.SetFloat(whole ? FadeId : _alphaId, whole ? Fade : alpha);
                 renderer.SetPropertyBlock(_block);
             }
         }

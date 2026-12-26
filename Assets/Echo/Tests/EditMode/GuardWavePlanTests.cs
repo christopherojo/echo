@@ -60,5 +60,23 @@ namespace Echo.Tests.EditMode
             Assert.That(GuardWavePlan.ReinforcementsToSpawn(aliveCount: 0, remainingReserve: 1, activeCap: 4), Is.EqualTo(1));
             Assert.That(GuardWavePlan.ReinforcementsToSpawn(aliveCount: 0, remainingReserve: 0, activeCap: 4), Is.EqualTo(0));
         }
+
+        [Test]
+        public void TheNextGroup_WaitsUntilTheOtherIsNearlyBeaten_WhenTwoPlay()
+        {
+            Assert.That(GuardWavePlan.MayJoin(4, together: true), Is.False);
+            Assert.That(GuardWavePlan.MayJoin(2, together: true), Is.False);
+            Assert.That(GuardWavePlan.MayJoin(1, together: true), Is.True, "one left over, perhaps out of reach, holds nobody up");
+            Assert.That(GuardWavePlan.MayJoin(4, together: false), Is.True, "alone nothing changes");
+        }
+
+        [Test]
+        public void ThoseOfAnotherGroup_TakeUpPlacesInTheFight()
+        {
+            Assert.That(GuardWavePlan.RoomLeft(2, 2, 0, 4, true), Is.EqualTo(2));
+            Assert.That(GuardWavePlan.RoomLeft(2, 2, 1, 4, true), Is.EqualTo(1));
+            Assert.That(GuardWavePlan.RoomLeft(2, 2, 3, 4, true), Is.EqualTo(0));
+            Assert.That(GuardWavePlan.RoomLeft(2, 2, 3, 4, false), Is.EqualTo(2));
+        }
     }
 }

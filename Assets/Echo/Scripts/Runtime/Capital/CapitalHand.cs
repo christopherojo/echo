@@ -1,11 +1,15 @@
 using System;
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
+using Echo.Tutorial;
+using UnityEngine.InputSystem;
 using UnityEngine;
 
 namespace Echo.Capital
@@ -14,8 +18,9 @@ namespace Echo.Capital
     /// The third root's job (<see cref="ClutchedHand"/>, <see cref="MirrorWell"/>): one of the two goes into the water and brings down
     /// the pillars that stand only there; above, the finger that held one lets go, and the other breaks the ring under it.
     /// Whoever is in the water keeps standing on the same floor. Only the mirror sees them, and only for them the pillars and gates are there.
+    /// Above, their outline of light goes where they go. A column of light stands on what has to be done next.
     /// </summary>
-    public sealed class CapitalHand : MonoBehaviour
+    public sealed class CapitalHand : MonoBehaviour, IStageWork
     {
         static readonly Color Pale = new Color(0.86f, 0.74f, 1f), Gold = new Color(1f, 0.82f, 0.45f);
 
@@ -44,6 +49,19 @@ namespace Echo.Capital
         [SerializeField] GuardPost[] _guards = Array.Empty<GuardPost>();
         [SerializeField] Material _debrisMaterial;
 
+        [Tooltip("Echo/KeeperLight.")]
+        [SerializeField] Material _light;
+
+        [Tooltip("Somebody this near to the well is at it: its lights burn (m). This near, the camera looks into the water once.")]
+        [SerializeField] float _near = 24f;
+        [SerializeField] float _looks = 9f;
+
+        /// <summary>
+        /// Whoever is in the water and has nothing left to do there sees after so long, and then every so often, how one breaks out of it (s).
+        /// Their outline leaps so high (m) in so long (s).
+        /// </summary>
+        const float ShowsAfter = 2.5f, ShowsEvery = 3.6f, HopTime = 0.7f, HopHigh = 1.7f;
+
         [Serializable]
         public struct Gate
         {
@@ -59,11 +77,28 @@ namespace Echo.Capital
         Collider[] _fingerBodies;
         Quaternion[] _rest;
         float[] _fallen;
-        float _sunk;
+        readonly MeshRenderer[] _outlines = new MeshRenderer[2];
+        readonly float[] _flares = new float[2];
+        MaterialPropertyBlock _block;
+        Material _outline;
+        LightColumn _overWell, _overPart;
+        LightWay _leads;
+        MoveSign _sign;
+        float[] _winced;
+        float _sunk, _idle;
+        bool _looked, _hopped;
 
         public ClutchedHand Hand => _hand ??= new ClutchedHand(_config);
         public MirrorWell Turns => _turns ??= new MirrorWell(_config.TurnTime);
         public Vector3 Well => _well;
+
+        /// <summary>How brightly the column over the well shines, and the one over the pillar or ring whose turn it is.</summary>
+        public float WellShines => _overWell.Shown;
+        public float PartShines => _overPart.Shown;
+        public Vector3 PartShown => _overPart.transform.position;
+
+        /// <summary>One sees above where somebody is who went into the water.</summary>
+        public bool ShowsOutline(int player) => _outlines[player].enabled;
 
         public Vector3 PillarAt(int index) => _pillars[index].transform.position;
 
@@ -80,14 +115,55 @@ namespace Echo.Capital
             _fingerBodies = Array.ConvertAll(_fingers, finger => finger.GetComponentInChildren<Collider>());
             _rest = Array.ConvertAll(_fingers, finger => finger.rotation);
             _fallen = new float[_pillars.Length];
+            _winced = new float[_fingers.Length];
             foreach (HandPart part in _pillars)
             {
-                part.Present(false, 100f);
+                part.Present(false);
             }
 
             foreach (HandPart part in _rings)
             {
-                part.Present(false, 100f);
+                part.Present(false);
+            }
+
+            _block = new MaterialPropertyBlock();
+            _outline = KeeperLight.Made(_light, 3, 0.3f, 0.2f, 0.45f);
+            for (int i = 0; i < _outlines.Length; i++)
+            {
+                _outlines[i] = KeeperLight.Shape(transform, $"Outline {i}", _outline, KeeperLight.Figure);
+                _outlines[i].gameObject.layer = CapitalLayers.NotMirrored;
+                _outlines[i].enabled = false;
+            }
+
+            _overWell = LightColumn.Create(transform, "Over the Well", _light, 7f, 1.7f);
+            _overWell.transform.position = _well;
+            _overPart = LightColumn.Create(transform, "Over What Is Next", _light, 11f, 1.9f);
+            _leads = LightWay.Create(transform, "To What Is Next", _light, 1.9f, 4.5f, 0.8f);
+        }
+
+        void OnDestroy() => Destroy(_outline);
+
+        public int Done => Hand.IsOpen ? 1 : 0;
+
+        /// <summary>The hand has sunk into the lake, and the well is only water.</summary>
+        public void SetDone(int done)
+        {
+            Hand.Finish();
+            _looked = true;
+            _sunk = 1f;
+            _whole.gameObject.SetActive(false);
+            for (int i = 0; i < _pillars.Length; i++)
+            {
+                _fallen[i] = 1f;
+                _pillars[i].gameObject.SetActive(false);
+                _rings[i].gameObject.SetActive(false);
+                _fingerBodies[i].enabled = false;
+            }
+
+            foreach (Gate gate in _gates)
+            {
+                gate.Bars.localScale = new Vector3(gate.Bars.localScale.x, 0.01f, 1f);
+                gate.Bars.gameObject.SetActive(false);
             }
         }
 
@@ -107,6 +183,7 @@ namespace Echo.Capital
 
             Pass();
             Present(dt);
+            Signs(dt);
         }
 
         void OnDisable()
@@ -114,6 +191,14 @@ namespace Echo.Capital
             foreach (PlayerController player in new List<PlayerController>(_wet.Keys))
             {
                 Show(player, false);
+            }
+
+            foreach (MeshRenderer outline in _outlines)
+            {
+                if (outline != null)
+                {
+                    outline.enabled = false;
+                }
             }
         }
 
@@ -126,13 +211,22 @@ namespace Echo.Capital
             bool inside = !Hand.IsOpen && !player.IsDead && far < _radius && Mathf.Abs(off.y) < 1.2f;
             if (Turns.Step(player.PlayerIndex, inside, Time.deltaTime))
             {
-                Splash(player.transform.position);
+                Turned(player);
+            }
+
+            if (player.PlungeLandedThisTick && Turns.BreakOut(player.PlayerIndex))
+            {
+                Turned(player);
+                CameraShake.Add(0.35f);
+                SoundPlayer.PlayCue(lib => lib.ShellShatter, volume: 0.8f, pitchJitter: 0.04f, cooldown: 0.1f, worldPos: player.transform.position);
+                ShardBurst.Spawn(_debrisMaterial, player.transform.position + Vector3.up * 0.1f, Vector3.up, Color.white, Pale, 34, 7f, 0.2f);
+                _sign?.Done();
             }
 
             if (Turns.Below == player.PlayerIndex && (player.IsDead || far > _far || Hand.IsOpen))
             {
                 Turns.Rise();
-                Splash(player.transform.position);
+                Turned(player);
             }
 
             bool below = Turns.Below == player.PlayerIndex;
@@ -142,9 +236,19 @@ namespace Echo.Capital
             }
         }
 
+        /// <summary>Down or up: nobody may think that somebody has only vanished.</summary>
+        void Turned(PlayerController player)
+        {
+            Splash(player.transform.position);
+            _idle = 0f;
+            _overWell.Flare();
+            ShardBurst.Spawn(_debrisMaterial, player.transform.position + Vector3.up * 0.1f, Vector3.up, Pale, Color.white, 26, 6f, 0.14f);
+        }
+
         /// <summary>Only the mirror sees whoever is in the water.</summary>
         void Show(PlayerController player, bool below)
         {
+            _flares[player.PlayerIndex] = 1f;
             if (below)
             {
                 var parts = new List<(GameObject, int)>();
@@ -239,6 +343,7 @@ namespace Echo.Capital
             }
 
             Vector3 at = part.Heart;
+            _winced[index] = 1f; // the finger over it feels it
             CameraShake.Add(0.2f);
             ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up, Pale, Gold, 14, 5f, 0.18f);
             if (inTheWater && Hand.PillarLeft == 0)
@@ -253,7 +358,7 @@ namespace Echo.Capital
             }
             else
             {
-                SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.06f, cooldown: 0.05f, worldPos: at);
+                SwordSounds.Hit(hit, at);
             }
 
             return true;
@@ -289,8 +394,8 @@ namespace Echo.Capital
             for (int i = 0; i < _pillars.Length; i++)
             {
                 bool stands = Hand.Stands(i);
-                _pillars[i].Present(stands && i == Hand.Turn && !Hand.IsOpen, dt);
-                _rings[i].Present(Hand.IsBare(i), dt);
+                _pillars[i].Present(stands && i == Hand.Turn && !Hand.IsOpen);
+                _rings[i].Present(Hand.IsBare(i));
                 _rings[i].gameObject.SetActive(i >= Hand.Turn);
                 if (!stands && _fallen[i] < 1f)
                 {
@@ -312,7 +417,11 @@ namespace Echo.Capital
                 Vector3 across = _fingers[i].position - _well;
                 across.y = 0f;
                 float bend = Mathf.SmoothStep(0f, 1f, curl) + 0.06f * Mathf.Sin(Mathf.Min(1f, curl) * Mathf.PI * 3f) * (1f - curl);
-                _fingers[i].rotation = Quaternion.AngleAxis(_lift * bend, Vector3.Cross(Vector3.up, across.normalized)) * _rest[i];
+                // The one whose turn it is clutches and trembles, and twitches when what it holds is struck.
+                _winced[i] = Mathf.MoveTowards(_winced[i], 0f, dt / 0.5f);
+                float holds = i == Hand.Turn && curl <= 0f ? 0.35f + 0.35f * Mathf.Sin(Time.time * 5.4f) : 0f;
+                float twitch = holds + _winced[i] * (4.5f + 2f * Mathf.Sin(Time.time * 47f));
+                _fingers[i].rotation = Quaternion.AngleAxis(_lift * bend + twitch, Vector3.Cross(Vector3.up, across.normalized)) * _rest[i];
                 if (_fingerBodies[i].enabled && !stands)
                 {
                     _fingerBodies[i].enabled = false;
@@ -335,6 +444,129 @@ namespace Echo.Capital
                 {
                     _whole.gameObject.SetActive(false);
                 }
+            }
+        }
+
+        // ---- What is next ----------------------------------------------------------------------------------------------
+
+        /// <summary>
+        /// One sign for each step. Nobody in the water: over the well. Somebody in it: over the pillar there, and lights run to it from the
+        /// well. The finger has let go: over the ring under it. Alone one has to come up for that, so it is shown how at once.
+        /// </summary>
+        void Signs(float dt)
+        {
+            float nearest = float.MaxValue;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                nearest = player.IsDead ? nearest : Mathf.Min(nearest, (player.transform.position - _well).magnitude);
+            }
+
+            if (!_looked && !Hand.IsOpen && nearest < _looks)
+            {
+                // Not while anybody is after them: they stand still for it. Whoever has gone in already knows.
+                _looked = Turns.Below >= 0;
+                if (!_looked && Quiet())
+                {
+                    _looked = true;
+                    _isle.Look.Then(_well + new Vector3(0f, 12f, -13f), _well + new Vector3(0f, -2f, 7f), 46f, 3f);
+                }
+            }
+
+            bool here = nearest < _near && !Hand.IsOpen, below = Turns.Below >= 0;
+            int turn = Mathf.Min(Hand.Turn, ClutchedHand.Fingers - 1);
+            bool stands = here && Hand.Stands(turn), bare = here && Hand.IsBare(turn);
+            _overWell.Wanted = stands && !below ? 1f : 0f;
+            Vector3 pillar = _pillars[turn].transform.position, ring = _rings[turn].transform.position;
+            pillar.y = _well.y;
+            if (stands || bare)
+            {
+                _overPart.transform.position = stands ? pillar : ring;
+            }
+
+            _overPart.Wanted = bare ? 1f : stands && below ? 1f : 0f;
+            Vector3 raised = Vector3.up * 0.35f;
+            if (stands)
+            {
+                _leads.Lead(new[] { _well + raised, pillar + raised });
+            }
+            else if (here)
+            {
+                _leads.Lead(new[] { pillar + raised, (pillar + ring) * 0.5f + Vector3.up * 1.8f, ring + raised });
+            }
+
+            _leads.Wanted = here && (below || !stands) ? 1f : 0f;
+            Outlines(dt, here && below && !Hand.Stands(turn));
+        }
+
+        bool Quiet()
+        {
+            foreach (GuardPost post in _guards)
+            {
+                foreach (Enemy guest in post.Alive)
+                {
+                    if (guest != null && !guest.IsDead)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        /// <summary>Where somebody is who can only be seen in the water: their light above. With nothing left to do there it shows them the way out.</summary>
+        void Outlines(float dt, bool idle)
+        {
+            _idle = idle ? _idle + dt : 0f;
+            float shows = _idle - ShowsAfter, hop = shows < 0f ? 1f : Mathf.Repeat(shows, ShowsEvery) / HopTime;
+            PlayerController under = null;
+            for (int i = 0; i < _outlines.Length; i++)
+            {
+                _flares[i] = Mathf.MoveTowards(_flares[i], 0f, dt / 0.8f);
+                PlayerController player = i < _joinManager.Players.Count ? _joinManager.Players[i] : null;
+                bool below = player != null && Turns.Below == i;
+                if (player == null || !below && _flares[i] <= 0f)
+                {
+                    _outlines[i].enabled = false;
+                    continue;
+                }
+
+                under = below ? player : under;
+                float high = below && hop < 1f ? 4f * HopHigh * hop * (1f - hop) : 0f;
+                _outlines[i].transform.SetPositionAndRotation(player.transform.position + Vector3.up * high, player.transform.rotation);
+                _outlines[i].transform.localScale = Vector3.one * (1.12f + 0.5f * _flares[i]);
+                float shown = (below ? 0.95f + 0.1f * Mathf.Sin(Time.time * 2.6f) : 0f) + 2f * _flares[i];
+                KeeperLight.Shine(_outlines[i], _block, Color.Lerp(player.Color, KeeperLight.Violet, 0.25f), KeeperLight.Pale, shown);
+            }
+
+            if (under != null && shows >= 0f)
+            {
+                if (hop < 1f)
+                {
+                    _hopped = true;
+                }
+                else if (_hopped)
+                {
+                    // It comes down hard, and the water gives.
+                    _hopped = false;
+                    Vector3 at = under.transform.position;
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.08f, Vector3.up, Pale, Color.white, 16, 4.5f, 0.12f);
+                    SoundPlayer.PlayCue(lib => lib.Surge, volume: 0.3f, pitchJitter: 0.05f, cooldown: 0.2f, worldPos: at);
+                }
+
+                _sign ??= MoveSign.Create(transform);
+                bool pad = false, keys = false;
+                foreach (InputDevice device in under.InputSource != null ? under.InputSource.Devices : Array.Empty<InputDevice>())
+                {
+                    pad |= device is Gamepad;
+                    keys |= device is Keyboard;
+                }
+
+                _sign.Show(PlayerAbility.PlungingSmash, keys, pad);
+            }
+            else if (_sign != null && _sign.Shown.HasValue)
+            {
+                _sign.Hide();
             }
         }
     }

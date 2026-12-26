@@ -18,7 +18,6 @@ MonoBehaviour:
   BoardFallTime: 1.2
   OneShotTrigger: 1
   OneShotDropTime: 0.5
-  BridgeFallDamage: 12
   BridgeFallDepth: 2
   LiftSpeed: 1.8
   LiftHold: 0.6
@@ -28,7 +27,22 @@ MonoBehaviour:
   WinchStrokesTogether: 14
   WinchHold: 0.75
   WinchRunBack: 3
-  WinchHintRange: 7
+  WinchHintRange: 13
+  WinchGlance: 1.4
   WinchTurnTime: 1.8
   WinchTurns: 2
+  WinchThaw: 2.2
+  GateSlack: 0.8
+  GateHeaves: 5
+  GateHeaveTime: 1.05
+  GateHeaveMoving: 0.68
+  GateGlance: 2.6
+  YardShut: 0.3
+  YardOpen: 1.7
+  KeepBarFalls: 0.7
+  KeepAjar: 16
+  KeepNear: 9
+  KeepSwing: 1.4
+  EdgeFallDepth: 7
+  EdgeSafe: 1.7
   MessageTime: 4

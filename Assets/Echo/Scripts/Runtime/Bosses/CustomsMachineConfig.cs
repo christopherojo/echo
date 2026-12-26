@@ -11,6 +11,9 @@ namespace Echo.Bosses
     {
         [Min(1f)] public float MaxHealth = 220f;
 
+        [Tooltip("More of it with two: they were through with it before it had shown half of what it does.")]
+        [Min(0f)] public float PartnerHealth = 260f;
+
         [Tooltip("Take: how long it needs to get up (s).")]
         [Min(0f)] public float WakeTime = 1.4f;
 
@@ -93,7 +96,7 @@ namespace Echo.Bosses
         [Tooltip("Grace delay after waking before the first bull-rush charge can begin (s).")]
         [Min(0f)] public float ChargeInitialDelay = 1.5f;
 
-        [Tooltip("Telegraph windup crouching behind the shield with ground lane warning (s).")]
+        [Tooltip("It crouches behind the shield, scrapes the ground and then goes (s).")]
         [Min(0.1f)] public float ChargeWindupTime = 0.65f;
 
         [Tooltip("Maximum duration of the bull-rush sprint before skidding to a halt (s).")]
@@ -160,5 +163,145 @@ namespace Echo.Bosses
 
         [Tooltip("Duration it lies toppled over on the flagstones (completely open!) before struggling back up (s).")]
         [Min(0.8f)] public float ToppleDuration = 2.8f;
+
+        [Header("Its shield out of the way: a blow from the front counts while one sees it elsewhere (share of the wind-up, take)")]
+        [Tooltip("Slam: over its head from here until it lands.")]
+        [Range(0f, 1f)] public float SlamRaised = 0.5f;
+
+        [Tooltip("Spin: behind its hip from here, and out beside it until it has gone round.")]
+        [Range(0f, 1f)] public float SpinDrawn = 0.6f;
+
+        [Tooltip("Throw: over its shoulder from here until it lets go.")]
+        [Range(0f, 1f)] public float ThrowDrawn = 0.42f;
+
+        [Header("Openings wear off: the same way in, again and again, gives less")]
+        [Tooltip("How much of an opening is left when it is won the same way twice, three times ... in a row (share). Any other way in between makes it whole again.")]
+        public float[] RepeatShare = { 1f, 0.7f, 0.45f, 0.35f };
+
+        [Tooltip("After an echo rings the bell (s): it never saw who did it.")]
+        [Min(0f)] public float EchoBellOpenTime = 3.2f;
+
+        [Header("It watches: what it does about someone who waits")]
+        [Tooltip("Someone in front of it who holds a heavy blow this long is seen (s). From then on its shield is set: that blow leaves no crack.")]
+        [Min(0f)] public float NoticeCharge = 0.35f;
+
+        [Tooltip("What it has seen it remembers this long after the blow is let go (s).")]
+        [Min(0f)] public float RemembersCharge = 0.7f;
+
+        [Tooltip("Someone who stays within StillRadius for this long, out of its reach, is answered too (s).")]
+        [Min(0f)] public float NoticeStill = 3.2f;
+
+        [Tooltip("How far one may shift and still count as standing there (m).")]
+        [Min(0f)] public float StillRadius = 1.1f;
+
+        [Tooltip("It doesn't walk into a raised sword: it stays this far off (m). A charged heavy reaches about 3.9 from its middle.")]
+        [Min(0f)] public float KeepOffDistance = 4.4f;
+
+        [Tooltip("How fast it steps back and sideways meanwhile (m/s).")]
+        [Min(0f)] public float SidestepSpeed = 2.6f;
+
+        [Tooltip("At least this long between two answers from afar (s).")]
+        [Min(0f)] public float AnswerRest = 1.9f;
+
+        [Header("Eye: whom it faces")]
+        [Tooltip("Whoever strikes its shield, player or echo, holds its eye for this long (s). It doesn't turn to anybody else.")]
+        [Min(0f)] public float EyeTime = 2.6f;
+
+        [Header("Jab: a short shove at a raised sword within its reach")]
+        [Min(0.05f)] public float JabHitTime = 0.36f;
+        [Min(0.1f)] public float JabTime = 0.95f;
+        [Min(0f)] public float JabReach = 3f;
+        [Min(0f)] public float JabHalfWidth = 1.1f;
+        [Min(0f)] public float JabRest = 1.3f;
+        [Min(0f)] public float JabDamage = 14f;
+        [Min(0f)] public float JabKnockback = 15f;
+
+        [Header("Shield throw: it flies out and comes home. Meanwhile the machine is bare")]
+        [Tooltip("Coiling before it lets go (s). It follows its target until ThrowLock before the end.")]
+        [Min(0.1f)] public float ThrowWindup = 0.6f;
+        [Min(0f)] public float ThrowLock = 0.18f;
+
+        [Tooltip("Only at somebody at least this far off (m).")]
+        [Min(0f)] public float ThrowMinRange = 3.1f;
+        [Min(0f)] public float ThrowMaxRange = 13f;
+
+        [Tooltip("It flies on this far behind them (m).")]
+        [Min(0f)] public float ThrowOvershoot = 2.2f;
+        [Min(1f)] public float ThrowSpeed = 15f;
+
+        [Tooltip("It hangs in the air this long before it turns (s).")]
+        [Min(0f)] public float ThrowHang = 0.22f;
+        [Min(0f)] public float ThrowHalfWidth = 1.05f;
+
+        [Tooltip("Feet higher than this above the floor are over it (m).")]
+        [Min(0f)] public float ThrowJumpClearance = 1.15f;
+
+        [Tooltip("Somebody may stand this far outside its own ground and is still reached (m), so that the passage is no hiding place.")]
+        [Min(0f)] public float ThrowBeyond = 4.5f;
+        [Min(0f)] public float ThrowDamage = 18f;
+        [Min(0f)] public float ThrowKnockback = 14f;
+
+        [Tooltip("After a parried shield comes back at it (s).")]
+        [Min(0f)] public float ThrowParryOpenTime = 2.2f;
+
+        [Tooltip("Every nth rush is a throw instead (0: never).")]
+        [Min(0)] public int ThrowEveryNthRush = 3;
+
+        [Header("Lure: a shield thrown at an echo goes through it and sticks")]
+        [Tooltip("At least this long between two lures (s).")]
+        [Min(0f)] public float LureRest = 6f;
+
+        [Tooltip("How fast it goes after its shield (m/s).")]
+        [Min(0f)] public float FetchSpeed = 5.2f;
+
+        [Tooltip("How long it pulls until the shield comes free (s). Repeated lures shorten it, as RepeatShare says.")]
+        [Min(0f)] public float WrenchTime = 1.9f;
+
+        [Tooltip("It gives up walking after this long and calls the shield home (s).")]
+        [Min(0.5f)] public float FetchLimit = 3f;
+        [Min(0f)] public float BargeReach = 1.35f;
+        [Min(0f)] public float BargeDamage = 10f;
+        [Min(0f)] public float BargeKnockback = 12f;
+
+        [Header("Furrow: the shield's edge in the ground, and stones that run out from it in a line")]
+        [Min(0.1f)] public float FurrowWindup = 0.55f;
+        [Min(0f)] public float FurrowLength = 8.5f;
+        [Min(1f)] public float FurrowSpeed = 15f;
+        [Min(0f)] public float FurrowHalfWidth = 0.85f;
+        [Min(0f)] public float FurrowJumpClearance = 0.55f;
+        [Tooltip("The whole of it (s).")]
+        [Min(0.2f)] public float FurrowTime = 1.5f;
+        [Min(0f)] public float FurrowDamage = 16f;
+        [Min(0f)] public float FurrowKnockback = 11f;
+
+        [Header("Two players")]
+        [Tooltip("Pause between its attacks against two (s).")]
+        [Min(0f)] public float PairPause = 0.45f;
+
+        [Tooltip("The free arm reaches somebody beside it or behind it this far off (m), while the shield stays with the other.")]
+        [Min(0f)] public float SideReach = 3.4f;
+
+        [Tooltip("Only at somebody at least this many degrees off its front.")]
+        [Range(0f, 180f)] public float SideFrom = 50f;
+
+        [Tooltip("Half the slice of ground the arm sweeps (degrees).")]
+        [Range(0f, 90f)] public float SideHalfAngle = 42f;
+
+        [Tooltip("They have to have been there this long (s).")]
+        [Min(0f)] public float SideNotice = 0.45f;
+        [Min(0.05f)] public float SideHitTime = 0.5f;
+        [Min(0.1f)] public float SideTime = 0.9f;
+        [Min(0f)] public float SideRest = 3.4f;
+        [Min(0f)] public float SideDamage = 16f;
+        [Min(0f)] public float SideKnockback = 13f;
+
+        [Tooltip("The shield goes to one player and from there to the other, this long after it woke (s) ...")]
+        [Min(0f)] public float RelayFirst = 6f;
+
+        [Tooltip("... and again after this long (s).")]
+        [Min(0f)] public float RelayRest = 10f;
+
+        [Tooltip("When both send it on, it comes back too hard to catch, and the machine is open this long (s).")]
+        [Min(0f)] public float RelayOpenTime = 3.6f;
     }
 }

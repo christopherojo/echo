@@ -16,9 +16,6 @@ namespace Echo.World
         [Tooltip("It stays dark this long in between, while the party and the camera are put in their places (s).")]
         [Min(0.05f)] public float DarkTime = 0.35f;
 
-        [Tooltip("How long the place's name is shown on the way in (s).")]
-        [Min(0f)] public float NameTime = 2.6f;
-
         [Header("Light")]
         [Tooltip("What is left of the light where no lamp reaches.")]
         public Color Gloom = new Color(0.2f, 0.29f, 0.52f);

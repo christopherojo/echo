@@ -126,7 +126,7 @@ namespace Echo.Tests.PlayMode
             yield return Until(() => bridge.Falls == 1, 2f, "Falls through");
             yield return For(0.2f);
             Assert.That(Vector3.Distance(One.transform.position, At(0f, 0f, 13f)), Is.LessThan(0.5f), "Back on the far bank, where they came from.");
-            Assert.That(One.Life.Health.Current, Is.EqualTo(health - 12f).Within(0.01f));
+            Assert.That(One.Life.Health.Current, Is.EqualTo(health - 40f).Within(0.01f));
             yield return Until(() => !board.activeSelf, 2f, "The piece is gone");
 
             yield return Kill(One);
@@ -253,12 +253,11 @@ namespace Echo.Tests.PlayMode
         }
 
         /// <summary>A winch with its levers 7.8 m apart, a gate, and a post on call.</summary>
-        Winch BuildWinch(out LiftGate gate, out Caption strip, out GuardPost relief, out WinchLever[] levers)
+        Winch BuildWinch(out LiftGate gate, out GuardPost relief, out WinchLever[] levers, GuardPost roomGuard = null, WinchIce ice = null)
         {
             Box(new Vector3(-12f, -1f, -12f), new Vector3(12f, 0f, 12f));
             GameObject bars = Box(new Vector3(-1f, 0f, 9f), new Vector3(1f, 2f, 9.2f));
             gate = Part<LiftGate>(("_gate", bars.transform), ("_block", bars.GetComponent<Collider>()), ("_travel", Vector3.down * 2f), ("_time", 0.3f));
-            strip = Strip();
             var lunger = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Lunger.prefab").GetComponent<Enemy>();
             relief = Part<GuardPost>(("_joinManager", Party), ("_prefabs", new[] { lunger }), ("_places", new[] { At(0f, 0f, -11f) }), ("_yaws", new[] { 0f }), ("_onCall", true));
             levers = new WinchLever[2];
@@ -270,7 +269,7 @@ namespace Echo.Tests.PlayMode
             }
 
             var winch = Part<Winch>(("_joinManager", Party), ("_config", _config), ("_levers", levers), ("_wheel", new GameObject("Wheel").transform), ("_gates", new[] { gate }),
-                ("_relief", new[] { relief }), ("_message", strip), ("_words", "Far off, a gate opens"));
+                ("_relief", new[] { relief }), ("_roomGuard", roomGuard), ("_ice", ice));
             winch.transform.position = At(0f, 0.8f, 2f);
             return winch;
         }
@@ -281,17 +280,16 @@ namespace Echo.Tests.PlayMode
         public IEnumerator TheWinch_IsWoundByOnePlayer_GoingFromLeverToLever()
         {
             yield return Begin();
-            _config.MessageTime = 1.5f;
-            Winch winch = BuildWinch(out LiftGate gate, out Caption strip, out GuardPost relief, out WinchLever[] levers);
+            Winch winch = BuildWinch(out LiftGate gate, out GuardPost relief, out WinchLever[] levers);
             Put(One, At(-3.9f, 0f, -11f));
             yield return For(0.3f);
-            Assert.That(strip.Shown, Is.Empty);
+            Assert.That(levers.Any(lever => lever.Nods), Is.False, "Nobody is near.");
             for (int i = 0; i < _config.WinchStrokes; i++)
             {
                 int side = i % 2;
                 Assert.That(gate.IsOpen, Is.False);
                 yield return WalkTo(Pad, One, Site + BeforeTheLevers[side]);
-                Assert.That(strip.Shown, Is.EqualTo("Strike the levers in turn"));
+                Assert.That(levers[side].Nods, Is.True, "The one whose turn it is nods.");
                 Pad.Stick = Vector2.up;
                 yield return For(0.08f);
                 Pad.Stick = Vector2.zero;
@@ -304,10 +302,10 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(winch.IsTurned, Is.True);
             Assert.That(gate.IsOpen, Is.True);
-            Assert.That(strip.Shown, Is.EqualTo("Far off, a gate opens"));
+            yield return Frame();
+            Assert.That(levers.Any(lever => lever.Nods), Is.False, "Its work is done.");
             Assert.That(relief.Alive, Is.Empty, "Nobody comes running for one player.");
-            yield return For(1.5f);
-            Assert.That(strip.Shown, Is.Empty);
+            yield return For(1f);
             Assert.That(gate.WayClear, Is.True);
         }
 
@@ -316,11 +314,10 @@ namespace Echo.Tests.PlayMode
         {
             yield return Begin();
             yield return Join();
-            Winch winch = BuildWinch(out LiftGate gate, out Caption strip, out GuardPost relief, out WinchLever[] levers);
+            Winch winch = BuildWinch(out LiftGate gate, out GuardPost relief, out WinchLever[] levers);
             Put(One, Site + BeforeTheLevers[0]);
             Put(Two, Site + BeforeTheLevers[1]);
             yield return For(0.4f);
-            Assert.That(strip.Shown, Is.EqualTo("Take a lever each and strike in turn"));
             Assert.That(relief.Alive, Is.Empty);
             Assert.That(relief.Cleared, Is.False, "Empty isn't beaten.");
 
@@ -343,6 +340,94 @@ namespace Echo.Tests.PlayMode
             Assert.That(winch.IsTurned, Is.True, "A pair winds it.");
             Assert.That(gate.IsOpen, Is.True);
             Assert.That(relief.Cleared, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator TheWinch_IsFastInIce_UntilItsHallIsFree()
+        {
+            yield return Begin();
+            var lunger = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Lunger.prefab").GetComponent<Enemy>();
+            Put(One, At(-3.9f, 0f, 0.4f));
+            var guard = Part<GuardPost>(("_joinManager", Party), ("_prefabs", new[] { lunger }), ("_places", new[] { At(0f, 0f, -11f) }), ("_yaws", new[] { 0f }));
+            Transform lump = Box(new Vector3(-4.4f, 0.4f, 1.5f), new Vector3(-3.4f, 1.6f, 2.5f)).transform;
+            Object.Destroy(lump.GetComponent<Collider>());
+            var ice = Part<WinchIce>(("_ice", new[] { lump }));
+            Winch winch = BuildWinch(out _, out _, out WinchLever[] levers, guard, ice);
+            yield return For(0.3f);
+            Assert.That(winch.IsFrozen, Is.True);
+            levers[0].ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f));
+            yield return For(0.2f);
+            Assert.That(winch.Share, Is.Zero, "A blow only chips the ice.");
+            Assert.That(levers[0].Nods, Is.False);
+
+            yield return Until(() =>
+            {
+                foreach (Enemy one in guard.Alive.ToArray())
+                {
+                    one.ReceiveHit(new HitInfo(9999f, AttackKind.Heavy, -1, Vector3.back, 0f));
+                }
+
+                return guard.Cleared;
+            }, 5f, "The hall is free");
+            yield return Until(() => !winch.IsFrozen, _config.WinchThaw + 0.5f, "The ice melts");
+            yield return Until(() => ice.IsGone && !lump.gameObject.activeSelf, _config.WinchThaw, "All of it goes");
+            levers[0].ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0f));
+            yield return For(0.2f);
+            Assert.That(winch.Share, Is.GreaterThan(0f));
+        }
+
+        [UnityTest]
+        public IEnumerator TheYardsDoor_SlamsBehindTheParty_AndOpensOnceTheGuardsAreBeaten()
+        {
+            yield return Begin();
+            yield return Join();
+            Box(new Vector3(-20f, -1f, -12f), new Vector3(20f, 0f, 30f));
+            var lunger = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Lunger.prefab").GetComponent<Enemy>();
+            Put(One, At(-1f, 0f, -6f));
+            Put(Two, At(1f, 0f, -6f));
+            var guard = Part<GuardPost>(("_joinManager", Party), ("_prefabs", new[] { lunger }), ("_places", new[] { At(0f, 0f, 26f) }), ("_yaws", new[] { 0f }));
+            Collider block = Box(new Vector3(-3f, 0f, -0.3f), new Vector3(3f, 4f, 0.3f)).GetComponent<Collider>();
+            var door = Part<YardDoor>(("_joinManager", Party), ("_config", _config), ("_guard", guard), ("_left", new GameObject("Left").transform), ("_right", new GameObject("Right").transform),
+                ("_block", block), ("_insideZ", Site.z + 0.5f), ("_slamZ", Site.z + 2.6f), ("_farZ", Site.z + 7.8f), ("_middle", At(0f, 0f, 10f)));
+            yield return For(0.3f);
+            Assert.That(door.WayClear, Is.True);
+            Put(One, At(-1f, 0f, 4f));
+            yield return For(0.3f);
+            Assert.That(door.WayClear, Is.True, "It waits for the other one.");
+            Put(Two, At(1f, 0f, 4f));
+            yield return For(0.5f);
+            Assert.That(door.IsShut, Is.True);
+            Assert.That(door.WayClear, Is.False);
+
+            yield return Until(() =>
+            {
+                foreach (Enemy one in guard.Alive.ToArray())
+                {
+                    one.ReceiveHit(new HitInfo(9999f, AttackKind.Heavy, -1, Vector3.back, 0f));
+                }
+
+                return guard.Cleared;
+            }, 5f, "The yard is free");
+            yield return Until(() => door.WayClear, 4f, "And the way back open again");
+        }
+
+        [UnityTest]
+        public IEnumerator OverTheEdge_OneIsSetDownWhereOneStood()
+        {
+            yield return Begin();
+            Box(new Vector3(-10f, -1f, -10f), new Vector3(10f, 0f, 0f));
+            var edge = Part<CliffEdge>(("_joinManager", Party), ("_config", _config),
+                ("_middles", Enumerable.Range(-20, 41).Select(i => At(i * 0.5f, 0f, 0f)).ToArray()), ("_inward", Enumerable.Repeat(new Vector2(0f, -1f), 41).ToArray()));
+            Put(One, At(0f, 0f, -4f));
+            yield return For(0.3f);
+            float health = One.Life.Health.Current;
+            Pad.Stick = Vector2.up;
+            yield return Until(() => edge.Falls == 1, 5f, "Over the edge");
+            Pad.Stick = Vector2.zero;
+            yield return For(0.3f);
+            Assert.That(One.transform.position.y, Is.EqualTo(Site.y).Within(0.3f));
+            Assert.That(One.transform.position.z, Is.LessThan(Site.z - _config.EdgeSafe + 0.2f), "Well inside.");
+            Assert.That(One.Life.Health.Current, Is.LessThan(health).And.GreaterThan(0f));
         }
 
         [UnityTest]
@@ -411,40 +496,6 @@ namespace Echo.Tests.PlayMode
             Assert.That(post.Cleared, Is.True);
             Assert.That(post.Alive, Is.Empty);
             Assert.That(post.ReserveCount, Is.EqualTo(0));
-        }
-
-        [UnityTest]
-        public IEnumerator LostParcels_AreCountedForTheParty()
-        {
-            yield return Begin();
-            _config.MessageTime = 0.6f;
-            Box(new Vector3(-8f, -1f, -4f), new Vector3(8f, 0f, 4f));
-            Caption strip = Strip();
-            Transform[] parcels = { new GameObject("Parcel").transform, new GameObject("Parcel").transform };
-            parcels[0].position = At(-4f, 1f, 0f);
-            parcels[1].position = At(4f, 1f, 0f);
-            Put(One, At(0f, 0f, 0f));
-            var lost = Part<LostParcels>(("_joinManager", Party), ("_config", _config), ("_parcels", parcels), ("_message", strip));
-            yield return For(0.3f);
-            Assert.That(lost.Total, Is.EqualTo(2));
-            Assert.That(lost.Found, Is.Zero);
-
-            yield return WalkTo(Pad, One, At(-4f, 0f, 0f));
-            Assert.That(lost.Found, Is.EqualTo(1));
-            Assert.That(strip.Shown, Is.EqualTo("Lost parcel \u00b7 1 of 2"));
-            Assert.That(parcels[0].gameObject.activeSelf, Is.False);
-            yield return For(0.8f);
-            Assert.That(strip.Shown, Is.Empty);
-            Assert.That(lost.Found, Is.EqualTo(1), "Counted once.");
-
-            yield return WalkTo(Pad, One, At(4f, 0f, 0f));
-            Assert.That(lost.Found, Is.EqualTo(2));
-            Assert.That(strip.Shown, Is.EqualTo("All 2 lost parcels found"));
-
-            // Someone else's words stay up.
-            strip.Show("Another line");
-            yield return For(0.8f);
-            Assert.That(strip.Shown, Is.EqualTo("Another line"));
         }
 
         [UnityTest]

@@ -169,11 +169,11 @@ namespace Echo.Tests.PlayMode
 
         [UnityTest]
         [Timeout(240000)]
-        public IEnumerator TheGuards_AreFew_AndStandOnFirmGround()
+        public IEnumerator TheGuards_AreNeverACrowd_AndStandOnFirmGround()
         {
             yield return Begin(two: true, guards: true);
             GuardPost[] posts = Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None);
-            Assert.That(posts.Length, Is.EqualTo(9));
+            Assert.That(posts.Length, Is.EqualTo(25), "Fifteen groups, and ten beds of flowers");
             foreach (GuardPost post in posts)
             {
                 Vector3 there = post.transform.position;
@@ -187,11 +187,13 @@ namespace Echo.Tests.PlayMode
                 Put(Two, there + new Vector3(1.2f, 0.2f, 0f));
                 yield return Until(() => post.Arrived, 2f, $"{post.name} comes");
                 yield return For(2.5f);
-                Assert.That(post.PlannedCount, Is.InRange(1, 4), post.name);
+                Assert.That(post.PlannedCount, Is.InRange(2, 5), post.name);
                 Assert.That(post.Alive.Count, Is.InRange(1, 4), $"{post.name}, at once");
                 foreach (Enemy guard in post.Alive)
                 {
-                    Assert.That(guard.transform.position.y, Is.EqualTo(there.y).Within(3.5f), $"{guard.name} of {post.name} at {guard.transform.position}");
+                    // The flowers dig and come up elsewhere, on the steps a good way further up or down.
+                    float slope = post.name.Contains("Flowers") ? 6f : 3.5f;
+                    Assert.That(guard.transform.position.y, Is.EqualTo(there.y).Within(slope), $"{guard.name} of {post.name} at {guard.transform.position}");
                 }
 
                 Heal();

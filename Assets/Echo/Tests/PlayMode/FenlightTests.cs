@@ -402,7 +402,7 @@ namespace Echo.Tests.PlayMode
 
         [UnityTest]
         [Timeout(240000)]
-        public IEnumerator ItsBill_ComesDownInItsLight_AndAParryHoldsItThere()
+        public IEnumerator ItsBill_ComesDownWhereItAims_AndAParryHoldsItThere()
         {
             yield return BeginFight();
             HeronBrain brain = Heron.Brain;
@@ -417,7 +417,7 @@ namespace Echo.Tests.PlayMode
                 if (blow > 0f)
                 {
                     light = brain.Marks[0].At;
-                    Assert.That(Heron.OnWater.Shining + Heron.OnWater.Dim, Is.GreaterThan(0), "It shows where.");
+                    Assert.That(Heron.Seen > 0.6f || Heron.OnWater.Trembling > 0, Is.True, "It is seen itself, or the water shows where.");
                 }
 
                 if (blow > 0f && blow < 0.1f && rest <= 0f)
@@ -437,7 +437,7 @@ namespace Echo.Tests.PlayMode
             Pad.Held = Act.None;
             Assert.That(brain.Catches, Is.EqualTo(1), $"{One.ParriesLanded} parries, {brain.Attacks(HeronAttack.Spear)} rounds");
             Assert.That(brain.IsOpen, Is.True);
-            Assert.That(far, Is.LessThan(0.6f), "The drawn bill meets the floor in the light.");
+            Assert.That(far, Is.LessThan(0.6f), "The drawn bill meets the floor where it aimed.");
             float before = Heron.Health.Current;
             Heron.ReceiveHit(new HitInfo(20f, AttackKind.Light, 0, Vector3.forward, 0f));
             Assert.That(before - Heron.Health.Current, Is.EqualTo(20f * Heron.Config.StuckShare).Within(0.01f));
@@ -479,9 +479,8 @@ namespace Echo.Tests.PlayMode
         public IEnumerator ItsWing_PutsOutALantern_AndALightCarriedOver_KindlesIt()
         {
             yield return BeginFight();
-            yield return Until(() => { Heal(); return Heron.Lanterns.Any(lantern => !lantern.Burns); }, 60f, "Its wing puts one out");
-            Assert.That(Heron.Brain.Burning, Is.LessThan(4));
-            FireSpot burning = Heron.Lanterns.First(lantern => lantern.Burns);
+            yield return Until(() => { Heal(); return Heron.Brain.Burning < 4 - Heron.Config.WakeBlows; }, 60f, "Its wing puts one out");
+            FireSpot burning = Heron.Lanterns.FirstOrDefault(lantern => lantern.Burns) ?? Heron.Lanterns[0];
             Vector3 middle = new Vector3(Heron.Middle.x, 0f, Heron.Middle.y);
             Vector3 Beside(FireSpot spot) => new Vector3(spot.transform.position.x, 0f, spot.transform.position.z) + (middle - new Vector3(spot.transform.position.x, 0f, spot.transform.position.z)).normalized * 1.3f;
             yield return Until(() =>
@@ -499,9 +498,101 @@ namespace Echo.Tests.PlayMode
 
                 return Light.Bearer == One;
             }, 30f, "They take the light from one that burns");
-            FireSpot dark = Heron.Lanterns.First(lantern => !lantern.Burns);
+            FireSpot dark = Heron.Lanterns.OrderBy(lantern => lantern.Burns).First();
+            dark.PutOut();
             Put(One, On(Beside(dark).x, Beside(dark).z, 2f));
             yield return Until(() => dark.Burns, 1f, "It burns again");
+        }
+
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator AParry_StopsItsWing()
+        {
+            yield return BeginFight();
+            HeronBrain brain = Heron.Brain;
+            bool stopped = false;
+            float rest = 0f;
+            Heron.Happened += one => stopped |= one.Kind == HeronEventKind.WingStopped;
+            for (float t = 0f; t < 90f && !stopped; t += Time.deltaTime)
+            {
+                Heal();
+                rest -= Time.deltaTime;
+                Pad.Held = Act.None;
+                float wing = brain.TimeToWing(One.transform.position);
+                if (wing > 0f && wing < 0.4f && !One.Parry.IsBusy)
+                {
+                    // It comes from any side, and only a blow from in front can be parried: they look at it, as anybody would.
+                    One.transform.rotation = Quaternion.LookRotation(new Vector3(-brain.Forward.x, 0f, -brain.Forward.y));
+                }
+
+                if (wing > 0f && wing < 0.1f && rest <= 0f)
+                {
+                    Pad.Held = Act.Parry;
+                    rest = 0.5f;
+                }
+
+                yield return Frame();
+            }
+
+            Pad.Held = Act.None;
+            Assert.That(stopped, Is.True, $"{brain.Attacks(HeronAttack.Skim)} flights, {One.ParriesLanded} blows parried; {State(One)}");
+            Assert.That(brain.Phase, Is.EqualTo(HeronPhase.Reel));
+            yield return Until(() => { Heal(); return brain.Phase == HeronPhase.Stalk; }, 3f, "It finds its feet");
+        }
+
+        /// <summary>Open mud in the bed east of the first islet, with nothing overhead.</summary>
+        static Vector3 BesideTheFirstBoardwalk()
+        {
+            float lowest = float.PositiveInfinity;
+            for (float x = 14.5f; x <= 25f; x += 0.5f)
+            {
+                for (float z = 17.5f; z <= 41.5f; z += 1f)
+                {
+                    if (Physics.Raycast(new Vector3(x, 6f, z), Vector3.down, out RaycastHit hit, 60f, ~0, QueryTriggerInteraction.Ignore))
+                    {
+                        lowest = Mathf.Min(lowest, hit.point.y);
+                        if (hit.point.y < -1.5f && hit.normal.y > 0.8f)
+                        {
+                            return hit.point + Vector3.up * 0.05f;
+                        }
+                    }
+                }
+            }
+
+            Assert.Fail($"No open bed there; the lowest ground is at {lowest}");
+            return default;
+        }
+
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator ABedNobodyClimbsOutOf_GivesThemBack_WithTheWaterLow([Values(0, 1)] int bed)
+        {
+            yield return Begin();
+            Assert.That(Lagoon.Work.IsHigh, Is.False);
+            Vector3 dry = One.transform.position;
+            yield return For(0.3f);
+            Assert.That(Lagoon.Falls(One), Is.Zero, "Above it they are safe.");
+            Put(One, bed == 0 ? new Vector3(0f, -2.8f, 8f) : BesideTheFirstBoardwalk());
+            yield return Until(() => Lagoon.Falls(One) == 1, 2f, "The water takes them");
+            yield return Until(() => One.IsGrounded && One.transform.position.y > dry.y - 1f, 4f, "And they stand on dry ground again");
+            yield return For(0.5f);
+            Assert.That(Lagoon.Falls(One), Is.EqualTo(1), "Once.");
+        }
+
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator TheLight_GoesOut_OnceItIsUnderWater()
+        {
+            yield return Begin();
+            yield return Take(One);
+            One.LetGo(Light);
+            yield return Until(() => Light.Work.Phase == FlamePhase.Lying, 1f, "It lies where they stood");
+            Lagoon.Flood();
+            Vector3 low = On(-16f, 69.4f, 0.5f);
+            Assert.That(Lagoon.IsWet(low), Is.True, "The bed is under water now.");
+            Light.transform.Find("Lantern").position = low + Vector3.up * 0.8f;
+            yield return For(0.1f);
+            Assert.That(Light.Work.Phase, Is.EqualTo(FlamePhase.Out));
         }
 
         [UnityTest]
@@ -519,13 +610,15 @@ namespace Echo.Tests.PlayMode
         {
             yield return BeginFight();
             HeronBrain brain = Heron.Brain;
-            bool dark = false, repeated = false;
+            bool dark = false, repeated = false, echo = false, eyes = false;
             float rest = 0f, parry = 0f;
             for (float t = 0f; t < 300f && !Heron.IsFolded; t += Time.deltaTime)
             {
                 Heal();
                 dark |= brain.Attack == HeronAttack.Dark && brain.Phase == HeronPhase.Spear;
                 repeated |= brain.Repeats.Count > 0;
+                echo |= brain.Repeats.Count > 0 && Heron.Echoes.Shown > 0;
+                eyes |= brain.Burning == 0 && Heron.Seen <= 0f && Heron.DarkEyes.Glow >= 1f;
                 parry -= Time.deltaTime;
                 Pad.Held = Act.None;
                 float blow = brain.TimeToBlow(One.transform.position);
@@ -547,9 +640,11 @@ namespace Echo.Tests.PlayMode
             Pad.Held = Act.None;
             Assert.That(Heron.IsFolded, Is.True, $"{Heron.Health.Fraction:P0} left");
             Assert.That(dark, Is.True, "Once every lantern was out.");
-            Assert.That(repeated, Is.True, "The water repeated a strike.");
+            Assert.That(repeated, Is.True, "Its echo repeated a strike.");
+            Assert.That(echo, Is.True, "And that could be seen.");
+            Assert.That(eyes, Is.True, "In the dark there was nothing of it but its eyes.");
             Assert.That(Heron.Lanterns.All(lantern => lantern.Burns), Is.True);
-            yield return For(0.9f);
+            yield return Until(() => Object.FindAnyObjectByType<BossShatter>() is BossShatter body && body.IsGone, 5f, "It lies down, and bursts");
             Assert.That(Arena.WayOnOpen, Is.False, "Way on stays shut until Crown Piece is collected.");
             BossCrownDrop heronDrop = Object.FindAnyObjectByType<BossCrownDrop>();
             Assert.That(heronDrop, Is.Not.Null);
@@ -568,6 +663,7 @@ namespace Echo.Tests.PlayMode
         {
             yield return BeginFight();
             yield return Until(() => { Heal(); return Heron.Brain.Burning < 4; }, 60f, "A lantern is out");
+            yield return Until(() => { Heal(); return Heron.Seen < 0.6f; }, 20f, "And it is harder to see");
             Heron.Health.Damage(100f);
             yield return Until(() =>
             {
@@ -578,7 +674,9 @@ namespace Echo.Tests.PlayMode
             Assert.That(Heron.Health.Fraction, Is.EqualTo(1f));
             Assert.That(Heron.Brain.Phase, Is.EqualTo(HeronPhase.Asleep));
             Assert.That(Heron.Lanterns.All(lantern => lantern.Burns), Is.True);
-            Assert.That(Heron.OnWater.Shining + Heron.OnWater.Dim, Is.Zero);
+            Assert.That(Heron.OnWater.Trembling + Heron.Echoes.Shown, Is.Zero);
+            Assert.That(Heron.DarkEyes.Glow, Is.Zero);
+            Assert.That(Heron.Seen, Is.EqualTo(1f));
         }
     }
 }

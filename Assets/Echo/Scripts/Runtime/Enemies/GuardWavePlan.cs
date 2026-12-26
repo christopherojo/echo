@@ -15,6 +15,16 @@ namespace Echo.Enemies
         public const int DefaultMaxExtrasTogether = 4;
         public const int HardActiveCeilingTogether = 5;
 
+        /// <summary>With more of another group than this still fighting two players, the next group waits.</summary>
+        public const int MostLeftOver = 1;
+
+        /// <summary>May a group join while so many of other groups still fight the party? Two groups at once are a crowd (D62).</summary>
+        public static bool MayJoin(int othersFighting, bool together) => !together || othersFighting <= MostLeftOver;
+
+        /// <summary>Those of other groups take up places in the same fight: so many fewer come after the fallen.</summary>
+        public static int RoomLeft(int reinforcements, int alive, int othersFighting, int activeCap, bool together) =>
+            !together || othersFighting <= 0 ? reinforcements : Math.Clamp(activeCap - alive - othersFighting, 0, Math.Max(0, reinforcements));
+
         /// <summary>How many total guards a post will field across all waves.</summary>
         public static int TotalCount(int soloCount, int authoredExtras, bool together, int maxExtrasTogether = DefaultMaxExtrasTogether)
         {

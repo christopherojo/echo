@@ -157,7 +157,7 @@ namespace Echo.Tests.EditMode
         public void Heavy_PressedTooEarly_DropsCombo()
         {
             Tick(In(light: true));
-            WaitUntilElapsed(_config.Steps[0].Startup);
+            WaitUntilElapsed(_config.Steps[0].ChainWindowOpen - _config.EarlyPressBuffer - 0.05f);
             Tick(In(heavy: true));
 
             Assert.That(_combo.IsDropped, Is.True);

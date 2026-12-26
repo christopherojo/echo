@@ -379,5 +379,20 @@ namespace Echo.Menus
                 if (_glyph != null) _glyph.color = GoldAccent;
             }
         }
+
+        /// <summary>A button that is seldom needed: small, in the corner of the page.</summary>
+        public static void TuckToBottomRight(Button button, Transform page, float wide)
+        {
+            button.transform.SetParent(page, false);
+            var rect = (RectTransform)button.transform;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
+            rect.anchoredPosition = new Vector2(-34f, 28f);
+            rect.sizeDelta = new Vector2(wide, 42f);
+            Text label = button.GetComponentInChildren<Text>();
+            if (label != null)
+            {
+                label.fontSize = 23;
+            }
+        }
     }
 }

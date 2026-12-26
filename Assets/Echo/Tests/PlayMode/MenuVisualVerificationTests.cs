@@ -38,9 +38,8 @@ namespace Echo.Tests.PlayMode
 
             RenderMenuToPng(Path.Combine(outDir, "01_title_live.png"));
 
-            // Open Testing -> Levels and verify stage previews crossfade as selection moves.
-            Click(title.Stack, TestingPanel.Name);
-            yield return WaitFrames(4);
+            // Open Levels and verify stage previews crossfade as selection moves.
+            TestingCheats.AllStages = true;
             Click(title.Stack, LevelsPanel.Name);
             yield return WaitSecondsUnscaled(0.55f);
             RenderMenuToPng(Path.Combine(outDir, "02_levels_awakening_preview.png"));

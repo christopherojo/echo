@@ -123,9 +123,8 @@ namespace Echo.Editor
         static StagArena BuildArena(Transform court, BelfryStag stag, PlayerJoinManager joinManager, Caption words, Vector3 middle, GreenwoodKit.Upper upper)
         {
             // In over the felled cedar from the east, on through the bells in the north-west.
-            Material glow = TideLockSceneBuilder.Glow();
-            GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, new Vector3(26.5f, middle.y, upper["courtIn"].z), 4.4f, 90f, glow);
-            GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, new Vector3(6f, middle.y, 206.4f), 6f, -38f, glow);
+            GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, new Vector3(26.5f, middle.y, upper["courtIn"].z), 4.4f, 90f, MistGateBuilder.Wood);
+            GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, new Vector3(6f, middle.y, 206.4f), 6f, -38f, MistGateBuilder.Wood);
 
             View("Ringwood", joinManager, upper["brink"], 18f, 22f, 0.5f, "Greenwood");
 

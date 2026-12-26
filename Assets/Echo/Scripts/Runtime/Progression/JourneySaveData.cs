@@ -1,10 +1,18 @@
 using System;
 using System.Collections.Generic;
 using Echo.Menus;
+using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Progression
 {
+    /// <summary>One player's upgrades as saved: how often each kind was chosen.</summary>
+    [Serializable]
+    public sealed class SavedPicks
+    {
+        public int[] Counts = Array.Empty<int>();
+    }
+
     /// <summary>
     /// Serializable snapshot of Echo's persistent journey state and cross-run Golden Hare trophy tally.
     /// Plain data using <see cref="JsonUtility"/> so it has no scene or asset dependencies.
@@ -12,7 +20,7 @@ namespace Echo.Progression
     [Serializable]
     public sealed class JourneySaveData
     {
-        public const int CurrentVersion = 1;
+        public const int CurrentVersion = 3;
 
         /// <summary>Campaign stages in journey order, matching <see cref="LevelsPanel.Stages"/>.</summary>
         public static readonly string[] CampaignStages =
@@ -31,14 +39,47 @@ namespace Echo.Progression
 
         public int Version = CurrentVersion;
         public string CurrentStageScene = SceneNames.Awakening;
+
+        /// <summary>The furthest stage ever reached, on this journey or an earlier one: up to here the level list is open.</summary>
         public int FurthestStageIndex;
+
+        /// <summary>The journey has come to its end: there is nothing left to go on with.</summary>
+        public bool Finished;
         public int SharedLevel = 1;
         public int SharedMemory;
+
+        /// <summary>Everyone's upgrades. Saves from before version 2 have none: those players choose again.</summary>
+        public List<SavedPicks> Picks = new List<SavedPicks>();
         public int GoldenHaresCaughtTotal;
         public List<string> CaughtHareIds = new List<string>();
 
-        /// <summary>True only when the saved run has progressed into a valid campaign stage beyond Awakening.</summary>
-        public bool HasActiveRun => StageIndexFor(CurrentStageScene) > 0;
+        /// <summary>What each of them did on the way so far, for the last page of the journey.</summary>
+        public JourneyTally Run = new JourneyTally();
+
+        /// <summary>The last checkpoint lit in <see cref="CurrentStageScene"/>. Saves from before version 3 have none: they go on from the stage's beginning.</summary>
+        public SavedCheckpoint Checkpoint = new SavedCheckpoint();
+
+        /// <summary>True only when the saved run has got to a checkpoint or to a campaign stage beyond Awakening, and hasn't ended.</summary>
+        public bool HasActiveRun => !Finished && (StageIndexFor(CurrentStageScene) > 0 || Checkpoint.Lit);
+
+        /// <summary>No journey that has got anywhere: whatever is played now is one.</summary>
+        public bool IsBlank => !Finished && !HasActiveRun;
+
+        /// <summary>Whether somebody has been to this stage before. The first is always open; what is no stage has nothing to reach.</summary>
+        public bool HasReached(string sceneName) => StageIndexFor(sceneName) <= FurthestStageIndex;
+
+        /// <summary>Somebody got to this stage, whether on the journey or not. True if it is news.</summary>
+        public bool Reach(string sceneName)
+        {
+            int index = StageIndexFor(sceneName);
+            if (index <= FurthestStageIndex)
+            {
+                return false;
+            }
+
+            FurthestStageIndex = index;
+            return true;
+        }
 
         /// <summary>Index in <see cref="CampaignStages"/>, or -1 if not a campaign stage.</summary>
         public static int StageIndexFor(string sceneName)
@@ -72,6 +113,14 @@ namespace Echo.Progression
             SharedLevel = Math.Max(1, SharedLevel);
             SharedMemory = Math.Max(0, SharedMemory);
 
+            Run ??= new JourneyTally();
+            Checkpoint ??= new SavedCheckpoint();
+            Checkpoint.Sanitize();
+            if (Picks == null)
+            {
+                Picks = new List<SavedPicks>();
+            }
+
             if (CaughtHareIds == null)
             {
                 CaughtHareIds = new List<string>();
@@ -92,11 +141,22 @@ namespace Echo.Progression
                 CaughtHareIds = cleaned;
             }
 
+            // Older saves forgot how far the last journey had got: whoever found something in a stage has been there.
+            foreach (string id in CaughtHareIds)
+            {
+                int end = id.IndexOf(':');
+                if (end > 0)
+                {
+                    Reach(id.Substring(0, end));
+                }
+            }
+
             GoldenHaresCaughtTotal = CaughtHareIds.Count;
         }
 
-        /// <summary>Updates the active stage and shared progression. Ignores non-campaign scenes.</summary>
-        public bool RecordStageReached(string sceneName, int sharedLevel, int sharedMemory)
+        /// <summary>Updates the active stage and shared progression. Ignores non-campaign scenes. Another stage than before begins at its beginning.</summary>
+        /// <param name="picks">Everyone's upgrades; null leaves the saved ones.</param>
+        public bool RecordStageReached(string sceneName, int sharedLevel, int sharedMemory, int[][] picks = null)
         {
             int index = StageIndexFor(sceneName);
             if (index < 0)
@@ -104,15 +164,44 @@ namespace Echo.Progression
                 return false;
             }
 
-            CurrentStageScene = CampaignStages[index];
-            if (index > FurthestStageIndex)
+            if (CurrentStageScene != CampaignStages[index])
             {
-                FurthestStageIndex = index;
+                Checkpoint = new SavedCheckpoint();
             }
 
+            CurrentStageScene = CampaignStages[index];
+            Reach(sceneName);
             SharedLevel = Math.Max(1, sharedLevel);
             SharedMemory = Math.Max(0, sharedMemory);
+            if (picks != null)
+            {
+                Picks = CopyPicks(picks);
+            }
+
             return true;
+        }
+
+        /// <summary>What a journey that goes on from here starts with.</summary>
+        public ProgressSave Progress()
+        {
+            var picks = new int[Picks.Count][];
+            for (int i = 0; i < picks.Length; i++)
+            {
+                picks[i] = Picks[i]?.Counts;
+            }
+
+            return new ProgressSave(SharedLevel, SharedMemory, 0, picks);
+        }
+
+        static List<SavedPicks> CopyPicks(int[][] picks)
+        {
+            var copy = new List<SavedPicks>(picks.Length);
+            foreach (int[] counts in picks)
+            {
+                copy.Add(new SavedPicks { Counts = counts != null ? (int[])counts.Clone() : Array.Empty<int>() });
+            }
+
+            return copy;
         }
 
         /// <summary>Records a caught golden hare by stable ID, deduplicating repeats so totals never inflate.</summary>
@@ -143,13 +232,16 @@ namespace Echo.Progression
             return true;
         }
 
-        /// <summary>Starts a fresh journey from Awakening while keeping collected Golden Hare trophies intact.</summary>
+        /// <summary>Starts a fresh journey from Awakening. What was ever found, and which stages were ever reached, stays.</summary>
         public void ResetActiveRun()
         {
             CurrentStageScene = SceneNames.Awakening;
-            FurthestStageIndex = 0;
+            Finished = false;
             SharedLevel = 1;
             SharedMemory = 0;
+            Picks.Clear();
+            Run = new JourneyTally();
+            Checkpoint = new SavedCheckpoint();
         }
 
         public JourneySaveData Clone()
@@ -159,9 +251,13 @@ namespace Echo.Progression
                 Version = Version,
                 CurrentStageScene = CurrentStageScene,
                 FurthestStageIndex = FurthestStageIndex,
+                Finished = Finished,
                 SharedLevel = SharedLevel,
                 SharedMemory = SharedMemory,
+                Picks = CopyPicks(Progress().Picks),
                 GoldenHaresCaughtTotal = GoldenHaresCaughtTotal,
+                Run = Run != null ? Run.Copy() : new JourneyTally(),
+                Checkpoint = Checkpoint != null ? Checkpoint.Copy() : new SavedCheckpoint(),
                 CaughtHareIds = CaughtHareIds != null ? new List<string>(CaughtHareIds) : new List<string>(),
             };
             copy.Sanitize();

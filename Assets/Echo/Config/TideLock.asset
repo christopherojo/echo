@@ -13,9 +13,13 @@ MonoBehaviour:
   m_Name: TideLock
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.TideLockConfig
   RingTime: 0.5
+  RingTimeTogether: 0.55
   GateTime: 1.4
   GateDrop: 3.6
   GateClearAt: 0.85
-  HintAfterMisses: 2
+  ShakeWidth: 0.11
+  ShakeDrop: 0.4
+  ShakeTime: 0.9
   Light: {r: 1.9, g: 1.2, b: 0.4, a: 1}
+  EchoLight: {r: 1.1, g: 0.6, b: 2.3, a: 1}
   SpringRadius: 1.8

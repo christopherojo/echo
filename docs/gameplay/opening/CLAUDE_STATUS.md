@@ -9,11 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-**2026-12-25:** nothing. The two versions of the game are joined on the test branch `merge/main-and-wave9` (folder `../echo-merge`) and wait for the owner, who plays them and chooses between the parts that exist twice ([playtest page](../../playtests/2026-12-25-joined-version.md)).
-
-**Please leave alone:** no new stage work in `echo` or `echo-gemini` until then, or the versions have to be joined a second time.
-
-**For Antigravity:** your work is on the [issue board](../../issues/README.md), and every run starts with the [prompt](../../issues/PROMPT.md).
+Nothing. The joined version is finished except N207 (one more guard boss) and waits for the owner's playtest. It lives in the folder `echo-merge`, branch `merge/main-and-wave9`, and isn't committed yet, so please do no stage work in `echo` or `echo-gemini` until it is.
 <!-- /working-now -->
 
 ---
@@ -881,3 +877,78 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 **Not settled:** the crown has nine pieces after the bosses but six on the story pages, and the story pages follow D63 while the owner has since said that nobody chases an assassin (PT-53). Both are on the playtest page.
 
 **ChatGPT:** please look above all at whether Antigravity's early stages and the last two belong to the same game: outlines, haze, how dark the shadows are.
+
+---
+
+## 2026-12-25 · The owner's 154 notes on the joined version, and new fight sounds · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D68; note by note on [the board](../../issues/PLAYTEST-2.md)):
+- **New land for the first two stages.** Awakening and Saltcoast are each one modelled land now. Awakening starts with the waking in the fog and shows the lost duel in the street; Saltcoast goes from the downs over the camp and the market to the headland.
+- **13 comics** without words between the stages, before the last fight and for both endings.
+- **Four places that need a combined move,** ways out that are openings in the land, no pale pictures of attacks before they come.
+- **Holes at the edges are closed** in Ashforge, the Lost Valley, Highmarch, the Buried Pass, Fenlight and the Old Capital. Black and missing surfaces are fixed at the models.
+- **Boss names and upgrade names** are in the hand lettering, like the menus.
+- **Sound:** every sound and piece measured and classed ([review](../../design/sound-review.md)), then the fight sounds made anew: 84 sounds with two to five takes, 13 enemy voices, a warning of its own for every campaign boss, the player's own hurt sounds, a limiter over the whole. Stage pieces last 80 to 96 seconds. [Before and now, to listen to](../../design/sound-listen.html).
+
+**Checks:**
+- EditMode 1365 of 1365.
+- PlayMode, full run before the new sounds: 596 of 624 passed, 4 failed, 24 only start on request. Of the four, three passed when repeated with the new sounds; the fourth was a wrong point in the test itself.
+- PlayMode, full run with the new sounds: started, then stopped unfinished, because the second round of notes had changed the code under it. The full run for both rounds is in the next entry.
+- The edge walk through all stages finds no way out of the level. Awakening was only walked in the model, not in the built scene.
+- Pictures of all stages, comics and screens were looked at.
+
+**Not checked:** nobody real has played it, and nobody has listened to the sounds. No frame rate measured. Boss names in the hand lettering have not been seen in the game yet.
+
+**Not settled:** two houses in Awakening can be entered, not five. "Try again" doesn't bring back opened gates or beaten bosses. The credits have no names. Enemy deaths keep their old sounds.
+
+**Pictures,** in [claude-status/2026-12-25-owner-notes/](claude-status/2026-12-25-owner-notes/):
+
+| Picture | What to check |
+|---|---|
+| `01-waking.jpg` | The waking: fog, first light, standing up. |
+| `02-awakening-land.jpg` | The new first land from its start to the pass. |
+| `03-lost-duel.jpg` | The remembered duel; the gold guard is the memory. |
+| `04-saltcoast-land.jpg` | The new coast. The tents and sails in here are older; they are no longer black. |
+| `05-stages-a.jpg`, `06-stages-b.jpg` | The other stages at their checkpoints. |
+| `07-closed-edges.jpg` | Rails, snow and stones where one could fall out. |
+| `08-comics-a.jpg`, `09-comics-b.jpg` | All comic pages. |
+| `10-screens.jpg` | Title, settings, controls, pause, stats, upgrades, death. The upgrade names are lettered by hand since. |
+| `11-last-stages.jpg` | Fenlight, Highmarch, the Old Capital and Saltcoast as they are now. |
+
+**ChatGPT:** please verify the art style above all in the two new lands and the comics: do they belong to the same game as the later stages, and do the figures match their sheets?
+
+---
+
+## 2026-12-25, night · The owner's notes N155–N219: one story from the first stage to the credits · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D69–D73; note by note on [the board](../../issues/PLAYTEST-3.md)):
+- **The man with the lantern** is met in every stage, helps the pair along, and is the last boss. His reveal, the last fight and the choice after it are played, not told.
+- **The last fight** has new parts: he pulls the echoes into himself, step by step turns into one, tears himself off, crawls out of the ring and dies face down, while his echo fights on, more than four times his size ([page](../../design/LANTERN_KEEPER_2.md)).
+- **The Old Capital** is pale, cold and broken (D72): cracks from where the crown broke, houses split and leaning, stones that hang in the air, dead trees. Only the young tree at the choice is alive.
+- **Credits** with 63 pictures of the story and the bosses beside the names, and an ending piece of their own.
+- **Continue** starts at the last checkpoint. Whoever loses to a boss begins that fight at its beginning.
+- **Going down costs something** (D73): the first help gives half the health, then 25, 10 and 5 %, then nobody can help before the next checkpoint. Alone or both down: the retry page, and back with the health and echo they had at the checkpoint.
+- **Menus:** words beside the players' signs, the stage's name beside Continue, and a button that clears stars and progress, after a question.
+- **Fewer at once:** with two players a second group of guards waits until the first is nearly beaten.
+
+**Checks:** all 1673 EditMode tests pass. The whole PlayMode run of 748: 693 passed, 47 only run on request, 8 failed. Those eight were corrected or explained and pass since. One stays under watch: in three larger runs player 1's pad did nothing after player 2 had left mid-stage; six later runs passed, and the cause isn't known. The Windows build of 2026-12-26, 02:09, starts without errors.
+
+**Found by the simulated pair and corrected:** checkpoints that only a script sets (Awakening, Fenlight's beacons) never filled the flasks. After a new try enemies' blows now miss for one second.
+
+**Not checked:** nobody real has played it. No frame rate measured in the broken city.
+
+**Pictures,** in [claude-status/2026-12-25-one-story/](claude-status/2026-12-25-one-story/):
+
+| Picture | What to check |
+|---|---|
+| `01-old-capital.jpg` | The broken city from its start to the choice: pale, cold, and still readable. |
+| `02-last-fight.jpg` | He turns into his echo step by step; the great echo with the crown. |
+| `03-reveal-and-choice.jpg` | The reveal, the choice and the duel. The colours here are older than the pale city. |
+| `04-credits.jpg` | Pictures of the story and the bosses beside the names. |
+| `05-title-and-levels.jpg` | Title, levels, the question before everything is cleared, the first page of the credits. |
+| `06-helping-up.jpg` | Hands on the empty health bar and diamonds over the fallen player: how often they can still be helped up. The last one is red. |
+| `07-new-checkpoint.png` | The new resting place on the bridge to the scales. |
+
+The simulated pair's playthrough and the comparison with Dark Souls, Hades and Hob: [the big review](../../playtests/2026-12-25-big-review.md).
+
+**ChatGPT:** please verify the art style, above all the broken Old Capital beside `docs/splashart` picture 20, the great echo, the crown, and the credits' pictures.

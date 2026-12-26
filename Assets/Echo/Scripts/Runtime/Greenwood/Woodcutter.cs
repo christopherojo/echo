@@ -3,6 +3,7 @@ using Echo.Audio;
 using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using Echo.World;
@@ -18,7 +19,7 @@ namespace Echo.Greenwood
     /// into it. After a wipe, or when he has gone back to work, he starts over, unless he was already put to rest. As long as the
     /// wood he was sent for stands, he doesn't stay at rest: his echo begins its day again.
     /// </summary>
-    public sealed class Woodcutter : MonoBehaviour, IHittable
+    public sealed class Woodcutter : MonoBehaviour, IHittable, IStageWork
     {
         static readonly int FadeId = Shader.PropertyToID("_Fade");
         static readonly int FlashId = Shader.PropertyToID("_FlashColor");
@@ -35,6 +36,9 @@ namespace Echo.Greenwood
 
         [Tooltip("What he is here to fell: only his axe goes through it.")]
         [SerializeField] Timber _wood;
+
+        [Tooltip("What lies on his stump and is cut through while nobody disturbs him (optional).")]
+        [SerializeField] StumpLog _log;
 
         [Tooltip("He comes only while two or more play.")]
         [SerializeField] bool _onlyTogether;
@@ -111,6 +115,15 @@ namespace Echo.Greenwood
         /// <summary>Throws of chips along his strokes, for tests.</summary>
         public int ChipsThrown { get; private set; }
 
+        /// <summary>He has let go of his work for good: what he cut at is through.</summary>
+        public int Done => IsAtRest && (_wood == null || _wood.IsFelled) ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _brain.Rest();
+            gameObject.SetActive(false);
+        }
+
         void Awake()
         {
             _home = transform.position;
@@ -124,11 +137,21 @@ namespace Echo.Greenwood
             System.Array.Fill(_remembered, _memory);
             _bones = _skin.bones;
             _left = new (Vector3, Quaternion, Vector3)[_bones.Length];
+            if (_wood != null)
+            {
+                _wood.Rang += Gleam;
+            }
+
             Present();
         }
 
         void OnDestroy()
         {
+            if (_wood != null)
+            {
+                _wood.Rang -= Gleam;
+            }
+
             _poser?.Destroy();
         }
 
@@ -147,7 +170,6 @@ namespace Echo.Greenwood
             else if (hit.IsHeavy && _brain.TryCatch(new Vector2(hit.Direction.x, hit.Direction.z)))
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
-                FloatingText.Spawn(over, "caught!", Gold);
                 ShardBurst.Spawn(_debrisMaterial, transform.position - hit.Direction * 0.5f + Vector3.up * 1.4f, Vector3.up * 0.6f - hit.Direction, Gold, Color.white, 12, 6f, 0.14f);
                 CameraShake.Add(0.3f);
                 return false;
@@ -157,7 +179,7 @@ namespace Echo.Greenwood
             float beforeHealth = _health.Current;
             bool defeated = _health.Damage(hit.Damage);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, defeated);
-            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: transform.position);
+            SwordSounds.Hit(hit, transform.position);
             _flash = FlashTime;
             FloatingText.Spawn(over, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
             if (!_health.IsDead)
@@ -194,6 +216,7 @@ namespace Echo.Greenwood
             }
 
             PartyFight.Collect(players, _targets);
+            float before = _brain.Phase == WoodcutterPhase.Stroke ? _brain.PhaseTime : float.MaxValue;
             bool wasWarning = _brain.Warning, wasSwinging = _brain.Swinging, wasHunting = _brain.Hunting;
             foreach (int id in _brain.Tick(Time.deltaTime, _targets))
             {
@@ -204,7 +227,9 @@ namespace Echo.Greenwood
             _brain.Floor = transform.position.y;
             if (!wasHunting && _brain.Hunting)
             {
-                FloatingText.Spawn(transform.position + Vector3.up * 2.4f, "!", Violet);
+                // His head comes up, and the light he is made of stirs.
+                SoundPlayer.PlayCue(lib => lib.Reform, volume: 0.7f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: transform.position);
+                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2f, Vector3.up, Violet, Color.white, 7, 3f, 0.11f);
             }
 
             if (_returns != _brain.Returns)
@@ -217,12 +242,18 @@ namespace Echo.Greenwood
             if (!wasWarning && _brain.Warning)
             {
                 // He plants his feet.
+                SoundPlayer.PlayCue(lib => lib.AxeTell, volume: _brain.Hunting ? 0.95f : 0.45f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: transform.position, rank: _brain.Hunting ? SoundRank.Warning : SoundRank.Small);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 0.06f, Vector3.up, Timber, Pale, 8, 2.4f, 0.1f);
             }
 
             if (!wasSwinging && _brain.Swinging)
             {
-                CameraShake.Add(0.12f);
+                if (_brain.Hunting)
+                {
+                    SoundPlayer.PlayCue(lib => lib.AxeSwing, volume: 0.95f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: transform.position);
+                    CameraShake.Add(0.12f);
+                }
+
                 _chipsAt = _config.SwingAngles[0];
                 Swings++;
             }
@@ -235,6 +266,17 @@ namespace Echo.Greenwood
                 }
 
                 ThrowChips(_brain.SwingAngle(_brain.PhaseTime));
+            }
+
+            if (before < _config.CentreTime && _brain.Phase == WoodcutterPhase.Stroke && _brain.PhaseTime >= _config.CentreTime && !_brain.Hunting)
+            {
+                // Heard from afar: somebody is at work here.
+                SoundPlayer.PlayCue(lib => lib.Heavy, volume: 0.55f, pitchJitter: 0.06f, cooldown: 0.05f, worldPos: _edge.position);
+                SoundPlayer.PlayCue(lib => lib.DeckStep(Swings % 3), volume: 1f, pitchJitter: 0.06f, cooldown: 0.05f, worldPos: _edge.position);
+                if (_log != null)
+                {
+                    _log.Strike();
+                }
             }
 
             _flash = Mathf.Max(0f, _flash - Time.deltaTime);
@@ -290,8 +332,17 @@ namespace Echo.Greenwood
 
         void Opened(Vector3 at)
         {
-            FloatingText.Spawn(transform.position + Vector3.up * 2.75f, "OPEN!", Gold);
+            StarFlash.Spawn(_glintMaterial, transform.position + Vector3.up * 1.5f, 1.1f, 0.25f);
             ShardBurst.Spawn(_debrisMaterial, at, transform.forward + Vector3.up * 0.5f, Timber, Bark, 14, 5.5f, 0.18f);
+        }
+
+        /// <summary>Somebody has rung a sword on the wood he is here for: the edge of his axe shows what it takes.</summary>
+        void Gleam()
+        {
+            if (_skin.enabled && !IsAtRest)
+            {
+                StarFlash.Spawn(_glintMaterial, _edge.position, 1.3f, 0.45f);
+            }
         }
 
         void Present()

@@ -132,6 +132,16 @@ namespace Echo.Awakening
             }
         }
 
+        /// <summary>The party went through long ago.</summary>
+        public void Finish()
+        {
+            CueStarted = true;
+            IsComplete = true;
+            HintVisible = false;
+            Distance = PathLength;
+            Mode = GuideMode.Done;
+        }
+
         public void Tick(float deltaTime, IReadOnlyList<PlayerSample> players)
         {
             RepeatedThisTick = false;

@@ -2,13 +2,17 @@ using UnityEngine;
 
 namespace Echo.World
 {
-    /// <summary>Tuning for the twin bells (docs/production/tasks/005-lock.md, test version).</summary>
+    /// <summary>Tuning for the twin bells (docs/production/tasks/005-lock.md).</summary>
     [CreateAssetMenu(menuName = "Echo/Tide Lock Config", fileName = "TideLock")]
     public sealed class TideLockConfig : ScriptableObject
     {
         [Tooltip("How long a struck bell sounds (s). Both must sound at once, so two strikes may be this far apart. Must stay "
             + "shorter than one player needs to strike both without an echo: measured at 0.59 s with bells 9 m apart (a cut broken off by a roll, then a lunge).")]
         [Min(0.1f)] public float RingTime = 0.5f;
+
+        [Tooltip("The same while two play (s): two echoes and two blades have to fall within it. Shorter than one echo needs "
+            + "to strike both bells, as above, so that each player has to bring one.")]
+        [Min(0.1f)] public float RingTimeTogether = 0.55f;
 
         [Tooltip("How long the gate takes to sink out of the way (s).")]
         [Min(0.1f)] public float GateTime = 1.4f;
@@ -19,14 +23,22 @@ namespace Echo.World
         [Tooltip("The gate stops blocking once it has sunk this far (0 to 1).")]
         [Range(0f, 1f)] public float GateClearAt = 0.85f;
 
-        [Tooltip("Misses before the hint about the echo.")]
-        [Min(1)] public int HintAfterMisses = 2;
+        [Header("The gate answers the bells")]
+        [Tooltip("How far it shakes to either side when all but one sound (m). One bell alone shakes it less.")]
+        [Min(0f)] public float ShakeWidth = 0.11f;
 
-        [Tooltip("What to do is only said while somebody is this close to the gate (m).")]
-        [Min(0f)] public float HintRange = 15f;
+        [Tooltip("How far it gives when all but one sound (m).")]
+        [Min(0f)] public float ShakeDrop = 0.4f;
 
-        [Tooltip("Glow on a sounding bell's dial. Above 1 it blooms.")]
+        [Tooltip("How long the hardest shake takes to die away (s).")]
+        [Min(0.05f)] public float ShakeTime = 0.9f;
+
+        [Header("Light")]
+        [Tooltip("Glow on the dial of a bell a blade has struck. Above 1 it blooms.")]
         [ColorUsage(false, true)] public Color Light = new Color(1.9f, 1.2f, 0.4f);
+
+        [Tooltip("Glow on the dial of a bell an echo has struck, while two play.")]
+        [ColorUsage(false, true)] public Color EchoLight = new Color(1.1f, 0.6f, 2.3f);
 
         [Header("Spring")]
         [Tooltip("A player this close to the spring with no echo charge gets one (m).")]

@@ -7,8 +7,8 @@ using UnityEngine.UI;
 namespace Echo.UI
 {
     /// <summary>
-    /// Shows a coloured bubble on the screen edge, pointing at any player who is outside the shared camera's view.
-    /// Lives on a screen-space canvas; bubbles are placeholder UI built in code.
+    /// The mask of a player who is outside the shared camera's view, in their colour on a blot of ink at the edge of the screen,
+    /// with an arrow towards them. Lives on a screen-space canvas.
     /// </summary>
     [RequireComponent(typeof(RectTransform))]
     public sealed class OffscreenPlayerIndicators : MonoBehaviour
@@ -22,8 +22,6 @@ namespace Echo.UI
 
         readonly List<Bubble> _bubbles = new List<Bubble>(PlayerDeviceRoster.MaxPlayers);
         RectTransform _canvasRect;
-        Sprite _circle;
-        Font _font;
 
         public bool IsShowing(int playerIndex)
         {
@@ -33,17 +31,6 @@ namespace Echo.UI
         void Awake()
         {
             _canvasRect = (RectTransform)transform;
-            _circle = CreateCircleSprite(64);
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-        }
-
-        void OnDestroy()
-        {
-            if (_circle != null)
-            {
-                Destroy(_circle.texture);
-                Destroy(_circle);
-            }
         }
 
         void LateUpdate()
@@ -88,94 +75,47 @@ namespace Echo.UI
             root.SetParent(transform, false);
             root.anchorMin = root.anchorMax = Vector2.zero;
 
-            Image body = CreateImage("Body", root, _circle);
-            body.rectTransform.anchorMin = Vector2.zero;
-            body.rectTransform.anchorMax = Vector2.one;
-            body.rectTransform.offsetMin = body.rectTransform.offsetMax = Vector2.zero;
-
-            var pivot = new GameObject("Arrow Pivot", typeof(RectTransform)).GetComponent<RectTransform>();
-            pivot.SetParent(root, false);
-            Image arrow = CreateImage("Arrow", pivot, null);
-            arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
-
-            var label = new GameObject("Label", typeof(RectTransform)).AddComponent<Text>();
-            label.rectTransform.SetParent(root, false);
-            label.rectTransform.anchorMin = Vector2.zero;
-            label.rectTransform.anchorMax = Vector2.one;
-            label.rectTransform.offsetMin = label.rectTransform.offsetMax = Vector2.zero;
-            label.font = _font;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.fontStyle = FontStyle.Bold;
-            label.color = Color.white;
-            label.raycastTarget = false;
+            EchoGlyphs glyphs = EchoGlyphs.Load();
+            Color night = InkUi.Night;
+            night.a = 0.8f;
+            Image blot = InkUi.Picture("Blot", root, glyphs.Blot, night, 0f, 0f, 0f, 0f);
+            Image mask = InkUi.Picture("Mask", root, glyphs.Guard, Color.white, 0f, 0f, 0f, 0f);
+            RectTransform pivot = InkUi.Child<RectTransform>("Arrow Pivot", root);
+            InkUi.Place(pivot, 0f, 0f, 0f, 0f);
+            Image arrow = InkUi.Picture("Arrow", pivot, glyphs.Arrow, Color.white, 0f, 0f, 0f, 0f);
 
             root.gameObject.SetActive(false);
-            return new Bubble(root, body, pivot, arrow, label);
-        }
-
-        static Image CreateImage(string name, Transform parent, Sprite sprite)
-        {
-            var image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
-            image.rectTransform.SetParent(parent, false);
-            image.sprite = sprite;
-            image.raycastTarget = false;
-            return image;
-        }
-
-        static Sprite CreateCircleSprite(int size)
-        {
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                name = "Offscreen Bubble Circle",
-            };
-
-            float radius = size * 0.5f;
-            var pixels = new Color32[size * size];
-            for (int y = 0; y < size; y++)
-            {
-                for (int x = 0; x < size; x++)
-                {
-                    float distance = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(radius, radius));
-                    byte alpha = (byte)(Mathf.Clamp01(radius - distance) * 255f);
-                    pixels[y * size + x] = new Color32(255, 255, 255, alpha);
-                }
-            }
-
-            texture.SetPixels32(pixels);
-            texture.Apply();
-            return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f);
+            return new Bubble(root, blot, mask, pivot, arrow);
         }
 
         sealed class Bubble
         {
             public readonly RectTransform Root;
-            readonly Image _body;
+            readonly Image _blot;
+            readonly Image _mask;
             readonly RectTransform _arrowPivot;
             readonly Image _arrow;
-            readonly Text _label;
 
-            public Bubble(RectTransform root, Image body, RectTransform arrowPivot, Image arrow, Text label)
+            public Bubble(RectTransform root, Image blot, Image mask, RectTransform arrowPivot, Image arrow)
             {
                 Root = root;
-                _body = body;
+                _blot = blot;
+                _mask = mask;
                 _arrowPivot = arrowPivot;
                 _arrow = arrow;
-                _label = label;
             }
 
             public void Show(PlayerController player, Vector2 canvasPosition, float angleDegrees, float size)
             {
                 Root.anchoredPosition = canvasPosition;
                 Root.sizeDelta = new Vector2(size, size);
-                _body.color = player.Color;
+                _blot.rectTransform.sizeDelta = Vector2.one * (size * 1.5f);
+                _mask.rectTransform.sizeDelta = Vector2.one * (size * 0.86f);
+                _mask.color = Color.Lerp(player.Color, InkUi.Cream, 0.15f);
                 _arrow.color = player.Color;
                 _arrowPivot.localRotation = Quaternion.Euler(0f, 0f, angleDegrees);
-                _arrow.rectTransform.sizeDelta = new Vector2(size * 0.32f, size * 0.32f);
-                _arrow.rectTransform.anchoredPosition = new Vector2(size * 0.55f, 0f);
-                _label.fontSize = Mathf.RoundToInt(size * 0.38f);
-                _label.text = $"P{player.PlayerIndex + 1}";
+                _arrow.rectTransform.sizeDelta = Vector2.one * (size * 0.44f);
+                _arrow.rectTransform.anchoredPosition = new Vector2(size * 0.72f, 0f);
             }
         }
     }

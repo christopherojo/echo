@@ -112,7 +112,9 @@ namespace Echo.Tests.EditMode
         {
             Assert.That(new EnemyMotion("Windup", 0.6f).SpeedFor(1.2f, 0f), Is.EqualTo(2f).Within(1e-5));
             Assert.That(new EnemyMotion("Move", 0f, 3f).SpeedFor(1f, 4.5f), Is.EqualTo(1.5f).Within(1e-5));
-            Assert.That(new EnemyMotion("Move", 0f, 3f).SpeedFor(1f, 30f), Is.EqualTo(2f));
+            Assert.That(new EnemyMotion("Move", 0f, 3f).SpeedFor(1f, 30f), Is.EqualTo(2.6f).Within(1e-5));
+            Assert.That(new EnemyMotion("Move", 0f, 5f).SpeedFor(1f, 1.6f), Is.EqualTo(0.32f).Within(1e-5), "A crab that circles slowly doesn't patter.");
+            Assert.That(new EnemyMotion("Move", 0f, 3f, way: StepWay.Back).SpeedFor(1f, 3f), Is.EqualTo(-1f).Within(1e-5), "Backing off, the feet go backwards.");
             Assert.That(new EnemyMotion("Death").SpeedFor(1.5f, 0f), Is.EqualTo(1f));
         }
 
@@ -135,13 +137,6 @@ namespace Echo.Tests.EditMode
                 Assert.That(played, Is.EqualTo(1.2f).Within(0.01f), $"rush {rush}");
                 Assert.That(half, rush > 0f ? Is.GreaterThan(0.75f) : rush < 0f ? Is.LessThan(0.5f) : Is.EqualTo(0.6f).Within(0.01f), $"rush {rush}");
             }
-        }
-
-        [Test]
-        public void Afterimage_FadesInEarlyInTheWindup()
-        {
-            Assert.That(EnemyAfterimage.Alpha(0f, 0f), Is.EqualTo(0f));
-            Assert.That(EnemyAfterimage.Alpha(0.5f, 0f), Is.GreaterThan(0.75f));
         }
     }
 }

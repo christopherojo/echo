@@ -100,7 +100,7 @@ namespace Echo.Editor
             View("PearRoad", joinManager, Land(-6.4f, -9f), 14f, 26f, 0.3f, Stage);
             View("Bell", joinManager, Land(0f, 35f), 12f, 24f, 0.42f, Stage);
             View("NorthBank", joinManager, Land(0f, 162f), 10f, 24f, 0.5f, Stage);
-            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(1f, 241f, 11f, 247f), "", null);
+            WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Rect.MinMaxRect(-1f, 237f, 13f, 247f), "", null);
             Checkpoints(joinManager);
 
             AtmosphereBuilder.ApplyValley();
@@ -115,6 +115,7 @@ namespace Echo.Editor
             ValleyHoundsBuilder.Place(joinManager, hud, Court, Object.FindAnyObjectByType<ValleyMorning>());
             ValleyHoundsBuilder.PlaceRuns(joinManager, ArenaSceneBuilder.LoadOrCreateAsset<ValleyConfig>("Assets/Echo/Config/LostValley.asset"),
                 Unshaded("LV_mote", new Color(1.7f, 1.6f, 1.9f), Folder), LandName);
+            LamplighterStages.LostValley(joinManager);
             hud.AddComponent<SceneFadeIn>();
 
             EditorSceneManager.SaveScene(scene, ScenePath);
@@ -159,7 +160,7 @@ namespace Echo.Editor
             cloud.SetColor("_ShadowHue", new Color(0.94f, 0.88f, 1.1f));
             cloud.SetFloat("_Threshold", 0.12f);
             cloud.SetFloat("_Haze", 0.35f);
-            ground.SetColor("_Albedo", new Color(0.6f, 0.55f, 0.6f)); // pale guards and pale creatures have to stand out from it
+            ground.SetColor("_Albedo", new Color(0.6f, 0.61f, 0.54f)); // pale guards and pale creatures have to stand out from it
             foreach (Material material in materials.Values.Append(given))
             {
                 EditorUtility.SetDirty(material);
@@ -218,9 +219,6 @@ namespace Echo.Editor
             void Rest(string name, float x, float z, int order) =>
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), order, LevelPath, 7f, again: true);
             Rest("Bell", 0f, 33f, 0);
-            Rest("Mill", -41f, 63f, 0);
-            Rest("Market", 14f, 101f, 0);
-            Rest("Washing", 53f, 71f, 0);
             Rest("North Bank", 0f, 160f, 1);
         }
 
@@ -240,8 +238,14 @@ namespace Echo.Editor
             BuildKiteMaker(valley, joinManager, config, morning);
 
             // Below the bridge, and in every water, nobody gets any further.
-            Vector3[] from = { new Vector3(-24f, -30f, 46f), new Vector3(8f, -30f, 46f), new Vector3(-16f, -30f, 108.6f), new Vector3(10f, -30f, 117f) };
-            Vector3[] to = { new Vector3(8f, 8f, 98f), new Vector3(24f, 8f, 88f), new Vector3(10f, 9f, 150f), new Vector3(16f, 9f, 150f) };
+            // Nor beside the mill's wheel: a jump off its boards, or off the jetty's open end, led up into the hills. The boards' round, the
+            // shoal and the way between them are left out.
+            Vector3[] from = { new Vector3(-24f, -30f, 46f), new Vector3(8f, -30f, 46f), new Vector3(-16f, -30f, 108.6f), new Vector3(10f, -30f, 117f),
+                new Vector3(-76f, -30f, 28f), new Vector3(-60.3f, -30f, 28f), new Vector3(-57.5f, -30f, 28f), new Vector3(-56f, -30f, 28f), new Vector3(-56f, -30f, 35f),
+                new Vector3(-47.4f, -30f, 35f), new Vector3(-46.1f, -30f, 28f), new Vector3(-45.6f, -30f, 45f), new Vector3(-57.5f, -30f, 45.7f), new Vector3(-60.3f, -30f, 49.2f) };
+            Vector3[] to = { new Vector3(8f, 8f, 98f), new Vector3(24f, 8f, 88f), new Vector3(10f, 9f, 150f), new Vector3(16f, 9f, 150f),
+                new Vector3(-60.3f, 20f, 57f), new Vector3(-57.5f, 20f, 46.3f), new Vector3(-56f, 20f, 41.6f), new Vector3(-46.1f, 3.9f, 35f), new Vector3(-54.8f, 3.9f, 36.5f),
+                new Vector3(-46.1f, 3.9f, 36.5f), new Vector3(-30f, 3.9f, 45f), new Vector3(-30f, 3.9f, 53f), new Vector3(-56.6f, 3f, 46.3f), new Vector3(-45.7f, 3.9f, 57f) };
             Set(Child("Deep", valley, SpawnPosition).AddComponent<ValleyDeep>(), ("_joinManager", joinManager), ("_config", config), ("_from", from), ("_to", to));
         }
 
@@ -302,7 +306,7 @@ namespace Echo.Editor
             }
 
             var morning = valley.gameObject.AddComponent<ValleyMorning>();
-            Set(morning, ("_joinManager", joinManager), ("_config", config), ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()),
+            Set(morning, ("_joinManager", joinManager), ("_config", config),
                 ("_homes", new[] { Mill, Washing, Market }), ("_arches", arches.ToArray()), ("_ghosts", ghosts.ToArray()), ("_decks", decks.ToArray()),
                 ("_kite", kite.transform), ("_ribbons", ribbons.ToArray()), ("_debrisMaterial", debris), ("_moteMaterial", mote));
             return morning;
@@ -310,22 +314,55 @@ namespace Echo.Editor
 
         // ---- Whoever is in the way -----------------------------------------------------------------------------------
 
-        /// <summary>Small groups: never more than four at a time, and nobody on the bridge itself or on the way up to the Hounds.</summary>
+        /// <summary>
+        /// Small groups: never more than four at a time, and nobody on the bridge itself or on the way up to the Hounds. The Snareblooms lie
+        /// in beds of their own, there from the start: they keep nobody of a group from coming, and no group has to be beaten for them.
+        /// </summary>
         static Dictionary<string, GuardPost> PostGuards(Transform guards, PlayerJoinManager joinManager)
         {
             (Enemy g, Enemy s, Enemy p) = LostValleyFoeBuilder.Load();
             GuardPost Post(string name, (Enemy, float, float, float)[] always, (Enemy, float, float, float)[] forTwo, bool called = false) =>
                 HighmarchSceneBuilder.PostGuard(name, guards, joinManager, always, forTwo, called, Land, ArenaSceneBuilder.DebrisMaterial());
 
+            // On every road and in some of the squares, for two about half as many again. They dig and come up elsewhere, up to 8 m from here.
+            void Bed(string name, (float x, float z)[] always, params (float x, float z)[] forTwo)
+            {
+                (Enemy, float, float, float)[] Lie((float x, float z)[] places) => places.Select((at, i) => (s, at.x, at.z, 47f * i + at.x * 31f)).ToArray();
+                GuardPost bed = Post($"{name} Flowers", Lie(always), Lie(forTwo));
+                Set(bed, ("_maxActiveTogether", 5));
+            }
+
+            Bed("Orchard", new[] { (-12.6f, 7.4f), (-4f, 17f) }, (-8.6f, 13.4f));
+            Bed("Mill Road", new[] { (-24.6f, 39.4f), (-36f, 47f) }, (-30f, 42f));
+            Bed("Mill", new[] { (-41f, 60f) }, (-47f, 70f));
+            Bed("Arch", new[] { (-30f, 98.6f), (-18f, 102f) }, (-24f, 100.4f));
+            Bed("Market Road", new[] { (43f, 103f), (54f, 101f) }, (47.6f, 103f));
+            Bed("Steps", new[] { (65.2f, 86.4f), (62.6f, 79.6f) }, (65.6f, 90f));
+            Bed("Washing", new[] { (52f, 70f) }, (46f, 62f));
+            Bed("Home Road", new[] { (26.6f, 43.8f), (33f, 47.5f) }, (20f, 40.6f));
+            Bed("North Bank", new[] { (-3f, 164.4f) }, (2.6f, 162f));
+            Bed("Hill", new[] { (-14.8f, 175.4f), (-9.6f, 186.8f) }, (-13.4f, 181f));
+
+            // Down the pear road, once whoever flies the kite is well behind.
+            Post("Orchard", new[] { (p, -5f, 17f, 220f) }, new[] { (p, -2f, 21f, 200f), (g, -1f, 24.6f, 200f) });
             Post("Bell Bank", new[] { (p, 3.6f, 38f, 200f) }, new[] { (p, -5f, 37f, 160f) });
+            Post("Mill Road", new[] { (g, -28.6f, 41.4f, 110f), (p, -33f, 45f, 120f) }, new[] { (p, -37.4f, 48.6f, 130f) });
             Post("Mill", new[] { (g, -43.6f, 69.6f, 200f) }, new[] { (p, -50.6f, 67.6f, 160f), (p, -40f, 63f, 230f) });
 
-            // They look like more of the stones on the way up.
-            Post("Steps", new[] { (s, 65.2f, 86.4f, 180f) }, new[] { (s, 62.6f, 79.6f, 200f) });
-            Post("Washing", new[] { (g, 44.6f, 62f, 40f) }, Array.Empty<(Enemy, float, float, float)>());
+            // Under the great arch, where there is a wall to roll them against. The last of them comes when two have fallen.
+            Post("Arch", new[] { (p, -28f, 99f, 300f), (p, -21f, 101.6f, 290f) }, new[] { (g, -24.4f, 100.6f, 300f), (p, -33f, 96.4f, 310f), (g, -17f, 102.4f, 280f) });
+            Post("Market Road", new[] { (g, 53.6f, 101.2f, 270f) }, new[] { (p, 50.4f, 101.4f, 270f), (p, 44f, 103.4f, 270f) });
+
+            // Between the stones on the way up, and whoever watches them has this one rolling at their feet.
+            Post("Steps", new[] { (p, 65.2f, 82.4f, 20f) }, new[] { (p, 60.6f, 77f, 60f) });
+
+            // Few: whoever carries the pole up may have the pole's own guards behind them.
+            Post("Washing", new[] { (g, 44.6f, 62f, 40f) }, new[] { (p, 48f, 60f, 20f) });
+            Post("Home Road", new[] { (p, 30.6f, 46.6f, 50f) }, new[] { (g, 34.4f, 49f, 50f), (p, 23f, 41.8f, 60f) });
 
             // At the far end of the bridge, on firm ground, and far enough in that the last arch doesn't stand before them.
-            Post("North Bank", new[] { (g, 2.8f, 165f, 190f) }, new[] { (g, -3.6f, 165.6f, 170f) });
+            Post("North Bank", new[] { (g, 2.8f, 165f, 190f), (p, -1f, 163f, 180f) }, new[] { (g, -3.6f, 165.6f, 170f), (p, -7.4f, 166.4f, 150f) });
+            Post("Hill", new[] { (p, -13.6f, 180f, 190f), (g, -13.4f, 184f, 190f) }, new[] { (p, -10.6f, 186.4f, 210f), (p, -14f, 178f, 180f) });
 
             return new Dictionary<string, GuardPost>
             {

@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Rimebell
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.RangedEnemyConfig
   MaxHealth: 40
+  Voice: 11
   MoveSpeed: 0
   TurnSpeed: 160
   AggroRange: 12

@@ -1,11 +1,12 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
-using Echo.UI;
 using UnityEngine;
 
 namespace Echo.World
@@ -15,7 +16,7 @@ namespace Echo.World
     /// (<see cref="GaleRoad"/>). The wind pushes and bites everybody who is not in its lee, guards come to stop it on its way,
     /// and at the top it breaks through the snow that blocks the pass.
     /// </summary>
-    public sealed class GaleWagon : MonoBehaviour
+    public sealed class GaleWagon : MonoBehaviour, IStageWork
     {
         [SerializeField] GaleConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -35,9 +36,6 @@ namespace Echo.World
 
         [Tooltip("The wind itself, as streaks. They are thrown from here.")]
         [SerializeField] ParticleSystem _streaks;
-        [SerializeField] Caption _message;
-        [SerializeField] string _hint = "The wagon climbs while someone stays with it. When the gale blows, keep behind it.";
-        [SerializeField] string _done = "The wagon breaks through the snow. The way to the court is open.";
 
         const float WheelTurn = 24f;
 
@@ -52,15 +50,25 @@ namespace Echo.World
         float _due;
         float _storm;
         float _sway;
-        float _words;
+        float _knocked;
         int _called;
-        bool _hinted;
 
         public GaleRoad Gale => _gale;
         public bool IsThrough { get; private set; }
 
         /// <summary>How often the wind has bitten somebody, for tests and tuning.</summary>
         public int Bites { get; private set; }
+
+        public int Done => IsThrough ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _gale.Finish();
+            Stand(0f);
+            _called = _guards.Length;
+            _block.SetActive(false);
+            IsThrough = true;
+        }
 
         void Awake()
         {
@@ -77,11 +85,6 @@ namespace Echo.World
             }
 
             float dt = Time.deltaTime;
-            if (_words > 0f && (_words -= dt) <= 0f)
-            {
-                _message.Show("");
-            }
-
             if (IsThrough)
             {
                 CloseIn(0f, dt);
@@ -93,14 +96,12 @@ namespace Echo.World
             bool company = PartyFight.Anyone(players, place => (place - at).sqrMagnitude < _config.Company * _config.Company);
             float before = _gale.Wagon;
             bool blew = _gale.Blows;
-            _gale.Tick(dt, company);
+            _gale.Tick(dt, company, slips: players.Count > 1);
+            float back = Mathf.Min(_knocked, 4f * dt);
+            _knocked -= back;
+            _gale.Knock(back);
             float rolled = _gale.Wagon - before;
             Stand(rolled);
-            if (company && !_hinted)
-            {
-                _hinted = true;
-                Say(_hint, 7f);
-            }
 
             if (!blew && _gale.Blows && Near(players))
             {
@@ -113,7 +114,7 @@ namespace Echo.World
             }
 
             Blow(players, dt);
-            KeepClear(players, rolled, dt);
+            KeepClear(players, Mathf.Abs(rolled), dt);
             bool near = Near(players);
             if (near)
             {
@@ -128,11 +129,21 @@ namespace Echo.World
             }
         }
 
-        void Say(string words, float time)
+        /// <summary>A snowball breaks on it: it rolls back a little.</summary>
+        public void Knock(float by)
         {
-            _message.Show(words);
-            _words = time;
+            _knocked = Mathf.Min(_knocked + by, 2f);
+            _sway += 7f;
         }
+
+        /// <summary>Whether a ball there runs into it.</summary>
+        public bool IsTouchedBy(Vector3 point, float radius)
+        {
+            Vector3 off = _wagon.InverseTransformPoint(point);
+            return Mathf.Abs(off.x) < 1.35f + radius * 0.8f && Mathf.Abs(off.z) < _config.HalfLength + radius * 0.6f && off.y < 3.2f;
+        }
+
+        public bool IsNear(IReadOnlyList<PlayerController> players) => Near(players);
 
         bool Near(IReadOnlyList<PlayerController> players) =>
             PartyFight.Anyone(players, place => _gale.Nearest(place, out float aside, out _) > 0.5f && aside < 9f);
@@ -217,7 +228,13 @@ namespace Echo.World
                 float along = Mathf.Clamp(middle + Random.Range(-14f, 20f), 0f, _gale.Length);
                 Vector3 at = _gale.At(along, out Vector3 way) + Vector3.Cross(Vector3.up, way) * Random.Range(-5.5f, 5.5f) + Vector3.up * Random.Range(0.1f, 2.4f);
                 Vector3 seen = view.WorldToViewportPoint(at);
-                if (seen.z < 0f || seen.x < -0.1f || seen.x > 1.1f || seen.y < -0.1f || seen.y > 1.1f || _gale.InLee(at) && at.y < _wagon.position.y + 2.4f)
+                bool shown = seen.z > 0f && seen.x > -0.1f && seen.x < 1.1f && seen.y > -0.1f && seen.y < 1.1f;
+                if (shown && Random.value < 0.1f)
+                {
+                    Curl();
+                }
+
+                if (!shown || _gale.InLee(at) && at.y < _wagon.position.y + 2.4f)
                 {
                     continue;
                 }
@@ -241,6 +258,15 @@ namespace Echo.World
             }
         }
 
+        /// <summary>Snow curls round the wagon's tail along both sides of its lee, so that one sees where the quiet ends.</summary>
+        void Curl()
+        {
+            float side = Random.value < 0.5f ? -1f : 1f;
+            Vector3 at = _gale.At(_gale.Wagon - Random.Range(0f, _config.HalfLength + _config.LeeLength), out Vector3 way);
+            Vector3 edge = at + Vector3.Cross(Vector3.up, way) * (side * (_config.LeeHalfWidth + 0.15f)) + Vector3.up * 0.15f;
+            _drift.Throw(edge, edge - way * Random.Range(1.4f, 2.6f) + Vector3.up * Random.Range(0.1f, 0.5f), Random.Range(0.25f, 0.45f), 0.6f);
+        }
+
         /// <summary>The road ahead goes white while it blows.</summary>
         void CloseIn(float wind, float dt)
         {
@@ -259,6 +285,7 @@ namespace Echo.World
         void Break()
         {
             IsThrough = true;
+            SoundPlayer.PlayCue(lib => lib.Breach, volume: 1f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _block.transform.position);
             Vector3 at = _block.transform.position;
             _block.SetActive(false);
             CameraShake.Add(0.8f);
@@ -268,7 +295,6 @@ namespace Echo.World
             }
 
             _drift.Ring(at, 5f, 60, 0.9f);
-            Say(_done, 5f);
         }
     }
 }

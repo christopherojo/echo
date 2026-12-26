@@ -27,6 +27,9 @@ namespace Echo.Tests.EditMode
 
         AttackStep Step(int index) => _config.Steps[index];
 
+        /// <summary>The first swing is still being raised, and the next can't be asked for yet.</summary>
+        void WaitForTooEarly() => WaitUntilElapsed(Step(0).ChainWindowOpen - _config.EarlyPressBuffer - 0.05f);
+
         static ComboInput In(bool light = false, Vector2 move = default) =>
             new ComboInput(light, false, true, false, 0f, move, Facing);
 
@@ -159,7 +162,7 @@ namespace Echo.Tests.EditMode
         public void PressTooEarly_DropsCombo()
         {
             Press();
-            WaitUntilElapsed(Step(0).Startup);
+            WaitForTooEarly();
 
             Press();
             Assert.That(_combo.IsDropped, Is.True);
@@ -178,7 +181,7 @@ namespace Echo.Tests.EditMode
         public void PressTooEarly_FlagsDropOnlyOnThatTick()
         {
             Press();
-            WaitUntilElapsed(Step(0).Startup);
+            WaitForTooEarly();
 
             Press();
             Assert.That(_combo.DroppedThisTick, Is.True);
@@ -191,7 +194,7 @@ namespace Echo.Tests.EditMode
         public void PressTooEarly_AddsStumbleToRecovery()
         {
             Press();
-            WaitUntilElapsed(Step(0).Startup);
+            WaitForTooEarly();
             Press();
 
             WaitUntilElapsed(Step(0).Total + 0.01f);
@@ -305,6 +308,33 @@ namespace Echo.Tests.EditMode
             Assert.That(_combo.SwingId, Is.Not.EqualTo(first));
         }
 
+        /// <summary>D48: whoever only taps fast never gets the finisher; whoever goes along with the sword does.</summary>
+        [TestCase(0.10f, 0)]
+        [TestCase(0.15f, 0)]
+        [TestCase(0.20f, 1)]
+        [TestCase(0.24f, 1)]
+        [TestCase(0.30f, 2)]
+        [TestCase(0.36f, 2)]
+        public void TappingSteadily_ReachesAsFarAsItKeepsTime(float every, int lastSwing)
+        {
+            int highest = 0;
+            Press();
+            float next = every;
+            for (float t = Dt; _combo.IsAttacking && t < 1.2f; t += Dt)
+            {
+                bool press = t >= next;
+                next += press ? every : 0f;
+                _combo.Tick(Dt, In(press));
+                highest = Mathf.Max(highest, _combo.StepIndex);
+                if (_combo.IsDropped)
+                {
+                    break;
+                }
+            }
+
+            Assert.That(highest, Is.EqualTo(lastSwing));
+        }
+
         [Test]
         public void Mashing_LandsOnlyTheFirstSwing()
         {
@@ -385,7 +415,7 @@ namespace Echo.Tests.EditMode
 
             // Dropped combo stumble still blocks walk-cancel so mashing keeps its penalty.
             Press();
-            WaitUntilElapsed(Step(0).Startup);
+            WaitForTooEarly();
             Press();
             Assume.That(_combo.IsDropped, Is.True);
             float stumbled = 0f;

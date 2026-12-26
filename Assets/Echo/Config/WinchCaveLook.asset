@@ -15,7 +15,6 @@ MonoBehaviour:
   GatherTime: 0.2
   FadeTime: 0.35
   DarkTime: 0.35
-  NameTime: 2.6
   Gloom: {r: 0.2, g: 0.29, b: 0.52, a: 1}
   Fire: {r: 1.95, g: 0.88, b: 0.32, a: 1}
   Ice: {r: 0.16, g: 0.72, b: 1.05, a: 1}

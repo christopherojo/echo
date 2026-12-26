@@ -1,0 +1,89 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 019648f675f91bd469c7b3e9118886fd, type: 3}
+  m_Name: ThingsToFind
+  m_EditorClassIdentifier: Echo.Runtime::Echo.World.ThingsToFindConfig
+  Stages:
+  - Scene: Awakening
+    Model: {fileID: 919132149155446097, guid: 0be5efed7a770f74e9b827895f4fd216, type: 3}
+    Picture: {fileID: 21300000, guid: f487c14e76f6ac648879b768878a217f, type: 3}
+    Color: {r: 0.9411765, g: 0.4117647, b: 0.36078432, a: 1}
+    Rings: 0
+  - Scene: WarFront
+    Model: {fileID: 919132149155446097, guid: 9e56ac4fb6f5fdd4ea3e09892f37b939, type: 3}
+    Picture: {fileID: 21300000, guid: 2d13153e0d821754fb659f11851e016a, type: 3}
+    Color: {r: 0.43529412, g: 0.7019608, b: 0.8627451, a: 1}
+    Rings: 0
+  - Scene: SaltPans
+    Model: {fileID: 919132149155446097, guid: f625a10a4791b82478652cabfa442402, type: 3}
+    Picture: {fileID: 21300000, guid: 95ac2342e8b2067478a6fe2080af4428, type: 3}
+    Color: {r: 0.43529412, g: 0.84705883, b: 0.8117647, a: 1}
+    Rings: 0
+  - Scene: Greenwood
+    Model: {fileID: 919132149155446097, guid: d47b2c0bcd6f5de48a235cd4d5ec8f3c, type: 3}
+    Picture: {fileID: 21300000, guid: 208f1e71a6db74f4682483887615ca0a, type: 3}
+    Color: {r: 0.8509804, g: 0.6039216, b: 0.36078432, a: 1}
+    Rings: 0
+  - Scene: Highmarch
+    Model: {fileID: 919132149155446097, guid: 3b93672f98bfe7a4ba0a5d4585ea63b0, type: 3}
+    Picture: {fileID: 21300000, guid: a0773d89c2c638e4380ab8ee1ce9d7ee, type: 3}
+    Color: {r: 0.8784314, g: 0.34509805, b: 0.41568628, a: 1}
+    Rings: 0
+  - Scene: BuriedPass
+    Model: {fileID: 919132149155446097, guid: 89c87c1bf3b477b498d4818e3446c810, type: 3}
+    Picture: {fileID: 21300000, guid: e3b5950317f44b24eb2e4cea39a57eca, type: 3}
+    Color: {r: 0.9490196, g: 0.78039217, b: 0.4, a: 1}
+    Rings: 1
+  - Scene: Ashforge
+    Model: {fileID: 919132149155446097, guid: a539144791f84614d9e38cf7ed51f69a, type: 3}
+    Picture: {fileID: 21300000, guid: b519ba7679b9a0648b376b45d04cad4b, type: 3}
+    Color: {r: 1, g: 0.6039216, b: 0.2901961, a: 1}
+    Rings: 0
+  - Scene: Fenlight
+    Model: {fileID: 919132149155446097, guid: 08f885793e0677d4199767ddd3ebb39d, type: 3}
+    Picture: {fileID: 21300000, guid: e5ac8a3a77d470a4993f58f970913d55, type: 3}
+    Color: {r: 0.8745098, g: 0.9607843, b: 0.5411765, a: 1}
+    Rings: 0
+  - Scene: LostValley
+    Model: {fileID: 919132149155446097, guid: 637b5e371ce6d7c429dce155923d6793, type: 3}
+    Picture: {fileID: 21300000, guid: e2261ec5ff1bbd84e97d4289ca2e2f61, type: 3}
+    Color: {r: 0.95686275, g: 0.5019608, b: 0.43529412, a: 1}
+    Rings: 0
+  - Scene: OldCapital
+    Model: {fileID: 919132149155446097, guid: fd83f896fd6dcc648a7aa7725eb6c1e2, type: 3}
+    Picture: {fileID: 21300000, guid: d91da5235cf75f0499b1084adf1d2dbd, type: 3}
+    Color: {r: 0.9529412, g: 0.9019608, b: 0.78431374, a: 1}
+    Rings: 0
+  Box: {fileID: 919132149155446097, guid: 1a2d12a7a8fff7a459e6de0bd57bcef7, type: 3}
+  Star: {fileID: 919132149155446097, guid: fc3cc6a06efe00b41820ee81a3b2ebc3, type: 3}
+  Chips: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
+  StarFull: {fileID: 21300000, guid: b6980d3bda666094cb8fcd72910eea9e, type: 3}
+  StarOpen: {fileID: 21300000, guid: 5e4c2048c278f6447b4fa7aa8ee4baae, type: 3}
+  LastBlow: {fileID: 21300000, guid: 60e3a2100ee74364a9dbdc8c0bebcce0, type: 3}
+  HardestBlow: {fileID: 21300000, guid: d80c9a46358ee954fa91e9bc68ac590b, type: 3}
+  Streak: {fileID: 21300000, guid: f155b0dfdd08c3b428de86f0c2e9d58d, type: 3}
+  Wreath: {fileID: 21300000, guid: 3b0d15ff1d08be04c8412faa8f8b1dac, type: 3}
+  Hover: 0.75
+  Bob: 0.12
+  BobRate: 0.45
+  Turn: 40
+  GlowReach: 3.2
+  Reach: 1.3
+  ReachHeight: 2
+  CountTime: 1.7
+  HopTime: 0.6
+  HopHeight: 1.3
+  HandHeight: 1.35
+  GiveReach: 2.8
+  GiveAfter: 0.6
+  GatherTime: 1.5
+  StarTime: 1.8

@@ -1,38 +1,25 @@
 using System.Collections.Generic;
 using Echo.Level;
 using Echo.Menus;
-using Echo.Player;
 using Echo.Session;
-using Echo.World;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
 namespace Echo.Vfx
 {
     /// <summary>
-    /// Ensures EVERY campaign stage — including Fenlight (which uses <see cref="FireSpot"/> beacons) and Awakening
-    /// (which sets checkpoints procedurally) — displays consistent shared <see cref="CheckpointCampfireBeacon"/>s
-    /// without editing any <c>.unity</c> scene files.
+    /// Awakening's checkpoints are set by a script and most of them are never seen. Two get a sign (<see cref="CheckpointMark"/>): the
+    /// one at the pear gate and the one before the mill court. Fenlight's beacons are their own sign.
     /// </summary>
     public sealed class CheckpointBeaconInstaller : MonoBehaviour
     {
-        // Key Awakening checkpoint landings (matching Awakening.asset LandingCheckpoint & Tutorial.asset Checkpoints).
-        static readonly Vector3[] AwakeningCheckpointSpots =
-        {
-            new Vector3(2.4f, 0f, 12f),
-            new Vector3(2.6f, 0f, 34f),
-            new Vector3(4.5f, 0f, 96f),
-            new Vector3(14.5f, 0f, 118f),
-            new Vector3(15.5f, 0f, 150f),
-            new Vector3(15.5f, 0f, 187f),
-            new Vector3(15.5f, 0f, 219f),
-        };
+        /// <summary>Where, and from which order on it burns (Tutorial.asset, Checkpoints).</summary>
+        static readonly (Vector3 At, int Order)[] AwakeningMarks = { (new Vector3(13f, 0f, 150f), 3), (new Vector3(13f, 0f, 197.5f), 4) };
 
-        readonly List<(CheckpointCampfireBeacon Beacon, FireSpot Source)> _fireBindings = new List<(CheckpointCampfireBeacon, FireSpot)>();
-        readonly List<CheckpointCampfireBeacon> _proximityBeacons = new List<CheckpointCampfireBeacon>();
+        readonly List<(CheckpointMark Mark, int Order)> _marks = new List<(CheckpointMark, int)>();
         PlayerJoinManager _joinManager;
 
-        public int InstalledCount => _fireBindings.Count + _proximityBeacons.Count;
+        public int InstalledCount => _marks.Count;
 
         public static CheckpointBeaconInstaller Attach(GameObject host)
         {
@@ -49,141 +36,39 @@ namespace Echo.Vfx
             return installer;
         }
 
-        void Awake()
+        void Start()
         {
             _joinManager = FindAnyObjectByType<PlayerJoinManager>();
-            InstallForScene(gameObject.scene);
-        }
-
-        public void InstallForScene(Scene scene)
-        {
-            if (!scene.IsValid())
+            Scene scene = gameObject.scene;
+            if (scene.name != SceneNames.Awakening)
             {
                 return;
             }
 
-            // 1. Fenlight (and any stage with FireSpot checkpoints): place a campfire beside each checkpoint beacon.
-            FireSpot[] fires = FindObjectsByType<FireSpot>(FindObjectsSortMode.None);
-            for (int i = 0; i < fires.Length; i++)
+            foreach ((Vector3 at, int order) in AwakeningMarks)
             {
-                FireSpot spot = fires[i];
-                if (spot == null || !spot.IsCheckpoint || spot.gameObject.scene != scene)
+                CheckpointMark mark = CheckpointMark.Put(at, scene);
+                if (mark != null)
                 {
-                    continue;
-                }
-
-                Vector3 pos = SnapToGround(spot.ComeBackAt.sqrMagnitude > 0.01f ? spot.ComeBackAt : spot.transform.position + Vector3.right * 1.4f);
-                var go = new GameObject($"Checkpoint Campfire ({spot.name})");
-                if (go.scene != scene)
-                {
-                    SceneManager.MoveGameObjectToScene(go, scene);
-                }
-
-                go.transform.position = pos;
-                CheckpointCampfireBeacon beacon = CheckpointCampfireBeacon.Attach(go);
-                beacon.SetLit(spot.Burns);
-                spot.Changed += OnFireSpotChanged;
-                _fireBindings.Add((beacon, spot));
-            }
-
-            // 2. Awakening (uses script-driven checkpoints with 0 Checkpoint components): add sanctuary campfires.
-            if (scene.name == SceneNames.Awakening && FindObjectsByType<Checkpoint>(FindObjectsSortMode.None).Length == 0)
-            {
-                for (int i = 0; i < AwakeningCheckpointSpots.Length; i++)
-                {
-                    Vector3 spot = SnapToGround(AwakeningCheckpointSpots[i]);
-                    var go = new GameObject($"Awakening Checkpoint Campfire {i + 1}");
-                    if (go.scene != scene)
-                    {
-                        SceneManager.MoveGameObjectToScene(go, scene);
-                    }
-
-                    go.transform.position = spot;
-                    CheckpointCampfireBeacon beacon = CheckpointCampfireBeacon.Attach(go);
-                    beacon.SetLit(false);
-                    _proximityBeacons.Add(beacon);
-                }
-            }
-        }
-
-        void OnFireSpotChanged(FireSpot spot)
-        {
-            for (int i = 0; i < _fireBindings.Count; i++)
-            {
-                if (_fireBindings[i].Source == spot && _fireBindings[i].Beacon != null)
-                {
-                    _fireBindings[i].Beacon.SetLit(spot.Burns, triggerFlare: spot.Burns);
+                    _marks.Add((mark, order));
                 }
             }
         }
 
         void Update()
         {
-            if (_proximityBeacons.Count == 0)
+            if (_joinManager == null)
             {
                 return;
             }
 
-            if (_joinManager == null)
+            foreach ((CheckpointMark mark, int order) in _marks)
             {
-                _joinManager = FindAnyObjectByType<PlayerJoinManager>();
-                if (_joinManager == null)
+                if (!mark.IsLit && _joinManager.CheckpointOrder >= order)
                 {
-                    return;
+                    mark.SetLit(true, flare: true);
                 }
             }
-
-            IReadOnlyList<PlayerController> players = _joinManager.Players;
-            for (int b = 0; b < _proximityBeacons.Count; b++)
-            {
-                CheckpointCampfireBeacon beacon = _proximityBeacons[b];
-                if (beacon == null || beacon.IsLit)
-                {
-                    continue;
-                }
-
-                Vector3 bp = beacon.transform.position;
-                for (int p = 0; p < players.Count; p++)
-                {
-                    PlayerController player = players[p];
-                    if (player == null || player.IsDead)
-                    {
-                        continue;
-                    }
-
-                    Vector3 delta = player.transform.position - bp;
-                    if (Mathf.Abs(delta.y) <= 2.8f && delta.x * delta.x + delta.z * delta.z <= 25f)
-                    {
-                        beacon.SetLit(true, triggerFlare: true);
-                        break;
-                    }
-                }
-            }
-        }
-
-        static Vector3 SnapToGround(Vector3 position)
-        {
-            if (Physics.Raycast(position + Vector3.up * 4f, Vector3.down, out RaycastHit hit, 10f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-                && hit.normal.y >= 0.72f)
-            {
-                return hit.point;
-            }
-
-            return position;
-        }
-
-        void OnDestroy()
-        {
-            for (int i = 0; i < _fireBindings.Count; i++)
-            {
-                if (_fireBindings[i].Source != null)
-                {
-                    _fireBindings[i].Source.Changed -= OnFireSpotChanged;
-                }
-            }
-
-            _fireBindings.Clear();
-            _proximityBeacons.Clear();
         }
     }
 }

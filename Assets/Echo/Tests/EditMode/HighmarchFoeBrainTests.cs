@@ -256,7 +256,6 @@ namespace Echo.Tests.EditMode
             foreach (Enemy prefab in new[] { ramkin, wayguard, rimebell })
             {
                 Assert.That(prefab.Config.KillHeight, Is.LessThan(-20f), "Highmarch's camp lies at -7.5 m.");
-                Assert.That(new SerializedObject(prefab).FindProperty("_attackZoneMaterial").objectReferenceValue, Is.Null, "No marks on the ground (D49).");
             }
         }
     }

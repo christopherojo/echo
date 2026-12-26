@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -13,7 +14,7 @@ namespace Echo.Valley
     /// The mill's crank lies down by the race, and the only way there and back is the wheel. One holds its brake while the other rides
     /// (<see cref="WheelWork"/>). Once the miller has his crank he grinds his corn, and the wheel runs gently for good.
     /// </summary>
-    public sealed class MillHome : MonoBehaviour
+    public sealed class MillHome : MonoBehaviour, IStageWork
     {
         /// <summary>A seat's boards hang this far under its pin (m).</summary>
         const float Boards = 0.55f;
@@ -69,6 +70,17 @@ namespace Echo.Valley
             _floors = Array.ConvertAll(_seats, seat => seat.GetComponent<Collider>());
             _crank.Found += Call;
             Turn(ride: false);
+        }
+
+        public int Done => _crank.IsHome ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _crank.Settle(_place, Quaternion.Euler(0f, 90f, 0f));
+            if (_miller != null)
+            {
+                _miller.BeGone();
+            }
         }
 
         void Call()

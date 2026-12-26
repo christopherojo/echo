@@ -62,6 +62,14 @@ class Module:
         return sum(len(f) - 2 for f in self.faces)
 
     def build(self):
+        # Of two faces on the same corners Blender keeps only the first (validate() below). A second side needs points of its own.
+        seen, lost = set(), 0
+        for f in self.faces:
+            corners = frozenset(f)
+            lost += corners in seen
+            seen.add(corners)
+        if lost:
+            print(f"[{self.name}] {lost} faces lie on the corners of an earlier one and are dropped: seen from one side only")
         me = bpy.data.meshes.new(self.name)
         me.from_pydata(self.verts, [], self.faces)
         me.materials.append(self.material)
@@ -277,7 +285,8 @@ class Moved:
     def add(self, points, faces, colors):
         self.module.add([V(p) + self.by for p in points], faces, colors)
 
-def tuft(module, at, size, blades, tints=(MOSS, MOSS_LIT)):
+def tuft(module, at, size, blades, tints=(MOSS, MOSS_LIT), back=False):
+    """Grass. Each blade is one sheet. back: a second one on its other side, for a material that hides back faces."""
     at = V(at)
     for _ in range(blades):
         a, lean = random.uniform(0, 2 * pi), random.uniform(.25, .85)
@@ -291,12 +300,14 @@ def tuft(module, at, size, blades, tints=(MOSS, MOSS_LIT)):
         points = [root - side * w, root + side * w, mid + side * w * .8, mid - side * w * .8, tip]
         dark, light = c * .7, c * 1.15
         faces = [[0, 1, 2, 3], [3, 2, 4]]
-        faces += [f[::-1] for f in faces]
         colors = [[(dark if k < 2 else c if k < 4 else light) for k in f] for f in faces]
         module.add(points, faces, colors)
+        if back:
+            module.add(points, [f[::-1] for f in faces], [c[::-1] for c in colors])
 
-def flower(module, at, size, up=V((0, 1, 0)), tint=None, cup=.25, both=False):
-    """Five petals round a pale heart."""
+def flower(module, at, size, up=V((0, 1, 0)), tint=None, cup=.25, both=False, back=False):
+    """Five petals round a pale heart, one sheet each. back: five more on the other side, for a material that hides back faces.
+    both never had an effect (its petals lay on the corners of the first ones and were dropped); it stays for the old calls."""
     up = V(up).normalized()
     x = up.cross(V((0, 0, 1)) if abs(up.z) < .9 else V((1, 0, 0))).normalized()
     z = up.cross(x)
@@ -308,9 +319,9 @@ def flower(module, at, size, up=V((0, 1, 0)), tint=None, cup=.25, both=False):
         n = len(points)
         points += [out(-.46, .72, cup * .6), out(0, 1, cup), out(.46, .72, cup * .6)]
         faces.append([0, n, n + 1, n + 2]); colors.append([tint.lerp(PINK[2], .5), tint, tint.lerp(WHITE, .28), tint])
-        if both:
-            faces.append([n + 2, n + 1, n, 0]); colors.append(tint * .85)
     module.add(points, faces, colors)
+    if back:
+        module.add(points, [f[::-1] for f in faces], [tint * .85] * 5)
 
 def wall(module, a, b, tall, deep=.75, tints=ROCK, course=.46, broken=.55, long=(.55, 1.05), **kw):
     """A run of rough courses; tall is a height or a function of 0-1 along it. The top is ragged."""
@@ -343,20 +354,27 @@ def lashing(module, at, axis, r, turns=4):
         tube(module, c - axis * .021, c + axis * .021, r, r, ROPE * random.uniform(.82, 1.05), n=8, bevel=.006, ao=0)
 
 def loft(sections, tint, module):
-    """A skin over a row of loops, seen from both sides."""
+    """A skin over a row of loops, seen from both sides: two sheets a little apart, for Blender drops a second face on the same corners."""
     points, faces, colors, n = [V(p) for loop in sections for p in loop], [], [], len(sections[0])
+    lean = [V((0, 0, 0)) for _ in points]
     for a in range(len(sections) - 1):
         for i in range(n - 1):
-            q = [a * n + i, a * n + i + 1, (a + 1) * n + i + 1, (a + 1) * n + i]
-            faces += [q, q[::-1]]
-            colors += [tint * random.uniform(.9, 1.06)] * 2
+            p, q, r, s = a * n + i, a * n + i + 1, (a + 1) * n + i + 1, (a + 1) * n + i
+            shade = tint * random.uniform(.9, 1.06)
+            for f in ([p, q, r], [p, r, s]):                             # both sheets fold along the same line, or one would show through the other
+                faces.append(f); colors.append(shade)
+                for k in f:
+                    lean[k] += (points[f[1]] - points[f[0]]).cross(points[f[2]] - points[f[0]])
     module.add(points, faces, colors)
+    module.add([p - (d.normalized() if d.length > 1e-6 else d) * .006 for p, d in zip(points, lean)], [f[::-1] for f in faces], colors)
 
-def leaf(module, at, u, w, size, slim, tint):
-    """One four-cornered leaf in the plane of u and w, seen from both sides."""
+def leaf(module, at, u, w, size, slim, tint, back=False):
+    """One four-cornered leaf in the plane of u and w, one sheet. back: a second one on its other side, for a material that hides back faces."""
     turn = random.uniform(0, 2 * pi)
     points = [at + (u * cos(turn + k * pi / 2) + w * sin(turn + k * pi / 2)) * size * (1 if k % 2 else slim) for k in range(4)]
-    module.add(points, [[0, 1, 2, 3], [3, 2, 1, 0]], [tint, tint])
+    module.add(points, [[0, 1, 2, 3]], [tint])
+    if back:
+        module.add(points, [[3, 2, 1, 0]], [tint])
 
 def preview(folder, solids, water, shots):
     """Renders the scene from the game's camera height; shots are (name, x, z, pitch, distance)."""

@@ -3,10 +3,7 @@ namespace Echo.Enemies
     /// <summary>Which clip the Lost Valley's enemies play, from their brains. Names match what LostValleyFoeBuilder cuts from their takes.</summary>
     public static class ValleyMotions
     {
-        // The Gleaner. Its whole strokes are its echo's; its own are cut in three, like everybody's.
-        public const string Sweep = "Sweep";
-        public const string SweepBack = "SweepBack";
-        public const string Pull = "Pull";
+        // The Gleaner.
         public const string BackWindup = "Back_Windup";
         public const string Back = "Back";
         public const string BackRecover = "Back_Recover";
@@ -44,16 +41,13 @@ namespace Echo.Enemies
         const float Long = 0.8f;
 
         /// <param name="back">Its cut goes from its left to its right.</param>
-        public static EnemyMotion Gleaner(MeleeEnemyBrain brain, MeleeEnemyConfig config, bool back, bool spilled, HitReaction reaction, float groundSpeed, int take)
+        public static EnemyMotion Gleaner(MeleeEnemyBrain brain, MeleeEnemyConfig config, bool back, bool spilled, HitReaction reaction, float groundSpeed, int take, StepWay way = StepWay.Ahead)
         {
             bool cut = brain.Attack == MeleeAttackKind.Cut;
             switch (brain.State)
             {
                 case MeleeState.Windup:
-                    float lead = brain.IsFollowingUp ? 0f : config.EchoLead;
-                    float elapsed = brain.WindupProgress * brain.CurrentWindup;
-                    return EchoLead.BodyWaits(elapsed, lead) ? new EnemyMotion(EnemyMotions.Idle)
-                        : new EnemyMotion(!cut ? EnemyMotions.Windup : back ? BackWindup : EnemyMotions.CutWindup, EchoLead.Body(brain.CurrentWindup, lead));
+                    return new EnemyMotion(!cut ? EnemyMotions.Windup : back ? BackWindup : EnemyMotions.CutWindup, brain.CurrentWindup);
                 case MeleeState.Strike:
                     return new EnemyMotion(!cut ? EnemyMotions.Strike : back ? Back : EnemyMotions.Cut, config.Attack(brain.Attack).StrikeTime);
                 case MeleeState.Recover:
@@ -63,7 +57,7 @@ namespace Echo.Enemies
                         : reaction == HitReaction.Parried || brain.CurrentStagger > Long ? new EnemyMotion(EnemyMotions.Parried, 0f, 0f, take)
                         : new EnemyMotion(EnemyMotions.Stagger, brain.CurrentStagger, 0f, take);
                 default:
-                    return EnemyMotions.Melee(brain.State, brain.Attack, groundSpeed, config, reaction, brain.CurrentStagger, take);
+                    return EnemyMotions.Melee(brain.State, brain.Attack, groundSpeed, config, reaction, brain.CurrentStagger, take, way: way);
             }
         }
 
@@ -73,7 +67,7 @@ namespace Echo.Enemies
             switch (brain.State)
             {
                 case SnareState.Tremble:
-                    return new EnemyMotion(Tremble, config.TrembleTime);
+                    return new EnemyMotion(Tremble, brain.Trembles);
                 case SnareState.Snap:
                     return new EnemyMotion(Snap, config.SnapTime);
                 case SnareState.Hold:
@@ -91,19 +85,23 @@ namespace Echo.Enemies
             }
         }
 
-        public static EnemyMotion Pip(PipbackBrain brain, PipbackConfig config, bool flinching, float groundSpeed, int take)
+        public static EnemyMotion Pip(PipbackBrain brain, PipbackConfig config, bool flinching, float groundSpeed, int take, StepWay way = StepWay.Ahead)
         {
             switch (brain.State)
             {
                 case PipState.Curl:
                     return new EnemyMotion(Curl, config.CurlTime);
+                case PipState.Rock when brain.Time < config.CurlTime:
+                    return new EnemyMotion(Curl, config.CurlTime);
                 case PipState.Egg:
                 case PipState.Rolling:
+                case PipState.Rock:
+                case PipState.Bowl:
                     return new EnemyMotion(Rolled);
                 case PipState.Uncurl:
                     return new EnemyMotion(Uncurl, config.UncurlTime);
                 case PipState.Ready:
-                    return new EnemyMotion(EnemyMotions.Windup, config.ReadyTime);
+                    return new EnemyMotion(EnemyMotions.Windup, brain.ReadyFor);
                 case PipState.Leap:
                     return new EnemyMotion(EnemyMotions.Strike, config.LeapTime);
                 case PipState.Stuck:
@@ -115,7 +113,7 @@ namespace Echo.Enemies
                 case PipState.Dead:
                     return new EnemyMotion(EnemyMotions.Death);
                 default:
-                    return groundSpeed > EnemyMotions.MovingSpeed ? new EnemyMotion(EnemyMotions.Move, 0f, config.Stride) : new EnemyMotion(EnemyMotions.Idle);
+                    return EnemyMotions.Locomotion(groundSpeed, config.Stride, way);
             }
         }
     }

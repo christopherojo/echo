@@ -1,0 +1,64 @@
+using Echo.Session;
+using Echo.UI;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Echo.Menus
+{
+    /// <summary>
+    /// The settings row in which a player picks their cloak: their mask in the colour they wear, and every colour there is as a
+    /// crystal, theirs large and lit, the other player's faint because it is taken.
+    /// </summary>
+    public static class CloakRow
+    {
+        const float Step = 35f;
+
+        public static CycleRow Add(MenuPanel panel, int player)
+        {
+            CycleRow row = panel.AddCycleRow($"Player {player + 1}", () => CloakColours.NameOf(SettingsService.Current.CloakOf(player)), direction =>
+            {
+                GameSettings settings = SettingsService.Current.Clone();
+                settings.StepCloak(player, direction);
+                SettingsService.Set(settings);
+                // The other row shows what is taken now.
+                panel.RefreshCycleRows();
+            });
+
+            EchoGlyphs glyphs = EchoGlyphs.Load();
+            Transform label = row.transform.Find("Label");
+            ((RectTransform)label).offsetMin = new Vector2(48f, 0f);
+            Image mask = InkUi.Picture("Mask", row.transform, glyphs.Guard, Color.white, 0f, 0f, 54f, 54f);
+            mask.rectTransform.anchorMin = mask.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+            mask.rectTransform.anchoredPosition = new Vector2(34f, 0f);
+
+            Transform value = row.transform.Find("Value");
+            value.GetComponent<Text>().enabled = false;
+            Image light = InkUi.Picture("Light", value, glyphs.Glow, Color.white, 0f, 0f, 92f, 92f);
+            var crystals = new Image[CloakColours.Count];
+            for (int i = 0; i < crystals.Length; i++)
+            {
+                crystals[i] = InkUi.Picture(CloakColours.NameOf(i), value, glyphs.Diamond, CloakColours.At(i), (i - (crystals.Length - 1) * 0.5f) * Step, 0f, 28f, 28f);
+            }
+
+            row.Refreshed += Show;
+            Show();
+            return row;
+
+            void Show()
+            {
+                int own = SettingsService.Current.CloakOf(player);
+                int taken = SettingsService.Current.CloakOf(player + 1);
+                mask.color = Color.Lerp(CloakColours.At(own), InkUi.Cream, 0.2f);
+                Color shine = CloakColours.At(own);
+                shine.a = 0.75f;
+                light.color = shine;
+                light.rectTransform.anchoredPosition = crystals[own].rectTransform.anchoredPosition;
+                for (int i = 0; i < crystals.Length; i++)
+                {
+                    crystals[i].rectTransform.sizeDelta = Vector2.one * (i == own ? 50f : 28f);
+                    InkUi.Fade(crystals[i], i == own ? 1f : i == taken ? 0.16f : 0.85f);
+                }
+            }
+        }
+    }
+}

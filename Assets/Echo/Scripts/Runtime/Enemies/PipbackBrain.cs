@@ -20,6 +20,22 @@ namespace Echo.Enemies
         Rolling,
         Dizzy,
         Dead,
+
+        /// <summary>Shut and side on, it rocks to and fro to get going.</summary>
+        Rock,
+
+        /// <summary>It rolls at somebody of its own accord.</summary>
+        Bowl,
+    }
+
+    /// <summary>The ways it goes for somebody, in this order over and over.</summary>
+    public enum PipAttack
+    {
+        Leap,
+        Roll,
+
+        /// <summary>It comes down on its spring and is off again at once.</summary>
+        TwoLeaps,
     }
 
     /// <summary>What a blow does to it.</summary>
@@ -37,7 +53,8 @@ namespace Echo.Enemies
 
     /// <summary>
     /// Engine-independent Pipback: it trots round its target, curls up when a swing comes near, and leaps point first. Closed, nothing
-    /// hurts it, but a heavy blow sends it rolling, and afterwards it is dizzy and open.
+    /// hurts it, but a heavy blow sends it rolling, and afterwards it is dizzy and open. It rolls at people of its own accord too: then a
+    /// parry or a heavy blow sends it back.
     /// </summary>
     public sealed class PipbackBrain
     {
@@ -63,6 +80,8 @@ namespace Echo.Enemies
         float _speed;
         bool _wasOpen;
         bool _halted;
+        bool _leapsAgain;
+        Vector2 _aim;
 
         public PipbackBrain(PipbackConfig config, Vector2 facing)
         {
@@ -91,13 +110,19 @@ namespace Echo.Enemies
         /// <summary>Where it rolls (x, z; m/s).</summary>
         public Vector2 Roll { get; private set; }
 
-        /// <summary>It holds its turn from the moment it gets ready until it has come down.</summary>
-        public bool IsAttacking => State == PipState.Ready || State == PipState.Leap;
+        /// <summary>What it does next.</summary>
+        public PipAttack Next { get; set; } = PipAttack.Leap;
+
+        /// <summary>How long it gets ready this time (s).</summary>
+        public float ReadyFor { get; private set; }
+
+        /// <summary>It holds its turn from the moment it gets ready until it has come down, or rolled out.</summary>
+        public bool IsAttacking => State == PipState.Ready || State == PipState.Leap || State == PipState.Rock || State == PipState.Bowl;
 
         /// <summary>Its point would hurt whoever it meets now.</summary>
         public bool PointIsLive => State == PipState.Leap && Time >= _config.LeapTime * PointOut;
 
-        /// <summary>Increments with every leap.</summary>
+        /// <summary>Increments with every leap, and every time it rolls at somebody.</summary>
         public int LeapId { get; private set; }
 
         /// <summary>Its shells are apart and the works between them bare.</summary>
@@ -105,7 +130,7 @@ namespace Echo.Enemies
             || State == PipState.Curl && _wasOpen && Time < _config.CurlTime * StillBare;
 
         /// <summary>Shut tight.</summary>
-        public bool IsShut => !IsOpen && (State == PipState.Curl || State == PipState.Egg || State == PipState.Rolling);
+        public bool IsShut => !IsOpen && (State == PipState.Curl || State == PipState.Egg || State == PipState.Rolling || State == PipState.Rock || State == PipState.Bowl);
 
         /// <param name="swingNear">Somebody has just begun to swing close to it.</param>
         public void Tick(float deltaTime, in EnemySenses senses, bool swingNear)
@@ -135,9 +160,9 @@ namespace Echo.Enemies
                     if (senses.MayAttack && _rest <= 0f)
                     {
                         Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
-                        if (senses.ToTarget.magnitude <= _config.LeapRange)
+                        if (senses.ToTarget.magnitude <= (Next == PipAttack.Roll ? _config.BowlRange : _config.LeapRange))
                         {
-                            Enter(PipState.Ready);
+                            GoFor(senses.ToTarget);
                             return;
                         }
 
@@ -177,13 +202,14 @@ namespace Echo.Enemies
                     return;
 
                 case PipState.Ready:
-                    if (senses.HasTarget && Time < _config.ReadyTime - _config.ReadyLockTime)
+                    if (senses.HasTarget && Time < ReadyFor - _config.ReadyLockTime)
                     {
-                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
+                        // Off again at once, it whips round to whomever it has just flown past.
+                        Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, ReadyFor < _config.ReadyTime ? turn * 2.5f : turn);
                         _leap = Mathf.Clamp(senses.ToTarget.magnitude + Beyond, ShortestLeap, _config.LeapDistance);
                     }
 
-                    if (Time >= _config.ReadyTime)
+                    if (Time >= ReadyFor)
                     {
                         LeapId++;
                         _halted = false;
@@ -198,9 +224,41 @@ namespace Echo.Enemies
                     Velocity = _halted || deltaTime <= 0f ? Vector2.zero : Facing * (_leap / _config.LeapTime * Mathf.Clamp01(left / deltaTime));
                     if (Time >= _config.LeapTime)
                     {
-                        Enter(PipState.Stuck);
+                        bool again = _leapsAgain && !_halted && senses.HasTarget;
+                        _leapsAgain = false;
+                        ReadyFor = _config.SecondReadyTime;
+                        Enter(again ? PipState.Ready : PipState.Stuck);
                     }
 
+                    return;
+
+                case PipState.Rock:
+                    if (senses.HasTarget && Time < _config.RockTime - _config.ReadyLockTime)
+                    {
+                        _aim = senses.ToTarget.sqrMagnitude > 1e-6f ? senses.ToTarget.normalized : _aim;
+                        Facing = EnemySenses.TurnToward(Facing, SquareTo(_aim), turn * 2f);
+                    }
+
+                    if (Time >= _config.RockTime)
+                    {
+                        LeapId++;
+                        _halted = false;
+                        _speed = _config.BowlSpeed;
+                        Roll = _aim * _speed;
+                        Enter(PipState.Bowl);
+                    }
+
+                    return;
+
+                case PipState.Bowl:
+                    _speed -= _config.BowlSlowing * deltaTime;
+                    if (_halted || _speed <= _config.RollEndSpeed || Time >= LongestRoll)
+                    {
+                        Reel(_config.BowlDizzyTime, false);
+                        return;
+                    }
+
+                    RollOn(deltaTime);
                     return;
 
                 case PipState.Stuck:
@@ -219,10 +277,7 @@ namespace Echo.Enemies
                         return;
                     }
 
-                    Roll = Roll.normalized * _speed;
-                    Velocity = Roll;
-                    var square = new Vector2(-Roll.y, Roll.x);
-                    Facing = EnemySenses.TurnToward(Facing, Vector2.Dot(square, Facing) >= 0f ? square : -square, SquareUp * deltaTime);
+                    RollOn(deltaTime);
                     return;
 
                 case PipState.Dizzy:
@@ -233,6 +288,30 @@ namespace Echo.Enemies
 
                     return;
             }
+        }
+
+        void GoFor(Vector2 toTarget)
+        {
+            _leapsAgain = Next == PipAttack.TwoLeaps;
+            bool rolls = Next == PipAttack.Roll;
+            Next = Next == PipAttack.TwoLeaps ? PipAttack.Leap : Next + 1;
+            ReadyFor = _config.ReadyTime;
+            _aim = toTarget.sqrMagnitude > 1e-6f ? toTarget.normalized : Facing;
+            Enter(rolls ? PipState.Rock : PipState.Ready);
+        }
+
+        void RollOn(float deltaTime)
+        {
+            Roll = Roll.normalized * _speed;
+            Velocity = Roll;
+            Facing = EnemySenses.TurnToward(Facing, SquareTo(Roll), SquareUp * deltaTime);
+        }
+
+        /// <summary>Of the two ways square to that one, the nearer to where it looks.</summary>
+        Vector2 SquareTo(Vector2 way)
+        {
+            var square = new Vector2(-way.y, way.x);
+            return Vector2.Dot(square, Facing) >= 0f ? square : -square;
         }
 
         /// <summary>A blow arrives, and it answers.</summary>
@@ -310,7 +389,7 @@ namespace Echo.Enemies
         /// <summary>It rolled into something with that face (x, z), a wall or somebody, and comes off it slower.</summary>
         public void Bounce(Vector2 normal, float share)
         {
-            if (State != PipState.Rolling || normal.sqrMagnitude < 1e-6f || Vector2.Dot(Roll, normal) >= 0f)
+            if (State != PipState.Rolling && State != PipState.Bowl || normal.sqrMagnitude < 1e-6f || Vector2.Dot(Roll, normal) >= 0f)
             {
                 return;
             }
@@ -319,7 +398,7 @@ namespace Echo.Enemies
             Roll = Vector2.Reflect(Roll, normal.normalized).normalized * _speed;
         }
 
-        /// <summary>Its leap ends here: a drop, or a wall.</summary>
+        /// <summary>Its leap, or its own roll, ends here: a drop, or a wall.</summary>
         public void Halt() => _halted = true;
 
         /// <summary>Struck out of the air by a parry.</summary>

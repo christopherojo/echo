@@ -1,24 +1,34 @@
+using System.Collections.Generic;
 using Echo.Audio;
 using Echo.Combat;
 using UnityEngine;
 
 namespace Echo.Bosses
 {
+    /// <summary>One of the players as the double knows them: where they stand, in which cloak, and what they strike with most.</summary>
+    public readonly struct DoubleSelf
+    {
+        public readonly Vector3 At;
+        public readonly float Heading;
+        public readonly Color Color;
+        public readonly GuardMove Move;
+
+        public DoubleSelf(Vector3 at, float heading, Color color, GuardMove move)
+        {
+            At = at;
+            Heading = heading;
+            Color = color;
+            Move = move;
+        }
+    }
+
     /// <summary>
-    /// The two short scenes round the fight, without a word. Before it: the king of that night reaches for his crown, and somebody with
-    /// your cloak and your walk goes from him, stops, turns round and becomes solid. After it: the mask falls, the cloak
-    /// sinks down empty, and a lantern is lifted, and the hand that holds it. Each picture is one child object.
+    /// The two short scenes round the fight, without a word. Before it: a light in the players' own shape and colour steps out of each of
+    /// them, turns violet, turns round and strikes as they do; then they become one, and it is solid. After it: the mask falls, the cloak sinks
+    /// down empty, and what it took goes back into each of them; or, on its own, a lantern is lifted, and the hand that holds it.
     /// </summary>
     public sealed class DoubleStory : MonoBehaviour
     {
-        [Header("Before: the king and his crown")]
-        [SerializeField] GameObject _night;
-        [SerializeField] DoubleFigure _king;
-        [SerializeField] Renderer[] _nightRenderers = new Renderer[0];
-
-        [Tooltip("The one who goes from him, while it is a memory.")]
-        [SerializeField] DoubleGhost _figure;
-
         [Header("After: the lantern")]
         [SerializeField] GameObject _lamp;
         [SerializeField] DoubleFigure _hand;
@@ -31,32 +41,42 @@ namespace Echo.Bosses
         [SerializeField] Material _debrisMaterial;
         [SerializeField] Material _glintMaterial;
 
-        // Before (s): the scene comes, he goes, he stops, the king fades, he turns, he is solid, his sword is up.
-        const float Goes = 1.5f, Stops = 3.1f, Fades = 3f, Turns = 3.9f, Solid = 5f, Ready = 6f;
+        // Before (s): it leaves them, stands before them, strikes as they do, goes together, is solid, its sword is up.
+        const float Leaves = 0.35f, Stops = 1.75f, Repeats = 2.2f, Joins = 4.2f, Solid = 5f, Ready = 6f;
+
+        /// <summary>The two stand so far apart, and look back at the players (m).</summary>
+        const float Apart = 1.7f;
 
         // After (s): the mask, the cloak, the lantern, and it goes out.
         const float MaskFalls = 0.9f, Empties = 1.7f, LanternComes = 2.7f, GoesOut = 5.4f, Done = 6f;
+
+        // Or it goes back into them (s).
+        const float Arrives = 3.4f, GivenBack = 4f;
 
         static readonly int FadeId = Shader.PropertyToID("_Fade");
         static readonly Color Violet = new Color(0.62f, 0.4f, 1f);
         static readonly Vector2 Place = new Vector2(0.35f, 1.3f);
 
+        readonly Dictionary<GuardMove, DoubleStroke> _strokes = new Dictionary<GuardMove, DoubleStroke>();
+        readonly List<Vector3> _from = new List<Vector3>();
         MaterialPropertyBlock _block;
         StarFlash _star;
         float _time;
         int _done;
 
         public float EntranceTime => Ready;
-        public bool ShowsNight => _night.activeSelf;
+
+        /// <summary>Their own lights are out of them: before the fight, or on their way back.</summary>
+        public bool ShowsSelves { get; private set; }
         public bool ShowsLantern => _lamp.activeSelf;
 
         void Awake() => Hide();
 
         public void Hide()
         {
-            _night.SetActive(false);
             _lamp.SetActive(false);
-            _figure.Hide();
+            _from.Clear();
+            ShowsSelves = false;
             _time = 0f;
             _done = 0;
             if (_star != null)
@@ -90,52 +110,42 @@ namespace Echo.Bosses
         // ---- Before ---------------------------------------------------------------------------------------------------------
 
         /// <summary>Goes on by a frame. True when it stands there, solid and facing you.</summary>
+        /// <param name="ghosts">Figures of light to show them with, one for each player.</param>
         /// <param name="at">Where it will stand, and which way it looks (x, z, degrees).</param>
-        public bool Enter(DoubleBody body, Vector3 middle, Vector3 party, Color color, float dt, out Vector2 at, out float heading)
+        public bool Enter(DoubleBody body, DoubleConfig config, Vector3 middle, Vector3 party, Color color, IReadOnlyList<DoubleSelf> selves, IReadOnlyList<DoubleGhost> ghosts,
+            float dt, out Vector2 at, out float heading)
         {
             _time += dt;
+            at = new Vector2(middle.x, middle.z) + Place;
+            var toParty = new Vector2(party.x - at.x, party.z - at.y);
+            heading = toParty.sqrMagnitude > 0.1f ? DoubleStroke.Heading(toParty) : 180f;
+            var stands = new Vector3(at.x, middle.y, at.y);
             if (Once(0, 0f))
             {
-                _night.SetActive(true);
                 body.Show(false);
-                SoundPlayer.PlayCue(lib => lib.Record, volume: 0.8f, pitchJitter: 0f, cooldown: 0.5f, worldPos: middle, duckAmbience: true);
+                SoundPlayer.PlayCue(lib => lib.Record, volume: 0.9f, pitchJitter: 0f, cooldown: 0.5f, worldPos: party, duckAmbience: true);
             }
 
-            float walked = Mathf.Clamp01((_time - Goes) / (Stops - Goes)), way = Mathf.SmoothStep(0f, 1f, walked) * 1.5f;
-            at = new Vector2(middle.x, middle.z) + Place + new Vector2(-0.4f * way, way);
-            float turned = Mathf.SmoothStep(0f, 1f, (_time - Turns) / (Solid - 0.15f - Turns));
-            var toParty = new Vector2(party.x - at.x, party.z - at.y);
-            float faces = toParty.sqrMagnitude > 0.1f ? DoubleStroke.Heading(toParty) : 180f;
-            heading = Mathf.LerpAngle(-14f, faces, turned);
-            var stands = new Vector3(at.x, middle.y, at.y);
-
-            if (_night.activeSelf)
+            if (Once(1, Repeats))
             {
-                float fade = Mathf.Clamp01(_time / 0.8f) * (1f - Mathf.SmoothStep(0f, 1f, (_time - Fades) / 1.1f));
-                Fade(_nightRenderers, fade);
-                _king.Pose(new DoublePose("Reach", Mathf.Max(0f, _time - 0.2f), 0f), dt);
-                if (_time > Fades + 1.1f)
-                {
-                    _night.SetActive(false);
-                }
-            }
-
-            if (Once(1, Fades))
-            {
-                SoundPlayer.PlayCue(lib => lib.Dissolve, volume: 0.8f, pitchJitter: 0f, cooldown: 0.5f, worldPos: middle);
+                SoundPlayer.PlayCue(lib => lib.WakeReturn, volume: 0.8f, pitchJitter: 0f, cooldown: 0.5f, worldPos: stands);
             }
 
             if (_time < Solid)
             {
-                _figure.Show(stands, heading, Violet, 0.8f * Mathf.Clamp01(_time / 0.8f), 0.1f);
-                float pace = walked > 0f && walked < 1f ? 1.5f : turned > 0.02f && turned < 0.9f ? 0.9f : 0f;
-                _figure.Figure.Go(pace, dt);
+                ShowsSelves = true;
+                int count = Mathf.Min(selves.Count, ghosts.Count);
+                for (int i = 0; i < count; i++)
+                {
+                    Self(selves[i], ghosts[i], i, count, config, stands, heading, dt);
+                }
+
                 return false;
             }
 
             if (Once(2, Solid))
             {
-                _figure.Hide();
+                Gone(ghosts);
                 body.Show(true);
                 ShardBurst.Spawn(_debrisMaterial, stands + Vector3.up, Vector3.up, color, Color.white, 40, 6f, 0.17f);
                 StarFlash.Spawn(_glintMaterial, stands + Vector3.up * 1.2f, 1.25f, 0.3f);
@@ -150,6 +160,62 @@ namespace Echo.Bosses
             return _time >= Ready;
         }
 
+        /// <summary>The light that comes out of one of them.</summary>
+        void Self(in DoubleSelf self, DoubleGhost ghost, int index, int count, DoubleConfig config, Vector3 stands, float heading, float dt)
+        {
+            if (_from.Count <= index)
+            {
+                _from.Add(self.At);
+            }
+
+            Vector3 side = Quaternion.Euler(0f, heading, 0f) * Vector3.left * (count > 1 ? (index == 0 ? 1f : -1f) * Apart : 0f);
+            float goes = Mathf.SmoothStep(0f, 1f, (_time - Leaves) / (Stops - Leaves)), joins = Mathf.SmoothStep(0f, 1f, (_time - Joins) / (Solid - Joins));
+            Vector3 place = stands + side, at = Vector3.Lerp(Vector3.Lerp(_from[index], place, goes), stands, joins), way = place - _from[index];
+            way.y = 0f;
+
+            // On its way it looks ahead; then it turns round, and they see themselves.
+            float ahead = way.sqrMagnitude > 0.1f ? DoubleStroke.Heading(new Vector2(way.x, way.z)) : self.Heading;
+            float looks = Mathf.LerpAngle(Mathf.LerpAngle(self.Heading, ahead, Mathf.Clamp01(_time / Leaves)), heading, Mathf.SmoothStep(0f, 1f, (_time - Stops + 0.15f) / 0.45f));
+            DoubleStroke stroke = StrokeOf(config, self.Move);
+            float since = _time - Repeats;
+            bool strikes = since > 0f && since < stroke.Length;
+            if (strikes && (self.Move == GuardMove.JumpingHeavy || self.Move == GuardMove.Aerial))
+            {
+                at.y += 0.9f * Mathf.Sin(Mathf.PI * Mathf.Clamp01(since / stroke.Windup));
+            }
+
+            Color light = Color.Lerp(self.Color, Violet, Mathf.SmoothStep(0f, 1f, (_time - Leaves) / (Repeats - Leaves)));
+            ghost.Show(at, looks, light, 0.85f * Mathf.Clamp01(_time / Leaves), 0.1f);
+            if (strikes)
+            {
+                ghost.Figure.Pose(DoublePoses.Of(stroke, since, config), dt);
+            }
+            else
+            {
+                float pace = _time > Leaves && _time < Stops ? Mathf.Clamp(way.magnitude / (Stops - Leaves), 1f, 7f) : _time > Joins && count > 1 ? 1.6f : 0f;
+                ghost.Figure.Go(pace, dt);
+            }
+        }
+
+        DoubleStroke StrokeOf(DoubleConfig config, GuardMove move)
+        {
+            if (!_strokes.TryGetValue(move, out DoubleStroke stroke))
+            {
+                _strokes[move] = stroke = new DoubleStroke(config, move, DoubleRhythm.Plain, 0, 0);
+            }
+
+            return stroke;
+        }
+
+        void Gone(IReadOnlyList<DoubleGhost> ghosts)
+        {
+            ShowsSelves = false;
+            foreach (DoubleGhost ghost in ghosts)
+            {
+                ghost.Hide();
+            }
+        }
+
         // ---- After ----------------------------------------------------------------------------------------------------------
 
         /// <summary>Goes on by a frame, with the double on its knees. True when the lantern has gone out.</summary>
@@ -157,6 +223,50 @@ namespace Echo.Bosses
         public bool Leave(DoubleBody body, Vector3 lamp, float dt)
         {
             _time += dt;
+            Empty(body, dt);
+            return Lantern(lamp, dt);
+        }
+
+        /// <summary>The same, but what it took goes back into them. True when all of it is theirs again.</summary>
+        public bool GiveBack(DoubleBody body, IReadOnlyList<DoubleSelf> selves, IReadOnlyList<DoubleGhost> ghosts, float dt)
+        {
+            _time += dt;
+            Empty(body, dt);
+            if (_time > Empties && _time < Arrives)
+            {
+                ShowsSelves = true;
+                Vector3 there = body.transform.position;
+                float goes = Mathf.SmoothStep(0f, 1f, (_time - Empties) / (Arrives - Empties));
+                for (int i = 0; i < Mathf.Min(selves.Count, ghosts.Count); i++)
+                {
+                    DoubleSelf self = selves[i];
+                    Vector3 way = self.At - there;
+                    way.y = 0f;
+                    float looks = way.sqrMagnitude > 0.1f ? DoubleStroke.Heading(new Vector2(way.x, way.z)) : self.Heading;
+                    float alpha = 0.85f * Mathf.Clamp01((_time - Empties) / 0.4f);
+                    ghosts[i].Show(Vector3.Lerp(there, self.At, goes), looks, Color.Lerp(Violet, self.Color, goes), alpha, 0.1f);
+                    ghosts[i].Figure.Go(Mathf.Clamp(way.magnitude / (Arrives - Empties), 1f, 7f), dt);
+                }
+            }
+
+            if (Once(3, Arrives))
+            {
+                Gone(ghosts);
+                foreach (DoubleSelf self in selves)
+                {
+                    ShardBurst.Spawn(_debrisMaterial, self.At + Vector3.up, Vector3.up, self.Color, Color.white, 22, 3.6f, 0.13f);
+                    StarFlash.Spawn(_glintMaterial, self.At + Vector3.up * 1.2f, 1f, 0.3f);
+                }
+
+                SoundPlayer.PlayCue(lib => lib.Reform, volume: 0.9f, pitchJitter: 0f, cooldown: 0.5f, worldPos: body.transform.position, duckAmbience: true);
+            }
+
+            return _time >= GivenBack;
+        }
+
+        /// <summary>The mask falls, and nobody is in the cloak.</summary>
+        void Empty(DoubleBody body, float dt)
+        {
             Vector3 there = body.transform.position;
             if (Once(0, MaskFalls))
             {
@@ -181,7 +291,10 @@ namespace Echo.Bosses
             {
                 body.Sink((_time - Empties) / 0.9f);
             }
+        }
 
+        bool Lantern(Vector3 lamp, float dt)
+        {
             if (Once(3, LanternComes))
             {
                 _lamp.SetActive(true);

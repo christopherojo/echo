@@ -114,7 +114,7 @@ namespace Echo.Echoes
                     {
                         _flare = 1f;
                         SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.8f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position);
-                        FloatingText.Spawn(player.transform.position + Vector3.up * 2.8f, "+1 echo", player.Color);
+                        FloatingText.Spawn(player.transform.position + Vector3.up * 2.8f, "+1", player.Color);
                         Material debris = ShardBurst.DefaultMaterial;
                         if (debris != null)
                         {

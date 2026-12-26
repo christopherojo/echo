@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Echo.Audio;
 using Echo.Combat;
+using Echo.Level;
 using Echo.Player;
 using Echo.Progression;
 using Echo.Session;
@@ -12,9 +13,9 @@ namespace Echo.Tutorial
     /// <summary>
     /// Interactive echo reliquary reward on the Fractured Bridge east lookout terrace (PT-16).
     /// Awards EXP, plays a chime + shard burst, heals/grants a Flask pickup, and hides cleanly once collected.
-    /// Zero solid colliders; co-op safe across all active players.
+    /// Its plinth and the walls round it are solid (TutorialStretchBuilder); co-op safe across all active players.
     /// </summary>
-    public sealed class BridgeRelicPickup : MonoBehaviour
+    public sealed class BridgeRelicPickup : MonoBehaviour, IStageWork
     {
         public const int ExpReward = 30;
         const float CollectRadius = 2.15f;
@@ -79,13 +80,24 @@ namespace Echo.Tutorial
                 delta.y = 0f;
                 if (delta.sqrMagnitude <= radiusSq)
                 {
-                    Collect(player);
+                    Collect();
                     return;
                 }
             }
         }
 
-        void Collect(PlayerController collector)
+        public int Done => _collected ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _collected = true;
+            if (_visual != null)
+            {
+                _visual.gameObject.SetActive(false);
+            }
+        }
+
+        void Collect()
         {
             _collected = true;
             if (_visual != null)
@@ -107,9 +119,6 @@ namespace Echo.Tutorial
             {
                 FlaskPickup.Spawn(transform.position + Vector3.up * 0.25f, _joinManager.Players);
             }
-
-            Vector3 labelPos = collector != null ? collector.transform.position + Vector3.up * 2.45f : transform.position + Vector3.up * 1.8f;
-            FloatingText.Spawn(labelPos, $"Bridge Relic +{ExpReward} EXP!", WarmGold);
         }
     }
 }

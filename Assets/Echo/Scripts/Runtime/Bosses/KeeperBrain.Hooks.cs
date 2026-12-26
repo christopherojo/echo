@@ -83,8 +83,8 @@ namespace Echo.Bosses
                 null => false,
                 KeeperAct.Bind => CanTie(),
                 KeeperAct.Both => CanThrow(),
-                KeeperAct.Snatch => far < 2.1f,
-                _ => far < 3.4f && Vector2.Angle(Forward, off) < 60f,
+                KeeperAct.Snatch => far < 2.1f * Size,
+                _ => far < 2.4f + Size && Vector2.Angle(Forward, off) < 60f,
             };
             if (_pause <= 0f && can)
             {
@@ -94,8 +94,8 @@ namespace Echo.Bosses
 
             // He runs, comes close and doesn't stop: up to them to strike, between them to throw, else round them.
             Vector2 wish = _plan == KeeperAct.Both && Together ? Beside()
-                : _pause > 0f ? Flat(target) - toward * 2.6f + new Vector2(toward.y, -toward.x) * (_sideWay * 2.4f)
-                : Flat(target) - toward * 1.6f;
+                : _pause > 0f ? Flat(target) - toward * (2.6f * Size) + new Vector2(toward.y, -toward.x) * (_sideWay * 2.4f)
+                : Flat(target) - toward * (1.6f * Size);
             Vector2 way = wish - Position;
             float speed = Mathf.Min(_config.RunSpeed * (_pause > 0f && far < 4f ? 0.55f : 1f), way.magnitude / dt);
             Walk(way.sqrMagnitude > 1e-6f ? way.normalized * speed : Vector2.zero, dt);
@@ -134,7 +134,7 @@ namespace Echo.Bosses
             foreach (BossTarget player in _players)
             {
                 float far = (Flat(player) - Position).magnitude;
-                if (far > _config.Both.Reach - 0.4f || far < 1.2f)
+                if (far > _config.Both.Reach - 0.4f || far < 1.2f * Size)
                 {
                     return false;
                 }
@@ -188,6 +188,7 @@ namespace Echo.Bosses
                         Say(KeeperEventKind.PoleBroke);
                     }
 
+                    SayGrown();
                     if (Time >= KeeperMoves.Break)
                     {
                         Stalk(0f);
@@ -320,7 +321,7 @@ namespace Echo.Bosses
                 float steps = 0.24f, from = cuts[i].x - steps * 0.7f;
                 if (found && Time >= from && Time < from + steps)
                 {
-                    StepTo(target, _config.DanceStep / steps, 1.2f, dt);
+                    StepTo(target, _config.DanceStep / steps, 1.2f * Size, dt);
                 }
 
                 if (Passed(cuts[i].x))
@@ -483,7 +484,7 @@ namespace Echo.Bosses
             float along = Vector2.Dot(off, way), beside = Cross(way, off), before = _lastBeside;
             _lastBeside = beside;
             bool between = along > 0.45f && along < far - 0.45f;
-            if (!between || Mathf.Abs(beside) > 1.5f || before == 0f || Mathf.Sign(before) == Mathf.Sign(beside) && Mathf.Abs(beside) > 0.12f)
+            if (!between || Mathf.Abs(beside) > 1.5f * Size || before == 0f || Mathf.Sign(before) == Mathf.Sign(beside) && Mathf.Abs(beside) > 0.12f)
             {
                 return;
             }

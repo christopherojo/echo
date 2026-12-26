@@ -108,6 +108,27 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void HalfTheSnowComesDownHalfWay_TheRestAtTheEnd_AndNoneGoesBackUp()
+        {
+            for (int i = 0; i < 5; i++)
+            {
+                Assert.That(_work.LoadsDown, Is.Zero);
+                _work.Strike(i % 2, true);
+            }
+
+            Assert.That(_work.LoadsDown, Is.EqualTo(1));
+            Wait(20f, true);
+            Assert.That(_work.Strokes, Is.Zero);
+            Assert.That(_work.LoadsDown, Is.EqualTo(1), "The wheel has run back, the snow lies there.");
+            for (int i = 0; i < 10; i++)
+            {
+                _work.Strike(i % 2, true);
+            }
+
+            Assert.That(_work.LoadsDown, Is.EqualTo(2));
+        }
+
+        [Test]
         public void WhatIsWoundCounts_WhenAPartnerJoinsOrLeaves()
         {
             _work.Strike(0, false);

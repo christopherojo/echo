@@ -77,17 +77,7 @@ namespace Echo.Tests.PlayMode
             Enemy lunger = SpawnEnemy(_arena.LungerPrefab, new Vector3(-6f, 0.05f, 13f));
             Teleport(_player, lunger.transform.position + new Vector3(0f, 0.05f, -1.8f), Quaternion.identity);
 
-            Assert.That(lunger.StrikeZone, Is.Not.Null, "The Lunger has a pink attack-zone box.");
-            Assert.That(lunger.StrikeZone.activeSelf, Is.False, "Hidden until it winds up.");
-            bool zoneShown = false;
-            for (float t = 0f; t < 1.5f; t += Time.deltaTime)
-            {
-                zoneShown |= lunger.StrikeZone.activeSelf;
-                yield return null;
-            }
-
-            Assert.That(zoneShown, Is.True, "The box shows during the wind-up and strike.");
-
+            yield return new WaitForSeconds(1.5f);
             var config = (MeleeEnemyConfig)lunger.Config;
             Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max - config.Damage),
                 "One telegraphed lunge should land once.");
@@ -201,9 +191,9 @@ namespace Echo.Tests.PlayMode
                 $"Light combo (42 damage) should kill a 40 HP Lunger; {(lunger != null ? lunger.Health.Current : 0f)} left, {(lunger != null ? Vector3.Distance(lunger.transform.position, _player.transform.position) : 0f):F2} m away.");
             Assert.That(_player.Life.Health.Fraction, Is.EqualTo(1f), "A full combo fits in its recovery.");
 
-            // With a model it plays its death animation (1.8 s in all) before it is removed.
+            // It shows the beginning of its own death, breaks to pieces and is removed.
             yield return new WaitForSeconds(1.8f);
-            Assert.That(lunger == null, Is.True, "A dead enemy falls, shrinks away and is removed.");
+            Assert.That(lunger == null, Is.True, "A dead enemy falls, breaks and is removed.");
         }
 
         /// <summary>Each attack must hurt a player standing in it exactly once, however long its hitbox is live.</summary>
@@ -300,9 +290,9 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(4.5f);
 
             Assert.That(_player.IsDead, Is.False);
-            Assert.That(_player.Life.Health.Fraction, Is.EqualTo(1f));
+            Assert.That(_player.Life.Health.Fraction, Is.EqualTo(1f).Within(0.01f), "What they had at the beginning (N219).");
             Assert.That(Vector3.Distance(_player.transform.position, Vector3.zero), Is.LessThan(1f), "No partner alive: spawn point.");
-            Assert.That(bars.ShownFraction(0), Is.EqualTo(1f));
+            Assert.That(bars.ShownFraction(0), Is.EqualTo(1f).Within(0.01f));
         }
 
         [UnityTest]

@@ -153,6 +153,30 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void ThrownDown_CuesTheFallOnce_AndAgainForTheNextBlow()
+        {
+            var cues = new AnimationCues();
+            cues.TickThrown(true, 1);
+            Assert.That(cues.ThrownDown, Is.True);
+            cues.TickThrown(true, 1);
+            Assert.That(cues.ThrownDown, Is.False, "Lying there, also after they hit a wall.");
+
+            cues.TickThrown(true, 2);
+            Assert.That(cues.ThrownDown, Is.True, "Struck off the ground once more.");
+
+            cues.TickThrown(false, 3);
+            Assert.That(cues.ThrownDown, Is.False, "An ordinary hit throws nobody.");
+        }
+
+        [Test]
+        public void TheSprint_HurriesOnlyBeyondItsOwnSpeed()
+        {
+            Assert.That(PlayerAnimator.PaceFor(0f), Is.EqualTo(1f));
+            Assert.That(PlayerAnimator.PaceFor(7f), Is.EqualTo(1f));
+            Assert.That(PlayerAnimator.PaceFor(PlayerAnimator.SprintSpeed * 1.2f), Is.EqualTo(1.2f).Within(1e-4f));
+        }
+
+        [Test]
         public void Parry_CuesItsGuardOnceThenTheDeflect()
         {
             var cues = new AnimationCues();

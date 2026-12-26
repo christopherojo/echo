@@ -20,9 +20,18 @@ MonoBehaviour:
   AloneDamage: 0.62
   CoatShare: 0.3
   BareShare: 0.85
-  BladesToBare: 16
+  BladesToBare: 10
   BackShare: 1.5
   Temper: 58
+  BareTime: 9
+  RegrowRoom: 7
+  RegrowWalk: 1.5
+  RegrowBrace: 0.6
+  RegrowEach: 0.3
+  RegrowMost: 2.4
+  RegrowStop: 60
+  RegrowStopAlone: 32
+  RegrowAgain: 6
   WalkSpeed: 3
   ChaseSpeed: 5.4
   TurnSpeed: 150

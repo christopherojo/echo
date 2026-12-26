@@ -1,0 +1,61 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8cc570c0ed4677e48af5326f2c113905, type: 3}
+  m_Name: SoundMix
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Audio.SoundMix
+  VoicesPerSound: 3
+  GiveWay: 0.03
+  VolumeSpread: 0.14
+  PitchSpread: 0.035
+  SoundLevel: 0.8
+  Ceiling: -1.5
+  CeilingRelease: 0.16
+  MusicAtParry:
+    Depth: 0.45
+    Attack: 0.05
+    Hold: 0.45
+    Release: 0.9
+  MusicAtBossWarning:
+    Depth: 0.3
+    Attack: 0.04
+    Hold: 0.35
+    Release: 0.5
+  MusicAtHurt:
+    Depth: 0.25
+    Attack: 0.03
+    Hold: 0.2
+    Release: 0.5
+  MusicAtHeavyHurt:
+    Depth: 0.55
+    Attack: 0.03
+    Hold: 0.35
+    Release: 0.9
+  MusicAtBossFall:
+    Depth: 0.92
+    Attack: 0.08
+    Hold: 2.2
+    Release: 3
+  SoundsAtBossWarning:
+    Depth: 0.3
+    Attack: 0.03
+    Hold: 0.35
+    Release: 0.25
+  SoundsAtParry:
+    Depth: 0.35
+    Attack: 0.02
+    Hold: 0.12
+    Release: 0.3
+  SoundsAtHeavyHurt:
+    Depth: 0.4
+    Attack: 0.02
+    Hold: 0.18
+    Release: 0.5

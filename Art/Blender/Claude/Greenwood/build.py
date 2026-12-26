@@ -186,6 +186,7 @@ for r, along, first, second in BRIDGES[:3]:
             y = first + (second - first) * t
             spots.append(V((r[0] + .1 + (r[1] - r[0] - .2) * t, y, (r[2] if w < 0 else r[3]) - w * .06)) if along == "x" else V(((r[0] if w < 0 else r[1]) - w * .06, y, r[2] + .1 + (r[3] - r[2] - .2) * t)))
         fence(spots)
+        rail_block(spots[0], spots[-1])
 
 def fenced(x, z):
     """Rails where people live and work: round both courts, at the lookouts and the heads of the bridges. Elsewhere rocks."""
@@ -388,6 +389,11 @@ def spawn_fallen_cedar():
     colors.append(BARK_RED["bark"] * .7)
     turn = (points[n] - points[0]).cross(points[1] - points[0]).dot(points[0] - pts_c[0])
     works.add(points, [f[::-1] for f in faces] if turn < 0 else faces, colors)
+    for i in range(0, last - 4, 4):
+        # Solid where it lies above the ground.
+        a, b = pts_c[i], pts_c[i + 4]
+        if min(a.y - height(a.x, a.z), b.y - height(b.x, b.z)) > -.2:
+            rail_block(a - V((0, .45, 0)), b - V((0, .45, 0)), .9, .9)
     # Small tapering secondary root fingers diving into the roadside earth at both ends.
     for rx, rz, dx, dz in ((-20.6, -24.8, -1.5, .75), (-20.2, -25.1, -1.2, -.85), (-11.6, -24.4, 1.4, .65), (-12.0, -24.7, 1.2, -.75)):
         rp = [
@@ -470,6 +476,7 @@ block(LOGS[0], LOW + 1, LOGS[1], 2.2, 2., 2.9)
 sawhorse(3.4, 25.2, 24)
 for x, z, s, yaw, y in ((-8.1, 18.9, .8, 12, None), (-7.3, 18.5, .62, -20, None), (-8., 18.95, .55, 40, .8), (17.9, 17.9, .8, 8, None), (18.7, 18.6, .6, 30, None)):
     crate(x, z, s, yaw, y)
+    block(x, (path_y(x, z) if y is None else y) + s / 2, z, s, s, s, yaw)
 block(-7.8, LOW + .7, 18.75, 1.5, 1.4, .9, 8)
 block(18.2, .5, 18.1, 1.5, 1., .9, 30)
 for x, z in ((-8.5, 24.4), (-8.3, 23.6), (5.9, 19.1), (3.6, 47.3), (4.2, 46.6)):

@@ -1,11 +1,14 @@
 """
 The pictures between the stages: each shows the real land of the coming stage from low in the air, painted over like road.png
-(build.py), with one short, almost straight piece of its road on which two silhouettes can run and stand.
+(build.py), with one short, almost straight piece of its road on which two silhouettes can run and stand. The road begins in the land they
+leave (`before`): a piece of that land is cut out along its own road, laid in front of the new one and grown together with it
+(join.py), so that the ground, the stones and the trees turn from one into the other halfway.
 
   blender -b -P build_roads.py                                   all of them: <Stage>/road.png and road.json
   blender -b -P build_roads.py -- Highmarch Fenlight             only these
   blender -b -P build_roads.py -- draft=C:/some/folder Fenlight  small pictures there, with the way drawn in
 
+"WarFront" writes road.png and road.json in this folder itself: it was the first road, and the builder looks for it here.
 The lands are opened and never saved. A camera is not placed by hand: the road's two ends say where in the picture they want to
 be (`left`, `right`), and the camera that sees them there is worked out from its tilt.
 """
@@ -19,6 +22,9 @@ from bpy_extras.object_utils import world_to_camera_view
 from mathutils import Vector as V
 
 ROOT = Path(__file__).resolve().parent
+sys.path.append(str(ROOT))
+import join
+
 ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 DRAFT = next((Path(a[6:]) for a in ARGS if a.startswith("draft=")), None)
 FOV = 43
@@ -27,32 +33,48 @@ SIZE = .09                                                  # that frame as a sh
 
 # road: x, z, height in the game's axes, from the near end to the far one. tilt: how far the camera looks down, in degrees.
 # haze: colour, how thick at most, where it starts and how deep it is (m). sun: strength, colour. air: the light from everywhere.
+# before: the land they come from, the piece of its road that ends where the two meet, and how far along the new road that is (0-1).
 LANDS = {
+    "WarFront": dict(
+        file="SaltcoastLand2/SaltcoastLand2", road=[(11, 125, 7.8), (8, 136, 9.2), (0, 145, 10.2), (-4, 153, 10.5)], tilt=23,
+        haze=("dbe3f6", .95, 75, 300), sun=(3.4, "fff0d4"), air=("b9cdf0", .85), water="2b8fc3",
+        before=dict(file="AwakeningLand/AwakeningLand", road=[(18, 230, 1.6), (25.4, 233.6, 3.3), (31.4, 239, 4.9), (31.6, 246, 6.2)], back=14)),
     "SaltPans": dict(
         file="SaltPansLand/SaltPansLand", road=[(1.9, 53.2, 1.3), (3.6, 57, 1.3), (6.7, 60.1, 1.3)], tilt=18, ends=((.35, .30), (.54, .375)),
-        haze=("eadcf0", .62, 60, 300), sun=(3.2, "fff0dc"), air=("c9c6f0", .8), water="cfd8f4", mirror=.75),
+        haze=("eadcf0", .62, 60, 300), sun=(3.2, "fff0dc"), air=("c9c6f0", .8), water="cfd8f4", mirror=.75,
+        before=dict(file="SaltcoastLand2/SaltcoastLand2", road=[(19.5, 189, 3), (17.5, 199, 1.5), (14, 210, .1), (13, 217, 0), (13, 225, 0)])),
     "Greenwood": dict(
-        file="Greenwood/Greenwood", road=[(-12.8, -12.4, 6.9), (-7.6, -8.6, 6.8), (-1.4, -7.4, 6.2), (4.8, -5.4, 4.9), (10, -2.2, 3.6)], tilt=20,
-        haze=("dfe6c4", .75, 45, 110), sun=(3.6, "ffecb8"), air=("bfd2c0", .8), water="5f9f9a", part=("GD_Crown", "GD_Cedar", "GD_Ivy", "GD_Trunk"), aisle=(.34, .80, 60)),
+        file="Greenwood/Greenwood", road=[(-12.8, -12.4, 6.9), (-7.6, -8.6, 6.8), (-1.4, -7.4, 6.2), (4.8, -5.4, 4.9), (7.4, -4.2, 4.3)], tilt=20,
+        haze=("dfe6c4", .75, 45, 110), sun=(3.6, "ffecb8"), air=("bfd2c0", .8), water="5f9f9a", part=("GD_Crown", "GD_Cedar", "GD_Ivy", "GD_Trunk"), aisle=(.34, .80, 60),
+        before=dict(file="SaltPansLand/SaltPansLand", road=[(-19, 121.8, 1.3), (-25, 122.4, 1.3), (-34, 122.8, 1.3), (-42, 123.1, 1.3)], wet=True, at=.6)),
     "Highmarch": dict(
         file="HighmarchLand/HighmarchLand", road=[(4, 8, 0), (9, 12.5, 1.1), (16.5, 18, 3.2), (24, 23.5, 5.4)], tilt=15,
-        haze=("ead9ea", .6, 70, 330), sun=(3.2, "ffe2c4"), air=("b4c0ee", .85), water="8fb8dc"),
+        haze=("ead9ea", .6, 70, 330), sun=(3.2, "ffe2c4"), air=("b4c0ee", .85), water="8fb8dc",
+        before=dict(file="Greenwood/Greenwood", road=[(-12.8, -12.4, 6.9), (-7.6, -8.6, 6.8), (-1.4, -7.4, 6.2), (4.8, -5.4, 4.9)])),
     "BuriedPass": dict(
         file="BuriedPassLand/BuriedPassLand", road=[(-1.4, 79, 7.9), (2.6, 86, 9), (10, 92.6, 10.2), (18.4, 96.8, 11.2)], tilt=17,
-        haze=("cdc6ea", .62, 60, 280), sun=(2.8, "ffe4dc"), air=("a9aee6", .85), water="8fa8dc"),
+        haze=("cdc6ea", .62, 60, 280), sun=(2.8, "ffe4dc"), air=("a9aee6", .85), water="8fa8dc",
+        before=dict(file="HighmarchLand/HighmarchLand", road=[(4, 8, 0), (9, 12.5, 1.1), (16.5, 18, 3.2), (24, 23.5, 5.4)], gone=150, back=45)),
     "Ashforge": dict(
         file="AshforgeLand/AshforgeLand", road=[(2, 42, 3), (9, 43, 3), (14.4, 45.4, 2.5), (19, 45.6, 1.8), (22, 45.2, 1.4)], tilt=14,
-        haze=("f2d6cc", .8, 48, 170), sun=(3.3, "ffdcb0"), air=("d6b8d2", .75), water="6fa8b0"),
+        haze=("f2d6cc", .8, 48, 170), sun=(3.3, "ffdcb0"), air=("d6b8d2", .75), water="6fa8b0",
+        before=dict(file="BuriedPassLand/BuriedPassLand", road=[(-1.4, 79, 7.9), (2.6, 86, 9), (10, 92.6, 10.2), (18.4, 96.8, 11.2)], turn=-.1, at=.36)),
     "Fenlight": dict(
         file="FenlightLand/FenlightLand", road=[(1.5, 4, 1), (5, 12, 1), (8.6, 20.5, 1), (11, 27, 1)], tilt=17,
-        haze=("8f8cc4", .6, 60, 300), sun=(2.8, "ffc08c"), air=("9a9ee0", 1.), water="6f86c8", mirror=.6),
+        haze=("8f8cc4", .6, 60, 300), sun=(2.8, "ffc08c"), air=("9a9ee0", 1.), water="6f86c8", mirror=.6,
+        before=dict(file="AshforgeLand/AshforgeLand", road=[(1, 29, 3), (5, 21, 1.9), (5.4, 13, .9), (1, 6, .4)], shore=.5)),
     "LostValley": dict(
         file="LostValleyLand/LostValleyLand", road=[(-12.6, 6, 15.1), (-12, 9, 14.8), (-5, 16, 13.6), (0, 24, 12.4)], tilt=17,
-        haze=("e6d2ee", .5, 70, 330), sun=(3.6, "ffe2c0"), air=("c4b8ec", .8), water="6f9fc8"),
+        haze=("e6d2ee", .5, 70, 330), sun=(3.6, "ffe2c0"), air=("c4b8ec", .8), water="6f9fc8",
+        before=dict(file="FenlightLand/FenlightLand", road=[(1.6, 6.4, 1), (6.4, 11.4, 1), (8.6, 17, 1), (9.6, 21.6, 1)], wet=True)),
     "OldCapital": dict(
         file="OldCapitalLand/OldCapitalLand", road=[(-1.6, -8, 20), (-1.7, -3, 20), (-1.1, 3, 20), (-.3, 9, 20)], tilt=5, ends=((.40, .17), (.50, .325)),
-        haze=("b49ad6", .5, 70, 300), sun=(3., "fff0dc"), air=("b3a2ea", .8), water="7a68b8", mirror=.8),
+        haze=("b49ad6", .5, 70, 300), sun=(3., "fff0dc"), air=("b3a2ea", .8), water="7a68b8", mirror=.8,
+        before=dict(file="LostValleyLand/LostValleyLand", road=[(-12.6, 6, 15.1), (-12, 9, 14.8), (-5, 16, 13.6), (0, 24, 12.4)])),
 }
+
+
+LANDS_WATER = {land["file"]: land for land in LANDS.values()}    # how a land's own water looks
 
 
 def at(x, y, z):
@@ -150,7 +172,12 @@ def build(name):
     land = LANDS[name]
     bpy.ops.wm.open_mainfile(filepath=str(ROOT.parent / (land["file"] + ".blend")))
     scene = bpy.context.scene
-    points = between([(x, z, y) for x, z, y in land["road"]], 7)
+    points = between([(x, z, y) for x, z, y in land["road"]], 41)
+    before = land.get("before")
+    if before:
+        joint = join.Joint(points, between(before["road"], 41), before.get("at", .5))
+        points = joint.points
+    points = between(points, 7)
     eye, turn, deep = camera(points[0], points[-1], land["tilt"], *land.get("ends", ()))
     figure = SIZE * 2 * tan(radians(FOV / 2)) * deep * TALL / FRAME
     cam = bpy.data.objects.new("Eye", bpy.data.cameras.new("Eye"))
@@ -164,8 +191,12 @@ def build(name):
     scene.render.resolution_x, scene.render.resolution_y = (960, 540) if DRAFT else (2048, 1152)
     bpy.context.view_layer.update()
 
+    if before:
+        ahead = V((sin(turn), cos(turn)))
+        joint.grow(ROOT.parent / (before["file"] + ".blend"), V((eye.x, eye.y)), ahead, deep, before, scene, cam)
+        points = between(joint.points, 7)
     for m in bpy.data.materials:
-        painted(m, land)
+        painted(m, LANDS_WATER.get(before["file"], land) if before and m in joint.old_paint else land)
     for o in scene.objects:
         if o.type != "MESH":
             continue
@@ -244,7 +275,7 @@ def build(name):
             bpy.context.object.data.materials.append(red)
         scene.render.filepath = str(DRAFT / f"road_{name}.png")
     else:
-        folder = ROOT / name
+        folder = ROOT if name == "WarFront" else ROOT / name
         folder.mkdir(exist_ok=True)
         (folder / "road.json").write_text(json.dumps(dict(path=path), indent=1), encoding="utf-8")
         scene.render.filepath = str(folder / "road.png")

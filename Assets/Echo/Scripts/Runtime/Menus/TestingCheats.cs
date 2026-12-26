@@ -10,11 +10,11 @@ namespace Echo.Menus
     public static class TestingCheats
     {
         public static readonly float[] DamageDealtOptions = { 1f, 2f, 5f, 10f, 25f };
-        public static readonly float[] DamageTakenOptions = { 1f, 0.5f, 0.25f, 0.1f, 0f };
+
         public static readonly float[] MoveSpeedOptions = { 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f };
         public static readonly float[] AttackSpeedOptions = { 0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f };
 
-        /// <summary>0 = config default (10), positive = explicit cap, -1 = unlimited.</summary>
+        /// <summary>0 = as the journey goes, positive = explicit cap, -1 = unlimited.</summary>
         public static readonly int[] LevelCapOptions = { 0, 5, 10, 15, 20, 30, 50, 99, -1 };
 
         public static bool Invincible { get; set; }
@@ -22,19 +22,24 @@ namespace Echo.Menus
         public static bool InstantRespawn { get; set; }
         public static bool NoCooldown { get; set; }
 
+        /// <summary>The level list opens every stage, also those nobody has reached yet.</summary>
+        public static bool AllStages { get; set; }
+
+        /// <summary>A boss that beat the party goes on from the last saved point of its health bar, instead of from its beginning (<see cref="Bosses.BossProgress"/>).</summary>
+        public static bool KeepBossProgress { get; set; }
+
         /// <summary>When true, every incoming enemy/boss attack misses the player completely (no damage, stun, or grab).</summary>
         public static bool Lucky { get; set; }
 
         public static float DamageDealtMultiplier { get; set; } = 1f;
-        public static float DamageTakenMultiplier { get; set; } = 1f;
         public static float MoveSpeedMultiplier { get; set; } = 1f;
         public static float AttackSpeedMultiplier { get; set; } = 1f;
 
-        /// <summary>0 = default config max level, positive = explicit cap, -1 = unlimited.</summary>
+        /// <summary>0 = the journey's own caps, positive = explicit cap, -1 = unlimited.</summary>
         public static int LevelCapOverride { get; set; }
 
-        /// <summary>Effective multiplier applied to incoming player damage (0 when invincible or lucky).</summary>
-        public static float EffectiveDamageTakenMultiplier => (Invincible || Lucky) ? 0f : Mathf.Max(0f, DamageTakenMultiplier);
+        /// <summary>Multiplier for the damage this player takes (0 when invincible or lucky), as set for them in the settings.</summary>
+        public static float EffectiveDamageTakenFor(int playerIndex) => (Invincible || Lucky) ? 0f : SettingsService.Current.DamageTakenOf(playerIndex) / 100f;
 
         /// <summary>Effective multiplier applied to outgoing player sword damage.</summary>
         public static float EffectiveDamageDealtMultiplier => Mathf.Max(0.1f, DamageDealtMultiplier);
@@ -68,9 +73,10 @@ namespace Echo.Menus
             AutoFullHeal = false;
             InstantRespawn = false;
             NoCooldown = false;
+            AllStages = false;
+            KeepBossProgress = false;
             Lucky = false;
             DamageDealtMultiplier = 1f;
-            DamageTakenMultiplier = 1f;
             MoveSpeedMultiplier = 1f;
             AttackSpeedMultiplier = 1f;
             LevelCapOverride = 0;
@@ -79,11 +85,6 @@ namespace Echo.Menus
         public static void StepDamageDealt(int direction)
         {
             DamageDealtMultiplier = Step(DamageDealtOptions, DamageDealtMultiplier, direction);
-        }
-
-        public static void StepDamageTaken(int direction)
-        {
-            DamageTakenMultiplier = Step(DamageTakenOptions, DamageTakenMultiplier, direction);
         }
 
         public static void StepMoveSpeed(int direction)
@@ -120,9 +121,6 @@ namespace Echo.Menus
 
         public static string DamageDealtLabel() => $"{DamageDealtMultiplier:0.##}x";
 
-        public static string DamageTakenLabel() =>
-            DamageTakenMultiplier <= 0.001f ? "0% (Immune)" : $"{Mathf.RoundToInt(DamageTakenMultiplier * 100f)}%";
-
         public static string MoveSpeedLabel() => $"{MoveSpeedMultiplier:0.##}x";
 
         public static string AttackSpeedLabel() => $"{AttackSpeedMultiplier:0.##}x";
@@ -136,13 +134,13 @@ namespace Echo.Menus
 
             if (LevelCapOverride == 0)
             {
-                return "Default (10)";
+                return "Default";
             }
 
             return $"Lv {LevelCapOverride}";
         }
 
-        static float Step(float[] options, float current, int direction)
+        static int Nearest(float[] options, float current)
         {
             int best = 0;
             float bestDiff = float.MaxValue;
@@ -156,6 +154,12 @@ namespace Echo.Menus
                 }
             }
 
+            return best;
+        }
+
+        static float Step(float[] options, float current, int direction)
+        {
+            int best = Nearest(options, current);
             int delta = Math.Sign(direction);
             if (delta == 0)
             {

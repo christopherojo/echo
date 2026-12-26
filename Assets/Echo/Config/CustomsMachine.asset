@@ -31,8 +31,8 @@ MonoBehaviour:
   OpenFrom: 0.4333
   OpenTo: 1.1
   MoveSpeed: 4.2
-  MaxRoamRadius: 9
-  RoamHalfExtents: {x: 6.4, y: 5}
+  MaxRoamRadius: 10
+  RoamHalfExtents: {x: 8.6, y: 5}
   PursuitStopDistance: 2.4
   TurnSpeedMultiplier: 1.85
   ChargeMinRange: 4
@@ -65,3 +65,69 @@ MonoBehaviour:
   SpinDamage: 20
   SpinKnockback: 18
   ToppleDuration: 2.8
+  SlamRaised: 0.5
+  SpinDrawn: 0.6
+  ThrowDrawn: 0.42
+  RepeatShare:
+  - 1
+  - 0.7
+  - 0.45
+  - 0.35
+  EchoBellOpenTime: 3.2
+  NoticeCharge: 0.35
+  RemembersCharge: 0.7
+  NoticeStill: 3.2
+  StillRadius: 1.1
+  KeepOffDistance: 4.4
+  SidestepSpeed: 2.6
+  AnswerRest: 1.9
+  EyeTime: 2.6
+  JabHitTime: 0.36
+  JabTime: 0.95
+  JabReach: 3
+  JabHalfWidth: 1.1
+  JabRest: 1.3
+  JabDamage: 14
+  JabKnockback: 15
+  ThrowWindup: 0.6
+  ThrowLock: 0.18
+  ThrowMinRange: 3.1
+  ThrowMaxRange: 13
+  ThrowOvershoot: 2.2
+  ThrowSpeed: 15
+  ThrowHang: 0.22
+  ThrowHalfWidth: 1.05
+  ThrowJumpClearance: 1.15
+  ThrowBeyond: 4.5
+  ThrowDamage: 18
+  ThrowKnockback: 14
+  ThrowParryOpenTime: 2.2
+  ThrowEveryNthRush: 3
+  LureRest: 6
+  FetchSpeed: 5.2
+  WrenchTime: 1.9
+  FetchLimit: 3
+  BargeReach: 1.35
+  BargeDamage: 10
+  BargeKnockback: 12
+  FurrowWindup: 0.55
+  FurrowLength: 8.5
+  FurrowSpeed: 15
+  FurrowHalfWidth: 0.85
+  FurrowJumpClearance: 0.55
+  FurrowTime: 1.5
+  FurrowDamage: 16
+  FurrowKnockback: 11
+  PairPause: 0.45
+  SideReach: 3.4
+  SideFrom: 50
+  SideHalfAngle: 42
+  SideNotice: 0.45
+  SideHitTime: 0.5
+  SideTime: 0.9
+  SideRest: 3.4
+  SideDamage: 16
+  SideKnockback: 13
+  RelayFirst: 6
+  RelayRest: 10
+  RelayOpenTime: 3.6

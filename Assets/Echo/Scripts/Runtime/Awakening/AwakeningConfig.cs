@@ -10,6 +10,28 @@ namespace Echo.Awakening
     [CreateAssetMenu(menuName = "Echo/Awakening Config", fileName = "Awakening")]
     public sealed class AwakeningConfig : ScriptableObject
     {
+        [Header("Waking")]
+        [Tooltip("The fog gathers into the players' figures; the sound of it is whole after 4.2 s (s).")]
+        [Min(0.1f)] public float WakingGather = 4.2f;
+
+        [Tooltip("Then they get up from their knees (s).")]
+        [Min(0.1f)] public float WakingRise = 1.4f;
+
+        [Tooltip("Then the fog draws back, while they already walk (s).")]
+        [Min(0.1f)] public float WakingClear = 5f;
+
+        [Tooltip("The same, when somebody pressed a button (s).")]
+        [Min(0.1f)] public float WakingHurry = 1.2f;
+
+        [Tooltip("How far past them one sees anything while the fog lies thick (m).")]
+        [Min(0.5f)] public float WakingSight = 3f;
+
+        [Tooltip("Its colour.")]
+        public Color WakingFog = new Color(0.44f, 0.33f, 0.66f);
+
+        [Tooltip("The camera's distance while they gather (m); it backs away with the fog.")]
+        [Min(3f)] public float WakingDistance = 11f;
+
         [Header("Past guard")]
         [Tooltip("The guide's route, from the seal to the arch (world, m). It should only head north (+Z).")]
         public Vector3[] GuidePath = { new Vector3(0f, 0f, 1.5f), new Vector3(0f, 0f, 6f), new Vector3(0f, 0f, 10f) };
@@ -47,7 +69,7 @@ namespace Echo.Awakening
         public float CrossingZ = 10f;
 
         [Tooltip("Where the party respawns once everyone is through (on open paving past the arch).")]
-        public Vector3 LandingCheckpoint = new Vector3(0f, 0f, 12f);
+        public Vector3 LandingCheckpoint = new Vector3(0f, 0.1f, 12f);
 
         [Header("Camera")]
         [Tooltip("Shared camera pitch for this scene (degrees down). The arena uses 50.")]

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using Echo.World;
@@ -14,7 +15,7 @@ namespace Echo.Valley
     /// The baker holds out bread to a guest who never came. The outline of that guest still stands there; somebody has to stand in it
     /// and keep still while the others keep the enemies off. The oven, the loaf and the outline show how far it is.
     /// </summary>
-    public sealed class MarketHome : MonoBehaviour
+    public sealed class MarketHome : MonoBehaviour, IStageWork
     {
         static readonly int Deep = Shader.PropertyToID("_Deep"), Bright = Shader.PropertyToID("_Bright"), Fade = Shader.PropertyToID("_Fade");
         static readonly Color Lost = new Color(0.62f, 0.44f, 0.95f), LostBright = new Color(0.9f, 0.8f, 1f);
@@ -56,6 +57,19 @@ namespace Echo.Valley
             _steam = new LightStream(transform, _moteMaterial, 60);
             _loafSize = _loaf.localScale;
             _fireSize = _fire.localScale;
+        }
+
+        public int Done => Work.Done ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            Work.Finish();
+            _came = _called.Length;
+            _loaf.gameObject.SetActive(false);
+            if (_baker != null)
+            {
+                _baker.BeGone();
+            }
         }
 
         void Update()

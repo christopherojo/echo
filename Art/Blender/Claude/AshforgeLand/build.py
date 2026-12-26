@@ -125,7 +125,9 @@ def lay_ground():
 lay_ground()
 
 gx, gz = np.arange(-62, 74, .25), np.arange(-10, 150, .25)
-EDGE = contour(walk(*np.meshgrid(gx, gz))[0] + .06, gx, gz)
+SHORE = -.3                                                            # so far out one is in the metal already, not on its bank
+_x, _z = np.meshgrid(gx, gz)
+EDGE = contour(np.maximum(walk(_x, _z)[0] + .06, slag_at(_x, _z) - SHORE), gx, gz)
 def gate_in(x, z):
     """Where the way is open though the ground ends: channels in the slag, and the hoist's platform."""
     for i, j in CHANNELS:
@@ -136,11 +138,17 @@ def gate_in(x, z):
             return True
     (x0, z0, _), (x1, z1, _) = SLED
     return abs(z - z0) < 2.9 and x < -18.6 and x > -20 or abs(x - x1) < 3.4 and 86 < z < 87.2
+# Where the exchange and the hoist's dock meet, their edges run out into open floor as two spurs that nobody can see, right before the hoist.
+# The edge goes straight across the foot of each instead: (the spur's x and z from, to), (its foot's two ends).
+SPURS = [((-12.05, -10.9, 42., 43.4), ((-12.05, 42.5), (-11.06, 42.))), ((-10.32, -9.12, 47.1, 48.25), ((-10.32, 48.25), (-9.12, 48.25)))]
+in_spur = lambda x, z: any(x0 < x < x1 and z0 < z < z1 for (x0, x1, z0, z1), _ in SPURS)
+EDGE = [(a, b) for a, b in EDGE if not in_spur((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)] + [foot for _, foot in SPURS]
 for a, b in EDGE:
     mx, mz = (a[0] + b[0]) / 2, (a[1] + b[1]) / 2
-    if gate_in(mx, mz) or any(math.hypot(mx - c[0], mz - c[1]) < r + .3 for c, r in ISLANDS[1:5]) or basin_at(mx, mz) > -.6:
-        continue                                                       # nothing holds you back from the slag but good sense
-    low = min(path_at(*a), path_at(*b))
+    if gate_in(mx, mz):
+        continue
+    # Nothing holds you back from the slag but good sense. The country behind it does not let you in: the edge follows the shore.
+    low = BANK if basin_at(mx, mz) > SHORE - .2 else min(path_at(*a), path_at(*b))
     points = [V((p[0], low + h, p[1])) for p in (a, b) for h in (-1.4, 4.2)]
     rail.add(points, [[0, 1, 3, 2]], [WHITE])
     rail.add(points, [[2, 3, 1, 0]], [WHITE])
@@ -1121,14 +1129,60 @@ def tiles(module, size=44.):
         part.faces.append(ring); part.colors += module.colors[k:k + n]; part.uvs += module.uvs[k:k + n]
         k += n
     return [p for p, _ in parts.values()]
-for old in (ROOT / "FBX").glob("AF_*_*.fbx"):
+def clear_away(module, x0, x1, z0, z1, above):
+    """Takes out every whole piece whose middle is in here and higher than this. After all else is made, so that nothing else changes."""
+    root = list(range(len(module.verts)))
+    def top(i):
+        while root[i] != i:
+            root[i] = root[root[i]]; i = root[i]
+        return i
+    for f in module.faces:
+        for i in f[1:]:
+            root[top(i)] = top(f[0])
+    pieces = {}
+    for i, v in enumerate(module.verts):
+        pieces.setdefault(top(i), []).append(v)
+    gone = set()
+    for k, vs in pieces.items():
+        x, z, y = -sum(v.x for v in vs) / len(vs), -sum(v.y for v in vs) / len(vs), sum(v.z for v in vs) / len(vs)
+        if x0 < x < x1 and z0 < z < z1 and y > above:
+            gone.add(k)
+    k, faces, colors, uvs = 0, [], [], []
+    for f in module.faces:
+        if top(f[0]) not in gone:
+            faces.append(f); colors += module.colors[k:k + len(f)]; uvs += module.uvs[k:k + len(f)]
+        k += len(f)
+    module.faces, module.colors, module.uvs = faces, colors, uvs
+    print("[land] cleared", len(gone), "pieces")
+clear_away(stones, -20.4, -18.2, 43.9, 49.3, EXCHANGE + .06)            # the dock's parapet ran right across the hoist's mouth
+def shore_walls():
+    """A parapet where a station touches the bank: the ground goes on there, and one sees why one can't."""
+    kept = random.getstate()                                           # nothing after it changes
+    masons(BRICK)
+    for (x, z), r in ISLANDS:
+        ring = [(x + cos(a) * r, z + sin(a) * r) for a in np.arange(0, 4 * pi, .1)]
+        line = []
+        for k, p in enumerate(ring):
+            bank = slag_at(*p) < .6 and slag_at(p[0] + (p[0] - x) / r * 1.4, p[1] + (p[1] - z) / r * 1.4) < SHORE
+            if bank and k < len(ring) - 1:
+                line.append(p)
+                continue
+            if len(line) > 5 and k > 62 and k - len(line) < 63:
+                print("[land] a parapet at the station", (x, z), "from", tuple(round(float(q), 1) for q in line[0]), "to", tuple(round(float(q), 1) for q in line[-1]))
+                masonry(line[:63], 1, gap=4.4, lamps=0)
+            line = []
+    random.setstate(kept)
+shore_walls()
+OUT = next((Path(a[4:]) for a in sys.argv if a.startswith("out=")), ROOT / "FBX")   # elsewhere: to compare before anything changes
+OUT.mkdir(parents=True, exist_ok=True)
+for old in OUT.glob("AF_*_*.fbx"):
     old.unlink()
 modules = [*tiles(ground), *tiles(cliffs), *tiles(stones), *tiles(plants), lights, far, sky, clouds, glows, slag, river, rail, *pieces.values()]
 print("[land]", len(modules), "modules, biggest", sorted(((m.tris(), m.name) for m in modules), reverse=True)[:6], "total", sum(m.tris() for m in modules), "homes", len(homes), "trees", len(trees), "bays", bays, "solids", len(PLACES["solids"]))
-objects = export(ROOT / "FBX", modules)
-(ROOT / "FBX" / "places.json").write_text(json.dumps(PLACES, indent=1), encoding="utf-8")
+objects = export(OUT, modules)
+(OUT / "places.json").write_text(json.dumps(PLACES, indent=1), encoding="utf-8")
 objects["AF_Rail"].hide_render = objects["AF_Rail"].hide_viewport = True
-bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "AshforgeLand.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=str((ROOT if OUT == ROOT / "FBX" else OUT) / "AshforgeLand.blend"))
 
 def stand(name, at, yaw=0.):
     objects[name].location, objects[name].rotation_euler = (-at[0], -at[2], at[1]), (0, 0, -radians(yaw))

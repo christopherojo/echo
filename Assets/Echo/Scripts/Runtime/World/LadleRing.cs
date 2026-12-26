@@ -76,6 +76,14 @@ namespace Echo.World
         public int RightIndex => _right;
         public float RightBearing => _moulds[_right];
 
+        /// <summary>The right mould was filled long ago.</summary>
+        public void Restore()
+        {
+            Metal = 0f;
+            Poured = Needed;
+            IsCast = true;
+        }
+
         /// <summary>A blow sends it on.</summary>
         /// <param name="along">How much of the blow goes along the ring: 1 anticlockwise, -1 clockwise.</param>
         /// <returns>False while it pours.</returns>

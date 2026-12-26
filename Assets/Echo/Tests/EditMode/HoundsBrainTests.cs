@@ -231,21 +231,190 @@ namespace Echo.Tests.EditMode
             Until(() => _hits.Any(hit => hit.Dog == HoundsBrain.Dusk), 5f, "the other comes", () => _at[0] = Dawn.IsOpen ? Dawn.Position + Dawn.Right * 1.3f : _at[0]);
         }
 
+        // ---- The hunt -------------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void AgainstOne_OneHoldsTheirEyes_AndTheOtherComesFromTheSide()
+        {
+            Only(HoundsFigure.Hunt, new Vector2(0f, 0f));
+            int attacks = 0, aside = 0;
+            var was = new[] { HoundAct.Go, HoundAct.Go };
+            for (int i = 0; i < 60 * 90; i++)
+            {
+                Tick();
+                for (int dog = 0; dog < 2; dog++)
+                {
+                    Hound one = _brain.Dog(dog), other = _brain.Other(one);
+                    bool begins = was[dog] == HoundAct.Stare && one.Act != HoundAct.Stare && one.IsDangerous && _brain.Figure == HoundsFigure.Hunt;
+                    was[dog] = one.Act;
+                    if (begins)
+                    {
+                        attacks++;
+                        aside += Vector2.Angle(one.Position - _at[0], other.Position - _at[0]) > 60f ? 1 : 0;
+                        Assert.That(other.IsDangerous, Is.False, $"Never both at once at one player. {Now()}");
+                    }
+                }
+            }
+
+            Assert.That(attacks, Is.GreaterThan(15));
+            Assert.That(aside, Is.GreaterThan(attacks * 0.8f), "Not from where the other one stands");
+        }
+
+        [Test]
+        public void AgainstTwo_EachHasItsOwn_AndTheySwap()
+        {
+            Only(HoundsFigure.Hunt, new Vector2(-4f, 0f), new Vector2(4f, 0f));
+            Tick();
+            int first = _brain.Quarry(HoundsBrain.Dawn);
+            Assert.That(_brain.Quarry(HoundsBrain.Dusk), Is.EqualTo(1 - first));
+            Until(() => _brain.Quarry(HoundsBrain.Dawn) == 1 - first, 15f, "they swap");
+            Assert.That(_brain.Quarry(HoundsBrain.Dusk), Is.EqualTo(first));
+        }
+
+        [Test]
+        public void InTheHunt_TheyLeap_SnapInChains_GiveWayAndCharge_AndTakeHold()
+        {
+            Only(HoundsFigure.Hunt, new Vector2(-4f, 0f), new Vector2(4f, 0f));
+            var seen = new HashSet<HoundAct>();
+            for (int i = 0; i < 60 * 90; i++)
+            {
+                Tick();
+                seen.Add(Dawn.Act);
+                seen.Add(Dusk.Act);
+                if (_brain.Held >= 0)
+                {
+                    _at[_brain.Held] = _brain.Mouth(_brain.Holder);
+                }
+            }
+
+            Assert.That(seen, Is.SupersetOf(new[] { HoundAct.Pounce, HoundAct.Snap, HoundAct.Back, HoundAct.Charge, HoundAct.Grab, HoundAct.Tug }));
+            Assert.That(_hits.Select(hit => hit.Blow), Is.SupersetOf(new[] { HoundBlow.Pounce, HoundBlow.Snap, HoundBlow.Bite, HoundBlow.Grab }));
+        }
+
+        [Test]
+        public void AChainOfSnaps_MissesWhoeverGetsBesideIt_AndLeavesItOpen()
+        {
+            Only(HoundsFigure.Hunt, new Vector2(0f, 0f));
+            int snaps = 0;
+            Until(() => Dusk.Act == HoundAct.Snap && Dusk.Snaps == _config.SnapCount - 1 && Dusk.Time > 0.1f, 20f, "a chain begins");
+            _at[0] = Dusk.Position + Dusk.Right * 2f;
+            _hits.Clear();
+            Until(() => Dusk.Act != HoundAct.Snap, 3f, "it ends", () =>
+            {
+                Vector2 off = _at[0] - Dusk.Position;
+                Vector2 beside = Dusk.Right * (Vector2.Dot(off, Dusk.Right) >= 0f ? 1f : -1f);
+                Run(0, Dusk.Position + beside * 2f - Dusk.Forward * 0.6f, 9f);
+                snaps += _brain.Events.Count(one => one.Kind == HoundEventKind.Snapped && one.Dog == HoundsBrain.Dusk);
+            });
+            Assert.That(snaps, Is.EqualTo(_config.SnapCount));
+            Assert.That(_hits.Any(hit => hit.Dog == HoundsBrain.Dusk), Is.False);
+            Assert.That(Dusk.IsOpen, "Now it pants");
+        }
+
+        // ---- Two against one ------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void OneDrives_AndTheOtherComesDownWhereTheyGetTo()
+        {
+            Only(HoundsFigure.Drive, new Vector2(0f, 0f), new Vector2(9f, 0f));
+            Hound drives = null;
+            Vector2 aside = Vector2.zero;
+            Until(() => _hits.Count > 0, 9f, "whoever only steps aside is caught by the second one", () =>
+            {
+                drives ??= Dawn.Act == HoundAct.Charge ? Dawn : Dusk.Act == HoundAct.Charge ? Dusk : null;
+                if (drives != null && aside == Vector2.zero)
+                {
+                    int who = _brain.TargetId;
+                    aside = _at[who] + new Vector2(drives.Way.y, -drives.Way.x) * (drives.BitesLeft ? 3f : -3f);
+                }
+
+                if (aside != Vector2.zero)
+                {
+                    Run(_brain.TargetId, aside);
+                }
+            });
+            HoundHit hit = _hits[0];
+            Assert.That((hit.Dog, hit.Blow, hit.Id), Is.EqualTo((1 - drives.Index, HoundBlow.Landing, _brain.TargetId)));
+            Assert.That(_events.Count(one => one.Kind == HoundEventKind.Snapped), Is.EqualTo(1), "Before it");
+        }
+
+        [Test]
+        public void OnePretends_StopsBeforeItBites_AndTheOtherSprings()
+        {
+            Only(HoundsFigure.Feint, new Vector2(0f, 0f));
+            Until(() => Dawn.Act == HoundAct.Charge || Dusk.Act == HoundAct.Charge, 6f, "one runs");
+            Hound pretends = Dawn.Act == HoundAct.Charge ? Dawn : Dusk;
+            Until(() => pretends.Act == HoundAct.Guard, 1f, "it stops");
+            Assert.That((pretends.Position - _at[0]).magnitude, Is.GreaterThan(_config.SnapReach), "Out of reach");
+            Until(() => _hits.Count > 0, 1.2f, "the other comes");
+            Assert.That((_hits[0].Dog, _hits[0].Blow), Is.EqualTo((1 - pretends.Index, HoundBlow.Pounce)));
+        }
+
+        [Test]
+        public void AParry_TurnsAsideWhatIsNotTheLastBlow_AndOnlyTheLastOneThrowsItBack()
+        {
+            Only(HoundsFigure.Hunt, new Vector2(-4f, 0f), new Vector2(4f, 0f));
+            Until(() => Dusk.Act == HoundAct.Snap && Dusk.Snaps > 0, 20f, "a chain");
+            _brain.Parried(HoundsBrain.Dusk);
+            Assert.That(Dusk.Act, Is.EqualTo(HoundAct.Snap), "The next one comes");
+            Tick();
+            Assert.That(_events.Any(one => one.Kind == HoundEventKind.TurnedAside));
+            Until(() => Dusk.Act == HoundAct.Snap && !_brain.IsMidChain(HoundsBrain.Dusk), 20f, "the last one");
+            _brain.Parried(HoundsBrain.Dusk);
+            Assert.That(Dusk.IsOpen);
+
+            Only(HoundsFigure.Hunt, new Vector2(0f, 0f));
+            Until(() => Dusk.Act == HoundAct.Snap && Dusk.Snaps > 0, 20f, "a chain against one");
+            _brain.Parried(HoundsBrain.Dusk);
+            Assert.That(Dusk.IsOpen, "Alone one parry is enough, until they have howled");
+        }
+
+        [Test]
+        public void AgainstTwo_ASecondBlowFollows_ThatWantsAnotherAnswer()
+        {
+            Only(HoundsFigure.Hunt, new Vector2(-4f, 0f), new Vector2(4f, 0f));
+            bool leaps = false, snaps = false, comesBack = false;
+            HoundAct[] was = { HoundAct.Go, HoundAct.Go };
+            for (int i = 0; i < 60 * 90; i++)
+            {
+                Tick();
+                if (_brain.Held >= 0)
+                {
+                    _brain.Shake(_brain.Held);
+                }
+
+                for (int dog = 0; dog < 2; dog++)
+                {
+                    Hound one = _brain.Dog(dog);
+                    if (one.High && one.Act == HoundAct.Pounce && was[dog] == HoundAct.Snap)
+                    {
+                        leaps = true;
+                        Assert.That(_brain.TimeToBlow(dog, new Vector3(one.To.x, 0f, one.To.y)), Is.EqualTo(-1f), "No glint: it can't be parried");
+                    }
+
+                    snaps |= one.High && one.Act == HoundAct.Snap && was[dog] == HoundAct.Pounce;
+                    comesBack |= one.RunsOn && one.Act == HoundAct.Bite;
+                    was[dog] = one.Act;
+                }
+            }
+
+            Assert.That((leaps, snaps, comesBack), Is.EqualTo((true, true, true)));
+        }
+
         // ---- Where a blade gets in ------------------------------------------------------------------------------------------
 
         [Test]
-        public void OnlyFromTheSide_ABladeGetsIn()
+        public void ABladeCountsOnlyOnAnOpenOne_AndMostFromTheSide()
         {
             Begin(again: true, new Vector2(0f, -5f));
             Until(() => Dawn.Act == HoundAct.Go, 3f, "it stands");
-            Assert.That(_brain.ShareOf(0, Dawn.Right, false), Is.EqualTo(_config.RibsShare));
-            Assert.That(_brain.ShareOf(0, -Dawn.Right, false), Is.EqualTo(_config.RibsShare), "From either side");
-            Assert.That(_brain.ShareOf(0, Dawn.Forward, false), Is.Zero, "Not from behind");
-            Assert.That(_brain.ShareOf(0, -Dawn.Forward, false), Is.Zero, "Nor from the front");
-            Assert.That(_brain.ShareOf(0, Dawn.Right, true), Is.Zero, "Nor from above: the blades on its back");
+            Assert.That(_brain.ShareOf(0, Dawn.Right, false), Is.Zero, "On its guard everything rings");
+            Assert.That(_brain.ShareOf(0, Dawn.Right, true), Is.Zero, "From above too");
             _brain.Parried(HoundsBrain.Dawn);
             Assert.That(_brain.ShareOf(0, Dawn.Right, false), Is.EqualTo(_config.OpenShare));
-            Assert.That(_brain.ShareOf(0, Dawn.Right, true), Is.Zero);
+            Assert.That(_brain.ShareOf(0, -Dawn.Right, false), Is.EqualTo(_config.OpenShare), "From either side");
+            Assert.That(_brain.ShareOf(0, Dawn.Forward, false), Is.EqualTo(_config.ElsewhereShare), "Less anywhere else");
+            Assert.That(_brain.ShareOf(0, Dawn.Right, true), Is.EqualTo(_config.AboveShare), "And hardly anything from above");
         }
 
         [Test]
@@ -254,9 +423,9 @@ namespace Echo.Tests.EditMode
             Begin(again: true, new Vector2(0f, -5f));
             Until(() => Dawn.Act == HoundAct.Go, 3f, "it stands");
             _brain.Parried(HoundsBrain.Dawn);
-            _brain.Hurt(HoundsBrain.Dawn, _config.OpenLimit * 0.6f);
+            _brain.Hurt(HoundsBrain.Dawn, _config.Limit(false) * 0.6f);
             Assert.That(Dawn.IsOpen);
-            _brain.Hurt(HoundsBrain.Dawn, _config.OpenLimit * 0.6f);
+            _brain.Hurt(HoundsBrain.Dawn, _config.Limit(false) * 0.6f);
             Assert.That(Dawn.IsOpen, Is.False);
         }
 
@@ -280,63 +449,130 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void TheOther_GetsAFallenOneUp_LaterAgainstOnePlayer_AndLaterWhileItIsKeptAwayOrStruck()
+        public void TheOther_GetsAFallenOneUp_AndNeverWithoutIt()
         {
-            float together = Sleep(true), alone = Sleep(false);
-            Assert.That(together, Is.InRange(_config.WakeTime, _config.WakeTime * 1.4f));
-            Assert.That(alone, Is.GreaterThan(together + 3f));
             bool nudged = false;
-            Sleep(true, () => nudged |= Dusk.Act == HoundAct.Nudge);
+            float together = Sleep(true, () => nudged |= _brain.Rescuer == Dusk);
             Assert.That(nudged);
-            float kept = Sleep(true, () => { if (Dusk.IsFree) _brain.Parried(HoundsBrain.Dusk); });
-            Assert.That(kept, Is.GreaterThan(together + 2f), "Its pace drops while the other is off its feet");
+            Assert.That(together, Is.InRange(_config.WakeTime, _config.WakeTime * 1.8f));
+            Assert.That(_brain.Wakes, Is.EqualTo(1));
             float struck = Sleep(true, () => { if (_brain.Waking > 0.5f) _brain.Hurt(HoundsBrain.Dawn, 20f); });
-            Assert.That(struck, Is.InRange(together + 1f, together + _config.SetBackMost + 1f), "Blows set it back, but only so far");
+            Assert.That(struck, Is.InRange(together + 0.8f, together + _config.SetBackMost + 1f), "Blows on the fallen one set it back, but only so far");
+
+            Begin(again: true, new Vector2(0f, -14f));
+            Until(() => Dawn.Act == HoundAct.Go, 3f, "it stands");
+            _brain.Hurt(HoundsBrain.Dawn, 9999f);
+            for (int i = 0; i < 60 * 40; i++)
+            {
+                if (Dusk.IsFree)
+                {
+                    _brain.Parried(HoundsBrain.Dusk);
+                }
+
+                Tick();
+            }
+
+            Assert.That(Dawn.IsDown, "Not while the other is kept away from it");
         }
 
         [Test]
-        public void TheOneOnGuard_SpringsAtSomebody_EvenWithOneOnEitherSide()
+        public void WhoeverStrikesTheOneThatHelps_BreaksItOff()
+        {
+            Begin(again: true, new Vector2(0f, -14f), new Vector2(2f, -14f));
+            Until(() => Dawn.Act == HoundAct.Go, 3f, "it stands");
+            _brain.Hurt(HoundsBrain.Dawn, 9999f);
+            Until(() => _brain.Waking > 0.4f && _brain.Rescuer == Dusk, 12f, "its light flows across");
+            Assert.That(_events.Any(one => one.Kind == HoundEventKind.Rescues));
+            Assert.That(_brain.ShareOf(1, Dusk.Right, false), Is.EqualTo(_config.OpenShare));
+            float before = _brain.Waking;
+            _brain.Hurt(HoundsBrain.Dusk, _config.BreakDamageTogether * 0.6f);
+            Assert.That(_brain.Rescuer, Is.EqualTo(Dusk), "Once is not enough");
+            _brain.Hurt(HoundsBrain.Dusk, _config.BreakDamageTogether * 0.6f);
+            Assert.That(Dusk.Act, Is.EqualTo(HoundAct.Reel));
+            Assert.That(_brain.Waking, Is.LessThan(before));
+            _events.Clear();
+            Tick();
+            Assert.That(_events.Any(one => one.Kind == HoundEventKind.Broken), "What a blade does is told with the next step");
+        }
+
+        [Test]
+        public void TheFirstTime_TheOtherCantGoDownToo_BeforeItHasHelped()
+        {
+            Begin(again: true, new Vector2(0f, -14f), new Vector2(2f, -14f));
+            Until(() => Dawn.Act == HoundAct.Go && Dusk.Act == HoundAct.Go, 3f, "they stand");
+            _brain.Hurt(HoundsBrain.Dawn, 9999f);
+            _brain.Hurt(HoundsBrain.Dusk, 9999f);
+            Assert.That(_brain.IsWon, Is.False);
+            Assert.That(Dusk.Share, Is.EqualTo(_config.RescueShare).Within(0.001f));
+            Until(() => !Dawn.IsDown, 30f, "it gets the other up");
+            _brain.Hurt(HoundsBrain.Dawn, 9999f);
+            _brain.Hurt(HoundsBrain.Dusk, 9999f);
+            Assert.That(_brain.IsWon, "The second time both can be down");
+        }
+
+        [Test]
+        public void WhereverOneFalls_TheOtherGetsToItsSide()
+        {
+            for (int i = 0; i < 24; i++)
+            {
+                Begin(again: true, new Vector2(0f, 0f));
+                Until(() => Dawn.Act == HoundAct.Go, 3f, "it stands");
+                Dawn.Position = Hound.Way2(i * 15f) * (Radius - 0.95f);
+                Dawn.Heading = i * 70f;
+                _brain.Hurt(HoundsBrain.Dawn, 9999f);
+                Until(() => _brain.Rescuer == Dusk, 8f, $"beside it at {Dawn.Position}");
+            }
+        }
+
+        [Test]
+        public void TheOneOnGuard_ComesForSomebody_EvenWithOneOnEitherSide()
         {
             Begin(again: true, new Vector2(0f, -5f), new Vector2(2f, -5f));
             Until(() => Dawn.Act == HoundAct.Go && Dusk.Act == HoundAct.Go, 3f, "they stand");
             _brain.Hurt(HoundsBrain.Dawn, 9999f);
-            Until(() => Dusk.Act == HoundAct.Guard, 8f, "it guards", () => { _at[0] = Dusk.Position + Dusk.Right * 1.4f; _at[1] = Dusk.Position - Dusk.Right * 1.41f; });
+            Until(() => Dusk.Act == HoundAct.Guard, 8f, "it guards", () => { _at[0] = Dusk.Position + Dusk.Right * 1.6f; _at[1] = Dusk.Position - Dusk.Right * 1.61f; });
             bool other = false;
-            Until(() => Dusk.Act == HoundAct.Pounce, _config.GuardTime + 0.7f, "it springs", () =>
+            Until(() => Dusk.Act == HoundAct.Snap, _config.GuardTime + 0.7f, "it snaps", () =>
             {
                 // Now this one is nearer, now that one.
                 other = !other;
-                _at[0] = Dusk.Position + Dusk.Right * (other ? 1.3f : 1.5f);
-                _at[1] = Dusk.Position - Dusk.Right * 1.4f;
+                _at[0] = Dusk.Position + Dusk.Right * (other ? 1.5f : 1.7f);
+                _at[1] = Dusk.Position - Dusk.Right * 1.6f;
             });
         }
 
         [Test]
         public void ASpring_LandsShortOfTheOther_AndStillCatchesWhoeverIsBesideIt()
         {
-            Begin(again: true, new Vector2(0f, -5f), new Vector2(0f, -8f));
-            _brain.Wanted = HoundsFigure.Tug;
-            int landed = 0;
-            for (int i = 0; i < 60 * 120; i++)
+            // From one place alone it comes to too few springs to say anything.
+            var landed = new List<int>();
+            foreach (Vector2 from in new[] { new Vector2(0f, -5f), new Vector2(2.7f, 3.4f), new Vector2(4.6f, -1f), new Vector2(-5.5f, -1.8f), new Vector2(-4f, 4.8f) })
             {
-                // One always stands at the flank of whichever is open or holds the other.
-                Hound beside = _brain.Holder ?? Open;
-                _at[1] = beside != null ? beside.Position + beside.Right * 1.35f : _at[1];
-                _at[0] = _brain.Held == 0 ? _brain.Mouth(_brain.Holder) : _at[0];
-                Tick();
-                foreach (HoundEvent one in _brain.Events)
+                Begin(again: true, from, from * 1.6f);
+                _brain.Wanted = HoundsFigure.Tug;
+                landed.Add(0);
+                for (int i = 0; i < 60 * 120; i++)
                 {
-                    Hound other = _brain.Other(_brain.Dog(one.Dog));
-                    if (one.Kind == HoundEventKind.Landed && other.Act == HoundAct.Tug)
+                    // One always stands at the flank of whichever is open or holds the other.
+                    Hound beside = _brain.Holder ?? Open;
+                    _at[1] = beside != null ? beside.Position + beside.Right * 1.35f : _at[1];
+                    _at[0] = _brain.Held == 0 ? _brain.Mouth(_brain.Holder) : _at[0];
+                    Tick();
+                    foreach (HoundEvent one in _brain.Events)
                     {
-                        landed++;
-                        Assert.That((_brain.Dog(one.Dog).Position - other.Position).magnitude, Is.GreaterThan(1.2f), Now());
+                        Hound other = _brain.Other(_brain.Dog(one.Dog));
+                        if (one.Kind == HoundEventKind.Landed && other.Act == HoundAct.Tug)
+                        {
+                            landed[landed.Count - 1]++;
+                            Assert.That((_brain.Dog(one.Dog).Position - other.Position).magnitude, Is.GreaterThan(1.2f), Now());
+                        }
                     }
                 }
+
+                Assert.That(_hits.Any(hit => hit.Blow == HoundBlow.Pounce && hit.Id == 1), "Whoever frees the other has to look round");
             }
 
-            Assert.That(landed, Is.GreaterThan(2));
-            Assert.That(_hits.Any(hit => hit.Blow == HoundBlow.Pounce && hit.Id == 1), "Whoever frees the other has to look round");
+            Assert.That(landed.Sum(), Is.GreaterThan(5), $"Springs from each place: {string.Join(", ", landed)}");
         }
 
         [Test]
@@ -351,6 +587,8 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(_brain.IsWon, Is.False);
+            Until(() => !Dawn.IsDown, 30f, "the other gets it up once");
+            _brain.Hurt(HoundsBrain.Dawn, 9999f);
             _brain.Hurt(HoundsBrain.Dusk, 9999f);
             Assert.That(_brain.IsWon);
             _hits.Clear();
@@ -374,10 +612,29 @@ namespace Echo.Tests.EditMode
             Assert.That(Dusk.Solid);
             Assert.That(_brain.ShareOf(0, Dawn.Right, false), Is.Zero);
             _hits.Clear();
-            Until(() => Dawn.Solid && !Dusk.Solid, 40f, "morning: the other way round", () => Assert.That(_hits.All(hit => _brain.Dog(hit.Dog).Solid), "A memory hurts nobody"));
+            Until(() => Dawn.Solid && !Dusk.Solid, 40f, "morning: the other way round", () =>
+            {
+                Assert.That(_hits.All(hit => _brain.Dog(hit.Dog).Solid), "A memory hurts nobody");
+                if (_brain.Night > 0.9f && _brain.Light == HoundLight.Night && _brain.Figure != HoundsFigure.Howl)
+                {
+                    Assert.That(Dawn.Act == HoundAct.Go || Dawn.IsOpen || Dawn.Act == HoundAct.GetUp, $"And it shows no attacks. {Now()}");
+                }
+            });
             _brain.Hurt(HoundsBrain.Dawn, 9999f);
             Until(() => Dusk.Solid, 3f, "the other is called back");
             Assert.That(_brain.Figure, Is.EqualTo(HoundsFigure.Watch));
+        }
+
+        [Test]
+        public void GoingOnFromTheirSecondHowl_TheFirstIsntPlayedAgain()
+        {
+            Begin(again: true, new Vector2(0f, 0f), new Vector2(2f, 0f));
+            _brain.GoOnFrom(1f);
+            Assert.That(_brain.Howls, Is.Zero);
+            Assert.That(_brain.Share, Is.EqualTo(1f));
+            _brain.GoOnFrom(_config.Howls[1]);
+            Assert.That(_brain.Share, Is.EqualTo(_config.Howls[1]).Within(0.0001f));
+            Assert.That(_brain.Howls, Is.EqualTo(1));
         }
 
         // ---- All in all -----------------------------------------------------------------------------------------------------
@@ -425,9 +682,10 @@ namespace Echo.Tests.EditMode
                 }
             }
 
-            foreach (HoundsFigure figure in new[] { HoundsFigure.Cross, HoundsFigure.Vault, HoundsFigure.Herd, HoundsFigure.Tug })
+            foreach (HoundsFigure figure in new[] { HoundsFigure.Hunt, HoundsFigure.Cross, HoundsFigure.Vault, HoundsFigure.Herd, HoundsFigure.Tug, HoundsFigure.Drive, HoundsFigure.Feint })
             {
-                Assert.That(_brain.Times(figure), Is.GreaterThan(5), figure.ToString());
+                // The tug needs somebody whom a leap has caught.
+                Assert.That(_brain.Times(figure), Is.GreaterThan(figure == HoundsFigure.Tug ? 1 : 3), figure.ToString());
             }
 
             Assert.That(_hits, Is.Not.Empty);
@@ -442,6 +700,97 @@ namespace Echo.Tests.EditMode
                 Begin(again: true, place);
                 Until(() => _hits.Count > 2, 40f, $"whoever stands at {place} is caught");
             }
+        }
+
+        // ---- A planted echo -------------------------------------------------------------------------------------------------
+
+        /// <summary>An echo stands there until one of them has it in its teeth.</summary>
+        Hound Lure(Vector2 at)
+        {
+            Until(() => _brain.Figure == HoundsFigure.Bait, 12f, "one goes for it", () => _brain.Planted = at);
+            Hound fooled = _brain.Fooled;
+            Until(() => _events.Any(one => one.Kind == HoundEventKind.Fooled), 3f, "it bites", () => _brain.Planted = at);
+            return fooled;
+        }
+
+        [Test]
+        public void OneGoesForAnEcho_AndIsHeld_WhileTheOtherStandsAlone()
+        {
+            Begin(again: true, new Vector2(0f, -14f), new Vector2(2f, -14f));
+            Until(() => Dawn.Act == HoundAct.Go && Dusk.Act == HoundAct.Go, 3f, "they stand");
+            var at = new Vector2(0f, 3f);
+            Hound held = Lure(at), other = _brain.Other(held);
+            Assert.That((held.Position - at).magnitude, Is.LessThan(2.6f), "Its teeth are there");
+            float open = 0f, alone = 0f;
+            Until(() => held.Act != HoundAct.Worry, 4f, "it lets go", () =>
+            {
+                open += held.IsOpen ? Step : 0f;
+                alone += other.Act == HoundAct.Guard ? Step : 0f;
+            });
+            Assert.That(open, Is.InRange(1.5f, 2.5f));
+            Assert.That(alone, Is.GreaterThan(_config.BaitAlarm * 0.6f));
+            Assert.That(_hits.Any(hit => hit.Dog == held.Index), Is.False);
+            Until(() => _brain.Figure != HoundsFigure.Bait, 1f, "and they go on");
+        }
+
+        [Test]
+        public void HeldByAnEcho_ItTakesOnlySoMuch_ThenItIsOff()
+        {
+            Begin(again: true, new Vector2(0f, -14f));
+            Until(() => Dawn.Act == HoundAct.Go && Dusk.Act == HoundAct.Go, 3f, "they stand");
+            Hound held = Lure(new Vector2(0f, 3f));
+            Until(() => held.IsOpen, 1f, "it is open");
+            Assert.That(_brain.ShareOf(held.Index, held.Right, false), Is.EqualTo(_config.OpenShare));
+            for (int i = 0; i < 10 && held.Act == HoundAct.Worry; i++)
+            {
+                _brain.Hurt(held.Index, 30f);
+                Tick();
+            }
+
+            Assert.That(held.Act, Is.Not.EqualTo(HoundAct.Worry));
+        }
+
+        [Test]
+        public void AnEcho_LeadsItAwayFromTheFallenOne_ButNotForLong()
+        {
+            Begin(again: true, new Vector2(0f, -14f));
+            Until(() => Dawn.Act == HoundAct.Go && Dusk.Act == HoundAct.Go, 3f, "they stand");
+            _brain.Hurt(HoundsBrain.Dawn, 9999f);
+            Until(() => Dawn.IsDown && Dusk.IsFree, 6f, "one is down");
+            Hound held = Lure(Dusk.Position + new Vector2(-Dusk.Position.x, -Dusk.Position.y).normalized * 5f);
+            Assert.That(held, Is.EqualTo(Dusk));
+            Until(() => _brain.Figure == HoundsFigure.Watch, 5f, "it minds the fallen one again");
+            Until(() => !Dawn.IsDown, 40f, "and gets it up");
+        }
+
+        [Test]
+        public void OnceFooled_NeitherGoesForAnEchoForAWhile()
+        {
+            Begin(again: true, new Vector2(0f, -14f));
+            Until(() => Dawn.Act == HoundAct.Go && Dusk.Act == HoundAct.Go, 3f, "they stand");
+            Lure(new Vector2(0f, 3f));
+            float since = 0f;
+            Until(() => _brain.Lures == 2, 60f, "a second time", () =>
+            {
+                since += Step;
+                _brain.Planted = Dusk.Position * 0.5f;
+            });
+            Assert.That(since, Is.GreaterThan(_config.BaitRest - 3f));
+        }
+
+        [Test]
+        public void AnEchoThatIsGoneBeforeTheBite_HoldsNobody()
+        {
+            Begin(again: true, new Vector2(0f, -14f));
+            Until(() => Dawn.Act == HoundAct.Go && Dusk.Act == HoundAct.Go, 3f, "they stand");
+            Until(() => _brain.Figure == HoundsFigure.Bait, 12f, "one goes for it", () => _brain.Planted = new Vector2(0f, 3f));
+            _brain.Planted = null;
+            for (int i = 0; i < 60 * 8; i++)
+            {
+                Tick();
+            }
+
+            Assert.That(_brain.Figure, Is.Not.EqualTo(HoundsFigure.Bait), "They go on by themselves");
         }
     }
 }

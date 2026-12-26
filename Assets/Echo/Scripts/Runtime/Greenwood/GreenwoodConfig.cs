@@ -7,11 +7,11 @@ namespace Echo.Greenwood
     public sealed class GreenwoodConfig : ScriptableObject
     {
         [Header("Wood that only the woodcutter's axe goes through")]
-        [Tooltip("Strokes the gate's banded bar takes.")]
+        [Tooltip("Strokes the gate's banded bar takes. With two players half of them have to go into either side of it.")]
         [Min(1)] public int BarStrokes = 2;
 
-        [Tooltip("Strokes the ringed cedar takes, with two players and alone.")]
-        [Min(1)] public int TreeStrokes = 5;
+        [Tooltip("Strokes the ringed cedar takes, with two players (again half of them on either side) and alone.")]
+        [Min(1)] public int TreeStrokes = 4;
         [Min(1)] public int TreeStrokesAlone = 3;
 
         [Tooltip("The axe also bites this far beyond the reach that hurts people (m).")]
@@ -25,26 +25,16 @@ namespace Echo.Greenwood
         [Tooltip("How fast the rafts drift down the river (m/s).")]
         [Min(0.1f)] public float DriftSpeed = 2.6f;
 
-        [Tooltip("How quickly the drift picks up and dies down (m/s per second).")]
-        [Min(0.1f)] public float DriftChange = 2.4f;
-
-        [Tooltip("Somebody this near a lever holds it (m).")]
-        [Min(0.1f)] public float LeverReach = 1.7f;
-
-        [Tooltip("The boom stays shut so long after the lever is let go: with two, and alone (s).")]
-        [Min(0f)] public float BoomHold = 1f;
-        [Min(0f)] public float BoomHoldAlone = 7f;
-
-        [Tooltip("The boom's halves take so long to swing (s).")]
-        [Min(0.05f)] public float BoomTime = 0.9f;
-
-        [Tooltip("A raft goes down this far under whoever stands on it (m).")]
+        [Tooltip("A raft goes down this far under one who stands on it (m) ...")]
         [Min(0f)] public float RaftDip = 0.1f;
 
-        [Tooltip("Deeper than this the river takes whoever is in it (m), and that costs them so much; alone, this share of it.")]
+        [Tooltip("... and under two all the way: so far (m), in so long (s). Free again it comes up this fast (m/s).")]
+        [Min(0f)] public float RaftSink = 1.3f;
+        [Min(0.05f)] public float RaftSinkTime = 2.2f;
+        [Min(0.05f)] public float RaftRise = 0.6f;
+
+        [Tooltip("Deeper than this the river takes whoever is in it (m).")]
         [Min(0f)] public float WadeDepth = 0.5f;
-        [Min(0f)] public float WaterDamage = 14f;
-        [Range(0f, 1f)] public float AloneDamage = 0.6f;
 
         [Tooltip("Ground counts as firm with this much of it on all sides (m).")]
         [Min(0f)] public float FirmReach = 0.5f;

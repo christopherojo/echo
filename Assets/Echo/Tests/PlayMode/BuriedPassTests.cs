@@ -185,6 +185,38 @@ namespace Echo.Tests.PlayMode
             Assert.That(Wagon.Gale.Share, Is.LessThan(0.3f));
         }
 
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator WithTwo_SnowballsCrossTheRoad_AndTheWagonRollsBackWhenItIsLeft()
+        {
+            yield return Begin(two: true);
+            foreach (GuardPost post in Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None))
+            {
+                post.enabled = false;
+            }
+
+            GaleRoad road = Wagon.Gale;
+            SnowballRun run = null;
+            bool came = false;
+            for (float t = 0f; t < 40f && !came; t += Time.deltaTime)
+            {
+                Heal();
+                run = Object.FindAnyObjectByType<GaleSnowballs>().Run;
+                Put(One, road.At(road.Wagon - 3.6f, out _) + Vector3.up * 0.2f);
+                Put(Two, road.At(road.Wagon - 4.6f, out _) + Vector3.up * 0.2f);
+                came = run != null && run.Balls.Any(ball => ball.Rolls && ball.Aside > 0f);
+                yield return Frame();
+            }
+
+            Assert.That(came, Is.True, "A snowball crosses the road.");
+            Put(One, new Vector3(8f, 3.1f, 49f));
+            Put(Two, new Vector3(6f, 3.1f, 49f));
+            yield return For(2f);
+            float left = road.Wagon;
+            yield return For(1.5f);
+            Assert.That(road.Wagon, Is.LessThan(left), "Nobody holds it.");
+        }
+
         // ---- the ram ------------------------------------------------------------------------------------------------------
 
         [UnityTest]
@@ -236,8 +268,9 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(Ram.IsFolded, Is.True, $"Beaten after {blows} blows ({Ram.Health.Fraction:P0} left)");
             Assert.That(avalanches, Is.EqualTo(2), "It called the avalanche twice.");
-            yield return For(0.9f);
-            Assert.That(Arena.WayOnOpen, Is.False, "Way on stays shut until Crown Piece is collected.");
+            Assert.That(Ram.IsFolded && !Arena.WayOnOpen, Is.True, "Way on stays shut until Crown Piece is collected.");
+            yield return Until(() => Object.FindAnyObjectByType<BossCrownDrop>() != null, 5f, "It bursts and leaves its piece of the crown");
+            yield return For(0.5f);
             BossCrownDrop ramDrop = Object.FindAnyObjectByType<BossCrownDrop>();
             Assert.That(ramDrop, Is.Not.Null);
             Put(One, ramDrop.transform.position + Vector3.up * 0.1f);
@@ -289,7 +322,7 @@ namespace Echo.Tests.PlayMode
             Pad.Stick = Vector2.zero;
             Assert.That(Ram.Brain.Phase, Is.EqualTo(RamPhase.Jam));
             yield return For(0.2f);
-            Assert.That(Walls().Length, Is.EqualTo(2));
+            Assert.That(Walls().Length, Is.LessThan(3));
             Ram.Health.Damage(Ram.Health.Max * 0.4f);
             Ram.Brain.HealthLeft = Ram.Health.Fraction;
             yield return Until(() =>
@@ -297,7 +330,11 @@ namespace Echo.Tests.PlayMode
                 Heal();
                 return Ram.Brain.Phase == RamPhase.Above;
             }, 30f, "It climbs the slope");
-            Assert.That(Walls().Length, Is.EqualTo(3));
+            yield return Until(() =>
+            {
+                Heal();
+                return Walls().Length == 3;
+            }, 4f, "Boulders come down in place of what is broken");
             Assert.That(Ram.transform.position.y, Is.GreaterThan(20f));
             float before = One.Life.Health.Current;
             Put(One, new Vector3(30f, 13.6f, 136f));

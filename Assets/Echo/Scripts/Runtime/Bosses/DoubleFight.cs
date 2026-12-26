@@ -37,14 +37,14 @@ namespace Echo.Bosses
         [SerializeField] bool _startsWhenEntered = true;
         [SerializeField] DoubleBody _body;
 
-        [Tooltip("The pale picture and the one for the other side, its echo and that one's picture, two behind its blade, and three that repeat.")]
+        [Tooltip("Its echo, two behind its blade, and three that repeat.")]
         [SerializeField] DoubleGhost[] _ghosts = new DoubleGhost[0];
         [SerializeField] DoubleStory _story;
         [SerializeField] DoubleBar _bar;
         [SerializeField] Material _debrisMaterial;
         [SerializeField] Material _glintMaterial;
 
-        const int Picture = 0, OtherSide = 1, Twin = 2, TwinPicture = 3, Behind = 4, Repeats = 6;
+        const int Twin = 0, Behind = 1, Repeats = 3;
 
         /// <summary>Its middle keeps this far from the edge of the floor, and somebody is in from here on (m).</summary>
         const float Rim = 0.7f, Threshold = 1.4f;
@@ -73,10 +73,12 @@ namespace Echo.Bosses
         readonly bool[] _strikes = new bool[MoveLedger.Players];
         readonly StarFlash[] _glints = new StarFlash[4];
         DoubleBrain _brain;
+        BossProgress _progress;
         DustCloud _dust;
         float[][] _shares;
         float _floor;
         float _puff;
+        readonly List<DoubleSelf> _selves = new List<DoubleSelf>();
         bool _again;
         bool _wiped;
 
@@ -85,6 +87,9 @@ namespace Echo.Bosses
         public DoubleConfig Config => _config;
         public DoubleBody Body => _body;
         public DoubleStory Story => _story;
+
+        /// <summary>At its end what it took from them goes back to them, and nobody lifts a lantern over it: the stage goes on from there itself.</summary>
+        public bool GivesBack { get; set; }
         public DoubleBar Bar => _bar;
         public IReadOnlyList<DoubleGhost> Ghosts => _ghosts;
         public float Radius => _radius;
@@ -112,10 +117,16 @@ namespace Echo.Bosses
         void Awake()
         {
             _floor = transform.position.y;
+            _progress = new BossProgress(new[] { _config.SecondPart, _config.ThirdPart });
             _dust = new DustCloud(transform, _debrisMaterial, Dust, DustShade, 300);
             for (int i = 0; i < _glints.Length; i++)
             {
                 _glints[i] = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+            }
+
+            foreach (DoubleGhost ghost in _ghosts)
+            {
+                ghost.Struck = StrikeEcho;
             }
         }
 
@@ -146,7 +157,7 @@ namespace Echo.Bosses
             }
 
             _brain = new DoubleBrain(_config, new DoubleGround(Middle, _radius - Rim), _shares, Seed != 0 ? Seed : Environment.TickCount);
-            _body.Wake(_brain, _config, ColorOf, WhereIs, _floor);
+            _body.Wake(_brain, _config, ColorOf, WhereIs, _joinManager.Players, _floor);
             _body.Show(false);
             foreach (DoubleGhost ghost in _ghosts)
             {
@@ -161,6 +172,15 @@ namespace Echo.Bosses
             _past.Clear();
             _story.Hide();
             Stage = DoubleStage.Waiting;
+        }
+
+        /// <summary>It was beaten before the party left the game: nobody is there any more, and nobody hears of it.</summary>
+        public void StayBeaten()
+        {
+            Prepare();
+            _bar.Hide();
+            _again = true;
+            Stage = DoubleStage.Over;
         }
 
         /// <summary>Starts it now, wherever the players are. The entrance only plays the first time.</summary>
@@ -193,7 +213,7 @@ namespace Echo.Bosses
             _again = true;
             _brain.Together = _joinManager.Players.Count > 1;
             _brain.Stand(at, heading);
-            _brain.Begin();
+            _brain.Begin(_progress.Start);
         }
 
         // ---- Time -----------------------------------------------------------------------------------------------------------
@@ -213,7 +233,8 @@ namespace Echo.Bosses
                     Begin();
                     break;
                 case DoubleStage.Entrance:
-                    if (_story.Enter(_body, transform.position, Party(players), ColorOf(players.Count > 1 ? 1 : 0), dt, out Vector2 at, out float heading))
+                    Selves(players);
+                    if (_story.Enter(_body, _config, transform.position, Party(players), ColorOf(players.Count > 1 ? 1 : 0), _selves, _ghosts, dt, out Vector2 at, out float heading))
                     {
                         _story.Hide();
                         Fight(at, heading);
@@ -226,9 +247,15 @@ namespace Echo.Bosses
                 case DoubleStage.Ending:
                     _brain.Tick(dt, _foes);
                     _body.Present(dt);
-                    if (_story.Leave(_body, Lamp, dt))
+                    Selves(players);
+                    if (GivesBack ? _story.GiveBack(_body, _selves, _ghosts, dt) : _story.Leave(_body, Lamp, dt))
                     {
                         Stage = DoubleStage.Over;
+                        if (GivesBack)
+                        {
+                            StandUp(players);
+                        }
+
                         Beaten?.Invoke();
                     }
 
@@ -238,6 +265,34 @@ namespace Echo.Bosses
             if (Stage == DoubleStage.Entrance || Stage == DoubleStage.Fighting)
             {
                 Watch(players);
+            }
+        }
+
+        /// <summary>Where they stand and in which cloak, and what each of them strikes with most.</summary>
+        void Selves(IReadOnlyList<PlayerController> players)
+        {
+            _selves.Clear();
+            for (int i = 0; i < players.Count && i < MoveLedger.Players; i++)
+            {
+                int most = 0;
+                for (int move = 1; move < MoveLedger.Attacks; move++)
+                {
+                    most = _shares[i][move] > _shares[i][most] ? move : most;
+                }
+
+                _selves.Add(new DoubleSelf(players[i].transform.position, players[i].transform.eulerAngles.y, players[i].Color, (GuardMove)most));
+            }
+        }
+
+        /// <summary>That was the lie about them: whoever still lies there stands up.</summary>
+        static void StandUp(IReadOnlyList<PlayerController> players)
+        {
+            foreach (PlayerController player in players)
+            {
+                if (player.IsDead)
+                {
+                    player.GetUp();
+                }
             }
         }
 
@@ -276,6 +331,7 @@ namespace Echo.Bosses
                 {
                     _wiped = true;
                     Wipes++;
+                    _progress.Lost(_brain.Health / _brain.MaxHealth);
                 }
 
                 return;
@@ -319,7 +375,7 @@ namespace Echo.Bosses
             DrawEchoes(dt);
             KeepClear(players);
             Stir(dt);
-            _bar.Show(_brain.Health / _brain.MaxHealth, _body.Color);
+            _bar.Show(_brain.Health / _brain.MaxHealth, _body.Color, _brain.IsOpen, dt);
             if (_brain.IsDown)
             {
                 Stage = DoubleStage.Ending;
@@ -360,6 +416,34 @@ namespace Echo.Bosses
             player.ReceiveHit(new IncomingHit(hit.Damage, new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, hit.Parryable, hit.Parryable ? () => _brain.Parried(hit) : (Action)null, throws: heavy && hit.By.IsBody, from: from));
         }
 
+        /// <summary>A player's blade met one of its echoes.</summary>
+        bool StrikeEcho(DoubleGhost ghost, in HitInfo hit)
+        {
+            if (Stage != DoubleStage.Fighting || hit.AttackerIndex < 0 || hit.AttackerIndex >= MoveLedger.Players || !MoveLedger.TryName(hit, out GuardMove move))
+            {
+                return false;
+            }
+
+            float before = _brain.Health;
+            DoubleWound wound = _brain.StrikeEcho(ghost.Is, hit.AttackerIndex, move, Mathf.Max(0, hit.StepIndex), hit.Damage, Time.time, hit.IsEcho);
+            if (wound.Taken == DoubleTaken.Missed)
+            {
+                return false;
+            }
+
+            Vector3 at = ghost.transform.position + Vector3.up * 1.15f;
+            float damage = before - _brain.Health;
+            if (damage > 0f)
+            {
+                StageStats.Current?.RecordDamageDone(hit.AttackerIndex, damage, _brain.IsDown);
+                FloatingText.Spawn(at + Vector3.up * 1.1f, Mathf.Max(1, Mathf.RoundToInt(damage)).ToString(), hit.DisplayColor);
+            }
+
+            SwordSounds.Hit(hit, at, 0.8f);
+            ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, Violet, Color.white, 10, 5.5f, 0.13f);
+            return false;
+        }
+
         /// <summary>Nobody stands inside it while it is on its feet.</summary>
         void KeepClear(IReadOnlyList<PlayerController> players)
         {
@@ -393,20 +477,17 @@ namespace Echo.Bosses
         void DrawEchoes(float dt)
         {
             DoubleFighter body = _brain.Body, twin = _brain.Twin;
-            Ahead(body, _ghosts[Picture], 0.42f, dt);
-            Other(body, _ghosts[OtherSide], dt);
             After(body, dt);
 
             if (twin.Act == DoubleAct.Away)
             {
                 _ghosts[Twin].Hide();
-                _ghosts[TwinPicture].Hide();
                 _glints[0].Hide();
             }
             else
             {
-                DrawEcho(twin, _ghosts[Twin], _glints[0], 0.95f, dt);
-                Ahead(twin, _ghosts[TwinPicture], 0.26f, dt);
+                // The more blows it has taken, the more it flickers.
+                DrawEcho(twin, _ghosts[Twin], _glints[0], 0.95f - 0.45f * _brain.TwinStrain * (0.5f + 0.5f * Mathf.Sin(Time.time * 29f)), dt);
             }
 
             int slot = 0;
@@ -426,6 +507,7 @@ namespace Echo.Bosses
                     // It only waits there; shortly before its turn it draws itself up.
                     float near = Mathf.Clamp01(1f - (one.In - 0.1f) / 0.5f);
                     DoubleGhost ghost = _ghosts[Repeats + slot];
+                    ghost.Is = null;
                     ghost.Show(Stands(one.At, 0f), one.Heading, ColorOf(one.Style), Mathf.Lerp(0.2f, 0.6f, near) + 0.05f * Mathf.Sin(Time.time * 9f), 0.15f);
                     ghost.Figure.Pose(DoublePoses.Of(one.Of, 0.02f, _config), dt, fades: false);
                     ghost.Figure.Trail.Forget();
@@ -439,40 +521,6 @@ namespace Echo.Bosses
                 _ghosts[Repeats + slot].Hide();
                 _glints[1 + slot].Hide();
             }
-        }
-
-        /// <summary>The pale picture: where it will be in a moment, already doing it.</summary>
-        void Ahead(DoubleFighter who, DoubleGhost ghost, float alpha, float dt)
-        {
-            float ahead = _config.PictureAhead;
-            if (who.Act != DoubleAct.Attack || who.Stroke.Time + ahead > who.Stroke.Length + 0.1f)
-            {
-                ghost.Hide();
-                return;
-            }
-
-            DoubleStroke stroke = who.Stroke;
-            float then = stroke.Time + ahead;
-            ghost.Show(Stands(stroke.Ahead(who.At, ahead), stroke.Height(then)), who.Heading, ColorOf(who.Style), alpha * Mathf.Clamp01(stroke.Time / 0.05f), 0.6f);
-            ghost.Figure.Pose(DoublePoses.Of(stroke, then, _config), dt, fades: false);
-            ghost.Figure.Trail.Forget();
-        }
-
-        /// <summary>If it means to strike from two sides, a second picture says so from the other side.</summary>
-        void Other(DoubleFighter who, DoubleGhost ghost, float dt)
-        {
-            if (who.Act != DoubleAct.Attack || who.Stroke.Rhythm != DoubleRhythm.Twice)
-            {
-                ghost.Hide();
-                return;
-            }
-
-            Vector3 target = WhereIs(who.Target);
-            var foe = new Vector2(target.x, target.z);
-            Vector2 off = foe - who.At, there = foe + (off.sqrMagnitude > 0.01f ? off.normalized : who.Forward) * 2.2f;
-            ghost.Show(Stands(there, 0f), DoubleStroke.Heading(-off), ColorOf(who.Style), 0.3f, 0.6f);
-            ghost.Figure.Pose(DoublePoses.Of(who.Stroke, Mathf.Min(who.Stroke.Time, who.Stroke.Windup - 0.12f), _config), dt, fades: false);
-            ghost.Figure.Trail.Forget();
         }
 
         /// <summary>Two pictures of where it just was follow its blade.</summary>
@@ -505,6 +553,7 @@ namespace Echo.Bosses
         /// <summary>An echo of it that moves and strikes by itself.</summary>
         void DrawEcho(DoubleFighter who, DoubleGhost ghost, StarFlash glint, float alpha, float dt)
         {
+            ghost.Is = who;
             ghost.Show(Stands(who.At, who.Height), who.Heading, ColorOf(who.Style), alpha);
             if (DoublePoses.Of(who, _config) is DoublePose pose)
             {
@@ -536,6 +585,9 @@ namespace Echo.Bosses
             return soonest;
         }
 
+        /// <summary>He fights with the players' own strokes: a little deeper, so nobody takes one for his partner's.</summary>
+        const float DoublePitch = 0.84f;
+
         // ---- What is heard, and what flies up -------------------------------------------------------------------------------
 
         void Show(in DoubleEvent one)
@@ -549,11 +601,11 @@ namespace Echo.Bosses
                     SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.7f, pitchJitter: 0.03f, cooldown: 0.1f, worldPos: at);
                     break;
                 case DoubleEventKind.Began when heavy:
-                    SoundPlayer.PlayCue(lib => lib.Windup, volume: 0.6f * loud, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
+                    SoundPlayer.PlayCue(lib => lib.DoubleTell, volume: loud, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at, rank: one.Who.IsBody ? SoundRank.BossWarning : SoundRank.Warning);
                     break;
                 case DoubleEventKind.Flashed:
                     bool last = one.Who.Stroke != null && one.Who.Stroke.Time > one.Who.Stroke.Flash(1) - 0.05f;
-                    SoundPlayer.PlayCue(lib => lib.RepeatWarning, volume: last ? 0.9f : 0.6f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at);
+                    SoundPlayer.PlayCue(lib => lib.RepeatWarning, volume: last ? 0.95f : 0.65f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, rank: SoundRank.Warning, pitch: last ? 1f : 0.8f);
                     if (one.Who.IsBody)
                     {
                         _body.Flash(last);
@@ -561,7 +613,7 @@ namespace Echo.Bosses
 
                     break;
                 case DoubleEventKind.Swung:
-                    SoundPlayer.PlayCue(lib => heavy ? lib.Heavy : lib.Light2, volume: 0.85f * loud, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at);
+                    SoundPlayer.PlayCue(lib => heavy ? lib.Heavy : lib.Light2, volume: 0.9f * loud, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: at, pitch: DoublePitch);
                     if (heavy)
                     {
                         CameraShake.Add(0.12f * loud);
@@ -569,7 +621,7 @@ namespace Echo.Bosses
 
                     break;
                 case DoubleEventKind.Landed:
-                    SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.9f * loud, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: at);
+                    BossSounds.Do(lib => lib.LordLand, at, 0.85f * loud, 1.25f);
                     CameraShake.Add(0.32f * loud);
                     _dust.Ring(at, _config.JumpingHeavy.Reach, one.Who.IsBody ? 24 : 12, 0.42f);
                     break;
@@ -580,6 +632,17 @@ namespace Echo.Bosses
                     SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at);
                     ShardBurst.Spawn(_debrisMaterial, _body.Figure.Tip, Vector3.up, Color.white, _body.Color, 22, 6f, 0.13f);
                     CameraShake.Add(0.25f);
+                    break;
+                case DoubleEventKind.GuardBroken:
+                    SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 1f, pitchJitter: 0f, cooldown: 0.05f, worldPos: at, pitch: 0.9f);
+                    ShardBurst.Spawn(_debrisMaterial, _body.Figure.Tip, Vector3.up, Color.white, _body.Color, 28, 6.5f, 0.14f);
+                    CameraShake.Add(0.32f);
+                    break;
+                case DoubleEventKind.EchoBurst:
+                    bool twin = one.Who == _brain.Twin;
+                    SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: twin ? 0.9f : 0.6f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: at);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up, Vector3.up, ColorOf(one.Who.Style), Color.white, twin ? 34 : 18, twin ? 7f : 5f, 0.16f);
+                    CameraShake.Add(twin ? 0.3f : 0.1f);
                     break;
                 case DoubleEventKind.TookStance:
                     SoundPlayer.PlayCue(lib => lib.WardRise, volume: 0.6f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);

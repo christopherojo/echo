@@ -1,23 +1,24 @@
-"""The two guards of the page between the stages: the game's own model, posed, inked and lit in each player's colour.
+"""The guards of the page between the stages: the game's own model, posed and inked, with a dye for the player's colour (dye.py).
 
-  blender -b --python-exit-code 1 -P figures.py                      all pictures: amber_00.png ... teal_10.png
+  blender -b --python-exit-code 1 -P figures.py                      all pictures: guard_00.png ... and guard_dye_00.png ...
   blender -b --python-exit-code 1 -P figures.py -- test <folder> [n ...]   small ones of the frames n, to look at
 
-Player 1 stands on the left and looks right; player 2 is the mirror picture in the other light. Every picture has the same
-frame, feet at the same height, so the game only swaps them. FRAMES says which is which; the game's StandingGuard uses the same numbers.
+Player 1 stands on the left and looks right; for player 2 the game turns the picture round. Every picture has the same
+frame, feet at the same height, so the game only swaps them. FRAMES says which is which; the game's GuardFigures uses the same numbers.
 """
 import sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 _argv, sys.argv = sys.argv, [a for a in sys.argv if a != "preview"]
 from posekit import *
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dye
 
 ROOT = Path(__file__).resolve().parent
 TEST = Path(sys.argv[sys.argv.index("test") + 1]) if "test" in sys.argv else None
 ONLY = [int(a) for a in sys.argv[sys.argv.index("test") + 2:]] if TEST else []
 TALL, WIDE, BELOW, ASIDE = 2.34, 1.755, .16, -.13      # the picture (m), how much of it is under the feet, how far its middle is beside them
 SIZE = (480, 640) if TEST else (960, 1280)
-SIDES = (("amber", "ffb14a"), ("teal", "4fd6e6"))
 YAW = radians(27)
 
 FLAT, UNDER = (-.62, .74, -.05), (.62, .74, -.10)      # knuckles, so that the blade shows us its flat
@@ -53,6 +54,7 @@ if rig.animation_data:
     for track in rig.animation_data.nla_tracks:
         track.mute = True
 rest(rig)
+dye.mark_cloth(body)
 attach(rig)
 
 
@@ -114,8 +116,8 @@ def material(name, tint):
     lift = new("ShaderNodeGamma")
     lift.inputs[1].default_value = .80
     link(diffuse.outputs[0], rgb.inputs[0]); link(rgb.outputs[0], steps.inputs[0]); link(steps.outputs[0], mix_.inputs[6]); link(paint.outputs[0], lift.inputs[0]); link(lift.outputs[0], mix_.inputs[7])
-    # The rim: the player's colour on everything that turns away from us toward their echo behind them.
-    geo, view, back, edge, side, both, sharp, strong, add = (new(n) for n in ("ShaderNodeNewGeometry", "ShaderNodeVectorMath", "ShaderNodeVectorMath", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMapRange", "ShaderNodeVectorMath", "ShaderNodeVectorMath"))
+    # The rim, for the dye: everything that turns away from us toward their echo behind them.
+    geo, view, back, edge, side, both, sharp = (new(n) for n in ("ShaderNodeNewGeometry", "ShaderNodeVectorMath", "ShaderNodeVectorMath", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMapRange"))
     view.operation = back.operation = "DOT_PRODUCT"
     back.name = "Back"
     link(geo.outputs["Normal"], view.inputs[0]); link(geo.outputs["Incoming"], view.inputs[1]); link(geo.outputs["Normal"], back.inputs[0])
@@ -129,14 +131,11 @@ def material(name, tint):
     sharp.inputs["From Min"].default_value, sharp.inputs["From Max"].default_value = .44, .60
     sharp.interpolation_type = "SMOOTHSTEP"
     link(both.outputs[0], sharp.inputs["Value"])
-    strong.operation, strong.name = "SCALE", "Rim"
-    link(sharp.outputs[0], strong.inputs["Scale"])
-    add.operation = "ADD"
-    link(mix_.outputs[2], add.inputs[0]); link(strong.outputs[0], add.inputs[1]); link(add.outputs[0], light.inputs[0])
-    return m
+    link(mix_.outputs[2], light.inputs[0])
+    return m, dye.mask_material(m, sharp.outputs[0])
 
 
-painted, glow = material("EG_painted", True), material("EG_echo", None)
+(painted, show), glow = material("EG_painted", True), material("EG_echo", None)
 ink = bpy.data.materials.new("Ink")
 ink.use_nodes = True
 ink.node_tree.nodes.clear()
@@ -165,11 +164,6 @@ scene.render.film_transparent, scene.render.dither_intensity = True, 0
 scene.view_settings.view_transform = "Standard"
 scene.render.resolution_x, scene.render.resolution_y = SIZE
 scene.render.image_settings.color_mode = "RGBA"
-scene.use_nodes = True
-comp = scene.node_tree
-comp.nodes.clear()
-layer, mirror, out = (comp.nodes.new(n) for n in ("CompositorNodeRLayers", "CompositorNodeFlip", "CompositorNodeComposite"))
-mirror.axis = "X"
 
 eye = V((sin(YAW), cos(YAW), .05)).normalized()
 right = (-eye).cross(V((0, 0, 1))).normalized()
@@ -180,15 +174,18 @@ sun.rotation_euler = (-(eye * .75 + right * .75 + V((0, 0, .85)))).to_track_quat
 painted.node_tree.nodes["Back"].inputs[1].default_value = (-eye * .5 - right * .85 + V((0, 0, .35))).normalized()
 folder = TEST or ROOT
 folder.mkdir(parents=True, exist_ok=True)
-for name, colour in SIDES:
-    painted.node_tree.nodes["Rim"].inputs[0].default_value = lin(colour) * 1.15
-    glow.inputs[0].default_value = rgba(colour)
-    comp.links.new(layer.outputs[0], mirror.inputs[0])
-    comp.links.new((mirror if name == "teal" else layer).outputs[0], out.inputs[0])
-    for k, p in enumerate(FRAMES):
-        if ONLY and k not in ONLY:
-            continue
-        pose(p)
-        scene.render.filepath = str(folder / f"{name}_{k:02}.png")
+for k, p in enumerate(FRAMES):
+    if ONLY and k not in ONLY:
+        continue
+    pose(p)
+    picture, mask = folder / f"guard_{k:02}.png", folder / "mask.png"
+    for path, is_mask in ((picture, False), (mask, True)):
+        show(is_mask)
+        glow.inputs[0].default_value = (0, 1, 0, 1) if is_mask else rgba("fff0cf")
+        e.inputs[0].default_value = (0, 0, 0, 1) if is_mask else rgba("1a1220")
+        scene.view_settings.view_transform = "Raw" if is_mask else "Standard"
+        scene.render.filepath = str(path)
         bpy.ops.render.render(write_still=True)
+    dye.compose(picture, mask, folder / f"guard_dye_{k:02}.png")
+    mask.unlink()
 print("FIGURES", len(FRAMES))

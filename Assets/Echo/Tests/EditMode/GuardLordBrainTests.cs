@@ -6,7 +6,7 @@ using UnityEngine;
 namespace Echo.Tests.EditMode
 {
     /// <summary>
-    /// The Guard-lord waits in the middle of her court (the origin, 2 m up) and faces south (-Z). Her right is west (-X). The
+    /// The Guard-lord starts in the middle of her court (the origin, 2 m up) and faces south (-Z). Her right is west (-X). The
     /// floor is as large as in the scene.
     /// </summary>
     public class GuardLordBrainTests
@@ -14,7 +14,7 @@ namespace Echo.Tests.EditMode
         const float Step = 1f / 60f;
         const float Floor = 2f;
 
-        static readonly Rect Ground = Rect.MinMaxRect(-5.9f, -6f, 5.9f, 4.5f);
+        static readonly Rect Ground = Rect.MinMaxRect(-9.1f, -6f, 9.1f, 4.5f);
 
         GuardLordConfig _config;
         GuardLordBrain _brain;
@@ -95,11 +95,236 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Phase, Is.EqualTo(LordPhase.Stalk), "Nobody is attacked before they can read her.");
         }
 
+        static readonly Vector2 Door = new Vector2(0f, 8.6f);
+        static readonly Vector2[] Rounds = { new Vector2(-6.1f, 3.8f), new Vector2(0f, -5.4f), new Vector2(6.1f, 3.8f) };
+
+        GuardLordBrain WithADoor() => new GuardLordBrain(_config, Ground, Vector3.up * Floor, Vector3.back, Rounds, Door);
+
+        [Test]
+        public void BeforeTheDuelSheWalksHerRounds_AndStopsNowhereForLong()
+        {
+            _brain = WithADoor();
+            var seen = new HashSet<int>();
+            float still = 0f, longest = 0f;
+            for (float t = 0f; t < 40f; t += Step)
+            {
+                Vector2 was = _brain.Position;
+                _brain.Tick(Step, Players(At(0f, -30f)));
+                still = _brain.Position == was ? still + Step : 0f;
+                longest = Mathf.Max(longest, still);
+                seen.Add(_brain.Station);
+                Assert.That((_brain.Position - was).magnitude, Is.LessThan(0.1f));
+            }
+
+            Assert.That(seen, Is.EquivalentTo(new[] { -1, 0, 1, 2 }));
+            Assert.That(longest, Is.LessThan(_config.RoundStop + 0.1f));
+            Assert.That(_brain.Dueling, Is.False);
+        }
+
+        [Test]
+        public void SomebodyComing_SheGoesInThroughHerDoor_AndBurstsOutForTheDuel()
+        {
+            _brain = WithADoor();
+            List<BossTarget> players = Players(At(0f, -6f));
+            Run(3f, players);
+            _brain.Heed(true);
+            Assert.That(_brain.Phase, Is.EqualTo(LordPhase.Leaving));
+            Assert.That(RunTo(LordPhase.Within, players, 6f), Is.True);
+            Assert.That(_brain.Position, Is.EqualTo(Door));
+            Assert.That(_brain.Hidden, Is.True);
+
+            _brain.Heed(false);
+            Assert.That(_brain.Phase, Is.EqualTo(LordPhase.Waiting), "They went away: out again.");
+            _brain.Heed(true);
+            RunTo(LordPhase.Within, players, 6f);
+            _brain.Begin();
+            Assert.That(_brain.Phase, Is.EqualTo(LordPhase.Entrance));
+            Assert.That(Run(_config.EntranceWait - 2f * Step, players), Is.Empty);
+            Assert.That(_brain.Hidden, Is.True, "The bells ring first.");
+            Run(3f * Step, players);
+            Assert.That(_brain.Hidden, Is.False);
+            Assert.That(_brain.Dueling, Is.True);
+            Run(_config.EntranceRun + Step, players);
+            Assert.That(_brain.Position.magnitude, Is.LessThan(0.05f), "In the middle at once.");
+            Assert.That(RunTo(LordPhase.Stalk, players, 1f), Is.True);
+
+            _brain.Reset(within: true);
+            Assert.That(_brain.Phase, Is.EqualTo(LordPhase.Within), "After a wipe she comes out again.");
+        }
+
+        [Test]
+        public void CaughtOnHerRoundsSheFightsFromThere()
+        {
+            _brain = WithADoor();
+            Run(4f, Players(At(0f, -30f)));
+            _brain.Heed(true);
+            _brain.Begin();
+            Assert.That(_brain.Phase, Is.EqualTo(LordPhase.Stalk));
+            Assert.That(Ground.Contains(_brain.Position), Is.True);
+        }
+
+        /// <summary>Attacks begun in half a minute against two who stand apart.</summary>
+        (int Attacks, int Second) AgainstTwo(bool together)
+        {
+            _brain.Reset();
+            _brain.Together = together;
+            _brain.Begin();
+            Run(30f, Players(At(2f, -4f), At(-2f, -4f)));
+            int all = 0;
+            foreach (LordPhase kind in new[] { LordPhase.Reap, LordPhase.ReapBack, LordPhase.Lunge, LordPhase.Dash, LordPhase.DashBack, LordPhase.Leap })
+            {
+                all += _brain.Attacks(kind);
+            }
+
+            return (all, _brain.Attacks(LordPhase.ReapBack));
+        }
+
+        [Test]
+        public void AgainstTwoSheRestsLess_AndSwingsBackFromTheStart()
+        {
+            (int calm, int none) = AgainstTwo(false);
+            (int pressed, int second) = AgainstTwo(true);
+            Assert.That(none, Is.Zero);
+            Assert.That(second, Is.GreaterThan(0));
+            Assert.That(pressed, Is.GreaterThan(calm * 1.2f), $"{calm} and {pressed}");
+        }
+
+        [Test]
+        public void AgainstTwoADashComesBackPastThePartner_ReadableAndOnce()
+        {
+            // One keeps away and is dashed at; the other stands behind her.
+            List<BossTarget> players = Players(At(5.5f, -5.5f), At(-5.5f, -5.5f));
+            _brain.Together = true;
+            RunInto(LordPhase.Dash, 0f, players);
+            int first = _brain.TargetId;
+            Assert.That(RunTo(LordPhase.DashBack, players, 2f), Is.True);
+            Assert.That(_brain.TargetId, Is.Not.EqualTo(first));
+            Assert.That(_config.DashBack.HitFrom, Is.GreaterThan(0.5f), "Time to see her turn.");
+            Vector2 from = _brain.Position;
+            Run(_config.DashBack.HitTo + Step, players);
+            Assert.That((_brain.Position - from).magnitude, Is.GreaterThan(3f));
+            Assert.That(_brain.Attacks(LordPhase.DashBack), Is.EqualTo(1));
+
+            RunInto(LordPhase.Dash, 0f, players);
+            _brain.Together = false;
+            Assert.That(RunTo(LordPhase.DashBack, players, 2f), Is.False, "Never against one.");
+        }
+
+        [Test]
+        public void TwoWhoCrowdHerAreNotSweptAgain_SheSlipsOutAndDashesThroughBoth()
+        {
+            _brain.Together = true;
+            _brain.Begin();
+            bool dashed = false;
+            LordPhase last = _brain.Phase;
+            int sweeps = 0, most = 0;
+            for (float t = 0f; t < 20f; t += Step)
+            {
+                Vector2 at = _brain.Position;
+                _brain.Tick(Step, Players(At(at.x + 1.6f, at.y), At(at.x - 1.6f, at.y)));
+                if (_brain.Phase != last)
+                {
+                    sweeps = _brain.Phase == LordPhase.Reap ? sweeps + 1 : _brain.Phase == LordPhase.Hop ? 0 : sweeps;
+                    most = Mathf.Max(most, sweeps);
+                    dashed |= last == LordPhase.Dash && _brain.Phase == LordPhase.DashBack;
+                }
+
+                last = _brain.Phase;
+            }
+
+            Assert.That(dashed, Is.True);
+            Assert.That(most, Is.EqualTo(1), "Sweeps in a row.");
+        }
+
+        [Test]
+        public void AgainstTwoSheTurnsOnWhoeverCutsAtHer_ButNeverThreeTimesRunning()
+        {
+            List<BossTarget> players = Players(At(4f, -4f), At(-4f, -4f));
+            _brain.Together = true;
+            _brain.Begin();
+            var targets = new List<int>();
+            LordPhase last = _brain.Phase;
+            for (float t = 0f; t < 25f; t += Step)
+            {
+                _brain.Tick(Step, players);
+                if (_brain.Phase != last && _brain.Attacking)
+                {
+                    targets.Add(_brain.TargetId);
+                    _brain.Hurt(_config.Grudge, 1);
+                }
+
+                last = _brain.Phase;
+            }
+
+            string all = string.Join("", targets);
+            Assert.That(all, Does.Contain("11"), all);
+            Assert.That(all, Does.Contain("0"), all);
+        }
+
+        [Test]
+        public void AgainstTwoAnOpeningEndsOnceItHasCostHerEnough()
+        {
+            foreach (bool together in new[] { true, false })
+            {
+                RunInto(LordPhase.Lunge, _config.Lunge.HitFrom, Players(At(0f, -4.4f)));
+                _brain.Together = together;
+                _brain.Parried();
+                _brain.Hurt(_config.TogetherOpenRoom);
+                Run(2f * Step, Players(At(0f, -2f), At(1f, -2f)));
+                Assert.That(_brain.Phase, Is.EqualTo(together ? LordPhase.Hop : LordPhase.Open));
+            }
+        }
+
+        [Test]
+        public void AgainstTwoALaterLeapSendsARingFromWhereItCameDown()
+        {
+            List<BossTarget> far = Players(At(5.5f, -5.5f), At(-5.5f, -5.5f));
+            _brain.Together = true;
+            _brain.Begin();
+            _brain.ResolveLeft = 0.6f;
+            Assert.That(RunTo(LordPhase.Ward, far), Is.True);
+            _brain.SilenceBells();
+            Assert.That(RunTo(LordPhase.Leap, far, 25f), Is.True);
+            int waves = _brain.Waves;
+            Run(_config.Leap.HitFrom, far);
+            Assert.That(_brain.Waves, Is.EqualTo(waves));
+            Run(_config.LeapWaveAfter + 2f * Step, far);
+            Assert.That(_brain.Waves, Is.EqualTo(waves + 1));
+            Assert.That(Vector2.Distance(_brain.WaveFrom, _brain.LeapMark), Is.LessThan(0.01f));
+        }
+
+        [Test]
+        public void AgainstTwoHerWaterComesFaster_AndItsBeatRunsEvenly()
+        {
+            List<BossTarget> far = Players(At(4f, -5f), At(-4f, -5f));
+            _brain.Together = true;
+            _brain.Begin();
+            _brain.ResolveLeft = 0.6f;
+            Assert.That(RunTo(LordPhase.Ward, far), Is.True);
+            var at = new List<float>();
+            int waves = _brain.Waves;
+            while (_brain.Phase == LordPhase.Ward)
+            {
+                Run(Step * 0.5f, far);
+                if (_brain.Phase == LordPhase.Ward && _brain.Waves > waves)
+                {
+                    waves = _brain.Waves;
+                    at.Add(_brain.PhaseTime);
+                }
+            }
+
+            Assert.That(at[0], Is.EqualTo(_config.WaveFirst).Within(0.03f));
+            for (int i = 1; i < at.Count; i++)
+            {
+                Assert.That(at[i] - at[i - 1], Is.EqualTo(_config.TogetherWaveEvery).Within(0.03f));
+            }
+        }
+
         [Test]
         public void StandingStillIsSafeNowhereInTheCourt()
         {
             var slow = new List<string>();
-            for (float x = -6.5f; x <= 6.5f; x += 1.3f)
+            for (float x = -9.75f; x <= 9.8f; x += 1.3f)
             {
                 for (float z = -6.8f; z <= 6.7f; z += 1.35f)
                 {

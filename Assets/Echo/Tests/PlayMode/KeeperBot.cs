@@ -69,6 +69,16 @@ namespace Echo.Tests.PlayMode
 
         // ---- Hands ----------------------------------------------------------------------------------------------------------
 
+        /// <summary>A high jump: the button is held.</summary>
+        void Leap()
+        {
+            if (_tap <= 3)
+            {
+                _tapped = Act.Jump;
+                _tap = 19;
+            }
+        }
+
         void Press(Act act)
         {
             if (_tap <= 0)
@@ -133,14 +143,8 @@ namespace Echo.Tests.PlayMode
             }
 
             _rests -= dt;
-            if (Helps())
+            if (Helps() || Foe())
             {
-                return;
-            }
-
-            if (He.Stage == KeeperStage.Vigil)
-            {
-                Go(Off(0.3f, Alone ? 1.5f : _id == 0 ? 1.5f : -1.5f), 0.15f);
                 return;
             }
 
@@ -189,13 +193,51 @@ namespace Echo.Tests.PlayMode
             return true;
         }
 
+        /// <summary>The nearest spot of him that a blade can reach: lying on its hands the great echo is long.</summary>
+        Vector2 Nearest => He.Position + He.Forward * Mathf.Clamp(Vector2.Dot(Me - He.Position, He.Forward), 0f, _fight.Keeper.LiesAhead);
+
         void Strike(bool heavy = false)
         {
-            if (Far < 2.1f)
+            if ((Me - Nearest).magnitude < 1.7f + 0.42f * He.Size)
             {
-                Lean(He.Position);
+                Lean(Nearest);
                 Press(heavy ? Act.Heavy : Act.Light);
             }
+        }
+
+        /// <summary>Somebody who has joined him and stands close; whoever he isn't after goes to meet them.</summary>
+        bool Foe()
+        {
+            if (He.Stage != KeeperStage.Fight || He.IsOpen || He.TimeToBlow(_id, Me) > 0f)
+            {
+                return false;
+            }
+
+            float nearest = He.Act == KeeperAct.Stalk && (Alone || He.TargetId != _id) ? 9f : 2.4f;
+            Vector2 at = default;
+            bool any = false;
+            foreach (Echo.Enemies.Enemy foe in _fight.Company)
+            {
+                Vector2 place = foe != null ? Flat(foe.transform.position) : default;
+                if (foe != null && !foe.IsDead && (place - Me).magnitude < nearest)
+                {
+                    nearest = (place - Me).magnitude;
+                    at = place;
+                    any = true;
+                }
+            }
+
+            if (any)
+            {
+                Go(at, 1.1f);
+                if (nearest < 1.9f)
+                {
+                    Lean(at);
+                    Press(Act.Light);
+                }
+            }
+
+            return any;
         }
 
         void Fight()
@@ -203,7 +245,8 @@ namespace Echo.Tests.PlayMode
             switch (He.Act)
             {
                 case KeeperAct.Open:
-                    Go(Off(1.15f, _id == 0 ? 0.6f : -0.6f), 0.35f);
+                    float lies = _fight.Keeper.LiesAhead;
+                    Go(lies > 0f ? Off(lies, _id == 0 ? 2.4f : -2.4f) : Off(0.75f + 0.42f * He.Size, _id == 0 ? 0.6f : -0.6f), 0.35f);
                     Strike();
                     return;
                 case KeeperAct.Swing:
@@ -259,11 +302,18 @@ namespace Echo.Tests.PlayMode
                     }
 
                     return;
+                case KeeperAct.Ward:
+                    if (_answers && Far < (He.Part == KeeperPart.Echo ? _fight.Config.Shove.Reach + 0.8f : 3.4f))
+                    {
+                        Go(Me + (Me - He.Position).normalized * 2f);
+                    }
+
+                    return;
                 case KeeperAct.Shut:
                     FromTheArcs();
                     return;
                 case KeeperAct.Snatch:
-                    if (_answers && Far < 3f && He.Time > KeeperMoves.SnatchFrom - 0.16f + _error && He.Time < KeeperMoves.SnatchFrom)
+                    if (_answers && Far < 3f * He.Size && He.Time > KeeperMoves.SnatchFrom - 0.16f + _error && He.Time < KeeperMoves.SnatchFrom)
                     {
                         Press(Act.Jump);
                     }
@@ -282,8 +332,26 @@ namespace Echo.Tests.PlayMode
                     return;
                 case KeeperAct.Break:
                 case KeeperAct.Rise:
-                    Go(Off(4f, _id == 0 ? 2f : -2f));
+                case KeeperAct.Tear:
+                    Go(Off(3f + 1.4f * He.Size, _id == 0 ? 2.5f : -2.5f));
                     return;
+                case KeeperAct.Stamp:
+                    Stamp();
+                    return;
+                case KeeperAct.Palm:
+                    Palm();
+                    return;
+                case KeeperAct.Reap:
+                case KeeperAct.Mirror:
+                    LooksAtIt();
+                    Parry();
+                    return;
+            }
+
+            if (He.Part == KeeperPart.Echo)
+            {
+                Go(Off(1.75f * He.Size, _id == 0 ? 2.6f : -2.6f), 0.4f);
+                return;
             }
 
             if (Lamp())
@@ -308,7 +376,7 @@ namespace Echo.Tests.PlayMode
 
         void FromBehind()
         {
-            if (He.PieceLeft > 0.55f && !Alone)
+            if (!Alone)
             {
                 Go(Off(-1.4f, 0f), 0.4f);
                 Strike();
@@ -317,6 +385,74 @@ namespace Echo.Tests.PlayMode
             {
                 Go(Off(4.2f, _id == 0 ? 2f : -2f), 0.4f);
             }
+        }
+
+        // ---- The great echo -------------------------------------------------------------------------------------------------
+
+        /// <summary>Out of the lantern's way, over the rings, and at the lantern while it sticks in the floor.</summary>
+        void Stamp()
+        {
+            LanternKeeperConfig his = _fight.Config;
+            float aside = Vector2.Dot(Me - He.Position, He.Right), side = aside >= 0f ? 1f : -1f, far = (Me - He.StuckAt).magnitude;
+            Go(He.IsStuck ? He.StuckAt : He.StuckAt + He.Right * (side * 2.6f), He.IsStuck ? 1.2f : 0.3f);
+            if (_answers)
+            {
+                foreach (float sent in He.IsLast ? new[] { KeeperMoves.StampAt, KeeperMoves.StampAt + his.RingAgain } : new[] { KeeperMoves.StampAt })
+                {
+                    float comes = sent + far / his.RingSpeed - He.Time + _error;
+                    if (comes > 0.03f && comes < 0.25f && _me.IsGrounded)
+                    {
+                        Leap();
+                        return;
+                    }
+                }
+            }
+
+            if (He.IsStuck && far < 2.3f)
+            {
+                Lean(He.StuckAt);
+                Press(Act.Light);
+            }
+        }
+
+        /// <summary>Only what one looks at can be parried.</summary>
+        void LooksAtIt()
+        {
+            if (He.TimeToBlow(_id, Me) < 0.35f)
+            {
+                return;
+            }
+
+            Vector2 from = He.Position;
+            float soonest = float.MaxValue;
+            foreach (KeeperMirror mirror in He.Mirrors)
+            {
+                if (mirror.Player == _id && !mirror.Struck && mirror.StrikesAt < soonest)
+                {
+                    soonest = mirror.StrikesAt;
+                    from = mirror.At;
+                }
+            }
+
+            Lean(from);
+        }
+
+        /// <summary>The hand comes low over the floor: over it, as it passes.</summary>
+        void Palm()
+        {
+            Vector2 off = Me - He.Position;
+            float bearing = Mathf.DeltaAngle(He.Heading, Mathf.Atan2(off.x, off.y) * Mathf.Rad2Deg) * He.SweepWay, there = (bearing / KeeperMoves.PalmTurn + 0.5f) * KeeperMoves.PalmTakes;
+            foreach (float passes in new[] { KeeperMoves.PalmFrom + there, KeeperMoves.PalmFrom + 2f * KeeperMoves.PalmTakes + KeeperMoves.PalmWaits - there })
+            {
+                float comes = passes - He.Time + _error;
+                if (_answers && comes > 0.05f && comes < 0.28f && _me.IsGrounded)
+                {
+                    Leap();
+                    return;
+                }
+            }
+
+            Strike();
         }
 
         // ---- The arcs -------------------------------------------------------------------------------------------------------
@@ -440,10 +576,9 @@ namespace Echo.Tests.PlayMode
             }
 
             float ahead = He.BeamSpeed * 0.12f, wanted = He.BeamHeading + side + ahead, turn = Mathf.DeltaAngle(now, wanted);
-            float near = Mathf.Abs(turn) < 40f ? 1.5f : Mathf.Max(2.4f, Mathf.Min(off.magnitude, 4f));
+            float near = Mathf.Abs(turn) < 40f ? 1.6f : Mathf.Max(2.4f, Mathf.Min(off.magnitude, 4f));
             Go(He.Position + Turned(now + Mathf.Clamp(turn, -50f, 50f)) * near, 0.15f);
-            bool both = Alone || (Other - He.Position).magnitude < 2f && Mathf.Abs(Mathf.DeltaAngle(Mathf.Atan2((Other - He.Position).x, (Other - He.Position).y) * Mathf.Rad2Deg, He.BeamHeading - side)) < 60f;
-            if (He.Act == KeeperAct.Beam && both && Far < 1.95f && Mathf.Abs(turn) < 50f && He.Time > 0.4f + (_answers ? 0f : 2.5f))
+            if (He.Act == KeeperAct.Beam && Far < 2.1f && Mathf.Abs(turn) < 50f && He.Time > 0.4f + (_answers ? 0f : 2.5f))
             {
                 Strike();
             }
@@ -453,7 +588,9 @@ namespace Echo.Tests.PlayMode
         {
             foreach (KeeperLampFor lamp in He.Lamps)
             {
-                if ((lamp.Owner != _id || Alone) && lamp.Burns - lamp.Left > 0.5f + (_answers ? 0f : 2f))
+                // Whoever is nearer; one each while two of them burn.
+                bool mine = Alone || _other.IsDead || (He.Lamps.Count > 1 ? lamp.Owner != _id : (lamp.At - Me).magnitude <= (lamp.At - Other).magnitude);
+                if (mine && lamp.Burns - lamp.Left > 0.5f + (_answers ? 0f : 2f))
                 {
                     Go(lamp.At, 0.8f);
                     if ((lamp.At - Me).magnitude < 1.5f)
@@ -479,8 +616,7 @@ namespace Echo.Tests.PlayMode
                 return;
             }
 
-            float from = Alone ? KeeperMoves.HandsClose - _fight.Config.GraspLast + 0.1f : 2.2f + Mathf.Abs(_error);
-            if (He.Time > from && Far < 2.1f)
+            if (He.Time > 0.8f + Mathf.Abs(_error) && Far < 2.4f)
             {
                 Strike();
             }

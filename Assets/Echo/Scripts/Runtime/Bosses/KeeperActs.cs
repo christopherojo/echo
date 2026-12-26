@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Echo.Bosses
@@ -11,13 +12,10 @@ namespace Echo.Bosses
         Arrive,
         Fight,
 
-        /// <summary>On his knees. Nothing more comes from him, and no blow does anything.</summary>
-        Vigil,
+        /// <summary>The great echo has had enough: it staggers, bursts, and the crown is free. He himself lies there, and his lantern goes out.</summary>
+        Falling,
 
-        /// <summary>He opens his hands.</summary>
-        LettingGo,
-
-        /// <summary>The crown lies on the floor.</summary>
+        /// <summary>Nobody fights any more. He lies where he has crawled to, and stays there.</summary>
         Over,
     }
 
@@ -26,6 +24,9 @@ namespace Echo.Bosses
         Pole,
         Hooks,
         Crown,
+
+        /// <summary>His echo has torn itself out of him and is fought alone.</summary>
+        Echo,
     }
 
     public enum KeeperAct
@@ -43,6 +44,9 @@ namespace Echo.Bosses
         Drop,
         Prod,
         Shut,
+
+        /// <summary>Struck too often while he is shut: his cloak and the points of his crown fling them all away.</summary>
+        Ward,
 
         /// <summary>He has been opened: everything goes through.</summary>
         Open,
@@ -71,10 +75,24 @@ namespace Echo.Bosses
 
         /// <summary>One of them is down: he lights the other one the way.</summary>
         Guide,
-        Kneel,
-        KneelHold,
-        LetGo,
-        LetGoHold,
+
+        /// <summary>The echo tears itself out of him and shoves him aside.</summary>
+        Tear,
+
+        /// <summary>The great echo brings the lantern down: rings run outward, and the lantern sticks in the floor.</summary>
+        Stamp,
+
+        /// <summary>A hand of light over half the floor.</summary>
+        Palm,
+
+        /// <summary>The lantern on its long chain, all the way round, low.</summary>
+        Reap,
+
+        /// <summary>Beside each of them stands an echo of their own and strikes their own blow.</summary>
+        Mirror,
+
+        /// <summary>It staggers and bursts.</summary>
+        Fall,
     }
 
     /// <summary>What has opened him.</summary>
@@ -89,6 +107,22 @@ namespace Echo.Bosses
         Beam,
         Grasp,
         Flail,
+
+        /// <summary>The last lamp that drank of them has been struck out.</summary>
+        Lamp,
+
+        /// <summary>A piece fell though he was shut: ordinary blows have worn it away.</summary>
+        Worn,
+
+        /// <summary>The lantern has been struck out while it stuck in the floor.</summary>
+        Stuck,
+
+        /// <summary>The lantern came round, was parried, and flew back into its own breast.</summary>
+        Caught,
+
+        /// <summary>Both have parried their own echo, or only one of them.</summary>
+        Mirrored,
+        HalfMirrored,
     }
 
     public enum KeeperBlow
@@ -97,6 +131,7 @@ namespace Echo.Bosses
         Lantern,
         Drop,
         Prod,
+        Ward,
         Arc,
         Hook,
         Cut,
@@ -109,8 +144,17 @@ namespace Echo.Bosses
         Hands,
         Flail,
 
-        /// <summary>Their lamp has burnt down.</summary>
+        /// <summary>A sip that their lamp takes of them.</summary>
         Lamp,
+
+        /// <summary>The great echo's lantern itself, and the rings that run out from where it lands.</summary>
+        Crush,
+        Ring,
+        Palm,
+        Reap,
+
+        /// <summary>Their own blow, from their own echo.</summary>
+        Mirror,
     }
 
     /// <summary>What became of a blow on him.</summary>
@@ -118,16 +162,17 @@ namespace Echo.Bosses
     {
         /// <summary>Nothing: the sword goes past.</summary>
         Past,
-        Rang,
 
-        /// <summary>From above, into the points of the crown.</summary>
+        /// <summary>From above, into the points of the crown: a little of it counts, and it hurts whoever does it.</summary>
         Points,
 
-        /// <summary>From the side or behind, a little of it.</summary>
+        /// <summary>While he is shut, wherever it lands: a little of it.</summary>
         Grazed,
+
+        /// <summary>While he is open: all of it and more.</summary>
         Cut,
 
-        /// <summary>It counts for something else than his health: the lantern of the lighthouse, his open hands.</summary>
+        /// <summary>As much as a graze, and it has put out a flame of the light he is using.</summary>
         Touched,
     }
 
@@ -180,23 +225,44 @@ namespace Echo.Bosses
         BeamLit,
         BeamTurned,
 
-        /// <summary>One of the two has struck the lantern.</summary>
-        BeamStruck,
+        /// <summary>A blow has put out flames of his lantern or his hands. The index: how many are left.</summary>
+        FlameOut,
+
+        /// <summary>His cloak flies up and flings them away.</summary>
+        Warded,
         LampLit,
         LampStruck,
-
-        /// <summary>Whoever it burns for has struck it: that does nothing.</summary>
-        LampRefused,
         LampOut,
         LampBurnt,
         Pulls,
         HandsClosed,
-        Kneels,
 
-        /// <summary>Both have stood beside him.</summary>
-        Eased,
-        LanternShut,
-        CrownDown,
+        /// <summary>The great echo is gone: everybody sees once more where he lies. Then the lantern beside him goes out, and then it is over.</summary>
+        ShowsHim,
+        LampDies,
+        Ended,
+
+        /// <summary>He draws more out of the crown. The index: the part that begins with it.</summary>
+        Draws,
+
+        /// <summary>And is as large as he gets in it.</summary>
+        Grown,
+
+        /// <summary>The echo stands beside him, and he flies to the rim.</summary>
+        Torn,
+        RingSent,
+
+        /// <summary>The hand sets out over the floor; the lantern begins a round.</summary>
+        Sweeps,
+
+        /// <summary>Their echoes come out of the air; one strikes; one has been parried and breaks. The index: which.</summary>
+        MirrorsCome,
+        MirrorStrikes,
+        MirrorBreaks,
+
+        /// <summary>The great echo staggers, and bursts. The crown is free.</summary>
+        Falls,
+        Shattered,
     }
 
     public readonly struct KeeperEvent
@@ -253,12 +319,13 @@ namespace Echo.Bosses
     /// <summary>A small lamp that burns for one of them.</summary>
     public sealed class KeeperLampFor
     {
-        public KeeperLampFor(int number, int owner, Vector2 at, float burns)
+        public KeeperLampFor(int number, int owner, Vector2 at, float burns, int flames)
         {
             Number = number;
             Owner = owner;
             At = at;
             Burns = Left = burns;
+            Flames = flames;
         }
 
         public int Number { get; }
@@ -268,9 +335,59 @@ namespace Echo.Bosses
         public Vector2 At { get; }
         public float Burns { get; }
         public float Left { get; internal set; }
-        public int Blows { get; internal set; }
+
+        /// <summary>Flames round it that still have to be struck out.</summary>
+        public int Flames { get; internal set; }
+
+        /// <summary>It has just been struck, and drinks nothing for so long (s).</summary>
+        public float Chokes { get; internal set; }
+
+        /// <summary>Sips it has taken of its owner.</summary>
+        public int Sips { get; internal set; }
 
         /// <summary>What is left of it, and of that player's own light (0 to 1).</summary>
         public float Share => Mathf.Clamp01(Left / Burns);
+    }
+
+    /// <summary>A ring of light that runs outward over the floor.</summary>
+    public sealed class KeeperRing
+    {
+        internal readonly HashSet<int> Caught = new HashSet<int>();
+
+        public KeeperRing(int number, Vector2 at)
+        {
+            Number = number;
+            At = at;
+        }
+
+        public int Number { get; }
+        public Vector2 At { get; }
+        public float Radius { get; internal set; }
+    }
+
+    /// <summary>An echo of one of the players, which strikes their own blow at them.</summary>
+    public sealed class KeeperMirror
+    {
+        public KeeperMirror(int number, int player, Vector2 side, float strikesAt)
+        {
+            Number = number;
+            Player = player;
+            Side = side;
+            StrikesAt = strikesAt;
+        }
+
+        public int Number { get; }
+        public int Player { get; }
+
+        /// <summary>The way from them to it.</summary>
+        internal Vector2 Side { get; }
+        internal Vector2 Aim { get; set; }
+
+        /// <summary>In the time of the whole act (s).</summary>
+        public float StrikesAt { get; }
+        public Vector2 At { get; internal set; }
+        public float Heading { get; internal set; }
+        public bool Struck { get; internal set; }
+        public bool Parried { get; internal set; }
     }
 }

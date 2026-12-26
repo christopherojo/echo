@@ -2,7 +2,9 @@
 
   blender -b --python-exit-code 1 -P build.py                     export only
   ... -- sheet                                                    front, side and back like the concept sheet
+  ... -- sheet bare | strip Box 0 9 bare                          without the armour it loses at half health
   ... -- strip BackKick 0 8 14 20 26 28 30 33 38 42 60 78 86      one clip as a row of side views
+  ... -- strip Haymaker 24 39 42 right | game                     the same from its right, or from before it and above, as players see it
 """
 GLOWS = ("MH2_core", "MH2_eye", "MH2_spark")
 args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
@@ -12,7 +14,7 @@ bpy.context.preferences.filepaths.save_version = 0
 
 def export():
     bpy.ops.object.select_all(action="DESELECT")
-    body.select_set(True); rig.select_set(True)
+    body.select_set(True); armour.select_set(True); rig.select_set(True)
     bpy.context.view_layer.objects.active = rig
     bpy.ops.export_scene.fbx(filepath=str(ROOT / "MillHare.fbx"), use_selection=True, object_types={"ARMATURE", "MESH"},
         add_leaf_bones=False, axis_forward="-Z", axis_up="Y", apply_scale_options="FBX_SCALE_UNITS", colors_type="LINEAR",
@@ -49,9 +51,11 @@ def look():
     ink.node_tree.nodes.clear()
     e = ink.node_tree.nodes.new("ShaderNodeEmission"); e.inputs[0].default_value = (.025, .018, .03, 1)
     ink.node_tree.links.new(e.outputs[0], ink.node_tree.nodes.new("ShaderNodeOutputMaterial").inputs[0])
-    body.data.materials.append(ink)
-    s = body.modifiers.new("Ink", "SOLIDIFY"); s.thickness = .011; s.offset = 1; s.use_flip_normals = True
-    s.material_offset = len(body.data.materials) - 1; s.use_rim = False
+    for o in (body, armour):
+        o.data.materials.append(ink)
+        s = o.modifiers.new("Ink", "SOLIDIFY"); s.thickness = .011; s.offset = 1; s.use_flip_normals = True
+        s.material_offset = len(o.data.materials) - 1; s.use_rim = False
+    armour.hide_render = "bare" in args
     scene.world = bpy.data.worlds.new("W"); scene.world.use_nodes = True
     scene.world.node_tree.nodes["Background"].inputs[0].default_value = (.46, .43, .44, 1)
     sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN")); scene.collection.objects.link(sun)
@@ -91,5 +95,5 @@ else:
         rig.animation_data.action = bpy.data.actions[args[1]]
         for f in [x for x in args[2:] if x.replace(".", "").isdigit()]:
             t = float(f); scene.frame_set(int(t) + 1, subframe=t % 1)
-            camera((-9, .1, 1.9), (0, .1, 1.25), 5.4)
+            camera((9, .1, 1.9) if "right" in args else (3.5, -7, 7) if "game" in args else (-9, .1, 1.9), (0, .1, 1.25), 5.4)
             shot(f"{args[1]}_{int(t * 10):04d}", 540, 380)

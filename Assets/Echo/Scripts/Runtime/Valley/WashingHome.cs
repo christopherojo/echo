@@ -4,6 +4,7 @@ using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -14,7 +15,7 @@ namespace Echo.Valley
     /// The washing line has lost its pole, and the wind has gone out of it. The pole is five metres long: two carry it up over the
     /// terraces between them (<see cref="PoleWork"/>), one alone can only drag it. Once it stands, the wind is back.
     /// </summary>
-    public sealed class WashingHome : MonoBehaviour, ILoad
+    public sealed class WashingHome : MonoBehaviour, ILoad, IStageWork
     {
         const float HandHeight = 0.98f, Lying = 0.02f;
         static readonly Color Chip = new Color(0.93f, 0.88f, 0.98f), ChipShade = new Color(0.66f, 0.58f, 0.78f);
@@ -70,6 +71,19 @@ namespace Echo.Valley
             _ground[0] = _ground[1] = _pole.position.y;
             _lineStands = _line.position;
             _lineTurn = _line.rotation;
+        }
+
+        public int Done => Stands ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _found = true;
+            _raised = _wind = 1f;
+            _pole.SetPositionAndRotation(_place + Vector3.up * 2.5f, Quaternion.Euler(0f, 0f, 90f));
+            if (_washer != null)
+            {
+                _washer.BeGone();
+            }
         }
 
         void Update()

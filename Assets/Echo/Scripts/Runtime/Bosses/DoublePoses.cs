@@ -90,7 +90,7 @@ namespace Echo.Bosses
                 case DoubleAct.TurnOver:
                     return new DoublePose("Turn", 0.6f * t / config.TurnOverTime, 0.1f);
                 case DoubleAct.Open:
-                    return new DoublePose("Open", t % 0.8f, 0.2f);
+                    return who.Knocked && t < 0.26f ? new DoublePose("Hit_Chest", t, 0.04f) : new DoublePose("Open", t % 0.8f, 0.2f);
                 case DoubleAct.Stance:
                     return new DoublePose("Stance", t % 1f, 0.1f);
                 case DoubleAct.Riposte:

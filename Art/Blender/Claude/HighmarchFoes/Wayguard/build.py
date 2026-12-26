@@ -260,14 +260,15 @@ def march(f):
     p.update(z=-.070 + .016 * cos(2 * a + 1.2), x=.014 * sin(a + .6), yaw=5 * cos(a), side=1.5 * sin(a), lean=8. + 1.5 * sin(2 * a), twist=26. - 5 * cos(a), cape=13., flow=5., wave=f / LOOP * 2, aim=(-.07, .95, .22 + .018 * sin(2 * a + 1)))
     p["grip"] = (.250, -.120 + .012 * sin(2 * a), 1.000 + .010 * cos(2 * a + .4))
     return p
-DRAWN = dict(grip=(.300, -.520, 1.140), aim=(-.075, 1., -.045), along=.70, z=-.165, y=-.175, lean=-3., twist=52., nod=-3., look=0., shrug=3., cape=4., left=(-.03, .205, 0, 6., 0), right=(.05, -.260, 0, -42., 0))
+# Held high beside the helmet, the whole body behind it.
+DRAWN = dict(grip=(.330, -.300, 1.660), aim=(-.120, 1., -.235), along=.60, z=-.190, y=-.200, lean=-10., twist=52., nod=-3., look=0., shrug=3., cape=4., left=(-.03, .205, 0, 6., 0), right=(.05, -.260, 0, -42., 0))
 THRUST = dict(grip=(.120, .560, 1.140), aim=(-.010, 1., -.050), along=.24, z=-.215, y=.300, lean=24., twist=-22., nod=-6., shrug=0., cape=34., flow=8., wave=1.2, left=(-.03, .560, 0, 4., 0), right=(.06, -.300, .02, -30., 46.))
+END = dict(DRAWN, grip=(.330, -.330, 1.675), y=-.215, twist=55.)
 wind = keyed((0, "line", GUARD),
-             # The point comes down to your chest...
-             (7, "out", dict(aim=(-.06, 1., .02), grip=(.255, -.170, 1.060), z=-.080, lean=8., twist=30.)),
+             # It comes up out of the guard...
+             (7, "out", dict(aim=(-.06, 1., .02), grip=(.290, -.080, 1.300), z=-.100, lean=8., twist=30.)),
              # ...and the whole body draws away behind it, onto the rear leg.
-             (19, "inout", dict(DRAWN, grip=(.300, -.490, 1.130), y=-.155, left=(-.03, .205, .050, 6., -14.))), (23, "inout", DRAWN), (28, "line", dict(DRAWN, grip=(.300, -.545, 1.145), y=-.190, twist=55.)))
-END = dict(DRAWN, grip=(.300, -.545, 1.145), y=-.190, twist=55.)
+             (19, "inout", dict(DRAWN, grip=(.330, -.270, 1.640), y=-.180, left=(-.03, .205, .050, 6., -14.))), (23, "inout", DRAWN), (28, "line", END))
 strike = keyed((0, "line", END), (1, "line", dict(y=.02, twist=22., grip=(.225, -.120, 1.150), lean=12., along=.50, left=(-.03, .420, .05, 4., -10.), right=(.06, -.280, 0, -34., 18.), cape=20.)), (3, "out", dict(THRUST, y=.315, grip=(.115, .590, 1.140))), (5, "inout", THRUST))
 recover = keyed((0, "line", THRUST), (6, "inout", dict(z=-.235, lean=27., aim=(-.010, 1., -.105))), (12, "inout", dict(aim=(-.02, 1., -.190), grip=(.130, .500, 1.080), flow=3., wave=1.6, cape=22.)),
                 (20, "inout", dict(y=.120, lean=17., twist=10., aim=(-.05, 1., -.120), grip=(.215, .150, .990), along=.46, left=(-.03, .420, .03, 6., -8.), right=(.05, -.240, 0, -32., 16.), z=-.150, cape=12.)), (30, "inout", dict(GUARD, flow=0., wave=2.)))

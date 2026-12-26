@@ -1,5 +1,4 @@
 using System.Collections;
-using System.IO;
 using System.Linq;
 using Echo.Arena;
 using Echo.Combat;
@@ -20,7 +19,7 @@ using UnityEngine.TestTools;
 
 namespace Echo.Tests.PlayMode
 {
-    /// <summary>Past the Fractured Bridge (CLAUDE_NEXT.md): the fork, the village road, the Forgotten Village and Orchard Crossing.</summary>
+    /// <summary>From the fork on: the stairs to the brook, the bridge, the village and the walled orchard.</summary>
     public class VillageOrchardTests : InputTestFixture
     {
         Keyboard _keyboard;
@@ -36,6 +35,7 @@ namespace Echo.Tests.PlayMode
             yield return null;
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             _player = _manager.Players[0];
+            LessonsInTheWay.Clear();
         }
 
         static void Teleport(Component target, Vector3 position)
@@ -104,16 +104,37 @@ namespace Echo.Tests.PlayMode
 
         Vector3 Position => _player.transform.position;
 
+        /// <summary>Steers from place to place, as somebody would who sees the way.</summary>
+        IEnumerator WalkAlong(string what, float secondsEach, params Vector3[] way)
+        {
+            foreach (Vector3 place in way)
+            {
+                Vector2 Away() => new Vector2(place.x - Position.x, place.z - Position.z);
+                for (float t = 0f; t < secondsEach && Away().magnitude > 0.5f; t += Time.deltaTime)
+                {
+                    Set(_gamepad.leftStick, Away().normalized);
+                    yield return null;
+                }
+
+                Set(_gamepad.leftStick, Vector2.zero);
+                yield return null;
+                Assert.That(Away().magnitude, Is.LessThan(0.9f), $"{what}: blocked at {Position} on the way to {place}.");
+            }
+        }
+
         [UnityTest]
-        public IEnumerator Fork_TheLeftDeckStopsAtTheBrokenEdge_NobodyFalls()
+        public IEnumerator Fork_TheStairsLeadDownToTheBrook_AndUpAgain()
         {
             yield return Load();
-            Teleport(_player, new Vector3(-3f, 0f, 99f));
+            Teleport(_player, new Vector3(0f, 0f, 96f));
             yield return null;
-            yield return Hold(3f, _keyboard.wKey, _keyboard.aKey);
-            Assert.That(Position.z, Is.LessThan(104.6f), "The last intact stones, then a rail.");
-            Assert.That(Position.y, Is.GreaterThan(-0.3f), "Still on the deck.");
+            Object.Destroy(GameObject.Find("Stage Breakable Crates"));
+            yield return null;
+            yield return WalkAlong("Down the stairs", 6f, new Vector3(-1.8f, 0f, 96.8f), new Vector3(-2.8f, 0f, 97.8f), new Vector3(-12.2f, 0f, 113f));
+            Assert.That(Position.y, Is.EqualTo(-3.9f).Within(0.3f), "On the islet in the brook, where something is to be found.");
             Assert.That(_player.IsGrounded, Is.True);
+            yield return WalkAlong("Up again", 6f, new Vector3(-2.8f, 0f, 97.8f), new Vector3(0f, 0f, 96f));
+            Assert.That(Position.y, Is.EqualTo(0f).Within(0.2f));
         }
 
         [UnityTest]
@@ -136,78 +157,74 @@ namespace Echo.Tests.PlayMode
             yield return Walk(new Vector2(0.447f, 0.894f), () => Position.z > 122f, 12f, "Along the road into the village");
             Assert.That(Position.y, Is.GreaterThan(-0.3f));
             Assert.That(Position.x, Is.InRange(11f, 15f), "Through the village's south gap.");
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(5), "The village road checkpoint.");
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(2), "The fork's checkpoint; the next one is the pear gate's.");
         }
 
         [UnityTest]
-        public IEnumerator Cottage_OptionalEntry_FadesSmoothSemiTransparent_AndAllFiveHousesEnterable()
+        public IEnumerator Houses_BothCanBeEntered_TheirRoofsFade_AndTheStreetNeedsNeither()
         {
             yield return Load();
             InteriorReveal[] reveals = Object.FindObjectsByType<InteriorReveal>(FindObjectsSortMode.None);
-            Assert.That(reveals.Length, Is.GreaterThanOrEqualTo(5), "PT-16: All five open-door village houses have InteriorReveal.");
+            Assert.That(reveals.Length, Is.EqualTo(2), "Two houses stand open.");
 
-            (string Name, Vector3 Approach, Vector2 EnterStick, System.Func<Vector3, bool> Inside, Vector2 ExitStick, System.Func<Vector3, bool> Outside, bool ExpectFurniture)[] houses =
+            (string Name, string House, string Roof, Vector3 Approach, Vector2 Enter, System.Func<Vector3, bool> Inside, Vector2 Leave, System.Func<Vector3, bool> Outside)[] houses =
             {
-                ("House West 125", new Vector3(10.0f, 0f, 125.0f), Vector2.left, p => p.x < 6.0f, Vector2.right, p => p.x > 8.6f, true),
-                ("House West 133", new Vector3(10.0f, 0f, 133.0f), Vector2.left, p => p.x < 6.0f, Vector2.right, p => p.x > 8.6f, true),
-                ("House East 125", new Vector3(16.5f, 0f, 125.0f), Vector2.right, p => p.x > 20.0f, Vector2.left, p => p.x < 17.5f, true),
-                ("Open Cottage", new Vector3(16.5f, 0f, 137.0f), Vector2.right, p => p.x > 20.0f, Vector2.left, p => p.x < 17.5f, false),
-                ("House East 145", new Vector3(16.5f, 0f, 145.0f), Vector2.right, p => p.x > 20.0f, Vector2.left, p => p.x < 17.5f, true),
+                ("House West 125", "WK_WestHouse", "WK_WestRoof", new Vector3(10f, 0f, 125f), Vector2.left, p => p.x < 6f, Vector2.right, p => p.x > 8.6f),
+                ("Open Cottage", "WK_Cottage", "WK_CottageRoof", new Vector3(16f, 0f, 137f), Vector2.right, p => p.x > 20f, Vector2.left, p => p.x < 17.5f),
             };
 
+            Transform all = GameObject.Find("Awakening Houses").transform;
             foreach (var h in houses)
             {
                 InteriorReveal reveal = reveals.First(r => r.name.Contains(h.Name));
-                Assert.That(reveal.UsesSemiTransparentFade, Is.True, $"PT-16: {h.Name} fades smoothly semi-transparent, never popping.");
-
-                // Verify opaque sculpted oak floor exists and is NEVER hidden/faded by InteriorReveal.
-                GameObject opaqueFloor = GameObject.Find($"{h.Name} Opaque Floor");
-                Assert.That(opaqueFloor, Is.Not.Null, $"PT-16: {h.Name} must have an opaque sculpted wooden floor deck.");
-                Renderer floorRenderer = opaqueFloor.GetComponentInChildren<Renderer>(true);
-                Assert.That(floorRenderer, Is.Not.Null);
-
-                if (h.ExpectFurniture)
-                {
-                    Assert.That(GameObject.Find($"{h.Name} Furniture"), Is.Not.Null, $"PT-16: {h.Name} must be furnished with Blender cottage furniture.");
-                    Assert.That(GameObject.Find($"{h.Name} Harvest Basket"), Is.Not.Null, $"PT-16: {h.Name} must include a Blender harvest basket.");
-                }
+                Renderer[] rooms = all.Find(h.House).GetComponentsInChildren<Renderer>();
+                Assert.That(rooms, Is.Not.Empty);
+                Assert.That(all.Find(h.Roof).GetComponentsInChildren<Renderer>(), Is.Not.Empty);
 
                 Teleport(_player, h.Approach);
                 yield return null;
-                yield return Walk(h.EnterStick, () => h.Inside(Position), 3.5f, $"Walk through doorway into {h.Name}");
-                Assert.That(reveal.AnyoneInside, Is.True, $"Player must register inside {h.Name}.");
-                yield return WaitUntil(() => reveal.CurrentAlpha < 0.35f, 2.5f, $"{h.Name} roof/walls smoothly faded semi-transparent.");
+                yield return Walk(h.Enter, () => h.Inside(Position), 3.5f, $"Through the door of {h.Name}");
+                Assert.That(reveal.AnyoneInside, Is.True);
+                yield return WaitUntil(() => reveal.CurrentAlpha < 0.35f, 2.5f, $"The roof of {h.Name} fades.");
+                Assert.That(rooms.All(part => part.enabled && part.shadowCastingMode != ShadowCastingMode.ShadowsOnly), Is.True, "Floor, walls and furniture stay.");
 
-                // Floor beneath the player's feet MUST stay 100% opaque while walls/roof fade!
-                Assert.That(floorRenderer.enabled, Is.True, $"{h.Name} floor must remain visible.");
-                Assert.That(floorRenderer.shadowCastingMode, Is.Not.EqualTo(ShadowCastingMode.ShadowsOnly), $"{h.Name} floor must never vanish.");
-                Material floorMat = floorRenderer.sharedMaterial;
-                if (floorMat != null && floorMat.HasProperty("_Surface"))
-                {
-                    Assert.That(floorMat.GetFloat("_Surface"), Is.LessThan(0.5f), $"{h.Name} floor must stay opaque (not transparent).");
-                }
-
-                // Capture live URP verification screenshot of the player standing inside a smoothly faded furnished house!
-                if (h.Name == "House East 145" && !Application.isBatchMode || (h.Name == "House East 145" && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null))
-                {
-                    yield return WaitUntil(() => reveal.CurrentAlpha < 0.25f, 2f, "House East 145 fully faded for screenshot.");
-                    CaptureLiveHouseScreenshot("09_inside_faded_house.png", new Vector3(21.4f, 0.7f, 145.0f), new Vector3(-5.8f, 6.2f, -6.2f));
-                }
-
-                yield return Walk(h.ExitStick, () => h.Outside(Position), 3.5f, $"Walk back out of {h.Name}");
-                Assert.That(reveal.AnyoneInside, Is.False, $"Player exited {h.Name}.");
-                yield return WaitUntil(() => reveal.CurrentAlpha > 0.92f, 2.5f, $"{h.Name} roof/walls smoothly restored opaque.");
+                yield return Walk(h.Leave, () => h.Outside(Position), 3.5f, $"Out of {h.Name} again");
+                Assert.That(reveal.AnyoneInside, Is.False);
+                yield return WaitUntil(() => reveal.CurrentAlpha > 0.92f, 2.5f, $"The roof of {h.Name} is back.");
             }
 
-            Renderer cottageRoof = Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None)
-                .First(r => r.name.StartsWith("FV_Roof") && r.bounds.center.x > 18f && Mathf.Abs(r.bounds.center.z - 137f) < 3f);
-            Assert.That(cottageRoof.shadowCastingMode, Is.Not.EqualTo(ShadowCastingMode.ShadowsOnly), "Never abrupt ShadowsOnly vanishing.");
-
-            // Never required: the street leads straight on to the pear gate.
+            // Never required: the street leads on past the well to the pear gate.
+            Object.Destroy(GameObject.Find("Stage Breakable Crates"));
             Teleport(_player, new Vector3(13f, 0f, 124f));
             yield return null;
-            yield return Walk(Vector2.up, () => Position.z > 151f, 10f, "Up the street to the pear gate");
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(6), "The pear gate checkpoint.");
+            yield return WalkAlong("Up the street", 6f, new Vector3(13f, 0f, 128f), new Vector3(11.2f, 0f, 132.5f), new Vector3(13f, 0f, 146f), new Vector3(13f, 0f, 151f));
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(3), "The pear gate checkpoint.");
+        }
+
+        [UnityTest]
+        public IEnumerator GhostHouse_IsOpenAtItsDoor_AndItsWallsAreSolid()
+        {
+            yield return Load();
+            Teleport(_player, new Vector3(9.2f, 0f, 141f));
+            yield return null;
+            yield return Walk(Vector2.left, () => Position.x < 5f, 4f, "In through the door of the ghost house");
+            yield return Walk(Vector2.right, () => Position.x > 8.6f, 4f, "And out again");
+
+            Teleport(_player, new Vector3(5.5f, 0f, 145.2f));
+            yield return null;
+            yield return Hold(1f, _keyboard.sKey);
+            Assert.That(Position.z, Is.GreaterThan(143.9f), "Not through its wall.");
+        }
+
+        [UnityTest]
+        public IEnumerator BridgeLookout_ItsWallHolds()
+        {
+            yield return Load();
+            Teleport(_player, new Vector3(10.5f, 0f, 104.6f));
+            yield return null;
+            yield return Hold(1.5f, _keyboard.dKey);
+            Assert.That(Position.x, Is.LessThan(14.5f), "Nobody walks off over the brook.");
+            Assert.That(Position.y, Is.GreaterThan(-0.3f));
         }
 
         [UnityTest]
@@ -220,58 +237,12 @@ namespace Echo.Tests.PlayMode
             Assert.That(relic.IsCollected, Is.False);
 
             int expBefore = JourneyProgression.Current.TotalMemoryEarned;
-            Teleport(_player, new Vector3(9.2f, 0f, 105.7f));
+            Teleport(_player, new Vector3(9.6f, 0f, 105.7f));
             yield return null;
             yield return Walk(Vector2.right, () => relic.IsCollected, 4f, "Walk onto Fractured Bridge east lookout to collect Echo Relic");
             Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(BridgeRelicPickup.ExpReward),
                 "PT-16: Bridge lookout relic must award real EXP on pickup.");
             JourneyProgression.Clear();
-        }
-
-        static void CaptureLiveHouseScreenshot(string fileName, Vector3 target, Vector3 offset)
-        {
-            Camera cam = Camera.main;
-            if (cam == null)
-            {
-                return;
-            }
-
-            string root = Path.GetFullPath(Path.Combine(Application.dataPath, ".."));
-            string outDir = Path.Combine(root, "docs", "playtests", "w9-awakening");
-            Directory.CreateDirectory(outDir);
-
-            const int width = 1280;
-            const int height = 720;
-            var rt = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
-            var tex = new Texture2D(width, height, TextureFormat.RGB24, false);
-            RenderTexture prevActive = RenderTexture.active;
-            RenderTexture prevTarget = cam.targetTexture;
-            Vector3 prevPos = cam.transform.position;
-            Quaternion prevRot = cam.transform.rotation;
-            float prevFov = cam.fieldOfView;
-            try
-            {
-                cam.targetTexture = rt;
-                RenderTexture.active = rt;
-                cam.fieldOfView = 40f;
-                Vector3 pos = target + offset;
-                cam.transform.SetPositionAndRotation(pos, Quaternion.LookRotation(target - pos, Vector3.up));
-                cam.Render();
-                tex.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-                tex.Apply();
-                string outPath = Path.Combine(outDir, fileName);
-                File.WriteAllBytes(outPath, tex.EncodeToPNG());
-                Debug.Log($"[Echo] W9 live PlayMode saved {outPath}");
-            }
-            finally
-            {
-                cam.targetTexture = prevTarget;
-                RenderTexture.active = prevActive;
-                cam.transform.SetPositionAndRotation(prevPos, prevRot);
-                cam.fieldOfView = prevFov;
-                Object.Destroy(rt);
-                Object.Destroy(tex);
-            }
         }
 
         [UnityTest]
@@ -327,8 +298,8 @@ namespace Echo.Tests.PlayMode
 
             Teleport(_player, new Vector3(13f, 0f, 180f));
             yield return null;
-            yield return Walk(Vector2.up, () => Position.z > 195f, 6f, "On up the corridor toward the mill");
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(7), "Safe beyond the fight.");
+            yield return WalkAlong("Over the knoll toward the mill", 5f, new Vector3(12.75f, 0f, 184f), new Vector3(9f, 0f, 187f), new Vector3(8.4f, 0f, 192f), new Vector3(12.9f, 0f, 198.6f));
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(4), "Safe beyond the fight.");
             Assert.That(fight.State.Phase, Is.EqualTo(EncounterPhase.Completed), "Never restarts.");
         }
 
@@ -360,12 +331,67 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Orchard_ForTwo_MoreComeWhenTheFirstAreNearlyBeaten_NeverACrowd_ForOneOnlyAFew()
+        {
+            yield return Load();
+            var fight = Object.FindAnyObjectByType<WaveArena>();
+            int Fighting() => fight.Alive.Count(enemy => enemy != null && !enemy.IsDead && enemy.gameObject.activeSelf);
+            foreach (int players in new[] { 1, 2 })
+            {
+                if (players == 2)
+                {
+                    yield return Load();
+                    fight = Object.FindAnyObjectByType<WaveArena>();
+                    yield return HoldStartToJoin();
+                    Assume.That(_manager.Players.Count, Is.EqualTo(2));
+                }
+
+                for (int i = 0; i < players; i++)
+                {
+                    Teleport(_manager.Players[i], new Vector3(13f + 2f * i, 0f, 164f));
+                }
+
+                yield return WaitUntil(() => fight.State.Phase == EncounterPhase.Fighting, 5f, "It starts.");
+                var met = new System.Collections.Generic.HashSet<Enemy>();
+                int most = 0;
+                for (float t = 0f; t < 30f && fight.State.Phase != EncounterPhase.Completed; t += 0.5f)
+                {
+                    most = Mathf.Max(most, Fighting());
+                    foreach (Enemy enemy in fight.Alive)
+                    {
+                        if (enemy != null && enemy.gameObject.activeSelf)
+                        {
+                            met.Add(enemy);
+                        }
+                    }
+
+                    Enemy next = fight.Alive.FirstOrDefault(enemy => enemy != null && !enemy.IsDead && enemy.gameObject.activeSelf && (enemy.HasArrived || enemy.IsWindingUp));
+                    foreach (PlayerController player in _manager.Players)
+                    {
+                        player.Life.Health.Set(player.Life.Health.Max);
+                    }
+
+                    if (next != null)
+                    {
+                        next.ReceiveHit(new HitInfo(100000f, AttackKind.Heavy, 0, Vector3.forward, 0f));
+                    }
+
+                    yield return new WaitForSeconds(0.5f);
+                }
+
+                Assert.That(fight.State.Phase, Is.EqualTo(EncounterPhase.Completed), $"{players}: won.");
+                Assert.That(met.Count, Is.EqualTo(players == 1 ? 4 : 10), $"{players}: how many came.");
+                Assert.That(most, Is.LessThanOrEqualTo(players == 1 ? 2 : 4), $"{players}: how many at once.");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Orchard_DyingInTheFight_RespawnsAtThePearGate()
         {
             yield return Load();
             Teleport(_player, new Vector3(13f, 0f, 146f));
             yield return null;
-            yield return Walk(Vector2.up, () => _manager.CheckpointOrder == 6, 4f, "Pear gate reached");
+            yield return Walk(Vector2.up, () => _manager.CheckpointOrder == 3, 4f, "Pear gate reached");
 
             Teleport(_player, new Vector3(13f, 0f, 167f));
             yield return new WaitForSeconds(0.5f);
@@ -379,7 +405,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator DropInAndOut_InTheVillage_KeepsBothFramed()
         {
             yield return Load();
-            Teleport(_player, new Vector3(13f, 0f, 132f));
+            Teleport(_player, new Vector3(13f, 0f, 128f));
             yield return null;
             yield return HoldStartToJoin();
             Assert.That(_manager.Players.Count, Is.EqualTo(2));
@@ -389,7 +415,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(Object.FindAnyObjectByType<CinemachineTargetGroup>().Targets.Count, Is.EqualTo(2));
 
             Press(_gamepad.selectButton);
-            yield return null;
+            yield return new WaitForSecondsRealtime(PlayerJoinManager.LeaveHold + 0.3f);
             Release(_gamepad.selectButton);
             yield return null;
             Assert.That(_manager.Players.Count, Is.EqualTo(1));

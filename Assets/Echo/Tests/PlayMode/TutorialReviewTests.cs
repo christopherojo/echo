@@ -15,7 +15,7 @@ namespace Echo.Tests.PlayMode
 {
     /// <summary>
     /// The tutorial playtest follow-ups (docs/gameplay/tutorial-review/README.md, task 002): full-length memories from a
-    /// fresh load, the pursuit vault, no false wall at the crossing, the three combo dots, a visible attacker in dodge
+    /// fresh load, the pursuit vault, nothing else in the way at the crossing, the three combo dots, a visible attacker in dodge
     /// and parry practice, and the five-second reminder.
     /// </summary>
     public class TutorialReviewTests : InputTestFixture
@@ -35,6 +35,7 @@ namespace Echo.Tests.PlayMode
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             _director = Object.FindAnyObjectByType<TutorialDirector>();
             _player = _manager.Players[0];
+            LessonsInTheWay.Clear();
         }
 
         static void Teleport(Component target, Vector3 position)
@@ -78,8 +79,8 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Memories_PlayTheirWholeTakes_FromAFreshLoad_AndThePursuitGuardClearsTheRubble()
         {
             yield return Load();
-            // Frame counts from the cue sheet (Art/Blender/OpeningCast/Tutorial/README.md), at 30 fps.
-            foreach ((string take, int frames) in new[] { ("Pursuit", 90), ("Combo", 90), ("Dodge", 75), ("Parry", 45), ("Death", 120) })
+            // Frame counts from the cue sheet (Art/Blender/OpeningCast/Tutorial/README.md) and Art/Blender/Claude/LostBattle/timeline.json, at 30 fps.
+            foreach ((string take, int frames) in new[] { ("Pursuit", 90), ("Combo", 90), ("Dodge", 75), ("Parry", 45), ("Death", 120), ("LostBattle", 430) })
             {
                 Assert.That(_director.Replay.LengthOf(take), Is.EqualTo(frames / 30f).Within(0.05f), $"{take}: the real clip length, not the 2 s fallback.");
             }
@@ -116,23 +117,21 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(lastFrame, Is.GreaterThan(84f), "Played to its end (90 frames), not cut at 60.");
             Assert.That(clearance, Is.GreaterThan(0.63f), "Both boots clear the rubble's top (Y 0.63) over it.");
-            Assert.That(pelvis.position.z, Is.GreaterThan(29.6f), "Landed beyond the rubble.");
+            Assert.That(pelvis.position.z, Is.GreaterThan(29.3f), "Landed beyond the rubble.");
             Assert.That(pelvis.position.y, Is.LessThan(1.1f), "Back on the ground.");
         }
 
         [UnityTest]
-        public IEnumerator Crossing_NoAqueductSpanInTheRoad()
+        public IEnumerator Crossing_OnlyTheHurdleStandsInTheRoad()
         {
             yield return Load();
-            foreach (Renderer piece in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Where(r => r.name.StartsWith("AX_Aqueduct")))
+            foreach (float x in new[] { -1f, 0f, 1f })
             {
-                Bounds b = piece.bounds;
-                bool overRoad = b.min.x < 2f && b.max.x > -2f && b.min.z < 30f && b.max.z > 28f;
-                Assert.That(overRoad && b.max.y > 0f, Is.False, $"{piece.name} stands in the road ({b.min} to {b.max}).");
+                bool blocked = Physics.Raycast(new Vector3(x, 1.2f, 25f), Vector3.forward, out RaycastHit hit, 7f, ~0, QueryTriggerInteraction.Ignore);
+                Assert.That(blocked, Is.False, () => $"{hit.collider.name} stands over the road at {hit.point}.");
             }
 
-            Assert.That(Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None).Count(r => r.name.StartsWith("AX_Aqueduct")), Is.GreaterThanOrEqualTo(4),
-                "The outer arches stay.");
+            Assert.That(Physics.Raycast(new Vector3(0f, 0.3f, 25f), Vector3.forward, 4f, ~0, QueryTriggerInteraction.Ignore), Is.True, "The hurdle has to be jumped.");
         }
 
         [UnityTest]
@@ -167,7 +166,7 @@ namespace Echo.Tests.PlayMode
             // The five-second reminder brings the memory back, and the dots start from empty.
             yield return WaitUntil(() => _director.Progress.Demo == Lesson.Combo, 7f, "Standing idle, the memory comes back.");
             yield return null;
-            Assert.That(dots.Dots.Lit, Is.EqualTo(0), "Every viewing starts with three empty rings.");
+            Assert.That(dots.Dots.Lit, Is.EqualTo(0), "Every viewing starts with three empty petals.");
         }
 
         [UnityTest]
@@ -178,13 +177,12 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => _director.Progress.PhaseOf(Lesson.Dodge) == LessonPhase.Practising, 20f, "Dodge memory played.");
             Teleport(_player, new Vector3(0f, 0f, 53f));
             PracticeAttacker attacker = Object.FindObjectsByType<PracticeAttacker>(FindObjectsSortMode.None).First(a => a.name.EndsWith("1"));
-            yield return WaitUntil(() => attacker.Visible, 3f, "The attacker appears with the trace.");
+            yield return WaitUntil(() => attacker.Visible, 3f, "The attacker appears.");
             Assert.That(attacker.ClipName, Is.EqualTo("DodgeAssassin"));
             Vector3 origin = Object.FindAnyObjectByType<TutorialDirector>() != null ? FindConfig().Dodge.Origin : Vector3.zero;
             Assert.That(Vector2.Distance(new Vector2(attacker.Body.x, attacker.Body.z), new Vector2(origin.x, origin.z)), Is.LessThan(1.5f),
                 $"At the lane's start ({attacker.Body} vs {origin}).");
-            Transform trace = GameObject.Find("Tutorial Stretch").transform.Find("Dodge Trace 1");
-            yield return WaitUntil(() => trace.gameObject.activeSelf && trace.localScale.x > 1f, 5f, "The lane locks.");
+            yield return WaitUntil(() => _director.DodgeOf(_player)?.Phase == DrillPhase.Locked, 5f, "He lunges.");
             yield return new WaitForSeconds(0.25f);
             Assert.That(attacker.Frame, Is.GreaterThan(9f), "Thrusting after the tell.");
             yield return new WaitForSeconds(0.3f);

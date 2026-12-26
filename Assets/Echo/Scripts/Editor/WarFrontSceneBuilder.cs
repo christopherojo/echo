@@ -15,12 +15,14 @@ using UnityEngine.UI;
 namespace Echo.Editor
 {
     /// <summary>
-    /// Generates the First War Front, the stage after the mill (docs/production/tasks/003-stage-flow.md): two remembered
+    /// Generates the First War Front, the stage after the mill (docs/production/tasks/003-stage-flow.md): a walk without a
+    /// fight over the downs, from whose brow the front is seen, and through the army's old camp down to it; two remembered
     /// armies charging across a ruined gate's field, the Silent Road along the cliffs and Saltcoast Overlook with its
     /// living sentry, through its gate the market (<see cref="SaltcoastMarketBuilder"/>), and past the salt gate the upper
-    /// quay and the Guard-lord's court (<see cref="SaltcoastUpperBuilder"/>). Art from Art/Blender/Claude/WarFront and Soldiers; floors and rails are invisible and simple. The
-    /// coordinates continue Awakening's, which ends at a landing in front of the same field
-    /// (<see cref="PlaceApproach"/>) and travels here. Run with -executeMethod Echo.Editor.WarFrontSceneBuilder.Build.
+    /// quay and the Guard-lord's court. The land under all of it, from the walk to the way on, is one model that
+    /// <see cref="SaltcoastUpperBuilder"/> puts out. The soldiers on the field are <see cref="WarFrontArmyBuilder"/>'s. The gate's
+    /// pieces come from Art/Blender/Claude/WarFront and Soldiers. The coordinates continue Awakening's. Run with -executeMethod
+    /// Echo.Editor.WarFrontSceneBuilder.Build.
     /// </summary>
     public static class WarFrontSceneBuilder
     {
@@ -29,13 +31,17 @@ namespace Echo.Editor
         public const string FieldFolder = "Assets/Echo/Art/Environments/WarFront";
         const string SoldierSource = "Art/Blender/Claude/Soldiers";
         public const string SoldierFolder = "Assets/Echo/Art/Characters/Soldiers";
-        const string ClipsPath = SoldierFolder + "/Soldier_Animations.fbx";
+        internal const string ClipsPath = SoldierFolder + "/Soldier_Animations.fbx";
         const string LevelConfigPath = "Assets/Echo/Config/WarFrontLevel.asset";
         const string PictureSource = "Art/Blender/Claude/TravelCard";
         const string PictureFolder = "Assets/Echo/Art/UI/Travel";
 
-        /// <summary>The party runs in from here; a wipe before the first checkpoint also returns here.</summary>
-        public static readonly Vector3 SpawnPosition = new Vector3(13f, 0.05f, 225f);
+        /// <summary>The party comes in here, a walk of half a minute before the front.</summary>
+        public static readonly Vector3 SpawnPosition = new Vector3(-12f, 4.15f, 92f);
+
+        /// <summary>The muster ground before the first strip, as wide as the way there: a fall at the front doesn't cost the walk.</summary>
+        public static readonly Vector3 MusterCheckpoint = new Vector3(13f, 0f, 222f);
+        const string MusterConfigPath = "Assets/Echo/Config/WarFrontMuster.asset";
 
         /// <summary>The Silent Road's far end, where the road is narrow enough that nobody walks past it.</summary>
         public static readonly Vector3 OverlookCheckpoint = new Vector3(10f, 0f, 288f);
@@ -43,40 +49,34 @@ namespace Echo.Editor
         /// <summary>Beside the open gate, out of the way through it.</summary>
         public static readonly Vector3 SentryPosition = new Vector3(13.3f, 0f, 306f);
 
-        /// <summary>The road in, the field, the Silent Road, its bend and Saltcoast Overlook (with widened walkable coastal grass margins per PT-25).</summary>
-        static readonly Rect[] Floors =
-        {
-            Blockout.Area(9f, 17f, 219f, 228f),
-            Blockout.Area(4f, 22f, 228f, 260f),
-            Blockout.Area(9f, 18.5f, 260f, 274f),
-            Blockout.Area(6f, 16f, 274f, 290f),
-            Blockout.Area(2f, 18f, 290f, 307.2f),
-            SaltcoastMarketBuilder.Passage,
-            SaltcoastMarketBuilder.Street,
-        };
+        /// <summary>Saltcoast Overlook, the last of the land before the market's gate.</summary>
+        static readonly Rect Overlook = Blockout.Area(-1.5f, 21.5f, 288f, 307.2f);
 
-        static readonly string[] Ground = { "WF_Land", "WF_Stones", "WF_Arch", "WF_Timber", "WF_Terrace", "WF_Lighthouse", "WF_GateWest", "WF_GateEast", "WF_Plants", "WF_Straw", "WF_Sea" };
+        /// <summary>The market's own floors; everywhere else people walk on the land itself.</summary>
+        static readonly Rect[] Floors = { SaltcoastMarketBuilder.Passage, SaltcoastMarketBuilder.Street };
+
+        /// <summary>What still stands of the old field: the ruined gate, and the lighthouse out at sea.</summary>
+        static readonly string[] Ground = { "WF_Arch", "WF_Lighthouse", "WF_GateWest", "WF_GateEast" };
         static readonly string[] Pieces = { "WF_BannerGold", "WF_BannerTide", "WF_Stakes", "WF_CartWheel", "WF_HouseA", "WF_HouseB", "WF_Ship" };
-        static readonly string[] Approach = { "WF_Approach", "WF_ApproachPlants" };
         static readonly string[] BackdropShadowExclusions =
         {
-            "WF_SculptedPlants", "WF_SculptedWater",
-            "WF_Plants", "WF_Straw", "WF_Sea",
-            "SM_Plants", "SM_GatePlants", "SM_Water", "SM_Town",
-            "SL_Plants", "SL_Sea", "SL_Cliff", "SL_Town",
+            "SM_Plants", "SM_GatePlants", "SM_Town",
+            "SC2_Plants", "SC2_Pave", "SC2_Sea", "SC2_Far", "SC2_Town", "SC2_RockC",
+            // With this sun the southern and middle ground throws no shadow on any way, the street hardly more than its own
+            // curbs', and what stands across the harbour or out at sea none that anybody sees.
+            "SC2_GroundA", "SC2_GroundB", "SM_Street", "WF_House", "WF_Ship", "WF_Lighthouse",
         };
         static readonly string[] InstancedFolders =
         {
             "Assets/Echo/Art/Environments/Saltcoast/",
-            "Assets/Echo/Art/Environments/SaltcoastLand/",
+            "Assets/Echo/Art/Environments/SaltcoastLand2/",
             "Assets/Echo/Art/Environments/SaltcoastMarket/",
             "Assets/Echo/Art/Environments/TideLock/",
-            "Assets/Echo/Art/Environments/WarFrontLand/",
             "Assets/Echo/Art/Characters/Saltcoast/",
         };
 
         /// <summary>One rank inside its hit box: metres ahead of the middle (x) and to its right (y) — 7 spear soldiers per rank (PT-23).</summary>
-        static readonly Vector2[] Rank =
+        internal static readonly Vector2[] Rank =
         {
             new Vector2(0.32f, 0f),
             new Vector2(0.05f, 0.92f),
@@ -92,10 +92,10 @@ namespace Echo.Editor
         {
             ImportField();
             ImportSoldiers();
+            WarFrontArmyBuilder.Import();
             SaltcoastMarketBuilder.Import();
             TideLockSceneBuilder.Import();
             SaltcoastUpperBuilder.Import();
-            SculptedEarlyLandBuilder.ImportWarFront();
 
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -103,6 +103,10 @@ namespace Echo.Editor
             AwakeningSceneBuilder.AimCampaignCamera(Object.FindAnyObjectByType<SharedCameraRig>(),
                 ArenaSceneBuilder.LoadOrCreateAsset<AwakeningConfig>(AwakeningSceneBuilder.ConfigPath), SpawnPosition);
 
+            // Before anything that brings a lamp of its own: the look goes to whichever light the scene has.
+            AtmosphereBuilder.ApplyCoast();
+
+            SaltcoastUpperBuilder.BuildLand(); // first: what comes after it stands on it
             var field = new GameObject("War Front Field").transform;
             foreach (string module in Ground)
             {
@@ -111,8 +115,7 @@ namespace Echo.Editor
 
             var pieces = new GameObject("War Front Pieces");
             PlacePieces(pieces.transform, _ => true);
-            SculptedEarlyLandBuilder.PlaceWarFront();
-            SculptedEarlyLandBuilder.HideLegacyWarFrontGround(field.gameObject);
+            MoveToTheCoast(pieces.transform);
             Transform town = new GameObject("Saltcoast Market").transform;
             var goods = new GameObject("Saltcoast Market Pieces");
             SaltcoastMarketBuilder.Place(town, goods.transform);
@@ -124,17 +127,19 @@ namespace Echo.Editor
             scenery.AddRange(SaltcoastUpperBuilder.Build(joinManager, hud, assets));
             TutorialStretchBuilder.FadeOccluders(joinManager, scenery);
 
-            BuildFront(joinManager);
-            BuildActiveSoldiers(joinManager);
+            WarFrontArmyBuilder.BuildFront(joinManager);
+            WarFrontArmyBuilder.PostGuards(joinManager);
             SaltcoastMarketBuilder.BuildPeople(joinManager);
             BuildOceanHazard(joinManager);
+            CreateCheckpoint(joinManager, "Muster Checkpoint", MusterCheckpoint, 0, MusterConfigPath, radius: 9.5f);
             // Overlook first checkpoint removed per PT-23 (zero-threat stretch); Market + Post-Customs checkpoints remain.
             CreateCheckpoint(joinManager, "Market Checkpoint", SaltcoastMarketBuilder.Checkpoint, 1);
             BuildCoastAtmosphereAndNotes(joinManager, hud);
             hud.AddComponent<Echo.UI.SceneFadeIn>();
-            AtmosphereBuilder.ApplyCoast();
             SceneCollisionSanitizer.Sanitize(scene);
             OptimizeScene(scene);
+            MoveDoorBuilder.BuildBoard(joinManager);
+            LamplighterStages.WarFront(joinManager);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
@@ -164,14 +169,6 @@ namespace Echo.Editor
         {
             var root = new GameObject("WarFront Atmosphere").transform;
 
-            // Sea-air mist below the War Front headland drop.
-            var mist = root.gameObject.AddComponent<GorgeMist>();
-            var mistSo = new SerializedObject(mist);
-            mistSo.FindProperty("_color").colorValue = new Color(0.46f, 0.68f, 0.8f, 1f);
-            mistSo.FindProperty("_top").floatValue = -3.8f;
-            mistSo.FindProperty("_depth").floatValue = 5.5f;
-            mistSo.ApplyModifiedPropertiesWithoutUndo();
-
             // Gentle coastal wind motes following the camera.
             Camera cam = GameObject.FindWithTag("MainCamera")?.GetComponent<Camera>();
             if (cam != null)
@@ -199,15 +196,31 @@ namespace Echo.Editor
                     created.Smoothing = 0.55f;
                 });
 
-                var vista = new GameObject("Saltcoast Overlook Vista");
-                vista.transform.SetParent(root, false);
-                vista.transform.position = new Vector3(10f, 0f, 297f);
-                var overlook = vista.AddComponent<CameraOverlook>();
-                var overSo = new SerializedObject(overlook);
-                overSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
-                overSo.FindProperty("_rig").objectReferenceValue = rig;
-                overSo.FindProperty("_config").objectReferenceValue = overlookCfg;
-                overSo.ApplyModifiedPropertiesWithoutUndo();
+                Vista("Saltcoast Overlook Vista", new Vector3(10f, 0f, 297f), overlookCfg);
+
+                // On the walk's brow: the two armies, the gate and the sea behind them, seen from afar.
+                Vista("Brow Vista", new Vector3(-4f, 10.5f, 154f), ArenaSceneBuilder.LoadOrCreateAsset<OverlookConfig>("Assets/Echo/Config/WarFrontBrow.asset", created =>
+                {
+                    created.Inner = 5f;
+                    created.Outer = 11f;
+                    created.Pitch = 13f;
+                    created.Distance = 25f;
+                    created.Below = 0.36f;
+                    created.ClearAir = 120f; // the gate is 130 m away: a third haze, not half
+                    created.Smoothing = 0.55f;
+                }));
+
+                void Vista(string name, Vector3 at, OverlookConfig config)
+                {
+                    var vista = new GameObject(name);
+                    vista.transform.SetParent(root, false);
+                    vista.transform.position = at;
+                    var overSo = new SerializedObject(vista.AddComponent<CameraOverlook>());
+                    overSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
+                    overSo.FindProperty("_rig").objectReferenceValue = rig;
+                    overSo.FindProperty("_config").objectReferenceValue = config;
+                    overSo.ApplyModifiedPropertiesWithoutUndo();
+                }
             }
 
             // Local lamp rig (confusing opening & overlook placeholder EchoVignettes removed per PT-23).
@@ -227,24 +240,13 @@ namespace Echo.Editor
             };
             materials["WF_sea"].SetColor("_Deep", new Color(0.13f, 0.45f, 0.56f));
             materials["WF_sea"].SetColor("_Bright", new Color(0.3f, 0.66f, 0.72f));
-            foreach (string[] set in new[] { Ground, Pieces, Approach })
+            foreach (string[] set in new[] { Ground, Pieces })
             {
                 foreach (string module in set)
                 {
                     MillToSaltcoastBuilder.ImportModel($"{FieldSource}/FBX/{module}.fbx", $"{FieldFolder}/{module}.fbx", materials);
                 }
             }
-        }
-
-        /// <summary>The field as seen from the mill's exit: the same ground, cut to fit against the court, and its nearest banners.</summary>
-        internal static void PlaceApproach(Transform parent)
-        {
-            foreach (string module in Approach)
-            {
-                PlaceGround(module, parent);
-            }
-
-            PlacePieces(parent, piece => piece.z < 245f);
         }
 
         /// <summary>
@@ -356,8 +358,8 @@ namespace Echo.Editor
                 return;
             }
 
-            // Grass, straw and water light up but cast nothing: their shadows only make noise.
-            bool casts = !module.Contains("Plants") && module != "WF_Straw" && module != "WF_Sea" && module != "SM_Water";
+            // Grass and water light up but cast nothing: their shadows only make noise.
+            bool casts = !module.Contains("Plants") && !module.EndsWith("Sea");
             foreach (Renderer renderer in placed.GetComponentsInChildren<Renderer>())
             {
                 renderer.shadowCastingMode = casts ? ShadowCastingMode.On : ShadowCastingMode.Off;
@@ -402,6 +404,32 @@ namespace Echo.Editor
             }
         }
 
+        /// <summary>
+        /// The far houses and ships, which Awakening's end sees from the same list of places: here the ships lie on the coast's
+        /// one sea, clear of its cliffs, and the houses a little further up the hill, as solid as they look.
+        /// </summary>
+        static void MoveToTheCoast(Transform pieces)
+        {
+            foreach (Transform piece in pieces)
+            {
+                Vector3 at = piece.position;
+                if (piece.name.StartsWith("WF_Ship"))
+                {
+                    piece.position = new Vector3(at.x - 16f, SaltcoastUpperBuilder.SeaHeight, at.z);
+                }
+                else if (piece.name.StartsWith("WF_House"))
+                {
+                    piece.position = at + new Vector3(1.5f, 0.6f, 0f);
+                    foreach (MeshFilter filter in piece.GetComponentsInChildren<MeshFilter>())
+                    {
+                        var box = filter.gameObject.AddComponent<BoxCollider>();
+                        box.center = filter.sharedMesh.bounds.center;
+                        box.size = filter.sharedMesh.bounds.size;
+                    }
+                }
+            }
+        }
+
         static void BuildCollision(Transform collision)
         {
             foreach (Rect floor in Floors)
@@ -409,17 +437,21 @@ namespace Echo.Editor
                 Blockout.Floor(collision, floor);
             }
 
-            Blockout.Outline(collision, Floors, null, SaltcoastMarketBuilder.Steps);
+            Blockout.Outline(collision, Floors, Overlook, SaltcoastMarketBuilder.Steps);
+
+            // Beside the market's gate the land's own rail stops where the street begins.
+            Blockout.Edge(collision, Blockout.Area(SaltcoastMarketBuilder.Street.xMin - 0.4f, SaltcoastMarketBuilder.Street.xMax + 0.4f, Overlook.yMin, Overlook.yMax), Overlook.yMax,
+                new[] { new Vector2(SaltcoastMarketBuilder.Passage.xMin, SaltcoastMarketBuilder.Passage.xMax) });
             SaltcoastMarketBuilder.BuildCollision(collision);
 
             // The ruined gate: open between its jambs, with the stumps of its outer posts in front.
-            Blockout.Solid(collision, "Gate West", Blockout.Area(4f, 9.05f, 257.1f, 260f));
-            Blockout.Solid(collision, "Gate East", Blockout.Area(16.95f, 22f, 257.1f, 260f));
+            Blockout.Solid(collision, "Gate West", Blockout.Area(3.6f, 9.05f, 257.1f, 260f));
+            Blockout.Solid(collision, "Gate East", Blockout.Area(16.95f, 22.4f, 257.1f, 260f));
             Blockout.Solid(collision, "Stump West", Blockout.Area(5.4f, 6.6f, 255.75f, 256.85f));
             Blockout.Solid(collision, "Stump East", Blockout.Area(19.5f, 20.7f, 255.75f, 256.85f));
 
-            // Lower ocean-facing rails along Overlook west cliff (x ~ 2) and Market east quay (x ~ 18) to a low walk curb
-            // so players can intentionally jump into the lethal deep ocean below (PT-25) while walking stays grounded.
+            // The rail along the market's east quay (x ~ 18) is a low walk curb, so that players can jump into the lethal deep
+            // water on purpose (PT-25) while walking stays grounded.
             foreach (BoxCollider box in collision.GetComponentsInChildren<BoxCollider>())
             {
                 if (!box.name.Contains("Rail"))
@@ -428,9 +460,7 @@ namespace Echo.Editor
                 }
 
                 Vector3 pos = box.transform.position;
-                bool isOverlookSeaEdge = pos.x < 2.6f && pos.z >= 289.5f && pos.z <= 307.5f;
-                bool isMarketHarbourEdge = pos.x > 17.6f && pos.z >= 308.5f && pos.z <= 333.5f;
-                if (isOverlookSeaEdge || isMarketHarbourEdge)
+                if (pos.x > 17.6f && pos.z >= 308.5f && pos.z <= 333.5f)
                 {
                     box.transform.position = new Vector3(pos.x, 0.46f, pos.z);
                     box.center = Vector3.zero;
@@ -439,8 +469,8 @@ namespace Echo.Editor
             }
 
             // Oil jars on the overlook.
-            Blockout.Solid(collision, "Jars East", Blockout.Area(16.4f, 18f, 302.8f, 304.9f), 1.2f);
-            Blockout.Solid(collision, "Jar West", Blockout.Area(2f, 3.6f, 303.5f, 304.3f), 1.2f);
+            Blockout.Solid(collision, "Jars East", Blockout.Area(19.4f, 21.4f, 304.7f, 306.7f), 1.2f);
+            Blockout.Solid(collision, "Jars West", Blockout.Area(-1.3f, 0.7f, 305.3f, 307.2f), 1.2f);
         }
 
         /// <param name="configPath">Decides how near is near enough. The default suits the wide road and the market's steps.</param>
@@ -532,7 +562,7 @@ namespace Echo.Editor
             return null;
         }
 
-        static Animator PlaceSoldier(string name, Transform parent, Vector3 localPosition, bool shadows) =>
+        internal static Animator PlaceSoldier(string name, Transform parent, Vector3 localPosition, bool shadows) =>
             PlacePerson(SoldierFolder, name, parent, localPosition, shadows, Clip("Ready"));
 
         /// <summary>
@@ -575,141 +605,15 @@ namespace Echo.Editor
             return animator;
         }
 
-        static void BuildFront(PlayerJoinManager joinManager)
-        {
-            // Expanded War Front: 4 staggered charging spear strips (28 charging soldiers total) while preserving Z=244 pocket (PT-23).
-            (string label, string army, float z, float depth, float from, float to, float delay)[] bands =
-            {
-                ("Gold", "Gold", 238f, 3f, 5f, 21f, 0f),
-                ("Tide", "Tide", 250f, 3f, 21f, 5f, 2.4f),
-                ("Tide Vanguard", "Tide", 233.6f, 2.4f, 21f, 5f, 1.2f),
-                ("Gold Rearguard", "Gold", 254.6f, 2.4f, 5f, 21f, 3.6f),
-            };
-            var front = new GameObject("First War Front").AddComponent<WarFront>();
-            var serialized = new SerializedObject(front);
-            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_ready").objectReferenceValue = Clip("Ready");
-            serialized.FindProperty("_charge").objectReferenceValue = Clip("Charge");
-            SerializedProperty list = serialized.FindProperty("_strips");
-            list.arraySize = bands.Length;
-            Mesh chevron = Chevron();
-            for (int i = 0; i < bands.Length; i++)
-            {
-                (string label, string army, float z, float depth, float from, float to, float delay) = bands[i];
-                Quaternion heading = Quaternion.LookRotation(new Vector3(Mathf.Sign(to - from), 0f, 0f));
-                var formation = new GameObject($"{label} Rank").transform;
-                formation.SetParent(front.transform, false);
-                formation.SetPositionAndRotation(new Vector3(from, 0f, z), heading);
-                var soldiers = new List<Object>();
-                foreach (Vector2 spot in Rank)
-                {
-                    soldiers.Add(PlaceSoldier($"Front{army}", formation, new Vector3(spot.y, 0f, spot.x), shadows: false));
-                }
-
-                formation.gameObject.SetActive(false);
-
-                // Which way they will come: arrows along the strip, lit one after another through the warning.
-                var arrows = new List<Object>();
-                Material light = AssetDatabase.LoadAssetAtPath<Material>($"{SoldierFolder}/Memory{army}.mat");
-                const int count = 6;
-                for (int k = 0; k < count; k++)
-                {
-                    var arrow = new GameObject($"{label} Arrow {k + 1}", typeof(MeshFilter), typeof(MeshRenderer));
-                    arrow.transform.SetParent(front.transform, false);
-                    arrow.transform.SetPositionAndRotation(new Vector3(Mathf.Lerp(from, to, (k + 0.75f) / (count + 0.5f)), 0.07f, z), heading);
-                    arrow.GetComponent<MeshFilter>().sharedMesh = chevron;
-                    var renderer = arrow.GetComponent<MeshRenderer>();
-                    renderer.sharedMaterial = light;
-                    renderer.shadowCastingMode = ShadowCastingMode.Off;
-                    arrows.Add(renderer);
-                }
-
-                SerializedProperty strip = list.GetArrayElementAtIndex(i);
-                strip.FindPropertyRelative("Z").floatValue = z;
-                strip.FindPropertyRelative("Depth").floatValue = depth;
-                strip.FindPropertyRelative("FromX").floatValue = from;
-                strip.FindPropertyRelative("ToX").floatValue = to;
-                strip.FindPropertyRelative("Delay").floatValue = delay;
-                strip.FindPropertyRelative("Formation").objectReferenceValue = formation;
-                TutorialStretchBuilder.SetArray(strip.FindPropertyRelative("Soldiers"), soldiers);
-                TutorialStretchBuilder.SetArray(strip.FindPropertyRelative("Arrows"), arrows);
-            }
-
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        /// <summary>Active attacking Wayguard spear skirmishers contesting the War Front battlefield and Silent Road (PT-23).</summary>
-        static void BuildActiveSoldiers(PlayerJoinManager joinManager)
-        {
-            GameObject prefabGo = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Echo/Prefabs/Wayguard.prefab");
-            Echo.Enemies.Enemy wayguard = prefabGo != null ? prefabGo.GetComponent<Echo.Enemies.Enemy>() : null;
-            if (wayguard == null)
-            {
-                Debug.LogWarning("[Echo] Wayguard.prefab missing; skipping active WarFront skirmishers.");
-                return;
-            }
-
-            Transform guards = new GameObject("WarFront Active Soldiers").transform;
-            System.Func<float, float, Vector3> flat = (x, z) => new Vector3(x, 0f, z);
-
-            HighmarchSceneBuilder.PostGuard("WarFront Flank", guards, joinManager,
-                always: new[] { (wayguard, 7.6f, 241.8f, 145f), (wayguard, 18.4f, 246.2f, 215f) },
-                forTwo: new[] { (wayguard, 8.8f, 246.8f, 155f), (wayguard, 17.2f, 241.2f, 205f) },
-                called: false, onLand: flat);
-
-            HighmarchSceneBuilder.PostGuard("WarFront Gate", guards, joinManager,
-                always: new[] { (wayguard, 10.4f, 255.2f, 175f), (wayguard, 15.6f, 255.2f, 185f) },
-                forTwo: new[] { (wayguard, 13.0f, 261.5f, 180f), (wayguard, 11.4f, 264.8f, 170f) },
-                called: false, onLand: flat);
-
-            HighmarchSceneBuilder.PostGuard("Silent Road", guards, joinManager,
-                always: new[] { (wayguard, 12.6f, 270.0f, 190f) },
-                forTwo: new[] { (wayguard, 9.6f, 276.0f, 175f) },
-                called: false, onLand: flat);
-        }
-
         static void BuildOceanHazard(PlayerJoinManager joinManager)
         {
             var hazard = new GameObject("Ocean Water Hazard").AddComponent<OceanWaterHazard>();
             var so = new SerializedObject(hazard);
             so.FindProperty("_joinManager").objectReferenceValue = joinManager;
             so.FindProperty("_splitZ").floatValue = 307f;
-            so.FindProperty("_warFrontWaterY").floatValue = -3.8f;
+            so.FindProperty("_warFrontWaterY").floatValue = -1.35f; // one sea everywhere
             so.FindProperty("_saltcoastWaterY").floatValue = -1.35f;
-            so.FindProperty("_drownDamage").floatValue = 1000f;
             so.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        /// <summary>A broad flat arrowhead pointing +Z, 2.3 m across.</summary>
-        internal static Mesh Chevron()
-        {
-            const string path = FieldFolder + "/ChargeArrow.asset";
-            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
-            bool made = mesh == null;
-            if (made)
-            {
-                mesh = new Mesh();
-            }
-
-            const float half = 1.15f, reach = 0.75f, thick = 0.42f;
-            mesh.Clear();
-            mesh.vertices = new[]
-            {
-                new Vector3(-half, 0f, -reach * 0.5f - thick * 0.5f), new Vector3(-half, 0f, -reach * 0.5f + thick * 0.5f),
-                new Vector3(0f, 0f, reach * 0.5f - thick * 0.5f), new Vector3(0f, 0f, reach * 0.5f + thick * 0.5f),
-                new Vector3(half, 0f, -reach * 0.5f - thick * 0.5f), new Vector3(half, 0f, -reach * 0.5f + thick * 0.5f),
-            };
-            mesh.triangles = new[] { 0, 1, 3, 0, 3, 2, 2, 3, 5, 2, 5, 4 };
-            mesh.colors = new[] { Color.white, Color.white, Color.white, Color.white, Color.white, Color.white };
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            if (made)
-            {
-                AssetDatabase.CreateAsset(mesh, path);
-            }
-
-            EditorUtility.SetDirty(mesh);
-            return mesh;
         }
 
         internal static void MakeSolid(GameObject person)

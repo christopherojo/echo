@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: PanSkate
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 35
+  Voice: 4
   MoveSpeed: 4.4
   TurnSpeed: 320
   AggroRange: 12

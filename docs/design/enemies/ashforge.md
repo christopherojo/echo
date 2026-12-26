@@ -2,7 +2,8 @@
 
 Three ordinary enemies and one boss that only live in the forge. Names are working names (D31). Numbers are the configs' on
 2026-12-23 (`Assets/Echo/Config/Cinderfin.asset`, `Hookhand.asset`, `Slagtoad.asset`, `KilnPangolin.asset`); tune them there.
-Models and clips: `Art/Blender/Claude/AshforgeFoes/` and `Art/Blender/Claude/KilnPangolin/`.
+Models and clips: `Art/Blender/Claude/AshforgeFoes/` and `Art/Blender/Claude/KilnPangolin/`. The Pangolin was changed on 2026-12-25 (D68), and that version hasn't been
+played yet.
 
 ![The three side by side](../../gameplay/claude-models/AshforgeFoes.jpg)
 
@@ -29,24 +30,26 @@ Ashforge's machine animal, fought in the round court under the hanging furnace. 
 ![The Kiln Pangolin](../../gameplay/claude-models/KilnPangolin.jpg)
 
 **The idea:** a rally. It rolls itself into a ball and goes from edge to edge at one of you after another. A parry, or a heavy
-blow from the ground, sends the ball back the way you face, faster. Sent back four times in one go it bursts open and lies on its back.
+blow from the ground, sends the ball back the way you face, faster. Sent back four times in one go (twice if you play alone) it bursts open and lies on its back.
 
 | It does | You see | You answer |
 |---|---|---|
 | **Rolls**, four legs and more later | it curls up; at the edge it digs in before it comes again | send it back, or step aside |
 | **Claws**, right then left | gold glint on the paw | parry: it reels for 2.2 s |
 | **Tail**, once round | it turns away and crouches | jump |
-| **Blades**, eight in a fan at each of you | every row on its back stands up | roll or parry; then mind what lies between you and it: they rattle and fly home |
+| **Blades**, eight in a fan at each of you, five if you play alone | every row on its back stands up | roll or parry; then mind what lies between you and it: they rattle and fly home |
 | **The furnace pours**, from 64 % of its health on | a thin thread of metal falls into the middle first | get out of the middle; the ball that rolls through it burns, and so does its track |
 
 - **Openings:** on its back (3.4 s, blows count 1.5 times), reeling after a parry (2.2 s), dazed after its last leg (1.3 s).
-- **On its guard** its coat lets through 30 % of a blow. **Every blade you break** while it stands in the floor is gone for good and
+- **On its guard** its coat lets through 30 % of a blow. **Every blade you break** while it stands in the floor
   leaves the coat thinner there: up to 85 %.
+- **It grows them back.** About 9 s after the first one broke it gets away from everybody, braces, and grows them one by one, in 2.4 s at most. 60 damage
+  meanwhile (32 if you play alone) stops it, and it reels.
 - **Whoever stays at its side** meets the tail. Never twice running, so the next thing is always something else.
 - **For two** (D53): 1,360 health instead of 480, faster and longer rolls, two fans of blades from the first pour on, and two
   Cinderfins that climb out of the metal at each stage. The ball runs them over too.
 - **No spot is safe:** the ball crosses the whole court and the blades come home from everywhere.
-- It falls over on its side and is not killed. What its defeat gives is the owner's.
+- It falls over on its side, then bursts into pieces.
 
 ## Rules they share
 - Attack turns as on Highmarch's road: one more attacker of a kind while both players stand (D53).

@@ -71,6 +71,9 @@ namespace Echo.Editor
                         To = new Vector3(layer.to[0], layer.to[1], layer.to[2]),
                         Adds = layer.blend == "add",
                         Alpha = layer.alpha != null && layer.alpha.Length == 2 ? new Vector2(layer.alpha[0], layer.alpha[1]) : Vector2.one,
+                        When = layer.when != null && layer.when.Length == 2 ? new Vector2(layer.when[0], layer.when[1]) : Vector2.zero,
+                        Drawn = layer.drawn,
+                        Dye = Mathf.Clamp(layer.dye, 0, 2),
                     }).ToArray(),
                 }).ToArray(),
             }).ToArray();
@@ -223,6 +226,9 @@ namespace Echo.Editor
             public float[] to = Array.Empty<float>();
             public string blend = "normal";
             public float[] alpha = Array.Empty<float>();
+            public float[] when = Array.Empty<float>();
+            public bool drawn;
+            public int dye;
         }
     }
 }

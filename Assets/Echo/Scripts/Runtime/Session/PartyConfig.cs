@@ -46,6 +46,9 @@ namespace Echo.Session
         [Tooltip("Radius each player contributes to camera framing (m).")]
         [Min(0f)] public float CameraFramingRadius = 1.5f;
 
+        [Tooltip("Somebody who is down this far from everyone who still stands is left out of the picture (m).")]
+        [Min(1f)] public float FallenOutOfFrameFrom = 24f;
+
         [Tooltip("How far the hardest impact shakes the camera (m). 0 turns shaking off.")]
         [Min(0f)] public float CameraShakeDistance = 0.35f;
 
@@ -59,18 +62,7 @@ namespace Echo.Session
         [Tooltip("Bubble diameter (pixels at 1080p).")]
         [Min(1f)] public float OffscreenBubbleSize = 56f;
 
-        [Tooltip("Placeholder colour per player, by player index.")]
-        public Color[] PlayerColors =
-        {
-            new Color(0.95f, 0.55f, 0.2f),
-            new Color(0.2f, 0.7f, 0.85f),
-        };
-
-        public Color ColorFor(int playerIndex)
-        {
-            return PlayerColors != null && PlayerColors.Length > 0
-                ? PlayerColors[playerIndex % PlayerColors.Length]
-                : Color.white;
-        }
+        /// <summary>The colour that player chose in the settings.</summary>
+        public Color ColorFor(int playerIndex) => CloakColours.For(playerIndex);
     }
 }

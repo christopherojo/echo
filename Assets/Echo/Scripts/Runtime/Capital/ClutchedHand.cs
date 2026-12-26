@@ -43,6 +43,9 @@ namespace Echo.Capital
 
         public int RingLeft => IsOpen ? 0 : _ring;
 
+        /// <summary>It has lain open for long.</summary>
+        public void Finish() => Turn = Fingers;
+
         public void Tick(float dt)
         {
             if (!IsOpen && _pillar == 0)

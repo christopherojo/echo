@@ -12,6 +12,11 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
+      name: HM_dark
+    second: {fileID: 2100000, guid: 1ec8428655975b543adb797d5471581d, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
       name: HM_far
     second: {fileID: 2100000, guid: 402130b3bc89d1643aa664ff7b0d41ba, type: 2}
   - first:

@@ -59,15 +59,14 @@ namespace Echo.Editor
             BuildCheckpoints(joinManager, places);
             Transform parts = new GameObject("Hall Road").transform;
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Greenwood Message", 1f, -225f);
-            StageNotes notes = GreenwoodUpperBuilder.BuildNotes(parts, joinManager, words, upper);
-            Timber bar = GreenwoodUpperBuilder.BuildGate(parts, joinManager, upper, notes);
-            BuildWoodcutter(joinManager, "Woodcutter", places.work, places.stump, placement.hunt, ground, bar, onlyTogether: false);
+            Timber bar = GreenwoodUpperBuilder.BuildGate(parts, joinManager, upper);
+            BuildWoodcutter(joinManager, "Woodcutter", places.work, places.stump, placement.hunt, ground, bar, onlyTogether: false, GreenwoodUpperBuilder.BuildStumpLog(parts, places));
             GreenwoodUpperBuilder.BuildHall(parts, placed.Whole, joinManager);
-            GreenwoodUpperBuilder.BuildLift(parts, joinManager, upper, notes, GreenwoodUpperBuilder.PostGuards(parts, joinManager, upper));
-            GreenwoodUpperBuilder.BuildPond(parts, joinManager, upper, notes);
-            Timber tree = GreenwoodUpperBuilder.BuildRingedTree(parts, joinManager, upper, notes);
+            GreenwoodUpperBuilder.BuildLift(parts, joinManager, upper, GreenwoodUpperBuilder.PostGuards(parts, joinManager, upper));
+            GreenwoodUpperBuilder.BuildPond(parts, joinManager, upper);
+            Timber tree = GreenwoodUpperBuilder.BuildRingedTree(parts, joinManager, upper);
             GreenwoodUpperBuilder.BuildCutters(joinManager, upper, placed.UpperLand, tree);
-            FenlightSceneBuilder.Set(notes, ("_ground", BelfryStagBuilder.Build(joinManager, hud, words, upper)));
+            BelfryStagBuilder.Build(joinManager, hud, words, upper);
             GreenwoodUpperBuilder.BuildCheckpoints(joinManager, upper, LevelConfigPath);
             placed.Scenery.Add(tree.transform);
             TutorialStretchBuilder.FadeOccluders(joinManager, placed.Scenery);
@@ -79,11 +78,12 @@ namespace Echo.Editor
             var trailCol = trail.AddComponent<BoxCollider>();
             trailCol.size = new Vector3(6.6f, 0.5f, 20.0f);
 
-            GoldenHareBuilder.PlaceForScene(Echo.Menus.SceneNames.Greenwood, joinManager);
             WarFrontSceneBuilder.CreateExit(null, joinManager, hud, Blockout.Area(on.x - 3f, on.x + 3f, on.z - 0.6f, on.z + 10f), Echo.Menus.SceneNames.Highmarch, null);
             hud.AddComponent<SceneFadeIn>();
             ApplyForestLight();
             OptimizeScene(scene);
+            MoveDoorBuilder.BuildWithies(joinManager);
+            LamplighterStages.Greenwood(joinManager);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
@@ -162,14 +162,12 @@ namespace Echo.Editor
                 EditorUtility.SetDirty(config);
             }
 
-            // On this side of the bridge: what lives in the log court is out of sight from there.
-            WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Bridge Checkpoint", new Vector3(0.2f, places.lower.y, 7.4f), 0, LevelConfigPath);
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Stump Court Checkpoint", places.upper, 1, LevelConfigPath);
         }
 
         // ---- The woodcutter ---------------------------------------------------------------------------------------
 
-        internal static Woodcutter BuildWoodcutter(PlayerJoinManager joinManager, string name, Vector3 place, Vector3 work, GreenwoodKit.Disc[] hunt, List<Collider> ground, Timber wood, bool onlyTogether)
+        internal static Woodcutter BuildWoodcutter(PlayerJoinManager joinManager, string name, Vector3 place, Vector3 work, GreenwoodKit.Disc[] hunt, List<Collider> ground, Timber wood, bool onlyTogether, StumpLog log = null)
         {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<WoodcutterConfig>(WoodcutterConfigPath);
             Transform root = new GameObject(name).transform;
@@ -237,6 +235,7 @@ namespace Echo.Editor
             woodcutter.FindProperty("_glintMaterial").objectReferenceValue = ArenaSceneBuilder.ParryGlintMaterial();
             woodcutter.FindProperty("_healthFill").objectReferenceValue = HealthBar(root);
             woodcutter.FindProperty("_wood").objectReferenceValue = wood;
+            woodcutter.FindProperty("_log").objectReferenceValue = log;
             woodcutter.FindProperty("_onlyTogether").boolValue = onlyTogether;
             woodcutter.ApplyModifiedPropertiesWithoutUndo();
             return (Woodcutter)woodcutter.targetObject;
@@ -337,7 +336,7 @@ namespace Echo.Editor
         {
             AtmosphereBuilder.Apply();
             var haze = new Color(0.68f, 0.82f, 0.74f);
-            Light sun = Object.FindAnyObjectByType<Light>();
+            Light sun = AtmosphereBuilder.Sun();
             sun.color = new Color(1f, 0.9f, 0.68f);
             sun.intensity = 1.6f;
             sun.transform.rotation = Quaternion.Euler(50f, -35f, 0f);

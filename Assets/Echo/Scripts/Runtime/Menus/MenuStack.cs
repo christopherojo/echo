@@ -47,7 +47,7 @@ namespace Echo.Menus
 
             MenuUi.PlayBackSfx();
             MenuPanel closing = Current;
-            closing.SetVisible(false);
+            closing.Close();
             _stack.RemoveAt(_stack.Count - 1);
             Current.SetVisible(true);
 
@@ -62,7 +62,7 @@ namespace Echo.Menus
         {
             foreach (MenuPanel panel in _stack)
             {
-                panel.SetVisible(false);
+                panel.Close();
             }
 
             _stack.Clear();
@@ -89,19 +89,19 @@ namespace Echo.Menus
                 selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             }
 
-            // Support Attack (J / Gamepad X) as zero-mouse submit across all menu buttons and cycle rows.
-            if (selected != null && selected.activeInHierarchy && FreshAttackSubmitPress())
+            // Attack (J, X) and the button that goes on everywhere else (Space) choose here too, beside Enter and A.
+            if (selected != null && selected.activeInHierarchy && FreshSubmitPress())
             {
                 ExecuteEvents.Execute(selected, new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
             }
         }
 
-        static bool FreshAttackSubmitPress()
+        static bool FreshSubmitPress()
         {
             for (int i = 0; i < InputSystem.devices.Count; i++)
             {
                 InputDevice device = InputSystem.devices[i];
-                if (device is Keyboard keyboard && keyboard.jKey.wasPressedThisFrame)
+                if (device is Keyboard keyboard && (keyboard.jKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
                 {
                     return true;
                 }

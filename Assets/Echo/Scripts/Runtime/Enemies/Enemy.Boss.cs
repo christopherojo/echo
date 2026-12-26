@@ -26,7 +26,6 @@ namespace Echo.Enemies
             if (_boss.SummonThisTick)
             {
                 SummonRequested?.Invoke(this, config.PhaseTwoSummons);
-                FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "ENRAGED", new Color(1f, 0.4f, 0.2f));
             }
 
             if (_boss.State != _lastBossState)
@@ -42,7 +41,6 @@ namespace Echo.Enemies
                 else if (_boss.State == BossState.Stunned && _lastBossState == BossState.Charge)
                 {
                     SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: transform.position);
-                    FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "STUNNED", new Color(1f, 0.85f, 0.3f));
                 }
             }
 

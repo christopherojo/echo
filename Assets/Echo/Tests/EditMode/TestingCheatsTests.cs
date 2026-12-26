@@ -19,9 +19,12 @@ namespace Echo.Tests.EditMode
             Assert.That(TestingCheats.AutoFullHeal, Is.False);
             Assert.That(TestingCheats.InstantRespawn, Is.False);
             Assert.That(TestingCheats.NoCooldown, Is.False);
+            Assert.That(TestingCheats.AllStages, Is.False);
+            Assert.That(TestingCheats.KeepBossProgress, Is.False);
             Assert.That(TestingCheats.Lucky, Is.False);
             Assert.That(TestingCheats.EffectiveDamageDealtMultiplier, Is.EqualTo(1f));
-            Assert.That(TestingCheats.EffectiveDamageTakenMultiplier, Is.EqualTo(1f));
+            Assert.That(TestingCheats.EffectiveDamageTakenFor(0), Is.EqualTo(1f));
+            Assert.That(TestingCheats.EffectiveDamageTakenFor(1), Is.EqualTo(1f));
             Assert.That(TestingCheats.EffectiveMoveSpeedMultiplier, Is.EqualTo(1f));
             Assert.That(TestingCheats.EffectiveAttackSpeedMultiplier, Is.EqualTo(1f));
             Assert.That(TestingCheats.LevelCapOverride, Is.EqualTo(0));
@@ -38,12 +41,6 @@ namespace Echo.Tests.EditMode
             TestingCheats.StepDamageDealt(-1);
             Assert.That(TestingCheats.DamageDealtMultiplier, Is.EqualTo(2f));
 
-            TestingCheats.StepDamageTaken(1);
-            Assert.That(TestingCheats.DamageTakenMultiplier, Is.EqualTo(0.5f));
-            Assert.That(TestingCheats.EffectiveDamageTakenMultiplier, Is.EqualTo(0.5f));
-            TestingCheats.StepDamageTaken(-1);
-            Assert.That(TestingCheats.DamageTakenMultiplier, Is.EqualTo(1f));
-
             TestingCheats.StepMoveSpeed(1);
             Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(1.25f));
             TestingCheats.StepMoveSpeed(-2);
@@ -59,15 +56,16 @@ namespace Echo.Tests.EditMode
             Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(0.75f));
 
             TestingCheats.Invincible = true;
-            Assert.That(TestingCheats.EffectiveDamageTakenMultiplier, Is.EqualTo(0f));
+            Assert.That(TestingCheats.EffectiveDamageTakenFor(0), Is.EqualTo(0f));
 
             TestingCheats.Invincible = false;
             TestingCheats.Lucky = true;
-            Assert.That(TestingCheats.EffectiveDamageTakenMultiplier, Is.EqualTo(0f));
+            Assert.That(TestingCheats.EffectiveDamageTakenFor(1), Is.EqualTo(0f));
 
+            TestingCheats.KeepBossProgress = true;
             TestingCheats.Reset();
+            Assert.That(TestingCheats.KeepBossProgress, Is.False);
             Assert.That(TestingCheats.DamageDealtMultiplier, Is.EqualTo(1f));
-            Assert.That(TestingCheats.DamageTakenMultiplier, Is.EqualTo(1f));
             Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(1f));
             Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(1f));
             Assert.That(TestingCheats.LevelCapOverride, Is.EqualTo(0));
@@ -99,7 +97,7 @@ namespace Echo.Tests.EditMode
                 // Stepping forward wraps back to Default (0), then explicit cap 5.
                 TestingCheats.StepLevelCap(1);
                 Assert.That(TestingCheats.LevelCapOverride, Is.EqualTo(0));
-                Assert.That(TestingCheats.LevelCapLabel(), Is.EqualTo("Default (10)"));
+                Assert.That(TestingCheats.LevelCapLabel(), Is.EqualTo("Default"));
 
                 TestingCheats.StepLevelCap(1);
                 Assert.That(TestingCheats.LevelCapOverride, Is.EqualTo(5));

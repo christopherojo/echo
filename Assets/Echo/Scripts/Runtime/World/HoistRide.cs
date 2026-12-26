@@ -50,6 +50,13 @@ namespace Echo.World
             }
         }
 
+        /// <summary>It was ridden up long ago.</summary>
+        public void StandAbove()
+        {
+            Distance = _length;
+            Enter(HoistPhase.Above);
+        }
+
         /// <param name="wantedBelow">Somebody stands at its foot.</param>
         /// <returns>How far it moved (m); below 0 down.</returns>
         public float Tick(int aboard, int living, int enemies, bool wantedBelow, float deltaTime)

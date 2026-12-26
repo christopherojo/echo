@@ -18,7 +18,8 @@ namespace Echo.CameraRig
         [Tooltip("This scene's own closest distance (m); 0 keeps the Party value.")]
         [SerializeField, Min(0f)] float _closestOverride;
 
-        Vector2 _centerOffset;
+        Vector2 _centerOffset, _tight;
+        float _tightened;
 
         /// <summary>
         /// A scene's own framing, without changing the shared Party asset: a closest distance (0 keeps the Party value)
@@ -32,6 +33,14 @@ namespace Echo.CameraRig
         }
 
         public Vector2 CenterOffset => _centerOffset;
+
+        /// <summary>Somebody huge is in the picture: the group fills so much of it, from no further away than this. Share 0 is the Party's own again.</summary>
+        public void Tighten(float framingSize, float farthest, float share)
+        {
+            _tight = new Vector2(framingSize, farthest);
+            _tightened = share;
+            Apply();
+        }
 
         /// <summary>The party has been put somewhere else: be there at once instead of travelling the distance.</summary>
         public void Cut() => GetComponent<CinemachineVirtualCameraBase>().PreviousStateIsValid = false;
@@ -66,13 +75,13 @@ namespace Echo.CameraRig
             }
 
             float closest = Closest;
-            float farthest = Mathf.Max(closest, _config.CameraFarthestDistance);
+            float farthest = Mathf.Max(closest, Mathf.Lerp(_config.CameraFarthestDistance, _tight.y, _tightened));
 
             // Nothing aims the camera (only a CameraOverlook tilts it), so "back" is simply its reverse forward.
             _follow.FollowOffset = -transform.forward * closest;
 
             _framing.DollyRange = DollyRangeFor(closest, farthest);
-            _framing.FramingSize = _config.CameraFramingSize;
+            _framing.FramingSize = Mathf.Lerp(_config.CameraFramingSize, _tight.x, _tightened);
             _framing.CenterOffset = _centerOffset;
         }
     }

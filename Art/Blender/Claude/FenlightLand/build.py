@@ -798,7 +798,8 @@ def blades(module, x, y, z, n, tall, tints, wide=.05, spread_=.5, plume=0.):
         w = wide * random.uniform(.7, 1.2)
         points = [root - s * w, root + s * w, mid + s * w * .8, mid - s * w * .8, tip]
         f = [[0, 1, 2, 3], [3, 2, 4]]
-        module.add(points, f + [k[::-1] for k in f], [[(c * .55 if i < 2 else c if i < 4 else c * 1.2) for i in k] for k in f] + [[(c * .55 if i < 2 else c if i < 4 else c * 1.2) for i in k[::-1]] for k in f])
+        module.add(points * 2, f + [[j + 5 for j in k[::-1]] for k in f],   # each side has its own points, or Blender keeps only one
+                   [[(c * .55 if i < 2 else c if i < 4 else c * 1.2) for i in k] for k in f] + [[(c * .55 if i < 2 else c if i < 4 else c * 1.2) for i in k[::-1]] for k in f])
         if random.random() < plume:
             lump(module, tip + V((0, .05, 0)), .13, LINEN.lerp(LILAC[1], random.uniform(0, .5)), squash=2.2, n=6, bevel=0, ao=.1)
 wall_ = piece("Reeds", "leafy")                                        # dry reeds right across a boardwalk, which runs along z

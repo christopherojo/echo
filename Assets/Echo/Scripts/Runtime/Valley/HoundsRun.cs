@@ -1,4 +1,5 @@
 using System;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using Echo.World;
@@ -10,9 +11,9 @@ namespace Echo.Valley
     /// Long before anybody meets them, the two Hounds are seen: they run along a ridge, always a way ahead, and are light at its end.
     /// Once, when somebody comes by.
     /// </summary>
-    public sealed class HoundsRun : MonoBehaviour
+    public sealed class HoundsRun : MonoBehaviour, IStageWork
     {
-        const float Turning = 9f, Heart = 1f;
+        const float Turning = 9f, Heart = 1f, Drawn = 11f; // the ground speed its run was drawn for (m/s)
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] ValleyConfig _config;
@@ -44,6 +45,10 @@ namespace Echo.Valley
                 hound.gameObject.SetActive(false);
             }
         }
+
+        public int Done => HasBegun || IsOver ? 1 : 0;
+
+        public void SetDone(int done) => IsOver = true;
 
         void Update()
         {
@@ -113,12 +118,13 @@ namespace Echo.Valley
             }
 
             Vector3 at = _way.At(far, out Vector3 way);
+            float size = body.localScale.y;
             if (far >= _way.Length)
             {
                 if (shown.activeSelf)
                 {
                     shown.SetActive(false);
-                    _stream.Flow(at + Vector3.up * Heart, 0.9f, at + way * 7f + Vector3.up * 5f, 2.2f, 1.5f, 55, _lights[hound], Color.Lerp(_lights[hound], Color.white, 0.6f));
+                    _stream.Flow(at + Vector3.up * (Heart * size), 0.9f * size, at + way * 7f + Vector3.up * 5f, 2.2f, 1.5f, 55, _lights[hound], Color.Lerp(_lights[hound], Color.white, 0.6f));
                 }
 
                 return false;
@@ -131,10 +137,10 @@ namespace Echo.Valley
                 shown.SetActive(true);
                 _posers[hound] = new ClipPoser(_hounds[hound], "Hounds Run");
                 // Out of light, as they go into it again at the end.
-                _stream.Flow(at + Vector3.up * 2.5f, 1.8f, at + way * 3f + Vector3.up * Heart, 0.8f, 0.7f, 35, _lights[hound], Color.white);
+                _stream.Flow(at + Vector3.up * 2.5f, 1.8f, at + way * 3f + Vector3.up * (Heart * size), 0.8f, 0.7f, 35, _lights[hound], Color.white);
             }
 
-            _posers[hound].Pose(_run, Mathf.Repeat(far / _config.HoundsSpeed + hound * 0.21f, _run.length));
+            _posers[hound].Pose(_run, Mathf.Repeat(far / (Drawn * size) + hound * 0.21f, _run.length));
             return true;
         }
     }

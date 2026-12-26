@@ -74,11 +74,15 @@ MonoBehaviour:
   WaveHeight: 0.45
   WaveReach: 26
   RippleReach: 7
+  DipTime: 0.16
+  DipRise: 0.45
+  DipSpeed: 6.5
+  DipReach: 15
   WaveDamage: 12
   WaveKnockback: 8
   EchoFrom: 0.5
-  EchoFromTogether: 0.82
-  TogetherFrom: 0.42
+  EchoFromTogether: 0.9
+  TogetherFrom: 0.5
   EchoTell: 1.15
   EchoDamage: 0.75
   BodyRadius: 1.25

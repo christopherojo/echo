@@ -30,13 +30,10 @@ namespace Echo.Enemies
         const float FlashDuration = 0.08f;
         const float DeathFlashDuration = 0.14f;
         const float ExplodeKillHitStop = 0.055f;
-        const float ExplodeBurstDelay = 0.22f;
-        const float ExplodeDeathDuration = 0.72f;
         const float KneelKillHitStop = 0.05f;
-        const float KneelDropTime = 0.45f;
-        const float KneelHoldTime = 1.6f;
-        const float KneelFadeTime = 0.75f;
-        const float KneelDeathDuration = KneelDropTime + KneelHoldTime + KneelFadeTime;
+
+        /// <summary>The pieces look after themselves; what is left of the body goes this long after it broke (s).</summary>
+        const float GoneAfterBreaking = 0.3f;
         const float ArriveDuration = 0.65f;
         const float ArriveRiseDepth = 1.25f;
         const float PivotTurnThreshold = 35f;
@@ -84,11 +81,8 @@ namespace Echo.Enemies
         [Tooltip("Melee only: the ends of its claws, for the lunge and the cut, if it holds no blade.")]
         [SerializeField] Transform[] _claws = new Transform[0];
 
-        [Tooltip("Melee only: see-through material for boxes showing where its attacks hit. None = no boxes.")]
-        [SerializeField] Material _attackZoneMaterial;
 
         readonly Collider[] _overlaps = new Collider[8];
-        int _rung;
         readonly HashSet<PlayerController> _hitThisAttack = new HashSet<PlayerController>();
         readonly EnemyHealthBarState _healthBarState = new EnemyHealthBarState();
         readonly EnemyFlinchState _flinch = new EnemyFlinchState();
@@ -103,11 +97,14 @@ namespace Echo.Enemies
         Vector3 _restVisualScale = Vector3.one;
         Vector3 _restVisualLocalPos;
         Quaternion _restVisualLocalRot = Quaternion.identity;
-        Transform _kneelWeapon;
-        Quaternion _kneelWeaponRestRot = Quaternion.identity;
         bool _kneelMistEmitted;
+
+        // How it goes down, and what is left of the blow that did it (m/s).
+        Dying _dying;
+        Vector3 _lastBlow;
         DustCloud _fxDust;
         float _smoothedGroundSpeed;
+        readonly Footwork _footwork = new Footwork();
         float _prevYaw;
         float _pivotTurnRate;
         float _pivotStepPhase;
@@ -191,7 +188,8 @@ namespace Echo.Enemies
         {
             _players = players;
             _alert = alert;
-            if (pendingArrival && !IsDead)
+            // A Snarebloom has always lain there: whoever looks can see it before they step on it.
+            if (pendingArrival && !IsDead && _snare == null)
             {
                 // Settle grounded enemies onto the floor once before hiding so position matches standing guards from frame 0.
                 if (!Flies && _characterController != null && _characterController.enabled)
@@ -224,7 +222,7 @@ namespace Echo.Enemies
         /// <summary>Rises visibly out of a puff of violet echo smoke and shards, then enters combat once formed.</summary>
         public void BeginArrival(Material shards = null)
         {
-            if (IsDead || _arrival == ArrivalPhase.Arriving)
+            if (IsDead || _snare != null || _arrival == ArrivalPhase.Arriving)
             {
                 return;
             }
@@ -382,7 +380,6 @@ namespace Echo.Enemies
             CreateBossDust();
             CreateSnow();
             CreateForest();
-            CreateAttackZones();
             CreateStar();
             CreateGlint();
             CreateChain();
@@ -417,6 +414,10 @@ namespace Echo.Enemies
             }
 
             RecordHitSource(hit, matchup.TriggeredEchoBreak);
+            if (matchup.TriggeredEchoBreak)
+            {
+                SoundPlayer.PlayCue(lib => lib.EchoBite, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.1f, worldPos: transform.position, rank: SoundRank.Player);
+            }
 
             bool wasAttacking = (_melee != null && _melee.IsAttacking) || (_ranged != null && _ranged.IsTelegraphing);
             bool shelled = _melee != null && ((MeleeEnemyConfig)_config).HasShell;
@@ -427,15 +428,10 @@ namespace Echo.Enemies
             float damage = baseDamage * matchup.DamageMultiplier * share;
             float beforeHealth = Health.Current;
             bool killed = Health.Damage(damage);
+            _lastBlow = hit.Direction;
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - Health.Current, killed);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.4f),
                 Mathf.RoundToInt(damage).ToString(), onItsShell && !shellCrushed ? ShellColor : hit.DisplayColor);
-            if (!string.IsNullOrEmpty(matchup.CueLabel))
-            {
-                Color cueColor = matchup.TriggeredEchoBreak ? new Color(0.45f, 0.92f, 1f) : new Color(1f, 0.85f, 0.3f);
-                FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1.05f), matchup.CueLabel, cueColor);
-            }
-
             bool reacts;
             if (onItsShell)
             {
@@ -443,7 +439,7 @@ namespace Echo.Enemies
             }
             else
             {
-                SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: transform.position);
+                SwordSounds.Hit(hit, transform.position);
                 // A light hit it shrugs off (mid-attack) still hurts and flashes, but neither moves nor stops it.
                 bool interrupts = hit.Interrupts || matchup.ForcesInterrupt;
                 reacts = _melee == null || _melee.TakeHit(interrupts);
@@ -494,7 +490,8 @@ namespace Echo.Enemies
                     CombatImpactVfx.SpawnGuardBreak(impact, hit.Direction, playAudio: true);
                 }
 
-                Echo.CameraRig.CameraShake.Add(guardShattered ? 0.42f : hit.IsHeavy ? 0.36f : hit.IsFinisher ? 0.24f : 0.1f);
+                // None for a light blow: with two at it, the picture would never stand still.
+                Echo.CameraRig.CameraShake.Add(guardShattered ? 0.42f : hit.IsHeavy ? 0.36f : hit.IsFinisher ? 0.24f : 0f);
             }
 
             if (killed)
@@ -536,7 +533,6 @@ namespace Echo.Enemies
                     }
 
                     CameraShake.Add(0.45f);
-                    FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "BREAK!", new Color(1f, 0.85f, 0.3f));
                 }
             }
 
@@ -636,11 +632,9 @@ namespace Echo.Enemies
         /// <returns>True if it went over.</returns>
         bool Shell(in HitInfo hit)
         {
-            _rung++;
             Vector3 lid = transform.position + Vector3.up * (_characterController.height * 0.8f);
             if (hit.IsHeavy && hit.Kind != AttackKind.AerialHeavy)
             {
-                _rung = 0;
                 Tip();
                 return true;
             }
@@ -649,13 +643,6 @@ namespace Echo.Enemies
             if (_debrisMaterial != null)
             {
                 ShardBurst.Spawn(_debrisMaterial, lid, Vector3.up, ShellColor, Color.white, hit.IsHeavy ? 12 : 5, 4f, 0.1f);
-            }
-
-            if (_rung % 3 == 0)
-            {
-                // Said every third time, for whoever hasn't found out yet.
-                string answer = hit.IsHeavy ? "from the ground!" : "try a heavy blow!";
-                FloatingText.Spawn(lid + Vector3.up * 0.9f, answer, new Color(1f, 0.85f, 0.3f));
             }
 
             return false;
@@ -668,7 +655,6 @@ namespace Echo.Enemies
             SoundPlayer.PlayCue(lib => lib.ShellFlip, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
             CombatImpactVfx.SpawnGuardBreak(transform.position + Vector3.up * 0.6f, Vector3.up, playAudio: false);
             CameraShake.Add(0.36f);
-            FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.9f), "TIPPED!", new Color(1f, 0.85f, 0.3f));
         }
 
         /// <summary>A wave caught it: thrown along, hurt, and over on its back if it has a shell.</summary>
@@ -703,7 +689,6 @@ namespace Echo.Enemies
             {
                 CombatImpactVfx.SpawnGuardBreak(transform.position + Vector3.up * (_characterController.height * 0.55f), -transform.forward, playAudio: true);
                 CameraShake.Add(0.42f);
-                FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 1f), "BREAK!", new Color(1f, 0.85f, 0.3f));
             }
         }
 
@@ -758,6 +743,7 @@ namespace Echo.Enemies
             {
                 TickBoss(dt, senses);
                 UpdateGroundSpeed(dt, _boss.Velocity.magnitude);
+                _footwork.Tick(Ahead, _boss.Velocity);
                 UpdatePivotCue(dt, _leaping);
                 UpdateMotion();
                 UpdateColor();
@@ -772,7 +758,7 @@ namespace Echo.Enemies
                 _melee.Tick(dt, senses);
                 PlayMeleeAudio();
                 desiredSpeed = _melee.Velocity.magnitude;
-                velocity = MindTheStep(_melee.Velocity);
+                velocity = KeepOffEdges(MindTheStep(_melee.Velocity), _melee.IsAttacking);
                 facing = _melee.Facing;
             }
             else
@@ -780,7 +766,7 @@ namespace Echo.Enemies
                 _ranged.Tick(dt, senses);
                 PlayRangedAudio();
                 desiredSpeed = _ranged.Velocity.magnitude;
-                velocity = _ranged.Velocity;
+                velocity = KeepOffEdges(_ranged.Velocity, false);
                 facing = _ranged.Facing;
             }
 
@@ -791,6 +777,7 @@ namespace Echo.Enemies
             _characterController.Move(new Vector3(velocity.x, _verticalSpeed, velocity.y) * dt);
             transform.rotation = Quaternion.LookRotation(new Vector3(facing.x, 0f, facing.y), Vector3.up);
             UpdateGroundSpeed(dt, desiredSpeed);
+            _footwork.Tick(facing, _melee != null ? _melee.Velocity : _ranged.Velocity);
             UpdatePivotCue(dt, false);
 
             if (_melee != null && _melee.StrikeLiveThisTick)
@@ -910,11 +897,22 @@ namespace Echo.Enemies
                 }
             }
 
+            if (HasOrders)
+            {
+                _target = _prey;
+                best = 0f;
+            }
+
             float range = _alert ? float.MaxValue : IsRoused || IsRiled ? _config.DisengageRange : _config.AggroRange;
             if (_target == null || best > range)
             {
                 _target = null;
                 return EnemySenses.None;
+            }
+
+            if (OnErrand(out EnemySenses way))
+            {
+                return way;
             }
 
             Vector3 offset = _target.transform.position - transform.position;
@@ -925,7 +923,9 @@ namespace Echo.Enemies
 
             AttackTurns turns = TurnsOf(_target);
             int limit = _config.MaxAttackers + (_standing > 1 ? _config.ExtraAttackersTogether : 0);
-            bool free = Tolls || IsRiled || turns == null || turns.MayAttack(this, Time.time, limit, _config.AttackSpacing);
+            bool paired = HasOrders && _pairedSpacing > 0f;
+            limit += paired ? 1 : 0;
+            bool free = Tolls || IsRiled || turns == null || turns.MayAttack(this, Time.time, limit, paired ? _pairedSpacing : _config.AttackSpacing);
             return new EnemySenses(true, new Vector2(offset.x, offset.z), free);
         }
 
@@ -953,7 +953,7 @@ namespace Echo.Enemies
             for (int i = 0; i < count; i++)
             {
                 var player = _overlaps[i].GetComponentInParent<PlayerController>();
-                if (player == null || player.IsDead || _luring && player.Load != null || attack.Round > 0f && !ComesBy(attack, player.transform.position) || EchoGoesFirst && !BladePasses(attack, player.transform.position) || !_hitThisAttack.Add(player))
+                if (player == null || player.IsDead || _luring && player.Load != null || attack.Round > 0f && !ComesBy(attack, player.transform.position) || IsGleaner && !BladePasses(attack, player.transform.position) || !_hitThisAttack.Add(player))
                 {
                     continue;
                 }
@@ -965,7 +965,7 @@ namespace Echo.Enemies
                 }
 
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _config.HitLandedStop);
-                if (EchoGoesFirst)
+                if (IsGleaner)
                 {
                     StrikeWithHook(player, attack);
                     continue;
@@ -986,11 +986,6 @@ namespace Echo.Enemies
             {
                 SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.78f, pitchJitter: 0.04f, cooldown: 0.06f, worldPos: transform.position);
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.55f, pitchJitter: 0.06f, cooldown: 0.06f, worldPos: transform.position);
-                _kneelWeapon = FindWeaponTransform(_visual);
-                if (_kneelWeapon != null)
-                {
-                    _kneelWeaponRestRot = _kneelWeapon.localRotation;
-                }
             }
             else if (shelled)
             {
@@ -1009,19 +1004,26 @@ namespace Echo.Enemies
             _ranged?.Kill();
             _boss?.Kill();
             FinishLeap();
-            HideAttackZones();
             HideForest();
             EndValley();
             _characterController.enabled = false;
             HideLaserTell();
             _deathTimer = 0f;
             _kneelMistEmitted = false;
+            _dying = kneel ? Dying.Kneeling(large) : Dying.Breaking(_characterController.height);
+            _lastBlow = Vector3.ClampMagnitude(new Vector3(_lastBlow.x, 0f, _lastBlow.z), 1f) * (_config.MoveSpeed > 0f ? _dying.Push : 0f);
             _smoothedGroundSpeed = 0f;
             GroundSpeed = 0f;
             _pivotPulseMove = false;
             _pivotBob = 0f;
             _pivotLean = 0f;
             _flinch.Reset();
+            if (_visual != null)
+            {
+                _visual.localPosition = _restVisualLocalPos;
+                _visual.localRotation = _restVisualLocalRot;
+            }
+
             ReleaseTurn();
             UpdateMotion();
             UpdateColor();
@@ -1088,7 +1090,13 @@ namespace Echo.Enemies
             {
                 if (state == MeleeState.Windup && shelled)
                 {
-                    SoundPlayer.PlayCue(lib => lib.ClawTell, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.06f, worldPos: transform.position);
+                    SoundPlayer.PlayCue(lib => lib.ClawTell, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.06f, worldPos: transform.position, rank: SoundRank.Warning);
+                }
+                else if (state == MeleeState.Windup)
+                {
+                    // Steel is a longer, fuller sound than the rest.
+                    float loud = _config.Voice == EnemyVoice.Steel ? 0.55f : 0.9f;
+                    SoundPlayer.PlayCue(lib => EnemySounds.Tell(lib, _config.Voice), volume: loud, pitchJitter: 0.05f, cooldown: 0.08f, worldPos: transform.position, rank: SoundRank.Warning);
                 }
                 else if (state == MeleeState.Strike)
                 {
@@ -1100,7 +1108,7 @@ namespace Echo.Enemies
                     else
                     {
                         bool cut = _melee.Attack == MeleeAttackKind.Cut;
-                        SoundPlayer.PlayCue(lib => cut ? lib.SoldierSweep : lib.EchoRush, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: transform.position);
+                        SoundPlayer.PlayCue(lib => EnemySounds.Strike(lib, _config.Voice, cut), volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: transform.position);
                     }
                 }
 
@@ -1122,7 +1130,7 @@ namespace Echo.Enemies
             {
                 if (state == RangedState.Aim)
                 {
-                    SoundPlayer.PlayCue(lib => lib.BudRustle, volume: 0.75f, pitchJitter: 0.03f, cooldown: 0.06f, worldPos: transform.position);
+                    SoundPlayer.PlayCue(lib => EnemySounds.Tell(lib, _config.Voice), volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.06f, worldPos: transform.position, rank: SoundRank.Warning);
                 }
 
                 _prevRangedState = state;
@@ -1146,71 +1154,51 @@ namespace Echo.Enemies
 
             _deathTimer += dt;
             SinkDead(dt);
-            if (_config.DeathStyle == EnemyDeathStyle.Kneel)
+            if (!_shattered)
             {
-                UpdateKneelDeath();
-                UpdateColor();
-                return;
-            }
-
-            SpillOut();
-            if (!_shattered && _deathTimer >= ExplodeBurstDelay)
-            {
-                Shatter();
-            }
-
-            if (_visual != null && !_shattered)
-            {
-                // Brief core-charge swell before bursting apart like the Mill Hare.
-                float charge = Mathf.Clamp01(_deathTimer / ExplodeBurstDelay);
-                float swell = 1f + 0.16f * charge * charge;
-                float pulse = charge > 0.55f ? 0.04f * Mathf.Sin(_deathTimer * 90f) : 0f;
-                _visual.localScale = _restVisualScale * (swell + pulse);
-                if (charge > 0.65f)
+                SlideAlongTheBlow(dt);
+                RingTheKnee();
+                SpillOut();
+                if (_deathTimer >= _dying.BreaksAt)
                 {
-                    _flashTimer = Mathf.Max(_flashTimer, 0.04f);
+                    Shatter();
                 }
             }
 
             UpdateColor();
-            if (_deathTimer >= ExplodeDeathDuration)
+            if (_deathTimer >= _dying.BreaksAt + GoneAfterBreaking)
             {
                 Destroy(gameObject);
             }
         }
 
-        void UpdateKneelDeath()
+        /// <summary>It goes the way the last blow went, until that is spent or something stands there. What is rooted stays.</summary>
+        void SlideAlongTheBlow(float dt)
         {
-            bool large = _boss != null || (_characterController != null && _characterController.height > 2.4f);
-            float dropProgress = Mathf.Clamp01(_deathTimer / KneelDropTime);
-            float dropEase = Mathf.SmoothStep(0f, 1f, dropProgress);
-            float fadeStart = KneelDropTime + KneelHoldTime;
-            float fadeProgress = _deathTimer > fadeStart ? Mathf.Clamp01((_deathTimer - fadeStart) / KneelFadeTime) : 0f;
-            float fadeEase = Mathf.SmoothStep(0f, 1f, fadeProgress);
-
-            if (_visual != null)
+            Vector3 step = _lastBlow * (Mathf.Clamp01(1f - _deathTimer / Dying.PushTime) * dt);
+            if (step.sqrMagnitude < 1e-8f)
             {
-                float dropHeight = large ? 0.62f : 0.42f;
-                _visual.localPosition = _restVisualLocalPos + Vector3.down * (dropHeight * dropEase + 0.25f * fadeEase);
-                _visual.localRotation = _restVisualLocalRot * Quaternion.Euler(28f * dropEase, 0f, 6f * dropEase);
-                _visual.localScale = _restVisualScale * Mathf.Lerp(1f, 0.001f, fadeEase * fadeEase);
+                return;
             }
 
-            if (_kneelWeapon != null)
+            float body = _characterController.radius;
+            if (!Physics.Raycast(transform.position + Vector3.up * (_characterController.height * 0.4f), step, body + step.magnitude, Physics.AllLayers, QueryTriggerInteraction.Ignore))
             {
-                _kneelWeapon.localRotation = _kneelWeaponRestRot * Quaternion.Euler(42f * dropEase, 0f, -14f * dropEase);
+                transform.position += step;
+            }
+        }
+
+        /// <summary>A guard's knee meets the ground.</summary>
+        void RingTheKnee()
+        {
+            if (_config.DeathStyle != EnemyDeathStyle.Kneel || _kneelMistEmitted || _deathTimer < _dying.DownAt)
+            {
+                return;
             }
 
-            if (!_kneelMistEmitted && _deathTimer >= KneelDropTime * 0.65f)
-            {
-                _kneelMistEmitted = true;
-                EnsureFxDust(KneelMistGold, KneelMistViolet)?.Ring(transform.position + Vector3.up * 0.12f, large ? 2.4f : 1.55f, large ? 32 : 20, large ? 0.52f : 0.36f);
-            }
-
-            if (_deathTimer >= KneelDeathDuration)
-            {
-                Destroy(gameObject);
-            }
+            _kneelMistEmitted = true;
+            bool large = _boss != null || _characterController.height > 2.4f;
+            EnsureFxDust(KneelMistGold, KneelMistViolet)?.Ring(transform.position + Vector3.up * 0.12f, large ? 2.4f : 1.55f, large ? 32 : 20, large ? 0.52f : 0.36f);
         }
 
         void Shatter()
@@ -1261,36 +1249,6 @@ namespace Echo.Enemies
             return _fxDust;
         }
 
-        static Transform FindWeaponTransform(Transform root)
-        {
-            if (root == null)
-            {
-                return null;
-            }
-
-            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
-            {
-                if (child == root)
-                {
-                    continue;
-                }
-
-                string label = child.name;
-                if (label.IndexOf("weapon", StringComparison.OrdinalIgnoreCase) >= 0
-                    || label.IndexOf("sword", StringComparison.OrdinalIgnoreCase) >= 0
-                    || label.IndexOf("spear", StringComparison.OrdinalIgnoreCase) >= 0
-                    || label.IndexOf("halberd", StringComparison.OrdinalIgnoreCase) >= 0
-                    || label.IndexOf("blade", StringComparison.OrdinalIgnoreCase) >= 0
-                    || label.IndexOf("maul", StringComparison.OrdinalIgnoreCase) >= 0
-                    || label.IndexOf("axe", StringComparison.OrdinalIgnoreCase) >= 0)
-                {
-                    return child;
-                }
-            }
-
-            return null;
-        }
-
         void UpdateGroundSpeed(float dt, float desiredSpeed)
         {
             float actualSpeed = desiredSpeed;
@@ -1313,6 +1271,9 @@ namespace Echo.Enemies
 
             GroundSpeed = _smoothedGroundSpeed;
         }
+
+        /// <summary>The way it faces, on the ground.</summary>
+        Vector2 Ahead => new Vector2(transform.forward.x, transform.forward.z);
 
         void UpdatePivotCue(float dt, bool suppressed)
         {
@@ -1591,6 +1552,12 @@ namespace Echo.Enemies
 
         void UpdateMotion()
         {
+            if (IsDead)
+            {
+                Motion = _dying.Motion;
+                return;
+            }
+
             if (ValleyMotion(out EnemyMotion own))
             {
                 Motion = own;
@@ -1598,24 +1565,17 @@ namespace Echo.Enemies
             }
 
             float animSpeed = _pivotPulseMove ? EnemyMotions.MovingSpeed + 0.15f : GroundSpeed;
-            if (IsDead && _config.DeathStyle == EnemyDeathStyle.Kneel)
-            {
-                // Play a steady pose while UpdateKneelDeath lowers and bows the body solemnly.
-                Motion = new EnemyMotion(_boss != null ? EnemyMotions.Stunned : EnemyMotions.Idle);
-                return;
-            }
-
             if (_melee != null)
             {
                 var melee = (MeleeEnemyConfig)_config;
                 Motion = _melee.IsTipped && !IsDead
                     ? EnemyMotions.Tipped(_melee.StaggerTime, _melee.StaggerLeft, melee.RightingTime, _reactionTake)
                     : _melee.IsDazed && !IsDead ? new EnemyMotion(EnemyMotions.Dazed, melee.WallDazeTime)
-                    : EnemyMotions.Melee(_melee.State, _melee.Attack, animSpeed, melee, _reaction, _melee.CurrentStagger, _reactionTake, _melee.CurrentWindup);
+                    : EnemyMotions.Melee(_melee.State, _melee.Attack, animSpeed, melee, _reaction, _melee.CurrentStagger, _reactionTake, _melee.CurrentWindup, _footwork.Way);
             }
             else if (_ranged != null)
             {
-                Motion = EnemyMotions.Ranged(_ranged.State, animSpeed, (RangedEnemyConfig)_config, _reaction, _reactionTake);
+                Motion = EnemyMotions.Ranged(_ranged.State, animSpeed, (RangedEnemyConfig)_config, _reaction, _reactionTake, _footwork.Way);
             }
             else if (_boss != null)
             {
@@ -1629,37 +1589,8 @@ namespace Echo.Enemies
             }
         }
 
-        /// <summary>
-        /// During a wind-up that shows an afterimage: the clip whose end pose the ghost holds, where it stands (in the
-        /// enemy's own space) and how far through the wind-up it is.
-        /// </summary>
-        public bool TryGetAfterimage(out string clip, out Vector3 localOffset, out float progress)
-        {
-            if (_melee != null && _melee.State == MeleeState.Windup)
-            {
-                clip = _melee.Attack == MeleeAttackKind.Cut ? EnemyMotions.Cut : EnemyMotions.Strike;
-                localOffset = new Vector3(0f, 0f, ((MeleeEnemyConfig)_config).Attack(_melee.Attack).StepDistance);
-                progress = _melee.WindupProgress;
-                return true;
-            }
-
-            if (_boss != null && _boss.State == BossState.SweepWindup)
-            {
-                clip = EnemyMotions.Sweep;
-                localOffset = Vector3.zero;
-                progress = _boss.WindupProgress;
-                return true;
-            }
-
-            clip = null;
-            localOffset = Vector3.zero;
-            progress = 0f;
-            return false;
-        }
-
         void UpdateColor()
         {
-            UpdateAttackZones();
             if (_toon)
             {
                 UpdateFlash();

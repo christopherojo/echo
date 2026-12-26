@@ -54,6 +54,7 @@ namespace Echo.Tests.PlayMode
             }
 
             Heal();
+            Fight.ComesAlone = true;
             Fight.SkipTo(part, fewer);
             Brain.Wanted = only;
             Put(One, On(new Vector2(-1.5f, -2f)));
@@ -63,6 +64,18 @@ namespace Echo.Tests.PlayMode
             }
 
             yield return Frame();
+        }
+
+        /// <summary>Where a blow that can be parried comes from: a player has to look there. Null: from himself, in front of whom they stand.</summary>
+        protected static Vector2? ComesFrom(KeeperBrain brain, int player)
+        {
+            if (brain.Act == KeeperAct.Mirror)
+            {
+                KeeperMirror next = brain.Mirrors.Where(one => one.Player == player && !one.Struck).OrderBy(one => one.StrikesAt).FirstOrDefault();
+                return next?.At;
+            }
+
+            return brain.Act == KeeperAct.Reap ? brain.Position : (Vector2?)null;
         }
 
         protected void Heal()

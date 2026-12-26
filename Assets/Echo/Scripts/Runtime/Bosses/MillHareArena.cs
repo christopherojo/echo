@@ -1,6 +1,8 @@
 using Echo.Audio;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
+using Echo.World;
 using UnityEngine;
 
 namespace Echo.Bosses
@@ -25,7 +27,7 @@ namespace Echo.Bosses
     /// settles the wheel's afterimage and opens the north route. The won state lives in the scene, so retrying from a
     /// later checkpoint keeps it. (There is no save system yet: quitting loses it.)
     /// </summary>
-    public sealed class MillHareArena : MonoBehaviour
+    public sealed class MillHareArena : MonoBehaviour, IStageWork
     {
         [SerializeField] MillHare _hare;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -63,6 +65,38 @@ namespace Echo.Bosses
 
         public int Wipes { get; private set; }
 
+        /// <summary>1: it is beaten, but its piece of the crown still lies there. 2: they have that too.</summary>
+        public int Done => State == MillFightState.Done ? 2 : State == MillFightState.Won ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            if (_hare != null)
+            {
+                _hare.gameObject.SetActive(false);
+            }
+
+            State = MillFightState.Won;
+            _wonTime = 3600f;
+            SetGates(south: false, north: true);
+            if (done < 2)
+            {
+                return;
+            }
+
+            State = MillFightState.Done;
+            ShardsTaken = 1;
+            SetGates(south: false, north: false);
+            if (_shard != null)
+            {
+                _shard.SetActive(false);
+            }
+
+            if (_wheelGhost != null)
+            {
+                _wheelGhost.gameObject.SetActive(false);
+            }
+        }
+
         void Awake()
         {
             if (_wheelGhost != null)
@@ -74,6 +108,7 @@ namespace Echo.Bosses
             SetGates(south: false, north: true);
             if (_shard != null)
             {
+                Echo.World.CrownPieceView.Dress(_shard, 1);
                 _shard.SetActive(false);
             }
         }
@@ -120,6 +155,7 @@ namespace Echo.Bosses
                     {
                         Wipes++;
                         _hare.ResetFight();
+                        BreakableCrate.MendAll(IsOnCourt);
                         SetGates(south: false, north: true);
                         State = MillFightState.Waiting;
                         BossGround.NotifyFightEnded();
@@ -136,11 +172,10 @@ namespace Echo.Bosses
                     _wonTime += Time.deltaTime;
                     if (_shard != null)
                     {
-                        bool show = _wonTime >= _hare.Config.ShardDelay;
+                        bool show = _shard.activeSelf || (_wonTime >= _hare.Config.ShardDelay && !Echo.UI.BossVictoryOverlay.IsOnScreen);
                         _shard.SetActive(show);
                         if (show)
                         {
-                            _shard.transform.rotation = Quaternion.Euler(0f, Time.time * 60f, 0f);
                             if (TakerOfShard() != null)
                             {
                                 TakeShard();
@@ -160,6 +195,12 @@ namespace Echo.Bosses
         {
             SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.95f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _shard.transform.position, duckAmbience: true);
             ShardsTaken = 1;
+            PlayerController taker = TakerOfShard();
+            if (taker != null)
+            {
+                StageStats.Current?.RecordCrownPiece(taker.PlayerIndex);
+            }
+
             _shard.SetActive(false);
             SetGates(south: false, north: false);
             State = MillFightState.Done;

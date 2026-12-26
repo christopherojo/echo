@@ -2,6 +2,9 @@
 The picture between the mill and the War Front: the real mill, field, cliffs and lighthouse from the air, painted over with
 a Kuwahara filter, and the guard's sprint as white silhouettes to run along the road.
 
+Old: road.png and road.json here are made by build_roads.py now ("WarFront", with the new lands), and the runner by runner.py.
+Running this file would put the first picture back.
+
   blender -b -P build.py            writes road.png, road.json (where the road runs in the picture) and run_00.png ...
   blender -b -P build.py -- draft   a quick small picture only
 """

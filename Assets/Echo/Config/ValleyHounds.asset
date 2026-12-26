@@ -12,121 +12,163 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 682173d5d6a811b408105d9d14f7c2e9, type: 3}
   m_Name: ValleyHounds
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.HoundsConfig
-  MaxHealth: 360
-  PartnerHealth: 300
+  Size: 1.5
+  MaxHealth: 330
+  PartnerHealth: 250
   AloneDamage: 1
-  RibsAngle: 52
-  RibsShare: 0.5
+  RibsAngle: 58
   OpenShare: 1.25
-  StopDamage: 18
-  SteadyTime: 7
-  OpenLimit: 50
-  WakeTime: 7
-  WakeTimeAlone: 13
-  UnwatchedPace: 0.55
+  ElsewhereShare: 0.5
+  AboveShare: 0.15
+  OpenLimit: 65
+  OpenLimitTogether: 105
+  WakeTime: 4.8
+  WakeTimeAlone: 7.5
+  UnwatchedPace: 0.2
   SetBack: 0.3
-  SetBackMost: 3
+  SetBackMost: 2
   WakeStrength: 0.42
   WakeLeast: 0.24
   WakeLess: 0.06
-  GuardReach: 5
-  NudgeTime: 1.3
-  GuardTime: 0.75
-  RunSpeed: 11
+  BreakDamage: 50
+  BreakDamageTogether: 85
+  BreakBack: 1
+  RescueShare: 0.14
+  GuardReach: 6
+  NudgeTime: 2
+  GuardTime: 0.6
+  NudgeTimeTogether: 0.9
+  GuardTimeTogether: 0.4
+  RunSpeed: 12
   WalkSpeed: 2.6
   SpeedUp: 26
   RunTurn: 330
   WalkTurn: 250
-  ProwlFar: 6.4
-  ProwlTime: 1.5
-  ProwlTimeLate: 0.8
-  NipReach: 3.1
-  BodyRadius: 0.42
-  BodyFront: 0.85
-  BodyBack: 0.75
-  BodyHeight: 1
-  HerdFar: 7.6
-  HerdNear: 2.7
-  HerdTime: 4.6
-  HerdFollow: 2.4
-  HerdLane: 0.75
+  ProwlFar: 6.8
+  ProwlTime: 0.7
+  ProwlTimeLate: 0.35
+  ProwlTogether: 0.5
+  NipReach: 3.9
+  BodyRadius: 0.6
+  BodyFront: 1.25
+  BodyBack: 1.1
+  BodyHeight: 1.15
+  HuntBlowsAlone: 3
+  HuntBlows: 4
+  HuntGapAlone: 0.45
+  HuntGap: 0.3
+  LureFar: 4.4
+  StalkTime: 0.75
+  HuntStare: 0.36
+  StalkTimeTogether: 0.45
+  LeapFrom: 6
+  LeapFar: 5.6
+  SnapFrom: 4
+  SnapCount: 3
+  SnapTime: 0.48
+  SnapStep: 1.5
+  SnapReach: 2.6
+  SnapAngle: 34
+  SnapDamage: 12
+  SnapKnockback: 4
+  SnapOpen: 1.25
+  BackFrom: 4.8
+  BackSpeed: 4.6
+  BackTime: 0.8
+  ChainRest: 0.2
+  ChainRestAlone: 0.4
+  HighSnap: 2.6
+  HighLeap: 1.9
+  ComeBackStare: 0.2
+  DriveFrom: 8
+  DriveStare: 0.5
+  DriveGap: 0.5
+  DriveGapAlone: 0.85
+  FeintRun: 0.24
+  HerdFar: 8.2
+  HerdNear: 3.3
+  HerdTime: 3.4
+  HerdFollow: 2.8
+  HerdLane: 1.1
+  HerdCuts: 2
   HerdDamage: 18
   HerdKnockback: 9
-  HerdOpen: 1.7
+  HerdOpen: 1.45
   CrossFar: 8
   CrossLeast: 5.4
-  StareTime: 1
-  StareTimeAgain: 0.6
+  StareTime: 0.75
+  StareTimeAgain: 0.5
   AimLock: 0.25
-  CrossLane: 0.78
-  BiteReach: 1.35
-  BiteOther: 0.55
-  BiteDamage: 22
+  CrossLane: 1
+  BiteReach: 1.75
+  BiteOther: 0.7
+  BiteDamage: 24
   BiteKnockback: 10
-  SkidOpen: 1.75
-  VaultFar: 6.2
-  VaultRunUp: 7.4
-  FlatTime: 0.45
+  SkidOpen: 1.45
+  VaultFar: 6.6
+  VaultRunUp: 8
+  FlatTime: 0.35
   VaultLead: 0.4
-  VaultNear: 4.6
-  VaultMost: 8.6
-  LandRadius: 1.7
+  VaultNear: 5
+  VaultMost: 9
+  LandRadius: 2.2
   LandDamage: 28
   LandKnockback: 11
-  LandOpen: 1.4
-  FlatOpen: 1.35
-  CreepFrom: 5.6
-  CreepSpeed: 1.8
-  CreepTime: 1.5
-  GrabFrom: 2.7
-  GrabStep: 1.2
-  GrabReach: 2.05
+  LandOpen: 1.2
+  FlatOpen: 1.2
+  CreepFrom: 6
+  CreepSpeed: 2.2
+  CreepTime: 1.1
+  GrabFrom: 3.5
+  GrabStep: 1.4
+  GrabReach: 2.7
   GrabAngle: 38
   GrabDamage: 6
-  GrabOpen: 1.2
-  TugSpeed: 2.3
-  TugTime: 3.2
+  GrabOpen: 1.05
+  TugSpeed: 2.8
+  TugTime: 2.6
   TugEvery: 0.8
   TugDamage: 4
   FlingDamage: 14
   FlingKnockback: 13
   Shakes: 5
   ShakenOpen: 1
-  TugHelp: 1.7
-  PounceFar: 3.6
-  PounceRadius: 1.15
-  PounceDamage: 20
+  TugHelp: 1.3
+  PounceFar: 3.8
+  PounceRadius: 1.5
+  PounceDamage: 22
   PounceKnockback: 9
-  PounceOpen: 1.25
-  ReliefTime: 0.6
+  PounceOpen: 1.05
+  ReliefTime: 0.5
+  ReliefTimeTogether: 0.25
   ReliefStare: 0.35
-  ReliefFrom: 5
-  ReelOpen: 2.4
-  StopOpen: 1.3
+  ReliefFrom: 5.6
+  ReelOpen: 2.1
+  ReelOpenTogether: 1.7
+  OpenTogether: 0.8
+  StopOpen: 1.5
   ParryCueTime: 0.45
   Howls:
   - 0.68
   - 0.36
   FirstTurns:
   - Night: 1
-    Time: 11
+    Time: 8
   - Night: 0
-    Time: 11
+    Time: 8
   SecondTurns:
-  - Night: 1
-    Time: 7
   - Night: 0
-    Time: 7
+    Time: 6
   - Night: 1
-    Time: 7
+    Time: 6
   - Night: 0
-    Time: 7
+    Time: 6
   TurnTime: 1.5
   ArriveFirst: 0.5
   ArriveGap: 0.7
   ArriveAir: 0.9
-  CircleFar: 6.5
-  LieFar: 6.8
+  CircleFar: 7
+  LieFar: 7.2
   SkipStep: 6
   RiseStep: 0.5
   LieMost: 9

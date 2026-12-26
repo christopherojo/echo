@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using Echo.Bosses;
 using Echo.Combat;
+using Echo.Echoes;
 using Echo.Enemies;
 using Echo.Menus;
 using Echo.Player;
@@ -226,6 +227,9 @@ namespace Echo.Tests.PlayMode
             }
 
             Assert.That(Ray.IsSettled, Is.True, $"Settled after {blows} blows");
+            Assert.That(Ray.IsGone, Is.False, "First it falls.");
+            yield return Until(() => Ray.IsGone, 4f, "It bursts like the other animals (N119)");
+            Assert.That(Ray.Body.GetComponentsInChildren<Renderer>().Any(part => part.enabled), Is.False, "Nothing of it is left.");
             yield return Until(() => Pool.WayOnOpen, 5f, "The way on opens");
             Assert.That(Pool.State, Is.EqualTo(CourtState.Won));
             Assert.That(Pool.Closed, Is.False);
@@ -278,6 +282,29 @@ namespace Echo.Tests.PlayMode
             }
 
             Assert.That(down, Is.True, $"Both relays lie open ({One.ParriesLanded} parries, {Ray.Brain.Attacks(RayAttack.Rake)} rakes)");
+        }
+
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator APlayersEcho_StirsThePool()
+        {
+            yield return BeginPool();
+            Put(One, new Vector3(6f, 0.2f, 99f));
+            yield return Until(() => Pool.State == CourtState.Fighting, 2f, "It begins");
+            var caster = One.GetComponent<EchoCaster>();
+            // Whoever is still in the air has made their first move already: the recording would begin at once, and their one charge be gone.
+            yield return Until(() => One.IsGrounded, 1f, "Their feet are down");
+            yield return Tap(Pad, Act.Echo, () => caster.Phase == EchoPhase.Armed, 2f, "Ready to record");
+            Pad.Stick = Vector2.up;
+            yield return For(0.8f);
+            Pad.Stick = Vector2.zero;
+            int stirred = 0;
+            yield return Until(() =>
+            {
+                One.Life.Health.Set(One.Life.Health.Max);
+                stirred = Mathf.Max(stirred, Ray.Wading.Count);
+                return stirred > 1;
+            }, 8f, "Rings run out from where the echo goes");
         }
     }
 }

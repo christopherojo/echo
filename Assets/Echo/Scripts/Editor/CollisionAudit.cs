@@ -530,6 +530,12 @@ namespace Echo.Editor
 
         static bool HasEffectiveCollider(GameObject go, Bounds visualBounds)
         {
+            // Those get their box as the stage begins (BreakableCrateInstaller).
+            if (go.GetComponent<Echo.World.LooseGood>() != null)
+            {
+                return true;
+            }
+
             // Direct or ancestor active non-trigger collider representing this object.
             for (Transform cur = go.transform; cur != null; cur = cur.parent)
             {

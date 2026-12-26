@@ -177,9 +177,8 @@ lay_ground()
 
 gx, gz = np.arange(-72, 74, .25), np.arange(-32, 252, .25)
 EDGE = contour(on_land(*np.meshgrid(gx, gz))[0] + .06, gx, gz)
-for a, b in EDGE:
-    if opened((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, -.6):
-        continue
+KEPT = [piece_ for piece_ in EDGE if not opened(*((p + q) / 2 for p, q in zip(*piece_)), -.6)]
+for a, b in KEPT:
     low = min(path_at(*a), path_at(*b))
     points = [V((p[0], low + h, p[1])) for p in (a, b) for h in (-1.4, 4.2)]
     rail.add(points, [[0, 1, 3, 2]], [WHITE])
@@ -535,7 +534,9 @@ for x in (x0 + .25, x1 - .25):
         tube(stones, (x, ground_at(x, z) - .6, z), (x, MILL + 1.02, z), .15, .12, random.choice(TIMBERS), n=8, bevel=.02)
     rope((x, MILL + .86, z0 + .3), (x, MILL + .86, z0 + 2.6), .08, .035, 4)
 floor_.add([V((x0, MILL, z0)), V((x0, MILL, z1)), V((x1, MILL, z1)), V((x1, MILL, z0))], [[0, 1, 2, 3]], [WHITE])
-for a, b in (((x0, z0), (x0, z1 - 1.)), ((x1, z0), (x1, z1 - 1.))):
+# Each side's rail goes on to the nearest end of the yard's: through the gap there one got out into the whole valley.
+yard_end = lambda x, z: min((p for piece_ in KEPT for p in piece_ if path_at(*p) > MILL - 1), key=lambda p: math.hypot(p[0] - x, p[1] - z))
+for a, b in [((x, z0), (x, z1 - 1.)) for x in (x0, x1)] + [((x, z1 - 1.), tuple(yard_end(x, z1 - 1.))) for x in (x0, x1)]:
     wall_pts = [V((p[0], MILL + h, p[1])) for p in (a, b) for h in (-.6, 3.6)]
     rail.add(wall_pts, [[0, 1, 3, 2]], [WHITE]); rail.add(wall_pts, [[2, 3, 1, 0]], [WHITE])
 
@@ -987,13 +988,15 @@ for it in PLACES["solids"]:                                              # a sma
         print("[land] across the rail:", it)
 modules = [*tiles(ground), *tiles(cliffs), *tiles(stones), *tiles(plants), far, sky, clouds, glows, water, falls, floor_, rail, *pieces.values()]
 print("[land]", len(modules), "modules, total", sum(m.tris() for m in modules), {m.name[3:]: m.tris() for m in (ground, cliffs, stones, plants, far, clouds, glows, water, *[pieces[k] for k in ("Arch0", "Arch4", "Wheel", "Cloths")])})
+OUT = next((Path(a[4:]) for a in sys.argv if a.startswith("out=")), ROOT / "FBX")   # elsewhere: to compare before anything changes
 if FAST:
     objects = {m.name: m.build() for m in modules}
 else:
-    for old in (ROOT / "FBX").glob("LV_*_*.fbx"):
+    OUT.mkdir(parents=True, exist_ok=True)
+    for old in OUT.glob("LV_*_*.fbx"):
         old.unlink()
-    objects = export(ROOT / "FBX", modules)
-    (ROOT / "FBX" / "places.json").write_text(json.dumps(PLACES, indent=1), encoding="utf-8")
+    objects = export(OUT, modules)
+    (OUT / "places.json").write_text(json.dumps(PLACES, indent=1), encoding="utf-8")
 for name in ("LV_Rail", "LV_Boards"):
     objects[name].hide_render = objects[name].hide_viewport = True
 
@@ -1017,7 +1020,7 @@ standing = [a[5:] for a in sys.argv if a.startswith("arch=")]          # arch=4 
 for k in range(len(PIERS) - 1):
     objects[f"LV_Arch{k}"].hide_render = bool(standing) and k >= int(standing[0])
 if not FAST:
-    bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "LostValleyLand.blend"), compress=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str((ROOT if OUT == ROOT / "FBX" else OUT) / "LostValleyLand.blend"), compress=True)
 
 if "preview" in sys.argv:
     out = Path(sys.argv[sys.argv.index("preview") + 1])

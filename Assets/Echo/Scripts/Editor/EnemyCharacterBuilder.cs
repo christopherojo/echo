@@ -22,7 +22,7 @@ namespace Echo.Editor
         public static readonly string[] Names = { "Lunger", "Spitter", "Bulwark", "QuayCrab" };
 
         // Clips that loop; every other clip plays once and holds its last pose.
-        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Move", "Charge", "Flipped" };
+        static readonly HashSet<string> Loops = new HashSet<string> { "Idle", "Move", "Move_Left", "Move_Right", "Charge", "Flipped" };
 
         static string ModelPath(string name) => $"{Root}/{name}/{name}.fbx";
         static string AnimationsPath(string name) => $"{Root}/{name}/{name}_Animations.fbx";
@@ -52,11 +52,27 @@ namespace Echo.Editor
                 }
 
                 Dictionary<string, AnimationClip> clips = ImportAnimations(AnimationsPath(name));
+                AddSteps(name, clips, ImportAnimations);
                 ImportModel(name);
                 BuildController(name, clips);
             }
 
             AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>Side steps and what else came later (Art/Blender/Claude/FoeSteps): on top of its clips, and in place of those of the same name.</summary>
+        internal static void AddSteps(string name, Dictionary<string, AnimationClip> clips, System.Func<string, Dictionary<string, AnimationClip>> import)
+        {
+            string path = $"{Root}/{name}/{name}_Steps.fbx";
+            if (!File.Exists(path))
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<string, AnimationClip> later in import(path))
+            {
+                clips[later.Key] = later.Value;
+            }
         }
 
         static Dictionary<string, AnimationClip> ImportAnimations(string path)

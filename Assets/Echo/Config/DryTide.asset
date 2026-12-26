@@ -12,10 +12,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3985b6c9564c2144e9a1a063f24d4705, type: 3}
   m_Name: DryTide
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.DryTideConfig
-  WarningTime: 0.65
+  WarningTime: 0.9
   SweepTime: 1.05
-  FallTime: 0.3
-  DryTime: 1.55
+  FallTime: 0.5
+  DryTime: 1.25
   HarmlessSweeps: 0
   CrestHalfWidth: 0.15
   CrestHeight: 0.6

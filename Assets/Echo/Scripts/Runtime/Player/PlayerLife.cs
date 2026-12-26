@@ -64,6 +64,9 @@ namespace Echo.Player
         float _stunTimer;
         float _protectionTimer;
         bool _thrown;
+        bool _held;
+        bool _returnNow;
+        int _timesHelped;
 
         public PlayerLife(PlayerVitalsConfig config)
         {
@@ -89,6 +92,18 @@ namespace Echo.Player
 
         /// <summary>True when downed in co-op and waiting on a living partner to get them up (D63).</summary>
         public bool WaitingForPartner { get; private set; }
+
+        /// <summary>How often a partner can still get them up, now or the next time they are down. A checkpoint starts it anew.</summary>
+        public int HelpsLeft => Math.Max(0, _config.ReviveShares.Length - _timesHelped);
+
+        /// <summary>Down for good: nobody can get them up before the next checkpoint, the end of a boss or a new try.</summary>
+        public bool IsOut => IsDead && HelpsLeft == 0;
+
+        /// <summary>What they would have the next time they are helped up (share of max health).</summary>
+        public float NextReviveShare => _config.ReviveShares.Length == 0 ? _config.ReturnHealthFraction : _config.ReviveShares[Math.Min(_timesHelped, _config.ReviveShares.Length - 1)];
+
+        /// <summary>A checkpoint, a beaten boss or a new try: they can be helped up as often as at the beginning.</summary>
+        public void CountHelpsAnew() => _timesHelped = 0;
 
         /// <summary>True while a living partner is actively standing beside this fallen player.</summary>
         public bool IsBeingRevived { get; private set; }
@@ -155,6 +170,16 @@ namespace Echo.Player
             return Damage(damage) ? HitResult.Killed : HitResult.Hurt;
         }
 
+        /// <summary>
+        /// Off the land or into deep water, the same everywhere. With a partner on their feet they go down and wait to be helped
+        /// up; otherwise it costs a big share of their health, which may be the last of it.
+        /// </summary>
+        /// <param name="scale">Times what a fall costs somebody alone.</param>
+        public HitResult FallOff(bool partnerStands, float scale)
+        {
+            return TakeFallDamage(partnerStands ? Health.Current : Health.Max * _config.FallShare * scale);
+        }
+
         /// <summary>The player attacked: the post-stagger protection is for escaping, not for trading hits.</summary>
         public void EndProtection()
         {
@@ -171,6 +196,8 @@ namespace Echo.Player
             _stunTimer = 0f;
             _protectionTimer = 0f;
             RespawnTimeLeft = _config.RespawnDelay;
+            _held = false;
+            _returnNow = false;
             WaitingForPartner = false;
             IsBeingRevived = false;
             ReviveProgress = 0f;
@@ -190,8 +217,37 @@ namespace Echo.Player
             WaitingForPartner = false;
             IsBeingRevived = false;
             ReviveProgress = 0f;
+            if (_returnNow)
+            {
+                return true;
+            }
+
+            if (_held)
+            {
+                return false;
+            }
+
             RespawnTimeLeft = Mathf.Max(0f, RespawnTimeLeft - deltaTime);
             return RespawnTimeLeft <= 0f;
+        }
+
+        /// <summary>Everyone is down and the death page decides when they come back: no countdown until <see cref="ReturnNow"/>.</summary>
+        public void HoldReturn()
+        {
+            _held = IsDead && !_returnNow;
+        }
+
+        /// <summary>"Try again" was chosen: the next tick brings the player back.</summary>
+        public void ReturnNow()
+        {
+            if (!IsDead)
+            {
+                return;
+            }
+
+            _held = false;
+            _returnNow = true;
+            RespawnTimeLeft = 0f;
         }
 
         /// <summary>
@@ -201,6 +257,14 @@ namespace Echo.Player
         public bool TickPartnerRevive(float deltaTime, bool partnerInRange, bool partnerInterrupted)
         {
             if (!IsDead)
+            {
+                WaitingForPartner = false;
+                IsBeingRevived = false;
+                ReviveProgress = 0f;
+                return false;
+            }
+
+            if (IsOut)
             {
                 WaitingForPartner = false;
                 IsBeingRevived = false;
@@ -233,31 +297,40 @@ namespace Echo.Player
             WaitingForPartner = false;
             IsBeingRevived = false;
             ReviveProgress = 0f;
-            if (RespawnTimeLeft <= 0f)
+            if (RespawnTimeLeft <= 0f && !_returnNow)
             {
                 RespawnTimeLeft = _config.RespawnDelay;
             }
         }
 
-        /// <summary>Brought back up in place by a partner with configured share of max health (half health per D63).</summary>
+        /// <summary>Brought back up in place by a partner: with half their health the first time, and with less each time after.</summary>
         public void Revive()
         {
-            Health.Set(Health.Max * _config.ReviveHealthFraction);
+            Health.Set(Health.Max * NextReviveShare);
+            _timesHelped++;
             _stunTimer = 0f;
             _protectionTimer = _config.ReviveProtection;
             _thrown = false;
+            _held = false;
+            _returnNow = false;
             RespawnTimeLeft = 0f;
             WaitingForPartner = false;
             IsBeingRevived = false;
             ReviveProgress = 0f;
         }
 
-        public void Respawn()
+        /// <summary>Back without help, with the configured share of max health.</summary>
+        public void Respawn() => Respawn(_config.ReturnHealthFraction);
+
+        /// <summary>Back without help, with this share of max health.</summary>
+        public void Respawn(float share)
         {
-            Health.Restore();
+            Health.Set(Health.Max * share);
             _stunTimer = 0f;
-            _protectionTimer = 0f;
+            _protectionTimer = _config.ReviveProtection; // somebody may be standing beside the checkpoint
             _thrown = false;
+            _held = false;
+            _returnNow = false;
             RespawnTimeLeft = 0f;
             WaitingForPartner = false;
             IsBeingRevived = false;

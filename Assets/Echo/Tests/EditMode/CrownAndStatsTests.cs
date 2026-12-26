@@ -57,17 +57,17 @@ namespace Echo.Tests.EditMode
                 Assert.That(info.ExpectedCount, Is.GreaterThanOrEqualTo(1), $"{info.StageScene} expected collectible count.");
             }
 
-            Assert.That(StageCollectiblesCatalog.ForStage(SceneNames.Awakening).ExpectedCount, Is.EqualTo(3));
+            Assert.That(StageCollectiblesCatalog.ForStage(SceneNames.Awakening).ExpectedCount, Is.EqualTo(5));
             Assert.That(StageCollectiblesCatalog.ForStage(SceneNames.Arena).ExpectedCount, Is.EqualTo(0));
             // When liveRegisteredCount == 0 in a live stage, NEVER fabricate 0 / 1!
             Assert.That(StageCollectiblesCatalog.ResolveTotal(SceneNames.Greenwood, liveRegisteredCount: 0), Is.EqualTo(0));
-            Assert.That(StageCollectiblesCatalog.ResolveTotal(SceneNames.Greenwood, liveRegisteredCount: -1), Is.EqualTo(1));
+            Assert.That(StageCollectiblesCatalog.ResolveTotal(SceneNames.Greenwood, liveRegisteredCount: -1), Is.EqualTo(6));
             Assert.That(StageCollectiblesCatalog.FormatProgress(0, 0), Is.EqualTo("None"));
             Assert.That(StageCollectiblesCatalog.FormatProgress(2, 3), Is.EqualTo("2 / 3"));
         }
 
         [Test]
-        public void CrownProgressOverlay_CoversAllNineBossShards_AndHasIllustratedCrownSprites()
+        public void CrownProgressOverlay_CoversAllNineBossShards_AndEachHasItsOwnPart()
         {
             CrownProgressOverlay.ResetProgress();
             Assert.That(CrownProgressOverlay.TotalCrownPieces, Is.EqualTo(9));
@@ -86,10 +86,13 @@ namespace Echo.Tests.EditMode
             Assert.That(oc.ShardNumber, Is.EqualTo(9));
             Assert.That(oc.GuardianName, Is.EqualTo("LANTERN KEEPER"));
 
-            foreach (string res in new[] { "UI/Crown/CrownBase", "UI/Crown/CrownSpireLit", "UI/Crown/CrownSpireEmpty", "UI/Crown/CrownShardSprite", "UI/Crown/CrownStarburst" })
+            CrownArt art = CrownArt.Load();
+            for (int piece = 1; piece <= CrownArt.Pieces; piece++)
             {
-                Texture2D tex = Resources.Load<Texture2D>(res);
-                Assert.That(tex, Is.Not.Null, $"Illustrated Crown UI sprite missing: Resources/{res}");
+                Assert.That(CrownArt.Of(art.Models, piece), Is.Not.Null, $"No model of piece {piece}; run InterfaceKitBuilder.Build.");
+                Assert.That(CrownArt.Of(art.Models, piece).subMeshCount, Is.EqualTo(2), "Its metal and its stones.");
+                Assert.That(CrownArt.Of(art.Pictures, piece), Is.Not.Null);
+                Assert.That(CrownArt.Of(art.Lines, piece), Is.Not.Null);
             }
         }
     }

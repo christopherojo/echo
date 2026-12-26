@@ -26,8 +26,12 @@ namespace Echo.Enemies
         [Min(0f)] public float TurnSpeed = 360f;
 
         [Header("Death")]
-        [Tooltip("Explode: Mill-Hare-style shard burst. Kneel: solemn drop to one knee before fading away.")]
+        [Tooltip("Explode: shows the beginning of its own death, then breaks to pieces. Kneel: goes down in its own time, lies there, and breaks then.")]
         public EnemyDeathStyle DeathStyle = EnemyDeathStyle.Explode;
+
+        [Header("Sound")]
+        [Tooltip("What it sounds like before and while it strikes. (With a shell it clacks its claws, whatever stands here.)")]
+        public EnemyVoice Voice = EnemyVoice.Steel;
 
         [Header("Awareness")]
         [Tooltip("Notices a living player within this distance (m).")]

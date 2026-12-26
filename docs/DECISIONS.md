@@ -201,6 +201,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
   - It can follow an aerial slash in the same jump. A dive that doesn't land within 1.5 s (e.g. over a pit) ends without a hit.
 - **Dash heavy (rolling lunge):** press Heavy during a roll (it fires at the roll's cancel point, like the dash slash) or just after one.
   - A long, narrow lunge: 3.2 m and 26 damage, then 0.5 s of recovery.
+  - *(Both recoveries replaced by D68: 0.7 s after the smash, 0.62 s after the lunge.)*
   - The first press during a roll decides between dash slash and lunge.
 - Both are finishers (no chaining). Like the heavy, they push harder and break the Bulwark's guard twice as fast (`HitInfo.IsHeavy`).
 - **Smoother placeholder motion:**
@@ -208,7 +209,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
   - Swings now have a vertical angle too: the aerial slash arcs diagonally and the smash comes from overhead.
   - The body leans into the strike (`BodyLean` per attack).
   - A roll cut short into an attack finishes its tumble quickly instead of snapping upright, which was the main jerkiness in the dash slash.
-- **Enemy attack zones:**
+- **Enemy attack zones:** *(replaced by D49 and D68: there are none any more)*
   - The Lunger's strike and the Bulwark's sweep and charge show a see-through light pink box exactly where they hit.
   - The box is faint during the wind-up and stronger while the hit is live.
   - The boxes are built from the same config values as the hit checks.
@@ -259,7 +260,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 **The player**
 - Wakes years later as a whole echo, still blamed for the murder.
 - Can reach the shards nobody else can.
-- Motivation: clear their name, learn the truth, and find what remains of the person they lost.
+- Motivation: clear their name, learn the truth, and find what remains of the person they lost. *(Replaced by D68: they follow the shards, and nobody chases an assassin through the stages.)*
 
 **Player 2 (co-op)**
 - Another echo of the same guard. The player's death in the tangled zone was fragmented, and the network kept them more than once.
@@ -293,7 +294,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
   4. **The assassin's kingdom**, last before the capital.
   5. **The old capital:** the most tangled place; the crown and the ending choice.
 - **Early enemy families:** hollow echoes of the sacrificed region's people, and **network growth** (small grown root-and-machine creatures, cousins of the machine animals).
-- **Telegraph idea:** a hollow echo shows its next move as a faint afterimage before its body does it; network creatures coil, rattle and charge up instead. Read from shape, never only from colour (D30).
+- **Telegraph idea:** a hollow echo shows its next move as a faint afterimage before its body does it; network creatures coil, rattle and charge up instead. Read from shape, never only from colour (D30). *(The afterimage is replaced by D68: no pale picture of an attack before it comes.)*
 
 **Still open**
 - Which guard is the assassin.
@@ -374,7 +375,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 ## D30 — Production order: enemies, then levels, then story scenes (2026-12-21)
 - **User's call:** gameplay comes first. Build up the enemies, then the stages and levels, and do the story scenes last.
 - **Enemies need readable wind-ups:** in the real game an enemy can't show it is about to attack only by changing colour. Each enemy needs a body you can read: a pose, a coil or a raised weapon that tells you what is coming and when. This comes first (M13) so every new enemy is built that way.
-- **Deferred:** a Settings option for each player to choose their cloak colour and echo colour.
+- **Deferred:** a Settings option for each player to choose their cloak colour and echo colour. *(Replaced by D68: the cloak's colour can be chosen now.)*
 
 ## D31 — Enemy names are placeholders (2026-12-21)
 - Every enemy name so far is a **working name** only, not final: Lunger, Spitter, Bulwark, Shieldbearer, Duelist, Mender, Flickers, Warden, Phalanx, Burrower. The same goes for zone and boss names.
@@ -391,7 +392,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Tells come from the body.** Every attack phase (wind-up, strike, recovery) plays its own clip stretched to the
   configured time (`EnemyMotions`), so tuning never breaks the animation. Hollow echoes also show an **afterimage**: a
   faint ghost of the body in the attack's end pose, where it will land (D25). The yellow tint stays only as a faint
-  second cue (at most a quarter strength on the models).
+  second cue (at most a quarter strength on the models). *(The afterimage is replaced by D68: it is gone.)*
 - **Hit reactions in tiers:** light hit = flinch; heavy hit = bigger stagger with a sliding step; parried = a long
   stumble with the weapon arm thrown wide (the counter window); the Bulwark never flinches while its poise holds and
   drops to one knee when it breaks. Hit stop freezes the animation too. Deaths play out (1.8 s) before the body shrinks
@@ -434,7 +435,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Memories:** the remembered guard and assassin replay the paired takes from `Art/Blender/OpeningCast/Tutorial` (pursuit, combo, dodge, parry, and the death cut at frame 32). Both models are copied into `Assets/Echo/Art/Characters/Memories`, separate from the player's character pipeline. They sit at the same transform with the same axis correction and are sampled from one clock, with no Animator, colliders, hits, charges or camera weight. Only one memory plays at a time. A memory waits up to 3 s for a partner who is far behind, and replays for a player who missed it. A brass seal in each court replays its memory on request.
 - **Lessons:** one success opens a court's visible memory seam for everyone. Combo: one player's own unbroken grounded chain of three light swings, read from real swings, so mashing doesn't count. Dodge: a harmless trace that locks at the tell; leaving the line passes, and rolling out gets stronger feedback. Parry: a closing ring; the first contact is a rehearsal, and only the real parry window counts. After two misses (four broken chains for the combo) a player sees a binding-aware hint, and the seam opens anyway, so neither a timed parry nor the combo's rhythm is ever forced. Until a lesson is passed its drill runs everywhere in the court up to the seam; after that only in the southern part. A missed parry also replays the memory once, slower.
 - **Death and the fork:** the pear tree and brass flower appear over the street as a memory and break at the cut. A petal stream then leads right toward warm awnings. The ghost bridge to the left is scenery only; a brass broken lip marks the edge.
-- **Checkpoints:** Z 34, 52, 70 and 96 (orders 1 to 4), forward only, set when a player walks past. Teleports and respawns never count as crossings.
+- **Checkpoints:** Z 34, 52, 70 and 96 (orders 1 to 4), forward only, set when a player walks past. Teleports and respawns never count as crossings. *(Places replaced by D68: Awakening has five now, at Z 52, 96, 150, 197.5 and 219. This also replaces the lists in D38 and D39.)*
 - **Art (revised 2026-12-21):** the greybox is replaced by ChatGPT's `DuelStreet.fbx` and `FracturedBridge.fbx` (`Art/Blender/FracturedBridge`), with invisible collision at their widths (6 m street and necks, 14 m courts, a 12 m fork). The seams moved to the necks at Z 44, 62 and 80 and are 6 m wide. The death memory shows Duel Street's own pear tree, bloom and seal at Z 88. The three bridge spans are translucent, two-sided and have no collision. Memory playback uses a Playables graph on a bare Animator (`AnimationClip.SampleAnimation` was unreliable in builds), and the memory clips are imported uncompressed.
 - Sequencing and per-player drills live in plain C# (`Echo.Tutorial`). Numbers are in `Assets/Echo/Config/Tutorial.asset`.
 
@@ -491,7 +492,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 ## D42 — Models and world look follow the concept sheets (2026-12-22, awaiting art review and playtest)
 - **Asked for by the user:** new models and animation matching the splash art and gameplay mockups, because the in-game versions looked unlike them. This settles the visual direction for the pieces below; the rest stays undecided.
 - **New models** for the guard, Mill Hare, Lunger, Spitter, Bulwark and the mill court, from sheets 39, 44, 45, 46, 48 and 50. Notes and previews: `docs/gameplay/claude-models/README.md`. The guard, Lunger and Bulwark keep their skeletons and clips. Those three enemy names remain file identifiers only (`docs/production/CAST.md`), and the Bulwark still appears only in the Arena and Training scenes, not in the campaign. The Spitter is now the lotus gun of its sheet with its own clips (replaces the plated bulb in D32).
-- **Players are told apart by light, not cloth:** both guards wear the sheet's red sash and stand in a ring of their own echo colour, as in every gameplay mockup. The ring takes the same hit and parry flashes as the rest of the echo light.
+- **Players are told apart by light, not cloth:** both guards wear the sheet's red sash and stand in a ring of their own echo colour, as in every gameplay mockup. The ring takes the same hit and parry flashes as the rest of the echo light. *(Replaced by D68: each player also chooses their cloak's colour.)*
 - **Orchard floor:** the pink tiles and brick walls are replaced by grey flagstones, a brass ring in the fight court and rough stone walls (`MC_Path`, `MC_LowWall`), so the path and the mill court are one place. The walls keep their collision.
 - **Look:** painted vertex colour on toon shading with violet shadows, an ink outline (not on leaves and petals), streaked teal water with foam, blossom trees, lilac haze and warm low sun. `AtmosphereBuilder` sets the light, haze and grading for Awakening.
 - **Haze follows the camera:** it starts beyond the players however far the camera pulls back, so co-op zoom doesn't wash the fight out.
@@ -499,7 +500,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 
 ## D43 — The First War Front is its own stage (2026-12-22, awaiting art review and playtest)
 - **Source:** the owner's direction in `docs/production/tasks/003-stage-flow.md`. This replaces D39's direct walk from the mill to the coast. Awakening still holds the village, orchard and mill; the War Front, Silent Road and Saltcoast Overlook are in `Assets/Echo/Scenes/WarFront.unity`, at the same Z coordinates as before.
-- **The way out** (`StageGate`, `StageExit`): behind the mill is a short safe landing with a view of the coast. Standing at its far end for 0.4 s leaves. It stays shut until the party has the crown shard, and says so, even if someone gets past the mill's gate. In co-op it waits for both players and says "Waiting for Player 2". Nobody is pulled along, and you can step back. A downed partner is waited for; one whose controller is gone is not, and comes along.
+- **The way out** (`StageGate`, `StageExit`): behind the mill is a short safe landing with a view of the coast. Standing at its far end for 0.4 s leaves. It stays shut until the party has the crown shard, and says so, even if someone gets past the mill's gate. In co-op it waits for both players and says "Waiting for Player 2" *(the words are replaced by D68: a sign without words shows it)*. Nobody is pulled along, and you can step back. A downed partner is waited for; one whose controller is gone is not, and comes along.
 - **The journey** (`StageTravel`): a 0.35 s fade, then a painted view of the road with one or two runners for 2.6 s. Any new button press skips it; a button already held does not. The party runs in for 0.6 s and has control back before the first charge. Skipping ends in the same place. Pausing, joining and leaving are off on the way.
 - **What the party keeps** (`PartyHandoff`): health, echo charges, devices and the shard. Restarting or being wiped in the War Front brings them back there, without the journey. It lasts until the title screen: there is still no save on disk (task 007).
 - **If the stage can't load,** the players get control back where they were and can try again.
@@ -527,7 +528,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Source:** `docs/production/tasks/005-lock.md`, sheets `saltcoast/03-twin-bells.png` and `04-pincer.png`, and ChatGPT's tide lock kit. It is its own scene, `Assets/Echo/Scenes/TideLock.unity`, opened from the title screen. It is not in the campaign itself; since D47 the same lock stands behind the salt gate.
 - **The rule:** each bell sounds for 0.7 s after a strike. When both sound at once the gate opens for good. Alone, your echo strikes the first bell while you strike the second. With two players, take a bell each; no echo needed.
 - **Bells 9 m apart with 0.7 s, not the brief's 5 m with 1.2 s.** By my estimate, at 5 m one player standing between the bells can cut both ways in about 0.4 s and never needs the echo. At 9 m the fastest solo attempt I scripted took 0.77 s (a jumping cut, then a roll into a lunge). Moving the bells or changing attack speeds means measuring again. **Measured again** after recovery could be cut short by a roll: 0.59 s alone, so the bells now sound for 0.5 s.
-- **A miss costs only the try.** A spring in the court gives a charge to a player who has none, so nobody gets stuck. After two misses a hint explains the echo, or tells two players to take a bell each.
+- **A miss costs only the try.** A spring in the court gives a charge to a player who has none, so nobody gets stuck. After two misses a hint explains the echo, or tells two players to take a bell each. *(The rule for two and the hint are replaced by D68: for two, each bell has to sound from a blade and from an echo at once, and dials, a line of light and the shaking gate show it without words.)*
 - **Bells are not foes** (`IHittable.IsFoe`): striking them earns no charge, and an echo doesn't turn toward them.
 - **Turning shield:** a practice dummy in the training ground turns its shield to the nearest player. An echo or a partner can strike it from behind. It is a test target, not an enemy design.
 - **Holding an enemy still, measured before changing anything:** one Lunger with its health made endless for the test, 60 s each. Heavy attacks alone stop every attack it tries, with or without echoes. Light combos let about 20 attacks through: one player without echoes, one with, and two with. So the echo adds no lock of its own. A real Lunger dies to the second heavy, so this matters only for a tougher enemy that staggers the same way. No values were changed.
@@ -535,11 +536,11 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 ## D46 — Clearer dodge and parry lessons, a parry glint in fights, and shields that break (2026-12-22, awaiting playtest)
 - **Source:** the review comments on R03 in `docs/production/`, and the owner on 2026-12-22: "for the shield enemy you might be able to break their shield with 3 heavy attacks or something."
 - **The key is named from the first try**, for the devices in use: "Shift — roll out of the line", "L — parry on the flash". With two players both keys are shown.
-- **A miss says why:** "Still in the line", "Too early", "Too late" or "Missed". A parry pressed too late still counts as a try, up to 0.35 s after the blow.
+- **A miss says why:** "Still in the line", "Too early", "Too late" or "Missed". A parry pressed too late still counts as a try, up to 0.35 s after the blow. *(The words of this point and the one above are replaced by D68: pictures and the figures show it.)*
 - **When to parry:** a gold glint opens on the blade 0.3 s before it lands. The lesson adds arrows that close on it. **The same glint now shows in real fights**, on the Lunger's lunge and cut and the Bulwark's sweep, because the lesson has to teach something the game goes on using. Attacks that can't be parried don't glint. This makes parrying easier to read; no timing changed.
 - **Two pupils get an attacker each,** and each comes from the side away from the other pupil.
 - **Shields** (`ShieldGuard`, `Assets/Echo/Config/Shield.asset`): three heavy blows from the front break a shield, from players or their echoes. Light blows never do. It is whole again after 4 s. Blows from behind still get through as before. Today only the training ground's shield dummy has one.
-- **Small words over a fight** (damage, "Parry!") now have a dark edge and draw over everything.
+- **Small words over a fight** (damage, "Parry!") now have a dark edge and draw over everything. *("Parry!" is replaced by D68: a parry shows on the player's own blade. The damage numbers stay.)*
 - **Still silent:** there is no sound for the glint.
 
 ## D47 — Saltcoast past the salt gate: lock, customs machine, dry tide, the Guard-lord (2026-12-22, awaiting playtest)
@@ -549,14 +550,14 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Customs machine** (yard, Z 358 to 371; `CustomsMachine.asset`, `MachineShield.asset`). It never leaves its spot. Three ways past its shield: three heavy blows (D46), a parried shove, or a blow on the bell on its back. It stays on one player while they are within 8 m, so a partner can go round, and picks the nearest again after each opening. **The gate behind it opens when it is down.**
 - **Dry tide:** a wave crosses a channel, and only while somebody is near. It takes 10 health, never the last point, and carries only the player it catches back to the ledge they came from. Run across behind it, or jump it. D50 says where the channels are now.
 - **The Guard-lord** never dies: at the end she is disarmed. She gives no shard, and whose side she is on stays open, as the brief asks. With two players she turns to each in turn. Her fight was rebuilt after the first playtest: see D49.
-- **Checkpoints:** lock, yard, the cliff path, the strand, the refuge behind the second channel, and the terrace under the court. A wipe starts only that fight over.
+- **Checkpoints:** lock, yard, the cliff path, the strand, the refuge behind the second channel, and the terrace under the court. A wipe starts only that fight over. *(Places replaced by D68: the whole War Front has four, where the front begins, the market, behind the customs machine and the terrace.)*
 - **The wave is drawn at 65% of its modelled height,** so that jumping it looks possible.
 - **Not built:** the Mirror Ray, the salt pans, any reward, the shortcut back to the quay, and people watching the duel. The way on ends with "This is the end of the build."
 - **Still silent,** like the rest of the game.
 
 ## D48 — No single move may beat every enemy (2026-12-22, rule from the owner; first answers built, awaiting playtest)
 - **The owner:** "you shouldn't be able to spam jump heavy attack to kill all enemies always." This sharpens D26: every move is the best answer somewhere, and none is the best answer everywhere.
-- **Why the jumping heavy (plunging smash, D24) wins now:** 30 damage in an area 3 m wide and 2.8 m deep, and it interrupts like any heavy. A Spitter has 30 health and a Lunger 40, so one or two smashes end them, several at once. The only cost is 0.42 s of recovery on landing.
+- **Why the jumping heavy (plunging smash, D24) wins now:** 30 damage in an area 3 m wide and 2.8 m deep, and it interrupts like any heavy. A Spitter has 30 health and a Lunger 40, so one or two smashes end them, several at once. The only cost is 0.42 s of recovery on landing. *(Replaced by D68: the sword sticks in the ground, 0.7 s.)*
 - **It should stay good** against groups and for breaking guards (D26).
 - **Every new enemy and boss** is checked by repeating only this move. If that wins without trouble, the enemy isn't finished.
 - **Built first:**
@@ -584,7 +585,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
   - **The bells:** strike one and it goes quiet for 3 s: its light stops and its half of the cage is gone. Both quiet at once break the ward, and she is open for 4 s. 11.5 m apart, so two players take one each, and one player runs across or leaves an echo. Left alone the ward sinks after 13 s.
   - Every blow throws dust as far as it reaches. There is nothing red on the ground.
 - **The Mill Hare, the customs machine and the Bulwark** lost their red marks too. A landing pushes dust ahead of it to the edge of the blow, the kick scrapes first, and the Hare's echo draws violet motes in.
-- **The Lunger's pink patch stays** for now (D24): the rule is about bosses.
+- **The Lunger's pink patch stays** for now (D24): the rule is about bosses. *(Replaced by D68: it is gone.)*
 
 ## D50 — Every stretch needs a point, and a stage isn't a straight line (2026-12-22, rules from the owner)
 - **The owner:** "the salt cove is literally a straightline, which is not good. the wave section seems kind of pointless." And "do we not have any minor enemies?"
@@ -614,7 +615,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Other ways:** the low road crosses the gorge on a bridge with holes. From it a path goes down to a carriers' camp, over the worst bridge, and a lift goes from there up to the landing. The watch rock is a shortcut from the turn to the high bridge over two weak bridges.
 - **Weak boards** break under whoever stands on them too long. They hold at a run. Falling costs health and puts you back on the side you came from.
 - **The cave has its own entrance** (the owner's idea): its doorways are black from outside. The whole party goes through a short dark together, and inside it has its own light, haze and closer camera (`CavePassage`, `CaveLook`).
-- **Lost parcels:** six, off the direct way. They are counted, and have no use yet.
+- **Lost parcels:** six, off the direct way. They are counted, and have no use yet. *(Replaced by D68: they are this stage's things to find, [the list](design/things-to-find.md).)*
 - **Its own enemies** (the owner's request): Ramkin, Wayguard and Rimebell, in `docs/design/enemies/highmarch.md`. They stand guard from the start (`GuardPost`), come back after a wipe unless all of a group are beaten, and are not on any other stage.
 - **The winch is a job for two** (`WinchWork`, `Highmarch.asset`): two levers 7.8 m apart, struck in turn. With two players it takes 14 strokes, and the wheel starts to run back 0.75 s after the last one, faster than one player can run between the levers. The noise calls guards twice, from both ways into the hall. One player needs 4 strokes, nothing runs back, and nobody comes.
 - **The winch was chosen over a bribe.** The owner offered both; an item from the cave for a guard at the gate is still possible.
@@ -642,7 +643,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Deep water** costs 12 health and puts you back on the last firm ground. Enemies drown in it.
 - **Enemies of its own:** Raker (its hook pulls you in) and Pan Skate (a wide, low glide you jump). Neither falls to a smash from the air alone (D48): the skate dives under it. Crabs, spitters and lungers stand among them. `docs/design/enemies/saltpans.md`.
 - **The Mirror Ray** is modelled from sheet `saltcoast/07-mirror-ray.png` by me; ChatGPT's `Art/Blender/Saltcoast/RiftFork/` is untouched and not used. It never stops moving, only its two flank relays can be hurt, and its reflection repeats its attacks. It settles and isn't killed.
-- **Still the owner's:** what the Ray's defeat gives (nothing now), what the glass floats are for (only counted), healing between fights, and the return to town.
+- **Still the owner's:** what the Ray's defeat gives (nothing now), what the glass floats are for (only counted), healing between fights, and the return to town. *(The floats are replaced by D68: they are this stage's things to find.)*
 
 ## D55 — A level selector on the title screen (2026-12-23, owner's request)
 - **Why:** the owner asked for a level selector instead of Begin and War Front. It replaces the start buttons of D21 and D36.
@@ -652,9 +653,9 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 
 ## D56 — The Buried Pass and the Clockhorn Ram (2026-12-23, awaiting the owner's playtest)
 - **Why:** the owner asked for Highmarch's boss, and then for the next regions. Plan: `docs/design/levels/buried-pass.md`.
-- **Its own scene,** `BuriedPass.unity`. The keep's inner door at the end of Highmarch's road now leads there. The arch behind the court leads on to Ashforge (D57).
+- **Its own scene,** `BuriedPass.unity`. The keep's inner door at the end of Highmarch's road now leads there. The arch behind the court leads on to Ashforge (D57). *(Replaced by D68: a cave that the players walk into.)*
 - **One idea, used twice:** cover. On the gale road the cover rolls (a wagon that climbs while somebody stays with it), in the court it breaks (three low walls).
-- **The Clockhorn Ram** is modelled by me from sheet `highmarch/02-ram.png`; ChatGPT's own ram is untouched and not used. Its horns click once for every charge that follows. It never waits in one place, twice it calls an avalanche that runs uphill, and it folds up at the end instead of dying.
+- **The Clockhorn Ram** is modelled by me from sheet `highmarch/02-ram.png`; ChatGPT's own ram is untouched and not used. Its horns click once for every charge that follows. It never waits in one place, twice it calls an avalanche that runs uphill, and it folds up at the end instead of dying. *(The walls are replaced by D68: a broken one stays gone, and boulders fall instead.)*
 - **Tuned for two** (D53): a quick simulated pair wins about three fights in four, in 200 to 280 s with four to six falls. A middling pair loses. One simulated player loses narrowly.
 - **The last guards of the gale road** come only when the wagon breaks the snow at the top, because ordinary enemies can strike through thin things.
 - **Shared by bosses now:** `BossGround` holds what the Ray's pool and the ram's court have in common (doors, camera, words, wipes).
@@ -662,9 +663,9 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 
 ## D57 — Ashforge and the Kiln Pangolin (2026-12-23, awaiting the owner's playtest)
 - **Why:** the owner asked for the next levels "with terrain and objectives and enemies and such". Plan: `docs/design/levels/ashforge.md`. Enemies: `docs/design/enemies/ashforge.md`.
-- **Its own scene,** `Ashforge.unity`. The arch at the end of the Buried Pass leads there. It ends at an arch behind the court.
+- **Its own scene,** `Ashforge.unity`. The arch at the end of the Buried Pass leads there. It ends at an arch behind the court. *(Both arches are replaced by D68: caves that the players walk into.)*
 - **One goal, seen from the start:** the hoist up to the hanging furnace lacks a gear. The party casts it, follows it home and rides up. Everything on the way uses heat: slag you cool to cross, a ladle you drive with your sword, presses that also fall on enemies.
-- **Two side ways** pay off later on the same stage, not in items: the water main makes the slag stay hard longer, the counterweight keeps the hoist fast.
+- **Two side ways** pay off later on the same stage, not in items: the water main makes the slag stay hard longer, the counterweight keeps the hoist fast. *(The water main is replaced by D68: nobody gets across the slag without it.)*
 - **Three enemies of its own:** Cinderfin, Hookhand and Slagtoad. None falls to a smash from the air alone (D48).
 - **The Kiln Pangolin** is modelled by me from sheet `ashforge/02-pangolin.png`; ChatGPT's files in `Art/Blender/Ashforge/` are untouched and not used. The fight is a rally: parries and heavy blows send the ball back, and four in one go burst it open.
 - **Tuned for two only** (the owner: "make it so that its difficult for 2, and in the one player case, its fine if its very difficult"). Simulated pairs won two of six fights, in about 190 s with five to seven falls; three of the four they lost were close. A simulated single player loses every time. Easing solo is a later pass.
@@ -673,7 +674,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 
 ## D58 — Fenlight and the Lantern Heron (2026-12-23, awaiting the owner's playtest)
 - **Why:** the owner asked to move on to the next stage once a region is finished. Plan: `docs/design/levels/fenlight.md`. Enemies: `docs/design/enemies/fenlight.md`.
-- **Its own scene,** `Fenlight.unity`. The arch at the end of Ashforge now leads there. It ends at an arch behind the drowned court.
+- **Its own scene,** `Fenlight.unity`. The arch at the end of Ashforge now leads there. It ends at an arch behind the drowned court. *(Both arches are replaced by D68: caves that the players walk into.)*
 - **One goal, seen from the start:** the great lantern over the gate is out. The party carries the town's last flame to it.
 - **One flame for the whole party** (`Flame`, `FlameWork`). Its bearer walks slower, can't strike and can't jump the wide gaps, so it is thrown from hand to hand with the attack button. Water and Snuffwings put it out; then it burns again at the last beacon.
 - **What you carry takes the place of the sword** (`ILoad`): attack uses it, dodging sets it down. Nothing else changes in the controls.
@@ -681,7 +682,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **One water at two heights.** Low, the lagoon's bed is the road; high, the floats are. Two wheels raise it, once and for good. They are 44 m apart, and the camera keeps two players within 28 m of each other, so one wheel holds for 8 s while both run to the other (it was 1.5 s, which two players could no longer do).
 - **Three enemies of its own:** Wakeblade, Snuffwing and Falselight.
 - **The Lantern Heron** is modelled by me from sheet `fenlight/02-heron.png`; ChatGPT's files in `Art/Blender/Fenlight/` are untouched and not used. Running from its light is safe and gains nothing; answering it makes the bill stick. Its wing puts lanterns out, and the players' own flame lights them again.
-- **Its light on the water** is no painted mark (D49): rings that run inward and follow you, and in the dark only plain ripples.
+- **Its light on the water** is no painted mark (D49): rings that run inward and follow you, and in the dark only plain ripples. *(Replaced by D68: the light and the rings are gone. Its body, eyes and bill tell it, and the water trembles only while the bird can't be seen.)*
 - **Tuned for two only,** as in D57. Simulated pairs that use every move won three of eight fights, in about 200 s with three or more falls; most of the others ended with 40 to 55 % of its health left. While one player is down, the water hunts the other. A simulated single player lost all three, close to the end. Smashes from the air alone take 7 % off it. Of the guard groups on the way, a simulated pair wins about five in six.
 - **Dusk:** the stage has its own light, in which every lamp warms what stands near it (`Dusk`, `SmallLight`). It is off in every other scene.
 - **Still the owner's:** what beating the heron gives (nothing now), and healing between fights.
@@ -703,7 +704,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
   - **No safe spot.** A test stands still in over a hundred places in his court, and right beside him from eight sides: he hits every time.
   - His stroke takes 0.87 s to draw back and reaches 2.2 m, after a step of up to 0.9 m. Get away, jump it or parry it. A miss leaves him hanging over it for a little over a second. A parry breaks him open for 1.9 s.
   - **No red mark.** His body draws back, the gold glint counts down, and the stroke throws earth and chips up as far as it reaches.
-  - **The jumping heavy alone doesn't beat him (D48).** On the hunt his axe is up: he catches any heavy blow ("caught!") and swings back within 0.25 s. From the front, a test that does only this loses, with him at 80 of 110 health. **Open:** starting with an unseen blow from behind, the same test still wins.
+  - **The jumping heavy alone doesn't beat him (D48).** On the hunt his axe is up: he catches any heavy blow ("caught!", a word that D68 took away) and swings back within 0.25 s. From the front, a test that does only this loses, with him at 80 of 110 health. **Open:** starting with an unseen blow from behind, the same test still wins.
   - The kit has no walking takes for him, so I made four on the same bones (`Art/Blender/Claude/Greenwood/steps.py`). Its README says not to turn him; that is for the Root Hall.
 - **Known problems (2026-12-22):** in two test runs out of two, a player who ran and jumped got off the terrace at the head of the main rise (X -1.5, Z 38), though the edge has no gap there. With two players he didn't turn to player 2 within 5 s after a cut in his back.
 - **Not built:** the lift rescue, the Root Hall, the Stag, any story text or reward, people, sound.
@@ -711,10 +712,10 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 ## D61 — Greenwood as a whole region, and the Belfry Stag (2026-12-23, awaiting the owner's playtest)
 - **Why:** the owner asked to merge the settlement road (D60) and to finish the region. Plan: `docs/design/levels/greenwood.md`. Enemies: `docs/design/enemies/greenwood.md`.
 - **The same scene,** `Greenwood.unity`, still only from Levels on the title screen. The place in the campaign stays open.
-- **One land again (D51):** the valley's land goes on through the hollow cedar, the lift yard, the treetops, the river, the climb, the ringwood and the Root Hall's round court (`Art/Blender/Claude/Greenwood/upper.py`). Six checkpoints, the last one at the brink of the gorge.
+- **One land again (D51):** the valley's land goes on through the hollow cedar, the lift yard, the treetops, the river, the climb, the ringwood and the Root Hall's round court (`Art/Blender/Claude/Greenwood/upper.py`). Six checkpoints, the last one at the brink of the gorge. *(Replaced by D68: three, the stump court, the treetops and the brink. The two of D60 are gone.)*
 - **What is stronger than you does the work.** Banded wood bars the way, and swords only ring on it. The woodcutter's stroke cuts the gate's bar and later the ringed cedar, which falls across the gorge. So a player stands where the stroke should go. He comes back as long as his wood stands (`Timber`).
 - **The lift** hangs until the three that hold its wheel are beaten (`LiftSnag`).
-- **The river** carries rafts of logs past. A lever on either bank shuts a boom and holds them still while somebody stays at it; alone, for 7 s more (`LogPond`). Whoever falls in is put back ashore, hurt.
+- **The river** carries rafts of logs past. A lever on either bank shuts a boom and holds them still while somebody stays at it; alone, for 7 s more (`LogPond`). Whoever falls in is put back ashore, hurt. *(The levers and the boom are replaced by D68: the rafts always drift, and one goes down under two players.)*
 - **Three enemies of its own:** Stumplash, Leafwing and Tollbell. For two there are three to nine at a time, and up to four of a kind attack at once.
 - **The Belfry Stag** is modelled by me from sheet `greenwood/02-stag.png`. Four banded posts stand on its floor. It runs where its rack points, and a post in its way catches it. Each post holds once. At two shares of its health it rings its bells: the wood comes down in strips, and the posts stand again. From then on a violet echo runs each of its runs once more.
 - **Tuned for two only,** as in D57 and D58. Two simulated players of quick reactions won two of four fights against the stag, in about 250 s and with five or six times down between them; two middling ones lost both. Alone the simulated player lost all three. The jumping heavy over and over loses in 20 s with 97 % of the stag's health left. The groups on the way: the quick pair won all of them, with one player down in three of the later ones.
@@ -724,6 +725,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 ## D62 — What the owner's playtest changes for every stage (2026-12-23, rules from the owner, not built yet)
 - **The notes:** `docs/playtests/2026-12-23-owner-feedback.md`. Gemini works through them on `docs/issues/README.md`, while Claude goes on with the last stages. New stages follow these rules from the start.
 - **Hard, but not crowded.** Two players had about twice the enemies, and it felt claustrophobic. This narrows D53: fights for two stay hard through better mixes and turns, with room to move, not through more bodies.
+- **One group at a time** (2026-12-25): with two players a second guard group waits while more than one guard of another group is still fighting nearby. On Ashforge's hoist enemies come aboard one by one, never more than four at once (two for a player alone).
 - **Attacks let go of you.** After the hit a player is not left standing.
 - **Enemies arrive** when the party comes, instead of standing there. They leave when the boss is reached, and all of them break into pieces when beaten.
 - **Every boss makes an entrance.**
@@ -750,7 +752,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Your partner gets you up:** about 2 s beside you, and you return with half your health. Both down means back to the checkpoint. An option in the menu brings back the automatic return. Alone nothing changes.
 
 **Easter eggs**
-- **Tiny golden hares,** a few in every stage, in odd places. They run when they see you. Whoever catches one gets the point in the comparison of the two players.
+- **Tiny golden hares,** a few in every stage, in odd places. They run when they see you. Whoever catches one gets the point in the comparison of the two players. *(Replaced by D68: every stage has things of its own to find, [the list](design/things-to-find.md).)*
 
 ## D64 — Shown, not written (2026-12-24, the owner's wishes, partly built)
 - **The owner:** "i don't want the player to have to read text, I want them to see visuals, maybe comic book panels or other ways that show the story at the beginning of each level". And: "everywhere where we use text is ugly".
@@ -759,7 +761,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **Where to hit** is shown by the boss's body itself. The marks that hover in front of it go.
 - **Between two maps** each player says that they are ready; nothing goes on by itself. Every road picture looks like the first one (the way to the war front), and the players only move a short way across it. The comparison of the two players gets a page worth looking at.
 - **The early stages reach the later ones' level:** their land is sculpted as in D51 (which left them out until the owner says otherwise: now they do), and their bosses are as rich as the later ones.
-- **Built so far** (2026-12-24): the way between two maps, story pages for all ten stages, picture hints for attacks and exits, and the bosses' own marks ([WHERE_TO_HIT.md](design/WHERE_TO_HIT.md)). Not yet: the captions inside the older stages.
+- **Built so far** (2026-12-24): the way between two maps, story pages for all ten stages, picture hints for attacks and exits, and the bosses' own marks ([WHERE_TO_HIT.md](design/WHERE_TO_HIT.md)). Not yet: the captions inside the older stages. *(Replaced by D68: they are gone too.)*
 - **How the way between two maps goes:** a short run on a painted road, the page that compares the two, the story page, the stage. Each page waits until everybody has pressed ready; a second press takes it back. Holding the button for 0.6 s skips the story, and one player's hold is enough. Stories also come from the title's level choice.
 
 ## D65 — The Lost Valley, and the campaign in one line (2026-12-24, chosen by Claude, waiting for the owner's playtest)
@@ -772,7 +774,7 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 ## D66 — The Old Capital, the two last fights and the choice (2026-12-24, chosen by Claude within D63, waiting for the owner's playtest)
 - **The crown's isle hangs in the sky on three roots** and comes down a step with each one that lets go. That is how far you are, and one sees it from everywhere. The three jobs come in a fixed order: the scales, the runner on the round bridge, the hand in the lake.
 - **The lake shows what is gone.** Whoever goes through the well in the hand walks in the reflection, where the pillars still stand. Going through it keeps you below; standing in it for 1.1 s brings you up. There is room below for one.
-- **No new creatures here.** The guests of the five kingdoms come back as echoes, three at a time for two players.
+- **No new creatures here.** The guests of the five kingdoms come back as echoes, three at a time for two players. *(Replaced by D68: up to four.)*
 - **The double learns from the whole campaign.** A counter (`MoveLedger`) keeps what each player struck with, parried and rolled away from, from the title on. Your favourite moves hardly hurt it, and it uses them against you.
 - **The Lantern Keeper is the one who did it.** The six pieces of the crown are his health; each one that is struck out changes how he fights. Nobody strikes a last blow: at the end you both stand beside him until he lets go.
 - **The last choice** is made with the feet: the throne (hold on) or the young tree (let go). Whoever wants something else than their partner fights for it. Blows on the partner count 40 % then and can be parried, and whoever loses gets up again. Only there can the players hurt each other.
@@ -783,12 +785,69 @@ Settles two Undecided items: invincibility (only after a stagger, never on the r
 - **From Antigravity:** stages 1 to 8 as they are after wave 9, and what all stages share: parries only from the front, healing flasks, crates, camp fires, enemies who come near only when you do, music, menus without a mouse, saves, the testing page, crown pieces after bosses, scenery that turns see-through.
 - **From `main`:** the Lost Valley and the Old Capital, the painted roads between maps, the comparison page, the story pages without words, and the marks inside the bosses that show where to hit.
 - **Made twice, so one was left out:** Antigravity's Lost Valley and Old Capital, its Hounds and Lantern Keeper, its comic pages with captions, and its cards between maps. They can still be played on its branch.
-- **Not settled, the owner's choice:** see [the playtest page](playtests/2026-12-25-joined-version.md). Until then the crown has nine pieces after the bosses but six on the story pages.
+- **Not settled, the owner's choice:** see [the playtest page](playtests/2026-12-25-joined-version.md). Until then the crown has nine pieces after the bosses but six on the story pages. *(Replaced by D68: the pages were drawn anew, with nine.)*
 - **Rules that came out of joining them:**
   - A blow that doesn't push straight away from whoever strikes (a sweep, a hook) tells where it comes from (`IncomingHit.From`), or it can't be parried from the front.
   - An enemy turns towards you before it winds up, because it hardly turns after that. It used to strike past somebody who stood still.
   - Crates stand at the side of the way, never in a doorway and never on the wagon's road.
   - A stage's land (the object named "... Land") never turns see-through. It is cut into slices, and a slice that fades shows the hollow of the next one.
+
+## D68 — The owner's notes on the joined version (2026-12-25; in work, waiting for the next playtest)
+Word for word: [the notes](playtests/2026-12-25-owner-notes.md), 154 points. Grouped, ranked and with their state: [the board](issues/PLAYTEST-2.md). Order: core play first, then clear goals and progress, then art, then sound and music.
+- **The joined version is the base.** Work goes on in it.
+- **The story changes:** the players follow the shards. Nobody chases an assassin through the stages.
+- **Strong moves have a price.** After the rolling heavy the player lands off balance, after the jumping heavy the sword sticks in the ground and has to be pulled out. Both leave them open for longer.
+- **No boss and no camp can be beaten by standing in one spot** or by one move over and over.
+- **No pale picture of an attack before it comes.** The body, the blade and its glint tell it. A parry shows on the player's own blade, in their colour.
+- **No instructions in words** in the stages or over the fights. The place, the figures and pictures show it.
+- **Enemies don't walk off edges,** but a blow can throw them over, and theirs can throw a player over.
+- **Ways out are real places:** an opening in the land that the players walk into, never a box in front of a hill.
+- **Dying means something:** a death page, checkpoints that are kept, and more than one thing to improve.
+- **Every stage has things of its own to find.** Players choose their cloak's colour.
+
+## D69 — The owner's second playtest (2026-12-25; in work, waiting for the next playtest)
+Word for word: [the notes](playtests/2026-12-25-owner-notes-2.md), N155 to N202. Order and state: [the board](issues/PLAYTEST-3.md).
+- **Every blow counts.** A boss may take less from a blow, never nothing without showing why. When it can be hurt a lot follows one rule that can be seen from across the hall. The double and the Lantern Keeper follow it; numbers in their configs.
+- **One rule for falling,** in every stage. With a partner standing, whoever falls into the sea or off the land lies at the last checkpoint until helped up; in a boss fight with shut ways they lie where they last stood. Alone it costs 40 % of the health, and death as usual if that was the last of it.
+- **Whoever comes back has 25 % health.** *(Replaced by D73.)*
+- **Level caps** 5, 10 after the Mirror Ray, 15 after Ashforge's boss.
+- **Each player owes the lessons their own blow:** two bolts in the cloaks' colours. A missed parry in the lesson hurts, but never kills.
+- **Upgrades may be explained in words** (name, effect, numbers), an exception to D64. A setting turns it off.
+- **The bell carriers daze** whoever their ring meets for a second; the same player not again for five seconds.
+- **Loose goods break.** Crates and barrels a player can reach are objects of their own.
+- **The opening** tells the years of echo and how the world remembers the two, before they wake.
+
+## D70 — The friend is seen, and the last choice is made on purpose (2026-12-25; in work, waiting for the next playtest)
+From the owner's notes N203 to N206. Fills in D63 and changes D66 in one point.
+- **The Lantern Keeper is met in every kingdom** up to Fenlight. He helps once in each, always with the same greeting and the same warm light, so that it hurts when he turns out to be the one. Before this he was in no stage at all.
+- **The reveal happens in front of the players:** he comes in as he always has, then the lamp turns and he takes out the dark hood.
+- **The choice is no longer made by standing still.** A place lights up in the colour of whoever stands on it, and it counts only when they hold the button; it can be taken back until both have chosen.
+- **What has happened and what is to be decided is shown first,** on a page of its own and with a look at the throne and the tree.
+
+## D71 — Continue at the checkpoint, credits, and the last boss becomes his echo (2026-12-25; in work, waiting for the next playtest)
+From the owner's notes N208 to N212.
+- **Continue goes to the last checkpoint** of the journey. What the party had done before it stays done: beaten bosses, open ways, solved riddles.
+- **The credits scroll.** Christopher Ojo: Big Dog and Director. ChatGPT: first draft splash art, storyboards, writing. Gemini: some design and bug fixes. Claude: design, art, terrain, combat, puzzles and more. Then thanks to whoever played.
+- **The Lantern Keeper has one bar with sections.** With each section he draws more out of the crown: the world shakes, he grows and turns into an echo, foes and echoes join. D62 still holds: few at once, room to move.
+- **In his last form the echo leaves him and shoves him aside.** Only that great echo is fought. When it falls the world shakes, it bursts, and the crown goes to the place of the choice.
+
+- **He dies at the edge** (N214): thrown aside, he crawls out of the ring and lies there face down. He doesn't get up again.
+- **Whoever loses to a boss begins that fight at its beginning** (N215), the last one too. A testing setting, off by default, lets every boss fight go on from a saved point of its health bar instead.
+- **The credits show the story** (N213): its pictures and the bosses flash up beside the names, to music of their own.
+
+## D72 — The Old Capital is the worst of the lost lands (2026-12-25; in work, waiting for the next playtest)
+From the owner's note N218.
+- **Pale, desolate and cold.** Bone-white and grey, hardly a colour left, cold light and a pale haze. No warm ivory, no gold light, no green.
+- **The most broken place of all,** worse than the Lost Valley and every tangled zone: cracks that run out from where the crown broke, pieces that still hang in the air, houses split and leaning, dead plants.
+- What still has a colour means something: the players, enemies, the ways to the jobs, the young tree at the choice.
+- **Its guards are deep violet** with a dark outline, so that they stand out from the pale ground. The edge colour still tells which land they came from.
+
+## D73 — What it costs to go down (2026-12-25; in work, waiting for the next playtest)
+From the owner's note N219. Replaces the 25 % of D69.
+- **Being helped up costs more each time:** 50 %, then 25, 10 and 5 % of the health. After that nobody can help: they are down for good.
+- **Alone, or both down: the retry page.** "Try again" goes back to the last checkpoint with the health and echo they had when they came to it. "Continue" from the title does the same.
+- Diamonds over the fallen player show how often they can still be helped up; the last one is red. A small dark one means nobody can.
+- *Filled in by Claude, for the owner to judge:* down for good lasts until the party reaches the next checkpoint, the partner walks back to the last one, or a boss falls. They then get up with 50 %, and the count begins anew, as it does with a new try. Flasks count like health and echo, after the checkpoint has filled them up to two; that goes for every checkpoint, also Fenlight's beacons and those in Awakening, which only a script sets. Resting again at the same checkpoint never makes what is kept there less. A new try begins with one second in which enemies' blows miss, as after being helped up; attacking ends it.
 
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

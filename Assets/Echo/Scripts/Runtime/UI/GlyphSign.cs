@@ -11,6 +11,9 @@ namespace Echo.UI
     {
         const float Size = 128f;
 
+        /// <summary>From the top edge to its middle: clear of the party level above it, whose blot ends at 141.</summary>
+        public const float UnderTheLevel = 212f;
+
         CanvasGroup _group;
         Image _picture;
         Image _arrow;

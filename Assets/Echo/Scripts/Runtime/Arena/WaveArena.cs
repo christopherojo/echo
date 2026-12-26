@@ -1,5 +1,7 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -10,7 +12,7 @@ namespace Echo.Arena
     /// The arena encounter: stepping on the start circle begins the waves; each wave's enemies spawn at the spawn points;
     /// the last wave is the Bulwark. Fails (and clears the arena) if every player is down at once.
     /// </summary>
-    public sealed class WaveArena : MonoBehaviour
+    public sealed class WaveArena : MonoBehaviour, IStageWork
     {
         [SerializeField] WaveConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -71,7 +73,16 @@ namespace Echo.Arena
 
         void Awake()
         {
-            _state = new EncounterState(_config);
+            _state ??= new EncounterState(_config);
+        }
+
+        /// <summary>Only a fight that comes once is ever done.</summary>
+        public int Done => _state != null && !_config.RestartAfterClear && (_state.Phase == EncounterPhase.Cleared || _state.Phase == EncounterPhase.Completed) ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _state ??= new EncounterState(_config);
+            _state.Complete();
         }
 
         /// <summary>Starts the encounter, optionally at a later wave (e.g. straight to the boss).</summary>

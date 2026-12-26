@@ -29,8 +29,11 @@ namespace Echo.Bosses
         /// <summary>Burst open by being sent back too often: it lies on its back.</summary>
         Back,
 
-        /// <summary>Its claws were parried.</summary>
+        /// <summary>Its claws were parried, or it was struck too hard while its blades grew.</summary>
         Reel,
+
+        /// <summary>Braced, away from everybody: its broken blades grow again, one after another.</summary>
+        Regrow,
         Folded,
     }
 
@@ -89,6 +92,12 @@ namespace Echo.Bosses
         BladeLanded,
         BladeBroken,
 
+        /// <summary>One has grown again; the number says how many are still missing.</summary>
+        BladeGrown,
+
+        /// <summary>It was struck so hard that no more grow.</summary>
+        GrowthStopped,
+
         /// <summary>A thread of metal falls into the middle, then all of it, then it stops.</summary>
         PourWarns,
         PourRuns,
@@ -113,7 +122,8 @@ namespace Echo.Bosses
     /// The Kiln Pangolin's timing, movement and decisions, engine-free. Rolled up it goes from edge to edge at one player after
     /// another, and its coat turns every blow; but a parry or a heavy blow from the ground sends it back, and sent back often
     /// enough in one go it bursts open. On its feet it rakes whoever is in front of it, whips whoever is beside or behind it, and
-    /// throws the blades from its back, which come home through the party. Every blade that is broken leaves its coat thinner.
+    /// throws the blades from its back, which come home through the party. Every blade that is broken leaves its coat thinner, until
+    /// it gets away for a moment and grows them again; who follows it there and strikes hard enough stops that and fells it.
     /// Later the furnace pours into the middle of the court, and the ball that has rolled through that burns.
     /// </summary>
     public sealed class PangolinBrain
@@ -171,6 +181,12 @@ namespace Echo.Bosses
         float _sinceTrail;
         float _pourTime;
         bool _settles;
+        float _bare;
+        float _grows;
+        float _growHurt;
+
+        /// <summary>It is on its way to where it can grow its blades.</summary>
+        bool _retreats;
 
         /// <summary>It has whipped, and not yet done anything else.</summary>
         bool _whipped;
@@ -286,10 +302,10 @@ namespace Echo.Bosses
             Heading = 180f;
             HealthLeft = 1f;
             Returns = Cracks = 0;
-            Pours = PourWarns = _settles = _whipped = false;
+            Pours = PourWarns = _settles = _whipped = _retreats = false;
             _targetId = -1;
             _cursor = _step = _legs = _throwsLeft = 0;
-            _speed = _dig = _grace = _beside = _temper = _alight = _sinceTrail = _pourTime = 0f;
+            _speed = _dig = _grace = _beside = _temper = _alight = _sinceTrail = _pourTime = _bare = _grows = _growHurt = 0f;
             Enter(PangolinPhase.Asleep);
         }
 
@@ -331,7 +347,17 @@ namespace Echo.Bosses
         /// <summary>It lost so much health. On its guard, it puts up with only so much.</summary>
         public void Hurt(float damage)
         {
-            if (!IsOpen)
+            if (Phase == PangolinPhase.Regrow)
+            {
+                _growHurt += damage;
+                if (_growHurt >= (Together ? _config.RegrowStop : _config.RegrowStopAlone))
+                {
+                    _bare = _config.BareTime - _config.RegrowAgain;
+                    _between.Add(new PangolinEvent(PangolinEventKind.GrowthStopped, Position, _blades.Broken));
+                    Enter(PangolinPhase.Reel);
+                }
+            }
+            else if (!IsOpen)
             {
                 _temper += damage;
             }
@@ -445,6 +471,7 @@ namespace Echo.Bosses
             Watch(dt, players);
             _grace = Mathf.Max(0f, _grace - dt);
             _alight = Mathf.Max(0f, _alight - dt);
+            _bare = _blades.Broken > 0 ? _bare + dt : 0f;
             TickBlades(dt, players);
             TickPour(dt);
             switch (Phase)
@@ -502,6 +529,9 @@ namespace Echo.Bosses
                         Stalk(players);
                     }
 
+                    break;
+                case PangolinPhase.Regrow:
+                    TickRegrow(dt, players);
                     break;
             }
 
@@ -643,6 +673,7 @@ namespace Echo.Bosses
         {
             _speed = _temper = 0f;
             Next(players);
+            _retreats = _blades.Broken > 0 && _bare >= _config.BareTime;
             Attack = Order[_step++ % Order.Length];
             _circling = _step % 2 == 0 ? -_circling : _circling;
             Position = _court.Inside(Position, _config.EdgeKeep);
@@ -662,6 +693,12 @@ namespace Echo.Bosses
             if (_beside >= _config.CloseTime && !_whipped || _temper >= _config.Temper)
             {
                 Answer(players);
+                return;
+            }
+
+            if (_retreats)
+            {
+                Retreat(dt, players);
                 return;
             }
 
@@ -701,6 +738,91 @@ namespace Echo.Bosses
             }
         }
 
+        // ---- Its blades grow again ----------------------------------------------------------------------------------------------
+
+        /// <summary>Away from whoever is nearest, and along the edge where there is no more room.</summary>
+        void Retreat(float dt, IReadOnlyList<BossTarget> players)
+        {
+            Vector2 away = Forward;
+            float nearest = float.PositiveInfinity;
+            foreach (BossTarget player in players)
+            {
+                Vector2 off = Position - Flat(player.Position);
+                if (player.Alive && off.magnitude < nearest)
+                {
+                    nearest = off.magnitude;
+                    away = off.sqrMagnitude > 0.01f ? off.normalized : Forward;
+                }
+            }
+
+            if (nearest > _config.RegrowRoom || PhaseTime >= _config.RegrowWalk)
+            {
+                _retreats = false;
+                _grows = _growHurt = _speed = 0f;
+                Enter(PangolinPhase.Regrow);
+                return;
+            }
+
+            Vector2 to = _court.Inside(Position + away * 6f, _config.EdgeKeep);
+            if ((to - Position).magnitude < 2f)
+            {
+                to = _court.Inside(Position + new Vector2(away.y, -away.x) * (6f * _circling), _config.EdgeKeep);
+            }
+
+            Pace(to, _config.ChaseSpeed, dt);
+        }
+
+        /// <summary>How much of the next blade has grown, 0 to 1.</summary>
+        public float Grown => Phase == PangolinPhase.Regrow ? Mathf.Clamp01(_grows) : 0f;
+
+        void TickRegrow(float dt, IReadOnlyList<BossTarget> players)
+        {
+            Turn(Aim(players) - Position, _config.TurnSpeed * 0.6f, dt);
+            if (PhaseTime < _config.RegrowBrace)
+            {
+                return;
+            }
+
+            // However many are missing, it has all of them back in time.
+            float left = Mathf.Max(0.01f, _config.RegrowBrace + _config.RegrowMost - PhaseTime);
+            _grows += dt / Mathf.Min(_config.RegrowEach, left / Mathf.Max(1, _blades.Broken));
+            while (_grows >= 1f && _blades.Broken > 0)
+            {
+                _grows -= 1f;
+                _blades.Regrow();
+                _events.Add(new PangolinEvent(PangolinEventKind.BladeGrown, Position, _blades.Broken));
+            }
+
+            if (_blades.Broken > 0)
+            {
+                return;
+            }
+
+            // Whole again, it goes for whoever came near; otherwise on with what it was about to do.
+            _bare = _grows = 0f;
+            if (!_whipped && Near(players, _config.TailReach))
+            {
+                Answer(players);
+                return;
+            }
+
+            _temper = 0f;
+            Enter(PangolinPhase.Stalk);
+        }
+
+        bool Near(IReadOnlyList<BossTarget> players, float reach)
+        {
+            foreach (BossTarget player in players)
+            {
+                if (player.Alive && (Flat(player.Position) - Position).magnitude < reach)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Walks there, the way its nose points.</summary>
         void Pace(Vector2 to, float speed, float dt)
         {
@@ -719,17 +841,14 @@ namespace Echo.Bosses
         void Answer(IReadOnlyList<BossTarget> players)
         {
             _beside = _temper = _speed = 0f;
-            foreach (BossTarget player in players)
+            if (!_whipped && Near(players, _config.TailReach))
             {
-                if (!_whipped && player.Alive && (Flat(player.Position) - Position).magnitude < _config.TailReach)
-                {
-                    _whipped = true;
-                    Attack = PangolinAttack.Whip;
-                    _attacks[(int)PangolinAttack.Whip]++;
-                    _struck.Clear();
-                    Enter(PangolinPhase.Whip);
-                    return;
-                }
+                _whipped = true;
+                Attack = PangolinAttack.Whip;
+                _attacks[(int)PangolinAttack.Whip]++;
+                _struck.Clear();
+                Enter(PangolinPhase.Whip);
+                return;
             }
 
             Curl();

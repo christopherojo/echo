@@ -58,17 +58,21 @@ namespace Echo.Player
         [Tooltip("How close a living partner must stand to revive a fallen player (m).")]
         [Min(0.5f)] public float ReviveRadius = 2.4f;
 
-        [Tooltip("Share of max health restored when a partner gets you up (0.5 = half health).")]
-        [Range(0.1f, 1f)] public float ReviveHealthFraction = 0.5f;
+        [Tooltip("Share of max health each time a partner gets you up: the first time, the second, and so on. After the last nobody can, until a checkpoint, a beaten boss or a new try.")]
+        public float[] ReviveShares = { 0.5f, 0.25f, 0.1f, 0.05f };
+
+        [Tooltip("Share of max health somebody has who comes back by themself beside a partner (a setting). After a lost try it is what they had at the checkpoint.")]
+        [Range(0.05f, 1f)] public float ReturnHealthFraction = 0.25f;
 
         [Tooltip("Enemy hits miss for this long after a partner gets you up (s). Attacking ends it early.")]
         [Min(0f)] public float ReviveProtection = 1f;
 
-        [Tooltip("Falling below this height counts as falling into a pit (m).")]
+        [Header("Falling into the sea or off the land")]
+        [Tooltip("Falling below this height counts as falling off the land (m).")]
         public float FallKillHeight = -10f;
 
-        [Tooltip("Damage for falling into a pit; the player is put back at the last checkpoint.")]
-        [Min(0f)] public float FallDamage = 20f;
+        [Tooltip("What a fall costs somebody nobody can help up, as a share of max health. With a partner on their feet they lie down at the checkpoint instead.")]
+        [Range(0f, 1f)] public float FallShare = 0.4f;
 
         [Tooltip("How long the player flashes when hit (s).")]
         [Min(0f)] public float HitFlashDuration = 0.1f;

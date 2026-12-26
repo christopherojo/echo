@@ -4,8 +4,8 @@ using UnityEngine.Rendering;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// The six pieces of his crown. One that is struck out falls, rolls to the rim and lies there dark, so that you can count on him and on the
-    /// floor how far you are. When he kneels they come back into his hands.
+    /// The six points of his crown. One that is struck out falls, rolls to the rim and lies there dark. Whenever he draws from the crown they fly
+    /// back to him.
     /// </summary>
     public sealed class KeeperCrown
     {
@@ -66,15 +66,17 @@ namespace Echo.Bosses
         public bool IsGiven { get; set; }
 
         /// <summary>This piece has been struck out.</summary>
-        public void Fall(int index)
+        /// <param name="size">How large he is.</param>
+        public void Fall(int index, float size)
         {
+            index %= _pieces.Length;
             Piece piece = _pieces[index];
             Transform bone = _bones[index];
             piece.Loose = true;
             piece.Time = piece.Comes = 0f;
             piece.From = _root.InverseTransformPoint(bone.position);
             piece.Turned = Quaternion.Inverse(_root.rotation) * bone.rotation;
-            piece.Shape.localScale = Vector3.one * 1.15f;
+            piece.Shape.localScale = Vector3.one * (1.15f * size);
             piece.Shape.gameObject.SetActive(true);
         }
 
@@ -90,7 +92,8 @@ namespace Echo.Bosses
         /// <param name="spikes">He turns the points against somebody above him (0 to 1).</param>
         public void Present(KeeperBrain brain, float dt, float spikes)
         {
-            bool home = brain.Stage != KeeperStage.Fight && brain.Stage != KeeperStage.Away;
+            bool home = brain.Drawing > 0f || brain.Stage != KeeperStage.Fight && brain.Stage != KeeperStage.Away;
+            int first = 2 * (int)brain.Part % _pieces.Length;
             for (int i = 0; i < _pieces.Length; i++)
             {
                 Piece piece = _pieces[i];
@@ -104,7 +107,7 @@ namespace Echo.Bosses
                 if (!piece.Loose)
                 {
                     // Without a fall to see (a test begins later in the fight) it is only gone.
-                    bool gone = brain.Stage == KeeperStage.Fight && i < KeeperBrain.AllPieces - brain.Pieces;
+                    bool gone = brain.Stage == KeeperStage.Fight && i >= first && i < first + brain.PointsGone;
                     _bones[i].localScale = gone ? Vector3.zero : Vector3.one * (1f + 0.55f * spikes);
                     continue;
                 }

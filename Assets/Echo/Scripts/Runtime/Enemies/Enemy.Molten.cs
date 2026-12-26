@@ -12,7 +12,7 @@ namespace Echo.Enemies
         const float LobReach = 4f;
 
         /// <summary>Its pot has tipped over this long after it died (s).</summary>
-        const float SpillAfter = 0.35f;
+        const float SpillAfter = 0.24f;
 
         [Tooltip("Burning foes only: the metal on the floor, and the glow of a lump in the air.")]
         [SerializeField] Material _molten;

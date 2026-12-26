@@ -115,7 +115,7 @@ namespace Echo.Editor
 
             const float height = 1.9f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Wakeblade", 0.42f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Wakeblade", 1f, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Wakeblade", 1f);
             ArenaSceneBuilder.AddEnemyTrail(root, visual, "WakebladeBlade");
             Animator twin = ArenaSceneBuilder.PlaceEnemyModel(EnemyCharacterBuilder.LoadModel("Wakeblade"), root.transform, "Water Double", 1f,
                 EnemyCharacterBuilder.LoadController("Wakeblade"));
@@ -133,7 +133,7 @@ namespace Echo.Editor
             serialized.FindProperty("_double").objectReferenceValue = twin;
             serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            ArenaSceneBuilder.SaveEnemyPrefab(root, WakebladePrefabPath, config, visual, bar, null, null, null, null);
+            ArenaSceneBuilder.SaveEnemyPrefab(root, WakebladePrefabPath, config, visual, bar, null, null, null);
         }
 
         /// <summary>Clear water in the shape of a body.</summary>
@@ -196,9 +196,9 @@ namespace Echo.Editor
 
             const float height = 1.9f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Snuffwing", 0.45f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Snuffwing", 1f, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Snuffwing", 1f);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.35f, back, fill);
-            ArenaSceneBuilder.SaveEnemyPrefab(root, SnuffwingPrefabPath, config, visual, bar, null, null, null, null);
+            ArenaSceneBuilder.SaveEnemyPrefab(root, SnuffwingPrefabPath, config, visual, bar, null, null, null);
         }
 
         /// <summary>A hump under a lantern. Whoever comes to its light is bitten; whoever stays away never sees it move.</summary>
@@ -243,11 +243,11 @@ namespace Echo.Editor
 
             const float scale = 1.15f, height = 1.1f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Falselight", 0.7f, height, out Transform visual);
-            Animator animator = ArenaSceneBuilder.AddEnemyModel(root, visual, "Falselight", scale, afterimage: false);
+            Animator animator = ArenaSceneBuilder.AddEnemyModel(root, visual, "Falselight", scale);
             var light = new GameObject("False Light").AddComponent<SmallLight>();
             light.transform.SetParent(ArenaSceneBuilder.FindChild(animator.transform, "lamp"), false);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 1.35f, back, fill);
-            ArenaSceneBuilder.SaveEnemyPrefab(root, FalselightPrefabPath, config, visual, bar, null, null, null, null);
+            ArenaSceneBuilder.SaveEnemyPrefab(root, FalselightPrefabPath, config, visual, bar, null, null, null);
         }
     }
 }

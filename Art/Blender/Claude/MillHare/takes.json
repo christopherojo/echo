@@ -7,7 +7,19 @@
     "Recover": 44,
     "BackKick": 96,
     "Defeat": 50,
-    "Emerge": 54
+    "Emerge": 54,
+    "IdleBare": 32,
+    "Thump": 40,
+    "Hop": 11,
+    "Box": 54,
+    "BoxLong": 78,
+    "Haymaker": 80,
+    "Sweep": 34,
+    "Stones": 44,
+    "Perch": 20,
+    "Dive": 15,
+    "Reel": 66,
+    "Shed": 54
   },
   "bones": [
     "Root",
@@ -28,5 +40,5 @@
     "HindShinR",
     "HindPawR"
   ],
-  "triangles": 17184
+  "triangles": 17884
 }

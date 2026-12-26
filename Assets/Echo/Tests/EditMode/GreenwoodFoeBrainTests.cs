@@ -234,6 +234,49 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void ADazedPlayer_IsSafeFromTheNextBell_ForAWhile()
+        {
+            var daze = new Daze();
+            Assert.That(daze.Begin(1f, 5f), Is.True);
+            for (float t = 0f; t < 1.1f; t += Dt)
+            {
+                daze.Tick(Dt);
+            }
+
+            Assert.That(daze.IsOn, Is.False, "About a second.");
+            Assert.That(daze.Begin(1f, 5f), Is.False, "Not again right after.");
+            for (float t = 0f; t < 5.1f; t += Dt)
+            {
+                daze.Tick(Dt);
+            }
+
+            Assert.That(daze.Begin(1f, 5f), Is.True);
+            daze.End();
+            Assert.That(daze.MayBegin, Is.False, "Freed early, they are safe all the same.");
+        }
+
+        [Test]
+        public void TheRing_MeetsEachWhereItsEdgeIs_AndStops()
+        {
+            var ring = new RingSpread(9f, 13f);
+            var near = new Vector3(4f, 0.5f, 0f);
+            for (float t = 0f; t < 0.25f; t += Dt)
+            {
+                ring.Tick(Dt);
+            }
+
+            Assert.That(ring.Reaches(near), Is.False, "It takes its time to get there.");
+            for (float t = 0f; t < 1f; t += Dt)
+            {
+                ring.Tick(Dt);
+            }
+
+            Assert.That(ring.IsOver && ring.Reaches(near), Is.True);
+            Assert.That(ring.Reaches(new Vector3(9.3f, 0f, 0f)), Is.False, "Here it ends.");
+            Assert.That(ring.Reaches(new Vector3(4f, 5f, 0f)), Is.False, "Up on a ledge.");
+        }
+
+        [Test]
         public void ASweepThatGoesRound_KeepsAnEvenPace()
         {
             _config.Cut.Round = 1f;

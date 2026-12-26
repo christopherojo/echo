@@ -1,6 +1,6 @@
 # Level plan: Greenwood
 
-**Built**, awaiting art review and the owner's playtest (`docs/DECISIONS.md` D60 and D61). Enemies: [greenwood.md](../enemies/greenwood.md). Scene `Assets/Echo/Scenes/Greenwood.unity`, from Levels on the title screen. Drawn toward
+**Built**, awaiting art review and the owner's playtest (`docs/DECISIONS.md` D60 and D61, changed by D68). Enemies: [greenwood.md](../enemies/greenwood.md). Scene `Assets/Echo/Scenes/Greenwood.unity`, from Levels on the title screen. Drawn toward
 [the lift](../../gameplay/greenwood/01-lift.png), [the Root Hall](../../gameplay/greenwood/02-stag.png),
 [the canopy](../../gameplay/greenwood/visuals/03-canopy.png), [the sorting pond](../../gameplay/greenwood/visuals/04-sorting.png),
 [the gorge](../../gameplay/greenwood/visuals/05-crossing.png) and `docs/splashart/12-greenwood.png`, `13-greenwood-tangle.png`.
@@ -21,16 +21,18 @@ and get out of the way in time. For two: one draws the blow, the other keeps the
 1. **The ridge.** The gate in the great cedar, across the valley.
 2. **Down to the stream, and the log court.** First creatures of the wood, one kind at a time.
 3. **Two ways up:** the main rise, short and in his sight; the mill road, long, and it ends at his back.
-4. **The stump court.** The woodcutter. A banded bar holds the gate. Beating him alone opens nothing: he comes back as long as his wood stands.
-5. **The hollow cedar.** Through the middle of the living tree. Checkpoint.
-6. **The lift yard.** Three red buds hold the lift's wheel. Cut them out while the yard comes alive.
-7. **The treetops.** Up eight metres, round the trunks on boards and ropes, and down the log chute.
-8. **The log pond.** Rafts drift over the pond and off its weir. One lever on each bank shuts the boom, and then they lie still, as long as
-   somebody holds it. Quick feet cross without it.
+4. **The stump court.** Checkpoint. The woodcutter. Before anybody comes he is already cutting a banded log, and a picture over the gate shows an axe in
+   a banded log. The bar that holds the gate takes two of his strokes, and a notch opens where each one went in. Beating him alone opens nothing: he
+   comes back as long as his wood stands.
+5. **The hollow cedar.** Through the middle of the living tree.
+6. **The lift yard.** Three red buds hold the lift's wheel. Whoever steps on too early sees the vines strain and jerk. Cut the buds out while the yard
+   comes alive; with the last one the vines wither and the lift goes.
+7. **The treetops.** Checkpoint. Up eight metres, round the trunks on boards and ropes, and down the log chute.
+8. **The log pond.** Rafts drift over the pond and off its weir, and never stop. A raft carries one of you. Under two it goes down.
 9. **The ringwood.** Up the east bank to the gorge. The Root Hall lies on the other side. The woodcutter once more, for two players
-   twice. The banded cedar has to fall across.
+   twice. The banded cedar has to fall across: four strokes for two players, half of them from either side, three for one.
 10. **The Root Hall.** The Belfry Stag. The last checkpoint is on this side of the gorge, at the brink.
-11. **The road out.**
+11. **The road out.** An open mossy trail on into the forest, to Highmarch.
 
 ## Enemies
 | Name | What it does | What it teaches |

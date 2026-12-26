@@ -91,11 +91,13 @@ namespace Echo.Bosses
             switch (one.Kind)
             {
                 case StagEventKind.Snagged:
+                    BossSounds.Do(lib => lib.StagSnag, _posts[one.Index].transform.position, 1f);
                     _shaking = one.Index;
                     CameraShake.Add(0.8f);
                     Splinter(one.Index, 1.4f, 14);
                     break;
                 case StagEventKind.PostTorn:
+                    BossSounds.Do(lib => lib.StagSnag, _posts[one.Index].transform.position, 0.95f, 0.8f);
                     _shaking = -1;
                     Stand(one.Index);
                     Set(one.Index, false);
@@ -132,7 +134,7 @@ namespace Echo.Bosses
             Transform timber = _posts[post].transform;
             timber.localScale = new Vector3(1f, Mathf.Max(0.02f, up), 1f);
             float lean = _shaking == post ? 3.5f : _risen[post] < 1f ? 1.5f : 0f;
-            timber.localRotation = Quaternion.Euler(lean * Mathf.Sin(Time.time * 23f), 0f, lean * Mathf.Sin(Time.time * 31f));
+            timber.localRotation = lean > 0f ? Quaternion.Euler(lean * Mathf.Sin(Time.time * 23f), 0f, lean * Mathf.Sin(Time.time * 31f)) : Quaternion.identity;
         }
 
         // ---- What falls and what breaks through ---------------------------------------------------------------------------------
@@ -142,6 +144,14 @@ namespace Echo.Bosses
             if (GamePause.IsPaused)
             {
                 return;
+            }
+
+            if (_shaking >= 0 && _stag.Brain.Phase != StagPhase.Snag)
+            {
+                // Its rack is out of the post, or it was beaten with it still in there.
+                int freed = _shaking;
+                _shaking = -1;
+                Stand(freed);
             }
 
             for (int i = 0; i < _posts.Length; i++)

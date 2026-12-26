@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c85265fd51bd68f4bae39bcc6c121231, type: 3}
   m_Name: MillHare
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.MillHareConfig
-  MaxHealth: 240
+  MaxHealth: 340
+  GuardedShare: 0.5
+  ShedAt: 0.5
   BodyRadius: 0.8
   BodyFront: 0.9
   BodyBack: 0.7
@@ -21,28 +23,86 @@ MonoBehaviour:
   ShoveSpeed: 18
   ArenaRadius: 9.1
   ArenaMargin: 1.6
-  IdlePause: 0.6
-  TellDuration: 1
-  LockTime: 0.7
-  LeapDuration: 0.8
-  LeapHeight: 2.4
-  RecoverDuration: 1.4666667
+  RimRadius: 9.4
+  RimHeight: 0.5
+  IdlePause: 0.3
+  IdlePauseBare: 0.16
+  HopTime: 0.34
+  HopHeight: 0.5
+  HopLength: 4
+  KeepDistance: 5
+  BarePace: 1.25
+  Lead: 0.95
+  TellDuration: 0.9
+  LockTime: 0.8
+  LeapDuration: 0.75
+  LeapHeight: 3.2
   LandingRadius: 2.6
   LandingDamage: 20
   LandingKnockback: 9
+  RecoverDuration: 1.4
+  RecoverBare: 1.15
+  SmallTell: 0.45
+  SmallLeap: 0.5
+  SmallHeight: 1.6
+  SmallRadius: 1.9
+  SmallDamage: 14
+  SmallRecover: 0.22
+  VaultPast: 2.3
+  VaultHeight: 2.8
   KickRange: 3.5
   KickHalfAngle: 45
-  KickDuration: 3.2
-  KickHitTime: 1
-  KickFlopTime: 1.3666667
   KickDamage: 16
   KickKnockback: 15
+  BoxRange: 3.2
+  BoxHalfAngle: 45
+  BoxStep: 0.8
+  BoxTurn: 140
+  JabDamage: 10
+  JabKnockback: 7
+  SlamAhead: 1.9
+  SlamRadius: 2.3
+  SlamDamage: 18
+  HaymakerEvery: 1
+  HaymakerNear: 2.4
+  HaymakerRush: 14
+  HaymakerTurn: 150
+  HaymakerStep: 1.8
+  HaymakerRange: 3.3
+  HaymakerHalfAngle: 38
+  HaymakerDamage: 18
+  HaymakerKnockback: 13
+  HaymakerReel: 3.2
+  SweepRange: 3
+  SweepClears: 0.6
+  SweepDamage: 14
+  SweepKnockback: 11
+  Stones: 3
+  StonesBare: 5
+  StoneSpread: 14
+  StoneSpeed: 15
+  StoneRadius: 0.5
+  StoneDamage: 10
+  StoneReturnDamage: 14
+  PerchTime: 0.62
+  PerchTopple: 26
+  DiveSpeed: 17
+  DiveWidth: 1.15
+  DiveDamage: 22
+  DiveKnockback: 16
+  ChargeNear: 6
+  ChargeTime: 0.3
+  CircleAngle: 130
+  FarDistance: 8
+  FarTime: 2.2
+  ReelTime: 2.2
+  ShedRadius: 2.8
+  ShedDamage: 10
   ImpactHitStop: 0.1
-  EchoEvery: 2
-  EchoDelay: 0.9
-  EchoRecoveryBonus: 0.9
-  EchoDamage: 20
-  DefeatDuration: 1.6666666
+  ParryCueTime: 0.42
+  NoticeDistance: 20.5
+  NoticeAgain: 6
+  DefeatDuration: 1.666667
   BurstTime: 1.55
   ShardDelay: 1.9
   ShardPickupRadius: 1.3

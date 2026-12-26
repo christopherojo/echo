@@ -24,7 +24,9 @@ namespace Echo.Tests.EditMode
             stats.RecordDamageTaken(0, 20f, down: false);
             stats.RecordDamageTaken(1, 100f, down: true);
             stats.RecordPartnerHelpedUp(0);
-            stats.RecordGoldenHare(1);
+            stats.RecordParry(0);
+            stats.RecordParry(0);
+            stats.RecordFind(1);
 
             StageStatsSnapshot snap = stats.Snapshot();
             Assert.That(snap.TwoPlayers, Is.True);
@@ -33,25 +35,49 @@ namespace Echo.Tests.EditMode
             Assert.That(snap.Players[0].EnemiesBeaten, Is.EqualTo(1));
             Assert.That(snap.Players[0].TimesDown, Is.EqualTo(0));
             Assert.That(snap.Players[0].PartnersHelpedUp, Is.EqualTo(1));
-            Assert.That(snap.Players[0].GoldenHares, Is.EqualTo(0));
+            Assert.That(snap.Players[0].Finds, Is.EqualTo(0));
 
             Assert.That(snap.Players[1].DamageDone, Is.EqualTo(130));
             Assert.That(snap.Players[1].DamageTaken, Is.EqualTo(100));
             Assert.That(snap.Players[1].EnemiesBeaten, Is.EqualTo(2));
             Assert.That(snap.Players[1].TimesDown, Is.EqualTo(1));
             Assert.That(snap.Players[1].PartnersHelpedUp, Is.EqualTo(0));
-            Assert.That(snap.Players[1].GoldenHares, Is.EqualTo(1));
+            Assert.That(snap.Players[1].Finds, Is.EqualTo(1));
 
             Assert.That(snap.Leader(s => s.DamageDone), Is.EqualTo(1));
             Assert.That(snap.Leader(s => s.DamageTaken, lowerIsBetter: true), Is.EqualTo(0));
             Assert.That(snap.Leader(s => s.EnemiesBeaten), Is.EqualTo(1));
             Assert.That(snap.Leader(s => s.TimesDown, lowerIsBetter: true), Is.EqualTo(0));
             Assert.That(snap.Leader(s => s.PartnersHelpedUp), Is.EqualTo(0));
-            Assert.That(snap.Leader(s => s.GoldenHares), Is.EqualTo(1));
+            Assert.That(snap.Leader(s => s.Finds), Is.EqualTo(1));
+            Assert.That(snap.Players[0].Parries, Is.EqualTo(2));
+            Assert.That(new StageComparison(snap).Rows[(int)StageFeat.Parried].Better, Is.EqualTo(0));
         }
 
         [Test]
-        public void SummaryPanel_CountsUpBothSides_WithoutAWord()
+        public void HardestBlow_Streak_LastBlowAndCrownPiece_AreKeptForEachPlayer()
+        {
+            var stats = new StageStats();
+            stats.RecordDamageDone(0, 12f, defeated: false);
+            stats.RecordDamageDone(0, 30f, defeated: true);
+            stats.RecordDamageDone(0, 12f, defeated: false);
+            stats.RecordDamageTaken(0, 5f, down: false);
+            stats.RecordDamageDone(0, 12f, defeated: false);
+            stats.RecordDamageDone(1, 9f, defeated: false, boss: true);
+            stats.RecordDamageDone(1, 9f, defeated: true, boss: true);
+            stats.RecordCrownPiece(1);
+
+            StageStatsSnapshot snap = stats.Snapshot(upgradesOf: player => player + 2);
+            Assert.That(snap.Players[0].HardestBlow, Is.EqualTo(30));
+            Assert.That(snap.Players[0].LongestStreak, Is.EqualTo(3), "Being hit ends it.");
+            Assert.That(snap.Players[0].LastBlows, Is.Zero, "That one was no boss.");
+            Assert.That(snap.Players[1].LastBlows, Is.EqualTo(1));
+            Assert.That(snap.Players[1].CrownPieces, Is.EqualTo(1));
+            Assert.That(snap.Players[1].Upgrades, Is.EqualTo(3));
+        }
+
+        [Test]
+        public void SummaryPanel_CountsUpBothSides_WithWordsOnlyIfTheyAreWanted([Values] bool names)
         {
             var stats = new StageStats();
             stats.MarkJoined(0);
@@ -60,8 +86,10 @@ namespace Echo.Tests.EditMode
             stats.RecordDamageDone(1, 90f, true);
 
             var canvas = new GameObject("TestCanvas", typeof(RectTransform));
+            bool before = SymbolNames.Shown;
             try
             {
+                SymbolNames.Shown = names;
                 StageSummaryPanel panel = StageSummaryPanel.Build(canvas.transform, stats.Snapshot(), null);
                 Assert.That(panel, Is.Not.Null);
                 Assert.That(panel.Sides, Is.EqualTo(2));
@@ -75,10 +103,11 @@ namespace Echo.Tests.EditMode
                 Assert.That(panel.Counted(0, 0), Is.EqualTo(60));
                 Assert.That(panel.Counted(0, 1), Is.EqualTo(90));
                 Assert.That(panel.Comparison.Rows[0].Better, Is.EqualTo(1));
-                Assert.That(panel.GetComponentsInChildren<Text>(true), Is.Empty);
+                Assert.That(panel.GetComponentsInChildren<Text>(true).Length > 0, Is.EqualTo(names));
             }
             finally
             {
+                SymbolNames.Shown = before;
                 Object.DestroyImmediate(canvas);
             }
         }
@@ -90,7 +119,7 @@ namespace Echo.Tests.EditMode
             stats.MarkJoined(0);
             stats.MarkJoined(1);
 
-            // P1 wins DamageTaken (20 < 80), TimesDown (0 < 1), PartnersHelpedUp (1 > 0) = 3 wins.
+            // P1 wins DamageTaken (20 < 80), TimesDown (0 < 1), Parries (1 > 0) = 3 wins.
             // P2 wins DamageDone (200 > 120), EnemiesBeaten (4 > 2) = 2 wins.
             stats.RecordDamageDone(0, 120f, defeated: true);
             stats.RecordDamageDone(0, 0f, defeated: true);
@@ -100,7 +129,7 @@ namespace Echo.Tests.EditMode
             stats.RecordDamageDone(1, 0f, defeated: true);
             stats.RecordDamageTaken(0, 20f, down: false);
             stats.RecordDamageTaken(1, 80f, down: true);
-            stats.RecordPartnerHelpedUp(0);
+            stats.RecordParry(0);
 
             StageStatsSnapshot snap = stats.Snapshot();
             Assert.That(snap.CategoryWins(0), Is.EqualTo(3));
@@ -126,14 +155,14 @@ namespace Echo.Tests.EditMode
         {
             var stats = new StageStats();
             stats.MarkJoined(0);
-            stats.RecordGoldenHare(0);
+            stats.RecordFind(0);
 
             var canvas = new GameObject("TestCanvas", typeof(RectTransform));
             try
             {
                 RectTransform awakeningPanel = StageStatsCard.Build(canvas.transform, stats.Snapshot(stageScene: Echo.Menus.SceneNames.Awakening, stageCollectibleTotal: 3));
                 Text[] awLabels = awakeningPanel.GetComponentsInChildren<Text>(true);
-                Assert.That(System.Array.Exists(awLabels, l => l.text == "1 / 3"), Is.True, "Awakening shows 1 / 3 Golden hares.");
+                Assert.That(System.Array.Exists(awLabels, l => l.text == "1 / 3"), Is.True, "One of three found.");
 
                 var arenaStats = new StageStats();
                 arenaStats.MarkJoined(0);

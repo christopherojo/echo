@@ -12,11 +12,11 @@ namespace Echo.Greenwood
         [Min(1f)] public float MaxHealth = 110f;
 
         [Header("At work")]
-        [Tooltip("He takes shape once somebody is this near (m): early enough to be seen from below.")]
-        [Min(0f)] public float AppearRange = 14f;
+        [Tooltip("He takes shape once somebody is this near (m): long before anyone sees him, so that he is always found at work.")]
+        [Min(0f)] public float AppearRange = 60f;
 
         [Tooltip("Between two strokes at his stump (s).")]
-        [Min(0f)] public float LoopPause = 1.4f;
+        [Min(0f)] public float LoopPause = 0.8f;
 
         [Tooltip("He notices anyone this near (m) ...")]
         [Min(0f)] public float SightRange = 6.5f;

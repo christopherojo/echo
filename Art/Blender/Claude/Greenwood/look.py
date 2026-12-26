@@ -35,8 +35,8 @@ for p in standing:
 for o in forest.values():
     o.hide_render = True
 P = POINTS
-for name, place, yaw in (("Door", "hingeWest", 0), ("Bar", "barWest", 0), ("Bar", "barEast", 180), ("Lift", "liftLow", 0), ("Drum", "drum", 0), ("Vines", "drum", 0), ("Arm", "leverWest", 0), ("Arm", "leverEast", 0),
-                         ("Boom", "boomWest", 76), ("Boom", "boomEast", 104), ("Post", "post0", 0), ("Post", "post1", 0), ("Post", "post2", 0), ("Stub", "post3", 0)):
+for name, place, yaw in (("Door", "hingeWest", 0), ("Bar", "barWest", 0), ("Bar", "barEast", 180), ("Lift", "liftLow", 0), ("Drum", "drum", 0), ("Vines", "drum", 0),
+                         ("Post", "post0", 0), ("Post", "post1", 0), ("Post", "post2", 0), ("Stub", "post3", 0)):
     put_out(objects["GU_" + name], *P[place], yaw)
 for k, z in enumerate((150.6, 156.4, 153.2, 158.6, 151.8)):
     put_out(objects["GU_Raft"], 33.6 + k * 4.2, 6.2, z)

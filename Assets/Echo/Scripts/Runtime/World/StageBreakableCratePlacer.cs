@@ -229,10 +229,10 @@ namespace Echo.World
                 keepouts.Add(vignette.transform.position);
             }
 
-            foreach (GoldenHare hare in FindAllInScene<GoldenHare>(scene))
+            foreach (FindSpot spot in StageCollectiblesCatalog.ForStage(scene.name).Spots)
             {
-                AddUnique(anchors, hare.transform.position, 3.0f);
-                keepouts.Add(hare.transform.position);
+                AddUnique(anchors, spot.At, 3.0f);
+                keepouts.Add(spot.At);
             }
 
             // Nothing in a doorway: a house has its door in the middle of one of its sides.

@@ -244,22 +244,13 @@ namespace Echo.Bosses
             _titleGroup = titleObj.AddComponent<CanvasGroup>();
             _titleGroup.blocksRaycasts = false;
 
-            var labelObj = new GameObject("Boss Name", typeof(RectTransform));
-            labelObj.transform.SetParent(titleObj.transform, false);
-            Text label = labelObj.AddComponent<Text>();
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            label.text = _title.ToUpperInvariant();
-            label.fontSize = 58;
-            label.fontStyle = FontStyle.Bold;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.color = new Color(0.99f, 0.96f, 0.89f, 1f);
-            label.raycastTarget = false;
+            Text label = PenText.Create("Boss Name", titleObj.transform, _title, 76, TextAnchor.MiddleCenter, new Color(0.99f, 0.96f, 0.89f, 1f));
             RectTransform labelRect = label.rectTransform;
             labelRect.anchorMin = Vector2.zero;
             labelRect.anchorMax = Vector2.one;
             labelRect.offsetMin = labelRect.offsetMax = Vector2.zero;
 
-            Outline outline = labelObj.AddComponent<Outline>();
+            Outline outline = label.gameObject.AddComponent<Outline>();
             outline.effectColor = new Color(0.06f, 0.04f, 0.09f, 0.92f);
             outline.effectDistance = new Vector2(2.5f, -2.5f);
 

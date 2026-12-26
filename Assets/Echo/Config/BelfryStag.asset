@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: BelfryStag
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.StagConfig
   MaxHealth: 600
-  PartnerHealth: 700
+  PartnerHealth: 500
   Stages:
   - 0.68
   - 0.34

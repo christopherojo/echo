@@ -62,6 +62,14 @@ namespace Echo.Arena
             Enter(EncounterPhase.Intermission, _config.FirstWaveDelay);
         }
 
+        /// <summary>Cleared for good, long since.</summary>
+        public void Complete()
+        {
+            WaveIndex = 0;
+            SpawnWaveThisTick = ClearEnemiesThisTick = false;
+            Enter(EncounterPhase.Completed, 0f);
+        }
+
         /// <param name="aliveEnemies">Enemies still alive (including ones summoned during the wave).</param>
         /// <param name="allPlayersDown">True if every player is dead at the same time.</param>
         public void Tick(float deltaTime, int aliveEnemies, bool allPlayersDown)

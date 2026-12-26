@@ -177,12 +177,13 @@ def waddle(f):
     a = 2 * pi * f / 24
     return {**out, "z": .016 * cos(2 * a), "roll": 5.5 * sin(a), "yaw": 5 * cos(a), "x": .028 * sin(a), "open": 4 + 4 * cos(2 * a + .6), "proll": -9 * sin(a - .5), "pipe": 5 * sin(2 * a)}
 SUNK = dict(z=-.135, y=-.09, pitch=14., open=16., **every("out_", .05), pipe=-8.)
+GAPING = dict(SUNK, z=-.175, open=42., pitch=17.)
 CLIPS = [
     make("Idle", (0, "line", {}), (60, "line", {}), also=breathe),
     make("Move", (0, "line", {}), (24, "line", {}), also=waddle),
-    # Sinks onto its haunches while the metal comes to the boil, the lid rattling; then holds its breath.
-    make("Aim", (0, "line", {}), (7, "out", dict(z=-.07, pitch=-4., open=2.)), (22, "inout", SUNK), (30, "out", dict(z=-.175, open=5., pitch=17.)), also=lambda f: {"open": 6 * abs(sin(f * 1.5)) * clamp((f - 7) / 8) * clamp((29 - f) / 3), "ltip": 4 * sin(f * 1.9) * clamp((f - 7) / 8) * clamp((29 - f) / 3), "pipe": 8 * sin(f * 1.1) * clamp((f - 5) / 9), "x": .007 * sin(f * 2.7) * clamp((f - 10) / 12)}),
-    make("Fire", (0, "line", dict(SUNK, z=-.175, open=5., pitch=17.)), (2, "out", dict(z=.10, y=.07, pitch=-11., open=78., pipe=30., **every("up_", .04, FORE))), (6, "inout", dict(z=.02, y=.02, pitch=-7., open=62., **every("up_", 0.))), (10, "in", dict(z=-.09, pitch=3., open=4., pipe=-14.)), (12, "out", dict(open=15., z=-.10)), (15, "in", dict(open=0.)), (24, "inout", BASE)),
+    # Sinks onto its haunches while the metal comes to the boil, the lid rattling, and gapes: from then on the shot can come any moment.
+    make("Aim", (0, "line", {}), (7, "out", dict(z=-.07, pitch=-4., open=2.)), (15, "inout", dict(SUNK, open=8.)), (20, "out", dict(open=46.)), (30, "line", GAPING), also=lambda f: {"open": 6 * abs(sin(f * 1.5)) * clamp((f - 7) / 8), "ltip": 4 * sin(f * 1.9) * clamp((f - 7) / 8), "pipe": 8 * sin(f * 1.1) * clamp((f - 5) / 9), "x": .007 * sin(f * 2.7) * clamp((f - 10) / 12)}),
+    make("Fire", (0, "line", GAPING), (2, "out", dict(z=.10, y=.07, pitch=-11., open=78., pipe=30., **every("up_", .04, FORE))), (6, "inout", dict(z=.02, y=.02, pitch=-7., open=62., **every("up_", 0.))), (10, "in", dict(z=-.09, pitch=3., open=4., pipe=-14.)), (12, "out", dict(open=15., z=-.10)), (15, "in", dict(open=0.)), (24, "inout", BASE)),
     make("Stagger", (0, "line", {}), (2, "out", dict(y=-.07, z=-.03, pitch=9., open=24., ltip=8., pipe=20.)), (6, "inout", dict(y=-.02, z=-.05, pitch=-3., open=2., pipe=-12.)), (12, "spring", BASE)),
     # Rocked back on its hind legs, the metal slopping about.
     make("Stagger_Heavy", (0, "line", {}), (4, "out", dict(y=-.15, z=.07, pitch=27., roll=9., open=46., ltip=-14., pipe=34., **every("air_", 1., FORE), **every("up_", .05, FORE), **every("paw_", 30., FORE))), (9, "inout", dict(pitch=30., roll=-6., open=20.)), (13, "in", dict(BASE, y=-.05, z=-.15, pitch=-5., open=34., ltip=10., **every("out_", .06))), (15, "in", dict(open=0.)), (22, "spring", BASE)),

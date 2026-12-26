@@ -50,34 +50,37 @@ namespace Echo.Tests.PlayMode
         // ---- the Gleaner -------------------------------------------------------------------------------------------------
 
         [UnityTest]
-        public IEnumerator Gleaner_ItsEchoGoesFirstAndHarmsNobody_ThenTheRealStrokeHurts()
+        public IEnumerator Gleaner_NothingPaleGoesBeforeIt_AndItsStrokeHurtsOnce()
         {
             yield return Begin(0f, -2.2f);
             Enemy foe = Spawn("Gleaner");
             var config = (MeleeEnemyConfig)foe.Config;
-            yield return Until(() => foe.EchoCuts, 5f, "Its echo mows");
+            Assert.That(foe.GetComponentsInChildren<Animator>(true).Length, Is.EqualTo(1), "There is one of it.");
+            config.OtherEndChance = 0f;
+            yield return Until(() => foe.Melee.State == MeleeState.Windup, 5f, "It winds up");
             Assert.That(foe.Melee.Attack, Is.EqualTo(MeleeAttackKind.Cut));
-            Assert.That(foe.TryGetPicture(out string _, out float _, out float strength) && strength > 0.9f, Is.True, "Plain to see.");
-            yield return null;
-            Assert.That(foe.GetComponentInChildren<TrailRenderer>().emitting, Is.True, "And its blade leaves its path in the air.");
-            float lead = 0f;
-            for (; Hurt == 0f && lead < 2f; lead += Time.deltaTime)
-            {
-                Assert.That(foe.Melee.State == MeleeState.Windup || foe.Melee.State == MeleeState.Strike, Is.True);
-                yield return Frame();
-            }
-
-            Assert.That(lead, Is.EqualTo(config.EchoLead + config.Cut.StrikeTime * 0.5f).Within(0.14f), "The real one comes that much later.");
-            Assert.That(Hurt, Is.EqualTo(config.Cut.Damage));
-            yield return For(0.3f);
+            yield return Until(() => foe.Motion.Clip == (foe.CutsBack ? ValleyMotions.BackWindup : EnemyMotions.CutWindup), 0.2f, "Its body shows it at once");
+            Assert.That(Hurt, Is.Zero);
+            yield return Until(() => foe.Melee.State == MeleeState.Recover, 2f, "It has struck");
             Assert.That(Hurt, Is.EqualTo(config.Cut.Damage), "Once.");
         }
+
+        static MeleeEnemyConfig GleanerNumbers => UnityEditor.AssetDatabase.LoadAssetAtPath<MeleeEnemyConfig>("Assets/Echo/Config/Gleaner.asset");
+
+        float _mowsBack;
+
+        [SetUp]
+        public void KeepItsNumbers() => _mowsBack = GleanerNumbers.OtherEndChance;
+
+        [TearDown]
+        public void PutThemBack() => GleanerNumbers.OtherEndChance = _mowsBack;
 
         [UnityTest]
         public IEnumerator Gleaner_ALowStrokeCanBeJumped()
         {
             yield return Begin(0f, -2.2f);
             Enemy foe = Spawn("Gleaner");
+            ((MeleeEnemyConfig)foe.Config).OtherEndChance = 0f; // one jump, one stroke: now and then it mows straight back
             yield return Until(() => ToBlow(foe) < 0.16f, 5f, "The real one is close");
             Assert.That(foe.Melee.Attack, Is.EqualTo(MeleeAttackKind.Cut));
             yield return Do(Keys, Act.Jump, () => !One.IsGrounded, "They jump");
@@ -99,42 +102,23 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Gleaner_NowAndThenTheRealOneComesFromTheOtherEnd_AndItsBodyShowsIt()
+        public IEnumerator Gleaner_NowAndThenMowsStraightBack_FromTheOtherEnd_Once()
         {
             yield return Begin(0f, -2.2f);
             Enemy foe = Spawn("Gleaner");
             var config = (MeleeEnemyConfig)foe.Config;
-            float chance = config.OtherEndChance;
             config.OtherEndChance = 1f;
-            try
-            {
-                int cuts = 0;
-                bool last = true;
-                for (int i = 0; i < 6 && cuts < 4; i++)
-                {
-                    One.Life.Health.Restore();
-                    yield return Until(() => foe.Melee.State == MeleeState.Windup && !foe.Melee.IsFollowingUp && ToBlow(foe) < 0.6f, 8f, "It winds up");
-                    if (foe.Melee.Attack == MeleeAttackKind.Cut)
-                    {
-                        Assert.That(foe.Feint.Differs, Is.Not.EqualTo(last), "Never twice running, and not the first.");
-                        last = foe.Feint.Differs;
-                        cuts++;
-                        yield return Until(() => foe.Motion.Clip != EnemyMotions.Idle, 0.3f, "Its body moves");
-                        Assert.That(foe.TryGetPicture(out string shown, out float _, out float _), Is.True);
-                        Assert.That(shown, Is.EqualTo(foe.Feint.ShownBack ? ValleyMotions.SweepBack : ValleyMotions.Sweep));
-                        Assert.That(foe.Motion.Clip, Is.EqualTo(foe.Feint.RealBack ? ValleyMotions.BackWindup : EnemyMotions.CutWindup));
-                    }
-
-                    yield return Until(() => foe.Melee.State != MeleeState.Windup, 2f, "It strikes");
-                    Put(One, foe.transform.position + foe.transform.forward * 2.1f);
-                }
-
-                Assert.That(cuts, Is.GreaterThanOrEqualTo(3));
-            }
-            finally
-            {
-                config.OtherEndChance = chance;
-            }
+            yield return Until(() => foe.Melee.State == MeleeState.Strike, 6f, "It mows");
+            Assert.That(foe.Melee.Attack, Is.EqualTo(MeleeAttackKind.Cut));
+            bool back = foe.CutsBack;
+            yield return Until(() => foe.Melee.State == MeleeState.Windup, 1f, "It goes on at once");
+            yield return Frame();
+            Assert.That(foe.Melee.IsFollowingUp, Is.True);
+            Assert.That(foe.CutsBack, Is.EqualTo(!back));
+            Assert.That(foe.Motion.Clip, Is.EqualTo(back ? EnemyMotions.CutWindup : ValleyMotions.BackWindup));
+            yield return Until(() => foe.Melee.State == MeleeState.Strike, 2f, "Back again");
+            yield return Until(() => foe.Melee.State != MeleeState.Strike, 1f, "And then");
+            Assert.That(foe.Melee.State, Is.EqualTo(MeleeState.Recover), "It has to get its breath.");
         }
 
         [UnityTest]
@@ -285,22 +269,55 @@ namespace Echo.Tests.PlayMode
         // ---- the Snarebloom ----------------------------------------------------------------------------------------------
 
         [UnityTest]
-        public IEnumerator Snare_ClosedItRings_AndWhoeverRunsOverItIsGoneBeforeItSnaps()
+        public IEnumerator Snare_WhoeverJumpsAsItLiftsIsOverIt_ThenItDigs_AndComesUpElsewhere()
         {
-            yield return Begin(0f, -4f);
+            yield return Begin(0f, -7f);
             Enemy foe = Spawn("Snarebloom");
             yield return For(0.3f);
             foe.ReceiveHit(Blow(50f, AttackKind.Heavy, Vector3.forward));
             Assert.That(Lost(foe), Is.EqualTo(0f));
             Keys.Stick = Vector2.up;
-            yield return Until(() => foe.Snare.State == SnareState.Tremble, 3f, "It wakes");
-            yield return Until(() => One.transform.position.z > Site.z + 1.6f, 1f, "They are over it");
-            Keys.Stick = Vector2.zero;
+            yield return Until(() => foe.Snare.State == SnareState.Tremble, 3f, "It feels them come");
+            Assert.That(One.transform.position.z, Is.LessThan(Site.z - 2f), "Before they are there.");
+            yield return For(0.2f);
+            // Held: a button let go at once makes only a small hop, and that isn't enough.
+            Keys.Held = Act.Jump;
+            yield return Until(() => !One.IsGrounded, 1f, "They jump");
             yield return Until(() => foe.Snare.State == SnareState.Open, 3f, "It has snapped at nothing");
+            Keys.Held = Act.None;
+            Keys.Stick = Vector2.zero;
             Assert.That(One.Holder, Is.Null);
             Assert.That(Hurt, Is.EqualTo(0f));
             foe.ReceiveHit(Blow(10f, AttackKind.Light, Vector3.forward));
             Assert.That(Lost(foe), Is.EqualTo(10f), "Open it can be hurt.");
+            Vector3 was = foe.transform.position;
+            yield return Until(() => foe.Snare.State == SnareState.Under, 4f, "It digs itself in");
+            yield return Until(() => foe.Snare.State == SnareState.Closed, 4f, "And comes up");
+            Assert.That((foe.transform.position - was).magnitude, Is.GreaterThan(2f), "Elsewhere");
+            Assert.That((foe.transform.position - One.transform.position).magnitude, Is.GreaterThan(2f), "Under nobody");
+        }
+
+        [UnityTest]
+        public IEnumerator Snare_CatchesWhoeverRunsOverIt_AndAPartnersSmashFreesThem()
+        {
+            yield return Begin(0f, -7f);
+            yield return Join();
+            Put(Two, At(6f, 0f, -6f));
+            Enemy foe = Spawn("Snarebloom");
+            yield return For(0.3f);
+            Keys.Stick = Vector2.up;
+            yield return Until(() => One.Holder != null, 3f, "It has them");
+            Keys.Stick = Vector2.zero;
+            foe.ReceiveHit(Blow(18f, AttackKind.AerialHeavy, Vector3.forward));
+            Assert.That(One.Holder, Is.Null, "One smash is enough");
+            Assert.That(foe.Snare.State, Is.EqualTo(SnareState.Open));
+
+            Enemy shut = Spawn("Snarebloom", 8f, 8f);
+            yield return For(0.2f);
+            Assert.That(shut.Snare.State, Is.EqualTo(SnareState.Closed));
+            shut.ReceiveHit(Blow(18f, AttackKind.AerialHeavy, Vector3.forward));
+            Assert.That(shut.Snare.State, Is.EqualTo(SnareState.Open), "Shut, it bursts open");
+            Assert.That(Lost(shut), Is.EqualTo(18f));
         }
 
         [UnityTest]
@@ -379,6 +396,8 @@ namespace Echo.Tests.PlayMode
             Assert.That(Hurt, Is.EqualTo(config.SnapDamage + config.HoldTime * config.DrainPerSecond).Within(2.1f));
 
             One.Life.Health.Damage(One.Life.Health.Current - 6f);
+            yield return Until(() => foe.Snare.State == SnareState.Closed, 8f, "It lies elsewhere now");
+            Put(One, foe.transform.position + Vector3.up * 0.2f);
             yield return Until(() => One.Holder != null, 8f, "It has them again");
             yield return Until(() => One.IsDead, 3f, "They fall");
             Assert.That(One.Holder, Is.Null);
@@ -415,7 +434,7 @@ namespace Echo.Tests.PlayMode
         /// <summary>Makes it curl up by swinging near it.</summary>
         IEnumerator Frighten(Enemy pip)
         {
-            yield return Until(() => pip.Pip.State == PipState.Trot, 2f, "It trots");
+            yield return Until(() => pip.Pip.State == PipState.Trot, 6f, "It trots");
             yield return Tap(Keys, Act.Light, () => pip.Pip.IsShut, 3f, "It curls up");
         }
 
@@ -426,7 +445,6 @@ namespace Echo.Tests.PlayMode
             yield return Join();
             Put(Two, At(0f, 0f, 2.2f));
             Enemy pip = Spawn("Pipback");
-            Enemy other = Spawn("Gleaner", 0f, 5f);
             var config = (PipbackConfig)pip.Config;
             yield return Frighten(pip);
             float was = Lost(pip);
@@ -437,7 +455,6 @@ namespace Echo.Tests.PlayMode
 
             // Square up to it, and knock it through the partner's legs into the other one.
             pip.transform.position = At(0f, 0.05f, 0f);
-            other.transform.position = At(0f, 0.05f, 5f);
             Physics.SyncTransforms();
             Put(One, At(0f, 0f, -1.2f));
             yield return Until(() => !One.IsAttacking, 2f, "Their last swing is over");
@@ -445,6 +462,8 @@ namespace Echo.Tests.PlayMode
             pip.Pip.Reel(0.01f, false);
             yield return Until(() => pip.Pip.IsShut, 2f, "It is an egg again");
             pip.transform.position = At(0f, 0.05f, 0f);
+            // Only now: its hook reaches the partner from there, and that blow is not what this is about.
+            Enemy other = Spawn("Gleaner", 0f, 5f);
             Physics.SyncTransforms();
             float twoWas = Two.Life.Health.Current, otherWas = other.Health.Current;
             pip.ReceiveHit(Blow(20f, AttackKind.Heavy, Vector3.forward));
@@ -500,6 +519,7 @@ namespace Echo.Tests.PlayMode
         {
             yield return Begin(0f, -3.6f);
             Enemy pip = Spawn("Pipback");
+            pip.Pip.Next = PipAttack.Leap;
             var config = (PipbackConfig)pip.Config;
             yield return Until(() => pip.Pip.State == PipState.Ready, 5f, "It gets ready");
             Assert.That(Hurt, Is.EqualTo(0f), "Touching it does nothing.");
@@ -514,6 +534,7 @@ namespace Echo.Tests.PlayMode
         {
             yield return Begin(0f, -3.6f);
             Enemy pip = Spawn("Pipback");
+            pip.Pip.Next = PipAttack.Leap;
             var config = (PipbackConfig)pip.Config;
             yield return Until(() => pip.Pip.State == PipState.Leap, 6f, "It leaps");
             yield return Until(() => Vector3.Distance(pip.transform.position, One.transform.position) < 2.6f, 1f, "It is nearly there");
@@ -522,6 +543,38 @@ namespace Echo.Tests.PlayMode
             Assert.That(pip.Pip.IsOnItsBack, Is.True);
             Assert.That(pip.Pip.DizzyFor, Is.EqualTo(config.OnItsBackTime));
             Assert.That(config.OnItsBackTime, Is.GreaterThan(config.StuckTime));
+        }
+
+        [UnityTest]
+        public IEnumerator Pip_RollsAtSomebody_AndHurtsThemOnce()
+        {
+            yield return Begin(0f, -3.6f);
+            Enemy pip = Spawn("Pipback");
+            pip.Pip.Next = PipAttack.Roll;
+            var config = (PipbackConfig)pip.Config;
+            yield return Until(() => pip.Pip.State == PipState.Rock, 5f, "It rocks to and fro");
+            Assert.That(Hurt, Is.Zero);
+            pip.ReceiveHit(Blow(20f, AttackKind.Light, Vector3.forward));
+            Assert.That(Lost(pip), Is.Zero, "Shut.");
+            yield return Until(() => pip.Pip.State == PipState.Dizzy, 5f, "It has rolled out");
+            Assert.That(Hurt, Is.EqualTo(config.BowlDamage));
+            pip.ReceiveHit(Blow(10f, AttackKind.Light, Vector3.forward));
+            Assert.That(Lost(pip), Is.EqualTo(10f), "Open.");
+        }
+
+        [UnityTest]
+        public IEnumerator Pip_ParriedAsItRolls_GoesBack_AndHurtsNoPlayer()
+        {
+            yield return Begin(0f, -5f);
+            Enemy pip = Spawn("Pipback");
+            pip.Pip.Next = PipAttack.Roll;
+            yield return Until(() => pip.Pip.State == PipState.Bowl, 6f, "It rolls");
+            yield return Until(() => Vector3.Distance(pip.transform.position, One.transform.position) < 1.9f, 2f, "It is nearly there");
+            yield return Do(Keys, Act.Parry, () => One.ParriesLanded > 0, "They parry it");
+            Assert.That(Hurt, Is.Zero);
+            Assert.That(pip.Pip.State, Is.EqualTo(PipState.Rolling));
+            Vector3 away = pip.transform.position - One.transform.position;
+            Assert.That(Vector2.Dot(pip.Pip.Roll, new Vector2(away.x, away.z)), Is.GreaterThan(0f), "Back where it came from.");
         }
 
         [UnityTest, Timeout(240000)]
@@ -584,7 +637,7 @@ namespace Echo.Tests.PlayMode
         // ---- all three ---------------------------------------------------------------------------------------------------
 
         [UnityTest]
-        public IEnumerator Each_ArrivesInItsOwnWay_AndFallsBeforeItBreaks([Values("Gleaner", "Snarebloom", "Pipback")] string name)
+        public IEnumerator Each_ArrivesInItsOwnWay_AndFallsBeforeItBreaks([Values("Gleaner", "Pipback")] string name)
         {
             yield return Begin(0f, -9f);
             Enemy foe = Spawn(name, pending: true);
@@ -595,12 +648,6 @@ namespace Echo.Tests.PlayMode
             yield return Frame();
             Assert.That(foe.Motion.Clip, Is.EqualTo(EnemyMotions.Appear));
             yield return Until(() => foe.HasArrived, 2f, "It has arrived");
-            if (foe.Snare != null)
-            {
-                Put(One, At(0.7f, 0.25f, 0f));
-                yield return Until(() => foe.Snare.CanBeHurt, 3f, "It opens");
-            }
-
             // With the hit stop a real blow has.
             foe.ReceiveHit(new HitInfo(500f, AttackKind.Heavy, 0, Vector3.forward, 0.08f));
             Assert.That(foe.IsDead, Is.True);

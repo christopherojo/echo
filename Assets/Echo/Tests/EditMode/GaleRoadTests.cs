@@ -1,3 +1,4 @@
+using System.Linq;
 using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -51,6 +52,67 @@ namespace Echo.Tests.EditMode
             Assert.That(_road.HasArrived, Is.True);
             Assert.That(_road.Wagon, Is.EqualTo(_road.Length - _config.HalfLength).Within(0.001f));
             Assert.That(_road.Wind, Is.Zero, "Up there the wind has nobody left to stop.");
+        }
+
+        [Test]
+        public void LeftAlone_ItRollsBackSlowly_ButNeverBelowItsStart()
+        {
+            Run(5f, company: true);
+            float left = _road.Wagon;
+            for (float t = 0f; t < _config.SlipAfter - 0.1f; t += Step)
+            {
+                _road.Tick(Step, false, slips: true);
+            }
+
+            Assert.That(_road.Wagon, Is.EqualTo(left), "There is a moment to come back.");
+            for (float t = 0f; t < 2f; t += Step)
+            {
+                _road.Tick(Step, false, slips: true);
+            }
+
+            Assert.That(_road.Wagon, Is.EqualTo(left - 2f * _config.SlipSpeed).Within(0.15f));
+            for (float t = 0f; t < 60f; t += Step)
+            {
+                _road.Tick(Step, false, slips: true);
+            }
+
+            Assert.That(_road.Wagon, Is.EqualTo(_config.HalfLength).Within(0.001f));
+        }
+
+        [Test]
+        public void Snowballs_AreHeardFirst_CrossFromLeftToRight_AndGoOverTheEdge()
+        {
+            Run(6f, company: true);
+            var run = new SnowballRun(_config, _road, 3);
+            var seen = new System.Collections.Generic.List<SnowballRun.Ball>();
+            float waited = 0f;
+            for (float t = 0f; t < 20f; t += Step)
+            {
+                run.Tick(Step, true);
+                foreach (SnowballRun.Ball ball in run.Balls)
+                {
+                    if (!seen.Contains(ball))
+                    {
+                        seen.Add(ball);
+                        Assert.That(ball.Aside, Is.LessThan(-5f), "They start up the slope on the left.");
+                        Assert.That(ball.Rolls, Is.False);
+                        Assert.That(run.At(ball).y, Is.GreaterThan(_road.At(ball.Along, out _).y + 3f));
+                    }
+
+                    waited += !ball.Rolls && ball == seen[0] ? Step : 0f;
+                }
+            }
+
+            Assert.That(seen.Count, Is.InRange(4, 7));
+            Assert.That(waited, Is.EqualTo(_config.SnowballWarn).Within(0.05f));
+            Assert.That(seen[0].IsGone, Is.True, "It went over the edge.");
+            Assert.That(seen.ConvertAll(ball => Mathf.Round(ball.Along)).Distinct().Count(), Is.GreaterThan(2), "Not always at the same place.");
+            for (float t = 0f; t < 6f; t += Step)
+            {
+                run.Tick(Step, false);
+            }
+
+            Assert.That(run.Balls, Is.Empty, "None come when they are not wanted.");
         }
 
         [Test]

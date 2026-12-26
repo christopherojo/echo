@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
@@ -22,11 +23,12 @@ namespace Echo.World
 
         /// <summary>Whoever runs past doesn't want it (m/s).</summary>
         const float StillSpeed = 2.5f;
-        const string Wet = "The water put it out. Fetch a light from a fire that burns.";
+
+        /// <summary>Under water and out again counts as one dip if it takes no longer than this (s).</summary>
+        const float DipTime = 0.5f;
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] FenlightConfig _config;
-        [SerializeField] StageNotes _notes;
 
         [Tooltip("The lantern, hanging from its origin, with its fire in it.")]
         [SerializeField] Transform _model;
@@ -45,6 +47,8 @@ namespace Echo.World
         float _flight;
         Vector3 _size;
         int _drownings;
+        float _dipped = float.MinValue;
+        Transform _cage;
 
         public FlameWork Work { get; private set; }
         public float Reach => _reach;
@@ -58,7 +62,10 @@ namespace Echo.World
         public bool Tempts => Shines;
 
         // What it is to whoever carries it.
-        public float SpeedShare => _config.CarrySpeed;
+        public float SpeedShare => InFight ? _config.CarrySpeedFight : _bearer != null && !_bearer.IsGrounded ? _config.CarryJump : _config.CarrySpeed;
+
+        /// <summary>Set by the boss's court while it is fought on: whoever carries it there is almost as fast as the others.</summary>
+        public bool InFight { get; set; }
 
         void Awake()
         {
@@ -88,9 +95,15 @@ namespace Echo.World
             float dt = Time.deltaTime;
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             Work.Alone = players.Count < 2;
+            if (_lagoon != null && Shines && _lagoon.IsWet(_model.position + Vector3.down * LanternTall))
+            {
+                Dip();
+            }
+
             if (_bearer != null && _lagoon != null && _lagoon.Falls(_bearer) != _drownings)
             {
-                Splash();
+                _drownings = _lagoon.Falls(_bearer);
+                Dip();
             }
             else if (_bearer != null && (_bearer.IsDead || !ReferenceEquals(_bearer.Load, this)))
             {
@@ -101,7 +114,11 @@ namespace Echo.World
             Work.Tick(dt);
             if (before == FlamePhase.Lying && Work.Phase == FlamePhase.Out)
             {
-                Gone("");
+                Gone();
+            }
+            else if (before == FlamePhase.Out && Work.Phase == FlamePhase.Home)
+            {
+                Beckon(players);
             }
 
             switch (Work.Phase)
@@ -266,7 +283,6 @@ namespace Echo.World
                 {
                     player.CutShort();
                     Give(player);
-                    FloatingText.Spawn(player.transform.position + Vector3.up * 2.3f, "caught!", Spark);
                     return;
                 }
             }
@@ -325,27 +341,57 @@ namespace Echo.World
             }
         }
 
-        /// <summary>They went into the water with it.</summary>
-        void Splash()
+        /// <summary>It is under water, or whoever carries it fell in. Light doesn't burn there.</summary>
+        void Dip()
         {
-            _drownings = _lagoon.Falls(_bearer);
-            if (!_bearer.IsDead && !Work.Drench())
+            bool still = Time.time - _dipped < DipTime;
+            _dipped = Time.time;
+            if (still)
             {
-                _notes.Say("The second lantern kept it dry. It won't again.", 4f);
                 return;
             }
 
-            _bearer.LetGo(this);
+            PlayerController player = _bearer;
+            if (player == null)
+            {
+                Douse();
+                return;
+            }
+
+            if (player.IsDead)
+            {
+                BreakCage();
+            }
+
+            if (!Work.Drench())
+            {
+                BreakCage();
+                return;
+            }
+
             _bearer = null;
-            Work.Drench();
-            Gone(Wet);
+            player.LetGo(this);
+            Gone();
+        }
+
+        /// <summary>The second lantern kept it dry, and won't again.</summary>
+        void BreakCage()
+        {
+            Work.Spare = false;
+            if (_cage != null)
+            {
+                ShardBurst.Spawn(_debrisMaterial, Position, Vector3.up, Spark, Color.white, 24, 5f, 0.14f);
+                SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.7f, pitchJitter: 0.05f, cooldown: 0.1f, worldPos: Position);
+                Destroy(_cage.gameObject);
+                _cage = null;
+            }
         }
 
         void Douse()
         {
             if (Work.Drench())
             {
-                Gone(Wet);
+                Gone();
             }
         }
 
@@ -361,7 +407,7 @@ namespace Echo.World
                     player.LetGo(this);
                 }
 
-                Gone("They ate the light. Fetch another from a fire that burns.");
+                Gone();
             }
             else if (Work.Strength < before)
             {
@@ -370,17 +416,49 @@ namespace Echo.World
             }
         }
 
-        void Gone(string words)
+        void Gone()
         {
             _smoke.Scuff(Position, 0.4f, 12, 0.5f);
             CameraShake.Add(0.2f);
-            if (words.Length > 0)
+            SoundPlayer.PlayCue(lib => lib.FoamFall, volume: 0.7f, pitchJitter: 0.05f, cooldown: 0.1f, worldPos: Position);
+        }
+
+        /// <summary>The fire where the next light is to be had: the nearest one that burns.</summary>
+        void Beckon(IReadOnlyList<PlayerController> players)
+        {
+            FireSpot nearest = null;
+            float least = float.MaxValue;
+            foreach (FireSpot spot in FireSpot.Everywhere)
             {
-                _notes.Say(words, 4.5f);
+                foreach (PlayerController player in players)
+                {
+                    float far = (spot.Heart - player.transform.position).sqrMagnitude;
+                    if (spot.Burns && spot.Gives && !player.IsDead && far < least)
+                    {
+                        least = far;
+                        nearest = spot;
+                    }
+                }
+            }
+
+            if (nearest != null)
+            {
+                nearest.Beckon();
             }
         }
 
-        /// <summary>A second lantern round it, from the boat house.</summary>
-        public void Shield() => Work.Spare = true;
+        /// <summary>This second lantern hangs round it still.</summary>
+        public bool Wears(Transform cage) => Work.Spare && _cage != null && _cage == cage;
+
+        /// <summary>A second lantern round it, from the boat house: it hangs there until water has broken it.</summary>
+        public void Shield(Transform cage)
+        {
+            Work.Spare = true;
+            _cage = cage;
+            cage.SetParent(_model, false);
+            cage.localPosition = Vector3.zero;
+            cage.localRotation = Quaternion.identity;
+            cage.localScale = Vector3.one;
+        }
     }
 }

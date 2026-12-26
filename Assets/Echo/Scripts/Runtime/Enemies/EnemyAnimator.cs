@@ -17,6 +17,7 @@ namespace Echo.Enemies
         readonly Dictionary<string, float> _lengths = new Dictionary<string, float>();
         Enemy _enemy;
         EnemyMotion _current;
+        string _clip;
         bool _started;
         float _elapsed;
 
@@ -50,20 +51,22 @@ namespace Echo.Enemies
                 return;
             }
 
-            if (!_started || !motion.Equals(_current))
+            string clip = TakeFor(motion);
+            if (!_started || !motion.Equals(_current) || clip != _clip)
             {
                 _started = true;
-                _current = motion;
                 _elapsed = 0f;
-                if (!_animator.HasState(0, Animator.StringToHash(motion.Clip)))
+                if (!_animator.HasState(0, Animator.StringToHash(clip)))
                 {
-                    Debug.LogWarning($"{name} has no clip '{motion.Clip}'", this);
+                    Debug.LogWarning($"{name} has no clip '{clip}'", this);
                 }
 
-                _animator.CrossFadeInFixedTime(motion.Clip, BlendInto(motion.Clip), 0, 0f);
+                _animator.CrossFadeInFixedTime(clip, BlendInto(clip), 0, 0f);
+                _clip = clip;
             }
 
-            _lengths.TryGetValue(motion.Clip, out float length);
+            _current = motion;
+            _lengths.TryGetValue(clip, out float length);
             float speed = motion.SpeedFor(length, _enemy.GroundSpeed, _elapsed);
             if (!_enemy.InHitStop)
             {
@@ -71,6 +74,19 @@ namespace Echo.Enemies
             }
 
             _animator.SetFloat(SpeedId, _enemy.InHitStop ? 0f : speed);
+        }
+
+        /// <summary>The walk has takes of its own for stepping aside, where the model has them.</summary>
+        string TakeFor(EnemyMotion motion)
+        {
+            // Rooted ones never walk and have no take for it.
+            if (motion.Clip == EnemyMotions.Move && !_lengths.ContainsKey(EnemyMotions.Move))
+            {
+                return EnemyMotions.Idle;
+            }
+
+            string aside = motion.Way == StepWay.Left ? EnemyMotions.MoveLeft : motion.Way == StepWay.Right ? EnemyMotions.MoveRight : null;
+            return aside != null && motion.Clip == EnemyMotions.Move && _lengths.ContainsKey(aside) ? aside : motion.Clip;
         }
 
         /// <summary>Strikes snap in; reactions nearly so; everything else blends.</summary>
@@ -87,6 +103,7 @@ namespace Echo.Enemies
                     return 0.03f;
                 case EnemyMotions.Appear:
                     return 0f;
+                case EnemyMotions.Death:
                 case EnemyMotions.Stagger:
                 case EnemyMotions.StaggerHeavy:
                 case EnemyMotions.Parried:
@@ -100,6 +117,8 @@ namespace Echo.Enemies
                     return 0.05f;
                 case EnemyMotions.Idle:
                 case EnemyMotions.Move:
+                case EnemyMotions.MoveLeft:
+                case EnemyMotions.MoveRight:
                     return 0.2f;
                 default:
                     return 0.1f;

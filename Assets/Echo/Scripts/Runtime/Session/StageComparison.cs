@@ -9,8 +9,9 @@ namespace Echo.Session
         Taken,
         Beaten,
         Falls,
-        Helped,
-        Hares,
+        Parried,
+        Heaviest,
+        Streak,
     }
 
     /// <summary>The numbers of a stage side by side: the rows of the comparison page, and who comes out ahead.</summary>
@@ -61,13 +62,10 @@ namespace Echo.Session
             Add(snapshot, StageFeat.Taken, player => player.DamageTaken, true);
             Add(snapshot, StageFeat.Beaten, player => player.EnemiesBeaten, false);
             Add(snapshot, StageFeat.Falls, player => player.TimesDown, true);
-            if (Two)
-            {
-                // Alone there is nobody to help up.
-                Add(snapshot, StageFeat.Helped, player => player.PartnersHelpedUp, false);
-            }
-
-            Add(snapshot, StageFeat.Hares, player => player.GoldenHares, false);
+            // Not how often they helped each other up: that is only the other's falls again.
+            Add(snapshot, StageFeat.Parried, player => player.Parries, false);
+            Add(snapshot, StageFeat.Heaviest, player => player.HardestBlow, false);
+            Add(snapshot, StageFeat.Streak, player => player.LongestStreak, false);
         }
 
         public bool Two { get; }
@@ -78,15 +76,26 @@ namespace Echo.Session
         public IReadOnlyList<Row> Rows => _rows;
 
         /// <summary>Whether that side is better in as many rows as the other, or more.</summary>
-        public bool Ahead(int side)
+        public bool Ahead(int side) => Lead(side) >= 0;
+
+        /// <summary>The side that is better in more rows, or -1 if they are even or there is only one.</summary>
+        public int Winner => !Two || Lead(0) == 0 ? -1 : Lead(0) > 0 ? 0 : 1;
+
+        /// <summary>In how many rows that side is better.</summary>
+        public int Won(int side)
         {
-            int lead = 0;
+            int won = 0;
             foreach (Row row in _rows)
             {
-                lead += row.Better < 0 ? 0 : row.Better == side ? 1 : -1;
+                won += row.Better == side ? 1 : 0;
             }
 
-            return lead >= 0;
+            return won;
+        }
+
+        int Lead(int side)
+        {
+            return Won(side) - Won(1 - side);
         }
 
         void Add(StageStatsSnapshot snapshot, StageFeat feat, System.Func<PlayerStageStats, int> of, bool lowerIsBetter)

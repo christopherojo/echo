@@ -52,9 +52,6 @@ namespace Echo.Training
 
             Blocked++;
             bool broken = result == GuardResult.Broken;
-            FloatingText.Spawn(transform.position + Vector3.up * 2.2f,
-                broken ? "BREAK!" : result == GuardResult.Cracked ? $"crack {_guard.Cracks}/{_config.HeaviesToBreak}" : "blocked",
-                result == GuardResult.Blocked ? new Color(0.75f, 0.75f, 0.75f) : new Color(1f, 0.85f, 0.3f));
             if (result != GuardResult.Blocked)
             {
                 Vector3 hitPos = _shield != null ? _shield.position : transform.position + Vector3.up * 1.1f;

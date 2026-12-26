@@ -241,12 +241,13 @@ namespace Echo.Tests.EditMode
             Until(() => _brain.Phase == RamPhase.Above, one, 60f);
             Assert.That(_brain.Height, Is.EqualTo(9f).Within(0.01f));
             Assert.That(_brain.IsThere, Is.False);
-            Assert.That(_court.StandingWalls, Is.EqualTo(3));
+            Until(() => _court.StandingWalls == 3, one, 4f);
+            Assert.That(_events.Count(what => what.Kind == RamEventKind.SlideSent), Is.Zero, "The boulders are down before the snow comes.");
+            Assert.That(_court.IsBoulder(0), Is.True, "What it broke comes back as a boulder.");
             _hits.Clear();
             Until(() => _brain.Phase == RamPhase.Return, one, 30f);
             Assert.That(_events.Count(what => what.Kind == RamEventKind.SlideSent), Is.EqualTo(_config.Slides[0]));
-            Assert.That(_court.IsStanding(2), Is.False, "The wall that sheltered somebody falls after the first slide.");
-            Assert.That(_snowed, Is.EqualTo(_config.Slides[0] - 1), "And the next one catches whoever stays there.");
+            Assert.That(_snowed, Is.GreaterThan(0), "One shelter does not last: whoever stays there is caught.");
             Until(() => _brain.Phase == RamPhase.Stalk, one, 5f);
             Assert.That(_brain.Avalanches, Is.EqualTo(1));
             Assert.That(_brain.Height, Is.Zero);
@@ -338,6 +339,20 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(longest, Is.LessThan(0.4f));
+        }
+
+        [Test]
+        public void GoingOnInItsLastForm_ItGoesUpTheSlopeOnlyOnceMore()
+        {
+            _brain.GoOnFrom(1f);
+            Assert.That(_brain.Avalanches, Is.Zero);
+            _brain.GoOnFrom(_config.Stages[1]);
+            Assert.That(_brain.Stage, Is.EqualTo(2));
+            Assert.That(_brain.Avalanches, Is.EqualTo(1), "The one that ends the first form isn't played again.");
+            _brain.Begin();
+            List<BossTarget> far = Players(new Vector2(11f, -11f));
+            Until(() => _brain.Phase == RamPhase.Above, far, 20f);
+            Until(() => _brain.Avalanches == 2, far, 40f);
         }
 
         [Test]

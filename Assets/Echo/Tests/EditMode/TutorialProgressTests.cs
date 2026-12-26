@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Combat;
+using Echo.Player;
 using Echo.Tutorial;
 using NUnit.Framework;
 using UnityEditor;
@@ -11,7 +12,7 @@ namespace Echo.Tests.EditMode
     public class TutorialProgressTests
     {
         const float Dt = 1f / 60f;
-        static readonly float[] Durations = { 3f, 3f, 2.5f, 1.5f, 3f };
+        static readonly float[] Durations = { 3f, 3f, 2.5f, 1.5f, 430f / 30f };
 
         TutorialConfig _config;
         TutorialProgress _progress;
@@ -111,6 +112,8 @@ namespace Echo.Tests.EditMode
             Assert.That(_progress.PhaseOf(Lesson.Pursuit), Is.Not.EqualTo(LessonPhase.Waiting));
             Assert.That(_progress.PhaseOf(Lesson.Combo), Is.Not.EqualTo(LessonPhase.Waiting));
             Assert.That(_progress.IsDone(Lesson.Pursuit), Is.True);
+            Assert.That(_progress.CheckpointReached, Is.EqualTo(-1), "The first one waits behind the first court.");
+            Tick(At(1, 53f));
             Assert.That(_progress.CheckpointReached, Is.EqualTo(0));
         }
 
@@ -301,28 +304,51 @@ namespace Echo.Tests.EditMode
         public void Checkpoints_MoveForwardInOrder_AndNeverBack()
         {
             Walk(30f, 60f);
-            Assert.That(_progress.CheckpointReached, Is.EqualTo(1));
+            Assert.That(_progress.CheckpointReached, Is.EqualTo(0));
             Walk(40f, 45f);
-            Assert.That(_progress.CheckpointReached, Is.EqualTo(1));
+            Assert.That(_progress.CheckpointReached, Is.EqualTo(0));
             Walk(60f, 97f);
-            Assert.That(_progress.CheckpointReached, Is.EqualTo(3));
+            Assert.That(_progress.CheckpointReached, Is.EqualTo(1), "Only two on the way to the village: they don't stand back to back.");
         }
 
         [Test]
-        public void Death_PlaysToTheCutOnly_ThenIsDone()
+        public void SomebodyBeyondTheLessons_OpensTheirSeams_SoNoCurtainHangsBeforeTheBattle()
+        {
+            Walk(75f, 81.5f);
+            Assert.That(_progress.IsSeamOpen(Lesson.Parry), Is.False);
+            Walk(81.5f, 82.5f);
+            Assert.That(_progress.IsSeamOpen(Lesson.Parry), Is.True);
+        }
+
+        [Test]
+        public void Death_PlaysToItsEnd_ThenIsDone()
         {
             Walk(80f, 82.5f);
             Assert.That(_progress.Demo, Is.EqualTo(Lesson.Death));
-            bool impact = false;
-            for (int i = 0; i < 200 && _progress.Demo != null; i++)
+            int sparks = 0, last = 0;
+            bool blow = false;
+            for (int i = 0; i < 2000 && _progress.Demo != null; i++)
             {
                 Tick(At(1, 82.5f));
-                impact |= _progress.CrossedFrame(29);
+                foreach (MemoryBeat contact in _config.DeathContacts)
+                {
+                    sparks += _progress.CrossedFrame(contact.Frame) ? 1 : 0;
+                }
+
+                blow |= _progress.CrossedFrame(_config.DeathBlow.Frame);
             }
 
-            Assert.That(impact, Is.True);
+            foreach (MemoryBeat contact in _config.DeathContacts)
+            {
+                Assert.That(contact.Frame, Is.GreaterThan(last), "In order.");
+                last = contact.Frame;
+            }
+
+            Assert.That(sparks, Is.EqualTo(_config.DeathContacts.Length), "Every clash once.");
+            Assert.That(blow, Is.True);
+            Assert.That(_config.DeathBlow.Frame, Is.InRange(last + 60, 330), "They part and stand before the charge, and there is time left to sink down.");
             Assert.That(_progress.DemoEndedThisTick, Is.EqualTo(Lesson.Death));
-            Assert.That(_progress.DemoTime, Is.EqualTo(32f / 30f).Within(0.001f), "Cut at frame 32; the death never plays through.");
+            Assert.That(_progress.DemoTime, Is.EqualTo(Durations[4]).Within(0.001f), "The whole battle, down to the fall (N013).");
             Assert.That(_progress.IsDone(Lesson.Death), Is.True);
         }
 
@@ -472,6 +498,34 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void Dodge_RollingAlongTheLine_Hurts_ButKeepsTheRow_AndSoDoesAnInterruption()
+        {
+            var drill = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f), streak: 2);
+            Assert.That(drill.Streak, Is.EqualTo(2), "What they had managed before they walked away.");
+            var player = new Vector3(0f, 0f, 53f);
+            Assert.That(RunDodge(drill, _ => player, _ => drill.Phase == DrillPhase.Locked), Is.EqualTo(DrillResult.Missed), "A roll never makes anybody invulnerable.");
+            Assert.That(drill.Streak, Is.EqualTo(2), "The right button, the wrong way: that isn't starting over.");
+        }
+
+        [TestCase(-12f, 47f)]
+        [TestCase(11f, 61f)]
+        [TestCase(3f, 55f)]
+        public void Dodge_TheAttackerComesNear_WhereverInTheGardenThePlayerStands(float x, float z)
+        {
+            var player = new Vector3(x, 0f, z);
+            LessonSettings garden = _config.Dodge;
+            Assert.That(z, Is.InRange(garden.PracticeZ.x, garden.PracticeZ.y));
+            var drill = new DodgeDrill(_config, garden.Origin);
+            while (drill.Phase == DrillPhase.Aiming)
+            {
+                drill.Tick(Dt, player, false);
+            }
+
+            Assert.That(Vector3.Distance(drill.Origin, player), Is.InRange(_config.DodgeNearest - 0.01f, _config.DodgeFurthest + 0.01f));
+            Assert.That(drill.InLane(player), Is.True, "And its lunge reaches them.");
+        }
+
+        [Test]
         public void Dodge_MovingBeforeTheLock_StillGetsFollowed()
         {
             var drill = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f));
@@ -505,6 +559,103 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(third, Is.EqualTo(DrillResult.Passed));
+        }
+
+        [Test]
+        public void Parry_TurnedAwayFromTheBlow_IsHit_HoweverWellTimed()
+        {
+            var drill = new ParryDrill(_config, rehearse: false, streak: 2);
+            DrillResult result = DrillResult.None;
+            while (result == DrillResult.None)
+            {
+                result = drill.Tick(Dt, true, facing: false);
+            }
+
+            Assert.That(result, Is.EqualTo(DrillResult.WrongWay));
+            Assert.That(drill.Struck, Is.True);
+            Assert.That(drill.Streak, Is.EqualTo(0));
+            drill.Tick(Dt, false);
+            Assert.That(drill.Struck, Is.False, "Once.");
+        }
+
+        [Test]
+        public void Parry_AnUnansweredBlowStrikesOnce_AsItLands_ButNotInTheRehearsal()
+        {
+            foreach (bool rehearse in new[] { true, false })
+            {
+                var drill = new ParryDrill(_config, rehearse);
+                int struck = 0;
+                for (float t = 0f; t < _config.ParryWindup + _config.ParryCooldown - 0.05f; t += Dt)
+                {
+                    drill.Tick(Dt, false);
+                    struck += drill.Struck ? 1 : 0;
+                    Assert.That(drill.Struck && drill.SinceContact > 0f, Is.False, "At the contact, not when it is judged.");
+                }
+
+                Assert.That(struck, Is.EqualTo(rehearse ? 0 : 1));
+            }
+        }
+
+        [Test]
+        public void ParrySides_WhoeverStillLooksAtTheLastBlow_HasToTurnForTheNext()
+        {
+            int side = ParrySides.Next(-1, Vector3.zero, null, _config.ParryDistance);
+            for (int i = 0; i < ParrySides.Count * 2; i++)
+            {
+                int next = ParrySides.Next(side, Vector3.zero, null, _config.ParryDistance);
+                Assert.That(ParryState.IsFacingIncomingHit(ParrySides.Toward(side), -ParrySides.Toward(next)), Is.False, $"From {side} to {next}.");
+                side = next;
+            }
+        }
+
+        [Test]
+        public void ParrySides_NeverWhereThePartnerStands()
+        {
+            foreach (Vector3 partner in new[] { Vector3.right * 1.6f, Vector3.left * 1.6f, Vector3.back * 1.6f })
+            {
+                int side = -1;
+                for (int i = 0; i < 6; i++)
+                {
+                    int last = side;
+                    side = ParrySides.Next(side, Vector3.zero, partner, _config.ParryDistance);
+                    Assert.That(side, Is.Not.EqualTo(last), "Another side each time.");
+                    Assert.That(Vector3.Distance(partner, ParrySides.Toward(side) * _config.ParryDistance), Is.GreaterThan(1.2f), $"Partner at {partner}, side {side}.");
+                }
+            }
+        }
+
+        [Test]
+        public void APassedDrill_IsOverForGood_EvenForAReminderThatWasWaiting()
+        {
+            Walk(30f, 50.5f);
+            Run(20f, At(1, 52f));
+            _progress.HoldReplays = true;
+            Run(_config.ReminderIdle + 1f, At(1, 52f));
+            Assert.That(_progress.Demo, Is.Null, "Nothing takes the attacker away while they are at it.");
+            int shown = _progress.DemoCount(Lesson.Dodge);
+            _progress.ReportSuccess(Lesson.Dodge, 1);
+            _progress.HoldReplays = false;
+            Run(_config.ReminderIdle * 2f, At(1, 52f), At(2, 49f));
+            Run(1f, At(1, 52f), At(2, 51f));
+            Assert.That(_progress.DemoCount(Lesson.Dodge), Is.EqualTo(shown));
+        }
+
+        [Test]
+        public void PupilCall_LightsUpWhoeverGetsNoFurther_UntilTheyDo()
+        {
+            var call = new PupilCall();
+            call.Tick(3f, true, 0, 5f);
+            Assert.That(call.IsOn, Is.False);
+            call.Tick(3f, true, 1, 5f);
+            Assert.That(call.IsOn, Is.False, "A step on: they are at it.");
+            call.Tick(3f, true, 0, 5f);
+            Assert.That(call.IsOn, Is.True, "A step back is none.");
+            call.Tick(0.1f, true, 1, 5f);
+            Assert.That(call.IsOn, Is.False);
+            call.Tick(9f, false, 0, 5f);
+            Assert.That(call.IsOn, Is.False, "Nothing waits for them.");
+            call.Tick(1f, true, 0, 5f);
+            Assert.That(call.IsOn, Is.False, "And the next lesson starts from the beginning.");
         }
 
         [Test]

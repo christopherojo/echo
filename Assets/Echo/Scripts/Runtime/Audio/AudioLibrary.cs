@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Echo.Audio
 {
     /// <summary>
-    /// Strongly typed catalog of all 97 imported Echo WAV cues (84 SFX/ambient/UI + 5 biome ambience beds + 8 stereo music tracks), stored at
+    /// Strongly typed catalog of all 317 imported Echo WAV cues, stored at
     /// <c>Assets/Echo/Resources/AudioLibrary.asset</c> so gameplay scenes can load it on demand without re-serializing
     /// every scene file.
     /// </summary>
@@ -12,7 +12,7 @@ namespace Echo.Audio
     public sealed class AudioLibrary : ScriptableObject
     {
         public const string ResourcePath = "AudioLibrary";
-        public const int ExpectedClipCount = 97;
+        public const int ExpectedClipCount = 320;
 
         static AudioLibrary _cached;
         static bool _triedLoad;
@@ -124,7 +124,7 @@ namespace Echo.Audio
         public AudioClip SpearBrace;
         [Tooltip("Heavy plate guard / bash.")]
         public AudioClip PlateClose;
-        [Tooltip("Ordinary echo defeat shatter.")]
+        [Tooltip("An echo or a body flies to pieces (Sfx_EchoBurst; the first version, EchoBreak.wav, swelled up only after half a second).")]
         public AudioClip EchoBreak;
 
         [Header("Bosses — Mill Hare")]
@@ -247,6 +247,249 @@ namespace Echo.Audio
         [Tooltip("Stereo looping Orchestral Boss Fight theme (C harmonic minor).")]
         public AudioClip MusicBoss;
 
+        [Header("Claude's Sounds (Art/Audio/Claude)")]
+        [Tooltip("A row of archers bends its bows (0.9 s).")]
+        public AudioClip BowDraw;
+        [Tooltip("A row of archers lets go: strings, wood, arrows leaving.")]
+        public AudioClip BowLoose;
+        [Tooltip("Water shoots up out of the ground and comes down in drops.")]
+        public AudioClip WaterSpout;
+        [Tooltip("A huge wing goes by close to the ground; nearest after 0.55 s.")]
+        public AudioClip WingSweep;
+        [Tooltip("A slab moves over stone and settles after 1.8 s.")]
+        public AudioClip StoneGrind;
+        [Tooltip("Heavy stone comes down.")]
+        public AudioClip StoneSlam;
+        [Tooltip("A great old cracked bell, far bigger than those of the lock.")]
+        public AudioClip BellHollow;
+        [Tooltip("The sword goes into the ground and quivers.")]
+        public AudioClip SwordStuck;
+        [Tooltip("It is jerked out; free after 0.3 s.")]
+        public AudioClip SwordPull;
+        [Tooltip("What stays in the air after a parry; lies under Parry.")]
+        public AudioClip ParryRing;
+        [Tooltip("A boss is beaten (played by the music once its fight is won).")]
+        public AudioClip BossFall;
+        [Tooltip("The last thing to find in a stage: six glass bells climb within a second.")]
+        public AudioClip LastFound;
+        [Tooltip("A player comes apart.")]
+        public AudioClip SoftDeath;
+        [Tooltip("The fog draws together into somebody; they are whole after 4.2 s.")]
+        public AudioClip WakingGather;
+        [Tooltip("Steel is raised for a blow (0.5 s).")]
+        public AudioClip BladeTell;
+        [Tooltip("The gold gleam just before a blow that can be parried.")]
+        public AudioClip Gleam;
+        [Tooltip("Life is pulled out of somebody (2.4 s, ends abruptly).")]
+        public AudioClip LifeDraw;
+        [Tooltip("Stereo loop, 16 s: wind in the fog of the waking.")]
+        public AudioClip AmbienceFogWind;
+        [Tooltip("Stereo loop, 32 s: hollow notes in the fog of the waking (D minor, like the Awakening's own).")]
+        public AudioClip MusicWaking;
+        [Tooltip("Stereo loop: the tense layer over MusicAwakening, half as long, same key and beat.")]
+        public AudioClip MusicTenseAwakening;
+        [Tooltip("Stereo loop: the tense layer over MusicSnow, half as long, same key and beat.")]
+        public AudioClip MusicTenseSnow;
+        [Tooltip("Stereo loop: the tense layer over MusicFire, half as long, same key and beat.")]
+        public AudioClip MusicTenseFire;
+        [Tooltip("Stereo loop: the tense layer over MusicGrass, half as long, same key and beat.")]
+        public AudioClip MusicTenseGrass;
+        [Tooltip("Stereo loop: the tense layer over MusicCoast, half as long, same key and beat.")]
+        public AudioClip MusicTenseCoast;
+        [Tooltip("Stereo loop: the tense layer over MusicDusk, half as long, same key and beat.")]
+        public AudioClip MusicTenseDusk;
+        [Tooltip("Stereo loop: the tense layer over MusicBoss, half as long, same key and beat.")]
+        public AudioClip MusicTenseBoss;
+
+        [Header("The Fighting: Players")]
+        [Tooltip("Heavy strike let go at full charge.")]
+        public AudioClip HeavyFull;
+        [Tooltip("A held heavy strike reaches its first level.")]
+        public AudioClip ChargeLevel1;
+        [Tooltip("It reaches its last level.")]
+        public AudioClip ChargeLevel2;
+        [Tooltip("Heavy strike out of a roll.")]
+        public AudioClip LungeHeavy;
+        [Tooltip("Heavy strike in the air: falling point first.")]
+        public AudioClip Plunge;
+        [Tooltip("The blade goes up for a parry, caught or not.")]
+        public AudioClip ParryRaise;
+        [Tooltip("A player lands after a jump or a fall.")]
+        public AudioClip Touchdown;
+        [Tooltip("A planted echo strikes.")]
+        public AudioClip EchoSwing;
+        [Tooltip("A finisher, a heavy or a charged strike goes in.")]
+        public AudioClip HitHeavy;
+        [Tooltip("A player and an echo strike the same enemy together.")]
+        public AudioClip EchoBite;
+        [Tooltip("A blow strikes a player.")]
+        public AudioClip HurtLight;
+        [Tooltip("A blow throws a player off their feet.")]
+        public AudioClip HurtHeavy;
+        [Header("The Fighting: Enemies")]
+        [Tooltip("A soldier's lunge.")]
+        public AudioClip SpearThrust;
+        [Tooltip("A hollow man draws breath: warning.")]
+        public AudioClip HollowTell;
+        [Tooltip("A hook goes round overhead: warning.")]
+        public AudioClip ChainTell;
+        [Tooltip("The hook flies.")]
+        public AudioClip HookFling;
+        [Tooltip("A small ram scrapes and snorts: warning.")]
+        public AudioClip HoofTell;
+        [Tooltip("It runs.")]
+        public AudioClip Stampede;
+        [Tooltip("Runners bite into salt: warning.")]
+        public AudioClip SaltTell;
+        [Tooltip("A skater comes over the salt.")]
+        public AudioClip SaltRush;
+        [Tooltip("Slag flares up: warning.")]
+        public AudioClip EmberTell;
+        [Tooltip("A fin of fire comes through the slag.")]
+        public AudioClip EmberRush;
+        [Tooltip("Wings get quick: warning.")]
+        public AudioClip WingTell;
+        [Tooltip("It dives.")]
+        public AudioClip WingDive;
+        [Tooltip("A root pulls tight: warning.")]
+        public AudioClip WoodTell;
+        [Tooltip("It lashes out.")]
+        public AudioClip WoodLash;
+        [Tooltip("The mouth of a living bell lifts: warning.")]
+        public AudioClip BellTell;
+        [Tooltip("Its stroke goes out as a ring.")]
+        public AudioClip BellToll;
+        [Tooltip("A false lantern shivers: warning.")]
+        public AudioClip LightTell;
+        [Tooltip("It snaps.")]
+        public AudioClip LightSnap;
+        [Tooltip("Three frozen bells: warning of the shards.")]
+        public AudioClip IceTell;
+        [Tooltip("The shards fly.")]
+        public AudioClip IceShot;
+        [Tooltip("A belly full of slag boils: warning.")]
+        public AudioClip PotTell;
+        [Tooltip("It spits a lump in an arc.")]
+        public AudioClip PotLob;
+        [Tooltip("The lump lands and hisses.")]
+        public AudioClip SlagLand;
+        [Header("The Fighting: Bosses")]
+        [Tooltip("One notch of the Clockhorn Ram's spring; one for every run to come. The game raises the pitch.")]
+        public AudioClip RamClick;
+        [Tooltip("The ram runs.")]
+        public AudioClip RamRun;
+        [Tooltip("It lowers its horns to sweep.")]
+        public AudioClip RamSweepTell;
+        [Tooltip("The horns sweep.")]
+        public AudioClip RamSweep;
+        [Tooltip("Hooves or a landing.")]
+        public AudioClip RamHooves;
+        [Tooltip("It runs into a wall and lies there.")]
+        public AudioClip RamCrash;
+        [Tooltip("It calls down the rocks.")]
+        public AudioClip RamRoar;
+        [Tooltip("The Belfry Stag scrapes its hoof.")]
+        public AudioClip StagScrape;
+        [Tooltip("It runs, and its bells with it.")]
+        public AudioClip StagRun;
+        [Tooltip("The antlers creak: warning.")]
+        public AudioClip StagRakeTell;
+        [Tooltip("They rake.")]
+        public AudioClip StagRake;
+        [Tooltip("A hoof or a landing.")]
+        public AudioClip StagHoof;
+        [Tooltip("The antlers are caught.")]
+        public AudioClip StagSnag;
+        [Tooltip("One of its great bells; a ring goes out.")]
+        public AudioClip StagPeal;
+        [Tooltip("Its call.")]
+        public AudioClip StagCall;
+        [Tooltip("The Kiln Pangolin's plates fold in: warning of the roll.")]
+        public AudioClip PangolinCurl;
+        [Tooltip("It rolls.")]
+        public AudioClip PangolinRoll;
+        [Tooltip("It bounces, or is sent back.")]
+        public AudioClip PangolinBounce;
+        [Tooltip("It bursts open.")]
+        public AudioClip PangolinCrack;
+        [Tooltip("Its blades stand up: warning of tail and throw.")]
+        public AudioClip PangolinRattle;
+        [Tooltip("The tail.")]
+        public AudioClip PangolinWhip;
+        [Tooltip("A paw.")]
+        public AudioClip PangolinClaw;
+        [Tooltip("Blades fly.")]
+        public AudioClip PangolinThrow;
+        [Tooltip("One sticks in the ground.")]
+        public AudioClip BladeStick;
+        [Tooltip("The ladle above tips: warning.")]
+        public AudioClip PourTell;
+        [Tooltip("Slag runs out.")]
+        public AudioClip PangolinPour;
+        [Tooltip("The Lantern Heron clatters with its beak: warning of the spear.")]
+        public AudioClip HeronTell;
+        [Tooltip("The beak comes down.")]
+        public AudioClip HeronSpear;
+        [Tooltip("Its wings go up: warning.")]
+        public AudioClip HeronWingsTell;
+        [Tooltip("They beat.")]
+        public AudioClip HeronWings;
+        [Tooltip("Its call.")]
+        public AudioClip HeronCall;
+        [Tooltip("Water draws together over the Mirror Ray: warning.")]
+        public AudioClip RayTell;
+        [Tooltip("Its tail.")]
+        public AudioClip RayLash;
+        [Tooltip("The guard-lord lifts his weapon: warning.")]
+        public AudioClip LordTell;
+        [Tooltip("He lands.")]
+        public AudioClip LordLand;
+        [Tooltip("The Customs Machine's chain goes tight: warning of the charge.")]
+        public AudioClip MachineTell;
+        [Tooltip("It charges.")]
+        public AudioClip MachineCharge;
+        [Tooltip("It goes up on its winch: warning.")]
+        public AudioClip MachineSlamTell;
+        [Tooltip("It comes down.")]
+        public AudioClip MachineSlam;
+        [Tooltip("Three turns with all it has.")]
+        public AudioClip MachineSpin;
+        [Tooltip("The Mill Hare drums: warning.")]
+        public AudioClip HareTell;
+        [Tooltip("A hound growls: warning.")]
+        public AudioClip HoundGrowl;
+        [Tooltip("It bites.")]
+        public AudioClip HoundSnap;
+        [Tooltip("It leaps.")]
+        public AudioClip HoundLeap;
+        [Tooltip("Both howl.")]
+        public AudioClip HoundHowl;
+        [Tooltip("The Lantern Keeper gathers light: warning.")]
+        public AudioClip KeeperTell;
+        [Tooltip("His pole.")]
+        public AudioClip KeeperPole;
+        [Tooltip("Your own steel backwards: the Double is about to strike.")]
+        public AudioClip DoubleTell;
+        [Tooltip("The woodcutter plants his feet: warning.")]
+        public AudioClip AxeTell;
+        [Tooltip("The long axe.")]
+        public AudioClip AxeSwing;
+        [Header("Music of the Last Fights")]
+        [Tooltip("The Old Capital's two fights: the boss's beat and key, with voices and piano.")]
+        public AudioClip MusicLastFight;
+        [Tooltip("The credits: the only piece with an end.")]
+        public AudioClip MusicCredits;
+
+        [Header("Takes")]
+        [Tooltip("Sounds that exist more than once (Light1, Light1_2 ...). Filled by the builder from the names of the files.")]
+        public ClipTakes[] Takes = System.Array.Empty<ClipTakes>();
+
+        [Header("Mix")]
+        [Tooltip("How the sounds make room for each other.")]
+        public SoundMix Mix;
+
+        [System.NonSerialized] Dictionary<AudioClip, AudioClip[]> _takesOf;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetCache()
         {
@@ -264,6 +507,24 @@ namespace Echo.Audio
             }
 
             return _cached;
+        }
+
+        /// <summary>All takes of a sound, itself among them, or null if there is only the one.</summary>
+        public AudioClip[] TakesOf(AudioClip clip)
+        {
+            if (_takesOf == null)
+            {
+                _takesOf = new Dictionary<AudioClip, AudioClip[]>();
+                foreach (ClipTakes takes in Takes)
+                {
+                    if (takes.Clips != null && takes.Clips.Length > 0 && takes.Clips[0] != null)
+                    {
+                        _takesOf[takes.Clips[0]] = takes.Clips;
+                    }
+                }
+            }
+
+            return clip != null && _takesOf.TryGetValue(clip, out AudioClip[] found) ? found : null;
         }
 
         public AudioClip StoneStep(int index) => index switch
@@ -318,10 +579,27 @@ namespace Echo.Audio
             MusicTrack.Coast => MusicCoast,
             MusicTrack.Dusk => MusicDusk,
             MusicTrack.Boss => MusicBoss,
+            MusicTrack.Waking => MusicWaking,
+            MusicTrack.LastFight => MusicLastFight,
+            MusicTrack.Credits => MusicCredits,
             _ => null,
         };
 
-        /// <summary>Enumerates all 97 strongly typed clip fields for validation and tests.</summary>
+        /// <summary>The tense layer that fits over a piece; none for the title, the waking and the credits.</summary>
+        public AudioClip TenseClip(MusicTrack under) => under switch
+        {
+            MusicTrack.Awakening => MusicTenseAwakening,
+            MusicTrack.Snow => MusicTenseSnow,
+            MusicTrack.Fire => MusicTenseFire,
+            MusicTrack.Grass => MusicTenseGrass,
+            MusicTrack.Coast => MusicTenseCoast,
+            MusicTrack.Dusk => MusicTenseDusk,
+            MusicTrack.Boss => MusicTenseBoss,
+            MusicTrack.LastFight => MusicTenseBoss,
+            _ => null,
+        };
+
+        /// <summary>Enumerates all strongly typed clip fields for validation and tests.</summary>
         public IEnumerable<(string Name, AudioClip Clip)> AllEntries()
         {
             // Combat (33)
@@ -430,6 +708,132 @@ namespace Echo.Audio
             yield return (nameof(AmbienceForgeEmbers), AmbienceForgeEmbers);
             yield return (nameof(AmbienceMarshNight), AmbienceMarshNight);
             yield return (nameof(SfxHeartbeat), SfxHeartbeat);
+
+            // Claude's sounds, the waking and the tense layers
+            yield return (nameof(BowDraw), BowDraw);
+            yield return (nameof(BowLoose), BowLoose);
+            yield return (nameof(WaterSpout), WaterSpout);
+            yield return (nameof(WingSweep), WingSweep);
+            yield return (nameof(StoneGrind), StoneGrind);
+            yield return (nameof(StoneSlam), StoneSlam);
+            yield return (nameof(BellHollow), BellHollow);
+            yield return (nameof(SwordStuck), SwordStuck);
+            yield return (nameof(SwordPull), SwordPull);
+            yield return (nameof(ParryRing), ParryRing);
+            yield return (nameof(BossFall), BossFall);
+            yield return (nameof(LastFound), LastFound);
+            yield return (nameof(SoftDeath), SoftDeath);
+            yield return (nameof(WakingGather), WakingGather);
+            yield return (nameof(BladeTell), BladeTell);
+            yield return (nameof(Gleam), Gleam);
+            yield return (nameof(LifeDraw), LifeDraw);
+            yield return (nameof(AmbienceFogWind), AmbienceFogWind);
+            yield return (nameof(MusicWaking), MusicWaking);
+            yield return (nameof(MusicTenseAwakening), MusicTenseAwakening);
+            yield return (nameof(MusicTenseSnow), MusicTenseSnow);
+            yield return (nameof(MusicTenseFire), MusicTenseFire);
+            yield return (nameof(MusicTenseGrass), MusicTenseGrass);
+            yield return (nameof(MusicTenseCoast), MusicTenseCoast);
+            yield return (nameof(MusicTenseDusk), MusicTenseDusk);
+            yield return (nameof(MusicTenseBoss), MusicTenseBoss);
+
+            // The fighting
+            yield return (nameof(HeavyFull), HeavyFull);
+            yield return (nameof(ChargeLevel1), ChargeLevel1);
+            yield return (nameof(ChargeLevel2), ChargeLevel2);
+            yield return (nameof(LungeHeavy), LungeHeavy);
+            yield return (nameof(Plunge), Plunge);
+            yield return (nameof(ParryRaise), ParryRaise);
+            yield return (nameof(Touchdown), Touchdown);
+            yield return (nameof(EchoSwing), EchoSwing);
+            yield return (nameof(HitHeavy), HitHeavy);
+            yield return (nameof(EchoBite), EchoBite);
+            yield return (nameof(HurtLight), HurtLight);
+            yield return (nameof(HurtHeavy), HurtHeavy);
+            yield return (nameof(SpearThrust), SpearThrust);
+            yield return (nameof(HollowTell), HollowTell);
+            yield return (nameof(ChainTell), ChainTell);
+            yield return (nameof(HookFling), HookFling);
+            yield return (nameof(HoofTell), HoofTell);
+            yield return (nameof(Stampede), Stampede);
+            yield return (nameof(SaltTell), SaltTell);
+            yield return (nameof(SaltRush), SaltRush);
+            yield return (nameof(EmberTell), EmberTell);
+            yield return (nameof(EmberRush), EmberRush);
+            yield return (nameof(WingTell), WingTell);
+            yield return (nameof(WingDive), WingDive);
+            yield return (nameof(WoodTell), WoodTell);
+            yield return (nameof(WoodLash), WoodLash);
+            yield return (nameof(BellTell), BellTell);
+            yield return (nameof(BellToll), BellToll);
+            yield return (nameof(LightTell), LightTell);
+            yield return (nameof(LightSnap), LightSnap);
+            yield return (nameof(IceTell), IceTell);
+            yield return (nameof(IceShot), IceShot);
+            yield return (nameof(PotTell), PotTell);
+            yield return (nameof(PotLob), PotLob);
+            yield return (nameof(SlagLand), SlagLand);
+            yield return (nameof(RamClick), RamClick);
+            yield return (nameof(RamRun), RamRun);
+            yield return (nameof(RamSweepTell), RamSweepTell);
+            yield return (nameof(RamSweep), RamSweep);
+            yield return (nameof(RamHooves), RamHooves);
+            yield return (nameof(RamCrash), RamCrash);
+            yield return (nameof(RamRoar), RamRoar);
+            yield return (nameof(StagScrape), StagScrape);
+            yield return (nameof(StagRun), StagRun);
+            yield return (nameof(StagRakeTell), StagRakeTell);
+            yield return (nameof(StagRake), StagRake);
+            yield return (nameof(StagHoof), StagHoof);
+            yield return (nameof(StagSnag), StagSnag);
+            yield return (nameof(StagPeal), StagPeal);
+            yield return (nameof(StagCall), StagCall);
+            yield return (nameof(PangolinCurl), PangolinCurl);
+            yield return (nameof(PangolinRoll), PangolinRoll);
+            yield return (nameof(PangolinBounce), PangolinBounce);
+            yield return (nameof(PangolinCrack), PangolinCrack);
+            yield return (nameof(PangolinRattle), PangolinRattle);
+            yield return (nameof(PangolinWhip), PangolinWhip);
+            yield return (nameof(PangolinClaw), PangolinClaw);
+            yield return (nameof(PangolinThrow), PangolinThrow);
+            yield return (nameof(BladeStick), BladeStick);
+            yield return (nameof(PourTell), PourTell);
+            yield return (nameof(PangolinPour), PangolinPour);
+            yield return (nameof(HeronTell), HeronTell);
+            yield return (nameof(HeronSpear), HeronSpear);
+            yield return (nameof(HeronWingsTell), HeronWingsTell);
+            yield return (nameof(HeronWings), HeronWings);
+            yield return (nameof(HeronCall), HeronCall);
+            yield return (nameof(RayTell), RayTell);
+            yield return (nameof(RayLash), RayLash);
+            yield return (nameof(LordTell), LordTell);
+            yield return (nameof(LordLand), LordLand);
+            yield return (nameof(MachineTell), MachineTell);
+            yield return (nameof(MachineCharge), MachineCharge);
+            yield return (nameof(MachineSlamTell), MachineSlamTell);
+            yield return (nameof(MachineSlam), MachineSlam);
+            yield return (nameof(MachineSpin), MachineSpin);
+            yield return (nameof(HareTell), HareTell);
+            yield return (nameof(HoundGrowl), HoundGrowl);
+            yield return (nameof(HoundSnap), HoundSnap);
+            yield return (nameof(HoundLeap), HoundLeap);
+            yield return (nameof(HoundHowl), HoundHowl);
+            yield return (nameof(KeeperTell), KeeperTell);
+            yield return (nameof(KeeperPole), KeeperPole);
+            yield return (nameof(DoubleTell), DoubleTell);
+            yield return (nameof(AxeTell), AxeTell);
+            yield return (nameof(AxeSwing), AxeSwing);
+            yield return (nameof(MusicLastFight), MusicLastFight);
+            yield return (nameof(MusicCredits), MusicCredits);
+
+            // The further takes of all of them, under the names of their files
+            foreach (ClipTakes takes in Takes)
+            {
+                for (int i = 1; i < takes.Clips.Length; i++)
+                {
+                    yield return (takes.Clips[i] != null ? takes.Clips[i].name : "take", takes.Clips[i]);
+                }
+            }
         }
     }
 }

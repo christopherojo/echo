@@ -20,7 +20,6 @@ namespace Echo.UI
         [Tooltip("Show the 'step into the circle' prompt while nothing is running (arena scene).")]
         [SerializeField] bool _showStartPrompt = true;
 
-        Font _font;
         Text _status;
         Text _banner;
         RectTransform _bossRoot;
@@ -34,7 +33,6 @@ namespace Echo.UI
 
         void Awake()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             _status = CreateText("Arena Status", new Vector2(0.5f, 1f), new Vector2(0f, -36f), new Vector2(900f, 40f), 28);
             _banner = CreateText("Arena Banner", new Vector2(0.5f, 0.5f), new Vector2(0f, 120f), new Vector2(1200f, 120f), 72);
             CreateBossBar();
@@ -134,37 +132,23 @@ namespace Echo.UI
             _bossPoiseFill = CreateImage("Guard", poiseBack, new Color(1f, 0.85f, 0.35f)).rectTransform;
             back.raycastTarget = false;
 
-            _bossLabel = new GameObject("Name", typeof(RectTransform)).AddComponent<Text>();
-            _bossLabel.rectTransform.SetParent(_bossRoot, false);
+            _bossLabel = PenText.Create("Name", _bossRoot, string.Empty, 30, TextAnchor.LowerCenter, Color.white);
             _bossLabel.rectTransform.anchorMin = new Vector2(0f, 1f);
             _bossLabel.rectTransform.anchorMax = new Vector2(1f, 1f);
             _bossLabel.rectTransform.pivot = new Vector2(0.5f, 0f);
             _bossLabel.rectTransform.sizeDelta = new Vector2(0f, 34f);
-            StyleText(_bossLabel, 26, TextAnchor.LowerCenter);
+            _bossLabel.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
             _bossRoot.gameObject.SetActive(false);
         }
 
         Text CreateText(string name, Vector2 anchor, Vector2 position, Vector2 size, int fontSize)
         {
-            var text = new GameObject(name, typeof(RectTransform)).AddComponent<Text>();
-            text.rectTransform.SetParent(transform, false);
+            Text text = PenText.Create(name, transform, string.Empty, fontSize, TextAnchor.MiddleCenter, Color.white);
             text.rectTransform.anchorMin = text.rectTransform.anchorMax = text.rectTransform.pivot = anchor;
             text.rectTransform.anchoredPosition = position;
             text.rectTransform.sizeDelta = size;
-            StyleText(text, fontSize, TextAnchor.MiddleCenter);
-            return text;
-        }
-
-        void StyleText(Text text, int fontSize, TextAnchor alignment)
-        {
-            text.font = _font;
-            text.fontSize = fontSize;
-            text.fontStyle = FontStyle.Bold;
-            text.alignment = alignment;
-            text.color = Color.white;
-            text.raycastTarget = false;
-            text.horizontalOverflow = HorizontalWrapMode.Overflow;
             text.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
+            return text;
         }
 
         static Image CreateImage(string name, RectTransform parent, Color color)

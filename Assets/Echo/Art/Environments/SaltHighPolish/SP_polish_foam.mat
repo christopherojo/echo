@@ -28,7 +28,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Cull: 2
+    - _Cull: 0
     - _EchoFade: 1
     - _Gloom: 1
     - _Haze: 1

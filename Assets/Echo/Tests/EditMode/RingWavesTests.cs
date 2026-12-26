@@ -61,5 +61,28 @@ namespace Echo.Tests.EditMode
             Run(1f);
             Assert.That(_waves.Count, Is.Zero);
         }
+
+        [Test]
+        public void ItSwellsUpAsItSetsOff_AndRunsOnAtFullHeightToItsEnd()
+        {
+            _waves = new RingWaves(speed: 5f, halfWidth: 0.35f, height: 0.4f, reach: 10f, floor: Floor, swell: 1.6f, sink: 0f);
+            _waves.Send(Vector2.zero, 0.7f);
+            float was = _waves.Strength(0);
+            Assert.That(was, Is.LessThan(0.3f));
+            while (_waves.Radius(0) < 2.2f)
+            {
+                Run(Step * 0.5f);
+                Assert.That(_waves.Strength(0), Is.InRange(was, was + 0.15f), "No jump up out of the floor.");
+                was = _waves.Strength(0);
+            }
+
+            Run(0.05f);
+            Assert.That(_waves.Strength(0), Is.EqualTo(1f).Within(0.001f));
+            while (_waves.Count > 0)
+            {
+                Assert.That(_waves.Strength(0), Is.EqualTo(1f).Within(0.001f));
+                Run(Step * 0.5f);
+            }
+        }
     }
 }

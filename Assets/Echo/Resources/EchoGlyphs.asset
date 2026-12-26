@@ -32,6 +32,29 @@ MonoBehaviour:
   KeyJ: {fileID: 21300000, guid: 94d3f6ec8e9cee048b55f77f28efcffb, type: 3}
   KeyK: {fileID: 21300000, guid: 485dbc1cbeb24b642b3ec477619c5774, type: 3}
   KeyE: {fileID: 21300000, guid: 7703be8064e81a04aaa66a39a1668cf3, type: 3}
+  PadBumper: {fileID: 21300000, guid: 2bb96c185ff400c4b88d0facaf0d40eb, type: 3}
+  CrossUp: {fileID: 21300000, guid: e99bfaac9f6d1bf4faf04f972843b49e, type: 3}
+  CrossDown: {fileID: 21300000, guid: f3488f98e4d040047af54d332db21d0f, type: 3}
+  CrossLeft: {fileID: 21300000, guid: 37802d2e94274e94e9fe8a8f1942ae90, type: 3}
+  CrossRight: {fileID: 21300000, guid: 9675b6af571d260418d76c272136cbf8, type: 3}
+  KeyQ: {fileID: 21300000, guid: 7c95af546e69bcc4aab37c7403736e71, type: 3}
+  KeyTab: {fileID: 21300000, guid: e38576c60011a5d4887259dade1a0605, type: 3}
+  KeyNumbers:
+  - {fileID: 21300000, guid: 95e0fa17e3feb4c438c495b692f17ee8, type: 3}
+  - {fileID: 21300000, guid: 01edc30658ca69c4d8ff172ed9cc96a6, type: 3}
+  - {fileID: 21300000, guid: ceed5c263b9641a4088f1b41c3fd6099, type: 3}
+  Flask: {fileID: 21300000, guid: 1fe3502b82b8ad9428a5532b8519e93b, type: 3}
+  FlaskFull: {fileID: 21300000, guid: 83b9c40e9db7fd447bc9ba43d6654ff3, type: 3}
+  Gains:
+  - {fileID: 21300000, guid: ba4fa3b41ea52794980ea4dd818a8162, type: 3}
+  - {fileID: 21300000, guid: 79f7bb10568f309478147af7aa358471, type: 3}
+  - {fileID: 21300000, guid: f013688a947843741baf3aae230b3ca7, type: 3}
+  - {fileID: 21300000, guid: ad4441b99e3d43b4ebc664207cc6c42d, type: 3}
+  - {fileID: 21300000, guid: 3882df7e4b325974bbd53938550130ab, type: 3}
+  - {fileID: 21300000, guid: 675fd4105a8eecd44b6a73696fd31e69, type: 3}
+  - {fileID: 21300000, guid: 7599866b62ac6fc43a7fff5e468ed25e, type: 3}
+  - {fileID: 21300000, guid: 4620c3c6d75876343981ec4737540c77, type: 3}
+  - {fileID: 21300000, guid: b08946256ff77594984da808f254e9c4, type: 3}
   Moves:
   - {fileID: 21300000, guid: c8be60c081ea8304793104f6f5250437, type: 3}
   - {fileID: 21300000, guid: f863a61c937420b4983480a4992adcbc, type: 3}
@@ -50,4 +73,112 @@ MonoBehaviour:
   Glow: {fileID: 21300000, guid: 868b46fb05152d94f95cb61bfa2f428d, type: 3}
   Blot: {fileID: 21300000, guid: 91eb32d863a1e9946a08879c9a98df8b, type: 3}
   Air: {fileID: 21300000, guid: 353b0616d1b0b824b812f52bdcce6f70, type: 3}
+  Blossom: {fileID: 21300000, guid: 7fa77e92153628946a6783e8e0bd293f, type: 3}
   Numerals: {fileID: 2800000, guid: 772ffa08755afa84eb7e51c2aaad7161, type: 3}
+  Title: {fileID: 21300000, guid: 30b7837585625de48918924f52d6eaf5, type: 3}
+  TitleEcho: {fileID: 21300000, guid: fba5e59d2396b1c41a0f0d140037795e, type: 3}
+  Letters:
+    Picture: {fileID: 2800000, guid: 1b100bc97db048c49a4044928cae6c97, type: 3}
+    Order: ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:%/-'()+!?&
+    Across: 10
+    Rows: 5
+    From:
+    - 0.1111
+    - 0.1319
+    - 0.1181
+    - 0.1319
+    - 0.1319
+    - 0.1319
+    - 0.1181
+    - 0.1319
+    - 0.1319
+    - 0.1181
+    - 0.1319
+    - 0.1319
+    - 0.125
+    - 0.1528
+    - 0.1181
+    - 0.1319
+    - 0.1181
+    - 0.1319
+    - 0.1319
+    - 0.0764
+    - 0.1319
+    - 0.0972
+    - 0.0903
+    - 0.1111
+    - 0.1042
+    - 0.1181
+    - 0.1111
+    - 0.2014
+    - 0.125
+    - 0.1389
+    - 0.0903
+    - 0.1389
+    - 0.125
+    - 0.1319
+    - 0.1181
+    - 0.1181
+    - 0.125
+    - 0.1319
+    - 0.125
+    - 0.1597
+    - 0.1319
+    - 0.1181
+    - 0.125
+    - 0.1181
+    - 0.1181
+    - 0.1181
+    - 0.125
+    - 0.1319
+    - 0.1181
+    To:
+    - 0.7083
+    - 0.6528
+    - 0.6667
+    - 0.7083
+    - 0.6319
+    - 0.5972
+    - 0.6944
+    - 0.6875
+    - 0.25
+    - 0.4583
+    - 0.7222
+    - 0.625
+    - 0.8542
+    - 0.7014
+    - 0.7361
+    - 0.6111
+    - 0.7986
+    - 0.7153
+    - 0.6111
+    - 0.7014
+    - 0.6875
+    - 0.6875
+    - 0.9236
+    - 0.6667
+    - 0.6875
+    - 0.6667
+    - 0.6181
+    - 0.5486
+    - 0.5903
+    - 0.6111
+    - 0.6181
+    - 0.6042
+    - 0.5972
+    - 0.6181
+    - 0.5972
+    - 0.5833
+    - 0.2431
+    - 0.25
+    - 0.2431
+    - 0.7014
+    - 0.5139
+    - 0.4514
+    - 0.25
+    - 0.3889
+    - 0.3889
+    - 0.5208
+    - 0.2569
+    - 0.5278
+    - 0.6944

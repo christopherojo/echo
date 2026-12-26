@@ -14,10 +14,24 @@ namespace Echo.Audio
         public const float DefaultBaseVolume = 0.42f;
         public const float DefaultMusicVolume = 0.7f;
 
+        /// <summary>The tense layer at its loudest, like <see cref="DefaultBaseVolume"/>.</summary>
+        public const float TenseBaseVolume = 0.44f;
+
+        /// <summary>The biome's piece steps back by this much under a full tense layer. The boss's doesn't: the layer is its last stretch.</summary>
+        public const float TenseStepsBack = 0.3f;
+
+        /// <summary>What is left of all music while the game is paused.</summary>
+        public const float PausedShare = 0.4f;
+
+        const float PauseRate = 1.8f;
+
         readonly float _crossfadeDuration;
         readonly float _baseVolume;
 
         float _fadeElapsed;
+        float _fadeLength;
+        float _pauseGain = 1f;
+        float _tension;
         float _duckFactor = 1f;
         float _duckTarget = 1f;
         float _duckHold;
@@ -31,7 +45,7 @@ namespace Echo.Audio
             _crossfadeDuration = Math.Max(0.01f, crossfadeDuration);
             _baseVolume = Math.Max(0f, baseVolume);
             _musicVolume = Clamp01(musicVolume);
-            _fadeElapsed = _crossfadeDuration;
+            _fadeElapsed = _fadeLength = _crossfadeDuration;
         }
 
         public float CrossfadeDuration => _crossfadeDuration;
@@ -42,6 +56,9 @@ namespace Echo.Audio
 
         /// <summary>Whether an active boss fight is overriding the biome track with <see cref="MusicTrack.Boss"/>.</summary>
         public bool IsBossFight { get; private set; }
+
+        /// <summary>The piece of this stage's boss fights: <see cref="MusicTrack.Boss"/>, in the last stage its own.</summary>
+        public MusicTrack BossTrack { get; set; } = MusicTrack.Boss;
 
         /// <summary>Outgoing track during a crossfade, or <see cref="MusicTrack.None"/> when settled.</summary>
         public MusicTrack FromTrack { get; private set; } = MusicTrack.None;
@@ -57,7 +74,7 @@ namespace Echo.Audio
         }
 
         /// <summary>0 at the start of a crossfade, 1 when complete.</summary>
-        public float CrossfadeProgress => Math.Min(1f, Math.Max(0f, _fadeElapsed / _crossfadeDuration));
+        public float CrossfadeProgress => Math.Min(1f, Math.Max(0f, _fadeElapsed / _fadeLength));
 
         /// <summary>Linear weight (0..1) for <see cref="FromTrack"/> before base volume, ducking, and MusicVolume.</summary>
         public float FromWeight => FromTrack == MusicTrack.None ? 0f : 1f - CrossfadeProgress;
@@ -68,11 +85,57 @@ namespace Echo.Audio
         /// <summary>Current duck multiplier (1 = full music level, lower while ducked by parry or bells).</summary>
         public float DuckGain => _duckFactor;
 
+        /// <summary>1 during play, <see cref="PausedShare"/> while paused.</summary>
+        public float PauseGain => _pauseGain;
+
+        /// <summary>How much of the tense layer is heard (0 to 1, see <see cref="TenseLayer.Weight"/>).</summary>
+        public float Tension
+        {
+            get => _tension;
+            set => _tension = Clamp01(value);
+        }
+
+        /// <summary>Final output volume of the tense layer.</summary>
+        public float TenseVolume => _tension * TenseBaseVolume * _duckFactor * _pauseGain * _musicVolume;
+
         /// <summary>Final output volume for <see cref="FromTrack"/>.</summary>
-        public float FromVolume => FromWeight * _baseVolume * _duckFactor * _musicVolume;
+        public float FromVolume => FromWeight * Loudness(FromTrack);
 
         /// <summary>Final output volume for <see cref="ToTrack"/>.</summary>
-        public float ToVolume => ToWeight * _baseVolume * _duckFactor * _musicVolume;
+        public float ToVolume => ToWeight * Loudness(ToTrack);
+
+        float Loudness(MusicTrack track)
+        {
+            float back = track == MusicTrack.Boss || track == MusicTrack.LastFight || track == MusicTrack.Credits ? 1f : 1f - TenseStepsBack * _tension;
+            return _baseVolume * back * _duckFactor * _pauseGain * _musicVolume;
+        }
+
+        /// <summary>The piece of a scene's boss fights.</summary>
+        public static MusicTrack BossTrackForScene(string sceneName) => sceneName == SceneNames.OldCapital ? MusicTrack.LastFight : MusicTrack.Boss;
+
+        /// <summary>
+        /// Every piece has three parts of the same length. Stages that share one begin it in another part, and so do their bosses: 0, 1 or 2.
+        /// </summary>
+        public static int PartForScene(string sceneName, bool bossFight)
+        {
+            switch (sceneName)
+            {
+                case SceneNames.LostValley:
+                case SceneNames.BuriedPass:
+                case SceneNames.SaltPans:
+                case SceneNames.OldCapital when !bossFight:
+                    return 1;
+                case SceneNames.Ashforge when bossFight:
+                case SceneNames.Greenwood when bossFight:
+                    return 1;
+                case SceneNames.TideLock:
+                case SceneNames.Highmarch when bossFight:
+                case SceneNames.Fenlight when bossFight:
+                    return 2;
+                default:
+                    return 0;
+            }
+        }
 
         /// <summary>Maps a scene name to its original biome music theme.</summary>
         public static MusicTrack TrackForScene(string sceneName)
@@ -104,12 +167,13 @@ namespace Echo.Audio
         }
 
         /// <summary>Sets the underlying biome track; applies immediately unless overridden by an active boss fight.</summary>
-        public void SetBiomeTrack(MusicTrack track, bool immediate = false)
+        /// <param name="fade">Seconds of the crossfade; 0: the usual.</param>
+        public void SetBiomeTrack(MusicTrack track, bool immediate = false, float fade = 0f)
         {
             BiomeTrack = track;
             if (!IsBossFight)
             {
-                TransitionTo(track, immediate);
+                TransitionTo(track, immediate, fade);
             }
         }
 
@@ -122,7 +186,7 @@ namespace Echo.Audio
             }
 
             IsBossFight = active;
-            TransitionTo(active ? MusicTrack.Boss : BiomeTrack, immediate);
+            TransitionTo(active ? BossTrack : BiomeTrack, immediate);
         }
 
         /// <summary>Briefly ducks the music bed (e.g. when a luminous parry or lock bell rings).</summary>
@@ -141,18 +205,19 @@ namespace Echo.Audio
             }
         }
 
-        /// <summary>Advances crossfade and ducking state by <paramref name="deltaTime"/> seconds.</summary>
-        public void Tick(float deltaTime)
+        /// <summary>Advances crossfade and ducking state by <paramref name="deltaTime"/> seconds; quieter while <paramref name="paused"/>.</summary>
+        public void Tick(float deltaTime, bool paused = false)
         {
             if (deltaTime <= 0f)
             {
                 return;
             }
 
-            if (_fadeElapsed < _crossfadeDuration)
+            _pauseGain = MoveTowards(_pauseGain, paused ? PausedShare : 1f, deltaTime * PauseRate);
+            if (_fadeElapsed < _fadeLength)
             {
-                _fadeElapsed = Math.Min(_crossfadeDuration, _fadeElapsed + deltaTime);
-                if (_fadeElapsed >= _crossfadeDuration)
+                _fadeElapsed = Math.Min(_fadeLength, _fadeElapsed + deltaTime);
+                if (_fadeElapsed >= _fadeLength)
                 {
                     FromTrack = MusicTrack.None;
                 }
@@ -173,7 +238,7 @@ namespace Echo.Audio
             }
         }
 
-        void TransitionTo(MusicTrack target, bool immediate)
+        void TransitionTo(MusicTrack target, bool immediate, float fade = 0f)
         {
             if (target == ToTrack && (!immediate || CrossfadeProgress >= 1f))
             {
@@ -184,9 +249,11 @@ namespace Echo.Audio
             {
                 FromTrack = MusicTrack.None;
                 ToTrack = target;
-                _fadeElapsed = _crossfadeDuration;
+                _fadeElapsed = _fadeLength;
                 return;
             }
+
+            _fadeLength = fade > 0f ? fade : _crossfadeDuration;
 
             FromTrack = ToTrack;
             ToTrack = target;

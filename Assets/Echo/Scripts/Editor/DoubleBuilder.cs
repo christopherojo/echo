@@ -37,7 +37,7 @@ namespace Echo.Editor
         const float Size = 1.1f;
 
         /// <summary>So many figures of light: see DoubleFight._ghosts.</summary>
-        const int Ghosts = 9;
+        const int Ghosts = 6;
         const int BladeParts = 9;
 
         [MenuItem("Echo/Build Double")]
@@ -86,7 +86,7 @@ namespace Echo.Editor
             var root = new GameObject("Double");
             DoubleBody body = BuildBody(root.transform, materials, clips, trail, debris, glint);
             DoubleGhost[] ghosts = Enumerable.Range(0, Ghosts).Select(i => BuildGhost($"Echo {i}", root.transform, clips, ghost, trail)).ToArray();
-            DoubleStory story = BuildStory(root.transform, clips, ghost, trail, debris, glint);
+            DoubleStory story = BuildStory(root.transform, clips, debris, glint);
             Set(root.AddComponent<DoubleFight>(), ("_config", config), ("_body", body), ("_ghosts", ghosts), ("_story", story), ("_bar", BuildBar(root.transform)), ("_debrisMaterial", debris), ("_glintMaterial", glint));
             PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
             Object.DestroyImmediate(root);
@@ -244,12 +244,7 @@ namespace Echo.Editor
             Transform ring = Ring(root, materials["DB_cracks"], out Renderer[] arcs);
             Face(animator.transform);
 
-            var collider = holder.AddComponent<CapsuleCollider>();
-            collider.isTrigger = true;
-            collider.radius = 0.5f;
-            collider.height = 2f;
-            collider.center = new Vector3(0f, 1f, 0f);
-
+            CapsuleCollider collider = Capsule(holder);
             DoubleFigure figure = Figure(holder, animator, clips, sword.transform, grip, tip, Trail(root, trail));
             var brow = crest.GetComponent<Renderer>();
             Renderer[] Some(params string[] names) => names.Where(pieces.ContainsKey).Select(name => (Renderer)pieces[name]).ToArray();
@@ -261,6 +256,17 @@ namespace Echo.Editor
                 ("_limbs", Some("Legs", "KneeLeft", "ArmLeft", "ArmRight", "WrapsRight").Concat(more.Values).Concat(blade).Concat(new Renderer[] { sword }).ToArray()),
                 ("_debrisMaterial", debris), ("_glintMaterial", glint));
             return body;
+        }
+
+        /// <summary>What the players' blades meet: the double and its echoes alike.</summary>
+        static CapsuleCollider Capsule(GameObject holder)
+        {
+            var collider = holder.AddComponent<CapsuleCollider>();
+            collider.isTrigger = true;
+            collider.radius = 0.5f;
+            collider.height = 2f;
+            collider.center = new Vector3(0f, 1f, 0f);
+            return collider;
         }
 
         /// <summary>A skinned part moves further than it is drawn at rest.</summary>
@@ -562,8 +568,10 @@ namespace Echo.Editor
             Ghostly(skin, ghost);
             Ghostly(sword, ghost);
             DoubleFigure figure = Figure(holder, animator, clips, sword.transform, grip, tip, Trail(holder.transform, trail));
+            CapsuleCollider collider = Capsule(holder);
+            collider.enabled = false;
             var made = holder.AddComponent<DoubleGhost>();
-            Set(made, ("_figure", figure), ("_renderers", new Object[] { skin, sword }));
+            Set(made, ("_figure", figure), ("_collider", collider), ("_renderers", new Object[] { skin, sword }));
             holder.SetActive(false);
             return made;
         }
@@ -594,39 +602,9 @@ namespace Echo.Editor
             return prop;
         }
 
-        static DoubleStory BuildStory(Transform root, AnimationClip[] clips, Material ghost, Material trail, Material debris, Material glint)
+        static DoubleStory BuildStory(Transform root, AnimationClip[] clips, Material debris, Material glint)
         {
             GameObject story = Child("Story", root, Vector3.zero);
-            Material crowned = Memory("DB_crown", new Color(0.7f, 0.42f, 0.2f), new Color(1f, 0.9f, 0.62f), new Color(1f, 0.8f, 0.4f), 0.92f);
-
-            // The king lies across your way, his head to the west, and his crown lies just out of his reach.
-            Material fallen = Memory("DB_king", new Color(0.15f, 0.07f, 0.33f), new Color(0.93f, 0.85f, 1f), new Color(0.7f, 0.5f, 1f), 0.86f);
-            fallen.SetFloat("_RimStrength", 0.3f);
-            GameObject scene = Child("Night", story.transform, Vector3.zero);
-            GameObject king = Child("King", scene.transform, new Vector3(0.6f, 0f, 0.1f));
-            king.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
-            king.transform.localScale = Vector3.one * 1.25f;
-            var model = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Folder}/DoubleKing.fbx"), king.transform);
-            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
-            Animator kings = model.TryGetComponent(out Animator own) ? own : model.AddComponent<Animator>();
-            foreach (SkinnedMeshRenderer one in model.GetComponentsInChildren<SkinnedMeshRenderer>())
-            {
-                Settle(one);
-                Ghostly(one, fallen);
-            }
-
-            Transform hand = model.GetComponentsInChildren<Transform>().First(one => one.name == "hand_r");
-            DoubleFigure reaching = Figure(king, kings, TutorialStretchBuilder.LoadClips(KingPath), hand, Vector3.zero, Vector3.up * 0.1f, null);
-            foreach ((string name, Vector3 at, Vector3 turn) in new[] { ("Crown_A", new Vector3(-1.45f, 0.02f, -0.25f), new Vector3(0f, 30f, 12f)), ("Crown_B", new Vector3(-1.75f, 0.03f, 0.4f), new Vector3(-10f, -50f, -14f)) })
-            {
-                GameObject half = Prop(name, scene.transform, crowned);
-                half.transform.SetLocalPositionAndRotation(at, Quaternion.Euler(turn));
-                half.transform.localScale = Vector3.one * 1.7f;
-                Ghostly(half.GetComponent<Renderer>(), crowned);
-            }
-
-            DoubleGhost figure = BuildGhost("Somebody", story.transform, clips, ghost, trail);
-
             // The hand: the right arm of a guard, and nobody behind it.
             Material dark = Memory("DB_lamp", new Color(0.1f, 0.06f, 0.24f), new Color(0.72f, 0.6f, 0.98f), new Color(0.72f, 0.52f, 1f), 0.94f);
             GameObject lamp = Child("Lantern", story.transform, Vector3.zero);
@@ -661,9 +639,8 @@ namespace Echo.Editor
             }
 
             var component = story.AddComponent<DoubleStory>();
-            Set(component, ("_night", scene), ("_king", reaching), ("_nightRenderers", scene.GetComponentsInChildren<Renderer>()), ("_figure", figure), ("_lamp", lamp), ("_hand", arm),
+            Set(component, ("_lamp", lamp), ("_hand", arm),
                 ("_lampRenderers", lamps), ("_lantern", lantern.transform), ("_flame", flame.transform), ("_debrisMaterial", debris), ("_glintMaterial", glint));
-            scene.SetActive(false);
             lamp.SetActive(false);
             return component;
         }
@@ -678,14 +655,30 @@ namespace Echo.Editor
             scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.matchWidthOrHeight = 0.5f;
-            Image back = Box("Back", canvas.transform, new Color(0.08f, 0.05f, 0.12f, 0.62f), 0f);
-            back.rectTransform.anchorMin = back.rectTransform.anchorMax = back.rectTransform.pivot = new Vector2(0.5f, 0f);
-            back.rectTransform.anchoredPosition = new Vector2(0f, 60f);
-            back.rectTransform.sizeDelta = new Vector2(900f, 22f);
-            Image room = Box("Room", back.transform, Color.clear, 3f);
+            var row = new GameObject("Row", typeof(RectTransform)).GetComponent<RectTransform>();
+            row.SetParent(canvas.transform, false);
+            row.anchorMin = row.anchorMax = row.pivot = new Vector2(0.5f, 0f);
+            row.sizeDelta = Vector2.zero;
+            Image frame = Box("Frame", row, Color.white, 0f);
+            frame.rectTransform.anchorMin = frame.rectTransform.anchorMax = frame.rectTransform.pivot = new Vector2(0.5f, 0f);
+            frame.rectTransform.anchoredPosition = new Vector2(0f, 57f);
+            frame.rectTransform.sizeDelta = new Vector2(906f, 30f);
+            Image back = Box("Back", frame.transform, new Color(0.08f, 0.05f, 0.12f, 1f), 3f);
+            Image room = Box("Room", back.transform, Color.clear, 2f);
+            Image lost = Box("Lost", room.transform, Color.white, 0f);
             Image fill = Box("Fill", room.transform, Color.white, 0f);
+
+            // Where its second and its third part begin. It empties from both ends, so each is marked twice.
+            foreach (float at in new[] { 1f / 6f, 1f / 3f, 2f / 3f, 5f / 6f })
+            {
+                Image mark = Box("Mark", room.transform, new Color(0.08f, 0.05f, 0.12f, 0.9f), 0f);
+                mark.rectTransform.anchorMin = new Vector2(at, 0f);
+                mark.rectTransform.anchorMax = new Vector2(at, 1f);
+                mark.rectTransform.sizeDelta = new Vector2(3f, 0f);
+            }
+
             var bar = canvas.gameObject.AddComponent<DoubleBar>();
-            Set(bar, ("_fill", fill));
+            Set(bar, ("_fill", fill), ("_lost", lost), ("_frame", frame), ("_row", row));
             canvas.gameObject.SetActive(false);
             return bar;
 

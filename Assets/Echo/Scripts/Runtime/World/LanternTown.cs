@@ -1,6 +1,7 @@
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Session;
 using UnityEngine;
 
@@ -10,13 +11,12 @@ namespace Echo.World
     /// What the beacons do. The first lights the net yard, the second the sluice and lets down the footbridge, the third the great
     /// lantern: the whole town burns, and the gate sinks out of the way.
     /// </summary>
-    public sealed class LanternTown : MonoBehaviour
+    public sealed class LanternTown : MonoBehaviour, IStageWork
     {
         const float GateDepth = 4.8f, GateTime = 3.2f, LeafTime = 1.6f, LeafUp = 78f;
 
         [SerializeField] FireSpot[] _beacons = new FireSpot[0];
         [SerializeField] Dusk _dusk;
-        [SerializeField] StageNotes _notes;
 
         [Tooltip("Turns round its x from upright to level.")]
         [SerializeField] Transform _leaf;
@@ -24,8 +24,6 @@ namespace Echo.World
 
         [Tooltip("Called when a beacon is lit; one per beacon (optional).")]
         [SerializeField] GuardPost[] _posts = new GuardPost[0];
-
-        [SerializeField] string[] _words = new string[0];
 
         Vector3 _gateAt;
         float _sunk, _down;
@@ -44,18 +42,60 @@ namespace Echo.World
             }
         }
 
+        /// <summary>One bit for each beacon that burns.</summary>
+        public int Done
+        {
+            get
+            {
+                int lit = 0;
+                for (int i = 0; i < _beacons.Length; i++)
+                {
+                    lit |= _beacons[i].Burns ? 1 << i : 0;
+                }
+
+                return lit;
+            }
+        }
+
+        public void SetDone(int done)
+        {
+            for (int i = 0; i < _beacons.Length; i++)
+            {
+                if ((done & 1 << i) != 0)
+                {
+                    _dusk.BeLit(i + 1);
+                }
+            }
+
+            if ((done & 1 << 1) != 0)
+            {
+                _down = 1f;
+                _leaf.localRotation = Quaternion.identity;
+            }
+
+            if ((done & 1 << 2) != 0)
+            {
+                _sunk = 1f;
+                _gate.localPosition = _gateAt + Vector3.down * GateDepth;
+            }
+        }
+
         void Lit(int beacon)
         {
             _dusk.LightUp(beacon + 1);
-            _notes.Say(_words[beacon], 5f);
             if (beacon < _posts.Length && _posts[beacon] != null)
             {
                 _posts[beacon].Call();
             }
 
-            if (beacon == _beacons.Length - 1)
+            // What it opened shows itself.
+            if (beacon == 1)
             {
-                CameraShake.Add(0.5f);
+                MechanismCameraFocus.Play(this, _leaf.position, LeafTime + 0.6f);
+            }
+            else if (beacon == 2)
+            {
+                MechanismCameraFocus.Play(this, _gate.position, GateTime, initialShake: 0.5f);
             }
         }
 

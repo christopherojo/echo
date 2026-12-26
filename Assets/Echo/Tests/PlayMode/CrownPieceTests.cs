@@ -25,30 +25,34 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator CrownPiecePickup_SpawnsCollects_AndPlaysAutoFadingCrownProgressOverlay()
+        public IEnumerator ThePiece_Rises_IsTaken_AndTheCrownShowsItForAMoment()
         {
             CrownProgressOverlay.ResetProgress();
             bool collected = false;
-            CrownPiecePickup pickup = CrownPiecePickup.Spawn(Vector3.zero, 4, () => collected = true, "CLOCKHORN RAM");
-            Assert.That(pickup, Is.Not.Null);
-            Assert.That(CrownPiecePickup.ActivePickups.Count, Is.GreaterThanOrEqualTo(1));
-
-            yield return null;
-            Assert.That(pickup.Collect(), Is.True);
-            Assert.That(collected, Is.True);
-            Assert.That(CrownProgressOverlay.IsShowing, Is.True, "Collecting CrownPiecePickup shows CrownProgressOverlay.");
-            Assert.That(CrownProgressOverlay.IsShardRecovered(4), Is.True);
-            Assert.That(CrownProgressOverlay.Current.DisplayedHeadline, Does.Contain("OF 9"));
-
-            // Wait for the CrownProgressOverlay to lock in and auto-fade cleanly (~2.4s default).
-            float end = Time.realtimeSinceStartup + 3.5f;
-            while (CrownProgressOverlay.IsShowing && Time.realtimeSinceStartup < end)
+            BossCrownDrop drop = BossCrownDrop.Spawn(Vector3.zero, new PlayerController[0], "Clockhorn Ram", 4, delay: 0f);
+            drop.Collected += () => collected = true;
+            for (float end = Time.realtimeSinceStartup + 6f; !drop.IsShown && Time.realtimeSinceStartup < end;)
             {
                 yield return null;
             }
 
-            Assert.That(CrownProgressOverlay.IsShowing, Is.False, "CrownProgressOverlay fades cleanly back to gameplay without getting stuck.");
-            Assert.That(GamePause.IsPaused, Is.False, "CrownProgressOverlay is non-blocking.");
+            Assert.That(drop.IsShown, Is.True, "It comes out of its light.");
+            Assert.That(CrownProgressOverlay.IsShowing, Is.False, "Not before somebody has it.");
+            drop.Collect();
+            Assert.That(collected, Is.True);
+            Assert.That(drop.IsCollected, Is.True);
+            Assert.That(CrownProgressOverlay.IsShowing, Is.True, "The crown shows it.");
+            Assert.That(CrownProgressOverlay.IsShardRecovered(4), Is.True);
+            Assert.That(CrownProgressOverlay.Current.GetComponentsInChildren<UnityEngine.UI.Text>(true), Is.Empty, "Without a word.");
+
+            float over = Time.realtimeSinceStartup + 6f;
+            while (CrownProgressOverlay.IsShowing && Time.realtimeSinceStartup < over)
+            {
+                yield return null;
+            }
+
+            Assert.That(CrownProgressOverlay.IsShowing, Is.False, "And goes by itself.");
+            Assert.That(GamePause.IsPaused, Is.False, "The game went on.");
         }
     }
 }

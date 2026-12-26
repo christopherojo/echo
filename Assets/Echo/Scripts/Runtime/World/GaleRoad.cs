@@ -13,6 +13,7 @@ namespace Echo.World
         readonly Vector3[] _points;
         readonly float[] _along;
         float _clock;
+        float _alone;
 
         /// <param name="points">The middle of the road, from its foot to its top.</param>
         public GaleRoad(GaleConfig config, IReadOnlyList<Vector3> points)
@@ -55,11 +56,16 @@ namespace Echo.World
         /// <summary>Seconds until it blows; 0 while it does.</summary>
         public float UntilItBlows => Blows ? 0f : Mathf.Max(0f, _config.LullTime + _config.RiseTime - _clock);
 
+        /// <summary>The wagon has been up here for long.</summary>
+        public void Finish() => Wagon = Length - _config.HalfLength;
+
         static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
         /// <param name="company">A living player is near the wagon.</param>
-        public void Tick(float dt, bool company)
+        /// <param name="slips">Left alone for a while it rolls back.</param>
+        public void Tick(float dt, bool company, bool slips = false)
         {
+            _alone = company ? 0f : _alone + dt;
             _clock += dt;
             if (_clock >= _config.LullTime + _config.RiseTime + _config.BlowTime + 0.5f)
             {
@@ -70,7 +76,14 @@ namespace Echo.World
             {
                 Wagon = Mathf.Min(Length - _config.HalfLength, Wagon + (Blows ? _config.RollSpeedInWind : _config.RollSpeed) * dt);
             }
+            else if (slips && _alone > _config.SlipAfter && !HasArrived)
+            {
+                Knock(_config.SlipSpeed * dt);
+            }
         }
+
+        /// <summary>Something throws the wagon back down the road, never beyond where it started.</summary>
+        public void Knock(float by) => Wagon = Mathf.Max(_config.HalfLength, Wagon - by);
 
         public Vector3 At(float along, out Vector3 way)
         {

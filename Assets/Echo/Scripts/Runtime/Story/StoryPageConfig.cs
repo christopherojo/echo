@@ -66,6 +66,27 @@ namespace Echo.Story
 
             [Tooltip("How visible it is at the start and at the end.")]
             public Vector2 Alpha = Vector2.one;
+
+            [Tooltip("When it comes: from the first to the second share of the panel's seconds. Both 0: it is there from the start.")]
+            public Vector2 When;
+
+            [Tooltip("It is drawn along the panel's longer side as it comes, as with a brush, instead of fading in.")]
+            public bool Drawn;
+
+            [Tooltip("A cloak or a light in a player's own colour: 1 the first player's, 2 the second's. 0: painted as it is.")]
+            [Range(0, 2)] public int Dye;
+
+            /// <summary>How far it has come, 0-1.</summary>
+            /// <param name="share">Part of the panel's seconds that has passed.</param>
+            public float Come(float share)
+            {
+                if (When.y <= 0f || share >= When.y)
+                {
+                    return 1f;
+                }
+
+                return share <= When.x ? 0f : (share - When.x) / (When.y - When.x);
+            }
         }
 
         public Color Paper = new Color(0.078f, 0.063f, 0.133f);

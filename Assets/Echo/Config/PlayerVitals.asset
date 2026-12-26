@@ -19,6 +19,8 @@ MonoBehaviour:
   RespawnOffset: 2
   ReviveDuration: 2
   ReviveRadius: 2.4
-  ReviveHealthFraction: 0.5
+  ReviveHealthFraction: 0.25
+  ReturnHealthFraction: 0.25
   ReviveProtection: 1
+  FallShare: 0.4
   HitFlashDuration: 0.1

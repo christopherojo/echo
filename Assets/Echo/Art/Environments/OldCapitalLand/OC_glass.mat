@@ -28,7 +28,7 @@ Material:
     m_Floats:
     - _Calm: 1
     - _Cover: 1
-    - _Mirror: 0.9
+    - _Mirror: 0.44
     - _Painted: 1
     - _Ripple: 0.16
     - _ShadowTint: 0.92

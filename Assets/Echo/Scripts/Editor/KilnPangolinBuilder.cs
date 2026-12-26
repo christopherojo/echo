@@ -146,9 +146,8 @@ namespace Echo.Editor
 
         static KilnArena BuildArena(Transform court, KilnPangolin pangolin, PlayerJoinManager joinManager, Caption words)
         {
-            Material glow = TideLockSceneBuilder.Glow();
-            GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, new Vector3(-39.5f, 22f, 97.7f), 6f, 0f, glow);
-            GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, new Vector3(-42f, 22f, 130.3f), 6.4f, -7f, glow);
+            GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, new Vector3(-39.5f, 22f, 97.7f), 6f, 0f, MistGateBuilder.Embers, low: true);
+            GameObject on = SaltcoastUpperBuilder.Barrier("Way On", court, new Vector3(-42f, 22f, 130.3f), 6.4f, -7f, MistGateBuilder.Embers);
 
             // From high over the middle, so that the ball is seen on every edge.
             const string viewPath = "Assets/Echo/Config/AshforgeCourtView.asset";

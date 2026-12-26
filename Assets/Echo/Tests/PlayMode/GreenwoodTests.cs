@@ -62,6 +62,7 @@ namespace Echo.Tests.PlayMode
         IEnumerator Load()
         {
             yield return Load(SceneNames.Greenwood);
+            MoveDoorsInTheWay.Open();
             _cutter = GameObject.Find("Woodcutter").GetComponent<Woodcutter>();
             foreach (Caption caption in Object.FindObjectsByType<Caption>(FindObjectsInactive.Include, FindObjectsSortMode.None))
             {
@@ -168,14 +169,14 @@ namespace Echo.Tests.PlayMode
             yield return Walk(Keys, One, OverTheRidge);
             Assert.That(One.transform.position.y, Is.EqualTo(0f).Within(0.3f), "Seven metres lower.");
             yield return Walk(Keys, One, P(0.4f, 21f));
-            Assert.That(Party.CheckpointOrder, Is.EqualTo(0), "The log court.");
+            Assert.That(Party.CheckpointOrder, Is.EqualTo(-1), "No checkpoint before the stump court.");
             yield return Walk(Keys, One, MainRise);
             Assert.That(One.transform.position.y, Is.EqualTo(3.2f).Within(0.3f), "The stump court's height.");
             _cutter.gameObject.SetActive(false);
             yield return Walk(Keys, One, P(1.6f, 41f), P(2.4f, 45.5f));
             Assert.That(Party.CheckpointOrder, Is.EqualTo(1), "The stump court.");
             yield return Walk(Keys, One, ToTheGate);
-            Assert.That(_words.Shown, Does.Contain("feller's axe"));
+            Assert.That(_words.Shown, Is.Empty, "Nobody explains the gate.");
 
             Keys.Stick = Vector2.up;
             yield return For(0.8f);
@@ -200,7 +201,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(wheel.Turned, Is.GreaterThan(20f));
             Assert.That(Quaternion.Angle(before, wheel.transform.rotation), Is.GreaterThan(20f));
             Assert.That(One.transform.position.y, Is.EqualTo(3.2f).Within(0.3f));
-            Assert.That(Party.CheckpointOrder, Is.EqualTo(0));
+            Assert.That(Party.CheckpointOrder, Is.EqualTo(-1));
             yield return Walk(Keys, One, P(1.6f, 41.4f));
             Assert.That(Party.CheckpointOrder, Is.EqualTo(1), "The same checkpoint as up the main rise.");
             yield return Walk(Keys, One, MainRise[3], MainRise[2], MainRise[1], MainRise[0]);
@@ -230,7 +231,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(OnScreen(gate), Is.True, "From the stump court.");
         }
 
-        /// <summary>D51: people stand on the land's own mesh. Only the gorge is crossed on something man-made.</summary>
+        /// <summary>D51: people stand on the land's own mesh. Only the gorge is crossed on something man-made, from one end of its boards to the other: no land comes up through them.</summary>
         [UnityTest]
         public IEnumerator Road_IsSolidGroundOfTheLandItself()
         {
@@ -239,7 +240,7 @@ namespace Echo.Tests.PlayMode
             {
                 foreach (Vector2 place in stretch)
                 {
-                    bool overTheGorge = Mathf.Abs(place.x) < 2f && place.y > 9.2f && place.y < 17.2f || place.x > 6.6f && place.x < 14.6f && place.y > 18f && place.y < 22.4f || place.x > 5.2f && place.x < 13.2f && place.y > 42f && place.y < 45f;
+                    bool overTheGorge = Mathf.Abs(place.x) < 2f && place.y > 8.96f && place.y < 17.04f || place.x > 6.6f && place.x < 14.6f && place.y > 18f && place.y < 22.4f || place.x > 5.2f && place.x < 13.2f && place.y > 42f && place.y < 45f;
                     Collider floor = Floor(place).collider;
                     Assert.That(floor == _land, Is.EqualTo(!overTheGorge), $"{place}: {floor.name}");
                 }
@@ -319,20 +320,31 @@ namespace Echo.Tests.PlayMode
             hands.Stick = next < route.Count ? (route[next] - now).normalized : Vector2.zero;
         }
 
+        /// <summary>The bridges' rails hold whoever walks into them, from end to end.</summary>
         [UnityTest]
-        public IEnumerator Road_Together_EitherOneAtTheGate_ShowsTheMessage()
+        public IEnumerator TheBridgesRails_HoldWhoeverWalksIntoThem()
         {
             yield return Load();
             _cutter.gameObject.SetActive(false);
-            yield return Join();
-            Put(One, At(.6f, 53f));
-            Put(Two, At(3.4f, 60.4f));
-            yield return For(0.3f);
-            Assert.That(_words.Shown, Does.Contain("feller's axe"));
-            yield return Walk(Pad, Two, P(2.4f, 56.4f));
-            Assert.That(_words.Shown, Is.Empty);
-            yield return Walk(Keys, One, P(1.6f, 55f), P(2.2f, 60.4f));
-            Assert.That(_words.Shown, Does.Contain("feller's axe"));
+            foreach ((Vector2 middle, Vector2 along, float half) in new[] { (P(0f, 13f), Vector2.up, 2f), (P(10.6f, 20.2f), Vector2.right, 2f), (P(9.2f, 43.6f), Vector2.right, 1.4f) })
+            {
+                var across = new Vector2(along.y, -along.x);
+                foreach (float end in new[] { -3.4f, 0f, 3.4f })
+                {
+                    foreach (float side in new[] { -1f, 1f })
+                    {
+                        Vector2 from = middle + along * end;
+                        Put(One, At(from));
+                        Keys.Stick = across * side;
+                        yield return For(0.7f);
+                        Keys.Stick = Vector2.zero;
+                        yield return Frame();
+                        Vector3 now = One.transform.position;
+                        float out_ = Vector2.Dot(P(now.x, now.z) - from, across) * side;
+                        Assert.That(out_, Is.GreaterThan(half - 1f).And.LessThan(half - 0.1f), $"From {from}, side {side}: {now}");
+                    }
+                }
+            }
         }
 
         // ---- The woodcutter ---------------------------------------------------------------------------------------
@@ -351,13 +363,57 @@ namespace Echo.Tests.PlayMode
             Assert.That(One.IsDead, Is.False);
         }
 
+        /// <summary>He is at it before anybody comes near, and gets through log after log; the gate's bar takes none of that.</summary>
+        [UnityTest]
+        public IEnumerator Woodcutter_IsAtWork_BeforeAnybodyComes()
+        {
+            yield return Load();
+            Put(One, At(0.4f, 6f));
+            var log = Object.FindAnyObjectByType<StumpLog>();
+            yield return Until(() => _cutter.Swings >= 1, 6f, "He works");
+            yield return Until(() => log.Done >= 1, 12f, "And cuts the log on his stump through");
+            Assert.That(_cutter.Brain.Hunting, Is.False);
+            Assert.That(_cutter.HitsDealt, Is.Zero);
+            Assert.That(Bar.Cuts, Is.Zero);
+        }
+
+        /// <summary>A sword on the bar rings and does nothing else.</summary>
+        [UnityTest]
+        public IEnumerator Bar_RingsUnderASword_AndTakesNothing()
+        {
+            yield return Load();
+            _cutter.gameObject.SetActive(false);
+            int rang = 0;
+            Bar.Rang += () => rang++;
+            Put(One, At(3.05f, 61.4f));
+            Keys.Stick = Vector2.up;
+            yield return For(0.15f);
+            Keys.Stick = Vector2.zero;
+            yield return Do(Keys, Act.Light, () => rang > 0, "It rings");
+            Assert.That(Bar.Cuts, Is.Zero);
+        }
+
+        /// <summary>Two have to bring him to either half of it.</summary>
+        [UnityTest]
+        public IEnumerator Bar_Together_TakesAStrokeOnEitherSide()
+        {
+            yield return Load();
+            _cutter.gameObject.SetActive(false);
+            yield return Join();
+            Vector3 at = Bar.transform.position;
+            Bar.Chop(at, at + Vector3.left * 1.5f);
+            Bar.Chop(at, at + Vector3.left * 1.5f);
+            Assert.That((Bar.CutsOn(0), Bar.CutsOn(1), Bar.IsFelled), Is.EqualTo((1, 0, false)));
+            Bar.Chop(at, at + Vector3.right * 1.5f);
+            Assert.That(Bar.IsFelled, Is.True);
+        }
+
         /// <summary>What the mill road is for: it ends at his back.</summary>
         [UnityTest]
         public IEnumerator Woodcutter_FromTheMillRoad_ComesAnUnseenBlow_ThatOpensHim()
         {
             yield return Load();
             Put(One, At(15.6f, 39.8f));
-            yield return Until(() => _cutter.Brain.Phase == WoodcutterPhase.Away, 0.1f, "Not here yet");
             yield return Walk(Keys, One, P(13.4f, 43.5f), P(9.2f, 43.6f), P(5f, 43.8f), P(-0.7f, 48.6f));
             yield return Until(() => _cutter.Brain.Phase == WoodcutterPhase.Hone || _cutter.Brain.Phase == WoodcutterPhase.Stroke, 2f, "He works");
             Assert.That(_cutter.Brain.Hunting, Is.False, "He hasn't seen them.");
@@ -555,7 +611,7 @@ namespace Echo.Tests.PlayMode
             yield return Load();
             while (!Bar.IsFelled)
             {
-                Bar.Chop(Bar.transform.position, Vector3.back);
+                Bar.Chop(Bar.transform.position, Bar.transform.position);
             }
 
             yield return DrawnAt(Keys, One);
@@ -603,7 +659,8 @@ namespace Echo.Tests.PlayMode
             Put(One, At(-1.5f, 38f));
             Put(Two, At(9.2f, 43.6f));
             yield return Until(() => _cutter.Brain.Phase == WoodcutterPhase.Hone, 6f, "He works at his stump");
-            yield return Walk(Keys, One, P(-1.8f, 41.2f));
+            // Past the checkpoint's sign, which stands at the mouth of the court to the left of this way.
+            yield return Walk(Keys, One, P(0.2f, 41.4f));
             yield return Until(() => _cutter.Brain.Phase == WoodcutterPhase.Stroke && _cutter.Brain.TargetId == 0, 8f, "He strikes at player 1");
             Vector3 behind = _cutter.transform.position - _cutter.transform.forward * 1.5f;
             Put(Two, At(behind.x, behind.z));

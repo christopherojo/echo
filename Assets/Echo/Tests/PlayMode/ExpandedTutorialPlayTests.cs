@@ -2,243 +2,244 @@ using System.Collections;
 using System.Linq;
 using Echo.Combat;
 using Echo.Echoes;
-using Echo.Menus;
 using Echo.Player;
-using Echo.Progression;
-using Echo.Session;
 using Echo.Tutorial;
-using Echo.Vfx;
 using NUnit.Framework;
 using UnityEngine;
-using UnityEngine.InputSystem;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace Echo.Tests.PlayMode
 {
     /// <summary>
-    /// PlayMode integration tests proving all 4 expanded mechanics trials spawn cleanly in Awakening with zero solid
-    /// blockers, respond to Aerial Slash / Charged Heavy / Planted Echo / Echo Flask, and never interfere with
-    /// existing TutorialDirector captions or Awakening progression.
+    /// What stands in the way of the opening and teaches by it: each thing stops the players until the blow it is for, the
+    /// remembered guard shows it, a small sign gives the button, and life and echoes come back where they are needed.
     /// </summary>
-    public class ExpandedTutorialPlayTests : InputTestFixture
+    public class ExpandedTutorialPlayTests : HandsOnTests
     {
-        PlayerJoinManager _manager;
-        PlayerController _player;
-        ExpandedMechanicsTrials _trials;
+        ExpandedMechanicsTrials _lessons;
 
-        public override void TearDown()
+        IEnumerator LoadLessons()
         {
-            GamePause.Resume();
-            JourneyProgression.Clear();
-            base.TearDown();
+            yield return Load("Awakening");
+            _lessons = Object.FindAnyObjectByType<ExpandedMechanicsTrials>();
+            Assert.That(_lessons, Is.Not.Null, "Built into the scene.");
         }
 
-        IEnumerator LoadAwakening()
+        WayBarrier Barrier(BlowNeeded needs) => _lessons.Barriers.Single(one => one.Needs == needs);
+
+        /// <summary>In reach of it, a little to the side of the remembered guard, and looking at it.</summary>
+        IEnumerator StandBefore(WayBarrier barrier)
         {
-            JourneyProgression.Reset();
-            InputSystem.AddDevice<Keyboard>();
-            yield return SceneManager.LoadSceneAsync(SceneNames.Awakening, LoadSceneMode.Single);
-            yield return null;
-            _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
-            _player = _manager.Players[0];
-            _trials = Object.FindAnyObjectByType<ExpandedMechanicsTrials>();
-            Assert.That(_trials, Is.Not.Null, "ExpandedMechanicsTrials must self-attach in Awakening.");
+            Put(One, barrier.transform.TransformPoint(new Vector3(0.7f, 0f, -2.2f)));
+            Vector3 way = barrier.transform.forward;
+            Keys.Stick = new Vector2(way.x, way.z);
+            yield return For(0.7f);
+            Assert.That(barrier.transform.InverseTransformPoint(One.transform.position).z, Is.LessThan(0f), "It stops them.");
+            Keys.Stick = Vector2.zero;
+            yield return Frame();
         }
 
-        static void Teleport(Component target, Vector3 position)
+        IEnumerator Blow(Act act)
         {
-            var cc = target.GetComponent<CharacterController>();
-            cc.enabled = false;
-            target.transform.SetPositionAndRotation(position + Vector3.up * 0.05f, Quaternion.identity);
-            cc.enabled = true;
+            yield return Do(Keys, act, () => One.IsAttacking, "A blow starts");
+            yield return Until(() => !One.IsAttacking, 2f, "It ends");
         }
 
-        static IEnumerator WaitUntil(System.Func<bool> condition, float maxSeconds, string what)
+        [UnityTest]
+        public IEnumerator Thorns_ShowTheLightBlow_AndGiveWayToOne()
         {
-            float end = Time.realtimeSinceStartup + maxSeconds;
-            while (!condition() && Time.realtimeSinceStartup < end)
+            yield return LoadLessons();
+            WayBarrier thorns = Barrier(BlowNeeded.Any);
+            yield return StandBefore(thorns);
+            Assert.That(_lessons.Sign.Shown, Is.EqualTo(SignAct.Light));
+            Assert.That(Vector3.Distance(_lessons.Sign.At, thorns.transform.position), Is.LessThan(2.5f), "The sign stands at the thing itself.");
+
+            yield return Until(() => _lessons.Guard.Place == thorns.Lesson && _lessons.Guard.GuardBlow == 0, 6f, "Somebody shows it.");
+            yield return For(0.3f);
+            Assert.That(thorns.IsBroken, Is.False, "His blow only shows it.");
+
+            yield return Blow(Act.Light);
+            Assert.That(thorns.IsBroken, Is.True);
+            yield return WalkTo(Keys, One, thorns.transform.position + Vector3.forward * 1.6f);
+        }
+
+        [UnityTest]
+        public IEnumerator Barricade_RingsUnderALightBlow_AndBreaksUnderHeavyOnes()
+        {
+            yield return LoadLessons();
+            WayBarrier barricade = Barrier(BlowNeeded.Heavy);
+            yield return StandBefore(barricade);
+            Assert.That(_lessons.Sign.Shown, Is.EqualTo(SignAct.Heavy));
+            yield return Blow(Act.Light);
+            Assert.That(barricade.LastStruck, Is.GreaterThan(0f), "It was hit.");
+            Assert.That(barricade.State.Taken, Is.EqualTo(0), "Too weak.");
+
+            for (int blow = 1; blow <= barricade.State.Blows; blow++)
             {
-                yield return null;
+                yield return Blow(Act.Heavy);
+                Assert.That(barricade.State.Taken, Is.EqualTo(blow));
             }
 
-            Assert.That(condition(), Is.True, what);
+            Assert.That(barricade.IsBroken, Is.True);
+            yield return WalkTo(Keys, One, barricade.transform.position + barricade.transform.forward * 1.6f);
         }
 
         [UnityTest]
-        public IEnumerator Awakening_SpawnsAllSixTrialsAndHealStationCleanly_WithZeroSolidBlockers()
+        public IEnumerator Barricade_WithTwo_HasABoltForEach_AndOnlyTheirOwnBlowDropsIt()
         {
-            yield return LoadAwakening();
+            yield return LoadLessons();
+            yield return Join();
+            WayBarrier barricade = Barrier(BlowNeeded.Heavy);
+            Put(Two, barricade.transform.TransformPoint(new Vector3(-0.9f, 0f, -3.4f)));
+            yield return StandBefore(barricade);
+            Assert.That(barricade.State.Blows, Is.EqualTo(2));
+            Assert.That(barricade.Bolts.Holds(0) && barricade.Bolts.Holds(1), Is.True);
+            yield return Blow(Act.Heavy);
+            yield return Frame();
+            Assert.That(barricade.Bolts.Holds(0), Is.False, "Their own is down.");
+            Assert.That(barricade.Bolts.Holds(1), Is.True);
+            yield return Blow(Act.Heavy);
+            Assert.That(barricade.IsBroken, Is.False, "Nobody does it for the other.");
+            var director = Object.FindAnyObjectByType<TutorialDirector>();
+            yield return Until(() => director.IsCalled(Two), 5f, "It shows who is still to strike.");
+            Assert.That(director.IsCalled(One), Is.False);
 
-            Assert.That(Object.FindObjectsByType<ExpandedMechanicsTrials>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
-            Assert.That(_trials.AerialStationRoot, Is.Not.Null);
-            Assert.That(_trials.GuardBreakStationRoot, Is.Not.Null);
-            Assert.That(_trials.EchoHarmonyStationRoot, Is.Not.Null);
-            Assert.That(_trials.FlaskShrineStationRoot, Is.Not.Null);
-            Assert.That(_trials.DodgeBellStationRoot, Is.Not.Null);
-            Assert.That(_trials.PlungeSealStationRoot, Is.Not.Null);
-            Assert.That(_trials.HealStationRoot, Is.Not.Null);
-            Assert.That(_trials.Caption, Is.Not.Null);
-            Assert.That(_trials.Caption.name, Is.EqualTo(ExpandedMechanicsTrials.CaptionObjectName));
-
-            // Zero non-trigger colliders under ExpandedMechanicsTrials so nothing ever blocks corridor movement/tests.
-            Collider[] solidColliders = _trials.GetComponentsInChildren<Collider>(true).Where(c => !c.isTrigger).ToArray();
-            Assert.That(solidColliders, Is.Empty, "Expanded trial stations must never introduce solid blocking colliders.");
-
-            // All IHittable targets exist and are trigger-based.
-            Assert.That(_trials.AerialCrystalTarget(0), Is.Not.Null);
-            Assert.That(_trials.AerialCrystalTarget(1), Is.Not.Null);
-            Assert.That(_trials.GuardBreakWardTarget, Is.Not.Null);
-            Assert.That(_trials.EchoSealTarget(0), Is.Not.Null);
-            Assert.That(_trials.EchoSealTarget(1), Is.Not.Null);
-            Assert.That(_trials.DodgeBellTargetAt(0), Is.Not.Null);
-            Assert.That(_trials.DodgeBellTargetAt(1), Is.Not.Null);
-            Assert.That(_trials.PlungeSealTargetHit, Is.Not.Null);
+            Put(One, barricade.transform.TransformPoint(new Vector3(0f, 0f, -5f)));
+            Put(Two, barricade.transform.TransformPoint(new Vector3(0.7f, 0f, -2.2f)));
+            Vector3 way = barricade.transform.forward;
+            Pad.Stick = new Vector2(way.x, way.z);
+            yield return For(0.7f);
+            Pad.Stick = Vector2.zero;
+            yield return Do(Pad, Act.Heavy, () => Two.IsAttacking, "The partner's blow");
+            yield return Until(() => barricade.IsBroken, 2f, "Both have.");
         }
 
         [UnityTest]
-        public IEnumerator Trial1_AerialChimes_RejectsGroundedHit_AndCompletesOnAerialSlashWithExp()
+        public IEnumerator Barricade_AndEchoGate_NobodyWalksRoundThem()
         {
-            yield return LoadAwakening();
-
-            Teleport(_player, ExpandedMechanicsTrialsState.AerialPlazaCenter + Vector3.back * 1.5f);
-            yield return null;
-            yield return null;
-
-            Assert.That(_trials.Caption.Shown, Does.Contain("Aerial Slash"));
-
-            int expBefore = JourneyProgression.Current.TotalMemoryEarned;
-            IHittable left = _trials.AerialCrystalTarget(0);
-            IHittable right = _trials.AerialCrystalTarget(1);
-
-            // Grounded light swing bounces instead of shattering.
-            left.ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0.06f, attackerIndex: 0));
-            Assert.That(_trials.State.CrystalsShatteredCount, Is.EqualTo(0));
-            Assert.That(_trials.State.AerialGroundedBounces, Is.EqualTo(1));
-
-            // Jump + Aerial Slash shatters both crystals and awards +15 EXP.
-            left.ReceiveHit(new HitInfo(14f, AttackKind.Aerial, -1, Vector3.forward, 0.06f, attackerIndex: 0));
-            Assert.That(_trials.State.CrystalsShatteredCount, Is.EqualTo(1));
-            Assert.That(_trials.State.IsCompleted(TrialKind.AerialChimes), Is.False);
-
-            right.ReceiveHit(new HitInfo(14f, AttackKind.Aerial, -1, Vector3.forward, 0.06f, attackerIndex: 0));
-            Assert.That(_trials.State.IsCompleted(TrialKind.AerialChimes), Is.True);
-            Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(ExpandedMechanicsTrialsState.AerialExpReward));
-        }
-
-        [UnityTest]
-        public IEnumerator Trial2_ChargedGuardBreak_DeflectsLight_AndShattersWithGuardBreakVfxOnChargedHeavy()
-        {
-            yield return LoadAwakening();
-
-            Teleport(_player, ExpandedMechanicsTrialsState.GuardBreakWardPosition + Vector3.left * 1.5f);
-            yield return null;
-            yield return null;
-
-            Assert.That(_trials.Caption.Shown, Does.Contain("Charged Heavy"));
-
-            int expBefore = JourneyProgression.Current.TotalMemoryEarned;
-            IHittable ward = _trials.GuardBreakWardTarget;
-
-            ward.ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.left, 0.06f, attackerIndex: 0));
-            Assert.That(_trials.State.IsCompleted(TrialKind.ChargedGuardBreak), Is.False);
-            Assert.That(_trials.State.WardLightBounces, Is.EqualTo(1));
-
-            CombatImpactVfx vfx = Object.FindAnyObjectByType<CombatImpactVfx>();
-            int guardBreaksBefore = vfx != null ? vfx.GuardBreakTriggerCount : 0;
-
-            ward.ReceiveHit(new HitInfo(51f, AttackKind.Heavy, -1, Vector3.left, 0.12f, attackerIndex: 0, chargeLevel: 2));
-            yield return null;
-
-            Assert.That(_trials.State.IsCompleted(TrialKind.ChargedGuardBreak), Is.True);
-            Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(ExpandedMechanicsTrialsState.GuardBreakExpReward));
-            vfx = Object.FindAnyObjectByType<CombatImpactVfx>();
-            Assert.That(vfx, Is.Not.Null);
-            Assert.That(vfx.GuardBreakTriggerCount, Is.GreaterThan(guardBreaksBefore), "Guard-break shockwave VFX triggered.");
-        }
-
-        [UnityTest]
-        public IEnumerator Trial3_PlantedEchoHarmony_SpringAutoRefillsCharge_AndEchoCompletesWithBonusFlask()
-        {
-            yield return LoadAwakening();
-
-            var caster = _player.GetComponent<EchoCaster>();
-            Assert.That(caster, Is.Not.Null);
-            while (caster.Charges.TrySpend())
+            yield return LoadLessons();
+            foreach (Transform shut in new[] { Barrier(BlowNeeded.Heavy).transform, _lessons.Gate.transform })
             {
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    Put(One, shut.TransformPoint(new Vector3(side * 1.2f, 0f, -1.3f)));
+                    foreach (Vector2 push in new[] { new Vector2(side, 0f), new Vector2(side, 1f), Vector2.up, new Vector2(-side, 1f) })
+                    {
+                        Keys.Stick = push.normalized;
+                        yield return For(0.8f);
+                        Assert.That(shut.InverseTransformPoint(One.transform.position).z, Is.LessThan(0f), $"{shut.name}: round it on side {side}, at {One.transform.position}.");
+                    }
+
+                    Keys.Stick = Vector2.zero;
+                    yield return Frame();
+                }
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WalledGate_NeedsTheChargedBlow()
+        {
+            yield return LoadLessons();
+            WayBarrier wall = Barrier(BlowNeeded.ChargedHeavy);
+            yield return StandBefore(wall);
+            Assert.That(_lessons.Sign.Shown, Is.EqualTo(SignAct.ChargedHeavy));
+            yield return Blow(Act.Heavy);
+            Assert.That(wall.IsBroken, Is.False, "A quick one isn't enough.");
+
+            Keys.Held = Act.Heavy;
+            yield return Until(() => One.ChargeLevel >= 1, 2f, "Drawn back until it flashes.");
+            Keys.Held = Act.None;
+            yield return Until(() => wall.IsBroken, 1.5f, "It bursts.");
+            yield return Until(() => !One.IsAttacking, 2f, "The blow ends.");
+            yield return WalkTo(Keys, One, wall.transform.position + Vector3.forward * 1.6f);
+        }
+
+        [UnityTest]
+        public IEnumerator EchoGate_OpensForAnEchoAndALivingBlade_OnTheirOwn()
+        {
+            yield return LoadLessons();
+            EchoGate gate = _lessons.Gate;
+            Vector3 violet = gate.DiscAt(EchoGateState.Echoed);
+            Vector3 golden = gate.DiscAt(EchoGateState.Living);
+            violet.y = golden.y = 0f;
+            Put(One, violet + Vector3.back * 2f);
+            Keys.Stick = Vector2.up;
+            yield return For(0.5f);
+            Keys.Stick = Vector2.zero;
+            Assert.That(_lessons.Sign.Shown, Is.EqualTo(SignAct.EchoThenLight));
+
+            // The living blade gets nothing out of the violet one.
+            yield return Blow(Act.Light);
+            Assert.That(gate.State.Ringing(EchoGateState.Echoed), Is.EqualTo(0f));
+
+            yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Planted");
+            yield return Blow(Act.Light);
+            Assert.That(_lessons.Sign.Shown, Is.EqualTo(SignAct.Light), "Now the other one.");
+            yield return WalkTo(Keys, One, golden + Vector3.back * 1.3f);
+            Keys.Stick = Vector2.up;
+            yield return Until(() => Vector3.Angle(One.transform.forward, Vector3.forward) < 10f, 1f, "Turned to it");
+            Keys.Stick = Vector2.zero;
+            yield return Until(() => gate.State.Ringing(EchoGateState.Echoed) > 0f, 4f, "The echo rings it.");
+            Assert.That(gate.IsOpen, Is.False);
+            yield return Blow(Act.Light);
+            Assert.That(gate.IsOpen, Is.True, "Both ring.");
+            yield return WalkTo(Keys, One, new Vector3(13f, 0f, 145f));
+            yield return WalkTo(Keys, One, new Vector3(13f, 0f, 150f));
+        }
+
+        [UnityTest]
+        public IEnumerator SomebodyWithoutAnEcho_IsShownTheSpring_AndGetsOneThere()
+        {
+            yield return LoadLessons();
+            Put(One, new Vector3(13f, 0f, 143f));
+            yield return For(0.3f);
+            Assert.That(_lessons.EchoSign.Shown, Is.Null, "Not while they have one.");
+            while (Echoes(One).Charges.Ready > 0)
+            {
+                Echoes(One).Charges.TrySpend();
             }
 
-            Assert.That(caster.Charges.Ready, Is.EqualTo(0));
-
-            // Stepping beside the Free Echo Spring auto-refills 1 Echo charge.
-            Teleport(_player, ExpandedMechanicsTrialsState.EchoSpringPosition);
-            yield return WaitUntil(() => caster.Charges.Ready >= 1, 2f, "Free Echo Spring auto-refilled 1 Echo charge.");
-            Assert.That(_trials.Caption.Shown, Does.Contain("Plant an Echo"));
-
-            int expBefore = JourneyProgression.Current.TotalMemoryEarned;
-            int pickupsBefore = Object.FindObjectsByType<FlaskPickup>(FindObjectsSortMode.None).Length;
-
-            // Echo strikes Seal A while player strikes Seal B in unison.
-            _trials.EchoSealTarget(0).ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0.06f, attackerIndex: 0, isEcho: true));
-            yield return null;
-            _trials.EchoSealTarget(1).ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0.06f, attackerIndex: 0, isEcho: false));
-            yield return null;
-
-            Assert.That(_trials.State.IsCompleted(TrialKind.PlantedEchoHarmony), Is.True);
-            Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(ExpandedMechanicsTrialsState.EchoHarmonyExpReward));
-            int pickupsAfter = Object.FindObjectsByType<FlaskPickup>(FindObjectsSortMode.None).Length;
-            Assert.That(pickupsAfter, Is.GreaterThan(pickupsBefore), "Bonus Echo Flask crystal spawned on Echo Harmony.");
+            yield return For(0.2f);
+            Assert.That(_lessons.EchoSign.Shown, Is.EqualTo(SignAct.EchoBack));
+            EchoSpring spring = Object.FindObjectsByType<EchoSpring>(FindObjectsSortMode.None).OrderBy(one => Vector3.Distance(one.transform.position, _lessons.EchoSign.At)).First();
+            Put(One, spring.transform.position + Vector3.right * 1.6f);
+            yield return Until(() => Echoes(One).Charges.Ready > 0, 3f, "It gives one back.");
+            yield return For(0.2f);
+            Assert.That(_lessons.EchoSign.Shown, Is.Null);
         }
 
         [UnityTest]
-        public IEnumerator Trial4_EchoFlaskShrine_ClaimsAndAwardsFlaskPickupAndExp()
+        public IEnumerator SomebodyWounded_GetsLifeFromTheBasin_OnceUntilItIsFullAgain()
         {
-            yield return LoadAwakening();
+            yield return LoadLessons();
+            Vector3 beside = _lessons.Basin.transform.position + Vector3.left * 1.5f;
+            Put(One, beside);
+            yield return For(0.5f);
+            Assert.That(_lessons.Basin.IsFull, Is.True, "The unhurt get nothing.");
+            Assert.That(_lessons.LifeSign.Shown, Is.Null);
 
-            _player.Flask.SetCharges(1);
-            int expBefore = JourneyProgression.Current.TotalMemoryEarned;
-
-            // Walk into the Echo Flask Shrine at the Mill Court checkpoint approach.
-            Teleport(_player, ExpandedMechanicsTrialsState.FlaskShrinePosition + Vector3.left * 1.1f);
-            yield return WaitUntil(() => _trials.State.IsCompleted(TrialKind.EchoFlaskShrine), 2f, "Echo Flask Shrine claimed.");
-            Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(ExpandedMechanicsTrialsState.FlaskShrineExpReward));
-            Assert.That(CheckpointRefugeVfx.Current, Is.Not.Null);
-            Assert.That(CheckpointRefugeVfx.Current.FlaskRefillTriggerCount, Is.GreaterThanOrEqualTo(1));
-
-            // Wait briefly for the spawned FlaskPickup crystal to magnetize to the player and grant +1 Flask.
-            yield return WaitUntil(() => _player.Flask.Charges >= 2, 3f, "Player collected the Echo Flask Shrine crystal.");
+            Put(One, _lessons.Basin.transform.position + new Vector3(-1.5f, 0f, -4f));
+            One.Life.Health.Set(One.Life.Health.Max * 0.5f);
+            yield return For(0.2f);
+            Assert.That(_lessons.LifeSign.Shown, Is.EqualTo(SignAct.Life), "Seen from afar, when it is needed.");
+            float before = One.Life.Health.Current;
+            Put(One, beside);
+            yield return Until(() => One.Life.Health.Current > before + 1f, 4f, "Its motes heal.");
+            Assert.That(_lessons.Basin.IsFull, Is.False);
         }
 
         [UnityTest]
-        public IEnumerator Trial5_DodgeAttackBells_AndTrial6_PlungingSmash_CompleteWithExp()
+        public IEnumerator SomebodyBadlyHurt_SeesTheFlaskOverTheirHead()
         {
-            yield return LoadAwakening();
-
-            // Trial 5: Uncontested Village South Plaza — caption shows cleanly without duelHintActive suppression!
-            Vector3 dodgeBellMid = (ExpandedMechanicsTrialsState.DodgeBellWestPosition + ExpandedMechanicsTrialsState.DodgeBellEastPosition) * 0.5f;
-            Teleport(_player, dodgeBellMid + Vector3.back * 1.2f);
-            yield return null;
-            yield return null;
-            Assert.That(_trials.Caption.Shown, Does.Contain("Dodge-Attack"));
-
-            // Hit Bell 0 -> Dodge-Attack Bell 1
-            int expBefore = JourneyProgression.Current.TotalMemoryEarned;
-            _trials.DodgeBellTargetAt(0).ReceiveHit(new HitInfo(10f, AttackKind.Light, 0, Vector3.forward, 0.06f, attackerIndex: 0));
-            Assert.That(_trials.State.IsCompleted(TrialKind.DodgeAttackBells), Is.False);
-            _trials.DodgeBellTargetAt(1).ReceiveHit(new HitInfo(16f, AttackKind.Dash, -1, Vector3.right, 0.06f, attackerIndex: 0));
-            Assert.That(_trials.State.IsCompleted(TrialKind.DodgeAttackBells), Is.True);
-            Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(ExpandedMechanicsTrialsState.DodgeBellExpReward));
-
-            // Trial 6: Uncontested Village Mid Plaza — Plunging Smash Floor Medallion rejects grounded hit, shatters on AerialHeavy!
-            Teleport(_player, ExpandedMechanicsTrialsState.PlungeSealPosition + Vector3.back * 1.2f);
-            yield return null;
-            yield return null;
-            expBefore = JourneyProgression.Current.TotalMemoryEarned;
-            _trials.PlungeSealTargetHit.ReceiveHit(new HitInfo(12f, AttackKind.Light, 0, Vector3.forward, 0.06f, attackerIndex: 0));
-            Assert.That(_trials.State.IsCompleted(TrialKind.PlungingSmashSeal), Is.False);
-            _trials.PlungeSealTargetHit.ReceiveHit(new HitInfo(30f, AttackKind.AerialHeavy, -1, Vector3.down, 0.12f, attackerIndex: 0));
-            Assert.That(_trials.State.IsCompleted(TrialKind.PlungingSmashSeal), Is.True);
-            Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(ExpandedMechanicsTrialsState.PlungeSealExpReward));
+            yield return LoadLessons();
+            Put(One, new Vector3(0f, 0f, 96f));
+            yield return For(0.3f);
+            Assert.That(_lessons.DrinkSign(0).Shown, Is.Null);
+            Assert.That(One.Flask.Charges, Is.GreaterThan(0));
+            One.Life.Health.Set(One.Life.Health.Max * 0.4f);
+            yield return For(0.2f);
+            Assert.That(_lessons.DrinkSign(0).Shown, Is.EqualTo(SignAct.Drink));
+            Assert.That(Vector3.Distance(_lessons.DrinkSign(0).At, One.transform.position), Is.LessThan(3f));
         }
     }
 }

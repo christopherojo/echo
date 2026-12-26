@@ -16,6 +16,13 @@ namespace Echo.Valley
         /// <summary>Somebody stands there now, or did a moment ago.</summary>
         public bool Waits => Share > 0f && !Done;
 
+        /// <summary>The bread was given away long ago.</summary>
+        public void Finish()
+        {
+            Share = 1f;
+            Done = true;
+        }
+
         public void Tick(float dt, bool somebody, bool alone)
         {
             if (Done)

@@ -51,6 +51,9 @@ namespace Echo.World
             IsDone = Part(0) >= 1f && Part(1) >= 1f;
         }
 
+        /// <summary>Both have been open for long.</summary>
+        public void Finish() => IsDone = true;
+
         /// <summary>After a wipe the pair starts over.</summary>
         public void Shut()
         {

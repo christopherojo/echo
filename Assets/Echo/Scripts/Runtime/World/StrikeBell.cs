@@ -29,6 +29,12 @@ namespace Echo.World
 
         public int Strikes { get; private set; }
 
+        /// <summary>Index of the player whose blow, or whose echo's blow, rang it last.</summary>
+        public int LastStriker { get; private set; } = -1;
+
+        /// <summary>The last blow came from an echo, not from a player's own blade.</summary>
+        public bool LastWasEcho { get; private set; }
+
         /// <summary>It swings by itself, as if somebody pulled its rope.</summary>
         public bool Tolling { get; set; }
 
@@ -46,6 +52,8 @@ namespace Echo.World
         public bool ReceiveHit(in HitInfo hit)
         {
             Strikes++;
+            LastStriker = hit.AttackerIndex;
+            LastWasEcho = hit.IsEcho;
             _sinceStrike = 0f;
             _side = Vector3.Dot(hit.Direction, transform.forward) >= 0f ? -1f : 1f;
             bool east = IsEastBell;

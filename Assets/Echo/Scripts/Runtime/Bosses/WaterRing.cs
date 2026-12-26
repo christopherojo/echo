@@ -30,13 +30,19 @@ namespace Echo.Bosses
         readonly float _floor;
         readonly float _crest;
         readonly float _width;
+        readonly float _spill;
+
+        // Over the edge it goes this far out (m) and is gone.
+        const float Over = 1.9f;
 
         /// <param name="ground">It is only shown inside this (x, z).</param>
         /// <param name="crest">Height of the crest (m).</param>
         /// <param name="round">The ground is the circle in that square.</param>
         /// <param name="width">1 for a breaker, less for a ripple.</param>
-        public WaterRing(Transform parent, Material water, Material foam, Rect ground, float floor, float crest, bool round = false, float width = 1f)
+        /// <param name="spill">How far down the water falls outside the ground (m); 0: it ends at the edge.</param>
+        public WaterRing(Transform parent, Material water, Material foam, Rect ground, float floor, float crest, bool round = false, float width = 1f, float spill = 0f)
         {
+            _spill = spill;
             _ground = ground;
             _round = round;
             _floor = floor;
@@ -85,6 +91,12 @@ namespace Echo.Bosses
                 // The lip runs a little ahead here and behind there, so it reads as water.
                 float ragged = (0.09f * Mathf.Sin(angle * 9f + radius * 2f) + 0.06f * Mathf.Sin(angle * 17f - radius * 3f)) * _width;
                 float edge = Edge(centre, way);
+                if (_spill > 0f)
+                {
+                    Pour(s * across, centre, way, radius + ragged, edge, strength * (0.9f + ragged));
+                    continue;
+                }
+
                 for (int p = 0; p < across; p++)
                 {
                     float out_ = Mathf.Clamp(radius + Profile[p].x * _width + ragged, 0.05f, edge);
@@ -99,7 +111,22 @@ namespace Echo.Bosses
             _object.SetActive(true);
         }
 
-        float Edge(Vector2 from, Vector2 way)
+        /// <summary>One cut through a wave that runs on over the edge: it bends down there, falls, and thins out below.</summary>
+        void Pour(int first, Vector2 centre, Vector2 way, float crest, float edge, float strength)
+        {
+            for (int p = 0; p < Profile.Length; p++)
+            {
+                float out_ = Mathf.Max(0.05f, crest + Profile[p].x * _width);
+                float past = Mathf.Clamp(out_ - edge, 0f, Over);
+                float fallen = past / Over;
+                float high = Profile[p].y * _crest * strength * (1f - fallen) - _spill * fallen * fallen;
+                out_ = Mathf.Min(out_, edge + Over);
+                _points[first + p] = new Vector3(centre.x + way.x * out_, _floor + 0.03f + high, centre.y + way.y * out_);
+            }
+        }
+
+        /// <summary>How far it is from a place to the edge of the ground, that way (m).</summary>
+        public float Edge(Vector2 from, Vector2 way)
         {
             if (_round)
             {

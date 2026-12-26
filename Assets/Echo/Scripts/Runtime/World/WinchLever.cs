@@ -16,14 +16,21 @@ namespace Echo.World
         [Tooltip("How long that takes (s).")]
         [SerializeField, Min(0.01f)] float _time = 0.22f;
 
+        /// <summary>It nods this often (s), and so far (degrees).</summary>
+        const float NodEvery = 1.5f, NodAngle = 9f;
+
         Quaternion _up;
         float _thrown;
+        float _nod;
 
         /// <summary>Raised once per swing that reaches it.</summary>
         public event Action<WinchLever> Struck;
 
         /// <summary>Thrown over, or on its way there.</summary>
         public bool IsDown { get; set; }
+
+        /// <summary>It is this one's turn: it gives a start now and then, as if somebody had already pulled at it.</summary>
+        public bool Nods { get; set; }
 
         /// <summary>Not a foe: it earns no echo charge, and an echo keeps to its recorded path beside it.</summary>
         public bool IsFoe => false;
@@ -42,7 +49,9 @@ namespace Echo.World
         void Update()
         {
             _thrown = Mathf.MoveTowards(_thrown, IsDown ? 1f : 0f, Time.deltaTime / _time);
-            _arm.localRotation = _up * Quaternion.Euler(_swing * Mathf.SmoothStep(0f, 1f, _thrown), 0f, 0f);
+            _nod = Nods && _thrown <= 0f ? (_nod + Time.deltaTime) % NodEvery : 0f;
+            float start = NodAngle * Mathf.Sin(_nod * 21f) * Mathf.Clamp01(1f - _nod * 2f);
+            _arm.localRotation = _up * Quaternion.Euler(_swing * Mathf.SmoothStep(0f, 1f, _thrown) + start, 0f, 0f);
         }
     }
 }

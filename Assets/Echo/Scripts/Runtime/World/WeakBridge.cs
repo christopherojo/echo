@@ -186,7 +186,7 @@ namespace Echo.World
 
             Falls++;
             bool far = _cameFromFar.TryGetValue(player, out bool last) ? last : along > _length * 0.5f;
-            player.CarryTo(far ? _toBank : _fromBank, _config.BridgeFallDamage);
+            player.FallOff(far ? _toBank : _fromBank);
         }
 
         void Present(Board board, PlankWear wear)

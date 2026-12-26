@@ -3,6 +3,8 @@
 blender -b OldCapitalLand.blend --python-exit-code 1 -P views.py -- <folder> [only=01,02] [check]
 The camera is the campaign's: 29 degrees down, 20.5 m away (18 m south, 11 m up), field of view 40. "check" sends a ray from every metre
 of the ways to that camera and counts what stands between.
+The light and the colours are what OldCapitalSceneBuilder and AtmosphereBuilder.ApplyCapital make of them: a cold low sun, everything
+faded, and haze that begins at the players and has swallowed the town 60 m off.
 """
 import json, sys
 from pathlib import Path
@@ -79,19 +81,39 @@ class Nodes:
     def link(self, a, b, i=0, o=0):
         self.tree.links.new(a.outputs[o], b.inputs[i])
         return b
-SUNWARD = to_blender(-.35, .85, -.4).normalized()
+SUNWARD = to_blender(-.498, .588, -.637).normalized()                    # as the game's: 36 degrees high, from the south-west
+FADED = dict(painted=.86, far=.8, leafy=.88, cloth=.6, soft=.45)          # how much of its colours each material has lost in the game
+def faded(n, key):
+    """The painted colours after the shader's _Faded: bone where they are light, cold grey violet where they are dark."""
+    paint = n.new("VertexColor")
+    if key not in FADED:
+        return paint
+    grey = n.link(paint, n.new("VectorMath"))
+    grey.operation, grey.inputs[1].default_value = "DOT_PRODUCT", (.3, .59, .11)
+    tint = n.link(grey, n.new("ValToRGB"), 0, 1)
+    tint.color_ramp.elements[0].position, tint.color_ramp.elements[0].color = .1, (.9, .88, 1.14, 1)
+    tint.color_ramp.elements[1].position, tint.color_ramp.elements[1].color = .55, (.99, .99, 1.05, 1)
+    pale = n.link(tint, n.new("VectorMath"))
+    pale.operation = "SCALE"
+    n.tree.links.new(grey.outputs[1], pale.inputs[3])
+    out = n.new("Mix"); out.data_type = "RGBA"
+    out.inputs[0].default_value = FADED[key]
+    n.tree.links.new(paint.outputs[0], out.inputs[6]); n.tree.links.new(pale.outputs[0], out.inputs[7])
+    cap = n.new("Gamma", _1=1.)
+    n.tree.links.new(out.outputs[2], cap.inputs[0])
+    return cap
 hazes = []
 def hazy(n, shade):
     """The distance fades into the sky's colour, as the game's fog does."""
-    far = n.new("MapRange", _1=60., _2=380., _3=0., _4=.6)
+    far = n.new("MapRange", _1=20., _2=62., _3=0., _4=.6)
     hazes.append(far)
     n.link(n.new("CameraData"), far, 0, 2)
     mix = n.new("MixShader")
-    n.link(far, mix); n.link(shade, mix, 1); n.link(n.new("Emission", _0=(*lin("e0c4e4"), 1)), mix, 2)
+    n.link(far, mix); n.link(shade, mix, 1); n.link(n.new("Emission", _0=(.71 ** 2.2, .69 ** 2.2, .8 ** 2.2, 1)), mix, 2)
     n.link(mix, n.end)
 def lit(m):
     n = Nodes(m)
-    hazy(n, n.link(n.new("VertexColor"), n.new("BsdfDiffuse")))
+    hazy(n, n.link(faded(n, m.name[3:]), n.new("BsdfDiffuse")))
 def shown(m):
     n = Nodes(m)
     n.link(n.link(n.new("VertexColor"), n.new("Emission")), n.end)
@@ -123,12 +145,16 @@ def gilded(m):
     """Painted, but what has uv.x 1 glows."""
     n = Nodes(m)
     mask = n.link(n.new("UVMap"), n.new("SeparateXYZ"))
-    mix, paint = n.new("MixShader"), n.new("VertexColor")
+    mix, paint = n.new("MixShader"), faded(n, m.name[3:])
     n.link(mask, mix); n.link(n.link(paint, n.new("BsdfDiffuse")), mix, 1); n.link(n.link(paint, n.new("Emission", _1=1.05)), mix, 2)
     hazy(n, mix)
+alive = bpy.data.materials["OC_leafy"].copy()                           # what lives round the young tree keeps its colours
+alive.name = "OC_alive"
+if "OC_IslePlants" in objects:
+    objects["OC_IslePlants"].material_slots[0].link, objects["OC_IslePlants"].material_slots[0].material = "OBJECT", alive
 for m in bpy.data.materials:
     key = m.name[3:]
-    if key in ("painted", "soft", "leafy", "cloth", "gold"):
+    if key in ("painted", "soft", "leafy", "cloth", "gold", "alive"):
         gilded(m)
     elif key in ("sky", "glow", "cloud"):
         glowing(m)
@@ -159,7 +185,7 @@ for name, o in objects.items():
         o.visible_shadow = False
 
 sun = bpy.data.objects.new("Sun", bpy.data.lights.new("Sun", "SUN"))
-sun.data.energy, sun.data.color, sun.data.angle = 2.9, (1., .93, .85), radians(2)
+sun.data.energy, sun.data.color, sun.data.angle = 3.4, (.9, .93, 1.), radians(2)
 sun.rotation_mode, sun.rotation_quaternion = "QUATERNION", SUNWARD.to_track_quat("Z", "Y")
 cam = bpy.data.objects.new("Cam", bpy.data.cameras.new("Cam"))
 cam.data.sensor_fit, cam.data.angle, cam.data.clip_end = "VERTICAL", radians(40), 4000
@@ -169,7 +195,7 @@ scene.camera = cam
 scene.world = bpy.data.worlds.new("World")
 scene.world.use_nodes = True
 back = scene.world.node_tree.nodes["Background"]
-back.inputs[0].default_value, back.inputs[1].default_value = (*lin("b39bd8"), 1), .42
+back.inputs[0].default_value, back.inputs[1].default_value = (.46, .45, .6, 1), .62
 scene.render.engine = "BLENDER_EEVEE_NEXT"
 scene.eevee.taa_render_samples = 32
 scene.view_settings.view_transform = "Standard"
@@ -284,7 +310,7 @@ def stage(state=0, tilt=0., open_=0, down=0):
                 if what != "Rope":
                     q.location = to_blender(x, y * s, z)
 
-def look(name, at, players, pitch=PITCH, distance=BACK, night_=False, haze=.6, lens=40, **how):
+def look(name, at, players, pitch=PITCH, distance=BACK, night_=False, haze=.9, lens=40, **how):
     if only and name.split("-")[0] not in only[0]:
         return
     stage(**how)
@@ -307,7 +333,7 @@ def look(name, at, players, pitch=PITCH, distance=BACK, night_=False, haze=.6, l
 pair = lambda x, y, z, dx=2.4, dz=1.2: [(x - dx / 2, y, z - dz / 2), (x + dx / 2, y, z + dz / 2)]
 look("01-hollow-root", (4, 21, -26), pair(4, 21, -26))
 look("02-broken-bridge", (-1, 20, 4), pair(-1, 20, 4))
-look("03-first-sight", (4.8, 28.6, 12), pair(-.2, 20, 11.4), pitch=-1.6, distance=29, haze=.4, lens=42)
+look("03-first-sight", (4.8, 28.6, 12), pair(-.2, 20, 11.4), pitch=-1.6, distance=29, haze=.55, lens=42)
 look("04-terrace", (-47, 13, 30), [(-50, 13, 31), (-44, 13, 29)])
 look("05-scales", (-48, 13, 52), [(-58, 11, 53), (-38, 15, 57.5)], tilt=2.)
 look("06-kings-bridge", (-19, 12.6, 55), pair(-19, 12.6, 55), state=1)
@@ -320,5 +346,5 @@ look("12-hand", (0, 0, 115), [(-5, 0, 112), (6, 0, 110)], state=2, open_=2)
 look("13-night-walk", (-17, 0, 151), [(-19, 0, 150), (-16, 0, 152)], state=3, night_=True)
 look("14-hall", (0, 1, 198), [(-5, 1, 197), (4, 1, 200)], state=3)
 look("15-choice", (0, 2.2, 223.5), [(-7, 2.2, 227), (7, 2.2, 227)], state=3)
-look("16-isle-comes-down", (0, 5, 128), pair(0, 0, 118), pitch=5., distance=27, state=2)
+look("16-isle-comes-down", (0, 5, 128), pair(0, 0, 118), pitch=5., distance=27, haze=.55, state=2)
 look("17-whole", (0, 0, 108), pair(0, 12, 53), pitch=40, distance=205, haze=.25)

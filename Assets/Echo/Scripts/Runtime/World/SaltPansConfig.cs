@@ -57,25 +57,33 @@ namespace Echo.World
         [Min(0.1f)] public float ValveRadius = 1.7f;
 
         [Header("The ropeway")]
-        [Tooltip("The baskets go on by one place in this time (s) ...")]
-        [Min(0.1f)] public float RopeStep = 5.6f;
+        [Tooltip("The baskets never stop. Each is where the one ahead of it was after this time (s): so often one comes by.")]
+        [Min(0.1f)] public float RopeTurn = 6.6f;
 
-        [Tooltip("... and then hang still for this long (s).")]
-        [Min(0f)] public float RopeRest = 1.8f;
+        [Tooltip("So far before and after a corner their way bends (m).")]
+        [Min(0f)] public float RopeRound = 1.8f;
 
         [Header("Deep water")]
         [Tooltip("Someone this far under the low ground has gone in (m).")]
         [Min(0.1f)] public float DeepDepth = 1.3f;
-        [Min(0f)] public float DeepDamage = 12f;
 
         [Tooltip("Solid ground reaches this far around a place where they may be put down again (m).")]
         [Min(0f)] public float FirmReach = 0.75f;
 
-        [Header("Messages")]
-        [Tooltip("How long news stays up (s).")]
-        [Min(0f)] public float MessageTime = 4f;
+        [Header("What shows the way, without words")]
+        [Tooltip("Something that wants to be struck or held glows once anyone is this near (m).")]
+        [Min(0f)] public float CallRange = 20f;
 
-        [Tooltip("Anyone this near a seal is told how it works (m).")]
-        [Min(0f)] public float HintRange = 9f;
+        [Tooltip("A broken seal's light flies to the gate in this time (s).")]
+        [Min(0.1f)] public float SealFlight = 1.4f;
+
+        [Tooltip("The camera looks over to the gate for this long, as soon as nobody has an enemy after them (s).")]
+        [Min(0.1f)] public float GateLook = 2f;
+
+        [Tooltip("An enemy this near and after somebody puts that look off (m) ...")]
+        [Min(0f)] public float LookClear = 16f;
+
+        [Tooltip("... and after so long there is none (s).")]
+        [Min(0f)] public float LookWaits = 25f;
     }
 }

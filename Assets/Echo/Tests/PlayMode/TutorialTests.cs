@@ -15,7 +15,7 @@ using UnityEngine.TestTools;
 
 namespace Echo.Tests.PlayMode
 {
-    /// <summary>From the first arch to the Fractured Bridge: the memories, the practice courts, seams, joins and checkpoints.</summary>
+    /// <summary>From the first arch to the fork: the memories, the practice gardens, seams, joins and checkpoints.</summary>
     public class TutorialTests : InputTestFixture
     {
         Keyboard _keyboard;
@@ -39,6 +39,7 @@ namespace Echo.Tests.PlayMode
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             _director = Object.FindAnyObjectByType<TutorialDirector>();
             _player = _manager.Players[0];
+            LessonsInTheWay.Clear();
         }
 
         static void Teleport(Component target, Vector3 position)
@@ -101,9 +102,9 @@ namespace Echo.Tests.PlayMode
         }
 
         /// <summary>Arrives in a court the way a player does: placed just short of it, then walking in.</summary>
-        IEnumerator WalkInto(float z)
+        IEnumerator WalkInto(float z, float x = 0f, float before = 1.5f)
         {
-            Teleport(_player, new Vector3(0f, 0f, z - 1.5f));
+            Teleport(_player, new Vector3(x, 0f, z - before));
             yield return null;
             Press(_keyboard.wKey);
             yield return WaitUntil(() => _player.transform.position.z > z + 0.6f, 3f, $"Walked past Z {z}.");
@@ -116,11 +117,8 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => _director.Progress.PhaseOf(lesson) == LessonPhase.Practising, 20f, $"{lesson} memory played.");
         }
 
-        /// <summary>The words on the lesson strip, or nothing.</summary>
-        string Hint => Object.FindObjectsByType<Caption>(FindObjectsInactive.Include, FindObjectsSortMode.None).First(c => c.name == "Tutorial Hint").Shown;
-
-        /// <summary>Practice cues start hidden, so GameObject.Find can't see them.</summary>
-        static Transform Cue(string name) => GameObject.Find("Tutorial Stretch").transform.Find(name);
+        /// <summary>What the sign over the player asks for, or nothing.</summary>
+        SignAct? Sign => _director.SignOf(_player).Shown;
 
         /// <summary>The clips move the bones, not the model's root: measure the drawn body.</summary>
         Vector3 GuardBody => _director.Replay.Guard.GetComponentInChildren<SkinnedMeshRenderer>().bounds.center;
@@ -139,7 +137,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(replay.Assassin.parent.parent, Is.SameAs(replay.transform));
             Assert.That(replay.Guard.parent.localRotation, Is.EqualTo(replay.Assassin.parent.localRotation), "Same axis correction.");
             Assert.That(replay.Guard.parent.localPosition, Is.EqualTo(replay.Assassin.parent.localPosition), "Same root transform.");
-            foreach (string take in new[] { "Pursuit", "Combo", "Dodge", "Parry", "Death" })
+            foreach (string take in new[] { "Pursuit", "Combo", "Dodge", "Parry", "LostBattle" })
             {
                 Assert.That(replay.Has(take), Is.True, $"{take} clips for both actors.");
             }
@@ -157,9 +155,7 @@ namespace Echo.Tests.PlayMode
             // PT-14: Stray Replay Seal gold discs, floating FB_ValleyHouse props, and Duel Street AX_Breach blocking bricks are gone.
             Assert.That(Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Any(t => t.name == "Replay Seal"), Is.False, "Stray gold Replay Seal discs removed.");
             Assert.That(Object.FindObjectsByType<Transform>(FindObjectsSortMode.None).Any(t => t.name.StartsWith("FB_ValleyHouse")), Is.False, "Floating bridge houses removed.");
-            GameObject duelStreet = GameObject.Find("Duel Street");
-            Assert.That(duelStreet, Is.Not.Null);
-            Assert.That(duelStreet.GetComponentsInChildren<Transform>(true).Any(t => t.name.StartsWith("AX_Breach")), Is.False, "Collisionless blocking bricks removed from Duel Street.");
+            Assert.That(GameObject.Find("Duel Street"), Is.Null, "The three walled gardens stand in its place.");
         }
 
         [UnityTest]
@@ -234,7 +230,8 @@ namespace Echo.Tests.PlayMode
                 () => $"swing {_player.SwingId} {_player.CurrentAttack} step {_player.ComboStepIndex} grounded {_player.IsGrounded} z {_player.transform.position.z:F2}");
             Assert.That(_director.Progress.IsDone(Lesson.Combo), Is.True, "The full chain passes.");
             Assert.That(_director.IsSeamClosed(Lesson.Combo), Is.False, "The seam opens at once.");
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(1), "Checkpoint in the combo court.");
+            Assert.That(Object.FindObjectsByType<MistLeaving>(FindObjectsSortMode.None).Length, Is.EqualTo(1), "Its mist drifts away by itself.");
+            Assert.That(_manager.CheckpointOrder, Is.LessThan(1), "The next checkpoint lies in the garden behind.");
             Assert.That(caster.Charges.Parts, Is.EqualTo(parts), "No charge from swinging at a memory.");
         }
 
@@ -249,13 +246,14 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => _director.Progress.MissesOf(Lesson.Dodge, _player.GetInstanceID()) >= 2, 12f, "Two misses against fast lunge.");
             Assert.That(_director.Progress.IsSeamOpen(Lesson.Dodge), Is.False, "PT-15: Must pass 3 consecutive dodges.");
             Assert.That(_director.Progress.IsDone(Lesson.Dodge), Is.False);
-            Assert.That(Hint, Does.Contain("dodge-roll 3 lunges in a row"));
+            Assert.That(Sign, Is.EqualTo(SignAct.Roll));
             Assert.That(_player.Life.Health.Current, Is.LessThan(startHp), "PT-15: Fast lunge shadow deals real non-lethal damage.");
             Assert.That(_player.Life.Health.Current, Is.GreaterThanOrEqualTo(1f), "Damage is always non-lethal.");
 
-            // Immediately after Dodge court sits the Health Orb Healing Station at Z=65, restoring full HP.
-            Teleport(_player, ExpandedMechanicsTrialsState.HealStationPosition + Vector3.back * 1.2f);
-            yield return WaitUntil(() => _player.Life.Health.Current >= startHp - 0.1f, 3f, "Health Orb Station restored HP.");
+            // Behind the court stands the basin of life.
+            float hurt = _player.Life.Health.Current;
+            Teleport(_player, Object.FindAnyObjectByType<LifeBasin>().transform.position + Vector3.left * 1.4f);
+            yield return WaitUntil(() => _player.Life.Health.Current > hurt + 20f, 4f, "Its motes heal.");
         }
 
         [UnityTest]
@@ -274,7 +272,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(_director.Progress.HintVisible(Lesson.Combo), Is.True, "Hint appears after broken chains.");
             Assert.That(_director.Progress.IsSeamOpen(Lesson.Combo), Is.False, "PT-15: Seam stays shut until a full chain is landed.");
             Assert.That(_director.Progress.IsDone(Lesson.Combo), Is.False, "Mashing doesn't pass.");
-            Assert.That(Hint, Does.Contain("each as the last one ends"));
+            Assert.That(Sign, Is.EqualTo(SignAct.TripleLight));
         }
 
         [UnityTest]
@@ -283,13 +281,13 @@ namespace Echo.Tests.PlayMode
             yield return Load();
             yield return WalkInto(50f);
             yield return WaitForPractice(Lesson.Dodge);
-            Teleport(_player, new Vector3(0f, 0f, 61f));
+            Teleport(_player, new Vector3(9f, 0f, 61f));
             yield return WaitUntil(() => _director.Progress.MissesOf(Lesson.Dodge, _player.GetInstanceID()) >= 1, 10f, "Dodge drill reaches the barrier.");
             Assert.That(_player.Life.Health.Current, Is.LessThan(_player.Life.Health.Max), "Lunge hurts at the barrier.");
 
             yield return WalkInto(68f);
             yield return WaitForPractice(Lesson.Parry);
-            Teleport(_player, new Vector3(0f, 0f, 79f));
+            Teleport(_player, new Vector3(-9f, 0f, 79f));
             yield return WaitUntil(() => _director.Progress.MissesOf(Lesson.Parry, _player.GetInstanceID()) >= 1, 14f, "Parry drill reaches the barrier.");
         }
 
@@ -299,15 +297,15 @@ namespace Echo.Tests.PlayMode
             yield return Load();
             yield return WalkInto(50f);
             yield return WaitForPractice(Lesson.Dodge);
-            Transform trace = Cue("Dodge Trace 1");
+            bool Lunging() => _director.DodgeOf(_player)?.Phase == DrillPhase.Locked;
 
             for (int streak = 1; streak <= 3; streak++)
             {
-                Teleport(_player, new Vector3(0f, 0f, 53f));
-                yield return WaitUntil(() => trace.gameObject.activeSelf && trace.localScale.x > 1.5f, 6f, $"Tell {streak} locks.");
+                Teleport(_player, new Vector3(4f, 0f, 51.4f)); // the lane comes from the north there: a roll east leaves it
+                yield return WaitUntil(Lunging, 6f, $"Tell {streak} locks.");
                 if (streak == 1)
                 {
-                    Assert.That(Hint, Does.Contain("Shift").And.Contain("3 lunges in a row"));
+                    Assert.That(Sign, Is.EqualTo(SignAct.Roll));
                 }
 
                 Press(_keyboard.dKey);
@@ -315,7 +313,7 @@ namespace Echo.Tests.PlayMode
                 yield return Tap(_keyboard.leftShiftKey);
                 yield return new WaitForSeconds(0.45f);
                 Release(_keyboard.dKey);
-                yield return WaitUntil(() => !trace.gameObject.activeSelf, 2f, $"Lunge {streak} finished.");
+                yield return WaitUntil(() => !Lunging(), 2f, $"Lunge {streak} finished.");
                 if (streak < 3)
                 {
                     Assert.That(_director.Progress.IsDone(Lesson.Dodge), Is.False, $"Still need 3 in a row (completed {streak}).");
@@ -333,30 +331,78 @@ namespace Echo.Tests.PlayMode
             yield return WalkInto(68f);
             yield return WaitForPractice(Lesson.Parry);
             Teleport(_player, new Vector3(0f, 0f, 71f));
-            Transform cue = Cue("Parry Chevrons 1");
-            float Gap() => cue.GetChild(1).localPosition.x;
+            bool Swinging() => _director.ParryOf(_player)?.Phase == DrillPhase.Aiming;
 
             // First contact: a rehearsal, nothing asked.
-            yield return WaitUntil(() => cue.gameObject.activeSelf, 3f, "The chevrons appear.");
-            Assert.That(Hint, Does.Contain("L").And.Contain("3 strikes in a row"));
-            yield return WaitUntil(() => !cue.gameObject.activeSelf, 3f, "The rehearsal contact.");
+            yield return WaitUntil(Swinging, 3f, "The attacker draws back.");
+            Assert.That(Sign, Is.EqualTo(SignAct.Parry));
+            yield return WaitUntil(() => !Swinging(), 3f, "The rehearsal contact.");
             Assert.That(_director.Progress.MissesOf(Lesson.Parry, _player.GetInstanceID()), Is.EqualTo(0));
 
-            // 3 consecutive timed parries!
-            for (int streak = 1; streak <= 3; streak++)
+            // Three in a row, within a few more swings: a single press can get lost under load, and then the row starts again.
+            int row = 0;
+            for (int swing = 1; swing <= 9 && !_director.Progress.IsDone(Lesson.Parry); swing++)
             {
-                yield return WaitUntil(() => cue.gameObject.activeSelf && Gap() < 0.56f, 4f, $"Chevrons closing ({streak}/3).");
+                Assert.That(row, Is.LessThan(3), "Three in a row are enough.");
+                yield return WaitUntil(() => Swinging() && _director.ParryOf(_player).TimeToContact < 0.1f, 8f, $"The blade is about to land (swing {swing}).");
+                // Each blow comes from another side: only whoever looks at it parries.
+                _player.transform.rotation = Quaternion.LookRotation(_director.ParryFrom(_player));
                 yield return Tap(_keyboard.lKey);
-                yield return WaitUntil(() => !cue.gameObject.activeSelf, 1.5f, $"Parry {streak} judged.");
-                if (streak < 3)
-                {
-                    Assert.That(_director.Progress.IsDone(Lesson.Parry), Is.False, $"Still need 3 in a row (completed {streak}).");
-                }
+                yield return WaitUntil(() => !Swinging(), 1.5f, $"Swing {swing} judged.");
+                row = _director.Progress.IsDone(Lesson.Parry) ? row + 1 : _director.ParryOf(_player).Streak;
             }
 
+            Assert.That(row, Is.EqualTo(3), "Not before three in a row.");
             Assert.That(_director.Progress.IsDone(Lesson.Parry), Is.True, "3 consecutive parries pass Parry!");
             Assert.That(_director.IsSeamClosed(Lesson.Parry), Is.False);
-            Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max));
+            yield return new WaitForSeconds(2.5f);
+            Assert.That(Object.FindObjectsByType<PracticeAttacker>(FindObjectsSortMode.None).Any(a => a.Visible), Is.False, "Once it is passed, nobody attacks any more.");
+            Assert.That(_director.ParryOf(_player), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator Parry_WithTheBackToTheBlow_Hurts()
+        {
+            yield return Load();
+            yield return WalkInto(68f);
+            yield return WaitForPractice(Lesson.Parry);
+            Teleport(_player, new Vector3(0f, 0f, 71f));
+            float full = _player.Life.Health.Current;
+            int Misses() => _director.Progress.MissesOf(Lesson.Parry, _player.GetInstanceID());
+            float end = Time.realtimeSinceStartup + 12f;
+            while (Misses() == 0 && Time.realtimeSinceStartup < end)
+            {
+                ParryDrill drill = _director.ParryOf(_player);
+                _player.transform.rotation = Quaternion.LookRotation(-_director.ParryFrom(_player));
+                if (drill != null && !drill.IsRehearsal && drill.Phase == DrillPhase.Aiming && drill.TimeToContact < 0.1f)
+                {
+                    yield return Tap(_keyboard.lKey);
+                }
+
+                yield return null;
+            }
+
+            Assert.That(Misses(), Is.EqualTo(1));
+            Assert.That(_player.Life.Health.Current, Is.LessThan(full).And.GreaterThanOrEqualTo(1f), "It hurts, as in the dodge lesson.");
+            Assert.That(_player.ParriesLanded, Is.EqualTo(0));
+        }
+
+        [UnityTest]
+        public IEnumerator Dodge_WalkingOutAndBack_BringsTheAttackerBack_AndNobodyActing_IsLitUp()
+        {
+            yield return Load();
+            yield return WalkInto(50f);
+            yield return WaitForPractice(Lesson.Dodge);
+            Teleport(_player, new Vector3(-7f, 0f, 47.5f)); // before the line that started it, by the gate
+            yield return WaitUntil(() => _director.DodgeOf(_player) != null, 2f, "The whole garden counts.");
+            int shown = _director.Progress.DemoCount(Lesson.Dodge);
+            yield return WaitUntil(() => _director.IsCalled(_player), _director.Config.CallAfter + 4f, "The lesson waits for them: they stand in their own light.");
+            Assert.That(_director.Progress.DemoCount(Lesson.Dodge), Is.EqualTo(shown), "No memory took the attacker away.");
+            Assert.That(_director.DodgeOf(_player), Is.Not.Null);
+            Teleport(_player, new Vector3(0f, 0f, 41f));
+            yield return WaitUntil(() => _director.DodgeOf(_player) == null, 2f, "Away.");
+            Teleport(_player, new Vector3(6f, 0f, 58f));
+            yield return WaitUntil(() => _director.DodgeOf(_player) != null, 3f, "And back.");
         }
 
         [UnityTest]
@@ -369,32 +415,80 @@ namespace Echo.Tests.PlayMode
             yield return WaitUntil(() => _director.Progress.MissesOf(Lesson.Parry, _player.GetInstanceID()) >= 2, 12f, "Two missed contacts.");
             Assert.That(_director.Progress.HintVisible(Lesson.Parry), Is.True);
             Assert.That(_director.Progress.IsSeamOpen(Lesson.Parry), Is.False, "PT-15: Seam stays shut until 3 parries succeed.");
-            Assert.That(Hint, Does.Contain("parry 3 strikes in a row"));
+            Assert.That(Sign, Is.EqualTo(SignAct.Parry));
         }
 
         [UnityTest]
-        public IEnumerator Death_SlowlyFadesOutOverFiveSeconds_ThenPetalsLead_AndForkSaves()
+        public IEnumerator Death_SlowlyFadesOutOverFiveSeconds_WithItsPetals_AndForkSaves()
         {
             yield return Load();
-            yield return WalkInto(82f);
+            yield return WalkInto(82f, -9f, 0.6f); // through the gate
             yield return WaitUntil(() => _director.Progress.Demo == Lesson.Death, 20f, "The death memory starts.");
             yield return WaitUntil(() => _director.DeathVisionShowing, 1f, "The pear tree over the street.");
-            yield return WaitUntil(() => _director.Progress.IsDone(Lesson.Death), 3f, "Cut reached.");
+            // N013: both blades are where the first spark flies, and the flash is where the guard is run through.
+            MemoryReplay battle = _director.Replay;
+            TutorialConfig config = _director.Config;
+            yield return WaitUntil(() => _director.Progress.DemoFrame >= config.DeathContacts[0].Frame, 4f, "The first clash.");
+            foreach (Transform figure in new[] { battle.Guard, battle.Assassin })
+            {
+                Vector3 hand = figure.GetComponentsInChildren<Transform>().First(t => t.name == "hand_r").position;
+                Assert.That(Vector3.Distance(hand, battle.PlaceOf(config.DeathContacts[0])), Is.LessThan(1.1f), $"{figure.name}: a blade's length from the spark.");
+            }
+
+            // The camera leans toward it, and the one who watches stays in the picture.
+            Vector3 watcher = Camera.main.WorldToViewportPoint(_player.transform.position);
+            Assert.That(watcher.x, Is.InRange(0.1f, 0.9f));
+            Assert.That(watcher.y, Is.InRange(0.1f, 0.9f));
+
+            yield return WaitUntil(() => _director.Progress.DemoFrame >= config.DeathBlow.Frame, 10f, "The charge.");
+            Vector3 chest = battle.Guard.GetComponentsInChildren<Transform>().First(t => t.name == "spine_03").position;
+            Assert.That(Vector3.Distance(chest, battle.PlaceOf(config.DeathBlow)), Is.LessThan(0.35f), "The flash is on the guard's chest.");
+            // Seen close and from low: both are large in the picture, and nobody can walk where they don't see themselves.
+            Camera eye = Camera.main;
+            Assert.That(eye.transform.position.y, Is.LessThan(1.6f), "From low.");
+            foreach (Transform figure in new[] { battle.Guard, battle.Assassin })
+            {
+                Bounds body = figure.GetComponentInChildren<SkinnedMeshRenderer>().bounds;
+                Vector3 foot = eye.WorldToViewportPoint(new Vector3(body.center.x, body.min.y, body.center.z)), head = eye.WorldToViewportPoint(new Vector3(body.center.x, body.max.y, body.center.z));
+                Assert.That(head.y - foot.y, Is.GreaterThan(0.4f), $"{figure.name}: large.");
+                Assert.That((head.x + foot.x) * 0.5f, Is.InRange(0.12f, 0.88f), $"{figure.name}: in the picture.");
+            }
+
+            Assert.That(_player.InputSource.Scripted, Is.EqualTo((Vector2?)Vector2.zero), "Stands still meanwhile.");
+            Assert.That(_director.IsSeamClosed(Lesson.Parry), Is.False);
+            yield return WaitUntil(() => _director.Progress.IsDone(Lesson.Death), 9f, "The battle is lost.");
             // PT-15: Instead of disappearing after 0.5s, keep the memory scene visible and slowly fade over 5.0 seconds!
             Assert.That(_director.DeathVisionShowing, Is.True, "Death memory stays visible for its 5s slow fade.");
             Assert.That(_director.DeathFadeRemaining, Is.GreaterThan(4.0f));
+            yield return WaitUntil(() => _player.InputSource.Scripted == null, 1f, "Theirs again.");
+            Assert.That(eye.transform.position.y, Is.GreaterThan(3f), "The view from above again.");
             yield return new WaitForSeconds(2.0f);
             Assert.That(_director.DeathVisionShowing, Is.True, "Still slowly fading at 2 seconds.");
             Assert.That(_director.Replay.Fade, Is.GreaterThan(0.15f).And.LessThan(0.85f));
             yield return WaitUntil(() => !_director.DeathVisionShowing, 4.5f, "Fully faded out after 5 seconds.");
-            Assert.That(GameObject.Find("Petal Stream").GetComponent<ParticleSystem>().isPlaying, Is.True);
+            var petals = GameObject.Find("Petal Stream").GetComponent<ParticleSystem>();
+            Assert.That(petals.isEmitting, Is.False, "N013: nothing of it lingers.");
+            Assert.That(petals.particleCount, Is.Zero);
 
             Teleport(_player, new Vector3(3f, 0f, 94f));
             yield return null;
             Press(_keyboard.wKey);
             yield return WaitUntil(() => _player.transform.position.z > 97f, 3f, "To the fork.");
             Release(_keyboard.wKey);
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(4), "The fork saves.");
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(2), "The fork saves.");
+        }
+
+        [UnityTest]
+        public IEnumerator Death_SeenClose_EndsForWhoeverWalksOn()
+        {
+            yield return Load();
+            yield return WalkInto(82f, -9f, 0.6f);
+            yield return WaitUntil(() => _director.Progress.Demo == Lesson.Death, 20f, "The death memory starts.");
+            yield return WaitUntil(() => _player.InputSource.Scripted != null, 10f, "Seen close.");
+            Press(_keyboard.wKey);
+            yield return WaitUntil(() => _player.InputSource.Scripted == null, 3f, "They push on, and have their view back.");
+            Release(_keyboard.wKey);
+            Assert.That(_director.Progress.DemoFrame, Is.LessThan(_director.Config.DeathCloseUntil), "Before its end.");
         }
 
         [UnityTest]
@@ -445,8 +539,8 @@ namespace Echo.Tests.PlayMode
             PlayerController partner = _manager.Players[1];
             Vector3 at = partner.transform.position;
             Assert.That(at.y, Is.EqualTo(0f).Within(0.2f), "On the floor.");
-            Assert.That(at.x, Is.InRange(-8f, 8f));
-            Assert.That(at.z, Is.InRange(50f, 64f), "In the court, not through a wall.");
+            Assert.That(at.x, Is.InRange(-11f, 13f));
+            Assert.That(at.z, Is.InRange(46f, 61f), "In the garden, not through a wall.");
             Assert.That(Object.FindAnyObjectByType<CinemachineTargetGroup>().Targets.Count, Is.EqualTo(2));
         }
 

@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Echo.Player;
 using UnityEngine;
 
@@ -102,6 +104,18 @@ namespace Echo.World
                 newDeckY,
                 carryHorizontalWhileAirborne,
                 out shouldSettle);
+        }
+
+        /// <summary>Takes along whoever lies on a floor that moves; call it before the floor has moved.</summary>
+        public static void CarryLying(IReadOnlyList<PlayerController> players, Func<Vector3, bool> isOnIt, Vector3 by)
+        {
+            foreach (PlayerController player in players)
+            {
+                if (player != null && player.IsDead && isOnIt(player.transform.position))
+                {
+                    player.RideLying(by);
+                }
+            }
         }
 
         /// <summary>Recommended downward settle distance for a platform vertical delta.</summary>

@@ -7,7 +7,7 @@ namespace Echo.UI
 {
     /// <summary>
     /// Editorial dark-ink and warm-gold stage tally card showing each player's damage done, damage taken,
-    /// enemies beaten, times down, partners helped up, and accurate per-stage collectibles (<c>X / Total</c> or
+    /// enemies beaten, times down, blows parried, and accurate per-stage collectibles (<c>X / Total</c> or
     /// <c>None</c> when the stage has no collectibles). In 2P co-op, clearly crowns the overall WINNER / MVP and
     /// highlights winner vs. runner-up columns based on category wins.
     /// </summary>
@@ -127,7 +127,7 @@ namespace Echo.UI
             AddRow(root.transform, font, 1, firstRowY, "Damage taken", snapshot, s => s.DamageTaken, lowerIsBetter: true);
             AddRow(root.transform, font, 2, firstRowY, "Enemies beaten", snapshot, s => s.EnemiesBeaten, lowerIsBetter: false);
             AddRow(root.transform, font, 3, firstRowY, "Times down", snapshot, s => s.TimesDown, lowerIsBetter: true);
-            AddRow(root.transform, font, 4, firstRowY, "Partners helped up", snapshot, s => s.PartnersHelpedUp, lowerIsBetter: false);
+            AddRow(root.transform, font, 4, firstRowY, "Blows parried", snapshot, s => s.Parries, lowerIsBetter: false);
             AddCollectiblesRow(root.transform, font, 5, firstRowY, snapshot, resolvedScene, resolvedLiveTotal);
 
             // 2P overall MVP / Winner summary banner along the bottom of the card.
@@ -195,8 +195,8 @@ namespace Echo.UI
             int total = hasStageContext
                 ? StageCollectiblesCatalog.ResolveTotal(stageScene, liveCollectibleTotal)
                 : -1;
-            int p1 = snapshot.Players[0].GoldenHares;
-            int p2 = two && snapshot.Players.Length > 1 ? snapshot.Players[1].GoldenHares : 0;
+            int p1 = snapshot.Players[0].Finds;
+            int p2 = two && snapshot.Players.Length > 1 ? snapshot.Players[1].Finds : 0;
             int partyFound = p1 + p2;
 
             AddText(parent, font, rowTitle, 20, FontStyle.Normal, LabelColor, TextAnchor.MiddleLeft, 0.06f, two ? 0.52f : 0.62f, y, 34f);
@@ -204,7 +204,7 @@ namespace Echo.UI
             if (!hasStageContext)
             {
                 // Preserve exact legacy behavior when built without stage context (e.g. unit tests).
-                int leader = snapshot.Leader(s => s.GoldenHares, lowerIsBetter: false);
+                int leader = snapshot.Leader(s => s.Finds, lowerIsBetter: false);
                 AddText(parent, font, p1.ToString(), 22, leader == 0 ? FontStyle.Bold : FontStyle.Normal,
                     leader == 0 ? (Color)LeaderColor : (Color)ValueColor, TextAnchor.MiddleCenter, two ? 0.52f : 0.62f, two ? 0.74f : 0.94f, y, 34f);
 
@@ -234,7 +234,7 @@ namespace Echo.UI
             }
             else
             {
-                int leader = snapshot.Leader(s => s.GoldenHares, lowerIsBetter: false);
+                int leader = snapshot.Leader(s => s.Finds, lowerIsBetter: false);
                 int clampedTotal = Mathf.Max(partyFound, total);
                 AddNamedText(parent, "P1 Collectibles", font, $"{p1} / {clampedTotal}", 21, leader == 0 ? FontStyle.Bold : FontStyle.Normal,
                     leader == 0 ? (Color)LeaderColor : (Color)ValueColor, TextAnchor.MiddleCenter, 0.52f, 0.74f, y, 34f);

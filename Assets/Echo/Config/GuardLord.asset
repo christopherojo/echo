@@ -17,6 +17,22 @@ MonoBehaviour:
   Stages:
   - 0.66
   - 0.33
+  RoundSpeed: 1.7
+  RoundStop: 2.4
+  HeedRange: 24
+  EntranceWait: 1.1
+  EntranceRun: 0.55
+  EntranceRest: 0.45
+  TogetherPause: 0.62
+  ChainAfter: 0.34
+  DashBackAfter: 0.15
+  Grudge: 20
+  TogetherOpenRoom: 90
+  LeapWaveAfter: 0.15
+  TogetherWaveEvery: 1.6
+  TogetherQuietTime: 0.9
+  TogetherStrokes: 2
+  TogetherRest: 2.4
   Pauses:
   - 0.8
   - 0.6
@@ -25,7 +41,7 @@ MonoBehaviour:
   TurnSpeed: 260
   Aim: 16
   WalkSpeed: 2.5
-  HurrySpeed: 3.7
+  HurrySpeed: 4.4
   SideSpeed: 1.6
   TooNear: 1.5
   TooFar: 3
@@ -102,6 +118,17 @@ MonoBehaviour:
     Length: 1.8333
     Damage: 20
     Knockback: 12
+  DashBack:
+    Lock: 0.5
+    TurnSpeed: 420
+    MoveFrom: 0.5667
+    MoveTo: 0.9667
+    Distance: 8
+    HitFrom: 0.5667
+    HitTo: 0.9667
+    Length: 1.7333
+    Damage: 20
+    Knockback: 12
   DashPast: 2.6
   DashRight: 2.6
   DashLeft: 0.6
@@ -136,10 +163,11 @@ MonoBehaviour:
   WaveSpeed: 5
   WaveHalfWidth: 0.35
   WaveHeight: 0.42
-  WaveReach: 10.5
+  WaveSwell: 1.6
+  WaveReach: 14.5
   WaveDamage: 12
   WaveKnockback: 7
-  BellQuietTime: 3
+  BellQuietTime: 3.6
   BellOpenTime: 4
   ParryOpenTime: 1.8
   ReelTime: 0.2

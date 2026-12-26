@@ -19,7 +19,7 @@ MonoBehaviour:
   FirstWaveDelay: 0.3
   IntermissionTime: 1.2
   ResultTime: 4
-  StartPadRadius: 2.6
+  StartPadRadius: 4.5
   SpawnClearance: 3
   ClearedBanner: Arena cleared!
   RestartAfterClear: 0

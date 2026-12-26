@@ -2,6 +2,7 @@ using Echo.Combat;
 using Echo.Audio;
 using Echo.Progression;
 using Echo.Session;
+using Echo.UI;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
@@ -9,20 +10,27 @@ using UnityEngine.UI;
 namespace Echo.Menus
 {
     /// <summary>
-    /// The title screen: full-screen painted art (docs/gameplay/menus/01-title.png) gently breathing in the background,
-    /// calm centered title and choices in the deep navy center (Play, Settings, Controls, Quit), and a compact Testing
-    /// button tucked cleanly in the bottom-right corner holding the level selector and live testing cheats.
+    /// The title screen: the painting breathing slowly, in its dark middle the name of the game with its two echoes
+    /// (<see cref="TitleLetters"/>), below it the choices written on it (<see cref="InkMenu"/>), at the foot who is going to play
+    /// (<see cref="TitlePair"/>), and a compact Testing button in the bottom-right corner with the live testing cheats.
     /// </summary>
     public sealed class TitleMenu : MonoBehaviour
     {
         public const string PlayLabel = "Play";
         public const string ContinueLabel = "Continue";
         public const string NewJourneyLabel = "New Journey";
+        public const string KeepLabel = "Keep my journey";
+        public const string BeginLabel = "Begin anew";
+        public const string KeepAllLabel = "Keep everything";
+        public const string ClearAllLabel = "Delete everything";
 
         MenuStack _stack;
         MenuPanel _root;
+        Canvas _canvas;
+        TitlePair _pair;
 
         public MenuStack Stack => _stack;
+        public TitlePair Pair => _pair;
 
         void Awake()
         {
@@ -36,94 +44,128 @@ namespace Echo.Menus
             MenuUi.EnsureEventSystem();
             Canvas canvas = MenuUi.CreateCanvas("Title Menu", 0);
             canvas.transform.SetParent(transform, false);
+            _canvas = canvas;
 
             _stack = new MenuStack(cancelAtRoot: null);
-            MenuPanel levels = LevelsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
-            MenuPanel testing = TestingPanel.Create(canvas.transform, MenuUi.DeepNight, () => _stack.Push(levels), _stack.Back);
+            MenuPanel testing = TestingPanel.Create(canvas.transform, MenuUi.DeepNight, null, _stack.Back);
             MenuPanel settings = SettingsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
             MenuPanel controls = ControlsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
-            levels.SetVisible(false);
             testing.SetVisible(false);
             settings.SetVisible(false);
             controls.SetVisible(false);
 
-            _root = new MenuPanel(canvas.transform, "Title", "E  C  H  O", MenuUi.DeepNight);
-            _root.TitleText.fontSize = 86;
-            _root.TitleText.color = MenuUi.IvoryText;
+            _root = new MenuPanel(canvas.transform, "Title", string.Empty, MenuUi.DeepNight);
+            _root.TitleText.gameObject.SetActive(false);
+            TitleLetters.Create(_root.Column, 300f);
             var colRect = (RectTransform)_root.Column;
             colRect.sizeDelta = new Vector2(540f, 0f);
 
             bool showContinue = JourneySave.CanUseDisk && JourneySave.HasActiveRun;
             if (showContinue)
             {
-                _root.AddButton(ContinueLabel, ContinueJourney);
-                _root.AddButton(NewJourneyLabel, StartNewJourney);
+                ShowWhere(_root.AddButton(ContinueLabel, ContinueJourney).transform, JourneySave.Current.CurrentStageScene);
+                _root.AddButton(NewJourneyLabel, AskForANewJourney);
             }
             else
             {
                 _root.AddButton(PlayLabel, StartNewJourney);
             }
 
+            _root.AddButton(LevelsPanel.Name, () => LevelsPanel.Open(canvas.transform, MenuUi.DeepNight, _stack, PlayStage,
+                HasAnythingToClear ? AskToClearAll : (System.Action)null));
             _root.AddButton(SettingsPanel.Name, () => _stack.Push(settings));
             _root.AddButton(ControlsPanel.Name, () => _stack.Push(controls));
             _root.AddButton("Quit", Quit);
 
-            // Tuck Testing (level selector + cheats) cleanly into the bottom-right corner.
+            // Tuck Testing cleanly into the bottom-right corner.
             Button testingButton = _root.AddButton(TestingPanel.Name, () => _stack.Push(testing));
-            TuckToBottomRight(testingButton, _root.Root.transform);
+            MenuUi.TuckToBottomRight(testingButton, _root.Root.transform, 170f);
 
-            int haresCaught = JourneySave.CanUseDisk ? JourneySave.Current.GoldenHaresCaughtTotal : 0;
-            if (haresCaught > 0)
+            int stars = JourneySave.CanUseDisk ? Echo.World.StageStars.Count() : 0;
+            if (stars > 0)
             {
-                CreateHareBadge(_root.Root.transform, haresCaught);
+                CreateStarBadge(_root.Root.transform, stars);
             }
 
+            _pair = TitlePair.Create(gameObject, _root.Root.transform);
             _stack.Push(_root);
         }
 
-        static void ContinueJourney()
+        /// <summary>Beside Continue: the name of the stage it leads to.</summary>
+        static void ShowWhere(Transform button, string scene)
         {
-            JourneySaveData save = JourneySave.Current;
-            JourneySave.ApplyToProgression(JourneyProgression.Current);
-            Echo.World.StageTravel.Enter(save.CurrentStageScene);
+            const float wide = 420f;
+            PenText where = PenText.Create("Where", button, LevelsPanel.TitleOf(scene), 27, TextAnchor.MiddleLeft, InkUi.Cream);
+            where.StaysOnOneLine = true;
+            InkUi.Place(where, 300f + wide * 0.5f, 0f, wide, 36f);
+            InkUi.Fade(where, 0.85f);
         }
 
-        static void StartNewJourney()
+        void ContinueJourney()
+        {
+            JourneySave.ContinueJourney(JourneyProgression.Current);
+            SetOut(JourneySave.Current.CurrentStageScene);
+        }
+
+        void AskForANewJourney()
+        {
+            QuestionPanel.Open(_canvas.transform, MenuUi.DeepNight, _stack, NewJourneyLabel, "Title", "Begin anew?",
+                LostWords.NewJourney(JourneySave.Current), KeepLabel, BeginLabel, StartNewJourney);
+        }
+
+        static bool HasAnythingToClear => JourneySave.CanUseDisk && (!JourneySave.Current.IsBlank || JourneySave.Current.FurthestStageIndex > 0 || Echo.World.StageStars.Count() > 0);
+
+        /// <summary>For somebody new at this computer: as if nobody had ever played.</summary>
+        void AskToClearAll()
+        {
+            QuestionPanel.Open(_canvas.transform, MenuUi.DeepNight, _stack, LevelsPanel.ClearLabel, "Title", "Delete everything?",
+                LostWords.Everything, KeepAllLabel, ClearAllLabel, () =>
+                {
+                    JourneySave.ClearAll();
+                    SceneManager.LoadScene(SceneNames.MainMenu);
+                });
+        }
+
+        void StartNewJourney()
         {
             JourneySave.StartNewJourney();
-            PartyHandoff.Clear();
             JourneyProgression.Clear();
             JourneyFlasks.Clear();
-            Echo.World.StageTravel.Enter(SceneNames.Awakening);
+            SetOut(SceneNames.Awakening);
         }
 
-        static void CreateHareBadge(Transform panelRoot, int count)
+        void PlayStage(LevelEntry level)
         {
-            Text badge = MenuUi.CreateText(panelRoot, "Golden Hare Badge", $"◆ Hares: {count}", 20, TextAnchor.LowerLeft, 0f);
-            badge.color = new Color(MenuUi.GoldAccent.r, MenuUi.GoldAccent.g, MenuUi.GoldAccent.b, 0.88f);
-            RectTransform rect = badge.rectTransform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0f, 0f);
-            rect.anchoredPosition = new Vector2(34f, 32f);
-            rect.sizeDelta = new Vector2(280f, 40f);
+            JourneySave.PlayStage(JourneyProgression.Current);
+            SetOut(level.Scene);
+        }
+
+        /// <summary>Everybody who stands on the title comes along.</summary>
+        void SetOut(string scene)
+        {
+            PartyHandoff.SetOut(scene, _pair.Seats);
+            Echo.World.StageTravel.Enter(scene);
+        }
+
+        /// <summary>How many stages have their star.</summary>
+        static void CreateStarBadge(Transform panelRoot, int count)
+        {
+            EchoGlyphs glyphs = EchoGlyphs.Load();
+            RectTransform badge = InkUi.Child<RectTransform>("Star Badge", panelRoot);
+            badge.anchorMin = badge.anchorMax = badge.pivot = Vector2.zero;
+            badge.anchoredPosition = new Vector2(34f, 28f);
+            badge.sizeDelta = new Vector2(220f, 64f);
+            InkUi.Picture("Star", badge, Echo.World.ThingsToFindConfig.Load().StarFull, InkUi.Gold, -76f, 0f, 62f, 62f);
+            NumeralGraphic number = InkUi.Child<NumeralGraphic>("Number", badge);
+            InkUi.Place(number, -34f, 0f, 10f, 44f);
+            number.Init(glyphs.Numerals, 0f);
+            number.color = InkUi.Gold;
+            number.Value = count;
         }
 
         void Update()
         {
             _stack.Tick();
-        }
-
-        static void TuckToBottomRight(Button button, Transform panelRoot)
-        {
-            button.transform.SetParent(panelRoot, false);
-            var rect = (RectTransform)button.transform;
-            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(1f, 0f);
-            rect.anchoredPosition = new Vector2(-34f, 28f);
-            rect.sizeDelta = new Vector2(170f, 42f);
-            Text label = button.GetComponentInChildren<Text>();
-            if (label != null)
-            {
-                label.fontSize = 19;
-            }
         }
 
         public static void Quit()

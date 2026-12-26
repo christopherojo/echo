@@ -12,12 +12,15 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dcbdf080e20bd3d48bd88df97558f676, type: 3}
   m_Name: LanternKeeper
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.LanternKeeperConfig
-  PieceHealth: 220
-  PieceHealthAlone: 105
-  SideShare: 0.3
-  SideLeaves: 0.5
-  BreastShare: 1.4
-  FrontAngle: 78
+  PieceHealth: 300
+  PieceHealthAlone: 125
+  LastPieces: 1.6
+  ShutShare: 0.25
+  OpenShare: 1.4
+  GivesWay: 0.12
+  Patience: 7
+  PatienceAlone: 5
+  PatienceRests: 2
   Points:
     Damage: 10
     Reach: 0
@@ -32,7 +35,8 @@ MonoBehaviour:
   OpenTrip: 4
   OpenBeam: 4
   OpenGrasp: 3.4
-  OpenFlail: 1.4
+  OpenFlail: 1.6
+  OpenLamp: 3.6
   WalkSpeed: 1.7
   StrideSpeed: 3.4
   PoleTurn: 170
@@ -42,11 +46,13 @@ MonoBehaviour:
   DriftSpeed: 3
   DriftFast: 5.5
   CrownTurn: 200
-  PolePause: {x: 0.45, y: 0.9}
-  HooksPause: {x: 0.3, y: 0.65}
-  CrownPause: {x: 0.6, y: 1}
-  AlonePause: 0.4
+  PolePause: {x: 0.3, y: 0.65}
+  HooksPause: {x: 0.2, y: 0.5}
+  CrownPause: {x: 0.35, y: 0.7}
+  AlonePause: 0.65
   LeaveAlone: 9
+  TurnsOnOther: 0.65
+  TurnsAfter: 0.25
   Inside: 1.15
   Pole:
     Damage: 10
@@ -68,6 +74,11 @@ MonoBehaviour:
     Damage: 8
     Reach: 1.8
     Push: 2
+    After: 0.5
+  Ward:
+    Damage: 10
+    Reach: 2.7
+    Push: 3
     After: 0.5
   SwingPace: 0.5
   LanternBehind: 2
@@ -126,12 +137,20 @@ MonoBehaviour:
   BeamTurn: 44
   BeamFaster: 0.13
   BeamWarns: 0.6
-  BeamWithin: 0.6
+  BeamFlames: 10
+  BeamFlamesAlone: 4
+  HeavyPutsOut: 2
   LampTime: 8
   LampTimeAlone: 12
   LampAway: 12
-  LampBlows: 2
+  LampFlames: 3
+  LampChokes: 0.8
+  LampGuards: 6
   LampAfter: 0.5
+  LampDrinks: 0.6
+  LampSip: 0.5
+  LampGivesBack: 0.7
+  LampFeedsHim: 0.4
   Hands:
     Damage: 24
     Reach: 2.6
@@ -140,14 +159,15 @@ MonoBehaviour:
   PullReach: 12
   PullSpeed: 4.6
   PullDamage: 4
-  GraspWithin: 0.5
-  GraspLast: 0.7
+  GraspFlames: 5
+  GraspFlamesAlone: 3
   Flail:
     Damage: 12
     Reach: 2.2
     Push: 1.2
     After: 0.8
-  FlailSpeed: 5
+  FlailSpeed: 5.8
+  FlailSpeedAlone: 5
   OutlineTime: 12
   OutlineSteps: 3
   VigilTime: 2

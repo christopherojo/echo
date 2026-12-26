@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Cinderfin
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 44
+  Voice: 5
   MoveSpeed: 4
   TurnSpeed: 460
   AggroRange: 11

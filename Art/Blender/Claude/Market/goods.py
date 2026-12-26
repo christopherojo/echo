@@ -246,6 +246,21 @@ def winch(module):
     s.pole((0, 2.30, -.4), (0, 2.30, .75), .10, IRON)
     s.tube((0, 2.30, .25), (0, 2.30, .72), .34, .34, ROPE * .95, n=12, bevel=.02, ao=0)
 
+def loft(sections, tint, module):
+    """A skin over a row of loops, seen from both sides: two sheets a little apart, for Blender drops a second face on the same corners."""
+    points, faces, colors, n = [V(p) for loop in sections for p in loop], [], [], len(sections[0])
+    lean = [V((0, 0, 0)) for _ in points]
+    for a in range(len(sections) - 1):
+        for i in range(n - 1):
+            p, q, r, s = a * n + i, a * n + i + 1, (a + 1) * n + i + 1, (a + 1) * n + i
+            shade = tint * random.uniform(.9, 1.06)
+            for f in ([p, q, r], [p, r, s]):                             # both sheets fold along the same line
+                faces.append(f); colors.append(shade)
+                for k in f:
+                    lean[k] += (points[f[1]] - points[f[0]]).cross(points[f[2]] - points[f[0]])
+    module.add(points, faces, colors)
+    module.add([p - (d.normalized() if d.length > 1e-6 else d) * .025 for p, d in zip(points, lean)], [f[::-1] for f in faces], colors)
+
 def boat(module):
     """7.6 m, bow to +z, origin on the water."""
     s = Spot(module)

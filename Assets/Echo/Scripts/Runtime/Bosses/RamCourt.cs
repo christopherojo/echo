@@ -5,7 +5,7 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// The round court the Clockhorn Ram is fought in, engine-free and seen from above (x, z): its edge, and the low walls that
-    /// stand in it until something breaks them.
+    /// stand in it until something breaks them. A boulder that falls later takes a broken wall's place wherever it lands.
     /// </summary>
     public sealed class RamCourt
     {
@@ -17,6 +17,10 @@ namespace Echo.Bosses
         readonly Vector2[] _along;
         readonly Vector2[] _across;
         readonly bool[] _standing;
+        readonly Vector2[] _builtAt;
+        readonly float[] _builtYaw;
+        readonly float[] _yaws;
+        readonly bool[] _fallen;
 
         /// <param name="centres">The middle of each wall.</param>
         /// <param name="halves">Half its length (m).</param>
@@ -30,21 +34,28 @@ namespace Echo.Bosses
             _along = new Vector2[centres.Count];
             _across = new Vector2[centres.Count];
             _standing = new bool[centres.Count];
+            _builtAt = new Vector2[centres.Count];
+            _builtYaw = new float[centres.Count];
+            _yaws = new float[centres.Count];
+            _fallen = new bool[centres.Count];
             for (int i = 0; i < centres.Count; i++)
             {
-                float yaw = yaws[i] * Mathf.Deg2Rad;
-                _centres[i] = centres[i];
+                _builtAt[i] = centres[i];
+                _builtYaw[i] = yaws[i];
                 _halves[i] = halves[i];
-                _along[i] = new Vector2(Mathf.Cos(yaw), -Mathf.Sin(yaw));
-                _across[i] = new Vector2(Mathf.Sin(yaw), Mathf.Cos(yaw));
-                _standing[i] = true;
             }
+
+            RaiseAll();
         }
 
         public int Walls => _centres.Length;
         public bool IsStanding(int wall) => _standing[wall];
         public Vector2 Centre(int wall) => _centres[wall];
         public float HalfLength(int wall) => _halves[wall];
+        public float Yaw(int wall) => _yaws[wall];
+
+        /// <summary>It is a boulder that fell there, not the wall that was built.</summary>
+        public bool IsBoulder(int wall) => _fallen[wall];
 
         public int StandingWalls
         {
@@ -68,7 +79,39 @@ namespace Echo.Bosses
             return stood;
         }
 
-        public void RaiseAll() => System.Array.Fill(_standing, true);
+        /// <summary>Every wall whole again, where it was built.</summary>
+        public void RaiseAll()
+        {
+            for (int i = 0; i < Walls; i++)
+            {
+                Put(i, _builtAt[i], _builtYaw[i]);
+                _fallen[i] = false;
+            }
+        }
+
+        /// <summary>A boulder came down there and stands in this wall's stead.</summary>
+        public void Land(int wall, Vector2 at, float yaw)
+        {
+            Put(wall, at, yaw);
+            _fallen[wall] = true;
+        }
+
+        void Put(int wall, Vector2 at, float yaw)
+        {
+            float turn = yaw * Mathf.Deg2Rad;
+            _centres[wall] = at;
+            _yaws[wall] = yaw;
+            _along[wall] = new Vector2(Mathf.Cos(turn), -Mathf.Sin(turn));
+            _across[wall] = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn));
+            _standing[wall] = true;
+        }
+
+        /// <summary>How far a place is from the middle line of a wall, standing or not.</summary>
+        public float Off(int wall, Vector2 point)
+        {
+            Vector2 at = Seen(wall, point);
+            return new Vector2(Mathf.Max(0f, Mathf.Abs(at.x) - _halves[wall]), at.y).magnitude;
+        }
 
         /// <summary>A point as a wall sees it: x along it from its middle, y to its north side.</summary>
         Vector2 Seen(int wall, Vector2 point) => new Vector2(Vector2.Dot(point - _centres[wall], _along[wall]), Vector2.Dot(point - _centres[wall], _across[wall]));

@@ -134,7 +134,32 @@ namespace Echo.Bosses
         [Min(0f)] public float RingDamage = 12f;
         [Min(0f)] public float RingKnockback = 8f;
 
-        [Header("The avalanche, which runs uphill")]
+        [Header("Rocks its hooves shake loose. Their shade shows where they will land")]
+        [Tooltip("With each stamp, and one more after each avalanche. Every other one falls near somebody.")]
+        [Min(0)] public int RocksPerStamp = 2;
+        [Min(0.1f)] public float RockTime = 1.25f;
+        [Min(0f)] public float RockEvery = 0.28f;
+        [Min(0.1f)] public float RockRadius = 1.35f;
+        [Min(0f)] public float RockDamage = 16f;
+        [Min(0f)] public float RockKnockback = 9f;
+
+        [Header("Boulders: they fall where a wall is missing no more than anywhere else, and stand as walls do")]
+        [Tooltip("So long after a wall broke.")]
+        [Min(0f)] public float BoulderWait = 4.5f;
+        [Min(0.1f)] public float BoulderFall = 1.35f;
+        [Min(0f)] public float BoulderEvery = 0.35f;
+        [Min(0f)] public float BoulderDamage = 28f;
+        [Min(0f)] public float BoulderKnockback = 12f;
+
+        [Tooltip("How far a boulder keeps from the court's edge, from other boulders and walls, and from players.")]
+        [Min(0f)] public float BoulderFromEdge = 4.6f;
+        [Min(0f)] public float BouldersApart = 8f;
+        [Min(0f)] public float BoulderFromPlayers = 3.4f;
+
+        [Tooltip("It lies at most so far off east and west (degrees).")]
+        [Range(0f, 45f)] public float BoulderTurn = 20f;
+
+        [Header("The avalanche, which runs downhill")]
         [Tooltip("How many slides cross the court against two, the first time and the second.")]
         public int[] Slides = { 2, 3 };
 

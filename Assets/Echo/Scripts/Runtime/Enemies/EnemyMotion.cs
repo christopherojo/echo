@@ -17,14 +17,18 @@ namespace Echo.Enemies
     /// </summary>
     public readonly struct EnemyMotion : IEquatable<EnemyMotion>
     {
-        public EnemyMotion(string clip, float duration = 0f, float referenceSpeed = 0f, int take = 0, float rush = 0f)
+        public EnemyMotion(string clip, float duration = 0f, float referenceSpeed = 0f, int take = 0, float rush = 0f, StepWay way = StepWay.Ahead)
         {
             Clip = clip;
             Duration = duration;
             ReferenceSpeed = referenceSpeed;
             Take = take;
             Rush = rush;
+            Way = way;
         }
+
+        /// <summary>How far a walk may be slowed down and hurried to keep up with the ground.</summary>
+        const float SlowestPace = 0.3f, FastestPace = 2.6f;
 
         public string Clip { get; }
 
@@ -42,6 +46,9 @@ namespace Echo.Enemies
         /// </summary>
         public float Rush { get; }
 
+        /// <summary>For the walk: which way it goes, seen from the one walking.</summary>
+        public StepWay Way { get; }
+
         /// <summary>
         /// Playback speed that fits a clip of <paramref name="clipLength"/> seconds to the motion,
         /// <paramref name="elapsed"/> seconds into it.
@@ -57,7 +64,9 @@ namespace Echo.Enemies
 
             if (ReferenceSpeed > 0f)
             {
-                return Mathf.Clamp(groundSpeed / ReferenceSpeed, 0.6f, 2f);
+                // Barely moving: it turns on the spot, or gathers itself for a run.
+                float pace = groundSpeed < EnemyMotions.MovingSpeed ? 0.6f : Mathf.Clamp(groundSpeed / ReferenceSpeed, SlowestPace, FastestPace);
+                return Way == StepWay.Back ? -pace : pace;
             }
 
             return 1f;
@@ -85,6 +94,10 @@ namespace Echo.Enemies
     {
         public const string Idle = "Idle";
         public const string Move = "Move";
+
+        // Stepping aside with the face to the enemy, for those that have it; the others use their walk.
+        public const string MoveLeft = "Move_Left";
+        public const string MoveRight = "Move_Right";
 
         // For those that arrive in a way of their own.
         public const string Appear = "Appear";
@@ -132,12 +145,12 @@ namespace Echo.Enemies
         /// <summary>Below this ground speed (m/s) it stands rather than walks.</summary>
         public const float MovingSpeed = 0.2f;
 
-        // Ground speeds (m/s) at which each stepping loop's feet keep pace at 1x, from the strides keyed in Blender
-        // (the Bulwark's include its 1.65x scale).
-        public const float LungerStride = 3.3f;
-        public const float SpitterStride = 3f;
-        public const float BulwarkStride = 2.3f;
-        public const float BulwarkChargeStride = 8.9f;
+        // Ground speeds (m/s) at which each stepping loop's feet keep pace at 1x, measured on the feet while they stand
+        // (the Bulwark's include its 1.65x scale). The Spitter's own would be 0.85: it scuttles as fast as it may and still slides a little.
+        public const float LungerStride = 2.26f;
+        public const float SpitterStride = 1.35f;
+        public const float BulwarkStride = 1.65f;
+        public const float BulwarkChargeStride = 7.8f;
 
         // How long the crab takes to land on its shell (s).
         const float TipTime = 0.4f;
@@ -150,8 +163,9 @@ namespace Echo.Enemies
         /// <param name="attack">Which attack it is making.</param>
         /// <param name="stagger">The current stagger's length (s).</param>
         /// <param name="windup">The current wind-up's length (s); 0: the config's.</param>
+        /// <param name="way">Which way it walks, if it walks.</param>
         public static EnemyMotion Melee(MeleeState state, MeleeAttackKind attack, float groundSpeed, MeleeEnemyConfig config,
-            HitReaction reaction, float stagger, int take, float windup = 0f)
+            HitReaction reaction, float stagger, int take, float windup = 0f, StepWay way = StepWay.Ahead)
         {
             bool cut = attack == MeleeAttackKind.Cut;
             bool charge = config.Charges && !cut;
@@ -172,7 +186,7 @@ namespace Echo.Enemies
                 case MeleeState.Dead:
                     return new EnemyMotion(Death);
                 default:
-                    return Locomotion(groundSpeed, config.Stride);
+                    return Locomotion(groundSpeed, config.Stride, way);
             }
         }
 
@@ -186,7 +200,8 @@ namespace Echo.Enemies
                 : new EnemyMotion(Flipped);
         }
 
-        public static EnemyMotion Ranged(RangedState state, float groundSpeed, RangedEnemyConfig config, HitReaction reaction, int take)
+        public static EnemyMotion Ranged(RangedState state, float groundSpeed, RangedEnemyConfig config, HitReaction reaction, int take,
+            StepWay way = StepWay.Ahead)
         {
             switch (state)
             {
@@ -201,7 +216,7 @@ namespace Echo.Enemies
                 case RangedState.Dead:
                     return new EnemyMotion(Death);
                 default:
-                    return Locomotion(groundSpeed, SpitterStride);
+                    return Locomotion(groundSpeed, config.Stride, way);
             }
         }
 
@@ -250,9 +265,9 @@ namespace Echo.Enemies
             }
         }
 
-        static EnemyMotion Locomotion(float groundSpeed, float stride)
+        internal static EnemyMotion Locomotion(float groundSpeed, float stride, StepWay way = StepWay.Ahead)
         {
-            return groundSpeed > MovingSpeed ? new EnemyMotion(Move, 0f, stride) : new EnemyMotion(Idle);
+            return groundSpeed > MovingSpeed ? new EnemyMotion(Move, 0f, stride, way: way) : new EnemyMotion(Idle);
         }
     }
 }

@@ -32,12 +32,12 @@ Material:
     - _Haze: 1
     - _OutlineWidth: 0.004
     - _RimStrength: 0.1
-    - _ShadowTint: 0.64
+    - _ShadowTint: 0.56
     - _Tangled: 0
-    - _Threshold: 0.22
+    - _Threshold: 0.24
     - _UseShade: 0
     m_Colors:
-    - _Albedo: {r: 0.36, g: 0.25, b: 0.34, a: 1}
+    - _Albedo: {r: 0.35999972, g: 0.2499997, b: 0.33999974, a: 1}
     - _FlashColor: {r: 1, g: 1, b: 1, a: 0}
     - _OpenA: {r: 0, g: 0, b: 0, a: 0}
     - _OpenB: {r: 0, g: 0, b: 0, a: 0}
@@ -52,6 +52,6 @@ Material:
     - _RingB: {r: 0, g: 0, b: 0, a: 0}
     - _RingLight: {r: 0, g: 0, b: 0, a: 0}
     - _RingShare: {r: 0, g: 0, b: 0, a: 0}
-    - _ShadowHue: {r: 0.78, g: 0.72, b: 0.94, a: 1}
+    - _ShadowHue: {r: 0.76, g: 0.7, b: 0.94, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

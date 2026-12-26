@@ -1,10 +1,11 @@
 using System.Collections.Generic;
-using System.Text;
+using Echo.Audio;
 using Echo.Awakening;
+using Echo.Capital;
 using Echo.Combat;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
-using Echo.UI;
 using UnityEngine;
 
 namespace Echo.Tutorial
@@ -12,14 +13,12 @@ namespace Echo.Tutorial
     /// <summary>
     /// Runs the stretch from the first arch to the Fractured Bridge: feeds the real players to
     /// <see cref="TutorialProgress"/>, plays the remembered pair through <see cref="MemoryReplay"/>, runs each player's
-    /// own combo, dodge and parry drills, opens the memory seams, moves checkpoints forward and shows the hints. Nothing
-    /// here moves players, takes the camera, deals damage or grants charges.
+    /// own combo, dodge and parry drills, opens the memory seams, moves checkpoints forward and shows each player the button and
+    /// how far they are as a sign over their head. No words. Nothing here moves players or grants charges; the camera only leans toward the
+    /// lost battle while they watch it.
     /// </summary>
-    public sealed class TutorialDirector : MonoBehaviour
+    public sealed class TutorialDirector : MonoBehaviour, IStageWork
     {
-        static readonly Color Ivory = new Color(1f, 0.96f, 0.86f);
-        static readonly Color Miss = new Color(0.95f, 0.7f, 0.85f);
-        static readonly Color HurtColor = new Color(1f, 0.42f, 0.42f);
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly int ColorId = Shader.PropertyToID("_Color");
         static readonly int AlbedoId = Shader.PropertyToID("_Albedo");
@@ -34,24 +33,17 @@ namespace Echo.Tutorial
         [Header("Seams (combo, dodge, parry)")]
         [SerializeField] GameObject[] _seams = new GameObject[3];
 
-        [Header("Practice cues")]
-        [SerializeField] Renderer[] _comboNotches = new Renderer[3];
+        [Tooltip("The camera that shows the end of the lost battle from near by.")]
+        [SerializeField] CapitalLook _closeLook;
 
-        [Tooltip("The dark attacker shown during dodge and parry practice, one per practising player.")]
+        [Header("Practice cues")]
+        [Tooltip("The dark attacker of the dodge and parry practice, one for each player.")]
         [SerializeField] PracticeAttacker[] _attackers = new PracticeAttacker[0];
 
-        [Tooltip("The three lesson dots over the remembered guard during the combo memory.")]
+        [Tooltip("The three petals over the remembered guard during the combo memory.")]
         [SerializeField] DemoDots _demoDots;
-        [SerializeField] Material _notchOff;
-        [SerializeField] Material _notchOn;
 
-        [Tooltip("One per player.")]
-        [SerializeField] Transform[] _dodgeTraces = new Transform[2];
-
-        [Tooltip("One per player: two halves, left then right, that close on the incoming blade.")]
-        [SerializeField] Transform[] _parryChevrons = new Transform[2];
-
-        [Tooltip("The gold glint on the blade as it is about to land.")]
+        [Tooltip("The glint on the blade: gold as it is about to land and can be parried, violet as a lunge starts that can't.")]
         [SerializeField] Material _glintMaterial;
 
         [Header("Death")]
@@ -60,8 +52,6 @@ namespace Echo.Tutorial
         [SerializeField] ParticleSystem _petalStream;
         [SerializeField] ParticleSystem _petalBurst;
 
-        [SerializeField] Caption _hint;
-
         sealed class PlayerState
         {
             public ComboChain Combo;
@@ -69,23 +59,46 @@ namespace Echo.Tutorial
             public ParryDrill Parry;
             public bool ParryRehearsed;
 
-            /// <summary>Which side the parry attacker comes from: 1 right, -1 left. Chosen between contacts, never during one.</summary>
-            public float ParrySide = 1f;
+            /// <summary>What they had managed in a row when a drill was interrupted.</summary>
+            public int DodgeStreak;
+            public int ParryStreak;
+
+            /// <summary>Which of <see cref="ParrySides"/> the blow comes from. Chosen between contacts, never during one.</summary>
+            public int ParrySide = -1;
+            public bool ParryLanded;
             public int Teleports;
             public float StuckTime;
             public Vector3 LastPosition;
+            public bool Lunged;
         }
 
         readonly Dictionary<int, PlayerState> _states = new Dictionary<int, PlayerState>();
         readonly List<TutorialPlayer> _samples = new List<TutorialPlayer>(PlayerDeviceRoster.MaxPlayers);
+        readonly List<Vector3> _watchers = new List<Vector3>(PlayerDeviceRoster.MaxPlayers);
         readonly List<int> _gone = new List<int>();
-        readonly Dictionary<Lesson, PlayerController> _lastMiss = new Dictionary<Lesson, PlayerController>();
-        readonly StringBuilder _text = new StringBuilder();
+        readonly PlaceSign[] _signs = new PlaceSign[PlayerDeviceRoster.MaxPlayers];
         TutorialProgress _progress;
+        MemoryLook _look;
         Lesson? _shown;
         bool _petalsStarted;
-        bool _jumpHint;
         StarFlash[] _glints;
+        bool[] _busy;
+
+        /// <summary>A lesson outside the three courts that still needs this player.</summary>
+        struct Request
+        {
+            public SignAct Act;
+            public int Got;
+            public bool PartnerThrough;
+        }
+
+        readonly Request?[] _requests = new Request?[PlayerDeviceRoster.MaxPlayers];
+        readonly PupilCall[] _calls = new PupilCall[PlayerDeviceRoster.MaxPlayers];
+        readonly PupilLight[] _lights = new PupilLight[PlayerDeviceRoster.MaxPlayers];
+
+        /// <summary>No new petals fall once this little is left of the dying memory: the last of them (4 s) go with it.</summary>
+        const float PetalsEnd = 0.8f;
+
         float _deathFadeTimer;
         readonly List<Renderer> _deathRenderers = new List<Renderer>();
         readonly List<Material> _deathFadeMaterials = new List<Material>();
@@ -94,8 +107,37 @@ namespace Echo.Tutorial
 
         public TutorialProgress Progress => _progress;
         public MemoryReplay Replay => _replay;
+        public TutorialConfig Config => _config;
         public bool DeathVisionShowing => _deathVision.Length > 0 && _deathVision[0] != null && _deathVision[0].activeSelf;
         public float DeathFadeRemaining => _deathFadeTimer;
+
+        /// <summary>The sign over this player's head.</summary>
+        public PlaceSign SignOf(PlayerController player) => _signs[player.PlayerIndex];
+
+        /// <summary>This player's dodge drill; null while they aren't at it.</summary>
+        public DodgeDrill DodgeOf(PlayerController player) => _states.TryGetValue(player.GetInstanceID(), out PlayerState state) ? state.Dodge : null;
+
+        /// <summary>This player's parry drill; null while they aren't at it.</summary>
+        public ParryDrill ParryOf(PlayerController player) => _states.TryGetValue(player.GetInstanceID(), out PlayerState state) ? state.Parry : null;
+
+        /// <summary>From this player to where their parry attacker stands.</summary>
+        public Vector3 ParryFrom(PlayerController player)
+        {
+            return _states.TryGetValue(player.GetInstanceID(), out PlayerState state) && state.ParrySide >= 0 ? ParrySides.Toward(state.ParrySide) : Vector3.forward;
+        }
+
+        /// <summary>This player is lit up, because a lesson has been waiting for them.</summary>
+        public bool IsCalled(PlayerController player) => _lights[player.PlayerIndex].IsOn;
+
+        /// <summary>Told every frame by a lesson of another kind that still needs this player.</summary>
+        /// <param name="got">How far they are with it.</param>
+        public void Ask(PlayerController player, SignAct act, int got, bool partnerThrough)
+        {
+            _requests[player.PlayerIndex] = new Request { Act = act, Got = got, PartnerThrough = partnerThrough };
+        }
+
+        /// <summary>One of the attackers is busy with this player.</summary>
+        public bool IsDrilling(PlayerController player) => DodgeOf(player) != null || ParryOf(player) != null;
 
         void Awake()
         {
@@ -107,6 +149,7 @@ namespace Echo.Tutorial
             }
 
             _progress = new TutorialProgress(_config, durations);
+            _look = new MemoryLook(_config.DeathLookShare, _config.DeathLookFurthest, _config.DeathLookLeave);
             if (_demoDots != null)
             {
                 _demoDots.Configure(_config.ComboContactFrames);
@@ -114,19 +157,48 @@ namespace Echo.Tutorial
             }
 
             ShowDeathVision(false);
-            _glints = new StarFlash[_parryChevrons.Length];
+            _busy = new bool[Mathf.Max(_attackers.Length, PlayerDeviceRoster.MaxPlayers)];
+            _glints = new StarFlash[_attackers.Length];
             for (int i = 0; i < _glints.Length; i++)
             {
                 _glints[i] = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
             }
 
-            HideCues();
-            if (_hint != null)
+            for (int i = 0; i < _signs.Length; i++)
             {
-                _hint.Show("");
+                _signs[i] = PlaceSign.Create(transform, $"Player Sign {i + 1}");
+                _calls[i] = new PupilCall();
+                _lights[i] = PupilLight.Create(transform, $"Player Light {i + 1}");
             }
 
-            ExpandedMechanicsTrials.AttachIfAwakening(this, _joinManager, _hint);
+            ExpandedMechanicsTrials trials = GetComponentInChildren<ExpandedMechanicsTrials>();
+            if (trials != null)
+            {
+                trials.Initialize(_joinManager, this);
+            }
+        }
+
+        /// <summary>One bit for each lesson that is done, and above them how many checkpoints were reached.</summary>
+        const int CheckpointsFrom = 8;
+
+        public int Done
+        {
+            get
+            {
+                int done = _progress.CheckpointReached + 1 << CheckpointsFrom;
+                foreach (Lesson lesson in System.Enum.GetValues(typeof(Lesson)))
+                {
+                    done |= _progress.IsDone(lesson) ? 1 << (int)lesson : 0;
+                }
+
+                return done;
+            }
+        }
+
+        public void SetDone(int done)
+        {
+            _progress.Restore(done, (done >> CheckpointsFrom) - 1);
+            UpdateSeams();
         }
 
         void OnDestroy()
@@ -155,13 +227,14 @@ namespace Echo.Tutorial
             }
 
             UpdateMemory(deltaTime);
+            LookAtBattle();
             if (deltaTime > 0f)
             {
                 UpdatePractice(deltaTime);
             }
 
-            UpdateSeams(deltaTime);
-            UpdateHint();
+            UpdateSeams();
+            UpdateSigns();
         }
 
         void Sample()
@@ -221,7 +294,7 @@ namespace Echo.Tutorial
                     _replay.SetFade(0f);
                 }
 
-                _replay.Show(settings.Take, settings.Origin, settings.Yaw, _progress.DemoTime);
+                _replay.Show(settings.Take, settings.Origin, settings.Yaw, _progress.DemoTime, settings.FollowsGround);
                 _replay.FadeTowards(1f, 4f, deltaTime);
                 PresentDots(demo.Value, deltaTime);
                 _shown = demo;
@@ -231,6 +304,7 @@ namespace Echo.Tutorial
                     _deathFadeTimer = 0f;
                     ShowDeathVision(true);
                     ApplyDeathVisionAlpha(1f);
+                    PresentBattle();
                 }
             }
             else
@@ -243,12 +317,6 @@ namespace Echo.Tutorial
                     ShowDeathVision(true);
                     ApplyDeathVisionAlpha(1f);
                     _replay.SetFade(1f);
-
-                    if (!_petalsStarted && _petalStream != null)
-                    {
-                        _petalsStarted = true;
-                        _petalStream.Play();
-                    }
                 }
 
                 if (_deathFadeTimer > 0f)
@@ -258,8 +326,19 @@ namespace Echo.Tutorial
                     float t = Mathf.Clamp01(_deathFadeTimer / duration);
                     _replay.SetFade(t);
                     ApplyDeathVisionAlpha(t);
+                    if (_petalStream != null && t < PetalsEnd && _petalStream.isEmitting)
+                    {
+                        // The last of them come down while there is still something to see.
+                        _petalStream.Stop(true, ParticleSystemStopBehavior.StopEmitting);
+                    }
+
                     if (_deathFadeTimer <= 0f)
                     {
+                        if (_petalStream != null)
+                        {
+                            _petalStream.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+                        }
+
                         ShowDeathVision(false);
                         _replay.SetFade(0f);
                     }
@@ -270,6 +349,99 @@ namespace Echo.Tutorial
                 }
 
                 PresentDots(null, deltaTime);
+            }
+        }
+
+        /// <summary>The camera leans toward the lost battle, and is back with the party while the last of it fades.</summary>
+        void LookAtBattle()
+        {
+            if (_progress.CrossedFrame(_config.DeathCloseFrom) && _progress.Demo == Lesson.Death)
+            {
+                LookClose();
+            }
+
+            if (_opening == null || _samples.Count == 0)
+            {
+                return;
+            }
+
+            Vector3 party = Vector3.zero;
+            foreach (TutorialPlayer player in _samples)
+            {
+                party += player.Position / _samples.Count;
+            }
+
+            bool shown = _progress.Demo == Lesson.Death || _deathFadeTimer > _config.DeathFadeDuration * 0.5f;
+            _look.Tick(shown, party, _config.Death.Origin);
+            _opening.Watch(_look.Lean, _look.Watching ? _config.DeathLookDistance : 0f);
+        }
+
+        /// <summary>
+        /// The last clash and the fall, seen close and from low. Only if everybody is there to watch, and only from where nobody stands
+        /// in the way; otherwise the view from above stays.
+        /// </summary>
+        void LookClose()
+        {
+            if (_closeLook == null || !_look.Watching)
+            {
+                return;
+            }
+
+            Vector3 memory = _config.Death.Origin;
+            _watchers.Clear();
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player == null || player.IsDead || (player.transform.position - memory).sqrMagnitude > _config.DeathLookLeave * _config.DeathLookLeave)
+                {
+                    return;
+                }
+
+                _watchers.Add(player.transform.position);
+            }
+
+            int charge = CloseShot.FirstClear(_config.DeathCharge, memory, _watchers, IsWalledOff);
+            int thrust = CloseShot.FirstClear(_config.DeathThrust, memory, _watchers, IsWalledOff);
+            if (charge < 0 || thrust < 0)
+            {
+                return;
+            }
+
+            CloseShot first = _config.DeathCharge[charge], second = _config.DeathThrust[thrust];
+            _closeLook.Watch(memory + first.From, memory + first.Aim, first.FieldOfView, (_config.DeathCloseCut - _config.DeathCloseFrom) / _config.Fps);
+            _closeLook.Then(memory + second.From, memory + second.Aim, second.FieldOfView, (_config.DeathCloseUntil - _config.DeathCloseCut) / _config.Fps);
+        }
+
+        /// <summary>Something of the land between the two. People are another matter (<see cref="CloseShot.IsHiddenBy"/>).</summary>
+        static bool IsWalledOff(Vector3 from, Vector3 to) =>
+            Physics.Linecast(to, from, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            && hit.collider.GetComponentInParent<PlayerController>() == null;
+
+        /// <summary>The lost battle: sparks where the blades meet, a flash of light at the thrust that ends it, then petals.</summary>
+        void PresentBattle()
+        {
+            foreach (MemoryBeat contact in _config.DeathContacts)
+            {
+                if (_progress.CrossedFrame(contact.Frame))
+                {
+                    Vector3 steel = _replay.PlaceOf(contact);
+                    StarFlash.Spawn(_glintMaterial, steel, 0.55f, 0.3f, StarHue.Gold);
+                    SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.6f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: steel);
+                }
+            }
+
+            if (_progress.CrossedFrame(_config.DeathBlow.Frame))
+            {
+                Vector3 heart = _replay.PlaceOf(_config.DeathBlow);
+                // Seen close, a flash as large as from above would hide the thrust itself.
+                bool close = _closeLook != null && _closeLook.IsLooking;
+                StarFlash.Spawn(_glintMaterial, heart, close ? 2f : 3.4f, close ? 0.4f : 0.75f, StarHue.Violet);
+                StarFlash.Spawn(_glintMaterial, heart, close ? 0.9f : 1.7f, close ? 0.3f : 0.5f, StarHue.Gold);
+                SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.8f, pitchJitter: 0f, cooldown: 0.05f, worldPos: heart);
+                if (!_petalsStarted && _petalStream != null)
+                {
+                    _petalsStarted = true;
+                    _petalStream.Play();
+                }
             }
         }
 
@@ -284,11 +456,18 @@ namespace Echo.Tutorial
             {
                 if (_progress.DemoStartedThisTick == Lesson.Combo)
                 {
-                    // Every viewing (first, repeat or replay seal) starts from three empty rings.
+                    // Every viewing (first, repeat or replay seal) starts from three empty petals.
                     _demoDots.Begin(GuardHead());
                 }
 
                 _demoDots.Present(deltaTime, _progress.DemoFrame);
+                foreach (int contact in _config.ComboContactFrames)
+                {
+                    if (_progress.CrossedFrame(contact))
+                    {
+                        StarFlash.Spawn(_glintMaterial, GuardBlade(), 0.75f, 0.24f, StarHue.Gold);
+                    }
+                }
             }
             else if (demo != null)
             {
@@ -301,6 +480,18 @@ namespace Echo.Tutorial
         }
 
         Transform _guardHead;
+        Renderer _guardBlade;
+
+        /// <summary>The middle of the remembered guard's sword.</summary>
+        Vector3 GuardBlade()
+        {
+            if (_guardBlade == null)
+            {
+                _guardBlade = _replay.Guard.GetComponentInChildren<MeshRenderer>(true);
+            }
+
+            return _guardBlade != null ? _guardBlade.bounds.center : GuardHead().position;
+        }
 
         Transform GuardHead()
         {
@@ -471,12 +662,8 @@ namespace Echo.Tutorial
 
         void UpdatePractice(float deltaTime)
         {
-            int best = 0;
-            int trace = 0;
-            int chevrons = 0;
-            int attacker = 0;
-            bool committed = false;
-            _jumpHint = false;
+            bool drilling = false;
+            System.Array.Clear(_busy, 0, _busy.Length);
             foreach (PlayerController player in _joinManager.Players)
             {
                 if (player == null || !_states.TryGetValue(player.GetInstanceID(), out PlayerState state))
@@ -485,68 +672,46 @@ namespace Echo.Tutorial
                 }
 
                 Vector3 position = player.transform.position;
-                best = Mathf.Max(best, PracticeCombo(player, state, position));
-                PracticeDodge(player, state, position, deltaTime, ref trace, ref attacker);
-                PracticeParry(player, state, position, deltaTime, ref chevrons, ref attacker);
-                committed |= state.Dodge != null && state.Dodge.Phase == DrillPhase.Locked;
-                committed |= state.Parry != null && (state.Parry.IsJudging || state.Parry.PhaseProgress > 0.6f);
-                WatchRubble(player, state, position, deltaTime);
+                PracticeCombo(player, state, position);
+                PracticeDodge(player, state, position, deltaTime);
+                PracticeParry(player, state, position, deltaTime);
+                drilling |= state.Dodge != null || state.Parry != null;
+                WatchRubble(state, position, deltaTime);
             }
 
-            for (int i = trace; i < _dodgeTraces.Length; i++)
+            // The attacker shows by itself what to do. A reminder would take it away in the middle, with all they had managed.
+            _progress.HoldReplays = drilling;
+            for (int i = 0; i < _attackers.Length; i++)
             {
-                SetActive(_dodgeTraces[i], false);
-            }
-
-            // A reminder never cuts into a strike that is already coming.
-            _progress.HoldReplays = committed;
-
-            for (int i = attacker; i < _attackers.Length; i++)
-            {
-                if (_attackers[i] != null)
+                if (_attackers[i] != null && !_busy[i])
                 {
                     _attackers[i].Hide();
-                }
-            }
-
-            for (int i = chevrons; i < _parryChevrons.Length; i++)
-            {
-                HideParryCue(i);
-            }
-
-            for (int i = 0; i < _comboNotches.Length; i++)
-            {
-                if (_comboNotches[i] != null)
-                {
-                    _comboNotches[i].enabled = _progress.IsPractising(Lesson.Combo);
-                    _comboNotches[i].sharedMaterial = i < best ? _notchOn : _notchOff;
+                    _glints[i].Hide();
                 }
             }
         }
 
+        bool InGarden(Vector3 position) => Mathf.Abs(position.x) <= _config.CourtHalfWidth;
+
         bool InCourt(Lesson lesson, Vector3 position)
         {
             LessonSettings settings = _config.Settings(lesson);
-            return _progress.IsPractising(lesson) && position.z >= settings.TriggerZ && position.z < settings.SeamZ;
+            return _progress.IsPractising(lesson) && InGarden(position) && position.z >= settings.TriggerZ && position.z < settings.SeamZ;
         }
 
         bool InPractice(Lesson lesson, Vector3 position)
         {
             LessonSettings settings = _config.Settings(lesson);
-            LessonPhase phase = _progress.PhaseOf(lesson);
-            bool watched = phase == LessonPhase.Practising || phase == LessonPhase.Done;
-            // Until it is passed the whole court counts: someone waiting at the shut barrier must get the drill too.
-            float north = phase == LessonPhase.Done ? settings.PracticeZ.y : settings.SeamZ;
-            return watched && position.z >= settings.PracticeZ.x && position.z <= north;
+            return _progress.PhaseOf(lesson) == LessonPhase.Practising && InGarden(position)
+                && position.z >= settings.PracticeZ.x && position.z <= settings.PracticeZ.y;
         }
 
-        /// <summary>Returns this player's chain length so far (for the notches).</summary>
-        int PracticeCombo(PlayerController player, PlayerState state, Vector3 position)
+        void PracticeCombo(PlayerController player, PlayerState state, Vector3 position)
         {
             ComboEvent result = state.Combo.Observe(player.SwingId, player.CurrentAttack, player.ComboStepIndex, player.IsGrounded);
             if (!InCourt(Lesson.Combo, position))
             {
-                return 0;
+                return;
             }
 
             switch (result)
@@ -556,7 +721,6 @@ namespace Echo.Tutorial
                     break;
                 case ComboEvent.Reset when !_progress.IsDone(Lesson.Combo):
                     // Pressing too early drops the chain, so a masher only ever repeats the first slash: count the misses.
-                    _lastMiss[Lesson.Combo] = player;
                     _progress.ReportMiss(Lesson.Combo, player.GetInstanceID());
                     break;
                 case ComboEvent.Finished:
@@ -564,123 +728,87 @@ namespace Echo.Tutorial
                     int id = player.GetInstanceID();
                     bool wasDone = _progress.IsDone(Lesson.Combo);
                     bool partyCompleted = _progress.ReportSuccess(Lesson.Combo, id);
-                    string comboLabel = partyCompleted || wasDone
-                        ? "Chained!"
-                        : $"P{player.PlayerIndex + 1} Chained! Waiting for partner";
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, comboLabel, Ivory);
                     if (!wasDone && partyCompleted)
                     {
                         // The finisher breaks the remembered obstruction into petals.
                         Burst(SeamPosition(Lesson.Combo), 40);
                     }
 
-                    return _config.ComboLength;
+                    break;
             }
-
-            return state.Combo.Count;
         }
 
-        void PracticeDodge(PlayerController player, PlayerState state, Vector3 position, float deltaTime, ref int trace, ref int attacker)
+        /// <summary>This player's own attacker; null when there is none.</summary>
+        PracticeAttacker AttackerOf(PlayerController player) => player.PlayerIndex < _attackers.Length ? _attackers[player.PlayerIndex] : null;
+
+        /// <summary>A lesson's drill is for whoever hasn't passed it, wherever in the garden they are. Once everybody has, it is over for good.</summary>
+        bool IsPupil(Lesson lesson, PlayerController player)
+        {
+            return !player.IsDead && !_progress.HasPassed(lesson, player.GetInstanceID()) && InPractice(lesson, player.transform.position);
+        }
+
+        void PracticeDodge(PlayerController player, PlayerState state, Vector3 position, float deltaTime)
         {
             int id = player.GetInstanceID();
-            // In 2P, once this player has passed Dodge, their attacker rests while their partner finishes.
-            if (_progress.HasPassed(Lesson.Dodge, id) && !_progress.IsDone(Lesson.Dodge))
+            // A locked thrust is still judged if the player rolls out of the garden.
+            bool locked = state.Dodge != null && state.Dodge.Phase == DrillPhase.Locked && !player.IsDead;
+            if ((!IsPupil(Lesson.Dodge, player) && !locked) || _progress.Demo == Lesson.Dodge)
             {
+                // It comes back with a fresh warning, and knows what they had managed.
                 state.Dodge = null;
                 return;
             }
 
-            // A locked thrust is still judged if the player rolls out of the practice area.
-            bool locked = state.Dodge != null && state.Dodge.Phase == DrillPhase.Locked;
-            if (!InPractice(Lesson.Dodge, position) && !locked)
-            {
-                state.Dodge = null;
-                return;
-            }
-
-            if (state.Dodge == null)
-            {
-                // Each player's attacker has its own place, so two never strike out of one body.
-                state.Dodge = new DodgeDrill(_config, _config.Dodge.Origin + Vector3.right * (player.PlayerIndex * _config.PartnerSpacing));
-            }
-
-            if (_progress.Demo == Lesson.Dodge)
-            {
-                // Paused for the memory; afterwards the drill starts again from a fresh warning.
-                state.Dodge = null;
-                return;
-            }
-
-            DrillResult result = state.Dodge.Tick(deltaTime, position, player.IsRolling);
+            // Each player's attacker has its own place, so two never strike out of one body.
+            state.Dodge ??= new DodgeDrill(_config, _config.Dodge.Origin + Vector3.right * (player.PlayerIndex * _config.PartnerSpacing), state.DodgeStreak);
+            DodgeDrill drill = state.Dodge;
+            DrillResult result = drill.Tick(deltaTime, position, player.IsRolling);
+            state.DodgeStreak = drill.Streak;
             switch (result)
             {
-                case DrillResult.Passed:
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, "Dodge-roll to pass!", Miss);
-                    break;
                 case DrillResult.PassedWell:
                     _progress.ReportActivity(Lesson.Dodge);
-                    int streak = state.Dodge.Streak;
-                    int required = state.Dodge.RequiredStreak;
-                    if (state.Dodge.IsStreakComplete)
+                    if (drill.IsStreakComplete)
                     {
-                        bool completed = _progress.ReportSuccess(Lesson.Dodge, id);
-                        string label = completed || _progress.IsDone(Lesson.Dodge)
-                            ? $"Rolled clear! ({required}/{required})"
-                            : $"P{player.PlayerIndex + 1} Passed! ({required}/{required})";
-                        FloatingText.Spawn(position + Vector3.up * 2.4f, label, Ivory);
-                        if (completed)
-                        {
-                            Burst(SeamPosition(Lesson.Dodge), 32);
-                        }
-                    }
-                    else
-                    {
-                        FloatingText.Spawn(position + Vector3.up * 2.4f, $"Dodged! ({streak}/{required})", Ivory);
+                        PassDrill(Lesson.Dodge, player);
+                        state.Dodge = null;
+                        return;
                     }
 
                     break;
                 case DrillResult.Missed:
                     Burst(position + Vector3.up, 16);
                     // PT-15: Real non-lethal damage (e.g. 15 HP) when caught by the fast lunge.
-                    float currentHp = player.Life != null ? player.Life.Health.Current : 0f;
-                    float damage = Mathf.Min(_config.DodgeDamage, Mathf.Max(0f, currentHp - 1f));
-                    if (damage > 0f)
-                    {
-                        player.ReceiveHit(new IncomingHit(damage, state.Dodge.Direction, knockbackSpeed: 3.5f, parryable: false));
-                    }
-
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, damage > 0f ? $"Hit! -{Mathf.RoundToInt(damage)} HP" : "Caught!", HurtColor);
-                    _lastMiss[Lesson.Dodge] = player;
+                    Hurt(player, _config.DodgeDamage, drill.Direction, 3.5f);
                     _progress.ReportMiss(Lesson.Dodge, id);
                     break;
             }
 
-            if (trace >= _dodgeTraces.Length || _dodgeTraces[trace] == null)
+            PracticeAttacker who = AttackerOf(player);
+            if (who == null)
             {
                 return;
             }
 
-            Transform line = _dodgeTraces[trace++];
-            DodgeDrill drill = state.Dodge;
-            bool visible = drill.Phase != DrillPhase.Cooldown;
-            SetActive(line, visible);
-            if (visible)
+            // He draws back while he aims, his blade flashes and he lunges: nothing is drawn on the ground. Then he goes, and
+            // comes again where the next one starts.
+            float frame = drill.Phase == DrillPhase.Aiming ? Mathf.Lerp(0f, DodgeTellFrame, drill.PhaseProgress)
+                : drill.Phase == DrillPhase.Locked ? Mathf.Lerp(DodgeTellFrame, DodgeThrustFrame, drill.PhaseProgress)
+                : DodgeThrustFrame;
+            if (drill.Phase != DrillPhase.Cooldown || drill.PhaseProgress < 0.5f)
             {
-                float width = drill.Phase == DrillPhase.Locked ? _config.DodgeLaneHalfWidth * 2f : 0.22f;
-                line.SetPositionAndRotation(drill.Origin + drill.Direction * (drill.Length * 0.5f) + Vector3.up * 0.03f,
-                    Quaternion.LookRotation(drill.Direction, Vector3.up));
-                line.localScale = new Vector3(width, 0.02f, drill.Length);
+                who.Show(who.Clip("DodgeAssassin"), frame, DodgeThrustFrame, drill.AttackerPosition, drill.Direction);
+                _busy[player.PlayerIndex] = true;
             }
 
-            // The attacker starts where the lane begins and lunges rapidly forward when locked!
-            if (attacker < _attackers.Length && _attackers[attacker] != null)
+            bool lunges = drill.Phase == DrillPhase.Locked;
+            if (lunges && !state.Lunged)
             {
-                PracticeAttacker who = _attackers[attacker++];
-                float frame = drill.Phase == DrillPhase.Aiming ? Mathf.Lerp(0f, DodgeTellFrame, drill.PhaseProgress)
-                    : drill.Phase == DrillPhase.Locked ? Mathf.Lerp(DodgeTellFrame, DodgeThrustFrame, drill.PhaseProgress)
-                    : DodgeThrustFrame;
-                who.Show(who.Clip("DodgeAssassin"), frame, DodgeThrustFrame, drill.AttackerPosition, drill.Direction);
+                StarFlash.Spawn(_glintMaterial, who.BladeTip, 0.9f, 0.22f);
+                SoundPlayer.PlayCue(lib => lib.Lunge, volume: 0.8f, worldPos: who.BladeTip);
             }
+
+            state.Lunged = lunges;
         }
 
         // Local frames of the memory takes (Art/Blender/OpeningCast/Tutorial/README.md cue sheet).
@@ -688,17 +816,10 @@ namespace Echo.Tutorial
         const int DodgeThrustFrame = 29;
         const int ParryContactFrame = 18;
 
-        void PracticeParry(PlayerController player, PlayerState state, Vector3 position, float deltaTime, ref int chevrons, ref int attacker)
+        void PracticeParry(PlayerController player, PlayerState state, Vector3 position, float deltaTime)
         {
             int id = player.GetInstanceID();
-            // In 2P, once this player has passed Parry, their attacker rests while their partner finishes.
-            if (_progress.HasPassed(Lesson.Parry, id) && !_progress.IsDone(Lesson.Parry))
-            {
-                state.Parry = null;
-                return;
-            }
-
-            if (!InPractice(Lesson.Parry, position))
+            if (!IsPupil(Lesson.Parry, player))
             {
                 state.Parry = null;
                 return;
@@ -706,133 +827,132 @@ namespace Echo.Tutorial
 
             if (state.Parry == null)
             {
-                state.Parry = new ParryDrill(_config, rehearse: !state.ParryRehearsed);
-                state.ParrySide = OpenSide(player);
+                state.Parry = new ParryDrill(_config, rehearse: !state.ParryRehearsed, state.ParryStreak);
+                TurnSide(player, state);
             }
 
+            ParryDrill drill = state.Parry;
             if (_progress.Demo == Lesson.Parry)
             {
                 // The slower replay plays; the drill waits, then starts a fresh ring (keeping a slower next one).
-                state.Parry.Restart();
+                drill.Restart();
                 return;
             }
 
-            DrillResult result = state.Parry.Tick(deltaTime, player.Parry.Phase == ParryPhase.Active);
+            PracticeAttacker who = AttackerOf(player);
+            Vector3 blow = -ParrySides.Toward(state.ParrySide);
+            bool facing = ParryState.IsFacingIncomingHit(player.transform.forward, blow);
+            DrillResult result = drill.Tick(deltaTime, player.Parry.Phase == ParryPhase.Active, facing);
+            state.ParryStreak = drill.Streak;
+            if (drill.Struck)
+            {
+                Burst(position + Vector3.up, 16);
+                Hurt(player, _config.ParryDamage, blow, 2f);
+            }
+
             switch (result)
             {
                 case DrillResult.Rehearsed:
                     state.ParryRehearsed = true;
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, "Like this", Ivory);
                     break;
                 case DrillResult.Passed:
                     state.ParryRehearsed = true;
                     _progress.ReportActivity(Lesson.Parry);
-                    if (attacker < _attackers.Length && _attackers[attacker] != null)
+                    if (who != null)
                     {
-                        StarFlash.Spawn(_glintMaterial, _attackers[attacker].BladeTip, 1.2f, 0.3f, StarHue.Gold);
+                        StarFlash.Spawn(_glintMaterial, who.BladeTip, 1.2f, 0.3f, StarHue.Gold);
                     }
 
-                    int streak = state.Parry.Streak;
-                    int required = state.Parry.RequiredStreak;
-                    if (state.Parry.IsStreakComplete)
+                    // A real parry, with all that belongs to one.
+                    player.ReceiveHit(new IncomingHit(0f, blow, knockbackSpeed: 0f, parryable: true));
+                    if (drill.IsStreakComplete)
                     {
-                        bool completed = _progress.ReportSuccess(Lesson.Parry, id);
-                        string label = completed || _progress.IsDone(Lesson.Parry)
-                            ? $"Deflected! ({required}/{required})"
-                            : $"P{player.PlayerIndex + 1} Passed! ({required}/{required})";
-                        FloatingText.Spawn(position + Vector3.up * 2.4f, label, Ivory);
-                        if (completed)
-                        {
-                            Burst(SeamPosition(Lesson.Parry), 32);
-                        }
-                    }
-                    else
-                    {
-                        FloatingText.Spawn(position + Vector3.up * 2.4f, $"Parried! ({streak}/{required})", Ivory);
+                        PassDrill(Lesson.Parry, player);
+                        state.Parry = null;
+                        return;
                     }
 
                     break;
                 case DrillResult.TooEarly:
                 case DrillResult.TooLate:
                 case DrillResult.Missed:
-                    FloatingText.Spawn(position + Vector3.up * 2.4f, result == DrillResult.TooEarly ? "Too early"
-                        : result == DrillResult.TooLate ? "Too late" : "Missed", Miss);
-                    _lastMiss[Lesson.Parry] = player;
+                case DrillResult.WrongWay:
                     if (_progress.ReportMiss(Lesson.Parry, id))
                     {
-                        state.Parry.SlowNext();
+                        drill.SlowNext();
                     }
 
                     break;
             }
 
-            if (attacker >= _attackers.Length || _attackers[attacker] == null || chevrons >= _parryChevrons.Length)
+            if (who == null)
             {
                 return;
             }
 
             // The attacker comes in from the side, as in the memory, so the player's body never hides the blade. It meets
-            // them at contact (frame 18 of the take).
-            PracticeAttacker who = _attackers[attacker++];
-            bool visible = state.Parry.Phase != DrillPhase.Cooldown;
-            if (!visible && state.Parry.PhaseProgress <= 0f && !state.Parry.IsJudging)
+            // them at contact (frame 18 of the take), goes, and comes again from another side: they have to turn to it.
+            bool coming = drill.Phase != DrillPhase.Cooldown;
+            if (coming && state.ParryLanded)
             {
-                state.ParrySide = OpenSide(player);
+                TurnSide(player, state);
             }
 
-            Vector3 toward = new Vector3(ParryApproach.x * state.ParrySide, 0f, ParryApproach.y).normalized;
-            float frame = visible ? Mathf.Lerp(0f, ParryContactFrame, state.Parry.PhaseProgress) : ParryContactFrame + 6f;
-            who.Show(who.Clip("ParryAssassin"), frame, ParryContactFrame, position + toward * 1.7f, -toward);
-            ShowParryCue(chevrons++, visible, who.BladeTip, state.Parry);
+            state.ParryLanded = !coming;
+            if (coming || drill.SinceContact < _config.ParryLinger)
+            {
+                Vector3 toward = ParrySides.Toward(state.ParrySide);
+                float frame = coming ? Mathf.Lerp(0f, ParryContactFrame, drill.PhaseProgress) : ParryContactFrame + 6f;
+                who.Show(who.Clip("ParryAssassin"), frame, ParryContactFrame, position + toward * _config.ParryDistance, -toward);
+                _busy[player.PlayerIndex] = true;
+            }
+
+            // His blade glints: that is the moment to parry, as with every enemy.
+            ParryCue.Show(_glints[player.PlayerIndex], who.BladeTip, coming ? drill.TimeToContact : 0f, _config.ParryCueTime);
         }
 
-        /// <summary>The side away from a partner, so two attackers never crowd in between; the right for someone alone.</summary>
-        float OpenSide(PlayerController player)
+        /// <summary>They have it: their attacker falls apart into petals, and with the last player's the way opens.</summary>
+        void PassDrill(Lesson lesson, PlayerController player)
         {
+            PracticeAttacker who = AttackerOf(player);
+            if (who != null)
+            {
+                Burst(who.Body + Vector3.up, 26);
+            }
+
+            if (_progress.ReportSuccess(lesson, player.GetInstanceID()))
+            {
+                Burst(SeamPosition(lesson), 32);
+            }
+        }
+
+        /// <summary>A practice blow hurts, but it never kills.</summary>
+        static void Hurt(PlayerController player, float most, Vector3 along, float knockback)
+        {
+            float left = player.Life != null ? player.Life.Health.Current : 0f;
+            float damage = Mathf.Min(most, Mathf.Max(0f, left - 1f));
+            if (damage > 0f)
+            {
+                player.ReceiveHit(new IncomingHit(damage, along, knockback, parryable: false));
+            }
+        }
+
+        /// <summary>The next blow comes from another side, but not from where a partner stands.</summary>
+        void TurnSide(PlayerController player, PlayerState state)
+        {
+            Vector3? partner = null;
             foreach (PlayerController other in _joinManager.Players)
             {
                 if (other != null && other != player && InPractice(Lesson.Parry, other.transform.position))
                 {
-                    float apart = player.transform.position.x - other.transform.position.x;
-                    return Mathf.Abs(apart) > 0.01f ? Mathf.Sign(apart) : player.PlayerIndex == 0 ? -1f : 1f;
+                    partner = other.transform.position;
                 }
             }
 
-            return 1f;
+            state.ParrySide = ParrySides.Next(state.ParrySide, player.transform.position, partner, _config.ParryDistance);
         }
 
-        /// <summary>Where the parry attacker comes from: mostly the side, a little behind (x, z).</summary>
-        static readonly Vector2 ParryApproach = new Vector2(0.85f, 0.5f);
-
-        /// <summary>Two chevrons close on the blade over the wind-up, then it glints: that is the moment to parry.</summary>
-        void ShowParryCue(int index, bool visible, Vector3 blade, ParryDrill drill)
-        {
-            if (!visible)
-            {
-                HideParryCue(index);
-                return;
-            }
-
-            Transform cue = _parryChevrons[index];
-            SetActive(cue, true);
-            Camera view = Camera.main;
-            cue.SetPositionAndRotation(blade, view != null ? view.transform.rotation : Quaternion.identity);
-            float gap = Mathf.Lerp(ChevronGap.x, ChevronGap.y, drill.PhaseProgress);
-            cue.GetChild(0).localPosition = Vector3.left * gap;
-            cue.GetChild(1).localPosition = Vector3.right * gap;
-            ParryCue.Show(_glints[index], blade, drill.TimeToContact, _config.ParryCueTime);
-        }
-
-        /// <summary>From the blade to each chevron, as the wind-up starts and at contact (m).</summary>
-        static readonly Vector2 ChevronGap = new Vector2(1.7f, 0.45f);
-
-        void HideParryCue(int index)
-        {
-            SetActive(_parryChevrons[index], false);
-            _glints[index].Hide();
-        }
-
-        void WatchRubble(PlayerController player, PlayerState state, Vector3 position, float deltaTime)
+        void WatchRubble(PlayerState state, Vector3 position, float deltaTime)
         {
             bool shortOfIt = !_progress.IsDone(Lesson.Pursuit) && _progress.PhaseOf(Lesson.Pursuit) != LessonPhase.Waiting
                 && position.z > _config.RubbleZ - 1.8f && position.z < _config.RubbleZ;
@@ -842,16 +962,11 @@ namespace Echo.Tutorial
             state.LastPosition = position;
             bool still = moved.magnitude < 0.5f * deltaTime;
             state.StuckTime = shortOfIt && still ? state.StuckTime + deltaTime : 0f;
-            if (state.StuckTime >= _config.RubbleStuckTime)
-            {
-                _jumpHint = true;
-                _lastMiss[Lesson.Pursuit] = player;
-            }
         }
 
         // ---- Seams and effects ------------------------------------------------------------------------------------
 
-        void UpdateSeams(float deltaTime)
+        void UpdateSeams()
         {
             Lesson[] lessons = { Lesson.Combo, Lesson.Dodge, Lesson.Parry };
             for (int i = 0; i < _seams.Length && i < lessons.Length; i++)
@@ -862,19 +977,8 @@ namespace Echo.Tutorial
                     continue;
                 }
 
-                // Fades as it opens; the way on is clear at once.
-                foreach (Collider blocker in seam.GetComponentsInChildren<Collider>())
-                {
-                    blocker.enabled = false;
-                }
-
-                Vector3 scale = seam.transform.localScale;
-                scale.y = Mathf.MoveTowards(scale.y, 0f, deltaTime * 3f);
-                seam.transform.localScale = scale;
-                if (scale.y <= 0.01f)
-                {
-                    seam.SetActive(false);
-                }
+                // The way on is clear at once; its mist drifts away by itself (MistGate).
+                seam.SetActive(false);
             }
         }
 
@@ -893,7 +997,7 @@ namespace Echo.Tutorial
         Vector3 SeamPosition(Lesson lesson)
         {
             LessonSettings settings = _config.Settings(lesson);
-            return new Vector3(0f, 1f, settings.SeamZ);
+            return new Vector3(settings.SeamX, 1f, settings.SeamZ);
         }
 
         void Burst(Vector3 position, int count)
@@ -907,139 +1011,114 @@ namespace Echo.Tutorial
             _petalBurst.Emit(emit, count);
         }
 
-        void HideCues()
+        // ---- Signs ------------------------------------------------------------------------------------------------
+
+        void UpdateSigns()
         {
-            foreach (Transform cue in _dodgeTraces)
+            foreach (PupilLight light in _lights)
             {
-                SetActive(cue, false);
-            }
-
-            for (int i = 0; i < _parryChevrons.Length; i++)
-            {
-                HideParryCue(i);
-            }
-        }
-
-        static void SetActive(Component component, bool active)
-        {
-            if (component != null && component.gameObject.activeSelf != active)
-            {
-                component.gameObject.SetActive(active);
-            }
-        }
-
-        // ---- Hints ------------------------------------------------------------------------------------------------
-
-        void UpdateHint()
-        {
-            if (_hint == null)
-            {
-                return;
-            }
-
-            _text.Clear();
-            if (_jumpHint)
-            {
-                Line(Gamepad(Lesson.Pursuit) ? "A — Jump over the rubble" : "Space — Jump over the rubble");
-            }
-
-            if (_progress.HintVisible(Lesson.Combo) && !_progress.IsDone(Lesson.Combo))
-            {
-                Line((Gamepad(Lesson.Combo) ? "X" : "J or left click") + " — three light strikes, each as the last one ends" + CoopTag(Lesson.Combo));
-            }
-            else if (IsBeingPractised(Lesson.Combo) && _progress.ActivePlayerCount > 1 && _progress.PassedCount(Lesson.Combo) > 0 && !_progress.IsDone(Lesson.Combo))
-            {
-                Line((Gamepad(Lesson.Combo) ? "X" : "J") + " — light 3-hit chain" + CoopTag(Lesson.Combo));
-            }
-
-            // Dodge and parry name their key and 3-in-a-row streak requirement from the first try.
-            if (!_progress.IsDone(Lesson.Dodge) && (_progress.HintVisible(Lesson.Dodge) || IsBeingPractised(Lesson.Dodge)))
-            {
-                Line(KeyFor(Lesson.Dodge, "Shift", "Left trigger") + $" — dodge-roll {_config.DodgeRequiredStreak} lunges in a row" + CoopTag(Lesson.Dodge));
-            }
-
-            if (!_progress.IsDone(Lesson.Parry) && (_progress.HintVisible(Lesson.Parry) || IsBeingPractised(Lesson.Parry)))
-            {
-                Line(KeyFor(Lesson.Parry, "L", "B") + $" — parry {_config.ParryRequiredStreak} strikes in a row on the flash" + CoopTag(Lesson.Parry));
-            }
-
-            string words = _text.ToString();
-            if (_hint.Shown != words)
-            {
-                _hint.Show(words);
-            }
-        }
-
-        /// <summary>Someone is at this lesson's drill, it isn't passed yet, and its memory isn't playing.</summary>
-        bool IsBeingPractised(Lesson lesson)
-        {
-            if (!_progress.IsPractising(lesson) || _progress.Demo == lesson)
-            {
-                return false;
+                light.Hide();
             }
 
             foreach (PlayerController player in _joinManager.Players)
             {
-                if (player != null && InPractice(lesson, player.transform.position))
+                if (player != null && player.PlayerIndex < _signs.Length && _states.TryGetValue(player.GetInstanceID(), out PlayerState state))
                 {
-                    return true;
+                    ShowSign(_signs[player.PlayerIndex], player, state);
+                    ShowCall(player, state);
+                    _requests[player.PlayerIndex] = null;
+                }
+            }
+        }
+
+        /// <summary>Over their head: the button of the lesson they are at, and a mark for everything they have managed in a row.</summary>
+        void ShowSign(PlaceSign sign, PlayerController player, PlayerState state)
+        {
+            int id = player.GetInstanceID();
+            bool pad = AwakeningDirector.UsesGamepad(player);
+            Vector3 position = player.transform.position;
+            Vector3 over = position + Vector3.up * 2.2f;
+            if (state.StuckTime >= _config.RubbleStuckTime)
+            {
+                sign.Show(SignAct.Jump, over, !pad, pad);
+            }
+            else if (IsAt(Lesson.Combo, id, position))
+            {
+                sign.Show(SignAct.TripleLight, over, !pad, pad, state.Combo.Count, _config.ComboLength);
+            }
+            else if (state.Dodge != null && !_progress.HasPassed(Lesson.Dodge, id) && !_progress.IsDone(Lesson.Dodge))
+            {
+                sign.Show(SignAct.Roll, over, !pad, pad, state.Dodge.Streak, state.Dodge.RequiredStreak);
+            }
+            else if (state.Parry != null && !_progress.HasPassed(Lesson.Parry, id) && !_progress.IsDone(Lesson.Parry))
+            {
+                sign.Show(SignAct.Parry, over, !pad, pad, state.Parry.Streak, state.Parry.RequiredStreak);
+                // Turned away from the blow, no parry helps: first the direction, then the button.
+                bool facing = ParryState.IsFacingIncomingHit(player.transform.forward, -ParrySides.Toward(state.ParrySide));
+                sign.Stress(state.Parry.Phase != DrillPhase.Aiming ? 0 : facing ? 2 : 1);
+            }
+            else if (_calls[player.PlayerIndex].IsOn && _requests[player.PlayerIndex] is Request request)
+            {
+                sign.Show(request.Act, over, !pad, pad);
+            }
+            else if (sign.Shown.HasValue && Managed(sign.Shown.Value, id))
+            {
+                sign.Done();
+            }
+            else
+            {
+                sign.Hide();
+            }
+        }
+
+        /// <summary>Who a lesson has been waiting for stands in a light of their own colour, and so does the sign over them.</summary>
+        void ShowCall(PlayerController player, PlayerState state)
+        {
+            int id = player.GetInstanceID();
+            bool wanted = false;
+            bool partnerThrough = false;
+            int got = 0;
+            foreach (Lesson lesson in TutorialProgress.Practised)
+            {
+                bool through = _progress.PassedCount(lesson) > 0;
+                if (_progress.PhaseOf(lesson) == LessonPhase.Practising && !_progress.HasPassed(lesson, id) && (through || InCourt(lesson, player.transform.position) || InPractice(lesson, player.transform.position)))
+                {
+                    wanted = true;
+                    partnerThrough = through;
+                    got = lesson == Lesson.Combo ? state.Combo.Count : lesson == Lesson.Dodge ? state.DodgeStreak : state.ParryStreak;
                 }
             }
 
-            return false;
-        }
-
-        /// <summary>The key or button for everyone at this lesson's drill; both when they use different devices.</summary>
-        string KeyFor(Lesson lesson, string keyboard, string gamepad)
-        {
-            bool anyKeyboard = false;
-            bool anyGamepad = false;
-            foreach (PlayerController player in _joinManager.Players)
+            if (!wanted && _requests[player.PlayerIndex] is Request request)
             {
-                if (player != null && InPractice(lesson, player.transform.position))
-                {
-                    bool pad = AwakeningDirector.UsesGamepad(player);
-                    anyGamepad |= pad;
-                    anyKeyboard |= !pad;
-                }
+                wanted = true;
+                partnerThrough = request.PartnerThrough;
+                got = request.Got;
             }
 
-            if (anyKeyboard && anyGamepad)
+            PupilCall call = _calls[player.PlayerIndex];
+            call.Tick(Time.deltaTime, wanted && !player.IsDead, got, partnerThrough ? _config.CallAfterPartner : _config.CallAfter);
+            _signs[player.PlayerIndex].Call(call.IsOn ? player.Color : (Color?)null);
+            if (call.IsOn)
             {
-                return keyboard + " / " + gamepad;
+                _lights[player.PlayerIndex].Show(player.transform.position, player.Color);
             }
-
-            return anyGamepad || !anyKeyboard && Gamepad(lesson) ? gamepad : keyboard;
         }
 
-        /// <summary>Shows co-op completion count when 2 players are active.</summary>
-        string CoopTag(Lesson lesson)
+        bool IsAt(Lesson lesson, int id, Vector3 position)
         {
-            int active = _progress.ActivePlayerCount;
-            if (active <= 1)
-            {
-                return "";
-            }
-
-            return $" ({_progress.PassedCount(lesson)}/{active} players)";
+            return InCourt(lesson, position) && _progress.Demo != lesson && !_progress.HasPassed(lesson, id) && !_progress.IsDone(lesson);
         }
 
-        void Line(string line)
+        bool Managed(SignAct act, int id)
         {
-            if (_text.Length > 0)
+            return act switch
             {
-                _text.Append('\n');
-            }
-
-            _text.Append(line);
-        }
-
-        bool Gamepad(Lesson lesson)
-        {
-            PlayerController player = _lastMiss.TryGetValue(lesson, out PlayerController missed) && missed != null
-                ? missed
-                : _joinManager.Players.Count > 0 ? _joinManager.Players[0] : null;
-            return AwakeningDirector.UsesGamepad(player);
+                SignAct.TripleLight => _progress.HasPassed(Lesson.Combo, id),
+                SignAct.Roll => _progress.HasPassed(Lesson.Dodge, id),
+                SignAct.Parry => _progress.HasPassed(Lesson.Parry, id),
+                _ => false,
+            };
         }
     }
 }

@@ -30,7 +30,7 @@ namespace Echo.Enemies
         void Fire()
         {
             _sinceShot = 0f;
-            SoundPlayer.PlayCue(lib => lib.SeedFlight, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: MuzzlePosition);
+            SoundPlayer.PlayCue(lib => EnemySounds.Strike(lib, _config.Voice, cut: false), volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: MuzzlePosition);
             if (((RangedEnemyConfig)_config).Lobs)
             {
                 Lob();

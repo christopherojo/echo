@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Falselight
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 70
+  Voice: 9
   MoveSpeed: 1.5
   TurnSpeed: 150
   AggroRange: 3.4

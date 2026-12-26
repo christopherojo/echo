@@ -113,6 +113,11 @@ namespace Echo.Bosses
         [Min(0f)] public float LashDamage = 18f;
         [Min(0f)] public float LashKnockback = 11f;
 
+        [Header("Slap: both wings on the water, once its relays have given all they could")]
+        [Tooltip("Its wings go up this long before.")]
+        [Min(0f)] public float SlapTell = 0.55f;
+        [Min(0f)] public float SlapRest = 0.3f;
+
         [Header("Rings of water")]
         [Min(0.1f)] public float WaveSpeed = 7.5f;
         [Min(0f)] public float WaveHalfWidth = 0.3f;
@@ -123,22 +128,45 @@ namespace Echo.Bosses
         [Tooltip("How far the ring of a breach runs, and those of its skips.")]
         [Min(0f)] public float WaveReach = 26f;
         [Min(0f)] public float RippleReach = 7f;
+
+        [Tooltip("The low wing of a rake touches the water this long after it sets off (s) ...")]
+        [Min(0f)] public float DipTime = 0.16f;
+
+        [Tooltip("... the water heaps up there for so long (s): with less, the wave comes before anyone is down from their jump over the wing ...")]
+        [Min(0.01f)] public float DipRise = 0.45f;
+
+        [Tooltip("... and a wave runs out, this fast (m/s) ...")]
+        [Min(0.1f)] public float DipSpeed = 6.5f;
+
+        [Tooltip("... and this far (m).")]
+        [Min(0f)] public float DipReach = 15f;
         [Min(0f)] public float WaveDamage = 12f;
         [Min(0f)] public float WaveKnockback = 8f;
 
         [Header("Its reflection, which repeats its last attack from the other side")]
         [Tooltip("From this much charge left, against one player and against two.")]
         [Range(0f, 1f)] public float EchoFrom = 0.5f;
-        [Range(0f, 1f)] public float EchoFromTogether = 0.82f;
+        [Range(0f, 1f)] public float EchoFromTogether = 0.9f;
 
         [Tooltip("Against two, from here on it strikes almost together with it.")]
-        [Range(0f, 1f)] public float TogetherFrom = 0.42f;
+        [Range(0f, 1f)] public float TogetherFrom = 0.5f;
 
         [Tooltip("It rises for this long before it strikes.")]
         [Min(0f)] public float EchoTell = 1.15f;
 
         [Tooltip("Its blows, as a share of the Ray's own.")]
         [Min(0f)] public float EchoDamage = 0.75f;
+
+        [Header("A player's own echo stirs the water too")]
+        [Tooltip("So often while it moves or stands there (s), and after so much of its way (m).")]
+        [Min(0.05f)] public float WadeEvery = 0.7f;
+        [Min(0.1f)] public float WadeStride = 2.2f;
+
+        [Tooltip("How far these rings run. They hurt nobody: they draw the Ray, and break its reflection.")]
+        [Min(0f)] public float WadeReach = 8f;
+
+        [Tooltip("It lies open this long after it has come up under an echo's waves instead of a player.")]
+        [Min(0f)] public float LureOpen = 3.3f;
 
         [Header("Its body")]
         [Tooltip("While it is down nobody can stand closer to its middle line, from its rear to its brow.")]
@@ -148,5 +176,12 @@ namespace Echo.Bosses
 
         [Tooltip("The glint on the low wing shows this long before it can be parried.")]
         [Min(0f)] public float ParryCueTime = 0.5f;
+
+        [Header("Its end")]
+        [Tooltip("When its charge is spent it drops onto the water in this time (s).")]
+        [Min(0.05f)] public float FallTime = 0.65f;
+
+        [Tooltip("And bursts into pieces so long after its last blow (s).")]
+        [Min(0.1f)] public float BurstTime = 1.7f;
     }
 }

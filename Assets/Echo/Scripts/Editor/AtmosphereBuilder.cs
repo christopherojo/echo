@@ -13,6 +13,9 @@ namespace Echo.Editor
     /// </summary>
     internal static class AtmosphereBuilder
     {
+        /// <summary>The sun of the open scene. Lamps are lights, too, so not just any light.</summary>
+        public static Light Sun() => System.Array.Find(Object.FindObjectsByType<Light>(FindObjectsSortMode.None), light => light.type == LightType.Directional);
+
         public static void Apply()
         {
             // PT-14: Strengthened atmospheric violet-lavender horizon haze & subtle dark-violet screen edge mood lighting.
@@ -70,11 +73,11 @@ namespace Echo.Editor
                 new Color(0.6f, 0.54f, 0.86f), new Color(0.52f, 0.44f, 0.68f), new Color(0.4f, 0.34f, 0.54f), new Color(0.16f, 0.06f, 0.3f), 0.18f);
         }
 
-        /// <summary>The Old Capital (docs/splashart/20-old-capital.png): lilac haze round a sun gone dark, and what light there is comes low and warm.</summary>
+        /// <summary>The Old Capital (docs/splashart/20-old-capital.png): the sun has gone dark, and what light is left is cold and white, in a pale haze that hides the town sooner than any other.</summary>
         public static void ApplyCapital()
         {
-            Apply("CapitalLook", new Color(0.63f, 0.53f, 0.8f), new Color(1f, 0.9f, 0.78f), 1.26f, Quaternion.Euler(40f, 38f, 0f),
-                new Color(0.52f, 0.46f, 0.74f), new Color(0.44f, 0.37f, 0.58f), new Color(0.33f, 0.27f, 0.46f), new Color(0.1f, 0.03f, 0.24f), 0.24f);
+            Apply("CapitalLook", new Color(0.71f, 0.69f, 0.8f), new Color(0.9f, 0.93f, 1f), 1.3f, Quaternion.Euler(36f, 38f, 0f),
+                new Color(0.55f, 0.55f, 0.7f), new Color(0.46f, 0.45f, 0.57f), new Color(0.34f, 0.32f, 0.43f), new Color(0.07f, 0.05f, 0.16f), 0.3f, hazeDepth: 40f);
         }
 
         /// <summary>The grade inside a cave, over the stage's own while <paramref name="host"/> is switched on.</summary>
@@ -96,7 +99,7 @@ namespace Echo.Editor
         static void Apply(string look, Color haze, Color sunlight, float strength, Quaternion sunDirection, Color sky, Color equator, Color ground,
             Color edges, float edgeStrength, float hazeStart = 3f, float hazeDepth = 46f, float vignetteSmoothness = 0.5f)
         {
-            Light sun = Object.FindAnyObjectByType<Light>();
+            Light sun = AtmosphereBuilder.Sun();
             sun.color = sunlight;
             sun.intensity = strength;
             sun.transform.rotation = sunDirection;

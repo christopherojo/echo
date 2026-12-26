@@ -84,7 +84,7 @@ namespace Echo.Tests.EditMode
         [Test]
         public void TakesShapeWhenSomebodyComesNear_AndIsHarmlessUntilHeStands()
         {
-            Assert.That(Run(3f, Players(new Vector3(0f, 0f, -20f))), Is.Empty);
+            Assert.That(Run(3f, Players(new Vector3(0f, 0f, -_config.AppearRange - 1f))), Is.Empty);
             Assert.That(_brain.Phase, Is.EqualTo(WoodcutterPhase.Away));
             Assert.That(Run(_config.FormTime - 2f * Step, Players(Close)), Is.Empty);
             Assert.That(_brain.Phase, Is.EqualTo(WoodcutterPhase.Forming));
@@ -187,7 +187,8 @@ namespace Echo.Tests.EditMode
         {
             RunTo(WoodcutterPhase.Hone, Players(Watching));
             Vector3 side = Quaternion.Euler(0f, bearing, 0f) * Vector3.forward * 1.2f;
-            int struck = Run(12f, () => Players(new Vector3(_brain.Position.x, 0f, _brain.Position.y) + side)).Count;
+            // Out of his sight he takes his time to notice them, at worst in the middle of a stroke at his stump.
+            int struck = Run(_config.LingerTime + 8f, () => Players(new Vector3(_brain.Position.x, 0f, _brain.Position.y) + side)).Count;
             Assert.That(struck, Is.GreaterThanOrEqualTo(2));
         }
 

@@ -1,6 +1,6 @@
 # Where to hit a boss
 
-**Status: built 2026-12-24, not playtested yet.** Replaces the hexagons and brackets of issue 6. One language for all eight bosses. The rules it serves are D49 (the body tells, nothing on the ground) and D62 (a player who has never seen the boss can point to the open and the shielded places in a still picture).
+**Status: built 2026-12-24, last changed 2026-12-25 (D68), not playtested yet.** Replaces the hexagons and brackets of issue 6. One language for all bosses. The rules it serves are D49 (the body tells, nothing on the ground) and D62 (a player who has never seen the boss can point to the open and the shielded places in a still picture).
 
 ## What others have learned
 1. **The weak spot is a part of the body, not a sign on it.** Guerrilla made the weak spots of its machines real components that come off piece by piece; targets that were too thin got too little to hit ([making of Horizon's machines](https://blog.playstation.com/2017/02/24/the-making-of-horizon-zero-dawns-machines/)).
@@ -40,11 +40,13 @@ Brightness and shape carry all of it. In grey it reads the same.
 | Guard-lord | Her chest, wide after the bells fall silent | All of her while she is warded; the ring runs along the cage of light |
 | Mirror Ray | The relay under each lid | The shell, and relays with their lids down |
 | Clockhorn Ram | Both flanks, wide when it skids, jams or reels | Horns and back |
-| Kiln Pangolin | Its belly on its back; both flanks when it uncurls, reels or has lost its blades | The coat, and all of the ball |
+| Kiln Pangolin | Its belly on its back; both flanks when it uncurls, reels or has lost its blades, until it has grown them back | The coat, and all of the ball |
 | Lantern Heron | Its head and the basket of light in its chest while its bill is stuck | Its stilts |
 | Belfry Stag | The star in each flank, wide when it is snagged, brakes, reels or lands | Rack and bells |
-| Mill Hare | The core in each hip, wide while it recovers | Nothing |
-| The two Hounds | The light between the open ribs of each flank; bright and quick while it is open (after a crossing run, a leap's landing, a reel). On a fallen one it beats faster and faster: a blow there sets its waking back. They bring their own light (`ValleyHound`), not `BossHitZones` | Head, chest and back plates. The one that isn't solid after a howl is a dark, see-through memory |
+| Mill Hare | The core in each hip, wide while it recovers | Nothing rings. Its armour lets half of a blow through while it isn't open; at half its health it sheds that |
+| The two Hounds | The light between the open ribs of each flank; bright and quick while it is open (after a run, a leap or snaps that missed, a reel). Only an open dog can be hurt. On a fallen one it beats faster and faster: a blow there sets its waking back. They bring their own light (`ValleyHound`), not `BossHitZones` | Head, chest and back plates. The one that isn't solid after a howl is a dark, see-through memory |
+| The double | Its breast: wide after each attack, when enough blows have knocked its sword aside, and while it kneels between the parts; its back always a little. Every blow does something | Its sword, in front of it: a blow there still does a third |
+| Lantern Keeper | Anywhere on him: a little while his light burns, much more while it is out and his breast beats warm. A parry opens him; so do the little flames round him and round the lamps, once they are all struck out | The crown over his head: whoever jumps on it is thrown off |
 
 ## In the project
 - Numbers: `Assets/Echo/Config/HitZones.asset`. Looks only. What a blow does stays in each boss's own config.

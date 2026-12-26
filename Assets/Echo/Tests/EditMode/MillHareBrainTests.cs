@@ -11,7 +11,9 @@ namespace Echo.Tests.EditMode
     {
         static readonly Vector3 Centre = new Vector3(13f, 0f, 208f);
         static readonly Vector3 Home = new Vector3(13f, 0f, 210f);
+        static readonly Vector3 Spot = new Vector3(13f, 0f, 204f);
         const float Dt = 1f / 120f;
+        const float Run = 7f;
 
         MillHareConfig _config;
         MillHareBrain _brain;
@@ -26,268 +28,413 @@ namespace Echo.Tests.EditMode
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_config);
 
-        static BossTarget[] At(params Vector3[] positions) =>
-            positions.Select((p, i) => new BossTarget(i, p, true)).ToArray();
+        static BossTarget[] At(params Vector3[] positions) => positions.Select((p, i) => new BossTarget(i, p, true)).ToArray();
 
-        /// <summary>Ticks until the condition holds; returns every event on the way.</summary>
-        List<HareEvent> RunUntil(System.Func<bool> condition, BossTarget[] players, float maxSeconds = 10f)
+        /// <summary>Ticks until the condition holds, with players who may move; returns every event on the way.</summary>
+        List<HareEvent> RunUntil(System.Func<bool> condition, System.Func<BossTarget[]> players, float maxSeconds = 20f, string what = "Condition reached.")
         {
             var events = new List<HareEvent>();
             for (float t = 0f; t < maxSeconds && !condition(); t += Dt)
             {
-                events.AddRange(_brain.Tick(Dt, players));
+                events.AddRange(_brain.Tick(Dt, players()));
             }
 
-            Assert.That(condition(), Is.True, "Condition reached.");
+            Assert.That(condition(), Is.True, what);
             return events;
         }
 
-        List<HareEvent> Run(float seconds, BossTarget[] players)
+        List<HareEvent> RunUntil(System.Func<bool> condition, BossTarget[] players, float maxSeconds = 20f, string what = "Condition reached.") =>
+            RunUntil(condition, () => players, maxSeconds, what);
+
+        List<HareEvent> RunFor(float seconds, System.Func<BossTarget[]> players)
         {
             var events = new List<HareEvent>();
             for (float t = 0f; t < seconds; t += Dt)
             {
-                events.AddRange(_brain.Tick(Dt, players));
+                events.AddRange(_brain.Tick(Dt, players()));
             }
 
             return events;
         }
 
-        /// <summary>Through one full leap, from the start of a Tell to the start of the Recover.</summary>
-        List<HareEvent> OneLeap(BossTarget[] players)
+        List<HareEvent> RunFor(float seconds, BossTarget[] players) => RunFor(seconds, () => players);
+
+        /// <summary>From the start of the fight to the end of its first great leap.</summary>
+        List<HareEvent> FirstLeap(BossTarget[] players)
         {
-            RunUntil(() => _brain.Phase == HarePhase.Tell, players);
+            _brain.Begin();
             return RunUntil(() => _brain.Phase == HarePhase.Recover, players);
         }
 
-        [Test]
-        public void Dormant_UntilBegun_ThenTheFirstAttackIsTheLeap_EvenWithAPlayerRightBehind()
+        /// <summary>Past its first leap and out of its armour, standing in the first moment after it.</summary>
+        void GoBare(BossTarget[] players)
         {
-            BossTarget[] players = At(Home + Vector3.forward * 1f); // behind: the Hare faces back (south)
+            FirstLeap(players);
+            _brain.HealthLeft = 0.45f;
+            RunUntil(() => _brain.IsBare && _brain.Phase != HarePhase.Shed, players, what: "Out of its armour.");
+        }
+
+        /// <summary>A player who runs round it at this distance, wherever it goes, and stays on the court.</summary>
+        System.Func<BossTarget[]> Circling(float distance)
+        {
+            Vector3 at = Spot;
+            return () =>
+            {
+                Vector3 from = at - _brain.Position;
+                from = from.sqrMagnitude > 0.01f ? from.normalized : Vector3.back;
+                Vector3 want = _brain.Position + Quaternion.Euler(0f, 25f, 0f) * from * distance;
+                at += Vector3.ClampMagnitude(want - at, Run * Dt);
+                at = Centre + Vector3.ClampMagnitude(at - Centre, 8.6f);
+                return At(at);
+            };
+        }
+
+        [Test]
+        public void Dormant_UntilBegun_ThenItDrums_AndTheFirstAttackIsTheGreatLeap_EvenWithAPlayerRightBehind()
+        {
+            BossTarget[] players = At(Home + Vector3.forward * 1.5f); // behind: the Hare faces back (south)
             Assert.That(_brain.Tick(1f, players), Is.Empty);
             Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Dormant));
 
             _brain.Begin();
-            RunUntil(() => _brain.Phase != HarePhase.Idle, players);
-            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Tell), "Every attempt starts with the leap.");
+            List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Tell, players, 3f);
+            Assert.That(events.Count(e => e.Kind == HareEventKind.Drum), Is.EqualTo(3), "Its foot strikes as often as in the take.");
+            Assert.That(events.All(e => e.Hits.Count == 0), Is.True, "Drumming hurts nobody.");
+            Assert.That(_brain.Leaping, Is.EqualTo(HareLeap.Big));
         }
 
         [Test]
-        public void Tell_MarkerShowsAtOnce_FollowsUntilTheLock_ThenStays()
+        public void Leap_ComesDownWhereARunnerIsGoing_NotWhereTheyWere()
         {
-            var target = new Vector3(10f, 0f, 205f);
+            Vector3 at = new Vector3(8f, 0f, 205f);
+            System.Func<BossTarget[]> runner = () => At(at);
             _brain.Begin();
-            RunUntil(() => _brain.Phase == HarePhase.Tell, At(target));
-            Assert.That(_brain.MarkerVisible, Is.True, "Shown immediately as the ears fold.");
-            Assert.That(_brain.MarkerCentre, Is.EqualTo(target));
-
-            var moved = new Vector3(12f, 0f, 204f);
-            Run(0.3f, At(moved));
-            Assert.That(_brain.TargetLocked, Is.False);
-            Assert.That(_brain.MarkerCentre, Is.EqualTo(moved), "Follows before the lock.");
-
-            RunUntil(() => _brain.TargetLocked, At(moved));
-            Assert.That(_brain.PhaseTime, Is.EqualTo(0.7f).Within(Dt * 1.5f), "Locks at 0.7 s.");
-            Run(0.2f, At(new Vector3(16f, 0f, 212f)));
-            Assert.That(_brain.MarkerCentre, Is.EqualTo(moved), "Locked: running away doesn't drag it.");
-            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Tell));
-            RunUntil(() => _brain.Phase == HarePhase.Leap, At(moved));
-            Assert.That(_brain.Leaps, Is.EqualTo(1));
+            RunUntil(() => _brain.Phase == HarePhase.Tell && _brain.PhaseTime > 0.2f, runner);
+            System.Func<BossTarget[]> running = () => At(at += Vector3.right * (Run * 0.8f * Dt));
+            List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Recover, running);
+            Assert.That(events.Single(e => e.Kind == HareEventKind.Landing).Hits, Is.EquivalentTo(new[] { 0 }), "Just walking on doesn't get out of its way.");
         }
 
         [Test]
-        public void Target_IsClampedInsideTheCourt()
+        public void Leap_OnceItIsInTheAir_ItsPlaceStays_AndTurningBackDodgesIt()
         {
-            var outside = Centre + Vector3.right * 20f;
+            Vector3 at = new Vector3(8f, 0f, 205f);
             _brain.Begin();
-            RunUntil(() => _brain.Phase == HarePhase.Tell, At(outside));
-            float limit = _config.ArenaRadius - _config.ArenaMargin;
-            Assert.That(Vector3.Distance(_brain.MarkerCentre, Centre), Is.EqualTo(limit).Within(0.001f));
-            Assert.That(limit + _config.LandingRadius, Is.LessThanOrEqualTo(_config.ArenaRadius + 1.01f), "The warning stays on the floor.");
+            RunUntil(() => _brain.Phase == HarePhase.Leap, () => At(at += _brain.Phase == HarePhase.Tell ? Vector3.right * (5f * Dt) : Vector3.zero));
+            Vector3 lands = _brain.LandsAt;
+            Assert.That(_brain.TargetLocked, Is.True);
+            List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Recover, () => At(at += Vector3.left * (Run * Dt)));
+            Assert.That(_brain.LandsAt, Is.EqualTo(lands));
+            Assert.That(events.Single(e => e.Kind == HareEventKind.Landing).Hits, Is.Empty, "Whoever turns round in time is clear.");
         }
 
         [Test]
-        public void Leap_ArcsOver0_8s_AndHitsEachPlayerInsideOnce_AtTouchdown()
+        public void Leap_ArcsAndHitsEachPlayerInsideOnce_AtTouchdown()
         {
-            var a = new Vector3(13f, 0f, 204f);
-            var b = a + Vector3.right * (_config.LandingRadius - 0.05f);
-            var outside = a + Vector3.left * (_config.LandingRadius + 0.05f);
-            BossTarget[] players = { new BossTarget(0, a, true), new BossTarget(1, b, true), new BossTarget(2, outside, true) };
+            Vector3 a = Spot, b = a + Vector3.right * (_config.LandingRadius - 0.05f), outside = a + Vector3.left * (_config.LandingRadius + 0.05f);
+            BossTarget[] players = At(a, b, outside);
             _brain.Begin();
             RunUntil(() => _brain.Phase == HarePhase.Leap, players);
-
-            Run(_config.LeapDuration * 0.5f, players);
-            Assert.That(_brain.Height, Is.GreaterThan(_config.LeapHeight * 0.9f), "Peak mid-flight.");
-
+            RunFor(_config.LeapDuration * 0.5f, players);
+            Assert.That(_brain.Height, Is.GreaterThan(_config.LeapHeight * 0.9f), "Highest halfway.");
             List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Recover, players);
-            List<HareEvent> landings = events.Where(e => e.Kind == HareEventKind.Landing).ToList();
-            Assert.That(landings.Count, Is.EqualTo(1), "One landing.");
-            Assert.That(landings[0].Hits, Is.EquivalentTo(new[] { 0, 1 }), "Both players inside; not the one outside.");
+            Assert.That(events.Single(e => e.Kind == HareEventKind.Landing).Hits, Is.EquivalentTo(new[] { 0, 1 }), "Both players inside; not the one outside.");
             Assert.That(_brain.Height, Is.EqualTo(0f));
         }
 
         [Test]
-        public void Dodging_ClearBeforeTouchdown_TakesNoHit()
+        public void Leap_NeverLeavesTheCourt()
         {
-            var spot = new Vector3(13f, 0f, 204f);
-            _brain.Begin();
-            RunUntil(() => _brain.TargetLocked, At(spot));
-            var clear = spot + Vector3.right * (_config.LandingRadius + 0.5f);
-            List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Recover, At(clear));
-            Assert.That(events.Single(e => e.Kind == HareEventKind.Landing).Hits, Is.Empty);
+            FirstLeap(At(Centre + Vector3.right * 20f));
+            Assert.That(Vector3.Distance(_brain.Position, Centre), Is.EqualTo(_config.ArenaRadius - _config.ArenaMargin).Within(0.01f));
         }
 
         [Test]
-        public void Recovery_IsSafe_FullLength_EvenWithAPlayerBehind()
+        public void AfterAGreatLeap_ItIsWinded_AndABlowCountsInFull()
         {
-            var spot = new Vector3(13f, 0f, 204f);
-            _brain.Begin();
-            OneLeap(At(spot));
-            // The Hare landed facing south (toward the target). Stand right behind it.
-            BossTarget[] behind = At(_brain.Position - _brain.Facing * 1.5f);
-            List<HareEvent> events = Run(_config.RecoverDuration - 0.05f, behind);
-            Assert.That(events, Is.Empty, "Nothing resolves during recovery.");
+            Assert.That(_brain.DamageShare, Is.EqualTo(_config.GuardedShare));
+            FirstLeap(At(Spot));
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.DamageShare, Is.EqualTo(1f));
+            BossTarget[] behind = At(_brain.Position - _brain.Facing * 2f);
+            Assert.That(RunFor(_config.RecoverDuration - 0.05f, behind), Is.Empty, "Nothing happens to anybody meanwhile.");
             Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Recover));
         }
 
         [Test]
-        public void BackKick_AfterRecovery_HitsOnlyInsideTheRearCone_AtFrame22()
+        public void BackKick_HitsOnlyInTheRearCone_AndThenItLiesOpen()
         {
-            var spot = new Vector3(13f, 0f, 204f);
-            _brain.Begin();
-            OneLeap(At(spot));
-            Vector3 back = -_brain.Facing;
-            Vector3 hare = _brain.Position;
+            FirstLeap(At(Spot));
+            Vector3 back = -_brain.Facing, hare = _brain.Position;
             Vector3 Rotate(float degrees) => Quaternion.Euler(0f, degrees, 0f) * back;
-            BossTarget[] players =
-            {
-                new BossTarget(0, hare + Rotate(40f) * 2.5f, true),            // inside the cone
-                new BossTarget(1, hare + Rotate(50f) * 2f, true),              // just outside the cone (flank)
-                new BossTarget(2, hare + back * (_config.KickRange + 0.1f), true), // just out of range
-            };
-
+            BossTarget[] players = At(hare + Rotate(40f) * 2.5f, hare + Rotate(50f) * 2f, hare + back * (_config.KickRange + 0.1f));
             RunUntil(() => _brain.Phase != HarePhase.Recover, players);
-            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.BackKick));
-            Vector3 lockedFacing = _brain.Facing;
-            Assert.That(_brain.KickWarningVisible, Is.True);
-
-            List<HareEvent> beforeHit = Run(_config.KickHitTime - 0.05f, players);
-            Assert.That(beforeHit, Is.Empty);
-            List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Idle, players);
-            HareEvent kick = events.Single(e => e.Kind == HareEventKind.Kick);
-            Assert.That(kick.Hits, Is.EquivalentTo(new[] { 0 }), "Cone and range edges respected; flanks safe.");
-            Assert.That(_brain.Facing, Is.EqualTo(lockedFacing), "Facing locked for the kick.");
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.BackKick), "It doesn't leave somebody standing behind it.");
+            Assert.That(RunFor(MillHareBrain.KickAt - 0.05f, players), Is.Empty, "A whole second to get away.");
+            List<HareEvent> events = RunFor(0.1f, players);
+            Assert.That(events.Single(e => e.Kind == HareEventKind.Kick).Hits, Is.EquivalentTo(new[] { 0 }), "The flanks and what is out of reach are safe.");
+            Assert.That(_brain.IsOpen, Is.False);
+            RunFor(MillHareBrain.KickFlop - MillHareBrain.KickAt, players);
+            Assert.That(_brain.IsOpen, Is.True, "On its belly.");
         }
 
         [Test]
-        public void BackKick_LeavingBeforeFrame22_Misses_AndAnotherKickNeedsALeapFirst()
+        public void SomebodyWhoWalksCirclesRoundIt_IsStruck_AgainAndAgain([Values(2.4f, 4f, 6f)] float distance)
         {
-            var spot = new Vector3(13f, 0f, 204f);
             _brain.Begin();
-            OneLeap(At(spot));
-            BossTarget[] behind = At(_brain.Position - _brain.Facing * 1.5f);
-            RunUntil(() => _brain.Phase == HarePhase.BackKick, behind);
-
-            BossTarget[] gone = At(_brain.Position + _brain.Facing * 4f);
-            List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Idle, gone);
-            Assert.That(events.Single(e => e.Kind == HareEventKind.Kick).Hits, Is.Empty);
-
-            // Standing behind again: the next attack is still a leap.
-            RunUntil(() => _brain.Phase != HarePhase.Idle, At(_brain.Position - _brain.Facing * 1.5f));
-            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Tell));
-            Assert.That(_brain.Kicks, Is.EqualTo(1));
+            List<HareEvent> events = RunFor(40f, Circling(distance));
+            int hits = events.Count(e => e.Hits.Count > 0);
+            Assert.That(hits, Is.GreaterThanOrEqualTo(4), $"Circles at {distance} m are no safe place: {string.Join(" ", events.Where(e => e.Hits.Count > 0).Select(e => e.Kind))}");
         }
 
         [Test]
-        public void Echo_BelowHalf_EverySecondLeap_RepeatsTheImpactAfterTheDelay_WithLongerRecovery()
+        public void Circles_AreAnsweredWithTheSweep_LowEnoughToJump([Values(false, true)] bool jumps)
         {
-            var spot = new Vector3(13f, 0f, 204f);
-            _brain.Begin();
-            _brain.BelowHalf = true;
+            FirstLeap(At(Spot));
+            System.Func<BossTarget[]> circles = Circling(2.6f);
+            RunUntil(() => _brain.Phase == HarePhase.Sweep, circles, 30f, "It sweeps.");
+            BossTarget still = circles()[0];
+            Vector3 beside = _brain.Position + (still.Position - _brain.Position).normalized * 2f + Vector3.up * (jumps ? 1f : 0f);
+            List<HareEvent> events = RunFor(MillHareBrain.SweepEnd + 0.1f, At(beside));
+            Assert.That(events.Where(e => e.Kind == HareEventKind.Sweep).Sum(e => e.Hits.Count), Is.EqualTo(jumps ? 0 : 1), "Once round, once struck.");
+        }
 
-            List<HareEvent> first = OneLeap(At(spot));
-            Assert.That(first.Any(e => e.Kind == HareEventKind.EchoPlaced), Is.False, "First leap below half: no echo.");
-            Assert.That(_brain.RecoverLength, Is.EqualTo(_config.RecoverDuration));
-
-            // Keep away from the Hare's back so it never kicks.
-            List<HareEvent> second = OneLeap(At(spot));
-            Assert.That(second.Count(e => e.Kind == HareEventKind.EchoPlaced), Is.EqualTo(1));
-            Assert.That(_brain.EchoPending, Is.True);
-            Assert.That(_brain.EchoCentre, Is.EqualTo(_brain.Position), "Same centre as the real landing.");
-            Assert.That(_brain.RecoverLength, Is.EqualTo(_config.RecoverDuration + _config.EchoRecoveryBonus).Within(0.0001f));
-
-            List<HareEvent> waiting = Run(_config.EchoDelay - 0.05f, At(spot));
-            Assert.That(waiting.Any(e => e.Kind == HareEventKind.EchoImpact), Is.False);
-            List<HareEvent> impact = Run(0.1f, At(spot));
-            Assert.That(impact.Single(e => e.Kind == HareEventKind.EchoImpact).Hits, Is.EquivalentTo(new[] { 0 }));
-            Assert.That(_brain.Leaps, Is.EqualTo(2), "No second real jump.");
-            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Recover), "The impact happens inside the longer recovery.");
+        /// <summary>The place on the court that is furthest from it.</summary>
+        BossTarget[] FarAway()
+        {
+            Vector3 off = Centre - _brain.Position;
+            return At(Centre + (off.sqrMagnitude > 0.01f ? off.normalized : Vector3.back) * 8.4f);
         }
 
         [Test]
-        public void Echo_LeavingBeforeItRepeats_IsSafe()
+        public void SomebodyWhoStaysFarAway_GetsPavingStones()
         {
-            var spot = new Vector3(13f, 0f, 204f);
-            _brain.Begin();
-            _brain.BelowHalf = true;
-            OneLeap(At(spot));
-            OneLeap(At(spot));
-            Assume.That(_brain.EchoPending, Is.True);
-            List<HareEvent> events = Run(_config.EchoDelay + 0.1f, At(spot + Vector3.right * 4f));
-            Assert.That(events.Single(e => e.Kind == HareEventKind.EchoImpact).Hits, Is.Empty);
+            FirstLeap(FarAway());
+            RunUntil(() => _brain.Flying.Count > 0, FarAway, 60f, "It shoots stones.");
+            Assert.That(_brain.Flying.Count, Is.EqualTo(_config.Stones));
+
+            MillHareStone stone = _brain.Flying[_config.Stones / 2];
+            Vector3 ahead = stone.Position + stone.Velocity.normalized * 2f;
+            ahead.y = 0f;
+            HareEvent hit = RunFor(0.25f, At(ahead)).Single(e => e.Kind == HareEventKind.StoneHit);
+            Assert.That(hit.Hits, Is.EquivalentTo(new[] { 0 }));
         }
 
         [Test]
-        public void Defeat_WithAnEchoPending_CancelsIt_AndNothingHitsAfterwards()
+        public void AParriedStone_FliesBack_AndKnocksItDown()
         {
-            var spot = new Vector3(13f, 0f, 204f);
-            _brain.Begin();
-            _brain.BelowHalf = true;
-            OneLeap(At(spot));
-            OneLeap(At(spot));
-            Assume.That(_brain.EchoPending, Is.True);
+            FirstLeap(FarAway());
+            RunUntil(() => _brain.Flying.Count > 0, FarAway, 60f, "It shoots stones.");
+            MillHareStone stone = _brain.Flying[_config.Stones / 2];
+            _brain.ParriedStone(stone.Id);
+            List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Reel, FarAway, 2f, "Its own stone knocks it down.");
+            Assert.That(events.Count(e => e.Kind == HareEventKind.StoneHome), Is.EqualTo(1));
+            Assert.That(_brain.IsOpen, Is.True);
+        }
 
+        [Test]
+        public void SomebodyWhoChargesBeforeIt_IsLeaptOver_AndKickedFromBehind()
+        {
+            FirstLeap(At(Spot));
+            RunUntil(() => _brain.Phase == HarePhase.Idle, At(Centre + Vector3.right * 4f));
+            Vector3 at = _brain.Position + (Centre - _brain.Position).normalized * 3.5f;
+            List<HareEvent> events = RunUntil(() => _brain.Kicks > 0, () =>
+            {
+                _brain.Watch.Charging.Add(0);
+                return At(at);
+            }, 8f, "It kicks.");
+            Assert.That(_brain.Vaults, Is.EqualTo(1));
+            Assert.That(events.Where(e => e.Kind == HareEventKind.Landing).All(e => e.Hits.Count == 0), Is.True, "Over them, not onto them.");
+            events = RunUntil(() => _brain.PhaseTime > MillHareBrain.KickAt, At(at));
+            Assert.That(events.Single(e => e.Kind == HareEventKind.Kick).Hits, Is.EquivalentTo(new[] { 0 }), "Still charging: kicked.");
+        }
+
+        [Test]
+        public void AParry_ThrowsItOnItsHaunches_WideOpen_AndNoOtherBlowOfThatMoveComes()
+        {
+            FirstLeap(At(Spot));
+            System.Func<BossTarget[]> before = () => At(_brain.Position + _brain.Facing * 2.4f);
+            RunUntil(() => _brain.Phase == HarePhase.Box, before, 30f, "It boxes whoever stands before it.");
+            List<HareEvent> events = RunUntil(() => _brain.PhaseTime > 0.55f, before);
+            Assert.That(events.Single(e => e.Kind == HareEventKind.Jab).Hits, Is.EquivalentTo(new[] { 0 }));
+            _brain.Parried();
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Reel));
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(RunFor(_config.ReelTime - 0.05f, before), Is.Empty);
+        }
+
+        [Test]
+        public void InItsArmour_ASlowBlowThatAsksToBeParried_ComesFirst_AndAgain_AndNeverWithoutIt()
+        {
+            System.Func<BossTarget[]> pair = () => At(Centre + Vector3.right * 4f, Centre + Vector3.left * 4f);
+            FirstLeap(pair());
+            RunUntil(() => _brain.Phase == HarePhase.Haymaker, pair, 12f, "Everyone meets it early.");
+            RunUntil(() => _brain.Haymakers >= 3, pair, 30f, "And it comes round again.");
+
+            _brain.HealthLeft = 0.4f;
+            RunUntil(() => _brain.IsBare, pair);
+            int then = _brain.Haymakers;
+            RunFor(60f, pair);
+            Assert.That(_brain.Haymakers, Is.EqualTo(then));
+        }
+
+        [Test]
+        public void TheSlowBlow_MeetsWhoeverStandsStill_AndParried_ItLiesOpenForLonger([Values(false, true)] bool parried)
+        {
+            BossTarget[] still = At(Spot);
+            FirstLeap(still);
+            RunUntil(() => _brain.Phase == HarePhase.Haymaker, still);
+            float told = 0f, glint = 0f;
+            HareEvent blow = default;
+            while (_brain.Phase == HarePhase.Haymaker && blow.Hits == null)
+            {
+                blow = _brain.Tick(Dt, still).FirstOrDefault(e => e.Kind == HareEventKind.Haymaker);
+                _brain.ReckonBlow(still);
+                told += Dt;
+                glint += _brain.NextBlow > 0f && _brain.NextBlow <= _config.ParryCueTime ? Dt : 0f;
+            }
+
+            Assert.That(blow.Hits, Is.EquivalentTo(new[] { 0 }));
+            Assert.That(told, Is.GreaterThan(1.2f), "Slow enough for anybody to see it coming.");
+            Assert.That(glint, Is.EqualTo(_config.ParryCueTime).Within(0.03f), "Its fist glints before the blow.");
+            if (parried)
+            {
+                _brain.Parried();
+            }
+
+            float open = 0f;
+            for (float t = 0f; t < 4f && _brain.Phase != HarePhase.Tell && _brain.Phase != HarePhase.Idle; t += Dt)
+            {
+                Assert.That(_brain.Tick(Dt, still).All(e => e.Hits.Count == 0), Is.True, "Nothing else comes with it.");
+                open += _brain.IsOpen ? Dt : 0f;
+            }
+
+            Assert.That(open, Is.InRange(parried ? _config.ReelTime + 0.8f : 0.3f, parried ? 4f : 1f), "A parry is worth more than getting out of its way.");
+        }
+
+        [Test]
+        public void AtHalfItsHealth_ItBursts_OutOfItsArmour_AndDivesOffTheWall()
+        {
+            FirstLeap(At(Spot));
+            Assert.That(_brain.IsBare, Is.False);
+            _brain.HealthLeft = 0.49f;
+            List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Perch, At(Spot), 10f, "The first thing it does without its armour.");
+            Assert.That(events.Count(e => e.Kind == HareEventKind.Shed), Is.EqualTo(1));
+            Assert.That(_brain.IsBare, Is.True);
+            Assert.That(Vector3.Distance(_brain.Position, Centre), Is.EqualTo(_config.RimRadius).Within(0.05f), "On the wall round the court.");
+            Assert.That(_brain.Height, Is.EqualTo(_config.RimHeight).Within(0.01f));
+
+            events = RunUntil(() => _brain.Phase != HarePhase.Perch && _brain.Phase != HarePhase.Dive, At(Spot));
+            Assert.That(events.Single(e => e.Kind == HareEventKind.Dive).Hits, Is.EquivalentTo(new[] { 0 }), "Through whoever stands still.");
+            Assert.That(Vector3.Distance(_brain.Position, Centre), Is.LessThan(_config.ArenaRadius), "Back on the court.");
+        }
+
+        [Test]
+        public void ADiveThatMeetsNobody_EndsOnItsBelly_Open()
+        {
+            GoBare(At(Spot));
+            RunUntil(() => _brain.Phase == HarePhase.Dive, At(Spot));
+            Vector3 aside = Spot + Vector3.Cross(Vector3.up, _brain.Facing) * 3f;
+            List<HareEvent> events = RunUntil(() => _brain.Phase != HarePhase.Dive, At(aside));
+            Assert.That(events, Is.Empty);
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Splat));
+            Assert.That(_brain.IsOpen, Is.True);
+        }
+
+        [Test]
+        public void EnoughBlowsOnTheWall_KnockItDown()
+        {
+            GoBare(At(Spot));
+            RunUntil(() => _brain.Phase == HarePhase.Perch, At(Spot));
+            _brain.Hurt(_config.PerchTopple * 0.5f);
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Perch));
+            _brain.Hurt(_config.PerchTopple * 0.6f);
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Reel));
+            RunFor(1f, At(Spot));
+            Assert.That(_brain.Height, Is.EqualTo(0f));
+            Assert.That(Vector3.Distance(_brain.Position, Centre), Is.LessThan(_config.ArenaRadius));
+        }
+
+        [Test]
+        public void WithoutItsArmour_ItLeapsAndKicksMore_AndMixesItsMoves()
+        {
+            int LeapsAndKicks() => _brain.Leaps + _brain.Vaults + _brain.Dives + _brain.Kicks;
+            System.Func<BossTarget[]> pair = () => At(Centre + Vector3.right * 4f, Centre + Vector3.left * 4f);
+            FirstLeap(pair());
+            int from = LeapsAndKicks();
+            RunFor(40f, pair);
+            int armoured = LeapsAndKicks() - from;
+
+            _brain.HealthLeft = 0.4f;
+            RunUntil(() => _brain.IsBare && _brain.Phase != HarePhase.Shed, pair);
+            from = LeapsAndKicks();
+            RunFor(40f, pair);
+            Assert.That(LeapsAndKicks() - from, Is.GreaterThanOrEqualTo(armoured + 4), $"{armoured} in its armour.");
+            Assert.That(_brain.Dives, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void ItNeverStandsStill_ButThereIsAlwaysAnOpening([Values(false, true)] bool bare)
+        {
+            FirstLeap(At(Spot));
+            _brain.HealthLeft = bare ? 0.4f : 1f;
+            float idle = 0f, open = 0f, longest = 0f, sinceOpen = 0f;
+            for (float t = 0f; t < 60f; t += Dt)
+            {
+                _brain.Tick(Dt, At(Centre + new Vector3(Mathf.Sin(t), 0f, Mathf.Cos(t)) * 4f));
+                idle = _brain.Phase == HarePhase.Idle ? idle + Dt : 0f;
+                longest = Mathf.Max(longest, idle);
+                open += _brain.IsOpen ? Dt : 0f;
+                sinceOpen = _brain.IsOpen ? 0f : sinceOpen + Dt;
+                Assert.That(sinceOpen, Is.LessThan(16f), "An opening comes round.");
+            }
+
+            Assert.That(longest, Is.LessThan(0.5f), "Never on one spot for long.");
+            Assert.That(open, Is.InRange(6f, 30f), "Open now and then, not mostly.");
+        }
+
+        [Test]
+        public void CoOp_TargetsTakeTurns_AndTheDeadAreLeftAlone()
+        {
+            Vector3 a = new Vector3(10f, 0f, 204f), b = new Vector3(16f, 0f, 211f);
+            BossTarget[] both = At(a, b);
+            _brain.Begin();
+            RunUntil(() => _brain.Phase == HarePhase.Tell, both);
+            Assert.That(_brain.TargetId, Is.EqualTo(0));
+            RunUntil(() => _brain.Phase == HarePhase.Recover, both);
+            RunUntil(() => _brain.Phase == HarePhase.Haymaker, both);
+            Assert.That(_brain.TargetId, Is.EqualTo(1), "Then the other player.");
+
+            BossTarget[] oneDead = { new BossTarget(0, a, false), new BossTarget(1, b, true) };
+            List<HareEvent> events = RunFor(20f, oneDead);
+            Assert.That(events.Any(e => e.Hits.Contains(0)), Is.False, "The dead are never hit.");
+            Assert.That(_brain.TargetId, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Defeat_StopsEverything()
+        {
+            GoBare(At(Spot));
+            RunUntil(() => _brain.Phase == HarePhase.Perch, At(Spot));
             _brain.Defeat();
-            Assert.That(_brain.EchoPending, Is.False);
-            Assert.That(_brain.MarkerVisible, Is.False);
-            Assert.That(Run(5f, At(spot)), Is.Empty, "No hit after defeat.");
+            Assert.That(RunFor(5f, At(Spot)), Is.Empty, "No hit after defeat.");
             Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Defeated));
+            Assert.That(_brain.Height, Is.EqualTo(0f));
+            Assert.That(Vector3.Distance(_brain.Position, Centre), Is.LessThan(_config.ArenaRadius));
         }
 
         [Test]
-        public void Reset_ClearsEverything_BackToDormantAtHome()
+        public void Reset_ClearsEverything_BackToDormantAtHomeInItsArmour()
         {
-            _brain.Begin();
-            _brain.BelowHalf = true;
-            OneLeap(At(new Vector3(13f, 0f, 204f)));
+            GoBare(At(Spot));
             _brain.Reset();
             Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Dormant));
             Assert.That(_brain.Position, Is.EqualTo(Home));
-            Assert.That(_brain.EchoPending, Is.False);
+            Assert.That(_brain.IsBare, Is.False);
+            Assert.That(_brain.HealthLeft, Is.EqualTo(1f));
             Assert.That(_brain.Leaps, Is.EqualTo(0));
-            Assert.That(_brain.BelowHalf, Is.False);
+            Assert.That(_brain.Flying, Is.Empty);
             Assert.That(_brain.Tick(1f, At(Home)), Is.Empty);
-        }
-
-        [Test]
-        public void CoOp_TargetsTakeTurns_AndTheDeadAreIgnored()
-        {
-            var a = new Vector3(10f, 0f, 204f);
-            var b = new Vector3(16f, 0f, 212f);
-            BossTarget[] both = { new BossTarget(0, a, true), new BossTarget(1, b, true) };
-            _brain.Begin();
-            RunUntil(() => _brain.Phase == HarePhase.Tell, both);
-            Assert.That(_brain.MarkerCentre, Is.EqualTo(a));
-            RunUntil(() => _brain.Phase == HarePhase.Recover, both);
-            RunUntil(() => _brain.Phase == HarePhase.Tell, both);
-            Assert.That(_brain.MarkerCentre, Is.EqualTo(_brain.ClampToCourt(b)), "Then the other player.");
-
-            BossTarget[] oneDead = { new BossTarget(0, a, false), new BossTarget(1, b, true) };
-            RunUntil(() => _brain.Phase == HarePhase.Recover, oneDead);
-            RunUntil(() => _brain.Phase == HarePhase.Tell, oneDead);
-            Assert.That(_brain.MarkerCentre, Is.EqualTo(_brain.ClampToCourt(b)));
-            List<HareEvent> events = RunUntil(() => _brain.Phase == HarePhase.Recover, oneDead);
-            Assert.That(events.Single(e => e.Kind == HareEventKind.Landing).Hits, Has.No.Member(0), "The dead are never hit.");
         }
 
         // ---- First War Front ---------------------------------------------------------------------------------------

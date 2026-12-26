@@ -8,12 +8,12 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: LH_echo
-    second: {fileID: 2100000, guid: f54c15b9090e6d0448eab9f6a92ac3ee, type: 2}
+    second: {fileID: 2100000, guid: cbefe991592347a4689ec4e0eac7555c, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: LH_painted
-    second: {fileID: 2100000, guid: f54c15b9090e6d0448eab9f6a92ac3ee, type: 2}
+    second: {fileID: 2100000, guid: cbefe991592347a4689ec4e0eac7555c, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

@@ -1,3 +1,4 @@
+using Echo.Audio;
 using System.Collections.Generic;
 using Echo.Combat;
 using Echo.Player;
@@ -79,6 +80,7 @@ namespace Echo.Enemies
 
         void Break()
         {
+            SoundPlayer.PlayCue(lib => lib.SeedImpact, volume: 0.6f, pitchJitter: 0.1f, cooldown: 0.05f, worldPos: transform.position, rank: SoundRank.Small, pitch: 1.4f);
             ShardBurst.Spawn(_debrisMaterial, transform.position, -transform.forward, Pale, Blue, 9, 3.5f, 0.13f);
             Destroy(gameObject);
         }

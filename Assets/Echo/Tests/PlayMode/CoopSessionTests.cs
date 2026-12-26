@@ -137,6 +137,14 @@ namespace Echo.Tests.PlayMode
             Assume.That(_manager.Players.Count, Is.EqualTo(2));
 
             yield return Tap(_gamepad.selectButton);
+            Assert.That(_manager.Players.Count, Is.EqualTo(2), "A button pressed by mistake sends nobody away.");
+            Press(_gamepad.selectButton);
+            yield return new WaitForSecondsRealtime(PlayerJoinManager.LeaveHold * 0.5f);
+            Assert.That(_manager.LeaveShare, Is.GreaterThan(0.1f), "It can be seen coming.");
+            Assert.That(_manager.Players.Count, Is.EqualTo(2));
+            yield return new WaitForSecondsRealtime(PlayerJoinManager.LeaveHold * 0.5f + 0.3f);
+            Release(_gamepad.selectButton);
+            yield return null;
 
             Assert.That(_manager.Players.Count, Is.EqualTo(1));
             Assert.That(Object.FindAnyObjectByType<CinemachineTargetGroup>().Targets.Count, Is.EqualTo(1));

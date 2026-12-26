@@ -34,7 +34,7 @@ namespace Echo.Progression
             }
 
             ProgressionConfig config = JourneyProgression.Current.Config;
-            int total = config.MemoryForEnemy(enemyMaxHealth, isBoss);
+            int total = config.MemoryForEnemy(enemyMaxHealth, isBoss, alone: players.Count < 2);
             int count = isBoss
                 ? Mathf.Max(config.MaxOrbs, 8)
                 : Mathf.Clamp(Mathf.RoundToInt(total / 4f), config.MinOrbs, config.MaxOrbs);
@@ -192,7 +192,7 @@ namespace Echo.Progression
             if (gained > 0 && receiver != null)
             {
                 SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.9f, pitchJitter: 0f, cooldown: 0.08f, worldPos: receiver.transform.position);
-                FloatingText.Spawn(receiver.transform.position + Vector3.up * 2.8f, $"LEVEL {JourneyProgression.Current.Level}!", LevelUpColor);
+                FloatingText.Spawn(receiver.transform.position + Vector3.up * 2.8f, JourneyProgression.Current.Level.ToString(), LevelUpColor, damage: false);
             }
 
             Destroy(gameObject);

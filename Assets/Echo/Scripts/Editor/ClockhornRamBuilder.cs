@@ -104,11 +104,19 @@ namespace Echo.Editor
             GameObject root = Child("Court Stones", court, Vector3.zero);
             var standing = new List<Object>();
             var broken = new List<Object>();
+            var masonry = new List<Object>();
+            var boulders = new List<Object>();
             foreach (WallPlace place in walls)
             {
                 Quaternion turn = Quaternion.Euler(0f, place.yaw, 0f);
                 GameObject wall = Child("Low Wall", root.transform, At(place.at), turn);
-                Part("BP_Wall", wall.transform, landFolder);
+                GameObject built = Child("Masonry", wall.transform, wall.transform.position, turn);
+                Part("BP_Wall", built.transform, landFolder);
+                masonry.Add(built);
+                GameObject boulder = Child("Boulder", wall.transform, wall.transform.position, turn);
+                Part("BP_Boulder", boulder.transform, landFolder);
+                boulder.SetActive(false);
+                boulders.Add(boulder);
                 var solid = wall.AddComponent<BoxCollider>();
                 solid.center = Vector3.up * 1.6f;
                 solid.size = new Vector3(place.half * 2f, 3.2f, 0.9f); // higher than it looks: nobody fights from its top
@@ -122,11 +130,19 @@ namespace Echo.Editor
             GameObject lump = Child("Snow Lump", root.transform, Middle);
             Part("BP_Lump", lump.transform, landFolder);
 
+            GameObject rock = Child("Falling Rock", root.transform, Middle);
+            Part("BP_Rock", rock.transform, landFolder);
+            rock.SetActive(false);
+
             var serialized = new SerializedObject(root.AddComponent<RamStones>());
             serialized.FindProperty("_ram").objectReferenceValue = ram;
             Fill(serialized.FindProperty("_walls"), standing);
             Fill(serialized.FindProperty("_rubble"), broken);
+            Fill(serialized.FindProperty("_masonry"), masonry);
+            Fill(serialized.FindProperty("_boulders"), boulders);
             serialized.FindProperty("_lump").objectReferenceValue = lump;
+            serialized.FindProperty("_rock").objectReferenceValue = rock;
+            serialized.FindProperty("_shade").objectReferenceValue = GreenwoodFoeBuilder.Shade();
             serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -142,10 +158,9 @@ namespace Echo.Editor
 
         static void BuildArena(Transform court, ClockhornRam ram, PlayerJoinManager joinManager, Caption words, string landFolder)
         {
-            Material glow = TideLockSceneBuilder.Glow();
-            GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, new Vector3(30f, 13.5f, 121.7f), 6f, 0f, glow);
+            GameObject back = SaltcoastUpperBuilder.Barrier("Way Back", court, new Vector3(30f, 13.5f, 121.7f), 6f, 0f, MistGateBuilder.Snow, low: true);
             GameObject on = Child("Way On", court, Vector3.zero);
-            SaltcoastUpperBuilder.Barrier("Court Side", on.transform, new Vector3(15.8f, 13.5f, 147f), 6.4f, -57f, glow);
+            SaltcoastUpperBuilder.Barrier("Court Side", on.transform, new Vector3(15.8f, 13.5f, 147f), 6.4f, -57f, MistGateBuilder.Snow);
             GameObject bars = Child("Arch Bars", on.transform, new Vector3(0f, 16f, 167.6f));
             Part("BP_Bars", bars.transform, landFolder);
             var barsBox = bars.AddComponent<BoxCollider>();
@@ -187,7 +202,7 @@ namespace Echo.Editor
             serialized.FindProperty("_entryView").objectReferenceValue = GameObject.Find("Causeway Overlook").GetComponent<CameraOverlook>();
             serialized.FindProperty("_group").objectReferenceValue = Object.FindAnyObjectByType<CinemachineTargetGroup>();
             serialized.FindProperty("_words").objectReferenceValue = words;
-            serialized.FindProperty("_hint").stringValue = "It charges once for every click of its horns. Put a wall in its way.";
+            serialized.FindProperty("_hint").stringValue = "";
             serialized.FindProperty("_endTime").floatValue = 3.8f;
             serialized.FindProperty("_calf").objectReferenceValue = HighmarchFoeBuilder.Load().Item1;
             Vector2[] herd = { new Vector2(22.5f, 148f), new Vector2(37.5f, 148f), new Vector2(30f, 150.4f) };

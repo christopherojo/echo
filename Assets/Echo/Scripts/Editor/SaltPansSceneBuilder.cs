@@ -103,8 +103,7 @@ namespace Echo.Editor
             View("Refuge", joinManager, Land(6f, 90.4f), 4f, 21f, 0.56f, "SaltPans");
             foreach ((string name, float x, float z, int order, bool again) in new[]
             {
-                ("Landing", 0f, 0f, 1, false), ("Apron", 6.6f, 18f, 2, true), ("Tide House", 0f, 43f, 2, true), ("Wreck", -23.4f, 38.4f, 2, true),
-                ("Mill", -25.6f, 79.4f, 2, true), ("Store", 36.4f, 63.4f, 2, true), ("Gate", 6f, 77.6f, 2, true), ("Refuge", 6f, 89.4f, 3, false),
+                ("Tide House", 0f, 43f, 2, true), ("Refuge", 6f, 89.4f, 3, false),
             })
             {
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), order, again: again);
@@ -118,10 +117,9 @@ namespace Echo.Editor
             var posts = new Guards(new GameObject("Salt Pans Guards").transform, joinManager);
             posts.PostAll();
             Ropeway ropeway = BuildRopeway(parts, places, joinManager, config);
-            SealedGate gate = BuildGate(parts, land, places, joinManager, config, words,
+            SealedGate gate = BuildGate(parts, land, places, joinManager, config,
                 BuildBell(parts, places, joinManager, config, posts.Boarders), BuildValves(parts, places, joinManager, config, posts.Roused), BuildLever(parts, places, joinManager, config));
             BuildTide(parts, joinManager, config, gate);
-            BuildFloats(parts, joinManager, words);
             MirrorRayBuilder.Build(joinManager, hud, words);
 
             var deep = new SerializedObject(Child("Deep Water", parts, Land(6.6f, 18f)).AddComponent<DeepWater>());
@@ -142,6 +140,8 @@ namespace Echo.Editor
             haze.FindProperty("_depth").floatValue = 105f;
             haze.ApplyModifiedPropertiesWithoutUndo();
             OptimizeScene(scene);
+            MoveDoorBuilder.BuildWedge(joinManager);
+            LamplighterStages.SaltPans(joinManager);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
@@ -214,6 +214,7 @@ namespace Echo.Editor
         {
             ArenaSceneBuilder.EnsureFolder(PolishFolder);
             Material foam = MillToSaltcoastBuilder.PaintedMaterial("SP_polish_foam", outlined: false, PolishFolder);
+            foam.SetFloat("_Cull", 0f); // the sheet looks down: shown from both sides, or nobody sees it
             foam.SetFloat("_ShadowTint", 0.96f);
             foam.SetColor("_ShadowHue", new Color(0.92f, 0.90f, 1.08f));
             MillToSaltcoastBuilder.ImportModel(
@@ -368,6 +369,20 @@ namespace Echo.Editor
             part.FindProperty("_config").objectReferenceValue = config;
         }
 
+        /// <summary>The light on whatever wants to be struck or held, and its sparks.</summary>
+        static void Shine(SerializedObject part)
+        {
+            part.FindProperty("_glow").objectReferenceValue = TideLockSceneBuilder.Glow();
+            part.FindProperty("_sparks").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
+        }
+
+        /// <summary>The ring of teeth that shows how far something is: old brass, and alight.</summary>
+        static void Teeth(SerializedObject part)
+        {
+            part.FindProperty("_tooth").objectReferenceValue = SaltcoastUpperBuilder.Painted("SP_tooth", "7d6238", Folder);
+            part.FindProperty("_toothLit").objectReferenceValue = Unshaded("SP_tooth_lit", new Color(2f, 1.25f, 0.42f), Folder);
+        }
+
         // ---- The three seals ---------------------------------------------------------------------------------------
 
         static Seal BuildBell(Transform parts, Places places, PlayerJoinManager joinManager, SaltPansConfig config, GuardPost[] boarders)
@@ -389,6 +404,12 @@ namespace Echo.Editor
             Wire(serialized, joinManager, config);
             serialized.FindProperty("_bell").objectReferenceValue = bell;
             Fill(serialized.FindProperty("_boarders"), boarders);
+
+            // The light sits in the bell's mouth and swings with it; the teeth stand on the deck, which falls toward the bow.
+            serialized.FindProperty("_mouth").objectReferenceValue = Child("Mouth", swing.transform, root.transform.position + Vector3.down * 1.35f).transform;
+            serialized.FindProperty("_ringAt").objectReferenceValue = Child("Tolls", root.transform, root.transform.position + Vector3.down * 2.54f, Quaternion.Euler(3.3f, places.bell.yaw, 0f)).transform;
+            Teeth(serialized);
+            Shine(serialized);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return seal;
         }
@@ -412,6 +433,8 @@ namespace Echo.Editor
             Fill(serialized.FindProperty("_valves"), valves);
             serialized.FindProperty("_sails").objectReferenceValue = sails.transform;
             Fill(serialized.FindProperty("_roused"), roused);
+            Teeth(serialized);
+            Shine(serialized);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return seal;
         }
@@ -431,12 +454,13 @@ namespace Echo.Editor
             var serialized = new SerializedObject(seal);
             Wire(serialized, joinManager, config);
             serialized.FindProperty("_lever").objectReferenceValue = lever;
-            serialized.FindProperty("_hint").stringValue = "Strike the lever";
+            serialized.FindProperty("_knob").objectReferenceValue = Child("Knob", arm.transform, arm.transform.TransformPoint(Vector3.up * 1.6f)).transform;
+            Shine(serialized);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return seal;
         }
 
-        static SealedGate BuildGate(Transform parts, Transform land, Places places, PlayerJoinManager joinManager, SaltPansConfig config, Caption words, params Seal[] seals)
+        static SealedGate BuildGate(Transform parts, Transform land, Places places, PlayerJoinManager joinManager, SaltPansConfig config, params Seal[] seals)
         {
             GameObject root = Child("Sealed Gate", parts, Vector3.zero);
             GameObject holder = Child("Gate Leaf", root.transform, Vector3.zero);
@@ -465,8 +489,8 @@ namespace Echo.Editor
             Fill(serialized.FindProperty("_lights"), lights);
             serialized.FindProperty("_gate").objectReferenceValue = slide;
             serialized.FindProperty("_before").rectValue = Rect.MinMaxRect(2.4f, 79f, 9.6f, 84.4f);
-            serialized.FindProperty("_message").objectReferenceValue = words;
-            serialized.FindProperty("_openWords").stringValue = "The last seal breaks. The gate is open, and the tide lies still.";
+            serialized.FindProperty("_lookAt").vector3Value = new Vector3(6f, 3.4f, 83f);
+            Shine(serialized);
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             var reveal = new SerializedObject(root.AddComponent<InteriorReveal>());
@@ -538,36 +562,12 @@ namespace Echo.Editor
             return ropeway;
         }
 
-        /// <summary>Seven glass floats the tide has carried to where nobody has to go. They follow the lost parcels' rules.</summary>
-        static void BuildFloats(Transform parts, PlayerJoinManager joinManager, Caption words)
-        {
-            GameObject root = Child("Glass Floats", parts, Vector3.zero);
-            var floats = new List<Object>();
-            foreach (Vector2 place in new[]
-            {
-                new Vector2(-29.6f, 20.6f), new Vector2(-37f, 27f), new Vector2(-40.6f, 56.4f), new Vector2(29.7f, 51.6f), new Vector2(21.8f, 75.3f), new Vector2(-39.6f, 68f), new Vector2(17.6f, 28f),
-            })
-            {
-                GameObject one = Child("Glass Float", root.transform, Land(place.x, place.y) + Vector3.up * 0.75f);
-                Model(Float, one.transform, Folder);
-                floats.Add(one.transform);
-            }
-
-            var serialized = new SerializedObject(root.AddComponent<LostParcels>());
-            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_config").objectReferenceValue = ArenaSceneBuilder.LoadOrCreateAsset<HighmarchConfig>("Assets/Echo/Config/Highmarch.asset");
-            Fill(serialized.FindProperty("_parcels"), floats);
-            serialized.FindProperty("_message").objectReferenceValue = words;
-            serialized.FindProperty("_one").stringValue = "Glass float";
-            serialized.FindProperty("_many").stringValue = "glass floats";
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
         // ---- Who is in the way -------------------------------------------------------------------------------------
 
         /// <summary>
         /// Everybody in the pans. Crabs and skates keep to the low ground, rakers to what stays dry, and shooters stand on the
         /// floes and towers around both. Each list has those who are always there, then those who join them while two play.
+        /// The field is open, so each group comes only once somebody is really at its place, and nobody stands within 2 m of an edge.
         /// </summary>
         sealed class Guards
         {
@@ -580,6 +580,10 @@ namespace Echo.Editor
                 _joinManager = joinManager;
             }
 
+            // How near somebody has to be to one of a group's places before it comes (m). The tide house in the middle lies
+            // beside every way: its group waits until somebody has climbed up to it.
+            const float Near = 10f, NearCauseway = 8f, NearHouse = 5.5f;
+
             public GuardPost[] Boarders { get; private set; }
             public GuardPost[] Roused { get; private set; }
 
@@ -588,34 +592,40 @@ namespace Echo.Editor
                 (Enemy r, Enemy k, Enemy c, Enemy s, Enemy l) = PansFoeBuilder.Load();
                 var none = new (Enemy, float, float, float)[0];
                 Post("Apron", new[] { (c, -1.6f, 23.4f, 130f), (c, -6.4f, 20.8f, 110f) }, new[] { (s, 13.2f, 32.4f, 200f), (c, -3.2f, 34f, 170f), (k, 3.6f, 31.4f, 180f) });
-                Post("Causeway", new[] { (r, -1.6f, 30.4f, 170f), (s, -12.6f, 35.6f, 120f) }, new[] { (r, -1.6f, 39.4f, 180f), (k, 6f, 37.6f, 200f) });
-                Post("Tide House", new[] { (r, 2.8f, 50.2f, 190f), (r, -3f, 49.6f, 170f), (s, 0.2f, 50.8f, 180f) }, new[] { (r, 4.4f, 46f, 200f), (k, 8.8f, 44.6f, 220f), (k, -8.6f, 43.8f, 140f), (s, 13.4f, 43.6f, 250f) });
+                Post("Causeway", new[] { (r, -1.6f, 30.4f, 170f), (s, -12.6f, 35.6f, 120f) }, new[] { (r, -1.6f, 39.4f, 180f), (k, 6f, 37.6f, 200f) }, near: NearCauseway);
+                Post("Tide House", new[] { (r, 2.8f, 50.2f, 190f), (r, -3f, 49.6f, 170f), (s, 0.2f, 50.8f, 180f) }, new[] { (r, 4.4f, 46f, 200f), (k, 8.8f, 44.6f, 220f), (k, -7.7f, 45f, 140f), (s, 13.4f, 43.6f, 250f) }, near: NearHouse);
                 Post("South Flats", new[] { (s, -21.4f, 28.6f, 110f), (c, -17f, 31f, 110f) }, new[] { (k, -16f, 24f, 100f), (c, -25f, 26f, 90f) });
-                Post("West Flats", new[] { (k, -14f, 42f, 90f), (k, -19.4f, 46.4f, 90f) }, new[] { (s, -20f, 52f, 130f), (c, -20f, 41f, 90f), (k, -14.4f, 53f, 120f) });
+                Post("West Flats", new[] { (k, -14f, 42f, 90f), (k, -19.4f, 46.4f, 90f) }, new[] { (s, -20f, 52f, 130f), (c, -20f, 41f, 90f), (k, -14.4f, 53f, 120f) }, near: NearCauseway);
                 Post("Wreck", new[] { (r, -32.4f, 40.9f, 120f), (l, -29.4f, 43.2f, 140f) }, new[] { (r, -25f, 36.4f, 130f), (s, -27.2f, 44.9f, 150f), (l, -34.4f, 39.3f, 120f) });
                 Post("Mill Flats", new[] { (c, -26.4f, 66f, 150f), (c, -21f, 70f, 140f), (s, -22f, 62f, 140f) }, new[] { (k, -24.4f, 75f, 150f), (s, -30.6f, 57f, 130f), (k, -34.4f, 64f, 130f) });
-                Post("North Flats", new[] { (k, 12.6f, 62.4f, 200f), (c, 17f, 61f, 220f) }, new[] { (k, 6.4f, 64.4f, 190f), (s, 15.4f, 56f, 230f), (c, 2.6f, 73f, 180f) });
-                Post("Crane", new[] { (r, 27.2f, 28.6f, 220f) }, new[] { (r, 29.2f, 26.2f, 240f) });
+                Post("North Flats", new[] { (k, 12.6f, 62.4f, 200f), (c, 17f, 61f, 220f) }, new[] { (k, 6.4f, 64.4f, 190f), (s, 15.4f, 56f, 230f), (c, 2.6f, 73f, 180f) }, near: NearCauseway);
+                Post("Crane", new[] { (r, 27.2f, 28.6f, 220f) }, new[] { (r, 28.6f, 26.2f, 240f) });
                 Post("Racks", new[] { (s, 27.3f, 40f, 160f), (s, 29.7f, 51.6f, 170f) }, none);
-                Post("Store", new[] { (r, 35f, 66f, 190f), (r, 39.8f, 67f, 200f), (s, 40.6f, 70f, 200f) }, new[] { (l, 37.4f, 64.6f, 180f), (l, 33.4f, 68.4f, 170f), (s, 33.6f, 71f, 170f), (r, 37f, 68.6f, 180f) });
-                Post("Gate", new[] { (r, 3.8f, 78f, 170f), (r, 8.4f, 78.4f, 190f), (s, 6f, 81.4f, 180f) }, new[] { (l, 6f, 76f, 180f), (r, 6.4f, 79.4f, 180f), (s, 2.6f, 80.6f, 170f), (k, 13f, 75f, 200f) });
+                Post("Store", new[] { (r, 35f, 66f, 190f), (r, 39.8f, 67f, 200f), (s, 38.9f, 70f, 200f) }, new[] { (l, 37.4f, 64.6f, 180f), (l, 33.4f, 68.4f, 170f), (s, 34.6f, 69.8f, 170f), (r, 37f, 68.6f, 180f) });
+                Post("Gate", new[] { (r, 3.8f, 78f, 170f), (r, 8.4f, 78.4f, 190f), (s, 6f, 81.4f, 180f) }, new[] { (l, 6f, 76f, 180f), (r, 6.4f, 79.4f, 180f), (s, 4.1f, 80f, 170f), (k, 13f, 75f, 200f) }, near: NearCauseway);
 
                 Boarders = new[]
                 {
-                    Post("First Boarders", new[] { (l, -27f, 43.2f, 230f), (l, -28.6f, 45f, 230f) }, new[] { (r, -26.4f, 45f, 230f), (l, -36.8f, 39.4f, 60f) }, called: true),
-                    Post("Second Boarders", new[] { (r, -27f, 43.2f, 230f), (s, -26.2f, 45.4f, 230f) }, new[] { (r, -28.6f, 45f, 230f), (l, -30f, 40.4f, 230f), (l, -33f, 43.6f, 180f) }, called: true),
-                    Post("Third Boarders", new[] { (r, -27f, 43.2f, 230f), (r, -28.6f, 45f, 230f) }, new[] { (s, -26.2f, 45.4f, 230f), (l, -36.8f, 39.4f, 60f), (r, -31f, 39.8f, 250f), (l, -33f, 43.6f, 180f) }, called: true),
+                    Post("First Boarders", new[] { (l, -27.8f, 44.2f, 230f), (l, -29.6f, 43.4f, 230f) }, new[] { (r, -30.8f, 41.6f, 230f), (l, -34.6f, 39.2f, 60f) }, called: true),
+                    Post("Second Boarders", new[] { (r, -28.9f, 43.6f, 230f), (s, -26.8f, 45f, 230f) }, new[] { (r, -30.8f, 41.6f, 230f), (l, -34.6f, 39.2f, 60f), (l, -32.2f, 42.2f, 180f) }, called: true),
+                    Post("Third Boarders", new[] { (r, -28.9f, 43.6f, 230f), (r, -30.8f, 41.6f, 230f) }, new[] { (s, -26.8f, 45f, 230f), (l, -34.6f, 39.2f, 60f), (l, -32.2f, 42.2f, 180f) }, called: true),
                 };
                 Roused = new[]
                 {
-                    Post("First Roused", new[] { (k, -40f, 66f, 90f), (k, -11.4f, 69.6f, 270f) }, new[] { (c, -26f, 81f, 170f), (k, -36f, 61.4f, 60f) }, called: true),
+                    Post("First Roused", new[] { (k, -36.6f, 71f, 90f), (k, -11.4f, 69.6f, 270f) }, new[] { (c, -22.4f, 78f, 170f), (k, -36f, 61.4f, 60f) }, called: true),
                     Post("Second Roused", new[] { (c, -38f, 73f, 90f), (c, -14f, 79.6f, 200f) }, new[] { (c, -25f, 63f, 20f), (k, -20f, 82f, 180f), (s, -11.4f, 76.6f, 260f) }, called: true),
-                    Post("Third Roused", new[] { (k, -40f, 66f, 90f), (c, -26f, 81f, 170f) }, new[] { (k, -11.4f, 69.6f, 270f), (c, -36f, 62f, 60f), (k, -25f, 63f, 20f), (s, -25.6f, 79.4f, 180f) }, called: true),
+                    Post("Third Roused", new[] { (k, -36.6f, 71f, 90f), (c, -22.4f, 78f, 170f) }, new[] { (k, -11.4f, 69.6f, 270f), (c, -36f, 62f, 60f), (k, -25f, 63f, 20f), (s, -25.6f, 79.4f, 180f) }, called: true),
                 };
             }
 
-            GuardPost Post(string name, (Enemy, float, float, float)[] always, (Enemy, float, float, float)[] forTwo, bool called = false) =>
-                PostGuard(name, _parent, _joinManager, always, forTwo, called, Land, called ? ArenaSceneBuilder.DebrisMaterial() : null);
+            GuardPost Post(string name, (Enemy, float, float, float)[] always, (Enemy, float, float, float)[] forTwo, bool called = false, float near = Near)
+            {
+                GuardPost post = PostGuard(name, _parent, _joinManager, always, forTwo, called, Land, called ? ArenaSceneBuilder.DebrisMaterial() : null);
+                var serialized = new SerializedObject(post);
+                serialized.FindProperty("_arriveRange").floatValue = near;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                return post;
+            }
         }
     }
 }

@@ -172,34 +172,41 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Ropeway_ABasketRestsAtTheFirstCorner_EveryTurn_AndNoneEverJumps()
+        public void Ropeway_NeverStops_AndGoesEquallyFastEverywhere()
         {
             var corners = new[] { new Vector3(0f, 5f, 0f), new Vector3(0f, 5f, 30f), new Vector3(4f, 5f, 30f), new Vector3(4f, 5f, 0f) };
-            var loop = new RopeLoop(corners, 4, 5f, 2f);
-            Assert.That(loop.Length, Is.EqualTo(68f).Within(0.001f));
-            Assert.That(loop.At(0), Is.EqualTo(corners[0]));
-            Assert.That(loop.IsResting, Is.True);
+            var loop = new RopeLoop(corners, 4, 6f, 1.8f);
+            Assert.That(loop.Length, Is.InRange(60f, 68f), "Its corners are cut a little.");
             var last = new Vector3[4];
             for (int i = 0; i < 4; i++)
             {
                 last[i] = loop.At(i);
             }
 
-            for (int step = 1; step <= 2900; step++)
+            float step = loop.Speed * Step;
+            for (int tick = 1; tick <= 2900; tick++)
             {
                 loop.Tick(Step);
                 for (int i = 0; i < 4; i++)
                 {
                     Vector3 now = loop.At(i);
-                    Assert.That(Vector3.Distance(now, last[i]), Is.LessThan(0.08f), $"Basket {i} at {step * Step} s");
+                    Assert.That(Vector3.Distance(now, last[i]), Is.EqualTo(step).Within(step * 0.1f), $"Basket {i} at {tick * Step} s");
                     last[i] = now;
                 }
+            }
+        }
 
-                if (step % 700 == 100)
-                {
-                    int turns = step / 700;
-                    Assert.That(Vector3.Distance(loop.At((4 - turns % 4) % 4), corners[0]), Is.LessThan(0.01f), $"Turn {turns}: one is there to step into.");
-                }
+        [Test]
+        public void Ropeway_OneComesPastTheFirstCorner_EveryTurn()
+        {
+            var corners = new[] { new Vector3(0f, 5f, 0f), new Vector3(0f, 5f, 30f), new Vector3(4f, 5f, 30f), new Vector3(4f, 5f, 0f) };
+            var loop = new RopeLoop(corners, 4, 6f, 1.8f);
+            Vector3 first = loop.At(0);
+            Assert.That(Vector3.Distance(first, corners[0]), Is.LessThan(1f));
+            for (int turn = 1; turn <= 5; turn++)
+            {
+                loop.Tick(6f);
+                Assert.That(Vector3.Distance(loop.At((4 - turn % 4) % 4), first), Is.LessThan(0.01f), $"Turn {turn}");
             }
         }
     }

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f81f18c50c77d741bc58401e76e593e, type: 3}
+  m_Name: BossSigns
+  m_EditorClassIdentifier: Echo.Runtime::Echo.UI.BossSigns
+  Signs:
+  - Scene: Awakening
+    Picture: {fileID: 21300000, guid: bd3798419a562f248ad99850b1055857, type: 3}
+  - Scene: WarFront
+    Picture: {fileID: 21300000, guid: fda8cb19b11604f47b27a2c8847d9c5c, type: 3}
+  - Scene: SaltPans
+    Picture: {fileID: 21300000, guid: cd031d499418a3340afe0950c2544338, type: 3}
+  - Scene: Greenwood
+    Picture: {fileID: 21300000, guid: 9d9c245e5ed647f47933e72d2b25e427, type: 3}
+  - Scene: BuriedPass
+    Picture: {fileID: 21300000, guid: 5bb38098028bb4d409db9175870f3b1f, type: 3}
+  - Scene: Ashforge
+    Picture: {fileID: 21300000, guid: 53a3bf7d0287ffc4e9c97b1ad221ed9d, type: 3}
+  - Scene: Fenlight
+    Picture: {fileID: 21300000, guid: c47ea262433259e47b5a739532406661, type: 3}
+  - Scene: LostValley
+    Picture: {fileID: 21300000, guid: 37ef8d3e32a29a74ca218baa62e3214c, type: 3}
+  - Scene: OldCapital
+    Picture: {fileID: 21300000, guid: 52732662bd2b21946b393946b77f38c0, type: 3}
+  Cross: {fileID: 21300000, guid: 29b5dc999d70ef747a9c82adf22e80d0, type: 3}
+  CrossEdge: {fileID: 21300000, guid: 326c7bd63175afa4788d711baf794c65, type: 3}

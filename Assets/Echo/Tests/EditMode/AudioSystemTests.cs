@@ -297,7 +297,7 @@ namespace Echo.Tests.EditMode
         // ---- AudioLibrary Asset Verification --------------------------------------------------------------------
 
         [Test]
-        public void AudioLibraryAsset_LoadsAll91Clips_WithExpectedImporterSettings()
+        public void AudioLibraryAsset_LoadsAllClips_WithExpectedImporterSettings()
         {
             AudioLibrary byPath = AssetDatabase.LoadAssetAtPath<AudioLibrary>(AudioLibraryBuilder.LibraryAssetPath);
             AudioLibrary byResource = Resources.Load<AudioLibrary>(AudioLibrary.ResourcePath);
@@ -309,11 +309,11 @@ namespace Echo.Tests.EditMode
             var stereoBeds = new HashSet<string>
             {
                 "Harbour", "HighWind", "UnderSalt", "ReturnHarbour",
-                "AmbienceMeadowWind", "AmbienceCoastSurf", "AmbienceAlpineWind", "AmbienceForgeEmbers", "AmbienceMarshNight",
+                "AmbienceMeadowWind", "AmbienceCoastSurf", "AmbienceAlpineWind", "AmbienceForgeEmbers", "AmbienceMarshNight", "AmbienceFogWind",
             };
             var musicTracks = new HashSet<string>
             {
-                "MusicTitle", "MusicAwakening", "MusicSnow", "MusicFire", "MusicGrass", "MusicCoast", "MusicDusk", "MusicBoss"
+                "MusicTitle", "MusicAwakening", "MusicSnow", "MusicFire", "MusicGrass", "MusicCoast", "MusicDusk", "MusicBoss", "MusicLastFight", "MusicWaking", "MusicCredits",
             };
             int count = 0;
 
@@ -339,6 +339,12 @@ namespace Echo.Tests.EditMode
                         Assert.That(clip.length, Is.GreaterThanOrEqualTo(16f), $"{name} music loop must be at least 16 s long.");
                     }
                 }
+                else if (name.StartsWith("MusicTense"))
+                {
+                    Assert.That(importer.forceToMono, Is.False, $"{name} must stay stereo.");
+                    Assert.That(importer.defaultSampleSettings.loadType, Is.EqualTo(AudioClipLoadType.CompressedInMemory), $"{name} has to start on the beat, so it isn't streamed.");
+                    Assert.That(clip.channels, Is.EqualTo(2), $"{name} should have 2 stereo channels.");
+                }
                 else
                 {
                     Assert.That(importer.forceToMono, Is.True, $"{name} SFX should be mono.");
@@ -347,9 +353,9 @@ namespace Echo.Tests.EditMode
                 }
             }
 
-            Assert.That(count, Is.EqualTo(AudioLibrary.ExpectedClipCount), "All 91 WAV clips must be accounted for.");
+            Assert.That(count, Is.EqualTo(AudioLibrary.ExpectedClipCount), "All clips must be accounted for.");
             Assert.That(byPath.MusicClip(MusicTrack.Menu), Is.SameAs(byPath.MusicTitle));
-            Assert.That(byPath.MusicTitle.length, Is.EqualTo(36f).Within(0.05f), "Dedicated title theme should be 36.0 s.");
+            Assert.That(byPath.MusicTitle.length, Is.EqualTo(72f).Within(0.05f), "Dedicated title theme should be 72.0 s.");
             Assert.That(byPath.MusicClip(MusicTrack.Awakening), Is.SameAs(byPath.MusicAwakening));
             Assert.That(byPath.MusicClip(MusicTrack.Snow), Is.SameAs(byPath.MusicSnow));
             Assert.That(byPath.MusicClip(MusicTrack.Fire), Is.SameAs(byPath.MusicFire));
@@ -357,6 +363,8 @@ namespace Echo.Tests.EditMode
             Assert.That(byPath.MusicClip(MusicTrack.Coast), Is.SameAs(byPath.MusicCoast));
             Assert.That(byPath.MusicClip(MusicTrack.Dusk), Is.SameAs(byPath.MusicDusk));
             Assert.That(byPath.MusicClip(MusicTrack.Boss), Is.SameAs(byPath.MusicBoss));
+            Assert.That(byPath.MusicClip(MusicTrack.LastFight), Is.SameAs(byPath.MusicLastFight));
+            Assert.That(byPath.MusicClip(MusicTrack.Credits), Is.SameAs(byPath.MusicCredits));
             Assert.That(byPath.MusicClip(MusicTrack.None), Is.Null);
             Assert.That(byPath.MenuFocus, Is.Not.Null);
             Assert.That(byPath.MenuConfirm, Is.Not.Null);

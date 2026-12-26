@@ -73,7 +73,7 @@ namespace Echo.Tutorial
 
         /// <summary>
         /// Advances display/cooldown timers and picks the next relevant unlearned ability for the current stage and
-        /// furthest player Z. Never shows prompts on Duel Street (Awakening Z &lt; 148) so core tutorial hints stay clear.
+        /// furthest player Z. Never in Awakening: there the lessons stand in the way themselves (ExpandedMechanicsTrials).
         /// </summary>
         public PlayerAbility? Tick(float deltaTime, string sceneName, float leadZ, bool hasEchoCharge)
         {
@@ -107,80 +107,43 @@ namespace Echo.Tutorial
             return _active;
         }
 
+        /// <summary>
+        /// Awakening teaches the single blows and the echo. What joins two moves comes later, one in a stage, where there is
+        /// room for it: the leaping light on the war front, the leaping heavy on the salt pans, the rolling light in the
+        /// Greenwood and the rolling heavy on the high march. There a thing in the way asks for it (MoveDoor).
+        /// </summary>
         PlayerAbility? PickNext(string sceneName, float leadZ, bool hasEchoCharge)
         {
-            if (sceneName == "Awakening")
+            switch (sceneName)
             {
-                // Leave Duel Street and Forgotten Village uncluttered while TutorialDirector owns the opening lessons.
-                if (leadZ < 148f)
-                {
+                case "Awakening":
                     return null;
-                }
-
-                if (!IsSettled(PlayerAbility.ChargedHeavy))
-                {
-                    return PlayerAbility.ChargedHeavy;
-                }
-
-                if (!IsSettled(PlayerAbility.DashSlash))
-                {
-                    return PlayerAbility.DashSlash;
-                }
-
-                if (leadZ >= 184f)
-                {
-                    if (!IsSettled(PlayerAbility.RollingLunge))
-                    {
-                        return PlayerAbility.RollingLunge;
-                    }
-
-                    if (hasEchoCharge && !IsSettled(PlayerAbility.PlantedEcho))
+                case "WarFront":
+                    // A reminder of the two that its own gate and wall ask for.
+                    if (leadZ >= 340f && leadZ < 358f && !IsSettled(PlayerAbility.PlantedEcho))
                     {
                         return PlayerAbility.PlantedEcho;
                     }
-                }
 
-                return null;
+                    return leadZ >= 357f && !IsSettled(PlayerAbility.ChargedHeavy) ? PlayerAbility.ChargedHeavy : Unsettled(PlayerAbility.AerialSlash);
+                case "TideLock":
+                    return hasEchoCharge ? Unsettled(PlayerAbility.PlantedEcho) : null;
+                case "SaltPans":
+                    return Unsettled(PlayerAbility.PlungingSmash);
+                case "Greenwood":
+                    return Unsettled(PlayerAbility.DashSlash);
+                case "Highmarch":
+                    return Unsettled(PlayerAbility.RollingLunge);
+                case "Training":
+                case "Arena":
+                    // Opened directly: any move not yet done or shown.
+                    return FirstUnsettled();
+                default:
+                    return null;
             }
-
-            if (sceneName == "WarFront")
-            {
-                if (leadZ >= 340f && leadZ < 358f && !IsSettled(PlayerAbility.PlantedEcho))
-                {
-                    return PlayerAbility.PlantedEcho;
-                }
-
-                if (leadZ >= 357f && !IsSettled(PlayerAbility.ChargedHeavy))
-                {
-                    return PlayerAbility.ChargedHeavy;
-                }
-
-                if (!IsSettled(PlayerAbility.AerialSlash))
-                {
-                    return PlayerAbility.AerialSlash;
-                }
-
-                if (!IsSettled(PlayerAbility.PlungingSmash))
-                {
-                    return PlayerAbility.PlungingSmash;
-                }
-
-                if (hasEchoCharge && !IsSettled(PlayerAbility.PlantedEcho))
-                {
-                    return PlayerAbility.PlantedEcho;
-                }
-
-                return FirstUnsettled();
-            }
-
-            if (sceneName == "TideLock")
-            {
-                return !IsSettled(PlayerAbility.PlantedEcho) ? PlayerAbility.PlantedEcho : (PlayerAbility?)null;
-            }
-
-            // Later stages or Training/Arena opened directly: gently introduce any moves not yet done or shown.
-            return FirstUnsettled();
         }
+
+        PlayerAbility? Unsettled(PlayerAbility ability) => IsSettled(ability) ? (PlayerAbility?)null : ability;
 
         PlayerAbility? FirstUnsettled()
         {

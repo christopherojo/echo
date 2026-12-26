@@ -40,6 +40,15 @@ namespace Echo.Bosses
         Nudge,
         Guard,
         Rest,
+
+        /// <summary>One quick bite of a chain, a step ahead with each.</summary>
+        Snap,
+
+        /// <summary>It gives way, snarling, to charge from there.</summary>
+        Back,
+
+        /// <summary>It bites into a planted echo and pulls, and its teeth stay in it. Open.</summary>
+        Worry,
     }
 
     /// <summary>One of the two Hounds, engine-free and seen from above (x, z): where it is, what it does, and how it moves.</summary>
@@ -50,8 +59,8 @@ namespace Echo.Bosses
         public const float BiteAt = 16 / 30f, BiteTime = 36 / 30f, PounceUp = 8 / 30f, PounceAt = 19 / 30f, PounceTime = 1f, GrabAt = 11 / 30f, GrabTime = 20 / 30f;
         public const float VaultOn = 16 / 30f, VaultOff = 18 / 30f, VaultDown = 35 / 30f, VaultTime = 40 / 30f, GetUpTime = 0.5f, SkidAsDrawn = 0.4f;
 
-        /// <summary>How far its teeth or paws are before its middle when they catch.</summary>
-        public const float PounceAhead = 0.94f, GrabAhead = 1.43f;
+        /// <summary>When a snap closes, as a share of its time: as in the clip of the grab, which it is.</summary>
+        public const float SnapShare = GrabAt / GrabTime;
 
         const float Brake = 40f, SlideTime = 0.42f, Arrived = 0.12f;
 
@@ -85,6 +94,12 @@ namespace Echo.Bosses
         /// <summary>It doesn't skid after a bite into the air, because it comes back at once.</summary>
         public bool RunsOn;
 
+        /// <summary>It isn't done yet: the next blow follows at once, and until then there is no opening.</summary>
+        public bool GoesOn;
+
+        /// <summary>This snap goes upwards, at whoever jumped; this leap goes high, and comes down with its whole weight: no blade turns that.</summary>
+        public bool High;
+
         /// <summary>What it did last caught somebody.</summary>
         public bool Caught;
 
@@ -97,15 +112,15 @@ namespace Echo.Bosses
         /// <summary>What it has taken since it began this act, and since it has been open.</summary>
         public float Stung, OpenTaken;
 
-        /// <summary>It can't be stopped by blows for so long.</summary>
-        public float Steady;
-
         /// <summary>It holds still for so long because a blade bit.</summary>
         public float Still;
 
         /// <summary>How long it has been waking, and how often it has been down.</summary>
         public float Woken, SetBack;
         public int Falls;
+
+        /// <summary>The snaps still to come after this one.</summary>
+        public int Snaps;
 
         public Hound(HoundsConfig config, int index)
         {
@@ -120,27 +135,45 @@ namespace Echo.Bosses
         public float Turning { get; private set; }
         public Vector2 Forward => Way2(Heading);
         public Vector2 Right => new Vector2(Forward.y, -Forward.x);
+
+        /// <summary>How far its paws or teeth are before its middle when they catch.</summary>
+        public float PounceAhead => 0.94f * _config.Size;
+        public float GrabAhead => 1.43f * _config.Size;
         public bool IsDown => Act == HoundAct.Down;
 
         /// <summary>It does nothing that has to be finished first.</summary>
         public bool IsFree => Act == HoundAct.Go || Act == HoundAct.Stare || Act == HoundAct.Creep || Act == HoundAct.Nudge || Act == HoundAct.Guard;
 
-        /// <summary>It missed, or was parried or stopped: its ribs burn and take the most.</summary>
+        /// <summary>It is in the middle of a blow that can still catch somebody.</summary>
+        public bool IsDangerous => Solid && Act switch
+        {
+            HoundAct.Charge => true,
+            HoundAct.Bite => true,
+            HoundAct.Back => true,
+            HoundAct.Snap => true,
+            HoundAct.Pounce => GoesOn || Time <= PounceAt + 0.08f,
+            HoundAct.Grab => Time <= GrabAt + 0.08f,
+            HoundAct.Vault => Time <= VaultDown,
+            _ => false,
+        };
+
+        /// <summary>
+        /// It missed, was parried or broken off, has somebody or an echo in its teeth, or bends over the fallen one: light pours out of it, and only now
+        /// a blade counts.
+        /// </summary>
         public bool IsOpen => Solid && Act switch
         {
             HoundAct.Skid => true,
             HoundAct.Reel => true,
             HoundAct.Tug => true,
             HoundAct.LetGo => true,
+            HoundAct.Nudge => true,
             HoundAct.Flat => Exposed,
-            HoundAct.Pounce => !Caught && Time > PounceAt + 0.05f,
+            HoundAct.Pounce => !Caught && !GoesOn && Time > PounceAt + 0.05f,
             HoundAct.Grab => !Caught && Time > GrabAt + 0.05f,
+            HoundAct.Worry => Time > GrabAt + 0.05f,
             _ => false,
         };
-
-        /// <summary>A blade can bite: its ribs are lit.</summary>
-        public bool IsLit => Solid && Act != HoundAct.Away && Act != HoundAct.Arrive && Act != HoundAct.Lie && Act != HoundAct.LieDown && Act != HoundAct.Rise
-            && Act != HoundAct.Howl && Act != HoundAct.Wake && Act != HoundAct.Rest;
 
         public static Vector2 Way2(float heading)
         {
@@ -155,7 +188,7 @@ namespace Echo.Bosses
             Act = act;
             Time = 0f;
             OpenTime = openTime;
-            Exposed = false;
+            Exposed = GoesOn = High = false;
             Stung = 0f;
             if (act == HoundAct.Charge)
             {
@@ -186,7 +219,6 @@ namespace Echo.Bosses
         {
             Time += dt;
             _moved = false;
-            Steady = Mathf.Max(0f, Steady - dt);
             Turning = 0f;
         }
 
@@ -258,6 +290,14 @@ namespace Echo.Bosses
             _moved = true;
         }
 
+        /// <summary>Gives way without turning its back.</summary>
+        public void GiveWay(float speed, float dt)
+        {
+            Speed = 0f;
+            Position -= Forward * (speed * dt);
+            _moved = true;
+        }
+
         /// <summary>Slides on until it stands.</summary>
         public void Slide(float dt)
         {
@@ -275,11 +315,11 @@ namespace Echo.Bosses
             1.428f, 1.385f, 1.314f, 1.213f, 1.084f, 0.925f, 0.737f, 0.521f, 0.275f, 0f, 0f, 0f, 0f, 0f, 0f,
         };
 
-        public static float LeapHeight(float time)
+        public float LeapHeight(float time)
         {
             float frame = Mathf.Clamp(time * 30f, 0f, Heights.Length - 1);
             int first = Mathf.Min((int)frame, Heights.Length - 2);
-            return Mathf.Lerp(Heights[first], Heights[first + 1], frame - first);
+            return Mathf.Lerp(Heights[first], Heights[first + 1], frame - first) * _config.Size;
         }
 
         /// <summary>Up onto the other's back and off it again.</summary>
@@ -299,6 +339,13 @@ namespace Echo.Bosses
                 Position = Vector2.LerpUnclamped(Over, To, Mathf.Min(1f, (Time - VaultOff) / (VaultDown - VaultOff)));
                 Heading = HeadingOf(To - Over);
             }
+        }
+
+        /// <summary>How high a high leap is, from when it is off the ground until it comes down.</summary>
+        public void Soar()
+        {
+            float u = Mathf.Clamp01((Time - PounceUp) / (PounceAt - PounceUp));
+            Height = High ? 4f * _config.HighLeap * u * (1f - u) : 0f;
         }
 
         public float Share => Mathf.Clamp01(Health / Mathf.Max(1f, Strength));

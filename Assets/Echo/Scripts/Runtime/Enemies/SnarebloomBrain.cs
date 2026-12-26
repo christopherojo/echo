@@ -16,12 +16,23 @@ namespace Echo.Enemies
         /// <summary>Unfolded, its light bare.</summary>
         Open,
         Close,
+
+        /// <summary>It sinks into the earth.</summary>
+        Dig,
+
+        /// <summary>On its way below the ground, which heaves over it. Only a plunging smash reaches it there.</summary>
+        Under,
+
+        /// <summary>It comes up again as one of the stones.</summary>
+        Rise,
         Dead,
     }
 
     /// <summary>
-    /// Engine-independent Snarebloom: it trembles when somebody is on it, snaps, and holds whoever is in it until they are cut free,
-    /// tear loose as its light flares, or it lets go by itself. Whoever runs it asks for <see cref="SnapsThisTick"/> and answers with <see cref="Catch"/>.
+    /// Engine-independent Snarebloom: it feels who is about to run over it, trembles, snaps, and holds whoever is in it until they are cut
+    /// free, tear loose as its light flares, or it lets go by itself. A plunging smash bursts it open whatever it does. Afterwards, and when
+    /// nobody has come by for a while, it digs itself in and comes up elsewhere. Whoever runs it asks for <see cref="SnapsThisTick"/> and
+    /// <see cref="DigsThisTick"/> and answers with <see cref="Catch"/> and <see cref="GoUnder"/>.
     /// </summary>
     public sealed class SnarebloomBrain
     {
@@ -31,17 +42,25 @@ namespace Echo.Enemies
         /// <summary>The share of lying down again during which its light is still bare.</summary>
         const float StillBare = 0.4f;
 
+        /// <summary>It only springs at whoever will be this near its middle, as a share of what it can reach: at the rim they are let go by.</summary>
+        const float Surely = 0.6f;
+
+        /// <summary>Below the ground at least so long (s), even if it finds no other place.</summary>
+        const float LeastUnder = 0.35f;
+
         readonly SnarebloomConfig _config;
         float _held;
         float _drain;
         float _rest;
         int _cuts;
         int _lostFlare;
+        float _under;
         bool _snapped;
 
         public SnarebloomBrain(SnarebloomConfig config)
         {
             _config = config != null ? config : throw new ArgumentNullException(nameof(config));
+            Patience = config.Patience;
         }
 
         public SnareState State { get; private set; } = SnareState.Closed;
@@ -57,6 +76,22 @@ namespace Echo.Enemies
 
         /// <summary>True on the tick the petals meet.</summary>
         public bool SnapsThisTick { get; private set; }
+
+        /// <summary>True on the tick it begins to dig: now a place to go to can be found for it.</summary>
+        public bool DigsThisTick { get; private set; }
+
+        /// <summary>How long it lies waiting before it tries another place (s).</summary>
+        public float Patience { get; set; }
+
+        /// <summary>It trembles this long before it snaps (s), and from the first tremble to the bite it takes this long.</summary>
+        public float Trembles => Together ? _config.TrembleTime : _config.TrembleTimeAlone;
+        public float ToBite => Trembles + _config.SnapTime * Meets;
+
+        /// <summary>How far it has come below the ground (0 to 1).</summary>
+        public float Way => State == SnareState.Under ? Mathf.Clamp01(Time / _under) : 0f;
+
+        /// <summary>Only a stone or less than that can be seen of it, and blows go over it.</summary>
+        public bool IsBuried => State == SnareState.Dig || State == SnareState.Under || State == SnareState.Rise;
 
         /// <summary>How often it has bitten into its prisoner this tick.</summary>
         public int BitesThisTick { get; private set; }
@@ -85,11 +120,41 @@ namespace Echo.Enemies
 
         int Cycle => Mathf.FloorToInt(_held / _config.FlareEvery);
 
-        /// <param name="nearby">Somebody stands on it or close by.</param>
-        /// <param name="maySnap">No other one has hold of anybody.</param>
-        public void Tick(float deltaTime, bool nearby, bool maySnap)
+        /// <summary>Whether it springs at somebody: they stand on it, or will be over it when its petals meet. Never at whoever has only just landed.</summary>
+        /// <param name="off">Where they are, from its middle (x, z).</param>
+        /// <param name="onTheGround">For how long they have had their feet on the ground (s); 0 in the air.</param>
+        public bool Feels(Vector2 off, Vector2 velocity, float onTheGround)
         {
-            SnapsThisTick = false;
+            float far = off.magnitude;
+            if (onTheGround < _config.LandingGrace || far > _config.SenseRadius)
+            {
+                return false;
+            }
+
+            return far <= _config.WakeRadius || (off + velocity * ToBite).magnitude <= _config.GrabRadius * Surely;
+        }
+
+        /// <summary>
+        /// How good a place is to come up at (more is better), or below 0 if it would be unfair: too near somebody, or where they will be
+        /// before it has settled. Best is a little ahead of where somebody is going.
+        /// </summary>
+        /// <param name="off">Where they are, from that place (x, z).</param>
+        public static float Worth(SnarebloomConfig config, Vector2 off, Vector2 velocity)
+        {
+            float soon = (off + velocity * config.RiseTime).magnitude;
+            return Mathf.Min(off.magnitude, soon) < config.ClearOf ? -1f : 1f / (1f + (off + velocity * Ahead).magnitude);
+        }
+
+        /// <summary>It would like to lie where somebody is in so many seconds.</summary>
+        const float Ahead = 1.4f;
+
+        /// <param name="nearby">Somebody stands on it or is about to (<see cref="Feels"/>).</param>
+        /// <param name="maySnap">No other one has hold of anybody.</param>
+        /// <param name="wanders">The party is about: it is worth its while to look for a better place.</param>
+        /// <param name="clear">Nobody stands where it wants to come up.</param>
+        public void Tick(float deltaTime, bool nearby, bool maySnap, bool wanders = false, bool clear = true)
+        {
+            SnapsThisTick = DigsThisTick = false;
             BitesThisTick = 0;
             Time += deltaTime;
             if (IsHolding && !Hold(deltaTime))
@@ -105,6 +170,10 @@ namespace Echo.Enemies
                     {
                         Enter(SnareState.Tremble);
                     }
+                    else if (wanders && maySnap && Time >= Patience)
+                    {
+                        Dig();
+                    }
 
                     return;
 
@@ -113,7 +182,7 @@ namespace Echo.Enemies
                     {
                         Enter(SnareState.Closed);
                     }
-                    else if (Time >= _config.TrembleTime)
+                    else if (Time >= Trembles)
                     {
                         _snapped = false;
                         Enter(SnareState.Snap);
@@ -148,6 +217,30 @@ namespace Echo.Enemies
 
                 case SnareState.Close:
                     if (Time >= _config.CloseTime)
+                    {
+                        Dig();
+                    }
+
+                    return;
+
+                case SnareState.Dig:
+                    if (Time >= _config.DigTime)
+                    {
+                        Enter(SnareState.Under);
+                    }
+
+                    return;
+
+                case SnareState.Under:
+                    if (Time >= _under && clear)
+                    {
+                        Enter(SnareState.Rise);
+                    }
+
+                    return;
+
+                case SnareState.Rise:
+                    if (Time >= _config.RiseTime)
                     {
                         _rest = _config.RestTime;
                         Enter(SnareState.Closed);
@@ -229,6 +322,22 @@ namespace Echo.Enemies
             return true;
         }
 
+        /// <summary>It has found a place to come up at: so long it will be on its way (s).</summary>
+        public void GoUnder(float time) => _under = Mathf.Max(LeastUnder, time);
+
+        /// <summary>A plunging smash came down on it. Shut, buried or about to snap, it bursts open.</summary>
+        /// <returns>True if it did.</returns>
+        public bool Burst()
+        {
+            if (IsHolding || CanBeHurt || State == SnareState.Dead)
+            {
+                return false;
+            }
+
+            Open(_config.BurstOpenTime);
+            return true;
+        }
+
         /// <summary>It has nobody any more, for whatever reason, and lies open.</summary>
         public void LetGo()
         {
@@ -242,6 +351,13 @@ namespace Echo.Enemies
         {
             IsHolding = false;
             Enter(SnareState.Dead);
+        }
+
+        void Dig()
+        {
+            _under = LeastUnder;
+            DigsThisTick = true;
+            Enter(SnareState.Dig);
         }
 
         void Open(float time)

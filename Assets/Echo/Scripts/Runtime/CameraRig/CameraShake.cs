@@ -166,7 +166,7 @@ namespace Echo.CameraRig
                 }
 
                 float maxMagnitude = _config.CameraShakeDistance * MaxCombinedOffsetScale;
-                Vector3 combined = CombineOffsets(noiseOffset, impulseOffset, maxMagnitude);
+                Vector3 combined = CombineOffsets(noiseOffset, impulseOffset, maxMagnitude) * Menus.SettingsService.Current.ShakeShare;
                 transform.position = _lastBasePosition + combined;
                 _lastAppliedPositionOffset = combined;
                 _hasAppliedPosition = combined.sqrMagnitude > 0f;
@@ -180,7 +180,7 @@ namespace Echo.CameraRig
             {
                 RestoreFovIfUnchanged();
                 _lastBaseFov = _camera.fieldOfView;
-                float fovOffset = CurrentFovOffset;
+                float fovOffset = CurrentFovOffset * Menus.SettingsService.Current.ShakeShare;
                 _camera.fieldOfView = _lastBaseFov + fovOffset;
                 _lastAppliedFovOffset = fovOffset;
 

@@ -25,12 +25,7 @@ namespace Echo.Valley
         [Min(0f)] public float LeanWeight = 1.3f;
 
         [Header("The deep")]
-        [Tooltip("Falling into it costs so much; alone, this share of it. Ground counts as firm with this much of it on all sides (m).")]
-        [Min(0f)] public float DeepDamage = 14f;
-
-        [Tooltip("A second fall within so long (s) costs nothing.")]
-        [Min(0f)] public float FallMercy = 2f;
-        [Range(0f, 1f)] public float AloneDamage = 0.6f;
+        [Tooltip("Ground counts as firm with this much of it on all sides (m).")]
         [Min(0f)] public float FirmReach = 0.5f;
 
         [Header("The mill")]

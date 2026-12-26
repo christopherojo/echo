@@ -118,38 +118,9 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Sweep
-      takeName: Armature|Sweep
-      internalID: 1960238027791359476
-      firstFrame: 0
-      lastFrame: 54
-      wrapMode: 0
-      orientationOffsetY: 0
-      level: 0
-      cycleOffset: 0
-      loop: 0
-      hasAdditiveReferencePose: 0
-      loopTime: 0
-      loopBlend: 0
-      loopBlendOrientation: 0
-      loopBlendPositionY: 0
-      loopBlendPositionXZ: 0
-      keepOriginalOrientation: 0
-      keepOriginalPositionY: 0
-      keepOriginalPositionXZ: 0
-      heightFromFeet: 0
-      mirror: 0
-      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
-      curves: []
-      events: []
-      transformMask: []
-      maskType: 3
-      maskSource: {instanceID: 0}
-      additiveReferencePoseFrame: 0
-    - serializedVersion: 16
       name: Cut_Windup
       takeName: Armature|Sweep
-      internalID: 2758074261752979181
+      internalID: 1960238027791359476
       firstFrame: 0
       lastFrame: 24
       wrapMode: 0
@@ -178,7 +149,7 @@ ModelImporter:
     - serializedVersion: 16
       name: Cut
       takeName: Armature|Sweep
-      internalID: -2775688592403977391
+      internalID: 2758074261752979181
       firstFrame: 24
       lastFrame: 28
       wrapMode: 0
@@ -207,37 +178,8 @@ ModelImporter:
     - serializedVersion: 16
       name: Cut_Recover
       takeName: Armature|Sweep
-      internalID: 2888271167487001473
+      internalID: -2775688592403977391
       firstFrame: 28
-      lastFrame: 54
-      wrapMode: 0
-      orientationOffsetY: 0
-      level: 0
-      cycleOffset: 0
-      loop: 0
-      hasAdditiveReferencePose: 0
-      loopTime: 0
-      loopBlend: 0
-      loopBlendOrientation: 0
-      loopBlendPositionY: 0
-      loopBlendPositionXZ: 0
-      keepOriginalOrientation: 0
-      keepOriginalPositionY: 0
-      keepOriginalPositionXZ: 0
-      heightFromFeet: 0
-      mirror: 0
-      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
-      curves: []
-      events: []
-      transformMask: []
-      maskType: 3
-      maskSource: {instanceID: 0}
-      additiveReferencePoseFrame: 0
-    - serializedVersion: 16
-      name: SweepBack
-      takeName: Armature|SweepBack
-      internalID: -6315541501561452366
-      firstFrame: 0
       lastFrame: 54
       wrapMode: 0
       orientationOffsetY: 0
@@ -265,7 +207,7 @@ ModelImporter:
     - serializedVersion: 16
       name: Back_Windup
       takeName: Armature|SweepBack
-      internalID: 6276299551926486684
+      internalID: -6315541501561452366
       firstFrame: 0
       lastFrame: 24
       wrapMode: 0
@@ -294,7 +236,7 @@ ModelImporter:
     - serializedVersion: 16
       name: Back
       takeName: Armature|SweepBack
-      internalID: 9022184793715487060
+      internalID: 6276299551926486684
       firstFrame: 24
       lastFrame: 28
       wrapMode: 0
@@ -323,7 +265,7 @@ ModelImporter:
     - serializedVersion: 16
       name: Back_Recover
       takeName: Armature|SweepBack
-      internalID: 8311431273744640515
+      internalID: 9022184793715487060
       firstFrame: 28
       lastFrame: 54
       wrapMode: 0
@@ -350,38 +292,9 @@ ModelImporter:
       maskSource: {instanceID: 0}
       additiveReferencePoseFrame: 0
     - serializedVersion: 16
-      name: Pull
-      takeName: Armature|Pull
-      internalID: 2807633003185206315
-      firstFrame: 0
-      lastFrame: 60
-      wrapMode: 0
-      orientationOffsetY: 0
-      level: 0
-      cycleOffset: 0
-      loop: 0
-      hasAdditiveReferencePose: 0
-      loopTime: 0
-      loopBlend: 0
-      loopBlendOrientation: 0
-      loopBlendPositionY: 0
-      loopBlendPositionXZ: 0
-      keepOriginalOrientation: 0
-      keepOriginalPositionY: 0
-      keepOriginalPositionXZ: 0
-      heightFromFeet: 0
-      mirror: 0
-      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
-      curves: []
-      events: []
-      transformMask: []
-      maskType: 3
-      maskSource: {instanceID: 0}
-      additiveReferencePoseFrame: 0
-    - serializedVersion: 16
       name: Windup
       takeName: Armature|Pull
-      internalID: 2832983044537817209
+      internalID: 2807633003185206315
       firstFrame: 0
       lastFrame: 33
       wrapMode: 0
@@ -410,7 +323,7 @@ ModelImporter:
     - serializedVersion: 16
       name: Strike
       takeName: Armature|Pull
-      internalID: 5880396976154021468
+      internalID: 2832983044537817209
       firstFrame: 33
       lastFrame: 40
       wrapMode: 0
@@ -439,7 +352,7 @@ ModelImporter:
     - serializedVersion: 16
       name: Recover
       takeName: Armature|Pull
-      internalID: -4819200121342719243
+      internalID: 5880396976154021468
       firstFrame: 40
       lastFrame: 60
       wrapMode: 0
@@ -468,7 +381,7 @@ ModelImporter:
     - serializedVersion: 16
       name: Catch
       takeName: Armature|Pull
-      internalID: -4478984536643179846
+      internalID: -4819200121342719243
       firstFrame: 12
       lastFrame: 22
       wrapMode: 0

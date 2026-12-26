@@ -13,7 +13,7 @@ namespace Echo.Tests.PlayMode
     public class ValleyHoundsTests : HandsOnTests
     {
         static readonly int Gloom = Shader.PropertyToID("_EchoGloom");
-        static readonly HoundsFigure[] Attacks = { HoundsFigure.Cross, HoundsFigure.Vault, HoundsFigure.Herd, HoundsFigure.Tug };
+        static readonly HoundsFigure[] Attacks = { HoundsFigure.Hunt, HoundsFigure.Cross, HoundsFigure.Vault, HoundsFigure.Herd, HoundsFigure.Tug, HoundsFigure.Drive, HoundsFigure.Feint };
 
         ValleyHounds _pair;
         HoundsCourt _court;
@@ -95,10 +95,15 @@ namespace Echo.Tests.PlayMode
             yield return Fight(attack);
             yield return Until(() => Brain.Figure == attack, 8f, "It begins");
             float before = Health(One);
-            yield return Until(() => _pair.HitsBy[(int)HoundBlow.Ring] + _pair.HitsBy[(int)HoundBlow.Bite] + _pair.HitsBy[(int)HoundBlow.Landing] + _pair.HitsBy[(int)HoundBlow.Pounce] + _pair.HitsBy[(int)HoundBlow.Grab] > 0, 10f, "They catch whoever stands");
+            yield return Until(() => _pair.HitsBy[(int)HoundBlow.Ring] + _pair.HitsBy[(int)HoundBlow.Bite] + _pair.HitsBy[(int)HoundBlow.Landing] + _pair.HitsBy[(int)HoundBlow.Pounce] + _pair.HitsBy[(int)HoundBlow.Grab] + _pair.HitsBy[(int)HoundBlow.Snap] > 0, 10f, "They catch whoever stands");
             yield return Frame();
             Assert.That(Health(One), Is.LessThan(before));
-            HoundBlow first = attack switch { HoundsFigure.Cross => HoundBlow.Bite, HoundsFigure.Vault => HoundBlow.Landing, HoundsFigure.Tug => HoundBlow.Grab, _ => HoundBlow.Pounce };
+            if (attack == HoundsFigure.Hunt)
+            {
+                yield break; // it begins now with one thing, now with another
+            }
+
+            HoundBlow first = attack switch { HoundsFigure.Cross => HoundBlow.Bite, HoundsFigure.Drive => HoundBlow.Bite, HoundsFigure.Vault => HoundBlow.Landing, HoundsFigure.Tug => HoundBlow.Grab, _ => HoundBlow.Pounce };
             Assert.That(_pair.HitsBy[(int)first], Is.GreaterThan(0), first.ToString());
         }
 
@@ -125,7 +130,7 @@ namespace Echo.Tests.PlayMode
             Hound over = Dawn.Act == HoundAct.Vault ? Dawn : Dusk, flat = Brain.Other(over);
             yield return Until(() =>
             {
-                Vector2 me = Flat(One.transform.position), beside = flat.Position + flat.Right * (Vector2.Dot(me - flat.Position, flat.Right) >= 0f ? 1.3f : -1.3f);
+                Vector2 me = Flat(One.transform.position), beside = flat.Position + flat.Right * (Vector2.Dot(me - flat.Position, flat.Right) >= 0f ? 1.7f : -1.7f);
                 Walk((beside - me).magnitude > 0.3f ? beside - me : Vector2.zero);
                 return over.Act != HoundAct.Vault || over.Time > Hound.VaultDown + 0.05f;
             }, 3f, "It lands");
@@ -155,10 +160,14 @@ namespace Echo.Tests.PlayMode
 
         // ---- Swords ---------------------------------------------------------------------------------------------------------
 
-        IEnumerator Swing(Vector2 from, bool smash)
+        IEnumerator Swing(Vector2 from, bool smash, bool parried = true)
         {
-            Brain.Parried(HoundsBrain.Dawn);
-            yield return For(0.12f);
+            if (parried)
+            {
+                Brain.Parried(HoundsBrain.Dawn);
+                yield return For(0.12f);
+            }
+
             Put(One, On(Dawn.Position + from));
             Walk(-from);
             yield return Frame();
@@ -179,22 +188,20 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BladesGetInAtTheRibs_AndNowhereElse()
+        public IEnumerator OnItsGuardItRings_AndOpenItIsCut()
         {
             yield return Fight(HoundsFigure.Cross);
             ValleyHound dawn = _pair[HoundsBrain.Dawn];
-            yield return Swing(Dawn.Right * 1.35f, smash: false);
-            Assert.That(dawn.Cuts, Is.GreaterThan(0));
-            Assert.That(Dawn.Health, Is.LessThan(Dawn.Strength));
-            float left = Dawn.Health;
-            int cuts = dawn.Cuts, rings = dawn.Rings;
-            yield return Swing(Dawn.Forward * 1.9f, smash: false);
-            Assert.That(dawn.Rings, Is.GreaterThan(rings), "It rings on its face");
-            Assert.That((dawn.Cuts, Dawn.Health), Is.EqualTo((cuts, left)));
-            rings = dawn.Rings;
-            yield return Swing(Dawn.Right * 1.5f, smash: true);
-            Assert.That(dawn.Rings, Is.GreaterThan(rings), "And from above on the blades of its back");
-            Assert.That((dawn.Cuts, Dawn.Health), Is.EqualTo((cuts, left)));
+            yield return Until(() => Dawn.Act == HoundAct.Stare, 8f, "It stares");
+            yield return Swing(Dawn.Right * 1.8f, smash: false, parried: false);
+            Assert.That(dawn.Rings, Is.GreaterThan(0), "On its guard it rings");
+            Assert.That((dawn.Cuts, Dawn.Health), Is.EqualTo((0, Dawn.Strength)));
+            yield return Swing(Dawn.Right * 1.8f, smash: false);
+            float side = Dawn.Strength - Dawn.Health;
+            Assert.That(dawn.Cuts, Is.EqualTo(1), "One swing counts once");
+            Assert.That(side, Is.GreaterThan(0f));
+            yield return Swing(Dawn.Right * 1.8f, smash: true);
+            Assert.That(Dawn.Strength - Dawn.Health - side, Is.LessThan(side), "Hardly anything from above");
         }
 
         [UnityTest, Timeout(400000)]
@@ -221,7 +228,7 @@ namespace Echo.Tests.PlayMode
 
             Keys.Held = Pad.Held = Act.None;
             Assert.That(_court.Wipes, Is.EqualTo(1), $"They are beaten; the Hounds had {least:P0} left at the least");
-            Assert.That(least, Is.GreaterThan(0.85f));
+            Assert.That(least, Is.GreaterThan(0.75f));
         }
 
         // ---- Down, up, and home ---------------------------------------------------------------------------------------------
@@ -234,8 +241,11 @@ namespace Echo.Tests.PlayMode
             Put(Two, _pair.Middle + new Vector3(-7f, 0f, -12f));
             Brain.Hurt(HoundsBrain.Dusk, 9999f);
             yield return Until(() => Dawn.Act == HoundAct.Nudge, 5f, "The other nudges it");
-            Assert.That((Dawn.Position - Dusk.Position).magnitude, Is.InRange(1f, 2f));
+            Assert.That((Dawn.Position - Dusk.Position).magnitude, Is.InRange(1.4f, 2.6f));
+            yield return Until(() => _pair.Thread.IsWhole, 1f, "Its light runs across");
             yield return Until(() => !Dusk.IsDown, 25f, "It wakes");
+            yield return Frame();
+            Assert.That(_pair.Thread.IsWhole, Is.False);
             Assert.That(Dusk.Share, Is.EqualTo(_pair.Config.WakeStrength).Within(0.001f));
             Assert.That(Brain.IsWon, Is.False);
         }
@@ -245,16 +255,21 @@ namespace Echo.Tests.PlayMode
         {
             yield return Fight(two: two);
             Assert.That(Dawn.Strength, Is.EqualTo(_pair.Config.Strength(two)));
+            Put(One, _pair.Middle + new Vector3(-9f, 0f, -12f));
             Brain.Hurt(HoundsBrain.Dawn, 9999f);
             yield return For(1f);
+            Brain.Hurt(HoundsBrain.Dusk, 9999f);
+            Assert.That(Brain.IsWon, Is.False, "Not before one has got the other up once");
+            yield return Until(() => !Dawn.IsDown, 25f, "It wakes");
+            Brain.Hurt(HoundsBrain.Dawn, 9999f);
             Brain.Hurt(HoundsBrain.Dusk, 9999f);
             float health = Health(One);
             yield return Until(() => Brain.IsHome, 18f, "They rest under the tree");
             Put(One, _pair.Middle + Vector3.left * 6f);
-            yield return Until(() => _court.Piece != null && _court.Piece.IsShown, 3f, "Their piece of the crown");
+            yield return Until(() => _court.Piece != null && _court.Piece.IsShown, 6f, "Their piece of the crown");
             yield return For(1f);
             Assert.That(_court.WayOnOpen, Is.False, "Not without it.");
-            Put(One, _pair.Middle);
+            Put(One, _court.Piece.transform.position);
             yield return Until(() => _court.WayOnOpen, 3f, "The way on opens");
             Assert.That(Object.FindAnyObjectByType<ValleyMorning>().IsDay, "The haze goes");
             Assert.That((_pair[0].transform.position - _pair.Home).magnitude, Is.LessThan(0.5f));

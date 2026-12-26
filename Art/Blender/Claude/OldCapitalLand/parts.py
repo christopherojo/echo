@@ -3,12 +3,18 @@
 Used by build.py. Every maker writes into the module it is given. A house stands round (0, 0) with its front to -z; At() puts it in its
 place, and breaks it off where it is broken. Faces that look due north are left out of the town: no camera of this game ever looks south.
 What glows (the crown's gold, on its way) has uv.x = 1, and uv.y runs along it in metres.
+
+The city is dead and never stopped breaking (the owner's note N218). Its damage is laid over the build without touching its chances, so
+that the night in the lake stays the same to the last stone: own() lends a piece of work its own chances, and a Worn module breaks what
+is put into it. Cracks draws the cracks in the floors.
 """
 from highland import *
 
 MARBLE = [lin(h) for h in ("dccad8", "d0bccf", "e6d8e0", "c6b1c9", "d7c5d3")]
 WALLS = [lin(h) for h in ("dcc6cc", "d1b9c2", "e7d7d6", "c8afbc", "decfd0")]
-IVORY = [lin(h) for h in ("f3e3cd", "e9d4bd", "f8ecd9", "dfc8b4")]                 # the isle: nothing else is this warm
+IVORY = [lin(h) for h in ("dedae6", "cbc6d6", "e9e6ef", "b3acc1")]                 # the isle: pale and cold as bone
+ASH = [lin(h) for h in ("b9b5c1", "c9c6cf", "a29dac", "8f899b", "d3d1d8")]         # what the blossom has turned to
+DRY, DRY_DARK, ABYSS = lin("77707f"), lin("4f495a"), lin("1a1130")                 # dead wood, and what one sees in a crack
 GLOOM = [lin(h) for h in ("6a5672", "5b4864", "776280", "4e3d58")]                  # the stones nearest to the beginning
 ROOT_LIT, ROOT_MID, ROOT_DARK, ROOT_DEEP = lin("ecd4ec"), lin("c5a3d4"), lin("8465a2"), lin("5a4378")
 PETALS = [lin(h) for h in ("e9c6f4", "f3dcf8", "d9aeec", "c994e4", "fbeefb")]
@@ -17,6 +23,170 @@ SHADE, NIGHTFALL, WARMTH, WARM_LOW = lin("5b4478"), lin("3f2f58"), lin("ffdf9e")
 GILT, GILT_DEEP, FLOW = lin("d6a652"), lin("a1753f"), lin("ffd67c")
 plain = dict(bevel=0, ao=.12, jitter=.03)
 UP = V((0, 1, 0))
+
+# ---- damage ----------------------------------------------------------------------------------------------------------------------------
+
+class own:
+    """Chances of its own for a piece of work: whatever happens in there, everything after it stands where it stood."""
+    def __init__(self, seed):
+        self.seed = seed
+    def __enter__(self):
+        self.kept = random.getstate()
+        random.seed(self.seed)
+    def __exit__(self, *_):
+        random.setstate(self.kept)
+def luck(p, k=0):
+    """0 to 1, always the same for the same place."""
+    q = sin(p[0] * 127.1 + p[1] * 269.5 + p[2] * 311.7 + k * 74.7) * 43758.5453
+    return q - math.floor(q)
+class Void:
+    """Takes what is made and keeps nothing."""
+    glow = None
+    def add(self, *_):
+        pass
+class Worn(Module):
+    """A module that breaks what is put into it. rule(lowest corner, highest corner) says what becomes of a piece: True leaves it as it is,
+    None takes it away, (move, tint) sends every point through move and every colour through tint (either may be None)."""
+    rule = None
+    def add(self, points, faces, colors, uvs=None):
+        if self.rule:
+            points = [V(p) for p in points]
+            low, high = (V([f(p[i] for p in points) for i in range(3)]) for f in (min, max))
+            fate = self.rule(low, high)
+            if fate is None:
+                return
+            if fate is not True:
+                move, tint = fate
+                if move:
+                    points = [move(p) for p in points]
+                if tint:
+                    colors = [tint(c) if isinstance(c, V) else [tint(k) for k in c] for c in colors]
+        super().add(points, faces, colors, uvs)
+def tipped(mid, yaw=0., pitch=0., roll=0., by=(0, 0, 0)):
+    """Turns a piece about its own middle and shifts it."""
+    put = frame(V(mid) + V(by), yaw, pitch, roll)
+    return lambda p: put(p - V(mid))
+def ashen(c, pale=.6):
+    """A colour that has died."""
+    g = c.x * .3 + c.y * .59 + c.z * .11
+    return c.lerp(V((g * .97, g * .94, g * 1.1)), pale)
+
+class Cracks:
+    """Cracks in the floors: jagged lines that fork, each a list of (x, z, how wide). inside says how far within the floor a place is."""
+    def __init__(self, inside):
+        self.lines, self.inside, self.marks = [], inside, None
+    def run(self, x, z, turn, wide, long, fork=.3, wander=26., least=.05):
+        """From a place on, turn degrees from east to north. Ends where the floor does."""
+        line, aim, side, gone, first = [(x, z, wide)], turn, random.choice((-1, 1)), 0., long
+        while gone < long:
+            step = random.choice((random.uniform(.25, .6), random.uniform(.5, 1.5)))
+            a = radians(aim + side * random.uniform(.25, 1.) * wander * 1.35)
+            side = -side if random.random() < .66 else side
+            aim += random.uniform(-7, 7) + (turn - aim) * .12
+            x, z, gone = x + cos(a) * step, z + sin(a) * step, gone + step
+            if gone > .9 and self.inside(x, z) < .04:
+                line.append((x, z, max(least, line[-1][2] * .8)))
+                break
+            w = max(least, wide * (1 - .8 * (gone / long) ** 1.3)) * random.uniform(.7, 1.25)
+            line.append((x, z, w))
+            if random.random() < fork * step and long - gone > 1.6 and w > least * 1.3:
+                self.run(x, z, aim + random.choice((-1, 1)) * random.uniform(28, 66), w * random.uniform(.45, .75), (long - gone) * random.uniform(.3, .7), fork * .75, wander, least)
+        if len(line) > 2:
+            line[-1] = (*line[-1][:2], .01)
+            self.lines.append(line)
+        self.marks = None
+    def to(self, a, b, wide, wander=1.):
+        """From one place to another, for the rings between the great cracks."""
+        size = math.hypot(b[0] - a[0], b[1] - a[1])
+        n = max(3, round(size / .7))
+        nx, nz = -(b[1] - a[1]) / size, (b[0] - a[0]) / size
+        self.lines.append([(a[0] + (b[0] - a[0]) * t + nx * o, a[1] + (b[1] - a[1]) * t + nz * o, wide * random.uniform(.6, 1.2)) for t in np.linspace(0, 1, n + 1) for o in (random.uniform(-.34, .34) * wander * (0 < t < 1),)])
+        self.marks = None
+    def near(self, x, z):
+        """How far a place is from the edge of the nearest crack; negative inside it."""
+        if self.marks is None:
+            pairs = [(*p, *q) for line in self.lines for p, q in zip(line, line[1:])]
+            self.marks = np.array(pairs) if pairs else np.full((1, 6), 1e6)
+        x0, z0, w0, x1, z1, w1 = self.marks.T
+        t = np.clip(((x - x0) * (x1 - x0) + (z - z0) * (z1 - z0)) / ((x1 - x0) ** 2 + (z1 - z0) ** 2 + 1e-9), 0, 1)
+        return float(np.min(np.hypot(x - x0 - t * (x1 - x0), z - z0 - t * (z1 - z0)) - (w0 + (w1 - w0) * t) / 2))
+    def draw(self, deep, pale, y_at, tints, lift=.036, chips=.6, calm=lambda x, z: 0.):
+        """The gap itself into deep: black, and its northern wall, the one the camera sees, violet. Its broken edges into pale.
+        calm: 1 where a crack must stay quiet, only a little darker than the floor and without broken edges."""
+        for line in self.lines:
+            rows = []
+            for i, (x, z, w) in enumerate(line):
+                (ax, az, _), (bx, bz, _) = line[max(0, i - 1)], line[min(len(line) - 1, i + 1)]
+                size = math.hypot(bx - ax, bz - az) or 1
+                nx, nz = -(bz - az) / size, (bx - ax) / size
+                if nz < 0:
+                    nx, nz = -nx, -nz                                   # n looks north, away from the camera
+                end = i in (0, len(line) - 1)
+                still = calm(x, z)
+                far, near_ = (w * (.5 + random.uniform(-.16, .16) * (1 - still)) for _ in range(2))
+                y = y_at(x, z)
+                rows.append([V((x + nx * o, y, z + nz * o)) for o in (-near_, far - w * .42 * max(0, nz), far)] + [V((nx, 0, nz)), 0 if end else 1, still])
+            for (a0, a1, a2, na, ea, qa), (b0, b1, b2, nb, eb, qb) in zip(rows, rows[1:]):
+                if abs(a0.y - b0.y) > .3:                               # not over the edge of a floor
+                    continue
+                if na.dot(nb) < 0:                                      # the line turns: near and far change places
+                    b0, b1, b2, nb = b2, b2.lerp(b0, .1), b0, -nb
+                da, db, wa, wb = ABYSS.lerp(QUIET, qa), ABYSS.lerp(QUIET, qb), GLOOM_WALL.lerp(QUIET_WALL, qa), GLOOM_WALL.lerp(QUIET_WALL, qb)
+                lying(deep, [a0, a1, b1, b0], [da, da, db, db], lift); lying(deep, [a1, a2, b2, b1], [da, wa, wb, db], lift)
+                size = (b0 - a0).length
+                for p, q, out in ((a0, b0, -(na + nb) / 2), (a2, b2, (na + nb) / 2)):
+                    if size > .2 and random.random() < chips and max(qa, qb) < .5:
+                        e = [random.uniform(.02, .12) + .2 * random.random() * (a2 - a0).length for _ in range(2)]
+                        e[random.randrange(2)] *= random.random() ** 2       # slivers, thin at one end
+                        t0, t1 = random.uniform(0, .25), random.uniform(.75, 1)
+                        p, q = p.lerp(q, t0), p.lerp(q, t1)
+                        lying(pale, [p, q, q + out * e[0] * eb, p + out * e[1] * ea], random.choice(tints), lift + .004)
+GLOOM_WALL = lin("7a5aa8")
+QUIET, QUIET_WALL = lin("77708a"), lin("857d99")
+def lying(m, ring, tint, lift=0.):
+    """One sheet that lies in a floor, seen from above only."""
+    ring = [p + UP * lift for p in ring]
+    turn = (ring[1] - ring[0]).cross(ring[2] - ring[0]).y + (ring[2] - ring[0]).cross(ring[3] - ring[0]).y
+    if abs(turn) < 1e-5:
+        return
+    f = [0, 1, 2, 3] if turn > 0 else [3, 2, 1, 0]
+    m.add(ring, [f], [tint if isinstance(tint, V) else [tint[i] for i in f]])
+
+# What hangs in the air as it hung when the crown broke. All of it takes its chances from random: give it own() ones.
+def chunk(m, at, size, tints, under=None, turn=None):
+    """A slab of a floor or a wall, torn out: cut stone above, and what it stood on still under it."""
+    turn = turn or (random.uniform(0, 360), random.uniform(-38, 38), random.uniform(-38, 38))
+    put, (w, h, d) = frame(at, *turn), size
+    loop = [(x * w / 2 * random.uniform(.74, 1.), z * d / 2 * random.uniform(.74, 1.)) for x, z in ((-1, -.6), (-.3, -1), (.8, -.9), (1, .2), (.5, 1), (-.7, .8))]
+    hull(m, [put(V((x * f, y, z * f))) for x, z in loop for y, f in ((h * .5, 1), (h * .12, 1.02))], random.choice(tints), bevel=.035, ao=.1)
+    if under:
+        hull(m, [put(V((x * .93, h * .1, z * .93))) for x, z in loop] + [put(V((x * random.uniform(.2, .6), -h * random.uniform(.5, 1.3), z * random.uniform(.2, .6)))) for x, z in loop[::2]], random.choice(under), bevel=0, ao=.3)
+def splinters(m, at, reach, n, tints, size=.22):
+    """What flew off: small sharp stones round a place."""
+    for _ in range(n):
+        d = V((random.gauss(0, 1), random.gauss(0, .7), random.gauss(0, 1))) * reach * .5
+        r = size * random.uniform(.4, 1.3)
+        hull(m, [V(at) + d + V((random.gauss(0, 1), random.gauss(0, 1), random.gauss(0, 1))).normalized() * r for _ in range(5)], random.choice(tints), bevel=0, ao=.1)
+def loose_drums(m, at, r, n, lean, tints, gap=.3):
+    """A pillar whose drums have come apart in the air, each a little farther than the last."""
+    p, d = V(at), V(lean).normalized()
+    for k in range(n):
+        tall = random.uniform(.8, 1.2) * r * 1.5
+        d = (d + V((random.uniform(-.12, .12), random.uniform(-.06, .06), random.uniform(-.12, .12)))).normalized()
+        q = p + V((random.uniform(-.2, .2), 0, random.uniform(-.2, .2))) * k * r * .5
+        tilt = (d + V((random.uniform(-.1, .1), 0, random.uniform(-.1, .1))) * k * .8).normalized()
+        tube(m, q, q + tilt * tall, r, r * .98, random.choice(tints), n=9, bevel=.05, ao=.12)
+        p = p + d * (tall + gap * (1 + .7 * k))
+def loose_arch(m, mid, u, r, thick, deep, tints, t0, t1, n, apart=.3):
+    """The stones of an arch, driven apart."""
+    u = V(u).normalized()
+    yaw = degrees(math.atan2(-u.z, u.x))
+    for i in range(n):
+        t, e = t0 + (t1 - t0) * (i + .5) / n, i / max(1, n - 1)
+        q = (r + thick / 2) * (1 + apart * e * random.uniform(.6, 1.2))
+        long = r * (t1 - t0) / n * 1.05
+        c = V(mid) + u * cos(t) * q + UP * sin(t) * q + V((random.uniform(-.3, .3), random.uniform(-.3, .3), random.uniform(-.3, .3))) * e
+        stone(m, c, (long, thick, deep), yaw + random.uniform(-26, 26) * e, pitch=random.uniform(-22, 22) * e, roll=degrees(t) - 90 + random.uniform(-24, 24) * e, rough=.05, chips=1, tint=random.choice(tints), bevel=.05, ao=.12)
 
 # ---- roots ---------------------------------------------------------------------------------------------------------------------------
 
@@ -113,11 +283,19 @@ def root(m, nodes, lobes=6, twist=.12, step=None, veins=2, shoots=0, wraps=0, ai
                 faces.append(f)
     if not faces:
         return [], []
-    i = len(core) // 2
-    a, b, c = points[i * n], points[i * n + 1], points[min(i + 1, len(core) - 1) * n + 1]
-    if (b - a).cross(c - a).dot(a - core[i]) < 0:
+    # Which way they look, by all of them: a single one in a crease of a twisted root can point inward and turn the whole root inside out.
+    if sum((points[f[2]] - points[f[0]]).cross(points[f[3]] - points[f[1]]).dot((points[f[0]] + points[f[2]]) / 2 - (core[f[0] // n] + core[f[2] // n]) / 2) for f in faces) < 0:
         faces = [f[::-1] for f in faces]
     m.add(points, faces, [[colors[q] for q in f] for f in faces])
+    for i, j in ((0, 1), (len(core) - 1, len(core) - 2)):               # where it is broken off: closed, or one looks into it
+        rim, way = points[i * n:(i + 1) * n], (core[i] - core[j]).normalized()
+        if radii[i] < .12 or core[i].y < floor + .05:
+            continue
+        cut, middle = Sheets(), core[i] + way * radii[i] * .06
+        heart, bark = (air(c * tone, *middle.xz) if air else c * tone for c in (ROOT_MID, ROOT_DARK))
+        for k in range(n):
+            cut.face([middle, rim[k], rim[(k + 1) % n]], way, [heart, bark, bark])
+        cut.into(m)
     # Threads of gold that wander over it, and fork.
     for s in range(veins):
         first, swing, rows = random.uniform(0, 2 * pi), random.uniform(.8, 1.5), [(0, len(core), 0.)]
@@ -163,6 +341,39 @@ def root(m, nodes, lobes=6, twist=.12, step=None, veins=2, shoots=0, wraps=0, ai
         backs.append(p)
     return tips, backs
 
+class Severed:
+    """Lets nothing through where a root was torn: between two places on its line."""
+    def __init__(self, module, a, b, reach):
+        self.module, self.a, self.b, self.reach = module, V(a), V(b), reach
+    def add(self, points, faces, colors, uvs=None):
+        d, keep = (self.b - self.a), []
+        size = d.length
+        d = d / size
+        for i, f in enumerate(faces):
+            c = sum((V(points[k]) for k in f), V((0, 0, 0))) / len(f)
+            along = (c - self.a).dot(d) + .3 * self.reach * noise.noise(c * (1.7 / self.reach))
+            if not (0 < along < size and (c - self.a - d * along).length < self.reach * 3.2):
+                keep.append(i)
+        if keep:
+            self.module.add(points, [faces[i] for i in keep], [colors[i] for i in keep], uvs)
+def frayed(m, at, way, r, air=None):
+    """The end of a torn root: its strands stand apart, dry, split and thin."""
+    at, way = V(at), V(way).normalized()
+    u = way.cross(UP if abs(way.y) < .9 else V((1, 0, 0))).normalized()
+    w = u.cross(way)
+    paint = lambda c: air(c, at.x, at.z) if air else c
+    s, rim = Sheets(), [at + (u * cos(t) + w * sin(t)) * r * random.uniform(.82, 1.) for t in np.linspace(0, 2 * pi, 13)[:-1]]
+    for p, q in zip(rim, rim[1:] + rim[:1]):
+        s.face([at - way * r * .5, p, q], way, [paint(ROOT_DEEP) * .6, paint(ROOT_DARK), paint(ROOT_DARK)])
+    s.into(m)
+    for k in range(11):
+        t, far = 2 * pi * (k + random.uniform(-.3, .3)) / 11, r * random.uniform(1., 3.4)
+        o = u * cos(t) + w * sin(t)
+        bend = V((random.uniform(-.3, .3), random.uniform(-.5, .1), random.uniform(-.3, .3)))
+        line = [at + o * r * .78 - way * r * .8 + (way * e + o * .3 * e * e + bend * e * e) * far * 1.2 for e in (0, .3, .55, .8, 1)]
+        thick = r * random.uniform(.16, .3)
+        strand(m, line, [thick * f for f in (1., .92, .66, .34, .03)], paint(random.choice((ROOT_MID, ROOT_DARK, ROOT_LIT)).lerp(DRY, .4)), 5)
+
 def puff(m, at, r, tint, squash=.72):
     """A soft clump of blossom, lighter above."""
     points = []
@@ -173,8 +384,20 @@ def puff(m, at, r, tint, squash=.72):
     hull(m, points, tint, bevel=0, ao=.38, jitter=.05)
 
 def bloom(m, at, r, flowers=7, up=UP, tints=PETALS):
-    """A heap of blossom: soft clumps, open flowers on them, a few leaves."""
+    """Where a heap of blossom was. It takes the chances the blossom took; what is left are dry twigs, on some a few ash-pale petals."""
     at = V(at)
+    _blossom(Void(), at, r, flowers, up, tints)
+    with own(int(abs(at.x * 7919 + at.y * 104729 + at.z * 1299709)) % 1000003):
+        for k in range(3 + int(r * 2.4)):
+            a, long = random.uniform(0, 2 * pi), r * random.uniform(.8, 1.7)
+            d = V((cos(a), random.uniform(.1, 1.2), sin(a))).normalized()
+            knee = at + d * long * .5 + V((random.uniform(-.2, .2), random.uniform(-.1, .2), random.uniform(-.2, .2))) * long
+            tip = knee + (d + V((random.uniform(-.7, .7), random.uniform(-.3, .5), random.uniform(-.7, .7)))).normalized() * long * .5
+            strand(m, [at - d * r * .2, knee, tip], [.022 + .02 * r, .014 + .012 * r, .004], DRY.lerp(DRY_DARK, random.random()), 3)
+            if random.random() < .3:
+                for _ in range(3):
+                    leaf(m, knee.lerp(tip, random.random()) + V((random.uniform(-.1, .1), .02, random.uniform(-.1, .1))), V((1, 0, 0)), V((0, .5, .86)), random.uniform(.06, .13), .6, random.choice(ASH))
+def _blossom(m, at, r, flowers, up, tints):
     for k in range(3 + int(r * 2)):
         o = V((random.uniform(-.8, .8), random.uniform(-.25, .4), random.uniform(-.8, .8))) * r * (k > 0)
         puff(m, at + o, r * random.uniform(.46, .7), random.choice(tints[:4]))
@@ -201,19 +424,20 @@ def big_flower(m, at, r, up, tint=None):
         lump(m, at + (x * cos(a) + z * sin(a)) * r * .12 + up * r * .22, r * .06, HEARTS, squash=1, n=4, bevel=0, ao=0)
 
 def blossom_tree(wood, leafy, at, tall, lean=0., heaps=9, gold=0):
-    """A bent old tree in flower, its wood like the roots'."""
+    """A bent old tree that flowered once. Its wood is grey now and its branches are bare."""
     at, turn = V(at), random.uniform(0, 2 * pi)
+    dead = lambda c, x, z: c.lerp(DRY, .72) * .8
     top = at + V((cos(turn) * tall * .22 + lean, tall * .62, sin(turn) * tall * .16))
     mid = at.lerp(top, .5) + V((-cos(turn) * tall * .12, 0, -sin(turn) * tall * .1))
-    root(wood, [(*(at - UP * .5), tall * .1), (*(at + UP * .1), tall * .075), (*mid, tall * .055), (*top, tall * .035)], lobes=4, twist=.3, veins=gold)
+    root(wood, [(*(at - UP * .5), tall * .1), (*(at + UP * .1), tall * .075), (*mid, tall * .055), (*top, tall * .035)], lobes=4, twist=.3, veins=gold, air=dead)
     for k in range(4):
         a = turn + k * pi / 2 + .4
         foot = at + V((cos(a), 0, sin(a))) * tall * .22
-        root(wood, [(*(at + UP * tall * .1), tall * .05), (*(at.lerp(foot, .6) + UP * tall * .04), tall * .035), (*(foot - UP * .3), tall * .02)], lobes=2, veins=0)
+        root(wood, [(*(at + UP * tall * .1), tall * .05), (*(at.lerp(foot, .6) + UP * tall * .04), tall * .035), (*(foot - UP * .3), tall * .02)], lobes=2, veins=0, air=dead)
     for k in range(max(3, heaps // 2)):
         a = turn + 2.4 * k
         tip = top + V((cos(a) * tall * random.uniform(.24, .42), tall * random.uniform(.02, .3), sin(a) * tall * random.uniform(.2, .36)))
-        root(wood, [(*mid.lerp(top, .4 + .5 * random.random()), tall * .03), (*(top.lerp(tip, .5) + UP * tall * .04), tall * .022), (*tip, tall * .01)], lobes=2, veins=0)
+        root(wood, [(*mid.lerp(top, .4 + .5 * random.random()), tall * .03), (*(top.lerp(tip, .5) + UP * tall * .04), tall * .022), (*tip, tall * .01)], lobes=2, veins=0, air=dead)
         bloom(leafy, tip, tall * random.uniform(.17, .24), 7)
         if k % 2:
             bloom(leafy, top.lerp(tip, .5) + UP * tall * .1, tall * random.uniform(.15, .2), 5)
@@ -229,8 +453,8 @@ def shine(m, ring, toward, tint):
 
 class At:
     """Puts what is made round the origin in its place. broken: a height for every place on the plan above which nothing is left."""
-    def __init__(self, module, at, yaw=0., broken=None, paint=None, north=False, holes=0., glow=None):
-        self.module, self.put, self.broken, self.paint, self.north, self.holes = module, frame(at, yaw), broken, paint, north, holes
+    def __init__(self, module, at, yaw=0., broken=None, paint=None, north=False, holes=0., glow=None, lean=(0., 0.)):
+        self.module, self.put, self.broken, self.paint, self.north, self.holes = module, frame(at, yaw, *lean), broken, paint, north, holes
         self.glow = At(glow, at, yaw, broken, None, north, holes) if glow else None
     def add(self, points, faces, colors, uvs=None):
         out_p, out_f, out_c, out_u = [], [], [], []

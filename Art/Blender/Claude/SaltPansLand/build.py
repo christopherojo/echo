@@ -623,7 +623,7 @@ bell = Module("SP_Bell", mats["painted"])
 profile = [(.1, 0), (.26, -.1), (.36, -.3), (.42, -.62), (.5, -.95), (.66, -1.2), (.7, -1.3)]
 for (r0, y0), (r1, y1), tint in zip(profile, profile[1:], (GOLD_LIT, GOLD, GOLD, GOLD * .9, TILE[1], GOLD_LIT)):
     sheet(bell, [[(cos(a) * r, y, sin(a) * r) for a in np.linspace(0, 2 * pi, 21)] for r, y in ((r0, y0), (r1, y1))], lambda p: tint, lambda c: V((c.x, .1, c.z)))
-sheet(bell, [[(cos(a) * r, y, sin(a) * r) for a in np.linspace(0, 2 * pi, 21)] for r, y in ((.68, -1.3), (.4, -.6))], lambda p: GOLD * .4, lambda c: V((-c.x, -.5, -c.z)))
+sheet(bell, [[(cos(a) * r, y, sin(a) * r) for a in np.linspace(0, 2 * pi, 21)] for r, y in ((.68, -1.3), (.63, -1.2), (.47, -.95), (.38, -.6))], lambda p: GOLD * .4, lambda c: V((-c.x, -.5, -c.z)))   # inside the skin: it must not show through
 tube(bell, (0, -.2, 0), (0, -1.42, 0), .05, .07, IRON, n=7, bevel=0, ao=0); lump(bell, (0, -1.5, 0), .15, IRON, n=8, bevel=0, ao=0); tube(bell, (-.2, .02, 0), (.2, .02, 0), .09, .09, IRON, n=7, bevel=0)
 
 # ---- the pump mill and its two valves ----------------------------------------------------------------------------------------------------------
@@ -668,7 +668,7 @@ def wings(module, at, s=1.):
                 continue                                                   # torn off
             q0, q1 = 1.6 + piece * 1.55, 1.6 + (piece + 1) * 1.55 - .08
             pts = [at + (u * q + w * e + V((0, 0, -.1 - .12 * e))) * s for q, e in ((q0, .06), (q1, .06), (q1, 1.45 - .3 * random.random()), (q0, 1.45))]
-            module.add(pts, [[0, 1, 2, 3], [3, 2, 1, 0]], [SAIL[piece % 2] * .98, SAIL[piece % 2] * .8])
+            module.add(pts * 2, [[3, 2, 1, 0], [4, 5, 6, 7]], [SAIL[piece % 2] * .98, SAIL[piece % 2] * .8])   # each side has its own points, or Blender keeps only one
     lump(module, at + V((0, 0, -.15 * s)), .34 * s, GOLD_LIT, n=9, bevel=0, ao=0)
 wings(sails, V((0, 0, 0)))
 for x, z in VALVES:
@@ -1041,9 +1041,10 @@ def breaker():
         for i in range(29):
             f = [k * n + i, (k + 1) * n + i, (k + 1) * n + i + 1, k * n + i + 1]
             c = [paint(j // n, j % n) for j in f]
-            faces += [f, f[::-1]]
-            colors += [c, c[::-1]]
+            faces.append(f)
+            colors.append(c)
     sky.add(points, faces, colors)
+    sky.add(points, [f[::-1] for f in faces], [c[::-1] for c in colors])   # its other side, with points of its own, or Blender keeps only one of the two
 breaker()
 
 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1)

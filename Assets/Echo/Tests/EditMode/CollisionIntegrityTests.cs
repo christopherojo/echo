@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using Echo.Editor;
 using NUnit.Framework;
@@ -103,6 +104,78 @@ namespace Echo.Tests.EditMode
             Assert.That(report.SpawnClear, Is.True,
                 $"{sceneName} spawn capsule is blocked at {report.SpawnPosition}: {report.SpawnBlockerDetails}");
         }
+
+        /// <summary>
+        /// A mesh stops only who comes at a face's front. Every upright sheet of a stage's rail has to hold from each side that has
+        /// ground beside it: tried on what physics made of the mesh, not on the model.
+        /// </summary>
+        [TestCase(AwakeningSceneBuilder.ScenePath)]
+        [TestCase(WarFrontSceneBuilder.ScenePath)]
+        [TestCase(SaltPansSceneBuilder.ScenePath)]
+        [TestCase(HighmarchSceneBuilder.ScenePath)]
+        [TestCase(BuriedPassSceneBuilder.ScenePath)]
+        [TestCase(AshforgeSceneBuilder.ScenePath)]
+        [TestCase(FenlightSceneBuilder.ScenePath)]
+        [TestCase(GreenwoodSceneBuilder.ScenePath)]
+        [TestCase(LostValleySceneBuilder.ScenePath)]
+        [TestCase(OldCapitalSceneBuilder.ScenePath)]
+        public void Rail_HoldsFromTheGroundBesideIt(string scenePath)
+        {
+            const float Near = 0.3f;
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Single);
+            Physics.SyncTransforms();
+            MeshCollider[] rails = scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MeshCollider>()).Where(IsRail).ToArray();
+            Assert.That(rails, Is.Not.Empty, "No rail: nothing keeps anyone on the land.");
+
+            var open = new List<string>();
+            int sheets = 0;
+            foreach (MeshCollider rail in rails)
+            {
+                Assert.That(rail.enabled && !rail.convex && rail.sharedMesh != null, Is.True, $"{rail.name} is solid.");
+                Vector3[] points = System.Array.ConvertAll(rail.sharedMesh.vertices, rail.transform.TransformPoint);
+                int[] faces = rail.sharedMesh.triangles;
+                for (int i = 0; i < faces.Length; i += 3)
+                {
+                    Vector3 a = points[faces[i]], b = points[faces[i + 1]], c = points[faces[i + 2]];
+                    Vector3 facing = Vector3.Cross(b - a, c - a).normalized;
+                    if (facing == Vector3.zero || Mathf.Abs(facing.y) > 0.3f)
+                    {
+                        continue; // a bridge's floor
+                    }
+
+                    sheets++;
+                    Vector3 middle = (a + b + c) / 3f;
+                    foreach (Vector3 side in new[] { facing, -facing })
+                    {
+                        Vector3 from = middle + side * Near;
+                        if (!rail.Raycast(new Ray(from, -side), out _, Near * 2f) && GroundUnder(from, rails))
+                        {
+                            open.Add($"{rail.name} at {middle:0.0}, coming from {from:0.0}");
+                        }
+                    }
+                }
+            }
+
+            Assert.That(sheets, Is.GreaterThan(100), "Upright faces in the rail.");
+            Assert.That(open, Is.Empty, $"{open.Count} places of {sheets} can be walked through:\n{string.Join("\n", open.Take(20))}");
+        }
+
+        /// <summary>The unseen border of a stage's land; Greenwood's is called its edge.</summary>
+        static bool IsRail(MeshCollider solid)
+        {
+            for (Transform at = solid.transform; at != null; at = at.parent)
+            {
+                if (at.name.EndsWith("_Rail") || at.name.EndsWith("_Edge"))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        static bool GroundUnder(Vector3 at, MeshCollider[] rails) => Physics.RaycastAll(at + Vector3.up * 0.5f, Vector3.down, 5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            .Any(hit => hit.normal.y > 0.7f && !rails.Contains(hit.collider));
 
         [Test]
         public void RebuiltScenes_HaveAccurateHeroPropAndMechanismColliders()

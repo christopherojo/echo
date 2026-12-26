@@ -22,6 +22,7 @@ namespace Echo.Tests.EditMode
         public void SetUp()
         {
             _config = ScriptableObject.CreateInstance<HeronConfig>();
+            _config.WakeBlows = 0; // every lantern burns, unless a test is about that
             _brain = new HeronBrain(_config, new RamCourt(Vector2.zero, Radius, new Vector2[0], new float[0], new float[0]), Lanterns);
             _hits.Clear();
             _events.Clear();
@@ -71,9 +72,16 @@ namespace Echo.Tests.EditMode
             }
         }
 
+        /// <summary>Only the lantern in the far corner burns: South and West lie in the dark, and it still flies for the light.</summary>
+        void PutOutAllButOne()
+        {
+            PutOutAll();
+            _brain.Lit(0, true);
+        }
+
         static readonly Vector2 South = new Vector2(0f, -10f), West = new Vector2(-10f, 2f);
 
-        /// <summary>Whoever the next strike is meant for steps out of the light at the last moment.</summary>
+        /// <summary>Whoever the next strike is meant for steps out of its way at the last moment.</summary>
         List<BossTarget> StepAside(params Vector2[] stand)
         {
             List<BossTarget> players = Players(stand);
@@ -91,7 +99,7 @@ namespace Echo.Tests.EditMode
         // ---- the bill -------------------------------------------------------------------------------------------------------
 
         [Test]
-        public void ItsLightGathers_WhereItsBillThenStrikes()
+        public void ItAims_WhereItsBillThenStrikes()
         {
             Started();
             List<BossTarget> players = Players(South);
@@ -101,7 +109,7 @@ namespace Echo.Tests.EditMode
 
             Assert.That(_hits.Single().Blow, Is.EqualTo(HeronBlow.Spear));
             Vector2 bill = _brain.Position + _brain.Forward * _config.Reach;
-            Assert.That((bill - South).magnitude, Is.LessThan(0.05f), "The bill meets the floor in the light.");
+            Assert.That((bill - South).magnitude, Is.LessThan(0.05f), "The bill meets the floor where it aimed.");
         }
 
         [Test]
@@ -165,9 +173,10 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void LaterOn_TheWaterRepeatsAStrike_InTheSamePlace()
+        public void LaterOn_InTheDark_ItsEchoRepeatsAStrike_InTheSamePlace()
         {
             Started(health: 0.5f);
+            PutOutAllButOne();
             Until(() => Count(HeronEventKind.Struck) == 1, () => StepAside(South));
             Vector2 at = _events.Last(one => one.Kind == HeronEventKind.Struck).At;
             _hits.Clear();
@@ -181,9 +190,10 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void LaterOn_TheWaterStrikesAtEverybody_WhileItFlies()
+        public void LaterOn_InTheDark_ItsEchoStrikesAtEverybody_WhileItFlies()
         {
             Started(together: true, health: 0.5f);
+            PutOutAllButOne();
             Until(() => _brain.Phase == HeronPhase.Skim, Players(South, West));
             _events.Clear();
             Until(() => _brain.Phase == HeronPhase.Land, Players(South, West));
@@ -192,9 +202,10 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void WhileOneIsDown_TheWaterGoesAfterTheOther()
+        public void WhileOneIsDown_InTheDark_TheWaterGoesAfterTheOther()
         {
             Started(together: true);
+            PutOutAllButOne();
             List<BossTarget> players = Players(South, West);
             Until(() => _brain.Phase == HeronPhase.Stalk, players);
             _events.Clear();
@@ -209,9 +220,10 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void LaterOn_WhoeverStaysAtItsHeadTooLong_IsCaughtByTheWater()
+        public void LaterOn_InTheDark_WhoeverStaysAtItsHeadTooLong_IsCaughtByItsEcho()
         {
             Started(health: 0.5f);
+            PutOutAllButOne();
             Until(() => _brain.Phase == HeronPhase.Stuck, () => StepAside(South));
             Vector2 bill = _brain.Position + _brain.Forward * _config.Reach;
             _hits.Clear();
@@ -222,12 +234,68 @@ namespace Echo.Tests.EditMode
             Assert.That(_hits.Count(hit => hit.Blow == HeronBlow.Repeat), Is.EqualTo(1));
         }
 
+        /// <summary>Whoever looks at it can tell where it strikes: it has to stand there like the real one, and not outside among the trees.</summary>
         [Test]
-        public void AtFirst_TheWaterRepeatsNothing()
+        public void ItsEcho_StandsInsideTheCourt_ABillsLengthFromWhereItStrikes()
+        {
+            Started(together: true, health: 0.5f);
+            PutOutAllButOne();
+            var seen = new HashSet<HeronRepeat>();
+            var rim = new Vector2(0f, -(Radius - 1f));
+            Until(() => seen.Count > 5, () =>
+            {
+                seen.UnionWith(_brain.Repeats);
+                return Players(rim, West);
+            }, 90f);
+            foreach (HeronRepeat repeat in seen)
+            {
+                float turn = repeat.Heading * Mathf.Deg2Rad;
+                Vector2 bill = repeat.Stand + new Vector2(Mathf.Sin(turn), Mathf.Cos(turn)) * _config.Reach;
+                Assert.That((bill - repeat.At).magnitude, Is.LessThan(0.01f));
+                Assert.That(repeat.Stand.magnitude, Is.LessThan(Radius), $"It strikes at {repeat.At}");
+            }
+        }
+
+        [Test]
+        public void AtFirst_ItHasNoEcho()
         {
             Started();
             Until(() => Count(HeronEventKind.Struck) == 1, () => StepAside(South));
             Assert.That(_brain.Repeats, Is.Empty);
+        }
+
+        [Test]
+        public void WhereLightLies_TheWaterNeverStrikes()
+        {
+            Started(together: true, health: 0.2f);
+            List<BossTarget> players = Players(South, West);
+            for (float t = 0f; t < 60f; t += Step)
+            {
+                for (int i = 0; i < Lanterns.Length; i++)
+                {
+                    _brain.Lit(i, true);
+                }
+
+                Tick(players);
+            }
+
+            Assert.That(_brain.IsLit(Vector2.zero), Is.True, "With all of them burning, the middle too.");
+            Assert.That(Count(HeronEventKind.Struck), Is.GreaterThan(3));
+            Assert.That(Count(HeronEventKind.Stirred) + Count(HeronEventKind.Repeated), Is.Zero);
+        }
+
+        [Test]
+        public void ALightBroughtThere_DrivesItsEchoOff()
+        {
+            Started(health: 0.5f);
+            PutOutAllButOne();
+            List<BossTarget> players = Players(South);
+            Until(() => _brain.Repeats.Count > 0, players);
+            Assert.That(Count(HeronEventKind.Stirred), Is.EqualTo(1));
+            _brain.Carried(South, _config.CarriedReach);
+            Tick(players);
+            Assert.That(_brain.Repeats, Is.Empty);
+            Assert.That(Count(HeronEventKind.Repeated), Is.Zero);
         }
 
         // ---- its stilts -------------------------------------------------------------------------------------------------------
@@ -288,6 +356,45 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void AParry_StopsItsWing_AndSparesTheLanternAhead()
+        {
+            Started(together: true);
+            List<BossTarget> players = Players(South, West);
+            Until(() => _hits.Any(hit => hit.Blow == HeronBlow.Wing), players);
+            int spared = _brain.Burning;
+            _brain.StopWing();
+            _brain.StopWing();
+            Tick(players);
+            Assert.That(Count(HeronEventKind.WingStopped), Is.EqualTo(1));
+            Assert.That(_brain.Phase, Is.EqualTo(HeronPhase.Reel));
+            Assert.That(_brain.IsOpen, Is.False, "It stumbles; its bill still has to be held.");
+            Until(() => _brain.Phase != HeronPhase.Reel, players, _config.ReelTime + 0.1f);
+
+            Assert.That(_brain.Phase, Is.EqualTo(HeronPhase.Stalk), "No other pass follows.");
+            Assert.That(_brain.Height, Is.Zero);
+            Assert.That(_brain.Position.magnitude, Is.LessThan(Radius));
+            Assert.That(_brain.Burning, Is.EqualTo(spared));
+        }
+
+        [Test]
+        public void TheWingsCue_CountsDownToItsBlow()
+        {
+            Started();
+            List<BossTarget> players = Players(South);
+            float said = -1f, since = 0f;
+            Until(() => _hits.Any(hit => hit.Blow == HeronBlow.Wing), () =>
+            {
+                float time = _brain.TimeToWing(players[0].Position);
+                said = said < 0f ? time : said;
+                since += said >= 0f ? Step : 0f;
+                return players;
+            });
+
+            Assert.That(said, Is.GreaterThan(_config.ParryCueTime), "Long enough before.");
+            Assert.That(since, Is.EqualTo(said).Within(0.06f));
+        }
+
+        [Test]
         public void InTheAir_NothingHurtsIt()
         {
             Started();
@@ -297,7 +404,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void WithEveryLanternOut_ItStrikesFromTheDark_AndOneBurnsAgainAfterwards([Values(true, false)] bool together)
+        public void WithEveryLanternOut_ItStrikesFromTheDark_AndNothingIsLitForStandingThere([Values(true, false)] bool together)
         {
             Started(together);
             List<BossTarget> players = together ? Players(South, West) : Players(South);
@@ -310,8 +417,64 @@ namespace Echo.Tests.EditMode
 
             Assert.That(Count(HeronEventKind.Struck) - struck, Is.EqualTo(together ? _config.DarkStrikes : _config.DarkStrikesAlone));
             Tick(players);
+            Assert.That(Count(HeronEventKind.Rekindled), Is.Zero);
+            Assert.That(_brain.Returning, Is.InRange(0.2f, 0.95f), "But they will come back.");
+        }
+
+        [Test]
+        public void InTheDark_HoldingItsBill_LightsALanternAtOnce()
+        {
+            Started();
+            PutOutAll();
+            Until(() => _brain.Phase == HeronPhase.Stuck, () => StepAside(South));
+            Assert.That(_brain.Attack, Is.EqualTo(HeronAttack.Dark));
             Assert.That(Count(HeronEventKind.Rekindled), Is.EqualTo(1));
             Assert.That(_brain.Burning, Is.EqualTo(1));
+            Assert.That(_brain.Returning, Is.Zero);
+        }
+
+        [Test]
+        public void TheDark_EndsByItself_OneLanternAfterTheOther([Values(true, false)] bool together)
+        {
+            Started(together);
+            List<BossTarget> players = together ? Players(South, West) : Players(South);
+            Until(() => _brain.Phase == HeronPhase.Stalk, players);
+            PutOutAll();
+            float dark = 0f, first = -1f;
+            Until(() => _brain.Burning == Lanterns.Length, () =>
+            {
+                dark += Step;
+                first = first < 0f && _brain.Burning > 0 ? dark : first;
+                return players;
+            }, 20f);
+
+            Assert.That(first, Is.EqualTo(together ? _config.DarkLasts : _config.DarkLastsAlone).Within(0.1f));
+            Assert.That(dark - first, Is.EqualTo(_config.ReturnEvery * (Lanterns.Length - 1)).Within(0.1f));
+            Assert.That(Count(HeronEventKind.Rekindled), Is.EqualTo(Lanterns.Length));
+        }
+
+        [Test]
+        public void AsItWakes_ItBlowsOutSomeOfTheLanterns()
+        {
+            _config.WakeBlows = 2;
+            Started();
+            Until(() => _brain.Burning < Lanterns.Length, Players(South));
+            Assert.That(_brain.PhaseTime, Is.EqualTo(HeronBrain.WakesAt).Within(0.03f), "With its wings, and not before.");
+            Until(() => _brain.Phase == HeronPhase.Stalk, Players(South));
+            Assert.That(_brain.Burning, Is.EqualTo(Lanterns.Length - 2));
+            Assert.That(Count(HeronEventKind.PutOut), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void TheFewerLanternsBurn_TheLessOfItIsSeen()
+        {
+            for (int burning = 1; burning <= Lanterns.Length; burning++)
+            {
+                Assert.That(_config.SeenWith(burning - 1), Is.LessThan(_config.SeenWith(burning)));
+            }
+
+            Assert.That(_config.SeenWith(0), Is.Zero, "Nothing with none: only its eyes are left.");
+            Assert.That(_config.SeenWith(Lanterns.Length), Is.EqualTo(1f));
         }
 
         [Test]
@@ -367,6 +530,77 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Position, Is.EqualTo(Vector2.zero));
             Assert.That(_brain.Marks.Count + _brain.Repeats.Count, Is.Zero);
             Assert.That(_brain.Height, Is.Zero);
+        }
+
+        // ---- a planted echo -------------------------------------------------------------------------------------------------
+
+        static readonly Vector2 East = new Vector2(9f, -3f);
+
+        [Test]
+        public void InTheDark_ItStrikesAtAnEchosLight_AndItsBillSticks([Values(true, false)] bool together)
+        {
+            Started(together);
+            List<BossTarget> players = together ? Players(South, West) : Players(South);
+            PutOutAll();
+            Until(() => _brain.Phase == HeronPhase.Stalk && _brain.Attack == HeronAttack.Dark, players);
+            _events.Clear();
+            _hits.Clear();
+            _brain.EchoLight = East;
+            Until(() => _brain.Phase == HeronPhase.Stuck, players, 6f);
+            HeronEvent lured = _events.First(one => one.Kind == HeronEventKind.Lured), fooled = _events.First(one => one.Kind == HeronEventKind.Fooled);
+            Assert.That((lured.At - East).magnitude, Is.LessThan(0.05f));
+            Assert.That((fooled.At - East).magnitude, Is.LessThan(0.05f));
+            Assert.That(_hits.Any(hit => hit.Blow == HeronBlow.Spear), Is.False, "It strikes nobody.");
+            Assert.That(_brain.StuckFor, Is.EqualTo(_config.BaitStuck));
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.Burning, Is.Zero, "Only the players themselves get a lantern back that way.");
+            float open = 0f;
+            Until(() => _brain.Phase != HeronPhase.Stuck, () => { open += _brain.IsOpen ? Step : 0f; return players; });
+            Assert.That(open, Is.InRange(1.5f, 2.5f));
+        }
+
+        [Test]
+        public void AnEchosLight_ThatGoesOut_IsStillStruckAt()
+        {
+            Started();
+            List<BossTarget> players = Players(South);
+            Until(() => _brain.Phase == HeronPhase.Stalk, players);
+            PutOutAll();
+            _brain.EchoLight = East;
+            Until(() => _brain.Lures == 1, players, 6f);
+            _brain.EchoLight = null;
+            Until(() => _brain.Phase == HeronPhase.Stuck, players, 4f);
+            Assert.That((_events.First(one => one.Kind == HeronEventKind.Fooled).At - East).magnitude, Is.LessThan(0.05f));
+        }
+
+        [Test]
+        public void WhileALanternBurns_AnEchoIsNoLight()
+        {
+            Started();
+            PutOutAllButOne();
+            _brain.EchoLight = East;
+            for (int i = 0; i < 600 && _brain.Burning > 0; i++)
+            {
+                Tick(Players(South));
+                Assert.That(_brain.Burning == 0 || _brain.Lures == 0, Is.True);
+            }
+        }
+
+        [Test]
+        public void OnceFooled_ItStrikesAtNoEchoForAWhile()
+        {
+            Started(together: true);
+            List<BossTarget> players = Players(South, West);
+            Until(() => _brain.Phase == HeronPhase.Stalk, players);
+            float since = 0f;
+            Until(() => _brain.Lures == 2, () =>
+            {
+                since += _brain.Lures == 1 ? Step : 0f;
+                PutOutAll();
+                _brain.EchoLight = East;
+                return players;
+            });
+            Assert.That(since, Is.GreaterThanOrEqualTo(_config.BaitRest - 0.1f));
         }
     }
 }

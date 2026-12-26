@@ -1,5 +1,6 @@
 using System;
 using Echo.Audio;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using Echo.World;
@@ -12,7 +13,7 @@ namespace Echo.Valley
     /// look past them, and let it fly: to the bell, where it stays until the homes are at rest. At the end of the valley they
     /// have it back, and look past the two at a light behind them. Nobody has to stay and watch.
     /// </summary>
-    public sealed class KiteMaker : MonoBehaviour
+    public sealed class KiteMaker : MonoBehaviour, IStageWork
     {
         [Serializable]
         public struct Gesture
@@ -64,6 +65,27 @@ namespace Echo.Valley
             if (_lantern != null)
             {
                 _lantern.Glow = 0f;
+            }
+        }
+
+        /// <summary>Whoever has seen them once doesn't see them again.</summary>
+        public int Done => HasBegun ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _now = _gestures.Length;
+            _gone = true;
+            _person.BeGone();
+            if (_lantern != null)
+            {
+                _lantern.Glow = 1f;
+            }
+
+            if (_morning != null)
+            {
+                _morning.KiteHangs = true;
+                _morning = null;
+                Destroy(_kite.gameObject);
             }
         }
 

@@ -21,9 +21,6 @@ MonoBehaviour:
   KiteRise: 3.4
   LeanTime: 4.4
   LeanWeight: 1.3
-  DeepDamage: 14
-  FallMercy: 2
-  AloneDamage: 0.6
   FirmReach: 0.5
   FreeSpin: 58
   HeldSpin: 19

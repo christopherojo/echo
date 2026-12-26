@@ -22,8 +22,14 @@ namespace Echo.Combat
         Color _color;
         float _age;
 
-        public static void Spawn(Vector3 position, string text, Color color)
+        /// <param name="damage">A blow's number: the players can switch those off.</param>
+        public static void Spawn(Vector3 position, string text, Color color, bool damage = true)
         {
+            if (damage && !text.StartsWith("+") && !Menus.SettingsService.Current.DamageNumbers)
+            {
+                return;
+            }
+
             if (s_font == null)
             {
                 s_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");

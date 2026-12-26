@@ -487,6 +487,21 @@ for r in (.34, .27, .20):
 random.setstate(kept)
 
 # ---- lighthouse, houses, ship ------------------------------------------------------------------------------------------------
+def loft(sections, tint, module):
+    """A skin over a row of loops, seen from both sides: two sheets a little apart, for Blender drops a second face on the same corners."""
+    points, faces, colors, n = [V(p) for loop in sections for p in loop], [], [], len(sections[0])
+    lean = [V((0, 0, 0)) for _ in points]
+    for a in range(len(sections) - 1):
+        for i in range(n - 1):
+            p, q, r, s = a * n + i, a * n + i + 1, (a + 1) * n + i + 1, (a + 1) * n + i
+            shade = tint * random.uniform(.9, 1.06)
+            for f in ([p, q, r], [p, r, s]):                             # both sheets fold along the same line
+                faces.append(f); colors.append(shade)
+                for k in f:
+                    lean[k] += (points[f[1]] - points[f[0]]).cross(points[f[2]] - points[f[0]])
+    module.add(points, faces, colors)
+    module.add([p - (d.normalized() if d.length > 1e-6 else d) * .025 for p, d in zip(points, lean)], [f[::-1] for f in faces], colors)
+
 LX, LZ, LY = -12., 318., -4.
 for k in range(9):
     a, r = 2 * pi * k / 9, random.uniform(2.2, 3.6)
@@ -548,7 +563,7 @@ for z, tall, wide in ((-2.4, 5.2, 2.5), (.4, 6.6, 3.2), (3., 5.0, 2.4)):
     for low, high, w in ((1.9, tall * .62, wide), (tall * .66, tall + .7, wide * .72)):
         pole(ship, (-w * .55, high, z), (w * .55, high, z), .05)
         loft([[V((u * w, low + (high - low) * v, z + .75 * sin(v * pi) * (1 - u * u * 1.6))) for u in (-.5, -.25, 0, .25, .5)] for v in (0, .33, .66, 1)], lin("efe3cb"), ship)
-    ship.add([V((0, tall + 1.4, z)), V((0, tall + 1.1, z)), V((0, tall + 1.2, z + .9))], [[0, 1, 2], [2, 1, 0]], [RED] * 2)
+    ship.add([V((0, tall + 1.4, z)), V((0, tall + 1.1, z)), V((0, tall + 1.2, z + .9))] * 2, [[0, 1, 2], [5, 4, 3]], [RED] * 2)
 
 # ---- everything that grows ---------------------------------------------------------------------------------------------------
 def clear(x, z):

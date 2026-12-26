@@ -76,18 +76,19 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Spawn_UnderTheTree_GuideReadableAtTheSeal_OneOfEachLayout()
+        public IEnumerator Spawn_UnderTheTree_GuideReadableAtTheSeal_OneLand_AndNobodySleeps()
         {
             yield return LoadAwakening();
 
             Assert.That(Vector3.Distance(_player.transform.position, new Vector3(-3f, 0f, -2f)), Is.LessThan(0.3f));
             Assert.That(_player.transform.position.y, Is.EqualTo(0f).Within(0.15f), "Standing on the plaza.");
+            Assert.That(_director.Waking.IsPlaying, Is.False, "A stage that is loaded again doesn't begin with the waking.");
             Assert.That(_director.Guide.IsVisible, Is.True, "The past guard is readable from the first frame.");
             Assert.That(Vector3.Distance(_director.Guide.transform.position, new Vector3(0f, 0f, 1.5f)), Is.LessThan(0.01f));
             Assert.That(Object.FindObjectsByType<AwakeningDirector>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
             Assert.That(Object.FindObjectsByType<AwakeningGuide>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
-            Assert.That(SceneManager.GetActiveScene().GetRootGameObjects().Count(root => root.name == "Awakening Layout"), Is.EqualTo(1));
-            Assert.That(SceneManager.GetActiveScene().GetRootGameObjects().Count(root => root.name == "Awakening Scenery"), Is.EqualTo(1));
+            Assert.That(SceneManager.GetActiveScene().GetRootGameObjects().Count(root => root.name == "Awakening Land"), Is.EqualTo(1));
+            Assert.That(SceneManager.GetActiveScene().GetRootGameObjects().Count(root => root.name == "Awakening Houses"), Is.EqualTo(1));
 
             // Only real players are framed.
             Assert.That(Object.FindAnyObjectByType<CinemachineTargetGroup>().Targets.Count, Is.EqualTo(1));
@@ -149,7 +150,7 @@ namespace Echo.Tests.PlayMode
             // Two missed passes take about 18 s at normal speed.
             yield return WaitUntil(() => _director.Progress.Repeats >= 2, 25f, "Two missed passes.");
             Assert.That(_director.Progress.HintVisible, Is.True);
-            Assert.That(GameObject.Find("Movement Hint").GetComponent<UnityEngine.UI.Text>().enabled, Is.True);
+            Assert.That(_director.MoveSign.Shown, Is.EqualTo(Echo.Tutorial.SignAct.Move));
             Assert.That(_director.IsComplete, Is.False);
 
             // Progress hides the hint.
@@ -162,10 +163,10 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator LateJoin_AtTheRoadEdge_LandsOnTheRoad_InsideTheRails()
+        public IEnumerator LateJoin_AtTheRoadEdge_LandsOnTheRoad()
         {
             yield return LoadAwakening();
-            Teleport(_player, new Vector3(1.55f, 0f, 14f));
+            Teleport(_player, new Vector3(-2.6f, 0.6f, 14f));
             yield return null;
 
             yield return HoldStartToJoin();
@@ -174,22 +175,21 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(0.3f);
 
             Vector3 position = second.transform.position;
-            Assert.That(Mathf.Abs(position.x), Is.LessThan(2f), "Inside the road's rails.");
-            Assert.That(position.y, Is.EqualTo(0f).Within(0.2f), "On the ground, not in the void.");
+            Assert.That(position.x, Is.InRange(-3.4f, 7.6f), "On the road, not in the bushes beside it.");
+            Assert.That(position.y, Is.InRange(-0.1f, 1.3f), "On the rise, not under it.");
             Assert.That(Object.FindObjectsByType<AwakeningGuide>(FindObjectsSortMode.None).Length, Is.EqualTo(1), "No duplicate guide.");
         }
 
         [UnityTest]
-        public IEnumerator LateJoin_AtThePlazaCorner_LandsInsideThePlaza()
+        public IEnumerator LateJoin_BesideTheGardensWall_LandsInsideTheGarden()
         {
             yield return LoadAwakening();
-            Teleport(_player, new Vector3(7.4f, 0f, -5.4f));
+            Teleport(_player, new Vector3(6f, 0f, -5f));
             yield return null;
 
             yield return HoldStartToJoin();
             Vector3 position = _manager.Players[1].transform.position;
-            Assert.That(position.x, Is.LessThan(8f));
-            Assert.That(position.z, Is.GreaterThan(-6f));
+            Assert.That(new Vector2(position.x, position.z).magnitude, Is.LessThan(11f));
             Assert.That(position.y, Is.GreaterThan(-0.2f));
         }
 
@@ -208,7 +208,10 @@ namespace Echo.Tests.PlayMode
             Assert.That(_director.IsComplete, Is.False, "No early transition while the partner is behind.");
             Assert.That(_director.Progress.HasCrossed(_player.GetInstanceID()), Is.True);
 
-            yield return Tap(_gamepad.selectButton);
+            Press(_gamepad.selectButton);
+            yield return new WaitForSecondsRealtime(PlayerJoinManager.LeaveHold + 0.3f);
+            Release(_gamepad.selectButton);
+            yield return null;
             yield return null;
             Assert.That(_manager.Players.Count, Is.EqualTo(1));
             Assert.That(_director.IsComplete, Is.True, "Re-evaluated on leave.");
@@ -228,16 +231,19 @@ namespace Echo.Tests.PlayMode
             Assume.That(_manager.Players.Count, Is.EqualTo(2));
 
             Teleport(_player, new Vector3(0f, 0f, 9f));
-            yield return null;
-            Teleport(_player, new Vector3(0f, 0f, 12f));
+            yield return new WaitForSeconds(0.4f);
+            // Over the line, but never on firm ground there.
+            Teleport(_player, new Vector3(0f, 5f, 12f));
             yield return null;
             Assume.That(_director.Progress.HasCrossed(_player.GetInstanceID()), Is.True);
 
-            // Out of the world: the fall recovery puts them back.
+            // Out of the world: with a partner on their feet they lie at the checkpoint, on this side of the line.
             Teleport(_player, new Vector3(0f, -60f, 12f));
             yield return WaitUntil(() => _player.transform.position.y > -1f, 6f, "Recovered from the fall.");
             yield return null;
 
+            Assert.That(_player.IsDead && _player.LiesAtCheckpoint, Is.True, "Until they are helped up.");
+            Assert.That(_player.transform.position.z, Is.LessThan(9f));
             Assert.That(_director.Progress.HasCrossed(_player.GetInstanceID()), Is.False);
             Assert.That(_director.IsComplete, Is.False);
         }
@@ -257,6 +263,9 @@ namespace Echo.Tests.PlayMode
             yield return null;
             var button = (UnityEngine.UI.Button)pause.Stack.Current.Find("Restart");
             button.onClick.Invoke();
+            yield return null;
+            Assert.That(SceneManager.GetActiveScene().isLoaded && _director != null, Is.True, "It asks first.");
+            ((UnityEngine.UI.Button)pause.Stack.Current.Find(PauseMenu.BeginAgainLabel)).onClick.Invoke();
             yield return null;
             yield return null;
 
@@ -301,7 +310,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(player.y, Is.LessThan(0.5f));
             Assert.That(arch.y, Is.GreaterThan(0.6f), "...with the arch above the seal.");
 
-            Teleport(_player, new Vector3(0f, 0f, 16f));
+            Teleport(_player, new Vector3(0f, 0.8f, 16f));
             yield return new WaitForSeconds(2.5f);
             Assert.That(InView(camera.WorldToViewportPoint(_player.transform.position + Vector3.up)), Is.True, "Followed up the road.");
         }
@@ -342,6 +351,55 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(0.25f);
             Assert.That(_player.transform.position.z - playerBefore.z, Is.GreaterThan(1.5f), "Player walked north.");
             Assert.That(camera.transform.position.z - camBefore.z, Is.GreaterThan(0.2f), "PT-13: Camera must follow north (+Z), not opposite.");
+        }
+
+        [UnityTest]
+        public IEnumerator Waking_TheFogGathersIntoTheFigure_ItStandsUp_AndThenTheyWalk()
+        {
+            yield return LoadAwakening();
+            Waking waking = _director.Waking;
+            float haze = RenderSettings.fogEndDistance;
+            waking.Begin();
+            yield return new WaitForSeconds(1f);
+            Assert.That(waking.Holding, Is.True);
+            Assert.That(waking.Gathered, Is.InRange(0.01f, 0.4f), "Hardly there yet.");
+            Assert.That(RenderSettings.fogEndDistance, Is.LessThan(haze), "Thick fog.");
+            Assert.That(_director.Guide.IsVisible, Is.False, "The past guard waits until somebody is awake.");
+            Assert.That(_player.InputSource.Scripted, Is.EqualTo((Vector2?)Vector2.zero), "Nobody walks yet.");
+
+            yield return WaitUntil(() => !waking.Holding, 9f, "They stand.");
+            yield return null;
+            yield return null;
+            Assert.That(waking.Gathered, Is.EqualTo(1f));
+            Assert.That(_player.InputSource.Scripted, Is.Null, "In control.");
+            float z = _player.transform.position.z;
+            Press(_keyboard.wKey);
+            yield return new WaitForSeconds(0.4f);
+            Release(_keyboard.wKey);
+            Assert.That(_player.transform.position.z, Is.GreaterThan(z + 0.5f), "While the fog still lies there.");
+            yield return WaitUntil(() => !waking.IsPlaying, 8f, "The fog has gone.");
+            Assert.That(RenderSettings.fogEndDistance, Is.EqualTo(haze).Within(8f));
+        }
+
+        [UnityTest]
+        public IEnumerator Waking_AnyButtonEndsIt_ForBothOfThem()
+        {
+            yield return LoadAwakening();
+            yield return HoldStartToJoin();
+            Assume.That(_manager.Players.Count, Is.EqualTo(2));
+            Waking waking = _director.Waking;
+            waking.Begin();
+            yield return new WaitForSeconds(0.4f);
+            Assert.That(_manager.Players.All(player => player.InputSource.Scripted != null), Is.True, "Both kneel.");
+
+            yield return Tap(_gamepad.buttonWest);
+            yield return null;
+            Assert.That(_manager.Players.Any(player => player.IsAttacking), Is.False, "The press that woke them swings no sword.");
+            Assert.That(waking.Holding, Is.False);
+            Assert.That(waking.Gathered, Is.EqualTo(1f), "Nobody walks about half made.");
+            Assert.That(_manager.Players.All(player => player.InputSource.Scripted == null), Is.True, "Both may go.");
+            Assert.That(_manager.Players.SelectMany(player => player.GetComponentsInChildren<Renderer>()).Any(part => part.forceRenderingOff), Is.False);
+            yield return WaitUntil(() => !waking.IsPlaying, 4f, "The fog hurries off.");
         }
 
         static bool InView(Vector3 viewport) => viewport.z > 0f && viewport.x > 0.02f && viewport.x < 0.98f && viewport.y > 0.02f && viewport.y < 0.98f;

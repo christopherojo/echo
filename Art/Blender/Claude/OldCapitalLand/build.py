@@ -5,6 +5,12 @@ Modelled toward docs/splashart/20-old-capital.png and docs/gameplay/menus/27-cap
 Blender 4.2, background:  blender -b --python-exit-code 1 -P build.py
 The shape of the ground is in land.py, roots and houses in parts.py; views.py takes the pictures and looks for what hides the players.
 
+It is where the crown broke, and it never stopped breaking (the owner's note N218: "the worst form or most damaged and broken form of the
+lost valley"). Cracks run through every floor, wider towards the hall; stones are gone, sunk or tipped; most houses are half down; what
+flew off that night still hangs in the air; nothing grows but the young tree at the choice. All of it is laid over the older build with
+chances of its own (own(), Worn): the night in the lake and places.json come out as before, and so do the floors people walk on
+(OC_Land, OC_Boards, OC_IsleFloor, OC_PanFloor, OC_Rail).
+
 Coordinates are Unity's own (x east, y up, z north, metres). Every module stands at the origin, except the pieces that move: those have an
 origin of their own, and places.json says where they go ("pieces", and "placed" as a flat list). The lake shows everything through a reflecting camera, with two
 exceptions: OC_Night* is seen only in the lake, OC_City* never there ("mirror").
@@ -31,11 +37,11 @@ from land import *
 
 random.seed(120)
 mats = {n: material("OC_" + n, "ffffff") for n in ("painted", "soft", "leafy", "cloth", "far", "sky", "cloud", "glow", "gold", "night", "shard", "water", "unseen")}
-ground, cliffs, stones, terrace, town = (Module("OC_" + n, mats["painted"]) for n in ("Land", "Cliff", "Stone", "Terrace", "City"))
+ground, cliffs, stones, terrace, town = (kind("OC_" + n, mats["painted"]) for n, kind in (("Land", Module), ("Cliff", Module), ("Stone", Worn), ("Terrace", Module), ("City", Module)))
 kerbs = Module("OC_Kerb", mats["painted"])
-roots, plants, far = Soft("OC_Root", mats["soft"]), Module("OC_Plants", mats["leafy"]), Module("OC_Far", mats["far"])
+roots, plants, far = Soft("OC_Root", mats["soft"]), Worn("OC_Plants", mats["leafy"]), Module("OC_Far", mats["far"])
 night, windows = Module("OC_Night", mats["night"]), Module("OC_NightGlow", mats["glow"])
-gold_, gold_a, gold_b, gold_c = (Module("OC_Gold" + n, mats["gold"]) for n in ("", "A", "B", "C"))
+gold_, gold_a, gold_b, gold_c = (Worn("OC_Gold" + n, mats["gold"]) for n in ("", "A", "B", "C"))
 sky, clouds, glows = Soft("OC_Sky", mats["sky"]), Soft("OC_Cloud", mats["cloud"]), Module("OC_Glow", mats["glow"])
 lake, lake_isle, glass, falls = (Module("OC_" + n, mats["water"]) for n in ("Water", "WaterIsle", "Glass", "Falls"))
 rail, boards, isle_floor = (Module("OC_" + n, mats["unseen"]) for n in ("Rail", "Boards", "IsleFloor"))
@@ -81,19 +87,21 @@ highland.hides = lambda x, z, top, inside_at=None: not low_enough(x, z, top, .5)
 
 # ---- colours ------------------------------------------------------------------------------------------------------------------------------------
 
-PAVERS = [lin(h) for h in ("bba4b5", "ab93a9", "c7b1bc", "9f869e", "b49caf")]         # not paler: the sun bleaches it, and pale enemies stand on it
-PAVE_LONG = [lin(h) for h in ("b8a0ac", "a78fa0", "c2aab2", "9a8297")]
-PAVE_KING = [lin(h) for h in ("c0a7ae", "a98e9f", "b69ca9", "90779a")]
-HALLWAY = [lin(h) for h in ("bfa496", "b0948d", "c9af9c", "a2878a")]                    # the isle's floor: warm, but no brighter
-MASONRY = [lin(h) for h in ("c9b3c0", "baa2b5", "d3bfc6", "ab94aa", "c0a9ba")]
-CRAG_ = [lin(h) for h in ("9683a3", "836f92", "a793b1", "725e84", "8d799b")]
-DEEP_, HEATH, HEATH_LIT, HEATH_DARK = lin("463659"), lin("9d82b2"), lin("b89bc9"), lin("7d6296")
-EARTH, GROUT_ = lin("8d768d"), lin("80698a")
-AIR = lin("ead0d8")
-def aired(c, x, z):
+PAVERS = [lin(h) for h in ("c5c0cf", "b2acbf", "d4d0dc", "9c95ab", "bbb5c6")]         # not paler: the sun bleaches it, and pale enemies stand on it
+PAVE_LONG = [lin(h) for h in ("c1bcca", "aca6b8", "cfcbd6", "978fa6")]
+PAVE_KING = [lin(h) for h in ("c9c4d0", "ada6b9", "bdb7c6", "8f87a0")]
+HALLWAY = [lin(h) for h in ("c8c3d0", "b2acbe", "d5d1db", "9d96ac")]                    # the isle's floor: bone, and cold
+HALL_EVEN = sum(HALLWAY, V((0, 0, 0))) / 4
+MASONRY = [lin(h) for h in ("c4bfcd", "b1abbd", "d1cdd8", "9d97ac", "b9b3c4")]
+CRAG_ = [lin(h) for h in ("8c869a", "78718a", "9f99ac", "665e77", "837c93")]
+DEEP_, HEATH, HEATH_LIT, HEATH_DARK = lin("463659"), lin("8b8598"), lin("a5a0b0"), lin("6a6379")
+EARTH, GROUT_ = lin("766f84"), lin("544c66")                              # what shows between the stones and where they are gone
+AIR = lin("dcd8e4")
+def aired(c, x, z, tint=None):
     d = math.hypot(x, z - 90)
-    return c.lerp(AIR, .78 * (1 - math.exp(-max(0, d - 105) / 150)))
-def grade(m, dusk=1., air=True):
+    return c.lerp(tint or AIR, .78 * (1 - math.exp(-max(0, d - 105) / 150)))
+NIGHT_AIR = lin("ead0d8")                                                # the air of that night was warmer: the town in the lake keeps it
+def grade(m, dusk=1., air=True, tint=None):
     """The three distances of the picture: dark where the way begins, lilac in the middle, pale and warm far off."""
     seen, k, out = {}, 0, []
     for f in m.faces:
@@ -105,18 +113,18 @@ def grade(m, dusk=1., air=True):
             c = m.colors[k]; k += 1
             if t > 0:
                 c = V((c.x * (1 - .5 * t), c.y * (1 - .57 * t), c.z * (1 - .4 * t)))
-            out.append(aired(c, x, z) if air else c)
+            out.append(aired(c, x, z, tint) if air else c)
     m.colors = out
 def rock_at(x, y, z, bit=0.):
     """Broad flat beds, some paler, dark where one lies on the next."""
     layer = y / 1.25 + patch_at(x, z) * .5 + .35 * noise.noise(V((x * .18, y * .4, z * .18)))
     k, t = int(math.floor(layer)), layer - math.floor(layer)
     c = CRAG_[(k * 3) % 5].lerp(CRAG_[(k * 3 + 3) % 5], clamp((t - .8) / .2)) * (1.06 - .34 * clamp(1 - t * 3.4))
-    c = c.lerp(lin("b49aa6"), clamp(patch_at(x, z) * .8 - .05 + bit * .25, 0, .4))
+    c = c.lerp(lin("a8a2b2"), clamp(patch_at(x, z) * .8 - .05 + bit * .25, 0, .4))
     return c.lerp(DEEP_, clamp(.6 * noise.noise(V((x * .5, y * .35, z * .5))) - .06 - bit * .15 + .3 * clamp((2.4 - y) * .3), 0, .45))
 free = lambda x, z, by=0.: other_at(x, z) < -.2 - by
 settle(inside_at=land_at, path_at=landpath_at, ground_at=ground_at, patch_at=patch_at, fine_at=fine_at, built_at=land_at, free=free, aired=aired, near=near, rock_at=rock_at,
-       cliffs=cliffs, stones=stones, plants=plants, lights=glows, far=far, clouds=clouds, CRAG=CRAG_, WARM=lin("b49aa6"), DEEP=DEEP_, SNOW=HEATH, SNOW_BLUE=HEATH_DARK,
+       cliffs=cliffs, stones=stones, plants=plants, lights=glows, far=far, clouds=clouds, CRAG=CRAG_, WARM=lin("a8a2b2"), DEEP=DEEP_, SNOW=HEATH, SNOW_BLUE=HEATH_DARK,
        PACKED=EARTH, GROUT=GROUT_, MIST=lin("cbb0e2"), PAVE=PAVERS, MASON=MASONRY, GOLD=GILT, GOLD_LIT=FLOW)
 bedrock = highland.bedrock
 hx, hz = PALM
@@ -160,7 +168,7 @@ def lay_ground(xs, zs):
         bit, patch = fine_at(px, pz), patch_at(px, pz)
         heath = HEATH.lerp(HEATH_DARK, clamp(.45 + patch * .9 - bit * .4)).lerp(HEATH_LIT, clamp(bit * .7 - patch * .5 - .1))
         heath = heath * (.86 + .3 * clamp(.5 + noise.noise(V((px * .42, 9, pz * .42))) * 1.3))
-        heath = heath.lerp(PETALS[2], clamp(2.2 * (noise.noise(V((px * .5, 4, pz * .5))) + noise.noise(V((px * .07, 8, pz * .07))) - .4), 0, .6))
+        heath = heath.lerp(ASH[0], clamp(2.2 * (noise.noise(V((px * .5, 4, pz * .5))) + noise.noise(V((px * .07, 8, pz * .07))) - .4), 0, .6))
         if floor:
             if garden[q] > -.5:
                 return heath.lerp(EARTH, clamp(.4 + patch)) * (.84 + .16 * tone)
@@ -313,6 +321,77 @@ def bluff():
     print("[land] slabs", count, "columns", stood, "rubble", placed)
 bluff()
 
+# ---- what the breaking of the crown did to all of it --------------------------------------------------------------------------------------------
+
+harm = lambda z: float(smooth(-60, 185, z))                              # it began in the hall, and is worst there
+broken = Cracks(lambda x, z: max(land_at(x, z), deck_at(x, z)))
+def crack_ways():
+    for x, z, turn, wide, long in ((4.6, -22.6, 262, .11, 10), (9.6, -28, 190, .07, 7),                                                       # the hollow root
+                                   (.6, 5, 262, .2, 15), (-8.6, 2, 305, .15, 11), (5.8, 0, 200, .13, 8), (-.4, 14.8, 268, .24, 9),             # the broken bridge
+                                   (-36.8, 33.6, 196, .34, 21), (-46.4, 41, 262, .3, 23), (-37.6, 27, 214, .26, 14), (-58.6, 38, 296, .24, 15), (-53, 41, 236, .16, 8),    # the terrace
+                                   (-.8, 63.4, 252, .42, 22), (8.4, 64.2, 236, .38, 21), (12.2, 56, 196, .32, 17), (-11.6, 60.4, 318, .28, 14), (-10.8, 47, 24, .16, 9),     # the king's square
+                                   (4.2, 93.4, 262, .36, 14), (10.8, 90, 208, .3, 13), (-6, 90, 330, .26, 10),                                 # the garden
+                                   (39.4, 64.6, 248, .36, 16), (43.6, 59, 206, .3, 14), (30.4, 60.6, 318, .2, 9)):                             # the bastion
+        broken.run(x, z, turn, wide, long, fork=.24)
+    for nodes in (DOWN, KING_WEST, KING_EAST, TO_ROUND, STAIR, BRANCH, TO_PALM):     # over the ways, from one side to the other
+        line, since = curve(nodes, .7), 2.
+        for p, q in zip(line, line[1:]):
+            since += math.hypot(q[0] - p[0], q[1] - p[1])
+            if since > 5.6 - 2.6 * harm(p[1]):
+                since, side = random.uniform(-1.5, .5), random.choice((-1, 1))
+                a = degrees(math.atan2(q[1] - p[1], q[0] - p[0]))
+                n = V((-(q[1] - p[1]), 0, q[0] - p[0])).normalized() * (p[3] - .15) * side
+                broken.run(p[0] + n.x, p[1] + n.z, a - 90 * side + random.uniform(-38, 38), .1 + .26 * harm(p[1]) * random.uniform(.5, 1.2), random.uniform(4, 9), fork=.2)
+    for k in range(17):                                                 # and out of the bollard over the round bridge
+        a = 360 * (k + random.uniform(-.3, .3)) / 17
+        q = ROUND["r"] - ROUND["half"] + .15
+        broken.run(ROUND["at"][0] + cos(radians(a)) * q, ROUND["at"][1] + sin(radians(a)) * q, a + random.uniform(-46, 46), random.uniform(.2, .58), random.uniform(7, 12), fork=.24)
+with own(218):
+    crack_ways()
+print("[land] cracks", len(broken.lines))
+def stained(p, by=.18):
+    """Some stones have taken the damp of all these years, whole patches of them."""
+    return 1. - by * clamp(.25 + 1.5 * noise.noise(V((p.x * .13, 11., p.z * .13))) + .9 * (luck(p, 5) - .5))
+def weather(low, high):
+    """What has become of one stone of the ways, their walls and bridges. Worn (parts.py) asks for each."""
+    p, size = (low + high) / 2, high - low
+    if max(size.x, size.z) > 3.6:
+        return True
+    inn = inside_at(p.x, p.z)
+    if inn < -1.6:
+        return True
+    y, bad, k = path_at(p.x, p.z), harm(p.z), luck(p)
+    top, dark = high.y - y, stained(p)
+    shade = lambda c: c * dark
+    if -.2 < top < .13 and size.y < .5 and inn > .12:                   # a paving stone
+        d = broken.near(p.x, p.z)
+        if k < (.62 if d < .02 else .3 if d < .3 else .02 + .07 * bad):
+            return None
+        if d < .9 and k < .85 or k > 1 - .05 - .14 * bad:
+            lean = (1.6 + 3. * luck(p, 1)) * (.6 + .5 * bad) / max(.8, max(size.x, size.z))
+            return tipped(p, 9 * (luck(p, 2) - .5), lean * (1 if luck(p, 3) < .5 else -1), lean * (1 if luck(p, 4) < .5 else -1), (0, -.012 + .02 * luck(p, 6), 0)), shade
+        return None, shade
+    if inn > .75:
+        if .12 < top < .3 and .3 < size.y < .6 and k < .34:             # the rim of the fountain, the raised walk
+            return tipped(p, 14 * (luck(p, 1) - .5), 7 * (luck(p, 2) - .5), 7 * (luck(p, 3) - .5), (0, -.05 - .1 * luck(p, 4), 0)), shade
+        return None, shade
+    if high.y > y + .04 and low.y > y - .6 and high.y < y + 1.5:        # what stands along the edge
+        gap = noise.noise(V((p.x * .17, 3.1, p.z * .17))) + .35 * noise.noise(V((p.x * .6, 7.3, p.z * .6)))
+        if gap > .2 - .3 * bad:
+            if size.y > .5 and k < .5:                                  # a thick stone: half of it still stands
+                return tipped(p, 8 * (luck(p, 1) - .5), 0, 9 * (luck(p, 2) - .5), (0, -.22 - .3 * luck(p, 3), 0)), shade
+            return None if low.y > y + .04 or k < .55 else (None, shade)
+        if gap > .06 - .3 * bad:
+            out = V((*outward(p.x, p.z), 0)).xzy
+            return tipped(p, 16 * (luck(p, 1) - .5), 15 * (luck(p, 2) - .5), 15 * (luck(p, 3) - .5), out * .16 * luck(p, 4) - UP * .05), shade
+        return None, shade
+    if top < -.3 and size.y > .12 and max(size) < 2.6:                  # and what carries it: arches and piers
+        if k < .05 + .12 * bad:
+            return None
+        if k < .16 + .2 * bad:
+            return tipped(p, 14 * (luck(p, 1) - .5), 10 * (luck(p, 2) - .5), 10 * (luck(p, 3) - .5), (.14 * (luck(p, 4) - .5), -.12 * luck(p, 5), .14 * (luck(p, 6) - .5))), shade
+    return None, shade
+
 # ---- floors ---------------------------------------------------------------------------------------------------------------------------------------------------
 
 def paved(name, size, tints, along=0., keep=-.3):
@@ -321,6 +400,7 @@ def paved(name, size, tints, along=0., keep=-.3):
     settle(PAVE=tints, SNOW=EARTH, inside_at=lambda x, z: min(land_at(x, z), float(poly(np.array(x), np.array(z), q)) + 1.1))
     xs, zs = [p[0] for p in q], [p[1] for p in q]
     road([(min(xs), min(zs)), (max(xs), min(zs)), (max(xs), max(zs)), (min(xs), max(zs))], along, size, keep)
+stones.rule = weather
 paved("root", (.6, 2.2), PAVERS, .5, -.2); paved("forecourt", (1.2, 3.4), PAVE_LONG, .2, -.42); paved("terrace", (1., 3.2), PAVE_LONG, .33, -.36)
 paved("square", (.4, 1.1), PAVE_KING, .78, -.5); paved("garden", (.5, 1.5), PAVERS, 1., .14); paved("bastion", (.8, 2.), PAVERS, .6, -.4)
 between = lambda x, z: land_at(x, z) if max(float(poly(np.array(x), np.array(z), q)) for q, _ in ROOMS.values()) < -1. else -1.
@@ -343,11 +423,13 @@ def kerb(points, tall, deep, tints=MASONRY, skip=0., y=None):
             stone(stones, (x, level + tall - .22, z), (size / n * .97, .44, deep), degrees(math.atan2(-(b[1] - a[1]), b[0] - a[0])), rough=.02, chips=random.choice((0, 1, 1)), tint=random.choice(tints), bevel=.04, ao=.12)
 fx, fz, fr = FOUNTAIN
 octagon = lambda r: [(fx + cos(radians(22.5 + 45 * k)) * r / cos(radians(22.5)), fz + sin(radians(22.5 + 45 * k)) * r / cos(radians(22.5))) for k in range(9)]
-kerb(octagon(fr + .5), .235, .84, [lin("cdb3ac"), lin("bda19f"), lin("d6bfb4")], y=KING)
+stones.rule = lambda low, high: None if luck((low + high) / 2) < .1 else (tipped((low + high) / 2, 16 * (luck(low, 1) - .5), 9 * (luck(low, 2) - .5), 9 * (luck(low, 3) - .5), (0, -.07 * luck(low, 4), 0)), None) if luck((low + high) / 2) < .55 else True
+kerb(octagon(fr + .5), .235, .84, [lin("d6d2de"), lin("c6c1d0"), lin("e2dfe8")], y=KING)
+stones.rule = weather
 kerb([(-7.8 - .14 * (z - 53), z) for z in (46.6, 50., 54., 58., 62.)], .235, .5, MASONRY, .1, KING)
 for k in range(26):                                                     # what lies in the dry bed
     a, r = random.uniform(0, 6.3), random.uniform(0, fr - .5)
-    leaf(plants, V((fx + cos(a) * r, KING + .01, fz + sin(a) * r)), V((1, 0, 0)), V((0, 0, 1)), random.uniform(.1, .2), .5, random.choice(PETALS))
+    leaf(plants, V((fx + cos(a) * r, KING + .01, fz + sin(a) * r)), V((1, 0, 0)), V((0, 0, 1)), random.uniform(.1, .2), .5, random.choice(ASH))
 
 # ---- the rims: walls, ramparts, broken edges ---------------------------------------------------------------------------------------------------------------------
 
@@ -571,6 +653,11 @@ def bridge(nodes, every=8.6, closed=False, feet=True, tints=PAVERS, posts=True, 
             sheet(stones, [[p + n * half * s for p in arch_], [V((p.x, a.y + (b.y - a.y) * ((p - ends[0]).dot(u)) / size - .8, p.z)) + n * half * s for p in arch_]], lambda p: MASONRY[1] * .92, lambda q: n * s)
             voussoirs(stones, V((c.x, top - .42 - rise, c.z)) + n * (half - .12) * s, u, r - .06, .5, .5, MASONRY, n=11, squash=rise / r)
         sheet(stones, [[p - n * half for p in arch_], [p + n * half for p in arch_]], lambda p: SHADE, lambda q: -UP)
+        s = Sheets()
+        for p, way in ((arch_[0], -1), (arch_[-1], 1)):                 # closed at both ends: where no pier stands one would see in between its sides
+            q = V((p.x, a.y + (b.y - a.y) * ((p - ends[0]).dot(u)) / size - .8, p.z))
+            s.face([p - n * half, p + n * half, q + n * half, q - n * half], u * way, MASONRY[1] * .8)
+        s.into(stones)
 def spot_between(grid, S, i, s):
     for (a, p), (b, q) in zip(zip(S, grid[i]), list(zip(S, grid[i]))[1:]):
         if s <= b + 1e-6:
@@ -595,14 +682,32 @@ for x, z, top in ((.5, 23.5, 12.6), (.6, 31.6, 8.4), (.7, 38.4, 10.6)):
     pier(stones, x, z, foot, top, 4.6, 1.9, 0, [c * .9 for c in MASONRY], 1., .1)
     for s in (-1, 1):                                                   # the beginning of an arch on each side
         voussoirs(stones, (x, top - 1.8, z + s * 3.2), V((0, 0, s)), 2.2, .8, 4., MASONRY, pi, pi * random.uniform(.6, .8), n=2)
+stones.rule = None
+def rise(x, z):
+    """Steps lie on the slopes, a little higher than the paving."""
+    return path_at(x, z) + .03 * (land_at(x, z) > .1 and max(float(poly(np.array(x), np.array(z), q)) for q, _ in ROOMS.values()) < 0)
+with own(219):
+    broken.draw(roots, stones, rise, MASONRY[2:3] + PAVERS[2:3] + MASONRY[:1])
 print("[land] walls and bridges", stones.tris())
 
 # ---- great roots ----------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 ROOT_LINES = []
-def great(nodes, lobes=6, veins=2, shoots=5, wraps=2, bloomed=1., **kw):
+def great(nodes, lobes=6, veins=2, shoots=5, wraps=2, bloomed=1., torn=None, **kw):
+    """torn: from where to where, as shares of its length, a piece is missing."""
     ROOT_LINES.append(smoothed(nodes, 4.))
-    tips, backs = root(roots, nodes, lobes=lobes, veins=veins, shoots=shoots, wraps=wraps, **kw)
+    into = roots
+    if torn:
+        fine = smoothed(nodes, .5)
+        run_ = np.cumsum([0] + [np.linalg.norm((q - p)[:3]) for p, q in zip(fine, fine[1:])])
+        at = lambda t: V([float(np.interp(t * run_[-1], run_, fine[:, i])) for i in range(4)][:3])
+        a, b = at(torn[0]), at(torn[1])
+        thick = [float(np.interp(t * run_[-1], run_, fine[:, 3])) for t in torn]
+        into = Severed(roots, a, b, max(thick))
+        with own(len(ROOT_LINES) + 400):
+            for p, q, r in ((a, at(torn[0] - .01), thick[0]), (b, at(torn[1] + .01), thick[1])):
+                frayed(roots, p, p - q, r)
+    tips, backs = root(into, nodes, lobes=lobes, veins=veins, shoots=shoots, wraps=wraps, **kw)
     r = max(q[3] for q in nodes)
     for p in tips + backs:
         if random.random() < bloomed and p.y > .4:
@@ -613,15 +718,15 @@ great([(-70, 0, 300, 23), (-62, 44, 300, 18), (-57, 90, 304, 15), (-53, 140, 310
 great([(72, 0, 298, 21), (60, 40, 301, 17), (60, 88, 306, 14), (56, 138, 312, 14), (47, 205, 318, 15), (20, 290, 326, 20), (56, 380, 340, 26)], 9, 5, 0, 7)
 great([(-50, 118, 306, 8), (-84, 128, 280, 6.5), (-112, 104, 240, 6), (-126, 84, 196, 6), (-150, 80, 150, 7)], 6, 3, 6, 3)
 great([(52, 112, 308, 8), (88, 126, 282, 6.5), (118, 98, 238, 6), (132, 88, 190, 6), (156, 84, 140, 7)], 6, 3, 6, 3)
-great([(-38, 4, 292, 9), (-54, 33, 266, 7), (-78, 26, 234, 6.4), (-97, 30, 194, 6), (-110, 46, 152, 6), (-126, 72, 104, 6)], 6, 3, 8, 3)
-great([(42, 4, 292, 9), (56, 36, 264, 7), (80, 28, 230, 6.4), (92, 12, 194, 6), (80, -3, 166, 5.6), (74, -3, 152, 5.4), (84, 16, 130, 5.4), (106, 34, 112, 5.6), (130, 52, 92, 6)], 6, 3, 8, 3)
-great([(-130, 46, 70, 5.4), (-102, 28, 78, 5), (-81, 14, 93, 4.6), (-66, 2, 108, 4.2), (-58, -4, 118, 4)], 6, 3, 7, 3)
-great([(126, 36, 56, 5.2), (102, 25, 70, 5), (84, 15, 91, 4.6), (72, 5, 108, 4.2), (63, -4, 120, 4)], 6, 3, 7, 3)
+great([(-38, 4, 292, 9), (-54, 33, 266, 7), (-78, 26, 234, 6.4), (-97, 30, 194, 6), (-110, 46, 152, 6), (-126, 72, 104, 6)], 6, 3, 8, 3, torn=(.3, .37))
+great([(42, 4, 292, 9), (56, 36, 264, 7), (80, 28, 230, 6.4), (92, 12, 194, 6), (80, -3, 166, 5.6), (74, -3, 152, 5.4), (84, 16, 130, 5.4), (106, 34, 112, 5.6), (130, 52, 92, 6)], 6, 3, 8, 3, torn=(.42, .5))
+great([(-130, 46, 70, 5.4), (-102, 28, 78, 5), (-81, 14, 93, 4.6), (-66, 2, 108, 4.2), (-58, -4, 118, 4)], 6, 3, 7, 3, torn=(.5, .62))
+great([(126, 36, 56, 5.2), (102, 25, 70, 5), (84, 15, 91, 4.6), (72, 5, 108, 4.2), (63, -4, 120, 4)], 6, 3, 7, 3, torn=(.46, .6))
 great([(-54, 8, 286, 5), (-38, 22, 266, 4), (-41, 10, 244, 3.4), (-47, -3, 232, 3)], 5, 2, 4, 2)
 great([(54, 8, 286, 5), (37, 22, 266, 4), (42, 9, 246, 3.4), (47, -3, 234, 3)], 5, 2, 4, 2)
-great([(8, 16, -49, 6), (-4, 19.4, -45, 5), (-18, 29, -35, 5), (-32, 31, -24, 4.6), (-56, 25, -8, 4.4), (-84, 25, 12, 4.4), (-122, 32, 30, 5)], 6, 2, 9, 3)
+great([(8, 16, -49, 6), (-4, 19.4, -45, 5), (-18, 29, -35, 5), (-32, 31, -24, 4.6), (-56, 25, -8, 4.4), (-84, 25, 12, 4.4), (-122, 32, 30, 5)], 6, 2, 9, 3, torn=(.52, .6))
 great([(9, 14, -48, 5), (20, 23, -39, 4.6), (31, 28, -28, 4.4), (46, 22, -10, 4), (62, 18, 14, 3.8), (78, 23, 34, 3.8), (122, 36, 40, 5)], 6, 2, 9, 3)
-great([(29, 27, -30, 3), (29, 22, -14, 2.8), (27, 17, 2, 2.6), (24, 14.4, 13, 2.4), (22, 9.8, 24, 2.2), (15, 2, 33, 2), (12, -3, 38, 1.8)], 5, 2, 7, 3)
+great([(29, 27, -30, 3), (29, 22, -14, 2.8), (27, 17, 2, 2.6), (24, 14.4, 13, 2.4), (22, 9.8, 24, 2.2), (15, 2, 33, 2), (12, -3, 38, 1.8)], 5, 2, 7, 3, torn=(.44, .58))
 # The mouth of the hollow root in which the way begins.
 great([(-10, 17, -48, 3.4), (-7, 21, -36, 2.8), (-8.4, 20.4, -26, 2.3), (-13, 17.6, -14, 1.8), (-20, 13, -8, 1.4)], 5, 1, 0, 3, step=1.)
 great([(18, 17, -48, 3.4), (15.4, 21.6, -36, 2.8), (15.6, 20.2, -26, 2.3), (18, 16.6, -14, 1.8), (22, 12, -5, 1.4)], 5, 1, 0, 3, step=1.)
@@ -695,33 +800,38 @@ for k in range(260):
     y, r = ground_at(x, z), random.uniform(.35, .95)
     if y > .8 and -16 < inside_at(x, z) < -r - .15 and low_enough(x, z, y + r, r) and max(abs(ground_at(x + .6, z) - y), abs(ground_at(x, z + .6) - y)) < .5 and not clad(x, z, .6) and noise.noise(V((x * .09, 3, z * .09))) > -.12:
         bloom(plants, (x, y + r * .2, z), r, 6)
-for k in range(1500):                                                   # cushions, and stones between them: nothing lies there like a cloth
+thin = lambda left: lambda low, high: True if luck(low) < left else None  # so much of what grew there is left
+plants.rule = thin(.5)
+for k in range(1500):                                                   # dead cushions, and stones between them: nothing lies there like a cloth
     x, z = random.uniform(-74, 64), random.uniform(-32, 72)
     y, r = ground_at(x, z), random.uniform(.14, .42)
     if y < .6 or not -18 < inside_at(x, z) < -r - .1 or not low_enough(x, z, y + r * .9, r) or clad(x, z, .6) or max(abs(ground_at(x + .5, z) - y), abs(ground_at(x, z + .5) - y)) > .4:
         continue
     if noise.noise(V((x * .12, 13, z * .12))) > .02:
-        puff(plants, (x, y + r * .15, z), r, random.choice((HEATH, HEATH_LIT, HEATH_DARK, PETALS[3], PETALS[2])), .6)
+        puff(plants, (x, y + r * .15, z), r, random.choice((HEATH, HEATH_LIT, HEATH_DARK, DRY, ASH[2])), .6)
     elif k % 2:
         w = random.uniform(.6, 1.7)
         stone(stones, (x, y + .06, z), (w, .34, w * random.uniform(.6, .9)), random.uniform(0, 90), pitch=random.uniform(-9, 9), roll=random.uniform(-9, 9), rough=.06, chips=2, tint=random.choice(MASONRY) * .92, bevel=.05)
-for k in range(46):                                                     # low heaps of flowers along the garden's edge
+plants.rule = None
+for k in range(46):                                                     # dry stalks along the garden's edge, where the flowers were
     q = ROOMS["garden"][0]
     a, t = random.randrange(len(q)), random.random()
     x, z = q[a][0] + (q[(a + 1) % len(q)][0] - q[a][0]) * t, q[a][1] + (q[(a + 1) % len(q)][1] - q[a][1]) * t
     if deck_at(x, z) < -.7 and low_enough(x, z, GARDEN + .4, .2):
         bloom(plants, (x, GARDEN + .02, z), random.uniform(.25, .5), 5)
+plants.rule = thin(.42)
 for k in range(3400):
     x, z = random.uniform(-74, 64), random.uniform(-32, 72)
     if ground_at(x, z) > .6 and inside_at(x, z) < -.1 and noise.noise(V((x * .16, 5, z * .16))) > .02 and low_enough(x, z, ground_at(x, z) + .5):
-        tuft(plants, (x, ground_at(x, z) - .05, z), random.uniform(.25, .55), 3, (HEATH_DARK * .8, PETALS[3] * .8))
+        tuft(plants, (x, ground_at(x, z) - .05, z), random.uniform(.25, .55), 3, (DRY_DARK, ASH[2]))
 for k in range(420):                                                    # tufts and flowers between the garden's stones
     x, z = random.uniform(-6, 12), random.uniform(80, 95)
     if land_at(x, z) > .3:
-        tuft(plants, (x, GARDEN - .03, z), random.uniform(.16, .34), 5, (HEATH_DARK * .8, PETALS[2]))
+        tuft(plants, (x, GARDEN - .03, z), random.uniform(.16, .34), 5, (DRY_DARK, ASH[2]))
         if k % 5 == 0:
-            flower(plants, (x, GARDEN + .08, z), .13, UP, random.choice(PETALS), .3)
-# Fallen petals: many at the edges, few where one fights.
+            flower(Void(), (x, GARDEN + .08, z), .13, UP, random.choice(PETALS), .3)
+# Fallen petals, turned to ash: a few at the edges.
+plants.rule = thin(.3)
 for k in range(5200):
     i = random.randrange(len(EDGE))
     p, inn = EDGE[i][0], abs(random.gauss(0, 1.5)) + .1
@@ -730,7 +840,8 @@ for k in range(5200):
     if inside_at(x, z) < .1 or z > 100 or noise.noise(V((x * .3, 1, z * .3))) < -.1:
         continue
     a = random.uniform(0, 6.3)
-    leaf(plants, V((x, path_at(x, z) + .045, z)), V((cos(a), random.uniform(-.15, .15), sin(a))), V((-sin(a), random.uniform(-.15, .15), cos(a))), random.uniform(.05, .11), .55, random.choice(PETALS))
+    leaf(plants, V((x, path_at(x, z) + .045, z)), V((cos(a), random.uniform(-.15, .15), sin(a))), V((-sin(a), random.uniform(-.15, .15), cos(a))), random.uniform(.05, .11), .55, random.choice(ASH))
+plants.rule = None
 print("[land] trees", trees + len(grown), "plants", plants.tris())
 
 # ---- the dark arch over the first look, and what tells of that night ---------------------------------------------------------------------------------------------------------------------------
@@ -780,12 +891,14 @@ wire(stones, path, .19, (4,))
 for x, y, z, r in ((-16.6, 20.4, 5.6, 1.3), (-15.4, 21.6, 4.8, .9), (-9.9, 20, 9.6, 1.), (-4.4, 20.4, 8.6, .8), (-13.9, LOOK + 13.4, 6.4, .9), (-17.4, 19, 7.6, 1.5)):
     if low_enough(x, z, y + r, .6):
         bloom(plants, (x, y, z), r, 14)
-for k in range(16):                                                     # the large flowers in front of the picture, at the foot of the arch
+plants.rule = lambda low, high: (None, lambda c: ashen(c, .9) * .8) if luck(V((round((low.x + high.x) / 2.4), 0, round((low.z + high.z) / 2.4)))) < .3 else None
+for k in range(16):                                                     # of the large flowers at the foot of the arch a few are left, grey
     x, z = random.uniform(-17, -10.8), random.uniform(1.5, 6)
     y = max(ground_at(x, z), 17) + random.uniform(.5, 1.2)
     if inside_at(x, z) < -.7 and low_enough(x, z, y + .5, .4):
         big_flower(plants, (x, y, z), random.uniform(.4, .75), (random.uniform(-.5, .5), .7, -.8))
-        strand(roots, [V((x, y, z)), V((x - .2, y - .5, z + .2)), V((x + .1, y - 1.6, z + .3))], .05, ROOT_DARK, 4)
+        strand(roots, [V((x, y, z)), V((x - .2, y - .5, z + .2)), V((x + .1, y - 1.6, z + .3))], .05, DRY_DARK, 4)
+plants.rule = None
 drums(stones, 9.4, ground_at(9.4, -5.2) - .3, -5.2, .8, 5.2, MASONRY, lying=205); drums(stones, 9.6, ground_at(9.6, 2.) - .6, 2., .75, 1.8, MASONRY)
 for x, z, w in ((8., -8.4, 1.6), (10.6, -2.4, 1.2), (7.6, 4.4, 1.3), (-11.2, -8., 1.2)):
     if clear(x, z, ground_at(x, z) + 1., .7):
@@ -938,7 +1051,10 @@ lit = lambda: Lit(WARMTH) if (t := random.random()) < .5 else Lit(WARM_LOW) if t
 dim = lambda: NIGHTFALL.lerp(WARM_LOW, random.uniform(.15, .7))
 dark = lambda: SHADE
 warm = lambda c, p: V((c.x * 1.06, c.y * .98, c.z * .95))
-sunny = lambda c, p: V((min(1, c.x * 1.1), c.y * 1.02, c.z * .93))
+def sunny(c, p):
+    """The town as it is now: the colours have gone out of it, and its walls are streaked."""
+    c = ashen(c, .6)
+    return c * (1.06 - .4 * clamp(.2 + 1.3 * noise.noise(V((p.x * .45, p.y * .09, p.z * .45)))))
 def through(line_, x, z, w, y0, y1):
     """Whether a great root goes through a house that would stand here."""
     return any(math.hypot(q[0] - x, q[2] - z) < q[3] + w * .5 and q[1] + q[3] > y0 and q[1] - q[3] < y1 for q in line_)
@@ -951,11 +1067,32 @@ def house(kind, x, y, z, yaw, s, state):
     random.setstate(here)                                               # the same house: the same stones, the same bays
     if state <= 0 or any(through(q, x, z, max(w, d) * s, y, y + h * s) for q in ROOT_LINES):
         return
-    seat, lean, turn = random.uniform(0, 99), random.uniform(.12, .34) * h * s, random.uniform(0, 2 * pi)
-    size = max(w, d) * s
-    top = lambda a, b: h * s * state + lean * (a * cos(turn) + b * sin(turn)) / size * 2 + 2.6 * s * noise.noise(V((round(a / 1.3) * .9, round(b / 1.3) * .9, seat)))
-    make(At(town, (x, y, z), yaw, broken=None if state >= 1 else top, paint=sunny), s, dark, dark)
+    chance = random.Random(int(x * 1009 + z * 9176))
+    how = chance.choices(("third", "half", "split", "front", "leaning", "whole"), (30, 18, 18, 14, 13, 5))[0]
+    seat, turn, full = chance.uniform(0, 99), chance.uniform(0, 2 * pi), h * s
+    size, lean = max(w, d) * s, chance.uniform(.14, .38) * full
+    left = dict(third=chance.uniform(.2, .36), half=chance.uniform(.4, .56), split=chance.uniform(.55, .85), front=.16, leaning=chance.uniform(.55, .8), whole=1.)[how]
+    def top(a, b):
+        """Up to where it still stands: jagged, and lower to one side."""
+        jag = noise.noise(V((round(a / 1.3) * .9, round(b / 1.3) * .9, seat)))
+        if how == "front" and b < -d * s * .5 + 1.2:                    # its face stands on alone
+            return full * (.62 + .5 * noise.noise(V((round(a / 1.5) * .7, 0, seat))))
+        return full * left + lean * (a * cos(turn) + b * sin(turn)) / size * 2 + 3. * s * jag
+    if how == "split":                                                  # a cleft down to the ground, and the halves lean apart
+        off, slant, tilt = chance.uniform(-.16, .16) * w * s, chance.uniform(-.5, .5), chance.uniform(3, 8)
+        for side in (-1, 1):
+            half = lambda a, b: top(a, b) if side * (a - off - slant * b - .9 * noise.noise(V((b * .8, 5, seat)))) > .3 else -1.
+            random.setstate(here)
+            make(At(town, (x + side * .5, y - .4, z), yaw, broken=half, paint=sunny, holes=.12, lean=(0, -side * tilt)), s, dark, dark)
+    elif how == "whole":
+        make(At(town, (x, y, z), yaw, paint=sunny), s, dark, dark)
+    else:
+        tilt = (chance.uniform(-5, 5), chance.choice((-1, 1)) * chance.uniform(6, 13)) if how == "leaning" else (0, 0)
+        make(At(town, (x, y - .8 * (how == "leaning"), z), yaw, broken=top, paint=sunny, holes=.16, lean=tilt), s, dark, dark)
+    if chance.random() < .3 and math.hypot(x, z - 90) < 120:            # and a piece of it that never came down
+        OVER.append((x, y + full * max(.3, left) + chance.uniform(1.5, 5), z, s))
     random.setstate(here); random.random()
+OVER = []
 order, last, counts = [], [], {}
 def choose(x, z, among):
     """Never the same house as one that stands close by."""
@@ -994,7 +1131,18 @@ def ruin(kind, x, z, yaw, s, state):
         return min(roof_at(p.x, p.z) - y - .3, h * state + 1.7 * noise.noise(V((round(a / 1.1) * .8, round(b / 1.1) * .8, seat))))
     here = random.getstate()
     make(At(night, (x, y, z), yaw, paint=warm, glow=windows), s, lit, dim); random.setstate(here)
-    make(At(town, (x, y, z), yaw, broken=top, paint=lambda c, p: V((c.x * .93, c.y * .86, c.z * .93))), s, dark, dark)
+    make(At(Void(), (x, y, z)), s, dark, dark); after = random.getstate()   # what follows takes its chances from after the dark house, whatever becomes of it
+    chance = random.Random(int(x * 1009 + z * 9176))
+    how, cleft = chance.choice(("low", "low", "front", "split")), chance.uniform(-.2, .2) * w
+    def fallen(a, b):
+        if how == "split" and abs(a - cleft - .4 * b) < .7:
+            return .3
+        if how == "front" and b < -d * .5 + 1.1:
+            return top(a, b)
+        return min(top(a, b), h * (.2 if how == "front" else .34) * state / .7 + 1.9 * noise.noise(V((round(a / 1.2) * .8, round(b / 1.2) * .8, seat + 5))))
+    random.setstate(here)
+    make(At(town, (x, y, z), yaw, broken=fallen, paint=lambda c, p: sunny(c, p) * .9, holes=.14), s, dark, dark)
+    random.setstate(after)
     return True
 stood, tries = [], 0
 while len(stood) < 19 and tries < 6000:
@@ -1017,9 +1165,9 @@ def in_the_way(x, z, w, top):
                 return True
     return False
 flowers_ = Module("OC_CityPlants", mats["leafy"])
-def footings(x, z, w, d, yaw):
+def footings(x, z, w, d, yaw, town, flowers_, tall=1.):
     """Two or three courses of a house's walls over the water, a corner higher, a doorway."""
-    put, high = frame((x, 0, z), yaw), random.uniform(.4, 1.1)
+    put, high = frame((x, 0, z), yaw), random.uniform(.4, 1.1) * tall
     for (ax, az), (bx, bz) in (((-1, -1), (1, -1)), ((1, -1), (1, 1)), ((1, 1), (-1, 1)), ((-1, 1), (-1, -1))):
         a, b = put(V((ax * w / 2, 0, az * d / 2))), put(V((bx * w / 2, 0, bz * d / 2)))
         size, u = (b - a).length, (b - a).normalized()
@@ -1053,9 +1201,76 @@ while len(placed) < 66 and tries < 24000:
     yaw = random.uniform(-24, 24)
     house(kind, x, 0, z, yaw, s, 0)
     if math.hypot(x, z - 110) < 95:
-        footings(x, z, w, d, yaw)
+        footings(x, z, w, d, yaw, Void(), Void())
+        with own(len(placed) + 7000):
+            footings(x, z, w, d, yaw, town, flowers_, random.choice((1.4, 2.6, 4.2)))
 print("[land] houses in the lake", len(placed), "kinds", dict(counts))
+with own(7999):
+    bloom(flowers_, V((31, .3, 71)), .7, 6)
 print("[land] town", town.tris(), "night", night.tris(), "windows", windows.tris())
+
+# ---- what never came down: it hangs as it hung when the crown broke, thicker towards the hall -------------------------------------------------------
+
+SLABS, UNDER = PAVERS[:3] + MASONRY[:3], [c * .8 for c in CRAG_]
+HANGING = []
+def hangs_free(x, z, foot, top, r, beside=2.6):
+    """Far enough beside the ways or below them that nobody takes it for footing, before nobody, and not stuck in anything."""
+    gap, y = -inside_at(x, z) - r, path_at(x, z)
+    if gap < .5 or not (top < y - 1.8 or gap > beside) or foot < .5 or foot < ground_at(x, z) + .4 or float(on_pans(x, z)[0]) > -r - 1.6:
+        return False
+    if any(math.hypot(x - a, z - b) < (r + q) * 1.1 and abs((foot + top) / 2 - c) < r + q for a, b, c, q in HANGING) or not low_enough(x, z, top, r):
+        return False
+    return not any(through(line_, x, z, r * 2, foot, top) for line_ in ROOT_LINES) and not (r > .9 and in_the_way(x, z, r * 2, top))
+def hang(x, y, z, size, kind):
+    r = size * (.62 if kind != "drums" else 1.1)
+    if not hangs_free(x, z, y - r, y + r, r):
+        return 0
+    HANGING.append((x, z, y, r))
+    if kind == "floor":
+        chunk(town, (x, y, z), (size, .34 + .1 * size, size * random.uniform(.6, .9)), SLABS, UNDER)
+    elif kind == "stone":
+        stone(town, (x, y, z), (size, size * random.uniform(.4, .6), size * random.uniform(.5, .8)), random.uniform(0, 360), pitch=random.uniform(-40, 40), roll=random.uniform(-40, 40), rough=.07, chips=3, tint=random.choice(MASONRY), bevel=.05)
+    elif kind == "drums":
+        loose_drums(town, (x, y - size * .8, z), size * .32, 3, (random.uniform(-.8, .8), 1, random.uniform(-.5, .5)), MASONRY)
+    else:
+        a = random.uniform(-.6, .6)
+        loose_arch(town, (x, y - size * .6, z), (cos(a), 0, sin(a)), size, .55, .8, MASONRY, random.uniform(0, .6), random.uniform(2., 3.), 5)
+    if random.random() < .6:
+        splinters(town, (x, y, z), size * 1.5, 4, SLABS, .1 + .07 * size)
+    return 1
+def away(x, z):
+    d = .5
+    a, b = inside_at(x + d, z) - inside_at(x - d, z), inside_at(x, z + d) - inside_at(x, z - d)
+    size = math.hypot(a, b) or 1
+    return -a / size, -b / size
+def never_landed():
+    for k in range(9):                                                  # the bridge goes on in pieces, down towards its next pier
+        hang(.4 + random.uniform(-2.4, 2.4), LOOK - 3. - .75 * k + random.uniform(-.5, .5), 18.6 + 1.9 * k, random.uniform(1.1, 2.1), "floor" if k % 3 else "stone")
+    for k in range(60):                                                 # and the terrace along the line where it broke off
+        t = random.random()
+        hang(-36.4 + 1.6 * t + abs(random.gauss(0, 5)), SCALES - random.uniform(1., 8.), 22 + 20 * t, random.uniform(.8, 2.6), random.choice(("floor", "floor", "stone")))
+        if len(HANGING) > 24:
+            break
+    tries = 0
+    while len(HANGING) < 400 and tries < 30000:
+        tries += 1
+        p = EDGE[random.randrange(len(EDGE))][0]
+        if p[1] > 176 or random.random() > .16 + .84 * harm(p[1]) ** 1.5:
+            continue
+        ox, oz = away(*p)
+        far = 1.2 + abs(random.gauss(0, 4.6))
+        x, z = p[0] + ox * far + random.uniform(-1, 1), p[1] + oz * far + random.uniform(-1, 1)
+        y = path_at(*p) + (random.uniform(-8, -1.6) if random.random() < .62 else random.uniform(-1.6, 4.6))
+        hang(x, y, z, random.uniform(.6, 1.5) if random.random() < .5 else random.uniform(1.5, 3.), random.choice(("floor", "floor", "stone", "stone", "drums", "arch") if far > 3 else ("floor", "stone")))
+    for x, y, z, s in OVER:                                             # pieces of the houses, over what is left of them
+        m = At(town, (x, y, z), random.uniform(-40, 40), broken=lambda a, b: 1e9, paint=sunny, lean=(random.uniform(-30, 30), random.uniform(-35, 35)))
+        w, h = random.uniform(2.6, 4.4) * s, random.uniform(2.6, 4) * s
+        bay(m, V((-w / 2, 0, 0)), V((1, 0, 0)), w, -h / 2, h, w * .5, h * .7, random.choice(WALLS), None, deep=.5, steps=4)
+        for _ in range(3):
+            stone(town, (x + random.uniform(-3, 3), y + random.uniform(-2, 2.6), z + random.uniform(-3, 3)), (random.uniform(.6, 1.6), random.uniform(.5, .9), random.uniform(.5, 1.2)), random.uniform(0, 360), pitch=random.uniform(-40, 40), roll=random.uniform(-40, 40), chips=2, tint=random.choice(MASONRY), bevel=0)
+with own(9001):
+    never_landed()
+print("[land] pieces in the air", len(HANGING), "over houses", len(OVER), "town", town.tris())
 
 def aqueduct(a, b, y, stop, wide=5., every=9.4, small=True):
     """A bridge of the town toward the crown, on tall arches with a row of small ones above. Now it breaks off; that night it arrived."""
@@ -1063,7 +1278,13 @@ def aqueduct(a, b, y, stop, wide=5., every=9.4, small=True):
     count, u = round((b - a).length / every), (b - a).normalized()
     size, east = (b - a).length / count, u.x > 0
     last_ = int(round(count * stop))
-    for m, n_, whole in ((At(town, (0, 0, 0), paint=sunny), last_, False), (At(night, (0, 0, 0), paint=warm), count, True)):
+    def gone(x, z):
+        """Some of its arches have fallen, others are bitten into."""
+        i = int(((x - a.x) * u.x + (z - a.z) * u.z) // size)
+        bite = 2.2 * noise.noise(V((round(x / 1.6) * .7, y, round(z / 1.6) * .7)))
+        k = luck(V((round(a.x), i, round(a.z))))
+        return 1e9 if i >= last_ - 1 or k > .62 else y * (.3 + .5 * k) + bite * 1.6 if k < .26 else y + .5 + bite
+    for m, n_, whole in ((At(town, (0, 0, 0), paint=sunny, broken=gone), last_, False), (At(night, (0, 0, 0), paint=warm), count, True)):
         for i in range(n_):
             p, q = a + u * size * i, a + u * size * (i + 1)
             o, v = (p, u) if east else (q, -u)
@@ -1125,10 +1346,31 @@ for a, w in FALLS:
 
 # ---- the scales ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-pan = piece("Pan")                                                      # its floor at 0: a round square of the town, torn out with what was under it
+pan = piece("Pan", kind=Worn)                                                      # its floor at 0: a round square of the town, torn out with what was under it
 settle(stones=pan)
+split_ = Cracks(lambda x, z: PAN_R - .3 - math.hypot(x, z))
+def crack_pan():
+    for a, turn, wide, long in ((64, 236, .34, 17), (196, 24, .3, 12), (318, 128, .28, 11), (118, 280, .2, 8)):
+        split_.run(cos(radians(a)) * (PAN_R - .5), sin(radians(a)) * (PAN_R - .5), turn, wide, long, fork=.24)
+with own(906):
+    crack_pan()
+def worn_pan(low, high):
+    q = (low + high) / 2
+    d, k, dark = split_.near(q.x, q.z), luck(q), stained(q)
+    if max(high.y, -low.y) > .4 or max(high.x - low.x, high.z - low.z) > 3:
+        return True
+    if high.y - low.y < .001:                                           # the gold in it
+        return None if d < .06 or k < .16 else True
+    if k < (.55 if d < .02 else .26 if d < .3 else .05):
+        return None
+    lean = (1.4 + 2.6 * luck(q, 1)) * (d < 1. or k > .84)
+    return tipped(q, 0, lean * (1 if luck(q, 3) < .5 else -1), lean * (1 if luck(q, 4) < .5 else -1), (0, -.018 * luck(q, 6), 0)), lambda c: c * dark
+pan.rule = worn_pan
 ring_floor(0, 0, 0, PAN_R - .1, PAVE_KING, ((3.2, .4), (7., .45)), None)
 inlaid(0, 0, 0, 3.4, .1, 2); inlaid(0, 0, 0, 7.22, .1, 2)
+pan.rule = None
+with own(907):
+    split_.draw(pan, pan, lambda x, z: 0., PAVE_KING[:3], lift=.04)
 settle(stones=stones)
 turned(pan, 0, 0, 0, [(PAN_R - .02, -.12), (PAN_R - .02, -.02)], 48, MASONRY[2])
 s = Sheets(); s.face([V((cos(t) * (PAN_R - .02), -.05, sin(t) * (PAN_R - .02))) for t in np.linspace(0, 2 * pi, 49)[:-1]], UP, GROUT_ * .8); s.into(pan)
@@ -1138,7 +1380,7 @@ for k in range(24):                                                     # small 
     a, b = radians(15 * k), radians(15 * (k + 1))
     p, q = V((cos(a), 0, sin(a))) * PAN_R * .94, V((cos(b), 0, sin(b))) * PAN_R * .94
     bay(pan, q, (p - q).normalized(), (p - q).length, -3., 1.95, 1.6, 1.7, MASONRY[k % 5], SHADE, deep=.5, steps=5) if (p - q).normalized().z * p.x - (p - q).normalized().x * p.z > 0 else bay(pan, p, (q - p).normalized(), (p - q).length, -3., 1.95, 1.6, 1.7, MASONRY[k % 5], SHADE, deep=.5, steps=5)
-turned(pan, 0, 0, 0, [(.2, -7.6), (2.4, -6.2), (5., -4.8), (7.6, -3.7), (PAN_R * .97, -3.1), (PAN_R * .97, -2.95)], 24, lambda p: CRAG_[int(-p.y * 1.3) % 5] * .8)
+turned(pan, 0, 0, 0, [(.2, -7.6), (2.4, -6.2), (5., -4.8), (7.6, -3.7), (PAN_R * .97, -3.1), (PAN_R * .97, -2.95), (PAN_R * .6, -2.94)], 24, lambda p: CRAG_[int(-p.y * 1.3) % 5] * .8)
 for k in range(16):
     a, r = k * 2.4, random.uniform(2, 8.4)
     y = float(np.interp(r, [.2, 2.4, 5., 7.6, 9.7], [-7.4, -6., -4.6, -3.6, -3.]))
@@ -1146,7 +1388,7 @@ for k in range(16):
 HOLDS = (0, 60, 120, 180)                                               # ropes on the far side and aside, never before the camera
 for a in HOLDS:
     x, z = cos(radians(a)) * (PAN_R - .45), sin(radians(a)) * (PAN_R - .45)
-    turned(pan, x, 0, z, [(.62, -.05), (.62, .1), (.46, .16), (.46, .34), (.56, .4), (.3, .52)], 9, GILT)
+    turned(pan, x, 0, z, [(.62, -.05), (.62, .1), (.46, .16), (.46, .34), (.56, .4), (.3, .52), (.02, .53)], 9, GILT)
 pan_floor = piece("PanFloor", "unseen")                                 # its floor and its side: closed and convex, deep enough to be a wall when it is up
 rim_ = [V((cos(a) * 10.08, 0, sin(a) * 10.08)) for a in np.linspace(0, 2 * pi, 49)[:-1]]
 pan_floor.add(rim_ + [p - UP * 6.2 for p in rim_], [list(range(48))[::-1], list(range(48, 96))] + [[i, (i + 1) % 48, 48 + (i + 1) % 48, 48 + i] for i in range(48)], [WHITE] * 50)
@@ -1191,6 +1433,7 @@ turned(stones, cx, 0, cz, [(dr, 2.2), (dr, dt - 1.7)], 28, lambda p: MASONRY[int
 turned(stones, cx, 0, cz, [(dr, dt - 1.7), (dr * 1.1, dt - 1.5), (dr * 1.1, dt - .9), (dr * 1.02, dt - .8), (dr * 1.02, dt - .6), (dr * 1.16, dt - .45), (dr * 1.16, dt - .12), (dr * 1.1, dt)], 28, lambda p: GILT if dt - 1.55 < p.y < dt - .85 else MASONRY[2])
 settle(stones=stones, SNOW=EARTH)
 ring_floor(cx, cz, dt - .03, dr * 1.1, PAVE_KING, ((2.6, .4),), None)
+s = Sheets(); s.face([V((cx + cos(t) * dr * 1.1, dt - .08, cz + sin(t) * dr * 1.1)) for t in np.linspace(0, 2 * pi, 29)[:-1]], UP, GROUT_ * .8); s.into(stones)   # under its slabs, or one sees into the drum
 for k in range(8):
     a = 2 * pi * k / 8
     turned(stones, cx + cos(a) * dr * .98, dt - .05, cz + sin(a) * dr * .98, [(.22, 0), (.22, .16), (.12, .24), (.2, .4), (.02, .62)], 6, GILT)
@@ -1307,11 +1550,11 @@ print("[land] stones with everything", stones.tris(), "columns of the night", co
 # ---- the isle -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 AT_ISLE = V((0, 0, MIDDLE[1]))
-isle_, keel_ = piece("Isle"), piece("IsleKeel")                          # their origin under the hall's middle, at the lake's height
+isle_, keel_ = piece("Isle", kind=Worn), piece("IsleKeel")                          # their origin under the hall's middle, at the lake's height
 isle, keel = Shift(isle_, AT_ISLE), Shift(keel_, AT_ISLE)
 isle_roots = piece("IsleRoots", "soft", Soft); keel_roots = piece("KeelRoots", "soft", Soft)
-isle_plants = Shift(piece("IslePlants", "leafy"), AT_ISLE)
-IVORY_ROCK = [lin(h) for h in ("dfc6b2", "cbada3", "ecd5bb", "b6989a")]
+isle_plants = Shift(piece("IslePlants", "leafy", Worn), AT_ISLE)
+IVORY_ROCK = [lin(h) for h in ("bdb7c7", "a29bb0", "cdc8d4", "898198")]
 iso = Survey(-32, 32, 172, 254, .25)
 ISO_IN, ISO_Y = on_isle(iso.x, iso.z)
 ISO_TOP, ISO_DEEP = (f.reshape(iso.x.shape) for f in isle_top(iso.x.ravel(), iso.z.ravel()))
@@ -1325,40 +1568,125 @@ def lay_isle():
     deep = np.where(edge, 0, deep)
     w = on_isle(x.ravel(), z.ravel())[0].reshape(x.shape)
     y, far_in = np.maximum(y, .02), np.clip(deep, 0, 40)
+    shown = y - .075 * smooth(.02, .5, w) * np.where(z > 219, smooth(5.2, 4., x), 1.)      # what one sees lies lower than what one walks on: stones can sink into it
     low = -(1. + 1.02 * far_in ** .95 + 1.8 * rough(x, z, 5, 681) * smooth(.5, 4, far_in))
     n, wanted = len(xs), lambda k, i: 0 <= k < len(zs) - 1 and 0 <= i < len(xs) - 1 and deep[k:k + 2, i:i + 2].min() >= 0
     def tint_at(q, tone, floor):
-        green = clamp((x[q] - 5.4 + 1.2 * noise.noise(V((x[q] * .4, 1, z[q] * .4)))) * .5) if z[q] > 219 else 0
+        green = clamp(1.45 - math.hypot(x[q] - SAPLING[0], z[q] - SAPLING[1] - 2.2) / 3.4 + .7 * noise.noise(V((x[q] * .5, 1, z[q] * .5))))
         if floor:
-            return lin("977d84").lerp(lin("8f9a62"), green * .8) * tone       # the side of letting go is earth, with the only green grass there is
+            bare = lin("40384f").lerp(lin("6d6577"), float(smooth(4., 5.2, x[q]) * smooth(218, 220, z[q])))
+            bare = bare.lerp(lin("928ba0"), float(smooth(16.2, 14.8, math.hypot(x[q] - MIDDLE[0], z[q] - MIDDLE[1]))))      # calm under the last fights
+            return bare.lerp(lin("8f9a62"), green * .85) * tone               # round the young tree, and nowhere else, there is green grass
         return IVORY_ROCK[int(2 * noise.noise(V((x[q] * .2, 3, z[q] * .2))) + 6) % 4].lerp(lin("9aa56c"), green * .8) * tone
     for k in range(len(zs) - 1):
         for i in range(n - 1):
             if not wanted(k, i):
                 continue
             ring = [(k, i), (k + 1, i), (k + 1, i + 1), (k, i + 1)]
-            up, down = [V((x[q], y[q], z[q])) for q in ring], [V((x[q], low[q], z[q])) for q in ring]
+            up, down, seen_at = ([V((x[q], h[q], z[q])) for q in ring] for h in (y, low, shown))
             for tri in ((0, 1, 2), (0, 2, 3)) if not (rim[ring[1]] and rim[ring[3]]) else ((0, 1, 3), (1, 2, 3)):
                 tone = .82 + .18 * max(0, (up[tri[1]] - up[tri[0]]).cross(up[tri[2]] - up[tri[0]]).normalized().dot(SUN))
                 floor = sum(w[ring[t]] for t in tri) / 3 > -.02
-                isle.add([up[t] for t in tri], [[0, 1, 2]], [[tint_at(ring[t], tone, floor) for t in tri]])
+                isle.add([seen_at[t] for t in tri], [[0, 1, 2]], [[tint_at(ring[t], tone, floor) for t in tri]])
                 if floor:
                     isle_floor.add([up[t] - AT_ISLE for t in tri], [[0, 1, 2]], [WHITE])
             keel.add(down, [[3, 2, 1, 0]], [[IVORY_ROCK[int(-low[q] / 1.7 + noise.noise(V((x[q] * .2, 0, z[q] * .2))) * 1.5 + 8) % 4] * (1.08 - .012 * -low[q]) for q in ring][::-1]])
             for p, q, dk, di in ((0, 1, 0, -1), (1, 2, 1, 0), (2, 3, 0, 1), (3, 0, -1, 0)):
                 if not wanted(k + dk, i + di):
-                    keel.add([up[p], up[q], down[q], down[p]], [[0, 1, 2, 3], [3, 2, 1, 0]], [IVORY_ROCK[0]] * 2)
+                    keel.add([up[p], up[q], down[q], down[p]], [[3, 2, 1, 0]], [IVORY_ROCK[0]])   # looks outward; its other side is inside the rock
 lay_isle()
 put_at("IsleFloor", *AT_ISLE)
-settle(stones=isle, inside_at=iso_in, path_at=iso_y, ground_at=iso_top, built_at=iso_in, free=lambda x, z, by=0.: True, cliffs=isle, MASON=IVORY, PAVE=HALLWAY, SNOW=lin("8f9a62"), SNOW_BLUE=lin("7d885c"), rock_at=lambda x, y, z, bit=0.: IVORY_ROCK[int(y / 1.1 + 40) % 4] * (.94 + .1 * noise.noise(V((x, y, z)))))
+settle(stones=isle, inside_at=iso_in, path_at=iso_y, ground_at=iso_top, built_at=iso_in, free=lambda x, z, by=0.: True, cliffs=isle, MASON=IVORY, PAVE=HALLWAY, SNOW=lin("8a8496"), SNOW_BLUE=lin("6a6379"), rock_at=lambda x, y, z, bit=0.: IVORY_ROCK[int(y / 1.1 + 40) % 4] * (.94 + .1 * noise.noise(V((x, y, z)))))
 MX, MZ = MIDDLE
+def still(x, z):
+    """1 inside the ring of the last two fights, 0 from the hall's rim on. The fights draw their own marks on this floor: it stays calm and
+    even, and of the cracks only a few thin ones cross it. Whatever broke, broke round it."""
+    return float(smooth(16.2, 14.8, math.hypot(x - MX, z - MZ)))
+shattered = Cracks(lambda x, z: iso_deep(x, z) - .7)
+def crack_isle():                                                       # here the crown broke: out of the hall's middle, and from the throne
+    for a in (-66, 14, 82, 143, 214):                                   # five thin ones over the ring, and strong from its rim on
+        a += random.uniform(-6, 6)
+        shattered.run(MX + cos(radians(a)) * .1, MZ + sin(radians(a)) * .1, a, .24, 14.2, fork=.035, wander=19, least=.08)
+        x, z, _ = shattered.lines[-1][-1]
+        shattered.lines[-1][-1] = (x, z, .1)
+        shattered.run(x, z, degrees(math.atan2(z - MZ, x - MX)), *((.36, 13, .12) if 60 < a < 100 else (random.uniform(.5, .66), 9, .3)), wander=24, least=.07)      # not so many on the steps
+    for a in (-104, -30, 48, 101, 176, 246):                            # others begin at the rim
+        a += random.uniform(-7, 7)
+        shattered.run(MX + cos(radians(a)) * 15.6, MZ + sin(radians(a)) * 15.6, a, *((.3, 8, .1) if 90 < a < 110 else (random.uniform(.5, .7), 9, .3)), wander=24, least=.07)
+    for a, long in ((-24, 11), (-58, 15), (-97, 9), (-140, 10), (196, 8)):
+        shattered.run(THRONE[0] + cos(radians(a)) * 1.4, THRONE[1] - .2 + sin(radians(a)) * 1.4, a, random.uniform(.36, .56), long, fork=.24, least=.07)
+    for a in (-128, -66, 8):
+        shattered.run(CROWN[0], CROWN[1] - .2, a, .36, 7, fork=.2, least=.06)
+with own(903):
+    crack_isle()
+def slim(x, z, w):
+    """No crack is wider than 0.25 m in the ring's middle and 0.12 m farther out in it."""
+    r = math.hypot(x - MX, z - MZ)
+    return x, z, min(w, .25 - .13 * float(smooth(1., 4.5, r)) + .8 * float(smooth(14.8, 17.2, r)))
+shattered.lines = [[slim(*p) for p in line] for line in shattered.lines]; shattered.marks = None
+def shaken(low, high):
+    """What has become of a stone of the isle's floors."""
+    q = (low + high) / 2
+    x, z, k = q.x, q.z + MZ, luck(q)
+    if max(high.x - low.x, high.z - low.z) > 3.6 or iso_in(x, z) < .1:
+        return True
+    d, quiet = shattered.near(x, z), still(x, z)
+    dark = stained(V((x, 0, z)), .3 - .22 * quiet)
+    shade = lambda c: c.lerp(HALL_EVEN, .62 * quiet) * dark
+    if quiet > .5:                                                      # in the ring: here and there one is gone or has sunk a little
+        if k < .012:
+            return None
+        return (tipped(q, 0, .5 * (luck(q, 3) - .5), .5 * (luck(q, 4) - .5), (0, -.022 * luck(q, 6), 0)) if luck(q, 8) < .07 else None), shade
+    if k < (.66 if d < .02 else .34 if d < .35 else .05):
+        return None
+    if d < 1. and k < .9 or luck(q, 8) < .2:                            # sunk, and tipped
+        lean = (1. + 2.4 * luck(q, 1)) / max(.8, max(high.x - low.x, high.z - low.z)) * (1.4 if d < 1. else .6)
+        return tipped(q, 8 * (luck(q, 2) - .5), lean * (1 if luck(q, 3) < .5 else -1), lean * (1 if luck(q, 4) < .5 else -1), (0, .004 - .05 * luck(q, 6), 0)), lambda c: c * dark * .9
+    return None, shade
+def parted(low, high):
+    """The gold in the isle's floors lies in pieces."""
+    q = (low + high) / 2
+    if math.hypot(q.x - MX, q.z) < RADIUS:                              # the hall's rings stay rings
+        return None if shattered.near(q.x, q.z + MZ) < .02 else True
+    return None if shattered.near(q.x, q.z + MZ) < .05 or noise.noise(V((q.x * .32, 2., q.z * .32))) > .16 else True
+SNAPS = [(MX + cos(radians(a)) * (RADIUS + .95), MZ + sin(radians(a)) * (RADIUS + .95), HALL + h) for a, h in ((24, 4.7), (48, 4.), (132, 3.7), (156, 5.5))] + [(-19.6, 243, 7.4), (-5.6, 243.4, 8.6), (26.6, 218, 4.6), (5.6, 243.4, 6.4)]
+VAULTS = []                                                             # the pointed arches: middle, height, half width
+def snapped(low, high):
+    """What has become of what stands on it: pillars broken off, and what was above still in the air over them."""
+    q, size = (low + high) / 2, high - low
+    x, z, k = q.x, q.z + MZ, luck(q)
+    for px, pz, h in SNAPS:
+        if q.y > h and math.hypot(x - px, z - pz) < 1.6:
+            over, out = q.y - h, V((px, 0, pz - 208)).normalized()
+            way = out * (.3 + .3 * over) + UP * (.45 + .3 * over) + V((luck(q, 1) - .5, 0, luck(q, 2) - .5)) * .7
+            if not low_enough(x + way.x, z + way.z, high.y + way.y + .3, max(size) / 2 + .5):
+                return None                                             # it would hang between the camera and a player
+            return tipped(q, 0, (7 + 5 * over) * (luck(q, 3) - .5) * 2, (7 + 5 * over) * (luck(q, 4) - .5) * 2, way), None
+    if 18.4 < math.hypot(x - MX, z - MZ) < 19.5 and high.y < HALL + .7 and size.y < 1:                 # the low wall
+        i = round(degrees(math.atan2(z - MZ, x - MX)) / 12)
+        t = luck(V((i, 2, 5)))
+        if i % 2 and t < .5:
+            return None
+        lean = (3 if i % 2 == 0 else 12) * (luck(V((i, 7, 1))) - .5)
+        return tipped(q, lean, 0, lean, (0, -.2 * t * (i % 2), 0)), None
+    for vx, vy, vz, half in VAULTS:
+        if q.y > vy and abs(z - vz) < 1.6 and abs(x - vx) < half * 2.4:
+            if max(size) > 3 or k < .14:
+                return None
+            if k < .62:
+                out = (V((x, q.y, vz)) - V((vx, vy, vz))).normalized()
+                return tipped(q, 26 * (luck(q, 1) - .5), 30 * (luck(q, 2) - .5), 40 * (luck(q, 3) - .5), out * (.25 + 1.5 * luck(q, 4))), None
+    return True
+isle_.rule = shaken
 ring_floor(MX, MZ, HALL, RADIUS - .1, HALLWAY, ((5., .55), (11.8, .6), (17., .4)), None)
+isle_.rule = parted
 for r in (5.1, 5.46, 11.92, 12.3, 17.2):
     n = int(r * 8)
     for i in range(n):
         a, b = 2 * pi * i / n, 2 * pi * (i + 1) / n
         if noise.noise(V((cos(a) * 2.4, r, sin(a) * 2.4))) > -.42:
             isle.add([V((MX + cos(t) * q, HALL + .04, MZ + sin(t) * q)) for q, t in ((r - .08, a), (r + .08, a), (r + .08, b), (r - .08, b))][::-1], [[0, 1, 2, 3]], [FLOW], [(1, a * r), (1, a * r), (1, b * r), (1, b * r)])
+isle_.rule = shaken
 road([(-20, 221), (4.6, 221), (4.6, 236), (-20, 236)], .3, (.7, 2.), -.5); road([(4.6, 221), (13, 221), (13, 236), (4.6, 236)], .3, (.5, 1.4), .1)
 highland.laid.clear()
 for k in range(12):                                                     # broad steps up to the choice: 0.1 m each
@@ -1374,10 +1702,14 @@ for k in range(8):
     for x in (-2.2, 0, 2.2):
         stone(isle, (x, iso_y(x, z + .2) - .12, z + .23), (2.15, .3, .54), rough=.02, chips=1, tint=random.choice(HALLWAY), bevel=.03, ao=.2)
 flagged = []
+isle_.rule = None
+with own(904):
+    shattered.draw(Shift(isle_roots, AT_ISLE), isle, lambda x, z: iso_top(x, z) + .05 * (iso_in(x, z) < 0), IVORY[:3], lift=.04, calm=still)
 # Everything that stands on it. Nothing stands between the camera and a floor: low in the south, tall in the north and at the sides.
 def on_top(x, z, top, r=.6):
     return all(top <= roof_at(x + a, z + b) for a in (-r, 0, r) for b in (-r, 0, r)) and iso_in(x, z) < -r * .6 and iso_deep(x, z) > .5
 LAMPS = []
+isle_.rule = snapped
 for a in range(0, 360, 12):
     c, s = cos(radians(a)), sin(radians(a))
     x, z = MX + c * (RADIUS + .95), MZ + s * (RADIUS + .95)
@@ -1386,7 +1718,7 @@ for a in range(0, 360, 12):
         continue
     if tall:
         drums(isle, x, HALL - .9, z, .92, tall + .9, IVORY, n=12)
-        box(isle, (x, HALL + .25, z), (2.5, .5, 2.5), 90 - a, tint=IVORY[1], bevel=.05); turned(isle, x, HALL + tall, z, [(.95, 0), (1.2, .3), (1.2, .5), (1.4, .6), (1.4, .85)], 12, GILT)
+        box(isle, (x, HALL + .25, z), (2.5, .5, 2.5), 90 - a, tint=IVORY[1], bevel=.05); turned(isle, x, HALL + tall, z, [(.95, 0), (1.2, .3), (1.2, .5), (1.4, .6), (1.4, .85), (.02, .86)], 12, GILT)
         LAMPS.append(three(x - c * 1.25, HALL + 2.3, z - s * 1.25))
         strand(isle, [V((x - c * .9, HALL + 2.7, z - s * .9)), V((x - c * 1.2, HALL + 2.85, z - s * 1.2)), V((x - c * 1.3, HALL + 2.6, z - s * 1.3))], .04, GILT, 4)
         if a == 48:
@@ -1395,7 +1727,7 @@ for a in range(0, 360, 12):
         if random.random() < .86:
             stone(isle, (x, HALL + .12, z), (3.7, .74, .8), 90 - a, rough=.05, chips=2, tint=random.choice(IVORY), bevel=.06); box(isle, (x, HALL + .5, z), (3.5, .1, .95), 90 - a, tint=IVORY[2], bevel=.03)
         if a % 24 == 0:
-            turned(isle, x, HALL + .5, z, [(.2, 0), (.1, .08), (.12, .2), (.26, .3), (.28, .36)], 8, GILT)
+            turned(isle, x, HALL + .5, z, [(.2, 0), (.1, .08), (.12, .2), (.26, .3), (.28, .36), (.02, .34)], 8, GILT)
             LAMPS.append(three(x, HALL + .98, z))
 PLACES["hall_lamps"] = LAMPS
 flame = piece("Flame", "glow"); turned(flame, 0, -.12, 0, [(.01, 0), (.1, .07), (.11, .15), (.05, .3), (.005, .44)], 7, WARMTH)
@@ -1414,6 +1746,7 @@ def palace_arch(x, z, half, spring, thick, deep, tints=IVORY, first=0., last_=pi
             box(isle, (x + e * (half + thick / 2), y + spring + .1, z), (thick + .5, .4, deep + .5), tint=GILT, bevel=.04)
             wire(isle, [(x + e * (half + thick * .5), y + .9, z - deep / 2), (x + e * (half + thick * .5), y + spring * .4, z - deep / 2), (x + e * (half + thick * .28), y + spring * .4 + thick * .24, z - deep / 2), (x + e * (half + thick * .28), y + spring * .94, z - deep / 2)], .15, (1,))
     r = half * (1 + point)                                              # two arcs that meet in a point
+    VAULTS.append((x, y + spring + .4, z, half + thick))
     for e in (-1, 1):
         c = V((x - e * (r - half), y + spring + .3, z))
         top = math.acos((r - half) / (r + thick / 2))
@@ -1455,6 +1788,76 @@ for x0, x1 in ((-15.4, -5.3), (5.3, 15.2)):                             # the sh
             stone(isle, (x + w / 2, SHELF - .72, z - .1), (w * .98, 1.7, .9), random.uniform(-3, 3), rough=.04, chips=2, tint=random.choice(IVORY), bevel=.06)
         x += w
 print("[land] the isle's flags", flags)
+isle_.rule = None
+def isle_kerb():
+    """Knee-high stones just outside the unseen wall: round the rim of the choice's floor and up beside its stairs, so that one sees what
+    stops one. Not along its front: the camera looks over that."""
+    kept, rng = random.getstate(), random.Random(221)                  # nothing after it changes
+    random.seed(221)
+    shown = lambda x, z: z > 213.9 and (abs(x) > 15.6 or z > 223 or abs(x) < 6.4 and z < 220.9)
+    laid = 0
+    for line in chains([(a, b) for a, b in EDGE if shown((a[0] + b[0]) / 2, (a[1] + b[1]) / 2)]):
+        run = np.cumsum([0] + [math.hypot(b[0] - a[0], b[1] - a[1]) for a, b in zip(line, line[1:])])
+        at = lambda d: (float(np.interp(d, run, [p[0] for p in line])), float(np.interp(d, run, [p[1] for p in line])))
+        s = 0.
+        while s < run[-1] - .3:
+            size = min(rng.uniform(.95, 1.5), run[-1] - s)
+            (x0, z0), (x1, z1) = at(s), at(s + size)
+            s += size
+            wide = math.hypot(x1 - x0, z1 - z0)
+            if wide < .3 or rng.random() < .3:                          # broken in places
+                continue
+            x, z, n = (x0 + x1) / 2, (z0 + z1) / 2, V((z1 - z0, 0, x0 - x1)) / wide
+            if iso_in(x + n.x * .3, z + n.z * .3) > iso_in(x - n.x * .3, z - n.z * .3):
+                n = -n
+            low, high = iso_y(x0, z0), iso_y(x1, z1)
+            tall, top = rng.uniform(.66, .78), rng.uniform(.4, .52)
+            stone(isle, (x + n.x * .24, (low + high) / 2 + top - tall / 2, z + n.z * .24), (wide * .97, tall, .52), degrees(math.atan2(z0 - z1, x1 - x0)) + rng.uniform(-9, 9), pitch=rng.uniform(-7, 7), roll=degrees(math.atan2(high - low, wide)) + rng.uniform(-5, 5), rough=.04, chips=rng.choice((0, 1, 2)), tint=rng.choice(IVORY), bevel=.05, ao=.15)
+            laid += 1
+    random.setstate(kept)
+    print("[land] stones round the isle's rim", laid)
+isle_kerb()
+def isle_debris():
+    """Round the isle too it all hangs in the air, and comes down with it."""
+    hung, tries = [], 0
+    while len(hung) < 74 and tries < 9000:
+        tries += 1
+        a = random.uniform(0, 2 * pi)
+        far = random.uniform(1.6, 13)
+        x, z = 0., 212.
+        while iso_deep(x, z) > 0:
+            x, z = x + cos(a) * .5, z + sin(a) * .5
+        x, z, size = x + cos(a) * far, z + sin(a) * far, random.uniform(.7, 1.6) if random.random() < .55 else random.uniform(1.6, 3.4)
+        y, r = random.uniform(1.2, 7.5) if random.random() < .75 else random.uniform(7, 16), size * .65
+        if y - r < .4 or inside_at(x, z) > -r - 2.8 or not low_enough(x, z, y + r, r) or z < 181 and y < 4 or any((V((x, y, z)) - p).length < (r + q) * 1.15 for p, q in hung):
+            continue
+        hung.append((V((x, y, z)), r))
+        kind = random.random()
+        if kind < .5:
+            chunk(isle, (x, y, z), (size, .36 + .1 * size, size * random.uniform(.6, .9)), HALLWAY + IVORY, IVORY_ROCK)
+        elif kind < .7:
+            loose_drums(isle, (x, y - size * .5, z), size * .3, 2, (random.uniform(-.8, .8), 1, random.uniform(-.5, .5)), IVORY)
+        else:
+            stone(isle, (x, y, z), (size, size * random.uniform(.4, .6), size * random.uniform(.5, .8)), random.uniform(0, 360), pitch=random.uniform(-40, 40), roll=random.uniform(-40, 40), rough=.07, chips=3, tint=random.choice(IVORY), bevel=.05)
+        if random.random() < .5:
+            splinters(isle, (x, y, z), size * 1.6, 4, IVORY, .1 + .07 * size)
+    tries = 0
+    while len(hung) < 118 and tries < 9000:                             # and over its broken ground, beside the hall and behind it
+        tries += 1
+        x, z, size = random.uniform(-26, 26), random.uniform(196, 246), random.uniform(.6, 1.9)
+        y, r = iso_top(x, z) + random.uniform(1.6, 5.4), size * .65
+        if inside_at(x, z) > -r - 1.5 or iso_deep(x, z) < .3 or not low_enough(x, z, y + r, r) or any((V((x, y, z)) - p).length < (r + q) * 1.15 for p, q in hung) or math.hypot(x - SAPLING[0], z - SAPLING[1] - 3) < 6 or math.hypot(x - THRONE[0], z - THRONE[1] - 5) < 6:
+            continue
+        hung.append((V((x, y, z)), r))
+        if random.random() < .5:
+            chunk(isle, (x, y, z), (size, .3 + .1 * size, size * random.uniform(.6, .9)), HALLWAY + IVORY, IVORY_ROCK if size > 1.1 else None)
+        else:
+            stone(isle, (x, y, z), (size, size * random.uniform(.4, .6), size * random.uniform(.5, .8)), random.uniform(0, 360), pitch=random.uniform(-40, 40), roll=random.uniform(-40, 40), rough=.07, chips=3, tint=random.choice(IVORY), bevel=.05)
+        if random.random() < .5:
+            splinters(isle, (x, y, z), size * 1.6, 4, IVORY, .1 + .07 * size)
+    print("[land] in the air round the isle", len(hung))
+with own(905):
+    isle_debris()
 # Hold on: the throne, whole, all gold and ivory.
 tx, tz = THRONE
 for k, (w, d) in enumerate(((9.4, 5.6), (7.8, 4.6), (6.2, 3.6))):
@@ -1484,25 +1887,38 @@ sprig = Shift(isle_roots, AT_ISLE)
 root(sprig, [(sx - 5, SHELF - .2, sz + 1.4, .42), (sx - 2, SHELF + .4, sz + 3., .6), (sx + .3, SHELF + .8, sz + 3.8, .75), (sx + 3, SHELF + .45, sz + 3.2, .6), (sx + 5.4, SHELF - .3, sz + 1.6, .4)], lobes=4, veins=1, shoots=4, step=.5)
 TWIG, YOUNG = lin("8a6a6c"), [lin(h) for h in ("b9cc7e", "cfdd96", "9fb769", "e9f0c4")]
 trunk = [V((sx, SHELF + .5, sz + 3.6)), V((sx + .35, SHELF + 2.1, sz + 3.7)), V((sx - .1, SHELF + 3.7, sz + 3.6)), V((sx + .25, SHELF + 5.2, sz + 3.6))]
-strand(isle, trunk, [.24, .19, .14, .07], TWIG, 7)
+strand(isle_plants, trunk, [.24, .19, .14, .07], TWIG, 7)              # all that lives here is in OC_IslePlants, so that it alone can keep its colours
 for k in range(9):
     p = trunk[1 + k % 3].lerp(trunk[min(3, 2 + k % 3)], random.random() * .8)
     a = 2.4 * k
     q = p + V((cos(a) * random.uniform(1., 1.9), random.uniform(.6, 1.3), sin(a) * random.uniform(.8, 1.4)))
-    strand(isle, [p, p.lerp(q, .5) + UP * .15, q], [.09, .06, .03], TWIG, 5)
+    strand(isle_plants, [p, p.lerp(q, .5) + UP * .15, q], [.09, .06, .03], TWIG, 5)
     puff(isle_plants, q, random.uniform(.6, .95), random.choice(YOUNG), .7); puff(isle_plants, q + V((random.uniform(-.5, .5), .35, random.uniform(-.4, .4))), random.uniform(.4, .7), YOUNG[3], .7)
     for _ in range(4):
         d = V((random.gauss(0, 1), random.gauss(.4, .6), random.gauss(-.6, .8))).normalized()
         flower(isle_plants, q + d * .85, .16, d, lin("fdf6f8"), .3)
+def grass(low, high):
+    """Only round the young tree is it green."""
+    q = (low + high) / 2
+    d = math.hypot(q.x - sx, q.z + MZ - sz - 2.2) + 1.6 * noise.noise(V((q.x * .5, 4, q.z * .5)))
+    return True if d < 4.4 else None if luck(q) < .72 or max(high.y - low.y, high.x - low.x) > .6 else (None, lambda c: ashen(c, .95) * .8)
+for i in range(26):                                                     # the turf round it
+    for j in range(26):
+        ring = [(sx - 6.5 + (i + a) * .5, sz - 4.3 + (j + b) * .5) for a, b in ((0, 0), (0, 1), (1, 1), (1, 0))]
+        near_ = [4.1 - math.hypot(x - sx, z - sz - 2.2) + 1.7 * noise.noise(V((x * .5, 4, z * .5))) for x, z in ring]
+        if min(near_) > 0 and min(iso_deep(x, z) for x, z in ring) > .6:
+            lying(isle_plants, [V((x, iso_top(x, z), z)) for x, z in ring], [lin("7f9250").lerp(lin("9aac62"), clamp(.5 + noise.noise(V((x * .9, 2, z * .9))))).lerp(lin("6d6a6c"), clamp(1 - n * 1.1)) for (x, z), n in zip(ring, near_)], .02)
+pieces["IslePlants"].rule = grass
 for k in range(520):
     x, z = random.uniform(4.6, 22), random.uniform(219, 239)
     if iso_deep(x, z) > .6 and (iso_in(x, z) < 0 or noise.noise(V((x * .5, 2, z * .5))) > -.1) and (x > 6.5 or random.random() < .3):
         tuft(isle_plants, (x, iso_top(x, z) - .04, z), random.uniform(.16, .4) if iso_in(x, z) < .3 else random.uniform(.12, .22), 4, (lin("6f8450"), YOUNG[0]))
         if k % 6 == 0:
             flower(isle_plants, (x, iso_top(x, z) + .2, z), .12, UP, lin("fdf6f8"), .3)
+pieces["IslePlants"].rule = None
 # Between them the stand of the crown, and what is left of the crown, a piece of its own: of nine teeth three are missing.
 qx, qz = CROWN
-turned(isle, qx, SHELF - .1, qz + 1., [(1.35, 0), (1.35, .3), (1.15, .36), (.8, .5), (.62, .9), (.8, 1.05), (.9, 1.2)], 16, IVORY[2]); turned(isle, qx, SHELF + 1.1, qz + 1., [(.92, 0), (.92, .1), (.5, .11)], 16, GILT)
+turned(isle, qx, SHELF - .1, qz + 1., [(1.35, 0), (1.35, .3), (1.15, .36), (.8, .5), (.62, .9), (.8, 1.05), (.9, 1.2)], 16, IVORY[2]); turned(isle, qx, SHELF + 1.1, qz + 1., [(.92, 0), (.92, .1), (.5, .11), (.02, .12)], 16, GILT)
 block(qx, SHELF, qz + 1., 2.4, 1.6, 2.4); block(tx, SHELF, tz + 4., 6.4, 4., 4.4); block(sx, SHELF, sz + 3.7, 1.2, 4., 1.2)
 crown = piece("Crown", "gold")
 for k in range(9):
@@ -1516,6 +1932,18 @@ for k in range(9):
 put_at("Crown", qx, SHELF + 1.25, qz + 1.)
 # The broken ring of gold that stood behind the crown: from afar, and in the lake, the isle is known by it.
 RY, RZ, RR = SHELF + 11.4, 242.6, 7.4
+def driven(low, high):
+    """The ring's pieces have moved apart, each as a whole."""
+    q = (low + high) / 2
+    if max(high - low) > 5:
+        return None
+    i = math.floor(degrees(math.atan2(q.y - RY, q.x - qx)) / 18)
+    a, t = radians(i * 18 + 9), luck(V((i, 3, 9)))
+    c, out = V((qx + cos(a) * RR, RY + sin(a) * RR, RZ - MZ)), V((cos(a), sin(a), 0))
+    if t < .4:
+        return True
+    return tipped(c, 16 * (t - .7), 30 * (luck(V((i, 1, 2))) - .5), 26 * (luck(V((i, 5, 2))) - .5), out * (.2 + 1.5 * (t - .4))), None
+isle_.rule = driven
 for k in range(20):
     if k in (3, 8, 9, 14, 15, 16):
         continue
@@ -1523,6 +1951,9 @@ for k in range(20):
         a0, a1 = (2 * pi * (k + (j + f) / 3) / 20 for f in (0, 1.03))
         hull(isle, [V((qx + cos(a) * r, RY + sin(a) * r, RZ + f)) for a in (a0, a1) for r in (RR, RR + (.9 if k % 4 else 1.7)) for f in (-.32, .32)], FLOW, bevel=.03, ao=0, jitter=.03)
 strand(isle, [V((qx + cos(t) * (RR - .5), RY + sin(t) * (RR - .5), RZ)) for t in np.linspace(-.2 * pi, .8 * pi, 26)], .11, FLOW, 4, True)
+isle_.rule = None
+for t0, t1 in ((-.18, .06), (.2, .34), (.5, .72)):                      # of its inner thread too only pieces
+    strand(isle, [V((qx + cos(t) * (RR - .5), RY + sin(t) * (RR - .5), RZ)) for t in np.linspace(t0 * pi, t1 * pi, 9)], .11, FLOW, 4, True)
 for k, (a, r, t) in enumerate(((160, 9., 25), (176, 7.8, 70), (268, 8.4, 10), (300, 8.8, 40))):      # pieces of it still hang in the air
     p = V((qx + cos(radians(a)) * r, RY + sin(radians(a)) * r, RZ - .4))
     box(isle, p, (1.5, .55, .5), 0, tint=FLOW, roll=t, bevel=.04)
@@ -1550,7 +1981,7 @@ def knot(m, p, r=.36, y=.055):
         pts = [q for r_ in rows for q in r_]
         for i in range(16):
             f = [i, i + 1, 17 + i + 1, 17 + i]
-            f = f if (pts[f[1]] - pts[f[0]]).cross(pts[f[2]] - pts[f[0]]).y > 0 else f[::-1]
+            f = f if (pts[f[2]] - pts[f[1]]).cross(pts[f[3]] - pts[f[1]]).y > 0 else f[::-1]   # not from its first corner: in a disc the first two are one place
             m.add([pts[j] for j in f], [[0, 1, 2, 3]], [c], [(u, 0)] * 4)
 def isle_flow(nodes, wide=.16, turns=()):
     pts = []
@@ -1562,12 +1993,14 @@ def isle_flow(nodes, wide=.16, turns=()):
     for i in turns:
         x, z = nodes[i]
         knot(isle, (x, iso_y(x, z), z))
+isle_.rule = parted
 isle_flow([(0, 225.8), (0, 221), (0, 215.6), (0, 210.4)], .2, (3,)); isle_flow([(-1.6, 227.4), (-6, 227.4), (-7.4, 228.8), (-12.5, 228.8), (-12.5, 230)], .18, (1,)); isle_flow([(1.6, 227.4), (5.6, 227.4), (7.6, 229.4), (9.6, 229.4)], .14, (1,))
 for e in (-1, 1):
     isle_flow([(e * 1.1, 226.2), (e * 3.2, 224), (e * 3.2, 216.4)], .13, (1,))
 for a in range(20, 380, 40):                                            # between the hall's rings
     c, s = cos(radians(a)), sin(radians(a))
     isle_flow([(MX + c * 5.5, MZ + s * 5.5), (MX + c * 8, MZ + s * 8), (MX + cos(radians(a + 9)) * 9.6, MZ + sin(radians(a + 9)) * 9.6), (MX + cos(radians(a + 9)) * 11.8, MZ + sin(radians(a + 9)) * 11.8)], .11)
+isle_.rule = None
 # Under it hangs what the palace stood on: arches along its edge, foundations, points of gold, roots.
 settle(stones=keel, cliffs=keel)
 rim_ = chains(contour(ISO_DEEP[::2, ::2] - .15, iso.x[0, ::2], iso.z[::2, 0]))
@@ -1660,6 +2093,20 @@ def straight(m, pts, y, wide=.18, rings=()):
     flow(m, out, wide)
     for i in rings:
         knot(m, (pts[i][0], y, pts[i][1]))
+def torn_by(cracks):
+    """Where a crack runs through a line of gold a piece is missing, but never two in a row: one has to be able to follow it."""
+    gaps = []
+    def rule(low, high):
+        q = (low + high) / 2
+        if max(high.x - low.x, high.z - low.z) < .45 or cracks.near(q.x, q.z) > .03:
+            return True                                                 # a ring, or whole
+        if any(.1 < (q - g).length < 1.7 for g in gaps[-8:]):
+            return True
+        gaps.append(q)
+        return None
+    return rule
+for m in (gold_, gold_a, gold_b, gold_c):
+    m.rule = torn_by(broken)
 circuit(gold_, ENTRY, -1.6, first=9, up=.03); circuit(gold_, ENTRY, 1.2, .12, -.8, first=9, knots=False, up=.03); circuit(gold_, STUB, -1.4); circuit(gold_, STUB, 1.1, .12, -.8, knots=False)
 circuit(gold_a, DOWN, -1.5, up=.03); circuit(gold_a, DOWN, 1.3, .12, -.8, knots=False, up=.03)
 straight(gold_a, [(-46.4, 21), (-46.4, 27), (-49.4, 30), (-49.4, 34), (-53, 37.6), (-55.4, 43.6)], SCALES, .2, (2, 3)); straight(gold_a, [(-49.4, 32), (-44, 37.4), (-40.8, 43.6)], SCALES, .16, (1,)); straight(gold_a, [(-49.4, 30), (-56, 30), (-57.6, 28.4), (-57.6, 25.6)], SCALES, .12, (3,))
@@ -1793,7 +2240,8 @@ for k in range(26):                                                     # the re
         continue
     y, s, kind = random.uniform(22, 62), random.uniform(1.6, 2.9), ALL_KINDS[k * 3 % 11]
     make, w, d, h = KINDS[kind]
-    make(At(far, (x, y, z), random.uniform(-25, 25)), s, dark, dark)
+    top_, seat_ = h * s * luck(V((k, 1, 2))) * .7 + h * s * .25, k * 7.7
+    make(At(far, (x, y, z), random.uniform(-25, 25), broken=lambda a, b: top_ + .3 * h * s * noise.noise(V((round(a / 3) * .8, round(b / 3) * .8, seat_)))), s, dark, dark)
     w = max(w, d) * s * .62
     hull(far, [V((x + cos(t) * w * f, y + g, z + sin(t) * w * f)) for t in np.arange(0, 6.2, .8) for f, g in ((1, .1), (1.08, -2.), (.8, -9), (.4, -20))] + [V((x, y - random.uniform(28, 44), z))], CRAG_[2], bevel=0, ao=0)
 for k in range(4):                                                      # great roots beyond it
@@ -1841,7 +2289,7 @@ for x, y, z, r in ((-120, 96, 470, 34), (150, 120, 480, 38), (-240, 130, 420, 40
 
 for m in (ground, cliffs, plants, roots):
     grade(m, .8 if m in (ground, cliffs) else .4)
-grade(stones, .3); grade(terrace, 0); grade(town, 0); grade(flowers_, 0); grade(night, 0); grade(kerbs, 0)
+grade(stones, .3); grade(terrace, 0); grade(town, 0); grade(flowers_, 0); grade(night, 0, tint=NIGHT_AIR); grade(kerbs, 0)
 for m in (far, clouds):
     k = 0
     for f in m.faces:

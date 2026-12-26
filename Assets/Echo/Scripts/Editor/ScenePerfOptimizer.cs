@@ -11,6 +11,7 @@ using Echo.Greenwood;
 using Echo.Level;
 using Echo.Player;
 using Echo.Session;
+using Echo.Tutorial;
 using Echo.World;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -64,6 +65,7 @@ namespace Echo.Editor
             public int ShadowCasters;
             public long ShadowPassTriangles;
             public int UniqueMaterials;
+            public string[] MaterialNames = System.Array.Empty<string>();
             public int InstancedMaterials;
             public int StaticBatchedRenderers;
             public readonly Dictionary<string, int> RootRenderers = new Dictionary<string, int>();
@@ -251,6 +253,11 @@ namespace Echo.Editor
                 {
                     renderer.sharedMaterials = mats;
                     EditorUtility.SetDirty(renderer);
+                    if (PrefabUtility.IsPartOfPrefabInstance(renderer))
+                    {
+                        // Or the scene is saved without it.
+                        PrefabUtility.RecordPrefabInstancePropertyModifications(renderer);
+                    }
                 }
             }
 
@@ -654,6 +661,7 @@ namespace Echo.Editor
             }
 
             stats.UniqueMaterials = uniqueMats.Count;
+            stats.MaterialNames = uniqueMats.Select(mat => mat.name).OrderBy(name => name).ToArray();
             foreach (Material mat in uniqueMats)
             {
                 if (mat.enableInstancing)
@@ -1340,6 +1348,7 @@ namespace Echo.Editor
                 || tr.GetComponent<RingedTree>() != null
                 || tr.GetComponent<LiftSnag>() != null
                 || tr.GetComponent<LogPond>() != null
+                || tr.GetComponent<StumpLog>() != null
                 || tr.GetComponent<PartyLift>() != null
                 || tr.GetComponent<Lagoon>() != null
                 || tr.GetComponent<DryReeds>() != null
@@ -1355,7 +1364,7 @@ namespace Echo.Editor
                 || tr.GetComponent<StrikeBell>() != null
                 || tr.GetComponent<Woodcutter>() != null
                 || tr.GetComponent<TangleDrift>() != null
-                || tr.GetComponent<MemoryEchoActor>() != null
+                || tr.GetComponent<MistGate>() != null
                 || tr.GetComponent<LoopingActor>() != null
                 || tr.GetComponent<AwakeningGuide>() != null
                 || tr.GetComponent<GoldenHare>() != null

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Echoes;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using Echo.World;
@@ -14,11 +16,16 @@ namespace Echo.Capital
 {
     /// <summary>
     /// The second root's job (<see cref="RunnerChase"/>): an echo in the players' own cloak runs round the bridge with the root's loose
-    /// end at its wrist. Each time they have it between them, a coil comes off the bollard.
+    /// end at its wrist. Every few seconds it turns on one of them: whoever parries that blow, or strikes it while it stands open after a miss,
+    /// takes a coil off the bollard, and so does whoever strikes it when they have it between them. Lights run from its wrist to the root, so
+    /// that one sees what hangs on what; and if nobody finds out how to catch it, two of light do it first.
     /// </summary>
-    public sealed class BridgeRunner : MonoBehaviour, IHittable
+    public sealed class BridgeRunner : MonoBehaviour, IHittable, IStageWork
     {
         const float LeapHigh = 3.4f, BlowReach = 2.3f;
+
+        /// <summary>What the clips were made for (m/s): they are played as fast as it really runs, or its feet would slide.</summary>
+        const float RunClipSpeed = 7f, JogClipSpeed = 4.5f;
         static readonly Color Pale = new Color(0.86f, 0.74f, 1f), Gold = new Color(1f, 0.82f, 0.45f);
 
         [SerializeField] PlayerJoinManager _joinManager;
@@ -63,22 +70,49 @@ namespace Echo.Capital
         [SerializeField] Material _debrisMaterial;
         [SerializeField] Material _glintMaterial;
 
+        [Tooltip("Echo/KeeperLight.")]
+        [SerializeField] Material _light;
+
         readonly List<RunnerChase.Hunter> _hunters = new List<RunnerChase.Hunter>();
         readonly Dictionary<PlayerController, (Vector3 at, float still)> _seen = new Dictionary<PlayerController, (Vector3, float)>();
         readonly HashSet<PlayerController> _struckNow = new HashSet<PlayerController>();
         RunnerChase _chase;
         ClipPoser _poser;
         RunnerState _was;
-        float _time, _angleWas, _jerk, _gone;
-        bool _blowDone;
+        readonly MeshRenderer[] _guides = new MeshRenderer[2];
+        readonly float[] _guideAt = new float[2];
+        MaterialPropertyBlock _block;
+        Material _outline, _round;
+        MeshRenderer _halo;
+        LightWay _bound;
+        Vector3[] _slack;
+        HitReel[] _reels;
+        float _time, _stride, _jerk, _gone, _hunted, _guided, _shines;
+        bool _blowDone, _showing, _hasShown, _sprints;
 
         public RunnerChase Chase => _chase ??= new RunnerChase(_config, _radius, 0f);
         public bool IsFoe => true;
         public Vector3 At => _body.position;
 
+        /// <summary>Two of light show how it is caught.</summary>
+        public bool IsShowing => _showing;
+
         void Awake()
         {
             _poser = new ClipPoser(_animator, "Bridge Runner");
+            _block = new MaterialPropertyBlock();
+            _outline = KeeperLight.Made(_light, 3, 0.3f, 0.2f, 0.6f);
+            _round = KeeperLight.Made(_light, 1, 0.25f, 0f, 0.15f);
+            for (int i = 0; i < _guides.Length; i++)
+            {
+                _guides[i] = KeeperLight.Shape(transform, $"Shows It {i}", _outline, KeeperLight.Figure);
+                _guides[i].enabled = false;
+            }
+
+            _halo = KeeperLight.Halo(transform, "Runner Light", _round);
+            _bound = LightWay.Create(transform, "What It Is Bound To", _light, 2.6f, 5f, 0.75f);
+            _slack = new Vector3[_tether.positionCount];
+            _reels = Array.ConvertAll(_coils, coil => new HitReel(coil, white: 0.6f));
         }
 
         void Start()
@@ -86,7 +120,40 @@ namespace Echo.Capital
             Present(0f);
         }
 
-        void OnDestroy() => _poser?.Destroy();
+        void OnDestroy()
+        {
+            _poser?.Destroy();
+            Destroy(_outline);
+            Destroy(_round);
+        }
+
+        public int Done => Chase.State == RunnerState.Held ? 1 : 0;
+
+        /// <summary>It is gone, and the root with it.</summary>
+        public void SetDone(int done)
+        {
+            Chase.Finish();
+            _was = RunnerState.Held;
+            foreach (GameObject coil in _coils)
+            {
+                coil.SetActive(false);
+            }
+
+            BeGone();
+        }
+
+        void BeGone()
+        {
+            _body.gameObject.SetActive(false);
+            _tether.enabled = _halo.enabled = false;
+            _bound.Wanted = 0f;
+            foreach (MeshRenderer guide in _guides)
+            {
+                guide.enabled = false;
+            }
+
+            enabled = false;
+        }
 
         /// <summary>Degrees round the ring; 0 is east, growing towards the north.</summary>
         float AngleOf(Vector3 at) => Mathf.Repeat(Mathf.Atan2(at.z - _middle.z, at.x - _middle.x) * Mathf.Rad2Deg, 360f);
@@ -113,8 +180,10 @@ namespace Echo.Capital
 
             float dt = Time.deltaTime;
             Look(dt);
+            ShowHow(dt);
             if (Chase.State != RunnerState.Held)
             {
+                Chase.OnlyRuns = _showing;
                 Chase.Tick(dt, _hunters, _joinManager.Players.Count < 2, BellRings());
             }
 
@@ -123,7 +192,7 @@ namespace Echo.Capital
                 Changed();
             }
 
-            if (Chase.State == RunnerState.Strikes && !_blowDone && Chase.Share > 0.3f)
+            if (!_blowDone && (Chase.State == RunnerState.Strikes && Chase.Share > 0.3f || Chase.State == RunnerState.Lunges && Chase.Share > 0.55f))
             {
                 _blowDone = true;
                 Strike();
@@ -162,6 +231,64 @@ namespace Echo.Capital
             }
         }
 
+        /// <summary>
+        /// Once, if they run after it for long without catching it: two of light come from far along the ring, one from each side, and stand
+        /// before it and behind it. It answers them as it would answer the players: that is the whole trick.
+        /// </summary>
+        void ShowHow(float dt)
+        {
+            bool none = Chase.Coils == _config.Coils && Chase.State != RunnerState.Held;
+            if (!_showing)
+            {
+                _hunted += _hunters.Count > 0 && none ? dt : 0f;
+                if (_hasShown || !none || _hunted < _config.ShownAfter || Chase.State != RunnerState.Runs)
+                {
+                    FadeGuides(dt);
+                    return;
+                }
+
+                _showing = _hasShown = true;
+                _guided = 0f;
+                for (int i = 0; i < 2; i++)
+                {
+                    _guideAt[i] = Chase.Angle + (i == 0 ? 110f : -110f);
+                }
+
+                SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.6f, pitchJitter: 0f, cooldown: 0.2f, worldPos: At);
+            }
+
+            _guided += dt;
+            for (int i = 0; i < 2; i++)
+            {
+                float off = Mathf.DeltaAngle(_guideAt[i], Chase.Angle), stops = 2.4f / _radius * Mathf.Rad2Deg;
+                // Never past it: one comes from before it and the other one from behind.
+                float step = _config.ShownSpeed * dt / _radius * Mathf.Rad2Deg;
+                _guideAt[i] += Mathf.Sign(off) * Mathf.Min(step, Mathf.Max(0f, Mathf.Abs(off) - stops));
+                _hunters.Add(new RunnerChase.Hunter(Mathf.Repeat(_guideAt[i], 360f), 0f));
+                Vector3 at = Place(_guideAt[i]), look = At - at;
+                look.y = 0f;
+                _guides[i].transform.SetPositionAndRotation(at + Vector3.up * (0.05f * Mathf.Abs(Mathf.Sin(_guided * 9f))), look.sqrMagnitude > 0.01f ? Quaternion.LookRotation(look) : _guides[i].transform.rotation);
+                KeeperLight.Shine(_guides[i], _block, KeeperLight.Warm, KeeperLight.WarmPale, 1.7f * Mathf.Clamp01(_guided * 2f));
+            }
+
+            _shines = 1.7f;
+            _showing = none && _guided < 12f && Chase.State != RunnerState.Leaps && Chase.State != RunnerState.Reels;
+        }
+
+        void FadeGuides(float dt)
+        {
+            if (!_guides[0].enabled)
+            {
+                return;
+            }
+
+            _shines = Mathf.MoveTowards(_shines, 0f, dt * 2.5f);
+            foreach (MeshRenderer guide in _guides)
+            {
+                KeeperLight.Shine(guide, _block, KeeperLight.Warm, KeeperLight.WarmPale, _shines);
+            }
+        }
+
         bool BellRings()
         {
             foreach (GuardPost post in _guests)
@@ -185,12 +312,26 @@ namespace Echo.Capital
             _blowDone = false;
             switch (_was)
             {
+                case RunnerState.Baulks:
+                    SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.35f, pitchJitter: 0.1f, cooldown: 0.1f, worldPos: At);
+                    break;
+                case RunnerState.Comes:
+                    // It digs its heels in, and comes.
+                    SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.6f, pitchJitter: 0.06f, cooldown: 0.1f, worldPos: At);
+                    break;
+                case RunnerState.Draws:
+                    BossSounds.Warn(lib => lib.DoubleTell, At, pitch: 1.08f + 0.1f * Chase.Blow);
+                    StarFlash.Spawn(_glintMaterial, At + Vector3.up * 1.9f, 0.9f, Chase.Whole * 0.8f, StarHue.Gold);
+                    break;
+                case RunnerState.Lunges:
+                    BossSounds.Do(lib => lib.LungeHeavy, At, 0.85f, 0.95f);
+                    break;
                 case RunnerState.AtBay:
-                    SoundPlayer.PlayCue(lib => lib.Windup, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: At);
+                    BossSounds.Warn(lib => lib.DoubleTell, At);
                     StarFlash.Spawn(_glintMaterial, At + Vector3.up * 1.9f, 0.9f, _config.BayTime * 0.8f, StarHue.Gold);
                     break;
                 case RunnerState.Strikes:
-                    SoundPlayer.PlayCue(lib => lib.Heavy, volume: 0.7f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: At);
+                    BossSounds.Do(lib => lib.Heavy, At, 0.8f, 0.84f);
                     break;
                 case RunnerState.Leaps:
                     SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.6f, pitchJitter: 0.08f, cooldown: 0.05f, worldPos: At);
@@ -205,14 +346,21 @@ namespace Echo.Capital
             {
                 Vector3 way = player.transform.position - At;
                 way.y = 0f;
-                if (!player.IsDead && way.magnitude < BlowReach && _struckNow.Add(player))
+                // Whoever has got behind it is out of its way.
+                bool ahead = way.sqrMagnitude < 0.6f || Vector3.Dot(_body.forward, way.normalized) > -0.25f;
+                if (!player.IsDead && ahead && way.magnitude < BlowReach && _struckNow.Add(player))
                 {
+                    float before = player.Life.Health.Current;
                     player.ReceiveHit(new IncomingHit(_config.RunnerDamage, way.sqrMagnitude < 0.01f ? _body.forward : way.normalized, 7f, true, Parried));
+                    if (player.Life.Health.Current < before)
+                    {
+                        Chase.Land();
+                    }
                 }
             }
         }
 
-        void Parried() => Caught(-_body.forward);
+        void Parried() => Caught(-_body.forward, true);
 
         public bool ReceiveHit(in HitInfo hit)
         {
@@ -226,14 +374,19 @@ namespace Echo.Capital
             return true;
         }
 
-        void Caught(Vector3 direction)
+        void Caught(Vector3 direction, bool parried = false)
         {
-            if (!Chase.Catch())
+            if (!Chase.Catch(parried))
             {
                 return;
             }
 
             _jerk = 1f;
+            foreach (HitReel reel in _reels)
+            {
+                reel.Hit(0f);
+            }
+
             CameraShake.Add(0.45f);
             SoundPlayer.PlayCue(lib => lib.RootTear, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _middle);
             ShardBurst.Spawn(_debrisMaterial, At + Vector3.up, direction + Vector3.up, Pale, Gold, 22, 6f, 0.2f);
@@ -282,7 +435,11 @@ namespace Echo.Capital
                     at.y += high * LeapHigh;
                 }
             }
-            else if ((state == RunnerState.AtBay || state == RunnerState.Strikes || state == RunnerState.Open) && Nearest(out Vector3 whom))
+            else if (state == RunnerState.Comes || state == RunnerState.Draws || state == RunnerState.Lunges)
+            {
+                ahead = Mathf.Abs(Chase.Along(Chase.Aim)) > 0.4f ? Place(Chase.Aim) - at : _body.forward;
+            }
+            else if ((state == RunnerState.Baulks || state == RunnerState.AtBay || state == RunnerState.Strikes || state == RunnerState.Open) && Nearest(out Vector3 whom))
             {
                 ahead = whom - at;
             }
@@ -295,17 +452,26 @@ namespace Echo.Capital
                 _body.rotation = dt <= 0f ? turned : Quaternion.Slerp(_body.rotation, turned, 1f - Mathf.Exp(-14f * dt));
             }
 
-            float along = Mathf.Abs(Mathf.DeltaAngle(_angleWas, Chase.Angle)) * Mathf.Deg2Rad * _radius;
-            _angleWas = Chase.Angle;
-            float speed = dt > 0f ? along / dt : 0f;
             switch (state)
             {
-                case RunnerState.Runs when Chase.Breathes || speed < 0.3f:
+                case RunnerState.Baulks:
+                    // It stops short and looks at whoever bars its way.
+                    _poser.Pose(_hit, _hit.length * Mathf.Min(0.45f, Chase.Share * 0.6f), 0.08f, dt);
+                    break;
+                case RunnerState.Runs when Mathf.Abs(Chase.Pace) < 0.5f:
                     _poser.Pose(_breath, Mathf.Repeat(_time, _breath.length), 0.2f, dt);
                     break;
                 case RunnerState.Runs:
-                    AnimationClip gait = speed > 4f ? _run : _jog;
-                    _poser.Pose(gait, Mathf.Repeat(_time, gait.length), 0.15f, dt);
+                case RunnerState.Comes:
+                    Stride(dt);
+                    break;
+                case RunnerState.Draws:
+                    // From the end of its last blow it swings straight back for the next one.
+                    float drawn = Mathf.SmoothStep(0f, 1f, Chase.Share * 1.5f);
+                    _poser.Pose(_strike, _strike.length * Mathf.Lerp(Chase.Blow > 0 ? _struck : 0f, _drawn, drawn), 0.12f, dt);
+                    break;
+                case RunnerState.Lunges:
+                    _poser.Pose(_strike, _strike.length * Mathf.Lerp(_drawn, _struck, Mathf.Clamp01(Chase.Share * 1.4f)), 0f, dt);
                     break;
                 case RunnerState.AtBay:
                     _poser.Pose(_strike, _strike.length * _drawn * Mathf.SmoothStep(0f, 1f, Chase.Share * 1.6f), 0.12f, dt);
@@ -336,10 +502,34 @@ namespace Echo.Capital
                     _coils[i].SetActive(there);
                 }
 
-                _coils[i].transform.localScale = new Vector3(1f, 1f, 1f) * (1f + 0.03f * _jerk * Mathf.Sin(Time.time * 40f));
+                // The one that comes off next breathes; all of them wince when it is caught.
+                float breathes = i == Chase.Coils - 1 ? 0.035f * Mathf.Sin(Time.time * 3.2f) : 0f;
+                _coils[i].transform.localScale = Vector3.one * (1f + breathes - 0.09f * _jerk * _jerk + 0.05f * _jerk * Mathf.Sin(Time.time * 40f));
+                _reels[i].Tick(dt);
             }
 
             Tie();
+            Glow(state);
+        }
+
+        /// <summary>Its steps are as long as the way it makes: faster, slower, and from a jog into a run and back without a jump.</summary>
+        void Stride(float dt)
+        {
+            float speed = Mathf.Abs(Chase.Pace);
+            _sprints = speed > (_sprints ? 4.6f : 5.6f);
+            AnimationClip gait = _sprints ? _run : _jog;
+            _stride = Mathf.Repeat(_stride + speed / (_sprints ? RunClipSpeed : JogClipSpeed) * dt / gait.length, 1f);
+            _poser.Pose(gait, _stride * gait.length, 0.22f, dt);
+        }
+
+        /// <summary>Pale while it only runs, glaring when it turns on somebody, gold and beating while a blow would catch it.</summary>
+        void Glow(RunnerState state)
+        {
+            bool caught = Chase.CanBeCaught, over = state == RunnerState.Held;
+            float beats = 0.7f + 0.3f * Mathf.Sin(Time.time * 15f);
+            KeeperLight.FaceCamera(_halo.transform, At + Vector3.up * 1.05f, caught ? 4.4f : 2.6f, -0.3f);
+            KeeperLight.Shine(_halo, _block, caught ? KeeperLight.Warm : KeeperLight.Violet, caught ? KeeperLight.WarmPale : KeeperLight.Pale, over ? 0f : caught ? 1.5f * beats : Chase.IsAngry ? 1.15f : 0.45f);
+            _bound.Wanted = over ? 0f : 1f;
         }
 
         void Fade(float dt)
@@ -351,9 +541,7 @@ namespace Echo.Capital
             if (left <= 0f && _body.gameObject.activeSelf)
             {
                 ShardBurst.Spawn(_debrisMaterial, At + Vector3.up, Vector3.up, Pale, Gold, 30, 5f, 0.2f);
-                _body.gameObject.SetActive(false);
-                _tether.enabled = false;
-                enabled = false;
+                BeGone();
             }
         }
 
@@ -389,7 +577,10 @@ namespace Echo.Capital
                 point.y = Mathf.Max(point.y, _middle.y + 0.1f);
                 point += Vector3.up * (Mathf.Sin(t * 14f - Time.time * 9f) * 0.06f * Mathf.Sin(t * Mathf.PI));
                 _tether.SetPosition(i, point);
+                _slack[count - 1 - i] = point;
             }
+
+            _bound.Lead(_slack);
         }
     }
 }

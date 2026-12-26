@@ -9,7 +9,8 @@ namespace Echo.Editor
     /// pieces (arches, house shells, stalls, canopies) get their own mesh, so doorways and arch openings stay open; trees
     /// and posts get only a pole at their pivot, so branches and sign arms don't wall off a path. Paving, grass, petals,
     /// edge markers, memories, the background aqueduct and valley, overhead and tiny pieces get nothing: the invisible
-    /// floors and rails already own the walkable space.
+    /// floors and rails already own the walkable space. Whatever can be broken (crates, barrels, baskets) has its body on itself,
+    /// never in a separate unseen box: that box would stay when the crate is gone.
     /// </summary>
     internal static class SceneryCollision
     {
@@ -21,7 +22,7 @@ namespace Echo.Editor
             "AX_Logs", "AX_Wheel",
             "FV_Counter", "FV_Dough", "FV_Handcart", "FV_Hearth", "FV_Picket", "FV_Supper", "FV_Pears",
             "OC_HarvestBasket", "OC_MillWheel", "MC_LowWall", "WF_Stakes", "WF_CartWheel",
-            "SM_Cart", "SM_Table", "SM_Baskets", "SM_Barrels", "SM_Pot",
+            "SM_Cart", "SM_Table", "SM_Baskets", "SM_Barrels", "SM_Pot", "TL_SealedCargo",
         };
 
         /// <summary>Pieces with openings: their own mesh.</summary>
@@ -43,7 +44,7 @@ namespace Echo.Editor
         /// <summary>Pieces shorter than this are stepped over or ignored.</summary>
         const float MinHeight = 0.25f;
 
-        /// <summary>Pieces whose underside is higher than this are overhead.</summary>
+        /// <summary>Pieces whose underside is higher than this over their own foot are overhead, however high the ground is they stand on.</summary>
         const float OverheadFrom = 2.1f;
 
         /// <summary>Adds collision under each root; returns how many pieces got some.</summary>
@@ -86,7 +87,7 @@ namespace Echo.Editor
                         continue;
                     }
 
-                    if (bounds.size.y < MinHeight || bounds.min.y > OverheadFrom)
+                    if (bounds.size.y < MinHeight || bounds.min.y - piece.transform.position.y > OverheadFrom)
                     {
                         continue;
                     }

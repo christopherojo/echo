@@ -61,6 +61,12 @@ namespace Echo.Bosses
 
         /// <summary>The stones of a wall it ran into.</summary>
         Stones,
+
+        /// <summary>A rock from above.</summary>
+        Rock,
+
+        /// <summary>A boulder from above, as long as a wall.</summary>
+        Boulder,
     }
 
     /// <summary>A player caught by the Ram.</summary>
@@ -95,8 +101,12 @@ namespace Echo.Bosses
         Landed,
         WallBroken,
 
-        /// <summary>Every wall/boulder drops afresh from the sky.</summary>
-        WallsRaised,
+        /// <summary>The slope gives way: boulders come down where walls are missing, each somewhere else than the last time.</summary>
+        BouldersCalled,
+
+        /// <summary>One of them, or a small rock (index -1), breaks loose above that place, and hits the ground there.</summary>
+        RockLoose,
+        RockDown,
         SlideSent,
 
         /// <summary>The Ram stomps on the perch to trigger the downhill avalanche.</summary>
@@ -123,8 +133,8 @@ namespace Echo.Bosses
     /// The Clockhorn Ram's timing, movement and decisions, engine-free. It never stands still for long: it circles its target,
     /// then runs as often as its horns clicked, from player to player, and is open after the last run; if a wall is in the way
     /// its horns stick, and it is open for longer. Whoever stays in front of it meets its horns, whoever stays beside it its fore
-    /// hooves, whoever stays behind it its hind ones. At two points of the fight it leaves for the slope, the walls stand up
-    /// again, and the avalanche crosses the court.
+    /// hooves, whoever stays behind it its hind ones. What it shakes loose falls where it will: rocks that hurt, boulders that
+    /// give cover again. At two points of the fight it leaves for the slope and the avalanche crosses the court.
     /// </summary>
     public sealed class RamBrain
     {
@@ -137,9 +147,14 @@ namespace Echo.Bosses
         static readonly RamAttack[] Order = { RamAttack.Run, RamAttack.Stamp, RamAttack.Run, RamAttack.Sweep, RamAttack.Run, RamAttack.Sweep, RamAttack.Stamp };
         const float WallRoom = 2f, SkidLeast = 0.25f;
 
+        /// <summary>Whoever stands this near to a boulder's middle line as it lands is under it (m), and half a body more.</summary>
+        const float BoulderHalfDepth = 1.1f, BodyRoom = 0.35f;
+
         readonly RamConfig _config;
         readonly RamCourt _court;
         readonly SnowSlides _slides;
+        readonly RockFall _rocks = new RockFall();
+        readonly System.Random _chance;
         readonly Vector2 _perch;
         readonly float _perchHeight;
         readonly List<RamHit> _hits = new List<RamHit>();
@@ -162,7 +177,7 @@ namespace Echo.Bosses
         float _near;
         float _behind;
         float _temper;
-        float _pendingRockDrop;
+        float _bouldersIn;
         float _stompBeat;
         bool _doubled;
         bool _landing;
@@ -170,8 +185,10 @@ namespace Echo.Bosses
         Vector2 _to;
 
         /// <param name="perch">Where on the slope it waits (x, z), and how high above the court that is.</param>
-        public RamBrain(RamConfig config, RamCourt court, Vector2 perch, float perchHeight)
+        /// <param name="seed">Where rocks come down depends on it; the scene gives another one for every fight.</param>
+        public RamBrain(RamConfig config, RamCourt court, Vector2 perch, float perchHeight, int seed = 5)
         {
+            _chance = new System.Random(seed);
             _config = config;
             _court = court;
             _perch = perch;
@@ -215,6 +232,7 @@ namespace Echo.Bosses
         public bool Together { get; set; }
 
         public SnowSlides Slides => _slides;
+        public RockFall Rocks => _rocks;
         public IReadOnlyList<RamEvent> Events => _events;
         public int Attacks(RamAttack kind) => _attacks[(int)kind];
         public int Kicks { get; private set; }
@@ -274,6 +292,7 @@ namespace Echo.Bosses
         {
             _court.RaiseAll();
             _slides.Clear();
+            _rocks.Clear();
             _events.Clear();
             _hits.Clear();
             _lastSeen.Clear();
@@ -286,8 +305,15 @@ namespace Echo.Bosses
             Kicks = Jams = 0;
             _targetId = -1;
             _cursor = _step = _runsLeft = _done = _sent = 0;
-            _speed = _wary = _near = _behind = _temper = _pendingRockDrop = _stompBeat = 0f;
+            _speed = _wary = _near = _behind = _temper = _bouldersIn = _stompBeat = 0f;
             Enter(RamPhase.Buried);
+        }
+
+        /// <summary>The fight begins with so much of its health: in the form that begins there, and not with what comes at the end of those before it.</summary>
+        public void GoOnFrom(float left)
+        {
+            HealthLeft = left;
+            _done = Mathf.Max(0, Stage - 1);
         }
 
         public void Begin()
@@ -302,6 +328,7 @@ namespace Echo.Bosses
         public void Fold()
         {
             _slides.Clear();
+            _rocks.Clear();
             _speed = 0f;
             Height = 0f;
             Enter(RamPhase.Folded);
@@ -380,15 +407,7 @@ namespace Echo.Bosses
 
             Watch(dt, players);
             _wary = Mathf.Max(0f, _wary - dt);
-            if (_pendingRockDrop > 0f)
-            {
-                _pendingRockDrop -= dt;
-                if (_pendingRockDrop <= 0f)
-                {
-                    _court.RaiseAll();
-                    _events.Add(new RamEvent(RamEventKind.WallsRaised, _court.Middle));
-                }
-            }
+            TickRocks(dt, players);
 
             switch (Phase)
             {
@@ -805,6 +824,7 @@ namespace Echo.Bosses
 
             _court.Break(wall);
             _events.Add(new RamEvent(RamEventKind.WallBroken, at, wall));
+            BouldersIn(_config.BoulderWait);
             foreach (BossTarget player in players)
             {
                 Vector2 off = Flat(player.Position) - at;
@@ -865,25 +885,18 @@ namespace Echo.Bosses
                 Vector2 hooves = Hooves;
                 _events.Add(new RamEvent(RamEventKind.Hooves, hooves));
                 Crush(players, hooves, _config.StampRadius, RamBlow.Stamp);
+                Shake(_config.RocksPerStamp + _done, players);
 
-                // Stamp shatters nearby cover boulders and calls fresh cover rocks from above.
+                // The walls near it burst under the blow.
                 float breakRange = _config.StampRadius + 3.4f;
-                bool shattered = false;
                 for (int w = 0; w < _court.Walls; w++)
                 {
                     if (_court.IsStanding(w) && (_court.Centre(w) - hooves).magnitude <= breakRange + _court.HalfLength(w))
                     {
-                        if (_court.Break(w))
-                        {
-                            _events.Add(new RamEvent(RamEventKind.WallBroken, _court.Centre(w), w));
-                            shattered = true;
-                        }
+                        _court.Break(w);
+                        _events.Add(new RamEvent(RamEventKind.WallBroken, _court.Centre(w), w));
+                        BouldersIn(_config.BoulderWait);
                     }
-                }
-
-                if (shattered && _pendingRockDrop <= 0f)
-                {
-                    _pendingRockDrop = 1.15f;
                 }
             }
 
@@ -996,11 +1009,9 @@ namespace Echo.Bosses
                 Heading = 180f;
                 _speed = 0f;
                 _sent = 0;
-                _stompBeat = 0.85f; // let boulders land first, then stomp rhythmically before avalanche
-                _pendingRockDrop = 0f;
-                _court.RaiseAll();
-                _events.Add(new RamEvent(RamEventKind.WallsRaised, _court.Middle));
+                _stompBeat = 0.85f; // the boulders land first, then it stomps until the snow comes
                 Enter(RamPhase.Above);
+                CallBoulders(players);
             }
         }
 
@@ -1016,8 +1027,7 @@ namespace Echo.Bosses
 
         void TickAbove(float dt, IReadOnlyList<BossTarget> players)
         {
-            // Boulders fall from the sky first (0..0.9 s); Ram then visibly/audibly stomps while triggering top-to-bottom slides.
-            float warning = Mathf.Max(_config.SlideWarning, 2.35f);
+            float warning = Mathf.Max(_config.SlideWarning, _config.BoulderFall + 1.4f); // time to reach the lee of what came down
             if (PhaseTime >= 0.7f && (_sent < Mathf.Max(1, _config.Slides[Mathf.Min(_done, _config.Slides.Length - 1)] - (Together ? 0 : _config.FewerAlone)) || _slides.Crossing))
             {
                 _stompBeat -= dt;
@@ -1025,6 +1035,10 @@ namespace Echo.Bosses
                 {
                     _stompBeat = 0.62f;
                     _events.Add(new RamEvent(RamEventKind.PerchStomp, _perch));
+                    if (!_slides.Crossing && _sent > 0)
+                    {
+                        Shake(1, players);
+                    }
                 }
             }
 
@@ -1059,8 +1073,163 @@ namespace Echo.Bosses
                 Position = _court.KeepOut(_to, WallRoom, _config.EdgeKeep);
                 _events.Add(new RamEvent(RamEventKind.Landed, Position));
                 Crush(players, Position, _config.LandRadius, RamBlow.Landing);
+                Shake(_config.RocksPerStamp + _done, players);
+                BouldersIn(_config.BoulderWait);
                 Stalk(players);
             }
+        }
+
+        // ---- What comes down from above -----------------------------------------------------------------------------------------
+
+        void BouldersIn(float wait)
+        {
+            if (_bouldersIn <= 0f)
+            {
+                _bouldersIn = wait;
+            }
+        }
+
+        void TickRocks(float dt, IReadOnlyList<BossTarget> players)
+        {
+            if (_bouldersIn > 0f)
+            {
+                _bouldersIn -= dt;
+                if (_bouldersIn <= 0f && _court.StandingWalls < _court.Walls && Phase != RamPhase.Above && Phase != RamPhase.Leave)
+                {
+                    CallBoulders(players);
+                }
+            }
+
+            foreach (RockFall.Rock rock in _rocks.Tick(dt))
+            {
+                if (rock.IsBoulder)
+                {
+                    _court.Land(rock.Wall, rock.At, rock.Yaw);
+                    foreach (BossTarget player in players)
+                    {
+                        Vector2 at = Flat(player.Position);
+                        if (player.Alive && _court.Off(rock.Wall, at) < BoulderHalfDepth + BodyRoom)
+                        {
+                            Vector2 off = at - rock.At;
+                            _hits.Add(new RamHit(player.Id, RamBlow.Boulder, off.sqrMagnitude > 0.01f ? off.normalized : Vector2.down));
+                        }
+                    }
+                }
+                else
+                {
+                    Crush(players, rock.At, rock.Radius, RamBlow.Rock);
+                }
+
+                _events.Add(new RamEvent(RamEventKind.RockDown, rock.At, rock.Wall));
+                if (rock.IsBoulder && Height < 1f && _court.Off(rock.Wall, Position) < WallRoom)
+                {
+                    // It ran under it: the boulder bursts on its back.
+                    _court.Break(rock.Wall);
+                    _events.Add(new RamEvent(RamEventKind.WallBroken, rock.At, rock.Wall));
+                    BouldersIn(_config.BoulderWait);
+                }
+            }
+        }
+
+        /// <summary>One boulder for every wall that is missing, each at a place of its own.</summary>
+        void CallBoulders(IReadOnlyList<BossTarget> players)
+        {
+            _bouldersIn = 0f;
+            _events.Add(new RamEvent(RamEventKind.BouldersCalled, _court.Middle));
+            float late = 0f;
+            for (int wall = 0; wall < _court.Walls; wall++)
+            {
+                if (_court.IsStanding(wall) || _rocks.Replaces(wall))
+                {
+                    continue;
+                }
+
+                Vector2 at = Place(_config.BoulderFromEdge, _config.BouldersApart, _config.BoulderFromPlayers, players);
+                float yaw = Mathf.Lerp(-_config.BoulderTurn, _config.BoulderTurn, (float)_chance.NextDouble());
+                _rocks.Drop(at, _court.HalfLength(wall), _config.BoulderFall, late, wall, yaw);
+                _events.Add(new RamEvent(RamEventKind.RockLoose, at, wall));
+                late += _config.BoulderEvery;
+            }
+        }
+
+        /// <summary>Small rocks come loose: every other one near somebody, the rest anywhere.</summary>
+        void Shake(int rocks, IReadOnlyList<BossTarget> players)
+        {
+            for (int i = 0; i < rocks; i++)
+            {
+                Vector2 at = _court.Middle;
+                for (int tries = 0; tries < 12; tries++)
+                {
+                    at = i % 2 == 0 && Someone(players, out Vector2 near) ? near + Anywhere(2.8f) : _court.Middle + Anywhere(_court.Radius - 1.6f);
+                    at = _court.Inside(at, 1.2f);
+                    if (_rocks.IsFree(at, _config.RockRadius))
+                    {
+                        break;
+                    }
+                }
+
+                _rocks.Drop(at, _config.RockRadius, _config.RockTime, i * _config.RockEvery);
+                _events.Add(new RamEvent(RamEventKind.RockLoose, at, -1));
+            }
+        }
+
+        bool Someone(IReadOnlyList<BossTarget> players, out Vector2 at)
+        {
+            at = default;
+            int from = players.Count > 0 ? _chance.Next(players.Count) : 0;
+            for (int i = 0; i < players.Count; i++)
+            {
+                BossTarget player = players[(from + i) % players.Count];
+                if (player.Alive)
+                {
+                    at = Flat(player.Position);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Evenly spread over a round place.</summary>
+        Vector2 Anywhere(float radius) => Way((float)_chance.NextDouble() * 360f) * (radius * Mathf.Sqrt((float)_chance.NextDouble()));
+
+        /// <summary>The roomiest of some chance places: away from the edge, the walls, the players and itself.</summary>
+        Vector2 Place(float fromEdge, float apart, float fromPlayers, IReadOnlyList<BossTarget> players)
+        {
+            Vector2 best = _court.Middle;
+            float most = float.MinValue;
+            for (int tries = 0; tries < 40; tries++)
+            {
+                Vector2 at = _court.Middle + Anywhere(_court.Radius - fromEdge);
+                float room = Height < 1f ? (at - Position).magnitude - _config.HornReach - 2f : 10f;
+                for (int wall = 0; wall < _court.Walls; wall++)
+                {
+                    room = _court.IsStanding(wall) ? Mathf.Min(room, (at - _court.Centre(wall)).magnitude - apart) : room;
+                }
+
+                foreach (RockFall.Rock rock in _rocks.Falling)
+                {
+                    room = rock.IsBoulder ? Mathf.Min(room, (at - rock.At).magnitude - apart) : room;
+                }
+
+                foreach (BossTarget player in players)
+                {
+                    room = player.Alive ? Mathf.Min(room, (at - Flat(player.Position)).magnitude - fromPlayers) : room;
+                }
+
+                if (room > most)
+                {
+                    most = room;
+                    best = at;
+                }
+
+                if (room >= 0f)
+                {
+                    break;
+                }
+            }
+
+            return best;
         }
 
         /// <summary>Where it will come down; only while it is in the air.</summary>

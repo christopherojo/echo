@@ -28,6 +28,7 @@ namespace Echo.Tests.PlayMode
             if (from != null)
             {
                 yield return Into(from.Value, two: two);
+                Fight.ComesAlone = false;
             }
             else
             {

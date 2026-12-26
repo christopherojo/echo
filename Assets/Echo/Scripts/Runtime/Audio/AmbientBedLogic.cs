@@ -38,6 +38,8 @@ namespace Echo.Audio
         float _duckGain = 1f;
         float _duckTarget = 1f;
         float _duckHold;
+        float _fog;
+        float _overGain = 1f;
 
         public AmbientBedLogic(
             BiomeAmbienceKind kind,
@@ -76,6 +78,22 @@ namespace Echo.Audio
 
         /// <summary>Current temporary ducking multiplier (1 normally, lowered during parries/bells).</summary>
         public float DuckGain => _duckGain;
+
+        /// <summary>
+        /// How much of the waking's fog lies over the scene (0 to 1): its wind takes the place of the biome's bed, whose birds would
+        /// give the morning away.
+        /// </summary>
+        public float Fog
+        {
+            get => _fog;
+            set => _fog = Clamp01(value);
+        }
+
+        /// <summary>The bed goes silent for good: other things are heard now.</summary>
+        public bool IsOver { get; set; }
+
+        /// <summary>The fog's wind against the beds of the biomes: there it is nearly all one hears.</summary>
+        public const float FogLoudness = 2.2f;
 
         /// <summary>True when a biome ambience bed is assigned for this scene.</summary>
         public bool HasBed => Kind != BiomeAmbienceKind.None;
@@ -152,6 +170,7 @@ namespace Echo.Audio
 
             float targetPause = paused ? 0f : 1f;
             _pauseGain = MoveTowards(_pauseGain, targetPause, _pauseDuckRate * deltaTime);
+            _overGain = MoveTowards(_overGain, IsOver ? 0f : 1f, deltaTime);
 
             // Only advance initial scene fade-in while unpaused so pausing during load doesn't jump volume.
             if (!paused && _fadeElapsed < _fadeInDuration)
@@ -177,12 +196,23 @@ namespace Echo.Audio
         /// <summary>Final AudioSource volume scaled by the player's mix volume setting in [0, 1].</summary>
         public float ComputeVolume(float userVolumeScale)
         {
+            return Whole(userVolumeScale) * (1f - _fog);
+        }
+
+        /// <summary>Volume of the wind in the waking's fog, for the same setting.</summary>
+        public float ComputeFogVolume(float userVolumeScale)
+        {
+            return Whole(userVolumeScale) * _fog * FogLoudness;
+        }
+
+        float Whole(float userVolumeScale)
+        {
             if (!HasBed)
             {
                 return 0f;
             }
 
-            return FadeWeight * _baseVolume * _pauseGain * _duckGain * Clamp01(userVolumeScale);
+            return FadeWeight * _baseVolume * _pauseGain * _overGain * _duckGain * Clamp01(userVolumeScale);
         }
 
         static bool EqualsIgnoreCase(string a, string b)

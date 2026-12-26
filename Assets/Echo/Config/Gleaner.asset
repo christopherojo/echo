@@ -13,15 +13,16 @@ MonoBehaviour:
   m_Name: Gleaner
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 75
-  MoveSpeed: 2.2
+  Voice: 2
+  MoveSpeed: 2.8
   TurnSpeed: 300
-  AggroRange: 11
-  DisengageRange: 18
+  AggroRange: 13
+  DisengageRange: 20
   MaxAttackers: 1
   ExtraAttackersTogether: 1
   AttackSpacing: 0.5
-  AttackTurnGap: 0.5
-  TurnGapTogether: 0.65
+  AttackTurnGap: 0.35
+  TurnGapTogether: 0.45
   StaggerDuration: 0.47
   ParriedStaggerDuration: 2
   ParriedHitStop: 0.08
@@ -46,8 +47,8 @@ MonoBehaviour:
   EchoCrossfireWindow: 1.2
   EchoCrossfireMultiplier: 1.5
   AttackRange: 3.3
-  WindupTime: 1.65
-  WindupLockTime: 0.6
+  WindupTime: 0.95
+  WindupLockTime: 0.35
   StrikeTime: 0.233
   StrikeLungeDistance: 0.45
   RecoverTime: 0.8
@@ -60,8 +61,8 @@ MonoBehaviour:
   CutRange: 2.5
   SameAttackLimit: 2
   Cut:
-    WindupTime: 1.35
-    WindupLockTime: 0.6
+    WindupTime: 0.8
+    WindupLockTime: 0.3
     StrikeTime: 0.133
     StepDistance: 0.45
     RecoverTime: 0.9
@@ -108,18 +109,17 @@ MonoBehaviour:
   TollRadius: 14
   TollTime: 6
   TollHaste: 1.35
-  EchoLead: 0.55
   OtherEndChance: 0.5
-  WindupTurn: 0.18
-  FollowUpTime: 0.65
+  WindupTurn: 0.25
+  FollowUpTime: 0.55
   BackAngle: 65
   BackDamage: 1.5
   SpillTime: 2
   SpillDamage: 1.6
   CatchDamage: 8
-  RestTime: 0.5
+  RestTime: 0.35
   WaitDistance: 3.8
-  CircleSpeed: 1.5
+  CircleSpeed: 2.1
   Stride: 1.15
   ShellDamage: 1
   TippedTime: 2.8

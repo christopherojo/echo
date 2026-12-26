@@ -40,7 +40,6 @@ namespace Echo.Tests.PlayMode
             yield return null;
             var title = Object.FindAnyObjectByType<TitleMenu>();
 
-            ((Button)title.Stack.Current.Find(TestingPanel.Name)).onClick.Invoke();
             ((Button)title.Stack.Current.Find(LevelsPanel.Name)).onClick.Invoke();
             ((Button)title.Stack.Current.Find("Training Ground")).onClick.Invoke();
             float end = Time.realtimeSinceStartup + 10f;

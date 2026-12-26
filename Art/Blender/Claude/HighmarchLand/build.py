@@ -655,7 +655,7 @@ def emblem(module, at, right, s, tint=GOLD_LIT, out=V((0, 0, -.03))):
         a, b = (at + right * u[0] * s + up * u[1] * s + out for u in (p, q))
         d = (b - a).normalized()
         n = d.cross(right.cross(up)).normalized() * s * .055
-        module.add([a - n, a + n, b + n, b - n], [[0, 1, 2, 3], [3, 2, 1, 0]], [tint, tint])
+        module.add([a - n, a + n, b + n, b - n] * 2, [[3, 2, 1, 0], [4, 5, 6, 7]], [tint, tint])   # each side has its own points, or Blender keeps only one
 
 def banner(x, y, z, tall=4.6, wide=1.05, yaw=0., cloth=CRIMSON, foot=True, streamer=True):
     right, away = V((cos(radians(yaw)), 0, -sin(radians(yaw)))), V((sin(radians(yaw)), 0, cos(radians(yaw))))
@@ -1045,7 +1045,9 @@ PLACES["winch"] = {"wheel": list(AXLE), "levers": [{"at": list(at)} for at in LE
 
 # ---- the cave's two doors -------------------------------------------------------------------------------------------------------------------
 
-# The party goes through them in the dark (CavePassage.cs), so from outside they are only a frame with black behind it.
+# The party goes through them in the dark (CavePassage.cs). What the mouths look like is made in mouths.py; the frames they had
+# here go nowhere, and are still made only so that everything after them keeps its random numbers.
+gone = Module("HM_Gone", mats["painted"])
 NIGHT, NIGHT_FLOOR, DAY = lin("04060d"), lin("131c33"), lin("cfe6ff")
 def shade(module, a, b, foot, tall, low, high):
     """An upright sheet from a to b (x, z), seen from its right-hand side as one walks from a to b."""
@@ -1054,35 +1056,35 @@ def shade(module, a, b, foot, tall, low, high):
     d = b - a
     sheet(module, rows, lambda p: low.lerp(high, clamp((p.y - foot) / tall * 1.8)), lambda c: V((d.z, 0, -d.x)))
 MX_, MZ_, MY_ = -3.1, 70.7, float(path_at(-3.3, 70.4))
-shade(lid, (MX_ - 3.4, MZ_ + .05), (MX_ + 3.4, MZ_ + .05), MY_ - .3, 5.6, NIGHT_FLOOR, NIGHT)
+shade(gone, (MX_ - 3.4, MZ_ + .05), (MX_ + 3.4, MZ_ + .05), MY_ - .3, 5.6, NIGHT_FLOOR, NIGHT)
 for e in (-1, 1):
     for k in range(6):
-        stone(lid, (MX_ + e * (1.98 + .03 * (k % 2)), MY_ + .2 + k * .56, MZ_ - .35), (.86 - .03 * k, .56, .95), random.uniform(-3, 3), rough=.035, chips=2, tint=random.choice(MASON).lerp(FROST, .12 + .05 * k), bevel=.05)
-    lump(lid, (MX_ + e * 2.25, MY_ + .05, MZ_ - .8), .6, SNOW, squash=.5, n=10, bevel=0, ao=.1)
+        stone(gone, (MX_ + e * (1.98 + .03 * (k % 2)), MY_ + .2 + k * .56, MZ_ - .35), (.86 - .03 * k, .56, .95), random.uniform(-3, 3), rough=.035, chips=2, tint=random.choice(MASON).lerp(FROST, .12 + .05 * k), bevel=.05)
+    lump(gone, (MX_ + e * 2.25, MY_ + .05, MZ_ - .8), .6, SNOW, squash=.5, n=10, bevel=0, ao=.1)
     kept, stones = stones, lid
     lamp(MX_ + e * 2.75, MY_ - .05, MZ_ - 1.3, 1.05, lid)                  # goes with the lid, flame and all
     stones = kept
-stone(lid, (MX_, MY_ + 3.75, MZ_ - .35), (5.2, .74, 1.05), 1, rough=.035, chips=2, tint=MASON[2].lerp(FROST, .3), bevel=.06)
-stone(lid, (MX_, MY_ + 4.2, MZ_ - .35), (5.4, .2, 1.2), 1, rough=.05, chips=1, tint=SNOW, bevel=.07, ao=.1)
-emblem(lid, V((MX_, MY_ + 3.75, MZ_ - .92)), V((1, 0, 0)), .42)
+stone(gone, (MX_, MY_ + 3.75, MZ_ - .35), (5.2, .74, 1.05), 1, rough=.035, chips=2, tint=MASON[2].lerp(FROST, .3), bevel=.06)
+stone(gone, (MX_, MY_ + 4.2, MZ_ - .35), (5.4, .2, 1.2), 1, rough=.05, chips=1, tint=SNOW, bevel=.07, ao=.1)
+emblem(gone, V((MX_, MY_ + 3.75, MZ_ - .92)), V((1, 0, 0)), .42)
 for k in range(13):
     x, r = MX_ - 1.5 + k * .25 + random.uniform(-.06, .06), random.uniform(.05, .1)
-    tube(lid, (x, MY_ + 3.42 - random.uniform(.25, .95), MZ_ - .7), (x, MY_ + 3.45, MZ_ - .7), .012, r, random.choice(ICE), n=6, bevel=0, ao=0)
+    tube(gone, (x, MY_ + 3.42 - random.uniform(.25, .95), MZ_ - .7), (x, MY_ + 3.45, MZ_ - .7), .012, r, random.choice(ICE), n=6, bevel=0, ao=0)
 PLACES["mouth"] = {"at": [MX_, round(MY_, 3), MZ_]}
 solid(MX_, MY_ - 1, MZ_, 8, 6, .4)
 # The back door: old pit props in the ledge's end.
 BX_, BZ_, BY_ = -5.2, 106.5, float(path_at(-5.2, 106.5))
-shade(lid, (BX_ - 1.6, BZ_ + 2.9), (BX_ + .9, BZ_ + 2.9), BY_ - .4, 3.95, NIGHT_FLOOR, NIGHT)
-shade(lid, (BX_ - 1.5, BZ_ - 3), (BX_ - 1.5, BZ_ + 3), BY_ - .4, 3.95, NIGHT_FLOOR, NIGHT)
+shade(gone, (BX_ - 1.6, BZ_ + 2.9), (BX_ + .9, BZ_ + 2.9), BY_ - .4, 3.95, NIGHT_FLOOR, NIGHT)
+shade(gone, (BX_ - 1.5, BZ_ - 3), (BX_ - 1.5, BZ_ + 3), BY_ - .4, 3.95, NIGHT_FLOOR, NIGHT)
 for z in (-2.05, 2.05):
-    tube(lid, (BX_ + .5, BY_ - .4, BZ_ + z), (BX_ + .4, BY_ + 3.3, BZ_ + z * .9), .19, .16, TIMBER[0], n=7, bevel=.03)
-    lump(lid, (BX_ + .7, BY_ + .02, BZ_ + z * 1.15), .5, SNOW, squash=.5, n=10, bevel=0, ao=.1)
-tube(lid, (BX_ + .45, BY_ + 3.35, BZ_ - 2.6), (BX_ + .45, BY_ + 3.35, BZ_ + 2.6), .2, .2, TIMBER[1], n=7, bevel=.03)
-tube(lid, (BX_ + .45, BY_ + 3.56, BZ_ - 2.5), (BX_ + .45, BY_ + 3.56, BZ_ + 2.5), .15, .15, SNOW, n=7, bevel=.03)
+    tube(gone, (BX_ + .5, BY_ - .4, BZ_ + z), (BX_ + .4, BY_ + 3.3, BZ_ + z * .9), .19, .16, TIMBER[0], n=7, bevel=.03)
+    lump(gone, (BX_ + .7, BY_ + .02, BZ_ + z * 1.15), .5, SNOW, squash=.5, n=10, bevel=0, ao=.1)
+tube(gone, (BX_ + .45, BY_ + 3.35, BZ_ - 2.6), (BX_ + .45, BY_ + 3.35, BZ_ + 2.6), .2, .2, TIMBER[1], n=7, bevel=.03)
+tube(gone, (BX_ + .45, BY_ + 3.56, BZ_ - 2.5), (BX_ + .45, BY_ + 3.56, BZ_ + 2.5), .15, .15, SNOW, n=7, bevel=.03)
 shade(day, (BX_ + .3, BZ_ + 3.2), (BX_ + 3.2, BZ_ - 1.4), BY_ - .3, 5.4, DAY, DAY * .7)
 PLACES["back"] = {"at": [BX_, round(BY_, 3), BZ_]}
 solid(BX_, BY_ - 1, BZ_, .4, 6, 8)
-PLACES["lamps"] += [{"at": [MX_ - .6, MY_ + 1.8, MZ_ + .9], "reach": 6, "kind": "day"}, {"at": [BX_ - .6, BY_ + 1.8, BZ_], "reach": 6.5, "kind": "day"},
+PLACES["lamps"] += [{"at": [MX_ - .6, MY_ + 1.8, MZ_ - .2], "reach": 8.5, "kind": "day"}, {"at": [BX_ + .4, BY_ + 1.8, BZ_], "reach": 8.5, "kind": "day"},
                     {"at": [HX, HALL + 4.6, HZ + 1], "reach": 11, "kind": "day"}]
 
 # ---- a lost parcel: paper, a crimson ribbon, a gold seal ------------------------------------------------------------------------------------

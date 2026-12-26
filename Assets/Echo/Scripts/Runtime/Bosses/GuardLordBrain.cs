@@ -6,8 +6,17 @@ namespace Echo.Bosses
 {
     public enum LordPhase
     {
-        /// <summary>Waiting in the middle of her court.</summary>
+        /// <summary>Nobody near: she walks her rounds from bell to bell.</summary>
         Waiting,
+
+        /// <summary>Somebody is coming: she goes in through her door.</summary>
+        Leaving,
+
+        /// <summary>Behind her shut door.</summary>
+        Within,
+
+        /// <summary>The door bursts open and out she comes.</summary>
+        Entrance,
 
         /// <summary>On the move between attacks: closing in, circling, backing off.</summary>
         Stalk,
@@ -17,6 +26,9 @@ namespace Echo.Bosses
         /// <summary>The second swing, back the other way.</summary>
         ReapBack,
         Dash,
+
+        /// <summary>Against two: on her heel, and back past the partner.</summary>
+        DashBack,
         Leap,
 
         /// <summary>One hop out of trouble.</summary>
@@ -36,7 +48,9 @@ namespace Echo.Bosses
     /// The Guard-lord's timing, footwork and decisions, engine-free. She goes after one player at a time: sweeps when near,
     /// lunges from further off, dashes past or leaps at whoever keeps away. After each she is slow for a moment. Hit too much,
     /// or plunged at twice, she hops away and strikes back. At each stage she leaps to the middle and raises the ward; the
-    /// two bells break it, and left alone it sinks.
+    /// two bells break it, and left alone it sinks. Against two she rests less, goes from one straight on to the other, dashes
+    /// back past the partner, slips out from between them, turns on whoever cuts at her back, and is on her feet again once an opening has cost her enough.
+    /// Her water comes faster then, and later her leaps send out a ring too.
     /// </summary>
     public sealed class GuardLordBrain
     {
@@ -47,6 +61,9 @@ namespace Echo.Bosses
         readonly Vector2 _home;
         readonly Vector2 _homeFacing;
         readonly float _floor;
+        readonly IReadOnlyList<Vector2> _rounds;
+        readonly Vector2 _door;
+        readonly bool _hasDoor;
         readonly List<int> _struck = new List<int>();
         readonly HashSet<int> _struckThisAttack = new HashSet<int>();
         readonly int[] _attacks = new int[System.Enum.GetValues(typeof(LordPhase)).Length];
@@ -65,12 +82,26 @@ namespace Echo.Bosses
         bool _wasPlungedAt;
         bool _strikeBack;
         int _warded;
-        int _wavesThisWard;
+        int _station;
+        float _stood;
+        bool _chain;
+        bool _splashed;
+        bool _hopped;
+        bool _dashOut;
+        float _openHurt;
+        int _lastTarget;
+        int _targetInARow;
+        readonly Dictionary<int, float> _grudge = new Dictionary<int, float>();
 
         /// <param name="ground">Where her feet may be (x, z).</param>
-        /// <param name="home">The middle of her court: she waits and raises her ward there.</param>
-        public GuardLordBrain(GuardLordConfig config, Rect ground, Vector3 home, Vector3 facing)
+        /// <param name="home">The middle of her court: she raises her ward there.</param>
+        /// <param name="rounds">Where she stops on her rounds before the duel (x, z); without any she stays at home.</param>
+        /// <param name="door">Where she stands behind her door (x, z); without one she never goes in.</param>
+        public GuardLordBrain(GuardLordConfig config, Rect ground, Vector3 home, Vector3 facing, IReadOnlyList<Vector2> rounds = null, Vector2? door = null)
         {
+            _rounds = rounds ?? new Vector2[0];
+            _hasDoor = door.HasValue;
+            _door = door ?? Flat(home);
             _config = config;
             _ground = ground;
             _home = Flat(home);
@@ -96,6 +127,28 @@ namespace Echo.Bosses
         /// <summary>How long the current opening lasts (s).</summary>
         public float OpenLength { get; private set; }
 
+        /// <summary>Set by the owner: two stand against her now.</summary>
+        public bool Together { get; set; }
+
+        /// <summary>Where on her rounds she stands now; -1 while she walks.</summary>
+        public int Station => Phase == LordPhase.Waiting && _rounds.Count > 0 && _stood > 0f ? _station : -1;
+
+        /// <summary>How long she has stood there (s).</summary>
+        public float Stood => _stood;
+
+        /// <summary>The duel is on, from the moment her door bursts open.</summary>
+        public bool Dueling => Phase != LordPhase.Waiting && Phase != LordPhase.Leaving && Phase != LordPhase.Within && Phase != LordPhase.Disarmed
+            && !(Phase == LordPhase.Entrance && PhaseTime < _config.EntranceWait);
+
+        /// <summary>Behind the door, where nobody sees her.</summary>
+        public bool Hidden => Phase == LordPhase.Within || Phase == LordPhase.Entrance && PhaseTime < _config.EntranceWait;
+
+        /// <summary>From one ring of water to the next (0 to 1); before the first it stays 0.</summary>
+        public float WaveBeat { get; private set; }
+
+        /// <summary>Rings sent since this ward went up.</summary>
+        public int WavesThisWard { get; private set; }
+
         /// <summary>Set by the owner from her resolve.</summary>
         public float ResolveLeft { get; set; }
 
@@ -103,6 +156,12 @@ namespace Echo.Bosses
 
         /// <summary>Rings of water sent, ever.</summary>
         public int Waves { get; private set; }
+
+        /// <summary>Where the ring sent last began (x, z).</summary>
+        public Vector2 WaveFrom { get; private set; }
+
+        /// <summary>She runs past somebody, there or back again.</summary>
+        public bool Dashing => Phase == LordPhase.Dash || Phase == LordPhase.DashBack;
 
         /// <summary>Whom she is after; -1 for nobody.</summary>
         public int TargetId => _targetId;
@@ -152,16 +211,24 @@ namespace Echo.Bosses
         /// <summary>Where the hook comes down in a leap (x, z): follows her target until she is committed.</summary>
         public Vector2 LeapMark => _to + Facing * _config.LeapAhead;
 
-        public void Reset()
+        /// <param name="within">She waits behind her door instead of walking her rounds.</param>
+        public void Reset(bool within = false)
         {
-            Enter(LordPhase.Waiting);
-            Position = _from = _to = _home;
+            Enter(within && _hasDoor ? LordPhase.Within : LordPhase.Waiting);
+            Position = _from = _to = within && _hasDoor ? _door : _home;
             Facing = _homeFacing;
             Walking = Vector2.zero;
             ResolveLeft = 1f;
             OpenLength = _hurt = _travel = 0f;
             _sincePlunge = Never;
-            Wards = Waves = _warded = _wavesThisWard = 0;
+            Wards = Waves = _warded = WavesThisWard = _station = 0;
+            WaveBeat = _stood = 0f;
+            _chain = _splashed = _hopped = _dashOut = false;
+            _openHurt = 0f;
+            _lastTarget = -1;
+            _targetInARow = 0;
+            _grudge.Clear();
+            WaveFrom = _home;
             System.Array.Clear(_attacks, 0, _attacks.Length);
             _targetId = -1;
             _cursor = _sameInARow = 0;
@@ -170,22 +237,52 @@ namespace Echo.Bosses
             _struckThisAttack.Clear();
         }
 
+        /// <summary>The duel begins: out of her door if she is behind it, else from where she stands.</summary>
         public void Begin()
         {
-            if (Phase == LordPhase.Waiting)
+            if (Phase == LordPhase.Within)
             {
+                Facing = (_home - _door).normalized;
+                Enter(LordPhase.Entrance);
+            }
+            else if (Phase == LordPhase.Waiting || Phase == LordPhase.Leaving)
+            {
+                Position = Kept(Position);
                 Enter(LordPhase.Stalk);
+            }
+        }
+
+        /// <summary>Somebody comes near: she goes in. Nobody left: out again, and on with her rounds.</summary>
+        public void Heed(bool somebodyNear)
+        {
+            if (somebodyNear && _hasDoor && Phase == LordPhase.Waiting)
+            {
+                Enter(LordPhase.Leaving);
+            }
+            else if (!somebodyNear && (Phase == LordPhase.Within || Phase == LordPhase.Leaving))
+            {
+                _stood = 0f;
+                Enter(LordPhase.Waiting);
             }
         }
 
         public void Disarm() => Enter(LordPhase.Disarmed);
 
         /// <summary>A blow landed on her.</summary>
-        public void Hurt(float damage)
+        /// <param name="by">Whose it was; -1 if nobody knows.</param>
+        public void Hurt(float damage, int by = -1)
         {
-            if (Phase != LordPhase.Open)
+            if (Phase == LordPhase.Open)
             {
-                _hurt += damage;
+                _openHurt += damage;
+                return;
+            }
+
+            _hurt += damage;
+            if (by >= 0)
+            {
+                _grudge.TryGetValue(by, out float soFar);
+                _grudge[by] = soFar + damage;
             }
         }
 
@@ -213,8 +310,9 @@ namespace Echo.Bosses
         void Expose(float seconds)
         {
             OpenLength = seconds;
-            _hurt = 0f;
+            _hurt = _openHurt = 0f;
             _targetId = -1;
+            _grudge.Clear();
             Enter(LordPhase.Open);
         }
 
@@ -234,6 +332,27 @@ namespace Echo.Bosses
 
             switch (Phase)
             {
+                case LordPhase.Waiting:
+                    Rounds(deltaTime);
+                    break;
+
+                case LordPhase.Leaving:
+                    if (GoTo(_door, _config.HurrySpeed, deltaTime))
+                    {
+                        Enter(LordPhase.Within);
+                    }
+
+                    break;
+
+                case LordPhase.Entrance:
+                    Position = Vector2.Lerp(_door, _home, Mathf.InverseLerp(_config.EntranceWait, _config.EntranceWait + _config.EntranceRun, PhaseTime));
+                    if (PhaseTime >= _config.EntranceWait + _config.EntranceRun + _config.EntranceRest)
+                    {
+                        Enter(LordPhase.Stalk);
+                    }
+
+                    break;
+
                 case LordPhase.Stalk:
                     Stalk(deltaTime, players);
                     break;
@@ -242,6 +361,7 @@ namespace Echo.Bosses
                 case LordPhase.Reap:
                 case LordPhase.ReapBack:
                 case LordPhase.Dash:
+                case LordPhase.DashBack:
                 case LordPhase.Leap:
                     Attack(deltaTime, before, players);
                     break;
@@ -262,10 +382,12 @@ namespace Echo.Bosses
                     break;
 
                 case LordPhase.Ward:
-                    if (PhaseTime >= _config.WaveFirst + _wavesThisWard * _config.WaveEvery)
+                    WaveBeat += WavesThisWard == 0 ? 0f : deltaTime / (Together ? _config.TogetherWaveEvery : _config.WaveEvery);
+                    if (WavesThisWard == 0 ? PhaseTime >= _config.WaveFirst : WaveBeat >= 1f)
                     {
-                        _wavesThisWard++;
-                        Waves++;
+                        WaveBeat = WavesThisWard == 0 ? 0f : WaveBeat - 1f;
+                        WavesThisWard++;
+                        Send(Position);
                     }
 
                     if (PhaseTime >= _config.WardTime)
@@ -276,7 +398,12 @@ namespace Echo.Bosses
                     break;
 
                 case LordPhase.Open:
-                    if (PhaseTime >= OpenLength)
+                    if (Together && _openHurt >= _config.TogetherOpenRoom)
+                    {
+                        // Two have done all that one opening allows: up, away from them, and at them again.
+                        Hop(players);
+                    }
+                    else if (PhaseTime >= OpenLength)
                     {
                         Enter(LordPhase.Stalk);
                     }
@@ -285,6 +412,53 @@ namespace Echo.Bosses
             }
 
             return _struck;
+        }
+
+        void Send(Vector2 from)
+        {
+            WaveFrom = from;
+            Waves++;
+        }
+
+        // ---- Before the duel --------------------------------------------------------------------------------------
+
+        void Rounds(float deltaTime)
+        {
+            if (_rounds.Count == 0)
+            {
+                return;
+            }
+
+            if (_stood <= 0f)
+            {
+                _stood = GoTo(_rounds[_station], _config.RoundSpeed, deltaTime) ? deltaTime : 0f;
+                return;
+            }
+
+            // She looks outward from there: at the bell, or down the way people come.
+            Facing = EnemySenses.TurnToward(Facing, _rounds[_station] - _home, _config.TurnSpeed * 0.5f * deltaTime);
+            _stood += deltaTime;
+            if (_stood >= _config.RoundStop)
+            {
+                _stood = 0f;
+                _station = (_station + 1) % _rounds.Count;
+            }
+        }
+
+        /// <summary>Walks to a place, turning as she goes. True once she is there.</summary>
+        bool GoTo(Vector2 place, float speed, float deltaTime)
+        {
+            Vector2 way = place - Position;
+            if (way.magnitude <= speed * deltaTime + 0.02f)
+            {
+                Position = place;
+                return true;
+            }
+
+            Facing = EnemySenses.TurnToward(Facing, way, _config.TurnSpeed * deltaTime);
+            Position += way.normalized * (speed * deltaTime);
+            Walking = new Vector2(0f, speed);
+            return false;
         }
 
         // ---- Between attacks --------------------------------------------------------------------------------------
@@ -330,6 +504,8 @@ namespace Echo.Bosses
             }
 
             _hurt = 0f;
+            _hopped = true;
+            _dashOut = Together && !_dashOut;
             _from = Position;
             _to = Kept(Position + best * _config.HopDistance);
             Enter(LordPhase.Hop);
@@ -362,6 +538,18 @@ namespace Echo.Bosses
             if (distance > _config.LungeRange)
             {
                 pause *= _config.FarPause; // no rest for whoever runs
+            }
+
+            if (Together)
+            {
+                pause *= _config.TogetherPause;
+            }
+
+            if (Together && !_hopped && _lastAttack == LordPhase.Reap && PhaseTime >= pause && Within(players, _config.ReapReach) > 1)
+            {
+                // Both at her at once: she doesn't stand between them and swing again, she slips out.
+                Hop(players);
+                return;
             }
 
             if (PhaseTime >= pause && Vector2.Angle(Facing, toTarget) <= _config.Aim)
@@ -398,6 +586,11 @@ namespace Echo.Bosses
 
         LordPhase Choose(float distance, IReadOnlyList<BossTarget> players)
         {
+            if (_hopped && _dashOut && Together)
+            {
+                return LordPhase.Dash; // out from between them, and back through both
+            }
+
             LordPhase far = _dashNext ? LordPhase.Dash : LordPhase.Leap;
             LordPhase attack = distance <= _config.ReapRange || Within(players, _config.ReapReach) > 1 ? LordPhase.Reap
                 : distance <= _config.LungeRange ? LordPhase.Lunge : far;
@@ -416,7 +609,8 @@ namespace Echo.Bosses
             _dashNext = attack == LordPhase.Leap || _dashNext && attack != LordPhase.Dash;
             _attacks[(int)attack]++;
             _side = -_side;
-            _strikeBack = false;
+            _chain = !_chain;
+            _strikeBack = _splashed = _hopped = false;
             _struckThisAttack.Clear();
             _travel = 0f;
             _from = _to = Position;
@@ -440,12 +634,18 @@ namespace Echo.Bosses
             {
                 float start = HookAngle(before), end = HookAngle(PhaseTime);
                 Catch(players, position => Phase == LordPhase.Lunge ? InLunge(position)
-                    : Phase == LordPhase.Dash ? InDash(position, was)
+                    : Dashing ? InDash(position, was)
                     : Phase == LordPhase.Leap ? InLeap(position)
                     : InReap(position, start, end));
             }
 
-            if (Phase == LordPhase.Reap && Stage > 0 && PhaseTime >= _config.ReapAgainAt)
+            if (Phase == LordPhase.Leap && Together && Stage > 0 && !_goingHome && !_splashed && PhaseTime >= move.HitFrom + _config.LeapWaveAfter)
+            {
+                _splashed = true;
+                Send(LeapMark);
+            }
+
+            if (Phase == LordPhase.Reap && (Stage > 0 || Together) && PhaseTime >= _config.ReapAgainAt)
             {
                 _attacks[(int)LordPhase.ReapBack]++;
                 _struckThisAttack.Clear();
@@ -454,9 +654,27 @@ namespace Echo.Bosses
             else if (_goingHome && PhaseTime >= move.HitTo + 0.25f)
             {
                 _goingHome = false;
-                _wavesThisWard = 0;
+                WavesThisWard = 0;
+                WaveBeat = 0f;
                 Wards++;
                 Enter(LordPhase.Ward);
+            }
+            else if (Phase == LordPhase.Dash && Together && PhaseTime >= move.HitTo + _config.DashBackAfter && Partner(players, out int partner))
+            {
+                // Round on her heel: the partner thought this one was not for them.
+                Aimed(partner);
+                _attacks[(int)LordPhase.DashBack]++;
+                _struckThisAttack.Clear();
+                _travel = 0f;
+                _from = _to = Position;
+                Enter(LordPhase.DashBack);
+            }
+            else if (Together && _chain && !_goingHome && (Phase != LordPhase.DashBack || Stage > 0) && PhaseTime >= move.HitTo + _config.ChainAfter)
+            {
+                // No rest after every other attack: straight on to the partner.
+                _targetId = -1;
+                Enter(LordPhase.Stalk);
+                _strikeBack = true;
             }
             else if (PhaseTime >= move.Length)
             {
@@ -489,6 +707,7 @@ namespace Echo.Bosses
                     _travel = Mathf.Clamp(distance - _config.LungeReach + 0.9f, 0f, move.Distance);
                     break;
                 case LordPhase.Dash:
+                case LordPhase.DashBack:
                     _travel = Mathf.Min(Mathf.Min(distance + _config.DashPast, move.Distance), Room(Position, Facing));
                     break;
                 case LordPhase.Leap:
@@ -505,7 +724,7 @@ namespace Echo.Bosses
         float Covered(in LordMove move, float time)
         {
             float t = Mathf.InverseLerp(move.MoveFrom, move.MoveTo, time);
-            return Phase == LordPhase.Leap || Phase == LordPhase.Dash ? t : 1f - (1f - t) * (1f - t);
+            return Phase == LordPhase.Leap || Dashing ? t : 1f - (1f - t) * (1f - t);
         }
 
         bool TryMove(out LordMove move)
@@ -516,6 +735,7 @@ namespace Echo.Bosses
                 case LordPhase.Reap: move = _config.Reap; return true;
                 case LordPhase.ReapBack: move = _config.ReapBack; return true;
                 case LordPhase.Dash: move = _config.Dash; return true;
+                case LordPhase.DashBack: move = _config.DashBack; return true;
                 case LordPhase.Leap: move = _config.Leap; return true;
                 default: move = default; return false;
             }
@@ -579,20 +799,64 @@ namespace Echo.Bosses
 
         // ---- Whom, and where --------------------------------------------------------------------------------------
 
-        /// <summary>The next living player in turn, so neither partner is left in peace.</summary>
+        /// <summary>
+        /// The next living player in turn, so neither partner is left in peace. Of two, whoever has just cut at her most comes
+        /// first, but no more than twice running.
+        /// </summary>
         void PickTarget(IReadOnlyList<BossTarget> players)
         {
             _targetId = -1;
+            float worst = _config.Grudge;
+            int angry = -1;
+            for (int i = 0; Together && i < players.Count; i++)
+            {
+                if (players[i].Alive && _grudge.TryGetValue(players[i].Id, out float done) && done >= worst && (players[i].Id != _lastTarget || _targetInARow < 2))
+                {
+                    worst = done;
+                    angry = i;
+                }
+            }
+
+            _grudge.Clear();
+            if (angry >= 0)
+            {
+                Aimed(players[angry].Id);
+                _cursor = angry + 1;
+                return;
+            }
+
             for (int step = 0; step < players.Count; step++)
             {
                 int index = (_cursor + step) % players.Count;
                 if (players[index].Alive)
                 {
-                    _targetId = players[index].Id;
+                    Aimed(players[index].Id);
                     _cursor = index + 1;
                     return;
                 }
             }
+        }
+
+        void Aimed(int id)
+        {
+            _targetInARow = id == _lastTarget ? _targetInARow + 1 : 1;
+            _targetId = _lastTarget = id;
+        }
+
+        /// <summary>Somebody else who still stands.</summary>
+        bool Partner(IReadOnlyList<BossTarget> players, out int id)
+        {
+            foreach (BossTarget player in players)
+            {
+                if (player.Alive && player.Id != _targetId)
+                {
+                    id = player.Id;
+                    return true;
+                }
+            }
+
+            id = -1;
+            return false;
         }
 
         bool Find(IReadOnlyList<BossTarget> players, int id, out Vector2 offset)

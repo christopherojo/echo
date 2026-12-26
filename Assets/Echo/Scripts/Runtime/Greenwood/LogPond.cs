@@ -11,13 +11,20 @@ using UnityEngine;
 namespace Echo.Greenwood
 {
     /// <summary>
-    /// The log pond: rafts drift across it and over the weir (<see cref="LogDrift"/>). The quick cross on them as they go; a partner
-    /// at either bank's lever holds the boom shut and them still. Whoever falls in is put back, hurt, where they last stood ashore.
+    /// The log pond: rafts drift across it and over the weir (<see cref="LogDrift"/>), and people cross by jumping from one to the
+    /// next as they go. A raft carries one of them; under two it goes down, so each has to find their own way over. Whoever falls in
+    /// lies at the checkpoint until helped up; alone they stand ashore again, hurt.
     /// </summary>
     public sealed class LogPond : MonoBehaviour
     {
-        const int PerLane = 4;
-        const float Gap = 18f;
+        public const int PerLane = 5;
+        const float Gap = 12f;
+
+        /// <summary>A raft deeper under than this is no place to pull anybody out onto (m).</summary>
+        const float TooDeep = 0.3f;
+
+        /// <summary>Whoever goes in right beside a raft, no further from its middle than this, still gets hold of it (m).</summary>
+        const float Grasp = 2.2f;
 
         /// <summary>The boards lie this high over the water (m).</summary>
         const float Freeboard = 0.62f;
@@ -31,23 +38,15 @@ namespace Echo.Greenwood
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] GreenwoodConfig _config;
-        [SerializeField] StageNotes _notes;
 
-        [Tooltip("Lane by lane, four to each, their boards at their origins.")]
+        [Tooltip("Lane by lane, five to each, their boards at their origins.")]
         [SerializeField] Transform[] _rafts = Array.Empty<Transform>();
 
         [Tooltip("The river down the lanes, from its upper end: z, the middle's x, how far the outer lanes are from it, and the surface.")]
         [SerializeField] Vector4[] _river = Array.Empty<Vector4>();
 
-        [Tooltip("Where the closed boom lies (z).")]
-        [SerializeField] float _boomZ;
-
-        [Tooltip("Its halves, each with its origin at its post, and how far each swings down the river (degrees).")]
-        [SerializeField] Transform[] _booms = Array.Empty<Transform>();
-        [SerializeField] float[] _swings = Array.Empty<float>();
-
-        [Tooltip("What people hold; each turns about its x.")]
-        [SerializeField] Transform[] _levers = Array.Empty<Transform>();
+        [Tooltip("Below here (z) the river is too near the weir to be pulled out onto a raft.")]
+        [SerializeField] float _lastZ;
 
         [Tooltip("The water people may fall into: x, z.")]
         [SerializeField] Rect _water;
@@ -57,16 +56,11 @@ namespace Echo.Greenwood
         readonly Dictionary<PlayerController, int> _falls = new Dictionary<PlayerController, int>();
         readonly List<PlayerController> _aboardRiders = new List<PlayerController>();
         readonly List<PlayerController> _settleQueue = new List<PlayerController>();
-        Quaternion[] _boomsShut;
         float[] _dip;
-        float[] _leverOver;
         DustCloud _spray;
-        float _shut;
-        float _bridgeBlend;
 
         public LogDrift Drift { get; private set; }
         public IReadOnlyList<Transform> Rafts => _rafts;
-        public Vector3 Lever(int lever) => _levers[lever].position;
 
         /// <summary>How often the river has taken this player.</summary>
         public int Falls(PlayerController player) => _falls.TryGetValue(player, out int count) ? count : 0;
@@ -75,11 +69,8 @@ namespace Echo.Greenwood
 
         void Awake()
         {
-            // At rest a raft lies just above the boom, clear of it.
-            Drift = new LogDrift(PerLane, Gap, _river[0].x - _boomZ - Gap / 4f, _config.DriftSpeed, _config.DriftChange);
-            _boomsShut = Array.ConvertAll(_booms, boom => boom.localRotation);
+            Drift = new LogDrift(PerLane, Gap, _config.DriftSpeed);
             _dip = new float[_rafts.Length];
-            _leverOver = new float[_levers.Length];
             _spray = new DustCloud(transform, _debrisMaterial, Spray, SprayShade, 400);
             Settle(ride: false);
         }
@@ -93,34 +84,8 @@ namespace Echo.Greenwood
 
             float dt = Time.deltaTime;
             IReadOnlyList<PlayerController> players = _joinManager.Players;
-            bool anyone = false;
-            for (int i = 0; i < _levers.Length; i++)
-            {
-                Vector3 lever = _levers[i].position;
-                bool held = PartyFight.Anyone(players, at => Mathf.Abs(at.y - lever.y) < 2f && new Vector2(at.x - lever.x, at.z - lever.z).magnitude < _config.LeverReach);
-                anyone |= held;
-                _leverOver[i] = Mathf.MoveTowards(_leverOver[i], held ? 1f : 0f, dt / (held ? 0.25f : 0.6f));
-                _levers[i].localRotation = Quaternion.Euler(Mathf.Lerp(-32f, 38f, _leverOver[i]), 0f, 0f);
-            }
-
-            bool wasStill = Drift.IsStill;
-            Drift.Tick(dt, anyone, players.Count > 1 ? _config.BoomHold : _config.BoomHoldAlone);
-            if (Drift.IsStill && !wasStill)
-            {
-                CameraShake.Add(0.2f);
-            }
-
-            // It swings in as the last raft goes by, and out as soon as nobody wants it.
-            bool closing = Drift.IsHeld && (Drift.IsStill || Drift.Left < Drift.Speed * _config.BoomTime * 0.6f);
-            _shut = Mathf.MoveTowards(_shut, closing ? 1f : 0f, dt / _config.BoomTime);
-            for (int i = 0; i < _booms.Length; i++)
-            {
-                _booms[i].localRotation = _boomsShut[i] * Quaternion.Euler(0f, _swings[i] * (1f - Mathf.SmoothStep(0f, 1f, _shut)), 0f);
-            }
-
+            Drift.Tick(dt);
             Load(dt, players);
-            float targetBlend = Drift.IsStill ? 1f : Drift.IsHeld ? Mathf.Clamp01(1f - Drift.Left / 4f) : 0f;
-            _bridgeBlend = Drift.IsStill ? 1f : Mathf.MoveTowards(_bridgeBlend, targetBlend, dt * 1.8f);
             Settle(ride: true);
             Take(players);
         }
@@ -130,8 +95,19 @@ namespace Echo.Greenwood
             for (int i = 0; i < _rafts.Length; i++)
             {
                 Transform raft = _rafts[i];
-                bool loaded = PartyFight.Anyone(players, at => Aboard(raft, at));
-                _dip[i] = Mathf.MoveTowards(_dip[i], loaded ? _config.RaftDip : 0f, dt * 0.6f);
+                int riders = 0;
+                foreach (PlayerController player in players)
+                {
+                    riders += !player.IsDead && Aboard(raft, player.transform.position) ? 1 : 0;
+                }
+
+                _dip[i] = LogDrift.Depth(_dip[i], riders, _config.RaftDip, _config.RaftSink, _config.RaftSinkTime, _config.RaftRise, dt);
+                if (riders > 1 && UnityEngine.Random.value < dt * 14f)
+                {
+                    // Water comes up over its edge, on whichever side.
+                    Vector3 edge = raft.TransformPoint(new Vector3(UnityEngine.Random.value < 0.5f ? -HalfWide : HalfWide, 0f, UnityEngine.Random.Range(-HalfLong, HalfLong)));
+                    _spray.Scuff(edge, 0.5f, 3, 0.45f);
+                }
             }
         }
 
@@ -141,31 +117,14 @@ namespace Echo.Greenwood
             return Mathf.Abs(off.y) < 0.4f && Mathf.Abs(off.x) < HalfWide && Mathf.Abs(off.z) < HalfLong;
         }
 
-        /// <summary>Interpolates along a modular river loop along the shortest signed path (avoids wrap-around teleporting).</summary>
-        public static float WrapLerpAlong(float from, float to, float t, float loopLength)
-        {
-            if (loopLength <= 0.0001f)
-            {
-                return Mathf.Lerp(from, to, t);
-            }
-
-            float delta = ((to - from + loopLength * 0.5f) % loopLength + loopLength) % loopLength - loopLength * 0.5f;
-            return ((from + delta * t) % loopLength + loopLength) % loopLength;
-        }
-
-        /// <summary>Puts every raft where the drift has brought it (staggered widely while open; aligned flat when boom is held), and carries riders.</summary>
+        /// <summary>Puts every raft where the drift has brought it, and carries riders.</summary>
         void Settle(bool ride)
         {
             for (int i = 0; i < _rafts.Length; i++)
             {
                 int lane = i / PerLane;
-                float along = Drift.Along(lane, i % PerLane);
-                // When held still by the boom levers, odd lanes align cleanly with even lanes into a walkable bridge line.
-                float alignedAlong = Drift.Along(0, i % PerLane);
-                float blend = lane % 2 == 1 ? _bridgeBlend : 0f;
-                float effectiveAlong = WrapLerpAlong(along, alignedAlong, blend, Drift.Length);
                 float across = Lanes > 1 ? 2f * lane / (Lanes - 1) - 1f : 0f;
-                (Vector3 place, Quaternion turn) = At(effectiveAlong, across);
+                (Vector3 place, Quaternion turn) = At(Drift.Along(lane, i % PerLane), across);
                 place.y += Freeboard - _dip[i] + 0.03f * Mathf.Sin(Time.time * 1.3f + i * 1.9f);
                 Transform raft = _rafts[i];
                 Vector3 step = place - raft.position;
@@ -289,14 +248,14 @@ namespace Echo.Greenwood
                     CameraShake.Add(0.3f);
                     _spray.Ring(new Vector3(at.x, at.y + _config.WadeDepth, at.z), 0.8f, 24, 0.7f);
                     // Allow riding a passing floating log/raft safely when falling right beside it instead of instant shore reset.
-                    Transform rescueRaft = FindNearbyRaft(at, 3.2f);
+                    Transform rescueRaft = FindNearbyRaft(at, Grasp);
                     if (rescueRaft != null)
                     {
                         player.CarryTo(rescueRaft.position + Vector3.up * 0.12f, 0f);
                     }
                     else
                     {
-                        player.CarryTo(_firm.TryGetValue(player, out Vector3 firm) ? firm : transform.position, _config.WaterDamage * (players.Count > 1 ? 1f : _config.AloneDamage));
+                        player.FallOff(_firm.TryGetValue(player, out Vector3 firm) ? firm : transform.position);
                     }
                 }
                 else if (player.IsGrounded && !Afloat(at) && IsFirm(at))
@@ -313,7 +272,7 @@ namespace Echo.Greenwood
             for (int i = 0; i < _rafts.Length; i++)
             {
                 Transform raft = _rafts[i];
-                if (raft == null || raft.position.z < _boomZ + 2f || raft.position.z > _river[0].x - 2f)
+                if (raft == null || _dip[i] > TooDeep || raft.position.z < _lastZ || raft.position.z > _river[0].x - 2f)
                 {
                     continue;
                 }

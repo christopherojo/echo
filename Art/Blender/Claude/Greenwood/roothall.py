@@ -158,6 +158,7 @@ def frame_of_bells(a, wide):
         q = c + s * (e * wide / 2)
         foot = V((q.x, min(height(q.x, q.z), Y) - .4, q.z))
         tube(court, foot, V((q.x, Y + 3.3, q.z)), .24, .2, RAIL_WOOD[1], n=9, bevel=.025, ao=.1)
+        block(q.x, Y + 1.6, q.z, .46, 3.4, .46)
         tube(court, V((q.x, Y + 3.05, q.z)), V((q.x, Y + 3.25, q.z)), .26, .26, BRASS, n=9, bevel=.02, ao=0)
         ends.append(V((q.x, Y + 2.9, q.z)))
     girder(court, ends[0] - s * .5, ends[1] + s * .5, .2, .24, RAIL_WOOD[0], bevel=.03)
@@ -204,6 +205,7 @@ for s in (-1, 1):
     x = AX + s * 2.5
     tendril(court, [V((x + s * .9, ay - .5, AZ - .3)), V((x + s * .2, ay + 1.2, AZ)), V((x, ay + 2.6, AZ + .1)), V((AX + s * 1.3, ay + 3.9, AZ)), V((AX - s * .3, ay + 4.4, AZ + s * .12))], .62, .34, BARK_RED["wood"], n=12, moss=.45)
     tendril(court, [V((x + s * .3, ay - .4, AZ - .9)), V((x + s * .35, ay + 1.4, AZ - .4)), V((x - s * .1, ay + 3., AZ - .3)), V((AX + s * .6, ay + 4.5, AZ - .25))], .3, .14, BARK_RED["oak"], n=9, moss=.4)
+    block(x + s * .3, ay + 1.4, AZ, .95, 3.2, .95)
     q = V((AX + s * 1.5, ay + 3.3, AZ - .5))
     lantern(q)
 banner((AX, ay + 3.9, AZ - .5), (0, -1), .8, 1.5)

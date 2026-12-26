@@ -72,6 +72,27 @@ namespace Echo.Session
             }
         }
 
+        /// <summary>
+        /// Whoever is to start this stage, by the devices of each of them: two begin it together. One alone needs no record,
+        /// for they start with everything that is plugged in.
+        /// </summary>
+        public static void SetOut(string stage, IReadOnlyList<IReadOnlyList<InputDevice>> seats)
+        {
+            if (seats == null || seats.Count < 2)
+            {
+                Clear();
+                return;
+            }
+
+            var state = new PartyState(stage, 0);
+            foreach (IReadOnlyList<InputDevice> devices in seats)
+            {
+                state.Members.Add(new PartyMember { Devices = new List<InputDevice>(devices) });
+            }
+
+            Set(state);
+        }
+
         /// <summary>The party that entered this stage, or null when it was started some other way.</summary>
         public static PartyState For(string stage) => Current != null && Current.Stage == stage ? Current : null;
 

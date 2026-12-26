@@ -9,8 +9,8 @@ using UnityEngine;
 namespace Echo.Valley
 {
     /// <summary>
-    /// The deep under the bridge, and the valley's waters: whoever ends up there is put back, hurt, on the last firm ground they
-    /// stood on. Enemies are gone.
+    /// The deep under the bridge, and the valley's waters: whoever ends up there has fallen off the land
+    /// (<see cref="PlayerController.FallOff(Vector3)"/>). Enemies are gone.
     /// </summary>
     public sealed class ValleyDeep : MonoBehaviour
     {
@@ -28,7 +28,6 @@ namespace Echo.Valley
         [SerializeField] Vector3[] _to = Array.Empty<Vector3>();
 
         readonly Dictionary<PlayerController, Vector3> _firm = new Dictionary<PlayerController, Vector3>();
-        readonly Dictionary<PlayerController, float> _hurt = new Dictionary<PlayerController, float>();
         float _sinceCheck;
 
         /// <summary>How many it has taken.</summary>
@@ -60,7 +59,6 @@ namespace Echo.Valley
                 return;
             }
 
-            float damage = _config.DeepDamage * (_joinManager.Players.Count < 2 ? _config.AloneDamage : 1f);
             foreach (PlayerController player in _joinManager.Players)
             {
                 if (player.IsDead)
@@ -72,14 +70,7 @@ namespace Echo.Valley
                 if (IsDeep(at))
                 {
                     Falls++;
-                    // Whoever still leans over the edge falls again at once; that costs nothing more.
-                    bool again = _hurt.TryGetValue(player, out float since) && Time.time - since < _config.FallMercy;
-                    if (!again)
-                    {
-                        _hurt[player] = Time.time;
-                    }
-
-                    player.CarryTo(_firm.TryGetValue(player, out Vector3 last) ? last : transform.position, again ? 0f : damage);
+                    player.FallOff(_firm.TryGetValue(player, out Vector3 last) ? last : transform.position);
                 }
                 else if (player.IsGrounded && DeepWater.IsFirm(at, _config.FirmReach))
                 {

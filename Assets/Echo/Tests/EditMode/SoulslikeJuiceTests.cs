@@ -113,15 +113,18 @@ namespace Echo.Tests.EditMode
                 Assert.That(bar.IsShown, Is.True);
                 Assert.That(bar.Shown, Is.EqualTo(1f).Within(0.0001f));
                 Assert.That(bar.ChipShown, Is.EqualTo(1f).Within(0.0001f));
-                Assert.That(root.transform.Find("Back"), Is.Not.Null);
-                Assert.That(root.transform.Find("Chip"), Is.Not.Null);
-                Assert.That(root.transform.Find("Health"), Is.Not.Null);
-                Assert.That(root.transform.Find("Border Top"), Is.Not.Null);
-                Assert.That(root.transform.Find("Phase Notch 50"), Is.Not.Null);
-                Assert.That(root.transform.Find("Name").GetComponent<Text>().text, Is.EqualTo("Ashen Warden"));
+                Assert.That(root.transform.Find("Life Empty"), Is.Not.Null);
+                Assert.That(root.transform.Find("Life Lost"), Is.Not.Null);
+                Image life = root.transform.Find("Life").GetComponent<Image>();
+                Assert.That(life.sprite, Is.SameAs(EchoGlyphs.Load().Stroke), "The same pull of the brush as the players' bars.");
+                Assert.That(root.transform.Find("Name In Ink").GetComponent<Text>().text, Is.EqualTo("Ashen Warden"));
+                Assert.That(bar.MarkCount, Is.Zero, "A boss that doesn't change has no marks.");
+                bar.SetMarks(new[] { 0.66f, 0.33f, 0f });
+                Assert.That(bar.MarkCount, Is.EqualTo(2), "One for each time it does.");
 
                 bar.SetFraction(0.6f);
                 Assert.That(bar.Shown, Is.EqualTo(0.6f).Within(0.0001f));
+                Assert.That(life.fillAmount, Is.EqualTo(0.6f).Within(0.02f));
                 Assert.That(bar.ChipShown, Is.EqualTo(1f).Within(0.0001f));
 
                 bar.Hide();

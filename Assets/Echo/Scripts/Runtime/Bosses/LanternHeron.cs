@@ -2,11 +2,13 @@ using System.Collections.Generic;
 using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Echoes;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
 using Echo.World;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace Echo.Bosses
 {
@@ -17,7 +19,7 @@ namespace Echo.Bosses
     public sealed class LanternHeron : MonoBehaviour, IHittable
     {
         static readonly int GloomId = Shader.PropertyToID("_Gloom");
-        static readonly int FadeId = Shader.PropertyToID("_Fade");
+        static readonly int FadeId = Shader.PropertyToID("_EchoFade");
 
         [SerializeField] HeronConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
@@ -26,6 +28,9 @@ namespace Echo.Bosses
         [SerializeField] Vector2 _middle;
         [SerializeField] float _radius = 17.5f;
         [SerializeField] FireSpot[] _lanterns = new FireSpot[0];
+
+        [Tooltip("The party's own light (optional).")]
+        [SerializeField] Flame _flame;
 
         [Header("Model")]
         [SerializeField] Animator _animator;
@@ -37,17 +42,22 @@ namespace Echo.Bosses
         [SerializeField] Transform[] _feet = new Transform[0];
         [SerializeField] Transform[] _wingTips = new Transform[0];
 
+        [Tooltip("One at each eye, looking along it.")]
+        [SerializeField] Transform[] _eyes = new Transform[0];
+
+        [Tooltip("What its echo is made of, and its eyes in the dark.")]
+        [SerializeField] Material _echoMaterial;
+        [SerializeField] Material _eyeMaterial;
+
         [Header("What it stirs up")]
         [SerializeField] Material _debrisMaterial;
         [SerializeField] Material _glintMaterial;
 
-        [Tooltip("The rings of its light and their lips; and those of plain water.")]
-        [SerializeField] Material _light;
-        [SerializeField] Material _lip;
+        [Tooltip("Rings in the water, and their lips.")]
         [SerializeField] Material _plain;
         [SerializeField] Material _foam;
 
-        [Tooltip("A bill of water, its point at its origin. A template, inactive.")]
+        [Tooltip("What the water strikes with, its foot at its origin. A template, inactive.")]
         [SerializeField] GameObject _waterBill;
         [SerializeField] BossBar _bar;
 
@@ -58,39 +68,58 @@ namespace Echo.Bosses
         const float Drawn = 20 / 30f, Strikes = 30 / 30f, Holds = 34 / 30f, SpearEnds = 48 / 30f, Free = 78 / 30f, StuckEnds = 96 / 30f, RecoilTime = 13 / 30f;
         const float StrikeTime = 0.1f;
 
+        // Landing: from here on it comes down out of a pass that was stopped, and here it stands again.
+        const float LandsFrom = 7 / 30f, LandEnds = 28 / 30f;
+
+        /// <summary>It lies still this long after its last blow (s), and bursts.</summary>
+        const float FallTime = 2.7f;
+
+        /// <summary>Past the reach of the party's lantern it is lost in the dark within so far (m); above this share it is plain to see.</summary>
+        const float LampFades = 3f, PlainToSee = 0.7f;
+
+        /// <summary>With less of it to see than this its eyes begin to glow over it, and over so much they come to full strength (shares).</summary>
+        const float EyesFrom = 0.6f, EyesOver = 0.4f;
+
         static readonly Color Foam = new Color(0.87f, 0.93f, 1f);
-        static readonly Color Water = new Color(0.45f, 0.5f, 0.86f);
+        static readonly Color Water = new Color(0.4f, 0.56f, 0.82f);
         static readonly Color Pale = new Color(0.95f, 0.92f, 0.9f);
         static readonly Color Violet = new Color(0.72f, 0.5f, 1f);
         static readonly Color Gold = new Color(1f, 0.82f, 0.38f);
         static readonly Color Spark = new Color(1f, 0.72f, 0.28f);
 
         readonly List<BossTarget> _targets = new List<BossTarget>();
+        readonly PlantedEchoes _planted = new PlantedEchoes();
+        EchoGhost _bait;
         readonly Dictionary<string, AnimationClip> _byName = new Dictionary<string, AnimationClip>();
         readonly List<Material> _skins = new List<Material>();
         readonly List<float> _glooms = new List<float>();
-        Renderer[] _modelRenderers = new Renderer[0];
-        Material[][] _opaqueMaterials;
-        Material[] _ghostMaterials;
-        Material _ghostMat;
+        readonly List<Material> _lights = new List<Material>();
+        Renderer[] _renderers = new Renderer[0];
+        ShadowCastingMode[] _shadows;
         Material _revealBeamMat;
-        bool _usingGhost;
-        float _shownOpacity = 1f;
+        float _seen = 1f, _glow = 1f;
+        readonly bool[] _lifted = new bool[2];
+        BossShatter _shatter;
         bool[] _prevLit = new bool[0];
         readonly List<(LineRenderer Beam, float Age)> _beams = new List<(LineRenderer, float)>();
         BossCrownDrop _crownDrop;
         HeronBrain _brain;
         Health _health;
+        BossProgress _progress;
         ClipPoser _poser;
         HitReel _reel;
         DustCloud _spray;
-        StarFlash _glint;
+        StarFlash _glint, _wingGlint;
         HeronWater _water;
+        HeronEchoes _echoes;
+        HeronEyes _darkEyes;
+        bool _echoShown;
         WaterRing _gust;
         float _gustTime = -1f;
         float _floor;
         float _stride;
         float _puff;
+        HeronPhase _heard;
         float _roll;
         Vector2 _gustAt;
         bool _rang;
@@ -101,6 +130,8 @@ namespace Echo.Bosses
         public HeronConfig Config => _config;
         public Health Health => _health;
         public HeronWater OnWater => _water;
+        public HeronEchoes Echoes => _echoes;
+        public HeronEyes DarkEyes => _darkEyes;
         public float Floor => _floor;
         public Vector2 Middle => _middle;
         public float Radius => _radius;
@@ -114,6 +145,9 @@ namespace Echo.Bosses
         public Vector3 LegAt(Vector2 from) => (Flat(_feet[0].position) - from).sqrMagnitude < (Flat(_feet[1].position) - from).sqrMagnitude ? _feet[0].position : _feet[1].position;
         static Vector2 Flat(Vector3 at) => new Vector2(at.x, at.z);
 
+        /// <summary>How much of it can be seen (0 to 1), for tests.</summary>
+        public float Seen => _seen;
+
         /// <summary>Players it has caught, itself or the water, for tests and tuning.</summary>
         public int HitsDealt { get; private set; }
 
@@ -126,35 +160,24 @@ namespace Echo.Bosses
             _brain = new HeronBrain(_config, new RamCourt(_middle, _radius, new Vector2[0], new float[0], new float[0]),
                 System.Array.ConvertAll(_lanterns, lantern => new Vector2(lantern.transform.position.x, lantern.transform.position.z))) { Floor = _floor };
             _health = new Health(_config.MaxHealth);
+            _progress = new BossProgress(_config.Stages);
             foreach (AnimationClip clip in _clips)
             {
                 _byName[clip.name.Substring(clip.name.LastIndexOf('|') + 1)] = clip;
             }
 
-            _modelRenderers = _animator.GetComponentsInChildren<Renderer>(true);
-            _opaqueMaterials = new Material[_modelRenderers.Length][];
-            _ghostMaterials = new Material[_modelRenderers.Length];
-            Shader memoryShader = Shader.Find("Echo/Memory") ?? Shader.Find("Sprites/Default");
-            _ghostMat = new Material(memoryShader) { name = "HeronGhost" };
-            if (_ghostMat.HasProperty("_Deep"))
+            // Before anything is added to its body.
+            _echoes = new HeronEchoes(transform.parent, _animator.gameObject, _bill, Clip("Spear"), Clip("Wake"), _config, _floor, _echoMaterial, _glintMaterial, _debrisMaterial);
+            _renderers = _animator.GetComponentsInChildren<Renderer>(true);
+            _shadows = System.Array.ConvertAll(_renderers, part => part.shadowCastingMode);
+            foreach (Renderer part in _renderers)
             {
-                _ghostMat.SetColor("_Deep", new Color(0.42f, 0.28f, 0.72f, 1f));
-                _ghostMat.SetColor("_Bright", new Color(0.86f, 0.78f, 1f, 1f));
-                _ghostMat.SetColor("_Rim", new Color(1f, 0.9f, 0.65f, 1f));
-                _ghostMat.SetFloat("_RimStrength", 1.7f);
-                _ghostMat.SetFloat("_Alpha", 1f);
-                _ghostMat.SetFloat(FadeId, 0.14f);
-            }
-
-            for (int r = 0; r < _modelRenderers.Length; r++)
-            {
-                Renderer part = _modelRenderers[r];
-                _opaqueMaterials[r] = part.materials;
-                foreach (Material skin in _opaqueMaterials[r])
+                foreach (Material skin in part.materials)
                 {
-                    if (skin.HasProperty(GloomId))
+                    bool painted = skin.HasProperty(GloomId);
+                    (painted ? _skins : _lights).Add(skin);
+                    if (painted)
                     {
-                        _skins.Add(skin);
                         _glooms.Add(skin.GetFloat(GloomId));
                     }
                 }
@@ -169,11 +192,14 @@ namespace Echo.Bosses
             _poser = new ClipPoser(_animator, "Lantern Heron");
             _reel = new HitReel(_animator.gameObject, white: 0.35f);
             PrepareZones();
+            _darkEyes = new HeronEyes(_eyes, _eyeMaterial, _config.EyeSize);
             _spray = new DustCloud(transform.parent, _debrisMaterial, Foam, Water, 700);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+            _wingGlint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
             var ground = new Rect(_middle - Vector2.one * _radius, Vector2.one * (2f * _radius));
-            _water = new HeronWater(transform.parent, ground, _floor + 0.1f, _light, _lip, _plain, _foam, _debrisMaterial, _waterBill);
+            _water = new HeronWater(transform.parent, ground, _floor + 0.1f, _plain, _foam, _debrisMaterial, _waterBill);
             _gust = new WaterRing(transform.parent, _plain, _foam, ground, _floor + 0.1f, 0.8f, round: true);
+            _bar.SetMarks(_config.Stages);
             _bar.Hide();
             Present(0f);
         }
@@ -182,17 +208,10 @@ namespace Echo.Bosses
         {
             _poser?.Destroy();
             _water?.Destroy();
+            _echoes?.Destroy();
             _gust?.Destroy();
-            foreach (Material skin in _skins)
-            {
-                Destroy(skin);
-            }
-
-            if (_ghostMat != null)
-            {
-                Destroy(_ghostMat);
-            }
-
+            _skins.ForEach(Destroy);
+            _lights.ForEach(Destroy);
             if (_revealBeamMat != null)
             {
                 Destroy(_revealBeamMat);
@@ -213,48 +232,35 @@ namespace Echo.Bosses
             int partners = Mathf.Max(0, _joinManager.Players.Count - 1);
             _health = new Health(_config.MaxHealth + _config.PartnerHealth * partners);
             _brain.Together = partners > 0;
-            _brain.HealthLeft = 1f;
-            DimForOpening();
+            float left = _progress.Start;
+            _health.Set(_health.Max * left);
+            _brain.HealthLeft = left;
+            LightAll();
             _brain.Begin();
-            _shownOpacity = TargetOpacityForLit(_brain.Burning);
-            ApplyOpacity(_shownOpacity);
             _bar.Show(_health.Fraction);
         }
 
-        /// <summary>Leaves a single source lantern lit at fight start so players immediately see the Heron ghostly in the dark and carry fire to reveal her.</summary>
-        void DimForOpening()
+        /// <summary>It fell long ago: only its piece of the crown is still there, unless somebody took it.</summary>
+        public void BeGone(bool pieceTaken)
         {
-            for (int i = 0; i < _lanterns.Length; i++)
+            _brain.Fold();
+            if (!pieceTaken)
             {
-                if (_lanterns[i] == null)
-                {
-                    continue;
-                }
-
-                if (i == 0)
-                {
-                    _lanterns[i].Kindle();
-                }
-                else
-                {
-                    _lanterns[i].PutOut();
-                }
-
-                bool burns = _lanterns[i].Burns;
-                _brain.Lit(i, burns);
-                if (i < _prevLit.Length)
-                {
-                    _prevLit[i] = burns;
-                }
+                _crownDrop = BossCrownDrop.Left(new Vector3(_middle.x, _floor, _middle.y), _joinManager.Players, "Lantern Heron", shardNumber: 7);
             }
+
+            gameObject.SetActive(false);
         }
 
         public void ResetFight()
         {
             _brain.Reset();
+            _progress.Lost(_health.Fraction);
             _health.Restore();
             _reel.Clear();
             _water.Clear();
+            _echoes.Clear();
+            _echoShown = false;
             _gustTime = -1f;
             _gust.Hide();
             if (_crownDrop != null)
@@ -263,8 +269,12 @@ namespace Echo.Bosses
                 _crownDrop = null;
             }
 
-            _shownOpacity = 1f;
-            ApplyOpacity(1f);
+            if (_shatter != null)
+            {
+                _shatter.Restore();
+            }
+
+            _seen = _glow = 1f;
             _bar.Hide();
             LightAll();
             for (int i = 0; i < _prevLit.Length; i++)
@@ -279,6 +289,7 @@ namespace Echo.Bosses
         {
             foreach (FireSpot lantern in _lanterns)
             {
+                lantern.Ember = 0f;
                 lantern.Kindle();
             }
         }
@@ -306,8 +317,8 @@ namespace Echo.Bosses
             _counted = true;
             float beforeHealth = _health.Current;
             bool folded = _health.Damage(damage);
-            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded);
-            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
+            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded, boss: true);
+            SwordSounds.Hit(hit, at);
             _brain.Hurt(damage);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
@@ -319,11 +330,13 @@ namespace Echo.Bosses
                 SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
                 _brain.Fold();
                 _water.Clear();
+                _echoes.Clear();
                 _bar.Hide();
                 LightAll();
                 CameraShake.Add(0.8f);
-                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 3.6f, Vector3.up, Violet, Color.white, 50, 9f, 0.28f);
-                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Lantern Heron", shardNumber: 7, delay: 0.75f, debrisMaterial: _debrisMaterial);
+                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 3.6f, Vector3.up, Violet, Color.white, 30, 8f, 0.22f);
+                _shatter = BossShatter.Play(_animator.gameObject, _debrisMaterial, Pale, Violet, FallTime);
+                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Lantern Heron", shardNumber: 7, delay: FallTime + 0.3f, debrisMaterial: _debrisMaterial);
             }
 
             return false;
@@ -332,13 +345,12 @@ namespace Echo.Bosses
         /// <summary>The foot that was struck: the one nearer to where the blow came from.</summary>
         Vector3 Foot(Vector3 blow) => Vector3.Dot(_feet[0].position - _feet[1].position, blow) < 0f ? _feet[0].position : _feet[1].position;
 
-        /// <summary>One word for all that only rang this frame, and none if the same frame also brought a blow that counts.</summary>
+        /// <summary>One sound for all that only rang this frame, and none if the same frame also brought a blow that counts.</summary>
         void ShowRing()
         {
             if (_rang && !_counted)
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _rangAt);
-                FloatingText.Spawn(_rangAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
                 _zones.Ring(_rangAt, _rangWay);
             }
 
@@ -371,9 +383,11 @@ namespace Echo.Bosses
             }
 
             UpdateBeams(Time.deltaTime);
+            _brain.Carried(LampShines ? Flat(_flame.Position) : Vector2.zero, LampShines ? _config.CarriedReach : 0f);
 
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             PartyFight.Collect(players, _targets);
+            LookForLight(players);
             float dt = _reel.Tick(Time.deltaTime);
             foreach (HeronHit hit in _brain.Tick(dt, _targets))
             {
@@ -386,11 +400,39 @@ namespace Echo.Bosses
                 Happened?.Invoke(one);
             }
 
+            if (_brain.Phase != _heard)
+            {
+                _heard = _brain.Phase;
+                if (_heard == HeronPhase.Buffet)
+                {
+                    BossSounds.Warn(lib => lib.HeronWingsTell, transform.position);
+                }
+            }
+
+            foreach (FireSpot lantern in _lanterns)
+            {
+                // The dead wicks begin to glow again: so long is it still dark.
+                lantern.Ember = _brain.Burning == 0 ? _brain.Returning : 0f;
+            }
+
             Present(dt);
-            _water.Show(_brain, dt);
+            _water.Show(_brain, Mathf.Clamp01((PlainToSee - _seen) / 0.5f), dt);
+            ShowEchoes(dt);
             ShowGust(dt);
             Stir(dt);
             KeepClear(players);
+        }
+
+        /// <summary>A planted echo shines, and in the dark there is no other light. The one it strikes at it keeps its eyes on.</summary>
+        void LookForLight(IReadOnlyList<PlayerController> players)
+        {
+            _planted.Look(players);
+            if (_bait == null || !_bait.IsReplaying && !_bait.IsHeld)
+            {
+                _bait = _planted.Nearest(_middle, _radius - 0.5f);
+            }
+
+            _brain.EchoLight = _bait != null ? PlantedEchoes.Flat(_bait) : (Vector2?)null;
         }
 
         void Strike(PlayerController player, HeronHit hit)
@@ -409,16 +451,17 @@ namespace Echo.Bosses
                         break;
                     }
 
-                    player.ReceiveHit(new IncomingHit(_config.SpearDamage * share, push, _config.SpearKnockback, parryable: true, parried: Parried, throws: true));
+                    player.ReceiveHit(new IncomingHit(_config.SpearDamage * share, push, _config.SpearKnockback, parryable: true, parried: Parried, throws: true, from: transform.position));
                     break;
                 case HeronBlow.Wing:
-                    player.ReceiveHit(new IncomingHit(_config.WingDamage * share, push, _config.WingKnockback, throws: true));
+                    player.ReceiveHit(new IncomingHit(_config.WingDamage * share, push, _config.WingKnockback, parryable: true, parried: WingParried, throws: true));
                     break;
                 case HeronBlow.Buffet:
                     player.ReceiveHit(new IncomingHit(_config.BuffetDamage * share, push, _config.BuffetKnockback, throws: true));
                     break;
                 case HeronBlow.Repeat:
-                    player.ReceiveHit(new IncomingHit(_config.RepeatDamage * share, push, _config.RepeatKnockback, throws: true));
+                    Vector3 at = player.transform.position;
+                    player.ReceiveHit(new IncomingHit(_config.RepeatDamage * share, push, _config.RepeatKnockback, parryable: true, parried: () => EchoParried(at), throws: true, from: _echoes.StandsFor(at)));
                     break;
             }
         }
@@ -429,10 +472,23 @@ namespace Echo.Bosses
             _brain.Answer(parried: true);
         }
 
+        /// <summary>That doesn't hold the real one's bill, but the echo is gone.</summary>
+        void EchoParried(Vector3 at)
+        {
+            HitsDealt--;
+            _echoes.Break(at);
+        }
+
+        void WingParried()
+        {
+            HitsDealt--;
+            _brain.StopWing();
+        }
+
         /// <summary>Nobody stands inside one of its feet while it is on the ground.</summary>
         void KeepClear(IReadOnlyList<PlayerController> players)
         {
-            if (_brain.IsFlying)
+            if (_brain.IsFlying || IsFolded)
             {
                 return;
             }
@@ -466,54 +522,120 @@ namespace Echo.Bosses
 
         Vector3 Ground(Vector2 at) => new Vector3(at.x, _floor, at.y);
 
+        static void Sound(System.Func<AudioLibrary, AudioClip> cue, float volume, Vector3 at) =>
+            SoundPlayer.PlayCue(cue, volume: volume, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: at);
+
         void Show(in HeronEvent one)
         {
             Vector3 at = Ground(one.At);
             switch (one.Kind)
             {
+                case HeronEventKind.Draws:
+                    // From where it stands: in the dark that tells where it will come from.
+                    BossSounds.Warn(lib => lib.HeronTell, transform.position);
+                    break;
                 case HeronEventKind.Struck:
+                    BossSounds.Do(lib => lib.HeronSpear, at);
                     CameraShake.Add(0.4f);
                     _spray.Ring(at, 1.8f, 20, 0.45f);
-                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.2f, Vector3.up, Foam, Violet, 22, 7.5f, 0.16f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.2f, Vector3.up, Foam, Water, 22, 7.5f, 0.16f);
                     break;
                 case HeronEventKind.Answered:
-                    FloatingText.Spawn(at + Vector3.up * 3.6f, $"{one.Index} / {_brain.AnswersNeeded}", Gold);
-                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.2f, Vector3.up, Gold, Color.white, 14, 6f, 0.15f);
+                    // The more of a round is answered, the more it throws.
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.2f, Vector3.up, Gold, Color.white, 10 + 10 * one.Index, 5f + one.Index, 0.15f);
                     break;
                 case HeronEventKind.Stuck when one.Index > 0:
+                    Sound(lib => lib.ShieldCrack, 0.8f, at);
                     CameraShake.Add(0.8f);
                     _spray.Ring(at, 3f, 34, 0.55f);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.3f, Vector3.up, Pale, Violet, 34, 8f, 0.24f);
                     break;
+                case HeronEventKind.Lured when _bait != null:
+                    _bait.Linger(1.5f);
+                    break;
+                case HeronEventKind.Fooled:
+                    // Its bill goes through the echo into the floor, and the echo's light runs up it: there it stands.
+                    Sound(lib => lib.EchoBreak, 0.6f, at);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.2f, Vector3.up, Color.white, Violet, 24, 6f, 0.16f);
+                    if (_bait != null)
+                    {
+                        _bait.Hold(_config.BaitStuck);
+                    }
+
+                    break;
                 case HeronEventKind.Buffeted:
+                    BossSounds.Do(lib => lib.HeronWings, at, 1f);
                     CameraShake.Add(0.55f);
                     _gustTime = 0f;
                     _gustAt = one.At;
                     _spray.Ring(at, 4.2f, 44, 0.6f);
                     break;
                 case HeronEventKind.LeftGround:
+                    BossSounds.Do(lib => lib.HeronWings, at, 0.8f, 1.15f);
                     CameraShake.Add(0.35f);
                     _spray.Ring(at, 3.4f, 34, 0.55f);
                     break;
                 case HeronEventKind.WingDown:
+                    BossSounds.Warn(lib => lib.WingSweep, at);
                     CameraShake.Add(0.2f);
+                    break;
+                case HeronEventKind.WingStopped:
+                    // Thrown off its line, in a sheet of water.
+                    Vector3 wing = LowWingAt(0.35f);
+                    Sound(lib => lib.ShieldCrack, 1f, wing);
+                    CameraShake.Add(0.7f);
+                    _spray.Ring(at, 3f, 40, 0.6f);
+                    ShardBurst.Spawn(_debrisMaterial, wing, Vector3.up, Gold, Pale, 34, 8f, 0.2f);
                     break;
                 case HeronEventKind.PutOut:
                     _lanterns[one.Index].PutOut();
+                    Sound(lib => lib.FoamFall, 0.8f, at);
+                    if (_brain.Burning == 0)
+                    {
+                        BossSounds.Warn(lib => lib.HeronCall, _head.position);
+                    }
+
                     break;
                 case HeronEventKind.Rekindled:
-                    ShardBurst.Spawn(_debrisMaterial, _head.position + Vector3.up, Vector3.down, Spark, Color.white, 20, 5f, 0.14f);
+                    if (_brain.Phase == HeronPhase.Stuck)
+                    {
+                        // Shaken out of its crown.
+                        ShardBurst.Spawn(_debrisMaterial, _head.position + Vector3.up, Vector3.down, Spark, Color.white, 20, 5f, 0.14f);
+                    }
+
+                    Sound(lib => lib.Refuge, 0.7f, at);
                     _lanterns[one.Index].Kindle();
                     break;
                 case HeronEventKind.Touched:
+                    BossSounds.Do(lib => lib.WaterSpout, at, 0.95f, 0.8f);
                     CameraShake.Add(0.4f);
                     _spray.Ring(at, 2.8f, 30, 0.55f);
                     break;
+                case HeronEventKind.Stirred:
+                    Sound(lib => lib.WakeReturn, 0.75f, at);
+                    break;
                 case HeronEventKind.Repeated:
+                    Sound(lib => lib.WaterSpout, 0.85f, at);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.3f, Vector3.up, Color.white, Violet, 16, 6f, 0.16f);
                     CameraShake.Add(0.25f);
                     _water.Strike(one.At);
                     break;
             }
+        }
+
+        /// <summary>Its echo, wherever that strikes. Before the first time it steps out of its side, for all to see.</summary>
+        void ShowEchoes(float dt)
+        {
+            if (!_echoShown && _brain.Stage >= 1 && _brain.Phase == HeronPhase.Stalk)
+            {
+                _echoShown = true;
+                _echoes.StepOut(transform.position, _brain.Heading);
+                SoundPlayer.PlayCue(lib => lib.HeronCall, volume: 0.8f, pitchJitter: 0f, worldPos: transform.position, rank: SoundRank.Warning, pitch: 1.25f);
+                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 4f, Vector3.up, Color.white, Violet, 30, 8f, 0.22f);
+                CameraShake.Add(0.4f);
+            }
+
+            _echoes.Show(_brain, _targets, dt);
         }
 
         /// <summary>The ring its wings beat out of the water.</summary>
@@ -536,8 +658,40 @@ namespace Echo.Bosses
             _gust.Show(_gustAt, Mathf.Lerp(1f, _config.BuffetReach, 1f - (1f - u) * (1f - u)), 1f - u * u);
         }
 
+        /// <summary>A place on its low wing, so far in from the tip (share).</summary>
+        Vector3 LowWingAt(float inward)
+        {
+            Vector3 at = Vector3.Lerp(_wingTips[_brain.LowWing > 0 ? 0 : 1].position, transform.position, inward);
+            at.y = Mathf.Max(at.y, _floor + 0.7f);
+            return at;
+        }
+
+        /// <summary>Its feet in the water. The less of it there is to see, the more of them there is to hear.</summary>
+        void Step()
+        {
+            for (int i = 0; i < _lifted.Length; i++)
+            {
+                float height = _feet[i].position.y - _floor;
+                if (height > 0.45f)
+                {
+                    _lifted[i] = true;
+                }
+                else if (height < 0.25f && _lifted[i])
+                {
+                    _lifted[i] = false;
+                    if (_brain.IsThere)
+                    {
+                        int which = Random.Range(0, 3);
+                        Sound(lib => lib.ShallowsStep(which), 0.3f + 0.6f * (1f - _seen), _feet[i].position);
+                        _spray.Ring(Ground(Flat(_feet[i].position)), 0.7f, 5, 0.3f);
+                    }
+                }
+            }
+        }
+
         void Stir(float dt)
         {
+            Step();
             _puff += dt;
             if (_puff < 0.03f)
             {
@@ -595,66 +749,67 @@ namespace Echo.Bosses
             // It leans into its turns.
             _roll = Mathf.Lerp(_roll, _brain.Phase == HeronPhase.Fly ? Mathf.Clamp(_brain.Banks * 0.16f, -28f, 28f) : 0f, 1f - Mathf.Exp(-7f * dt));
             transform.SetPositionAndRotation(Ground(_brain.Position) + Vector3.up * _brain.Height, Quaternion.Euler(0f, _brain.Heading, -_roll));
-            for (int i = 0; i < _skins.Count; i++)
-            {
-                _skins[i].SetFloat(GloomId, Mathf.Lerp(_glooms[i], _glooms[i] > 0f ? 1f : 0f, Night));
-            }
-
-            // Visibility-per-lamp: near-invisible ghostly silhouette in the dark (0.14 -> 0.42 -> 0.70 -> 1.0).
-            float targetOpacity = _brain.Phase == HeronPhase.Asleep || _brain.Phase == HeronPhase.Folded
-                ? 1f
-                : TargetOpacityForLit(_brain.Burning);
-            _shownOpacity = Mathf.MoveTowards(_shownOpacity, targetOpacity, dt * 2.4f);
-            ApplyOpacity(_shownOpacity);
-
+            Appear(dt);
             PoseBody(dt);
             Cue();
         }
 
-        public static float TargetOpacityForLit(int litCount)
+        /// <summary>How much of it can be seen now: what the court's lanterns show, and more near the party's own and while its bill sits fast.</summary>
+        float Visible()
         {
-            if (litCount <= 0) return 0.14f;
-            if (litCount == 1) return 0.42f;
-            if (litCount == 2) return 0.70f;
-            return 1.0f;
+            if (!IsThereToSee)
+            {
+                return 1f;
+            }
+
+            float seen = _config.SeenWith(_brain.Burning);
+            if (_brain.Phase == HeronPhase.Stuck)
+            {
+                seen = Mathf.Max(seen, _config.SeenStuck);
+            }
+
+            if (LampShines)
+            {
+                Vector2 lamp = Flat(_flame.Position);
+                float far = Mathf.Min((lamp - _brain.Position).magnitude, (lamp - Flat(_head.position)).magnitude);
+                seen = Mathf.Max(seen, _config.SeenByLamp * Mathf.Clamp01(1f - (far - _config.CarriedReach) / LampFades));
+            }
+
+            return seen;
         }
 
-        void ApplyOpacity(float opacity)
+        /// <summary>No lantern burns: only its eyes are left of it.</summary>
+        bool IsDark => IsThereToSee && _brain.Burning == 0;
+        bool IsThereToSee => _brain.Phase != HeronPhase.Asleep && _brain.Phase != HeronPhase.Folded;
+
+        bool LampShines => _flame != null && _flame.Shines;
+
+        /// <summary>It is about to strike, or its bill sits fast: then what glows in it flares up, and its eyes open wide.</summary>
+        bool Flares => _brain.Phase == HeronPhase.Spear || _brain.Phase == HeronPhase.Buffet || _brain.Phase == HeronPhase.TakeOff || _brain.Phase == HeronPhase.Fly
+                       || _brain.Phase == HeronPhase.Skim || _brain.Phase == HeronPhase.Stuck;
+
+        void Appear(float dt)
         {
-            bool ghost = opacity < 0.96f;
-            if (_ghostMat != null && _ghostMat.HasProperty(FadeId))
+            _seen = Mathf.MoveTowards(_seen, Visible(), dt * 2.4f);
+            _glow = Mathf.MoveTowards(_glow, IsDark ? _seen : Mathf.Max(_seen, Flares ? 1f : _config.Eyes), dt * 5f);
+            float gloom = Mathf.Max(Night, 1f - _seen);
+            for (int i = 0; i < _skins.Count; i++)
             {
-                _ghostMat.SetFloat(FadeId, Mathf.Clamp(opacity, 0.14f, 1f));
+                _skins[i].SetFloat(GloomId, Mathf.Lerp(_glooms[i], _glooms[i] > 0f ? 1f : 0f, gloom));
+                _skins[i].SetFloat(FadeId, _seen);
             }
 
-            if (ghost == _usingGhost)
+            foreach (Material light in _lights)
             {
-                return;
+                light.SetFloat(FadeId, _glow);
             }
 
-            _usingGhost = ghost;
-            for (int r = 0; r < _modelRenderers.Length; r++)
+            _darkEyes.Show(IsThereToSee ? Mathf.Clamp01((EyesFrom - _seen) / EyesOver) : 0f, Flares, dt);
+
+            // What can't be seen throws no shadow either.
+            for (int i = 0; i < _renderers.Length; i++)
             {
-                Renderer part = _modelRenderers[r];
-                if (part == null)
-                {
-                    continue;
-                }
-
-                if (ghost)
-                {
-                    var slots = new Material[_opaqueMaterials[r].Length];
-                    for (int s = 0; s < slots.Length; s++)
-                    {
-                        slots[s] = _ghostMat;
-                    }
-
-                    part.sharedMaterials = slots;
-                }
-                else
-                {
-                    part.sharedMaterials = _opaqueMaterials[r];
-                }
+                _renderers[i].shadowCastingMode = _seen < 0.5f ? ShadowCastingMode.Off : _shadows[i];
             }
         }
 
@@ -681,7 +836,7 @@ namespace Echo.Bosses
             }
 
             line.sharedMaterial = _revealBeamMat;
-            line.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            line.shadowCastingMode = ShadowCastingMode.Off;
             line.receiveShadows = false;
             line.SetPosition(0, fromLantern);
             line.SetPosition(1, _head != null ? _head.position : transform.position + Vector3.up * 2.5f);
@@ -757,6 +912,9 @@ namespace Echo.Bosses
                 case HeronPhase.Skim:
                     Pose(_brain.LowWing > 0 ? "SkimR" : "SkimL", t % 1f, 0.22f, dt);
                     break;
+                case HeronPhase.Reel:
+                    Pose("Land", Mathf.Lerp(LandsFrom, LandEnds, t / Mathf.Max(0.01f, _config.ReelTime)), 0.08f, dt);
+                    break;
                 case HeronPhase.Land:
                     Pose("Land", t, 0.14f, dt);
                     break;
@@ -780,7 +938,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            float t = _brain.StrikeTime, left = _brain.Marks[0].Left, whole = t + left;
+            float t = _brain.StrikeTime, left = _brain.Marks[0].Left;
             if (_brain.Recoils && t < RecoilTime * 0.6f)
             {
                 Pose("Recoil", t, 0.04f, dt);
@@ -789,28 +947,49 @@ namespace Echo.Bosses
 
             if (left <= StrikeTime)
             {
-                Pose("Spear", Strikes - left / StrikeTime * (3 / 30f), 0.03f, dt);
+                Pose("Spear", SpearTime(t, left, _brain.Strike == 0), 0.03f, dt);
                 return;
             }
 
-            float hop = Mathf.Min(_brain.Strike == 0 ? 0.6f : 0.4f, (whole - StrikeTime) * 0.8f), start = _brain.Strike == 0 ? 0f : 4 / 30f;
-            Pose("Spear", t < hop ? Mathf.Lerp(start, Drawn, t / hop) : Mathf.Lerp(Drawn, Strikes - 3 / 30f, (t - hop) / Mathf.Max(0.01f, whole - StrikeTime - hop)), 0.07f, dt);
+            Pose("Spear", SpearTime(t, left, _brain.Strike == 0), 0.07f, dt);
         }
 
-        /// <summary>A glint on its bill just before that can be parried.</summary>
+        /// <summary>Where in the clip its spear is, so long after it began to draw back and so long before it strikes (s).</summary>
+        internal static float SpearTime(float t, float left, bool first)
+        {
+            if (left <= StrikeTime)
+            {
+                return Strikes - left / StrikeTime * (3 / 30f);
+            }
+
+            float ready = t + left - StrikeTime, hop = Mathf.Min(first ? 0.6f : 0.4f, ready * 0.8f), start = first ? 0f : 4 / 30f;
+            return t < hop ? Mathf.Lerp(start, Drawn, t / hop) : Mathf.Lerp(Drawn, Strikes - 3 / 30f, (t - hop) / Mathf.Max(0.01f, ready - hop));
+        }
+
+        /// <summary>The same, so long after the strike: the bill stays down for a moment and comes out again.</summary>
+        internal static float AfterSpear(float since) => since < Holds - Strikes ? Strikes + since : Mathf.Min(SpearEnds, Holds + (since - (Holds - Strikes)) * (SpearEnds - Holds) / HeronBrain.WithdrawTime);
+
+        /// <summary>A glint on its bill, or on its low wing, just before that can be parried.</summary>
         void Cue()
+        {
+            ParryCue.Show(_glint, _bill.position, Soonest(_brain.TimeToBlow), _config.ParryCueTime);
+            ParryCue.Show(_wingGlint, LowWingAt(0.35f), Soonest(_brain.TimeToWing), _config.ParryCueTime);
+        }
+
+        /// <summary>How soon the first of them is struck; 0 for nobody.</summary>
+        float Soonest(System.Func<Vector3, float> timeTo)
         {
             float soonest = 0f;
             foreach (BossTarget target in _targets)
             {
-                float time = target.Alive ? _brain.TimeToBlow(target.Position) : -1f;
+                float time = target.Alive ? timeTo(target.Position) : -1f;
                 if (time > 0f && (soonest <= 0f || time < soonest))
                 {
                     soonest = time;
                 }
             }
 
-            ParryCue.Show(_glint, _bill.position, soonest, _config.ParryCueTime);
+            return soonest;
         }
 
         // ---- Where a blow counts --------------------------------------------------------------------------------------------

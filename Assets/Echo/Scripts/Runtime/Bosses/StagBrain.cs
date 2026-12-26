@@ -106,6 +106,10 @@ namespace Echo.Bosses
 
         /// <summary>The peal is over.</summary>
         Pealed,
+
+        /// <summary>It has heard a planted echo's sword there and goes for it; and later it has run through that place.</summary>
+        Lured,
+        Fooled,
     }
 
     public readonly struct StagEvent
@@ -183,6 +187,10 @@ namespace Echo.Bosses
         System.Random _rng = new System.Random();
         bool _twice;
         bool _last;
+        readonly EchoBait _bait = new EchoBait();
+        Vector2 _rangAt;
+        float _rang;
+        bool _through;
         Vector2 _from;
         Vector2 _to;
 
@@ -228,6 +236,13 @@ namespace Echo.Bosses
         public int Kicks { get; private set; }
         public int Tosses { get; private set; }
         public int Peals => _done;
+
+        /// <summary>This run goes to a planted echo, and how often one has fooled it.</summary>
+        public bool IsLured { get; private set; }
+        public int Lures => _bait.Taken;
+
+        /// <summary>How long it stands open after this run, braking or with its rack in a post.</summary>
+        public float OpenFor { get; private set; }
 
         /// <summary>Its rack comes back again after the first swing.</summary>
         public bool RakesTwice => _twice;
@@ -301,7 +316,18 @@ namespace Echo.Bosses
             _cursor = _step = _left = _done = _waves = _rain = 0;
             _speed = _wary = _near = _behind = _temper = _tossRest = _kickRest = 0f;
             _ambientBranchTimer = 2.6f;
+            _bait.Reset();
+            _rang = 0f;
+            IsLured = false;
+            OpenFor = _config.BrakeOpen;
             Enter(StagPhase.Asleep);
+        }
+
+        /// <summary>The fight begins with so much of its health: in the form that begins there, and not with what comes at the end of those before it.</summary>
+        public void GoOnFrom(float left)
+        {
+            HealthLeft = left;
+            _done = Mathf.Max(0, Stage - 1);
         }
 
         public void Begin()
@@ -358,6 +384,16 @@ namespace Echo.Bosses
             {
                 _speed = 0f;
                 Enter(StagPhase.Reel);
+            }
+        }
+
+        /// <summary>A planted echo's sword rang there. Its bells ring with it: it goes for that as soon as it can.</summary>
+        public void Heard(Vector2 at)
+        {
+            if (_bait.Tempts && (at - Position).magnitude >= _config.BaitLeast)
+            {
+                _rangAt = at;
+                _rang = _config.BaitHeard;
             }
         }
 
@@ -433,6 +469,8 @@ namespace Echo.Bosses
             _wary = Mathf.Max(0f, _wary - dt);
             _tossRest = Mathf.Max(0f, _tossRest - dt);
             _kickRest = Mathf.Max(0f, _kickRest - dt);
+            _rang = Mathf.Max(0f, _rang - dt);
+            _bait.Tick(dt);
             switch (Phase)
             {
                 case StagPhase.Rise:
@@ -457,16 +495,16 @@ namespace Echo.Bosses
                     break;
                 case StagPhase.Brake:
                     Brake(dt, players);
-                    After(_config.BrakeOpen, players);
+                    After(OpenFor, players);
                     break;
                 case StagPhase.Snag:
-                    if (Passed(_config.SnagOpen * SnagFree, dt))
+                    if (Passed(OpenFor * SnagFree, dt))
                     {
                         _court.Tear(_snaggedOn);
                         _events.Add(new StagEvent(StagEventKind.PostTorn, _court.Post(_snaggedOn), _snaggedOn));
                     }
 
-                    After(_config.SnagOpen, players);
+                    After(OpenFor, players);
                     break;
                 case StagPhase.Rake:
                     TickRake(dt, players);
@@ -626,6 +664,7 @@ namespace Echo.Bosses
             _speed = 0f;
             _temper = 0f;
             Height = 0f;
+            IsLured = false;
             if (_done < Stage)
             {
                 _struck.Clear();
@@ -648,7 +687,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            if (Answers(players))
+            if (GoesForAnEcho() || Answers(players))
             {
                 return;
             }
@@ -806,6 +845,24 @@ namespace Echo.Bosses
             Begin(StagAttack.Run, StagPhase.Scrape);
         }
 
+        /// <summary>One it has just heard, whatever it was about to do. Its eyes would mind a post in between; its ears don't.</summary>
+        bool GoesForAnEcho()
+        {
+            if (IsLured || _rang <= 0f || (_rangAt - Position).magnitude < _config.BaitLeast)
+            {
+                return false;
+            }
+
+            _bait.Take(_config.BaitRest, _config.BaitRestMore);
+            _rang = 0f;
+            _left = 1;
+            Begin(StagAttack.Run, StagPhase.Scrape);
+            IsLured = true;
+            _through = false;
+            _events.Add(new StagEvent(StagEventKind.Lured, _rangAt));
+            return true;
+        }
+
         void TickScrape(float dt, IReadOnlyList<BossTarget> players, float time)
         {
             if (!Find(players, out _))
@@ -823,12 +880,12 @@ namespace Echo.Bosses
 
             if (PhaseTime < time - _config.AimLock)
             {
-                if (Phase == StagPhase.Scrape && Answers(players))
+                if (_speed <= 0f && GoesForAnEcho() || Phase == StagPhase.Scrape && Answers(players))
                 {
                     return;
                 }
 
-                Turn(Aim(players, Lead + _config.AimLock * 0.5f) - Position, Phase == StagPhase.Turn ? _config.AimTurn * 1.7f : _config.AimTurn, dt);
+                Turn((IsLured ? _rangAt : Aim(players, Lead + _config.AimLock * 0.5f)) - Position, Phase == StagPhase.Turn ? _config.AimTurn * 1.7f : _config.AimTurn, dt);
             }
 
             if (PhaseTime >= time)
@@ -842,7 +899,7 @@ namespace Echo.Bosses
             _left--;
             _struck.Clear();
             _speed = _config.RunSpeed;
-            float along = Find(players, out BossTarget target) ? Vector2.Dot(Flat(target.Position) - Position, Forward) : 0f;
+            float along = IsLured ? Vector2.Dot(_rangAt - Position, Forward) : Find(players, out BossTarget target) ? Vector2.Dot(Flat(target.Position) - Position, Forward) : 0f;
             _runLeft = Mathf.Min(Mathf.Max(_config.RunShortest, along + _config.RunBeyond), _court.ToEdge(Position, Forward, _config.EdgeKeep) - BrakeWay);
             _events.Add(new StagEvent(StagEventKind.Launch, Position));
             if (_done > 0)
@@ -863,6 +920,7 @@ namespace Echo.Bosses
                 return;
             }
 
+            RunThroughEcho();
             _runLeft -= _config.RunSpeed * dt;
             if (_runLeft > 0f)
             {
@@ -876,7 +934,17 @@ namespace Echo.Bosses
             }
             else
             {
+                OpenFor = IsLured ? _config.BaitOpen : _config.BrakeOpen;
                 Enter(StagPhase.Brake);
+            }
+        }
+
+        void RunThroughEcho()
+        {
+            if (IsLured && !_through && Vector2.Dot(_rangAt - Position, Forward) < _config.RackReach)
+            {
+                _through = true;
+                _events.Add(new StagEvent(StagEventKind.Fooled, _rangAt));
             }
         }
 
@@ -897,6 +965,8 @@ namespace Echo.Bosses
             {
                 Position = _court.KeepOut(Position + Forward * (_speed * dt), PostRoom, _config.EdgeKeep);
             }
+
+            RunThroughEcho();
         }
 
         /// <summary>Straight ahead over everyone in its way. Returns whether a post has caught its rack.</summary>
@@ -913,7 +983,8 @@ namespace Echo.Bosses
 
             Snags++;
             _snaggedOn = post;
-            _wary = _config.WaryTime + _config.SnagOpen;
+            OpenFor = IsLured ? _config.BaitSnag : _config.SnagOpen;
+            _wary = _config.WaryTime + OpenFor;
             _speed = 0f;
             _left = 0;
             _events.Add(new StagEvent(StagEventKind.Snagged, _court.Post(post), post));

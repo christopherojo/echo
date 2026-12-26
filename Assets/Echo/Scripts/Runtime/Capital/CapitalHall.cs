@@ -1,19 +1,27 @@
 using Echo.Bosses;
 using Echo.CameraRig;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
+using Echo.Story;
 using UnityEngine;
 
 namespace Echo.Capital
 {
     /// <summary>
-    /// The hall on the crown's isle: first the players' own double, then the Lantern Keeper, then the choice. While somebody fights here
-    /// nobody walks out, and a fight that is won stays won. The camera looks at whoever comes, and stays nearer than outside.
+    /// The hall on the crown's isle: first the players' own double, then the friend comes in and turns out to be the one, then the choice.
+    /// While somebody fights here nobody walks out, and a fight that is won stays won. The camera stays nearer than outside.
     /// </summary>
-    public sealed class CapitalHall : MonoBehaviour
+    public sealed class CapitalHall : MonoBehaviour, IStageWork
     {
         /// <summary>The bars need so long to rise or sink, the camera so long to come nearer, and its look so long back to the players (s).</summary>
-        const float Rising = 0.6f, Nearing = 1.6f, LooksBack = 2f;
+        const float Rising = 0.6f, Nearing = 1.6f, LooksBack = 1.2f;
+
+        /// <summary>Once they have seen him lying there the crown still hangs for so long; the camera goes with it, and stays so long when it is there (s).</summary>
+        const float CrownHangs = 0.6f, LooksOn = 0.3f;
+
+        /// <summary>Somebody who is still down when he is about to come is waited for so long (s).</summary>
+        const float WaitsForThem = 8f;
 
         /// <summary>The Keeper's crown beside the one on the stand.</summary>
         const float SmallCrown = 0.4f;
@@ -25,46 +33,50 @@ namespace Echo.Capital
         [SerializeField] CapitalChoice _choice;
         [SerializeField] SharedCameraRig _rig;
         [SerializeField] CapitalLook _look;
+        [SerializeField] CapitalReveal _reveal;
 
         [Tooltip("Golden bars out of the floor. Up while a fight goes on: the way back over the lake.")]
         [SerializeField] Transform _back;
 
-        [Tooltip("Up until the Keeper has let go: the way to the throne and the tree.")]
+        [Tooltip("Up until the Keeper is beaten: the way to the throne and the tree.")]
         [SerializeField] Transform _ahead;
 
-        [Tooltip("The hall's own flames: the Keeper's lamps burn in their places as soon as he is there.")]
-        [SerializeField] GameObject[] _flames = System.Array.Empty<GameObject>();
-
-        [Tooltip("The crown on its stand. The stand is empty until the Keeper has let go of it.")]
+        [Tooltip("The crown on its stand. The stand is empty until it is out of the great echo.")]
         [SerializeField] Transform _crown;
 
-        [Header("Where the camera looks at them when they come, seen from the middle of the hall")]
+        [Header("Where the camera looks at the double when it comes, seen from the middle of the hall")]
         [SerializeField] Vector3 _doubleFrom = new Vector3(0f, 6f, -24f);
         [SerializeField] Vector3 _doubleAt = new Vector3(0f, 0.4f, -0.5f);
-        [SerializeField] Vector3 _keeperFrom = new Vector3(4.6f, 2f, 5f);
-        [SerializeField] Vector3 _keeperAt = new Vector3(11.4f, 1.5f, 12.4f);
 
-        float _until = -1f, _near, _usual, _gives = -1f;
-        bool _fighting, _open, _doubleSeen, _keeperSeen;
+        [Header("Where the camera sees the crown fly from, seen from the middle of the hall")]
+        [SerializeField] Vector3 _crownFrom = new Vector3(0f, 9f, -15f);
+
+        float _until = -1f, _waited, _near, _far, _usual, _hangs, _gives = -1f, _tells = -1f;
+        bool _fighting, _open, _doubleSeen, _told, _duels, _friendWaits;
         Vector3 _stands, _lay;
         Quaternion _stood;
 
         public DoubleFight Double => _double;
         public KeeperFight Keeper => _keeper;
+        public CapitalReveal Reveal => _reveal;
         public bool IsFighting => _fighting;
 
         /// <summary>The bars stand across the way back.</summary>
         public bool IsShut => _back.gameObject.activeSelf;
 
-        /// <summary>The Keeper has let go: the way up is free.</summary>
+        /// <summary>The Keeper is beaten: the way up is free.</summary>
         public bool IsOpen => _open;
 
         void Awake()
         {
             _double.Started += DoubleStarted;
             _double.Beaten += DoubleBeaten;
-            _keeper.Started += KeeperStarted;
+            _double.GivesBack = true;
+            _keeper.Started += () => Fight(true);
+            _keeper.Happened += Tell;
             _keeper.Lost += Over;
+            _keeper.CrownFreed += CrownFreed;
+            _keeper.StageShowsHim = true;
             _keeper.Beaten += KeeperBeaten;
             _keeper.gameObject.SetActive(false);
             _crown.gameObject.SetActive(false);
@@ -73,22 +85,57 @@ namespace Echo.Capital
 
         void Start() => _usual = _rig.Closest;
 
+        /// <summary>1: the double is beaten; 2: they have seen the friend change as well; 3: the Keeper is beaten, and the choice is theirs.</summary>
+        public int Done => _open ? 3 : _told ? 2 : _double.Stage == DoubleStage.Over ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _doubleSeen = true;
+            _double.StayBeaten();
+            if (done < 2)
+            {
+                _friendWaits = true;
+                return;
+            }
+
+            _told = true;
+            _reveal.StaySeen();
+            _keeper.gameObject.SetActive(true);
+            if (done < 3)
+            {
+                _keeper.StayChanged(_reveal.Stands, _reveal.Looks);
+                return;
+            }
+
+            _keeper.StayBeaten(_reveal.Stands, _reveal.Looks);
+            _open = true;
+            Raise(_ahead, 0f, 1f);
+            _crown.gameObject.SetActive(true);
+            _choice.StayOpen();
+        }
+
         void Update()
         {
-            Raise(_back, _fighting ? 1f : 0f, Time.deltaTime / Rising);
+            Raise(_back, _fighting || _duels ? 1f : 0f, Time.deltaTime / Rising);
             Raise(_ahead, _open ? 0f : 1f, Time.deltaTime / Rising);
             Near();
             Give();
+            GoesOn();
+            Duel();
+            if (_friendWaits && PartyFight.Anyone(_joinManager.Players, _keeper.IsInside))
+            {
+                // The double fell before they left the game. He comes once they are in here again.
+                _friendWaits = false;
+                _until = _config.Breath;
+                _reveal.Come();
+            }
+
             if (_until > 0f)
             {
                 _until -= Time.deltaTime;
                 if (_until <= 0f)
                 {
-                    _keeper.gameObject.SetActive(true);
-                    foreach (GameObject flame in _flames)
-                    {
-                        flame.SetActive(false);
-                    }
+                    Come();
                 }
             }
 
@@ -102,42 +149,135 @@ namespace Echo.Capital
             Fight(_fighting && anybody);
         }
 
-        void Near()
+        /// <summary>It is quiet, and everybody stands again, or somebody at least: he comes in.</summary>
+        void Come()
         {
-            float before = _near;
-            _near = Mathf.MoveTowards(_near, _fighting || _choice.IsDuel ? 1f : 0f, Time.deltaTime / Nearing);
-            if (_near != before)
+            bool all = true, any = false;
+            foreach (PlayerController player in _joinManager.Players)
             {
-                float near = _keeper.gameObject.activeSelf ? _config.KeeperNear : _config.DoubleNear;
-                _rig.SetSceneFraming(Mathf.Lerp(_usual, near, Mathf.SmoothStep(0f, 1f, _near)), Vector2.zero);
+                all &= !player.IsDead;
+                any |= !player.IsDead;
+            }
+
+            _waited += Time.deltaTime;
+            if (any && (all || _waited > WaitsForThem))
+            {
+                _reveal.Begin();
+                return;
+            }
+
+            // Next frame again.
+            _until = 0.0001f;
+        }
+
+        /// <summary>He is about to fight them for the first time: a page tells who he is.</summary>
+        void Tell(KeeperEvent one)
+        {
+            if (one.Kind == KeeperEventKind.ShowsHim)
+            {
+                ShowHim();
+            }
+
+            if (one.Kind != KeeperEventKind.FightBegan || _told)
+            {
+                return;
+            }
+
+            _told = true;
+            if (PartyReturn.Here != null)
+            {
+                // Whoever leaves the game now doesn't have to watch him come again.
+                PartyReturn.Here.Save();
+            }
+
+            StoryInterlude.Tell(_joinManager, "LastWatch", null);
+        }
+
+        /// <summary>The music and the shut ways of a boss fight are the two's as well while they fight each other.</summary>
+        void Duel()
+        {
+            if (_duels == _choice.IsDuel)
+            {
+                return;
+            }
+
+            _duels = _choice.IsDuel;
+            if (_duels)
+            {
+                BossGround.NotifyFightStarted();
+            }
+            else
+            {
+                BossGround.NotifyFightEnded();
             }
         }
 
-        /// <summary>The crown rises from where he laid it down and settles on its stand; only then can they choose.</summary>
+        /// <summary>Once, short and quiet: he lies there, his lantern goes out, and the lamps turn warm. Then the crown flies.</summary>
+        void ShowHim()
+        {
+            (Vector3 from, Vector3 aim) = _keeper.Keeper.Man.View(_keeper.Brain);
+            _look.Watch(from, aim, KeeperWayOut.Wide, KeeperMoves.Fall - KeeperMoves.ShowsHim);
+            _look.Then(transform.position + _crownFrom, Vector3.Lerp(_lay, _stands, 0.7f), 42f, CrownHangs + _config.CrownFlies + LooksOn);
+        }
+
+        void Near()
+        {
+            float before = _near, far = _far;
+            _near = Mathf.MoveTowards(_near, _fighting || _choice.IsDuel ? 1f : 0f, Time.deltaTime / Nearing);
+
+            // The larger he is, the further away it has to stand.
+            LanternKeeperConfig his = _keeper.Config;
+            bool fights = _keeper.gameObject.activeSelf && !_choice.IsDuel && !_keeper.Brain.HasBurst;
+            _far = Mathf.MoveTowards(_far, fights ? Mathf.Clamp01((_keeper.Brain.Size - 1f) / Mathf.Max(0.1f, his.SizeEcho - 1f)) : 0f, Time.deltaTime * 0.5f);
+            if (_near != before || _far != far)
+            {
+                float near = _keeper.gameObject.activeSelf ? Mathf.Lerp(_config.KeeperNear, his.EchoNearest, _far) : _config.DoubleNear, share = Mathf.SmoothStep(0f, 1f, _near);
+                _rig.SetSceneFraming(Mathf.Lerp(_usual, near, share), Vector2.down * (his.EchoLower * _far * share));
+                _rig.Tighten(his.EchoFrame, his.EchoFarthest, _far * share);
+            }
+        }
+
+        /// <summary>The crown hangs where the great echo burst until they have seen him, then it flies over to its stand.</summary>
         void Give()
         {
-            if (_gives < 0f)
+            if (_hangs <= 0f)
             {
                 return;
             }
 
-            _gives += Time.deltaTime;
-            float t = Mathf.Clamp01((_gives - _config.CrownLies) / _config.CrownFlies);
-            if (t <= 0f)
-            {
-                return;
-            }
-
-            _keeper.Keeper.Crown.IsGiven = true;
-            _crown.gameObject.SetActive(true);
+            _hangs += Time.deltaTime;
+            _gives += _gives < 0f ? 0f : Time.deltaTime;
+            float t = Mathf.Clamp01((_gives - CrownHangs) / _config.CrownFlies);
             float eased = Mathf.SmoothStep(0f, 1f, t);
-            _crown.position = Vector3.Lerp(_lay, _stands, eased) + Vector3.up * (3f * Mathf.Sin(eased * Mathf.PI));
-            _crown.rotation = Quaternion.AngleAxis(eased * 360f, Vector3.up) * _stood;
-            _crown.localScale = Vector3.one * Mathf.Lerp(SmallCrown, 1f, eased);
+            _crown.position = Vector3.Lerp(_lay, _stands, eased) + Vector3.up * (3f * Mathf.Sin(eased * Mathf.PI) + 0.12f * Mathf.Sin(_hangs * 1.8f) * (1f - eased));
+            _crown.rotation = Quaternion.AngleAxis(eased * 360f + 24f * _hangs * (1f - eased), Vector3.up) * _stood;
+            _crown.localScale = Vector3.one * Mathf.Lerp(SmallCrown * _keeper.Config.SizeEcho, 1f, eased);
             if (t >= 1f)
             {
+                _hangs = 0f;
                 _gives = -1f;
-                _choice.Open();
+            }
+        }
+
+        /// <summary>The crown stands there: first the page, then the choice.</summary>
+        void GoesOn()
+        {
+            if (_tells < 0f)
+            {
+                return;
+            }
+
+            _tells -= Time.deltaTime;
+            if (_tells < 0f)
+            {
+                // First what has happened and what is to be decided, then a look at both, and then it is theirs.
+                StoryInterlude.Tell(_joinManager, "LastChoice", () =>
+                {
+                    if (_choice != null)
+                    {
+                        _choice.Introduce();
+                    }
+                });
             }
         }
 
@@ -147,17 +287,8 @@ namespace Echo.Capital
             if (!_doubleSeen)
             {
                 _doubleSeen = true;
-                _look.Show(transform.position + _doubleFrom, transform.position + _doubleAt, 30f, _double.Story.EntranceTime - LooksBack);
-            }
-        }
-
-        void KeeperStarted()
-        {
-            Fight(true);
-            if (!_keeperSeen)
-            {
-                _keeperSeen = true;
-                _look.Show(transform.position + _keeperFrom, transform.position + _keeperAt, 28f, KeeperMoves.Entrance - LooksBack);
+                // They stand still until the camera is back: nobody should run off unseen, or be struck.
+                _look.Watch(transform.position + _doubleFrom, transform.position + _doubleAt, 30f, _double.Story.EntranceTime - LooksBack);
             }
         }
 
@@ -186,16 +317,25 @@ namespace Echo.Capital
         {
             Over();
             _until = _config.Breath;
+            _reveal.Come();
         }
 
-        void KeeperBeaten(Vector3 crown)
+        void CrownFreed(Vector3 at)
+        {
+            _stands = _crown.position;
+            _stood = _crown.rotation;
+            _lay = _crown.position = at;
+            _hangs = 0.001f;
+            _gives = -1f;
+            _crown.gameObject.SetActive(true);
+        }
+
+        void KeeperBeaten(Vector3 at)
         {
             Over();
             _open = true;
-            _stands = _crown.position;
-            _stood = _crown.rotation;
-            _lay = crown;
             _gives = 0f;
+            _tells = CrownHangs + _config.CrownFlies + _config.CrownLies;
         }
 
         static void Raise(Transform bars, float to, float step)

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Echo.Bosses;
 using Echo.Combat;
+using Echo.Level;
 using Echo.Session;
 using UnityEngine;
 
@@ -12,7 +13,7 @@ namespace Echo.Enemies
     /// waves so players have room to move (Issue 5 / D62), dissolve when a boss fight starts (Issue 4), and reset
     /// after a wipe unless already cleared.
     /// </summary>
-    public sealed class GuardPost : MonoBehaviour
+    public sealed class GuardPost : MonoBehaviour, IStageWork
     {
         [SerializeField] PlayerJoinManager _joinManager;
 
@@ -45,6 +46,12 @@ namespace Echo.Enemies
         [Tooltip("Caps total 2P extra guards fielded by this post across all waves so fights stay readable (Issue 5).")]
         [SerializeField, Min(1)] int _maxExtrasTogether = GuardWavePlan.DefaultMaxExtrasTogether;
 
+        // How near a guard of another group has to be to somebody to count as one of the fight (m), and how much room a
+        // group that had to wait needs before it rises (m).
+        const float FightRange = 14f, RoomToRise = 3f, TimeToNotice = 5f;
+
+        static readonly List<GuardPost> s_posts = new List<GuardPost>();
+
         readonly List<Enemy> _alive = new List<Enemy>();
         readonly List<Enemy> _extra = new List<Enemy>();
         readonly List<Vector3> _livingPlayers = new List<Vector3>(4);
@@ -53,9 +60,14 @@ namespace Echo.Enemies
         int _activeCap;
         bool _called;
         bool _arrived;
+        bool _heldBack;
+        bool _comesNext;
+        float _arrivedAt = float.NegativeInfinity;
         bool _dismissedForBoss;
         bool _forTwoPosted;
         bool _wiped;
+        bool _clearedAtCheckpoint;
+        bool _emptied;
 
         /// <summary>The guards still standing.</summary>
         public IReadOnlyList<Enemy> Alive => _alive;
@@ -87,31 +99,82 @@ namespace Echo.Enemies
 
         void OnEnable()
         {
+            s_posts.Add(this);
             BossGround.FightStarted += OnBossFightStarted;
+            PartyReturn.Saved += Remember;
+            PartyReturn.WentBack += GoBack;
         }
 
         void OnDisable()
         {
+            s_posts.Remove(this);
             BossGround.FightStarted -= OnBossFightStarted;
+            PartyReturn.Saved -= Remember;
+            PartyReturn.WentBack -= GoBack;
+        }
+
+        void Remember()
+        {
+            _clearedAtCheckpoint = Cleared;
+        }
+
+        /// <summary>The party tries again: beaten since the last checkpoint is not beaten. Those a story calls come only once.</summary>
+        void GoBack()
+        {
+            if (Cleared && !_clearedAtCheckpoint && !_onCall)
+            {
+                Cleared = false;
+                _wiped = true;
+            }
         }
 
         void Start()
         {
-            if (!_onCall)
+            if (!_onCall && !Cleared)
             {
                 _arrived = false;
                 SetUp(pendingArrival: true);
             }
         }
 
-        /// <summary>Brings the guards of a post on call, once. They know where the party is. A post that is switched off has none.</summary>
+        /// <summary>1: every guard is beaten. 2: they have been called, and somebody still has to beat them.</summary>
+        public int Done => Cleared ? 1 : _onCall && _called ? 2 : 0;
+
+        /// <summary>Nobody stands here any more, and nobody is called; or those who were called wait until the party comes.</summary>
+        public void SetDone(int done)
+        {
+            if (done == 2)
+            {
+                if (isActiveAndEnabled && _onCall)
+                {
+                    _called = true;
+                    _arrived = false;
+                    SetUp(pendingArrival: true);
+                }
+
+                return;
+            }
+
+            Dismiss(_alive);
+            _extra.Clear();
+            _nextIndex = _order.Count;
+            _called = _arrived = true;
+            Cleared = _emptied = _clearedAtCheckpoint = true;
+        }
+
+        /// <summary>
+        /// Brings the guards of a post on call, once. They know where the party is. With two they wait as well while another group
+        /// is still at it. A post that is switched off has none.
+        /// </summary>
         public void Call()
         {
             if (isActiveAndEnabled && _onCall && !_called && !Cleared && !_dismissedForBoss)
             {
+                CollectLivingPlayers();
                 _called = true;
-                _arrived = true;
-                SetUp(pendingArrival: false);
+                _arrived = GuardWavePlan.MayJoin(OthersFighting(), Together);
+                _heldBack = _comesNext = !_arrived;
+                SetUp(pendingArrival: !_arrived);
             }
         }
 
@@ -145,7 +208,7 @@ namespace Echo.Enemies
             if (pendingArrival)
             {
                 CollectLivingPlayers();
-                if (GuardArrival.ShouldArrive(_livingPlayers, _places, EffectiveArriveRange))
+                if (MayArrive())
                 {
                     _arrived = true;
                     pendingArrival = false;
@@ -281,7 +344,7 @@ namespace Echo.Enemies
                 _wiped = false;
                 Dismiss(_alive);
                 _extra.Clear();
-                _called = false;
+                _called = _comesNext = false;
                 _arrived = false;
                 if (!_onCall)
                 {
@@ -294,6 +357,12 @@ namespace Echo.Enemies
             if (_arrived)
             {
                 int reinforce = GuardWavePlan.ReinforcementsToSpawn(_alive.Count, ReserveCount, _activeCap);
+                if (reinforce > 0 && Together)
+                {
+                    CollectLivingPlayers();
+                    reinforce = GuardWavePlan.RoomLeft(reinforce, _alive.Count, OthersFighting(), _activeCap, true);
+                }
+
                 if (reinforce > 0)
                 {
                     SpawnFromOrder(reinforce, alertOverride: true, pendingArrival: false, isReinforcement: true);
@@ -303,7 +372,12 @@ namespace Echo.Enemies
             if (_alive.Count == 0 && ReserveCount == 0)
             {
                 Cleared = true;
-                Emptied?.Invoke();
+                if (!_emptied)
+                {
+                    _emptied = true;
+                    Emptied?.Invoke();
+                }
+
                 return;
             }
 
@@ -319,7 +393,7 @@ namespace Echo.Enemies
             if (!_arrived)
             {
                 CollectLivingPlayers();
-                if (GuardArrival.ShouldArrive(_livingPlayers, _places, EffectiveArriveRange))
+                if (MayArrive())
                 {
                     _arrived = true;
                     for (int i = 0; i < _alive.Count; i++)
@@ -328,6 +402,71 @@ namespace Echo.Enemies
                     }
                 }
             }
+        }
+
+        /// <summary>Somebody is near enough, and no other group is still at it. One that had to wait doesn't rise at anybody's feet.</summary>
+        bool MayArrive()
+        {
+            // Those who were called and had to wait come as soon as it is their turn, however far away the party is.
+            if (!_comesNext && !GuardArrival.ShouldArrive(_livingPlayers, _places, EffectiveArriveRange))
+            {
+                _heldBack = false;
+                return false;
+            }
+
+            if (!GuardWavePlan.MayJoin(OthersFighting(), Together))
+            {
+                _heldBack = true;
+                return false;
+            }
+
+            if (_heldBack && GuardArrival.ShouldArrive(_livingPlayers, _places, RoomToRise))
+            {
+                return false;
+            }
+
+            _heldBack = _comesNext = false;
+            _arrivedAt = Time.time;
+            return true;
+        }
+
+        /// <summary>Guards of other groups who are up and near one of the living players.</summary>
+        int OthersFighting()
+        {
+            int count = 0;
+            foreach (GuardPost post in s_posts)
+            {
+                if (post == this || !post._arrived)
+                {
+                    continue;
+                }
+
+                // A group that stands about and has seen nobody holds no other up; one that has just risen may yet see them.
+                bool justCame = Time.time - post._arrivedAt < TimeToNotice;
+
+                foreach (Enemy guard in post._alive)
+                {
+                    if (guard != null && !guard.IsDead && (justCame || guard.IsRoused) && IsNearAnyone(guard.transform.position))
+                    {
+                        count++;
+                    }
+                }
+            }
+
+            return count;
+        }
+
+        bool IsNearAnyone(Vector3 at)
+        {
+            foreach (Vector3 player in _livingPlayers)
+            {
+                if ((player - at).sqrMagnitude < FightRange * FightRange)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         void CollectLivingPlayers()

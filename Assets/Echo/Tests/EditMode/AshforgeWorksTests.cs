@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -43,6 +44,41 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void AColumn_DropsItsFirstDrops_WellBeforeTheRestComesDown()
+        {
+            var column = new LavaColumn(_config, 0f) { Together = true };
+            float t = 0f, climbed = -1f, spat = -1f, thrown = -1f, landed = -1f, highest = 0f;
+            for (; t < 20f && landed < 0f; t += Step)
+            {
+                column.Tick(Step, true, false);
+                climbed = column.Climbs ? t : climbed;
+                spat = column.Spits ? t : spat;
+                thrown = column.Throws ? t : thrown;
+                landed = column.Lands ? t : landed;
+                highest = Mathf.Max(highest, column.Height);
+            }
+
+            Assert.That(climbed, Is.GreaterThan(0f));
+            Assert.That(spat - climbed, Is.EqualTo(_config.ColumnSwell).Within(0.05f), "It climbs first,");
+            Assert.That(highest, Is.GreaterThanOrEqualTo(1f), "all the way,");
+            Assert.That(landed - spat - _config.ColumnDropFlight, Is.EqualTo(_config.ColumnWarning).Within(0.1f), "and its drops lie there this long.");
+            Assert.That(landed - thrown, Is.EqualTo(_config.ColumnFlight).Within(0.05f));
+        }
+
+        [Test]
+        public void AColumn_RestsWithNobodyNear_AndOnceTheLakeIsTamed([Values(false, true)] bool tamed)
+        {
+            var column = new LavaColumn(_config, 0f);
+            for (float t = 0f; t < 30f; t += Step)
+            {
+                column.Tick(Step, tamed, tamed);
+                Assert.That(column.Phase, Is.EqualTo(LavaPhase.Rest));
+            }
+
+            Assert.That(column.Height, Is.LessThan(0.3f));
+        }
+
+        [Test]
         public void TheFieldsMain_KeepsItAllHardForGood()
         {
             var slag = new SlagWork(new[] { new Vector2Int(0, 1), new Vector2Int(1, 2) }, 0.5f) { Hold = 1f };
@@ -53,6 +89,102 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(slag.IsSolid(0) && slag.IsSolid(1), Is.True);
+        }
+
+        /// <summary>A channel is at least 8.6 m long, a player runs 7 m/s and flies 4 m in a jump.</summary>
+        [Test]
+        public void WithoutTheQuaysWater_NoChannelStaysHardLongEnoughToCross_HoweverLongItIsHeld()
+        {
+            var slag = new SlagWork(new[] { new Vector2Int(0, 1) }, _config.ThawTime) { Pressed = false, Hold = _config.HoldAlone, Spit = _config.SpitTime, SpitRest = _config.SpitRest };
+            float hard = 0f, longest = 0f, soft = 0f, shortest = float.PositiveInfinity;
+            int spits = 0;
+            for (float t = 0f; t < 12f; t += Step)
+            {
+                slag.Tick(Step, new[] { true, false });
+                spits += slag.Cooled.Count;
+                if (slag.Cooled.Count > 0 && spits > 1)
+                {
+                    shortest = Mathf.Min(shortest, soft);
+                }
+
+                hard = slag.IsSolid(0) ? hard + Step : 0f;
+                soft = slag.IsSolid(0) ? 0f : soft + Step;
+                longest = Mathf.Max(longest, hard);
+            }
+
+            Assert.That(spits, Is.GreaterThan(4), "The valve does something, again and again.");
+            Assert.That(longest * 7f + 4f, Is.LessThan(8.6f));
+            Assert.That(shortest, Is.GreaterThan(0.8f), "Nobody jumps from one to the next.");
+        }
+
+        [Test]
+        public void SteppingOnAndOffAValve_BringsNoWaterSooner()
+        {
+            var slag = new SlagWork(new[] { new Vector2Int(0, 1) }, 0.5f) { Pressed = false, Spit = 0.4f, SpitRest = 1.3f };
+            int hard = 0, steps = 0;
+            for (float t = 0f; t < 10f; t += Step)
+            {
+                slag.Tick(Step, new[] { steps++ % 10 < 5, steps % 14 < 5 });
+                hard += slag.IsSolid(0) ? 1 : 0;
+            }
+
+            Assert.That((float)hard / steps, Is.LessThan(0.3f));
+        }
+
+        [Test]
+        public void WhenTheWaterComes_EveryChannelTurnsHardOnce_AndTheValvesHoldFromThenOn()
+        {
+            var slag = new SlagWork(new[] { new Vector2Int(0, 1), new Vector2Int(1, 2) }, 0.5f) { Pressed = false, Hold = 2f };
+            var nobody = new[] { false, false, false };
+            slag.Tick(Step, nobody);
+            slag.Flush();
+            slag.Tick(Step, nobody);
+            Assert.That(slag.Cooled, Is.EqualTo(new[] { 0, 1 }));
+            slag.Tick(2.1f, nobody);
+            Assert.That(slag.Melted, Is.EqualTo(new[] { 0, 1 }));
+            for (int i = 0; i < 300; i++)
+            {
+                slag.Tick(Step, new[] { true, false, false });
+                Assert.That(slag.IsSolid(0), Is.True);
+            }
+        }
+
+        // ---- the lamps on pipes and chains --------------------------------------------------------------------------------------
+
+        [Test]
+        public void ALineOfLamps_LightsFromItsSourceToItsEnd_AndGoesOnRunningThatWay()
+        {
+            var wave = new LampWave(12, 10f);
+            wave.Tick(1f);
+            Assert.That(wave.Glow(0), Is.Zero, "Dark until something drives it.");
+            wave.Start();
+            wave.Tick(0.5f);
+            Assert.That(wave.Glow(4), Is.GreaterThan(0f));
+            Assert.That(wave.Glow(8), Is.Zero, "Not there yet.");
+            Assert.That(wave.HasArrived, Is.False);
+            wave.Tick(0.7f);
+            Assert.That(wave.HasArrived, Is.True);
+            int Brightest() => System.Linq.Enumerable.Range(0, 8).OrderByDescending(wave.Glow).First();
+            wave.Tick(0.05f);
+            int was = Brightest();
+            wave.Tick(0.1f);
+            Assert.That(Mathf.Repeat(Brightest() - was, 8f), Is.EqualTo(1f), "One lamp on, away from the source.");
+            Assert.That(wave.Glow(3), Is.GreaterThanOrEqualTo(LampWave.Rest));
+        }
+
+        [Test]
+        public void ACall_RunsBackToTheSource_AndLeavesItDark()
+        {
+            var wave = new LampWave(12, 10f);
+            wave.Call();
+            wave.Tick(0.3f);
+            Assert.That(wave.Glow(8), Is.GreaterThan(0.9f));
+            Assert.That(wave.Glow(2), Is.Zero);
+            wave.Tick(0.6f);
+            Assert.That(wave.Glow(2), Is.GreaterThan(0.9f));
+            wave.Tick(1f);
+            Assert.That(wave.IsCalling, Is.False);
+            Assert.That(wave.Glow(0), Is.Zero);
         }
 
         // ---- the ladle ------------------------------------------------------------------------------------------------------

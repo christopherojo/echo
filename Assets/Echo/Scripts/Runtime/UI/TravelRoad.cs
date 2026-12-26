@@ -7,36 +7,47 @@ namespace Echo.UI
 {
     /// <summary>
     /// The painted road between two stages: the party runs a short way on it and then stands and breathes, and the
-    /// view goes in to them to make room for the page that comes above.
+    /// view goes in to them to make room for the page that comes above. Over the land they leave hangs its star: gold if everything
+    /// there was found, else only its outline.
     /// </summary>
     public sealed class TravelRoad : MonoBehaviour
     {
         const float Zoom = 1.24f;
         const float RestHeight = 0.185f;
 
+        // The star: how high over where they set out, how large (shares of the picture's height), and when it comes (s).
+        const float StarOver = 0.25f, StarSize = 0.1f, StarFrom = 0.45f, StarTime = 0.5f;
+
         sealed class Runner
         {
             public Image Light;
             public Image Shadow;
             public RawImage Now;
+            public RawImage NowDye;
             public RawImage Next;
+            public RawImage NextDye;
             public float Phase;
         }
 
         readonly List<Runner> _runners = new List<Runner>();
         StageTravelConfig _config;
+        RoadDye _dye;
         CanvasGroup _group;
         RectTransform _road;
+        RectTransform _star;
+        CanvasGroup _starGroup;
         float _time;
         float _near;
 
         public float Alpha { get => _group.alpha; set => _group.alpha = value; }
 
-        public static TravelRoad Create(Transform parent, StageTravelConfig config, IReadOnlyList<Color> party)
+        /// <param name="leaving">The stage behind them, for its star (optional).</param>
+        public static TravelRoad Create(Transform parent, StageTravelConfig config, IReadOnlyList<Color> party, string leaving = null)
         {
             TravelRoad road = InkUi.Child<TravelRoad>("Picture", parent);
             InkUi.Stretch(road);
             road._config = config;
+            road._dye = RoadDye.Load();
             road._group = road.gameObject.AddComponent<CanvasGroup>();
             road._group.alpha = 0f;
             if (config.Picture == null)
@@ -50,20 +61,52 @@ namespace Echo.UI
             road._road = picture.rectTransform;
             for (int i = 0; config.Runner.Length > 0 && config.Path.Length > 1 && i < party.Count; i++)
             {
-                // In the guard's own colours with a touch of the player's, which also lies round the shadow at their feet.
-                Color tint = Color.Lerp(Color.white, party[i], 0.12f);
+                // The guard's own paint, and the player's colour on what wears it; it also lies round the shadow at their feet.
                 road._runners.Add(new Runner
                 {
                     Light = Ground(picture.transform, party[i], 0.75f),
                     Shadow = Ground(picture.transform, InkUi.Night, 0.85f),
-                    Now = Add(picture.transform, tint),
-                    Next = Add(picture.transform, tint),
+                    Now = Add(picture.transform, Color.white),
+                    NowDye = Add(picture.transform, party[i]),
+                    Next = Add(picture.transform, Color.white),
+                    NextDye = Add(picture.transform, party[i]),
                     Phase = i * 1.7f,
                 });
             }
 
+            if (leaving != null && config.Path.Length > 1 && StageCollectiblesCatalog.ForStage(leaving).HasCollectibles)
+            {
+                road.HangStar(StageStars.Has(leaving));
+            }
+
             road.Tick(0f, false);
             return road;
+        }
+
+        public bool HasStar => _star != null;
+
+        void HangStar(bool full)
+        {
+            ThingsToFindConfig pictures = ThingsToFindConfig.Load();
+            _star = InkUi.Child<RectTransform>(full ? "Star" : "Star To Come", _road);
+            _starGroup = _star.gameObject.AddComponent<CanvasGroup>();
+            Color light = full ? InkUi.Gold : InkUi.Night;
+            light.a = full ? 0.55f : 0.4f;
+            InkUi.Picture("Light", _star, EchoGlyphs.Load().Glow, light, 0f, 0f, 260f, 260f);
+            Color color = full ? InkUi.Gold : InkUi.Cream;
+            color.a = full ? 1f : 0.6f;
+            InkUi.Picture("Picture", _star, full ? pictures.StarFull : pictures.StarOpen, color, 0f, 0f, 100f, 100f);
+        }
+
+        /// <summary>It comes while they run and makes room for the page.</summary>
+        void MoveStar()
+        {
+            Vector3 from = _config.RunAt(0f, 0, 1);
+            _star.anchorMin = _star.anchorMax = new Vector2(Mathf.Max(0.1f, from.x), Mathf.Min(0.86f, from.y + StarOver));
+            _star.anchoredPosition = Vector2.zero;
+            float come = InkUi.Part(_time, StarFrom, StarTime);
+            _star.localScale = Vector3.one * (_road.sizeDelta.y * StarSize / 100f * Mathf.LerpUnclamped(0.5f, 1f, InkUi.OutBack(come)));
+            _starGroup.alpha = come * (1f - Mathf.Clamp01(_near * 2.5f));
         }
 
         static Image Ground(Transform road, Color color, float strength)
@@ -107,6 +150,11 @@ namespace Echo.UI
 
             _road.sizeDelta = size;
             _road.anchoredPosition = at;
+            if (_star != null)
+            {
+                MoveStar();
+            }
+
             for (int i = 0; i < _runners.Count; i++)
             {
                 Move(_runners[i], i);
@@ -121,22 +169,15 @@ namespace Echo.UI
             bool stands = _config.Standing.Length > 0;
             // The last steps melt into the stand.
             float stand = stands ? InkUi.Part(_time, _config.CardTime * 0.86f, 0.22f) : 0f;
-            Texture2D run = _config.Runner[(int)((_time + runner.Phase) * _config.RunnerFrameRate) % _config.Runner.Length];
-            if (!stands && _time >= _config.CardTime)
-            {
-                run = _config.Runner[0];
-            }
-
-            Put(runner.Now, run, at, 1f - stand);
-            if (stands)
-            {
-                Put(runner.Next, _config.Standing[(int)((_time + runner.Phase) * _config.StandingFrameRate) % _config.Standing.Length], at, stand);
-            }
-            else
-            {
-                runner.Next.enabled = false;
-            }
+            int run = !stands && _time >= _config.CardTime ? 0 : (int)((_time + runner.Phase) * _config.RunnerFrameRate) % _config.Runner.Length;
+            Put(runner.Now, _config.Runner[run], at, 1f - stand);
+            Put(runner.NowDye, _dye != null ? At(_dye.Running, run) : null, at, 1f - stand);
+            int rest = stands ? (int)((_time + runner.Phase) * _config.StandingFrameRate) % _config.Standing.Length : 0;
+            Put(runner.Next, At(_config.Standing, rest), at, stand);
+            Put(runner.NextDye, _dye != null ? At(_dye.Standing, rest) : null, at, stand);
         }
+
+        static Texture2D At(Texture2D[] frames, int index) => index < frames.Length ? frames[index] : null;
 
         /// <summary>Flat on the road under the feet, which are a tenth of the frame above its lower edge.</summary>
         void Lay(Image image, Vector3 at, float wide)
@@ -150,7 +191,7 @@ namespace Echo.UI
 
         void Put(RawImage image, Texture2D frame, Vector3 at, float alpha)
         {
-            image.enabled = alpha > 0f;
+            image.enabled = alpha > 0f && frame != null;
             if (!image.enabled)
             {
                 return;

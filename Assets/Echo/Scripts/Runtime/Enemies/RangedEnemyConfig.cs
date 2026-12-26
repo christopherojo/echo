@@ -12,6 +12,7 @@ namespace Echo.Enemies
             // Frailer than the Lunger: it relies on distance.
             MaxHealth = 30f;
             MaxAttackers = 2;
+            Voice = EnemyVoice.Bud;
         }
 
         [Header("Spacing")]
@@ -104,6 +105,10 @@ namespace Echo.Enemies
 
         [Tooltip("Dying, it runs out into a pool this big (m).")]
         [Min(0f)] public float SpillRadius = 1.6f;
+
+        [Header("Feet")]
+        [Tooltip("Ground speed at which its walking take keeps pace (m/s).")]
+        [Min(0.1f)] public float Stride = EnemyMotions.SpitterStride;
 
         [Header("Guard")]
         [Tooltip("Its closed bell is hard: a plunging smash only lands while it is open (aiming, or just after it threw).")]

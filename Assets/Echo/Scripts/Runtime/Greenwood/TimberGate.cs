@@ -1,10 +1,11 @@
 using Echo.CameraRig;
+using Echo.Level;
 using UnityEngine;
 
 namespace Echo.Greenwood
 {
-    /// <summary>A gate barred with <see cref="Timber"/>: each stroke jolts the bar; once it is through, both halves drop and the leaves swing open.</summary>
-    public sealed class TimberGate : MonoBehaviour
+    /// <summary>A gate barred with <see cref="Timber"/>: each stroke jolts the bar and lets the half it went into sag; once it is through, both drop and the leaves swing open.</summary>
+    public sealed class TimberGate : MonoBehaviour, IStageWork
     {
         [SerializeField] GreenwoodConfig _config;
         [SerializeField] Timber _timber;
@@ -24,6 +25,16 @@ namespace Echo.Greenwood
         float _open;
 
         public bool IsOpen => !_block.enabled;
+
+        public int Done => IsOpen || _timber.IsFelled ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _jolt = 0f;
+            _open = 1f;
+            _block.enabled = false;
+            Pose();
+        }
 
         void Awake()
         {
@@ -61,11 +72,16 @@ namespace Echo.Greenwood
                 }
             }
 
+            Pose();
+        }
+
+        void Pose()
+        {
             // The halves are on the ground before the leaves have moved far.
             float fall = Mathf.Clamp01(_open / 0.3f);
             for (int i = 0; i < _bars.Length; i++)
             {
-                float sag = _timber.Cuts > 0 ? 7f : 0f;
+                float sag = i < 2 && _timber.CutsOn(i) > 0 ? 9f : 0f;
                 _bars[i].localRotation = _lies[i] * Quaternion.Euler(0f, 0f, -sag - 24f * fall + 5f * _jolt * Mathf.Sin(_jolt * 30f));
                 _bars[i].position = _places[i] + Vector3.down * (1.15f * fall * fall) + Vector3.back * (0.3f * fall);
             }

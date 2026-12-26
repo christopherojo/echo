@@ -1,0 +1,40 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e27dcba1aef06a944beca89d7db9f705, type: 3}
+  m_Name: WarFront
+  m_EditorClassIdentifier: Echo.Runtime::Echo.World.WarFrontConfig
+  HearFull: 6
+  HearFrom: 42
+  Cycle: 3.4
+  Warning: 1.2
+  Cross: 1.5
+  FormationWidth: 2.4
+  RankDamage: 15
+  RankKnockback: 7
+  DrawTime: 0.9
+  VolleyRest: 1.5
+  VolleyRestTogether: 0.75
+  ArrowSpeed: 15
+  ArrowHeight: 1.2
+  ArrowClear: 1.25
+  ArrowDamage: 10
+  ArrowKnockback: 5
+  LockTime: 1.1
+  SwingTime: 0.8
+  ClashTime: 0.45
+  Clashes: 3
+  OpenTime: 1.4
+  FormTime: 0.6
+  BlowsToBreak: 4
+  ClashReach: 1
+  ClashDamage: 12
+  ClashKnockback: 8

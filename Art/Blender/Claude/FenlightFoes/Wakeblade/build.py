@@ -226,17 +226,18 @@ def hover(loop, k=1.):
 READY = dict(yaw=24., look=-20., pitch=-4., nod=4., hx=.27, hy=-.02, hz=.98, sy=148., sp=-26., sr=20.)
 RAISED = dict(y=-.12, z=.08, yaw=-6., look=6., pitch=12., nod=6., hx=.05, hy=.05, hz=1.80, sy=4., sp=138., sr=0., flare=14., lag=-8.)
 CHOPPED = dict(y=.20, z=-.18, yaw=0., look=0., pitch=-26., nod=10., hx=.04, hy=.47, hz=.92, sy=0., sp=-24., sr=0., flare=8., lag=24.)
-COCKED = dict(y=-.08, z=-.05, yaw=52., look=-46., pitch=0., nod=4., hx=.36, hy=-.10, hz=1.16, sy=128., sp=4., sr=90., flare=8., lag=-6.)
-SWEPT = dict(y=.10, z=-.09, yaw=-54., look=38., pitch=-6., nod=6., hx=-.30, hy=.22, hz=1.08, sy=-122., sp=-2., sr=90., flare=26., lag=12.)
+# Over to its left hip as if into a sheath, low, its back half turned; from there the cut goes out to its right.
+COCKED = dict(y=-.12, z=-.24, yaw=-66., look=58., pitch=-16., nod=2., hx=-.20, hy=.06, hz=1.00, sy=-158., sp=-10., sr=-90., flare=18., lag=-10.)
+SWEPT = dict(y=.10, z=-.09, yaw=50., look=-36., pitch=-6., nod=6., hx=.38, hy=.18, hz=1.10, sy=112., sp=4., sr=-90., flare=26., lag=12.)
 CLIPS = [
     make("Idle", (0, "line", READY), (70, "line", {}), also=hover(70)),
     make("Move", (0, "line", dict(READY, pitch=-13., nod=-6., lag=22., y=.03)), (36, "line", {}), also=hover(36, .8)),
     make("Windup", (0, "line", READY), (9, "inout", dict(yaw=10., look=-6., hx=.24, hy=.24, hz=1.22, sy=60., sp=60., sr=0., z=-.05)), (17, "inout", RAISED), (26, "line", dict(hz=1.84, sp=146., pitch=15., z=.11, lag=-12.)), also=lambda f: {"sway": 5 * sin(f * .5), "swirl": f * 1.4}),
     make("Strike", (0, "line", dict(RAISED, hz=1.84, sp=146.)), (4, "out", CHOPPED), (9, "line", dict(y=.22, hz=.90, sp=-27.)), also=lambda f: {"swirl": 36.4 + f * 2}),
     make("Recover", (0, "line", dict(CHOPPED, y=.22, hz=.90, sp=-27.)), (9, "out", dict(z=-.22, pitch=-30., nod=20., lag=6.)), (22, "inout", dict(z=-.12, pitch=-14., hx=.16, hy=.34, sy=40., sp=-26., yaw=12., nod=10.)), (36, "inout", READY), also=lambda f: {"swirl": 54.4 * (1 - f / 36)}),
-    make("Cut_Windup", (0, "line", READY), (12, "inout", COCKED), (20, "line", dict(yaw=57., hy=-.13, sy=134.)), also=lambda f: {"sway": 5 * sin(f * .5), "swirl": -f * 1.2}),
-    make("Cut", (0, "line", dict(COCKED, yaw=57., hy=-.13, sy=134.)), (3, "in", dict(COCKED, yaw=0., look=0., hx=.10, hy=.42, sy=8., lag=8., flare=24.)), (6, "out", SWEPT), also=lambda f: {"swirl": -24 + f * 12}),
-    make("Cut_Recover", (0, "line", SWEPT), (5, "out", dict(yaw=-62., hy=.14, sy=-134., roll=-8.)), (14, "inout", dict(yaw=-24., look=10., hx=.0, hy=.40, hz=.96, sy=-60., sp=-20., sr=40., roll=5., flare=6., lag=0., nod=12.)), (24, "inout", READY), also=lambda f: {"swirl": 48 * (1 - f / 24)}),
+    make("Cut_Windup", (0, "line", READY), (6, "inout", dict(yaw=-16., look=10., hx=.06, hy=.28, hz=1.24, sy=-10., sp=62., sr=-40., z=-.10)), (13, "inout", COCKED), (20, "line", dict(yaw=-72., z=-.27, sy=-164.)), also=lambda f: {"sway": 5 * sin(f * .5), "swirl": f * 1.2}),
+    make("Cut", (0, "line", dict(COCKED, yaw=-72., z=-.27, sy=-164.)), (3, "in", dict(COCKED, z=-.14, yaw=0., look=0., hx=.04, hy=.43, hz=1.06, sy=-10., sp=0., lag=8., flare=24.)), (6, "out", SWEPT), also=lambda f: {"swirl": 24 - f * 12}),
+    make("Cut_Recover", (0, "line", SWEPT), (5, "out", dict(yaw=58., hy=.10, sy=126., roll=8.)), (14, "inout", dict(yaw=40., look=-26., hx=.32, hy=.10, hz=.94, sy=136., sp=-18., sr=-20., roll=-3., flare=6., lag=0., nod=12.)), (24, "inout", READY), also=lambda f: {"swirl": -48 * (1 - f / 24)}),
     make("Stagger", (0, "line", READY), (2, "out", dict(y=-.13, pitch=16., roll=7., nod=-18., lag=-20., flare=16., hz=1.12)), (6, "inout", dict(y=-.05, pitch=-3., nod=10., lag=8., hz=1.0)), (12, "spring", READY)),
     # The water in it is knocked back out of the straw, and runs in again.
     make("Stagger_Heavy", (0, "line", READY), (4, "out", dict(y=-.26, z=.06, pitch=34., roll=14., nod=-34., tip=12., lag=-40., flare=46., hx=.34, hy=.16, hz=1.34, sy=80., sp=40., free=1., lx=-.50, ly=.10, lz=1.40, spread=1.5)), (10, "inout", dict(y=-.18, z=-.12, pitch=-18., roll=-6., nod=26., lag=18., flare=10., hx=.30, hy=.18, hz=.84, sp=-24., lx=-.34, ly=.24, lz=.80, spread=.8)), (20, "spring", READY)),

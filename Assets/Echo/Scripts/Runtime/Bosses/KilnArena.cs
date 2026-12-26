@@ -19,14 +19,9 @@ namespace Echo.Bosses
         [Tooltip("What the ball does to one of them.")]
         [Min(0f)] [SerializeField] float _trample = 60f;
         [SerializeField] Material _shards;
-        [SerializeField] string _rollHint = "Parry the ball, or strike it hard from the ground, and it goes back.";
-        [SerializeField] string _bladeHint = "Break the blades before they fly home. Its coat grows thinner.";
-        [Min(0f)] [SerializeField] float _hintLasts = 6f;
 
         BossHerd _herd;
         int _calls;
-        float _rollSaid;
-        float _bladeSaid;
 
         public KilnPangolin Pangolin => _pangolin;
         public IReadOnlyList<Enemy> Herd => _herd.Living;
@@ -45,33 +40,13 @@ namespace Echo.Bosses
         protected override bool IsInside(Vector3 position) => (new Vector2(position.x, position.z) - _pangolin.Middle).magnitude < _pangolin.Radius - 0.1f;
         protected override void StartFight() => _pangolin.Begin();
 
-        /// <summary>What sends the ball back is said until somebody has done it, or for long enough; then what the blades are for.</summary>
-        protected override string Hint
-        {
-            get
-            {
-                PangolinBrain brain = _pangolin.Brain;
-                if (brain.Phase == PangolinPhase.Roll && brain.Cracks == 0 && brain.Returns == 0 && _rollSaid < _hintLasts)
-                {
-                    _rollSaid += Time.deltaTime;
-                    return _rollHint;
-                }
-
-                if (brain.Blades.Out > 0 && brain.Blades.Broken == 0 && _bladeSaid < _hintLasts)
-                {
-                    _bladeSaid += Time.deltaTime;
-                    return _bladeHint;
-                }
-
-                return "";
-            }
-        }
-
         protected override void Awake()
         {
             base.Awake();
             _herd = new BossHerd(_cinder, _places, _shards);
         }
+
+        protected override void LieBeaten(bool pieceTaken) => _pangolin.BeGone(pieceTaken);
 
         protected override void ResetFight()
         {

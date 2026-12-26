@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Woodcutter
   m_EditorClassIdentifier: Echo.Runtime::Echo.Greenwood.WoodcutterConfig
   MaxHealth: 110
-  AppearRange: 14
-  LoopPause: 1.4
+  AppearRange: 60
+  LoopPause: 0.8
   SightRange: 6.5
   SightAngle: 95
   BumpRange: 1

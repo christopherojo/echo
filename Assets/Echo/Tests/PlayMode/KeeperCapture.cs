@@ -198,9 +198,11 @@ namespace Echo.Tests.PlayMode
             yield return Shot("43-lighthouse", KeeperAct.Beam, 1.2f, inside);
             yield return Shot("44-lighthouse-later", KeeperAct.Beam, 3.1f, inside);
             yield return Shot("45-lighthouse-turns", KeeperAct.Beam, 5.4f, inside);
-            Vector2 dark = Quaternion.Euler(0f, 0f, -Brain.BeamHeading - 90f) * Vector2.up;
-            Brain.Strike(0, -dark, false, 10f, out _);
-            Brain.Strike(1, dark, false, 10f, out _);
+            for (int i = 0; Brain.Flames > 0 && i < 20; i++)
+            {
+                Brain.Strike(i % 2, Brain.Forward, false, 1f, out _);
+            }
+
             yield return Shot("46-lighthouse-out", KeeperAct.Open, 1.3f);
             yield return Into(KeeperPart.Crown, KeeperAct.LightLamp);
             Stand(new Vector2(-3f, -4f), new Vector2(4f, -1f));
@@ -228,40 +230,62 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest, Timeout(900000)]
+        public IEnumerator TheGreatEcho()
+        {
+            yield return Begin();
+            Action apart = () => Stand(Off(6f, -3.4f), Off(6f, 3.4f));
+            yield return Into(KeeperPart.Echo, KeeperAct.Stamp);
+            yield return Shot("71-lantern-up", KeeperAct.Stamp, KeeperMoves.StampAt - 0.35f, apart);
+            yield return Shot("72-ring", KeeperAct.Stamp, KeeperMoves.StampAt + 0.3f, apart);
+            yield return Shot("73-sticks", KeeperAct.Stamp, KeeperMoves.StampAt + 1.2f, apart);
+            for (int i = 0; Brain.IsStuck && i < 20; i++)
+            {
+                Brain.StrikeLantern(i % 2, 1f, false, out _);
+            }
+
+            yield return Shot("74-on-its-hands", KeeperAct.Open, 1.2f, () => Stand(Off(1.8f, -1.8f), Off(1.8f, 1.8f)));
+            yield return Into(KeeperPart.Echo, KeeperAct.Palm);
+            yield return Shot("75-hand-gathers", KeeperAct.Palm, KeeperMoves.PalmFrom - 0.2f, apart);
+            yield return Shot("76-hand-sweeps", KeeperAct.Palm, KeeperMoves.PalmFrom + 0.5f, apart);
+            yield return Into(KeeperPart.Echo, KeeperAct.Reap);
+            yield return Shot("77-whirls", KeeperAct.Reap, 1.1f, apart);
+            yield return Shot("78-goes-round", KeeperAct.Reap, KeeperMoves.ReapFrom + 0.6f, apart);
+            yield return Into(KeeperPart.Echo, KeeperAct.Mirror);
+            yield return Shot("79-their-own", KeeperAct.Mirror, KeeperMoves.MirrorStrikes - 0.7f, apart);
+            yield return Shot("80-they-strike", KeeperAct.Mirror, KeeperMoves.MirrorStrikes - 0.05f);
+        }
+
+        [UnityTest, Timeout(900000)]
         public IEnumerator End()
         {
             yield return Begin();
             Stand(new Vector2(-1.4f, -13f), new Vector2(1.4f, -13f));
             yield return While(() => Brain.Stage == KeeperStage.Fight, 30f, "He fights", Heal);
-            KeeperBlow[] by = { KeeperBlow.Lantern, KeeperBlow.Lantern, KeeperBlow.LastCut, KeeperBlow.LastCut, KeeperBlow.Flail, KeeperBlow.Flail };
-            for (int i = 0; i < 6; i++)
+            KeeperBlow[] by = { KeeperBlow.Lantern, KeeperBlow.LastCut, KeeperBlow.Flail, KeeperBlow.Reap };
+            KeeperAct[] acts = { KeeperAct.Swing, KeeperAct.Dance, KeeperAct.Flail, KeeperAct.Reap };
+            for (int i = 0; i < KeeperBrain.AllPieces; i++)
             {
-                Brain.Wanted = i < 2 ? KeeperAct.Swing : i < 4 ? KeeperAct.Dance : KeeperAct.Flail;
+                Brain.Wanted = acts[i / 2];
                 yield return While(() => Brain.Act == Brain.Wanted, 25f, "Next", () =>
                 {
                     Heal();
                     Stand(new Vector2(-3f, -5f), new Vector2(3f, -5f));
                 });
-                Brain.Parried(by[i], 0);
+                Brain.Parried(by[i / 2], 0);
                 yield return For(0.3f);
                 Brain.Strike(0, -Brain.Forward, false, 900f, out _);
                 yield return For(1.6f);
-                if (i == 4)
+                if (i == 5)
                 {
-                    Brain.Wanted = KeeperAct.Grasp;
-                    yield return For(3f);
-                    Shoot("60-five-pieces-gone");
+                    yield return Shot("60-tears-out", KeeperAct.Tear, KeeperMoves.TearsOut + 0.4f);
+                    yield return Shot("60-great", KeeperAct.Tear, KeeperMoves.Tear - 0.2f);
                 }
             }
 
-            yield return Shot("61-kneels", KeeperAct.Kneel, 1.2f);
-            yield return Shot("62-on-his-knees", KeeperAct.KneelHold, 1f, () => Stand(Off(1.5f, -3f), Off(2f, 3f)));
-            Action beside = () => Stand(Off(0.4f, -1.5f), Off(0.4f, 1.5f));
-            yield return Shot("63-beside-him", KeeperAct.KneelHold, 2.4f, beside);
-            yield return While(() => Brain.Stage == KeeperStage.LettingGo, 6f, "Eased", beside);
-            yield return Shot("64-somebody-comes", KeeperAct.LetGo, 2.3f, beside);
-            yield return Shot("65-lets-go", KeeperAct.LetGo, 4.3f, beside);
-            yield return Shot("66-it-lies-there", KeeperAct.LetGoHold, 2.6f, beside);
+            yield return Shot("61-falls", KeeperAct.Fall, 1.2f);
+            yield return Shot("61-bursts", KeeperAct.Fall, KeeperMoves.ShatterAt + 0.06f);
+            yield return Shot("62-he-lies-there", KeeperAct.Fall, KeeperMoves.ShowsHim + 1.4f);
+            yield return Shot("63-his-lantern-is-out", KeeperAct.Fall, KeeperMoves.LampDies + 1.4f);
         }
     }
 }

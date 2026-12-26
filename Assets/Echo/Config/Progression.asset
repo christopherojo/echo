@@ -14,11 +14,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echo.Runtime::Echo.Progression.ProgressionConfig
   BaseMemoryPerLevel: 60
   MemoryPerLevelStep: 35
-  MaxLevel: 10
+  MemorySteps:
+  - 90
+  - 230
+  - 430
+  - 650
+  - 470
+  - 510
+  - 550
+  - 590
+  - 630
+  - 360
+  - 380
+  - 400
+  - 420
+  - 440
+  MaxLevel: 15
+  FirstCap: 5
+  Caps:
+  - AfterStage: SaltPans
+    Level: 10
+  - AfterStage: Ashforge
+    Level: 15
   MinEnemyMemory: 12
   MaxEnemyMemory: 32
   HealthPerMemory: 3
   BossMemory: 80
+  AloneMemory: 1.8
   MinOrbs: 3
   MaxOrbs: 6
   OrbScatterTime: 0.42
@@ -30,3 +52,15 @@ MonoBehaviour:
   AttackSpeedStep: 0.12
   EchoLengthStep: 0.5
   MaxExtraEchoCharges: 2
+  RunSpeedStep: 0.08
+  RollReachStep: 0.15
+  ParryWindowStep: 0.025
+  LifebloodStep: 4
+  MostSwordDamage: 4
+  MostMaxHealth: 4
+  MostAttackSpeed: 3
+  MostEchoLength: 3
+  MostRunSpeed: 3
+  MostRollReach: 2
+  MostParryWindow: 3
+  MostLifeblood: 3

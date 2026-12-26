@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: Pipback
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.PipbackConfig
   MaxHealth: 40
-  MoveSpeed: 3.4
+  MoveSpeed: 4
   TurnSpeed: 420
-  AggroRange: 11
-  DisengageRange: 18
+  AggroRange: 13
+  DisengageRange: 20
   MaxAttackers: 1
   ExtraAttackersTogether: 1
   AttackSpacing: 0.5
-  AttackTurnGap: 0.5
-  TurnGapTogether: 0.65
+  AttackTurnGap: 0.35
+  TurnGapTogether: 0.45
   StaggerDuration: 0.4
   ParriedStaggerDuration: 1
   ParriedHitStop: 0.08
@@ -47,14 +47,14 @@ MonoBehaviour:
   EchoCrossfireMultiplier: 1.5
   Stride: 1.72
   WaitDistance: 3.8
-  CircleSpeed: 2.4
-  RestTime: 1.6
+  CircleSpeed: 3
+  RestTime: 0.9
   CurlRadius: 2.3
   CurlTime: 0.3
-  EggTime: 1.3
+  EggTime: 0.9
   ShortEggTime: 0.35
   UncurlTime: 0.45
-  BoldTime: 1.4
+  BoldTime: 1.8
   RollSpeed: 11
   RollSpeedUp: 2.5
   TopRollSpeed: 16
@@ -66,13 +66,21 @@ MonoBehaviour:
   DizzyTime: 2
   LeapRange: 5.6
   LeapDistance: 5
-  ReadyTime: 0.8
+  ReadyTime: 0.7
   ReadyLockTime: 0.2
   LeapTime: 0.53
   LeapDamage: 14
   LeapKnockbackSpeed: 6
   PointRadius: 0.32
   ParryCueTime: 0.3
-  StuckTime: 1.4
+  SecondReadyTime: 0.42
+  BowlRange: 7
+  RockTime: 0.85
+  BowlSpeed: 9.5
+  BowlSlowing: 4.5
+  BowlDamage: 12
+  BowlKnockbackSpeed: 7
+  BowlDizzyTime: 1.3
+  StuckTime: 1.2
   OnItsBackTime: 2.6
   FallenOverTime: 1.8

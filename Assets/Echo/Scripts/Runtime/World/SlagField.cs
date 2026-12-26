@@ -3,6 +3,7 @@ using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -11,10 +12,11 @@ namespace Echo.World
 {
     /// <summary>
     /// The lake of slag and the stations in it (<see cref="SlagWork"/>). Water from a valve turns the channels beside it to a crust
-    /// that bears, as long as somebody holds it and a little longer. Lava mains animate rising and sinking slowly from the molten
-    /// pool, and permanently locking the bottom main reveals a hidden Easter Egg reward.
+    /// that bears, as long as somebody holds it and a little longer. Until the quay's main is turned the valves only spit, and the
+    /// lamps on its pipe run back to it. The field's own main makes every channel hold for good and reveals a hidden reward.
+    /// Whoever falls in has fallen off the land. The columns that climb out of the lake are <see cref="LavaColumns"/>.
     /// </summary>
-    public sealed class SlagField : MonoBehaviour
+    public sealed class SlagField : MonoBehaviour, IStageWork
     {
         const float EnemyCheck = 0.25f;
 
@@ -28,8 +30,6 @@ namespace Echo.World
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] AshforgeConfig _config;
-        [SerializeField] StageNotes _notes;
-
         [Tooltip("Each station's valve: its hand wheel.")]
         [SerializeField] Transform[] _wheels = new Transform[0];
 
@@ -37,14 +37,12 @@ namespace Echo.World
         [SerializeField] Vector2Int[] _channels = new Vector2Int[0];
         [SerializeField] BoxCollider[] _crusts = new BoxCollider[0];
 
-        [Tooltip("Animated molten main pillars rising and sinking slowly out of the lava lake.")]
-        [SerializeField] Transform[] _lavaMains = new Transform[0];
-
-        [Tooltip("Hidden Easter Egg reward revealed when the bottom main is permanently locked.")]
+        [Tooltip("Hidden reward (optional), revealed when the field's own main is open.")]
         [SerializeField] GameObject _bottomMainReward;
 
-        [Tooltip("The quay's main: the channels stay cold longer.")]
+        [Tooltip("The quay's main: without it no channel stays cold long enough to cross. And the lamps on its pipe up to here.")]
         [SerializeField] HandWheel _pressure;
+        [SerializeField] LampRun _pipe;
 
         [Tooltip("The field's own main: they stay cold for good.")]
         [SerializeField] HandWheel _main;
@@ -59,11 +57,11 @@ namespace Echo.World
         bool[] _focusedStation;
         Renderer[][] _shown;
         Vector3[] _rest;
-        Vector3[] _lavaMainBase;
         MaterialPropertyBlock _block;
         DustCloud _steam;
         float _sinceCheck;
         bool _rewardRevealed;
+        bool _shownSource;
 
         public SlagWork Work { get; private set; }
         public bool BottomMainRewardRevealed => _rewardRevealed;
@@ -74,15 +72,18 @@ namespace Echo.World
         public bool IsHeld(int station) => _held[station];
         public Vector3 Valve(int station) => _wheels[station].position;
 
+        /// <summary>How high the metal stands, and which way a channel runs.</summary>
+        public float Surface => _surface;
+        public Vector3 Along(int channel) => _crusts[channel].transform.forward;
+
         void Awake()
         {
-            Work = new SlagWork(_channels, _config.ThawTime);
+            Work = new SlagWork(_channels, _config.ThawTime) { Pressed = false, Spit = _config.SpitTime, SpitRest = _config.SpitRest };
             _held = new bool[_wheels.Length];
             _focusedStation = new bool[_wheels.Length];
             _block = new MaterialPropertyBlock();
             _shown = new Renderer[_crusts.Length][];
             _rest = new Vector3[_crusts.Length];
-            _lavaMainBase = new Vector3[_lavaMains.Length];
             _steam = new DustCloud(transform, _debrisMaterial, Steam, SteamShade, 700);
             for (int i = 0; i < _crusts.Length; i++)
             {
@@ -91,20 +92,37 @@ namespace Echo.World
                 _crusts[i].gameObject.SetActive(false);
             }
 
-            for (int i = 0; i < _lavaMains.Length; i++)
-            {
-                if (_lavaMains[i] != null)
-                {
-                    _lavaMainBase[i] = _lavaMains[i].localPosition;
-                }
-            }
-
             if (_bottomMainReward != null)
             {
                 _bottomMainReward.SetActive(false);
             }
 
             _main.Opened += OnMainOpened;
+            _pressure.Opened += OnPressure;
+        }
+
+        /// <summary>1: the water has its pressure. 2: every channel holds for good.</summary>
+        public int Done => Work.Sealed ? 2 : Work.Pressed ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            Work.Pressed = true;
+            if (done < 2)
+            {
+                return;
+            }
+
+            Work.Finish();
+            foreach (BoxCollider crust in _crusts)
+            {
+                crust.gameObject.SetActive(true);
+            }
+
+            _rewardRevealed = true;
+            if (_bottomMainReward != null)
+            {
+                _bottomMainReward.SetActive(true);
+            }
         }
 
         void OnDestroy()
@@ -112,6 +130,21 @@ namespace Echo.World
             if (_main != null)
             {
                 _main.Opened -= OnMainOpened;
+            }
+
+            if (_pressure != null)
+            {
+                _pressure.Opened -= OnPressure;
+            }
+        }
+
+        /// <summary>The water arrives: every valve blows off steam and every channel turns hard once, while the camera looks this way.</summary>
+        void OnPressure()
+        {
+            Work.Flush();
+            foreach (Transform wheel in _wheels)
+            {
+                _steam.Ring(wheel.position, 2.2f, 26, 1f);
             }
         }
 
@@ -129,11 +162,6 @@ namespace Echo.World
                 _bottomMainReward.SetActive(true);
                 SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _bottomMainReward.transform.position);
                 ShardBurst.Spawn(_debrisMaterial, _bottomMainReward.transform.position + Vector3.up * 0.8f, Vector3.up, Gold, Color.white, 30, 6.5f, 0.22f);
-            }
-
-            if (_notes != null)
-            {
-                _notes.Say("Secret revealed: The Bottom Main's Golden Hare!", 5f);
             }
 
             foreach (PlayerController p in _joinManager.Players)
@@ -154,7 +182,7 @@ namespace Echo.World
 
             float dt = Time.deltaTime;
             IReadOnlyList<PlayerController> players = _joinManager.Players;
-            Work.Hold = (players.Count > 1 ? _config.HoldTogether : _config.HoldAlone) * (_pressure.IsDone ? _config.PressureShare : 1f);
+            Work.Hold = players.Count > 1 ? _config.HoldTogether : _config.HoldAlone;
             for (int i = 0; i < _wheels.Length; i++)
             {
                 _held[i] = false;
@@ -178,7 +206,11 @@ namespace Echo.World
                 Cover(channel, true);
                 Vector2Int pair = _channels[channel];
                 int focusOwner = _held[pair.x] ? pair.x : pair.y;
-                if (!_focusedStation[focusOwner] && !Work.Sealed && _wheels[focusOwner] != _main.Wheel)
+                if (!Work.Pressed && !Work.Sealed)
+                {
+                    Lack(_wheels[focusOwner].position);
+                }
+                else if ((_held[pair.x] || _held[pair.y]) && !_focusedStation[focusOwner] && !Work.Sealed && _wheels[focusOwner] != _main.Wheel)
                 {
                     _focusedStation[focusOwner] = true;
                     Vector3 mid = _crusts[channel].transform.TransformPoint(_crusts[channel].center);
@@ -191,32 +223,21 @@ namespace Echo.World
                 Cover(channel, false);
             }
 
-            AnimateLavaMains();
             Show();
             Take(players);
             Burn(dt);
         }
 
-        void AnimateLavaMains()
+        /// <summary>The valve spits and runs dry: the lamps on the pipe go back to where the water is shut off, and the first time the camera does too.</summary>
+        void Lack(Vector3 valve)
         {
-            for (int i = 0; i < _lavaMains.Length; i++)
+            ShardBurst.Spawn(_debrisMaterial, valve, Vector3.up, Steam, SteamShade, 9, 3.5f, 0.14f);
+            SoundPlayer.PlayCue(lib => lib.GateLatch, volume: 0.45f, pitchJitter: 0.08f, cooldown: 0.4f, worldPos: valve);
+            _pipe.Wave.Call();
+            if (!_shownSource)
             {
-                Transform main = _lavaMains[i];
-                if (main == null)
-                {
-                    continue;
-                }
-
-                if (Work.Sealed)
-                {
-                    // Lock mains triumphantly upright once permanently activated.
-                    main.localPosition = Vector3.Lerp(main.localPosition, _lavaMainBase[i] + Vector3.up * 0.9f, Time.deltaTime * 2f);
-                }
-                else
-                {
-                    float wave = Mathf.Sin(Time.time * 0.85f + i * 1.4f);
-                    main.localPosition = _lavaMainBase[i] + Vector3.up * (wave * 0.85f);
-                }
+                _shownSource = true;
+                MechanismCameraFocus.Play(this, _pressure.Wheel.position, duration: 2.6f, focusWeight: 8f);
             }
         }
 
@@ -274,8 +295,7 @@ namespace Echo.World
                     Falls++;
                     CameraShake.Add(0.4f);
                     ShardBurst.Spawn(_debrisMaterial, new Vector3(at.x, _surface, at.z), Vector3.up, Heat, Color.white, 26, 6f, 0.2f);
-                    player.CarryTo(_firm.TryGetValue(player, out Vector3 last) ? last : _wheels[0].position + new Vector3(-1f, -1.2f, -2f),
-                        _config.SlagDamage * (players.Count > 1 ? 1f : _config.AloneDamage));
+                    player.FallOff(_firm.TryGetValue(player, out Vector3 last) ? last : _wheels[0].position + new Vector3(-1f, -1.2f, -2f));
                 }
                 else if (player.IsGrounded && _area.Contains(new Vector2(at.x, at.z)) && IsFirm(at))
                 {

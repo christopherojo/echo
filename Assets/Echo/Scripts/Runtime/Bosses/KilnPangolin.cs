@@ -14,7 +14,8 @@ namespace Echo.Bosses
     /// The Kiln Pangolin in the scene: runs the <see cref="PangolinBrain"/>, poses the model from its clips, shows the ball in its
     /// place while it is rolled up, and hits through the players' normal defence. Nothing is drawn on the ground to show where it
     /// will strike (D49): the ball digs in before it comes on, blades rattle before they fly home, and a thread of metal falls
-    /// where the furnace is about to pour. The rows on its back are bare as long as their blades are gone.
+    /// where the furnace is about to pour. The rows on its back are bare as long as their blades are gone, and push out again, glowing,
+    /// when it grows them. Beaten, it falls on its side and bursts.
     /// </summary>
     public sealed class KilnPangolin : MonoBehaviour, IHittable
     {
@@ -55,6 +56,12 @@ namespace Echo.Bosses
         /// <summary>The ground speed its walk was drawn for (m/s).</summary>
         const float WalkClip = 1.45f;
 
+        /// <summary>It is down this long after the last blow, and the crown's piece shows so much later (s).</summary>
+        const float FallTime = 2.7f, PieceAfter = 0.4f;
+
+        /// <summary>Its rows shrink and grow this fast (rows a second).</summary>
+        const float RowSpeed = 9f;
+
         /// <summary>The stream falls from this high above the court (m); a thread is so much thinner.</summary>
         const float StreamTop = 34f, Thread = 0.16f, StreamWidth = 1.5f;
 
@@ -71,6 +78,7 @@ namespace Echo.Bosses
         readonly Dictionary<string, AnimationClip> _byName = new Dictionary<string, AnimationClip>();
         PangolinBrain _brain;
         Health _health;
+        BossProgress _progress;
         ClipPoser _poser;
         HitReel _reel;
         DustCloud _dust;
@@ -82,12 +90,17 @@ namespace Echo.Bosses
         float _floor;
         float _stride;
         float _puff;
+        PangolinPhase _heard;
+        int _heardSwipe = -1;
+        bool _heardTail;
         float _turned;
         float _ballFlash;
         float _streamWidth;
         bool _rang;
         bool _counted;
         BossCrownDrop _crownDrop;
+        BossShatter _shatter;
+        float _bareRows;
         Vector3 _rangAt, _rangWay;
 
         public PangolinBrain Brain => _brain;
@@ -112,6 +125,7 @@ namespace Echo.Bosses
             _brain = new PangolinBrain(_config, new RamCourt(_middle, _radius, new Vector2[0], new float[0], new float[0]));
             _brain.Blades.Floor = _floor;
             _health = new Health(_config.MaxHealth);
+            _progress = new BossProgress(_config.Stages);
             foreach (AnimationClip clip in _clips)
             {
                 _byName[clip.name.Substring(clip.name.LastIndexOf('|') + 1)] = clip;
@@ -126,6 +140,7 @@ namespace Echo.Bosses
             _ballRenderers = _ball.GetComponentsInChildren<Renderer>(true);
             _block = new MaterialPropertyBlock();
             _blade.gameObject.SetActive(false);
+            _bar.SetMarks(_config.Stages);
             _bar.Hide();
             Present(0f);
         }
@@ -137,17 +152,37 @@ namespace Echo.Bosses
             int partners = Mathf.Max(0, _joinManager.Players.Count - 1);
             _health = new Health(_config.MaxHealth + _config.PartnerHealth * partners);
             _brain.Together = partners > 0;
-            _brain.HealthLeft = 1f;
+            float left = _progress.Start;
+            _health.Set(_health.Max * left);
+            _brain.HealthLeft = left;
             _brain.Begin();
             _bar.Show(_health.Fraction);
+        }
+
+        /// <summary>It fell long ago: only its piece of the crown is still there, unless somebody took it.</summary>
+        public void BeGone(bool pieceTaken)
+        {
+            _brain.Fold();
+            if (!pieceTaken)
+            {
+                _crownDrop = BossCrownDrop.Left(new Vector3(_middle.x, _floor, _middle.y), _joinManager.Players, "Kiln Pangolin", shardNumber: 6);
+            }
+
+            gameObject.SetActive(false);
         }
 
         public void ResetFight()
         {
             _brain.Reset();
+            _progress.Lost(_health.Fraction);
             _health.Restore();
             _reel.Clear();
             Quench();
+            if (_shatter != null)
+            {
+                _shatter.Restore();
+            }
+
             if (_crownDrop != null)
             {
                 Destroy(_crownDrop.gameObject);
@@ -155,6 +190,7 @@ namespace Echo.Bosses
             }
 
             _bar.Hide();
+            _bareRows = 0f;
             Present(0f);
         }
 
@@ -210,8 +246,8 @@ namespace Echo.Bosses
             _counted = true;
             float beforeHealth = _health.Current;
             bool folded = _health.Damage(damage);
-            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded);
-            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
+            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded, boss: true);
+            SwordSounds.Hit(hit, at);
             _brain.Hurt(damage);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
@@ -226,19 +262,19 @@ namespace Echo.Bosses
                 _bar.Hide();
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2f, Vector3.up, Violet, Color.white, 44, 9f, 0.28f);
-                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Kiln Pangolin", shardNumber: 6, delay: 0.75f, debrisMaterial: _debrisMaterial);
+                _shatter = BossShatter.Play(_animator.gameObject, _debrisMaterial, Gold, DustShade, FallTime);
+                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Kiln Pangolin", shardNumber: 6, delay: FallTime + PieceAfter, debrisMaterial: _debrisMaterial);
             }
 
             return false;
         }
 
-        /// <summary>One word for all that only rang this frame, and none if the same frame also brought a blow that counts.</summary>
+        /// <summary>One ring for all that only rang this frame, and none if the same frame also brought a blow that counts.</summary>
         void ShowRing()
         {
             if (_rang && !_counted)
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _rangAt);
-                FloatingText.Spawn(_rangAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
                 _zones.Ring(_rangAt, _rangWay);
             }
 
@@ -269,6 +305,7 @@ namespace Echo.Bosses
                 Happened?.Invoke(one);
             }
 
+            Hear();
             _ballFlash = Mathf.MoveTowards(_ballFlash, 0f, Time.deltaTime * 7f);
             Present(dt);
             Stir(dt);
@@ -357,20 +394,24 @@ namespace Echo.Bosses
             switch (one.Kind)
             {
                 case PangolinEventKind.Launch:
+                    BossSounds.Do(lib => lib.PangolinRoll, at, 1f);
                     CameraShake.Add(0.22f);
                     _dust.Fan(at, -new Vector3(_brain.Forward.x, 0f, _brain.Forward.y), 34f, 4.5f, 22, 0.6f);
                     break;
                 case PangolinEventKind.Bounce:
+                    BossSounds.Do(lib => lib.PangolinBounce, at);
                     CameraShake.Add(0.45f);
                     _dust.Ring(at, 2.6f, 26, 0.6f);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1f, Ground(_middle) - at, Dust, Gold, 12, 6f, 0.18f);
                     break;
                 case PangolinEventKind.Returned:
+                    // Every strike back rings higher: the shell is about to give.
+                    BossSounds.Do(lib => lib.PangolinBounce, at, 1f, 1.1f + 0.1f * one.Index);
                     CameraShake.Add(0.5f);
-                    FloatingText.Spawn(at + Vector3.up * 3.8f, $"{one.Index} / {_brain.ReturnsNeeded}", Gold);
-                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.6f, Vector3.up, Ivory, Gold, 14, 6f, 0.2f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.6f, Vector3.up, Ivory, Violet, 8 + 7 * one.Index, 6f, 0.2f);
                     break;
                 case PangolinEventKind.Cracked:
+                    BossSounds.Do(lib => lib.PangolinCrack, at, 1f);
                     CameraShake.Add(0.9f);
                     _dust.Ring(at, 4f, 44, 0.7f);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1.6f, Vector3.up, Ivory, Violet, 40, 9f, 0.26f);
@@ -383,16 +424,18 @@ namespace Echo.Bosses
                     _trail.Add(MoltenPool.Spawn(_molten, at, _config.TrailRadius, _config.TrailTime, _config.TrailDamage * share, players));
                     break;
                 case PangolinEventKind.Thrown:
+                    BossSounds.Do(lib => lib.PangolinThrow, at, 1f);
                     CameraShake.Add(0.35f);
                     break;
                 case PangolinEventKind.BladeLanded:
+                    BossSounds.Do(lib => lib.BladeStick, at, 0.8f);
                     CameraShake.Add(0.08f);
                     _dust.Scuff(at + Vector3.up * 0.2f, 0.5f, 5, 0.4f);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.1f, Vector3.up, Dust, Gold, 5, 4f, 0.12f);
                     break;
                 case PangolinEventKind.BladeBroken:
                     CameraShake.Add(0.28f);
-                    FloatingText.Spawn(at + Vector3.up * 1.6f, "ARMOR SHATTERED!", new Color(1f, 0.68f, 0.22f));
+                    SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.7f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.9f, Vector3.up, Heat, Gold, 24, 7.5f, 0.22f);
                     if (Random.value < 0.10f)
                     {
@@ -400,7 +443,26 @@ namespace Echo.Bosses
                     }
 
                     break;
+                case PangolinEventKind.BladeGrown:
+                    SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.6f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 2.8f, Vector3.up, Heat, Gold, 9, 4.5f, 0.16f);
+                    if (one.Index == 0)
+                    {
+                        CameraShake.Add(0.3f);
+                        _dust.Ring(at, 2.8f, 26, 0.6f);
+                    }
+
+                    break;
+                case PangolinEventKind.GrowthStopped:
+                    CameraShake.Add(0.6f);
+                    SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.9f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 2.4f, Vector3.up, Heat, Violet, 34, 8f, 0.24f);
+                    break;
+                case PangolinEventKind.PourWarns:
+                    BossSounds.Warn(lib => lib.PourTell, at);
+                    break;
                 case PangolinEventKind.PourRuns:
+                    BossSounds.Do(lib => lib.PangolinPour, at, 1f);
                     CameraShake.Add(0.5f);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.4f, Vector3.up, Heat, Color.white, 36, 9f, 0.2f);
                     _pool = MoltenPool.Spawn(_molten, at, _config.PourRadius, float.PositiveInfinity, _config.PourDamage * share, players);
@@ -552,6 +614,48 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>A new move begins, its claws come down, or its tail comes round.</summary>
+        void Hear()
+        {
+            if (_brain.Phase != _heard)
+            {
+                _heard = _brain.Phase;
+                switch (_heard)
+                {
+                    case PangolinPhase.Curl:
+                        BossSounds.Warn(lib => lib.PangolinCurl, transform.position);
+                        break;
+                    case PangolinPhase.Whip:
+                        BossSounds.Warn(lib => lib.PangolinRattle, transform.position);
+                        break;
+                    case PangolinPhase.Throw:
+                        BossSounds.Warn(lib => lib.PangolinRattle, transform.position, 1f, 0.8f);
+                        break;
+                    case PangolinPhase.Rake:
+                        BossSounds.Warn(lib => lib.PangolinRattle, transform.position, 0.9f, 1.3f);
+                        break;
+                }
+            }
+
+            if (_brain.Swipe != _heardSwipe)
+            {
+                _heardSwipe = _brain.Swipe;
+                if (_heardSwipe >= 0)
+                {
+                    BossSounds.Do(lib => lib.PangolinClaw, transform.position);
+                }
+            }
+
+            if (_brain.TailBites != _heardTail)
+            {
+                _heardTail = _brain.TailBites;
+                if (_heardTail)
+                {
+                    BossSounds.Do(lib => lib.PangolinWhip, transform.position);
+                }
+            }
+        }
+
         void Stir(float dt)
         {
             _puff += dt;
@@ -618,6 +722,15 @@ namespace Echo.Bosses
                     _dust.Throw(paw, paw + ahead * 0.8f + Vector3.up * 0.4f, 0.4f, 0.5f);
                     ShardBurst.Spawn(_debrisMaterial, paw, Vector3.up + ahead, Gold, Color.white, 2, 4f, 0.08f);
                     break;
+                case PangolinPhase.Regrow:
+                    // It draws the heat in from all round; the glow is its own (BareRows).
+                    _dust.DrawIn(at, 4.2f, _brain.Grown, 0.03f);
+                    if (Random.value < 0.35f)
+                    {
+                        ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 2.4f + right * Random.Range(-0.8f, 0.8f) + ahead * Random.Range(-1.4f, 1.4f), Vector3.up, Heat, Gold, 1, 2.5f, 0.1f);
+                    }
+
+                    break;
                 case PangolinPhase.Back when t < 0.5f:
                     _dust.Scuff(at + Vector3.up * 0.2f, 1.8f, 4, 0.5f);
                     break;
@@ -633,6 +746,14 @@ namespace Echo.Bosses
         void Present(float dt)
         {
             transform.SetPositionAndRotation(Ground(_brain.Position), Quaternion.Euler(0f, _brain.Heading, 0f));
+            if (_shatter != null && _shatter.IsGone)
+            {
+                // In pieces: nothing of it is shown again until the fight starts over.
+                ShowBlades(dt);
+                ShowStream();
+                return;
+            }
+
             bool rolls = _brain.Phase == PangolinPhase.Roll || _brain.Phase == PangolinPhase.Asleep || _brain.Phase == PangolinPhase.Curl && _brain.PhaseTime > PangolinBrain.CurlTime - 0.07f;
             if (_ball.gameObject.activeSelf != rolls || _body[0].enabled == rolls)
             {
@@ -650,8 +771,10 @@ namespace Echo.Bosses
                 // Digging in, it already turns as fast as it is about to go.
                 _turned = Mathf.Repeat(_turned + Mathf.Max(_brain.Speed, _brain.Digs ? 9f : 0f) / _config.BallRadius * Mathf.Rad2Deg * dt, 360f);
                 _ball.localRotation = Quaternion.Euler(_turned, 0f, 0f);
-                Color glow = Color.Lerp(Heat, Color.white, _ballFlash);
-                glow.a = Mathf.Max(_ballFlash * 0.7f, _brain.IsAlight ? 0.42f : 0f);
+                // Each time it was sent back it comes closer to bursting, and the light inside shows through more.
+                float strained = _brain.Phase == PangolinPhase.Roll ? (float)_brain.Returns / _brain.ReturnsNeeded : 0f;
+                Color glow = Color.Lerp(_brain.IsAlight ? Heat : Violet, Color.white, _ballFlash);
+                glow.a = Mathf.Max(_ballFlash * 0.7f, _brain.IsAlight ? 0.42f : 0f, strained * (0.5f + 0.15f * Mathf.Sin(Time.time * 16f)));
                 _block.SetColor(FlashColorId, glow);
                 foreach (Renderer renderer in _ballRenderers)
                 {
@@ -661,12 +784,13 @@ namespace Echo.Bosses
             else
             {
                 PoseBody(dt);
-                BareRows();
+                BareRows(dt);
                 float exposed = Mathf.Clamp01((float)_brain.Missing / Mathf.Max(1, _config.BladesToBare));
                 if (exposed > 0.01f)
                 {
                     Color moltenGlow = Heat;
-                    moltenGlow.a = exposed * (0.28f + 0.18f * Mathf.Sin(Time.time * 7f));
+                    bool grows = _brain.Phase == PangolinPhase.Regrow;
+                    moltenGlow.a = exposed * (0.28f + 0.18f * Mathf.Sin(Time.time * 7f)) + (grows ? 0.2f + 0.12f * Mathf.Sin(Time.time * 22f) : 0f);
                     _block.SetColor(FlashColorId, moltenGlow);
                     foreach (Renderer renderer in _body)
                     {
@@ -725,6 +849,10 @@ namespace Echo.Bosses
                 case PangolinPhase.Reel:
                     Pose("Reel", Span(t, 0.5f, _config.ReelOpen - 0.4f, _config.ReelOpen, 56 / 30f, 44 / 30f), 0.05f, dt);
                     break;
+                case PangolinPhase.Regrow:
+                    // Its back arched as before a throw, and shaking with the strain.
+                    Pose("Throw", Mathf.Min(t, 0.68f) + 0.03f * Mathf.Sin(t * 34f) * Mathf.Clamp01(t - 0.4f), 0.14f, dt);
+                    break;
                 case PangolinPhase.Folded:
                     Pose("Fold", t, 0.12f, dt);
                     break;
@@ -737,14 +865,14 @@ namespace Echo.Bosses
         static float Span(float t, float first, float last, float whole, float clip, float clipLast) =>
             t < first ? t : t < last ? Mathf.Lerp(first, clipLast, (t - first) / (last - first)) : Mathf.Lerp(clipLast, clip, (t - last) / (whole - last));
 
-        /// <summary>Rows whose blades are gone are bare, the middle ones first.</summary>
-        void BareRows()
+        /// <summary>Rows whose blades are gone are bare, the middle ones first. They shrink and grow; none is there or gone at a stroke.</summary>
+        void BareRows(float dt)
         {
-            int bare = Mathf.Clamp(Mathf.RoundToInt((float)_rows.Length * _brain.Missing / _config.BladesToBare), 0, _rows.Length);
+            _bareRows = Mathf.MoveTowards(_bareRows, Mathf.Min(_rows.Length, (float)_rows.Length * _brain.Missing / _config.BladesToBare), dt * RowSpeed);
             for (int i = 0; i < _rows.Length; i++)
             {
                 int order = i < _rows.Length / 2 ? (_rows.Length / 2 - 1 - i) * 2 : (i - _rows.Length / 2) * 2 + 1;
-                _rows[i].localScale = order < bare ? Vector3.one * 0.001f : Vector3.one;
+                _rows[i].localScale = Vector3.one * Mathf.Clamp(order + 1f - _bareRows, 0.001f, 1f);
             }
         }
 

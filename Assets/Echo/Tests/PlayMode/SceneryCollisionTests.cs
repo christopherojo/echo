@@ -87,36 +87,51 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Props_StopThePlayer_InEveryArea()
         {
             yield return Load();
-            yield return RunInto("AX_Handcart", new Vector3(3.5f, 0f, 3.8f), Vector2.right, new Vector3(6.3f, 0f, 3.8f));
-            yield return RunInto("AW_PearTree", new Vector3(-3f, 0f, 0.8f), Vector2.left, new Vector3(-5.48f, 0f, 0.8f));
-            yield return RunInto("FB_MemoryPost", new Vector3(0.5f, 0f, 39f), Vector2.right, new Vector3(3.34f, 0f, 39f));
-            yield return RunInto("FV_Counter", new Vector3(12.5f, 0f, 127f), Vector2.left, new Vector3(8.96f, 0f, 127f));
-            yield return RunInto("AW_PearTree", new Vector3(16.5f, 0f, 131.4f), Vector2.right, new Vector3(20f, 0f, 131.4f));
-            yield return RunInto("FV_Supper", new Vector3(19.5f, 0f, 137f), Vector2.right, new Vector3(22f, 0f, 137f));
+            yield return RunInto("Tree Trunk", new Vector3(-3f, 0f, 0.8f), Vector2.left, new Vector3(-5.48f, 0f, 0.8f));
+            yield return RunInto("Solid", new Vector3(5.5f, 0f, 59f), Vector2.up, new Vector3(5.5f, 0f, 62.3f));     // a gate's post
+            yield return RunInto("Solid", new Vector3(-0.4f, 0f, 75f), Vector2.up, new Vector3(-0.4f, 0f, 78.2f));   // the broken wall in the third garden
+            yield return RunInto("Solid", new Vector3(14f, 0f, 129.2f), Vector2.right, new Vector3(17.6f, 0f, 129.2f)); // the baker's stall
+            yield return RunInto("Solid", new Vector3(12f, 0f, 128.9f), Vector2.left, new Vector3(8.7f, 0f, 128.9f));   // the pears'
+            yield return RunInto("Solid", new Vector3(13.3f, 0f, 130f), Vector2.up, new Vector3(13.3f, 0f, 133.4f));    // the well
         }
 
-        /// <summary>Each open stretch, walked with the stick from one end to the other (the lesson seams close the rest).</summary>
+        /// <summary>Each open stretch, walked with the stick from one gate to the next (the lessons keep those shut).</summary>
         [UnityTest]
         public IEnumerator TheWayThrough_IsOpen_EveryStretch()
         {
             yield return Load();
-            (string name, Vector3 from, Vector2 stick, System.Func<Vector3, bool> arrived, float seconds)[] legs =
+            LessonsInTheWay.Clear();
+            Object.Destroy(GameObject.Find("Stage Breakable Crates")); // a player strikes them or goes round
+            yield return null;
+            (string name, Vector3[] way)[] legs =
             {
-                ("Pursuit street, up to the hurdle", new Vector3(1.8f, 0f, 21f), Vector2.up, p => p.z > 27f, 4f), // it has to be jumped (PT-15)
-                ("Pursuit street, behind the hurdle", new Vector3(1.8f, 0f, 29.2f), Vector2.up, p => p.z > 43f, 6f),
-                ("Dodge court", new Vector3(0f, 0f, 45f), Vector2.up, p => p.z > 61f, 6f),
-                ("Parry court", new Vector3(0f, 0f, 63f), Vector2.up, p => p.z > 79f, 6f),
-                ("Death neck to the fork", new Vector3(0f, 0f, 81f), Vector2.up, p => p.z > 98.5f, 6f),
-                ("Village road", new Vector3(3f, 0f, 101f), new Vector2(0.447f, 0.894f), p => p.z > 121f, 8f),
-                ("Market street to the orchard", new Vector3(13f, 0f, 121f), Vector2.up, p => p.z > 160f, 12f),
+                ("From the garden over the rise, up to the hurdle", new[] { new Vector3(0f, 0f, 9f), new Vector3(1.5f, 1f, 18f), new Vector3(0f, 0f, 26.6f) }), // it has to be jumped (PT-15)
+                ("Behind the hurdle to the first gate", new[] { new Vector3(0f, 0f, 29.4f), new Vector3(0f, 0f, 38f), new Vector3(-8f, 0f, 42f), new Vector3(-8f, 0f, 43.4f) }),
+                ("Second garden, gate to gate", new[] { new Vector3(-8f, 0f, 47f), new Vector3(-5f, 0f, 50.5f), new Vector3(9f, 0f, 60f) }),
+                ("Third garden, gate to gate", new[] { new Vector3(9f, 0f, 64.5f), new Vector3(5f, 0f, 70f), new Vector3(-9f, 0f, 78f) }),
+                ("The ring of the pear, to the fork", new[] { new Vector3(-9f, 0f, 82.5f), new Vector3(-3f, 0f, 86f), new Vector3(0f, 0f, 92f), new Vector3(3f, 0f, 98.5f) }),
+                ("Bridge and village road", new[] { new Vector3(3f, 0f, 100.6f), new Vector3(13f, 0f, 120.6f) }),
+                ("Market street to the orchard", new[] { new Vector3(13f, 0f, 121f), new Vector3(13f, 0f, 128f), new Vector3(11.2f, 0f, 132.5f), new Vector3(13f, 0f, 146f), new Vector3(13f, 0f, 150f), new Vector3(16f, 0.5f, 154f), new Vector3(14f, 0f, 160.5f) }),
             };
 
-            foreach (var leg in legs)
+            foreach ((string name, Vector3[] way) in legs)
             {
-                Teleport(_player, leg.from);
+                Teleport(_player, way[0]);
                 yield return null;
-                yield return Walk(leg.stick, leg.seconds, () => leg.arrived(Position));
-                Assert.That(leg.arrived(Position), Is.True, $"{leg.name}: blocked at {Position}.");
+                for (int i = 1; i < way.Length; i++)
+                {
+                    Vector3 place = way[i];
+                    Vector2 Away() => new Vector2(place.x - Position.x, place.z - Position.z);
+                    for (float t = 0f; t < 6f && Away().magnitude > 0.5f; t += Time.deltaTime)
+                    {
+                        Set(_gamepad.leftStick, Away().normalized);
+                        yield return null;
+                    }
+
+                    Set(_gamepad.leftStick, Vector2.zero);
+                    yield return null;
+                    Assert.That(Away().magnitude, Is.LessThan(0.9f), $"{name}: blocked at {Position} on the way to {place}.");
+                }
             }
         }
     }

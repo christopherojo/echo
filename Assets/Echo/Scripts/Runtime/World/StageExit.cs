@@ -26,6 +26,12 @@ namespace Echo.World
         [Tooltip("Where the party earns the shard it carries on. Shut until they have it (optional).")]
         [SerializeField] Echo.Bosses.MillHareArena _arena;
 
+        [Tooltip("Where they walk on by themselves while the picture goes dark (x, z; length 0 to 1). Zero: they stand still.")]
+        [SerializeField] Vector2 _onward;
+
+        [Tooltip("How long the picture takes to go dark (s). 0: as long as everywhere.")]
+        [Min(0f)] [SerializeField] float _fade;
+
         readonly List<Traveller> _party = new List<Traveller>();
         StageGate _gate;
         GlyphSign _sign;
@@ -68,7 +74,7 @@ namespace Echo.World
             if (leave)
             {
                 int shards = (PartyHandoff.Current?.Shards ?? 0) + (_arena != null ? _arena.ShardsTaken : 0);
-                StageTravel.Begin(_config, _joinManager, _nextScene.Length > 0 ? _nextScene : SceneNames.MainMenu, shards, Failed);
+                StageTravel.Begin(_config, _joinManager, _nextScene.Length > 0 ? _nextScene : SceneNames.MainMenu, shards, Failed, onward: _onward, fade: _fade);
             }
         }
 
@@ -102,7 +108,7 @@ namespace Echo.World
 
             if (_sign == null)
             {
-                _sign = GlyphSign.Create(transform, "Exit Sign", 170f);
+                _sign = GlyphSign.Create(transform, "Exit Sign", GlyphSign.UnderTheLevel);
             }
 
             _sign.Show(picture, color, GlyphSign.Angle(Camera.main, transform.position, where));

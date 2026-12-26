@@ -140,12 +140,15 @@ namespace Echo.Tests.PlayMode
 
         protected IEnumerator Until(System.Func<bool> done, float maxSeconds, string what)
         {
-            for (float t = 0f; t < maxSeconds && !done(); t += Time.deltaTime)
+            // Asked once a frame and never again after a yes: some of these count or do something themselves.
+            bool isDone = done();
+            for (float t = 0f; t < maxSeconds && !isDone; t += Time.deltaTime)
             {
                 yield return Frame();
+                isDone = done();
             }
 
-            Assert.That(done(), Is.True, () => $"{what} (player 1: {State(One)})");
+            Assert.That(isDone, Is.True, () => $"{what} (player 1: {State(One)})");
         }
 
         /// <summary>What a player is up to, for a failed test's message.</summary>
@@ -205,7 +208,22 @@ namespace Echo.Tests.PlayMode
 
             hands.Stick = Vector2.zero;
             yield return Frame();
-            Assert.That(Away().magnitude, Is.LessThan(0.6f), () => $"Walk to {place} (at {player.transform.position})");
+            Assert.That(Away().magnitude, Is.LessThan(0.6f), () => $"Walk to {place} (at {player.transform.position}; beside them: {Beside(player)})");
+        }
+
+        /// <summary>What a walk may have ended at, for the message.</summary>
+        static string Beside(PlayerController player)
+        {
+            var names = new List<string>();
+            foreach (Collider near in Physics.OverlapSphere(player.transform.position + Vector3.up, 0.75f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                if (!near.transform.IsChildOf(player.transform))
+                {
+                    names.Add(near.transform.parent != null ? $"{near.transform.parent.name}/{near.name}" : near.name);
+                }
+            }
+
+            return names.Count > 0 ? string.Join(", ", names) : "nothing";
         }
 
         /// <summary>Takes away every enemy but these. Groups that still hold some back for two players send no more.</summary>

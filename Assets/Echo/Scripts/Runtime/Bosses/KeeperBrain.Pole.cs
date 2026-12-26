@@ -50,7 +50,7 @@ namespace Echo.Bosses
 
             if (_pause <= 0f && Vector2.Angle(Forward, off) < 40f)
             {
-                KeeperAct? next = Pick((KeeperAct.Swing, far < 4.2f ? far > _config.Inside ? 3f : 0.6f : 0f), (KeeperAct.Drop, far > 1f && far < 3.8f ? 2f : 0f),
+                KeeperAct? next = Pick((KeeperAct.Swing, far < 4.2f ? far > _config.Inside ? 3f : 2f : 0f), (KeeperAct.Drop, far > 1f && far < 3.8f ? 2f : 0f),
                     (KeeperAct.Prod, far < _config.Prod.Reach ? far < 1.4f ? 4f : 1f : 0f));
                 if (next != null)
                 {
@@ -126,15 +126,42 @@ namespace Echo.Bosses
                 case KeeperAct.Shut:
                     TickShut();
                     break;
+                case KeeperAct.Ward:
+                    TickWard();
+                    break;
             }
         }
 
-        /// <summary>He can act again so long after a blow.</summary>
+        /// <summary>All round him, and nothing to parry: get away while the points of his crown stand up.</summary>
+        void TickWard()
+        {
+            bool echo = Part == KeeperPart.Echo;
+            LanternKeeperConfig.Blow blow = echo ? _config.Shove : _config.Ward;
+            if (Passed(WardAt))
+            {
+                Say(KeeperEventKind.Warded);
+                foreach (BossTarget player in _players)
+                {
+                    // The great echo's is not as wide as it is tall.
+                    if (Reaches(player, blow.Reach / Size, 180f))
+                    {
+                        Catch(player, KeeperBlow.Ward, 0, Flat(player) - Position);
+                    }
+                }
+            }
+
+            EndsAfter(WardAt, blow.After);
+        }
+
+        /// <summary>When it comes. The great echo takes longer to draw itself up.</summary>
+        public float WardAt => Part == KeeperPart.Echo ? KeeperMoves.ShoveAt : KeeperMoves.WardAt;
+
+        /// <summary>He can act again so long after a blow. Against two he often turns on the other one almost at once.</summary>
         void EndsAfter(float blow, float after)
         {
-            if (Time >= blow + after)
+            if (Time >= blow + (_turnsOn ? Mathf.Min(after, _config.TurnsAfter) : after))
             {
-                Stalk(0f);
+                Stalk(0f, _turnsOn);
             }
         }
 
@@ -215,7 +242,8 @@ namespace Echo.Bosses
             {
                 Vector2 off = Flat(player) - Position;
                 float far = off.magnitude;
-                if (!player.Alive || far < _config.Inside || far > reach + BodyReach)
+                // The lantern swings past over whoever stands close; the pole doesn't.
+                if (!player.Alive || blow == KeeperBlow.Lantern && far < _config.Inside || far > reach + BodyReach)
                 {
                     continue;
                 }

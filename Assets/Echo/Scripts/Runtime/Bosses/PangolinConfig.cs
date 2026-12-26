@@ -25,13 +25,31 @@ namespace Echo.Bosses
         [Min(0f)] public float BareShare = 0.85f;
 
         [Tooltip("With so many blades gone, broken or thrown, it is bare.")]
-        [Min(1)] public int BladesToBare = 16;
+        [Min(1)] public int BladesToBare = 10;
 
         [Tooltip("What a blow does while it lies on its back.")]
         [Min(0f)] public float BackShare = 1.5f;
 
         [Tooltip("After this much damage while it is on its guard it answers at once.")]
         [Min(1f)] public float Temper = 58f;
+
+        [Header("Broken blades grow back")]
+        [Tooltip("So long after the first one broke it wants its coat back, once it has finished its attack (s).")]
+        [Min(0f)] public float BareTime = 9f;
+
+        [Tooltip("It gets away from everybody first: this far, or for so long (m, s).")]
+        [Min(0f)] public float RegrowRoom = 7f;
+        [Min(0f)] public float RegrowWalk = 1.5f;
+
+        [Tooltip("It braces itself, then one blade after another comes; all of them together take no longer than the last (s).")]
+        [Min(0f)] public float RegrowBrace = 0.6f;
+        [Min(0.01f)] public float RegrowEach = 0.3f;
+        [Min(0.1f)] public float RegrowMost = 2.4f;
+
+        [Tooltip("So much damage while they grow stops it and fells it, with two players and with one; then it waits so long before it tries again (s).")]
+        [Min(1f)] public float RegrowStop = 60f;
+        [Min(1f)] public float RegrowStopAlone = 32f;
+        [Min(0f)] public float RegrowAgain = 6f;
 
         [Header("On its feet, between attacks")]
         [Min(0f)] public float WalkSpeed = 3f;

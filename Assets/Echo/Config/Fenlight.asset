@@ -15,7 +15,9 @@ MonoBehaviour:
   TakeReach: 1.35
   TakeTime: 0.22
   RestTime: 0.9
-  CarrySpeed: 0.66
+  CarrySpeed: 0.82
+  CarryJump: 0.62
+  CarrySpeedFight: 0.95
   ThrowReach: 8
   ThrowSpeed: 11
   ThrowHeight: 1.5
@@ -37,7 +39,6 @@ MonoBehaviour:
   WheelHoldAlone: 16
   RiseTime: 9
   WadeDepth: 0.75
-  WaterDamage: 16
   FirmReach: 0.6
   FloatDip: 0.16
   AloneDamage: 0.7

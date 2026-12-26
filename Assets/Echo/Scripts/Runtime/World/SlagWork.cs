@@ -5,12 +5,17 @@ namespace Echo.World
 {
     /// <summary>
     /// Which channels of the slag field are cold enough to walk on, engine-free. Each runs between two stations, and water cools it
-    /// while somebody holds the valve of either; after that it stays cold for a while, glows, and melts.
+    /// while somebody holds the valve of either; after that it stays cold for a while, glows, and melts. Until the water has its
+    /// pressure a valve only spits: a channel turns hard for a moment and melts again, however long it is held.
     /// </summary>
     public sealed class SlagWork
     {
         readonly Vector2Int[] _channels;
         readonly float[] _left;
+        readonly float[] _rest;
+
+        /// <summary>What the last tick left solid.</summary>
+        readonly bool[] _was;
         readonly float _thaw;
         readonly List<int> _cooled = new List<int>();
         readonly List<int> _melted = new List<int>();
@@ -26,6 +31,8 @@ namespace Echo.World
             }
 
             _left = new float[channels.Count];
+            _rest = new float[channels.Count];
+            _was = new bool[channels.Count];
             _thaw = thaw;
         }
 
@@ -33,6 +40,13 @@ namespace Echo.World
 
         /// <summary>How long a channel stays cold once nobody holds its valves (s).</summary>
         public float Hold { get; set; } = 2f;
+
+        /// <summary>The water has its pressure.</summary>
+        public bool Pressed { get; set; } = true;
+
+        /// <summary>Without it: how long a channel turns hard, and how long nothing comes after that (s).</summary>
+        public float Spit { get; set; } = 0.4f;
+        public float SpitRest { get; set; } = 1.3f;
 
         /// <summary>The field's own main is open: nothing melts any more.</summary>
         public bool Sealed { get; private set; }
@@ -48,6 +62,28 @@ namespace Echo.World
 
         public void Seal() => Sealed = true;
 
+        /// <summary>The field's own main was opened long ago: every channel is solid already, and none of them has just become so.</summary>
+        public void Finish()
+        {
+            Pressed = true;
+            Seal();
+            for (int i = 0; i < _left.Length; i++)
+            {
+                _left[i] = Mathf.Max(Hold, 0.01f);
+                _was[i] = true;
+            }
+        }
+
+        /// <summary>The pressure comes: everything turns hard once, by itself.</summary>
+        public void Flush()
+        {
+            Pressed = true;
+            for (int i = 0; i < _left.Length; i++)
+            {
+                _left[i] = Mathf.Max(_left[i], Hold);
+            }
+        }
+
         /// <param name="held">For each station, whether somebody is at its valve.</param>
         public void Tick(float deltaTime, IReadOnlyList<bool> held)
         {
@@ -55,11 +91,26 @@ namespace Echo.World
             _melted.Clear();
             for (int i = 0; i < _channels.Length; i++)
             {
-                bool was = IsSolid(i);
-                _left[i] = Sealed || held[_channels[i].x] || held[_channels[i].y] ? Mathf.Max(Hold, 0.01f) : Mathf.Max(0f, _left[i] - deltaTime);
-                if (was != IsSolid(i))
+                bool open = held[_channels[i].x] || held[_channels[i].y];
+                _rest[i] -= deltaTime;
+                if (Sealed || open && Pressed)
                 {
-                    (was ? _melted : _cooled).Add(i);
+                    _left[i] = Mathf.Max(Hold, 0.01f);
+                }
+                else if (open && _rest[i] <= 0f)
+                {
+                    _left[i] = Spit;
+                    _rest[i] = Spit + SpitRest;
+                }
+                else
+                {
+                    _left[i] = Mathf.Max(0f, _left[i] - deltaTime);
+                }
+
+                if (_was[i] != IsSolid(i))
+                {
+                    (_was[i] ? _melted : _cooled).Add(i);
+                    _was[i] = !_was[i];
                 }
             }
         }

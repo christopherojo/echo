@@ -1,3 +1,4 @@
+using Echo.Level;
 using Echo.Session;
 using Echo.World;
 using UnityEngine;
@@ -8,7 +9,7 @@ namespace Echo.Bosses
     /// The yard round the customs machine: walking in wakes it, a wipe puts it back to sleep, and the gate north opens for
     /// good once it is down. The way back stays open.
     /// </summary>
-    public sealed class CustomsYard : MonoBehaviour
+    public sealed class CustomsYard : MonoBehaviour, IStageWork
     {
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] CustomsMachine _machine;
@@ -25,10 +26,21 @@ namespace Echo.Bosses
 
         bool _fightActive;
 
+        public int Done => _machine != null && _machine.IsDown ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _machine.Brain.Defeat();
+            _machine.gameObject.SetActive(false);
+            _gate.SetDone(1);
+        }
+
         void Start()
         {
             _entrance = BossEntrance.Ensure(gameObject, _joinManager, "CUSTOMS MACHINE", _machine != null ? _machine.transform : transform);
         }
+
+        bool IsInside(Vector3 position) => _yard.Contains(new Vector2(position.x, position.z));
 
         void Update()
         {
@@ -50,7 +62,7 @@ namespace Echo.Bosses
 
             if (_machine.Brain.Phase == MachinePhase.Asleep)
             {
-                if (PartyFight.Anyone(_joinManager.Players, position => _yard.Contains(new Vector2(position.x, position.z))))
+                if (PartyFight.Anyone(_joinManager.Players, IsInside))
                 {
                     _machine.Begin();
                     _fightActive = true;
@@ -65,6 +77,7 @@ namespace Echo.Bosses
             {
                 Wipes++;
                 _machine.ResetFight();
+                BreakableCrate.MendAll(IsInside);
                 if (_fightActive)
                 {
                     _fightActive = false;

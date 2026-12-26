@@ -30,6 +30,10 @@ namespace Echo.World
         [Tooltip("It only rolls while a living player is this near.")]
         [Min(0f)] public float Company = 6.5f;
 
+        [Tooltip("With two players: left alone for this long it starts to roll back down, this fast (s, m/s).")]
+        [Min(0f)] public float SlipAfter = 1.4f;
+        [Min(0f)] public float SlipSpeed = 0.55f;
+
         [Tooltip("The lee behind it: this long, and this far to either side of its middle.")]
         [Min(0f)] public float LeeLength = 5.4f;
         [Min(0f)] public float LeeHalfWidth = 1.7f;
@@ -39,5 +43,21 @@ namespace Echo.World
 
         [Tooltip("At each of these shares of its way more guards come.")]
         public float[] CallAt = { 0.16f, 0.46f, 0.74f, 1f };
+
+        [Header("Snowballs, only with two players: they come down the slope on the left, across the road and over the edge")]
+        [Tooltip("The first comes at this share of the way, then one every so often; from the second share on they come in pairs.")]
+        [Range(0f, 1f)] public float SnowballsFrom = 0.08f;
+        [Range(0f, 1f)] public float SnowballPairsFrom = 0.5f;
+        [Min(0.2f)] public float SnowballEvery = 3.8f;
+
+        [Tooltip("It is heard, and its snow seen to trickle, this long before it rolls (s).")]
+        [Min(0f)] public float SnowballWarn = 1.2f;
+        [Min(0.1f)] public float SnowballSpeed = 8.5f;
+        [Min(0.1f)] public float SnowballRadius = 0.85f;
+        [Min(0f)] public float SnowballDamage = 14f;
+        [Min(0f)] public float SnowballKnockback = 11f;
+
+        [Tooltip("One that breaks on the wagon throws it back this far (m).")]
+        [Min(0f)] public float SnowballSetback = 0.7f;
     }
 }

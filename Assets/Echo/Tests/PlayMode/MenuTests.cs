@@ -83,7 +83,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Title_PlayIsSelected_AndTestingOpensLevelSelector()
+        public IEnumerator Title_PlayIsSelected_AndTheLevelsAreThere_TheUnseenOnesDark()
         {
             yield return Load(SceneNames.MainMenu);
             var title = Object.FindAnyObjectByType<TitleMenu>();
@@ -91,17 +91,19 @@ namespace Echo.Tests.PlayMode
             Assert.That(Selected, Is.EqualTo(TitleMenu.PlayLabel));
             Assert.That(GameObject.Find("Title Splash Art"), Is.Not.Null, "Painted hero splash art is mounted on the title screen.");
 
-            Click(title.Stack, TestingPanel.Name);
-            Assert.That(title.Stack.Current.Name, Is.EqualTo(TestingPanel.Name));
-
             Click(title.Stack, LevelsPanel.Name);
             Assert.That(title.Stack.Current.Name, Is.EqualTo(LevelsPanel.Name));
+            Assert.That(title.Stack.Current.Find(LevelsPanel.Stages[0].Title).interactable, Is.True, "Where it begins.");
+            Assert.That(title.Stack.Current.Find(LevelsPanel.Stages[LevelsPanel.Stages.Count - 1].Title).interactable, Is.False, "Nobody has been there.");
+            yield return Tap(_keyboard.escapeKey);
+            Assert.That(title.Stack.Current.Name, Is.EqualTo("Title"));
+
+            TestingCheats.AllStages = true;
+            Click(title.Stack, LevelsPanel.Name);
             Assert.That(Selected, Is.EqualTo(LevelsPanel.Stages[0].Title), "Level selector opens on the first stage.");
 
             yield return Tap(_keyboard.downArrowKey);
             Assert.That(Selected, Is.EqualTo(LevelsPanel.Stages[1].Title));
-            yield return Tap(_keyboard.escapeKey);
-            Assert.That(title.Stack.Current.Name, Is.EqualTo(TestingPanel.Name));
             yield return Tap(_keyboard.escapeKey);
             Assert.That(title.Stack.Current.Name, Is.EqualTo("Title"));
         }
@@ -113,7 +115,7 @@ namespace Echo.Tests.PlayMode
         {
             yield return Load(SceneNames.MainMenu);
             var title = Object.FindAnyObjectByType<TitleMenu>();
-            Click(title.Stack, TestingPanel.Name);
+            TestingCheats.AllStages = true;
             Click(title.Stack, LevelsPanel.Name);
             Click(title.Stack, level);
             string scene = LevelsPanel.Stages.Concat(LevelsPanel.Practice).Single(entry => entry.Title == level).Scene;
@@ -226,7 +228,13 @@ namespace Echo.Tests.PlayMode
             pause.Open();
             yield return null;
 
-            Click(pause.Stack, "Quit to title");
+            Click(pause.Stack, PauseMenu.QuitLabel);
+            yield return null;
+            Assert.That(Selected, Is.EqualTo(PauseMenu.StayLabel), "It asks, and staying comes first.");
+            yield return Tap(_keyboard.spaceKey);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"), "Space confirms.");
+            Click(pause.Stack, PauseMenu.QuitLabel);
+            Click(pause.Stack, PauseMenu.LeaveLabel);
             yield return WaitForScene(SceneNames.MainMenu);
 
             Assert.That(GamePause.IsPaused, Is.False);
@@ -242,7 +250,13 @@ namespace Echo.Tests.PlayMode
             pause.Open();
             yield return null;
 
-            Click(pause.Stack, "Restart");
+            Click(pause.Stack, PauseMenu.RestartLabel);
+            yield return null;
+            Assert.That(Selected, Is.EqualTo(PauseMenu.StayLabel));
+            yield return Tap(_keyboard.escapeKey);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"));
+            Click(pause.Stack, PauseMenu.RestartLabel);
+            Click(pause.Stack, PauseMenu.BeginAgainLabel);
             yield return null;
             yield return null;
 

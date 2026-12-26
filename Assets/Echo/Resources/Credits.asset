@@ -1,0 +1,332 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b2e2b273521e8149b36eaa60f1b0aa6, type: 3}
+  m_Name: Credits
+  m_EditorClassIdentifier: Echo.Runtime::Echo.UI.CreditsConfig
+  Departments:
+  - Name: 
+    Credits:
+    - Role: Big Dog and Director
+      Names:
+      - Christopher Ojo
+  - Name: Direction
+    Credits:
+    - Role: Original Concept
+      Names:
+      - Christopher Ojo
+    - Role: Creative Director
+      Names:
+      - Christopher Ojo
+    - Role: Executive Producer
+      Names:
+      - Christopher Ojo
+    - Role: Producer
+      Names:
+      - Christopher Ojo
+      - ChatGPT
+    - Role: Art Director
+      Names:
+      - ChatGPT
+    - Role: Technical Director
+      Names:
+      - Claude
+  - Name: Design
+    Credits:
+    - Role: Lead Game Designer
+      Names:
+      - Claude
+    - Role: Combat Design
+      Names:
+      - Claude
+    - Role: Boss Design
+      Names:
+      - Claude
+    - Role: Level Design
+      Names:
+      - Claude
+    - Role: Puzzle Design
+      Names:
+      - Claude
+    - Role: Encounter Design
+      Names:
+      - Claude
+      - Gemini
+    - Role: Co-op Design
+      Names:
+      - Christopher Ojo
+      - Claude
+    - Role: Progression Design
+      Names:
+      - Gemini
+      - Claude
+    - Role: Additional Design
+      Names:
+      - Gemini
+      - ChatGPT
+  - Name: Story
+    Credits:
+    - Role: Story
+      Names:
+      - Christopher Ojo
+      - ChatGPT
+    - Role: Writer
+      Names:
+      - ChatGPT
+    - Role: Storyboard Artist
+      Names:
+      - ChatGPT
+    - Role: Comic Pages
+      Names:
+      - Claude
+  - Name: Art
+    Credits:
+    - Role: Concept Art
+      Names:
+      - ChatGPT
+    - Role: Splash Art
+      Names:
+      - ChatGPT
+    - Role: Lead Environment Artist
+      Names:
+      - Claude
+    - Role: Terrain Modeling
+      Names:
+      - Claude
+    - Role: Character Modeling
+      Names:
+      - Claude
+      - ChatGPT
+    - Role: Lighting and Shaders
+      Names:
+      - Claude
+      - Gemini
+    - Role: Visual Effects
+      Names:
+      - Claude
+      - Gemini
+    - Role: Interface Art
+      Names:
+      - Claude
+  - Name: Animation
+    Credits:
+    - Role: Lead Animator
+      Names:
+      - Claude
+    - Role: Boss Animation
+      Names:
+      - Claude
+    - Role: Cinematics and Camera
+      Names:
+      - Claude
+  - Name: Engineering
+    Credits:
+    - Role: Lead Programmer
+      Names:
+      - Claude
+    - Role: Gameplay Programming
+      Names:
+      - Claude
+      - Gemini
+    - Role: Enemy and Boss AI
+      Names:
+      - Claude
+    - Role: Tools and Level Building
+      Names:
+      - Claude
+    - Role: Performance
+      Names:
+      - Gemini
+      - Claude
+    - Role: Bug Fixing
+      Names:
+      - Gemini
+      - Claude
+  - Name: Sound and Music
+    Credits:
+    - Role: Composer
+      Names:
+      - Claude
+    - Role: Sound Design
+      Names:
+      - Claude
+      - Gemini
+    - Role: Additional Music
+      Names:
+      - Gemini
+  - Name: Quality
+    Credits:
+    - Role: Lead Playtester
+      Names:
+      - Christopher Ojo
+    - Role: Quality Assurance
+      Names:
+      - Gemini
+      - Claude
+    - Role: Art Review
+      Names:
+      - ChatGPT
+  - Name: With work by
+    Credits:
+    - Role: Base Characters and Movements
+      Names:
+      - Quaternius
+    - Role: Made with
+      Names:
+      - Unity
+      - Blender
+  Fans: Thank you for playing
+  FansMore:
+  - For every fall, every parry
+  - and every time you helped each other up.
+  - This one was made for you.
+  Stand: 2.4
+  ThanksAt: 107.1
+  Length: 124
+  Reel:
+  - Picture: friends
+    At: 12.86
+    Cloaks: 1
+    Ending: 
+  - Picture: crossed
+    At: 16.07
+    Cloaks: 0
+    Ending: 
+  - Picture: blow
+    At: 19.29
+    Cloaks: 0
+    Ending: 
+  - Picture: bursts
+    At: 22.50
+    Cloaks: 0
+    Ending: 
+  - Picture: wakes
+    At: 25.71
+    Cloaks: 1
+    Ending: 
+  - Picture: hare
+    At: 28.93
+    Cloaks: 0
+    Ending: 
+  - Picture: coast
+    At: 32.14
+    Cloaks: 1
+    Ending: 
+  - Picture: machine
+    At: 35.36
+    Cloaks: 0
+    Ending: 
+  - Picture: guardlord
+    At: 38.57
+    Cloaks: 0
+    Ending: 
+  - Picture: lantern
+    At: 41.79
+    Cloaks: 0
+    Ending: 
+  - Picture: pans
+    At: 45.00
+    Cloaks: 1
+    Ending: 
+  - Picture: ray
+    At: 48.21
+    Cloaks: 0
+    Ending: 
+  - Picture: afraid
+    At: 51.96
+    Cloaks: 1
+    Ending: 
+  - Picture: wood
+    At: 55.71
+    Cloaks: 1
+    Ending: 
+  - Picture: stag
+    At: 57.86
+    Cloaks: 0
+    Ending: 
+  - Picture: march
+    At: 60.00
+    Cloaks: 1
+    Ending: 
+  - Picture: wayguards
+    At: 62.14
+    Cloaks: 0
+    Ending: 
+  - Picture: pass
+    At: 64.29
+    Cloaks: 1
+    Ending: 
+  - Picture: ram
+    At: 66.43
+    Cloaks: 0
+    Ending: 
+  - Picture: ashforge
+    At: 68.57
+    Cloaks: 1
+    Ending: 
+  - Picture: pangolin
+    At: 70.71
+    Cloaks: 0
+    Ending: 
+  - Picture: keeper
+    At: 72.86
+    Cloaks: 0
+    Ending: 
+  - Picture: heron
+    At: 75.00
+    Cloaks: 0
+    Ending: 
+  - Picture: valley
+    At: 77.14
+    Cloaks: 1
+    Ending: 
+  - Picture: hounds
+    At: 79.29
+    Cloaks: 0
+    Ending: 
+  - Picture: capital
+    At: 81.43
+    Cloaks: 1
+    Ending: 
+  - Picture: double
+    At: 83.57
+    Cloaks: 0
+    Ending: 
+  - Picture: why
+    At: 85.71
+    Cloaks: 0
+    Ending: 
+  - Picture: lanternkeeper
+    At: 87.86
+    Cloaks: 0
+    Ending: 
+  - Picture: out
+    At: 90.00
+    Cloaks: 0
+    Ending: 
+  - Picture: hold_back
+    At: 94.29
+    Cloaks: 1
+    Ending: EndHoldOn
+  - Picture: hold_bound
+    At: 98.57
+    Cloaks: 1
+    Ending: EndHoldOn
+  - Picture: let_goes
+    At: 94.29
+    Cloaks: 0
+    Ending: EndLetGo
+  - Picture: let_morning
+    At: 98.57
+    Cloaks: 0
+    Ending: EndLetGo
+  Two: two
+  Paint: {fileID: 2100000, guid: 27c2259a5e749e947883fc7b15380241, type: 2}

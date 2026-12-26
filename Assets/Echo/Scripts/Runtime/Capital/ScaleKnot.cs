@@ -15,9 +15,8 @@ namespace Echo.Capital
         [SerializeField] int _pan;
         [SerializeField] GameObject[] _strands = Array.Empty<GameObject>();
         [SerializeField] Transform _heart;
+        [SerializeField] RootHeart _beats;
         [SerializeField] Material _debrisMaterial;
-
-        float _shaken;
 
         public bool IsFoe => false;
 
@@ -29,8 +28,9 @@ namespace Echo.Capital
                 return false;
             }
 
-            _shaken = 1f;
-            if (!_scales.Cut(_pan))
+            bool cut = _scales.Cut(_pan);
+            _beats.Wince(hit.Direction, cut);
+            if (!cut)
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.6f, pitchJitter: 0.05f, cooldown: 0.08f, worldPos: transform.position);
                 return false;
@@ -50,12 +50,9 @@ namespace Echo.Capital
                 _strands[i].SetActive(i * _scales.Config.Strands < left * _strands.Length);
             }
 
-            // Its heart beats when somebody could reach it.
-            bool near = left > 0 && _scales.Reaches(_pan);
-            _shaken = Mathf.MoveTowards(_shaken, 0f, Time.deltaTime * 4f);
-            float beat = near ? 1.1f + 0.22f * Mathf.Sin(Time.time * 7f) : 0.7f;
-            _heart.localScale = Vector3.one * (left == 0 ? 0f : beat + 0.3f * _shaken);
-            transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(Time.time * 45f) * 5f * _shaken);
+            // It beats when somebody could reach it.
+            _beats.IsThere = left > 0;
+            _beats.IsOpen = left > 0 && _scales.Reaches(_pan);
         }
     }
 }

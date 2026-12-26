@@ -19,7 +19,8 @@ namespace Echo.Story
         public bool Tick(bool pressedNow, bool held, float deltaTime)
         {
             _holding = held && (_holding || pressedNow);
-            _held = _holding ? _held + deltaTime : System.Math.Max(0f, _held - deltaTime * 3f);
+            // Never fuller than full: whoever waits for the other one and lets go sees it at once.
+            _held = _holding ? System.Math.Min(_seconds, _held + deltaTime) : System.Math.Max(0f, _held - deltaTime * 3f);
             return Share >= 1f;
         }
     }

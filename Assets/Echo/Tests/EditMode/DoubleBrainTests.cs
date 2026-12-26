@@ -21,7 +21,11 @@ namespace Echo.Tests.EditMode
         float _now;
 
         [SetUp]
-        public void SetUp() => _config = ScriptableObject.CreateInstance<DoubleConfig>();
+        public void SetUp()
+        {
+            _config = ScriptableObject.CreateInstance<DoubleConfig>();
+            _config.FirstOpen = 0f; // the long first openings have a test of their own
+        }
 
         [TearDown]
         public void TearDown() => UnityEngine.Object.DestroyImmediate(_config);
@@ -167,11 +171,11 @@ namespace Echo.Tests.EditMode
         {
             var memory = new DoubleMemory(_config, new[] { Shares((GuardMove.LightCombo, 0.3f), (GuardMove.Heavy, 0.24f), (GuardMove.Aerial, 0.23f), (GuardMove.DashSlash, 0.2f), (GuardMove.JumpingHeavy, 0.03f)) });
             Assert.That(memory.Read(0, GuardMove.LightCombo), Is.EqualTo(BlowRead.Known));
-            Assert.That(memory.Through(0, GuardMove.LightCombo), Is.EqualTo(0.4f).Within(0.06f));
+            Assert.That(memory.Through(0, GuardMove.LightCombo), Is.EqualTo(_config.KnownThrough).Within(0.06f));
             Assert.That(memory.Read(0, GuardMove.Heavy), Is.EqualTo(BlowRead.Ordinary));
             Assert.That(memory.Through(0, GuardMove.Heavy), Is.EqualTo(1f));
             Assert.That(memory.Read(0, GuardMove.JumpingHeavy), Is.EqualTo(BlowRead.Unknown));
-            Assert.That(memory.Through(0, GuardMove.JumpingHeavy), Is.EqualTo(1.4f));
+            Assert.That(memory.Through(0, GuardMove.JumpingHeavy), Is.EqualTo(_config.UnknownThrough));
         }
 
         [Test]
@@ -189,7 +193,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void EveryMoveAloneGetsWorseUntilItHardlyDoesAnything([Values(0, 1, 2, 3, 4, 5, 6)] int which)
+        public void EveryMoveAloneGetsWorse_ButNeverWorthNothing([Values(0, 1, 2, 3, 4, 5, 6)] int which)
         {
             var move = (GuardMove)which;
             foreach (float[] shares in new[] { ComboLover, Jumper, Parrier, new MoveLedger().Shares(0) })
@@ -205,8 +209,8 @@ namespace Echo.Tests.EditMode
                     all += through;
                 }
 
-                Assert.That(before, Is.LessThan(0.04f), "Hardly anything.");
-                Assert.That(all, Is.LessThan(5f), "Thirty blows are worth less than five fresh ones.");
+                Assert.That(before, Is.InRange(0.25f, 0.4f), "Much less than another blow, but one still sees it.");
+                Assert.That(all, Is.LessThan(15f), "Thirty blows are worth less than half as many different ones.");
             }
         }
 
@@ -368,16 +372,57 @@ namespace Echo.Tests.EditMode
         // ---- Blows it takes -------------------------------------------------------------------------------------------------
 
         [Test]
-        public void ItsSwordIsInTheWayFromTheFront_ItsBackIsNot_AndOpenItIsOpen()
+        public void EveryBlowCostsItSomething_LittleOnItsSword_MoreFromBehind_AndAllOfItOpen()
         {
             Fight(ComboLover, Jumper);
             Step();
-            Assert.That(Hit(0, GuardMove.Heavy, 20f, _brain.Body.At + _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.Rang));
+            float health = _brain.Health;
+            DoubleWound front = Hit(0, GuardMove.Heavy, 20f, _brain.Body.At + _brain.Body.Forward);
+            Assert.That(front.Taken, Is.EqualTo(DoubleTaken.Guarded));
+            Assert.That(front.Damage, Is.EqualTo(20f * _brain.Memory.Through(0, GuardMove.Heavy) * _config.GuardShare).Within(0.01f));
+            Assert.That(health - _brain.Health, Is.EqualTo(front.Damage).Within(0.01f), "The bar goes down by what is told.");
             DoubleWound back = Hit(0, GuardMove.Heavy, 20f, _brain.Body.At - _brain.Body.Forward);
             Assert.That(back.Taken, Is.EqualTo(DoubleTaken.Cut));
             Assert.That(back.Damage, Is.EqualTo(20f * _brain.Memory.Through(0, GuardMove.Heavy) * _config.BackShare).Within(0.01f));
             UntilOpen();
             Assert.That(Hit(1, GuardMove.Heavy, 20f, _brain.Body.At + _brain.Body.Forward).Damage, Is.EqualTo(28f).Within(0.01f), "Player 2 never uses it.");
+        }
+
+        [Test]
+        public void EnoughBlowsKnockItsSwordAside_AndThatOpensIt()
+        {
+            Fight(ComboLover, Jumper);
+            Step();
+            float before = 0f;
+            for (int i = 0; i < 60 && !_brain.IsOpen; i++)
+            {
+                Assert.That(_brain.Strain, Is.GreaterThanOrEqualTo(before));
+                before = _brain.Strain;
+                Hit(i % 2, (GuardMove)(i % 7), 15f, _brain.Body.At + _brain.Body.Forward);
+            }
+
+            Assert.That(_brain.Body.Act, Is.EqualTo(DoubleAct.Open));
+            Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.KnockedOpen));
+            Assert.That(_brain.Strain, Is.Zero, "Then it begins again.");
+        }
+
+        [Test]
+        public void ItsOpeningsAreLong_UntilSomebodyHasStruckItInOne()
+        {
+            _config.FirstOpen = 2.6f;
+            Fight(ComboLover, Jumper);
+            for (int i = 0; i < 2; i++)
+            {
+                Until(() => _brain.IsOpen && _brain.Body.Time < 0.02f, 20f, "It opens");
+                Assert.That(_brain.Body.Lasts, Is.EqualTo(2.6f), "Nobody has struck it yet.");
+                Until(() => !_brain.IsOpen, 3f, "It shuts");
+            }
+
+            UntilOpen();
+            Hit(0, GuardMove.Heavy, 10f, _brain.Body.At);
+            Until(() => !_brain.IsOpen, 3f, "It shuts");
+            UntilOpen();
+            Assert.That(_brain.Body.Lasts, Is.LessThan(2.6f));
         }
 
         [Test]
@@ -394,16 +439,27 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void TheTestingSwitch_LetsItGoOnInTheSecondPart()
+        {
+            Fight(ComboLover, Jumper);
+            _brain.Stand(Vector2.zero, 0f);
+            _brain.Begin(_config.SecondPart);
+            Assert.That(_brain.Part, Is.EqualTo(2));
+            Assert.That(_brain.Health, Is.EqualTo(_brain.MaxHealth * _config.SecondPart).Within(0.01f));
+            Assert.That(_brain.PiecesLost, Is.GreaterThan(0), "One sees what it has lost");
+        }
+
+        [Test]
         public void AHeavyBlowBreaksItsCharge_UntilTheSecondFlash()
         {
             Fight(Shares((GuardMove.ChargedHeavy, 1f)), Shares((GuardMove.ChargedHeavy, 1f)));
             Until(() => _brain.Body.Act == DoubleAct.Attack && _brain.Body.Stroke.CanBeBroken && _brain.Body.Stroke.Time > 0.5f, 60f, "It charges");
-            Assert.That(Hit(0, GuardMove.LightCombo, 10f, _brain.Body.At + _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.Rang), "A light one doesn't.");
+            Assert.That(Hit(0, GuardMove.LightCombo, 10f, _brain.Body.At + _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.Guarded), "A light one doesn't.");
             Assert.That(Hit(0, GuardMove.Heavy, 10f, _brain.Body.At + _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.BrokeCharge));
             Assert.That(_brain.IsOpen, Is.True);
             Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.BrokenOpen));
             Until(() => _brain.Body.Act == DoubleAct.Attack && _brain.Body.Stroke.Move == GuardMove.ChargedHeavy && !_brain.Body.Stroke.CanBeBroken, 60f, "It charges again");
-            Assert.That(Hit(0, GuardMove.Heavy, 10f, _brain.Body.At + _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.Rang), "Too late.");
+            Assert.That(Hit(0, GuardMove.Heavy, 10f, _brain.Body.At + _brain.Body.Forward).Taken, Is.EqualTo(DoubleTaken.Guarded), "Too late.");
         }
 
         [Test]
@@ -455,10 +511,14 @@ namespace Echo.Tests.EditMode
         {
             Fight(Jumper, Jumper);
             UntilOpen();
-            Vector2 at = _brain.Body.At;
-            Hit(0, GuardMove.LightCombo, 5f, at + Vector2.up, 0);
-            Assert.That(_brain.Body.Act, Is.EqualTo(DoubleAct.Open));
-            Hit(0, GuardMove.LightCombo, 5f, at + Vector2.up, 1);
+            Hit(0, GuardMove.LightCombo, 5f, _brain.Body.At, 0);
+            Hit(0, GuardMove.LightCombo, 5f, _brain.Body.At, 1);
+            Assert.That(_brain.Body.Act, Is.EqualTo(DoubleAct.Open), "Open is open: it takes the whole combo.");
+            Until(() => _brain.Body.Act == DoubleAct.Attack && _brain.CanBeReached, 20f, "It strikes");
+            Vector2 at = _brain.Body.At, behind = at - _brain.Body.Forward;
+            Hit(0, GuardMove.LightCombo, 5f, behind, 0);
+            Assert.That(_brain.Body.Act, Is.EqualTo(DoubleAct.Attack));
+            Hit(0, GuardMove.LightCombo, 5f, behind, 1);
             Assert.That(_brain.Body.Act, Is.EqualTo(DoubleAct.Slip));
             Until(() => !_brain.CanBeReached, 0.3f, "It rolls before the third");
             Until(() => _brain.Body.Act == DoubleAct.Attack, 1f, "It comes back with its next attack");
@@ -570,6 +630,30 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void FromTheSecondPartOnItSometimesGoesStraightOn_AndNeverTwice()
+        {
+            Fight(ComboLover, Parrier);
+            for (int part = 1; part < 3; part++)
+            {
+                _told.Clear();
+                for (float t = 0f; t < 60f; t += Tick)
+                {
+                    Step();
+                }
+
+                int row = 0, most = 0;
+                foreach (DoubleEvent one in _told)
+                {
+                    row = one.Kind == DoubleEventKind.Opened ? 0 : one.Kind == DoubleEventKind.Began ? row + 1 : row;
+                    most = Mathf.Max(most, row);
+                }
+
+                Assert.That(most, Is.EqualTo(part), "Every one of them ends with an opening.");
+                HurtTo(0.6f);
+            }
+        }
+
+        [Test]
         public void InTheLastPartItIsTheTwoOfYou_EachWithTheirOwnMoves_ThenItStandsStill()
         {
             Fight(ComboLover, Jumper);
@@ -599,6 +683,38 @@ namespace Echo.Tests.EditMode
             Assert.That(still, Is.GreaterThan(4));
             Assert.That(together * Tick, Is.GreaterThan(4f), "They strike at the same time.");
             Assert.That(_told.Any(one => one.Kind == DoubleEventKind.EchoPlanted && !one.Who.IsBody), Is.False);
+        }
+
+        [Test]
+        public void ItsEchoIsAPartOfIt_BlowsCountAndBreakIt_AndThenItLiesOpen()
+        {
+            Fight(ComboLover, Jumper);
+            HurtTo(0.6f);
+            HurtTo(0.3f);
+            Until(() => _brain.Twin.Act != DoubleAct.Away, 20f, "Its echo steps out");
+            float health = _brain.Health;
+            for (int i = 0; i < 40 && _brain.Twin.Act != DoubleAct.Away; i++)
+            {
+                Assert.That(_brain.StrikeEcho(_brain.Twin, i % 2, (GuardMove)(i % 7), 0, 12f, _now).Damage, Is.GreaterThan(0f));
+            }
+
+            Assert.That(_brain.Twin.Act, Is.EqualTo(DoubleAct.Away));
+            Assert.That(health - _brain.Health, Is.GreaterThan(_config.TwinHolds * _config.TwinShare * 0.9f));
+            Assert.That(_brain.IsOpen, Is.True);
+            Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.TwinBurstOpen));
+            Until(() => _brain.Twin.Act != DoubleAct.Away, 20f, "And comes again");
+        }
+
+        [Test]
+        public void AnEchoThatRepeatsAStroke_BurstsUnderABlade()
+        {
+            Fight(Parrier, Parrier);
+            HurtTo(0.6f);
+            Until(() => _brain.Playing.Count > 0, 30f, "It plays");
+            float health = _brain.Health;
+            _brain.StrikeEcho(_brain.Playing[0], 0, GuardMove.LightCombo, 0, 10f, _now);
+            Assert.That(_brain.Playing, Is.Empty);
+            Assert.That(_brain.Health, Is.EqualTo(health), "It is only a picture.");
         }
 
         [Test]
@@ -706,7 +822,7 @@ namespace Echo.Tests.EditMode
                 Step();
             }
 
-            Assert.That(_told.Count(one => one.Kind == DoubleEventKind.Began), Is.GreaterThanOrEqualTo(8));
+            Assert.That(_told.Count(one => one.Kind == DoubleEventKind.Began), Is.GreaterThanOrEqualTo(7));
         }
 
         [Test]

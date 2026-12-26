@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Echo.Progression
@@ -15,8 +16,18 @@ namespace Echo.Progression
         [Tooltip("Extra memory required for each subsequent level.")]
         [Min(0)] public int MemoryPerLevelStep = 35;
 
+        [Tooltip("Memory for each step up, from level 1 on. Levels past the end of the list follow the two numbers above.")]
+        public int[] MemorySteps = Array.Empty<int>();
+
         [Tooltip("Maximum shared level reachable in a run.")]
-        [Min(2)] public int MaxLevel = 10;
+        [Min(2)] public int MaxLevel = 15;
+
+        [Header("How high along the way")]
+        [Tooltip("The highest level until the first of the bosses below is beaten.")]
+        [Min(2)] public int FirstCap = 5;
+
+        [Tooltip("Each lets the party grow further. Empty: only the maximum level counts.")]
+        public LevelCap[] Caps = Array.Empty<LevelCap>();
 
         [Header("Memory drops")]
         [Tooltip("Minimum memory dropped by a beaten ordinary enemy.")]
@@ -30,6 +41,9 @@ namespace Echo.Progression
 
         [Tooltip("Memory dropped by a beaten boss.")]
         [Min(10)] public int BossMemory = 80;
+
+        [Tooltip("Alone there are only half as many enemies: what each gives is this many times as much.")]
+        [Min(1f)] public float AloneMemory = 1f;
 
         [Tooltip("How many flying memory pieces burst out of a beaten enemy.")]
         [Min(1)] public int MinOrbs = 3;
@@ -63,23 +77,84 @@ namespace Echo.Progression
         [Tooltip("Maximum extra echo charges one player can add beyond the base cap.")]
         [Min(1)] public int MaxExtraEchoCharges = 2;
 
+        [Tooltip("Added running speed per Fleet Foot pick (0.08 = +8%).")]
+        [Min(0.01f)] public float RunSpeedStep = 0.08f;
+
+        [Tooltip("Added roll distance per Long Roll pick (0.15 = +15%). A roll takes as long as before.")]
+        [Min(0.01f)] public float RollReachStep = 0.15f;
+
+        [Tooltip("How much longer a parry catches a blow per Steady Guard pick (s).")]
+        [Min(0.005f)] public float ParryWindowStep = 0.025f;
+
+        [Tooltip("Health that comes back with every enemy this player beats, per Lifeblood pick.")]
+        [Min(1f)] public float LifebloodStep = 4f;
+
+        [Header("The most of each that one player can have")]
+        [Min(1)] public int MostSwordDamage = 4;
+        [Min(1)] public int MostMaxHealth = 4;
+        [Min(1)] public int MostAttackSpeed = 3;
+        [Min(1)] public int MostEchoLength = 3;
+        [Min(1)] public int MostRunSpeed = 3;
+        [Min(1)] public int MostRollReach = 2;
+        [Min(1)] public int MostParryWindow = 3;
+        [Min(1)] public int MostLifeblood = 3;
+
+        /// <summary>How often one player can choose <paramref name="kind"/>.</summary>
+        public int MostOf(UpgradeKind kind) => kind switch
+        {
+            UpgradeKind.SwordDamage => MostSwordDamage,
+            UpgradeKind.MaxHealth => MostMaxHealth,
+            UpgradeKind.AttackSpeed => MostAttackSpeed,
+            UpgradeKind.EchoLength => MostEchoLength,
+            UpgradeKind.EchoCharge => MaxExtraEchoCharges,
+            UpgradeKind.RunSpeed => MostRunSpeed,
+            UpgradeKind.RollReach => MostRollReach,
+            UpgradeKind.ParryWindow => MostParryWindow,
+            UpgradeKind.Lifeblood => MostLifeblood,
+            _ => 0,
+        };
+
         /// <summary>Memory needed to advance from <paramref name="level"/> to <paramref name="level"/> + 1.</summary>
         public int MemoryForLevel(int level)
         {
             int step = Mathf.Max(0, level - 1);
+            if (step < MemorySteps.Length)
+            {
+                return MemorySteps[step];
+            }
+
             return BaseMemoryPerLevel + step * MemoryPerLevelStep;
         }
 
-        /// <summary>Memory granted by beating an enemy with the given max health.</summary>
-        public int MemoryForEnemy(float enemyMaxHealth, bool isBoss)
+        /// <summary>The highest level in the stage with this place on the journey (-1: not on it, so only the first cap is sure).</summary>
+        /// <param name="bossBeaten">Whether that stage's own boss is beaten.</param>
+        public int CapAt(int stage, bool bossBeaten)
         {
-            if (isBoss)
+            if (Caps.Length == 0)
             {
-                return BossMemory;
+                return MaxLevel;
             }
 
-            int scaled = Mathf.RoundToInt(enemyMaxHealth / Mathf.Max(0.5f, HealthPerMemory));
-            return Mathf.Clamp(scaled, MinEnemyMemory, MaxEnemyMemory);
+            int cap = FirstCap;
+            foreach (LevelCap step in Caps)
+            {
+                int boss = JourneySaveData.StageIndexFor(step.AfterStage);
+                if (stage > boss || stage == boss && bossBeaten)
+                {
+                    cap = Mathf.Max(cap, step.Level);
+                }
+            }
+
+            return cap;
+        }
+
+        /// <summary>Memory granted by beating an enemy with the given max health.</summary>
+        public int MemoryForEnemy(float enemyMaxHealth, bool isBoss, bool alone = false)
+        {
+            int memory = isBoss
+                ? BossMemory
+                : Mathf.Clamp(Mathf.RoundToInt(enemyMaxHealth / Mathf.Max(0.5f, HealthPerMemory)), MinEnemyMemory, MaxEnemyMemory);
+            return alone ? Mathf.RoundToInt(memory * AloneMemory) : memory;
         }
     }
 }

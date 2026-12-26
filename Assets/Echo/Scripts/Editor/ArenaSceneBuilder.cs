@@ -130,7 +130,6 @@ namespace Echo.Editor
             Material healthBack = LoadOrCreateMaterial("HealthBarBack", new Color(0.12f, 0.12f, 0.12f));
             Material healthFill = LoadOrCreateMaterial("HealthBarFill", new Color(0.4f, 0.9f, 0.4f));
             Material danger = LoadOrCreateMaterial("Danger", new Color(0.95f, 0.2f, 0.15f));
-            Material attackZone = LoadOrCreateTransparentMaterial("AttackZone", new Color(1f, 0.72f, 0.85f, 0.3f));
             return new SharedAssets
             {
                 Party = LoadOrCreateAsset<PartyConfig>(PartyConfigPath),
@@ -139,7 +138,7 @@ namespace Echo.Editor
                 PlayerPrefab = Saved<PlayerController>(PlayerPrefabPath, rebuildPrefabs)
                     ?? BuildPlayerPrefab(movement, combo, vitals, echo, LoadOrCreateMaterial("Player", Color.white)),
                 LungerPrefab = Saved<Enemy>(LungerPrefabPath, rebuildPrefabs)
-                    ?? BuildLungerPrefab(lungerConfig, LoadOrCreateMaterial("Lunger", new Color(0.82f, 0.32f, 0.26f)), healthBack, healthFill, attackZone),
+                    ?? BuildLungerPrefab(lungerConfig, LoadOrCreateMaterial("Lunger", new Color(0.82f, 0.32f, 0.26f)), healthBack, healthFill),
                 SpitterPrefab = Saved<Enemy>(SpitterPrefabPath, rebuildPrefabs)
                     ?? BuildSpitterPrefab(spitterConfig, LoadOrCreateMaterial("Spitter", new Color(0.52f, 0.34f, 0.78f)), healthBack, healthFill),
                 BossPrefab = Saved<Enemy>(BossPrefabPath, rebuildPrefabs)
@@ -779,7 +778,7 @@ namespace Echo.Editor
             const float height = 2.8f;
             GameObject root = CreateEnemyRoot("Bulwark", 1f, height, out Transform visual);
             // The model is authored at the player's size; the captain's echo stands 1.65 times as tall.
-            if (AddEnemyModel(root, visual, "Bulwark", 1.65f, afterimage: true) == null)
+            if (AddEnemyModel(root, visual, "Bulwark", 1.65f) == null)
             {
                 GameObject body = CreateVisual(PrimitiveType.Cube, "Body", visual, material);
                 body.transform.localPosition = new Vector3(0f, 1.3f, 0f);
@@ -798,18 +797,17 @@ namespace Echo.Editor
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.5f, healthBack, healthFill);
 
             AddEnemyTrail(root, visual, "Maul");
-            Enemy prefab = SaveEnemyPrefab(root, BossPrefabPath, config, visual, fill, null, null, null, null);
+            Enemy prefab = SaveEnemyPrefab(root, BossPrefabPath, config, visual, fill, null, null, null);
             return prefab;
         }
 
-        static Enemy BuildLungerPrefab(MeleeEnemyConfig config, Material material, Material healthBack, Material healthFill,
-            Material attackZone)
+        static Enemy BuildLungerPrefab(MeleeEnemyConfig config, Material material, Material healthBack, Material healthFill)
         {
             // The hollow echo model (hunched, so a little shorter than the player), or the placeholder block.
             bool modelled = EnemyCharacterBuilder.LoadModel("Lunger") != null;
             float height = modelled ? 1.55f : 1.3f;
             GameObject root = CreateEnemyRoot("Lunger", modelled ? 0.45f : 0.55f, height, out Transform visual);
-            if (AddEnemyModel(root, visual, "Lunger", 1f, afterimage: true) == null)
+            if (AddEnemyModel(root, visual, "Lunger", 1f) == null)
             {
                 GameObject body = CreateVisual(PrimitiveType.Cube, "Body", visual, material);
                 body.transform.localPosition = new Vector3(0f, 0.55f, 0f);
@@ -821,7 +819,7 @@ namespace Echo.Editor
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.45f, healthBack, healthFill);
             AddEnemyTrail(root, visual, "Blade");
 
-            return SaveEnemyPrefab(root, LungerPrefabPath, config, visual, fill, null, null, null, attackZone);
+            return SaveEnemyPrefab(root, LungerPrefabPath, config, visual, fill, null, null, null);
         }
 
         /// <summary>
@@ -837,7 +835,7 @@ namespace Echo.Editor
                 made.MaxHealth = 45f;
                 made.MoveSpeed = 3.7f;
                 made.TurnSpeed = 300f;
-                made.Stride = 3.3f * scale;
+                made.Stride = 2.53f * scale;
                 made.AttackRange = 2.5f;
                 made.WindupTime = 0.6f;
                 made.WindupLockTime = 0.2f;
@@ -862,7 +860,7 @@ namespace Echo.Editor
 
             const float height = 1.1f;
             GameObject root = CreateEnemyRoot("Quay Crab", 0.54f, height, out Transform visual);
-            Animator animator = AddEnemyModel(root, visual, "QuayCrab", scale, afterimage: false);
+            Animator animator = AddEnemyModel(root, visual, "QuayCrab", scale);
             var claws = new List<Transform>();
             if (animator != null)
             {
@@ -884,7 +882,7 @@ namespace Echo.Editor
             }
 
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.55f, healthBack, healthFill);
-            return SaveEnemyPrefab(root, CrabPrefabPath, config, visual, fill, null, null, null, null, claws.ToArray());
+            return SaveEnemyPrefab(root, CrabPrefabPath, config, visual, fill, null, null, null, claws.ToArray());
         }
 
         static Enemy BuildSpitterPrefab(RangedEnemyConfig config, Material material, Material healthBack, Material healthFill)
@@ -893,7 +891,7 @@ namespace Echo.Editor
             float height = modelled ? 1.5f : 2f;
             GameObject root = CreateEnemyRoot("Spitter", modelled ? 0.55f : 0.4f, height, out Transform visual);
             var muzzle = new GameObject("Muzzle").transform;
-            Animator animator = AddEnemyModel(root, visual, "Spitter", 1f, afterimage: false);
+            Animator animator = AddEnemyModel(root, visual, "Spitter", 1f);
             Transform barrel = animator != null ? FindChild(animator.transform, "muzzle") : null;
             if (barrel != null)
             {
@@ -921,15 +919,14 @@ namespace Echo.Editor
             aimLine.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             Transform fill = CreateEnemyHealthBar(root.transform, height + 0.45f, healthBack, healthFill);
 
-            return SaveEnemyPrefab(root, SpitterPrefabPath, config, visual, fill, muzzle, aimLine, GlowMaterial("Laser", new Color(0.66f, 0.32f, 1f), 1f), null);
+            return SaveEnemyPrefab(root, SpitterPrefabPath, config, visual, fill, muzzle, aimLine, GlowMaterial("Laser", new Color(0.66f, 0.32f, 1f), 1f));
         }
 
         /// <summary>
-        /// Puts an enemy's Blender model (EnemyCharacterBuilder) under <paramref name="visual"/> with an EnemyAnimator,
-        /// and for hollow echoes a second, ghostly copy for <see cref="EnemyAfterimage"/>. Returns the model's Animator,
-        /// or null when the model has not been exported (the caller then builds placeholder shapes).
+        /// Puts an enemy's Blender model (EnemyCharacterBuilder) under <paramref name="visual"/> with an EnemyAnimator.
+        /// Returns the model's Animator, or null when the model has not been exported (the caller then builds placeholder shapes).
         /// </summary>
-        internal static Animator AddEnemyModel(GameObject root, Transform visual, string name, float scale, bool afterimage)
+        internal static Animator AddEnemyModel(GameObject root, Transform visual, string name, float scale)
         {
             GameObject model = EnemyCharacterBuilder.LoadModel(name);
             RuntimeAnimatorController controller = EnemyCharacterBuilder.LoadController(name);
@@ -943,17 +940,6 @@ namespace Echo.Editor
             var serialized = new SerializedObject(driver);
             serialized.FindProperty("_animator").objectReferenceValue = animator;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-
-            if (afterimage)
-            {
-                Animator ghost = PlaceEnemyModel(model, root.transform, "Afterimage", scale, controller);
-                MakeGhostly(ghost.transform);
-                ghost.gameObject.SetActive(false);
-                var echo = root.AddComponent<EnemyAfterimage>();
-                var serializedEcho = new SerializedObject(echo);
-                serializedEcho.FindProperty("_ghost").objectReferenceValue = ghost;
-                serializedEcho.ApplyModifiedPropertiesWithoutUndo();
-            }
 
             return animator;
         }
@@ -978,7 +964,7 @@ namespace Echo.Editor
             return animator;
         }
 
-        /// <summary>Translucent network-glow material for the hollow echoes' afterimage telegraph.</summary>
+        /// <summary>Translucent network-glow material for echoes.</summary>
         static Material AfterimageMaterial()
         {
             string path = EnemyCharacterBuilder.Root + "/Afterimage.mat";
@@ -1051,7 +1037,7 @@ namespace Echo.Editor
         }
 
         internal static Enemy SaveEnemyPrefab(GameObject root, string path, EnemyConfig config, Transform visual, Transform healthFill,
-            Transform muzzle, GameObject aimLine, Material laser, Material attackZone, Transform[] claws = null)
+            Transform muzzle, GameObject aimLine, Material laser, Transform[] claws = null)
         {
             var enemy = root.AddComponent<Enemy>();
             var serialized = new SerializedObject(enemy);
@@ -1064,7 +1050,6 @@ namespace Echo.Editor
             serialized.FindProperty("_glintMaterial").objectReferenceValue = root.GetComponent<SwordTrail>() != null || claws != null ? ParryGlintMaterial() : null;
             serialized.FindProperty("_debrisMaterial").objectReferenceValue = DebrisMaterial();
             TutorialStretchBuilder.SetArray(serialized.FindProperty("_claws"), claws ?? new Transform[0]);
-            serialized.FindProperty("_attackZoneMaterial").objectReferenceValue = attackZone;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             EnsureFolder(Path.GetDirectoryName(path));

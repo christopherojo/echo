@@ -50,17 +50,18 @@ namespace Echo.Tests.EditMode
         [Test]
         public void LanternHeron_OpacityScalesWithLitLanterns()
         {
-            Assert.That(LanternHeron.TargetOpacityForLit(0), Is.EqualTo(0.14f).Within(0.001f));
-            Assert.That(LanternHeron.TargetOpacityForLit(1), Is.EqualTo(0.42f).Within(0.001f));
-            Assert.That(LanternHeron.TargetOpacityForLit(2), Is.EqualTo(0.70f).Within(0.001f));
-            Assert.That(LanternHeron.TargetOpacityForLit(3), Is.EqualTo(1.00f).Within(0.001f));
-            Assert.That(LanternHeron.TargetOpacityForLit(4), Is.EqualTo(1.00f).Within(0.001f));
+            var config = ScriptableObject.CreateInstance<HeronConfig>();
+            Assert.That(config.SeenWith(0), Is.EqualTo(0f).Within(0.001f), "With every lantern out only its eyes are left");
+            Assert.That(config.SeenWith(1), Is.EqualTo(0.20f).Within(0.001f));
+            Assert.That(config.SeenWith(2), Is.EqualTo(0.45f).Within(0.001f));
+            Assert.That(config.SeenWith(3), Is.EqualTo(0.75f).Within(0.001f));
+            Assert.That(config.SeenWith(4), Is.EqualTo(1.00f).Within(0.001f));
+            Object.DestroyImmediate(config);
         }
 
         [TestCase(SceneNames.Awakening)]
         [TestCase(SceneNames.WarFront)]
         [TestCase(SceneNames.SaltPans)]
-        [TestCase(SceneNames.TideLock)]
         [TestCase(SceneNames.Highmarch)]
         [TestCase(SceneNames.BuriedPass)]
         [TestCase(SceneNames.Ashforge)]
@@ -68,10 +69,9 @@ namespace Echo.Tests.EditMode
         [TestCase(SceneNames.Greenwood)]
         [TestCase(SceneNames.LostValley)]
         [TestCase(SceneNames.OldCapital)]
-        public void GoldenHareStageCatalog_PopulatesEveryCampaignStage(string sceneName)
+        public void EveryCampaignStage_HasItsOwnThingsToFind(string sceneName)
         {
-            IReadOnlyList<Vector3> spots = GoldenHareStageCatalog.SpotsFor(sceneName);
-            Assert.That(spots.Count, Is.GreaterThanOrEqualTo(2), $"{sceneName} must have discoverable Golden Hares.");
+            Assert.That(StageCollectiblesCatalog.ForStage(sceneName).Spots.Count, Is.InRange(5, 7), sceneName);
         }
 
         [Test]
@@ -87,20 +87,6 @@ namespace Echo.Tests.EditMode
             }
 
             Object.DestroyImmediate(cfg);
-        }
-
-        [Test]
-        public void LogPond_WrapLerpAlong_WrapsForwardWithoutTeleportingBackwards()
-        {
-            const float loop = 72f;
-            // Odd lane at along=71 aligning to even lane at alignedAlong=8 (+9m forward across 72->0 wrap, NOT -63m backwards!).
-            float half = Echo.Greenwood.LogPond.WrapLerpAlong(71f, 8f, 0.5f, loop);
-            Assert.That(half, Is.EqualTo(3.5f).Within(0.01f));
-            Assert.That(Echo.Greenwood.LogPond.WrapLerpAlong(71f, 8f, 1f, loop), Is.EqualTo(8f).Within(0.01f));
-            Assert.That(Echo.Greenwood.LogPond.WrapLerpAlong(71f, 8f, 0f, loop), Is.EqualTo(71f).Within(0.01f));
-
-            // Reverse wrap: from 2 back to 65 (-9m across 0->72 wrap, NOT +63m forwards!).
-            Assert.That(Echo.Greenwood.LogPond.WrapLerpAlong(2f, 65f, 0.5f, loop), Is.EqualTo(69.5f).Within(0.01f));
         }
     }
 }

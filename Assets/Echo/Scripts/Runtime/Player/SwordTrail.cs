@@ -38,6 +38,9 @@ namespace Echo.Player
         Transform _ribbon;
         Mesh _mesh;
 
+        /// <summary>What the sword is drawn with.</summary>
+        public Renderer[] Blade => _sword != null ? _sword.GetComponentsInChildren<Renderer>() : new Renderer[0];
+
         /// <summary>The blade's tip in the world, as posed this frame.</summary>
         public Vector3 Tip => _sword != null ? _sword.TransformPoint(_tipPoint) : transform.position;
 

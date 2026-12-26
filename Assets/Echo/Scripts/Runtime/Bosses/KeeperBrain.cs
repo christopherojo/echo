@@ -6,15 +6,18 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// The timing, movement and decisions of the Lantern Keeper, engine-free. He holds on: first to every stroke (its light stays in the air
-    /// and cuts once more), then to the two of them (hooks and a chain), then to the moment (the light in the middle of the hall). His health
-    /// is the crown: six pieces, at most one for each time he is opened. Places are x and z from the middle of the floor.
+    /// and cuts once more), then to the two of them (hooks and a chain), then to the moment (the light in the middle of the hall). At the end of
+    /// each part he draws more out of the crown and grows, and at last his echo tears itself out of him and is fought alone. His health comes in
+    /// pieces, two for each part, at most one for each time he is opened. One rule from beginning to end: every blow that reaches him counts
+    /// a little, and while his light is out he is open and it counts five times as much. Places are x and z from the middle of the floor.
     /// </summary>
     public sealed partial class KeeperBrain
     {
-        public const int AllPieces = 6;
+        /// <summary>Two for each part.</summary>
+        public const int AllPieces = 8;
 
-        /// <summary>The outline has this long to come to him and shut the lantern before his hands open.</summary>
-        public const float OutlineComes = 2.6f;
+        /// <summary>So many points the crown over his head has.</summary>
+        public const int CrownPoints = 6;
 
         /// <summary>A blow reaches the near side of somebody, not only the spot between their feet.</summary>
         const float BodyReach = 0.25f;
@@ -39,6 +42,12 @@ namespace Echo.Bosses
         float _openEnds;
         float _sideWay = 1f;
         bool _pieceFell;
+        bool _turnsOn;
+        bool _follows;
+        float _borne;
+        float _sinceBorne;
+        int _striker = -1;
+        Vector2 _givesWay;
         KeeperAct _last;
         int _inARow;
 
@@ -71,21 +80,62 @@ namespace Echo.Bosses
         public bool Together => _players.Count > 1;
         public int TargetId { get; private set; } = -1;
 
-        /// <summary>Pieces still in the crown.</summary>
+        /// <summary>Pieces of his health still left.</summary>
         public int Pieces { get; private set; }
 
         /// <summary>What is left of the next piece (0 to 1).</summary>
         public float PieceLeft { get; private set; }
 
-        /// <summary>What is left of the whole crown (0 to 1).</summary>
-        public float Share => Pieces <= 0 ? 0f : (Pieces - 1 + PieceLeft) / AllPieces;
+        /// <summary>What is left of the whole fight (0 to 1): every blow that counts moves it, wherever it lands.</summary>
+        public float Share => Pieces <= 0 ? 0f : (Left(Pieces - 1) + PieceLeft * _config.Weight(PartOf(Pieces))) / Left(AllPieces);
+
+        /// <summary>What is left of it when a part ends (0 to 1).</summary>
+        public float ShareAfter(KeeperPart part) => Left(AllPieces - 2 * ((int)part + 1)) / Left(AllPieces);
+
+        /// <summary>The part whose piece is the next one, with so many left.</summary>
+        static KeeperPart PartOf(int pieces) => (KeeperPart)Mathf.Clamp((AllPieces - pieces) / 2, 0, (int)KeeperPart.Echo);
+
+        float Left(int pieces)
+        {
+            float sum = 0f;
+            for (int i = 1; i <= pieces; i++)
+            {
+                sum += _config.Weight(PartOf(i));
+            }
+
+            return sum;
+        }
+
+        /// <summary>Points struck out of the crown since he last drew from it: then they come back.</summary>
+        public int PointsGone => Mathf.Clamp(AllPieces - 2 * (int)Part - Pieces, 0, 2);
 
         public KeeperOpening Opening { get; private set; }
         public bool IsOpen => Act == KeeperAct.Open && Time >= OpensAfter;
+        /// <summary>His light is out, so blows count in full: from the moment it goes out.</summary>
+        public bool IsDark => Act == KeeperAct.Open;
         public float OpenLeft => Act == KeeperAct.Open ? Mathf.Max(0f, _openEnds - Time) : 0f;
 
-        /// <summary>A blow on him means something.</summary>
-        public bool CanBeStruck => Stage == KeeperStage.Fight && Act != KeeperAct.Break && Act != KeeperAct.Rise;
+        /// <summary>A blow on him means something: always while he fights.</summary>
+        public bool CanBeStruck => Stage == KeeperStage.Fight;
+
+        /// <summary>He is becoming somebody else, and loses no piece in it.</summary>
+        bool IsChanging => Act == KeeperAct.Break || Act == KeeperAct.Rise || Act == KeeperAct.Tear;
+
+        /// <summary>How long that takes, and when he begins to grow in it (s).</summary>
+        float ChangeTakes => Act == KeeperAct.Break ? KeeperMoves.Break : Act == KeeperAct.Rise ? KeeperMoves.Rise : KeeperMoves.Tear;
+        float ChangeGrows => Act == KeeperAct.Break ? 0.7f : Act == KeeperAct.Rise ? 1f : KeeperMoves.TearsOut;
+
+        /// <summary>How strongly he draws from the crown (0 to 1). Nothing of it hurts anybody.</summary>
+        public float Drawing => IsChanging ? Mathf.Clamp01(Time / 0.4f) * Mathf.Clamp01((ChangeTakes - Time) / 0.5f) : 0f;
+
+        /// <summary>How far he has grown into the part that begins (0 to 1).</summary>
+        public float Grown => IsChanging ? Mathf.SmoothStep(0f, 1f, (Time - ChangeGrows) / (ChangeTakes - ChangeGrows - 0.4f)) : 1f;
+
+        /// <summary>How large he is; his echo, while that is the one they fight. Everything he reaches with grows with him.</summary>
+        public float Size => IsChanging ? Mathf.Lerp(_config.SizeOf(Part - 1), _config.SizeOf(Part), Grown) : _config.SizeOf(Part);
+
+        /// <summary>The great echo has burst, and nothing of it is left.</summary>
+        public bool HasBurst => Stage == KeeperStage.Over || Act == KeeperAct.Fall && Time >= KeeperMoves.ShatterAt;
 
         /// <summary>How often he has done it, and been opened by it, for tests and tuning.</summary>
         public int Times(KeeperAct act) => _done[(int)act];
@@ -104,19 +154,11 @@ namespace Echo.Bosses
         /// <summary>He has become the other one.</summary>
         public bool Unveiled { get; private set; }
 
-        /// <summary>0 to 1: how long both have stood beside him.</summary>
-        public float Vigil { get; private set; }
-
-        /// <summary>Where the crown comes to rest.</summary>
-        public Vector2 CrownPlace => Position + Forward * KeeperMoves.CrownAhead;
-
-        /// <summary>Where the clip in which he lets go is: it waits for the outline first.</summary>
-        public float LettingGo => Mathf.Max(0f, Time - OutlineComes);
-
         // ---- Beginning and end ----------------------------------------------------------------------------------------------
 
         /// <param name="there">He already waits for them as the other one.</param>
-        public void Reset(bool there = false)
+        /// <param name="part">They have come this far before: he waits at the beginning of it.</param>
+        public void Reset(bool there = false, KeeperPart part = KeeperPart.Pole)
         {
             _hits.Clear();
             _events.Clear();
@@ -129,10 +171,9 @@ namespace Echo.Bosses
             Array.Clear(_opened, 0, _opened.Length);
             _random = new System.Random(_seed);
             Stage = KeeperStage.Away;
-            Part = KeeperPart.Pole;
-            Pieces = AllPieces;
+            Part = part;
+            Pieces = AllPieces - 2 * (int)part;
             PieceLeft = 1f;
-            Vigil = 0f;
             TargetId = -1;
             Wanted = null;
             Velocity = Vector2.zero;
@@ -140,20 +181,27 @@ namespace Echo.Bosses
             LampsTurned = there ? 1f : 0f;
             Position = there ? new Vector2(0f, _radius * 0.3f) : Home;
             Heading = there ? 180f : HomeHeading;
-            _pause = _openEnds = 0f;
+            _pause = _openEnds = _borne = _sinceBorne = 0f;
+            _turnsOn = _follows = false;
+            _striker = -1;
+            _givesWay = Vector2.zero;
             _inARow = 0;
             _last = KeeperAct.Idle;
             ClearPole();
             ClearHooks();
             ClearCrown();
+            Clearness = part == KeeperPart.Crown ? 0.25f : 0f;
+            ClearEcho();
+            LiesThere(HomeHeading);
             Do(KeeperAct.Idle);
         }
 
         /// <summary>The party has come.</summary>
         /// <param name="again">They have been here before: no entrance.</param>
-        public void Begin(bool again)
+        /// <param name="part">Then the fight begins with this part.</param>
+        public void Begin(bool again, KeeperPart part = KeeperPart.Pole)
         {
-            Reset(there: again);
+            Reset(there: again, again ? part : KeeperPart.Pole);
             if (again)
             {
                 StartFight();
@@ -162,6 +210,37 @@ namespace Echo.Bosses
             {
                 Stage = KeeperStage.Arrive;
                 Do(KeeperAct.HangLamp);
+            }
+        }
+
+        /// <summary>It was over before the party left the game: he lies there, and nothing of it happens again.</summary>
+        public void StayBeaten()
+        {
+            Reset(there: true, KeeperPart.Echo);
+            Pieces = 0;
+            PieceLeft = 0f;
+            LampsTurned = 0f;
+            Stage = KeeperStage.Over;
+        }
+
+        /// <summary>He has come and greeted them already, somewhere else in the stage: here he only changes, before their eyes.</summary>
+        public void Unveil(Vector2 at, float heading)
+        {
+            Reset();
+            Position = at;
+            Heading = heading;
+            Stage = KeeperStage.Arrive;
+            Do(KeeperAct.Unveil);
+        }
+
+        /// <summary>Whatever is left of his coming is left out.</summary>
+        public void SkipArrival()
+        {
+            if (Stage == KeeperStage.Arrive)
+            {
+                // The next step is its last one, so that everybody hears of it as usual.
+                Do(KeeperAct.Unveil);
+                Time = KeeperMoves.Unveil;
             }
         }
 
@@ -177,11 +256,9 @@ namespace Echo.Bosses
         /// <summary>For tests and for looking at one part: the fight has already come this far.</summary>
         public void SkipTo(KeeperPart part, int fewer = 0)
         {
-            Reset(there: true);
+            Reset(there: true, part);
             StartFight();
-            Part = part;
-            Pieces = AllPieces - 2 * (int)part - fewer;
-            Clearness = part == KeeperPart.Crown ? 0.25f : 0f;
+            Pieces -= fewer;
         }
 
         // ---- Time -----------------------------------------------------------------------------------------------------------
@@ -200,9 +277,11 @@ namespace Echo.Bosses
 
             See(dt);
             _pull.Clear();
+            _manTime += HasMan ? dt : 0f;
             _before = Time;
             Time += dt;
             Velocity = Vector2.zero;
+            GiveWay(dt);
             TickAct(dt);
             if (Stage == KeeperStage.Fight)
             {
@@ -210,6 +289,7 @@ namespace Echo.Bosses
                 TickTie(dt);
                 TickLamps(dt);
                 TickOutline(dt);
+                TickAround(dt);
             }
 
             return _hits;
@@ -235,6 +315,7 @@ namespace Echo.Bosses
             switch (Act)
             {
                 case KeeperAct.Idle:
+                    LampsTurned = Stage == KeeperStage.Over ? Mathf.MoveTowards(LampsTurned, 0f, dt / 2f) : LampsTurned;
                     break;
                 case KeeperAct.HangLamp:
                     if (Passed(KeeperMoves.LampHangs))
@@ -280,18 +361,6 @@ namespace Echo.Bosses
                     }
 
                     break;
-                case KeeperAct.Kneel:
-                    After(KeeperMoves.Kneel, KeeperAct.KneelHold);
-                    break;
-                case KeeperAct.KneelHold:
-                    TickVigil(dt);
-                    break;
-                case KeeperAct.LetGo:
-                    TickLetGo(dt);
-                    break;
-                case KeeperAct.LetGoHold:
-                    LampsTurned = Mathf.MoveTowards(LampsTurned, 0f, dt / 2f);
-                    break;
                 default:
                     if (Part == KeeperPart.Pole)
                     {
@@ -301,9 +370,13 @@ namespace Echo.Bosses
                     {
                         TickHooks(dt);
                     }
-                    else
+                    else if (Part == KeeperPart.Crown)
                     {
                         TickCrown(dt);
+                    }
+                    else
+                    {
+                        TickEcho(dt);
                     }
 
                     break;
@@ -331,57 +404,13 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Nobody strikes the last blow: both stand beside him for a while, one on each side.</summary>
-        void TickVigil(float dt)
-        {
-            bool all = _players.Count > 0;
-            foreach (BossTarget player in _players)
-            {
-                all &= player.Alive && (Flat(player) - Position).magnitude <= _config.VigilReach;
-            }
-
-            if (all && Together)
-            {
-                all = Vector2.Angle(Flat(_players[0]) - Position, Flat(_players[1]) - Position) >= 60f;
-            }
-
-            Vigil = Mathf.Clamp01(Vigil + (all ? dt / _config.VigilTime : -2f * dt));
-            if (Vigil >= 1f)
-            {
-                Stage = KeeperStage.LettingGo;
-                Say(KeeperEventKind.Eased);
-                Do(KeeperAct.LetGo);
-            }
-        }
-
-        void TickLetGo(float dt)
-        {
-            if (Passed(OutlineComes))
-            {
-                Say(KeeperEventKind.LanternShut);
-            }
-
-            if (Passed(OutlineComes + KeeperMoves.CrownDown))
-            {
-                Say(KeeperEventKind.CrownDown, CrownPlace, 0);
-            }
-
-            if (Time > OutlineComes + KeeperMoves.CrownDown)
-            {
-                LampsTurned = Mathf.MoveTowards(LampsTurned, 0f, dt / 2f);
-            }
-
-            if (Time >= OutlineComes + KeeperMoves.LetGo)
-            {
-                Stage = KeeperStage.Over;
-                Do(KeeperAct.LetGoHold);
-            }
-        }
-
         // ---- Struck ---------------------------------------------------------------------------------------------------------
 
-        float OpensAfter => Opening == KeeperOpening.Trip ? KeeperMoves.TripOpens : KeeperMoves.ReelOpens;
-        float RallyTime => Opening == KeeperOpening.Trip ? KeeperMoves.TripEnd : Part == KeeperPart.Crown ? KeeperMoves.CrownRally : KeeperMoves.Rally;
+        float OpensAfter => FallsDown ? KeeperMoves.TripOpens : KeeperMoves.ReelOpens;
+
+        /// <summary>He is off his feet while he is open; the great echo always is, so that its breast comes down to their blades.</summary>
+        public bool FallsDown => Opening == KeeperOpening.Trip || Part == KeeperPart.Echo;
+        float RallyTime => FallsDown ? KeeperMoves.TripEnd : Part == KeeperPart.Crown ? KeeperMoves.CrownRally : KeeperMoves.Rally;
 
         float OpenFor(KeeperOpening opening) => opening switch
         {
@@ -393,6 +422,12 @@ namespace Echo.Bosses
             KeeperOpening.Trip => _config.OpenTrip,
             KeeperOpening.Beam => _config.OpenBeam,
             KeeperOpening.Grasp => _config.OpenGrasp,
+            KeeperOpening.Lamp => _config.OpenLamp,
+            KeeperOpening.Worn => _config.AfterPiece,
+            KeeperOpening.Stuck => _config.OpenStuck,
+            KeeperOpening.Caught => _config.OpenCaught,
+            KeeperOpening.Mirrored => _config.OpenMirrored,
+            KeeperOpening.HalfMirrored => _config.OpenHalfMirrored,
             _ => _config.OpenFlail,
         };
 
@@ -401,36 +436,51 @@ namespace Echo.Bosses
             Opening = opening;
             _opened[(int)opening]++;
             _pieceFell = false;
+            _borne = 0f;
             _openEnds = OpensAfter + OpenFor(opening);
+            _mirrors.Clear();
             Disturbed();
             Do(KeeperAct.Open);
         }
 
-        /// <summary>After two pieces he fights in another way, and after the last he kneels.</summary>
+        /// <summary>After two pieces he draws from the crown and fights in another way; after the last two his echo bursts.</summary>
         void CloseUp()
         {
             if (Pieces <= 0)
             {
-                Stage = KeeperStage.Vigil;
-                ClearCrown();
-                Say(KeeperEventKind.Kneels);
-                Do(KeeperAct.Kneel);
+                Stage = KeeperStage.Falling;
+                ClearEcho();
+                LiesDownNow();
+                Say(KeeperEventKind.Falls);
+                Do(KeeperAct.Fall);
+                return;
             }
-            else if (Pieces <= AllPieces - 4 && Part == KeeperPart.Hooks)
-            {
-                Part = KeeperPart.Crown;
-                ClearHooks();
-                Do(KeeperAct.Rise);
-            }
-            else if (Pieces <= AllPieces - 2 && Part == KeeperPart.Pole)
-            {
-                Part = KeeperPart.Hooks;
-                ClearPole();
-                Do(KeeperAct.Break);
-            }
-            else
+
+            if (Pieces > AllPieces - 2 * ((int)Part + 1))
             {
                 Do(KeeperAct.Rally);
+                return;
+            }
+
+            ClearPole();
+            ClearHooks();
+            ClearCrown();
+            Part++;
+            if (Part == KeeperPart.Echo)
+            {
+                TearsHimself();
+            }
+
+            Do(Part == KeeperPart.Hooks ? KeeperAct.Break : Part == KeeperPart.Crown ? KeeperAct.Rise : KeeperAct.Tear);
+            Say(KeeperEventKind.Draws, (int)Part);
+        }
+
+        /// <summary>He stands in his new size.</summary>
+        void SayGrown()
+        {
+            if (Passed(ChangeTakes - 0.4f))
+            {
+                Say(KeeperEventKind.Grown, (int)Part);
             }
         }
 
@@ -438,7 +488,8 @@ namespace Echo.Bosses
         /// <param name="way">Where it was going (x, z).</param>
         /// <param name="above">A plunging one.</param>
         /// <param name="counted">What of it goes off his crown.</param>
-        public KeeperAnswer Strike(int player, Vector2 way, bool above, float damage, out float counted)
+        /// <param name="heavy">It puts out more than one flame.</param>
+        public KeeperAnswer Strike(int player, Vector2 way, bool above, float damage, out float counted, bool heavy = false)
         {
             counted = 0f;
             if (!CanBeStruck)
@@ -446,10 +497,20 @@ namespace Echo.Bosses
                 return KeeperAnswer.Past;
             }
 
-            bool front = way.sqrMagnitude < 0.0001f || Vector2.Angle(Forward, -way) <= _config.FrontAngle;
-            if (IsOpen)
+            if (IsDark)
             {
-                counted = Hurt(damage * (front ? _config.BreastShare : 1f), 0f);
+                counted = Hurt(damage * _config.OpenShare);
+                return KeeperAnswer.Cut;
+            }
+
+            // Shut: from every side the same.
+            counted = Hurt(damage * _config.ShutShare);
+            _borne += IsChanging || Act == KeeperAct.Rally ? 0f : 1f;
+            _sinceBorne = 0f;
+            _striker = player;
+            if (IsDark)
+            {
+                // That was the end of a piece.
                 return KeeperAnswer.Cut;
             }
 
@@ -458,33 +519,51 @@ namespace Echo.Bosses
                 return KeeperAnswer.Points;
             }
 
-            if (Touched(player, way))
+            // In the floor the lantern is out of his hands: only a blow on the lantern itself puts it out.
+            if (Act != KeeperAct.Stamp && PutOut(heavy))
             {
                 return KeeperAnswer.Touched;
             }
 
-            if (front || Act == KeeperAct.Beam || Act == KeeperAct.Grasp || Act == KeeperAct.Open)
-            {
-                return KeeperAnswer.Rang;
-            }
-
-            counted = Hurt(damage * _config.SideShare, _config.SideLeaves);
+            _givesWay += way.sqrMagnitude > 0.0001f ? way.normalized * _config.GivesWay : Vector2.zero;
             return KeeperAnswer.Grazed;
         }
 
-        /// <param name="leaves">The share of a piece that it can't take.</param>
-        float Hurt(float damage, float leaves)
+        /// <summary>He is on his feet, and a blow moves him by a hand's breadth.</summary>
+        void GiveWay(float dt)
         {
-            if (Act == KeeperAct.Open && _pieceFell || PieceLeft <= leaves)
+            Vector2 now = _givesWay * (1f - Mathf.Exp(-16f * dt));
+            _givesWay -= now;
+            if (Act != KeeperAct.BeamStart && Act != KeeperAct.Beam)
+            {
+                Position = Kept(Position + now);
+            }
+
+            _sinceBorne += dt;
+            if (_sinceBorne > _config.PatienceRests)
+            {
+                _borne = 0f;
+            }
+        }
+
+        /// <summary>A piece that has just fallen, or his becoming somebody else, never costs him the next piece as well.</summary>
+        float Hurt(float damage)
+        {
+            if (Pieces <= 0)
             {
                 return 0f;
             }
 
-            float strength = _config.PieceStrength(Together), before = PieceLeft;
+            float strength = _config.PieceStrength(Together, Part), before = PieceLeft, leaves = IsChanging || IsDark && _pieceFell ? Mathf.Min(before, 0.05f) : 0f;
             PieceLeft = Mathf.Max(leaves, PieceLeft - damage / strength);
             float counted = (before - PieceLeft) * strength;
             if (PieceLeft <= 0f)
             {
+                if (!IsDark)
+                {
+                    OpenUp(KeeperOpening.Worn);
+                }
+
                 _pieceFell = true;
                 Pieces--;
                 PieceLeft = Pieces > 0 ? 1f : 0f;
@@ -517,17 +596,37 @@ namespace Echo.Bosses
                 case KeeperBlow.Hook:
                     ParriedHook(player);
                     break;
+                case KeeperBlow.Reap:
+                    OpenUp(KeeperOpening.Caught);
+                    break;
+                case KeeperBlow.Mirror:
+                    ParriedMirror(player);
+                    break;
             }
         }
 
         // ---- Between two attacks --------------------------------------------------------------------------------------------
 
-        void Stalk(float more)
+        /// <param name="turns">He goes for the other one at once.</param>
+        void Stalk(float more, bool turns = false)
         {
-            Vector2 pause = Part == KeeperPart.Pole ? _config.PolePause : Part == KeeperPart.Hooks ? _config.HooksPause : _config.CrownPause;
+            Vector2 pause = Part == KeeperPart.Pole ? _config.PolePause : Part == KeeperPart.Hooks ? _config.HooksPause : Part == KeeperPart.Crown ? _config.CrownPause : _config.EchoPause;
             _pause = Mathf.Lerp(pause.x, pause.y, Roll()) + more + (Together ? 0f : _config.AlonePause);
             _sideWay = Roll() < 0.5f ? 1f : -1f;
+            int before = TargetId;
             ChooseTarget();
+            _follows = turns;
+            if (turns)
+            {
+                _pause = 0f;
+                _next = KeeperAct.Flail;
+                _chase = 0f;
+                foreach (BossTarget player in _players)
+                {
+                    TargetId = player.Alive && player.Id != before ? player.Id : TargetId;
+                }
+            }
+
             Do(KeeperAct.Stalk);
         }
 
@@ -543,6 +642,13 @@ namespace Echo.Bosses
                 }
             }
 
+            bool usesHisLight = Part == KeeperPart.Crown && _pause <= 0f && _next != KeeperAct.Flail;
+            if (_borne >= _config.PatienceOf(Together) && Wanted == null && !usesHisLight)
+            {
+                HasEnough();
+                return;
+            }
+
             switch (Part)
             {
                 case KeeperPart.Pole:
@@ -551,16 +657,32 @@ namespace Echo.Bosses
                 case KeeperPart.Hooks:
                     StalkWithHooks(target, dt);
                     break;
+                case KeeperPart.Echo:
+                    StalkAsEcho(target, dt);
+                    break;
                 default:
                     StalkInTheAir(target, dt);
                     break;
             }
         }
 
+        /// <summary>They have struck at him while he was shut, over and over: what he does against whoever stays that near.</summary>
+        void HasEnough()
+        {
+            _borne = 0f;
+            if (TryFind(_striker, out BossTarget striker) && striker.Alive)
+            {
+                TargetId = striker.Id;
+            }
+
+            Attack(Part == KeeperPart.Pole || Part == KeeperPart.Echo ? KeeperAct.Ward : Part == KeeperPart.Hooks ? KeeperAct.Snatch : KeeperAct.Flail);
+        }
+
         /// <summary>Whoever has cut an arc, then whoever he has left alone for long, then whoever is near.</summary>
         void ChooseTarget()
         {
             float best = float.MinValue;
+            int guarded = ClosestToALamp();
             TargetId = -1;
             foreach (BossTarget player in _players)
             {
@@ -570,7 +692,7 @@ namespace Echo.Bosses
                 }
 
                 float alone = _alone.TryGetValue(player.Id, out float time) ? time : 0f;
-                float score = alone * 0.5f - (Flat(player) - Position).magnitude * 0.25f + (alone > _config.LeaveAlone ? 60f : 0f) + (player.Id == _cutter ? 40f : 0f);
+                float score = alone * 0.5f - (Flat(player) - Position).magnitude * 0.25f + (alone > _config.LeaveAlone ? 60f : 0f) + (player.Id == _cutter ? 40f : 0f) + (player.Id == guarded ? 30f : 0f);
                 if (score > best)
                 {
                     best = score;
@@ -583,6 +705,8 @@ namespace Echo.Bosses
 
         void Attack(KeeperAct act)
         {
+            _turnsOn = Together && !OneIsDown && !_follows && Wanted == null && Roll() < _config.TurnsOnOther;
+            _follows = false;
             _inARow = act == _last ? _inARow + 1 : 1;
             _last = act;
             Do(act);
@@ -656,11 +780,11 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Within this distance and this far off the way he looks.</summary>
+        /// <summary>Within this distance, which grows with him, and this far off the way he looks.</summary>
         bool Reaches(in BossTarget player, float distance, float angle)
         {
             Vector2 off = Flat(player) - Position;
-            return player.Alive && off.magnitude <= distance + BodyReach && Vector2.Angle(Forward, off) <= angle;
+            return player.Alive && off.magnitude <= distance * Size + BodyReach && Vector2.Angle(Forward, off) <= angle;
         }
 
         bool TryFind(int id, out BossTarget found)
@@ -720,11 +844,22 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>He never leaves the floor.</summary>
+        /// <summary>He never leaves the floor. The great echo stays about its middle: from there it reaches everywhere, and it is seen whole.</summary>
+        Vector2 Kept(Vector2 to)
+        {
+            if (Part != KeeperPart.Echo)
+            {
+                return Vector2.ClampMagnitude(to, _radius - 0.5f * Size);
+            }
+
+            // Torn out of him near the rim it comes in from there, and never goes back.
+            return EchoMiddle + Vector2.ClampMagnitude(to - EchoMiddle, Mathf.Max(_config.EchoRoams, (Position - EchoMiddle).magnitude));
+        }
+
         void Walk(Vector2 velocity, float dt)
         {
             Vector2 before = Position;
-            Position = Vector2.ClampMagnitude(Position + velocity * dt, _radius - 0.5f);
+            Position = Kept(Position + velocity * dt);
             Velocity = (Position - before) / dt;
         }
 

@@ -14,7 +14,7 @@ namespace Echo.Tests.PlayMode
     /// </summary>
     internal static class OnTheWay
     {
-        /// <summary>Everybody readies up on the comparison and holds their button through the story, until <paramref name="there"/>.</summary>
+        /// <summary>Everybody readies up on the comparison and holds their button through the story and the credits, until <paramref name="there"/>.</summary>
         /// <param name="hands">One device for each player; one that is pulled out presses nothing.</param>
         public static IEnumerator GoOn(Func<bool> there, float maxSeconds, string what, params InputDevice[] hands)
         {
@@ -42,7 +42,7 @@ namespace Echo.Tests.PlayMode
             {
                 bool asks = StageTravel.Ready != null;
                 bool seated = asks && i < StageTravel.Ready.Seats && !StageTravel.Ready.IsReady(i);
-                Set(hands[i], asks ? seated && down : StageTravel.Showing == StageTravel.Part.Story);
+                Set(hands[i], asks ? seated && down : StageTravel.Showing == StageTravel.Part.Story || StageTravel.Showing == StageTravel.Part.Credits);
             }
         }
 

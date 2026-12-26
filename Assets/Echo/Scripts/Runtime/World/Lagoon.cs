@@ -4,6 +4,7 @@ using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -12,10 +13,10 @@ namespace Echo.World
 {
     /// <summary>
     /// The lagoon's one water and the sluice that raises it (<see cref="LagoonWork"/>). Low, the bed between the piles is a road and the
-    /// floats lie in the mud; high, the floats are the road. Whoever goes under is put back, hurt, on the last dry ground they stood on;
+    /// floats lie in the mud; high, the floats are the road. Whoever goes under lies at the checkpoint until helped up; alone they stand on dry ground again, hurt;
     /// enemies are gone.
     /// </summary>
-    public sealed class Lagoon : MonoBehaviour, IWaterside
+    public sealed class Lagoon : MonoBehaviour, IWaterside, IStageWork
     {
         const float EnemyCheck = 0.25f;
 
@@ -48,6 +49,9 @@ namespace Echo.World
 
         [Tooltip("Ground under water of its own: middle (x, z), reach, and height.")]
         [SerializeField] Vector4 _pool;
+
+        [Tooltip("Beds nobody climbs out of: x and z of one corner, then x and z of the other. Whoever gets down there is taken with the water low, too.")]
+        [SerializeField] Vector4[] _sinks = Array.Empty<Vector4>();
         [SerializeField] Material _debrisMaterial;
         [SerializeField] MirrorView _mirror;
 
@@ -121,6 +125,10 @@ namespace Echo.World
             }
         }
 
+        public int Done => Work.IsOpen ? 1 : 0;
+
+        public void SetDone(int done) => Flood();
+
         /// <summary>High at once, for whoever begins further on.</summary>
         public void Flood()
         {
@@ -154,7 +162,6 @@ namespace Echo.World
             if (Work.Tick(dt, _held))
             {
                 CameraShake.Add(0.6f);
-                _notes.Say("The water comes. The floats will bear you.", 5f);
                 foreach (GuardPost post in _ambush)
                 {
                     post.Call();
@@ -324,7 +331,20 @@ namespace Echo.World
             }
         }
 
-        bool IsUnder(Vector3 at) => at.y < Surface - _config.WadeDepth;
+        bool IsUnder(Vector3 at) => at.y < (InSink(at) ? _high : Surface) - _config.WadeDepth;
+
+        bool InSink(Vector3 at)
+        {
+            foreach (Vector4 sink in _sinks)
+            {
+                if (at.x > sink.x && at.x < sink.z && at.z > sink.y && at.z < sink.w)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
 
         void Take(IReadOnlyList<PlayerController> players)
         {
@@ -342,7 +362,7 @@ namespace Echo.World
                     CameraShake.Add(0.3f);
                     _spray.Ring(new Vector3(at.x, Surface, at.z), 0.8f, 22, 0.7f);
                     Vector3 back = _firm.TryGetValue(player, out Vector3 last) && !IsUnder(last) ? last : _dry.TryGetValue(player, out Vector3 dry) ? dry : transform.position;
-                    player.CarryTo(back, _config.WaterDamage * (players.Count > 1 ? 1f : _config.AloneDamage));
+                    player.FallOff(back);
                 }
                 else if (player.IsGrounded && IsFirm(at))
                 {

@@ -105,6 +105,29 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void ItRollsInFromTheSeaAndOutAgain_InOneMovement()
+        {
+            _tide.Tick(Step, wanted: true);
+            Assert.That(_tide.Phase, Is.EqualTo(TidePhase.Rising));
+            Assert.That(_tide.CrestX, Is.LessThan(8f - 3f), "It is first seen well outside.");
+            float across = 8f / _config.SweepTime * Step, was = _tide.CrestX;
+            while (_tide.Phase != TidePhase.Dry)
+            {
+                TidePhase phase = _tide.Phase;
+                _tide.Tick(Step, wanted: true);
+                if (_tide.Phase == TidePhase.Dry)
+                {
+                    break;
+                }
+
+                Assert.That(_tide.CrestX - was, Is.InRange(across * 0.35f, across * 1.05f), $"It neither stands nor jumps: {phase} at {_tide.PhaseTime:0.00}");
+                was = _tide.CrestX;
+            }
+
+            Assert.That(was, Is.GreaterThan(16f + 2f), "And it goes on beyond the channel.");
+        }
+
+        [Test]
         public void NeverReachesTheLedges()
         {
             Run(Cycle);

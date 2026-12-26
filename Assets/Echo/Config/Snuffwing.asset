@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Snuffwing
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
   MaxHealth: 22
+  Voice: 6
   MoveSpeed: 4.6
   TurnSpeed: 420
   AggroRange: 12

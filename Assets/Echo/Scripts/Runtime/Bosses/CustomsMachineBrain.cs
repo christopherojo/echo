@@ -37,6 +37,24 @@ namespace Echo.Bosses
         /// <summary>Lost balance from its 360° spin, toppled over onto the flagstones (wide open!) before struggling back up (PT-26).</summary>
         Toppled,
 
+        /// <summary>A quick shove at somebody who holds a heavy blow back within its reach.</summary>
+        Jabbing,
+
+        /// <summary>Coiling to throw its shield.</summary>
+        ThrowWindup,
+
+        /// <summary>The shield is in the air and the machine is bare, waiting for it with an open hand.</summary>
+        Thrown,
+
+        /// <summary>The shield stuck after flying through an echo: after it, and pulling.</summary>
+        Fetching,
+
+        /// <summary>The shield's edge driven into the ground, and stones running out from it in a line.</summary>
+        Furrow,
+
+        /// <summary>The free arm strikes at one player while the shield stays with the other.</summary>
+        SideBlow,
+
         /// <summary>Its shield is out of the way.</summary>
         Open,
         Down,
@@ -49,6 +67,11 @@ namespace Echo.Bosses
         Charge,
         Slam,
         Spin,
+        Jab,
+        Shield,
+        Furrow,
+        Side,
+        Barge,
     }
 
     /// <summary>
@@ -56,9 +79,10 @@ namespace Echo.Bosses
     /// within its yard bounds, tracks targets in stepped mechanical ratchets, alternates close-range forward shoves with
     /// jumpable/parryable radial shield slams, and bull-rush charges targets at medium range before skidding to an
     /// overcommitted halt with its rear bell exposed. Ringing its rear bell, parrying a blow, or breaking the shield
-    /// leaves it open; live planted echoes can bait its front shield or flank its rear bell.
+    /// leaves it open; live planted echoes can bait its front shield or flank its rear bell. How it deals with people who wait, with two
+    /// at once, and its flying shield are in the other parts of this class.
     /// </summary>
-    public sealed class CustomsMachineBrain
+    public sealed partial class CustomsMachineBrain
     {
         public const float RatchetStepDegrees = 22f;
         public const float RatchetPauseSeconds = 0.18f;
@@ -72,6 +96,9 @@ namespace Echo.Bosses
         const float EchoBaitAngle = 70f;
         const float ChargeMinRunway = 1.2f;
         const float ChargeSkidDuration = 0.25f;
+
+        /// <summary>It takes this long to fall and get up again, however often it has fallen before (s).</summary>
+        const float ShortestTopple = 1.3f;
 
         readonly CustomsMachineConfig _config;
         readonly float _turnSpeed;
@@ -144,14 +171,23 @@ namespace Echo.Bosses
         public bool IsRatchetPaused { get; private set; }
 
         /// <summary>True while briskly marching toward a target behind the shield.</summary>
-        public bool IsPursuing => Phase == MachinePhase.Guarding && MoveVelocity.sqrMagnitude > 0.04f;
+        public bool IsPursuing => (Phase == MachinePhase.Guarding || Phase == MachinePhase.Fetching) && MoveVelocity.sqrMagnitude > 0.04f;
 
         /// <summary>True while completely open to damage from any angle (staggered or toppled).</summary>
         public bool IsOpenForDamage => Phase == MachinePhase.Open || Phase == MachinePhase.Toppled;
 
+        /// <summary>
+        /// True while it holds its shield anywhere but in front of it: over its head, behind its hip, over its shoulder. A blow from the
+        /// front hurts it then, but opens nothing and breaks nothing off.
+        /// </summary>
+        public bool IsShieldAside => TimeToSlam > 0f && SlamWindupProgress >= _config.SlamRaised
+            || Phase == MachinePhase.SpinWindup && SpinWindupProgress >= _config.SpinDrawn || Phase == MachinePhase.Spinning
+            || Phase == MachinePhase.ThrowWindup && ThrowWindupProgress >= _config.ThrowDrawn;
+
         /// <summary>True while winding up or executing an offensive move.</summary>
         public bool IsAttacking => TimeToBash > 0f || TimeToSlam > 0f || Phase == MachinePhase.ChargeWindup
-            || Phase == MachinePhase.Charging || Phase == MachinePhase.SpinWindup || Phase == MachinePhase.Spinning;
+            || Phase == MachinePhase.Charging || Phase == MachinePhase.SpinWindup || Phase == MachinePhase.Spinning
+            || Phase == MachinePhase.ThrowWindup || TimeToJab > 0f || TimeToSide > 0f || TimeToFurrow > 0f;
 
         /// <summary>Seconds until the shove lands; 0 when none is coming.</summary>
         public float TimeToBash => Phase == MachinePhase.Bashing && !_landed ? Mathf.Max(0f, _config.BashHitTime - PhaseTime) : 0f;
@@ -187,7 +223,7 @@ namespace Echo.Bosses
 
         /// <summary>Normalized progress [0..1] through the toppled-over recovery window.</summary>
         public float ToppleProgress => Phase == MachinePhase.Toppled && _config.ToppleDuration > 0f
-            ? Mathf.Clamp01(PhaseTime / _config.ToppleDuration)
+            ? Mathf.Clamp01(PhaseTime / Mathf.Max(0.01f, OpenLength))
             : 0f;
 
         /// <summary>Locked ground-lane length for the current charge telegraph (m).</summary>
@@ -238,6 +274,9 @@ namespace Echo.Bosses
             _ratchetAccum = 0f;
             _skidBlocked = false;
             _struckThisAttack.Clear();
+            ForgetPlayers();
+            ResetShield();
+            ResetAnswers();
             Enter(MachinePhase.Asleep);
         }
 
@@ -246,6 +285,7 @@ namespace Echo.Bosses
             if (Phase == MachinePhase.Asleep)
             {
                 _chargeCooldown = _config.ChargeInitialDelay;
+                _relayRest = _config.RelayFirst;
                 Enter(MachinePhase.Waking);
             }
         }
@@ -283,15 +323,23 @@ namespace Echo.Bosses
             Enter(MachinePhase.Open);
         }
 
-        /// <summary>A blow got past the shield and rang the bell. True if that opens it.</summary>
-        public bool RingBell()
+        /// <summary>A blow got past the shield and rang the bell. True if that opens it. An echo's blow opens it for longer.</summary>
+        public bool RingBell(bool byEcho = false)
         {
-            if (Phase == MachinePhase.Open || Phase == MachinePhase.Down || Phase == MachinePhase.Asleep || _bellRest > 0f)
+            if (IsOpenForDamage || Phase == MachinePhase.Down || Phase == MachinePhase.Asleep || _bellRest > 0f)
             {
                 return false;
             }
 
-            Expose(_config.BellOpenTime);
+            if (byEcho)
+            {
+                Open(MachineOpening.EchoBell, _config.EchoBellOpenTime);
+            }
+            else
+            {
+                Open(MachineOpening.Bell, _config.BellOpenTime);
+            }
+
             _bellRest = _config.BellRest;
             return true;
         }
@@ -306,8 +354,16 @@ namespace Echo.Bosses
             ChargeHitWallThisTick = false;
             SlamLandedThisTick = false;
             ToppleStartedThisTick = false;
+            ShieldLeftThisTick = false;
+            ShieldTurnedThisTick = false;
+            ShieldStuckThisTick = false;
+            ShieldCaughtThisTick = false;
+            FurrowStruckThisTick = false;
             MoveVelocity = Vector2.zero;
             PhaseTime += deltaTime;
+            TickWatch(deltaTime, players);
+            TickRests(deltaTime);
+            TickShieldHome(deltaTime);
 
             switch (Phase)
             {
@@ -341,7 +397,7 @@ namespace Echo.Bosses
 
                     if (PhaseTime >= _config.BashTime)
                     {
-                        Enter(MachinePhase.Guarding);
+                        EndAttack(players);
                     }
 
                     break;
@@ -377,7 +433,7 @@ namespace Echo.Bosses
 
                     if (PhaseTime >= _config.ChargeRecoverTime)
                     {
-                        Enter(MachinePhase.Guarding);
+                        EndAttack(players);
                     }
 
                     break;
@@ -401,9 +457,39 @@ namespace Echo.Bosses
 
                     if (PhaseTime >= _config.SlamTime)
                     {
-                        Enter(MachinePhase.Guarding);
+                        EndAttack(players);
                     }
 
+                    break;
+
+                case MachinePhase.Jabbing:
+                    _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
+                    TickJab(players);
+                    break;
+
+                case MachinePhase.ThrowWindup:
+                    _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
+                    TickThrowWindup(deltaTime, players);
+                    break;
+
+                case MachinePhase.Thrown:
+                    _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
+                    TickThrown(deltaTime, players);
+                    break;
+
+                case MachinePhase.Fetching:
+                    _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
+                    TickFetching(deltaTime, players);
+                    break;
+
+                case MachinePhase.Furrow:
+                    _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
+                    TickFurrow(deltaTime, players);
+                    break;
+
+                case MachinePhase.SideBlow:
+                    _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
+                    TickSideBlow(deltaTime, players);
                     break;
 
                 case MachinePhase.SpinWindup:
@@ -433,7 +519,7 @@ namespace Echo.Bosses
                     if (PhaseTime >= _config.SpinDuration)
                     {
                         ToppleStartedThisTick = true;
-                        OpenLength = _config.ToppleDuration;
+                        OpenLength = Mathf.Max(ShortestTopple, _config.ToppleDuration * Remember(MachineOpening.Topple));
                         Enter(MachinePhase.Toppled);
                     }
 
@@ -442,7 +528,7 @@ namespace Echo.Bosses
                 case MachinePhase.Toppled:
                     _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
                     _chargeCooldown = Mathf.Max(0f, _chargeCooldown - deltaTime);
-                    if (PhaseTime >= _config.ToppleDuration)
+                    if (PhaseTime >= OpenLength)
                     {
                         _targetId = -1;
                         _flankTimer = 0f;
@@ -519,7 +605,7 @@ namespace Echo.Bosses
             if (HasFlankerBehind(players))
             {
                 _flankTimer += deltaTime;
-                if (_spinCooldown <= 0f && _flankTimer >= _config.SpinFlankTriggerTime)
+                if (_spinCooldown <= 0f && !IsBare && _flankTimer >= _config.SpinFlankTriggerTime)
                 {
                     _flankTimer = 0f;
                     _spinCooldown = _config.SpinCooldown;
@@ -534,7 +620,22 @@ namespace Echo.Bosses
                 _flankTimer = Mathf.Max(0f, _flankTimer - deltaTime * 1.5f);
             }
 
+            if (!IsBare && TryLure(players))
+            {
+                return;
+            }
+
             TickRatchetTurn(toTarget, deltaTime);
+            if (!IsBare && TrySideBlow(players))
+            {
+                return;
+            }
+
+            if (!IsBare && _targetId < EchoIdOffset && (HoldsCharge(_targetId) || StandsAbout(_targetId) && toTarget.magnitude > _config.BashRange)
+                && TickWary(players, toTarget, deltaTime))
+            {
+                return;
+            }
 
             float dist = toTarget.magnitude;
             float angle = dist > 1e-5f ? Vector2.Angle(Facing, toTarget) : 0f;
@@ -556,7 +657,7 @@ namespace Echo.Bosses
                 dist = toTarget.magnitude;
             }
 
-            if (PhaseTime < _config.BashPause)
+            if (PhaseTime < Pause || IsBare)
             {
                 return;
             }
@@ -566,19 +667,23 @@ namespace Echo.Bosses
             {
                 bool nextIsSlam = _config.SlamEveryNthCloseAttack >= 2
                     && ((_closeAttacks + 1) % _config.SlamEveryNthCloseAttack == 0);
-                _landed = false;
                 _closeAttacks++;
                 if (nextIsSlam)
                 {
-                    Slams++;
-                    Enter(MachinePhase.Slamming);
+                    BeginSlam();
                 }
                 else
                 {
+                    _landed = false;
                     Bashes++;
                     Enter(MachinePhase.Bashing);
                 }
 
+                return;
+            }
+
+            if (TryRelay(players, toTarget, angle))
+            {
                 return;
             }
 
@@ -590,8 +695,15 @@ namespace Echo.Bosses
             {
                 Vector2 chargeDir = dist > 1e-5f ? toTarget / dist : Facing;
                 float runway = ComputeChargeLaneLength(Position, chargeDir);
-                if (runway >= ChargeMinRunway)
+                if (_config.ThrowEveryNthRush > 0 && _targetId < EchoIdOffset && _rushes % _config.ThrowEveryNthRush == _config.ThrowEveryNthRush - 1 && CanThrowAt(Position + toTarget))
                 {
+                    _rushes++;
+                    _chargeCooldown = _config.ChargeCooldown;
+                    BeginThrow(_targetId, dist);
+                }
+                else if (runway >= ChargeMinRunway)
+                {
+                    _rushes++;
                     Facing = chargeDir;
                     ChargeLaneLength = runway;
                     Charges++;
@@ -601,6 +713,45 @@ namespace Echo.Bosses
                     Enter(MachinePhase.ChargeWindup);
                 }
             }
+        }
+
+        void BeginSlam()
+        {
+            _landed = false;
+            Slams++;
+            Enter(MachinePhase.Slamming);
+        }
+
+        /// <summary>An echo out in front of it draws its shield, unless a player is close enough to be shoved.</summary>
+        bool TryLure(IReadOnlyList<BossTarget> players)
+        {
+            if (_lureRest > 0f)
+            {
+                return false;
+            }
+
+            foreach (BossTarget echo in players)
+            {
+                Vector2 offset = Flat(echo.Position) - Position;
+                if (echo.Id < EchoIdOffset || !echo.Alive || !CanThrowAt(Position + offset) || Vector2.Angle(Facing, offset) > EchoBaitAngle)
+                {
+                    continue;
+                }
+
+                foreach (BossTarget player in players)
+                {
+                    if (player.Alive && player.Id < EchoIdOffset && InFront(player.Position, _config.BashRange, _config.BashRange))
+                    {
+                        return false;
+                    }
+                }
+
+                _targetId = echo.Id;
+                BeginThrow(echo.Id, offset.magnitude);
+                return true;
+            }
+
+            return false;
         }
 
         void TickCharging(float deltaTime, IReadOnlyList<BossTarget> players)
@@ -652,6 +803,12 @@ namespace Echo.Bosses
             Vector2 bestFrontEchoOffset = Vector2.zero;
             int nearestFrontEcho = -1;
 
+            bool eyeFound = false;
+            Vector2 eyeOffset = Vector2.zero;
+            bool raisedFound = false;
+            int raisedId = -1;
+            Vector2 raisedOffset = Vector2.zero;
+
             float bestAnyEchoDist = float.MaxValue;
             Vector2 bestAnyEchoOffset = Vector2.zero;
             int nearestAnyEcho = -1;
@@ -666,6 +823,19 @@ namespace Echo.Bosses
                 Vector2 offset = Flat(candidate.Position) - Position;
                 float dist = offset.magnitude;
                 bool isEcho = candidate.Id >= EchoIdOffset;
+                if (_eye > 0f && candidate.Id == _eyeId)
+                {
+                    eyeFound = true;
+                    eyeOffset = offset;
+                }
+
+                if (!isEcho && !raisedFound && candidate.Id != _targetId && HoldsCharge(candidate.Id))
+                {
+                    raisedFound = true;
+                    raisedId = candidate.Id;
+                    raisedOffset = offset;
+                }
+
                 if (isEcho)
                 {
                     if (dist < bestAnyEchoDist)
@@ -701,6 +871,14 @@ namespace Echo.Bosses
                 }
             }
 
+            // An echo that rings its shield has its eye until it fades.
+            if (eyeFound && _eyeId >= EchoIdOffset)
+            {
+                _targetId = _eyeId;
+                toTarget = eyeOffset;
+                return true;
+            }
+
             // A front-planted echo baits the shield if it is closer than the player or we already locked onto it.
             if (nearestFrontEcho >= 0)
             {
@@ -711,6 +889,22 @@ namespace Echo.Bosses
                     toTarget = bestFrontEchoOffset;
                     return true;
                 }
+            }
+
+            // So has a player who rings it, however much the other one does behind its back.
+            if (eyeFound)
+            {
+                _targetId = _eyeId;
+                toTarget = eyeOffset;
+                return true;
+            }
+
+            // Somebody else raises their sword where it can see it, and the one it faces is not close enough to matter.
+            if (raisedFound && _answerRest <= 0f && !(keptCurrentPlayer && keptPlayerDist <= _config.BashRange))
+            {
+                _targetId = raisedId;
+                toTarget = raisedOffset;
+                return true;
             }
 
             if (keptCurrentPlayer)

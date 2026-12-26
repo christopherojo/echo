@@ -77,6 +77,7 @@ namespace Echo.Tests.PlayMode
         IEnumerator Begin(bool guards = false)
         {
             yield return Load("Highmarch");
+            MoveDoorsInTheWay.Open();
             if (!guards)
             {
                 foreach (GuardPost post in Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None))
@@ -110,6 +111,38 @@ namespace Echo.Tests.PlayMode
 
         [UnityTest]
         [Timeout(240000)]
+        public IEnumerator TheKeepsDoor_IsBarredWhileTheYardIsGuarded_AndThenVisiblyOpens()
+        {
+            yield return Begin(guards: true);
+            var door = Object.FindAnyObjectByType<HighmarchInnerDoor>();
+            var back = Object.FindAnyObjectByType<YardDoor>();
+            GuardPost yard = Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None).Single(post => post.name == "Yard Guard");
+            Assert.That(door.GetComponentsInChildren<MeshRenderer>(true).Concat(back.GetComponentsInChildren<MeshRenderer>(true)).Any(part => part.isPartOfStaticBatch), Is.False,
+                "Baked into the still scene they would never be seen to turn.");
+            Put(One, new Vector3(32f, 25.6f, 129.6f));
+            yield return For(0.6f);
+            Assert.That(back.IsShut, Is.True, "It slams behind them.");
+            Assert.That(door.IsUnlocked, Is.False);
+            Assert.That(door.Angle, Is.Zero);
+            yield return Until(() =>
+            {
+                One.Life.Health.Set(One.Life.Health.Max);
+                foreach (Enemy guard in yard.Alive.ToArray())
+                {
+                    guard.ReceiveHit(new Echo.Combat.HitInfo(9999f, Echo.Combat.AttackKind.Heavy, -1, Vector3.back, 0f));
+                }
+
+                return yard.Cleared;
+            }, 20f, "The yard is free");
+            yield return Until(() => door.IsAjar, 4f, "The front comes ajar");
+            Assert.That(door.Angle, Is.GreaterThan(8f));
+            yield return Until(() => back.WayClear, 4f, "The back opens");
+            Put(One, new Vector3(32f, 27.7f, 149.5f));
+            yield return Until(() => door.IsOpen, 5f, "It swings wide for whoever comes");
+        }
+
+        [UnityTest]
+        [Timeout(240000)]
         public IEnumerator TheCave_IsEnteredThroughTheDark_AndItsWinchOpensTheGate()
         {
             yield return Begin();
@@ -120,19 +153,28 @@ namespace Echo.Tests.PlayMode
             Pad.Stick = Vector2.zero;
             Assert.That(RenderSettings.fogColor, Is.Not.EqualTo(air), "The cave has an air of its own.");
             yield return Walk(new Vector3(-7.6f, 12.8f, 78f), new Vector3(-9.4f, 12.4f, 82f), new Vector3(-15.6f, 11.6f, 87.6f), new Vector3(-19.6f, 10.6f, 91f), new Vector3(-25f, 10f, 97f));
+            var show = Object.FindAnyObjectByType<WinchShow>();
             for (int stroke = 0; !Winch.IsTurned; stroke++)
             {
                 Assert.That(stroke, Is.LessThan(6), "A few strokes are enough for one player.");
                 yield return Walk(BeforeTheLevers[stroke % 2]);
+                Assert.That(show.Calls(stroke % 2), Is.True, "The lever that is next shines.");
+                Assert.That(show.Calls(1 - stroke % 2), Is.EqualTo(stroke == 0), "The other one only before the first stroke.");
+                Assert.That(show.LoadsDown, Is.EqualTo(Winch.Share >= 0.5f ? 1 : 0), "Half the snow comes down half way.");
                 Pad.Stick = Vector2.up;
                 yield return For(0.1f);
                 Pad.Stick = Vector2.zero;
                 float before = Winch.Share;
+                float shown = show.Shown;
                 yield return Do(Pad, Act.Light, () => Winch.Share > before, "A blow throws the lever");
                 yield return For(0.4f);
+                Assert.That(show.Shown, Is.GreaterThan(shown), "The weights go up with it.");
             }
 
-            yield return For(4f);
+            Assert.That(show.LoadsDown, Is.EqualTo(2));
+
+            // The gate takes its time, and the camera with it.
+            yield return For(7f);
 
             yield return Walk(new Vector3(-20.6f, 10f, 100f), new Vector3(-18f, 10f, 103f), new Vector3(-14.4f, 10.9f, 106.2f));
             Pad.Stick = Vector2.right;
@@ -264,7 +306,7 @@ namespace Echo.Tests.PlayMode
 
             Put(One, BeforeTheLevers[0]);
             Put(Two, BeforeTheLevers[1]);
-            yield return For(0.8f);
+            yield return Until(() => !Winch.IsFrozen, 4f, "The ice melts with the hall free");
             Assert.That(relief.Length, Is.EqualTo(2));
             Assert.That(relief.Sum(post => post.Alive.Count), Is.Zero);
             var called = new List<string>();
@@ -348,9 +390,12 @@ namespace Echo.Tests.PlayMode
 
         [UnityTest]
         [Timeout(240000)]
-        public IEnumerator ItsEdgesHold_EvenAgainstARunningJump()
+        public IEnumerator WhoeverLeapsOffTheRoad_StandsOnItAgain()
         {
             yield return Begin();
+            CliffEdge edge = Object.FindAnyObjectByType<CliffEdge>();
+            Assert.That(edge.Pieces, Is.GreaterThan(100), "There are open edges.");
+            Vector3 start = One.transform.position;
             foreach ((Vector3 from, Vector2 way) in new[]
             {
                 (new Vector3(0f, 0f, 3f), new Vector2(0f, -1f)), (new Vector3(0f, 0f, 3f), new Vector2(-1f, 0f)), (new Vector3(20f, 4.3f, 20.6f), new Vector2(0.6f, -0.8f)), (new Vector3(20f, 4.3f, 20.6f), new Vector2(-0.6f, 0.8f)),
@@ -371,8 +416,11 @@ namespace Echo.Tests.PlayMode
 
                 Pad.Stick = Vector2.zero;
                 Pad.Held = Act.None;
-                yield return For(0.5f);
-                Assert.That(One.transform.position.y, Is.GreaterThan(from.y - 2.5f), $"From {from} toward {way} to {One.transform.position}");
+                yield return Until(() => One.IsGrounded && (One.transform.position.y > from.y - 8f || One.Life.Health.Current < One.Life.Health.Max
+                    || (One.transform.position - start).magnitude < 8f), 4f, // fell until nothing was left: whole again, at the beginning
+                     $"From {from} toward {way} to {One.transform.position}");
+                Assert.That(One.IsDead, Is.False);
+                One.Life.Health.Set(One.Life.Health.Max);
             }
         }
     }

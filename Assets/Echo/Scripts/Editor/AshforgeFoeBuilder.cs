@@ -107,9 +107,9 @@ namespace Echo.Editor
 
             const float height = 1f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Cinderfin", 0.5f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Cinderfin", 1f, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Cinderfin", 1f);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.75f, back, fill);
-            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, CinderfinPrefabPath, config, visual, bar, null, null, null, null);
+            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, CinderfinPrefabPath, config, visual, bar, null, null, null);
             Burns(prefab, "Cinderfin");
         }
 
@@ -166,10 +166,10 @@ namespace Echo.Editor
 
             const float height = 1.9f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Hookhand", 0.45f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Hookhand", scale, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Hookhand", scale);
             ArenaSceneBuilder.AddEnemyTrail(root, visual, "HookhandHook");
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.6f, back, fill);
-            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, HookhandPrefabPath, config, visual, bar, null, null, null, null);
+            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, HookhandPrefabPath, config, visual, bar, null, null, null);
             Material painted = MaterialOf("Hookhand", "painted");
             Set(prefab, ("_hook", ArenaSceneBuilder.FindChild(prefab.transform, "HookhandHook")), ("_link", Link()), ("_linkMaterial", painted));
         }
@@ -200,15 +200,16 @@ namespace Echo.Editor
                 made.LaserDamage = 12f;
                 made.PlayerKnockbackSpeed = 5f;
                 made.Lobs = true;
+                made.Stride = 0.72f;
                 made.OpenSmashBonus = 1.6f;
             });
 
             const float scale = 1.05f, height = 1.05f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Slagtoad", 0.62f, height, out Transform visual);
-            Animator animator = ArenaSceneBuilder.AddEnemyModel(root, visual, "Slagtoad", scale, afterimage: false);
+            Animator animator = ArenaSceneBuilder.AddEnemyModel(root, visual, "Slagtoad", scale);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.75f, back, fill);
             Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, SlagtoadPrefabPath, config, visual, bar,
-                ArenaSceneBuilder.FindChild(animator.transform, "muzzle"), null, null, null);
+                ArenaSceneBuilder.FindChild(animator.transform, "muzzle"), null, null);
             Burns(prefab, "Slagtoad");
         }
 

@@ -97,6 +97,9 @@ namespace Echo.Bosses
         internal float Side = 1f;
         internal bool Ready;
         internal bool Struck;
+
+        /// <summary>It is open because something knocked it back.</summary>
+        internal bool Knocked;
         internal Vector2 BlowFrom;
         internal int BlowSeen = -1;
 
@@ -110,7 +113,7 @@ namespace Echo.Bosses
             Act = act;
             Time = 0f;
             Lasts = lasts;
-            Struck = false;
+            Struck = Knocked = false;
             if (act != DoubleAct.Attack)
             {
                 Stroke = null;
@@ -181,8 +184,14 @@ namespace Echo.Bosses
         Answered,
         Baited,
 
-        /// <summary>A blow it didn't know broke something out.</summary>
+        /// <summary>Something broke out of it: a blow it didn't know, or simply enough of them.</summary>
         PieceLost,
+
+        /// <summary>Its sword was knocked aside.</summary>
+        GuardBroken,
+
+        /// <summary>A blade met one of its echoes, and it is gone.</summary>
+        EchoBurst,
         PartBegan,
         EchoPlanted,
         EchoPlays,
@@ -214,8 +223,13 @@ namespace Echo.Bosses
         /// <summary>It was in its stance, and the answer is on its way.</summary>
         Answered,
 
-        /// <summary>Its sword was in the way.</summary>
-        Rang,
+        /// <summary>Its sword was in the way: only a little went through.</summary>
+        Guarded,
+
+        /// <summary>Its sword was in the way once too often.</summary>
+        BrokeGuard,
+
+        /// <summary>Into its back, or into its bare breast.</summary>
         Cut,
 
         /// <summary>It ended its charge as well.</summary>

@@ -1,0 +1,127 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 73148becc259a6f43ace1594bc5b768e, type: 3}
+  m_Name: WarFrontGuard
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.MeleeEnemyConfig
+  MaxHealth: 45
+  MoveSpeed: 2.7
+  TurnSpeed: 230
+  DeathStyle: 0
+  AggroRange: 9
+  DisengageRange: 16
+  MaxAttackers: 1
+  ExtraAttackersTogether: 1
+  AttackSpacing: 0.45
+  AttackTurnGap: 0.5
+  TurnGapTogether: 0.65
+  StaggerDuration: 0.4
+  ParriedStaggerDuration: 1
+  ParriedHitStop: 0.08
+  KnockbackSpeed: 3.5
+  HeavyKnockbackMultiplier: 2
+  KnockbackDeceleration: 20
+  KillHeight: -30
+  HopHeight: 0
+  AppearTime: 0
+  TideProof: 0
+  HitLandedStop: 0.05
+  RespawnDelay: 6
+  AerialBonusDamage: 1
+  AerialKnocksDown: 0
+  FlankDashBonus: 1
+  DashInterruptsTelegraph: 0
+  LungePierceBonus: 1.5
+  LungeBreaksGuard: 1
+  ChargedArmorBreak: 0
+  ChargedBonusDamage: 1.25
+  OpenSmashBonus: 1
+  EchoCrossfireWindow: 1.2
+  EchoCrossfireMultiplier: 1.5
+  AttackRange: 2.9
+  WindupTime: 0.95
+  WindupLockTime: 0.3
+  StrikeTime: 0.167
+  StrikeLungeDistance: 0.45
+  RecoverTime: 0.9
+  Damage: 14
+  PlayerKnockbackSpeed: 6
+  HitboxCenter: {x: 0, y: 1, z: 1.5}
+  HitboxSize: {x: 0.5, y: 1.3, z: 1.4}
+  RecoverStep: 0
+  Hooks: 0
+  CutRange: 1.3
+  SameAttackLimit: 0
+  Cut:
+    WindupTime: 0.467
+    WindupLockTime: 0.12
+    StrikeTime: 0.167
+    StepDistance: 0.2
+    RecoverTime: 0.733
+    Damage: 6
+    PlayerKnockbackSpeed: 9
+    HitboxCenter: {x: 0, y: 1, z: 0.75}
+    HitboxSize: {x: 1.7, y: 1.3, z: 1.1}
+    RecoverStep: -0.9
+    Round: 0
+  WindupStepBack: 0.15
+  ParryCueTime: 0.3
+  ResistLightHits: 1
+  LightFlinchDuration: 0.2
+  Charges: 0
+  ChargeStride: 10.5
+  WallDazeTime: 1.8
+  ChargeRuns: 1
+  ExtraRunsTogether: 0
+  NextRunWindupTime: 0.45
+  DustLight: {r: 0.98, g: 0.99, b: 1, a: 1}
+  DustShade: {r: 0.78, g: 0.86, b: 0.96, a: 1}
+  WakeRadius: 0
+  WakeSpacing: 1.1
+  WakeTime: 1.6
+  WakeDamage: 5
+  Casts: 0
+  CastRadius: 0.55
+  CatchTime: 0.45
+  GuardCover: 180
+  WatchesItsStep: 1
+  Flies: 0
+  SeeksLight: 0
+  LightRange: 14
+  Lurks: 0
+  WakeDelay: 0
+  WakeStrength: 0.8
+  Digs: 0
+  DigSpeed: 6
+  DigTime: 2.6
+  HeaveTime: 0.5
+  Drops: 0
+  HoverHeight: 3.2
+  Tolls: 0
+  TollRadius: 14
+  TollTime: 6
+  TollHaste: 1.35
+  OtherEndChance: 0
+  WindupTurn: 1
+  FollowUpTime: 0
+  BackAngle: 65
+  BackDamage: 1
+  SpillTime: 0
+  SpillDamage: 1
+  CatchDamage: 0
+  RestTime: 0.5
+  WaitDistance: 3.2
+  CircleSpeed: 1.5
+  Stride: 1.785
+  ShellDamage: 1
+  TippedTime: 2.8
+  RightingTime: 0.5
+  BellyDamage: 1.5

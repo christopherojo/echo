@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Linq;
 using Echo.Combat;
 using Echo.Level;
 using Echo.Menus;
@@ -79,9 +80,11 @@ namespace Echo.Tests.PlayMode
                 Assert.That(crates.Length, Is.GreaterThanOrEqualTo(12),
                     $"{sceneName}: expected >= 12 active BreakableCrates at runtime, found {crates.Length}.");
 
-                CheckpointCampfireBeacon[] campfires = Object.FindObjectsByType<CheckpointCampfireBeacon>(FindObjectsSortMode.None);
-                Assert.That(campfires.Length, Is.GreaterThanOrEqualTo(1),
-                    $"{sceneName}: expected >= 1 CheckpointCampfireBeacon at runtime, found {campfires.Length}.");
+                // Each stage has its own sign (CheckpointMark); Fenlight's are its beacons.
+                int signs = Object.FindObjectsByType<Echo.Level.CheckpointMark>(FindObjectsSortMode.None).Length
+                    + Object.FindObjectsByType<CheckpointCampfireBeacon>(FindObjectsSortMode.None).Length
+                    + Object.FindObjectsByType<Echo.World.FireSpot>(FindObjectsSortMode.None).Count(fire => fire.IsCheckpoint);
+                Assert.That(signs, Is.GreaterThanOrEqualTo(1), $"{sceneName}: expected a sign for at least one checkpoint.");
 
                 Camera cam = Camera.main ?? Object.FindAnyObjectByType<Camera>();
                 Assert.That(cam, Is.Not.Null, $"{sceneName}: expected a main camera.");
@@ -289,12 +292,12 @@ namespace Echo.Tests.PlayMode
             PlayerController hmP1 = hmJoin.Players[0];
             Checkpoint cp = Object.FindAnyObjectByType<Checkpoint>();
             Assert.That(cp, Is.Not.Null);
-            Assert.That(cp.Campfire, Is.Not.Null);
+            Assert.That(cp.Mark, Is.Not.Null);
 
             // Stand beside the checkpoint so it lights up into its full golden sanctuary blaze!
             Vector3 cpPos = cp.transform.position;
             hmP1.PlaceAt(cpPos + new Vector3(-1.45f, 0.05f, -0.35f));
-            cp.Campfire.SetLit(true, triggerFlare: true);
+            cp.Mark.SetLit(true, flare: true);
 
             // Place a sample crafted crate + hooped barrel nearby on the right side so both crafted props show clearly too.
             GameObject sampleCrate = new GameObject("Sample Crate");

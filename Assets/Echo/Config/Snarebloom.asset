@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Snarebloom
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.SnarebloomConfig
   MaxHealth: 45
+  Voice: 7
   MoveSpeed: 0
   TurnSpeed: 0
   AggroRange: 9
@@ -46,12 +47,16 @@ MonoBehaviour:
   EchoCrossfireWindow: 1.2
   EchoCrossfireMultiplier: 1.5
   WakeRadius: 0.9
-  TrembleTime: 0.6
-  SnapTime: 0.8
-  GrabRadius: 0.72
+  SenseRadius: 3.6
+  LandingGrace: 0.35
+  FreedGrace: 2
+  TrembleTime: 0.22
+  TrembleTimeAlone: 0.32
+  SnapTime: 0.5
+  GrabRadius: 0.8
   GrabHeight: 0.5
   SnapDamage: 5
-  RestTime: 1
+  RestTime: 0.6
   HoldTime: 5
   DrainPerSecond: 5
   DrainInterval: 0.4
@@ -60,5 +65,17 @@ MonoBehaviour:
   FlareTime: 0.35
   FlareShareTogether: 0.5
   FreedOpenTime: 2.2
-  TiredTime: 2
-  CloseTime: 0.7
+  TiredTime: 1.2
+  BurstOpenTime: 2.4
+  CloseTime: 0.45
+  Patience: 8
+  DigTime: 0.45
+  UnderSpeed: 6
+  RiseTime: 0.5
+  RoamLeast: 2.6
+  RoamMost: 7
+  RoamHome: 8
+  ClearOf: 2.6
+  SunkShut: 0.13
+  SunkUnder: 0.45
+  StoneHue: {r: 0.66, g: 0.6, b: 0.66, a: 1}

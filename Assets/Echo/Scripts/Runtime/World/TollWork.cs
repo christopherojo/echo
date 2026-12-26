@@ -35,6 +35,14 @@ namespace Echo.World
             return true;
         }
 
+        /// <summary>So many tolls have been rung already; or all of them.</summary>
+        public void Restore(int tolls, bool all)
+        {
+            Tolls = tolls;
+            IsDone = all;
+            _rest = 0f;
+        }
+
         public void Tick(float deltaTime) => _rest = Math.Max(0f, _rest - deltaTime);
 
         /// <summary>After a wipe: only as many tolls as boarding parties were beaten.</summary>

@@ -15,7 +15,7 @@ Modules with the world's origin (some cut into bands from south to north, so tha
   GU_Shafts, GU_Dapple as in the valley
 Pieces with an origin of their own: GU_Door (a leaf of the gate, from its hinge at 0 to 1.84), GU_Bar (half of its banded bar, 0 to 2.1),
 GU_Lift (platform, its top at 0), GU_Drum (the lift's wheel, turns round z), GU_Vines (what holds the wheel), GU_Raft (its top at 0,
-long north to south), GU_Boom (half of the boom, 0 to 9.8), GU_Arm (a lever's), GU_Ringwood (the banded cedar as it stands, its foot
+long north to south), GU_Ringwood (the banded cedar as it stands, its foot
 at 0; the flat it is walked on faces east), GU_Post and GU_Stub (a banded timber of the court, whole and broken).
 upper.json says where everything goes.
 """

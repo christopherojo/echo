@@ -47,6 +47,8 @@ order = list(PALETTE)
 
 # ---- mesh helpers: every part is its own closed, bevelled, convex-ish solid bound to one bone --------------------
 parts = []
+shell = []          # the armour it loses halfway through the fight: a mesh of its own on the same bones
+into = [parts]      # where commit() puts the next part
 
 LIT = V((0, -.35, 1)).normalized()
 
@@ -73,7 +75,7 @@ def commit(bm, mat, bone, bevel=.02, tone=(.80, .94), jitter=.05):
     o = bpy.data.objects.new("part", me)
     scene.collection.objects.link(o)
     o.vertex_groups.new(name=bone).add(range(len(me.vertices)), 1, "REPLACE")
-    parts.append(o)
+    into[0].append(o)
     return o
 
 def hull(points, mat, bone, **kw):
@@ -154,6 +156,7 @@ for s in (-1, 1):   # timber ribs in the gaps
             tube(a, b, .058, .05, "MH2_wood", "Body", n=6, tone=(.55, .82))
 # Back: neck collar, shoulder ridge, saddle, then the big rump shell.
 plate([(-22, -.98), (22, -.98), (34, -.72), (26, -.40), (-26, -.40), (-34, -.72)], lift=.05, thick=.09)
+into[0] = shell
 plate([(-24, -.48), (24, -.48), (27, -.18), (20, .06), (-20, .06), (-27, -.18)], lift=.04, thick=.085)
 plate([(-20, -.02), (20, -.02), (24, .24), (18, .42), (-18, .42), (-24, .24)], lift=.045, thick=.08)
 plate([(-26, .32), (26, .32), (33, .64), (30, .98), (-30, .98), (-33, .64)], lift=.075, thick=.10, crown=.02)
@@ -165,6 +168,17 @@ both([(92, -.44), (118, -.46), (132, -.20), (118, -.02), (98, -.10)], lift=.03, 
 both([(24, .30), (48, .30), (58, .52), (50, .78), (32, .72)], lift=.06, thick=.095)
 both([(112, -.02), (136, -.06), (148, .24), (134, .46), (112, .36)], lift=.03, thick=.075)
 both([(38, .98), (70, 1.06), (86, 1.24), (62, 1.38), (42, 1.30)], lift=.05, thick=.085)
+into[0] = parts
+# What burns under the armour: a spine of light and three ribs of it a side, over the timber and under the plates.
+for y0, y1 in ((-.42, -.12), (-.06, .24), (.30, .62), (.68, 1.00), (1.06, 1.30)):
+    a, b = (V((0, y, profile(y)[2] + profile(y)[1] * .90)) for y in (y0, y1))
+    tube(a, b, .075, .075, "MH2_core", "Body", n=6, tone=(1, 1), jitter=.0)
+for s in (-1, 1):
+    for y in (-.18, .10, .36):
+        w, h, zc = profile(y)
+        pts = [V((s * w * .92 * sin(a), y, zc + h * .92 * cos(a))) for a in (radians(24), radians(44), radians(64), radians(84))]
+        for a, b in zip(pts, pts[1:]):
+            tube(a, b, .042, .034, "MH2_core", "Body", n=6, bevel=0, tone=(1, 1), jitter=.0)
 # Breast, belly and stern.
 plate([(150, -.98), (210, -.98), (222, -.70), (206, -.44), (154, -.44), (138, -.70)], lift=.03, thick=.08)
 plate([(154, -.40), (206, -.40), (212, -.10), (200, .16), (160, .16), (148, -.10)], lift=.02, thick=.07)
@@ -269,8 +283,10 @@ for s, tag in ((-1, "L"), (1, "R")):
                 q = c + V((s * .205, cos(a) * .345, sin(a) * .345))
                 tube(q, q + V((s * .025, 0, 0)), .022, .017, "MH2_gold", b, n=6, bevel=0, tone=(.9, 1.))
             # Rump shell sweeping over the ring, and the cup under it.
+            into[0] = shell
             arc_plate(c, s, .43, .62, 78, 150, -.20, .20, b, n=5)
             arc_plate(c, s, .43, .62, 6, 74, -.20, .19, b, n=5)
+            into[0] = parts
             arc_plate(c, s, .43, .57, -40, 2, -.20, .16, b, n=3)
             hull([c + V((s * x, y, z)) for x, y, z in ((-.06, -.40, -.20), (.19, -.34, -.22), (.23, -.14, -.34), (.22, .10, -.36), (.16, .32, -.26), (-.06, .36, -.24),
                                                         (-.04, -.26, -.66), (.13, -.20, -.64), (.17, .04, -.68), (.12, .24, -.58), (-.04, .28, -.60))], "MH2_plate", b, bevel=.022, tone=(.66, .95))
@@ -303,14 +319,18 @@ for s, tag in ((-1, "L"), (1, "R")):
                  "MH2_stone", bp, bevel=.018, tone=(.68, 1.0))
 
 # ---- join and bind -------------------------------------------------------------------------------------------------
-bpy.ops.object.select_all(action="DESELECT")
-for o in parts:
-    o.select_set(True)
-bpy.context.view_layer.objects.active = parts[0]
-bpy.ops.object.join()
-body = bpy.context.object
-body.name = body.data.name = "MillHare"
-bpy.ops.object.material_slot_remove_unused()
+def join(pieces, name):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in pieces:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = pieces[0]
+    bpy.ops.object.join()
+    whole = bpy.context.object
+    whole.name = whole.data.name = name
+    bpy.ops.object.material_slot_remove_unused()
+    return whole
+body = join(parts, "MillHare")
+armour = join(shell, "MillHareShell")
 rig = bpy.data.objects.new("MillHareRig", bpy.data.armatures.new("MillHareRig"))
 scene.collection.objects.link(rig)
 bpy.context.view_layer.objects.active = rig
@@ -321,9 +341,10 @@ for name, (p, parent) in BONES.items():
     if parent:
         e.parent = rig.data.edit_bones[parent]
 bpy.ops.object.mode_set(mode="OBJECT")
-mod = body.modifiers.new("Pose", "ARMATURE"); mod.object = rig
-body.parent = rig
-tris = sum(len(p.vertices) - 2 for p in body.data.polygons)
+for o in (body, armour):
+    mod = o.modifiers.new("Pose", "ARMATURE"); mod.object = rig
+    o.parent = rig
+tris = sum(len(p.vertices) - 2 for o in (body, armour) for p in o.data.polygons)
 
 exec(compile((ROOT / "clips.py").read_text(encoding="utf-8"), "clips.py", "exec"))
 exec(compile((ROOT / "output.py").read_text(encoding="utf-8"), "output.py", "exec"))

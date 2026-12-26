@@ -145,11 +145,11 @@ namespace Echo.Combat
 
         [Header("Aerial heavy (plunging smash)")]
         [Tooltip("Heavy while airborne, once per jump: hangs for Startup while swinging the sword down in front, dives after it, and the "
-            + "hitbox goes live on landing (Active), then Recovery. Ends the combo. Its Chain Window Open is unused.")]
+            + "hitbox goes live on landing (Active), then Recovery: the sword sticks in the ground until it is pulled out. Ends the combo. Its Chain Window Open is unused.")]
         public AttackStep AerialHeavy = new AttackStep
         {
-            Name = "Plunge Smash", Startup = 0.32f, Active = 0.08f, Recovery = 0.42f, DefenseCancelDelay = 0.18f,
-            MoveCancelDelay = 0.30f, ChainWindowOpen = 1f, Damage = 18f, LungeDistance = 0f,
+            Name = "Plunge Smash", Startup = 0.32f, Active = 0.08f, Recovery = 0.70f, DefenseCancelDelay = 0.44f,
+            MoveCancelDelay = 0.58f, ChainWindowOpen = 1f, Damage = 18f, LungeDistance = 0f,
             HitboxCenter = new Vector3(0f, 0.5f, 0.85f), HitboxSize = new Vector3(3.0f, 1.6f, 2.5f),
             SwingStartYaw = 0f, SwingEndYaw = 0f, SwingStartPitch = -150f, SwingEndPitch = 70f, BodyLean = 30f,
         };
@@ -164,18 +164,18 @@ namespace Echo.Combat
         [Min(0.1f)] public float PlungeMaxTime = 1.5f;
 
         [Header("Dash heavy (rolling lunge)")]
-        [Tooltip("Heavy during a roll (at the roll cancel point) or just after one: a long, narrow sword lunge. Ends the combo.")]
+        [Tooltip("Heavy during a roll (at the roll cancel point) or just after one: a long, narrow sword lunge. It carries the body too far: Recovery is the stumble after it. Ends the combo.")]
         public AttackStep DashHeavy = new AttackStep
         {
-            Name = "Rolling Lunge", Startup = 0.08f, Active = 0.16f, Recovery = 0.32f, MoveCancelDelay = 0.18f,
+            Name = "Rolling Lunge", Startup = 0.08f, Active = 0.16f, Recovery = 0.62f, DefenseCancelDelay = 0.42f, MoveCancelDelay = 0.52f,
             ChainWindowOpen = 1f, Damage = 26f, LungeDistance = 3.2f, HitboxCenter = new Vector3(0.15f, 0.9f, 1.2f),
             HitboxSize = new Vector3(1.0f, 1.2f, 1.8f), SwingStartYaw = 12f, SwingEndYaw = -6f,
             SwingStartPitch = 10f, SwingEndPitch = 0f, BodyLean = 25f,
         };
 
         [Header("Timing")]
-        [Tooltip("A press this long before the chain window opens is remembered and fires when it opens (s).")]
-        [Min(0f)] public float EarlyPressBuffer = 0.1f;
+        [Tooltip("A press this long before the chain window opens is remembered and fires when it opens (s). It doesn't make a combo faster. Short of the wind-up, or tapping blindly gets through (D48).")]
+        [Min(0f)] public float EarlyPressBuffer = 0.2f;
 
         [Tooltip("Presses earlier than the buffer drop the combo, so mashing only gets the first hit. Off = early presses are buffered.")]
         public bool MashLockout = true;

@@ -16,6 +16,12 @@ namespace Echo.Progression
 
         static JourneySaveData _current;
 
+        /// <summary>Whether what is being played is the saved journey; null until that has been settled.</summary>
+        static bool? _onJourney;
+
+        /// <summary>Continue was chosen, and the stage it leads to hasn't begun yet.</summary>
+        static bool _goingOn;
+
         /// <summary>Disables reading from and writing to disk completely (for automated tests).</summary>
         public static bool DisableDiskIO { get; set; }
 
@@ -37,6 +43,7 @@ namespace Echo.Progression
                 if (_current == null)
                 {
                     _current = Load();
+                    Echo.Session.JourneyTally.Current = _current.Run;
                 }
 
                 return _current;
@@ -45,10 +52,102 @@ namespace Echo.Progression
 
         public static bool HasActiveRun => Current.HasActiveRun;
 
+        /// <summary>
+        /// Whether what is being played is the saved journey. A stage chosen from the level list, or started on its own in the
+        /// Editor, is not: it leaves the journey's stage, level, choices and numbers alone. Only where there is no journey yet does it become one.
+        /// </summary>
+        public static bool IsOnJourney
+        {
+            get
+            {
+                if (!_onJourney.HasValue)
+                {
+                    SetOut(Current.IsBlank);
+                }
+
+                return _onJourney.Value;
+            }
+        }
+
+        /// <summary>
+        /// The party is on its way to the last checkpoint of its journey, not to a stage's beginning: what is told before that
+        /// stage has been told.
+        /// </summary>
+        public static bool GoesToCheckpoint => _goingOn && Current.Checkpoint.IsWhole;
+
+        /// <summary>Goes on with the saved journey, with everything the party had, from the last checkpoint they lit.</summary>
+        public static void ContinueJourney(SharedProgression progression)
+        {
+            SetOut(true);
+            _goingOn = true;
+            ApplyToProgression(progression);
+        }
+
+        /// <summary>
+        /// A stage from the level list, with what the party of the saved journey has grown to. Nothing of it goes back into that
+        /// journey but what is found, unless there is no journey yet.
+        /// </summary>
+        public static void PlayStage(SharedProgression progression)
+        {
+            _goingOn = false;
+            SetOut(Current.IsBlank);
+            ApplyToProgression(progression);
+        }
+
+        /// <summary>
+        /// A stage begins. Straight after Continue this is the checkpoint it goes on from; null for its beginning. A stage of the
+        /// journey that is begun in any other way (after "Restart") begins anew in the save as well.
+        /// </summary>
+        public static SavedCheckpoint EnterStage(string stageScene)
+        {
+            if (!_goingOn && _onJourney != true)
+            {
+                return null;
+            }
+
+            bool goingOn = _goingOn;
+            _goingOn = false;
+            if (Current.CurrentStageScene != stageScene || !Current.Checkpoint.IsWhole)
+            {
+                return null;
+            }
+
+            if (goingOn)
+            {
+                return Current.Checkpoint.Copy();
+            }
+
+            if (_onJourney == true)
+            {
+                Current.Checkpoint = new SavedCheckpoint();
+                Save();
+            }
+
+            return null;
+        }
+
+        static void SetOut(bool onJourney)
+        {
+            JourneySaveData save = Current;
+            _onJourney = onJourney;
+            // Off the journey the numbers are written on a copy, which nobody keeps.
+            Echo.Session.JourneyTally.Current = onJourney ? save.Run : save.Run.Copy();
+        }
+
+        /// <summary>The party has seen how it ends: that journey can't be continued any more.</summary>
+        public static void OnEnding()
+        {
+            if (IsOnJourney)
+            {
+                Current.Finished = true;
+                Save();
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void RegisterHooks()
         {
-            _current = null;
+            ResetCache();
             SceneManager.sceneLoaded -= OnSceneLoaded;
             SceneManager.sceneLoaded += OnSceneLoaded;
         }
@@ -62,12 +161,11 @@ namespace Echo.Progression
 
             if (JourneySaveData.StageIndexFor(scene.name) >= 0 && Session.PartyHandoff.For(scene.name) != null)
             {
-                SharedProgression progression = JourneyProgression.Current;
-                RecordStageReached(scene.name, progression.Level, progression.Memory);
+                OnPartyHandoff(scene.name);
             }
         }
 
-        /// <summary>Called by <see cref="Session.PartyHandoff"/> when transitioning to the next campaign stage.</summary>
+        /// <summary>Called by <see cref="Session.PartyHandoff"/> when transitioning to the next campaign stage. Off the journey only that they got there counts.</summary>
         public static void OnPartyHandoff(string stageScene)
         {
             if (!CanUseDisk || JourneySaveData.StageIndexFor(stageScene) < 0)
@@ -75,8 +173,51 @@ namespace Echo.Progression
                 return;
             }
 
-            SharedProgression progression = JourneyProgression.Current;
-            RecordStageReached(stageScene, progression.Level, progression.Memory);
+            if (IsOnJourney)
+            {
+                Record(stageScene, JourneyProgression.Current);
+            }
+            else if (Current.Reach(stageScene))
+            {
+                Save();
+            }
+        }
+
+        /// <summary>
+        /// A checkpoint was lit: what the party has grown to is kept, so that leaving the game doesn't cost it. Only for the
+        /// stage the journey stands at, and never less than is saved: a stage played again from the list isn't the journey.
+        /// </summary>
+        /// <param name="checkpoint">Where Continue leads to from now on; null leaves the place as it was.</param>
+        public static void OnCheckpoint(string stageScene, SharedProgression progression, SavedCheckpoint checkpoint = null)
+        {
+            if (!CanUseDisk || JourneySaveData.StageIndexFor(stageScene) < 0 || !IsOnJourney || Current.CurrentStageScene != stageScene)
+            {
+                return;
+            }
+
+            if (checkpoint != null)
+            {
+                Current.Checkpoint = checkpoint;
+            }
+
+            bool less = progression.Level < Current.SharedLevel
+                || progression.Level == Current.SharedLevel && progression.Memory < Current.SharedMemory;
+            if (!less)
+            {
+                Record(stageScene, progression);
+            }
+            else if (checkpoint != null)
+            {
+                Save();
+            }
+        }
+
+        static void Record(string stageScene, SharedProgression progression)
+        {
+            if (Current.RecordStageReached(stageScene, progression.Level, progression.Memory, progression.Remember().Picks))
+            {
+                Save();
+            }
         }
 
         public static JourneySaveData Load()
@@ -127,14 +268,20 @@ namespace Echo.Progression
             }
         }
 
+        /// <summary>As when the game starts: read again, and not settled yet what is being played.</summary>
         public static void ResetCache()
         {
             _current = null;
+            _onJourney = null;
+            _goingOn = false;
         }
 
         public static void ClearAll()
         {
             _current = new JourneySaveData();
+            _onJourney = null;
+            _goingOn = false;
+            Echo.Session.JourneyTally.Current = _current.Run;
             if (!CanUseDisk)
             {
                 return;
@@ -157,6 +304,8 @@ namespace Echo.Progression
         public static void StartNewJourney()
         {
             Current.ResetActiveRun();
+            _goingOn = false;
+            SetOut(true);
             Save();
         }
 
@@ -189,8 +338,7 @@ namespace Echo.Progression
                 return;
             }
 
-            JourneySaveData data = Current;
-            progression.RestoreProgress(data.SharedLevel, data.SharedMemory);
+            progression.GoBackTo(Current.Progress());
         }
     }
 }

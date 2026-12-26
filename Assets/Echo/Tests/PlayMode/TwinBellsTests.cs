@@ -13,7 +13,8 @@ namespace Echo.Tests.PlayMode
 {
     /// <summary>
     /// The twin-bell test stage (docs/production/tasks/005-lock.md), played with the players' own devices: an echo solves it
-    /// alone, two players solve it together, one player without an echo can't, and a miss can always be tried again.
+    /// alone, two players need both their echoes in time with each other, one player without an echo can't, the gate shakes
+    /// harder the nearer they are, and a miss can always be tried again. Nothing says so in words.
     /// </summary>
     public class TwinBellsTests : HandsOnTests
     {
@@ -76,8 +77,6 @@ namespace Echo.Tests.PlayMode
             yield return Strike(hands, One, East);
             Debug.Log($"[Echo] {(pad ? "Pad" : "Keyboard")}: echo rang {echoed - first:0.00} s after the player, second bell {_struckAt[East] - echoed:0.00} s after that.");
             Assert.That(_lock.Bells.IsOpen, Is.True, "Both sounding.");
-            yield return Frame();
-            Assert.That(_lock.Message, Is.Empty);
             yield return Until(() => _lock.WayClear, 3f, "The gate sinks");
             yield return For(0.5f);
             yield return WalkTo(hands, One, new Vector3(12f, 0f, 353.5f));
@@ -85,28 +84,62 @@ namespace Echo.Tests.PlayMode
             Assert.That(Echoes(One).Charges.Parts, Is.Zero, "Paid for the echo; bells pay nothing back.");
         }
 
-        [UnityTest]
-        public IEnumerator Together_EachTakesABell_AndBothWalkThrough()
+        /// <summary>Both cut at the bells beside them, at the same moment.</summary>
+        IEnumerator StrikeBoth()
         {
-            yield return Load();
-            yield return Join();
+            int west = _bells[West].Strikes;
+            int east = _bells[East].Strikes;
+            Keys.Stick = Vector2.left;
+            Pad.Stick = Vector2.right;
+            Keys.Held = Pad.Held = Act.Light;
+            yield return Until(() => One.IsAttacking && Two.IsAttacking, 1f, "Both cut");
+            Keys.Held = Pad.Held = Act.None;
+            Keys.Stick = Pad.Stick = Vector2.zero;
+            yield return Until(() => _bells[West].Strikes > west && _bells[East].Strikes > east, 0.6f, "Both bells ring");
+        }
+
+        IEnumerator BothToTheirBells()
+        {
             yield return WalkTo(Keys, One, new Vector3(9.3f, 0f, 345f));
             yield return WalkTo(Keys, One, Beside[West]);
             yield return WalkTo(Pad, Two, new Vector3(14.7f, 0f, 345f));
             yield return WalkTo(Pad, Two, Beside[East]);
+            yield return For(0.2f);
+        }
 
-            Vector3 eye = Camera.main.WorldToViewportPoint(One.transform.position);
-            Vector3 other = Camera.main.WorldToViewportPoint(Two.transform.position);
-            Assert.That(eye.x, Is.InRange(0.05f, 0.95f));
-            Assert.That(other.x, Is.InRange(0.05f, 0.95f));
+        [UnityTest]
+        public IEnumerator Together_TwoBladesAreNotEnough_BothNeedTheirEchoesInTime_ThenBothWalkThrough()
+        {
+            yield return Load();
+            Assert.That(Lit("TL_Receiver"), Is.EqualTo(2), "Alone: a dial for each bell.");
+            yield return Join();
+            yield return For(0.6f);
+            Assert.That(_lock.Bells.Needed, Is.EqualTo(4));
+            Assert.That(Lit("TL_Receiver"), Is.EqualTo(4), "And one for each echo while two play.");
+            yield return BothToTheirBells();
+            foreach (PlayerController player in Party.Players)
+            {
+                Assert.That(Camera.main.WorldToViewportPoint(player.transform.position).x, Is.InRange(0.05f, 0.95f));
+            }
 
-            // Half a second apart is together enough.
-            yield return Strike(Keys, One, West);
-            yield return For(0.25f);
-            yield return Strike(Pad, Two, East);
-            Assert.That(_struckAt[East] - _struckAt[West], Is.InRange(0.3f, 0.65f));
-            Assert.That(_lock.Bells.IsOpen, Is.True);
-            Assert.That(Echoes(One).Charges.Ready + Echoes(Two).Charges.Ready, Is.EqualTo(2), "No echo needed.");
+            // Two blades: half of what it takes.
+            yield return StrikeBoth();
+            Assert.That(_lock.Bells.IsOpen, Is.False, "Not without the echoes.");
+            Assert.That(_lock.Bells.Lit, Is.EqualTo(2));
+            yield return Until(() => !One.IsAttacking && !Two.IsAttacking, 1f, "The cuts end");
+            yield return For(0.8f);
+
+            // Both record a blow at the same moment, and strike again as the echoes do.
+            Keys.Held = Pad.Held = Act.Echo;
+            yield return Until(() => Echoes(One).Phase == EchoPhase.Armed && Echoes(Two).Phase == EchoPhase.Armed, 1f, "Both ready to record");
+            Keys.Held = Pad.Held = Act.None;
+            yield return Frame();
+            yield return StrikeBoth();
+            int west = _bells[West].Strikes;
+            int east = _bells[East].Strikes;
+            yield return Until(() => _bells[West].Strikes > west || _bells[East].Strikes > east, 4f, "The first echo rings");
+            yield return StrikeBoth();
+            yield return Until(() => _lock.Bells.IsOpen, 0.4f, "All four sound");
             yield return Until(() => _lock.WayClear, 3f, "The gate sinks");
             yield return For(0.5f);
             yield return WalkTo(Keys, One, new Vector3(11f, 0f, 353.5f));
@@ -114,6 +147,33 @@ namespace Echo.Tests.PlayMode
             yield return WalkTo(Pad, Two, new Vector3(13f, 0f, 353.5f));
             yield return WalkTo(Pad, Two, new Vector3(13f, 0f, 358f));
             Assert.That(_lock.Bells.IsOpen, Is.True, "Open for good.");
+        }
+
+        static int Lit(string dial) => Object.FindObjectsByType<MeshRenderer>(FindObjectsInactive.Exclude, FindObjectsSortMode.None)
+            .Count(part => part.enabled && (part.name.StartsWith(dial) || part.transform.parent != null && part.transform.parent.name.StartsWith(dial)));
+
+        [UnityTest]
+        public IEnumerator TheGate_ShakesWithEachBell_AndSettlesAgain_AndNoLineOfTextSaysWhy()
+        {
+            yield return Load();
+            Assert.That(Object.FindObjectsByType<Echo.UI.Caption>(FindObjectsInactive.Include, FindObjectsSortMode.None).Any(line => line.name == "Bell Message"), Is.False);
+            Transform gate = GameObject.Find("TL_LiftGate").transform;
+            Vector3 shut = gate.position;
+            Put(One, Beside[West]);
+            yield return For(0.2f);
+            yield return Strike(Keys, One, West);
+            Assert.That(_lock.Shaking, Is.GreaterThan(0.3f));
+            float moved = 0f;
+            for (float t = 0f; t < 0.3f; t += Time.deltaTime)
+            {
+                yield return Frame();
+                moved = Mathf.Max(moved, Vector3.Distance(gate.position, shut));
+            }
+
+            Assert.That(moved, Is.InRange(0.03f, 0.4f), "It shakes and gives a little.");
+            yield return For(1.2f);
+            Assert.That(Vector3.Distance(gate.position, shut), Is.LessThan(0.01f), "And settles where it was.");
+            Assert.That(_lock.WayClear, Is.False);
         }
 
         [UnityTest]
@@ -127,10 +187,8 @@ namespace Echo.Tests.PlayMode
             yield return RollLungeEast();
             Assert.That(_struckAt[East] - _struckAt[West], Is.InRange(TooLate, 1.2f), "Reached, but late.");
             Assert.That(_lock.Bells.IsOpen, Is.False);
-            Assert.That(_lock.Message, Does.Not.Contain("echo"));
             yield return For(1f);
             Assert.That(_lock.Bells.Misses, Is.EqualTo(2));
-            Assert.That(_lock.Message, Does.Contain("echo"), "Now it explains.");
 
             // Rolling into the first cut as well.
             Put(One, new Vector3(11.3f, 0f, 350f));

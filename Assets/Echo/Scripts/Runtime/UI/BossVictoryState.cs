@@ -1,6 +1,3 @@
-using System;
-using System.Text;
-
 namespace Echo.UI
 {
     /// <summary>
@@ -15,7 +12,6 @@ namespace Echo.UI
         public const float DefaultSlowMoEaseDuration = 0.24f;
         public const float DefaultSlowMoTotalDuration = DefaultSlowMoHoldDuration + DefaultSlowMoEaseDuration;
         public const float DefaultBannerDuration = 2.4f;
-        public const string DisarmedBossTitle = "GUARD-LORD";
 
         readonly float _slowMoDipScale;
         readonly float _slowMoHoldDuration;
@@ -46,12 +42,6 @@ namespace Echo.UI
 
         /// <summary>True while the slow-mo ramp is still running and owns <c>Time.timeScale</c> (when unpaused).</summary>
         public bool IsSlowMoActive => IsActive && Elapsed < SlowMoTotalDuration;
-
-        /// <summary>"DISARMED" when defeating the Guard-lord; "DEFEATED" for every other boss.</summary>
-        public string OutcomeWord => IsDisarmedBoss(BossTitle) ? "DISARMED" : "DEFEATED";
-
-        /// <summary>Spaced uppercase outcome text matching the minimalist drawn card style.</summary>
-        public string SpacedOutcome => SpaceLetters(OutcomeWord);
 
         /// <summary>0..1-friendly slow-mo time scale curve: dips cleanly to 0.24x for 0.18 s, eases back to 1.0x over 0.24 s.</summary>
         public float TimeScale
@@ -93,7 +83,7 @@ namespace Echo.UI
             }
         }
 
-        /// <summary>0..1 width expansion for the warm-gold hairline rule under the outcome word.</summary>
+        /// <summary>0..1 width expansion for the warm-gold hairline rule over the boss's name.</summary>
         public float RuleWidthFraction
         {
             get
@@ -164,38 +154,6 @@ namespace Echo.UI
             IsActive = false;
             Elapsed = 0f;
             BossTitle = string.Empty;
-        }
-
-        public static bool IsDisarmedBoss(string bossTitle)
-        {
-            if (string.IsNullOrWhiteSpace(bossTitle))
-            {
-                return false;
-            }
-
-            return string.Equals(bossTitle.Trim(), DisarmedBossTitle, StringComparison.OrdinalIgnoreCase);
-        }
-
-        public static string SpaceLetters(string text)
-        {
-            if (string.IsNullOrEmpty(text))
-            {
-                return string.Empty;
-            }
-
-            string upper = text.ToUpperInvariant();
-            var builder = new StringBuilder(upper.Length * 2);
-            for (int i = 0; i < upper.Length; i++)
-            {
-                if (i > 0)
-                {
-                    builder.Append(' ');
-                }
-
-                builder.Append(upper[i]);
-            }
-
-            return builder.ToString();
         }
 
         static float Clamp(float value, float min, float max) => value < min ? min : (value > max ? max : value);

@@ -3,7 +3,7 @@
 Three ordinary enemies, an echo and one boss that only live in the cedar valley. Names are working names (D31). Numbers are the
 configs' on 2026-12-23 (`Assets/Echo/Config/Stumplash.asset`, `Leafwing.asset`, `Tollbell.asset`, `Woodcutter.asset`,
 `BelfryStag.asset`); tune them there. Models and clips: `Art/Blender/Claude/GreenwoodFoes/` and `Art/Blender/Claude/BelfryStag/`. The
-woodcutter's model is ChatGPT's.
+woodcutter's model is ChatGPT's. Changed on 2026-12-25 (D68), and that version hasn't been played yet.
 
 ![The three side by side](../../gameplay/claude-models/GreenwoodFoes.jpg)
 
@@ -23,7 +23,7 @@ woodcutter's model is ChatGPT's.
 
 ## The woodcutter's echo
 As in D60, now with a use: his axe cuts what your swords can't. He strikes at one of you. If a banded bar or the ringed cedar stands
-in the way of his stroke, the stroke goes into it too. **While his wood stands he comes back**, some time after you have beaten him. At
+in the way of his stroke, the stroke goes into it too. Your sword rings on that wood, and his axe gleams. **While his wood stands he comes back**, some time after you have beaten him. At
 the ringed cedar there are two of him for two players.
 
 ## Boss: the Belfry Stag
@@ -45,7 +45,8 @@ between you and it, and get out of the way: its rack is caught, and the star in 
 | **Kicks** whoever stays behind it | it looks round | go to its flank |
 | **Rings all its bells** from the middle, at 68 % and at 34 % of its health | everything else stops | the wood comes down in strips. Stand between them, and move for the next ones. Then all posts stand again |
 
-- **After the first peal a violet echo runs each of its runs once more,** a second later. After the second it runs three times in a row.
+- **After the first peal a violet echo runs each of its runs once more,** a second later. After the second it runs three times in a row against two; against one it
+  runs once, once, then twice.
 - **Openings:** 4 s in a post, 2.3 s after a parry, 1.5 s after its last run, 1 s after its last leap. While it is caught, the star takes
   1.6 times a blow and the rest of it 1.2 times.
 - **On its guard** its rack takes every blow from the front ("clang"). Its flank lets 70 % through and the rest of it 45 %. After 58
@@ -53,7 +54,7 @@ between you and it, and get out of the way: its rack is caught, and the star in 
 - **For two** (D53): 1300 health instead of 600, more runs in a row, boughs and roots for each of you, and after each peal Leafwings
   come down (two, then three).
 - **No spot is safe:** a run crosses the whole court, and boughs and roots go to where you are.
-- It kneels and is still. It is not killed. What its defeat gives is the owner's.
+- It kneels, then bursts into pieces. Its piece of the crown lies in plain sight.
 
 ## Rules they share
 - Attack turns as on Highmarch's road: one more attacker of a kind while both players stand (D53).

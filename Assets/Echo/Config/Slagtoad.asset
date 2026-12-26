@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: Slagtoad
   m_EditorClassIdentifier: Echo.Runtime::Echo.Enemies.RangedEnemyConfig
   MaxHealth: 48
+  Voice: 12
   MoveSpeed: 1.5
   TurnSpeed: 150
   AggroRange: 13
@@ -64,4 +65,5 @@ MonoBehaviour:
   PoolTime: 3.6
   PoolDamage: 6
   SpillRadius: 1.6
+  Stride: 0.72
   ClosedTurnsSmashes: 0

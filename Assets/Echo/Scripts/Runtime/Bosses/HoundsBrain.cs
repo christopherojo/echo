@@ -22,6 +22,15 @@ namespace Echo.Bosses
         Vault,
         Tug,
 
+        /// <summary>One drives its prey, and the other leaps at where they get to.</summary>
+        Drive,
+
+        /// <summary>One comes, but only pretends to, and the other comes instead.</summary>
+        Feint,
+
+        /// <summary>One holds its prey's eyes, the other comes from the side.</summary>
+        Hunt,
+
         /// <summary>What an attack leaves behind: one is open, and the other comes for whoever strikes it.</summary>
         After,
 
@@ -31,6 +40,9 @@ namespace Echo.Bosses
 
         /// <summary>Both were down at once. They go home.</summary>
         Won,
+
+        /// <summary>One has gone for a planted echo and is held by it, and the other is alone for a moment.</summary>
+        Bait,
     }
 
     public enum HoundBlow
@@ -43,6 +55,9 @@ namespace Echo.Bosses
         Grab,
         Drag,
         Fling,
+
+        /// <summary>One of a chain of quick bites.</summary>
+        Snap,
     }
 
     /// <summary>A player caught by one of them.</summary>
@@ -76,6 +91,9 @@ namespace Echo.Bosses
         Leapt,
         Skidded,
         Reeled,
+
+        /// <summary>A parry turned one blow of a chain aside. The next one still comes.</summary>
+        TurnedAside,
         Fell,
         Woke,
         Howled,
@@ -85,11 +103,21 @@ namespace Echo.Bosses
         TookHold,
         LetGo,
 
+        /// <summary>It bends over the fallen one: its light begins to flow across.</summary>
+        Rescues,
+
+        /// <summary>That was broken off by blows.</summary>
+        Broken,
+
         /// <summary>Both were down at once.</summary>
         Won,
 
         /// <summary>Both lie under the tree.</summary>
         Home,
+
+        /// <summary>It has seen a planted echo there and goes for it; and then its teeth are in it.</summary>
+        Lured,
+        Fooled,
     }
 
     public readonly struct HoundEvent
@@ -120,13 +148,16 @@ namespace Echo.Bosses
     }
 
     /// <summary>
-    /// The timing, movement and decisions of the two Hounds, engine-free. They fight as a pair: each attack takes both of them, and
-    /// after it at most one is open while the other comes from behind for whoever strikes it. When one goes down the other gets it up
+    /// The timing, movement and decisions of the two Hounds, engine-free. They fight as a pair: after an attack at most one is open while
+    /// the other comes from behind for whoever strikes it, and only an open one can be hurt. When one goes down the other gets it up
     /// again, so both have to be down at once. Twice they howl, and for a while only one of them is solid in each light.
     /// </summary>
     public sealed partial class HoundsBrain
     {
         public const int Dawn = 0, Dusk = 1;
+
+        /// <summary>So far a fallen one wakes while the other is kept away from it.</summary>
+        const float AlmostAwake = 0.9f;
 
         readonly HoundsConfig _config;
         readonly Vector2 _middle;
@@ -134,6 +165,10 @@ namespace Echo.Bosses
         readonly Hound[] _dogs;
         readonly List<HoundHit> _hits = new List<HoundHit>();
         readonly List<HoundEvent> _events = new List<HoundEvent>();
+
+        // What a blade brought about since the last step: told with the next one, or nobody would ever hear of it.
+        readonly List<HoundEvent> _waiting = new List<HoundEvent>();
+        bool _steps;
         readonly Dictionary<int, Vector2> _lastSeen = new Dictionary<int, Vector2>();
         readonly Dictionary<int, Vector2> _going = new Dictionary<int, Vector2>();
         readonly int[] _done = new int[System.Enum.GetValues(typeof(HoundsFigure)).Length];
@@ -142,6 +177,11 @@ namespace Echo.Bosses
         int _turn;
         float _turnLeft;
         int _howls;
+        int _wakes;
+        int _breaks;
+
+        /// <summary>It was broken off: it drives whoever is near away before it bends down again.</summary>
+        bool _drives;
 
         public HoundsBrain(HoundsConfig config, Vector2 middle, float radius)
         {
@@ -157,6 +197,28 @@ namespace Echo.Bosses
         public Hound Dog(int index) => _dogs[index];
         public IReadOnlyList<HoundEvent> Events => _events;
         public bool Together { get; set; }
+        /// <summary>The fight was won long ago, and both lie at home under their tree.</summary>
+        public void RestAtHome()
+        {
+            Reset(there: false);
+            Enter(HoundsFigure.Won);
+            foreach (Hound dog in _dogs)
+            {
+                LieDownAtHome(dog);
+            }
+
+            IsHome = true;
+        }
+
+        /// <summary>Dusk lies across Dawn's neck: its place is measured from hers.</summary>
+        void LieDownAtHome(Hound dog)
+        {
+            Vector2 ahead = Hound.Way2(HomeHeading), right = new Vector2(ahead.y, -ahead.x);
+            dog.Do(HoundAct.Rest);
+            dog.Position = dog.Index == Dawn ? Home : Home + (right * 0.6f - ahead * 0.06f) * _config.Size;
+            dog.Heading = HomeHeading;
+        }
+
         public bool IsWon => Figure == HoundsFigure.Won;
 
         /// <summary>Both lie under the tree.</summary>
@@ -184,8 +246,25 @@ namespace Echo.Bosses
         public float Waking => Fallen == null ? 0f : Mathf.Clamp01(Fallen.Woken / WakeTime);
 
         public Hound Fallen => _dogs[Dawn].IsDown ? _dogs[Dawn] : _dogs[Dusk].IsDown ? _dogs[Dusk] : null;
+
+        /// <summary>The one that is just giving the fallen one of its light, or null. It can be broken off.</summary>
+        public Hound Rescuer
+        {
+            get
+            {
+                Hound fallen = Fallen;
+                Hound other = fallen != null && !IsWon ? Other(fallen) : null;
+                return other != null && other.Act == HoundAct.Nudge && (other.Position - fallen.Position).magnitude < NudgeFar * _config.Size + 1f ? other : null;
+            }
+        }
+
+        /// <summary>How often one got the other up again, and how often that was broken off.</summary>
+        public int Wakes => _wakes;
+        public int Breaks => _breaks;
         public Hound Other(Hound dog) => _dogs[1 - dog.Index];
-        float WakeTime => Together ? _config.WakeTime : _config.WakeTimeAlone;
+
+        // The first time against one player too: what everybody sees shouldn't take long.
+        float WakeTime => Together || _wakes == 0 ? _config.WakeTime : _config.WakeTimeAlone;
 
         /// <summary>What is left of both together (0 to 1).</summary>
         public float Share => (_dogs[Dawn].Health + _dogs[Dusk].Health) / (_dogs[Dawn].Strength + _dogs[Dusk].Strength);
@@ -204,11 +283,16 @@ namespace Echo.Bosses
         {
             _hits.Clear();
             _events.Clear();
+            _waiting.Clear();
             _lastSeen.Clear();
             _going.Clear();
             _bumped.Clear();
             System.Array.Clear(_done, 0, _done.Length);
-            _howls = _turn = _next = 0;
+            _howls = _turn = _next = _wakes = _breaks = 0;
+            _drives = false;
+            _bait.Reset();
+            Planted = null;
+            System.Array.Clear(_moves, 0, _moves.Length);
             _turns = System.Array.Empty<HoundsConfig.Turn>();
             Light = HoundLight.Both;
             Night = Morning = 0f;
@@ -225,7 +309,7 @@ namespace Echo.Bosses
                 dog.Low = false;
                 dog.Solid = true;
                 dog.Strength = dog.Health = _config.Strength(Together);
-                dog.Steady = dog.Still = dog.OpenTaken = 0f;
+                dog.Still = dog.OpenTaken = 0f;
                 dog.Woken = dog.SetBack = 0f;
                 dog.Falls = 0;
             }
@@ -248,6 +332,23 @@ namespace Echo.Bosses
             Enter(again ? HoundsFigure.Prowl : HoundsFigure.Arrive);
         }
 
+        /// <summary>The fight begins with so much of both together: in the light that this calls for, and not in those before it.</summary>
+        public void GoOnFrom(float left)
+        {
+            foreach (Hound dog in _dogs)
+            {
+                dog.Health = dog.Strength * left;
+            }
+
+            int passed = 0;
+            foreach (float howl in _config.Howls)
+            {
+                passed += left <= howl ? 1 : 0;
+            }
+
+            _howls = Mathf.Max(0, passed - 1);
+        }
+
         // ---- Time -----------------------------------------------------------------------------------------------------------
 
         /// <summary>One step. The players it returns are caught.</summary>
@@ -255,12 +356,15 @@ namespace Echo.Bosses
         {
             _hits.Clear();
             _events.Clear();
+            _events.AddRange(_waiting);
+            _waiting.Clear();
             _players = players;
             if (Figure == HoundsFigure.Away || dt <= 0f)
             {
                 return _hits;
             }
 
+            _steps = true;
             See(dt);
             FigureTime += dt;
             foreach (Hound dog in _dogs)
@@ -273,8 +377,10 @@ namespace Echo.Bosses
 
             TickFallen(dt);
             TickLight(dt);
+            MindTheEcho(dt);
             TickFigure(dt);
             KeepApart(dt);
+            _steps = false;
             return _hits;
         }
 
@@ -292,7 +398,7 @@ namespace Echo.Bosses
         /// <summary>The share of its strength it wakes with: less each time.</summary>
         public float WakesWith(Hound dog) => Mathf.Max(_config.WakeLeast, _config.WakeStrength - _config.WakeLess * (dog.Falls - 1));
 
-        /// <summary>The fallen one wakes, faster with the other beside it.</summary>
+        /// <summary>The fallen one wakes, faster while the other gives it of its light.</summary>
         void TickFallen(float dt)
         {
             Hound fallen = Fallen;
@@ -301,13 +407,19 @@ namespace Echo.Bosses
                 return;
             }
 
-            Hound other = Other(fallen);
-            bool watched = (other.Act == HoundAct.Nudge || other.Act == HoundAct.Guard) && (other.Position - fallen.Position).magnitude < 3f;
-            fallen.Woken += dt * (watched ? 1f : _config.UnwatchedPace);
+            bool helped = Rescuer != null;
+            fallen.Woken += dt * (helped ? 1f : _config.UnwatchedPace);
+            if (!helped)
+            {
+                // It never gets up by itself.
+                fallen.Woken = Mathf.Min(fallen.Woken, WakeTime * AlmostAwake);
+            }
+
             if (fallen.Woken >= WakeTime && fallen.Time > Hound.DownTime)
             {
                 fallen.Health = fallen.Strength * WakesWith(fallen);
                 fallen.Do(HoundAct.Wake);
+                _wakes++;
                 Say(HoundEventKind.Woke, fallen);
             }
         }
@@ -342,19 +454,19 @@ namespace Echo.Bosses
             if (next != Light)
             {
                 Light = next;
-                _events.Add(new HoundEvent(HoundEventKind.LightTurned, next == HoundLight.Morning ? Dawn : Dusk, _middle));
+                Say(HoundEventKind.LightTurned, next == HoundLight.Morning ? Dawn : Dusk, _middle);
             }
         }
 
         // ---- Swords ---------------------------------------------------------------------------------------------------------
 
-        /// <summary>The share of a blow's damage that gets through to the light in its ribs.</summary>
+        /// <summary>The share of a blow's damage that gets through: none unless it is open.</summary>
         /// <param name="blow">The way the blade goes (x, z).</param>
-        /// <param name="fromAbove">A plunging smash. It meets the blades on its back, unless it lies on its side.</param>
+        /// <param name="fromAbove">A plunging smash. It never reaches the ribs, unless the dog lies on its side.</param>
         public float ShareOf(int index, Vector2 blow, bool fromAbove)
         {
             Hound dog = _dogs[index];
-            if (!dog.IsLit || IsWon)
+            if (IsWon)
             {
                 return 0f;
             }
@@ -364,8 +476,13 @@ namespace Echo.Bosses
                 return 1f;
             }
 
+            if (!dog.IsOpen)
+            {
+                return 0f;
+            }
+
             bool aside = blow.sqrMagnitude > 1e-6f && Mathf.Abs(Vector2.Dot(blow.normalized, dog.Right)) >= Mathf.Cos(_config.RibsAngle * Mathf.Deg2Rad);
-            return fromAbove || !aside ? 0f : dog.IsOpen ? _config.OpenShare : _config.RibsShare;
+            return fromAbove ? _config.AboveShare : aside ? _config.OpenShare : _config.ElsewhereShare;
         }
 
         /// <summary>A blade got through. <paramref name="damage"/> is what is left of it.</summary>
@@ -386,8 +503,11 @@ namespace Echo.Bosses
                 return;
             }
 
+            // Nobody beats both before one has got the other up again once.
+            bool spared = Fallen != null && _wakes == 0;
+            float least = spared ? Mathf.Min(dog.Health, dog.Strength * _config.RescueShare) : 0f;
             bool open = dog.IsOpen;
-            dog.Health = Mathf.Max(0f, dog.Health - damage);
+            dog.Health = Mathf.Max(least, dog.Health - damage);
             dog.Stung += damage;
             if (dog.Health <= 0f)
             {
@@ -399,40 +519,73 @@ namespace Echo.Bosses
                 Release();
                 Reel(dog, _config.StopOpen);
             }
+            else if (dog.Act == HoundAct.Nudge)
+            {
+                if (dog.Stung >= _config.Break(Together))
+                {
+                    BreakOff(dog);
+                }
+            }
             else if (open)
             {
                 dog.OpenTaken += damage;
-                if (dog.OpenTaken >= _config.OpenLimit)
+                if (dog.OpenTaken >= _config.Limit(Together))
                 {
                     // Enough: it springs up and is off.
                     dog.Do(HoundAct.Go);
-                    dog.Steady = _config.SteadyTime;
                 }
-            }
-            else if (dog.Stung >= _config.StopDamage && dog.Steady <= 0f && CanBeStopped(dog.Act))
-            {
-                Reel(dog, _config.StopOpen);
             }
         }
 
-        static bool CanBeStopped(HoundAct act) =>
-            act == HoundAct.Stare || act == HoundAct.Creep || act == HoundAct.Nudge || act == HoundAct.Guard || act == HoundAct.Flat || act == HoundAct.Flatten;
+        /// <summary>Struck hard enough while it bent over the fallen one: it is thrown back, and its light with it.</summary>
+        void BreakOff(Hound dog)
+        {
+            Hound fallen = Fallen;
+            if (fallen != null)
+            {
+                fallen.Woken = Mathf.Max(0f, fallen.Woken - _config.BreakBack);
+            }
+
+            _breaks++;
+            _drives = true;
+            Say(HoundEventKind.Broken, dog);
+            Reel(dog, _config.StopOpen);
+        }
+
+        /// <summary>Its next blow already follows: a parry turns this one aside, and only the last one's throws it back.</summary>
+        public bool IsMidChain(int index)
+        {
+            Hound dog = _dogs[index];
+            bool more = _chains[index] || dog.Act switch
+            {
+                HoundAct.Snap => dog.Snaps > 0,
+                HoundAct.Pounce => dog.GoesOn,
+                HoundAct.Charge => dog.RunsOn,
+                HoundAct.Bite => dog.RunsOn,
+                _ => false,
+            };
+            return Hard && more;
+        }
 
         /// <summary>A player parried it.</summary>
         public void Parried(int index)
         {
-            if (!_dogs[index].IsDown && !IsWon)
+            if (IsMidChain(index))
             {
-                Reel(_dogs[index], _config.ReelOpen);
+                Say(HoundEventKind.TurnedAside, _dogs[index]);
+            }
+            else if (!_dogs[index].IsDown && !IsWon)
+            {
+                Reel(_dogs[index], Together ? _config.ReelOpenTogether : _config.ReelOpen);
             }
         }
 
         void Reel(Hound dog, float open)
         {
+            _chains[dog.Index] = _returns[dog.Index] = false;
             dog.Do(HoundAct.Reel, open);
             dog.Speed = Mathf.Min(dog.Speed, 4f);
             dog.Way = dog.Forward;
-            dog.Steady = open + _config.SteadyTime;
             Say(HoundEventKind.Reeled, dog);
         }
 
@@ -455,18 +608,31 @@ namespace Echo.Bosses
             TurnTheLight();
             if (Other(dog).IsDown)
             {
-                _events.Add(new HoundEvent(HoundEventKind.Won, dog.Index, dog.Position));
+                Say(HoundEventKind.Won, dog);
                 Enter(HoundsFigure.Won);
             }
             else
             {
+                // Whatever the other was in the middle of: it tears itself loose.
+                Hound other = Other(dog);
+                Release();
+                if (other.Act == HoundAct.Flat || other.Act == HoundAct.Flatten)
+                {
+                    other.Do(HoundAct.GetUp);
+                }
+                else if (other.IsOpen)
+                {
+                    other.Do(HoundAct.Go);
+                }
+
                 Enter(HoundsFigure.Watch);
             }
         }
 
         // ---- What it knows --------------------------------------------------------------------------------------------------
 
-        void Say(HoundEventKind kind, Hound dog) => _events.Add(new HoundEvent(kind, dog.Index, dog.Position));
+        void Say(HoundEventKind kind, Hound dog) => Say(kind, dog.Index, dog.Position);
+        void Say(HoundEventKind kind, int dog, Vector2 at) => (_steps ? _events : _waiting).Add(new HoundEvent(kind, dog, at));
 
         static Vector2 Flat(in BossTarget player) => new Vector2(player.Position.x, player.Position.z);
 
@@ -548,11 +714,11 @@ namespace Echo.Bosses
         /// <summary>Two dogs on their feet don't stand in each other, and neither leaves the court.</summary>
         void KeepApart(float dt)
         {
-            const float room = 1.7f;
+            float room = 1.6f * _config.Size;
             Hound a = _dogs[Dawn], b = _dogs[Dusk];
             Vector2 off = b.Position - a.Position;
             float far = off.magnitude;
-            bool each = Figure == HoundsFigure.Prowl || Figure == HoundsFigure.After || Figure == HoundsFigure.Cross || Figure == HoundsFigure.Tug || Figure == HoundsFigure.Howl;
+            bool each = Figure == HoundsFigure.Prowl || Figure == HoundsFigure.After || Figure == HoundsFigure.Cross || Figure == HoundsFigure.Tug || Figure == HoundsFigure.Hunt || Figure == HoundsFigure.Howl || Figure == HoundsFigure.Drive || Figure == HoundsFigure.Feint || Figure == HoundsFigure.Bait;
             if (each && a.Solid && b.Solid && far < room && a.Height + b.Height < 0.1f && (a.IsFree || b.IsFree))
             {
                 Vector2 way = far > 0.01f ? off / far : a.Right;

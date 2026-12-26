@@ -24,6 +24,12 @@ namespace Echo.World
         /// <summary>Strokes wound up so far, less what ran back.</summary>
         public float Strokes { get; private set; }
 
+        /// <summary>How many of the two loads of snow over the wheel have come loose: one half way, the other at the end. They never go back up.</summary>
+        public int LoadsDown { get; private set; }
+
+        /// <summary>With two players: it holds no longer, or only just.</summary>
+        public bool IsSlipping(bool together) => together && !IsDone && _down >= 0 && _sinceStroke > _config.WinchHold * 0.5f;
+
         /// <summary>Wound up for good.</summary>
         public bool IsDone { get; private set; }
 
@@ -32,6 +38,13 @@ namespace Echo.World
 
         /// <summary>This lever is up, so striking it counts. Both are up before the first stroke.</summary>
         public bool IsUp(int lever) => !IsDone && _down != lever;
+
+        /// <summary>It was wound up long ago.</summary>
+        public void Finish()
+        {
+            IsDone = true;
+            LoadsDown = 2;
+        }
 
         /// <summary>A blow on a lever. True if it wound the wheel.</summary>
         /// <param name="together">Two or more are playing.</param>
@@ -46,6 +59,7 @@ namespace Echo.World
             _sinceStroke = 0f;
             Strokes += 1f;
             IsDone = Strokes >= Needed(together) - 0.001f;
+            LoadsDown = Mathf.Max(LoadsDown, IsDone ? 2 : Share(together) >= 0.499f ? 1 : 0);
             return true;
         }
 

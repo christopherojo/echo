@@ -94,6 +94,19 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void FallingOff_WithAPartnerStanding_IsBeingDown_AndAloneABigShare()
+        {
+            float share = _config.MaxHealth * _config.FallShare;
+            Assert.That(_life.FallOff(partnerStands: false, scale: 1f), Is.EqualTo(HitResult.Hurt));
+            Assert.That(_life.Health.Current, Is.EqualTo(_config.MaxHealth - share).Within(1e-3f));
+
+            Assert.That(_life.FallOff(partnerStands: true, scale: 1f), Is.EqualTo(HitResult.Killed), "The partner comes for them.");
+
+            _life.Respawn();
+            Assert.That(_life.FallOff(partnerStands: false, scale: 1f), Is.EqualTo(HitResult.Killed), "Nobody comes back from it with too little left.");
+        }
+
+        [Test]
         public void StaggeredHit_StunsForConfiguredTime()
         {
             Assert.That(_life.TakeHit(10f, committed: true), Is.EqualTo(HitResult.Staggered));
@@ -120,7 +133,7 @@ namespace Echo.Tests.EditMode
 
             _life.Respawn();
             Assert.That(_life.IsDead, Is.False);
-            Assert.That(_life.Health.Fraction, Is.EqualTo(1f));
+            Assert.That(_life.Health.Fraction, Is.EqualTo(_config.ReturnHealthFraction).Within(1e-4f), "Whoever comes back is weak (N176).");
         }
 
         [Test]
@@ -212,7 +225,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void PartnerRevive_TwoSecondsBesideFallen_RestoresHalfHealthWithProtection()
+        public void PartnerRevive_TwoSecondsBesideFallen_RestoresAHalfWithProtection()
         {
             Assert.That(_life.TakeHit(_config.MaxHealth, committed: false), Is.EqualTo(HitResult.Killed));
 
@@ -228,6 +241,31 @@ namespace Echo.Tests.EditMode
             Assert.That(_life.Health.Fraction, Is.EqualTo(0.5f).Within(1e-4f));
             Assert.That(_life.IsProtected, Is.True);
             Assert.That(_life.ReviveProgress, Is.EqualTo(0f));
+        }
+
+        [Test]
+        public void EachHelp_GivesLess_AndAfterTheLastNobodyCan_UntilItIsCountedAnew()
+        {
+            foreach (float share in new[] { 0.5f, 0.25f, 0.1f, 0.05f })
+            {
+                _life.TakeFallDamage(_config.MaxHealth);
+                Assert.That(_life.IsOut, Is.False);
+                Assert.That(_life.TickPartnerRevive(_config.ReviveDuration, partnerInRange: true, partnerInterrupted: false), Is.True);
+                _life.Revive();
+                Assert.That(_life.Health.Fraction, Is.EqualTo(share).Within(1e-4f));
+            }
+
+            _life.TakeFallDamage(_config.MaxHealth);
+            Assert.That(_life.HelpsLeft, Is.EqualTo(0));
+            Assert.That(_life.IsOut, Is.True);
+            Assert.That(_life.TickPartnerRevive(_config.ReviveDuration, partnerInRange: true, partnerInterrupted: false), Is.False);
+            Assert.That(_life.WaitingForPartner, Is.False);
+
+            _life.CountHelpsAnew();
+            Assert.That(_life.IsOut, Is.False);
+            Assert.That(_life.TickPartnerRevive(_config.ReviveDuration, partnerInRange: true, partnerInterrupted: false), Is.True);
+            _life.Revive();
+            Assert.That(_life.Health.Fraction, Is.EqualTo(0.5f).Within(1e-4f));
         }
 
         [Test]
@@ -259,6 +297,27 @@ namespace Echo.Tests.EditMode
             _life.BeginAutoRespawn();
             Assert.That(_life.WaitingForPartner, Is.False);
             Assert.That(_life.ReviveProgress, Is.EqualTo(0f));
+            Assert.That(_life.Tick(_config.RespawnDelay), Is.True);
+        }
+
+        [Test]
+        public void HeldReturn_WaitsForTheWord_AndThenComesAtOnce()
+        {
+            _life.TakeHit(_config.MaxHealth, committed: false);
+            _life.BeginAutoRespawn();
+            _life.HoldReturn();
+            Assert.That(_life.Tick(_config.RespawnDelay * 5f), Is.False);
+
+            _life.ReturnNow();
+            _life.HoldReturn();
+            _life.BeginAutoRespawn();
+            Assert.That(_life.Tick(Dt), Is.True);
+            _life.Respawn();
+            Assert.That(_life.IsProtected, Is.True, "Somebody may be standing beside the checkpoint.");
+            _life.EndProtection();
+
+            _life.TakeHit(_config.MaxHealth, committed: false);
+            Assert.That(_life.Tick(Dt), Is.False, "The next time counts from the start again.");
             Assert.That(_life.Tick(_config.RespawnDelay), Is.True);
         }
 

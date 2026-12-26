@@ -2,29 +2,28 @@ using System.Collections.Generic;
 using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
+using Echo.Tutorial;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.UI;
 
 namespace Echo.Awakening
 {
     /// <summary>
     /// Runs the Awakening opening: feeds the real players to <see cref="AwakeningProgress"/>, poses the past guard, leans
-    /// the shared camera toward the opening shot, shows the movement hint and, once the whole party is through the arch,
+    /// the shared camera toward the opening shot, shows the keys to move over whoever stands still and, once the whole party is through the arch,
     /// moves the checkpoint to the landing. A restart reloads the scene, which starts it all again; a join after the
     /// party is through never resets it.
     /// </summary>
-    public sealed class AwakeningDirector : MonoBehaviour
+    public sealed class AwakeningDirector : MonoBehaviour, IStageWork
     {
         [SerializeField] AwakeningConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] AwakeningGuide _guide;
         [SerializeField] SharedCameraRig _cameraRig;
-
-        [Tooltip("Shows the movement hint. Optional.")]
-        [SerializeField] Text _hint;
+        [SerializeField] Waking _waking;
 
         static readonly Color ClashGold = new Color(1f, 0.85f, 0.4f);
         static readonly Color MemoryViolet = new Color(0.66f, 0.42f, 1f);
@@ -32,6 +31,7 @@ namespace Echo.Awakening
         readonly List<PlayerSample> _samples = new List<PlayerSample>(PlayerDeviceRoster.MaxPlayers);
         readonly Dictionary<int, int> _teleports = new Dictionary<int, int>();
         AwakeningProgress _progress;
+        PlaceSign _moveSign;
         float _strikeTime;
         float _moteTimer;
         bool _openingBiasReady;
@@ -39,11 +39,21 @@ namespace Echo.Awakening
         Vector2 _smoothedCenterOffset;
         Vector2 _centerOffsetVelocity;
         float _lastCentreZ;
+        Vector3 _watchLean;
+        float _watchDistance;
+        float _distance;
+        float _distanceVelocity;
 
         const float CenterOffsetSmoothTime = 0.75f;
 
         public AwakeningProgress Progress => _progress;
         public AwakeningGuide Guide => _guide;
+
+        /// <summary>The fog they wake in, at the start of a journey.</summary>
+        public Waking Waking => _waking;
+
+        /// <summary>The keys or the stick, over somebody who hasn't moved for a while.</summary>
+        public PlaceSign MoveSign => _moveSign;
 
         /// <summary>Developer flag: the party went through the arch.</summary>
         public bool IsComplete => _progress != null && _progress.IsComplete;
@@ -51,15 +61,22 @@ namespace Echo.Awakening
         void Awake()
         {
             _progress = new AwakeningProgress(_config);
+            _distance = _config.CameraDistance;
             if (_cameraRig != null)
             {
                 _cameraRig.transform.rotation = Quaternion.Euler(_config.CameraPitch, 0f, 0f);
             }
 
-            if (_hint != null)
-            {
-                _hint.enabled = false;
-            }
+            _moveSign = PlaceSign.Create(transform, "Move Sign");
+        }
+
+        public int Done => IsComplete ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            _progress.Finish();
+            _guide.SetFade(0f);
+            _strikeTime = 1f;
         }
 
         void Start()
@@ -72,6 +89,14 @@ namespace Echo.Awakening
 
         void Update()
         {
+            if (_waking != null && _waking.Holding)
+            {
+                // Nobody has woken yet: the past guard waits, and appears once there is somebody to see him.
+                _guide.SetFade(0f);
+                UpdateCamera(snap: true);
+                return;
+            }
+
             SamplePlayers();
             float deltaTime = Time.deltaTime;
             _progress.Tick(deltaTime, _samples);
@@ -184,16 +209,15 @@ namespace Echo.Awakening
 
         void UpdateHint()
         {
-            if (_hint == null)
+            PlayerController trailing = _progress.HintVisible ? TrailingPlayer() : null;
+            if (trailing == null)
             {
+                _moveSign.Hide();
                 return;
             }
 
-            _hint.enabled = _progress.HintVisible;
-            if (_progress.HintVisible)
-            {
-                _hint.text = UsesGamepad(TrailingPlayer()) ? "Left stick to move" : "W A S D to move";
-            }
+            bool pad = UsesGamepad(trailing);
+            _moveSign.Show(SignAct.Move, trailing.transform.position + Vector3.up * 2.2f, !pad, pad);
         }
 
         PlayerController TrailingPlayer()
@@ -210,24 +234,20 @@ namespace Echo.Awakening
             return trailing;
         }
 
-        /// <summary>True when the player plays on a gamepad only (player 1 starts with every device, keyboard included).</summary>
+        /// <summary>Whether to show this player a pad's buttons: what they used last.</summary>
         public static bool UsesGamepad(PlayerController player)
         {
-            if (player == null || player.InputSource == null)
-            {
-                return false;
-            }
+            return player != null && UI.HudCorner.OnPad(player.InputSource);
+        }
 
-            bool keyboard = false;
-            bool gamepad = false;
-            foreach (InputDevice device in player.InputSource.Devices)
-            {
-                keyboard |= device is Keyboard;
-                gamepad |= device is Gamepad;
-            }
-
-            // Player 1 starts with every device: show the gamepad hint only when there is no keyboard.
-            return gamepad && !keyboard;
+        /// <summary>
+        /// Something to see beside the party: the camera leans that way and comes as close as <paramref name="distance"/> (m; 0 for
+        /// the usual distance). It still draws back for players who are far apart.
+        /// </summary>
+        public void Watch(Vector3 lean, float distance)
+        {
+            _watchLean = lean;
+            _watchDistance = distance;
         }
 
         void UpdateCamera(bool snap)
@@ -268,7 +288,8 @@ namespace Echo.Awakening
             float fadeStart = _config.FocusFadeStartZ;
             float fadeEnd = Mathf.Max(_config.FocusFadeEndZ, fadeStart + 8f);
             float fade = Mathf.InverseLerp(fadeEnd, fadeStart, centre.z);
-            Vector3 lean = _openingBias * fade;
+            Vector3 lean = _openingBias * fade + _watchLean;
+            float distance = _watchDistance > 0f ? _watchDistance : _config.CameraDistance;
             Vector2 targetOffset = ScreenOffsetFor(lean);
 
             bool jumped = Mathf.Abs(centre.z - _lastCentreZ) > 4f;
@@ -277,6 +298,8 @@ namespace Echo.Awakening
             {
                 _smoothedCenterOffset = targetOffset;
                 _centerOffsetVelocity = Vector2.zero;
+                _distance = distance;
+                _distanceVelocity = 0f;
             }
             else
             {
@@ -285,9 +308,12 @@ namespace Echo.Awakening
                     targetOffset,
                     ref _centerOffsetVelocity,
                     CenterOffsetSmoothTime);
+                _distance = Mathf.SmoothDamp(_distance, distance, ref _distanceVelocity, CenterOffsetSmoothTime);
             }
 
-            _cameraRig.SetSceneFraming(_config.CameraDistance, _smoothedCenterOffset);
+            // While they gather out of the fog the camera is with them, not with the garden.
+            float close = _waking != null ? _waking.Closeness : 0f;
+            _cameraRig.SetSceneFraming(Mathf.Lerp(_distance, _config.WakingDistance, close), _smoothedCenterOffset * (1f - close));
         }
 
         /// <summary>

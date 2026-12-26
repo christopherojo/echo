@@ -18,24 +18,44 @@ MonoBehaviour:
   - 12
   - 0
   SinkTime: 6
+  RootGives: 0.6
+  RootPull: 11
+  ThudShake: 0.95
   PlayerWeight: 1
   GuestWeight: 1
   HeavyWeight: 2
   RisePerWeight: 1
   MostRise: 3
   PanSpeed: 0.9
+  LeaveAfter: 0.2
+  LeaveSpeed: 2.6
+  LeaveStays: 1.4
   KnotRise: 1.85
   KnotRiseAlone: 0.85
   Strands: 6
   RunnerSpeed: 7.5
   RunnerSpeedInBell: 9
+  RunnerGathers: 22
   ShyOf: 6.5
-  AtEase: 15
+  AtEase: 11
   EasySpeed: 2.4
+  BaulkTime: 0.4
   BayReach: 4.6
   BayTime: 0.8
   OpenTime: 1.1
   RunnerDamage: 14
+  TurnsAfter: 2.8
+  TurnsAfterAlone: 4.6
+  ComesSpeed: 6.5
+  ComesTime: 2.6
+  ComesNear: 4.4
+  DrawTime: 0.75
+  DrawAgainTime: 0.5
+  LungeTime: 0.3
+  LungeFar: 5
+  LungeShort: 1.3
+  MostBlows: 3
+  MissedTime: 1.6
   ReelTime: 1.3
   LeapFar: 9
   LeapTime: 0.75
@@ -43,8 +63,31 @@ MonoBehaviour:
   TooStill: 0.7
   BreathEvery: 7
   BreathTime: 1.7
+  ShownAfter: 24
+  ShownSpeed: 8.5
   PillarBlows: 4
   RingBlows: 3
   FingerTime: 1.6
   TurnTime: 1.1
-  ChoiceTime: 2
+  DoubleNear: 14.5
+  KeeperNear: 16
+  Breath: 3
+  CrownLies: 1.8
+  CrownFlies: 2.8
+  VisionTime: 2.6
+  SignTime: 1
+  ChoiceSeen: 1.5
+  PlaceRadius: 2.3
+  BreakTime: 2.4
+  FacingTime: 2.4
+  DuelApart: 5.4
+  DuelRadius: 9
+  DuelShare: 0.4
+  DuelMost: 0.22
+  DuelPush: 5
+  DuelParryDamage: 6
+  DuelHandicap: {x: 0.5, y: 2}
+  DuelTires: 60
+  DuelTiring: 0.02
+  DuelRise: 6
+  EndAfter: 2

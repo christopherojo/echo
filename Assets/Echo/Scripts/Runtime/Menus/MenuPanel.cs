@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.UI;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -31,7 +32,7 @@ namespace Echo.Menus
             column.transform.SetParent(root.transform, false);
             var rect = (RectTransform)column.transform;
             rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.sizeDelta = new Vector2(name == LevelsPanel.Name ? 780f : MenuUi.ColumnWidth, 0f);
+            rect.sizeDelta = new Vector2(WidthOf(name), 0f);
             var layout = column.AddComponent<VerticalLayoutGroup>();
             layout.spacing = spacing;
             layout.childAlignment = TextAnchor.MiddleCenter;
@@ -43,9 +44,26 @@ namespace Echo.Menus
             Column = column.transform;
 
             Name = name;
-            TitleText = MenuUi.CreateText(Column, "Title", title, titleFontSize, TextAnchor.MiddleCenter, titleHeight);
-            TitleText.fontStyle = FontStyle.Normal;
-            TitleText.color = MenuUi.IvoryText;
+            TitleText = PenText.Create("Title", Column, title, titleFontSize, TextAnchor.UpperCenter, InkUi.Cream);
+            TitleText.gameObject.AddComponent<LayoutElement>().preferredHeight = titleHeight;
+            // A pull of the brush under it.
+            Image line = InkUi.Picture("Line", TitleText.transform, EchoGlyphs.Load().Rule, InkUi.Gold, 0f, 0f, 430f, 24f);
+            line.rectTransform.anchorMin = line.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+            line.rectTransform.anchoredPosition = new Vector2(0f, titleHeight * 0.2f);
+        }
+
+        /// <summary>Rows with something on both sides need more room than a list of buttons.</summary>
+        static float WidthOf(string name)
+        {
+            switch (name)
+            {
+                case SettingsPanel.Name:
+                case TestingPanel.Name:
+                case LevelsPanel.Name:
+                    return 800f;
+                default:
+                    return MenuUi.ColumnWidth;
+            }
         }
 
         static string ResolveBackdropKey(string panelName)
@@ -74,14 +92,14 @@ namespace Echo.Menus
 
         public Button AddButton(string label, UnityEngine.Events.UnityAction onClick)
         {
-            Button button = MenuUi.CreateButton(Column, label, onClick, selectOnHover: true, height: _itemHeight);
+            Button button = InkMenu.CreateButton(Column, label, onClick, _itemHeight);
             Add(button);
             return button;
         }
 
         public CycleRow AddCycleRow(string label, System.Func<string> value, System.Action<int> step)
         {
-            CycleRow row = MenuUi.CreateCycleRow(Column, label, value, step, height: _itemHeight);
+            CycleRow row = InkMenu.CreateCycleRow(Column, label, value, step, _itemHeight);
             Add(row);
             return row;
         }
@@ -100,13 +118,26 @@ namespace Echo.Menus
 
         public Text AddText(string content, int fontSize, TextAnchor alignment, float height)
         {
-            return MenuUi.CreateText(Column, "Text", content, fontSize, alignment, height);
+            PenText text = PenText.Create("Text", Column, content, fontSize, alignment, InkUi.Cream);
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            text.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
+            return text;
         }
 
         /// <summary>The button or row whose label is <paramref name="label"/>; null if none.</summary>
         public Selectable Find(string label)
         {
             return _items.Find(item => item.name == label);
+        }
+
+        /// <summary>Hides it for good, not only until the page over it is closed.</summary>
+        public void Close()
+        {
+            SetVisible(false);
+            if (Root.TryGetComponent(out GoneWhenClosed _))
+            {
+                Object.Destroy(Root);
+            }
         }
 
         public void SetVisible(bool visible)

@@ -7,7 +7,7 @@ using UnityEngine;
 namespace Echo.Editor
 {
     /// <summary>
-    /// The Lost Valley's own enemies, from Art/Blender/Claude/LostValleyFoes: the Gleaner whose echo strikes before it does, the
+    /// The Lost Valley's own enemies, from Art/Blender/Claude/LostValleyFoes: the Gleaner that mows there and back, the
     /// Snarebloom that lies among the paving and holds on, and the Pipback that rolls. Imports their models and clips, makes their
     /// configs (existing ones are kept) and builds their prefabs.
     /// </summary>
@@ -37,14 +37,13 @@ namespace Echo.Editor
             }
         }
 
-        // Its strokes are whole takes. The game stretches wind-up, blow and recovery each to its own time, so they are cut where those
-        // meet; its echo makes them in one.
+        // Its strokes are whole takes. The game stretches wind-up, blow and recovery each to its own time, so they are cut where those meet.
         static readonly Piece[] GleanerPieces =
         {
             new Piece("Idle", EnemyMotions.Idle, loops: true), new Piece("Walk", EnemyMotions.Move, loops: true), new Piece("Appear", EnemyMotions.Appear),
-            new Piece("Sweep"), new Piece("Sweep", EnemyMotions.CutWindup, to: 24), new Piece("Sweep", EnemyMotions.Cut, from: 24, to: 28), new Piece("Sweep", EnemyMotions.CutRecover, from: 28),
-            new Piece("SweepBack"), new Piece("SweepBack", ValleyMotions.BackWindup, to: 24), new Piece("SweepBack", ValleyMotions.Back, from: 24, to: 28), new Piece("SweepBack", ValleyMotions.BackRecover, from: 28),
-            new Piece("Pull"), new Piece("Pull", EnemyMotions.Windup, to: 33), new Piece("Pull", EnemyMotions.Strike, from: 33, to: 40), new Piece("Pull", EnemyMotions.Recover, from: 40),
+            new Piece("Sweep", EnemyMotions.CutWindup, to: 24), new Piece("Sweep", EnemyMotions.Cut, from: 24, to: 28), new Piece("Sweep", EnemyMotions.CutRecover, from: 28),
+            new Piece("SweepBack", ValleyMotions.BackWindup, to: 24), new Piece("SweepBack", ValleyMotions.Back, from: 24, to: 28), new Piece("SweepBack", ValleyMotions.BackRecover, from: 28),
+            new Piece("Pull", EnemyMotions.Windup, to: 33), new Piece("Pull", EnemyMotions.Strike, from: 33, to: 40), new Piece("Pull", EnemyMotions.Recover, from: 40),
             new Piece("Pull", EnemyMotions.Catch, from: 12, to: 22),
             new Piece("Hit", EnemyMotions.Stagger), new Piece("Hit", EnemyMotions.Parried, to: 7),
             new Piece("Spill"), new Piece("Fall", EnemyMotions.Death),
@@ -91,21 +90,22 @@ namespace Echo.Editor
             return prefab != null ? prefab.GetComponent<Enemy>() : null;
         }
 
-        /// <summary>Its echo mows low from one hand to the other, then it does, now and then from the other end. Further off it hooks you in.</summary>
+        /// <summary>It mows low from one hand to the other, and now and then straight back again. Further off it hooks you in.</summary>
         static void BuildGleaner(Material back, Material fill)
         {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<MeleeEnemyConfig>("Assets/Echo/Config/Gleaner.asset", made =>
             {
                 made.MaxHealth = 75f;
-                made.MoveSpeed = 2.2f;
+                made.MoveSpeed = 2.8f;
                 made.TurnSpeed = 300f;
                 made.Stride = 1.15f;
-                made.AggroRange = 11f;
-                made.DisengageRange = 18f;
+                made.AggroRange = 13f;
+                made.DisengageRange = 20f;
                 made.KillHeight = Bottom;
                 made.AppearTime = 1.2f;
                 made.ExtraAttackersTogether = 1;
-                made.TurnGapTogether = 0.65f;
+                made.AttackTurnGap = 0.35f;
+                made.TurnGapTogether = 0.45f;
                 made.AttackSpacing = 0.5f;
                 made.KnockbackSpeed = 3f;
                 made.StaggerDuration = 0.47f;
@@ -113,10 +113,10 @@ namespace Echo.Editor
                 made.ParriedStaggerDuration = 2f;
                 made.WatchesItsStep = true;
 
-                // The pull. The echo's lead is part of each wind-up; it has stopped turning before the echo's blade goes.
+                // The pull.
                 made.AttackRange = 3.3f;
-                made.WindupTime = 1.65f;
-                made.WindupLockTime = 0.6f;
+                made.WindupTime = 0.95f;
+                made.WindupLockTime = 0.35f;
                 made.WindupStepBack = 0f;
                 made.ParryCueTime = 0.3f;
                 made.StrikeTime = 0.233f;
@@ -131,14 +131,13 @@ namespace Echo.Editor
                 made.SameAttackLimit = 2;
                 made.Cut = new MeleeAttack
                 {
-                    WindupTime = 1.35f, WindupLockTime = 0.6f, StrikeTime = 0.133f, StepDistance = 0.45f, RecoverTime = 0.9f, Damage = 16f,
+                    WindupTime = 0.8f, WindupLockTime = 0.3f, StrikeTime = 0.133f, StepDistance = 0.45f, RecoverTime = 0.9f, Damage = 16f,
                     PlayerKnockbackSpeed = 6f, HitboxCenter = new Vector3(0f, 0.2f, 1.3f), HitboxSize = new Vector3(4.6f, 0.36f, 2.9f),
                 };
 
-                made.EchoLead = 0.55f;
                 made.OtherEndChance = 0.5f;
-                made.WindupTurn = 0.18f;
-                made.FollowUpTime = 0.65f;
+                made.WindupTurn = 0.25f;
+                made.FollowUpTime = 0.55f;
                 made.BackDamage = 1.5f;
                 made.SpillTime = 2f;
                 made.SpillDamage = 1.6f;
@@ -146,92 +145,25 @@ namespace Echo.Editor
                 made.CatchDamage = 8f;
                 made.GuardCover = 180f;
                 made.WaitDistance = 3.8f;
-                made.CircleSpeed = 1.5f;
-                made.RestTime = 0.5f;
+                made.CircleSpeed = 2.1f;
+                made.RestTime = 0.35f;
                 made.LungePierceBonus = 1.3f;
             });
 
             const float height = 1.8f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Gleaner", 0.42f, height, out Transform visual);
-            Animator animator = ArenaSceneBuilder.AddEnemyModel(root, visual, "Gleaner", 1f, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Gleaner", 1f);
             ArenaSceneBuilder.AddEnemyTrail(root, visual, "GleanerHook");
-            Animator picture = ArenaSceneBuilder.PlaceEnemyModel(EnemyCharacterBuilder.LoadModel("Gleaner"), root.transform, "Its Echo", 1f, EnemyCharacterBuilder.LoadController("Gleaner"));
-            Material pale = Picture();
-            foreach (Renderer part in picture.GetComponentsInChildren<Renderer>())
-            {
-                part.sharedMaterials = System.Array.ConvertAll(part.sharedMaterials, _ => pale);
-                part.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                part.receiveShadows = false;
-            }
-
-            AddBladeTrail(picture.transform);
-            picture.gameObject.SetActive(false);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.6f, back, fill);
-            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, GleanerPrefabPath, config, visual, bar, null, null, null, null);
+            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, GleanerPrefabPath, config, visual, bar, null, null, null);
 
             var serialized = new SerializedObject(prefab);
             Transform saved = prefab.transform;
             serialized.FindProperty("_weakSpot").objectReferenceValue = ArenaSceneBuilder.FindChild(saved.Find("Visual"), "basket");
-            serialized.FindProperty("_picture").objectReferenceValue = saved.Find("Its Echo").GetComponent<Animator>();
-            serialized.FindProperty("_pictureTrail").objectReferenceValue = saved.Find("Its Echo").GetComponentInChildren<TrailRenderer>(true);
-            SerializedProperty strokes = serialized.FindProperty("_pictureStrokes");
-            Dictionary<string, AnimationClip> clips = Clips("Gleaner");
-            string[] whole = { ValleyMotions.Sweep, ValleyMotions.SweepBack, ValleyMotions.Pull };
-            strokes.arraySize = whole.Length;
-            for (int i = 0; i < whole.Length; i++)
-            {
-                strokes.GetArrayElementAtIndex(i).FindPropertyRelative("Clip").objectReferenceValue = clips[whole[i]];
-                strokes.GetArrayElementAtIndex(i).FindPropertyRelative("Contact").floatValue = whole[i] == ValleyMotions.Pull ? 1.1f : 0.8f;
-            }
-
             Save(serialized, prefab);
         }
 
-        /// <summary>Pale violet in the shape of a body.</summary>
-        static Material Picture()
-        {
-            Material pale = MillToSaltcoastBuilder.ModelMaterial("GN_picture", "Echo/Memory", $"{EnemyCharacterBuilder.Root}/Gleaner/Materials");
-            pale.SetColor("_Deep", new Color(0.52f, 0.35f, 0.92f));
-            pale.SetColor("_Bright", new Color(0.86f, 0.72f, 1f));
-            pale.SetColor("_Rim", new Color(0.97f, 0.9f, 1f));
-            pale.SetFloat("_RimStrength", 1.8f);
-            pale.SetFloat("_Fade", 1f);
-            EditorUtility.SetDirty(pale);
-            return pale;
-        }
-
-        /// <summary>What the echo's blade leaves in the air, so that its path over the ground can be seen.</summary>
-        static void AddBladeTrail(Transform picture)
-        {
-            foreach (MeshFilter hook in picture.GetComponentsInChildren<MeshFilter>(true))
-            {
-                if (!hook.name.StartsWith("GleanerHook"))
-                {
-                    continue;
-                }
-
-                // The end of its long axis that is farther from the hand.
-                Bounds bounds = hook.sharedMesh.bounds;
-                int axis = bounds.size.x >= bounds.size.y && bounds.size.x >= bounds.size.z ? 0 : bounds.size.y >= bounds.size.z ? 1 : 2;
-                Vector3 half = Vector3.zero;
-                half[axis] = bounds.extents[axis] * 0.92f;
-                Vector3 hand = hook.transform.InverseTransformPoint(hook.transform.parent.position);
-                Vector3 tip = (bounds.center + half - hand).sqrMagnitude >= (bounds.center - half - hand).sqrMagnitude ? bounds.center + half : bounds.center - half;
-                var end = new GameObject("Blade's End");
-                end.transform.SetParent(hook.transform, false);
-                end.transform.localPosition = tip;
-                var trail = end.AddComponent<TrailRenderer>();
-                trail.sharedMaterial = ArenaSceneBuilder.GlowMaterial("EchoBladeTrail", new Color(0.72f, 0.5f, 1f), 0.55f);
-                trail.time = 0.3f;
-                trail.widthCurve = AnimationCurve.Linear(0f, 0.34f, 1f, 0f);
-                trail.minVertexDistance = 0.05f;
-                trail.emitting = false;
-                trail.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                return;
-            }
-        }
-
-        /// <summary>One of the paving stones. It trembles, snaps, and holds somebody until they are cut free or tear loose.</summary>
+        /// <summary>One of the paving stones. It trembles, snaps, holds somebody until they are cut free or tear loose, and digs itself in elsewhere.</summary>
         static void BuildSnarebloom(Material back, Material fill)
         {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<SnarebloomConfig>("Assets/Echo/Config/Snarebloom.asset", made =>
@@ -246,7 +178,7 @@ namespace Echo.Editor
             });
 
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Snarebloom", 0.3f, 0.6f, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Snarebloom", 1f, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Snarebloom", 1f);
 
             GameObject slab = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             Mesh round = slab.GetComponent<MeshFilter>().sharedMesh;
@@ -255,8 +187,9 @@ namespace Echo.Editor
             Object.DestroyImmediate(slab.GetComponent<MeshFilter>());
             slab.name = "Slab";
             slab.transform.SetParent(root.transform, false);
-            slab.transform.localPosition = new Vector3(0f, 0.1f, 0f);
-            slab.transform.localScale = new Vector3(1.4f, 0.1f, 1.4f);
+            // Shut it lies in the ground (SnarebloomConfig.SunkShut): nobody feels it under their feet.
+            slab.transform.localPosition = new Vector3(0f, 0.02f, 0f);
+            slab.transform.localScale = new Vector3(1.4f, 0.07f, 1.4f);
             var stone = slab.AddComponent<MeshCollider>();
             stone.sharedMesh = round;
             stone.convex = true;
@@ -268,7 +201,7 @@ namespace Echo.Editor
             reach.isTrigger = true;
 
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, 1.25f, back, fill);
-            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, SnarebloomPrefabPath, config, visual, bar, null, null, null, null);
+            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, SnarebloomPrefabPath, config, visual, bar, null, null, null);
             var serialized = new SerializedObject(prefab);
             serialized.FindProperty("_weakSpot").objectReferenceValue = ArenaSceneBuilder.FindChild(prefab.transform, "light");
             serialized.FindProperty("_slab").objectReferenceValue = prefab.transform.Find("Slab").GetComponent<Collider>();
@@ -277,20 +210,21 @@ namespace Echo.Editor
             Save(serialized, prefab);
         }
 
-        /// <summary>Trots round you, closes when you swing, flies at you point first. A heavy blow makes a ball of it.</summary>
+        /// <summary>Trots round you, closes when you swing, flies at you point first or rolls at you. A heavy blow makes a ball of it.</summary>
         static void BuildPipback(Material back, Material fill)
         {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<PipbackConfig>("Assets/Echo/Config/Pipback.asset", made =>
             {
                 made.MaxHealth = 40f;
-                made.MoveSpeed = 3.4f;
+                made.MoveSpeed = 4f;
                 made.TurnSpeed = 420f;
-                made.AggroRange = 11f;
-                made.DisengageRange = 18f;
+                made.AggroRange = 13f;
+                made.DisengageRange = 20f;
                 made.KillHeight = Bottom;
                 made.AppearTime = 0.8f;
                 made.ExtraAttackersTogether = 1;
-                made.TurnGapTogether = 0.65f;
+                made.AttackTurnGap = 0.35f;
+                made.TurnGapTogether = 0.45f;
                 made.AttackSpacing = 0.5f;
                 made.KnockbackSpeed = 2.5f;
             });
@@ -298,9 +232,9 @@ namespace Echo.Editor
             // It is small on the screen, so it is built larger than it was modelled; every length above and here holds that already.
             const float scale = 1.35f, height = 0.7f;
             GameObject root = ArenaSceneBuilder.CreateEnemyRoot("Pipback", 0.33f, height, out Transform visual);
-            ArenaSceneBuilder.AddEnemyModel(root, visual, "Pipback", scale, afterimage: false);
+            ArenaSceneBuilder.AddEnemyModel(root, visual, "Pipback", scale);
             Transform bar = ArenaSceneBuilder.CreateEnemyHealthBar(root.transform, height + 0.75f, back, fill);
-            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, PipbackPrefabPath, config, visual, bar, null, null, null, null);
+            Enemy prefab = ArenaSceneBuilder.SaveEnemyPrefab(root, PipbackPrefabPath, config, visual, bar, null, null, null);
             var serialized = new SerializedObject(prefab);
             serialized.FindProperty("_weakSpot").objectReferenceValue = ArenaSceneBuilder.FindChild(prefab.transform, "works");
             serialized.FindProperty("_egg").objectReferenceValue = ArenaSceneBuilder.FindChild(prefab.transform, "body");

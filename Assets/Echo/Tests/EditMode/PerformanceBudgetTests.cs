@@ -172,9 +172,9 @@ namespace Echo.Tests.EditMode
             ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
 
             Assert.That(stats.DuplicateGroups, Is.Empty, "Greenwood should have zero identical duplicate materials.");
-            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(180), $"Greenwood shadow casters exceeded budget (was 310 before opt): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(207), $"Greenwood shadow casters, the friend and what he works at among them, exceeded budget (198, 26 of them crates and barrels that were part of the land): {stats.ShadowCasters}");
             Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(2_000_000), $"Greenwood shadow-pass tris exceeded budget (was 2,791,647): {stats.ShadowPassTriangles:N0}");
-            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(41), $"Greenwood unique materials exceeded budget: {stats.UniqueMaterials}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(49), $"Greenwood unique materials, the friend among them, exceeded budget (41, and the woodcutter's sign: wood, log, iron, brass): {stats.UniqueMaterials}: {string.Join(", ", stats.MaterialNames)}");
             Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(15), $"Greenwood GPU-instanced materials below budget: {stats.InstancedMaterials}");
 
             GameObject farCedars = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Far Cedars");
@@ -203,7 +203,7 @@ namespace Echo.Tests.EditMode
 
             Assert.That(stats.DuplicateGroups, Is.Empty, "WarFront should have zero identical duplicate materials.");
             Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(48), $"WarFront unique materials exceeded budget (was 70 before opt): {stats.UniqueMaterials}");
-            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(175), $"WarFront shadow casters exceeded budget: {stats.ShadowCasters}");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(182), $"WarFront shadow casters, the friend and what he works at among them, exceeded budget: {stats.ShadowCasters}");
             Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(600_000), $"WarFront shadow-pass tris exceeded budget (was 811,493): {stats.ShadowPassTriangles:N0}");
             Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(25), $"WarFront GPU-instanced materials below budget: {stats.InstancedMaterials}");
         }
@@ -215,9 +215,9 @@ namespace Echo.Tests.EditMode
             ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
 
             Assert.That(stats.DuplicateGroups, Is.Empty, "Fenlight should have zero identical duplicate materials.");
-            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(95), $"Fenlight shadow casters exceeded budget (was 113 before opt): {stats.ShadowCasters}");
-            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(960_000), $"Fenlight shadow-pass tris exceeded budget (was 1,006,383): {stats.ShadowPassTriangles:N0}");
-            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(15), $"Fenlight unique materials exceeded budget (was 15): {stats.UniqueMaterials}");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(121), $"Fenlight shadow casters, the friend and what he works at among them, exceeded budget (106, 16 of them crates and baskets that were part of the land): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(1_000_000), $"Fenlight shadow-pass tris, the friend among them, exceeded budget (was 1,006,383): {stats.ShadowPassTriangles:N0}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(20), $"Fenlight unique materials, the friend among them, exceeded budget (was 15): {stats.UniqueMaterials}");
             Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(10), $"Fenlight GPU-instanced materials below budget: {stats.InstancedMaterials}");
         }
 
@@ -230,16 +230,11 @@ namespace Echo.Tests.EditMode
             Assert.That(stats.DuplicateGroups, Is.Empty, "Awakening should have zero identical duplicate materials.");
             Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(320), $"Awakening shadow casters exceeded budget (was 464 before opt): {stats.ShadowCasters}");
             Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(1_120_000), $"Awakening shadow-pass tris exceeded budget (was 1,310,830 before opt): {stats.ShadowPassTriangles:N0}");
-            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(59), $"Awakening unique materials exceeded budget (58, and the dream figures' one): {stats.UniqueMaterials}");
-            Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(40), $"Awakening GPU-instanced materials below budget (was 1 before opt): {stats.InstancedMaterials}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(60), $"Awakening unique materials exceeded budget (58, the dream figures' one and the lessons' light): {stats.UniqueMaterials}");
+            Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(6), $"Awakening GPU-instanced materials below budget (the land has eight): {stats.InstancedMaterials}");
             Assert.That(stats.StaticBatchedRenderers, Is.GreaterThanOrEqualTo(25), $"Awakening static-batched renderers below budget (was 8 before opt): {stats.StaticBatchedRenderers}");
 
-            string[] excludedPrefixes =
-            {
-                "FB_Daisies", "FV_Roses", "AX_NetworkFlower", "MC_Plants",
-                "FB_ValleyHouse", "AX_Undercroft", "AX_Aqueduct", "AX_Splinters",
-                "AW_SculptedGround",
-            };
+            string[] excludedPrefixes = { "MC_Plants", "WK_Land", "WK_Cliff", "WK_Far", "WK_Sky", "WK_Cloud", "WK_Glow", "WK_Water", "WK_Falls", "WK_Verge", "WK_Hedge" };
             foreach (GameObject root in scene.GetRootGameObjects())
             {
                 foreach (Renderer r in root.GetComponentsInChildren<Renderer>(false))
@@ -259,12 +254,13 @@ namespace Echo.Tests.EditMode
                 }
             }
 
-            GameObject layout = scene.GetRootGameObjects().FirstOrDefault(go => go.name == AwakeningSceneBuilder.LayoutRootName);
-            Assert.That(layout, Is.Not.Null);
-            Renderer heroTree = layout.GetComponentsInChildren<Renderer>(false).FirstOrDefault(r => r.name.StartsWith("AW_PearTree"));
-            Renderer heroBloom = layout.GetComponentsInChildren<Renderer>(false).FirstOrDefault(r => r.name.StartsWith("AW_PearBloom"));
-            Assert.That(heroTree != null && heroTree.shadowCastingMode != ShadowCastingMode.Off, Is.True, "Hero plaza pear tree must keep shadow casting enabled.");
-            Assert.That(heroBloom != null && heroBloom.shadowCastingMode != ShadowCastingMode.Off, Is.True, "Hero plaza pear canopy must keep shadow casting enabled.");
+            GameObject land = scene.GetRootGameObjects().FirstOrDefault(go => go.name == AwakeningSceneBuilder.LandName);
+            Assert.That(land, Is.Not.Null);
+            foreach (string module in new[] { "WK_Stone", "WK_Plants" })
+            {
+                Assert.That(land.GetComponentsInChildren<Renderer>(false).Any(r => r.name.StartsWith(module) && r.shadowCastingMode != ShadowCastingMode.Off), Is.True,
+                    $"The walls and the trees along the way throw shadows ({module}).");
+            }
         }
 
         [Test]
@@ -274,9 +270,9 @@ namespace Echo.Tests.EditMode
             ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
 
             Assert.That(stats.DuplicateGroups, Is.Empty, "Ashforge should have zero identical duplicate materials.");
-            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(62), $"Ashforge shadow casters exceeded budget (was 114 before opt): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(90), $"Ashforge shadow casters, the friend and what he works at among them, exceeded budget (80, 21 of them crates and barrels that were part of the land): {stats.ShadowCasters}");
             Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(940_000), $"Ashforge shadow-pass tris exceeded budget (was 1,183,575 before opt): {stats.ShadowPassTriangles:N0}");
-            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(13), $"Ashforge unique materials exceeded budget (was 13 before opt): {stats.UniqueMaterials}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(17), $"Ashforge unique materials, the friend among them, exceeded budget (was 13 before opt): {stats.UniqueMaterials}");
             Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(10), $"Ashforge GPU-instanced materials below budget (was 1 before opt): {stats.InstancedMaterials}");
 
             GameObject land = scene.GetRootGameObjects().FirstOrDefault(go => go.name == "Ashforge Land");
@@ -317,9 +313,9 @@ namespace Echo.Tests.EditMode
             ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
 
             Assert.That(stats.DuplicateGroups, Is.Empty, "SaltPans should have zero identical duplicate materials.");
-            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(25), $"SaltPans shadow casters exceeded budget (was 26 before opt): {stats.ShadowCasters}");
-            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(500_000), $"SaltPans shadow-pass tris exceeded budget (was 800,038 before opt): {stats.ShadowPassTriangles:N0}");
-            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(14), $"SaltPans unique materials exceeded budget (was 15 before opt): {stats.UniqueMaterials}");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(31), $"SaltPans shadow casters, the friend and what he works at among them, exceeded budget (was 26 before opt): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(540_000), $"SaltPans shadow-pass tris, the friend among them, exceeded budget (was 800,038 before opt): {stats.ShadowPassTriangles:N0}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(20), $"SaltPans unique materials, the friend among them, exceeded budget (14, and the mist at the pool): {stats.UniqueMaterials}");
             Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(10), $"SaltPans GPU-instanced materials below budget (was 1 before opt): {stats.InstancedMaterials}");
             Assert.That(stats.StaticBatchedRenderers, Is.GreaterThanOrEqualTo(10), $"SaltPans static-batched renderers below budget: {stats.StaticBatchedRenderers}");
 
@@ -354,9 +350,9 @@ namespace Echo.Tests.EditMode
             ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
 
             Assert.That(stats.DuplicateGroups, Is.Empty, "Highmarch should have zero identical duplicate materials.");
-            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(39), $"Highmarch shadow casters exceeded budget (was 42 before opt): {stats.ShadowCasters}");
-            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(460_000), $"Highmarch shadow-pass tris exceeded budget (was 769,510 before opt): {stats.ShadowPassTriangles:N0}");
-            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(9), $"Highmarch unique materials exceeded budget (was 9 before opt): {stats.UniqueMaterials}");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(46), $"Highmarch shadow casters, the friend and what he works at among them, exceeded budget (was 42 before opt): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(500_000), $"Highmarch shadow-pass tris, the friend among them, exceeded budget (was 769,510 before opt): {stats.ShadowPassTriangles:N0}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(14), $"Highmarch unique materials, the friend among them, exceeded budget (9, and the dark in the cave's mouths): {stats.UniqueMaterials}");
             Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(8), $"Highmarch GPU-instanced materials below budget (was 1 before opt): {stats.InstancedMaterials}");
             Assert.That(stats.StaticBatchedRenderers, Is.GreaterThanOrEqualTo(11), $"Highmarch static-batched renderers below budget: {stats.StaticBatchedRenderers}");
 
@@ -394,9 +390,9 @@ namespace Echo.Tests.EditMode
             ScenePerfOptimizer.ScenePerfStats stats = ScenePerfOptimizer.MeasureScene(scene);
 
             Assert.That(stats.DuplicateGroups, Is.Empty, "BuriedPass should have zero identical duplicate materials.");
-            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(23), $"BuriedPass shadow casters exceeded budget (was 24 before opt): {stats.ShadowCasters}");
-            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(400_000), $"BuriedPass shadow-pass tris exceeded budget (was 597,120 before opt): {stats.ShadowPassTriangles:N0}");
-            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(11), $"BuriedPass unique materials exceeded budget (was 11 before opt): {stats.UniqueMaterials}");
+            Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(47), $"BuriedPass shadow casters, the friend and what he works at among them, exceeded budget (37: nine crates that were part of the land, the court's arch, which stands by itself so that it can fade, and the four lumps of snow at the bend): {stats.ShadowCasters}");
+            Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(440_000), $"BuriedPass shadow-pass tris, the friend among them, exceeded budget (was 597,120 before opt): {stats.ShadowPassTriangles:N0}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(15), $"BuriedPass unique materials, the friend among them, exceeded budget (was 11 before opt): {stats.UniqueMaterials}");
             Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(8), $"BuriedPass GPU-instanced materials below budget (was 1 before opt): {stats.InstancedMaterials}");
             Assert.That(stats.StaticBatchedRenderers, Is.GreaterThanOrEqualTo(10), $"BuriedPass static-batched renderers below budget: {stats.StaticBatchedRenderers}");
 

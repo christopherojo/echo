@@ -10,7 +10,7 @@ namespace Echo.Bosses
         [Min(1f)] public float MaxHealth = 600f;
 
         [Tooltip("Added for a second player.")]
-        [Min(0f)] public float PartnerHealth = 700f;
+        [Min(0f)] public float PartnerHealth = 500f;
 
         [Tooltip("At each of these shares of its health it goes to the middle and rings its bells: the wood comes down, the posts stand again, and from then on it does more at once.")]
         public float[] Stages = { 0.68f, 0.34f };
@@ -86,6 +86,19 @@ namespace Echo.Bosses
 
         [Tooltip("Afterwards it runs at nobody behind a post for this long.")]
         [Min(0f)] public float WaryTime = 7f;
+
+        [Header("A planted echo's sword rings in its bells: it runs at that as at a player, and also with a post in its way")]
+        [Tooltip("It hears a stroke from at least this far off (nearer by its own bells are louder), and still goes for it so long afterwards (s).")]
+        [Min(0f)] public float BaitLeast = 5f;
+        [Min(0f)] public float BaitHeard = 2f;
+
+        [Tooltip("With nobody there it stands and looks about for so long; if a post has caught it, so long: shorter than when a player leads it there (s).")]
+        [Min(0f)] public float BaitOpen = 2f;
+        [Min(0f)] public float BaitSnag = 2.5f;
+
+        [Tooltip("Afterwards it listens to no echo for so long, and for so much longer after each time (s).")]
+        [Min(0f)] public float BaitRest = 16f;
+        [Min(0f)] public float BaitRestMore = 8f;
 
         [Header("After its first peal an echo runs each run again")]
         [Min(0f)] public float EchoDelay = 1f;

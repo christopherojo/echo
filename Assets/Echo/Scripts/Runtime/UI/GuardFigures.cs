@@ -4,8 +4,9 @@ using UnityEngine;
 namespace Echo.UI
 {
     /// <summary>
-    /// The two guards as painted figures for the comparison page, rendered from the game's own model by
-    /// <c>Art/Blender/Claude/InterfaceKit/figures.py</c>. Big, so loaded only for that page (<c>Resources/GuardFigures</c>).
+    /// The guard as a painted figure for the comparison page, rendered from the game's own model by
+    /// <c>Art/Blender/Claude/InterfaceKit/figures.py</c>. What wears the player's colour (cloth, the light on the edge, the echo) is
+    /// a second picture that lies on top in that colour. Big, so loaded only for that page (<c>Resources/GuardFigures</c>).
     /// </summary>
     public sealed class GuardFigures : ScriptableObject
     {
@@ -18,14 +19,14 @@ namespace Echo.UI
 
         public static readonly int[] FromBeside = { Beside, 7, 4, 5, 6, Planted };
 
-        [Tooltip("Player 1, looking to the right.")]
-        public Texture2D[] Amber = Array.Empty<Texture2D>();
+        [Tooltip("Looking to the right, in the guard's own paint. For player 2 it is turned round.")]
+        public Texture2D[] Frames = Array.Empty<Texture2D>();
 
-        [Tooltip("Player 2, looking to the left.")]
-        public Texture2D[] Teal = Array.Empty<Texture2D>();
+        [Tooltip("To each the picture of what is dyed.")]
+        public Texture2D[] Dyes = Array.Empty<Texture2D>();
+
+        public bool IsReady => Frames.Length > Planted && Dyes.Length == Frames.Length;
 
         public static ResourceRequest LoadAsync() => Resources.LoadAsync<GuardFigures>("GuardFigures");
-
-        public Texture2D[] Of(int player) => player == 0 ? Amber : Teal;
     }
 }

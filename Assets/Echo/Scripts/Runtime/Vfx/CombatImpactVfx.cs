@@ -77,8 +77,6 @@ namespace Echo.Vfx
         const float AfterimageInterval = 0.055f;
 
         static readonly int ColorPropertyId = Shader.PropertyToID("_Color");
-        static readonly Color P1DashGold = new Color(1.00f, 0.78f, 0.28f, 1f);
-        static readonly Color P2DashCyan = new Color(0.24f, 0.92f, 0.96f, 1f);
         static readonly Color GuardBreakCore = new Color(1.00f, 0.99f, 0.88f, 1f);
         static readonly Color GuardBreakGold = new Color(1.00f, 0.78f, 0.24f, 1f);
         static readonly Color GuardBreakAmber = new Color(1.00f, 0.56f, 0.14f, 1f);
@@ -276,21 +274,8 @@ namespace Echo.Vfx
             }
         }
 
-        /// <summary>Returns the high-contrast co-op echo dash color (gold for P1, cyan-teal for P2).</summary>
-        public static Color DashColorFor(int playerIndex, Color fallback)
-        {
-            if (playerIndex == 0)
-            {
-                return P1DashGold;
-            }
-
-            if (playerIndex == 1)
-            {
-                return P2DashCyan;
-            }
-
-            return Color.Lerp(fallback, Color.white, 0.25f);
-        }
+        /// <summary>The dash trails in the colour of its cloak, a little brighter.</summary>
+        public static Color DashColorFor(Color cloak) => Color.Lerp(cloak, Color.white, 0.25f);
 
         /// <summary>Spawns a pooled crossed blade-flash flare and directional spark fan on a landed melee hit.</summary>
         public static void SpawnHit(Vector3 position, Vector3 direction, in HitInfo hit)
@@ -351,7 +336,7 @@ namespace Echo.Vfx
             }
 
             CombatImpactVfx vfx = EnsureCurrent();
-            vfx?.TriggerDash(runner, DashColorFor(playerIndex, playerColor), direction);
+            vfx?.TriggerDash(runner, DashColorFor(playerColor), direction);
         }
 
         static CombatImpactVfx EnsureCurrent()

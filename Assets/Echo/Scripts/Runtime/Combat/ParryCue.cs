@@ -1,3 +1,4 @@
+using Echo.Audio;
 using UnityEngine;
 
 namespace Echo.Combat
@@ -60,6 +61,11 @@ namespace Echo.Combat
             {
                 glint.Hide();
                 return;
+            }
+
+            if (!glint.gameObject.activeSelf)
+            {
+                SoundPlayer.PlayCue(lib => lib.Gleam, volume: 0.4f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: tip);
             }
 
             // A little toward the camera, so the blade doesn't cut through it.

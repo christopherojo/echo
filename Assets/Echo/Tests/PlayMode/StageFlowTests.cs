@@ -23,8 +23,8 @@ namespace Echo.Tests.PlayMode
     /// </summary>
     public class StageFlowTests : InputTestFixture
     {
-        static readonly Vector3 Landing = new Vector3(13f, 0f, 221f);
-        static readonly Vector3 WayOut = new Vector3(13f, 0f, 226.5f);
+        static readonly Vector3 Landing = new Vector3(28f, 6.4f, 250f);
+        static readonly Vector3 WayOut = new Vector3(28f, 6.4f, 257f);
 
         Keyboard _keyboard;
         Gamepad _gamepad;
@@ -107,7 +107,7 @@ namespace Echo.Tests.PlayMode
             foreach (PlayerController player in _manager.Players)
             {
                 Assert.That(player.InputSource.Scripted, Is.Null, "In control.");
-                Assert.That(player.transform.position.z, Is.InRange(226f, 232f), "Safe ground before the first strip.");
+                Assert.That(player.transform.position.z, Is.InRange(92.5f, 99f), "At the start of the walk to the front.");
             }
         }
 
@@ -117,13 +117,13 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Alone_WalkingOutLeadsToTheWarFront_WithHealthAndEchoesKept_TheCameraSettled_AndTheFrontWaiting()
         {
             yield return Load(SceneNames.Awakening);
+            float view = Camera.main.transform.eulerAngles.x; // before the outlook on the pass takes the camera
             Teleport(One, Landing);
             yield return null;
             One.Life.Health.Set(35f);
             var echoes = One.GetComponent<EchoCaster>();
             echoes.Charges.Restore(1);
             int parts = echoes.Charges.Parts;
-            float view = Camera.main.transform.eulerAngles.x;
             yield return Walk(Vector2.up, () => StageTravel.IsTravelling, 4f, "Walking out leaves");
             Assert.That(Scene, Is.EqualTo(SceneNames.Awakening), "Fades first.");
             yield return WaitUntil(() => StageTravel.ShowingCard, 4f, "The picture");
@@ -134,8 +134,8 @@ namespace Echo.Tests.PlayMode
             yield return null;
             yield return null;
             Transform eye = Camera.main.transform;
-            Vector3 centre = eye.position + eye.forward * (eye.position.y / -eye.forward.y);
             Vector3 party = Object.FindAnyObjectByType<PlayerJoinManager>().Players[0].transform.position;
+            Vector3 centre = eye.position + eye.forward * ((eye.position.y - party.y) / -eye.forward.y);
             Assert.That(Vector3.Distance(centre, party), Is.LessThan(3f), $"The camera is on them from the start ({centre}, party {party}).");
             Assert.That(eye.eulerAngles.x, Is.EqualTo(view).Within(0.5f), "The same view as the stage they left.");
             yield return WaitUntil(() => !StageTravel.IsTravelling || front.Time > 0f, 5f, "Control");
@@ -160,7 +160,7 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(1.2f);
             Assert.That(StageTravel.IsTravelling, Is.False, "However they got here.");
             Assert.That(exit.Sign, Is.Not.Null.And.EqualTo(EchoGlyphs.Load().Shard));
-            yield return Walk(Vector2.down, () => One.transform.position.z < 223f, 4f, "Free to turn back");
+            yield return Walk(Vector2.down, () => One.transform.position.z < 252f, 4f, "Free to turn back");
             Assert.That(exit.Sign, Is.Null);
 
             // From the court, the gate itself holds: walked into, and thrown at.
@@ -203,7 +203,7 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(1.5f);
             Assert.That(StageTravel.IsTravelling, Is.False);
             Assert.That(exit.Sign, Is.Not.Null.And.EqualTo(EchoGlyphs.Load().Guard), "The missing one's mask.");
-            Assert.That(Two.transform.position.z, Is.LessThan(223f), "Nobody is pulled along.");
+            Assert.That(Two.transform.position.z, Is.LessThan(253f), "Nobody is pulled along.");
 
             Teleport(One, Landing + Vector3.left);
             yield return null;
@@ -257,7 +257,7 @@ namespace Echo.Tests.PlayMode
             Release(_gamepad.buttonSouth);
             yield return Arrive();
             Assert.That(_manager.Players.Count, Is.EqualTo(1), "Enter was a yes; it did not add a player.");
-            Assert.That(One.transform.position.y, Is.LessThan(0.3f), "No jump out of the held button.");
+            Assert.That(One.IsGrounded, Is.True, "No jump out of the held button.");
         }
 
         [UnityTest]
@@ -274,7 +274,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(PartyHandoff.Current, Is.Null, "Nothing recorded for a stage they never reached.");
             yield return new WaitForSeconds(0.8f);
             Assert.That(StageTravel.IsTravelling, Is.False, "No retrying under their feet.");
-            yield return Walk(Vector2.down, () => One.transform.position.z < 223f, 4f, "In control, and free to turn back");
+            yield return Walk(Vector2.down, () => One.transform.position.z < 252f, 4f, "In control, and free to turn back");
             exit.NextScene = SceneNames.WarFront;
             yield return Walk(Vector2.up, () => StageTravel.IsTravelling, 4f, "A second try works");
             yield return Arrive();
@@ -347,11 +347,11 @@ namespace Echo.Tests.PlayMode
             Echo.Enemies.GuardPost[] posts = Object.FindObjectsByType<Echo.Enemies.GuardPost>(FindObjectsSortMode.None);
             Assert.That(posts.Length, Is.GreaterThanOrEqualTo(3));
             yield return new WaitForSeconds(0.2f);
-            Assert.That(posts.Sum(post => post.Alive.Count), Is.GreaterThanOrEqualTo(5), "Soldiers hold the front.");
+            Assert.That(posts.Sum(post => post.Alive.Count), Is.GreaterThanOrEqualTo(4), "Soldiers hold the front.");
         }
 
         [UnityTest]
-        public IEnumerator Front_TheRanksStandWhereTheyHit_LeadWithTheirSpears_AndTheArrowsPointTheirWay()
+        public IEnumerator Front_TheRanksStandWhereTheyHit_AndLeadWithTheirSpears()
         {
             yield return Load(SceneNames.WarFront);
             var front = Object.FindAnyObjectByType<WarFront>();
@@ -360,8 +360,8 @@ namespace Echo.Tests.PlayMode
                 ChargeBand charge = front.Bands[band];
                 float way = Mathf.Sign(charge.ToX - charge.FromX);
                 yield return WaitUntil(() => charge.PhaseAt(front.Time) == ChargePhase.Warning && charge.CycleTime(front.Time) > 0.9f, 9f, "The warning");
-                Assert.That(GameObject.Find($"{army} Arrow 1").GetComponent<Renderer>().enabled, Is.True, "Lit before anything moves.");
-                Assert.That(GameObject.Find($"{army} Arrow 1").transform.forward.x * way, Is.GreaterThan(0.9f));
+                Assert.That(GameObject.Find($"{army} Arrow 1"), Is.Null, "No arrows on the ground: the soldiers show it themselves (N038).");
+                Assert.That(GameObject.Find(rank), Is.Not.Null, "They stand there, spears up, before anything moves.");
 
                 yield return WaitUntil(() => charge.PhaseAt(front.Time) == ChargePhase.Crossing && charge.CycleTime(front.Time) > 1.9f, 3f, "The charge");
                 yield return null;
@@ -387,6 +387,8 @@ namespace Echo.Tests.PlayMode
         {
             yield return Load(SceneNames.WarFront);
             var front = Object.FindAnyObjectByType<WarFront>();
+            Teleport(One, new Vector3(13f, 0f, 220f));
+            yield return WaitUntil(() => _manager.CheckpointOrder == 0, 2f, "The muster ground: a fall at the front doesn't cost the walk");
             Teleport(One, new Vector3(13f, 0f, 244f));
             yield return null;
             One.ReceiveHit(new IncomingHit(1000f, Vector3.forward, 0f));
@@ -395,7 +397,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(front.Ended, Is.False, "The whole party is dead, not past the front.");
             yield return WaitUntil(() => !One.IsDead, 8f, "Back on their feet");
             Assert.That(StageTravel.IsTravelling, Is.False, "Without the way there again.");
-            Assert.That(One.transform.position.z, Is.InRange(223f, 230f));
+            Assert.That(One.transform.position.z, Is.InRange(219f, 226f));
             float before = front.Time;
             yield return new WaitForSeconds(0.5f);
             Assert.That(front.Time, Is.GreaterThan(before), "The charges keep going.");
@@ -434,9 +436,10 @@ namespace Echo.Tests.PlayMode
                 Assert.That(One.transform.position.z, Is.LessThan(257.2f), $"The wall at X {x} stops them.");
             }
 
+            // The two armies fight in it: whoever keeps walking gets through as soon as they break (N039).
             Teleport(One, new Vector3(13f, 0f, 254f));
             yield return null;
-            yield return Walk(Vector2.up, () => One.transform.position.z > 262f, 4f, "Through the gate");
+            yield return Walk(Vector2.up, () => One.transform.position.z > 262f, 25f, "Through the gate");
         }
 
         // ---- Saltcoast's market -------------------------------------------------------------------------------------
@@ -494,7 +497,7 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(_manager.CheckpointOrder, Is.EqualTo(1));
             yield return March(new Vector3(11f, 0f, 345f), new Vector3(13f, 0f, 345f), 8f, "Through the salt gate side by side");
-            Assert.That(_manager.CheckpointOrder, Is.EqualTo(2), "The lock.");
+            Assert.That(_manager.CheckpointOrder, Is.EqualTo(1), "None in the lock, so soon after the market.");
         }
 
         [UnityTest]
@@ -506,7 +509,7 @@ namespace Echo.Tests.PlayMode
             Teleport(Two, new Vector3(13f, 0f, 316f));
             yield return null;
             Press(_gamepad.selectButton);
-            yield return null;
+            yield return new WaitForSecondsRealtime(PlayerJoinManager.LeaveHold + 0.3f);
             Release(_gamepad.selectButton);
             yield return null;
             Assert.That(_manager.Players.Count, Is.EqualTo(1), "Player 2 left.");

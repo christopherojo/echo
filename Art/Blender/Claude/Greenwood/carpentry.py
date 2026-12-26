@@ -65,6 +65,7 @@ for s in (-1, 1):
     tube(works, (GX + s * 2.05, 7.2, GZ), (GX + s * 2.05, 7.45, GZ), .3, .1, BRASS, n=8, bevel=.02, ao=0)
     lantern((GX + s * 2.05, 6.15, GZ - .47))
     box(works, (GX + s * 2.05, 6.2, GZ - .34), (.08, .08, .4), tint=IRON)
+    block(GX + s * 2.05, 5.3, GZ, .46, 3.9, .46)
     # What the bar lies in.
     box(works, (GX + s * 2.05, 5.0, GZ - .3), (.16, .5, .18), tint=IRON)
 box(works, (GX, 6.9, GZ), (4.9, .42, .5), tint=RAIL_WOOD[0], bevel=.035)
@@ -249,6 +250,7 @@ for sx in (-1, 1):
     for z, top in ((LIFT[2] - .1, TOP), (LIFT[3] + .1, HIGH + 1.2)):
         foot = min(height(x, z), YARD_Y) - .4
         box(works, (x, (foot + top) / 2, z), (.44, top - foot, .44), tint=RAIL_WOOD[1] * random.uniform(.92, 1.05), bevel=.035)
+        block(x, round((foot + top) / 2, 3), z, .46, round(top - foot, 3), .46)
         for y in (YARD_Y + .5, YARD_Y + 3.4, HIGH - .5, HIGH + .9):
             box(works, (x, y, z), (.52, .16, .52), tint=BRASS)
     tube(works, (x, HIGH + 1.18, LIFT[3] + .1), (x, HIGH + 1.4, LIFT[3] + .1), .3, .12, BRASS, n=8, bevel=.02, ao=0)
@@ -306,7 +308,7 @@ for k in range(9):
         for _ in range(3):
             d = V((random.gauss(0, 1), random.gauss(0, 1), random.gauss(-.4, .6))).normalized()
             hull(vines, [q + d.orthogonal().normalized() * .035, q - d.orthogonal().normalized() * .035, q + d.cross(d.orthogonal()).normalized() * .035, q + d * .24], lin("d98a62"), bevel=0, ao=0)
-            leaf(vines, q + d * .1, d.orthogonal().normalized(), d, random.uniform(.12, .2), .55, random.choice(FERN))
+            leaf(vines, q + d * .1, d.orthogonal().normalized(), d, random.uniform(.12, .2), .55, random.choice(FERN), back=True)
 POINTS.update(liftLow=(lx, YARD_Y, lz), liftHigh=(lx, HIGH, lz), drum=tuple(DRUM))
 stack(-21.6, 103.4, 80, 3, 4, .3, 2.6)
 stack(-6.6, 107.6, 96, 3, 4, .27, 2.4)
@@ -315,6 +317,7 @@ for x, z, s, yaw in ((-22.4, 109.8, .8, 12), (-21.8, 110.9, .6, 40), (-6.4, 112.
     crate(x, z, s, yaw)
     block(x, path_y(x, z) + s / 2, z, s, s, s, yaw)
 crate(-22.35, 109.75, .5, 30, path_y(-22.4, 109.8) + .8)
+block(-22.35, path_y(-22.4, 109.8) + 1.05, 109.75, .5, .5, .5, 30)
 barrel(-5.6, 110.4)
 barrel(-6., 111.2, .3, .74)
 block(-5.8, YARD_Y + .4, 110.8, .9, .9, 1.4)
@@ -384,6 +387,11 @@ for e in (-1, 1):
             for h, r in ((1.02, .05), (.5, .035), (-.12, .05)):
                 rope(last + up(h), q + up(h), r, .03, ROPE)
         last = q
+    steps = [where(s) + (where(min(long, s + .2)) - where(max(0, s - .2))).cross(V((0, 1, 0))).normalized() * (e * (wide(s) - .06)) for s in np.linspace(0, long, 7)]
+    for a, b in zip(steps, steps[1:]):
+        rail_block(a, b, 1.2, .1)
+    for q in (steps[0], steps[-1]):
+        block(q.x, q.y + .65, q.z, .3, 1.5, .3)
 # The log chute: rollers and a bed of boards between two logs, on trestles.
 where, wide, long = across(DECKS[2], .46, HEART, .12, 1.5)
 for e in (-1, 1):
@@ -391,6 +399,7 @@ for e in (-1, 1):
         a, b = where(s), where(min(long, s + 1.62))
         side = (b - a).cross(V((0, 1, 0))).normalized() * e
         tube(works, a + side * (wide(s) - .02) + up(.02), b + side * (wide(s + 1.6) - .02) + up(.02), .2, .2, LOGWOOD * random.uniform(.92, 1.06), n=9, bevel=.02, ao=.05)
+        rail_block(a + side * wide(s) - up(.2), b + side * wide(s + 1.6) - up(.2), .42, .36)
 for s in np.arange(1.8, long - 2.4, 2.7):
     c, side = where(s), (where(s + .3) - where(s - .3)).cross(V((0, 1, 0))).normalized()
     girder(works, c - side * 1.9 - up(.3), c + side * 1.9 - up(.3), .24, .26, TIMBER[1])
@@ -433,20 +442,6 @@ def quay(line):
             tube(works, q + up(.14), q + up(.24), .21, .17, CAP, n=8, bevel=.02, ao=0)
 quay([(30.7, 149.5), (31.6, 151.6), (31.8, 154.6), (31.5, 157.4), (30.6, 158.6)])
 quay([(52.8, 148.6), (52.4, 151.4), (52.6, 155.4), (53.2, 159.8)])
-def lever(x, z, name, faces):
-    """The brass foot of a lever; its arm is a piece of its own."""
-    y = path_y(x, z)
-    box(works, (x, y + .3, z), (.95, .6, .8), faces, tint=RAIL_WOOD[1], bevel=.04)
-    box(works, (x, y + .64, z), (.75, .12, .6), faces, tint=BRASS, bevel=.03)
-    mill_wheel(works, (x + .0, y + .55, z - .5), .42, .1, 6, [BRASS * .9, BRASS, BRASS_LIT * .9])
-    block(x, y + .4, z, .95, .8, .8, faces)
-    POINTS[name] = (x, round(y + .66, 3), z)
-lever(28.8, 150.8, "leverWest", 0.)
-lever(55.4, 151.2, "leverEast", 0.)
-arm = piece("Arm")
-tube(arm, (0, -.1, 0), (0, .95, 0), .05, .045, IRON, n=7, bevel=.01, ao=0)
-tube(arm, (0, .78, 0), (0, 1.12, 0), .08, .08, lin("a5403a"), n=8, bevel=.02, ao=0)
-lump(arm, (0, 1.16, 0), .1, BRASS_LIT, squash=1, n=8, bevel=.02, ao=0)
 raft = piece("Raft")
 for k in range(5):
     x = -.98 + k * .49
@@ -457,18 +452,11 @@ for z in (-1.6, 0, 1.6):
     girder(raft, (-1.22, -.02, z), (1.22, -.02, z), .3, .07, PLANK[2])
     for x in (-1.1, 1.1):
         tube(raft, (x, -.22, z - .2), (x, -.22, z + .2), .28, .28, ROPE, n=10, bevel=.02, ao=0)
-boom = piece("Boom")
-for k in range(4):
-    tube(boom, (.15 + k * 2.42, 0, 0), (2.45 + k * 2.42, 0, 0), .24, .22, LOGWOOD * random.uniform(.9, 1.1), n=10, bevel=.02, ao=.05)
-    for x in (.35, 2.25):
-        tube(boom, (x + k * 2.42 - .07, 0, 0), (x + k * 2.42 + .07, 0, 0), .265, .265, BRASS, n=10, bevel=.015, ao=0)
-    if k:
-        tube(boom, (.0 + k * 2.42, .05, 0), (.2 + k * 2.42, .05, 0), .07, .07, IRON, n=6, bevel=0, ao=0)
-for x, name in ((32.4, "boomWest"), (51.8, "boomEast")):
+for x in (32.4, 51.8):
+    # Mooring posts, where the pond ends.
     tube(works, (x, 3.8, 147.9), (x, 7.2, 147.9), .32, .28, RAIL_WOOD[1], n=10, bevel=.03, ao=.1)
     tube(works, (x, 5.45, 147.9), (x, 5.85, 147.9), .38, .38, BRASS, n=10, bevel=.03, ao=0)
     tube(works, (x, 7.18, 147.9), (x, 7.4, 147.9), .36, .2, BRASS, n=10, bevel=.02, ao=0)
-    POINTS[name] = (x, 5.6, 147.9)
 # The weir below it, and the frame the rafts come in through above.
 tube(works, (38.2, 5.32, 141.2), (47.4, 5.32, 141.2), .34, .32, LOGWOOD, n=10, bevel=.03, ao=.1)
 for x in (38.6, 40.8, 43, 45.2, 47.2):
@@ -539,7 +527,8 @@ def stump(x, z, r, tall):
         path = [V((x + cos(a + j * .1) * (r * .9 + j * .42), 0, z + sin(a + j * .1) * (r * .9 + j * .42))) for j in range(5)]
         path = [V((q.x, height(q.x, q.z) + (.34, .24, .14, .04, -.16)[j], q.z)) for j, q in enumerate(path)]
         tendril(works, path, .34, .08, BARK_RED["wood"], n=8, moss=.4, flat=.7)
-    block(x, y + tall / 2, z, r * 1.75, tall, r * 1.75)
+    for turn in (0, 45):
+        block(x, y + tall / 2, z, r * 1.8, tall, r * 1.8, turn)
 stump(57.2, 194.8, 1.5, .9)
 stump(48.2, 198.6, 1.2, .75)
 stack(58.4, 187.4, 92, 3, 4, .3, 2.6)
@@ -585,6 +574,9 @@ for k in range(26):
     c, w = TREE + q * r0, V((-sin(a), 0, cos(a))) * .22
     hull(works, [c + w - up(.5), c - w - up(.5), c - q * .5 - up(.5), c + w + up(.02), c - w + up(.02), c + q * .25 - up(.4)] + ([c - q * .1 + up(random.uniform(.25, .7))] if side else []), random.choice(HEART) * .85, bevel=.01, ao=.1)
     hull(works, [TREE + up(-.4), TREE + up(.02), c + w - up(.4), c - w - up(.4), c + w + up(.015), c - w + up(.015)], random.choice(HEART) * .95, bevel=0, ao=.05)
+for s in (-1, 1):
+    # The ragged sides of that table: the way over the trunk goes between them.
+    block(TREE.x, RING_Y + .2, TREE.z + s * 1.62, 1.9, .6, .3)
 for k in range(6):
     a = 2 * pi * k / 6 + .5
     path = [TREE + V((cos(a + j * .08) * (1.6 + j * .5), 0, sin(a + j * .08) * (1.6 + j * .5))) for j in range(5)]

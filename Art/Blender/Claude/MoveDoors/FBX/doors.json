@@ -1,0 +1,491 @@
+{
+ "doors": [
+  {
+   "at": [
+    -5.4,
+    4.86,
+    103.4
+   ],
+   "yaw": 39.0,
+   "gap": 1.9,
+   "side": [
+    5.9,
+    6.2
+   ],
+   "rest": "BoardRest",
+   "stays": [
+    "BoardSide"
+   ],
+   "pieces": [
+    {
+     "model": "Board",
+     "nudgeMove": [
+      0,
+      0,
+      0
+     ],
+     "nudgeTurn": [
+      2.6,
+      0,
+      0
+     ],
+     "openMove": [
+      0,
+      -0.02,
+      0
+     ],
+     "openTurn": [
+      76.0,
+      0,
+      0
+     ],
+     "after": 0.0,
+     "time": 0.62,
+     "falls": true,
+     "gone": false,
+     "pivot": [
+      0,
+      0.06,
+      0.1
+     ]
+    },
+    {
+     "model": "BoardRope",
+     "nudgeMove": [
+      0,
+      0,
+      0
+     ],
+     "nudgeTurn": [
+      0,
+      0,
+      9
+     ],
+     "openMove": [
+      0,
+      0,
+      0
+     ],
+     "openTurn": [
+      0,
+      0,
+      0
+     ],
+     "after": 0.0,
+     "time": 0.05,
+     "falls": false,
+     "gone": true,
+     "pivot": [
+      0.0,
+      3.48,
+      -0.16
+     ]
+    }
+   ],
+   "name": "Board",
+   "blocks": [],
+   "hitFrom": [
+    -1.9,
+    0.1,
+    -0.8
+   ],
+   "hitTo": [
+    1.9,
+    3.3,
+    0.4
+   ]
+  },
+  {
+   "at": [
+    5.4,
+    6.0,
+    2.4
+   ],
+   "yaw": 46.0,
+   "gap": 2.2,
+   "side": [
+    2.9,
+    3.1
+   ],
+   "rest": "WedgeRest",
+   "stays": [
+    "WedgeSide"
+   ],
+   "pieces": [
+    {
+     "model": "Wedge",
+     "nudgeMove": [
+      0,
+      -0.07,
+      0
+     ],
+     "nudgeTurn": [
+      0,
+      0,
+      0
+     ],
+     "openMove": [
+      0,
+      -2.1,
+      0.1
+     ],
+     "openTurn": [
+      0,
+      0,
+      0
+     ],
+     "after": 0.0,
+     "time": 0.16,
+     "falls": false,
+     "gone": false,
+     "pivot": [
+      0,
+      0,
+      0
+     ]
+    },
+    {
+     "model": "WedgeLeft",
+     "nudgeMove": [
+      0,
+      0,
+      0
+     ],
+     "nudgeTurn": [
+      0,
+      0,
+      1.2
+     ],
+     "openMove": [
+      -0.7,
+      -2.6,
+      0
+     ],
+     "openTurn": [
+      0,
+      0,
+      52
+     ],
+     "after": 0.1,
+     "time": 0.6,
+     "falls": true,
+     "gone": true,
+     "pivot": [
+      -1.9,
+      0,
+      0
+     ]
+    },
+    {
+     "model": "WedgeRight",
+     "nudgeMove": [
+      0,
+      0,
+      0
+     ],
+     "nudgeTurn": [
+      0,
+      0,
+      -1.2
+     ],
+     "openMove": [
+      0.7,
+      -2.6,
+      0
+     ],
+     "openTurn": [
+      0,
+      0,
+      -52
+     ],
+     "after": 0.1,
+     "time": 0.6,
+     "falls": true,
+     "gone": true,
+     "pivot": [
+      1.9,
+      0,
+      0
+     ]
+    }
+   ],
+   "name": "Wedge",
+   "blocks": [],
+   "hitFrom": [
+    -2.1,
+    0.1,
+    -0.85
+   ],
+   "hitTo": [
+    2.1,
+    2.2,
+    0.4
+   ]
+  },
+  {
+   "at": [
+    -13.3,
+    6.85,
+    -13.2
+   ],
+   "yaw": 29.0,
+   "gap": 2.0,
+   "side": [
+    3.6,
+    3.6
+   ],
+   "rest": "WithiesRest",
+   "stays": [
+    "WithiesSide"
+   ],
+   "pieces": [
+    {
+     "model": "WithiesLeft",
+     "nudgeMove": [
+      0,
+      0,
+      0
+     ],
+     "nudgeTurn": [
+      0,
+      -15,
+      0
+     ],
+     "openMove": [
+      -0.15,
+      -0.1,
+      0.1
+     ],
+     "openTurn": [
+      0,
+      -82,
+      24
+     ],
+     "after": 0.0,
+     "time": 0.42,
+     "falls": false,
+     "gone": false,
+     "pivot": [
+      -2.3,
+      0,
+      0.1
+     ]
+    },
+    {
+     "model": "WithiesRight",
+     "nudgeMove": [
+      0,
+      0,
+      0
+     ],
+     "nudgeTurn": [
+      0,
+      15,
+      0
+     ],
+     "openMove": [
+      0.15,
+      -0.1,
+      0.1
+     ],
+     "openTurn": [
+      0,
+      82,
+      -24
+     ],
+     "after": 0.0,
+     "time": 0.42,
+     "falls": false,
+     "gone": false,
+     "pivot": [
+      2.3,
+      0,
+      0.1
+     ]
+    }
+   ],
+   "name": "Withies",
+   "blocks": [],
+   "hitFrom": [
+    -2,
+    0.1,
+    -0.6
+   ],
+   "hitTo": [
+    2,
+    2.2,
+    0.5
+   ]
+  },
+  {
+   "at": [
+    6.3,
+    0.4,
+    10.05
+   ],
+   "yaw": 48.0,
+   "gap": 2.0,
+   "side": [
+    4.0,
+    4.0
+   ],
+   "blocks": [
+    {
+     "box": [
+      -0.3,
+      -0.5,
+      -1.75,
+      0.3,
+      1.4,
+      -0.4
+     ]
+    }
+   ],
+   "rest": "LogRest",
+   "stays": [
+    "LogSide"
+   ],
+   "pieces": [
+    {
+     "model": "Log",
+     "nudgeMove": [
+      0,
+      0,
+      0.17
+     ],
+     "nudgeTurn": [
+      0,
+      0,
+      0
+     ],
+     "openMove": [
+      0,
+      -0.15,
+      3.4
+     ],
+     "openTurn": [
+      0,
+      0,
+      0
+     ],
+     "after": 0.0,
+     "time": 0.3,
+     "falls": false,
+     "gone": true,
+     "pivot": [
+      0,
+      0.98,
+      0
+     ]
+    },
+    {
+     "model": "LogStand",
+     "nudgeMove": [
+      0,
+      0,
+      0
+     ],
+     "nudgeTurn": [
+      0,
+      0,
+      0
+     ],
+     "openMove": [
+      0,
+      -1.3,
+      0
+     ],
+     "openTurn": [
+      40,
+      0,
+      0
+     ],
+     "after": 0.05,
+     "time": 0.35,
+     "falls": true,
+     "gone": true,
+     "pivot": [
+      0,
+      0,
+      -1
+     ]
+    },
+    {
+     "model": "LogLeft",
+     "nudgeMove": [
+      0,
+      0,
+      0.04
+     ],
+     "nudgeTurn": [
+      0,
+      0,
+      0
+     ],
+     "openMove": [
+      -0.9,
+      -2.2,
+      0.7
+     ],
+     "openTurn": [
+      12,
+      0,
+      34
+     ],
+     "after": 0.1,
+     "time": 0.55,
+     "falls": true,
+     "gone": true,
+     "pivot": [
+      -1.9,
+      0,
+      0.1
+     ]
+    },
+    {
+     "model": "LogRight",
+     "nudgeMove": [
+      0,
+      0,
+      0.04
+     ],
+     "nudgeTurn": [
+      0,
+      0,
+      0
+     ],
+     "openMove": [
+      0.9,
+      -2.2,
+      0.7
+     ],
+     "openTurn": [
+      12,
+      0,
+      -34
+     ],
+     "after": 0.1,
+     "time": 0.55,
+     "falls": true,
+     "gone": true,
+     "pivot": [
+      1.9,
+      0,
+      0.1
+     ]
+    }
+   ],
+   "name": "Log",
+   "hitFrom": [
+    -1.9,
+    0.1,
+    -1.8
+   ],
+   "hitTo": [
+    1.9,
+    2.2,
+    0.4
+   ]
+  }
+ ]
+}

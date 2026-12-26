@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Level;
 using Echo.Session;
 using UnityEngine;
 
@@ -11,11 +12,14 @@ namespace Echo.World
     /// A bowl for a fire: the market's shrine, a beacon, a lantern in the drowned court. One that burns gives the party a light; one that
     /// doesn't takes theirs, and may then be the place where they come back.
     /// </summary>
-    public sealed class FireSpot : MonoBehaviour
+    public sealed class FireSpot : MonoBehaviour, IStageWork
     {
         static readonly List<FireSpot> All = new List<FireSpot>();
         static readonly Color Spark = new Color(1f, 0.72f, 0.28f);
         const float GrowTime = 0.5f;
+
+        /// <summary>A wick about to catch again is this big beside a fire.</summary>
+        const float EmberSize = 0.4f;
 
         [Tooltip("What burns in it, its foot at its origin.")]
         [SerializeField] Transform _fire;
@@ -47,6 +51,9 @@ namespace Echo.World
         /// <summary>Whoever comes to it while it burns may take a light from it.</summary>
         public bool Gives { get; set; } = true;
 
+        /// <summary>Out, but about to catch again by itself (0 to 1): its wick glows, and grows brighter.</summary>
+        public float Ember { get; set; }
+
         /// <summary>0 out, 1 burning high.</summary>
         public float Glow => _grown;
         public event Action<FireSpot> Changed;
@@ -62,6 +69,16 @@ namespace Echo.World
         void OnEnable() => All.Add(this);
         void OnDisable() => All.Remove(this);
 
+        /// <summary>The party's light has lit it.</summary>
+        public int Done => Burns && !_burnsFirst ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            Burns = true;
+            _grown = 1f;
+            Show();
+        }
+
         public void Kindle()
         {
             if (Burns)
@@ -72,9 +89,9 @@ namespace Echo.World
             Burns = true;
             CameraShake.Add(0.12f);
             ShardBurst.Spawn(_debrisMaterial, Heart, Vector3.up, Spark, Color.white, 26, 5f, 0.13f);
-            if (_checkpoint >= 0 && _joinManager.SetCheckpoint(_comeBackAt, _checkpoint))
+            if (_checkpoint >= 0)
             {
-                FloatingText.Spawn(Heart + Vector3.up * 2f, "Checkpoint", new Color(0.35f, 0.85f, 1f));
+                _joinManager.SetCheckpoint(_comeBackAt, _checkpoint);
             }
 
             Changed?.Invoke(this);
@@ -92,9 +109,12 @@ namespace Echo.World
             Changed?.Invoke(this);
         }
 
+        /// <summary>It spits sparks: here is a light to be had.</summary>
+        public void Beckon() => ShardBurst.Spawn(_debrisMaterial, Heart, Vector3.up, Spark, Color.white, 34, 6.5f, 0.14f);
+
         void Update()
         {
-            _grown = Mathf.MoveTowards(_grown, Burns ? 1f : 0f, Time.deltaTime / GrowTime);
+            _grown = Mathf.MoveTowards(_grown, Burns ? 1f : EmberSize * Ember, Time.deltaTime / GrowTime);
             Show();
         }
 

@@ -7,17 +7,22 @@ namespace Echo.World
         /// <summary>Dry: cross now.</summary>
         Dry,
 
-        /// <summary>The wave stands up at the channel's edge. Harmless.</summary>
+        /// <summary>It swells out in the sea and rolls in, faster and higher, until it is at the channel. Harmless.</summary>
         Rising,
 
         /// <summary>Crossing the channel: the only time it hits.</summary>
         Sweeping,
+
+        /// <summary>It rolls on out of the channel and sinks back into the sea.</summary>
         Falling,
     }
 
     /// <summary>One wave that sweeps a channel over and over, engine-free. A new one only rises while it is <see cref="Wanted"/>.</summary>
     public sealed class TideCycle
     {
+        // How fast it goes when it first shows, and how much of its speed it loses while it sinks (shares of its speed across).
+        const float FirstSpeed = 0.45f, SpeedLost = 0.5f;
+
         readonly DryTideConfig _config;
         readonly Rect _channel;
         readonly float _fromX;
@@ -25,7 +30,7 @@ namespace Echo.World
         readonly float _floor;
 
         /// <param name="channel">Where it can hit (x, z).</param>
-        /// <param name="fromX">Where the crest rises and where it falls again; both beyond the channel's sides.</param>
+        /// <param name="fromX">Where the crest comes in and where it goes out; both beyond the channel's sides.</param>
         /// <param name="floor">Height of the channel's floor.</param>
         public TideCycle(DryTideConfig config, Rect channel, float fromX, float toX, float floor)
         {
@@ -49,8 +54,25 @@ namespace Echo.World
         /// <summary>This wave is only a demonstration.</summary>
         public bool Harmless => Sweeps < _config.HarmlessSweeps;
 
-        public float CrestX => Phase == TidePhase.Sweeping ? Mathf.Lerp(_fromX, _toX, PhaseTime / _config.SweepTime)
-            : Phase == TidePhase.Falling ? _toX : _fromX;
+        /// <summary>One movement from the sea on this side to the sea on that side: it never stands still, and its speed never jumps.</summary>
+        public float CrestX
+        {
+            get
+            {
+                float speed = (_toX - _fromX) / _config.SweepTime;
+                switch (Phase)
+                {
+                    case TidePhase.Sweeping:
+                        return Mathf.Lerp(_fromX, _toX, PhaseTime / _config.SweepTime);
+                    case TidePhase.Falling:
+                        float gone = Mathf.Clamp01(PhaseTime / _config.FallTime);
+                        return _toX + speed * _config.FallTime * (gone - 0.5f * SpeedLost * gone * gone);
+                    default:
+                        float come = Phase == TidePhase.Rising ? Mathf.Clamp01(PhaseTime / _config.WarningTime) : 0f;
+                        return _fromX - speed * _config.WarningTime * (FirstSpeed * (1f - come) + (1f - FirstSpeed) * 0.5f * (1f - come * come));
+                }
+            }
+        }
 
         /// <summary>How far the wave stands up: 0 gone, 1 full.</summary>
         public float Height => Phase == TidePhase.Rising ? Mathf.Clamp01(PhaseTime / _config.WarningTime)
@@ -68,10 +90,10 @@ namespace Echo.World
                     Enter(TidePhase.Rising);
                     break;
                 case TidePhase.Rising when PhaseTime >= _config.WarningTime:
-                    Enter(TidePhase.Sweeping);
+                    Enter(TidePhase.Sweeping, PhaseTime - _config.WarningTime);
                     break;
                 case TidePhase.Sweeping when PhaseTime >= _config.SweepTime:
-                    Enter(TidePhase.Falling);
+                    Enter(TidePhase.Falling, PhaseTime - _config.SweepTime);
                     break;
                 case TidePhase.Falling when PhaseTime >= _config.FallTime:
                     Sweeps++;
@@ -89,10 +111,11 @@ namespace Echo.World
                 && feet.y - _floor < _config.CrestHeight;
         }
 
-        void Enter(TidePhase phase)
+        /// <param name="already">What is over of the time of the phase before, so that the wave doesn't halt for a frame.</param>
+        void Enter(TidePhase phase, float already = 0f)
         {
             Phase = phase;
-            PhaseTime = 0f;
+            PhaseTime = already;
         }
     }
 }

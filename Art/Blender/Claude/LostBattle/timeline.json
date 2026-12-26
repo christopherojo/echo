@@ -1,0 +1,79 @@
+{
+  "fps": 30,
+  "take": "LostBattle",
+  "last": 430,
+  "contacts": [
+    {
+      "frame": 30,
+      "court": [
+        0.115,
+        -1.525,
+        1.664
+      ],
+      "miss": 0.0084
+    },
+    {
+      "frame": 48,
+      "court": [
+        0.14,
+        -1.049,
+        1.285
+      ],
+      "miss": 0.0002
+    },
+    {
+      "frame": 104,
+      "court": [
+        -0.115,
+        -0.389,
+        1.506
+      ],
+      "miss": 0.0001
+    },
+    {
+      "frame": 132,
+      "court": [
+        0.002,
+        -1.069,
+        0.025
+      ],
+      "miss": 0.0246
+    },
+    {
+      "frame": 160,
+      "court": [
+        -0.228,
+        0.731,
+        1.669
+      ],
+      "miss": 0.0118
+    }
+  ],
+  "blow": {
+    "frame": 252,
+    "court": [
+      -0.007,
+      0.794,
+      1.098
+    ],
+    "miss": 0.0135
+  },
+  "beats": {
+    "cut": 30,
+    "back": 48,
+    "guardRolls": 62,
+    "sweep": 72,
+    "turned": 104,
+    "assassinRolls": 118,
+    "slam": 130,
+    "bind": 160,
+    "apart": 172,
+    "charge": 230,
+    "blow": 252,
+    "bladeOut": 274,
+    "knee": 316,
+    "knees": 342,
+    "falls": 378,
+    "still": 400
+  }
+}

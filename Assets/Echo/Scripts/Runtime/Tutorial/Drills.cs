@@ -104,27 +104,38 @@ namespace Echo.Tutorial
 
         /// <summary>A parry, just after the blade landed.</summary>
         TooLate,
+
+        /// <summary>A parry in time, but turned away from the blow.</summary>
+        WrongWay,
     }
 
     /// <summary>
     /// A fast lunging thrust drill for one player: tracks them briefly, locks its lane, and lunges rapidly down the lane.
-    /// Getting caught resets the streak and deals real non-lethal damage (applied by <see cref="TutorialDirector"/>).
-    /// Rolling clear builds a consecutive streak up to <see cref="TutorialConfig.DodgeRequiredStreak"/> (PT-15).
+    /// Getting caught deals real non-lethal damage (applied by <see cref="TutorialDirector"/>); whoever stood still also loses
+    /// their streak, whoever rolled the wrong way keeps it. Rolling clear builds the streak up to
+    /// <see cref="TutorialConfig.DodgeRequiredStreak"/> (PT-15). The attacker comes along: it always starts from near the player.
     /// </summary>
     public sealed class DodgeDrill
     {
         readonly TutorialConfig _config;
+        readonly Vector3 _home;
         float _time;
         bool _rolled;
+        bool _placed;
 
-        public DodgeDrill(TutorialConfig config, Vector3 origin)
+        /// <param name="home">Where the attacker stands while the player is near enough to it.</param>
+        /// <param name="streak">What the player had managed before the drill was interrupted.</param>
+        public DodgeDrill(TutorialConfig config, Vector3 home, int streak = 0)
         {
             _config = config;
-            Origin = origin;
+            _home = home;
+            Origin = home;
             Direction = Vector3.back;
+            Streak = streak;
         }
 
-        public Vector3 Origin { get; }
+        /// <summary>Where the lunge starts.</summary>
+        public Vector3 Origin { get; private set; }
         public DrillPhase Phase { get; private set; } = DrillPhase.Aiming;
 
         /// <summary>Where the thrust points (flat, normalised).</summary>
@@ -180,6 +191,7 @@ namespace Echo.Tutorial
             switch (Phase)
             {
                 case DrillPhase.Aiming:
+                    Approach(player, deltaTime);
                     Aim(player);
                     PhaseProgress = Mathf.Clamp01(_time / _config.DodgeAimTime);
                     if (_time >= _config.DodgeAimTime)
@@ -206,7 +218,7 @@ namespace Echo.Tutorial
                     PhaseProgress = 0f;
                     if (InLane(player))
                     {
-                        Streak = 0;
+                        Streak = _rolled ? Streak : 0;
                         return DrillResult.Missed;
                     }
 
@@ -230,6 +242,24 @@ namespace Echo.Tutorial
 
                     return DrillResult.None;
             }
+        }
+
+        /// <summary>On the line from the player to its home, neither further away than a lunge reads nor on top of them.</summary>
+        void Approach(Vector3 player, float deltaTime)
+        {
+            Vector3 back = _home - player;
+            back.y = 0f;
+            float far = back.magnitude;
+            float wanted = Mathf.Clamp(far, _config.DodgeNearest, _config.DodgeFurthest);
+            Vector3 place = _home;
+            if (!Mathf.Approximately(far, wanted))
+            {
+                place = player + (far > 0.01f ? back / far : -Direction) * wanted;
+                place.y = _home.y;
+            }
+
+            Origin = _placed ? Vector3.MoveTowards(Origin, place, _config.DodgeApproachSpeed * deltaTime) : place;
+            _placed = true;
         }
 
         void Aim(Vector3 player)
@@ -257,7 +287,7 @@ namespace Echo.Tutorial
     /// <summary>
     /// A harmless timed contact for one player: a ring closes over the wind-up and the blade arrives as it closes. The
     /// first contact is a rehearsal: a parry counts, a miss doesn't. At the contact, only the player's real parry window
-    /// counts (read-only); nothing is dealt or rewarded. A miss says whether the press came early or late.
+    /// counts (read-only), and only if they face the blow. A miss says whether the press came early, late or the wrong way round.
     /// </summary>
     public sealed class ParryDrill
     {
@@ -268,11 +298,13 @@ namespace Echo.Tutorial
         bool _wasActive;
         bool _pressed;
 
-        public ParryDrill(TutorialConfig config, bool rehearse)
+        /// <param name="streak">What the player had managed before the drill was interrupted.</param>
+        public ParryDrill(TutorialConfig config, bool rehearse, int streak = 0)
         {
             _config = config;
             _rehearsed = !rehearse;
             _windup = config.ParryWindup;
+            Streak = streak;
         }
 
         public DrillPhase Phase { get; private set; } = DrillPhase.Aiming;
@@ -285,8 +317,14 @@ namespace Echo.Tutorial
         /// <summary>Until the blade lands (s); 0 between rings.</summary>
         public float TimeToContact => Phase == DrillPhase.Aiming ? Mathf.Max(0f, _windup - _time) : 0f;
 
+        /// <summary>Since the blade landed (s); 0 while the next one is on its way.</summary>
+        public float SinceContact => Phase == DrillPhase.Cooldown ? _time : 0f;
+
         /// <summary>The blade has landed, and a late press would still be told so.</summary>
         public bool IsJudging { get; private set; }
+
+        /// <summary>This tick a blade landed on a player who had not parried it (never in the rehearsal).</summary>
+        public bool Struck { get; private set; }
 
         /// <summary>Consecutive successful parries achieved so far.</summary>
         public int Streak { get; private set; }
@@ -313,8 +351,10 @@ namespace Echo.Tutorial
             _windup = _config.ParryWindup * _config.ParrySlowFactor;
         }
 
-        public DrillResult Tick(float deltaTime, bool parryActive)
+        /// <param name="facing">They look toward the blow.</param>
+        public DrillResult Tick(float deltaTime, bool parryActive, bool facing = true)
         {
+            Struck = false;
             if (deltaTime <= 0f)
             {
                 return DrillResult.None;
@@ -351,7 +391,7 @@ namespace Echo.Tutorial
             bool rehearsal = !_rehearsed;
             _pressed = false;
             _rehearsed = true;
-            if (parryActive)
+            if (parryActive && facing)
             {
                 Streak++;
                 return DrillResult.Passed;
@@ -360,6 +400,13 @@ namespace Echo.Tutorial
             if (rehearsal)
             {
                 return DrillResult.Rehearsed;
+            }
+
+            Struck = true;
+            if (parryActive)
+            {
+                Streak = 0;
+                return DrillResult.WrongWay;
             }
 
             if (early)

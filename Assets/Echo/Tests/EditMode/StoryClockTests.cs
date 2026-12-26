@@ -51,6 +51,19 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void ALayer_IsThereFromTheStart_OrComesInItsPartOfThePanel()
+        {
+            Assert.That(new StoryPageConfig.Layer().Come(0f), Is.EqualTo(1f), "Without a time of its own.");
+            var layer = new StoryPageConfig.Layer { When = new UnityEngine.Vector2(0.2f, 0.6f) };
+            Assert.That(layer.Come(0.1f), Is.EqualTo(0f));
+            Assert.That(layer.Come(0.4f), Is.EqualTo(0.5f).Within(0.001f));
+            Assert.That(layer.Come(0.6f), Is.EqualTo(1f));
+            Assert.That(layer.Come(3f), Is.EqualTo(1f), "It stays.");
+            var atOnce = new StoryPageConfig.Layer { When = new UnityEngine.Vector2(0f, 0.1f) };
+            Assert.That(atOnce.Come(0f), Is.EqualTo(0f));
+        }
+
+        [Test]
         public void Holding_FillsTheRing_LettingGoEmptiesIt_AndAnOldPressDoesNotCount()
         {
             var hold = new HoldToSkip(0.6f);
@@ -67,6 +80,35 @@ namespace Echo.Tests.EditMode
             Assert.That(hold.Share, Is.LessThan(0.4f));
             hold.Tick(true, true, 0.3f);
             Assert.That(hold.Tick(false, true, 0.4f), Is.True);
+        }
+
+        [Test]
+        public void TheStoryIsLeft_OnlyWhenBothHoldAtTheSameTime()
+        {
+            var skip = new SkipTogether(2, 0.6f);
+            skip.Tick(0, true, true, 0.7f);
+            skip.Tick(1, false, false, 0.7f);
+            Assert.That(skip.Share(0), Is.EqualTo(1f), "One sees that the other wants to.");
+            Assert.That(skip.Agreed(_ => true), Is.False);
+
+            skip.Tick(0, false, false, 0.1f);
+            Assert.That(skip.Share(0), Is.LessThan(1f), "Let go, it empties at once.");
+            skip.Tick(1, true, true, 0.7f);
+            Assert.That(skip.Agreed(_ => true), Is.False, "One after the other isn't together.");
+            skip.Tick(0, true, true, 0.7f);
+            Assert.That(skip.Agreed(_ => true), Is.True);
+        }
+
+        [Test]
+        public void TheStory_WaitsForNobodyWhoHasNothingToPress()
+        {
+            var skip = new SkipTogether(2, 0.6f);
+            Assert.That(skip.Agreed(_ => false), Is.False);
+            skip.Tick(0, true, true, 0.7f);
+            Assert.That(skip.Agreed(seat => seat == 0), Is.True, "The other's pad is gone.");
+            var alone = new SkipTogether(1, 0.6f);
+            alone.Tick(0, true, true, 0.7f);
+            Assert.That(alone.Agreed(_ => true), Is.True);
         }
     }
 }

@@ -1,0 +1,50 @@
+using System;
+using Echo.Menus;
+using UnityEngine;
+
+namespace Echo.Session
+{
+    /// <summary>
+    /// The colours a player can wear. Which one each of them does is in the settings; whatever shows a player's colour, their
+    /// cloak, their echo or their part of the screen, gets it here through <see cref="PartyConfig.ColorFor"/>.
+    /// </summary>
+    public static class CloakColours
+    {
+        static readonly Color[] All =
+        {
+            new Color(0.95f, 0.55f, 0.2f),
+            new Color(0.2f, 0.7f, 0.85f),
+            new Color(0.62f, 0.42f, 0.95f),
+            new Color(0.95f, 0.45f, 0.66f),
+            new Color(0.45f, 0.8f, 0.36f),
+            new Color(0.84f, 0.89f, 1f),
+            new Color(0.3f, 0.46f, 1f),
+        };
+
+        static readonly string[] Names = { "Amber", "Teal", "Violet", "Rose", "Leaf", "Moon", "Cobalt" };
+
+        /// <summary>Somebody chose another one.</summary>
+        public static event Action Changed;
+
+        public static int Count => All.Length;
+
+        public static Color At(int index) => All[Wrap(index)];
+
+        public static string NameOf(int index) => Names[Wrap(index)];
+
+        /// <summary>What this player wears.</summary>
+        public static Color For(int player) => At(SettingsService.Current.CloakOf(player));
+
+        /// <summary>The next one in that direction which the other player does not wear.</summary>
+        public static int Step(int current, int direction, int taken)
+        {
+            int way = direction < 0 ? -1 : 1;
+            int next = Wrap(current + way);
+            return next == Wrap(taken) ? Wrap(next + way) : next;
+        }
+
+        internal static void Tell() => Changed?.Invoke();
+
+        static int Wrap(int index) => ((index % All.Length) + All.Length) % All.Length;
+    }
+}

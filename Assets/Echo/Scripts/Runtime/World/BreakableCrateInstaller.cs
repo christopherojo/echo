@@ -7,6 +7,7 @@ namespace Echo.World
 {
     /// <summary>
     /// Lightweight self-attaching runtime installer (invoked from <see cref="Echo.UI.SceneFadeIn"/>) that:
+    /// 0) Makes every <see cref="LooseGood"/> breakable, those that were cut out of the sculpted lands.
     /// 1) Scans static decorative prop objects named Crate, Box, Barrel, Basket, Cask, Pot, Urn, Jar, or Keg
     ///    (without skipping structural scenery folders like Ground/House/Wall/Bridge) and attaches <see cref="BreakableCrate"/>.
     /// 2) Invokes <see cref="StageBreakableCratePlacer"/> on gameplay stages that have fewer than 12 breakable props
@@ -46,6 +47,9 @@ namespace Echo.World
         public int InstalledCount { get; private set; }
         public int ScannedCount { get; private set; }
         public int PlacedCount { get; private set; }
+
+        /// <summary>Unseen boxes that stood in for crates and went.</summary>
+        public int SettledCount { get; private set; }
 
         /// <summary>Attaches a <see cref="BreakableCrateInstaller"/> to <paramref name="host"/> and installs crates once.</summary>
         public static BreakableCrateInstaller Attach(GameObject host)
@@ -117,6 +121,18 @@ namespace Echo.World
             ScannedCount = InstallInScene(scene);
             PlacedCount = StageBreakableCratePlacer.PopulateIfNeeded(scene, ScannedCount, MinStageBreakables, TargetStageBreakables);
             InstalledCount = ScannedCount + PlacedCount;
+            SettledCount = BreakableCrateSolids.Settle(AllInScene(scene));
+        }
+
+        static List<BreakableCrate> AllInScene(Scene scene)
+        {
+            var all = new List<BreakableCrate>();
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                all.AddRange(root.GetComponentsInChildren<BreakableCrate>());
+            }
+
+            return all;
         }
 
         /// <summary>Scans <paramref name="scene"/> and attaches <see cref="BreakableCrate"/> to eligible decorative props.</summary>
@@ -133,8 +149,34 @@ namespace Echo.World
             {
                 if (roots[i] != null)
                 {
+                    installed += InstallLoose(roots[i]);
                     installed += ScanHierarchy(roots[i].transform);
                 }
+            }
+
+            return installed;
+        }
+
+        /// <summary>Those are known to be crates, so neither their name nor what they hang on matters, and they stop people from the start.</summary>
+        static int InstallLoose(GameObject root)
+        {
+            int installed = 0;
+            foreach (LooseGood good in root.GetComponentsInChildren<LooseGood>())
+            {
+                if (good.GetComponent<BreakableCrate>() != null)
+                {
+                    continue;
+                }
+
+                if (good.GetComponent<Collider>() == null)
+                {
+                    var box = good.gameObject.AddComponent<BoxCollider>();
+                    box.center = good.Box.center;
+                    box.size = good.Box.size;
+                }
+
+                good.gameObject.AddComponent<BreakableCrate>();
+                installed++;
             }
 
             return installed;
@@ -274,14 +316,7 @@ namespace Echo.World
 
             if (colliders.Length == 0)
             {
-                BoxCollider hitBox = target.gameObject.AddComponent<BoxCollider>();
-                hitBox.isTrigger = true;
-                hitBox.center = target.InverseTransformPoint(worldBounds.center);
-                Vector3 lossy = target.lossyScale;
-                hitBox.size = new Vector3(
-                    worldBounds.size.x / Mathf.Max(0.01f, Mathf.Abs(lossy.x)),
-                    worldBounds.size.y / Mathf.Max(0.01f, Mathf.Abs(lossy.y)),
-                    worldBounds.size.z / Mathf.Max(0.01f, Mathf.Abs(lossy.z)));
+                BreakableCrate.AddBoxes(target, worldBounds, trigger: true);
             }
 
             target.gameObject.AddComponent<BreakableCrate>();

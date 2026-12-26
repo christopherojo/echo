@@ -18,7 +18,7 @@ namespace Echo.World
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] SaltPansConfig _config;
 
-        [Tooltip("The loop's corners, at the height of the baskets' floor. One basket rests at the first.")]
+        [Tooltip("The loop's corners, at the height of the baskets' floor. The baskets never stop; they swing round the corners.")]
         [SerializeField] Vector3[] _corners = new Vector3[0];
 
         [Tooltip("The baskets, each with a kinematic body and its floor at its own origin.")]
@@ -39,7 +39,7 @@ namespace Echo.World
         {
             _moved = new Vector3[_baskets.Length];
             _oldY = new float[_baskets.Length];
-            Loop = new RopeLoop(_corners, _baskets.Length, _config.RopeStep, _config.RopeRest);
+            Loop = new RopeLoop(_corners, _baskets.Length, _config.RopeTurn, _config.RopeRound);
             for (int i = 0; i < _baskets.Length; i++)
             {
                 _baskets[i].position = Loop.At(i);
@@ -72,7 +72,7 @@ namespace Echo.World
             _riders.Clear();
             foreach (PlayerController player in _joinManager.Players)
             {
-                int basket = player.IsDead ? -1 : BasketOf(player);
+                int basket = BasketOf(player);
                 if (basket >= 0)
                 {
                     _riders.Add((player, basket));
@@ -85,6 +85,11 @@ namespace Echo.World
                 Vector3 to = Loop.At(i);
                 _oldY[i] = _baskets[i].position.y;
                 _moved[i] = to - _baskets[i].position;
+            }
+
+            foreach ((PlayerController player, int basket) in _riders)
+            {
+                player.RideLying(_moved[basket]);
             }
 
             // Carry riders whose basket is rising BEFORE moving the basket upward so the deck cannot clip feet.

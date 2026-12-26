@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Echo.Menus;
 using UnityEngine;
 
@@ -9,10 +10,12 @@ namespace Echo.Audio
     /// Shares the scene's single camera <see cref="AudioListener"/> (never adds one), uses unscaled time so hit-stop
     /// never pitch-warps bells or parries, applies mild screen-X stereo panning, scales by the player's SFX volume
     /// setting, and throttles duplicate co-op triggers through <see cref="CueLimiter"/>.
+    /// A sound with several takes never plays the same one twice running; when too much plays at once, the least important makes room
+    /// (<see cref="SoundRank"/>), and at big moments the rest steps back (<see cref="StepAside"/>). The numbers are in <see cref="SoundMix"/>.
     /// </summary>
     public sealed class SoundPlayer : MonoBehaviour
     {
-        const int PoolSize = 16;
+        const int PoolSize = 24;
         const float MaxPan = 0.65f;
 
         static SoundPlayer _current;
@@ -22,17 +25,30 @@ namespace Echo.Audio
         static float _sfxVolume = 1f;
         static float _musicVolume = MusicState.DefaultMusicVolume;
 
-        readonly CueLimiter _limiter = new CueLimiter(defaultCooldown: 0.04f, maxVoicesPerCue: 2);
+        /// <summary>It looks for somebody who listens this often until it has found them (s).</summary>
+        const float LookForListener = 0.5f;
+
+        readonly Dictionary<int, VariantPicker> _pickers = new Dictionary<int, VariantPicker>();
+        readonly DuckCurve _musicDuck = new DuckCurve();
+        readonly DuckCurve _soundsDuck = new DuckCurve();
+        SoundMix _mix;
+        CueLimiter _limiter;
         AudioSource[] _sources;
+        VoiceSlot[] _voices;
         float[] _slotBaseVolumes;
+        float[] _fades;
         int[] _tokens;
         int[] _cueIds;
-        int _nextSlot;
         int _nextToken;
+        float _lookIn;
+        bool _limited;
 
         public static AudioLibrary Library => AudioLibrary.Load();
         public static float SfxVolume => _sfxVolume;
         public static float MusicVolume => _musicVolume;
+
+        /// <summary>What the big moments leave of the music (1: all of it). See <see cref="StepAside"/>.</summary>
+        public static float MusicLeft => _current != null ? _current._musicDuck.Gain : 1f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         static void ResetStatics()
@@ -167,7 +183,12 @@ namespace Echo.Audio
 
         void Awake()
         {
+            AudioLibrary library = Library;
+            _mix = library != null && library.Mix != null ? library.Mix : ScriptableObject.CreateInstance<SoundMix>();
+            _limiter = new CueLimiter(defaultCooldown: 0.04f, maxVoicesPerCue: _mix.VoicesPerSound);
             _sources = new AudioSource[PoolSize];
+            _voices = new VoiceSlot[PoolSize];
+            _fades = new float[PoolSize];
             _slotBaseVolumes = new float[PoolSize];
             _tokens = new int[PoolSize];
             _cueIds = new int[PoolSize];
@@ -184,6 +205,51 @@ namespace Echo.Audio
             _current = this;
         }
 
+        void Update()
+        {
+            float deltaTime = Time.unscaledDeltaTime;
+            _musicDuck.Tick(deltaTime);
+            _soundsDuck.Tick(deltaTime);
+            for (int i = 0; i < PoolSize; i++)
+            {
+                _voices[i].Plays = _sources[i].isPlaying;
+                if (_voices[i].Plays && _fades[i] < 1f)
+                {
+                    _fades[i] -= _mix.GiveWay > 0f ? deltaTime / _mix.GiveWay : 1f;
+                    if (_fades[i] <= 0f)
+                    {
+                        _sources[i].Stop();
+                        _voices[i].Plays = false;
+                    }
+                }
+            }
+
+            RefreshActiveVolumes();
+            LookAtListener(deltaTime);
+        }
+
+        void LookAtListener(float deltaTime)
+        {
+            _lookIn -= deltaTime;
+            if (_limited || _lookIn > 0f)
+            {
+                return;
+            }
+
+            _lookIn = LookForListener;
+            AudioListener listener = FindAnyObjectByType<AudioListener>();
+            if (listener == null)
+            {
+                return;
+            }
+
+            _limited = true;
+            if (!listener.TryGetComponent(out MasterLimiter _))
+            {
+                listener.gameObject.AddComponent<MasterLimiter>().Use(_mix);
+            }
+        }
+
         void OnDestroy()
         {
             if (_current == this)
@@ -193,13 +259,17 @@ namespace Echo.Audio
         }
 
         /// <summary>Plays a clip selected from the loaded <see cref="AudioLibrary"/>; safely no-ops if missing.</summary>
+        /// <param name="rank">How much it matters. A boss's warning makes the rest step back by itself.</param>
+        /// <param name="pitch">1: as recorded; for a sound that climbs from one step to the next.</param>
         public static SoundHandle PlayCue(
             Func<AudioLibrary, AudioClip> selector,
             float volume = 1f,
             float pitchJitter = 0.03f,
             float cooldown = 0.04f,
             Vector3? worldPos = null,
-            bool duckAmbience = false)
+            bool duckAmbience = false,
+            SoundRank rank = SoundRank.Usual,
+            float pitch = 1f)
         {
             if (!Application.isPlaying || selector == null)
             {
@@ -213,7 +283,7 @@ namespace Echo.Audio
             }
 
             AudioClip clip = selector(library);
-            SoundHandle handle = Play(clip, volume, pitchJitter, cooldown, worldPos);
+            SoundHandle handle = Play(clip, volume, pitchJitter, cooldown, worldPos, rank, pitch);
             if (duckAmbience && handle.IsPlaying)
             {
                 DuckAmbience();
@@ -228,7 +298,9 @@ namespace Echo.Audio
             float volume = 1f,
             float pitchJitter = 0.03f,
             float cooldown = 0.04f,
-            Vector3? worldPos = null)
+            Vector3? worldPos = null,
+            SoundRank rank = SoundRank.Usual,
+            float pitch = 1f)
         {
             if (!Application.isPlaying || clip == null)
             {
@@ -236,7 +308,17 @@ namespace Echo.Audio
             }
 
             SoundPlayer player = EnsureCurrent();
-            return player != null ? player.PlayInternal(clip, volume, pitchJitter, cooldown, worldPos) : default;
+            return player != null ? player.PlayInternal(clip, volume, pitchJitter, cooldown, worldPos, rank, pitch) : default;
+        }
+
+        /// <summary>For a big moment music and lesser sounds step back and come again, as far and as long as <see cref="SoundMix"/> says.</summary>
+        public static void StepAside(SoundMoment moment)
+        {
+            if (_current != null && _current._mix != null)
+            {
+                _current._musicDuck.Press(_current._mix.Music(moment));
+                _current._soundsDuck.Press(_current._mix.Sounds(moment));
+            }
         }
 
         /// <summary>Briefly ducks the active scene's ambient bed and music (e.g. for parries and bells).</summary>
@@ -255,6 +337,62 @@ namespace Echo.Audio
             if (_music != null)
             {
                 _music.Duck(duckFraction * 0.75f, holdSeconds);
+            }
+        }
+
+        /// <summary>Somebody woke in the fog and stands: the wind dies down and the Awakening's own music comes in.</summary>
+        public static void EndWaking()
+        {
+            if (_music != null)
+            {
+                _music.EndWaking();
+            }
+        }
+
+        /// <summary>The journey is over: the stage's music and the air of the place go silent within this time (s) and don't come back.</summary>
+        public static void ClearForCredits(float fade)
+        {
+            if (_music != null)
+            {
+                _music.ClearForCredits(fade);
+            }
+
+            if (_ambience != null)
+            {
+                _ambience.SetBed(AmbienceBed.None);
+                _ambience.InterruptGulls(600f);
+            }
+
+            if (_biomeAmbience != null && _biomeAmbience.Logic != null)
+            {
+                _biomeAmbience.Logic.IsOver = true;
+            }
+        }
+
+        /// <summary>The credits' own piece, from its first note.</summary>
+        public static void PlayCredits()
+        {
+            if (_music != null)
+            {
+                _music.SetBiomeTrack(MusicTrack.Credits, immediate: true);
+            }
+        }
+
+        /// <summary>Somebody leaves the credits before their music is over.</summary>
+        public static void EndCredits(float fade)
+        {
+            if (_music != null)
+            {
+                _music.SetBiomeTrack(MusicTrack.None, fade: fade);
+            }
+        }
+
+        /// <summary>How much of the waking's fog lies over the scene (see <see cref="AmbientBedRig.SetFog"/>).</summary>
+        internal static void SetFog(float share)
+        {
+            if (_biomeAmbience != null)
+            {
+                _biomeAmbience.SetFog(share);
             }
         }
 
@@ -287,30 +425,103 @@ namespace Echo.Audio
             return host.AddComponent<SoundPlayer>();
         }
 
-        SoundHandle PlayInternal(AudioClip clip, float volume, float pitchJitter, float cooldown, Vector3? worldPos)
+        SoundHandle PlayInternal(AudioClip clip, float volume, float pitchJitter, float cooldown, Vector3? worldPos, SoundRank rank, float pitch)
         {
             int cueId = clip.GetInstanceID();
             float now = Time.unscaledTime;
-            if (!_limiter.TryAcquire(cueId, now, clip.length, cooldown))
+            if (_limiter.IsCooling(cueId, now, cooldown))
             {
                 return default;
             }
 
-            int slot = PickSlot();
+            if (_limiter.ActiveVoices(cueId, now) >= _mix.VoicesPerSound)
+            {
+                // Never silence instead of a blow: the oldest of its kind goes, which is all but over anyway.
+                GiveWay(cueId);
+                _limiter.Release(cueId, now);
+            }
+
+            int slot = VoiceChooser.Choose(_voices, rank);
+            AudioClip take = Take(clip, cueId, out bool several);
+            if (slot < 0 || !_limiter.TryAcquire(cueId, now, take.length, cooldown))
+            {
+                return default;
+            }
+
             AudioSource source = _sources[slot];
+            if (_voices[slot].Plays && _cueIds[slot] != 0)
+            {
+                _limiter.Release(_cueIds[slot], now);
+            }
+
             int token = ++_nextToken;
             _tokens[slot] = token;
             _cueIds[slot] = cueId;
+            _fades[slot] = 1f;
+            _voices[slot] = new VoiceSlot { Plays = true, Rank = rank, Since = now };
+
+            float spread = several ? Mathf.Max(pitchJitter, _mix.PitchSpread) : pitchJitter;
+            float quieter = several && rank < SoundRank.Warning ? UnityEngine.Random.Range(0f, _mix.VolumeSpread) : 0f;
+            if (rank == SoundRank.BossWarning)
+            {
+                StepAside(SoundMoment.BossWarning);
+            }
 
             source.Stop();
-            source.clip = clip;
-            _slotBaseVolumes[slot] = Mathf.Clamp01(volume);
-            source.volume = Mathf.Clamp01(_slotBaseVolumes[slot] * _sfxVolume);
-            source.pitch = pitchJitter > 0f ? 1f + UnityEngine.Random.Range(-pitchJitter, pitchJitter) : 1f;
+            source.clip = take;
+            _slotBaseVolumes[slot] = Mathf.Clamp01(volume) * (1f - quieter);
+            source.volume = VolumeOf(slot);
+            source.pitch = pitch * (spread > 0f ? 1f + UnityEngine.Random.Range(-spread, spread) : 1f);
             source.panStereo = PanFor(worldPos);
             source.Play();
 
             return new SoundHandle(this, slot, token);
+        }
+
+        /// <summary>One of the takes of a sound, not the one that was heard last.</summary>
+        AudioClip Take(AudioClip clip, int cueId, out bool several)
+        {
+            AudioLibrary library = Library;
+            AudioClip[] takes = library != null ? library.TakesOf(clip) : null;
+            several = takes != null && takes.Length > 1;
+            if (!several)
+            {
+                return clip;
+            }
+
+            if (!_pickers.TryGetValue(cueId, out VariantPicker picker))
+            {
+                _pickers[cueId] = picker = new VariantPicker();
+            }
+
+            return takes[picker.Next(takes.Length)];
+        }
+
+        void GiveWay(int cueId)
+        {
+            int oldest = -1;
+            for (int i = 0; i < PoolSize; i++)
+            {
+                if (_cueIds[i] == cueId && _voices[i].Plays && _fades[i] >= 1f && (oldest < 0 || _voices[i].Since < _voices[oldest].Since))
+                {
+                    oldest = i;
+                }
+            }
+
+            if (oldest >= 0)
+            {
+                // Fades from the next frame on; its own token is gone, so nobody stops the wrong sound.
+                _fades[oldest] = 0.999f;
+                _tokens[oldest] = 0;
+                _cueIds[oldest] = 0;
+                _voices[oldest].Rank = SoundRank.Small;
+            }
+        }
+
+        float VolumeOf(int slot)
+        {
+            float left = _voices[slot].Rank < SoundRank.Player ? _soundsDuck.Gain : 1f;
+            return Mathf.Clamp01(_slotBaseVolumes[slot] * _sfxVolume * _mix.SoundLevel * left * Mathf.Clamp01(_fades[slot]));
         }
 
         void RefreshActiveVolumes()
@@ -324,26 +535,9 @@ namespace Echo.Audio
             {
                 if (_sources[i] != null && _sources[i].isPlaying)
                 {
-                    _sources[i].volume = Mathf.Clamp01(_slotBaseVolumes[i] * _sfxVolume);
+                    _sources[i].volume = VolumeOf(i);
                 }
             }
-        }
-
-        int PickSlot()
-        {
-            for (int i = 0; i < PoolSize; i++)
-            {
-                int index = (_nextSlot + i) % PoolSize;
-                if (!_sources[index].isPlaying)
-                {
-                    _nextSlot = (index + 1) % PoolSize;
-                    return index;
-                }
-            }
-
-            int stolen = _nextSlot;
-            _nextSlot = (_nextSlot + 1) % PoolSize;
-            return stolen;
         }
 
         internal bool IsSlotPlaying(int slot, int token)
@@ -363,6 +557,7 @@ namespace Echo.Audio
             }
 
             _sources[slot].Stop();
+            _voices[slot].Plays = false;
             _tokens[slot] = 0;
             _limiter.Release(_cueIds[slot], Time.unscaledTime);
             _cueIds[slot] = 0;

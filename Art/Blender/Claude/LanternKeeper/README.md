@@ -8,6 +8,7 @@ floor as pale as the hall's).
 ```
 blender -b --python-exit-code 1 -P build.py [-- preview <folder> [only=looks,<clips>] [frames=6] [yaw=35] [check]]
 blender -b --python-exit-code 1 -P Double/build.py [-- preview <folder>]
+blender -b --python-exit-code 1 -P dying.py
 ```
 Blender 4.2. `check` prints the lowest point of every clip, how far standing feet slip, his size, and opens the exported files again.
 
@@ -15,6 +16,7 @@ Blender 4.2. `check` prints the lowest point of every clip, how far standing fee
 |---|---|
 | `LanternKeeper.fbx` | model, 15 meshes, 64 bones |
 | `LanternKeeper_Animations.fbx` | the same rig with 60 clips, 30 frames a second |
+| `LanternKeeper_Dying.fbx` | the same rig with the four clips of his end (`dying.py`); pictures in `Sheet_Dying.jpg` |
 | `LanternKeeper.materials.json` | what kind each material is (toon or glow), colour, strength |
 | `contact.json` | clips, hits in frames (`clips`) and seconds (`times`), looks, materials, the lantern's path |
 | `Double/EchoDouble.fbx`, `.materials.json` | the double's breast, cracks and shards |
@@ -145,6 +147,17 @@ All clips stay on the spot; the game moves him with the speeds given.
 | `KneelHold` | 2.67 | yes |  |  |  |  |  |  |
 | `LetGo` | 4.20 |  |  |  |  |  |  |  |
 | `LetGoHold` | 3.00 | yes |  |  |  |  |  |  |
+
+The game no longer uses these four: he doesn't kneel any more (N214).
+
+**His end** (`LanternKeeper_Dying.fbx`, all on the spot)
+
+| Clip | Seconds | Loop | |
+|---|---|---|---|
+| `ToCrawl` | 1.47 |  | from `TripOpen` down onto his forearms, almost on his belly |
+| `Crawl` | 2.00 | yes | two strokes of 0.42 m, one with each arm; the game slows it down |
+| `LieDown` | 3.73 |  | the arms give way, he sinks onto his face |
+| `Dead` | 1.00 | yes | he lies there; nothing moves |
 
 **How he comes in**
 

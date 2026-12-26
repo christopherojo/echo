@@ -22,7 +22,13 @@ namespace Echo.Tests.EditMode
         readonly List<KeeperEvent> _events = new List<KeeperEvent>();
 
         [SetUp]
-        public void SetUp() => _config = ScriptableObject.CreateInstance<LanternKeeperConfig>();
+        public void SetUp()
+        {
+            _config = ScriptableObject.CreateInstance<LanternKeeperConfig>();
+
+            // Distances here are those of a man of his size; HeGrows_... looks at what growing changes.
+            _config.SizeHooks = _config.SizeCrown = 1f;
+        }
 
         [TearDown]
         public void TearDown() => Object.DestroyImmediate(_config);
@@ -134,24 +140,59 @@ namespace Echo.Tests.EditMode
         // ---- Where to hit ---------------------------------------------------------------------------------------------------
 
         [Test]
-        public void Shut_FromAboveNothing_FromTheFrontNothing_FromTheSideThirtyPercent()
+        public void EveryBlowCounts_TheSameFromEverySide_InEveryPart([Values] KeeperPart part)
         {
-            Begin(KeeperPart.Pole, new Vector2(0f, -6f), new Vector2(3f, -6f));
+            Begin(part, new Vector2(0f, -6f), new Vector2(3f, -6f));
             Tick();
-            Vector2 back = _brain.Forward;
-            Assert.That(_brain.Strike(0, -back, true, 18f, out float counted), Is.EqualTo(KeeperAnswer.Points));
-            Assert.That(counted, Is.Zero);
-            Assert.That(_brain.Strike(0, -back, false, 20f, out counted), Is.EqualTo(KeeperAnswer.Rang));
-            Assert.That(counted, Is.Zero);
-            Assert.That(_brain.Strike(0, back, false, 20f, out counted), Is.EqualTo(KeeperAnswer.Grazed));
-            Assert.That(counted, Is.EqualTo(6f).Within(0.01f));
-            for (int i = 0; i < 100; i++)
+            foreach (Vector2 way in new[] { _brain.Forward, -_brain.Forward, _brain.Right, -_brain.Right })
             {
-                _brain.Strike(0, back, false, 20f, out _);
+                float before = _brain.Share;
+                Assert.That(_brain.Strike(0, way, false, 20f, out float counted), Is.EqualTo(KeeperAnswer.Grazed));
+                Assert.That(counted, Is.EqualTo(20f * _config.ShutShare).Within(0.01f));
+                Assert.That(_brain.Share, Is.LessThan(before));
             }
 
-            Assert.That(_brain.Pieces, Is.EqualTo(6), "Blows from behind never take a piece by themselves");
-            Assert.That(_brain.PieceLeft, Is.EqualTo(_config.SideLeaves).Within(0.001f));
+            Assert.That(_brain.Strike(0, _brain.Forward, true, 20f, out float above), Is.EqualTo(KeeperAnswer.Points));
+            Assert.That(above, Is.EqualTo(20f * _config.ShutShare).Within(0.01f), "Into the points too, though it hurts");
+            Assert.That(_config.OpenShare, Is.GreaterThan(4f * _config.ShutShare), "But the right way does much more");
+        }
+
+        [Test]
+        public void OrdinaryBlows_WearAPieceAway_AndThenHeReelsAndGoesOnToTheNextPart()
+        {
+            Begin(KeeperPart.Pole, new Vector2(0f, -6f), new Vector2(3f, -6f));
+            _brain.Wanted = KeeperAct.Bind; // he can't do that here: he only walks
+            for (int piece = KeeperBrain.AllPieces - 1; piece >= KeeperBrain.AllPieces - 2; piece--)
+            {
+                for (int i = 0; _brain.Pieces > piece; i++)
+                {
+                    Assert.That(i, Is.LessThan(200));
+                    _brain.Strike(0, _brain.Forward, false, 20f, out _);
+                }
+
+                Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Worn));
+                Until(() => _brain.Act != KeeperAct.Open, 1.5f, "he catches himself");
+            }
+
+            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Break));
+            Assert.That(_brain.Strike(0, _brain.Forward, false, 20f, out float counted), Is.EqualTo(KeeperAnswer.Grazed), "Even now");
+            Assert.That(counted, Is.GreaterThan(0f));
+        }
+
+        [TestCase(KeeperPart.Pole, KeeperAct.Ward)]
+        [TestCase(KeeperPart.Hooks, KeeperAct.Snatch)]
+        [TestCase(KeeperPart.Crown, KeeperAct.Flail)]
+        [TestCase(KeeperPart.Echo, KeeperAct.Ward)]
+        public void WhoeverOnlyKeepsStriking_GetsAnAnswer(KeeperPart part, KeeperAct answer)
+        {
+            Begin(part, new Vector2(0f, 1f), new Vector2(0f, -14f));
+            for (int i = 0; i < _config.Patience; i++)
+            {
+                _brain.Strike(0, _brain.Forward, false, 1f, out _);
+            }
+
+            Until(() => _brain.Act == answer, 0.1f, "at once", () => _at[0] = Off(-0.9f));
+            Until(() => _hits.Any(hit => hit.Id == 0), 2.4f, "behind him too", () => _at[0] = Off(part == KeeperPart.Crown ? 0.9f : -0.9f));
         }
 
         [Test]
@@ -161,9 +202,9 @@ namespace Echo.Tests.EditMode
             _brain.Parried(KeeperBlow.Lantern, 0);
             Until(() => _brain.IsOpen, 1f, "open");
             Assert.That(_brain.Strike(0, -_brain.Forward, false, 50f, out float counted), Is.EqualTo(KeeperAnswer.Cut));
-            Assert.That(counted, Is.EqualTo(70f).Within(0.01f), "1.4 times on the breast");
+            Assert.That(counted, Is.EqualTo(70f).Within(0.01f), "1.4 times");
             Assert.That(_brain.Strike(0, _brain.Forward, true, 10f, out counted), Is.EqualTo(KeeperAnswer.Cut));
-            Assert.That(counted, Is.EqualTo(10f).Within(0.01f), "Everything goes through, from above too");
+            Assert.That(counted, Is.EqualTo(14f).Within(0.01f), "From above and from behind too");
             float left = _brain.PieceLeft;
             Until(() => !_brain.IsOpen, 3f, "shut again");
             Assert.That(_brain.PieceLeft, Is.EqualTo(left), "It stays for the next opening");
@@ -175,19 +216,19 @@ namespace Echo.Tests.EditMode
                 _brain.Strike(0, -_brain.Forward, false, 60f, out _);
             }
 
-            Assert.That(_brain.Pieces, Is.EqualTo(5));
-            Assert.That(_brain.PieceLeft, Is.EqualTo(1f));
+            Assert.That(_brain.Pieces, Is.EqualTo(KeeperBrain.AllPieces - 1), "One opening, one piece");
+            Assert.That(_brain.PieceLeft, Is.InRange(0.01f, 1f));
             Assert.That(_brain.OpenLeft, Is.LessThanOrEqualTo(_config.AfterPiece + 0.01f), "Then he catches himself");
         }
 
         [Test]
-        public void AfterTwoPieces_ThePoleBreaks_AfterFourHeRises_AfterSixHeKneels()
+        public void AfterTwoPieces_ThePoleBreaks_AfterFourHeRises_AfterSixHisEchoTearsItselfOut_AfterEightItBursts()
         {
             Begin(KeeperPart.Pole, new Vector2(0f, 2.4f), new Vector2(3f, 2.4f));
             void TakePiece(KeeperBlow by)
             {
                 int before = _brain.Pieces;
-                KeeperAct act = by == KeeperBlow.Lantern ? KeeperAct.Swing : by == KeeperBlow.LastCut ? KeeperAct.Dance : KeeperAct.Flail;
+                KeeperAct act = by == KeeperBlow.Lantern ? KeeperAct.Swing : by == KeeperBlow.LastCut ? KeeperAct.Dance : by == KeeperBlow.Flail ? KeeperAct.Flail : KeeperAct.Reap;
                 _brain.Wanted = act;
                 Until(() => _brain.Act == act, 20f, act.ToString());
                 _brain.Parried(by, 0);
@@ -201,14 +242,18 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Part, Is.EqualTo(KeeperPart.Pole));
             TakePiece(KeeperBlow.Lantern);
             Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Break));
-            Assert.That(_brain.Strike(0, -_brain.Forward, false, 50f, out _), Is.EqualTo(KeeperAnswer.Past), "No blow counts now");
+            Assert.That(_brain.Strike(0, -_brain.Forward, false, 50f, out _), Is.EqualTo(KeeperAnswer.Grazed));
             TakePiece(KeeperBlow.LastCut);
             TakePiece(KeeperBlow.LastCut);
             Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Rise));
             TakePiece(KeeperBlow.Flail);
             TakePiece(KeeperBlow.Flail);
-            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Kneel));
-            Assert.That(_brain.Stage, Is.EqualTo(KeeperStage.Vigil));
+            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Tear));
+            TakePiece(KeeperBlow.Reap);
+            Assert.That(_brain.IsLast);
+            TakePiece(KeeperBlow.Reap);
+            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Fall));
+            Assert.That(_brain.Stage, Is.EqualTo(KeeperStage.Falling));
         }
 
         // ---- First part -----------------------------------------------------------------------------------------------------
@@ -232,11 +277,12 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Swing_WithinAMetreNeitherHits_AndOnlyTheLanternReachesThreeMetres()
+        public void Swing_WithinAMetreOnlyThePoleHits_AndOnlyTheLanternReachesThreeMetres()
         {
             Only(KeeperAct.Swing, KeeperPart.Pole, new Vector2(0f, 3f), new Vector2(0f, -12f));
             Until(() => _brain.Act != KeeperAct.Swing, 3f, "over", () => _at[0] = Off(1f));
-            Assert.That(_hits, Is.Empty);
+            Assert.That(Count(KeeperBlow.Lantern), Is.Zero);
+            Assert.That(Count(KeeperBlow.Pole), Is.EqualTo(1), "No spot beside him is safe");
             Only(KeeperAct.Swing, KeeperPart.Pole, new Vector2(0f, 3f), new Vector2(0f, -12f));
             Until(() => _brain.Act != KeeperAct.Swing, 3f, "over", () => _at[0] = Off(3.1f));
             Assert.That(Count(KeeperBlow.Pole), Is.Zero);
@@ -288,6 +334,7 @@ namespace Echo.Tests.EditMode
         [Test]
         public void FourArcs_AndHeShutsTheLantern_AndTheyCutInTheirOrder()
         {
+            _config.TurnsOnOther = 0f; // he stays with one of them
             Begin(KeeperPart.Pole, new Vector2(0f, 3f), new Vector2(0f, -12f));
             Until(() => _brain.Act == KeeperAct.Shut, 25f, "he shuts it");
             int[] order = _brain.Arcs.Select(arc => arc.Number).ToArray();
@@ -349,6 +396,17 @@ namespace Echo.Tests.EditMode
             });
             Assert.That(cut, Is.EqualTo(needed));
             Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Burst));
+        }
+
+        [Test]
+        public void AgainstTwo_HeOftenTurnsOnTheOtherOneAtOnce_AloneNever([Values(1, 2)] int players)
+        {
+            _config.TurnsOnOther = 1f;
+            Begin(KeeperPart.Pole, players == 2 ? new[] { new Vector2(0f, 3f), new Vector2(3f, 3f) } : new[] { new Vector2(0f, 3f) });
+            Until(() => _brain.Act != KeeperAct.Stalk, 9f, "he strikes");
+            int first = _brain.TargetId;
+            Until(() => _brain.Act == KeeperAct.Stalk, 4f, "and is done");
+            Assert.That(_brain.TargetId, Is.EqualTo(players == 2 ? 1 - first : first));
         }
 
         [Test]
@@ -581,71 +639,96 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Lighthouse_BothFromTheTwoDarkSides_PutItOut_OneOrTheSameSideDoesNot()
+        public void Lighthouse_EveryBlowPutsOutAFlame_AHeavyOneTwo_AndWithTheLastHeIsOpen([Values(1, 2)] int players)
+        {
+            Only(KeeperAct.BeamStart, KeeperPart.Crown, players == 2 ? new[] { new Vector2(0f, -4f), new Vector2(0f, 4f) } : new[] { new Vector2(0f, -4f) });
+            Until(() => _brain.Act == KeeperAct.Beam && _brain.Time > 0.5f, 4f, "it shines");
+            Assert.That(_brain.BeamCount, Is.EqualTo(players));
+            int all = players == 2 ? _config.BeamFlames : _config.BeamFlamesAlone;
+            Assert.That(_brain.Flames, Is.EqualTo(all));
+            Assert.That(_brain.Strike(0, _brain.Forward, false, 10f, out float counted), Is.EqualTo(KeeperAnswer.Touched));
+            Assert.That(counted, Is.GreaterThan(0f), "It hurts him as well");
+            Assert.That(_brain.Flames, Is.EqualTo(all - 1));
+            _brain.Strike(players - 1, _brain.Right, false, 10f, out _, heavy: true);
+            Assert.That(_brain.Flames, Is.EqualTo(all - 3), "From any side, by anybody");
+            while (_brain.Flames > 0)
+            {
+                Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Beam));
+                _brain.Strike(0, _brain.Forward, false, 1f, out _);
+            }
+
+            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Open));
+            Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Beam));
+        }
+
+        [Test]
+        public void Lighthouse_WithHalfItsFlamesOut_ItTurnsBack_AndHisBodyShowsIt()
         {
             Only(KeeperAct.BeamStart, KeeperPart.Crown, new Vector2(0f, -4f), new Vector2(0f, 4f));
-            Until(() => _brain.Act == KeeperAct.Beam && _brain.Time > 0.5f, 4f, "it shines");
-            Vector2 side = Side(90f);
-            Assert.That(_brain.Strike(0, -side, false, 10f, out float counted), Is.EqualTo(KeeperAnswer.Touched));
-            Assert.That(counted, Is.Zero);
-            _brain.Strike(1, -Side(80f), false, 10f, out _);
-            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Beam), "The same side");
-            For(_config.BeamWithin + 0.1f);
-            _brain.Strike(1, -Side(-90f), false, 10f, out _);
-            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Beam), "Too late");
-            _brain.Strike(0, -Side(90f), false, 10f, out _);
-            Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Beam));
-            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Open));
+            Until(() => _brain.Act == KeeperAct.Beam && _brain.Time > 0.7f, 4f, "it shines");
+            float way = Mathf.Sign(_brain.BeamSpeed), time = 0f;
+            for (int i = 0; i < _config.BeamFlames / 2; i++)
+            {
+                _brain.Strike(0, _brain.Forward, false, 1f, out _);
+            }
 
-            Vector2 Side(float off) => new Vector2(Mathf.Sin((_brain.BeamHeading + off) * Mathf.Deg2Rad), Mathf.Cos((_brain.BeamHeading + off) * Mathf.Deg2Rad));
+            _events.Clear();
+            Until(() => Said(KeeperEventKind.BeamTurned), 2f, "it turns", () => time += Step);
+            Assert.That(time, Is.EqualTo(_config.BeamWarns).Within(0.05f), "Never without a warning");
+            For(1f);
+            Assert.That(Mathf.Sign(_brain.BeamSpeed), Is.EqualTo(-way));
         }
 
         [Test]
-        public void Lighthouse_Alone_OneBeam_OneBlowFromBehind()
-        {
-            Only(KeeperAct.BeamStart, KeeperPart.Crown, new Vector2(0f, -4f));
-            Until(() => _brain.Act == KeeperAct.Beam && _brain.Time > 0.5f, 4f, "it shines");
-            Assert.That(_brain.BeamCount, Is.EqualTo(1));
-            Vector2 beam = new Vector2(Mathf.Sin(_brain.BeamHeading * Mathf.Deg2Rad), Mathf.Cos(_brain.BeamHeading * Mathf.Deg2Rad));
-            Assert.That(_brain.Strike(0, -beam, false, 10f, out _), Is.EqualTo(KeeperAnswer.Rang));
-            _brain.Strike(0, beam, false, 10f, out _);
-            Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Beam));
-        }
-
-        [Test]
-        public void LampForYou_HangsTwelveMetresAway_OnlyThePartnerPutsItOut_WithTwoBlowsOrOneHeavy()
+        public void LampForYou_HangsTwelveMetresAway_AnybodyStrikesItOut_TheDrainStopsAtOnce_AndTheLastOneOpensHim()
         {
             Only(KeeperAct.LightLamp, KeeperPart.Crown, new Vector2(0f, -4f), new Vector2(3f, 6f));
             Until(() => _brain.Lamps.Count > 0, 2f, "a lamp");
             Assert.That(_brain.Lamps.Count, Is.EqualTo(1), "The first time only one");
             KeeperLampFor lamp = _brain.Lamps[0];
+            _brain.Wanted = KeeperAct.Guide; // no second one for now
             int owner = lamp.Owner, partner = 1 - owner;
             Assert.That((lamp.At - _at[owner]).magnitude, Is.InRange(10f, 12.1f));
             For(2f);
             Assert.That(_brain.LightOf(owner), Is.LessThan(0.8f), "Their own light grows weaker");
             Assert.That(_brain.LightOf(partner), Is.EqualTo(1f));
-            Assert.That(_brain.StrikeLamp(lamp.Number, owner, true), Is.False);
-            Assert.That(_brain.StrikeLamp(lamp.Number, partner, false));
-            Assert.That(_brain.Lamps.Count, Is.EqualTo(1));
-            _brain.StrikeLamp(lamp.Number, partner, false);
+            Assert.That(_brain.StrikeLamp(lamp.Number, heavy: false), "The one it burns for can do it as well");
+            Assert.That(lamp.Flames, Is.EqualTo(_config.LampFlames - 1));
+            _hits.Clear();
+            For(_config.LampChokes - 0.05f);
+            Assert.That(Count(KeeperBlow.Lamp), Is.Zero, "Struck, it chokes");
+            _brain.StrikeLamp(lamp.Number, heavy: true);
             Assert.That(_brain.Lamps, Is.Empty);
+            Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Lamp));
+            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Open), "His light went out with it");
+            For(3f);
+            Assert.That(Count(KeeperBlow.Lamp), Is.Zero);
+            _brain.Wanted = KeeperAct.LightLamp;
             Until(() => _brain.Lamps.Count == 2, 60f, "the second time both");
             Assert.That((_brain.Lamps[0].At - _brain.Lamps[1].At).magnitude, Is.GreaterThan(8f), "On two sides");
-            Assert.That(_brain.StrikeLamp(_brain.Lamps[0].Number, 1 - _brain.Lamps[0].Owner, true));
-            Assert.That(_brain.Lamps.Count, Is.EqualTo(1), "One heavy blow is enough");
+            _brain.StrikeLamp(_brain.Lamps[0].Number, heavy: true);
+            _brain.StrikeLamp(_brain.Lamps[0].Number, heavy: true);
+            Assert.That(_brain.Lamps.Count, Is.EqualTo(1));
+            Assert.That(_brain.Act, Is.Not.EqualTo(KeeperAct.Open), "Not while the other one burns");
         }
 
         [Test]
-        public void LampForYou_BurntDown_TakesWhoeverItBurnsFor()
+        public void LampForYou_DrinksOfItsOwnerSipBySip_AndBurntDownFeedsHisCrown()
         {
             Only(KeeperAct.LightLamp, KeeperPart.Crown, new Vector2(0f, -4f), new Vector2(3f, 6f));
             Until(() => _brain.Lamps.Count > 0, 2f, "a lamp");
             int owner = _brain.Lamps[0].Owner;
             _brain.Wanted = KeeperAct.Guide;
-            float time = 0f;
-            Until(() => Count(KeeperBlow.Lamp) > 0, 10f, "it burns down", () => time += Step);
+            _brain.Strike(0, _brain.Forward, false, _config.PieceStrength(true, _brain.Part) * 0.7f / _config.ShutShare, out _);
+            float time = 0f, left = _brain.PieceLeft;
+            Assert.That(left, Is.EqualTo(0.3f).Within(0.01f));
+            Until(() => Said(KeeperEventKind.LampBurnt), 10f, "it burns down", () => time += Step);
             Assert.That(time, Is.EqualTo(_config.LampTime).Within(0.1f));
             Assert.That(Hit(KeeperBlow.Lamp).Id, Is.EqualTo(owner));
+            int sips = Mathf.RoundToInt(_config.LampTime / _config.LampSip);
+            Assert.That(Count(KeeperBlow.Lamp), Is.InRange(sips - 1, sips), "Never everything in one blow");
+            Assert.That(sips * _brain.SipShare, Is.EqualTo(_config.LampDrinks).Within(0.001f));
+            Assert.That(_brain.PieceLeft, Is.EqualTo(Mathf.Min(1f, left + _config.LampFeedsHim)).Within(0.001f), "What it drank is his now");
         }
 
         [Test]
@@ -662,28 +745,18 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void HoldsYouBoth_BothStrikeAtOnce_AndHeLetsGo()
+        public void HoldsYou_StruckOutBeforeHisHandsClose_HeLetsGo_AndIsOpen([Values(1, 2)] int players)
         {
-            Only(KeeperAct.Grasp, KeeperPart.Crown, new Vector2(-3f, -4f), new Vector2(3f, -4f));
+            Only(KeeperAct.Grasp, KeeperPart.Crown, players == 2 ? new[] { new Vector2(-3f, -4f), new Vector2(3f, -4f) } : new[] { new Vector2(-3f, -4f) });
             Until(() => _brain.Time > 2f, 3f, "they come in");
-            Assert.That(_brain.Strike(0, -_brain.Forward, false, 10f, out _), Is.EqualTo(KeeperAnswer.Touched));
-            For(_config.GraspWithin + 0.1f);
-            _brain.Strike(1, -_brain.Forward, false, 10f, out _);
-            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Grasp), "Too far apart");
-            For(0.2f);
-            _brain.Strike(0, -_brain.Forward, false, 10f, out _);
-            Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Grasp));
-        }
+            int blows = 0;
+            while (_brain.Act == KeeperAct.Grasp && blows < 20)
+            {
+                Assert.That(_brain.Strike(0, -_brain.Forward, false, 1f, out _), Is.EqualTo(KeeperAnswer.Touched));
+                blows++;
+            }
 
-        [Test]
-        public void HoldsYou_Alone_OneBlowJustBeforeHisHandsClose()
-        {
-            Only(KeeperAct.Grasp, KeeperPart.Crown, new Vector2(-3f, -4f));
-            Until(() => _brain.Time > 2f, 3f, "they come in");
-            _brain.Strike(0, -_brain.Forward, false, 10f, out _);
-            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Grasp), "Too early");
-            Until(() => _brain.Time > KeeperMoves.HandsClose - 0.4f, 3f, "just before");
-            _brain.Strike(0, -_brain.Forward, false, 10f, out _);
+            Assert.That(blows, Is.EqualTo(players == 2 ? _config.GraspFlames : _config.GraspFlamesAlone));
             Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Grasp));
         }
 
@@ -732,72 +805,334 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Clearness, Is.LessThan(clear));
         }
 
-        // ---- The end --------------------------------------------------------------------------------------------------------
+        // ---- He draws from the crown and grows ------------------------------------------------------------------------------
 
-        void Kneel(params Vector2[] players)
+        [Test]
+        public void TheBar_FallsWithEveryBlow_AndIsAtItsMark_WhenAPartEnds()
         {
-            Begin(KeeperPart.Crown, players);
-            _brain.SkipTo(KeeperPart.Crown, fewer: 1);
-            _brain.Wanted = KeeperAct.Flail;
-            Until(() => _brain.Act == KeeperAct.Flail, 20f, "he swings");
-            _brain.Parried(KeeperBlow.Flail, 0);
-            Until(() => _brain.IsOpen, 1f, "open");
-            _brain.Strike(0, -_brain.Forward, false, 900f, out _);
-            Until(() => _brain.Act == KeeperAct.KneelHold, 6f, "he kneels");
+            foreach (KeeperPart part in Enum.GetValues(typeof(KeeperPart)))
+            {
+                Begin(part, new Vector2(0f, -6f), new Vector2(3f, -6f));
+                float from = part == KeeperPart.Pole ? 1f : _brain.ShareAfter(part - 1), mark = _brain.ShareAfter(part);
+                Assert.That(_brain.Share, Is.EqualTo(from).Within(0.001f), "It begins where the last one ended");
+                _brain.SkipTo(part, fewer: 1);
+                Tick();
+                float half = _brain.Share;
+                Assert.That(half, Is.EqualTo((from + mark) * 0.5f).Within(0.001f));
+                _brain.Strike(0, _brain.Forward, false, _config.PieceStrength(true, part) * 0.5f / _config.ShutShare, out _);
+                Assert.That(_brain.Share, Is.EqualTo((half + mark) * 0.5f).Within(0.001f));
+            }
+
+            Assert.That(_brain.ShareAfter(KeeperPart.Echo), Is.Zero);
+        }
+
+        [TestCase(KeeperPart.Pole, KeeperAct.Break)]
+        [TestCase(KeeperPart.Hooks, KeeperAct.Rise)]
+        [TestCase(KeeperPart.Crown, KeeperAct.Tear)]
+        public void HeDrawsFromTheCrown_GrowsSlowly_AndHurtsNobodyInIt(KeeperPart part, KeeperAct change)
+        {
+            _config.SizeHooks = 1.25f;
+            _config.SizeCrown = 1.55f;
+            Begin(part, new Vector2(0f, 1f), new Vector2(3f, 1f));
+            _brain.SkipTo(part, fewer: 1);
+            Tick();
+            Assert.That(_brain.PointsGone, Is.EqualTo(1));
+            float size = _brain.Size;
+            _brain.Strike(0, _brain.Forward, false, 9000f, out _);
+            Until(() => _brain.Act == change, 3f, "he draws");
+            Assert.That(_events.Last(one => one.Kind == KeeperEventKind.Draws).Index, Is.EqualTo((int)part + 1));
+            Assert.That(_brain.Size, Is.EqualTo(size).Within(0.001f), "Never in one leap");
+            Assert.That(_brain.PointsGone, Is.Zero, "They come back to him");
             _hits.Clear();
-            _events.Clear();
+            Until(() => _brain.Act != change, 6f, "done", () =>
+            {
+                Assert.That(_brain.Size - size, Is.InRange(-0.0001f, 0.05f));
+                size = _brain.Size;
+                _at[0] = Off(0.8f);
+            });
+            Assert.That(_hits, Is.Empty);
+            Assert.That(_brain.Size, Is.EqualTo(_config.SizeOf(part + 1)).Within(0.001f));
         }
 
         [Test]
-        public void OnHisKnees_NoBlowDoesAnything_AndOnlyBothBesideHimEaseHim()
+        public void HeGrows_AndReachesFurther([Values(1f, 1.6f)] float size)
         {
-            Kneel(new Vector2(0f, -5f), new Vector2(3f, -5f));
-            Assert.That(_brain.Strike(0, -_brain.Forward, false, 50f, out _), Is.EqualTo(KeeperAnswer.Past));
-            _at[0] = Off(0.2f, 1.5f);
-            For(4f);
-            Assert.That(_brain.Vigil, Is.Zero, "One is not enough");
-            _at[1] = Off(0.6f, 1.4f);
-            For(3f);
-            Assert.That(_brain.Vigil, Is.Zero, "One on each side");
-            _at[1] = Off(0.2f, -1.5f);
-            float time = 0f;
-            Until(() => _brain.Stage == KeeperStage.LettingGo, 4f, "eased", () => time += Step);
-            Assert.That(time, Is.EqualTo(_config.VigilTime).Within(0.1f));
-            Until(() => Said(KeeperEventKind.CrownDown), 9f, "the crown lies on the floor");
-            Vector2 crown = _events.First(one => one.Kind == KeeperEventKind.CrownDown).At;
-            Assert.That((crown - _at[0]).magnitude, Is.LessThan(2.4f));
-            Assert.That((crown - _at[1]).magnitude, Is.LessThan(2.4f));
-            Until(() => _brain.Stage == KeeperStage.Over && _brain.LampsTurned == 0f, 9f, "the lamps burn warm");
-            Assert.That(_hits, Is.Empty, "Nothing more comes from him");
+            _config.SizeCrown = size;
+            Only(KeeperAct.Flail, KeeperPart.Crown, new Vector2(0f, -5f), new Vector2(3f, 17f));
+            Until(() => _brain.Act != KeeperAct.Flail, 4f, "over", () => _at[0] = Off(_config.Flail.Reach * 1.4f));
+            Assert.That(Count(KeeperBlow.Flail, 0) > 0, Is.EqualTo(size > 1.5f));
+        }
+
+        // ---- The great echo -------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void TheEcho_ThrowsHimAside_AndHeCrawlsOut_SlowerAndSlower_AndNeverGetsUp()
+        {
+            Begin(KeeperPart.Crown, new Vector2(4f, 2f), new Vector2(-4f, 2f));
+            _brain.SkipTo(KeeperPart.Crown, fewer: 1);
+            Tick();
+            Assert.That(_brain.HasMan, Is.False);
+            _brain.Strike(0, _brain.Forward, false, 9000f, out _);
+            Until(() => Said(KeeperEventKind.Torn), 6f, "torn");
+            Assert.That(_brain.HasMan);
+            Until(() => _brain.Act == KeeperAct.Stalk, 6f, "it stands there");
+            Vector2 man = _brain.Man;
+            Assert.That(man, Is.EqualTo(_brain.LandsAt(man.normalized)), "First he lies where he fell");
+            Assert.That(man.magnitude, Is.LessThan(Radius - 3f), "Inside: one sees him set out");
+            Assert.That(_brain.ManSize, Is.EqualTo(1f));
+            Assert.That(_at.Min(at => (at - man).magnitude), Is.GreaterThan(5f));
+            Assert.That(Mathf.DeltaAngle(_brain.ManHeading, Mathf.Atan2(man.x, man.y) * Mathf.Rad2Deg), Is.EqualTo(0f).Within(0.01f), "Out, head first");
+            Until(() => _brain.ManCrawled > 0.05f, 3f, "he sets out");
+            float before = _brain.ManCrawled, early = 0f, late = 0f;
+            For(KeeperMoves.CrawlTakes / 3f, () => (before, early) = Crawls(before, early));
+            For(KeeperMoves.CrawlTakes / 3f, () => (before, _) = Crawls(before, 0f));
+            For(KeeperMoves.CrawlTakes / 3f, () => (before, late) = Crawls(before, late));
+            Assert.That(late, Is.LessThan(early * 0.3f));
+            Until(() => _brain.ManTime > _brain.ManLies + KeeperMoves.LieDown, 9f, "he lies there");
+            man = _brain.Man;
+            Assert.That(man.magnitude, Is.GreaterThan(Radius + 1.5f), "Over the edge");
+            For(10f);
+            Assert.That(_brain.Man, Is.EqualTo(man));
+
+            (float, float) Crawls(float was, float sum)
+            {
+                float now = _brain.ManCrawled;
+                Assert.That(now, Is.GreaterThanOrEqualTo(was - 0.0001f), "Never back");
+                return (now, sum + now - was);
+            }
         }
 
         [Test]
-        public void Alone_YouStandBesideHimAlone()
+        public void HeIsThrownOnlyWhereHeCanGetOut()
         {
-            Kneel(new Vector2(0f, -5f));
-            _at[0] = Off(0f, 1.6f);
-            Until(() => _brain.Stage == KeeperStage.LettingGo, 4f, "eased");
+            _brain = new KeeperBrain(_config, Radius) { WaysOut = new[] { -40f, 75f } };
+            Come(new[] { new Vector2(4f, 2f) });
+            _brain.SkipTo(KeeperPart.Echo);
+            Assert.That(_brain.HasMan, "They come back to a fight he has left long ago");
+            Assert.That(_brain.ManHeading, Is.EqualTo(75f).Within(0.01f), "Nearest to his last lamp");
+            Assert.That(_brain.Man.magnitude, Is.GreaterThan(Radius + 1.5f));
+            _brain.SkipTo(KeeperPart.Crown, fewer: 1);
+            Tick();
+            _brain.Strike(0, _brain.Forward, false, 9000f, out _);
+            Until(() => Said(KeeperEventKind.Torn), 6f, "torn");
+            Assert.That(_brain.ManHeading, Is.EqualTo(75f).Within(0.01f).Or.EqualTo(-40f).Within(0.01f));
+        }
+
+        [Test]
+        public void TheGreatEcho_StaysWhereItIsSeenWhole_AndReachesEverybodyAllTheSame([Values(0f, 90f, 180f, 270f)] float heading)
+        {
+            float turn = heading * Mathf.Deg2Rad;
+            Vector2 rim = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn)) * (Radius - 0.5f);
+            Begin(KeeperPart.Echo, rim, Vector2.zero);
+            For(60f, () =>
+            {
+                _at[0] = rim;
+                Assert.That((_brain.Position - new Vector2(0f, _config.EchoAhead)).magnitude, Is.LessThan(_config.EchoRoams + 0.01f));
+            });
+            Assert.That(_hits.Count(hit => hit.Id == 0), Is.GreaterThan(5), "No safe spot at the rim");
+            Assert.That(_hits.Where(hit => hit.Id == 0).Select(hit => hit.Blow).Distinct().Count(), Is.GreaterThanOrEqualTo(2), "In more than one way");
+        }
+
+        [Test]
+        public void Stamp_TheRingRunsOutward_AndTheLanternStruckOutOpensIt([Values(1, 2)] int players)
+        {
+            Only(KeeperAct.Stamp, KeeperPart.Echo, players == 2 ? new[] { new Vector2(0f, -12f), new Vector2(9f, 9f) } : new[] { new Vector2(0f, -12f) });
+            Assert.That(_brain.StrikeLantern(0, 10f, false, out _), Is.False, "It is still in the air");
+            Until(() => _brain.IsStuck, 3f, "it sticks");
+            Assert.That(_brain.Rings.Count, Is.EqualTo(1));
+            float share = _brain.Share;
+            int blows = 0;
+            while (_brain.Act == KeeperAct.Stamp && blows < 20)
+            {
+                Assert.That(_brain.StrikeLantern(0, 10f, false, out float counted));
+                Assert.That(counted, Is.GreaterThan(0f), "It hurts the echo as well");
+                blows++;
+            }
+
+            Assert.That(blows, Is.EqualTo(players == 2 ? _config.StuckFlames : _config.StuckFlamesAlone));
+            Assert.That(_brain.Share, Is.LessThan(share));
+            Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Stuck));
+            For(2.5f);
+            Assert.That(Count(KeeperBlow.Ring, 0), Is.EqualTo(1), "Whoever stands is hit once");
+        }
+
+        [Test]
+        public void Rings_GoUnderWhoeverIsInTheAir()
+        {
+            Only(KeeperAct.Stamp, KeeperPart.Echo, new Vector2(0f, -12f));
+            for (float t = 0f; t < 5f; t += Step)
+            {
+                _hits.AddRange(_brain.Tick(Step, new[] { new BossTarget(0, new Vector3(_at[0].x, 0.6f, _at[0].y), true) }));
+            }
+
+            Assert.That(Count(KeeperBlow.Ring), Is.Zero);
+        }
+
+        [Test]
+        public void Palm_CrossesTheFloorBeforeIt_FarOut_AndNobodyInTheAirIsHit([Values] bool jumps)
+        {
+            Only(KeeperAct.Palm, KeeperPart.Echo, new Vector2(0f, -9f), new Vector2(4f, -11f));
+            for (float t = 0f; t < 2.6f; t += Step)
+            {
+                _hits.AddRange(_brain.Tick(Step, _at.Select((at, i) => new BossTarget(i, new Vector3(at.x, jumps ? 1f : 0f, at.y), true)).ToList()));
+            }
+
+            Assert.That(Count(KeeperBlow.Palm), Is.EqualTo(jumps ? 0 : 2));
+        }
+
+        [Test]
+        public void Reap_GoesAllTheWayRound_Twice_AndAParryOpensIt()
+        {
+            Only(KeeperAct.Reap, KeeperPart.Echo, new Vector2(0f, -4f), new Vector2(0f, -14f));
+            Until(() => _brain.Act != KeeperAct.Reap, 5f, "over", () => _at[0] = Off(-5f));
+            Assert.That(Count(KeeperBlow.Reap, 0), Is.EqualTo(2), "Behind it too");
+            Only(KeeperAct.Reap, KeeperPart.Echo, new Vector2(0f, -4f), new Vector2(0f, -14f));
+            float told = -1f;
+            Until(() => Count(KeeperBlow.Reap, 0) > 0, 5f, "it comes", () =>
+            {
+                float next = _brain.TimeToBlow(0, _at[0]);
+                told = told >= 0f ? told + Step : next >= 0f && next < 0.2f ? 0f : told;
+            });
+            Assert.That(told, Is.InRange(0.08f, 0.25f), "One can see it coming");
+            _brain.Parried(KeeperBlow.Reap, 0);
+            Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Caught));
+        }
+
+        [TestCase(2, 2, KeeperOpening.Mirrored)]
+        [TestCase(2, 1, KeeperOpening.HalfMirrored)]
+        [TestCase(1, 2, KeeperOpening.Mirrored)]
+        [TestCase(1, 1, KeeperOpening.HalfMirrored)]
+        public void Mirrors_EachStrikesItsOwn_AndTheyOpenForEachOther(int players, int parries, KeeperOpening opening)
+        {
+            Only(KeeperAct.Mirror, KeeperPart.Echo, players == 2 ? new[] { new Vector2(0f, -8f), new Vector2(5f, -8f) } : new[] { new Vector2(0f, -8f) });
+            int seen = 0, parried = 0;
+            Until(() => _brain.Act == KeeperAct.Open, 6f, "it falls", () =>
+            {
+                for (; seen < _hits.Count; seen++)
+                {
+                    Assert.That(_hits[seen].Blow, Is.EqualTo(KeeperBlow.Mirror));
+                    if (parried < parries)
+                    {
+                        parried++;
+                        _brain.Parried(KeeperBlow.Mirror, _hits[seen].Id);
+                    }
+                }
+            });
+            Assert.That(seen, Is.EqualTo(2));
+            Assert.That(_brain.Opening, Is.EqualTo(opening));
+        }
+
+        [Test]
+        public void Mirrors_AStepAsideIsEnough()
+        {
+            Only(KeeperAct.Mirror, KeeperPart.Echo, new Vector2(0f, -8f), new Vector2(5f, -8f));
+            Until(() => _brain.Act != KeeperAct.Mirror, 6f, "over", () =>
+            {
+                for (int i = 0; i < 2; i++)
+                {
+                    float next = _brain.TimeToBlow(i, _at[i]);
+                    if (next >= 0f && next < KeeperMoves.MirrorDash)
+                    {
+                        Run(i, _at[i] + Vector2.down, 11f);
+                    }
+                }
+            });
+            Assert.That(_hits, Is.Empty);
+        }
+
+        [Test]
+        public void ItBursts_HeLiesWhereHeWas_HisLanternGoesOut_AndTheLampsBurnWarm()
+        {
+            Begin(KeeperPart.Echo, new Vector2(0f, -5f), new Vector2(3f, -5f));
+            _brain.SkipTo(KeeperPart.Echo, fewer: 1);
+            Tick();
+            Vector2 man = _brain.Man;
+            _brain.Strike(0, _brain.Forward, false, 90000f, out _);
+            Until(() => _brain.Stage == KeeperStage.Falling, 3f, "it has had enough");
+            _hits.Clear();
+            Assert.That(_brain.Share, Is.Zero);
+            Assert.That(_brain.CanBeStruck, Is.False);
+            Until(() => Said(KeeperEventKind.Shattered), 3f, "it bursts");
+            Assert.That(_brain.HasBurst);
+            Until(() => Said(KeeperEventKind.ShowsHim), 3f, "they see him");
+            Assert.That(_brain.ManLamp, Is.EqualTo(1f), "It still burns");
+            Until(() => Said(KeeperEventKind.Ended), 6f, "it is over");
+            Assert.That(Said(KeeperEventKind.LampDies));
+            Assert.That(_brain.Stage, Is.EqualTo(KeeperStage.Over));
+            Assert.That(_brain.ManLamp, Is.Zero);
+            Assert.That(_brain.LampsTurned, Is.Zero, "The hall is warm");
+            For(5f);
+            Assert.That(_brain.HasMan);
+            Assert.That(_brain.Man, Is.EqualTo(man), "He doesn't get up");
+            Assert.That(_brain.Strike(0, _brain.Forward, false, 50f, out _), Is.EqualTo(KeeperAnswer.Past));
+            Assert.That(_hits, Is.Empty);
+        }
+
+        [Test]
+        public void ItFallsWhileHeStillCrawls_AndHeLiesDownThere()
+        {
+            Begin(KeeperPart.Crown, new Vector2(0f, -5f), new Vector2(3f, -5f));
+            _brain.SkipTo(KeeperPart.Crown, fewer: 1);
+            Tick();
+            _brain.Strike(0, _brain.Forward, false, 9000f, out _);
+            Until(() => _brain.HasMan && _brain.ManCrawled > 1f, 14f, "he crawls");
+            for (int i = 0; i < 2; i++)
+            {
+                _brain.Strike(0, _brain.Forward, false, 90000f, out _);
+                Until(() => _brain.Act != KeeperAct.Open, 9f, "on");
+            }
+
+            Assert.That(_brain.Stage, Is.EqualTo(KeeperStage.Falling));
+            Vector2 man = _brain.Man;
+            Until(() => _brain.Stage == KeeperStage.Over, 9f, "over");
+            Assert.That((_brain.Man - man).magnitude, Is.LessThan(0.05f));
+            Assert.That(_brain.ManTime, Is.GreaterThan(_brain.ManLies + KeeperMoves.LieDown), "And lies on his face when they look");
+        }
+
+        [Test]
+        public void BeatenLongAgo_HeLiesThere()
+        {
+            _brain = new KeeperBrain(_config, Radius);
+            Come(new[] { new Vector2(0f, -10f) });
+            _brain.StayBeaten();
+            Tick();
+            Assert.That(_brain.HasBurst && _brain.HasMan);
+            Assert.That(_brain.ManLamp + _brain.LampsTurned, Is.Zero);
+            Assert.That(_brain.ManTime, Is.GreaterThan(_brain.ManLies + KeeperMoves.LieDown));
+        }
+
+        [Test]
+        public void TheyTryAgain_WhereTheyWere([Values] KeeperPart part)
+        {
+            _brain = new KeeperBrain(_config, Radius);
+            Come(new[] { new Vector2(0f, -10f) });
+            _brain.Begin(again: true, part);
+            Tick();
+            Assert.That(_brain.Stage, Is.EqualTo(KeeperStage.Fight));
+            Assert.That(_brain.Part, Is.EqualTo(part));
+            Assert.That(_brain.Pieces, Is.EqualTo(KeeperBrain.AllPieces - 2 * (int)part));
+            Assert.That(_brain.HasMan, Is.EqualTo(part == KeeperPart.Echo));
         }
 
         // ---- What must never happen -----------------------------------------------------------------------------------------
 
-        /// <summary>D48: whoever only jumps on his head never takes a piece while he is shut.</summary>
+        /// <summary>D48: whoever only jumps on his head, one dive every 1.6 s each, needs minutes for a piece and pays for every blow.</summary>
         [Test]
-        public void JumpingHeavies_TakeNothing_WhileHeIsShut([Values] KeeperPart part)
+        public void JumpingHeavies_AreNoWayToBeatHim([Values] KeeperPart part)
         {
             Begin(part, new Vector2(0f, 1f), new Vector2(1f, 1f));
-            float left = _brain.Share;
-            For(60f, () =>
+            float next = 0f, cost = 0f;
+            For(30f, () =>
             {
-                _at[0] = Off(0.9f);
-                _at[1] = Off(-0.9f);
-                if (!_brain.IsOpen)
+                next -= Step;
+                if (next <= 0f && !_brain.IsOpen)
                 {
-                    _brain.Strike(0, -_brain.Forward, true, 30f, out _);
-                    _brain.Strike(1, _brain.Forward, true, 30f, out _);
+                    next = 0.8f;
+                    cost += _brain.Strike(0, -_brain.Forward, true, 18f, out _) == KeeperAnswer.Points ? _config.Points.Damage : 0f;
                 }
             });
-            Assert.That(_brain.Share, Is.EqualTo(left));
+            Assert.That(_brain.Pieces, Is.GreaterThanOrEqualTo(KeeperBrain.AllPieces - 2 * (int)part - 1));
+            Assert.That(cost, Is.GreaterThan(300f), "All of their health and more");
         }
 
         /// <summary>Nobody can stand anywhere on the floor for twenty seconds and be left alone, wherever the other one stands.</summary>

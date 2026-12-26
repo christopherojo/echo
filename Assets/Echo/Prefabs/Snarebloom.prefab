@@ -97,7 +97,6 @@ MonoBehaviour:
   _glintMaterial: {fileID: 2100000, guid: a59f76c450cb9a143b3ea3b2cda4ce97, type: 2}
   _debrisMaterial: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _claws: []
-  _attackZoneMaterial: {fileID: 0}
   _shade: {fileID: 0}
   _hook: {fileID: 0}
   _link: {fileID: 0}
@@ -106,10 +105,6 @@ MonoBehaviour:
   _moltenGlow: {fileID: 0}
   _shardPrefab: {fileID: 0}
   _weakSpot: {fileID: 321427791208790559}
-  _picture: {fileID: 0}
-  _pictureStrokes: []
-  _pictureTrail: {fileID: 0}
-  _pictureAlpha: 0.6
   _slab: {fileID: 1620691817696917064}
   _reach: {fileID: 1738693976985847534}
   _egg: {fileID: 0}
@@ -264,8 +259,8 @@ Transform:
   m_GameObject: {fileID: 5532984060032355709}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 0.1, z: 0}
-  m_LocalScale: {x: 1.4, y: 0.1, z: 1.4}
+  m_LocalPosition: {x: 0, y: 0.02, z: 0}
+  m_LocalScale: {x: 1.4, y: 0.07, z: 1.4}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 3410407361622668112}

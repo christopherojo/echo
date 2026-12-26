@@ -16,7 +16,6 @@ MonoBehaviour:
   BoardMend: 0.6
   BoardCreakFrom: 0.15
   BoardFallTime: 1.2
-  BridgeFallDamage: 12
   BridgeFallDepth: 2
   LiftSpeed: 2.4
   LiftHold: 0.6

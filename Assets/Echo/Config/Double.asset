@@ -12,24 +12,36 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 948550765aebf444690afdd8064a60df, type: 3}
   m_Name: Double
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.DoubleConfig
-  HealthTogether: 1120
-  HealthAlone: 520
+  HealthTogether: 1400
+  HealthAlone: 620
   SecondPart: 0.667
   ThirdPart: 0.333
   KnownFrom: 0.25
   UnknownBelow: 0.08
-  KnownThrough: 0.4
-  StaleThrough: 0.05
+  KnownThrough: 0.8
+  StaleThrough: 0.6
   StaleFrom: 0.6
   UnknownThrough: 1.4
   PastWeight: 135
   LearnWeight: 5
   InARow:
   - 1
+  - 0.9
   - 0.8
-  - 0.4
-  - 0.2
-  - 0.08
+  - 0.65
+  - 0.5
+  GuardShare: 0.35
+  BackShare: 0.7
+  FrontAngle: 80
+  Recoil: 0.35
+  SwordHoldsTogether: 120
+  SwordHoldsAlone: 70
+  HeavyStrain: 1.6
+  KnockedOpen: 1.7
+  SwordRestsAfter: 5
+  SwordRestsBy: 30
+  FirstOpen: 2.6
+  WornPieces: 9
   MostOfOne: 0.45
   OneTrickFrom: 0.6
   LeastShare: 0.2
@@ -38,20 +50,20 @@ MonoBehaviour:
     Damage: 10
     Reach: 2
     Half: 70
-    Open: 0.6
+    Open: 0.85
     From: 3
     Travel: 1.6
   SecondCut: 0.42
   ThirdCut: 0.6
   ThirdDamage: 16
   ThirdReach: 1.8
-  ThirdParriedOpen: 1.6
+  ThirdParriedOpen: 2
   Heavy:
     Windup: 0.65
     Damage: 18
     Reach: 2.1
     Half: 0.6
-    Open: 0.9
+    Open: 1.05
     From: 2.9
     Travel: 1.4
   ChargedHeavy:
@@ -59,18 +71,18 @@ MonoBehaviour:
     Damage: 30
     Reach: 2.4
     Half: 55
-    Open: 1
+    Open: 1.2
     From: 4.6
     Travel: 3
   FirstFlash: 0.45
   SecondFlash: 0.88
-  BrokenOpen: 1.8
+  BrokenOpen: 2.2
   JumpingHeavy:
     Windup: 0.55
     Damage: 22
     Reach: 1.6
     Half: 180
-    Open: 1.1
+    Open: 1.25
     From: 5.5
     Travel: 5.5
   HangHeight: 2.6
@@ -81,7 +93,7 @@ MonoBehaviour:
     Damage: 20
     Reach: 4
     Half: 0.5
-    Open: 0.9
+    Open: 1.05
     From: 7
     Travel: 4.5
   DashSlash:
@@ -89,7 +101,7 @@ MonoBehaviour:
     Damage: 14
     Reach: 2.4
     Half: 100
-    Open: 0.7
+    Open: 0.9
     From: 4.5
     Travel: 6
   Aerial:
@@ -97,18 +109,17 @@ MonoBehaviour:
     Damage: 14
     Reach: 2
     Half: 65
-    Open: 0.7
+    Open: 0.9
     From: 4.4
     Travel: 3.2
-  ParriedMore: 0.25
-  PictureAhead: 0.3
+  ParriedMore: 0.45
   HeldWindup: 1.5
   BlowTime: 0.08
   AimTurn: 400
   Knockback: 7
   ParryCueTime: 0.3
   StanceTime: 0.6
-  StanceOpen: 0.9
+  StanceOpen: 1.2
   RiposteTime: 0.35
   RiposteDamage: 14
   RiposteReach: 2.8
@@ -128,23 +139,26 @@ MonoBehaviour:
   ChaseAfter: 0.9
   ReachAfter: 1.8
   Breath: 0.3
+  ChainSecond: 0.5
+  ChainThird: 0.6
   TurnOverTime: 0.5
   RoundLeast: 2
   RoundMost: 3
   LeftAlone: 8
-  BackShare: 0.5
-  FrontAngle: 105
   BaitFrom: 2.9
   BaitTo: 7
   SnapTime: 0.3
   SnapReach: 2.4
   SnapDamage: 12
-  BaitOpen: 1.2
+  BaitOpen: 1.4
   BaitEvery: 7
   TwinAttacks: 2
-  StillTime: 1.5
+  StillTime: 1.9
   TwinWait: 1
+  TwinShare: 0.5
+  TwinHolds: 110
+  TwinBurstOpen: 2.2
   GuardFor: 3.5
-  BreakTime: 1.5
+  BreakTime: 1.8
   AgainTime: 1.2
   BodyRadius: 0.42

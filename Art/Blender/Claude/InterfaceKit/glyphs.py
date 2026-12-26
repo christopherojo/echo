@@ -2,6 +2,8 @@
 
   python glyphs.py [name ...]        (Python 3 with Pillow and numpy) writes glyphs/<name>.png; run moves.py before it
 
+letters.png is the game's own handwriting, for the few words a menu cannot do without; letters.json says how wide each is.
+
 White with alpha, so the game gives them their colour. Drawn on a sheet of 100 by 100, y down, four times as large as
 they are saved, then softened and cut hard again: that rounds every corner as ink does.
 """
@@ -734,6 +736,302 @@ def numerals():
     for k in range(10):
         strip.paste(numeral(k, size), (cell * k, 0))
     write("numerals", strip)
+
+
+# ---- what a player carries ------------------------------------------------------------------------------------------------------------
+FLASK = [(41, 7), (59, 7), (59, 7), (57, 24), (60, 35), (78, 52), (84, 71), (74, 90), (50, 96), (26, 90), (16, 71), (22, 52), (40, 35), (43, 24), (41, 7)]
+
+@glyph
+def flask():
+    """The flask, empty: its glass, its cork, the cord round its neck."""
+    s = Sheet()
+    s.shape(FLASK)
+    s.shape([(50, 38), (64, 50), (74, 62), (76, 73), (68, 84), (50, 88), (32, 84), (24, 73), (26, 62), (36, 50)], ink=False)
+    s.shape([(38, 2), (62, 2), (62, 2), (60, 14), (60, 14), (40, 14), (40, 14), (38, 2)])
+    s.brush([(36, 15.5), (50, 17), (64, 15.5)], 2., ink=False, press=(1, 1))
+    s.brush([(38, 29), (50, 32), (62, 29)], 2., ink=False, press=(1, 1))
+    s.brush([(30, 66), (32, 58), (39, 51)], 3., press=(.1, .1))
+    s.save("flask", .6)
+
+@glyph
+def flask_full():
+    """What is in it, alone: the game lets it sink."""
+    s = Sheet()
+    s.shape([(50, 42), (62, 52), (71, 63), (72.5, 72), (65, 81), (50, 84.5), (35, 81), (27.5, 72), (29, 63), (38, 52)])
+    s.brush([(35, 70), (36, 62), (42, 55)], 3.4, ink=False, press=(.1, .1))
+    s.dot(58, 66, 3.2, ink=False).dot(53, 75, 2., ink=False)
+    s.save("flask_full", .5)
+
+
+# ---- what one may choose, one for each kind of upgrade --------------------------------------------------------------------------------
+@glyph
+def gain_blade():
+    """A harder blow."""
+    s = Sheet()
+    s.im = greatsword(k=.98, x=50, y=52).turned(-38, (50, 52)).im
+    star(s, 22, 24, 13, 8, .34, .2, long=(1., .5))
+    star(s, 84, 78, 6, 4, .3, .3)
+    s.save("gain_blade")
+
+@glyph
+def gain_life():
+    """A mask that holds longer: whole, in a ring of petals."""
+    s = Sheet()
+    for k in range(7):
+        a = -pi / 2 + 2 * pi * k / 7
+        s.under(Sheet().shape(petal_points(.52, 50 + cos(a) * 28, 50 + sin(a) * 28, a + pi / 2)), 1.4)
+    m = hood(Sheet())
+    k = .56
+    small = m.im.resize((round(m.im.width * k), round(m.im.height * k)), Image.LANCZOS)
+    h = Sheet()
+    h.im.paste(small, (round(22 * h.k), round(23 * h.k)))
+    s.under(h, 2.4)
+    s.save("gain_life")
+
+@glyph
+def gain_speed():
+    """Three cuts in the time of one."""
+    s = Sheet()
+    for k, (x, w) in enumerate(((0, 7.), (15, 8.5), (31, 10.5))):
+        s.brush([(12 + x, 84 - k * 3), (30 + x, 60 - k * 4), (42 + x, 36 - k * 4), (50 + x, 12)], w, press=(.03, .12))
+    star(s, 82, 80, 9, 4, .3, .2)
+    s.save("gain_speed")
+
+def crystal(s, x, y, tall):
+    c = Sheet()
+    w = tall * .52
+    c.shape([(x, y - tall), (x + w, y), (x, y + tall), (x - w, y)], smooth=False)
+    c.brush([(x, y - tall * .74), (x, y + tall * .74)], 2.2, ink=False, press=(.1, .1))
+    c.shape([(x - w * .52, y), (x, y - 2), (x + w * .52, y), (x, y + 2)], ink=False, smooth=False)
+    return s.under(c, 1.8)
+
+@glyph
+def gain_long():
+    """An echo that stays longer: the crystal in the ring of its time."""
+    s = Sheet()
+    s.brush([(50 + cos(a) * 40, 50 + sin(a) * 40) for a in np.linspace(-1.35, 3.5, 30)], 6.5, press=(.9, .05))
+    s.shape([(50 + 34, 50 - 44), (50 + 8, 50 - 47), (50 + 20, 50 - 25)], smooth=False)
+    crystal(s, 50, 51, 27)
+    s.save("gain_long")
+
+@glyph
+def gain_echo():
+    """One echo more."""
+    s = Sheet()
+    crystal(s, 25, 60, 24)
+    crystal(s, 75, 60, 24)
+    crystal(s, 50, 46, 40)
+    s.save("gain_echo")
+
+
+@glyph
+def gain_run():
+    """Faster feet: a boot, and what it leaves behind."""
+    s = Sheet()
+    s.shape([(46, 10), (70, 9), (70, 9), (69, 34), (72, 52), (90, 62), (95, 74), (93, 80), (93, 80), (47, 82), (47, 82), (44, 62), (48, 36), (46, 10)])
+    s.brush([(45, 24), (58, 27), (71, 23)], 2.6, ink=False, press=(1, 1))
+    s.brush([(46, 70), (66, 73), (94, 71)], 2.4, ink=False, press=(1, 1))
+    s.brush([(58, 58), (66, 54), (74, 55)], 2.2, ink=False, press=(.2, .2))
+    for y, a, b in ((30, 14, 38), (50, 5, 36), (70, 13, 37)):
+        s.brush([(b, y), ((a + b) / 2, y + 1.5), (a, y + 1)], 5.4, press=(.9, .04))
+    s.brush([(24, 91), (55, 93), (92, 90)], 4.4, press=(.05, .3))
+    s.save("gain_run")
+
+@glyph
+def gain_roll():
+    """A longer roll: one turn, then the way it goes."""
+    s = Sheet()
+    s.brush([(42 + cos(a) * r, 46 + sin(a) * r) for a, r in zip(np.linspace(-.4, -6.4, 34), np.linspace(9, 34, 34))], 9., press=(.25, 1))
+    s.brush([(75, 50), (71, 70), (54, 84), (74, 85)], 8.5, press=(1, .8))
+    s.shape([(72, 72), (96, 85), (72, 98)], smooth=False)
+    s.brush([(8, 85), (24, 88), (42, 87)], 4., press=(.05, .5))
+    s.save("gain_roll")
+
+@glyph
+def gain_guard():
+    """A steadier guard: a blade across, and the blow that breaks on it."""
+    s = Sheet()
+    s.im = greatsword(k=.9, x=50, y=56).turned(58, (50, 56)).im
+    for a in np.linspace(-2.5, -.45, 5):
+        s.brush([(52 + cos(a) * 20, 44 + sin(a) * 20), (52 + cos(a) * 39, 44 + sin(a) * 39)], 5.6, press=(.15, .5))
+    s.save("gain_guard")
+
+@glyph
+def gain_drop():
+    """Life back from every enemy: a drop with a petal's light in it."""
+    s = Sheet()
+    s.shape([(50, 5), (50, 5), (63, 27), (78, 48), (81, 68), (69, 87), (50, 93), (31, 87), (19, 68), (22, 48), (37, 27), (50, 5)])
+    c = 63
+    for k in range(5):
+        a = -pi / 2 + 2 * pi * k / 5
+        s.shape(petal_points(.36, 50 + cos(a) * 12.5, c + sin(a) * 12.5, a + pi / 2), ink=False)
+    s.dot(50, c, 3.4)
+    s.save("gain_drop")
+
+
+# ---- more buttons ---------------------------------------------------------------------------------------------------------------------
+@glyph
+def key_q():
+    s = key().nib([(50, 24), (38, 32), (34, 46), (39, 61), (51, 67), (62, 60), (66, 46), (61, 31)], closed=True, **LETTER)
+    s.nib([(51, 55), (60, 64), (70, 71)], end=.6, **LETTER).save("key_q")
+
+@glyph
+def key_tab():
+    s = key()
+    s.brush([(24, 36), (44, 36), (60, 36)], 6., press=(1, 1)).shape([(56, 24), (75, 36), (56, 48)], smooth=False).brush([(79, 25), (79, 47)], 5., press=(1, 1))
+    s.brush([(76, 62), (56, 62), (40, 62)], 6., press=(1, 1)).shape([(44, 50), (25, 62), (44, 74)], smooth=False).brush([(21, 51), (21, 73)], 5., press=(1, 1))
+    s.save("key_tab")
+
+def key_number(k):
+    s = key()
+    n = numeral(k, round(54 * s.k))
+    s.im = ImageChops.lighter(s.im, ImageChops.offset(Image.new("L", s.im.size, 0), 0))
+    s.im.paste(255, (round((50 - 17.3) * s.k), round(20 * s.k)), n)
+    return s
+
+@glyph
+def key_1():
+    key_number(1).save("key_1")
+
+@glyph
+def key_2():
+    key_number(2).save("key_2")
+
+@glyph
+def key_3():
+    key_number(3).save("key_3")
+
+def cross(lit):
+    """The cross of a pad, one of its arms pressed."""
+    s = Sheet()
+    w = 15.
+    s.shape([(50 - w, 6), (50 + w, 6), (50 + w, 50 - w), (94, 50 - w), (94, 50 + w), (50 + w, 50 + w), (50 + w, 94), (50 - w, 94), (50 - w, 50 + w), (6, 50 + w), (6, 50 - w), (50 - w, 50 - w)], smooth=False)
+    i = w - 4.4
+    s.shape([(50 - i, 10.4), (50 + i, 10.4), (50 + i, 50 - i), (89.6, 50 - i), (89.6, 50 + i), (50 + i, 50 + i), (50 + i, 89.6), (50 - i, 89.6), (50 - i, 50 + i), (10.4, 50 + i), (10.4, 50 - i), (50 - i, 50 - i)], ink=False, smooth=False)
+    arm = [(50 - w - 2, 3), (50 + w + 2, 3), (50 + w + 2, 32), (50, 48), (50 - w - 2, 32)]
+    a = dict(up=0, right=90, down=180, left=270)[lit]
+    turn = lambda p: (50 + (p[0] - 50) * cos(radians(a)) - (p[1] - 50) * sin(radians(a)), 50 + (p[0] - 50) * sin(radians(a)) + (p[1] - 50) * cos(radians(a)))
+    s.shape([turn(p) for p in arm], smooth=False)
+    return s
+
+@glyph
+def cross_up():
+    cross("up").save("cross_up")
+
+@glyph
+def cross_down():
+    cross("down").save("cross_down")
+
+@glyph
+def cross_left():
+    cross("left").save("cross_left")
+
+@glyph
+def cross_right():
+    cross("right").save("cross_right")
+
+@glyph
+def pad_bumper():
+    """The left shoulder button."""
+    pad_from_behind(("shoulder", -1)).save("pad_bumper")
+
+
+# ---- handwriting -----------------------------------------------------------------------------------------------------------------------------
+PEN = dict(broad=12.5, thin=.2, angle=36)
+STEM = [(12, 11), (11, 50), (11.5, 90)]
+BOWL = [(10, 13), (36, 9.5), (51, 28), (39, 48), (12, 53)]
+ROUND = [(37, 9.5), (18, 21), (9, 50), (18, 80), (38, 90.5), (57, 79), (65, 50), (56, 20)]
+OPEN = [(58, 22), (43, 9.5), (20, 20), (9, 50), (20, 80), (43, 90.5), (60, 76)]
+def pulls(*lines):
+    """Strokes of the pen; a number after a line is its pressure at the end."""
+    return lines
+
+LETTERS = {
+    "A": pulls([(33, 9), (20, 50), (6, 90)], [(33, 9), (47, 50), (64, 90)], [(17, 63), (33, 60.5), (52, 62)]),
+    "B": pulls(STEM, [(10, 13), (34, 9.5), (47, 26), (37, 44), (13, 48)], [(13, 48), (43, 50), (56, 68), (43, 87), (11, 90)]),
+    "C": pulls(OPEN), "D": pulls(STEM, [(10, 13), (42, 13), (62, 48), (43, 85), (11, 90)]),
+    "E": pulls(STEM, [(12, 13), (32, 12), (52, 10)], [(12, 49), (28, 47.5), (43, 48)], [(11, 89), (32, 88), (56, 84)]),
+    "F": pulls(STEM, [(12, 13), (32, 12), (52, 10)], [(12, 49), (28, 47.5), (43, 48)]),
+    "G": pulls(OPEN, [(60, 56), (60, 72), (59, 92)], [(40, 57), (50, 55.5), (62, 56)]),
+    "H": pulls(STEM, [(60, 11), (59, 50), (59.5, 90)], [(12, 50), (35, 47.5), (59, 48)]),
+    "I": pulls(STEM), "J": pulls([(34, 11), (34, 60), (26, 85), (6, 92)]),
+    "K": pulls(STEM, [(55, 10), (36, 33), (13, 54)], [(27, 42), (43, 66), (66, 90)]),
+    "L": pulls(STEM, [(11, 89), (32, 88), (55, 84)]),
+    "M": pulls([(17, 10), (14, 50), (8, 90)], [(17, 10), (30, 44), (44, 78)], [(44, 78), (58, 44), (71, 10)], [(71, 10), (74, 50), (80, 90)]),
+    "N": pulls([(12, 90), (13, 50), (13, 10)], [(13, 10), (36, 48), (61, 90)], [(61, 90), (61, 50), (61, 10)]),
+    "O": pulls(ROUND + ["closed"]), "P": pulls(STEM, BOWL), "Q": pulls(ROUND + ["closed"], [(38, 68), (53, 84), (74, 96)]),
+    "R": pulls(STEM, BOWL, [(28, 52), (44, 69), (65, 91)]),
+    "S": pulls([(48, 21), (33, 9.5), (15, 18), (16, 36), (34, 50), (51, 65), (46, 84), (28, 91), (8, 79)]),
+    "T": pulls([(3, 16), (32, 12), (64, 13)], [(33, 13), (32, 50), (32.5, 90)]),
+    "U": pulls([(12, 11), (11, 58), (20, 83), (36, 90.5), (52, 82), (60, 58), (60, 11)]),
+    "V": pulls([(6, 10), (20, 50), (34, 90)], [(34, 90), (48, 50), (62, 10)]),
+    "W": pulls([(5, 10), (14, 50), (26, 89)], [(26, 89), (36, 54), (46, 18)], [(46, 18), (56, 54), (67, 89)], [(67, 89), (78, 50), (88, 10)]),
+    "X": pulls([(8, 10), (32, 50), (60, 90)], [(57, 10), (32, 50), (6, 90)]),
+    "Y": pulls([(6, 10), (20, 34), (33, 53)], [(61, 10), (48, 32), (33, 53)], [(33, 53), (32, 70), (32.5, 90)]),
+    "Z": pulls([(9, 14), (32, 12), (57, 13)], [(57, 13), (33, 50), (8, 88)], [(8, 88), (34, 87), (60, 84)]),
+    "'": pulls([(12, 10), (11, 20), (8, 32)]), "-": pulls([(8, 56), (22, 54), (36, 55)]), "/": pulls([(42, 6), (25, 50), (8, 96)]),
+    "(": pulls([(28, 4), (13, 26), (9, 50), (13, 76), (28, 98)]), ")": pulls([(8, 4), (23, 26), (27, 50), (23, 76), (8, 98)]),
+    "+": pulls([(8, 56), (26, 54), (44, 55)], [(27, 34), (26, 55), (26, 76)]), "!": pulls([(12, 9), (11.5, 40), (10, 66)]),
+    "?": pulls([(9, 24), (22, 10), (40, 17), (40, 36), (25, 50), (23, 67)]), "%": pulls([(60, 8), (38, 50), (14, 92)]),
+    "&": pulls([(62, 90), (40, 62), (20, 32), (28, 11), (42, 18), (36, 36), (14, 54), (10, 76), (28, 91), (48, 80), (62, 56)]),
+}
+DOTS = {".": [(10, 85, 6.4)], ",": [(11, 84, 6.4)], ":": [(10, 42, 6.2), (10, 85, 6.2)], "!": [(10, 86, 6.4)], "?": [(23, 86, 6.4)], "%": [(19, 26, 11), (56, 74, 11)]}
+ORDER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.,:%/-'()+!?&"
+
+def letter(c, high):
+    """In a cell as wide as high, 10 units of air to its left."""
+    s = Sheet(110, 110, high)
+    if c.isdigit():
+        n = numeral(int(c), round(100 * high / 110 * OVER))
+        s.im.paste(n, (round(8 * s.k), round(4 * s.k)))
+        return s.ink(.3)
+    move = lambda p: (p[0] + 10, p[1] + 4)
+    for line in LETTERS.get(c, ()):
+        closed = line[-1] == "closed"
+        s.nib([move(p) for p in (line[:-1] if closed else line)], closed=closed, start=1. if closed else .8, end=1. if closed else .6, **PEN)
+    for x, y, r in DOTS.get(c, ()):
+        s.dot(*move((x, y)), r)
+        if c == "%":
+            s.dot(*move((x, y)), r - 5.4, ink=False)
+    if c == ",":
+        s.brush([move(p) for p in ((13, 86), (12, 95), (5, 102))], 6., press=(1, .1))
+    return s.ink(.7)
+
+@glyph
+def letters():
+    high, across = 144, 10
+    rows = -(-len(ORDER) // across)
+    strip = Image.new("L", (high * across, high * rows), 0)
+    wide = []
+    for i, c in enumerate(ORDER):
+        im = letter(c, high)
+        strip.paste(im, (i % across * high, i // across * high))
+        box = im.point(lambda v: 255 if v > 90 else 0).getbbox()
+        wide.append([round(box[0] / high, 4), round(box[2] / high, 4)])
+    write("letters", strip)
+    (ROOT / "letters.json").write_text(json.dumps({"order": ORDER, "across": across, "rows": rows, "from": [w[0] for w in wide], "to": [w[1] for w in wide]}))
+
+@glyph
+def title():
+    """The game's name. Every letter leaves its echo, the crack of the mask runs through it, and a branch grows out of its O."""
+    wide, high, size = 460, 130, 520
+    word = Sheet(wide, high, size)
+    pen = dict(broad=13.5, thin=.17, angle=36)
+    x = 26
+    for c, step in (("E", 92), ("C", 102), ("H", 110), ("O", 90)):
+        for line in LETTERS[c]:
+            closed = line[-1] == "closed"
+            word.nib([(p[0] * 1.02 + x, p[1] + 15) for p in (line[:-1] if closed else line)], closed=closed, start=1. if closed else .85, end=1. if closed else .5, **pen)
+        x += step
+    # The crack, from the mask: through the H and out below it.
+    word.brush([(296, 8), (284, 34), (291, 52), (279, 68), (288, 86), (274, 104), (280, 124)], 2.4, ink=False, press=(.2, .2), smooth=False)
+    word.brush([(279, 68), (262, 74), (250, 70)], 1.8, ink=False, press=(1, .1), smooth=False)
+    word.brush([(288, 86), (300, 92)], 1.8, ink=False, press=(1, .1), smooth=False)
+    word.save("title", .55)
+    # The echo: the same word as a thin line, for the game to lay behind it, a little aside.
+    line = Sheet(wide, high, size)
+    line.im = ImageChops.subtract(grown(word.im, .9 * line.k), word.im.filter(ImageFilter.GaussianBlur(.5 * line.k)).point(lambda v: 255 if v > 200 else 0))
+    line.save("title_echo", .3)
 
 
 if __name__ == "__main__":

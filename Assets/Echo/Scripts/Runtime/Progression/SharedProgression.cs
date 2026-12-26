@@ -1,41 +1,33 @@
 using System;
 using System.Collections.Generic;
+using Echo.Menus;
 using Echo.Session;
 
 namespace Echo.Progression
 {
     /// <summary>
     /// Plain-C# shared party levelling and independent 1-of-3 player upgrade offers (D63).
-    /// Beaten enemies fill one bar for both players; each level queues a 3-choice offer for every player independently
-    /// so neither player ever blocks the other.
+    /// Beaten enemies fill one bar for both players; each level gives every player a choice of three of their own, so
+    /// neither player ever blocks the other. What is still to be chosen follows from the level and from what was chosen.
     /// </summary>
     public sealed class SharedProgression
     {
         public const int ChoicesPerOffer = 3;
 
-        static readonly UpgradeKind[] AllUpgrades =
-        {
-            UpgradeKind.SwordDamage,
-            UpgradeKind.MaxHealth,
-            UpgradeKind.AttackSpeed,
-            UpgradeKind.EchoLength,
-            UpgradeKind.EchoCharge,
-        };
-
         readonly ProgressionConfig _config;
         readonly PlayerUpgrades[] _upgrades = new PlayerUpgrades[PlayerDeviceRoster.MaxPlayers];
-        readonly Queue<UpgradeKind[]>[] _pending = new Queue<UpgradeKind[]>[PlayerDeviceRoster.MaxPlayers];
-        readonly int[] _offersGenerated = new int[PlayerDeviceRoster.MaxPlayers];
-        int _seed;
+        readonly UpgradeKind[][] _offers = new UpgradeKind[PlayerDeviceRoster.MaxPlayers][];
+        readonly int _seed;
+        int _cap;
 
         public SharedProgression(ProgressionConfig config, int seed = 17)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
             _seed = seed;
+            _cap = config.Caps.Length == 0 ? int.MaxValue : config.FirstCap;
             for (int i = 0; i < PlayerDeviceRoster.MaxPlayers; i++)
             {
                 _upgrades[i] = new PlayerUpgrades();
-                _pending[i] = new Queue<UpgradeKind[]>();
             }
         }
 
@@ -43,10 +35,20 @@ namespace Echo.Progression
         public int Level { get; private set; } = 1;
         public int Memory { get; private set; }
         public int TotalMemoryEarned { get; private set; }
-        public int EffectiveMaxLevel => Echo.Menus.TestingCheats.EffectiveMaxLevel(_config.MaxLevel);
-        public bool IsMaxLevel => Level >= EffectiveMaxLevel;
-        public int MemoryForNextLevel => IsMaxLevel ? 0 : _config.MemoryForLevel(Level);
-        public float ProgressFraction => IsMaxLevel ? 1f : Math.Min(1f, (float)Memory / Math.Max(1, MemoryForNextLevel));
+
+        /// <summary>The highest level there will ever be.</summary>
+        int Highest => TestingCheats.EffectiveMaxLevel(_config.MaxLevel);
+
+        /// <summary>The highest level for now: bosses along the way raise it. A cap set on the testing page counts instead of it.</summary>
+        public int Cap => TestingCheats.LevelCapOverride != 0 ? Highest : Math.Min(Highest, _cap);
+
+        public bool IsMaxLevel => Level >= Cap;
+
+        /// <summary>At the cap of this part of the way, but not at the end: the bar still fills once and waits.</summary>
+        public bool IsHeld => IsMaxLevel && Level < Highest;
+
+        public int MemoryForNextLevel => IsMaxLevel && !IsHeld ? 0 : _config.MemoryForLevel(Level);
+        public float ProgressFraction => IsMaxLevel && !IsHeld ? 1f : Math.Min(1f, (float)Memory / Math.Max(1, MemoryForNextLevel));
 
         public event Action<int> LeveledUp;
         public event Action<int, UpgradeKind> UpgradePicked;
@@ -55,35 +57,23 @@ namespace Echo.Progression
             playerIndex >= 0 && playerIndex < _upgrades.Length ? _upgrades[playerIndex] : _upgrades[0];
 
         /// <summary>How many level-up choices are currently waiting for <paramref name="playerIndex"/>.</summary>
-        public int PendingCountFor(int playerIndex) =>
-            playerIndex >= 0 && playerIndex < _pending.Length ? _pending[playerIndex].Count : 0;
-
-        /// <summary>The active 1-of-3 upgrade offer for <paramref name="playerIndex"/>, or null if none pending.</summary>
-        public IReadOnlyList<UpgradeKind> CurrentOfferFor(int playerIndex)
+        public int PendingCountFor(int playerIndex)
         {
-            if (playerIndex < 0 || playerIndex >= _pending.Length || _pending[playerIndex].Count == 0)
+            if (playerIndex < 0 || playerIndex >= _upgrades.Length || OfferFor(playerIndex).Length == 0)
             {
-                return null;
+                return 0;
             }
 
-            return _pending[playerIndex].Peek();
+            return Math.Max(0, Level - 1 - _upgrades[playerIndex].TotalPicked);
         }
 
-        /// <summary>
-        /// Ensures a late-joining player receives the same number of level-up choices already earned by the party.
-        /// </summary>
+        /// <summary>The active 1-of-3 upgrade offer for <paramref name="playerIndex"/>, or null if none pending.</summary>
+        public IReadOnlyList<UpgradeKind> CurrentOfferFor(int playerIndex) =>
+            PendingCountFor(playerIndex) > 0 ? OfferFor(playerIndex) : null;
+
+        /// <summary>Someone who joins late chooses as often as the others did. That follows from the level now: nothing to do.</summary>
         public void EnsurePlayerCaughtUp(int playerIndex)
         {
-            if (playerIndex < 0 || playerIndex >= _pending.Length)
-            {
-                return;
-            }
-
-            int earnedLevels = Level - 1;
-            while (_offersGenerated[playerIndex] < earnedLevels)
-            {
-                QueueOffer(playerIndex);
-            }
         }
 
         /// <summary>
@@ -97,12 +87,26 @@ namespace Echo.Progression
             }
 
             TotalMemoryEarned += amount;
-            if (IsMaxLevel)
+            Memory += amount;
+            return Grow();
+        }
+
+        /// <summary>From now on the party can reach this level. Never goes down again. Returns true if it is news.</summary>
+        public bool RaiseCap(int level)
+        {
+            if (level <= _cap)
             {
-                return 0;
+                return false;
             }
 
-            Memory += amount;
+            _cap = level;
+            Grow();
+            return true;
+        }
+
+        /// <summary>As many levels as the memory is enough for. At a cap one full bar is kept for the time after it.</summary>
+        int Grow()
+        {
             int gained = 0;
             while (!IsMaxLevel)
             {
@@ -115,17 +119,12 @@ namespace Echo.Progression
                 Memory -= needed;
                 Level++;
                 gained++;
-                for (int i = 0; i < PlayerDeviceRoster.MaxPlayers; i++)
-                {
-                    QueueOffer(i);
-                }
-
                 LeveledUp?.Invoke(Level);
             }
 
             if (IsMaxLevel)
             {
-                Memory = 0;
+                Memory = Math.Min(Memory, MemoryForNextLevel);
             }
 
             return gained;
@@ -138,55 +137,74 @@ namespace Echo.Progression
         public bool TryPick(int playerIndex, int optionIndex, out UpgradeKind chosen)
         {
             chosen = default;
-            if (playerIndex < 0 || playerIndex >= _pending.Length || _pending[playerIndex].Count == 0)
+            IReadOnlyList<UpgradeKind> offer = CurrentOfferFor(playerIndex);
+            if (offer == null || optionIndex < 0 || optionIndex >= offer.Count)
             {
                 return false;
             }
 
-            UpgradeKind[] offer = _pending[playerIndex].Peek();
-            if (optionIndex < 0 || optionIndex >= offer.Length)
-            {
-                return false;
-            }
-
-            _pending[playerIndex].Dequeue();
             chosen = offer[optionIndex];
+            _offers[playerIndex] = null;
             _upgrades[playerIndex].Apply(chosen, _config);
             UpgradePicked?.Invoke(playerIndex, chosen);
             return true;
         }
 
-        /// <summary>Restores saved level and memory progress onto a fresh progression instance.</summary>
+        /// <summary>
+        /// Restores saved level and memory progress onto a fresh progression instance. A level above the cap of today (a save from
+        /// before there were caps) stays: the party only waits until the way has caught up with it.
+        /// </summary>
         public void RestoreProgress(int level, int memory)
         {
-            int clampedLevel = Math.Max(1, Math.Min(EffectiveMaxLevel, level));
-            Level = clampedLevel;
-            if (IsMaxLevel)
+            Level = Math.Max(1, Math.Min(Highest, level));
+            Memory = Math.Max(0, Math.Min(MemoryForNextLevel, memory));
+            Grow();
+        }
+
+        /// <summary>What the party has now, to come back to.</summary>
+        public ProgressSave Remember()
+        {
+            var picks = new int[_upgrades.Length][];
+            for (int i = 0; i < _upgrades.Length; i++)
             {
-                Memory = 0;
+                picks[i] = _upgrades[i].Picks();
             }
-            else
+
+            return new ProgressSave(Level, Memory, TotalMemoryEarned, picks);
+        }
+
+        /// <summary>Back to <paramref name="save"/>: later levels, memory and choices are gone, the same choices come again.</summary>
+        public void GoBackTo(ProgressSave save)
+        {
+            RestoreProgress(save.Level, save.Memory);
+            TotalMemoryEarned = Math.Max(0, save.TotalMemory);
+            for (int i = 0; i < _upgrades.Length; i++)
             {
-                int cap = Math.Max(0, _config.MemoryForLevel(Level) - 1);
-                Memory = Math.Max(0, Math.Min(cap, memory));
+                _upgrades[i].SetPicks(i < save.Picks.Length ? save.Picks[i] : null, _config);
+                _offers[i] = null;
             }
         }
 
-        void QueueOffer(int playerIndex)
+        /// <summary>The next three for this player: the same ones as long as they have chosen nothing. Empty when they have everything.</summary>
+        UpgradeKind[] OfferFor(int playerIndex)
         {
-            _offersGenerated[playerIndex]++;
-            var eligible = new List<UpgradeKind>(AllUpgrades.Length);
-            PlayerUpgrades current = _upgrades[playerIndex];
-            for (int i = 0; i < AllUpgrades.Length; i++)
+            if (_offers[playerIndex] != null)
             {
-                if (current.IsEligible(AllUpgrades[i], _config))
+                return _offers[playerIndex];
+            }
+
+            PlayerUpgrades current = _upgrades[playerIndex];
+            var eligible = new List<UpgradeKind>(PlayerUpgrades.All.Length);
+            foreach (UpgradeKind kind in PlayerUpgrades.All)
+            {
+                if (current.IsEligible(kind, _config))
                 {
-                    eligible.Add(AllUpgrades[i]);
+                    eligible.Add(kind);
                 }
             }
 
-            // Deterministic Fisher-Yates shuffle seeded per player & level so each player gets a fresh varied 1-of-3 hand.
-            int state = unchecked(_seed * 31 + playerIndex * 1013 + _offersGenerated[playerIndex] * 7919);
+            // Deterministic Fisher-Yates shuffle seeded per player & choice so each player gets a fresh varied 1-of-3 hand.
+            int state = unchecked(_seed * 31 + playerIndex * 1013 + (current.TotalPicked + 1) * 7919);
             for (int i = eligible.Count - 1; i > 0; i--)
             {
                 state = unchecked(state * 1664525 + 1013904223);
@@ -195,13 +213,8 @@ namespace Echo.Progression
             }
 
             int count = Math.Min(ChoicesPerOffer, eligible.Count);
-            var offer = new UpgradeKind[count];
-            for (int i = 0; i < count; i++)
-            {
-                offer[i] = eligible[i];
-            }
-
-            _pending[playerIndex].Enqueue(offer);
+            _offers[playerIndex] = eligible.GetRange(0, count).ToArray();
+            return _offers[playerIndex];
         }
     }
 }

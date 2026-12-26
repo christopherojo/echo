@@ -160,7 +160,7 @@ namespace Echo.Tests.PlayMode
 
                 Assert.That(p2.IsDead, Is.False, "P2 must revive cleanly after P1 stays inside ReviveRadius.");
                 Assert.That(p2.IsDowned, Is.False, "Revived P2 must clear downed state.");
-                Assert.That(p2.Life.Health.Fraction, Is.EqualTo(0.5f).Within(0.02f), "D63 revive restores half health.");
+                Assert.That(p2.Life.Health.Fraction, Is.EqualTo(0.5f).Within(0.02f), "The first help gives a half (N219).");
                 Assert.That(p2.GetComponent<CharacterController>().enabled, Is.True, "Revived P2 must re-enable CharacterController.");
 
                 yield return WaitFrames(2);
@@ -466,7 +466,9 @@ namespace Echo.Tests.PlayMode
                 }
 
                 // Leave P2 via Session/Leave binding (<Gamepad>/select).
-                yield return Tap(_gamepad.selectButton);
+                Press(_gamepad.selectButton);
+                yield return new WaitForSecondsRealtime(PlayerJoinManager.LeaveHold + 0.3f);
+                Release(_gamepad.selectButton);
                 yield return WaitFrames(3);
 
                 Assert.That(manager.Players.Count, Is.EqualTo(1), "P2 leave must reduce Players.Count to 1.");
@@ -483,7 +485,7 @@ namespace Echo.Tests.PlayMode
                 Vector2 soloStick = ChooseClearInputDirection(soloStart, avoidPos: null, out _);
                 yield return HoldStick(soloStick, 0.35f);
                 Assert.That(HorizontalDistance(manager.Players[0].transform.position, soloStart), Is.GreaterThan(0.35f),
-                    $"After P2 leaves, gamepad ({soloStick}) must control P1 again.");
+                    $"After P2 leaves, gamepad ({soloStick}) must control P1 again. At {soloStart}, dead {manager.Players[0].IsDead}, stunned {manager.Players[0].IsStunned}, grounded {manager.Players[0].IsGrounded}, paused {GamePause.IsPaused}, time x{Time.timeScale}, devices {string.Join(", ", manager.Players[0].InputSource.Devices)}, stick {_gamepad.leftStick.ReadValue()}, current pad {Gamepad.current == _gamepad}");
 
                 // Rejoin P2 via Gamepad Start hold.
                 yield return HoldStartToJoin();
@@ -719,8 +721,15 @@ namespace Echo.Tests.PlayMode
 
         IEnumerator HoldStick(Vector2 value, float seconds)
         {
+            // At least some frames: one long hitch would be the whole time, and nobody has moved.
             Set(_gamepad.leftStick, value);
+            int until = Time.frameCount + 12;
             yield return new WaitForSeconds(seconds);
+            while (Time.frameCount < until)
+            {
+                yield return null;
+            }
+
             Set(_gamepad.leftStick, Vector2.zero);
             yield return new WaitForSeconds(0.15f);
         }

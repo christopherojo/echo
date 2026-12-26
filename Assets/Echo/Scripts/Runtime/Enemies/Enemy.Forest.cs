@@ -1,3 +1,4 @@
+using Echo.Audio;
 using System.Collections.Generic;
 using Echo.CameraRig;
 using Echo.Combat;
@@ -7,7 +8,7 @@ namespace Echo.Enemies
 {
     /// <summary>
     /// The deep forest's own: the Stumplash that goes under the ground and whose root sweeps once round, the Leafwing that falls
-    /// onto its own shade, and the Tollbell whose bell sets all the others on the party at once.
+    /// onto its own shade, and the Tollbell whose bell dazes whoever its ring meets and sets all the others on the party at once.
     /// </summary>
     public sealed partial class Enemy
     {
@@ -79,7 +80,7 @@ namespace Echo.Enemies
             _melee.Haste = haste;
         }
 
-        /// <summary>The stroke of the bell: everyone in reach goes for the party at once.</summary>
+        /// <summary>The stroke of the bell: a ring of air goes out from it, and all the others in reach go for the party at once.</summary>
         void Toll()
         {
             var config = (MeleeEnemyConfig)_config;
@@ -88,10 +89,10 @@ namespace Echo.Enemies
                 return;
             }
 
-            _earth?.Ring(transform.position, 3f, 26, 0.45f);
-            _earth?.Ring(transform.position, config.TollRadius * 0.5f, 40, 0.5f);
+            SoundPlayer.PlayCue(lib => lib.BellToll, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.1f, worldPos: transform.position, rank: SoundRank.Warning);
+            _earth?.Ring(transform.position, 2f, 26, 0.45f);
+            TollWave.Send(transform.position, config, _players, _debrisMaterial, OnParried);
             CameraShake.Add(0.2f);
-            FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.9f), "DONG!", new Color(1f, 0.85f, 0.3f));
             foreach (Enemy other in Everyone)
             {
                 if (other != this && !other.IsDead && !other.Tolls && (other.transform.position - transform.position).sqrMagnitude <= config.TollRadius * config.TollRadius)
@@ -198,6 +199,11 @@ namespace Echo.Enemies
             if (config.Tolls)
             {
                 _melee.IsAlone = RingsForNobody();
+                if (_melee.IsTelegraphing && _melee.Attack == MeleeAttackKind.Lunge)
+                {
+                    // It fills itself: the air round it streams into its mouth.
+                    _earth?.DrawIn(transform.position, 2.4f, _melee.WindupProgress, dt);
+                }
             }
 
             if (config.Digs)
@@ -261,7 +267,6 @@ namespace Echo.Enemies
         void OnDestroy()
         {
             _under?.Remove();
-            _poser?.Destroy();
         }
     }
 }

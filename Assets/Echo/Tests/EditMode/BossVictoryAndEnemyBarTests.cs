@@ -23,8 +23,7 @@ namespace Echo.Tests.EditMode
             Assert.That(state.TryTrigger("CLOCKHORN RAM"), Is.False, "Victory beat must fire once per boss encounter.");
             Assert.That(state.HasTriggered, Is.True);
             Assert.That(state.IsActive, Is.True);
-            Assert.That(state.OutcomeWord, Is.EqualTo("DEFEATED"));
-            Assert.That(state.SpacedOutcome, Is.EqualTo("D E F E A T E D"));
+            Assert.That(state.BossTitle, Is.EqualTo("CLOCKHORN RAM"), "Its name is all that is written.");
 
             // Hold phase (0..0.18 s): stays cleanly at 0.24x.
             Assert.That(state.TimeScale, Is.EqualTo(BossVictoryState.DefaultSlowMoDipScale).Within(0.0001f));
@@ -50,15 +49,6 @@ namespace Echo.Tests.EditMode
             Assert.That(state.RuleWidthFraction, Is.EqualTo(0f));
             Assert.That(state.GlowAlpha, Is.EqualTo(0f));
             Assert.That(state.TryTrigger("CLOCKHORN RAM"), Is.False, "Finished victory state remains locked to once-per-boss.");
-        }
-
-        [Test]
-        public void BossVictoryState_GuardLordUsesDisarmedBanner()
-        {
-            var state = new BossVictoryState();
-            Assert.That(state.TryTrigger("Guard-Lord"), Is.True);
-            Assert.That(state.OutcomeWord, Is.EqualTo("DISARMED"));
-            Assert.That(state.SpacedOutcome, Is.EqualTo("D I S A R M E D"));
         }
 
         [Test]

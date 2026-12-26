@@ -27,6 +27,8 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cull: 2
+    - _EchoFade: 1
+    - _Faded: 0
     - _Gloom: 1
     - _Haze: 1
     - _OutlineWidth: 0.005
@@ -38,6 +40,7 @@ Material:
     m_Colors:
     - _Albedo: {r: 0.8, g: 0.75, b: 0.8, a: 1}
     - _FlashColor: {r: 1, g: 1, b: 1, a: 0}
+    - _Living: {r: 0, g: 0, b: 0, a: 0}
     - _OpenA: {r: 0, g: 0, b: 0, a: 0}
     - _OpenB: {r: 0, g: 0, b: 0, a: 0}
     - _OpenCracks: {r: 0, g: 0, b: 0, a: 0}

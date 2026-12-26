@@ -2,8 +2,9 @@ using System;
 using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Level;
 using Echo.Session;
-using Unity.Cinemachine;
+using Echo.World;
 using UnityEngine;
 
 namespace Echo.Valley
@@ -12,7 +13,7 @@ namespace Echo.Valley
     /// What the whole valley shows of <see cref="Morning"/>: arches rise out of the deep, the violet haze draws back from a slope, the
     /// kite climbs with one ribbon more, and the camera leans over to look. There are no words for it.
     /// </summary>
-    public sealed class ValleyMorning : MonoBehaviour
+    public sealed class ValleyMorning : MonoBehaviour, IStageWork
     {
         const int MostClear = 6;
         static readonly int Tangle = Shader.PropertyToID("_EchoTangle"), Clear = Shader.PropertyToID("_EchoClear"), ClearCount = Shader.PropertyToID("_EchoClearCount");
@@ -21,7 +22,6 @@ namespace Echo.Valley
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] ValleyConfig _config;
-        [SerializeField] CinemachineTargetGroup _group;
 
         [Tooltip("Where each home's haze draws back from.")]
         [SerializeField] Vector3[] _homes = Array.Empty<Vector3>();
@@ -43,7 +43,6 @@ namespace Echo.Valley
         readonly Vector4[] _clear = new Vector4[MostClear];
         Morning _morning;
         LightStream _stream;
-        Transform _look;
         Vector3[] _stand;
         Vector3 _kiteLow;
         float[] _risen;
@@ -65,11 +64,60 @@ namespace Echo.Valley
         /// <summary>The last haze is gone as well: the morning has come to its end.</summary>
         public bool IsDay { get; private set; }
 
+        const int HomeBits = 4, HomeMask = (1 << HomeBits) - 1, DayBit = 1 << 28;
+
+        /// <summary>The homes at rest in their order, four bits for each (0: none), and whether it is day.</summary>
+        public int Done
+        {
+            get
+            {
+                int done = IsDay ? DayBit : 0;
+                for (int home = 0; home < _homes.Length; home++)
+                {
+                    int stretch = Morning.Stretch(home);
+                    done |= stretch < 0 ? 0 : home + 1 << stretch * HomeBits;
+                }
+
+                return done;
+            }
+        }
+
+        public void SetDone(int done)
+        {
+            for (int stretch = 0; stretch < _homes.Length; stretch++)
+            {
+                int home = (done >> stretch * HomeBits & HomeMask) - 1;
+                if (home < 0 || home >= _homes.Length)
+                {
+                    break;
+                }
+
+                Morning.Settle(home);
+            }
+
+            for (int i = 0; i < _arches.Length; i++)
+            {
+                if (Morning.Arch(i) >= 1f)
+                {
+                    _risen[i] = 1f;
+                    _arches[i].gameObject.SetActive(true);
+                    _ghosts[i].SetActive(false);
+                    Stand(i, true);
+                }
+            }
+
+            if ((done & DayBit) != 0)
+            {
+                Dawn(_homes.Length > 0 ? _homes[0] : transform.position);
+                _light = 1000f;
+            }
+
+            Show(0f);
+        }
+
         void Awake()
         {
             _stream = new LightStream(transform, _moteMaterial, 220);
-            _look = new GameObject("Look").transform;
-            _look.SetParent(transform, false);
             _stand = Array.ConvertAll(_arches, arch => arch.position);
             _risen = new float[_arches.Length];
             _kiteLow = _kite.position;
@@ -215,29 +263,16 @@ namespace Echo.Valley
         /// <summary>The camera looks over to the arches while they rise.</summary>
         void Lean(float dt)
         {
-            if (_lean > 0f)
+            if (_lean <= 0f)
             {
-                _lean -= dt;
-                if (_lean <= 0f)
-                {
-                    int each = _arches.Length / _homes.Length, first = (Morning.AtRest - 1) * each;
-                    _look.position = (Deck(first) + Deck(first + each - 1)) / 2f;
-                    _group.AddMember(_look, 0f, 4f);
-                    _lean = -_config.LeanTime;
-                }
+                return;
             }
-            else if (_lean < 0f)
+
+            _lean -= dt;
+            if (_lean <= 0f)
             {
-                _lean = Mathf.Min(0f, _lean + dt);
-                int member = _group.FindMember(_look);
-                if (member >= 0)
-                {
-                    _group.Targets[member].Weight = _config.LeanWeight * Mathf.SmoothStep(0f, 1f, Mathf.Min((_config.LeanTime + _lean) / 0.9f, -_lean / 0.9f));
-                    if (_lean >= 0f)
-                    {
-                        _group.RemoveMember(_look);
-                    }
-                }
+                int each = _arches.Length / _homes.Length, first = (Morning.AtRest - 1) * each;
+                MechanismCameraFocus.Play(this, (Deck(first) + Deck(first + each - 1)) / 2f, _config.LeanTime, _config.LeanWeight);
             }
         }
     }

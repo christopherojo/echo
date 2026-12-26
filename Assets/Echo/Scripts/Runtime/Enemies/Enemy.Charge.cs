@@ -13,7 +13,6 @@ namespace Echo.Enemies
     public sealed partial class Enemy
     {
         static readonly Color SparkColor = new Color(1f, 0.82f, 0.42f);
-        static readonly Color HintColor = new Color(1f, 0.85f, 0.3f);
 
         // It looks this far ahead of its own radius, in time (s), from this height, and calls anything deeper than this a drop (m).
         const float LookAhead = 0.07f;
@@ -48,7 +47,7 @@ namespace Echo.Enemies
                 && (_ranged.State == RangedState.Idle || _ranged.State == RangedState.Reposition);
         }
 
-        /// <summary>A blow that was turned away: sparks, and a word on what would work instead.</summary>
+        /// <summary>A blow that was turned away: sparks, and nothing else.</summary>
         void Deflect(in HitInfo hit)
         {
             bool charging = _melee != null && _melee.IsCharging;
@@ -60,11 +59,9 @@ namespace Echo.Enemies
                 _hitStopTimer = hit.HitStop;
             }
 
-            string answer = charging ? "from the side!" : _melee != null ? "from the ground!" : "when it opens!";
             Vector3 guard = transform.position + Vector3.up * (_characterController.height * (charging ? 0.7f : 1.05f)) + transform.forward * 0.5f;
             SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.85f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: guard);
             ShardBurst.Spawn(_debrisMaterial, guard, charging ? transform.forward : Vector3.up, SparkColor, Color.white, 12, 6f, 0.12f);
-            FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.9f), answer, HintColor);
             CameraShake.Add(0.2f);
         }
 
@@ -127,7 +124,6 @@ namespace Echo.Enemies
             Vector3 horns = transform.position + transform.forward * (_characterController.radius + 0.3f) + Vector3.up * 0.8f;
             ShardBurst.Spawn(_debrisMaterial, horns, -transform.forward, ((MeleeEnemyConfig)_config).DustLight, ((MeleeEnemyConfig)_config).DustShade, 18, 6f, 0.18f);
             _snow?.Ring(transform.position, 1.6f, 24, 0.6f);
-            FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.9f), "DAZED!", HintColor);
             CameraShake.Add(0.4f);
         }
 

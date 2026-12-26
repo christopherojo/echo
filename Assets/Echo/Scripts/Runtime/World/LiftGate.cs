@@ -1,3 +1,4 @@
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using UnityEngine;
@@ -5,7 +6,7 @@ using UnityEngine;
 namespace Echo.World
 {
     /// <summary>A gate that slides out of the way and stops blocking once it is far enough. It can shut again.</summary>
-    public sealed class LiftGate : MonoBehaviour
+    public sealed class LiftGate : MonoBehaviour, IStageWork
     {
         [SerializeField] Transform _gate;
         [SerializeField] Collider _block;
@@ -34,6 +35,16 @@ namespace Echo.World
         void Awake()
         {
             _shut = _gate.localPosition;
+        }
+
+        public int Done => IsOpen ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            IsOpen = true;
+            _open = 1f;
+            _gate.localPosition = _shut + _travel;
+            _block.enabled = false;
         }
 
         public void Open() => IsOpen = true;

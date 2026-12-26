@@ -50,6 +50,12 @@ namespace Echo.Bosses
         const float RoarFrom = 58 / 30f, RoarLength = 1.15f;
         const float CrestOver = 1.2f;
 
+        /// <summary>From its last blow until it lies there, and bursts (s).</summary>
+        const float FallTime = 1.7f;
+
+        /// <summary>Half of how thick a fallen boulder is (m).</summary>
+        const float BoulderHalfDepth = 1.1f;
+
         static readonly Color Gold = new Color(1f, 0.82f, 0.38f);
         static readonly Color Snow = new Color(0.97f, 0.98f, 1f);
         static readonly Color SnowShade = new Color(0.72f, 0.74f, 0.98f);
@@ -63,6 +69,7 @@ namespace Echo.Bosses
         RamCourt _court;
         RingWaves _waves;
         Health _health;
+        BossProgress _progress;
         ClipPoser _poser;
         HitReel _reel;
         DustCloud _dust;
@@ -71,11 +78,11 @@ namespace Echo.Bosses
         float _stride;
         float _roar;
         float _puff;
+        RamPhase _heard;
+        int _heardSwing = -1;
         bool _rang;
         bool _counted;
-        bool _hopAwayStarted;
-        float _hopTime;
-        Vector3 _hopStartPos;
+        BossShatter _shatter;
         BossCrownDrop _crownDrop;
         Vector3 _rangAt, _rangWay;
 
@@ -102,9 +109,10 @@ namespace Echo.Bosses
         {
             _floor = transform.position.y;
             _court = new RamCourt(_middle, _radius, _wallCentres, _wallHalves, _wallYaws);
-            _brain = new RamBrain(_config, _court, new Vector2(_perch.x, _perch.z), _perch.y - _floor);
+            _brain = new RamBrain(_config, _court, new Vector2(_perch.x, _perch.z), _perch.y - _floor, Random.Range(1, int.MaxValue));
             _waves = new RingWaves(_config.RingSpeed, _config.RingHalfWidth, _config.RingHeight, _config.RingReach, _floor);
             _health = new Health(_config.MaxHealth);
+            _progress = new BossProgress(_config.Stages);
             foreach (AnimationClip clip in _clips)
             {
                 _byName[clip.name.Substring(clip.name.LastIndexOf('|') + 1)] = clip;
@@ -115,6 +123,7 @@ namespace Echo.Bosses
             PrepareZones();
             _dust = new DustCloud(transform.parent, _debrisMaterial, Snow, SnowShade, 900);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+            _bar.SetMarks(_config.Stages);
             _bar.Hide();
             Present(0f);
         }
@@ -133,23 +142,36 @@ namespace Echo.Bosses
             int partners = Mathf.Max(0, _joinManager.Players.Count - 1);
             _health = new Health(_config.MaxHealth + _config.PartnerHealth * partners);
             _brain.Together = partners > 0;
-            _brain.HealthLeft = 1f;
+            float left = _progress.Start;
+            _health.Set(_health.Max * left);
+            _brain.GoOnFrom(left);
             _brain.Begin();
             _bar.Show(_health.Fraction);
+        }
+
+        /// <summary>It fell long ago: only its piece of the crown is still there, unless somebody took it.</summary>
+        public void BeGone(bool pieceTaken)
+        {
+            _brain.Fold();
+            if (!pieceTaken)
+            {
+                _crownDrop = BossCrownDrop.Left(new Vector3(_middle.x, _floor, _middle.y), _joinManager.Players, "Clockhorn Ram", shardNumber: 5);
+            }
+
+            gameObject.SetActive(false);
         }
 
         public void ResetFight()
         {
             _brain.Reset();
             _waves.Clear();
+            _progress.Lost(_health.Fraction);
             _health.Restore();
             _reel.Clear();
             _roar = 0f;
-            _hopAwayStarted = false;
-            _hopTime = 0f;
-            if (_animator != null)
+            if (_shatter != null)
             {
-                _animator.gameObject.SetActive(true);
+                _shatter.Restore();
             }
 
             if (_crownDrop != null)
@@ -186,8 +208,8 @@ namespace Echo.Bosses
             _counted = true;
             float beforeHealth = _health.Current;
             bool folded = _health.Damage(damage);
-            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded);
-            SoundPlayer.PlayCue(lib => lib.BladeHit, volume: 0.9f, pitchJitter: 0.04f, cooldown: 0.04f, worldPos: at);
+            Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded, boss: true);
+            SwordSounds.Hit(hit, at);
             _brain.Hurt(damage);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
@@ -202,22 +224,19 @@ namespace Echo.Bosses
                 _bar.Hide();
                 CameraShake.Add(0.8f);
                 ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 2.4f, Vector3.up, Violet, Color.white, 44, 9f, 0.28f);
-                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Clockhorn Ram", shardNumber: 5, delay: 0.7f, debrisMaterial: _debrisMaterial);
-                _hopAwayStarted = true;
-                _hopTime = 0f;
-                _hopStartPos = new Vector3(transform.position.x, _floor, transform.position.z);
+                _shatter = BossShatter.Play(_animator.gameObject, _debrisMaterial, Gold, SnowShade, FallTime);
+                _crownDrop = BossCrownDrop.Spawn(new Vector3(transform.position.x, _floor, transform.position.z), _joinManager.Players, "Clockhorn Ram", shardNumber: 5, delay: FallTime + 0.4f, debrisMaterial: _debrisMaterial);
             }
 
             return false;
         }
 
-        /// <summary>One word for all that only rang this frame, and none if the same frame also brought a blow that counts.</summary>
+        /// <summary>One ring for all that only rang this frame, and none if the same frame also brought a blow that counts.</summary>
         void ShowRing()
         {
             if (_rang && !_counted)
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: _rangAt);
-                FloatingText.Spawn(_rangAt + Vector3.up * 0.7f, "clink", new Color(0.8f, 0.8f, 0.8f));
                 _zones.Ring(_rangAt, _rangWay);
             }
 
@@ -247,6 +266,8 @@ namespace Echo.Bosses
                 Show(one);
                 Happened?.Invoke(one);
             }
+
+            Hear();
 
             // The snow does not stop because a sword bit.
             foreach (int id in _brain.TickSlides(Time.deltaTime, _targets))
@@ -282,6 +303,8 @@ namespace Echo.Bosses
                 RamBlow.Kick => (_config.KickDamage, _config.KickKnockback),
                 RamBlow.Landing => (_config.LandDamage, _config.StampKnockback),
                 RamBlow.Stones => (_config.BurstDamage, _config.RingKnockback),
+                RamBlow.Rock => (_config.RockDamage, _config.RockKnockback),
+                RamBlow.Boulder => (_config.BoulderDamage, _config.BoulderKnockback),
                 _ => (_config.RunDamage, _config.RunKnockback),
             };
             Hit(player, damage, new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, horns: hit.Blow == RamBlow.Sweep);
@@ -351,6 +374,24 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>Nobody is left inside a boulder that has just come down.</summary>
+        void PushOut(int wall)
+        {
+            float turn = _court.Yaw(wall) * Mathf.Deg2Rad;
+            var across = new Vector2(Mathf.Sin(turn), Mathf.Cos(turn));
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                var at = new Vector2(player.transform.position.x, player.transform.position.z);
+                float inside = BoulderHalfDepth + player.BodyRadius - _court.Off(wall, at);
+                if (!player.IsDead && inside > 0f)
+                {
+                    float side = Vector2.Dot(at - _court.Centre(wall), across);
+                    Vector2 way = across * (Mathf.Sign(side) * (BoulderHalfDepth + player.BodyRadius + 0.05f - Mathf.Abs(side)));
+                    player.Shove(new Vector3(way.x, 0f, way.y));
+                }
+            }
+        }
+
         // ---- What it stirs up ---------------------------------------------------------------------------------------------------
 
         Vector3 Ground(Vector2 at) => new Vector3(at.x, _floor, at.y);
@@ -361,6 +402,8 @@ namespace Echo.Bosses
             switch (one.Kind)
             {
                 case RamEventKind.Click:
+                    // Each notch of the spring sounds higher: one hears how many runs it has wound up.
+                    BossSounds.Warn(lib => lib.RamClick, at, 1f, 1f + 0.12f * one.Index);
                     CameraShake.Add(0.16f);
                     foreach (Transform coil in _coils)
                     {
@@ -369,16 +412,19 @@ namespace Echo.Bosses
 
                     break;
                 case RamEventKind.Launch:
+                    BossSounds.Do(lib => lib.RamRun, at, 1f);
                     CameraShake.Add(0.3f);
                     _dust.Fan(at, -new Vector3(_brain.Forward.x, 0f, _brain.Forward.y), 34f, 5f, 26, 0.6f);
                     break;
                 case RamEventKind.Hooves:
+                    BossSounds.Do(lib => lib.RamHooves, at);
                     CameraShake.Add(0.6f);
                     _waves.Send(one.At, 1.6f);
                     _dust.Ring(at, _config.StampRadius, 46, 0.6f);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.15f, Vector3.up, Snow, SnowShade, 16, 6f, 0.2f);
                     break;
                 case RamEventKind.Landed:
+                    BossSounds.Do(lib => lib.RamHooves, at, 1f, 0.85f);
                     CameraShake.Add(0.9f);
                     _waves.Send(one.At, 2f);
                     _dust.Ring(at, _config.LandRadius, 56, 0.8f);
@@ -387,20 +433,62 @@ namespace Echo.Bosses
                 case RamEventKind.WallBroken:
                     CameraShake.Add(0.8f);
                     break;
-                case RamEventKind.WallsRaised:
-                    _roar = RoarLength;
-                    CameraShake.Add(0.55f);
+                case RamEventKind.BouldersCalled:
+                    BossSounds.Warn(lib => lib.RamRoar, _brain.Phase == RamPhase.Above ? _perch : at);
+                    if (_brain.Phase == RamPhase.Above)
+                    {
+                        _roar = RoarLength;
+                    }
+
+                    CameraShake.Add(0.4f);
+                    break;
+                case RamEventKind.RockDown when one.Index >= 0:
+                    PushOut(one.Index);
                     break;
                 case RamEventKind.PerchStomp:
                     CameraShake.Add(0.38f);
-                    SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.78f, pitchJitter: 0.05f, cooldown: 0.1f, worldPos: _perch);
+                    BossSounds.Do(lib => lib.RamHooves, _perch, 0.8f, 1.15f);
                     _dust.Ring(_perch, 3.2f, 22, 0.55f);
                     ShardBurst.Spawn(_debrisMaterial, _perch + Vector3.up * 0.2f, Vector3.up, Snow, SnowShade, 10, 6f, 0.22f);
                     break;
                 case RamEventKind.SlideSent:
+                    BossSounds.Warn(lib => lib.RamRoar, _perch, 1f, 0.9f);
                     _roar = RoarLength;
                     CameraShake.Add(0.65f);
                     break;
+            }
+        }
+
+        /// <summary>A new move begins, or its horns come round.</summary>
+        void Hear()
+        {
+            if (_brain.Phase != _heard)
+            {
+                _heard = _brain.Phase;
+                switch (_heard)
+                {
+                    case RamPhase.Sweep:
+                        BossSounds.Warn(lib => lib.RamSweepTell, transform.position);
+                        break;
+                    case RamPhase.Stamp:
+                        BossSounds.Warn(lib => lib.RamSweepTell, transform.position, 1f, 0.8f);
+                        break;
+                    case RamPhase.Kick:
+                        BossSounds.Warn(lib => lib.RamSweepTell, transform.position, 0.9f, 1.25f);
+                        break;
+                    case RamPhase.Jam:
+                        BossSounds.Do(lib => lib.RamCrash, transform.position, 1f);
+                        break;
+                }
+            }
+
+            if (_brain.Swing != _heardSwing)
+            {
+                _heardSwing = _brain.Swing;
+                if (_heardSwing >= 0)
+                {
+                    BossSounds.Do(lib => lib.RamSweep, transform.position);
+                }
             }
         }
 
@@ -555,35 +643,7 @@ namespace Echo.Bosses
                     Pose("Stamp", Mathf.Repeat(t, 0.62f) * (34f / 30f / 0.62f), 0.1f, dt);
                     break;
                 case RamPhase.Folded:
-                    if (_hopAwayStarted)
-                    {
-                        _hopTime += dt;
-                        if (_hopTime < 0.85f)
-                        {
-                            Pose("Fold", _hopTime, 0.12f, dt);
-                        }
-                        else
-                        {
-                            // Hop away up the mountain slope after dropping its Crown Piece.
-                            float u = Mathf.Clamp01((_hopTime - 0.85f) / 3.4f);
-                            Vector3 goal = _perch + new Vector3(0f, 10f, 18f);
-                            Vector3 pos = Vector3.Lerp(_hopStartPos, goal, u);
-                            float hopArc = Mathf.Abs(Mathf.Sin(u * Mathf.PI * 5f)) * 2.8f;
-                            Vector3 dir = goal - _hopStartPos;
-                            dir.y = 0f;
-                            transform.SetPositionAndRotation(pos + Vector3.up * hopArc, Quaternion.LookRotation(dir.sqrMagnitude > 0.01f ? dir.normalized : Vector3.forward));
-                            Pose("Leap", 0.27f + Mathf.Repeat(u * 5f, 1f) * 0.6f, 0.08f, dt);
-                            if (u >= 1f && _animator.gameObject.activeSelf)
-                            {
-                                _animator.gameObject.SetActive(false);
-                            }
-                        }
-                    }
-                    else
-                    {
-                        Pose("Fold", t, 0.12f, dt);
-                    }
-
+                    Pose("Fold", t, 0.12f, dt);
                     break;
             }
 

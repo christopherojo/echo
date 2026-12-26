@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.UI;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -69,6 +70,10 @@ namespace Echo.Menus
                     return "Stages/Fenlight";
                 case "Greenwood":
                     return "Stages/Greenwood";
+                case "The Lost Valley":
+                    return "Stages/LostValley";
+                case "The Old Capital":
+                    return "Stages/OldCapital";
                 case "Combat Arena":
                 case "Training Ground":
                 case "Twin Bells (test)":
@@ -158,7 +163,8 @@ namespace Echo.Menus
             _motePhase = new float[MoteCount];
             _moteImages = new Image[MoteCount];
 
-            Color petal = new Color(1f, 0.91f, 0.76f, 0.45f);
+            EchoGlyphs glyphs = EchoGlyphs.Load();
+            Color petal = new Color(1f, 0.88f, 0.86f, 0.45f);
             Color echo = new Color(0.47f, 0.93f, 0.98f, 0.42f);
 
             for (int i = 0; i < MoteCount; i++)
@@ -166,16 +172,18 @@ namespace Echo.Menus
                 bool rightSide = i >= MoteCount / 2;
                 float u = (i * 0.371f) % 1f;
                 float v = ((i * 0.619f) + 0.17f) % 1f;
-                float size = 4f + (i % 4) * 2.2f;
+                float size = 13f + (i % 4) * 5f;
 
                 var go = new GameObject($"Mote {i}", typeof(RectTransform));
                 go.transform.SetParent(parent, false);
                 var rect = (RectTransform)go.transform;
                 rect.anchorMin = rect.anchorMax = new Vector2(0.5f, 0.5f);
                 rect.sizeDelta = new Vector2(size, size);
-                rect.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                rect.localRotation = Quaternion.Euler(0f, 0f, i * 67f);
 
                 var img = go.AddComponent<Image>();
+                img.sprite = rightSide ? glyphs.Diamond : glyphs.Petal;
+                img.enabled = img.sprite != null;
                 img.color = rightSide ? echo : petal;
                 img.raycastTarget = false;
 
@@ -224,6 +232,7 @@ namespace Echo.Menus
                 if (pos.y > 540f) pos.y -= 1080f;
                 if (pos.y < -540f) pos.y += 1080f;
                 _motes[i].anchoredPosition = pos;
+                _motes[i].localRotation = Quaternion.Euler(0f, 0f, i * 67f + t * (i % 2 == 0 ? 14f : -11f));
 
                 Color c = _moteImages[i].color;
                 c.a = 0.18f + 0.3f * (0.5f + 0.5f * Mathf.Sin(t * 1.4f + phase));
@@ -234,7 +243,9 @@ namespace Echo.Menus
         void UpdateStagePreview(float dt)
         {
             GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
-            string selectedName = selected != null && selected.activeInHierarchy ? selected.name : null;
+            // A stage in the dark doesn't show its picture either.
+            bool lit = selected != null && selected.activeInHierarchy && (!selected.TryGetComponent(out Selectable item) || item.interactable);
+            string selectedName = lit ? selected.name : null;
             if (selectedName != _lastSelectedName)
             {
                 _lastSelectedName = selectedName;

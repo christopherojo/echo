@@ -4,35 +4,35 @@
   {
    "panels": [
     {
-     "name": "village",
+     "name": "memory",
      "shape": [
       [
-       0.0208,
-       0.4759
+       0.0135,
+       0.5383
       ],
       [
-       0.574,
-       0.5046
+       0.4906,
+       0.5187
       ],
       [
-       0.599,
-       0.963
+       0.4646,
+       0.9759
       ],
       [
-       0.0208,
-       0.963
+       0.0135,
+       0.9759
       ]
      ],
      "enter": "fade",
-     "seconds": 3.2,
-     "ink": 0.007,
+     "seconds": 4.4,
+     "ink": 0.0,
      "layers": [
       {
-       "file": "01_village_a.png",
+       "file": "memory_a.png",
        "from": [
-        0.03,
         0,
-        1.14
+        0,
+        1.197
        ],
        "to": [
         0,
@@ -46,9 +46,160 @@
        ]
       },
       {
-       "file": "01_village_b.png",
+       "file": "memory_b.png",
        "from": [
-        -0.045,
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0.2,
+        1
+       ]
+      },
+      {
+       "file": "memory_c.png",
+       "from": [
+        -0.02,
+        0,
+        1.1628
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "memory_d.png",
+       "from": [
+        -0.035,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "memory_e.png",
+       "from": [
+        -0.035,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 2
+      },
+      {
+       "file": "memory_f.png",
+       "from": [
+        -0.035,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 1
+      },
+      {
+       "file": "memory_g.png",
+       "from": [
+        0.035,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "memory_h.png",
+       "from": [
+        0.03,
+        -0.02,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.05,
+        0.55
+       ],
+       "drawn": false
+      },
+      {
+       "file": "memory_i.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        0.35
+       ]
+      },
+      {
+       "file": "memory_j.png",
+       "from": [
+        0.08,
         -0.02,
         1.197
        ],
@@ -64,9 +215,9 @@
        ]
       },
       {
-       "file": "01_village_c.png",
+       "file": "memory_k.png",
        "from": [
-        0.03,
+        0,
         0,
         1.14
        ],
@@ -77,44 +228,116 @@
        ],
        "blend": "add",
        "alpha": [
-        0.2,
-        0.7
+        0.3,
+        1
+       ]
+      },
+      {
+       "file": "memory_l.png",
+       "from": [
+        -0.02,
+        -0.03,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "memory_m.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        1
+       ]
+      },
+      {
+       "file": "memory_n.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        0.95,
+        0
+       ]
+      },
+      {
+       "file": "memory_o.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
        ]
       }
      ],
      "shake": 0.0,
-     "sound": "Harbour"
+     "sound": "WakingGather"
     },
     {
-     "name": "fled",
+     "name": "map",
      "shape": [
       [
-       0.5859,
-       0.5046
+       0.499,
+       0.5187
       ],
       [
-       0.9792,
-       0.5259
+       0.9865,
+       0.4987
       ],
       [
-       0.9792,
-       0.963
+       0.9865,
+       0.9759
       ],
       [
-       0.6104,
-       0.963
+       0.4729,
+       0.9759
       ]
      ],
      "enter": "right",
-     "seconds": 3.2,
+     "seconds": 3.4,
      "ink": 0.007,
      "layers": [
       {
-       "file": "02_fled_a.png",
+       "file": "map_a.png",
        "from": [
-        0.02,
         0,
-        1.14
+        0,
+        1.197
        ],
        "to": [
         0,
@@ -128,10 +351,28 @@
        ]
       },
       {
-       "file": "02_fled_b.png",
+       "file": "map_b.png",
        "from": [
         0,
-        -0.05,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "map_c.png",
+       "from": [
+        0,
+        0,
         1.14
        ],
        "to": [
@@ -146,75 +387,11 @@
        ]
       },
       {
-       "file": "02_fled_c.png",
+       "file": "map_d.png",
        "from": [
-        0,
-        -0.05,
-        1.14
-       ],
-       "to": [
         0,
         0,
         1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      }
-     ],
-     "shake": 0.0,
-     "sound": "DistantCall"
-    },
-    {
-     "name": "antlers",
-     "shape": [
-      [
-       0.0208,
-       0.037
-      ],
-      [
-       0.2896,
-       0.037
-      ],
-      [
-       0.3073,
-       0.4704
-      ],
-      [
-       0.0208,
-       0.4556
-      ]
-     ],
-     "enter": "down",
-     "seconds": 2.8,
-     "ink": 0.007,
-     "layers": [
-      {
-       "file": "03_antlers_a.png",
-       "from": [
-        0,
-        0.035,
-        1.197
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "03_antlers_b.png",
-       "from": [
-        0,
-        0.035,
-        1.197
        ],
        "to": [
         0,
@@ -223,58 +400,48 @@
        ],
        "blend": "add",
        "alpha": [
-        0,
-        0.7
+        1,
+        1
        ]
       },
       {
-       "file": "03_antlers_c.png",
+       "file": "map_e.png",
        "from": [
-        -0.1,
-        0.25,
-        1.197
+        0,
+        0,
+        1.14
        ],
        "to": [
         0,
         0,
         1.14
        ],
-       "blend": "normal",
+       "blend": "add",
        "alpha": [
         1,
         1
        ]
-      }
-     ],
-     "shake": 0.0,
-     "sound": "BellEast"
-    },
-    {
-     "name": "stag",
-     "shape": [
-      [
-       0.301,
-       0.037
-      ],
-      [
-       0.9792,
-       0.037
-      ],
-      [
-       0.9792,
-       0.5046
-      ],
-      [
-       0.3187,
-       0.4713
-      ]
-     ],
-     "enter": "cut",
-     "seconds": 3.8,
-     "ink": 0.007,
-     "layers": [
+      },
       {
-       "file": "04_stag_a.png",
+       "file": "map_f.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "map_g.png",
        "from": [
         0.03,
         0,
@@ -292,11 +459,292 @@
        ]
       },
       {
-       "file": "04_stag_b.png",
+       "file": "map_h.png",
        "from": [
-        -0.05,
-        -0.04,
-        1.1058
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.08,
+        0.2
+       ],
+       "drawn": false
+      },
+      {
+       "file": "map_i.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.18,
+        0.24666666666666665
+       ],
+       "drawn": false
+      },
+      {
+       "file": "map_j.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.24666666666666665,
+        0.31333333333333335
+       ],
+       "drawn": false
+      },
+      {
+       "file": "map_k.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.31333333333333335,
+        0.38
+       ],
+       "drawn": false
+      },
+      {
+       "file": "map_l.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.34,
+        0.4
+       ],
+       "drawn": false
+      },
+      {
+       "file": "map_m.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.4,
+        0.48
+       ],
+       "drawn": false
+      },
+      {
+       "file": "map_n.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.48,
+        0.56
+       ],
+       "drawn": false
+      },
+      {
+       "file": "map_o.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.56,
+        0.64
+       ],
+       "drawn": false
+      },
+      {
+       "file": "map_p.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.64,
+        0.72
+       ],
+       "drawn": false
+      },
+      {
+       "file": "map_q.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.7,
+        0.82
+       ],
+       "drawn": false
+      },
+      {
+       "file": "map_r.png",
+       "from": [
+        0,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.72,
+        0.84
+       ],
+       "drawn": false
+      }
+     ],
+     "shake": 0.0,
+     "sound": ""
+    },
+    {
+     "name": "land",
+     "shape": [
+      [
+       0.0135,
+       0.0241
+      ],
+      [
+       0.5896,
+       0.0241
+      ],
+      [
+       0.626,
+       0.4984
+      ],
+      [
+       0.0135,
+       0.5235
+      ]
+     ],
+     "enter": "ink",
+     "seconds": 3.6,
+     "ink": 0.007,
+     "layers": [
+      {
+       "file": "land_a.png",
+       "from": [
+        0,
+        0,
+        1.197
        ],
        "to": [
         0,
@@ -310,11 +758,11 @@
        ]
       },
       {
-       "file": "04_stag_c.png",
+       "file": "land_b.png",
        "from": [
-        -0.05,
-        -0.04,
-        1.1058
+        0,
+        0,
+        1.14
        ],
        "to": [
         0,
@@ -324,15 +772,33 @@
        "blend": "add",
        "alpha": [
         0.1,
-        0.8
+        1
        ]
       },
       {
-       "file": "04_stag_d.png",
+       "file": "land_c.png",
        "from": [
-        -0.22,
-        0.1,
-        1.197
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "land_d.png",
+       "from": [
+        0.02,
+        -0.02,
+        1.1856
        ],
        "to": [
         0,
@@ -340,45 +806,155 @@
         1.14
        ],
        "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "land_e.png",
+       "from": [
+        0.02,
+        -0.02,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 1
+      },
+      {
+       "file": "land_f.png",
+       "from": [
+        0.02,
+        -0.02,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 2
+      },
+      {
+       "file": "land_g.png",
+       "from": [
+        -0.02,
+        -0.02,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "land_h.png",
+       "from": [
+        -0.02,
+        -0.02,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0.35,
+        1
+       ]
+      },
+      {
+       "file": "land_i.png",
+       "from": [
+        -0.02,
+        -0.02,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0.5,
+        1
+       ]
+      },
+      {
+       "file": "land_j.png",
+       "from": [
+        0.05,
+        -0.05,
+        1.2768
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
        "alpha": [
         1,
         1
        ]
       }
      ],
-     "shake": 0.9,
-     "sound": "RearBell"
+     "shake": 0.0,
+     "sound": "Travel"
     },
     {
-     "name": "ring",
+     "name": "waits",
      "shape": [
       [
-       0.7875,
-       0.0537
+       0.5979,
+       0.0241
       ],
       [
-       0.9719,
-       0.0537
+       0.9865,
+       0.0241
       ],
       [
-       0.9719,
-       0.287
+       0.9865,
+       0.4839
       ],
       [
-       0.7979,
-       0.2704
+       0.6344,
+       0.4984
       ]
      ],
-     "enter": "cut",
-     "seconds": 2.6,
-     "ink": 0.009,
+     "enter": "up",
+     "seconds": 3.2,
+     "ink": 0.007,
      "layers": [
       {
-       "file": "05_ring_a.png",
+       "file": "waits_a.png",
        "from": [
         0,
         0,
-        1.14
+        1.197
        ],
        "to": [
         0,
@@ -392,25 +968,7 @@
        ]
       },
       {
-       "file": "05_ring_b.png",
-       "from": [
-        0,
-        -0.02,
-        1.1058
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "05_ring_c.png",
+       "file": "waits_b.png",
        "from": [
         0,
         0,
@@ -423,15 +981,15 @@
        ],
        "blend": "add",
        "alpha": [
-        0,
-        0.75
+        1,
+        1
        ]
       },
       {
-       "file": "05_ring_d.png",
+       "file": "waits_c.png",
        "from": [
         0,
-        0.12,
+        0,
         1.197
        ],
        "to": [
@@ -441,15 +999,51 @@
        ],
        "blend": "normal",
        "alpha": [
-        0,
+        1,
         1
        ]
       },
       {
-       "file": "05_ring_e.png",
+       "file": "waits_d.png",
        "from": [
         0,
-        -0.14,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0.2,
+        1
+       ]
+      },
+      {
+       "file": "waits_e.png",
+       "from": [
+        0,
+        0.02,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "waits_f.png",
+       "from": [
+        0,
+        0,
         1.14
        ],
        "to": [
@@ -465,7 +1059,7 @@
       }
      ],
      "shake": 0.0,
-     "sound": "Shard"
+     "sound": ""
     }
    ]
   }

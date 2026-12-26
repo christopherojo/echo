@@ -23,6 +23,9 @@ namespace Echo.Player
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color DustColor = new Color(0.78f, 0.7f, 0.66f);
+        /// <summary>A second fall this soon after the first (s) ends at the checkpoint and costs nothing more.</summary>
+        const float FallsAgainWithin = 3f;
+
         static readonly Color ParryColor = new Color(0.35f, 0.95f, 1f);
         static readonly Color HealColor = new Color(0.42f, 0.98f, 0.66f);
         static readonly Color DrinkGlowColor = new Color(1f, 0.86f, 0.42f);
@@ -31,10 +34,13 @@ namespace Echo.Player
         /// <summary>A roll cut short (e.g. into a dash attack) finishes its placeholder tumble at this speed (deg/s).</summary>
         const float TumbleFinishSpeed = 1800f;
 
-        // Knocked down: how far the body tips back (degrees) and drops (m), and how long getting up takes (s).
+        // Knocked down without an animated model: how far the body tips back (degrees) and drops (m), and how long getting up takes (s).
         const float KnockdownAngle = 78f;
         const float KnockdownDrop = 0.62f;
         const float KnockdownGetUpTime = 0.22f;
+
+        /// <summary>How fast the body turns to a fallen partner, and back again (degrees/s).</summary>
+        const float KneelTurnSpeed = 900f;
 
         /// <summary>What stands around somebody who rolls; used and forgotten at once.</summary>
         static readonly Collider[] Nearby = new Collider[128];
@@ -77,6 +83,7 @@ namespace Echo.Player
         Vector2 _knockback;
         bool _slammed;
         float _down;
+        float _kneelTurn;
         Vector3 _spawnPosition;
         Vector3 _lastSafeGround;
         int _lastRideFrame = -10;
@@ -91,6 +98,9 @@ namespace Echo.Player
         bool _animated;
         float _flashTimer;
         bool _wipeRespawnPending;
+        float _lastFallTime = float.NegativeInfinity;
+        MovementConfig _usualMovement;
+        PlayerVitalsConfig _usualVitals;
         PlayerController _reviver;
         int _reviverHitsAtStart;
         bool _wasRolling;
@@ -100,6 +110,7 @@ namespace Echo.Player
         ReviveRingVfx _reviveRing;
         FlaskChannelRingVfx _flaskRing;
         bool _wasGrounded;
+        ParryPhase _parryBefore;
         int _platformGroundedFrame = -10;
 
         float _lastLuckyCueTime = -10f;
@@ -125,6 +136,28 @@ namespace Echo.Player
 
         /// <summary>Knocked off their feet by a heavy blow.</summary>
         public bool IsThrown => _life.IsThrown;
+
+        /// <summary>The fallen partner they are helping up just now, or null.</summary>
+        public PlayerController Helps
+        {
+            get
+            {
+                for (int i = 0; _party != null && i < _party.Count; i++)
+                {
+                    PlayerController other = _party[i];
+                    if (other != null && other != this && other._reviver == this && other._life.IsBeingRevived)
+                    {
+                        return other;
+                    }
+                }
+
+                return null;
+            }
+        }
+
+        /// <summary>Helping somebody up and doing nothing else, so that they may kneel down to it. Only looks: they are as free as ever.</summary>
+        public bool KneelsToHelp => IsGrounded && !IsDead && !IsStunned && !IsAttacking && !IsRolling && !_parry.IsBusy && !IsDrinkingFlask
+            && Load == null && new Vector2(Velocity.x, Velocity.z).sqrMagnitude < 0.09f && Helps != null;
 
         /// <summary>How many times this player has been thrown into a wall.</summary>
         public int WallSlams { get; private set; }
@@ -173,6 +206,12 @@ namespace Echo.Player
         /// <summary>A plunging smash is diving.</summary>
         public bool IsPlunging => _combat != null && _combat.Combo.IsPlunging;
 
+        /// <summary>Standing still for a moment because a blow has just landed, theirs or somebody's on them. Their own only.</summary>
+        public bool InHitStop => _hitStopTimer > 0f && !IsDead;
+
+        /// <summary>How many times their usual speed their attacks run.</summary>
+        public float AttackSpeed => _combat != null ? _combat.AttackSpeed : 1f;
+
         /// <summary>Timing of the current attack, or null.</summary>
         public AttackStep CurrentAttackStep => _combat != null ? _combat.Combo.CurrentStep : null;
 
@@ -215,6 +254,8 @@ namespace Echo.Player
             _partyConfig = partyConfig;
             name = $"Player {playerIndex + 1}";
             Color = partyConfig.ColorFor(playerIndex);
+            CloakColours.Changed -= WearCloak;
+            CloakColours.Changed += WearCloak;
             if (_combat != null)
             {
                 _combat.PlayerIndex = playerIndex;
@@ -242,6 +283,11 @@ namespace Echo.Player
         void Awake()
         {
             _characterController = GetComponent<CharacterController>();
+            // Copies of their own: what one player has chosen changes how that player runs, rolls and parries.
+            _usualMovement = _config;
+            _usualVitals = _vitals;
+            _config = Instantiate(_config);
+            _vitals = Instantiate(_vitals);
             _motor = new CharacterMotor(_config);
             _combat = GetComponent<PlayerCombat>();
             _life = new PlayerLife(_vitals);
@@ -256,6 +302,11 @@ namespace Echo.Player
             if (_debrisMaterial != null)
             {
                 _dust = new DustCloud(null, _debrisMaterial, DustColor, new Color(0.55f, 0.5f, 0.56f), 140);
+            }
+
+            if (!TryGetComponent(out ParryBlade _))
+            {
+                gameObject.AddComponent<ParryBlade>();
             }
 
             if (!TryGetComponent(out _reviveRing))
@@ -276,7 +327,6 @@ namespace Echo.Player
             if (now - _lastLuckyCueTime >= 0.25f)
             {
                 _lastLuckyCueTime = now;
-                FloatingText.Spawn(transform.position + Vector3.up * 2.35f, "MISS!", new Color(1f, 0.92f, 0.45f));
                 SoundPlayer.PlayCue(lib => lib.Roll, volume: 0.48f, pitchJitter: 0.08f, cooldown: 0.12f, worldPos: transform.position);
             }
         }
@@ -337,7 +387,7 @@ namespace Echo.Player
                 return;
             }
 
-            float scale = TestingCheats.EffectiveDamageTakenMultiplier;
+            float scale = TestingCheats.EffectiveDamageTakenFor(PlayerIndex);
             if (scale <= 0f)
             {
                 return;
@@ -411,10 +461,66 @@ namespace Echo.Player
             _combat?.Interrupt();
         }
 
-        /// <summary>Where this player comes back when no partner is alive, and after falling into a pit.</summary>
+        /// <summary>
+        /// Where this player comes back when no partner is alive, and where they lie after a fall. Whoever lies at the last one is
+        /// brought along to this one, so that a partner who can't go back finds them here.
+        /// </summary>
         public void SetRespawnPoint(Vector3 position)
         {
             _spawnPosition = position;
+            if (LiesAtCheckpoint)
+            {
+                Teleport(position);
+            }
+        }
+
+        /// <summary>A fight is on whose ground nobody can leave: whoever falls off it lies where they last stood on it.</summary>
+        public bool IsShutIn { get; set; }
+
+        /// <summary>
+        /// The party has rested, or a boss fell: from here on a new try gives them back what they have now. At the same place it
+        /// never gets less than it was, so that nobody is punished for coming by hurt. Whoever was down for good is back.
+        /// </summary>
+        public void Rest(bool elsewhere)
+        {
+            if (_life.IsOut && HasLivingPartner())
+            {
+                Teleport(ChooseReturn(besidePartner: true));
+                _life.CountHelpsAnew();
+                Revive();
+            }
+
+            _life.CountHelpsAnew();
+            var now = new SavedRest
+            {
+                Health = IsDead ? _life.NextReviveShare : _life.Health.Fraction,
+                Echo = TryGetComponent(out EchoCaster caster) ? caster.Charges.Parts : 0,
+                Flasks = _flask?.Charges ?? 0,
+            };
+            Kept = elsewhere || Kept == null ? now : now.OrBetter(Kept);
+        }
+
+        /// <summary>What a new try gives back; null before the first moment of the stage.</summary>
+        public SavedRest Kept { get; private set; }
+
+        /// <summary>The journey goes on at a checkpoint: with what they had there.</summary>
+        public void BeginWith(SavedRest rest)
+        {
+            Kept = rest;
+            GiveBack(rest);
+        }
+
+        /// <summary>Fell off the land and waits at the checkpoint for a partner.</summary>
+        public bool LiesAtCheckpoint { get; private set; }
+
+        /// <summary>Down, and the partner is about to be shut in somewhere: they lie beside them now, or nobody could help them up.</summary>
+        public void LieBesidePartner()
+        {
+            if (IsDead && HasLivingPartner())
+            {
+                LiesAtCheckpoint = false;
+                Teleport(ChooseReturn(besidePartner: true));
+            }
         }
 
         /// <summary>Applies this player's chosen D63 upgrades to health, sword combat, and planted echo.</summary>
@@ -433,6 +539,9 @@ namespace Echo.Player
                 _life.Health.Restore();
             }
 
+            _config.MaxRunSpeed = _usualMovement.MaxRunSpeed * upgrades.RunSpeedMultiplier;
+            _config.RollDistance = _usualMovement.RollDistance * upgrades.RollReachMultiplier;
+            _vitals.ParryWindow = _usualVitals.ParryWindow + upgrades.BonusParryWindow;
             if (_combat != null)
             {
                 _combat.DamageMultiplier = upgrades.DamageMultiplier;
@@ -467,9 +576,12 @@ namespace Echo.Player
             {
                 ParriesLanded++;
                 MoveLedger.Current.CountParry(PlayerIndex);
+                StageStats.Current?.RecordParry(PlayerIndex);
                 hit.Parried?.Invoke();
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _vitals.ParryHitStop);
-                SoundPlayer.PlayCue(lib => lib.Parry, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position, duckAmbience: true);
+                SoundPlayer.PlayCue(lib => lib.Parry, volume: 0.95f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position, duckAmbience: true, rank: SoundRank.Warning);
+                SoundPlayer.PlayCue(lib => lib.ParryRing, volume: 0.45f, pitchJitter: 0.01f, cooldown: 0.1f, worldPos: transform.position, rank: SoundRank.Player);
+                SoundPlayer.StepAside(SoundMoment.Parry);
                 CameraShake.Add(0.32f);
                 CameraShake.AddImpulse(transform.forward, 0.42f);
                 CameraShake.PunchFov(-1.5f);
@@ -479,12 +591,11 @@ namespace Echo.Player
                     ShardBurst.Spawn(_debrisMaterial, sparkAt, transform.forward + Vector3.up * 0.6f, new Color(1f, 0.82f, 0.3f), Color.white, 14, 6.2f, 0.12f);
                 }
                 CombatImpactVfx.SpawnParry(transform.position + transform.forward * 0.55f + Vector3.up * 1.1f, transform.forward);
-                FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "Parry!", ParryColor);
                 return;
             }
 
             // Testing cheat: invincibility or 0% damage taken ignores incoming hits cleanly.
-            float damageScale = TestingCheats.EffectiveDamageTakenMultiplier;
+            float damageScale = TestingCheats.EffectiveDamageTakenFor(PlayerIndex);
             if (damageScale <= 0f)
             {
                 return;
@@ -533,6 +644,9 @@ namespace Echo.Player
             float hitStop = result == HitResult.Thrown ? _vitals.ThrownHitStop : _vitals.HurtHitStop;
             _hitStopTimer = Mathf.Max(_hitStopTimer, hitStop);
             CameraShake.Add(result == HitResult.Thrown ? 0.75f : 0.3f);
+            bool hard = result == HitResult.Thrown || result == HitResult.Killed;
+            SoundPlayer.PlayCue(lib => hard ? lib.HurtHeavy : lib.HurtLight, volume: hard ? 1f : 0.9f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: transform.position, rank: SoundRank.Player);
+            SoundPlayer.StepAside(hard ? SoundMoment.HurtHeavy : SoundMoment.HurtLight);
 
             _flashTimer = _vitals.HitFlashDuration;
             ApplyColor(Color.white);
@@ -570,6 +684,12 @@ namespace Echo.Player
                 return;
             }
 
+            if (Kept == null)
+            {
+                // The stage begins, or somebody has just joined.
+                Rest(elsewhere: true);
+            }
+
             if (TestingCheats.AutoFullHeal && _life.Health.Fraction < 1f)
             {
                 _life.Health.Restore();
@@ -595,7 +715,7 @@ namespace Echo.Player
 
             if (transform.position.y < _vitals.FallKillHeight)
             {
-                RecoverFromFall();
+                FallOff();
                 return;
             }
 
@@ -718,6 +838,12 @@ namespace Echo.Player
                 _parry.TryStart();
             }
 
+            if (_parry.Phase == ParryPhase.Active && _parryBefore != ParryPhase.Active)
+            {
+                SoundPlayer.PlayCue(lib => lib.ParryRaise, volume: 0.8f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: transform.position);
+            }
+
+            _parryBefore = _parry.Phase;
             bool parrying = _parry.IsBusy;
             _attackBufferTimer = Mathf.Max(0f, _attackBufferTimer - deltaTime);
             _heavyBufferTimer = Mathf.Max(0f, _heavyBufferTimer - deltaTime);
@@ -770,15 +896,12 @@ namespace Echo.Player
                 ComboState combo = _combat.Combo;
                 if (combo.ChargeLevelUpThisTick)
                 {
-                    // The echo light flashes, bursts echo sparks, and shows the charge tier so players feel Lv1 vs Lv2 holds.
+                    // The echo light flashes, bursts echo sparks, more of them at the second level.
                     _flashTimer = _vitals.HitFlashDuration;
                     ApplyColor(Color.white);
-                    string tier = combo.ChargeLevel == 1 ? "Charge I" : "Charge II";
-                    Color tierColor = combo.ChargeLevel == 1 ? new Color(1f, 0.88f, 0.45f) : new Color(1f, 0.56f, 0.24f);
-                    FloatingText.Spawn(transform.position + Vector3.up * 2.45f, tier, tierColor);
                     if (_debrisMaterial != null)
                     {
-                        ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.15f, Vector3.up, Color, Color.white, 10, 4.2f, 0.11f);
+                        ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.15f, Vector3.up, Color, Color.white, combo.ChargeLevel == 1 ? 8 : 18, combo.ChargeLevel == 1 ? 3.8f : 5.6f, 0.11f);
                     }
                 }
 
@@ -859,6 +982,10 @@ namespace Echo.Player
 
             TickFootsteps(deltaTime, grounded, attacking, stunned, parrying);
             delta = ApplyLeash(delta);
+            if (!_characterController.enabled)
+            {
+                return; // Fell or was taken away in the middle of this step.
+            }
 
             Vector3 from = transform.position;
             CollisionFlags collisions = _characterController.Move(delta);
@@ -922,6 +1049,7 @@ namespace Echo.Player
                 else if (!_wasGrounded && grounded)
                 {
                     _dust.Ring(transform.position, 0.75f, 8, 0.28f);
+                    SoundPlayer.PlayCue(lib => lib.Touchdown, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.12f, worldPos: transform.position, rank: SoundRank.Small);
                 }
                 else if (_wasGrounded && !grounded && _motor.Velocity.y > 1.5f)
                 {
@@ -978,6 +1106,15 @@ namespace Echo.Player
             {
                 _lastRideFrame = Time.frameCount;
                 _characterController.Move(delta);
+            }
+        }
+
+        /// <summary>The floor somebody lies on takes them along, or their partner could no longer reach them.</summary>
+        public void RideLying(Vector3 delta)
+        {
+            if (IsDead)
+            {
+                transform.position += delta;
             }
         }
 
@@ -1086,13 +1223,43 @@ namespace Echo.Player
             }
         }
 
-        void RecoverFromFall()
+        /// <summary>Off the land, and nothing in the stage knows a better place: back to where they last stood firmly.</summary>
+        public void FallOff()
         {
-            // Back to the last checkpoint (never next to a partner, who may be standing at the edge of the pit).
-            CarryTo(_spawnPosition, _vitals.FallDamage);
+            // Never next to a partner, who may be standing at the edge of the pit.
+            bool firm = _lastSafeGround != Vector3.zero && TryFindFirmGround(_lastSafeGround, out Vector3 _, out Transform _);
+            FallOff(firm ? _lastSafeGround : _spawnPosition);
         }
 
-        /// <summary>A pit or a flood takes them and puts them down somewhere safe, hurt. Whatever they were doing is over.</summary>
+        /// <summary>
+        /// Into the sea, off the edge, into the slag: the one rule for all of it. With a partner on their feet they lie down at the
+        /// last checkpoint until they are helped up, or at <paramref name="back"/> while a fight has shut the party in. With
+        /// nobody to help them a big share of their health is gone and they stand at <paramref name="back"/> again; if that was
+        /// the last of it they are dead as usual.
+        /// </summary>
+        /// <param name="back">Where they last stood safely.</param>
+        /// <param name="nearPartner">They always lie at <paramref name="back"/>: the partner can't come to the checkpoint from where they are.</param>
+        public void FallOff(Vector3 back, bool nearPartner = false)
+        {
+            if (IsDead)
+            {
+                return;
+            }
+
+            // Whoever is down there again at once stood badly: then it's the checkpoint, and costs nothing more.
+            bool again = Time.time - _lastFallTime < FallsAgainWithin;
+            _lastFallTime = Time.time;
+            float scale = TestingCheats.EffectiveDamageTakenFor(PlayerIndex);
+            bool waits = scale > 0f && HasLivingPartner();
+            bool toCheckpoint = waits ? !IsShutIn && !nearPartner : again;
+            PutDown(toCheckpoint ? _spawnPosition : back);
+            float before = _life.Health.Current;
+            HitResult result = scale <= 0f || again && !waits ? HitResult.Ignored : _life.FallOff(waits, scale);
+            LiesAtCheckpoint = waits && toCheckpoint;
+            Suffer(result, before);
+        }
+
+        /// <summary>A flood takes them and puts them down somewhere safe, hurt. For whoever is off the land there is <see cref="FallOff(Vector3)"/>.</summary>
         public void CarryTo(Vector3 position, float damage)
         {
             if (IsDead)
@@ -1100,28 +1267,37 @@ namespace Echo.Player
                 return;
             }
 
+            PutDown(position);
+            float effectiveDamage = damage * TestingCheats.EffectiveDamageTakenFor(PlayerIndex);
+            float beforeHealth = _life.Health.Current;
+            Suffer(effectiveDamage > 0f ? _life.TakeFallDamage(effectiveDamage) : HitResult.Ignored, beforeHealth);
+        }
+
+        /// <summary>Somewhere else all at once. Whatever they were doing is over.</summary>
+        void PutDown(Vector3 position)
+        {
             Teleport(position);
             _motor.Stop();
             _combat?.Interrupt();
             _parry.Cancel();
             _flask?.Interrupt();
             _knockback = Vector2.zero;
-            if (damage >= 0.5f)
+        }
+
+        /// <summary>What a fall or a flood did to them is counted and shown.</summary>
+        void Suffer(HitResult result, float before)
+        {
+            float lost = before - _life.Health.Current;
+            if (lost > 0f)
             {
                 HitsTaken++;
-                FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(damage)}", new Color(1f, 0.3f, 0.3f));
+                FloatingText.Spawn(transform.position + Vector3.up * 2.3f, $"-{Mathf.RoundToInt(lost)}", new Color(1f, 0.3f, 0.3f));
+                StageStats.Current?.RecordDamageTaken(PlayerIndex, lost, result == HitResult.Killed);
             }
 
-            float effectiveDamage = damage * TestingCheats.EffectiveDamageTakenMultiplier;
-            float beforeHealth = _life.Health.Current;
-            HitResult fallResult = effectiveDamage > 0f ? _life.TakeFallDamage(effectiveDamage) : HitResult.Ignored;
-            if (fallResult != HitResult.Ignored)
+            if (result == HitResult.Killed)
             {
-                StageStats.Current?.RecordDamageTaken(PlayerIndex, beforeHealth - _life.Health.Current, fallResult == HitResult.Killed);
-            }
-
-            if (fallResult == HitResult.Killed)
-            {
+                Load = null;
                 Die();
             }
             else
@@ -1151,7 +1327,7 @@ namespace Echo.Player
         void Die()
         {
             Holder = null;
-            SoundPlayer.PlayCue(lib => lib.Dissolve, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
+            SoundPlayer.PlayCue(lib => lib.SoftDeath, volume: 0.7f, pitchJitter: 0.02f, cooldown: 0.04f, worldPos: transform.position);
             _flashTimer = 0f;
             _healFlashTimer = 0f;
             _flask?.Interrupt();
@@ -1203,7 +1379,7 @@ namespace Echo.Player
                 return;
             }
 
-            // Co-op partner revive (D63): 2 s standing near restores half HP; any hit on the reviver resets progress.
+            // Co-op partner revive (D63): 2 s standing near gets them up; any hit on the reviver resets progress.
             PlayerController near = FindRevivingPartner();
             bool interrupted = false;
             if (near != null)
@@ -1217,7 +1393,6 @@ namespace Echo.Player
                 {
                     interrupted = true;
                     _reviverHitsAtStart = near.HitsTaken;
-                    FloatingText.Spawn(transform.position + Vector3.up * 2.2f, "Interrupted!", new Color(1f, 0.48f, 0.35f));
                 }
             }
             else
@@ -1295,14 +1470,14 @@ namespace Echo.Player
             }
         }
 
-        static readonly Collider[] MagnetismHits = new Collider[16];
+        static readonly Collider[] MagnetismHits = new Collider[32];
         readonly List<Vector2> _magnetismTargets = new List<Vector2>(8);
 
         Vector2 ApplySoftMeleeMagnetism(Vector2 currentFacing, Vector2 moveInput)
         {
             _magnetismTargets.Clear();
             int count = Physics.OverlapSphereNonAlloc(transform.position + Vector3.up * 0.9f, MeleeMagnetism.DefaultRange, MagnetismHits,
-                Physics.AllLayers, QueryTriggerInteraction.Ignore);
+                Physics.AllLayers, QueryTriggerInteraction.Collide);
             for (int i = 0; i < count; i++)
             {
                 Collider col = MagnetismHits[i];
@@ -1311,8 +1486,9 @@ namespace Echo.Player
                     continue;
                 }
 
-                IHittable target = col.GetComponentInParent<IHittable>();
-                if (target == null || ReferenceEquals(target, this))
+                // Some foes have no body to bump into, only a place to strike: the Lantern Keeper and his lamps. Other triggers don't count.
+                IHittable target = col.isTrigger ? col.GetComponent<IHittable>() : col.GetComponentInParent<IHittable>();
+                if (target == null || ReferenceEquals(target, this) || col.isTrigger && !target.IsFoe)
                 {
                     continue;
                 }
@@ -1338,7 +1514,10 @@ namespace Echo.Player
             _wipeRespawnPending = false;
             _reviver = null;
             _characterController.enabled = true;
+            LiesAtCheckpoint = false;
             _life.Respawn();
+            _life.CountHelpsAnew();
+            _life.Health.Restore();
             _motor.Stop();
             _combat?.Interrupt();
             _parry.Cancel();
@@ -1360,6 +1539,7 @@ namespace Echo.Player
             _wipeRespawnPending = false;
             _reviver = null;
             _characterController.enabled = true;
+            LiesAtCheckpoint = false;
             _life.Revive();
             if (reviverIndex >= 0)
             {
@@ -1381,13 +1561,13 @@ namespace Echo.Player
             UpdateVisual(0f);
             ApplyColor(Color);
             _reviveRing?.OnRevived();
-            FloatingText.Spawn(transform.position + Vector3.up * 2.3f, "Revived!", new Color(0.35f, 1f, 0.65f));
         }
 
-        void Respawn(bool forceCheckpoint = false)
+        /// <summary>A safe place beside a living partner, or the checkpoint.</summary>
+        Vector3 ChooseReturn(bool besidePartner)
         {
             _respawnPartners.Clear();
-            if (!forceCheckpoint && _party != null)
+            if (besidePartner && _party != null)
             {
                 for (int i = 0; i < _party.Count; i++)
                 {
@@ -1399,22 +1579,47 @@ namespace Echo.Player
                 }
             }
 
-            _wipeRespawnPending = false;
-            _reviver = null;
-            float offset = _vitals.RespawnOffset;
-            Vector3 chosen = PlayerLife.ChooseRespawnPosition(
+            return PlayerLife.ChooseRespawnPosition(
                 _respawnPartners,
                 _spawnPosition,
-                offset,
+                _vitals.RespawnOffset,
                 TrySnapRespawnAroundPartner,
                 TrySnapRespawnStanding);
+        }
+
+        /// <summary>A new try begins with what they had when the party rested.</summary>
+        void GiveBack(SavedRest kept)
+        {
+            _life.Respawn(kept.Health);
+            _life.CountHelpsAnew();
+            if (TryGetComponent(out EchoCaster caster))
+            {
+                caster.Charges.Restore(kept.Echo);
+            }
+
+            if (_flask != null)
+            {
+                _flask.SetCharges(kept.Flasks);
+                JourneyFlasks.Set(PlayerIndex, _flask.Charges);
+            }
+        }
+
+        void Respawn(bool forceCheckpoint = false)
+        {
+            Vector3 chosen = ChooseReturn(besidePartner: !forceCheckpoint);
+            _wipeRespawnPending = false;
+            _reviver = null;
+            LiesAtCheckpoint = false;
             transform.position = chosen + Vector3.up * 0.05f;
             TeleportCount++;
             _characterController.enabled = true;
-            _life.Respawn();
-            if (forceCheckpoint)
+            if (forceCheckpoint && Kept != null)
             {
-                TryRefillFlaskAtCheckpoint();
+                GiveBack(Kept);
+            }
+            else
+            {
+                _life.Respawn();
             }
 
             _motor.Stop();
@@ -1453,15 +1658,15 @@ namespace Echo.Player
             int variant = _stepPicker.Next(3);
             if (Enemy.Water != null && Enemy.Water.IsDamp(transform.position))
             {
-                SoundPlayer.PlayCue(lib => lib.ShallowsStep(variant), volume: 0.3f, pitchJitter: 0.04f, cooldown: 0.08f, worldPos: transform.position);
+                SoundPlayer.PlayCue(lib => lib.ShallowsStep(variant), volume: 0.3f, pitchJitter: 0.04f, cooldown: 0.08f, worldPos: transform.position, rank: SoundRank.Small);
             }
             else if (_groundIsWood)
             {
-                SoundPlayer.PlayCue(lib => lib.DeckStep(variant), volume: 0.3f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position);
+                SoundPlayer.PlayCue(lib => lib.DeckStep(variant), volume: 0.3f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position, rank: SoundRank.Small);
             }
             else
             {
-                SoundPlayer.PlayCue(lib => lib.StoneStep(variant), volume: 0.28f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position);
+                SoundPlayer.PlayCue(lib => lib.StoneStep(variant), volume: 0.28f, pitchJitter: 0.03f, cooldown: 0.08f, worldPos: transform.position, rank: SoundRank.Small);
             }
         }
 
@@ -1708,10 +1913,20 @@ namespace Echo.Player
             return false;
         }
 
+        /// <summary>Another cloak was chosen in the settings.</summary>
+        void WearCloak()
+        {
+            Color = _partyConfig.ColorFor(PlayerIndex);
+            ApplyColor(Color);
+        }
+
         void OnDestroy()
         {
+            CloakColours.Changed -= WearCloak;
             _input?.Dispose();
             _input = null;
+            Destroy(_config);
+            Destroy(_vitals);
         }
 
         Vector2 ToWorldDirection(Vector2 stick)
@@ -1798,8 +2013,8 @@ namespace Echo.Player
                 lean = _combat.Combo.CurrentStep.BodyLean * _combat.Combo.StrikeBlend;
             }
 
-            // Knocked down: flung onto the back at once, held there, then up again as control returns.
-            float down = _life.IsThrown ? Mathf.Clamp01(_life.StunLeft / KnockdownGetUpTime) : 0f;
+            // Knocked down, with a model that has no clips for it: flung onto the back at once, held there, then up again as control returns.
+            float down = _life.IsThrown && !_animated ? Mathf.Clamp01(_life.StunLeft / KnockdownGetUpTime) : 0f;
             _down = Mathf.MoveTowards(_down, down, deltaTime / (down > _down ? 0.09f : 0.2f));
             float lie = _down * _down * (3f - 2f * _down);
             if (_animated || lie > 0f)
@@ -1807,7 +2022,17 @@ namespace Echo.Player
                 _visual.localPosition = _visualRestPosition + Vector3.down * (KnockdownDrop * lie);
             }
 
-            _visual.localRotation = Quaternion.Euler(_tumble + lean - KnockdownAngle * lie, 0f, 0f);
+            // Kneeling beside a fallen partner they turn to them, with the body only: where a parry points stays the player's.
+            float turn = 0f;
+            PlayerController fallen = KneelsToHelp ? Helps : null;
+            if (fallen != null)
+            {
+                Vector3 to = transform.InverseTransformPoint(fallen.transform.position);
+                turn = new Vector2(to.x, to.z).sqrMagnitude > 0.04f ? Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg : 0f;
+            }
+
+            _kneelTurn = Mathf.MoveTowardsAngle(_kneelTurn, turn, KneelTurnSpeed * deltaTime);
+            _visual.localRotation = Quaternion.Euler(_tumble + lean - KnockdownAngle * lie, _kneelTurn, 0f);
         }
 
         void ApplyColor(Color color)

@@ -31,6 +31,8 @@ namespace Echo.Tests.EditMode
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Ashforge"), Is.EqualTo("Stages/Ashforge"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Fenlight"), Is.EqualTo("Stages/Fenlight"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Greenwood"), Is.EqualTo("Stages/Greenwood"));
+            Assert.That(MenuBackdrop.StagePreviewKeyForLabel("The Lost Valley"), Is.EqualTo("Stages/LostValley"));
+            Assert.That(MenuBackdrop.StagePreviewKeyForLabel("The Old Capital"), Is.EqualTo("Stages/OldCapital"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Combat Arena"), Is.EqualTo("Stages/Arena"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Training Ground"), Is.EqualTo("Stages/Arena"));
             Assert.That(MenuBackdrop.StagePreviewKeyForLabel("Twin Bells (test)"), Is.EqualTo("Stages/Arena"));
@@ -51,6 +53,8 @@ namespace Echo.Tests.EditMode
                 "Stages/Ashforge",
                 "Stages/Fenlight",
                 "Stages/Greenwood",
+                "Stages/LostValley",
+                "Stages/OldCapital",
                 "Stages/Arena",
             };
 

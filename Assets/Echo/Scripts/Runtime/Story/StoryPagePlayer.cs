@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.Session;
 using Echo.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -18,6 +19,9 @@ namespace Echo.Story
         // A little smaller than the screen and lifted, so that the buttons have the dark margin below it to themselves.
         const float PageScale = 0.92f;
         const float PageLift = 30f;
+
+        // How strongly the chosen colour lies on the painted cloth (CLOTH in book.py, which shows the same).
+        const float Cloth = 0.72f;
 
         sealed class Cut
         {
@@ -104,6 +108,7 @@ namespace Echo.Story
             for (int i = 0; i < panel.Layers.Length; i++)
             {
                 cut.Layers[i] = Add(group.transform, "Layer", shape, box, panel.Layers[i].Picture, panel.Layers[i].Adds);
+                cut.Layers[i].color = Dyed(panel.Layers[i]);
                 cut.Layers[i].enabled = panel.Layers[i].Picture != null;
             }
 
@@ -114,6 +119,18 @@ namespace Echo.Story
             cut.Flash.enabled = false;
             group.gameObject.SetActive(false);
             return cut;
+        }
+
+        /// <summary>The two in the pictures wear what the two in front of them chose.</summary>
+        static Color Dyed(StoryPageConfig.Layer layer)
+        {
+            if (layer.Dye <= 0)
+            {
+                return Color.white;
+            }
+
+            Color worn = CloakColours.For(layer.Dye - 1);
+            return layer.Adds ? worn : Color.Lerp(Color.white, worn, Cloth);
         }
 
         StoryCut Add(Transform parent, string name, Vector2[] shape, Rect box, Texture2D picture, bool adds)
@@ -223,7 +240,13 @@ namespace Echo.Story
                     alpha *= 0.93f + 0.07f * Mathf.Sin(_time * 1.9f + i * 1.3f);
                 }
 
-                cut.Layers[i].Set(Vector3.Lerp(layer.From, layer.To, eased - drift), alpha, wipe);
+                float come = layer.Come(time / panel.Seconds);
+                if (!layer.Drawn)
+                {
+                    alpha *= InkUi.InOut(come);
+                }
+
+                cut.Layers[i].Set(Vector3.Lerp(layer.From, layer.To, eased - drift), come > 0f ? alpha : 0f, layer.Drawn && come < 1f ? Mathf.Min(wipe, come * 0.999f) : wipe);
             }
 
             cut.Ink.Set(1f, wipe);

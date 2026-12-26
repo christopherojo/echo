@@ -197,6 +197,45 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void AWingThatDips_SendsOneWaveFromThere_WhichComesWellAfterTheWing()
+        {
+            var at = new Vector3(0f, 0f, -3f);
+            List<BossTarget> players = Players(at);
+            _brain.Begin();
+            UntilStrike(RayAttack.Rake, players);
+            float wing = _brain.TimeToWing(at) + _brain.PhaseTime;
+            var dips = new List<RaySplash>();
+            RayFlight flight = _brain.Flight;
+            Until(() => _brain.PhaseTime >= _config.DipTime, players);
+            Vector2 wingSide = _brain.Pose.Right * _brain.Side;
+            for (float t = 0f; t < 1.2f; t += Step)
+            {
+                dips.AddRange(_brain.Splashes.Where(splash => splash.Dip));
+                Tick(players);
+            }
+
+            Assert.That(dips.Count, Is.EqualTo(1));
+            Assert.That(Vector2.Dot(dips[0].At - flight.From, wingSide), Is.GreaterThan(2f), "Under the low wing.");
+            float wave = _config.DipTime + _config.DipRise + ((new Vector2(at.x, at.z) - dips[0].At).magnitude - 0.8f) / _config.DipSpeed;
+            Assert.That(wave - wing, Is.GreaterThan(0.55f), "Time to come down from one jump.");
+        }
+
+        [Test]
+        public void AParriedWing_SendsNoWave()
+        {
+            List<BossTarget> players = Players(new Vector3(0f, 0f, -3f));
+            _brain.Begin();
+            UntilStrike(RayAttack.Rake, players);
+            Until(() => _brain.DipRise > 0f, players, 1f);
+            _brain.Parried();
+            for (float t = 0f; t < 1f; t += Step)
+            {
+                Tick(players);
+                Assert.That(_brain.Splashes, Is.Empty);
+            }
+        }
+
+        [Test]
         public void KeepingToTheEdge_DrawsASkip()
         {
             var players = Players(new Vector3(0f, 0f, -12f));
@@ -248,6 +287,89 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(targets, Is.EqualTo(new[] { 0, 1, 0, 1 }));
+        }
+
+        [Test]
+        public void Together_WhenBothRelaysAreSpent_ItSlapsTheWater()
+        {
+            var players = Players(new Vector3(2f, 0f, -3f), new Vector3(-2f, 0f, -3f));
+            _brain.Together = true;
+            _brain.Begin();
+            UntilStrike(RayAttack.Breach, players);
+            Until(() => _brain.Phase == RayPhase.Drift, players);
+            _brain.HurtRelay(0, _config.RelayRoomTogether);
+            _brain.HurtRelay(1, _config.RelayRoomTogether);
+            Until(() => _brain.Phase == RayPhase.Slap, players, 1f);
+            Until(() => _brain.Splashes.Count > 0, players, 1f);
+            Assert.That(_brain.PhaseTime, Is.GreaterThanOrEqualTo(_config.SlapTell), "not before its wings have been up");
+            Until(() => _brain.Phase == RayPhase.Glide, players, 1f);
+        }
+
+        [Test]
+        public void ASaltShelf_IsNoRefuge()
+        {
+            var players = Players(new Vector3(-3f, 0.75f, 3f));
+            _brain.Begin();
+            Until(() => _brain.Phase == RayPhase.Strike, players);
+            for (float t = 0f; t < 60f; t += Step)
+            {
+                Tick(players);
+            }
+
+            Assert.That(_brain.Attacks(RayAttack.Rake), Is.Zero, "its wing would pass under them");
+            Assert.That(_brain.Attacks(RayAttack.Skip), Is.GreaterThan(2));
+            Assert.That(_hits.Count, Is.GreaterThan(5));
+        }
+
+        // ---- A player's echo ------------------------------------------------------------------------------------------
+
+        [Test]
+        public void TheWavesOfAnEcho_DrawIt_AwayFromThePlayer_AndNotTwiceRunning()
+        {
+            var player = new Vector3(7f, 0f, -4f);
+            var echo = new Vector2(-6f, 3f);
+            var players = Players(player);
+            _brain.Begin();
+            Tick(players);
+            _brain.Stirred(echo, 1f);
+            Assert.That(_brain.IsLured, Is.True);
+            Until(() => _brain.Phase == RayPhase.Strike, players);
+            Assert.That(_brain.Flight.Attack, Is.EqualTo(RayAttack.Breach));
+            Assert.That((_brain.Flight.From - echo).magnitude, Is.LessThan(1.5f));
+            Until(() => _brain.Phase == RayPhase.Drift, players);
+            Assert.That(_hits, Is.Empty, "it came up under nobody");
+
+            Until(() => _brain.Phase == RayPhase.Glide, players);
+            _brain.Stirred(echo, 1f);
+            Assert.That(_brain.IsLured, Is.False);
+        }
+
+        [Test]
+        public void TheWavesOfAnEcho_BreakItsReflection_OnceTheyReachIt()
+        {
+            var players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f));
+            _brain.Together = true;
+            _brain.Begin();
+            _brain.ChargeLeft = 0.7f;
+            Until(() => _brain.EchoUp, players);
+            Vector2 at = _brain.EchoPose.Position + new Vector2(5f, 0f);
+            _brain.Stirred(at, 4f);
+            Assert.That(_brain.EchoUp, Is.True, "not there yet");
+            _brain.Stirred(at, 5.5f);
+            Assert.That(_brain.EchoUp, Is.False);
+            Assert.That(_brain.Broken, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AnEcho_StirsTheWater_WhereItAppears_AsItGoes_AndAsItLands()
+        {
+            var wade = new EchoWade(_config);
+            Assert.That(wade.Tick(Step, false, Vector2.zero, 0f), Is.False);
+            Assert.That(wade.Tick(Step, true, Vector2.zero, 0f), Is.True, "as it appears");
+            Assert.That(wade.Tick(Step, true, Vector2.zero, 0f), Is.False);
+            Assert.That(wade.Tick(Step, true, new Vector2(_config.WadeStride + 0.1f, 0f), 0f), Is.True, "some way on");
+            Assert.That(wade.Tick(_config.WadeEvery + 0.1f, true, new Vector2(_config.WadeStride + 0.1f, 0f), 1f), Is.False, "in the air");
+            Assert.That(wade.Tick(Step, true, new Vector2(_config.WadeStride + 0.1f, 0f), 0f), Is.True, "as it lands");
         }
 
         // ---- Its reflection -------------------------------------------------------------------------------------------
@@ -318,8 +440,8 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.EchoUp, Is.False);
             Assert.That(_hits, Is.Empty);
             Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Settled));
-            Assert.That(_brain.Pose.Height, Is.LessThan(-1.5f), "dives cleanly beneath the water surface");
-            Assert.That(_brain.SettledShadowFade, Is.EqualTo(0f).Within(0.01f), "underwater silhouette swims away and fades out");
+            Assert.That(_brain.Pose.Height, Is.InRange(-0.2f, 0.3f), "Flat on the water, for all to see it burst.");
+            Assert.That(Vector2.Distance(_brain.Pose.Position, _brain.SettledAt), Is.LessThan(0.01f), "Where its piece of the crown rises.");
         }
 
         [Test]

@@ -7,7 +7,8 @@ using UnityEngine;
 namespace Echo.World
 {
     /// <summary>
-    /// Deep water round a field: whoever goes in is put back, hurt, on the last firm ground they stood on. Enemies drown.
+    /// Deep water round a field: whoever goes in has fallen off the land (<see cref="PlayerController.FallOff(Vector3)"/>); the
+    /// place they come back to is the last firm ground they stood on. Enemies drown.
     /// </summary>
     public sealed class DeepWater : MonoBehaviour
     {
@@ -49,7 +50,7 @@ namespace Echo.World
                 if (IsUnder(at))
                 {
                     Falls++;
-                    player.CarryTo(_firm.TryGetValue(player, out Vector3 last) ? last : transform.position, _config.DeepDamage);
+                    player.FallOff(_firm.TryGetValue(player, out Vector3 last) ? last : transform.position);
                 }
                 else if (player.IsGrounded && (_ropeway == null || !_ropeway.Rides(player)) && IsFirm(at, _config.FirmReach))
                 {

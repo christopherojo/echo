@@ -4,6 +4,7 @@ using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Session;
 using UnityEngine;
 
@@ -13,7 +14,7 @@ namespace Echo.World
     /// The gear the party has cast. It rolls ahead of them on its rail, waits before each press until that has lifted (and so shows
     /// them how), quenches itself in the bath, and ends in the hub of the hoist's drive, where it turns.
     /// </summary>
-    public sealed class CastGear : MonoBehaviour
+    public sealed class CastGear : MonoBehaviour, IStageWork
     {
         static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
         static readonly Color Heat = new Color(1f, 0.46f, 0.1f);
@@ -33,7 +34,6 @@ namespace Echo.World
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] AshforgeConfig _config;
         [SerializeField] PressWalk _presses;
-        [SerializeField] StageNotes _notes;
 
         [Tooltip("The model, standing in its x-y plane with its middle at its origin.")]
         [SerializeField] Transform _model;
@@ -72,6 +72,24 @@ namespace Echo.World
         public bool IsSeated => _seat >= SeatTime;
         public Vector3 Position => _model.position;
         public bool BarsOpen => _sunk > 0f;
+
+        /// <summary>Once it is out of its mould nobody has to bring it here again.</summary>
+        public int Done => IsOut ? 1 : 0;
+
+        /// <summary>It turns in its hub, and the bars are down.</summary>
+        public void SetDone(int done)
+        {
+            IsOut = true;
+            _leap = LeapTime;
+            _quench = _config.QuenchTime;
+            _seat = SeatTime;
+            _heat = 0f;
+            _model.gameObject.SetActive(true);
+            _model.position = _hub;
+            _bars.position += Vector3.down * (BarsDepth - _sunk);
+            _sunk = BarsDepth;
+            _hoist.StandReady();
+        }
 
         void Start()
         {
@@ -210,7 +228,6 @@ namespace Echo.World
             CameraShake.Add(0.6f);
             _heat = 0f;
             _hoist.Release();
-            _notes.Say("The drive turns again. Everybody onto the hoist.", 6f);
         }
 
         void Roll(float dt)

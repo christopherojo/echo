@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: LostValleyCourtView
   m_EditorClassIdentifier: Echo.Runtime::Echo.CameraRig.OverlookConfig
   Pitch: 34
-  Distance: 21
+  Distance: 18
   Below: 0
   ClearAir: 40
   Inner: 40

@@ -52,7 +52,7 @@ MonoBehaviour:
     HitboxSize: {x: 3.6, y: 1.2, z: 3.6}
     SwingStartYaw: 110
     SwingEndYaw: -110
-  EarlyPressBuffer: 0.1
+  EarlyPressBuffer: 0.2
   MashLockout: 1
   ComboResetGrace: 0.2
   HitStopDuration: 0.06

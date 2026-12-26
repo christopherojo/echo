@@ -1,3 +1,4 @@
+using Echo.Audio;
 using System.Collections.Generic;
 using Echo.CameraRig;
 using Echo.Combat;
@@ -123,6 +124,7 @@ namespace Echo.Enemies
                 MoltenPool.Spawn(_molten, _to, _config.PoolRadius, _config.PoolTime, _config.PoolDamage, _players);
             }
 
+            SoundPlayer.PlayCue(lib => lib.SlagLand, volume: 0.9f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: _to);
             ShardBurst.Spawn(_debris, _to + Vector3.up * 0.2f, Vector3.up, Bright, Dull, 16, 6f, 0.16f);
             CameraShake.Add(0.15f);
             Destroy(gameObject);

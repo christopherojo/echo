@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using Echo.Audio;
-using Echo.Combat;
 using Echo.Player;
 using Echo.Progression;
 using Echo.Session;
@@ -11,31 +10,37 @@ using UnityEngine.UI;
 namespace Echo.UI
 {
     /// <summary>
-    /// Shared level bar at top-center + toggleable non-blocking per-player 1-of-3 upgrade drawers under each player's
-    /// health bar (D63). When a level-up is earned, a compact pulsing badge appears on that player's side; pressing
-    /// [Tab] (Keyboard) or [D-pad Down] (Gamepad) opens ONLY that player's upgrade drawer without ever pausing
-    /// or interrupting the other player.
+    /// How far the party has come, and what each of them may choose (D63), all in pictures. At the top in the middle their level
+    /// in a ring that fills; when it is full a blossom opens behind it. Below it hang the buds of the way: a boss that lets the
+    /// party grow further opens the next one, and a ring that is full before that breathes and waits. Then a blossom waits under the mask of everyone who has
+    /// something to choose. Their own button (Tab, D-pad down) opens three pictures below it and nobody else's; choosing never
+    /// stops the game, and what was chosen flies to the mask.
     /// </summary>
     public sealed class ProgressionHud : MonoBehaviour
     {
-        static readonly Color BarBackColor = new Color(0.024f, 0.055f, 0.114f, 0.80f);
-        static readonly Color BarFillColor = new Color(1f, 0.80f, 0.47f, 0.96f);
-        static readonly Color CardBackColor = new Color(0.024f, 0.055f, 0.114f, 0.90f);
-        static readonly Color GoldHairlineColor = new Color(0.871f, 0.718f, 0.471f, 0.78f);
-        static readonly Color P1Accent = new Color(1f, 0.780f, 0.467f, 1f);
-        static readonly Color P2Accent = new Color(0.467f, 0.929f, 0.980f, 1f);
-        static readonly Color IvoryText = new Color(1f, 0.961f, 0.875f, 1f);
-        static readonly Color HeaderColor = P1Accent;
+        const float LevelDown = 72f;
+        const float ChosenTime = 0.75f;
+
+        // The buds under the ring: how far from its middle, and how far apart (degrees).
+        const float BudReach = 66f, BudStep = 27f;
+
+        readonly Offer[] _offers = new Offer[PlayerDeviceRoster.MaxPlayers];
+        readonly bool[] _drawerOpen = new bool[PlayerDeviceRoster.MaxPlayers];
 
         PlayerJoinManager _joinManager;
-        Font _font;
-
-        RectTransform _barRoot;
-        Image _barFill;
-        Text _barLabel;
-
-        readonly ChoiceStrip[] _strips = new ChoiceStrip[PlayerDeviceRoster.MaxPlayers];
-        readonly bool[] _drawerOpen = new bool[PlayerDeviceRoster.MaxPlayers];
+        EchoGlyphs _glyphs;
+        RectTransform _level;
+        Image _levelRing;
+        Image _levelLight;
+        NumeralGraphic _levelNumber;
+        OpeningBlossom _levelBlossom;
+        Image[] _buds = new Image[0];
+        SharedProgression _shownProgress;
+        int _shownCap;
+        float _sinceCap = 100f;
+        int _shownLevel;
+        float _shownShare;
+        float _sinceLevel = 100f;
 
         public void Initialize(PlayerJoinManager joinManager)
         {
@@ -44,11 +49,11 @@ namespace Echo.UI
 
         void Awake()
         {
-            _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            BuildSharedBar();
-            for (int i = 0; i < _strips.Length; i++)
+            _glyphs = EchoGlyphs.Load();
+            BuildLevel();
+            for (int i = 0; i < _offers.Length; i++)
             {
-                _strips[i] = BuildChoiceStrip(i);
+                _offers[i] = new Offer(transform, i, _glyphs);
             }
         }
 
@@ -61,7 +66,7 @@ namespace Echo.UI
 
             SharedProgression prog = JourneyProgression.Current;
             IReadOnlyList<PlayerController> players = _joinManager.Players;
-            for (int i = 0; i < players.Count && i < _strips.Length; i++)
+            for (int i = 0; i < players.Count && i < _offers.Length; i++)
             {
                 PlayerController player = players[i];
                 if (player == null || player.InputSource == null || prog.PendingCountFor(i) <= 0)
@@ -89,80 +94,97 @@ namespace Echo.UI
 
         void LateUpdate()
         {
-            if (_joinManager == null)
-            {
-                _barRoot.gameObject.SetActive(false);
-                return;
-            }
-
-            SharedProgression prog = JourneyProgression.Current;
-            IReadOnlyList<PlayerController> players = _joinManager.Players;
-            bool hasPlayers = players != null && players.Count > 0;
-            _barRoot.gameObject.SetActive(hasPlayers);
-            if (!hasPlayers)
+            IReadOnlyList<PlayerController> players = _joinManager != null ? _joinManager.Players : null;
+            bool anyone = players != null && players.Count > 0;
+            _level.gameObject.SetActive(anyone);
+            if (!anyone)
             {
                 return;
             }
 
-            float fraction = prog.ProgressFraction;
-            _barFill.rectTransform.anchorMax = new Vector2(fraction, 1f);
-            _barLabel.text = prog.IsMaxLevel
-                ? $"LV. {prog.Level}  ·  MAX"
-                : $"LV. {prog.Level}  ·  {prog.Memory} / {prog.MemoryForNextLevel}";
-
-            for (int i = 0; i < _strips.Length; i++)
+            SharedProgression progress = JourneyProgression.Current;
+            ShowLevel(progress);
+            for (int i = 0; i < _offers.Length; i++)
             {
-                ChoiceStrip strip = _strips[i];
-                bool activePlayer = i < players.Count && players[i] != null;
-                IReadOnlyList<UpgradeKind> offer = activePlayer ? prog.CurrentOfferFor(i) : null;
-                bool hasOffer = offer != null && offer.Count > 0;
-                if (!hasOffer)
-                {
-                    _drawerOpen[i] = false;
-                    strip.BadgeRoot.gameObject.SetActive(false);
-                    strip.DrawerRoot.gameObject.SetActive(false);
-                    continue;
-                }
-
-                bool usesGamepad = HasDevice<Gamepad>(players[i].InputSource) && !HasDevice<Keyboard>(players[i].InputSource);
-                int pending = prog.PendingCountFor(i);
-                string toggleKey = usesGamepad ? "D-pad ↓" : "Tab";
-
-                strip.BadgeRoot.gameObject.SetActive(!_drawerOpen[i]);
-                strip.DrawerRoot.gameObject.SetActive(_drawerOpen[i]);
-
-                if (!_drawerOpen[i])
-                {
-                    float pulse = 0.86f + 0.14f * Mathf.Sin(Time.unscaledTime * 5f);
-                    strip.BadgeBg.color = CardBackColor;
-                    Color accent = i % 2 == 0 ? P1Accent : P2Accent;
-                    strip.BadgeAccent.color = accent * pulse;
-                    strip.BadgeLabel.color = accent;
-                    strip.BadgeLabel.text = pending > 1
-                        ? $"◆ LEVEL UP ({pending}) · [{toggleKey}]"
-                        : $"◆ LEVEL UP · [{toggleKey}]";
-                    continue;
-                }
-
-                strip.Header.text = pending > 1
-                    ? $"UPGRADES ({pending}) · [{toggleKey}]"
-                    : $"CHOOSE UPGRADE · [{toggleKey}]";
-
-                string[] badges = usesGamepad ? new[] { "[←]", "[↑]", "[→]" } : new[] { "[1]", "[2]", "[3]" };
-                for (int c = 0; c < strip.Cards.Length; c++)
-                {
-                    bool hasCard = c < offer.Count;
-                    strip.Cards[c].gameObject.SetActive(hasCard);
-                    if (hasCard)
-                    {
-                        UpgradeKind kind = offer[c];
-                        strip.CardLabels[c].text = $"{badges[c]}  {PlayerUpgrades.Title(kind)}  ·  {PlayerUpgrades.Summary(kind, prog.Config)}";
-                    }
-                }
+                PlayerController player = i < players.Count ? players[i] : null;
+                IReadOnlyList<UpgradeKind> offer = player != null ? progress.CurrentOfferFor(i) : null;
+                bool any = offer != null && offer.Count > 0;
+                _drawerOpen[i] &= any;
+                _offers[i].Show(player, offer, progress, i, _drawerOpen[i], Time.deltaTime);
             }
         }
 
-        /// <summary>Opens or closes <paramref name="playerIndex"/>'s upgrade drawer directly.</summary>
+        void ShowLevel(SharedProgression progress)
+        {
+            if (_shownLevel != progress.Level)
+            {
+                // The first time it is simply there.
+                _sinceLevel = progress.Level > _shownLevel && _shownLevel > 0 ? 0f : 100f;
+                _shownShare = _shownLevel == 0 ? progress.ProgressFraction : 0f;
+                _shownLevel = progress.Level;
+                _levelNumber.Value = progress.Level;
+            }
+
+            ShowCap(progress);
+            _sinceLevel += Time.deltaTime;
+            _shownShare = Mathf.MoveTowards(_shownShare, progress.ProgressFraction, Time.deltaTime * 0.9f);
+            _levelRing.fillAmount = _shownShare;
+            float flare = 1f - InkUi.Out(_sinceLevel / 1.1f);
+            _levelNumber.transform.localScale = Vector3.one * (1f + 0.45f * flare);
+            float further = 1f - InkUi.Out(_sinceCap / 2.4f);
+            float open = InkUi.Part(_sinceLevel, 0f, 0.8f) * (1f - InkUi.Part(_sinceLevel, 1.7f, 0.5f));
+            _levelBlossom.Open(Mathf.Max(open, InkUi.Part(_sinceCap, 0f, 0.8f) * (1f - InkUi.Part(_sinceCap, 2.6f, 0.6f))));
+            // Full, and nothing more fits in until the way goes on.
+            bool waits = progress.IsHeld && _shownShare >= 1f;
+            float breath = waits ? 0.5f + 0.5f * Mathf.Sin(Time.time * 2.6f) : 0f;
+            _levelRing.color = Color.Lerp(InkUi.Gold, InkUi.Cream, 0.7f * breath);
+            float light = progress.IsMaxLevel && !progress.IsHeld ? 0.3f : 0.14f + 0.2f * breath;
+            InkUi.Fade(_levelLight, Mathf.Clamp01(light + 0.6f * flare + 0.7f * further));
+        }
+
+        /// <summary>One bud for every part of the way; those the party has reached are open and gold.</summary>
+        void ShowCap(SharedProgression progress)
+        {
+            if (_shownProgress != progress)
+            {
+                // Another journey, or the first look at this one: it is simply there.
+                _shownProgress = progress;
+                _shownCap = progress.Cap;
+                BuildBuds(progress.Config.Caps.Length > 0 ? progress.Config.Caps.Length + 1 : 0);
+            }
+
+            _sinceCap = progress.Cap > _shownCap ? 0f : _sinceCap + Time.deltaTime;
+            _shownCap = progress.Cap;
+            for (int i = 0; i < _buds.Length; i++)
+            {
+                bool reached = CapOf(progress.Config, i) <= progress.Cap;
+                bool last = reached && (i == _buds.Length - 1 || CapOf(progress.Config, i + 1) > progress.Cap);
+                float flare = last ? 1f - InkUi.Out(_sinceCap / 1.8f) : 0f;
+                _buds[i].color = reached
+                    ? Color.Lerp(InkUi.Gold, InkUi.Cream, flare)
+                    : Alpha(Color.Lerp(InkUi.Night, InkUi.Cream, 0.4f), 0.85f);
+                _buds[i].transform.localScale = Vector3.one * (reached ? 1f + 1.8f * flare : 0.72f);
+            }
+        }
+
+        static int CapOf(ProgressionConfig config, int bud) => bud == 0 ? config.FirstCap : config.Caps[bud - 1].Level;
+
+        void BuildBuds(int count)
+        {
+            foreach (Image bud in _buds)
+            {
+                Destroy(bud.gameObject);
+            }
+
+            _buds = new Image[count];
+            for (int i = 0; i < count; i++)
+            {
+                float turn = ((i - (count - 1) * 0.5f) * BudStep - 90f) * Mathf.Deg2Rad;
+                _buds[i] = InkUi.Picture("Bud", _level, _glyphs.Diamond, InkUi.Gold, Mathf.Cos(turn) * BudReach, Mathf.Sin(turn) * BudReach, 26f, 26f);
+            }
+        }
+
+        /// <summary>Opens or closes <paramref name="playerIndex"/>'s three choices.</summary>
         public void SetDrawerOpen(int playerIndex, bool open)
         {
             if (playerIndex >= 0 && playerIndex < _drawerOpen.Length)
@@ -180,34 +202,30 @@ namespace Echo.UI
                 return false;
             }
 
-            if (prog.PendingCountFor(playerIndex) == 0 && playerIndex >= 0 && playerIndex < _drawerOpen.Length)
+            if (prog.PendingCountFor(playerIndex) == 0)
             {
                 _drawerOpen[playerIndex] = false;
             }
 
-            if (_joinManager != null && playerIndex >= 0 && playerIndex < _joinManager.Players.Count)
+            _offers[playerIndex].Chosen(_glyphs.GainOf(chosen), optionIndex);
+            if (_joinManager != null && playerIndex < _joinManager.Players.Count)
             {
                 PlayerController player = _joinManager.Players[playerIndex];
                 if (player != null)
                 {
                     player.ApplyUpgrades(prog.UpgradesFor(playerIndex), grantNew: true);
                     SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.75f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: player.transform.position);
-                    FloatingText.Spawn(player.transform.position + Vector3.up * 2.7f,
-                        PlayerUpgrades.Summary(chosen, prog.Config), HeaderColor);
                 }
             }
 
             return true;
         }
 
-        /// <summary>True if <paramref name="playerIndex"/> has a pending upgrade indicator (badge or open drawer).</summary>
-        public bool IsShowingOfferFor(int playerIndex) =>
-            playerIndex >= 0 && playerIndex < _strips.Length
-            && (_strips[playerIndex].BadgeRoot.gameObject.activeSelf || _strips[playerIndex].DrawerRoot.gameObject.activeSelf);
+        /// <summary>True if <paramref name="playerIndex"/> has something to choose, whether the three are open or not.</summary>
+        public bool IsShowingOfferFor(int playerIndex) => playerIndex >= 0 && playerIndex < _offers.Length && _offers[playerIndex].IsShown;
 
-        /// <summary>True while <paramref name="playerIndex"/>'s 1-of-3 upgrade drawer is actively expanded.</summary>
-        public bool IsDrawerOpenFor(int playerIndex) =>
-            playerIndex >= 0 && playerIndex < _drawerOpen.Length && _drawerOpen[playerIndex];
+        /// <summary>True while <paramref name="playerIndex"/>'s three choices are open.</summary>
+        public bool IsDrawerOpenFor(int playerIndex) => playerIndex >= 0 && playerIndex < _drawerOpen.Length && _drawerOpen[playerIndex];
 
         static bool ReadToggleDrawerInput(PlayerInputSource input)
         {
@@ -250,198 +268,219 @@ namespace Echo.UI
             return -1;
         }
 
-        static bool HasDevice<T>(PlayerInputSource input) where T : InputDevice
+        void BuildLevel()
         {
-            if (input == null)
+            _level = InkUi.Child<RectTransform>("Party Level", transform);
+            _level.anchorMin = _level.anchorMax = new Vector2(0.5f, 1f);
+            _level.anchoredPosition = new Vector2(0f, -LevelDown);
+            _level.sizeDelta = Vector2.zero;
+            InkUi.Picture("Blot", _level, _glyphs.Blot, Alpha(InkUi.Night, 0.9f), 0f, 0f, 136f, 136f);
+            for (int side = -1; side <= 1; side += 2)
             {
-                return false;
+                Image twig = InkUi.Picture("Twig", _level, _glyphs.Twig, Alpha(Color.Lerp(InkUi.Gold, InkUi.Cream, 0.3f), 0.75f), side * 134f, -2f, 184f, 46f);
+                twig.transform.localScale = new Vector3(side, 1f, 1f);
             }
 
-            IReadOnlyList<InputDevice> devices = input.Devices;
-            for (int i = 0; i < devices.Count; i++)
+            _levelLight = InkUi.Picture("Light", _level, _glyphs.Glow, InkUi.Gold, 0f, 0f, 220f, 220f);
+            _levelBlossom = OpeningBlossom.Create(_level, _glyphs, 0f, 0f, 176f);
+            InkUi.Picture("Ring Empty", _level, _glyphs.Ring, Color.Lerp(InkUi.Night, InkUi.Cream, 0.25f), 0f, 0f, 108f, 108f);
+            _levelRing = InkUi.Picture("Ring", _level, _glyphs.Ring, InkUi.Gold, 0f, 0f, 108f, 108f);
+            _levelRing.type = Image.Type.Filled;
+            _levelRing.fillMethod = Image.FillMethod.Radial360;
+            _levelRing.fillOrigin = (int)Image.Origin360.Top;
+            _levelNumber = InkUi.Child<NumeralGraphic>("Number", _level);
+            InkUi.Place(_levelNumber, 0f, 0f, 10f, 60f);
+            _levelNumber.Init(_glyphs.Numerals, 0.5f);
+            _levelNumber.color = InkUi.Gold;
+        }
+
+        static Color Alpha(Color color, float alpha)
+        {
+            color.a = alpha;
+            return color;
+        }
+
+        /// <summary>What one player may choose, in their corner below the mask.</summary>
+        sealed class Offer
+        {
+            const float BadgeDown = 198f;
+            const float ChoicesDown = 266f;
+            const float Step = 206f;
+
+            readonly EchoGlyphs _glyphs;
+            readonly HudCorner _corner;
+            readonly RectTransform _badge;
+            readonly RectTransform _drawer;
+            readonly Image _light;
+            readonly OpeningBlossom _blossom;
+            readonly Image _button;
+            readonly NumeralGraphic _count;
+            readonly Choice[] _choices = new Choice[SharedProgression.ChoicesPerOffer];
+            readonly Image _chosen;
+
+            float _time;
+            float _here;
+            float _open;
+            float _sinceChosen = 100f;
+            Vector2 _chosenFrom;
+
+            public Offer(Transform hud, int player, EchoGlyphs glyphs)
             {
-                if (devices[i] is T)
+                _glyphs = glyphs;
+                _corner = new HudCorner(hud, player, $"Choices P{player + 1}");
+                _badge = InkUi.Child<RectTransform>("Waiting", _corner.Root);
+                InkUi.Place(_badge, 0f, 0f, 0f, 0f);
+                _drawer = InkUi.Child<RectTransform>("Three", _corner.Root);
+                InkUi.Place(_drawer, 0f, 0f, 0f, 0f);
+
+                Vector2 at = _corner.At(92f, BadgeDown);
+                InkUi.Picture("Blot", _badge, glyphs.Blot, Alpha(InkUi.Night, 0.88f), at.x, at.y, 92f, 92f);
+                _light = InkUi.Picture("Light", _badge, glyphs.Glow, InkUi.Gold, at.x, at.y, 150f, 150f);
+                _blossom = OpeningBlossom.Create(_badge, glyphs, at.x, at.y, 68f);
+                Vector2 beside = _corner.At(154f, BadgeDown + 2f);
+                _button = InkUi.Picture("Button", _badge, null, InkUi.Cream, beside.x, beside.y, 44f, 44f);
+                Vector2 above = _corner.At(126f, BadgeDown - 28f);
+                _count = InkUi.Child<NumeralGraphic>("How Many", _badge);
+                InkUi.Place(_count, above.x, above.y, 10f, 34f);
+                _count.Init(glyphs.Numerals, 0.5f);
+                _count.color = InkUi.Cream;
+
+                for (int i = 0; i < _choices.Length; i++)
                 {
-                    return true;
+                    // One, two, three from left to right for both, as the buttons are.
+                    int place = player % 2 == 0 ? i : _choices.Length - 1 - i;
+                    _choices[i] = new Choice(_drawer, glyphs, _corner.At(108f + place * Step, ChoicesDown));
+                }
+
+                _chosen = InkUi.Picture("Chosen", _corner.Root, null, InkUi.Gold, 0f, 0f, 96f, 96f);
+                _badge.gameObject.SetActive(false);
+                _drawer.gameObject.SetActive(false);
+            }
+
+            public bool IsShown { get; private set; }
+
+            public void Chosen(Sprite picture, int option)
+            {
+                _chosen.sprite = picture;
+                _chosenFrom = option >= 0 && option < _choices.Length ? _choices[option].At : _corner.At(92f, BadgeDown);
+                _sinceChosen = 0f;
+            }
+
+            public void Show(PlayerController player, IReadOnlyList<UpgradeKind> offer, SharedProgression progress, int index, bool open, float deltaTime)
+            {
+                bool any = offer != null && offer.Count > 0;
+                IsShown = any;
+                _time += deltaTime;
+                _here = any ? Mathf.MoveTowards(_here, 1f, deltaTime * 1.6f) : 0f;
+                _open = open ? Mathf.MoveTowards(_open, 1f, deltaTime * 4.5f) : 0f;
+                _badge.gameObject.SetActive(any && !open);
+                _drawer.gameObject.SetActive(open);
+                Fly(deltaTime);
+                if (!any)
+                {
+                    return;
+                }
+
+                bool pad = HudCorner.OnPad(player.InputSource);
+                int waiting = progress.PendingCountFor(index);
+                float breath = 0.5f + 0.5f * Mathf.Sin(_time * 3.4f);
+                _blossom.Open(_here);
+                InkUi.Fade(_light, _here * (0.3f + 0.35f * breath));
+                Put(_button, pad ? _glyphs.CrossDown : _glyphs.KeyTab, _here * (0.75f + 0.25f * breath));
+                _count.enabled = waiting > 1;
+                _count.Value = waiting;
+                if (!open)
+                {
+                    return;
+                }
+
+                for (int i = 0; i < _choices.Length; i++)
+                {
+                    bool there = i < offer.Count;
+                    Sprite button = pad
+                        ? i == 0 ? _glyphs.CrossLeft : i == 1 ? _glyphs.CrossUp : _glyphs.CrossRight
+                        : i < _glyphs.KeyNumbers.Length ? _glyphs.KeyNumbers[i] : null;
+                    _choices[i].Show(there, there ? offer[i] : default, there ? _glyphs.GainOf(offer[i]) : null, button, there ? progress.UpgradesFor(index).CountOf(offer[i]) : 0,
+                        player.Color, InkUi.Part(_open, i * 0.16f, 0.6f));
                 }
             }
 
-            return false;
-        }
-
-        void BuildSharedBar()
-        {
-            _barRoot = new GameObject("Shared Level Bar", typeof(RectTransform)).GetComponent<RectTransform>();
-            _barRoot.SetParent(transform, false);
-            _barRoot.anchorMin = _barRoot.anchorMax = _barRoot.pivot = new Vector2(0.5f, 1f);
-            _barRoot.anchoredPosition = new Vector2(0f, -24f);
-            _barRoot.sizeDelta = new Vector2(300f, 18f);
-
-            Image back = CreateImage("Back", _barRoot, BarBackColor);
-            _barFill = CreateImage("Fill", _barRoot, BarFillColor);
-            _barFill.rectTransform.offsetMin = new Vector2(2f, 2f);
-            _barFill.rectTransform.offsetMax = new Vector2(-2f, -2f);
-            _barFill.rectTransform.anchorMin = Vector2.zero;
-            _barFill.rectTransform.anchorMax = new Vector2(0f, 1f);
-            back.raycastTarget = _barFill.raycastTarget = false;
-            CreateGoldHairlines(_barRoot, 1f);
-
-            _barLabel = CreateText("Label", _barRoot, 18, TextAnchor.UpperCenter, Color.white);
-            _barLabel.rectTransform.anchorMin = new Vector2(0f, 0f);
-            _barLabel.rectTransform.anchorMax = new Vector2(1f, 0f);
-            _barLabel.rectTransform.pivot = new Vector2(0.5f, 1f);
-            _barLabel.rectTransform.sizeDelta = new Vector2(0f, 24f);
-            _barLabel.rectTransform.anchoredPosition = new Vector2(0f, -2f);
-        }
-
-        ChoiceStrip BuildChoiceStrip(int playerIndex)
-        {
-            bool left = playerIndex % 2 == 0;
-            float anchorX = left ? 0f : 1f;
-            float posX = left ? 32f : -32f;
-            Color accent = left ? P1Accent : P2Accent;
-
-            // Compact level-up notification badge (shown when pending & drawer is collapsed).
-            var badgeRoot = new GameObject($"Upgrade Badge P{playerIndex + 1}", typeof(RectTransform)).GetComponent<RectTransform>();
-            badgeRoot.SetParent(transform, false);
-            badgeRoot.anchorMin = badgeRoot.anchorMax = badgeRoot.pivot = new Vector2(anchorX, 1f);
-            badgeRoot.anchoredPosition = new Vector2(posX, -124f);
-            badgeRoot.sizeDelta = new Vector2(310f, 34f);
-
-            Image badgeBg = CreateImage("Bg", badgeRoot, CardBackColor);
-            badgeBg.raycastTarget = false;
-            CreateGoldHairlines(badgeRoot, 1.5f);
-            Image badgeAccent = CreateAccentStripe(badgeRoot, accent);
-            Text badgeLabel = CreateText("Label", badgeRoot, 17, TextAnchor.MiddleCenter, accent);
-            badgeLabel.rectTransform.anchorMin = Vector2.zero;
-            badgeLabel.rectTransform.anchorMax = Vector2.one;
-            badgeLabel.rectTransform.offsetMin = new Vector2(12f, 0f);
-            badgeLabel.rectTransform.offsetMax = new Vector2(-10f, 0f);
-            badgeRoot.gameObject.SetActive(false);
-
-            // Expanded 1-of-3 side drawer (shown only while that player opens it).
-            var drawerRoot = new GameObject($"Upgrade Drawer P{playerIndex + 1}", typeof(RectTransform)).GetComponent<RectTransform>();
-            drawerRoot.SetParent(transform, false);
-            drawerRoot.anchorMin = drawerRoot.anchorMax = drawerRoot.pivot = new Vector2(anchorX, 1f);
-            drawerRoot.anchoredPosition = new Vector2(posX, -124f);
-            drawerRoot.sizeDelta = new Vector2(390f, 160f);
-
-            Text header = CreateText("Header", drawerRoot, 17, left ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, accent);
-            header.rectTransform.anchorMin = new Vector2(0f, 1f);
-            header.rectTransform.anchorMax = new Vector2(1f, 1f);
-            header.rectTransform.pivot = new Vector2(0.5f, 1f);
-            header.rectTransform.anchoredPosition = Vector2.zero;
-            header.rectTransform.sizeDelta = new Vector2(0f, 24f);
-
-            var cards = new RectTransform[SharedProgression.ChoicesPerOffer];
-            var labels = new Text[SharedProgression.ChoicesPerOffer];
-            for (int c = 0; c < SharedProgression.ChoicesPerOffer; c++)
+            /// <summary>What was chosen goes to the mask it now belongs to.</summary>
+            void Fly(float deltaTime)
             {
-                var card = new GameObject($"Choice {c + 1}", typeof(RectTransform)).GetComponent<RectTransform>();
-                card.SetParent(drawerRoot, false);
-                card.anchorMin = new Vector2(0f, 1f);
-                card.anchorMax = new Vector2(1f, 1f);
-                card.pivot = new Vector2(0.5f, 1f);
-                card.anchoredPosition = new Vector2(0f, -28f - c * 42f);
-                card.sizeDelta = new Vector2(0f, 36f);
-
-                Image bg = CreateImage("Bg", card, CardBackColor);
-                bg.raycastTarget = false;
-                CreateGoldHairlines(card, 1.5f);
-                CreateAccentStripe(card, accent);
-
-                Text label = CreateText("Text", card, 17, TextAnchor.MiddleLeft, IvoryText);
-                label.rectTransform.anchorMin = Vector2.zero;
-                label.rectTransform.anchorMax = Vector2.one;
-                label.rectTransform.offsetMin = new Vector2(14f, 0f);
-                label.rectTransform.offsetMax = new Vector2(-10f, 0f);
-
-                cards[c] = card;
-                labels[c] = label;
+                _sinceChosen += deltaTime;
+                bool flies = _sinceChosen < ChosenTime && _chosen.sprite != null;
+                _chosen.enabled = flies;
+                if (flies)
+                {
+                    float t = InkUi.InOut(InkUi.Part(_sinceChosen, 0.14f, ChosenTime - 0.14f));
+                    _chosen.rectTransform.anchoredPosition = Vector2.Lerp(_chosenFrom, _corner.At(92f, 84f), t);
+                    _chosen.transform.localScale = Vector3.one * (Mathf.Lerp(1.35f, 0.55f, t) - 0.35f * (1f - InkUi.Out(_sinceChosen / 0.14f)));
+                    InkUi.Fade(_chosen, 1f - InkUi.Part(_sinceChosen, ChosenTime - 0.15f, 0.15f));
+                }
             }
 
-            drawerRoot.gameObject.SetActive(false);
-            return new ChoiceStrip
+            static void Put(Image image, Sprite sprite, float alpha)
             {
-                BadgeRoot = badgeRoot,
-                BadgeBg = badgeBg,
-                BadgeAccent = badgeAccent,
-                BadgeLabel = badgeLabel,
-                DrawerRoot = drawerRoot,
-                Header = header,
-                Cards = cards,
-                CardLabels = labels,
-            };
+                image.sprite = sprite;
+                image.enabled = sprite != null;
+                InkUi.Fade(image, alpha);
+            }
         }
 
-        static void CreateGoldHairlines(RectTransform parent, float thickness)
+        /// <summary>One of the three: its picture in a ring of ink, the button for it below, a petal above for each time it was chosen before.</summary>
+        sealed class Choice
         {
-            CreateHairlineEdge("Gold Border Top", parent, top: true, thickness);
-            CreateHairlineEdge("Gold Border Bottom", parent, top: false, thickness);
-        }
+            const int MostPetals = 6;
 
-        static void CreateHairlineEdge(string name, RectTransform parent, bool top, float thickness)
-        {
-            var line = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
-            line.rectTransform.SetParent(parent, false);
-            line.rectTransform.anchorMin = new Vector2(0f, top ? 1f : 0f);
-            line.rectTransform.anchorMax = new Vector2(1f, top ? 1f : 0f);
-            line.rectTransform.pivot = new Vector2(0.5f, top ? 1f : 0f);
-            line.rectTransform.anchoredPosition = Vector2.zero;
-            line.rectTransform.sizeDelta = new Vector2(0f, thickness);
-            line.color = GoldHairlineColor;
-            line.raycastTarget = false;
-        }
+            readonly RectTransform _root;
+            readonly Image _picture;
+            readonly Image _button;
+            readonly Image[] _petals = new Image[MostPetals];
+            readonly UpgradeNote _note;
 
-        static Image CreateAccentStripe(RectTransform parent, Color color)
-        {
-            var stripe = new GameObject("Accent", typeof(RectTransform)).AddComponent<Image>();
-            stripe.rectTransform.SetParent(parent, false);
-            stripe.rectTransform.anchorMin = new Vector2(0f, 0f);
-            stripe.rectTransform.anchorMax = new Vector2(0f, 1f);
-            stripe.rectTransform.pivot = new Vector2(0f, 0.5f);
-            stripe.rectTransform.anchoredPosition = Vector2.zero;
-            stripe.rectTransform.sizeDelta = new Vector2(4f, 0f);
-            stripe.color = color;
-            stripe.raycastTarget = false;
-            return stripe;
-        }
+            public Choice(Transform drawer, EchoGlyphs glyphs, Vector2 at)
+            {
+                At = at;
+                _root = InkUi.Child<RectTransform>("Choice", drawer);
+                InkUi.Place(_root, at.x, at.y, 0f, 0f);
+                InkUi.Picture("Blot", _root, glyphs.Blot, Alpha(InkUi.Night, 0.94f), 0f, 0f, 184f, 184f);
+                InkUi.Picture("Ring", _root, glyphs.Ring, Alpha(InkUi.Gold, 0.6f), 0f, 0f, 146f, 146f);
+                _picture = InkUi.Picture("Picture", _root, null, InkUi.Cream, 0f, 0f, 100f, 100f);
+                for (int i = 0; i < _petals.Length; i++)
+                {
+                    _petals[i] = InkUi.Picture("Before", _root, glyphs.Diamond, InkUi.Gold, 0f, 64f, 24f, 24f);
+                }
 
-        static Image CreateImage(string name, RectTransform parent, Color color)
-        {
-            var image = new GameObject(name, typeof(RectTransform)).AddComponent<Image>();
-            image.rectTransform.SetParent(parent, false);
-            image.rectTransform.anchorMin = Vector2.zero;
-            image.rectTransform.anchorMax = Vector2.one;
-            image.rectTransform.offsetMin = image.rectTransform.offsetMax = Vector2.zero;
-            image.color = color;
-            return image;
-        }
+                _button = InkUi.Picture("Button", _root, null, InkUi.Cream, 0f, -96f, 54f, 54f);
+                _note = UpgradeNote.Create(_root, 0f, -144f, 26, stacked: true);
+            }
 
-        Text CreateText(string name, RectTransform parent, int size, TextAnchor align, Color color)
-        {
-            var text = new GameObject(name, typeof(RectTransform)).AddComponent<Text>();
-            text.rectTransform.SetParent(parent, false);
-            text.font = _font;
-            text.fontSize = size;
-            text.fontStyle = FontStyle.Bold;
-            text.alignment = align;
-            text.color = color;
-            text.raycastTarget = false;
-            text.gameObject.AddComponent<Outline>().effectColor = new Color(0f, 0f, 0f, 0.85f);
-            return text;
-        }
+            public Vector2 At { get; }
 
-        sealed class ChoiceStrip
-        {
-            public RectTransform BadgeRoot;
-            public Image BadgeBg;
-            public Image BadgeAccent;
-            public Text BadgeLabel;
-            public RectTransform DrawerRoot;
-            public Text Header;
-            public RectTransform[] Cards;
-            public Text[] CardLabels;
+            public void Show(bool any, UpgradeKind kind, Sprite picture, Sprite button, int before, Color color, float open)
+            {
+                _root.gameObject.SetActive(any);
+                if (!any)
+                {
+                    return;
+                }
+
+                _note.gameObject.SetActive(SymbolNames.Shown);
+                _note.Show(kind, before, JourneyProgression.Current.Config);
+                _root.localScale = Vector3.one * InkUi.OutBack(open);
+                _picture.sprite = picture;
+                _picture.enabled = picture != null;
+                _picture.color = Color.Lerp(color, InkUi.Cream, 0.6f);
+                _button.sprite = button;
+                _button.enabled = button != null;
+                int shown = Mathf.Min(before, MostPetals);
+                for (int i = 0; i < _petals.Length; i++)
+                {
+                    _petals[i].enabled = i < shown && _petals[i].sprite != null;
+                    _petals[i].rectTransform.anchoredPosition = new Vector2((i - (shown - 1) * 0.5f) * 20f, 64f);
+                }
+            }
         }
     }
 }

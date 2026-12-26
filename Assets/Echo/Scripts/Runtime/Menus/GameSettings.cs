@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Menus
@@ -14,6 +15,12 @@ namespace Echo.Menus
     {
         /// <summary>Frame-rate cap choices; 0 means unlimited.</summary>
         public static readonly int[] FrameCapOptions = { 0, 30, 60, 120, 144, 240 };
+
+        /// <summary>How strongly the camera shakes, in percent of how it was made.</summary>
+        public static readonly int[] ShakeOptions = { 0, 50, 100 };
+
+        /// <summary>What a player takes of the damage, in percent: above 100 it is a handicap for the stronger one.</summary>
+        public static readonly int[] DamageTakenOptions = { 0, 10, 25, 50, 75, 100, 150, 200, 300 };
 
         public const int VolumeStep = 10;
 
@@ -38,6 +45,30 @@ namespace Echo.Menus
         [Tooltip("In co-op, automatically return after 4 s when down instead of waiting for a partner revive (D63).")]
         public bool AutoReturnOnDown;
 
+        [Tooltip("The cloak of player 1, one of CloakColours.")]
+        public int CloakOne;
+
+        [Tooltip("The cloak of player 2; never the same as player 1's.")]
+        public int CloakTwo = 1;
+
+        [Tooltip("Of the damage, how much player 1 takes (%), one of DamageTakenOptions.")]
+        public int DamageTakenOne = 100;
+
+        [Tooltip("Of the damage, how much player 2 takes (%), one of DamageTakenOptions.")]
+        public int DamageTakenTwo = 100;
+
+        [Tooltip("How strongly the camera shakes (%), one of ShakeOptions.")]
+        public int ScreenShake = 100;
+
+        [Tooltip("Pads are felt in the hand on a hit, a parry and a heavy blow.")]
+        public bool Vibration = true;
+
+        [Tooltip("Numbers rise from whoever is hit.")]
+        public bool DamageNumbers = true;
+
+        /// <summary>To multiply a shake with, 0 to 1.</summary>
+        public float ShakeShare => ScreenShake / 100f;
+
         public GameSettings Clone() => (GameSettings)MemberwiseClone();
 
         /// <summary>Fixes anything out of range (e.g. a hand-edited or older saved file).</summary>
@@ -56,7 +87,56 @@ namespace Echo.Menus
                 Width = 0;
                 Height = 0;
             }
+
+            ScreenShake = Nearest(ShakeOptions, ScreenShake);
+            DamageTakenOne = Nearest(DamageTakenOptions, DamageTakenOne);
+            DamageTakenTwo = Nearest(DamageTakenOptions, DamageTakenTwo);
+            CloakOne = Mathf.Clamp(CloakOne, 0, CloakColours.Count - 1);
+            CloakTwo = Mathf.Clamp(CloakTwo, 0, CloakColours.Count - 1);
+            if (CloakTwo == CloakOne)
+            {
+                CloakTwo = CloakColours.Step(CloakTwo, 1, CloakOne);
+            }
         }
+
+        public int CloakOf(int player) => player % 2 == 0 ? CloakOne : CloakTwo;
+
+        /// <summary>The next cloak for that player, passing over the other's.</summary>
+        public void StepCloak(int player, int direction)
+        {
+            if (player % 2 == 0)
+            {
+                CloakOne = CloakColours.Step(CloakOne, direction, CloakTwo);
+            }
+            else
+            {
+                CloakTwo = CloakColours.Step(CloakTwo, direction, CloakOne);
+            }
+        }
+
+        public int DamageTakenOf(int player) => player % 2 == 0 ? DamageTakenOne : DamageTakenTwo;
+
+        /// <summary>Right is always more. It stops at either end: after the most there is not suddenly nothing.</summary>
+        public void StepDamageTaken(int player, int direction)
+        {
+            if (player % 2 == 0)
+            {
+                DamageTakenOne = Step(DamageTakenOptions, DamageTakenOne, direction);
+            }
+            else
+            {
+                DamageTakenTwo = Step(DamageTakenOptions, DamageTakenTwo, direction);
+            }
+        }
+
+        public void StepScreenShake(int direction) => ScreenShake = Step(ShakeOptions, ScreenShake, direction);
+
+        public static string ShakeLabel(int percent) => percent <= 0 ? "Off" : percent < 100 ? "Half" : "Full";
+
+        static int Step(int[] options, int value, int direction) =>
+            options[Mathf.Clamp(Array.IndexOf(options, Nearest(options, value)) + Math.Sign(direction), 0, options.Length - 1)];
+
+        static int Nearest(int[] options, int value) => options.OrderBy(option => Math.Abs(option - value)).First();
 
         public void StepVolume(int direction)
         {
@@ -81,7 +161,10 @@ namespace Echo.Menus
             FrameCap = FrameCapOptions[Wrap(index + Math.Sign(direction), FrameCapOptions.Length)];
         }
 
-        /// <summary>Moves to the next or previous resolution in <paramref name="options"/> (sorted, from <see cref="ResolutionOptions"/>).</summary>
+        /// <summary>
+        /// Moves to the next or previous resolution in <paramref name="options"/> (sorted, from <see cref="ResolutionOptions"/>).
+        /// It stops at either end: one press too many must not throw the screen from the largest to the smallest.
+        /// </summary>
         public void StepResolution(int direction, IReadOnlyList<Vector2Int> options)
         {
             if (options.Count == 0)
@@ -90,7 +173,7 @@ namespace Echo.Menus
             }
 
             int index = NearestIndex(options, new Vector2Int(Width, Height));
-            Vector2Int next = options[Wrap(index + Math.Sign(direction), options.Count)];
+            Vector2Int next = options[Mathf.Clamp(index + Math.Sign(direction), 0, options.Count - 1)];
             Width = next.x;
             Height = next.y;
         }

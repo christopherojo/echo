@@ -3,9 +3,12 @@ using System.Collections.Generic;
 using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Echoes;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
+using Echo.Valley;
+using Echo.World;
 using UnityEngine;
 
 namespace Echo.Bosses
@@ -55,9 +58,16 @@ namespace Echo.Bosses
 
         readonly List<BossTarget> _targets = new List<BossTarget>();
         readonly float[] _puff = new float[2];
+        readonly PlantedEchoes _planted = new PlantedEchoes();
+        EchoGhost _bait;
         HoundsBrain _brain;
+        BossProgress _progress;
         DustCloud _dust;
         Grip _grip;
+        HoundThread _thread;
+        LightStream _motes;
+        float _moteRest;
+        bool _shown;
         PlayerController _held;
         float _floor;
 
@@ -67,6 +77,9 @@ namespace Echo.Bosses
         public Vector3 Middle => new Vector3(_middle.x, _floor, _middle.y);
         public Vector3 Home => _home;
         public float Radius => _radius;
+
+        /// <summary>The light that runs across while one gets the other up.</summary>
+        public HoundThread Thread => _thread;
 
         /// <summary>Players caught, for tests and tuning.</summary>
         public int HitsDealt { get; private set; }
@@ -84,7 +97,10 @@ namespace Echo.Bosses
                 Home = new Vector2(_home.x, _home.z),
                 HomeHeading = _homeHeading,
             };
+            _progress = new BossProgress(_config.Howls);
             _dust = new DustCloud(transform, _debrisMaterial, Dust, DustShade, 700);
+            _thread = new HoundThread(transform);
+            _motes = new LightStream(transform, _debrisMaterial, 90);
             _grip = new Grip(player => _brain.Shake(IndexOf(player)));
             for (int i = 0; i < _hounds.Length; i++)
             {
@@ -93,6 +109,8 @@ namespace Echo.Bosses
 
             _bar.Hide();
         }
+
+        void OnDestroy() => _thread?.Dispose();
 
         int IndexOf(PlayerController player)
         {
@@ -112,19 +130,31 @@ namespace Echo.Bosses
         {
             _brain.Together = _joinManager.Players.Count > 1;
             _brain.Begin(again);
+            _brain.GoOnFrom(_progress.Start);
+            _shown = false;
+        }
+
+        /// <summary>The fight was won long ago: both lie under their tree.</summary>
+        public void RestAtHome()
+        {
+            _brain.RestAtHome();
+            _bar.Hide();
         }
 
         /// <summary>After a wipe they lie in the court and wait.</summary>
         public void ResetFight()
         {
             LetGo();
+            _progress.Lost(_brain.Share);
             _brain.Reset(there: true);
             _bar.Hide();
             foreach (ValleyHound hound in _hounds)
             {
                 hound.HideCue();
-                hound.Present(0f);
+                hound.Present(0f, _joinManager.Players);
             }
+
+            _thread.Tick(false, Vector3.zero, Vector3.zero, 0f, Color.white, 0f);
         }
 
         // ---- Time -----------------------------------------------------------------------------------------------------------
@@ -146,6 +176,7 @@ namespace Echo.Bosses
                 }
             }
 
+            LookForEchoes(players);
             foreach (HoundHit hit in _brain.Tick(Time.deltaTime, _targets))
             {
                 Strike(players[hit.Id], hit);
@@ -159,14 +190,39 @@ namespace Echo.Bosses
 
             foreach (ValleyHound hound in _hounds)
             {
-                hound.Present(Time.deltaTime);
+                hound.Present(Time.deltaTime, players);
                 hound.Cue(_targets);
             }
 
             Hold(players);
             KeepClear(players);
             Stir(Time.deltaTime);
+            Rescue(Time.deltaTime);
             ShowBar();
+        }
+
+        /// <summary>The players' planted echoes run about like prey. The one a dog has gone for goes to pieces as soon as it lets go.</summary>
+        void LookForEchoes(IReadOnlyList<PlayerController> players)
+        {
+            _planted.Look(players);
+            bool there = _bait != null && (_bait.IsReplaying || _bait.IsHeld);
+            if (there && _brain.Fooled == null)
+            {
+                if (_bait.IsHeld)
+                {
+                    _bait.Shatter();
+                }
+
+                there = false;
+            }
+
+            if (!there)
+            {
+                _bait = null;
+            }
+
+            EchoGhost echo = _bait != null ? _bait : _planted.Nearest(_middle, _radius - 0.5f);
+            _brain.Planted = echo != null ? PlantedEchoes.Flat(echo) : (Vector2?)null;
         }
 
         void Strike(PlayerController player, in HoundHit hit)
@@ -179,15 +235,16 @@ namespace Echo.Bosses
                 HoundBlow.Grab => (_config.GrabDamage, 0f),
                 HoundBlow.Drag => (_config.TugDamage, 0f),
                 HoundBlow.Fling => (_config.FlingDamage, _config.FlingKnockback),
+                HoundBlow.Snap => (_config.SnapDamage, _config.SnapKnockback),
                 _ => (_config.BiteDamage, _config.BiteKnockback),
             };
             HitsDealt++;
             HitsBy[(int)hit.Blow]++;
             int dog = hit.Dog;
             bool held = hit.Blow == HoundBlow.Grab || hit.Blow == HoundBlow.Drag;
-            bool parryable = hit.Blow == HoundBlow.Bite || hit.Blow == HoundBlow.Pounce || hit.Blow == HoundBlow.Grab;
+            bool parryable = hit.Blow == HoundBlow.Bite || hit.Blow == HoundBlow.Pounce || hit.Blow == HoundBlow.Grab || hit.Blow == HoundBlow.Snap;
             damage *= _brain.Together ? 1f : _config.AloneDamage;
-            player.ReceiveHit(new IncomingHit(damage, new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, parryable, parryable ? () => _brain.Parried(dog) : (Action)null, throws: !held));
+            player.ReceiveHit(new IncomingHit(damage, new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, parryable, parryable ? () => _brain.Parried(dog) : (Action)null, throws: !held && hit.Blow != HoundBlow.Snap));
         }
 
         /// <summary>Whoever is dragged along stays at its teeth, whatever they do.</summary>
@@ -233,7 +290,7 @@ namespace Echo.Bosses
                 Vector2 ahead = dog.Forward;
                 foreach (PlayerController player in players)
                 {
-                    if (player == null || player.IsDead || player == _held || player.transform.position.y > _floor + (dog.IsDown ? 0.7f : 1.4f))
+                    if (player == null || player.IsDead || player == _held || player.transform.position.y > _floor + (dog.IsDown ? 0.9f : 1.9f))
                     {
                         continue;
                     }
@@ -264,23 +321,23 @@ namespace Echo.Bosses
             switch (one.Kind)
             {
                 case HoundEventKind.Growled:
-                    SoundPlayer.PlayCue(lib => lib.ClawTell, volume: 0.75f * loud, pitchJitter: 0.05f, cooldown: 0.1f, worldPos: at);
+                    SoundPlayer.PlayCue(lib => lib.HoundGrowl, volume: loud, pitchJitter: 0.05f, cooldown: 0.1f, worldPos: at, rank: dog.Solid ? SoundRank.BossWarning : SoundRank.Usual);
                     break;
                 case HoundEventKind.Started:
                     SoundPlayer.PlayCue(lib => lib.EchoRush, volume: 0.65f * loud, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
                     _dust.Fan(at, -ahead, 34f, 2.2f, 10, 0.4f);
                     break;
                 case HoundEventKind.Snapped:
-                    SoundPlayer.PlayCue(lib => lib.ClawSnap, volume: 0.8f * loud, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
+                    BossSounds.Do(lib => lib.HoundSnap, at, 0.95f * loud);
                     break;
                 case HoundEventKind.Leapt:
-                    SoundPlayer.PlayCue(lib => lib.AirDrop, volume: 0.7f * loud, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
+                    BossSounds.Do(lib => lib.HoundLeap, at, 0.9f * loud);
                     break;
                 case HoundEventKind.Landed when dog.Solid:
-                    SoundPlayer.PlayCue(lib => lib.HareLand, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: at);
-                    bool heavy = dog.Act == HoundAct.Vault || _brain.Figure == HoundsFigure.Arrive;
+                    BossSounds.Do(lib => lib.HareLand, at, 0.8f, 1.3f);
+                    bool heavy = dog.Act == HoundAct.Vault || dog.Act == HoundAct.Pounce && dog.High || _brain.Figure == HoundsFigure.Arrive;
                     CameraShake.Add(heavy ? 0.4f : 0.18f);
-                    _dust.Ring(at + ahead * (dog.Act == HoundAct.Pounce ? Hound.PounceAhead : 0f), heavy ? _config.LandRadius : _config.PounceRadius, heavy ? 30 : 16, heavy ? 0.5f : 0.36f);
+                    _dust.Ring(at + ahead * (dog.Act == HoundAct.Pounce ? dog.PounceAhead : 0f), heavy ? _config.LandRadius : _config.PounceRadius, heavy ? 30 : 16, heavy ? 0.5f : 0.36f);
                     break;
                 case HoundEventKind.Skidded:
                     SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.6f * loud, pitchJitter: 0.08f, cooldown: 0.05f, worldPos: at);
@@ -288,6 +345,11 @@ namespace Echo.Bosses
                 case HoundEventKind.Reeled:
                     SoundPlayer.PlayCue(lib => lib.ShellFlip, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
                     CameraShake.Add(0.2f);
+                    break;
+                case HoundEventKind.TurnedAside:
+                    // Aside, but not away: sparks and a jerk, and no light pours out of it.
+                    SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.6f, pitchJitter: 0.04f, cooldown: 0.05f, worldPos: at);
+                    ShardBurst.Spawn(_debrisMaterial, _hounds[one.Dog].Teeth, ahead + Vector3.up, Color.white, light, 7, 4f, 0.09f);
                     break;
                 case HoundEventKind.TookHold:
                     SoundPlayer.PlayCue(lib => lib.Hook, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
@@ -298,15 +360,51 @@ namespace Echo.Bosses
                 case HoundEventKind.Fell:
                     SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.9f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: at);
                     CameraShake.Add(0.5f);
-                    _dust.Ring(at, 1.8f, 26, 0.5f);
+                    _dust.Ring(at, 2.6f, 30, 0.6f);
                     ShardBurst.Spawn(_debrisMaterial, _hounds[one.Dog].Heart, Vector3.up, light, Color.white, 26, 6f, 0.18f);
                     break;
                 case HoundEventKind.Woke:
                     SoundPlayer.PlayCue(lib => lib.WakeReturn, volume: 0.85f, pitchJitter: 0.02f, cooldown: 0.05f, worldPos: at);
                     ShardBurst.Spawn(_debrisMaterial, _hounds[one.Dog].Heart, Vector3.up, Color.white, light, 20, 4f, 0.14f);
                     break;
+                case HoundEventKind.Rescues:
+                    SoundPlayer.PlayCue(lib => lib.WakeReturn, volume: 0.55f, pitchJitter: 0.02f, cooldown: 0.3f, worldPos: at);
+                    if (!_shown)
+                    {
+                        // The first time the camera leans over: this is what the whole fight turns on.
+                        _shown = true;
+                        MechanismCameraFocus.Play(this, at + Vector3.up, 2.4f, focusWeight: 2.5f);
+                    }
+
+                    break;
+                case HoundEventKind.Broken:
+                    Vector3 torn = Vector3.Lerp(_hounds[0].Heart, _hounds[1].Heart, 0.5f) + Vector3.up * 0.5f;
+                    SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 0.7f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: torn);
+                    ShardBurst.Spawn(_debrisMaterial, torn, Vector3.up, light, Color.white, 24, 6f, 0.16f);
+                    CameraShake.Add(0.3f);
+                    break;
+                case HoundEventKind.Lured:
+                    SoundPlayer.PlayCue(lib => lib.HoundGrowl, volume: 1f, pitchJitter: 0.03f, cooldown: 0.1f, worldPos: Ground(dog.Position), rank: SoundRank.BossWarning, pitch: 1.2f);
+                    _bait = _planted.Nearest(one.At, 2f);
+                    if (_bait != null)
+                    {
+                        _bait.Linger(3f);
+                    }
+
+                    break;
+                case HoundEventKind.Fooled:
+                    BossSounds.Do(lib => lib.HoundSnap, at);
+                    SoundPlayer.PlayCue(lib => lib.Hook, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.05f, worldPos: at);
+                    CameraShake.Add(0.25f);
+                    ShardBurst.Spawn(_debrisMaterial, _hounds[one.Dog].Teeth, Vector3.up, Color.white, light, 16, 5f, 0.13f);
+                    if (_bait != null)
+                    {
+                        _bait.Hold(_config.BaitHold + 0.5f);
+                    }
+
+                    break;
                 case HoundEventKind.Howled:
-                    SoundPlayer.PlayCue(lib => lib.DistantCall, volume: 1f, pitchJitter: 0f, cooldown: 0.5f, worldPos: at, duckAmbience: true);
+                    SoundPlayer.PlayCue(lib => lib.HoundHowl, volume: 1f, pitchJitter: 0f, cooldown: 0.5f, worldPos: at, duckAmbience: true, rank: SoundRank.BossWarning);
                     CameraShake.Add(0.35f);
                     break;
                 case HoundEventKind.LightTurned:
@@ -315,6 +413,28 @@ namespace Echo.Bosses
                 case HoundEventKind.Won:
                     SoundPlayer.PlayCue(lib => lib.BellWest, volume: 0.9f, pitchJitter: 0f, cooldown: 0.5f, worldPos: at, duckAmbience: true);
                     break;
+            }
+        }
+
+        /// <summary>One gets the other up: its light runs across from heart to heart, for everybody to see and to break off.</summary>
+        void Rescue(float dt)
+        {
+            Hound helps = _brain.Rescuer;
+            _motes.Tick(dt);
+            if (helps == null)
+            {
+                _thread.Tick(false, Vector3.zero, Vector3.zero, 0f, Color.white, dt);
+                return;
+            }
+
+            Vector3 from = _hounds[helps.Index].Heart, to = _hounds[1 - helps.Index].Heart;
+            Color light = _hounds[helps.Index].Light;
+            _thread.Tick(true, from, to, _brain.Waking, light, dt);
+            _moteRest -= dt;
+            if (_moteRest <= 0f)
+            {
+                _moteRest = Mathf.Lerp(0.16f, 0.07f, _brain.Waking);
+                _motes.Flow(from, 0.4f, to, 0.4f, 1f, 1, light, Color.white);
             }
         }
 
@@ -336,8 +456,8 @@ namespace Echo.Bosses
                 Vector3 right = Vector3.Cross(Vector3.up, way);
                 for (int n = 0; n < (slides ? 3 : 1); n++)
                 {
-                    Vector3 from = at + right * UnityEngine.Random.Range(-0.4f, 0.4f) + way * (slides ? 0.9f : -0.7f);
-                    _dust.Throw(from, from + way * (slides ? UnityEngine.Random.Range(0.8f, 1.8f) : -UnityEngine.Random.Range(0.3f, 0.9f)) + Vector3.up * UnityEngine.Random.Range(0.2f, 0.6f), slides ? 0.42f : 0.3f, 0.5f);
+                    Vector3 from = at + right * UnityEngine.Random.Range(-0.6f, 0.6f) + way * (slides ? 1.35f : -1.05f);
+                    _dust.Throw(from, from + way * (slides ? UnityEngine.Random.Range(0.8f, 1.8f) : -UnityEngine.Random.Range(0.3f, 0.9f)) + Vector3.up * UnityEngine.Random.Range(0.2f, 0.6f), slides ? 0.6f : 0.42f, 0.55f);
                 }
             }
         }

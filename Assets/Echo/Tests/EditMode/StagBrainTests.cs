@@ -312,6 +312,20 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void GoingOnInItsLastForm_ItRingsItsBellsOnlyOnceMore()
+        {
+            _brain.GoOnFrom(1f);
+            Assert.AreEqual(0, _brain.Peals);
+            _brain.GoOnFrom(_config.Stages[1]);
+            Assert.AreEqual(2, _brain.Stage);
+            Assert.AreEqual(1, _brain.Peals, "The one that ends the first form isn't played again.");
+            _brain.Begin();
+            List<BossTarget> far = Players(new Vector2(0f, -13f));
+            Until(() => _brain.Phase == StagPhase.Peal, far);
+            Until(() => _brain.Peals == 2, far);
+        }
+
+        [Test]
         public void InEveryWaveOfThePeal_FreeGroundIsNearEnough([Values(0, 1)] int peal)
         {
             _brain.Together = true;
@@ -353,7 +367,8 @@ namespace Echo.Tests.EditMode
 
                         all++;
                         under += Free(from) ? 0 : 1;
-                        bool saved = Enumerable.Range(0, 24).Any(i => Free(_court.Inside(from + new Vector2(Mathf.Sin(i * 0.262f), Mathf.Cos(i * 0.262f)) * 2.4f, 0.4f)));
+                        // Half of what one runs while they fall.
+                        bool saved = Enumerable.Range(0, 48).Any(i => Free(_court.Inside(from + new Vector2(Mathf.Sin(i * 0.262f), Mathf.Cos(i * 0.262f)) * (i < 24 ? 2.4f : 3.5f), 0.4f)));
                         Assert.IsTrue(Free(from) || saved, $"No way out from {from} in wave {waves}.");
                     }
                 }
@@ -427,6 +442,94 @@ namespace Echo.Tests.EditMode
             Assert.IsEmpty(_hits);
             _brain.Reset();
             Assert.AreEqual(StagPhase.Asleep, _brain.Phase);
+        }
+
+        // ---- A planted echo ---------------------------------------------------------------------------------------------------
+
+        /// <summary>A sword rings there as soon as it stalks and is far enough from it.</summary>
+        void Ring(Vector2 at, List<BossTarget> players)
+        {
+            Until(() => _brain.Phase == StagPhase.Stalk && (_brain.Position - at).magnitude > _config.BaitLeast + 0.5f, players);
+            _events.Clear();
+            _brain.Heard(at);
+            Tick(players);
+        }
+
+        [Test]
+        public void AnEchosSword_DrawsItsRun_AndNotThePlayer()
+        {
+            Build(posts: false);
+            List<BossTarget> players = Players(new Vector2(-9f, -9f));
+            var at = new Vector2(9f, -7f);
+            Wake(players);
+            Ring(at, players);
+            Assert.AreEqual(StagPhase.Scrape, _brain.Phase, "It still scrapes: everybody sees it coming.");
+            Assert.IsTrue(_brain.IsLured);
+            _hits.Clear();
+            Until(() => _brain.Phase == StagPhase.Run, players);
+            Assert.Less(Vector2.Angle(_brain.Forward, at - _brain.Position), 4f);
+            float open = 0f;
+            Until(() => _brain.Phase == StagPhase.Stalk, () => { open += _brain.IsOpen ? Step : 0f; return players; });
+            Assert.IsTrue(_events.Any(one => one.Kind == StagEventKind.Fooled), "It has run through it.");
+            Assert.AreEqual(0, _hits.Count(hit => hit.Blow == StagBlow.Run));
+            Assert.That(open, Is.InRange(1.5f, 2.5f));
+            Assert.IsFalse(_brain.IsLured);
+        }
+
+        [Test]
+        public void AnEchoBehindAPost_LeadsItIntoThePost_ButForLessThanAPlayerDoes()
+        {
+            List<BossTarget> players = Players(new Vector2(0f, -12f));
+            Wake(players);
+            Vector2 post = Posts[0];
+            Until(() => _brain.Phase == StagPhase.Stalk && (_brain.Position - post).magnitude > 5f && Clear(post), players);
+            Vector2 behind = post + (post - _brain.Position).normalized * 2.4f;
+            _brain.Heard(behind);
+            Until(() => _brain.Phase == StagPhase.Snag, players, 6f);
+            Assert.AreEqual(1, _brain.Lures);
+            Assert.AreEqual(_config.BaitSnag, _brain.OpenFor);
+            Assert.Less(_config.BaitSnag, _config.SnagOpen);
+            float held = 0f;
+            Until(() => _brain.Phase != StagPhase.Snag, () => { held += Step; return players; });
+            Assert.That(held, Is.EqualTo(_config.BaitSnag).Within(0.05f));
+            Assert.AreEqual(1, _events.Count(one => one.Kind == StagEventKind.PostTorn), "That costs the court a post, like any other.");
+        }
+
+        /// <summary>No other post is on the way there.</summary>
+        bool Clear(Vector2 post) => Posts.Where(other => other != post).All(other =>
+        {
+            Vector2 way = post - _brain.Position, to = other - _brain.Position;
+            float along = Vector2.Dot(to, way.normalized);
+            return along < 0f || along > way.magnitude || (to - way.normalized * along).magnitude > 3f;
+        });
+
+        [Test]
+        public void OnceFooled_ItListensToNoEchoForAWhile()
+        {
+            Build(posts: false);
+            List<BossTarget> players = Players(new Vector2(-9f, -9f));
+            Wake(players);
+            Ring(new Vector2(9f, -7f), players);
+            Assert.AreEqual(1, _brain.Lures);
+            float since = 0f;
+            Until(() => _brain.Lures == 2, () =>
+            {
+                since += Step;
+                _brain.Heard(_brain.Position.y > 0f ? new Vector2(9f, -7f) : new Vector2(9f, 7f));
+                return players;
+            });
+            Assert.That(since, Is.GreaterThanOrEqualTo(_config.BaitRest - 0.1f));
+        }
+
+        [Test]
+        public void AnEchosSwordCloseBy_IsLostInItsOwnBells()
+        {
+            Build(posts: false);
+            List<BossTarget> players = Players(new Vector2(0f, -10f));
+            Wake(players);
+            _brain.Heard(_brain.Position + _brain.Forward * 2f);
+            Tick(players);
+            Assert.AreEqual(0, _brain.Lures);
         }
     }
 }

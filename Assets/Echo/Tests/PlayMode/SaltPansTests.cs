@@ -29,6 +29,7 @@ namespace Echo.Tests.PlayMode
         IEnumerator Begin(bool guards = false, bool tide = false)
         {
             yield return Load(SceneNames.SaltPans);
+            MoveDoorsInTheWay.Open();
             if (!guards)
             {
                 foreach (GuardPost post in Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None))
@@ -277,7 +278,7 @@ namespace Echo.Tests.PlayMode
             Pad.Stick = Vector2.zero;
             yield return For(0.4f);
             Assert.That(One.transform.position.y, Is.GreaterThan(-0.4f), $"Back on firm ground, at {One.transform.position}");
-            Assert.That(Hurt, Is.EqualTo(12f).Within(0.01f));
+            Assert.That(Hurt, Is.EqualTo(40f).Within(0.01f), "Alone a fall costs a big share.");
             yield return Until(() => crab == null || crab.IsDead, 3f, "An enemy in deep water is gone");
             yield return For(0.8f);
             Assert.That(water.Falls, Is.EqualTo(1), "They aren't put down where they fall in again.");
@@ -290,27 +291,23 @@ namespace Echo.Tests.PlayMode
             yield return Begin();
             var ropeway = Object.FindAnyObjectByType<Ropeway>();
             Transform Nearest(Vector3 at) => ropeway.Baskets.OrderBy(basket => Vector3.Distance(basket.position, at)).First();
-            Vector3 from = ropeway.Loop.At(0);
-            yield return Until(() => ropeway.Loop.IsResting, 9f, "The baskets hang still");
-            Put(One, Nearest(from).position);
+            Put(One, Nearest(ropeway.Loop.At(0)).position);
             yield return For(0.2f);
             Assert.That(ropeway.Rides(One), Is.True);
             int teleports = One.TeleportCount;
-            float still = 0f;
-            yield return Until(() =>
-            {
-                still = ropeway.Loop.IsResting ? still + Time.deltaTime : 0f;
-                return One.transform.position.z > 57f && still > 0.2f;
-            }, 40f, "It carries them over the deep water");
+            yield return Until(() => One.transform.position.z > 58.4f, 40f, "It carries them over the deep water, and never stops");
             Assert.That(One.TeleportCount, Is.EqualTo(teleports), "Carried, not placed.");
             yield return WalkTo(Pad, One, OnTheStore);
             Assert.That(One.transform.position.y, Is.EqualTo(5f).Within(0.3f));
 
             Put(One, Lever.transform.position + new Vector3(0f, 0f, -1.5f) + Vector3.down * (Lever.transform.position.y - 5f));
             yield return For(0.2f);
+            Assert.That(Lever.Calls, Is.True, "It shines while it wants to be struck.");
             yield return Tap(Pad, Act.Light, () => Lever.IsDone, 3f, "A blow throws the lever");
             yield return Frame();
+            Assert.That(Lever.Calls, Is.False);
             Assert.That(Gate.Broken, Is.EqualTo(1));
+            yield return Until(() => Gate.Lit == 1, 3f, "Its light arrives at the gate");
         }
 
         // ---- the seals and the gate --------------------------------------------------------------------------------------------
@@ -329,6 +326,7 @@ namespace Echo.Tests.PlayMode
                 Put(One, stand);
                 yield return For(0.1f);
                 int before = Bell.Work.Tolls;
+                Assert.That(Bell.Calls, Is.True, "It glows while it hangs still.");
                 yield return Tap(Pad, Act.Light, () => Bell.Work.Tolls > before, 3f, $"Toll {toll}");
                 yield return Frame();
                 if (toll < 3)
@@ -338,6 +336,7 @@ namespace Echo.Tests.PlayMode
                     Assert.That(party.Alive.Count, Is.GreaterThan(0), "Somebody boards.");
                     SendAway(party);
                     Assert.That(Bell.Work.IsStill, Is.False);
+                    Assert.That(Bell.Calls, Is.False, "Nothing to do while it swings.");
                     yield return Until(() => Bell.Work.IsStill, 9f, "It swings out");
                 }
             }
@@ -366,6 +365,8 @@ namespace Echo.Tests.PlayMode
             Put(One, first);
             Put(Two, first + Vector3.right);
             yield return For(2f);
+            Assert.That(Valves.Calls(0), Is.False, "Somebody holds it.");
+            Assert.That(Valves.Calls(1), Is.True, "The other wheel calls for the partner.");
             Assert.That(Valves.Work.Share(true), Is.Zero.Within(0.01f), "Two have to hold one each.");
             Put(Two, second);
             yield return Until(() => Valves.IsDone, 23f, "Both held long enough");
@@ -409,7 +410,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator AWipe_BringsThePartyBackToTheLastCheckpointItPassed()
         {
             yield return Begin();
-            foreach (Vector3 place in new[] { On(-25.6f, 79.4f, 4f), On(6.6f, 18f, 4f) })
+            foreach (Vector3 place in new[] { On(0f, 43f, 4f), On(6f, 89.4f, 4f) })
             {
                 Put(One, place);
                 yield return For(0.5f);
@@ -418,7 +419,7 @@ namespace Echo.Tests.PlayMode
                     One.ReceiveHit(new IncomingHit(500f, Vector3.back, 0f));
                     return One.IsDead;
                 }, 4f, "Dies");
-                Put(One, On(0f, 47f, 4f));
+                Put(One, On(6.6f, 18f, 4f));
                 yield return Until(() => !One.IsDead, 9f, "Comes back");
                 yield return For(0.2f);
                 Assert.That(Vector3.Distance(One.transform.position, place), Is.LessThan(3f), $"At the last one, at {One.transform.position}");

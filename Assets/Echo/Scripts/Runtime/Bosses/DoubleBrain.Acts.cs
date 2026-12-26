@@ -153,6 +153,7 @@ namespace Echo.Bosses
                 Twin.Heading = Body.Heading;
                 Twin.Style = Twin.Target = Other(Body.Target);
                 Twin.Left = _config.TwinAttacks;
+                _twinStrain = 0f;
                 _split = true;
                 Tell(DoubleEventKind.Split, Twin);
                 Go(Twin, _config.Breath);
@@ -202,9 +203,14 @@ namespace Echo.Bosses
             who.Plan = _hands[who.Style].Pick(Part == 3, out who.Rhythm);
         }
 
-        void Open(DoubleFighter who, float time)
+        void Open(DoubleFighter who, float time, bool knocked = false)
         {
-            who.Enter(DoubleAct.Open, time);
+            _chained = false;
+
+            // Until somebody has struck it while it was open, it stays so for longer: that is how one learns when it hurts.
+            who.Enter(DoubleAct.Open, _lessons > 0 ? Mathf.Max(time, _config.FirstOpen) : time);
+            who.Knocked = knocked;
+            _lessons = Mathf.Max(0, _lessons - 1);
             Tell(DoubleEventKind.Opened, who);
         }
 
@@ -445,6 +451,9 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>How often it goes straight on after an attack. Not in the first part, where one learns it; not at somebody whose partner is down; alone half as often.</summary>
+        float Chains => Part == 1 || Together && Living < 2 ? 0f : (Part == 2 ? _config.ChainSecond : _config.ChainThird) * (Together ? 1f : 0.5f);
+
         void Struck(DoubleFighter who, DoubleStroke stroke)
         {
             if (stroke.Rhythm == DoubleRhythm.Twice)
@@ -463,6 +472,14 @@ namespace Echo.Bosses
             if (who.IsBody)
             {
                 _second = false;
+                if (!_split && Alive(who.Target) && !_chained && Chance() < Chains)
+                {
+                    // Straight on into the next one. That one it pays for.
+                    _chained = true;
+                    Go(who, 0f);
+                    return;
+                }
+
                 Open(who, _config.For(stroke.Move).Open);
                 return;
             }

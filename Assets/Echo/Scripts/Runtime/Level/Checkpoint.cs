@@ -10,13 +10,14 @@ namespace Echo.Level
     /// <summary>
     /// When any living player reaches it, the whole party respawns here from then on (and after falling into a pit).
     /// Checkpoints only move forward: reaching an earlier one again does nothing. On open ground, those that share an order may
-    /// be marked to count again: then the party returns to the last of them it was at.
+    /// be marked to count again: then the party returns to the last of them it was at. Every rest there keeps what the party has
+    /// become since (<see cref="PartyReturn"/>), fills the flasks, and is shown by its flame alone.
     /// </summary>
-    public sealed class Checkpoint : MonoBehaviour
+    public sealed class Checkpoint : MonoBehaviour, IStageWork
     {
         static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
         static readonly Color InactiveColor = new Color(0.45f, 0.45f, 0.5f);
-        static readonly Color ActiveColor = new Color(0.35f, 0.85f, 1f);
+        static readonly Color ActiveColor = new Color(1f, 0.84f, 0.42f);
         static readonly Color RefugeGold = new Color(1f, 0.84f, 0.42f);
         static readonly Color RefugeViolet = new Color(0.68f, 0.44f, 1f);
         const float PulseDuration = 1.4f;
@@ -36,19 +37,43 @@ namespace Echo.Level
         MaterialPropertyBlock _block;
         bool _wasHere;
         Light _refugeLight;
+        CheckpointMark _mark;
         CheckpointCampfireBeacon _campfire;
         float _pulseTimer = -1f;
 
         public int Order => _order;
         public bool IsReached { get; private set; }
+
+        /// <summary>This stage's own sign for it; null where a plain campfire stands (Arena, training).</summary>
+        public CheckpointMark Mark => _mark;
         public CheckpointCampfireBeacon Campfire => _campfire;
+
+        public int Done => IsReached ? 1 : 0;
+
+        /// <summary>It burns already, and whoever Continue puts beside it isn't just coming to it.</summary>
+        public void SetDone(int done)
+        {
+            IsReached = true;
+            _wasHere = true;
+            SetColor(ActiveColor);
+            Shine(true, flare: false);
+        }
 
         void Awake()
         {
             _block = new MaterialPropertyBlock();
             SetColor(InactiveColor);
-            _campfire = CheckpointCampfireBeacon.Attach(gameObject);
-            _campfire?.SetLit(false);
+        }
+
+        void Start()
+        {
+            _mark = CheckpointMark.Put(transform.position, gameObject.scene);
+            if (_mark == null)
+            {
+                _campfire = CheckpointCampfireBeacon.Attach(gameObject);
+            }
+
+            Shine(IsReached, flare: false);
         }
 
         void Update()
@@ -68,7 +93,7 @@ namespace Echo.Level
                 }
                 else
                 {
-                    TryRestAndRefillAtLitShrine();
+                    Rest();
                 }
             }
 
@@ -113,34 +138,53 @@ namespace Echo.Level
 
                 bool refilledAny = RefillPartyFlasks();
                 CheckpointRefugeVfx.SpawnRefuge(transform.position, flaskRefilled: refilledAny);
-
                 if (refilledAny)
                 {
                     SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
-                    FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Checkpoint · Flasks Refilled", ActiveColor);
-                }
-                else
-                {
-                    FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Checkpoint", ActiveColor);
                 }
             }
 
+            Keep();
             SetColor(ActiveColor);
-            _campfire?.SetLit(true, triggerFlare: true);
+            Shine(true, flare: true);
         }
 
-        void TryRestAndRefillAtLitShrine()
+        void Rest()
         {
-            if (!RefillPartyFlasks())
+            bool refilled = RefillPartyFlasks();
+            Keep();
+            if (!refilled)
             {
                 return;
             }
 
             TriggerLightPulse();
-            _campfire?.SetLit(true, triggerFlare: true);
+            Shine(true, flare: true);
             CheckpointRefugeVfx.SpawnRefuge(transform.position, flaskRefilled: true);
             SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
-            FloatingText.Spawn(transform.position + Vector3.up * 2.5f, "Flasks Refilled", ActiveColor);
+        }
+
+        /// <summary>Someone may rest at an earlier one while the party would come back at a later: what they have is kept all the same.</summary>
+        void Keep()
+        {
+            PartyReturn back = PartyReturn.Here;
+            if (back != null && back.Party == _joinManager)
+            {
+                back.Save();
+            }
+        }
+
+        void Shine(bool lit, bool flare)
+        {
+            if (_mark != null)
+            {
+                _mark.SetLit(lit, flare);
+            }
+
+            if (_campfire != null)
+            {
+                _campfire.SetLit(lit, triggerFlare: flare);
+            }
         }
 
         bool RefillPartyFlasks()

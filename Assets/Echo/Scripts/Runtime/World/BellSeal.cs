@@ -1,6 +1,9 @@
 using System.Linq;
+using Echo.Audio;
 using Echo.Bosses;
+using Echo.CameraRig;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Session;
 using UnityEngine;
 
@@ -8,9 +11,10 @@ namespace Echo.World
 {
     /// <summary>
     /// The wreck's bell has to be rung out. Every toll calls another boarding party; whoever is quick may ring again before
-    /// the last one is beaten.
+    /// the last one is beaten. A light in the bell says that it hangs still and may be struck, and of the teeth round it one
+    /// comes up with each toll that counted.
     /// </summary>
-    public sealed class BellSeal : Seal
+    public sealed class BellSeal : Seal, IStageWork
     {
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] SaltPansConfig _config;
@@ -19,34 +23,51 @@ namespace Echo.World
         [Tooltip("Posts on call: the first toll brings the first of them, and so on.")]
         [SerializeField] GuardPost[] _boarders = new GuardPost[0];
 
+        [Header("What it shows")]
+        [Tooltip("The bell's mouth, where the light sits.")]
+        [SerializeField] Transform _mouth;
+
+        [Tooltip("On the deck under the bell: the middle of the ring of teeth.")]
+        [SerializeField] Transform _ringAt;
+        [SerializeField] Material _tooth;
+        [SerializeField] Material _toothLit;
+        [SerializeField] Material _glow;
+        [SerializeField] Material _sparks;
+
+        CallLight _light;
+        ToothRing _ring;
+        float _up;
         bool _wiped;
 
         public TollWork Work { get; private set; }
         public override bool IsDone => Work.IsDone;
+        public override Vector3 Heart => _mouth.position;
+
+        /// <summary>It glows: a blow on it would count.</summary>
+        public bool Calls => _light.IsOn;
         bool Together => _joinManager.Players.Count > 1;
-
-        public override string Hint
-        {
-            get
-            {
-                if (!PartyFight.Anyone(_joinManager.Players, at => (at - transform.position).sqrMagnitude < _config.HintRange * _config.HintRange))
-                {
-                    return "";
-                }
-
-                string count = $"{Work.Tolls} of {Work.Needed(Together)}";
-                return Work.Tolls == 0 ? "Ring the bell out" : Work.IsStill ? $"Ring it again \u00b7 {count}" : $"Let it swing out \u00b7 {count}";
-            }
-        }
 
         void Awake()
         {
             Work = new TollWork(_config);
             _bell.Struck += OnStruck;
+            _light = new CallLight(transform, _glow, _sparks, 0.95f);
+        }
+
+        /// <summary>As many tolls as have been rung; this much more once it is rung out.</summary>
+        const int RungOut = 100;
+
+        public int Done => Work.Tolls + (IsDone ? RungOut : 0);
+
+        public void SetDone(int done)
+        {
+            Work.Restore(done % RungOut, all: done >= RungOut);
+            _up = IsDone ? Work.Needed(Together) : Work.Tolls;
         }
 
         void OnDestroy()
         {
+            _ring?.Destroy();
             if (_bell != null)
             {
                 _bell.Struck -= OnStruck;
@@ -55,7 +76,14 @@ namespace Echo.World
 
         void OnStruck(StrikeBell bell)
         {
-            if (Work.Strike(Together) && !Work.IsDone && Work.Tolls <= _boarders.Length)
+            if (!Work.Strike(Together))
+            {
+                return;
+            }
+
+            // The whole deck feels a toll that counted.
+            CameraShake.Add(0.5f);
+            if (!Work.IsDone && Work.Tolls <= _boarders.Length)
             {
                 _boarders[Work.Tolls - 1].Call();
             }
@@ -78,6 +106,30 @@ namespace Echo.World
                 _wiped = false;
                 Work.FallBackTo(_boarders.TakeWhile(post => post.Cleared).Count());
             }
+
+            Present(Time.deltaTime);
+        }
+
+        void Present(float deltaTime)
+        {
+            // One tooth for each toll it takes: more of them as soon as a second player is there.
+            int needed = IsDone && _ring != null ? _ring.Teeth : Work.Needed(Together);
+            if (_ring == null || _ring.Teeth != needed)
+            {
+                _ring?.Destroy();
+                _ring = new ToothRing(_ringAt, needed, 1.55f, new Vector3(0.62f, 0.5f, 0.3f), 0.08f, _tooth, _toothLit);
+            }
+
+            float before = _up;
+            _up = Mathf.MoveTowards(_up, IsDone ? needed : Work.Tolls, deltaTime * 2.2f);
+            if (Mathf.FloorToInt(_up) > Mathf.FloorToInt(before))
+            {
+                SoundPlayer.PlayCue(lib => lib.Chain, volume: 0.7f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: _ringAt.position);
+            }
+
+            _ring.Show(_up);
+            bool near = PartyFight.Anyone(_joinManager.Players, at => (at - transform.position).sqrMagnitude < _config.CallRange * _config.CallRange);
+            _light.Tick(deltaTime, near && !IsDone && Work.IsStill, _mouth.position);
         }
     }
 }

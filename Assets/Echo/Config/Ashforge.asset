@@ -13,11 +13,11 @@ MonoBehaviour:
   m_Name: Ashforge
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.AshforgeConfig
   ValveReach: 1.7
-  HoldTogether: 2
-  HoldAlone: 4.4
-  PressureShare: 1.6
+  HoldTogether: 2.6
+  HoldAlone: 5
+  SpitTime: 0.4
+  SpitRest: 1.3
   ThawTime: 0.9
-  SlagDamage: 20
   FirmReach: 0.7
   WheelTime: 2.4
   LightPush: 34
@@ -56,5 +56,4 @@ MonoBehaviour:
   CrowdedShare: 0.3
   WeightedShare: 0.8
   HoistHold: 0.8
-  HoistFallDamage: 16
   AloneDamage: 0.7

@@ -7,8 +7,8 @@ namespace Echo.Tutorial
     /// <summary>
     /// The dark remembered attacker during harmless dodge and parry practice, so a player always sees who strikes:
     /// posed from the assassin's clip of the same take the memory showed, at a frame the drill sets (wind-up, then
-    /// thrust or contact), its body placed where the drill needs it and its strike turned toward the player.
-    /// One per practising player. Never solid, never deals damage.
+    /// thrust or contact), its body placed where the drill needs it and its strike turned toward the player. It comes and goes
+    /// softly. One per practising player. Never solid; what its blows cost is the director's business.
     /// </summary>
     public sealed class PracticeAttacker : MonoBehaviour
     {
@@ -17,6 +17,10 @@ namespace Echo.Tutorial
 
         [Tooltip("The blade's tip, relative to the hand that holds it.")]
         [SerializeField] Vector3 _bladeTip;
+
+        /// <summary>From nothing to all there, or back (s).</summary>
+        const float FadeTime = 0.18f;
+        static readonly int FadeId = Shader.PropertyToID("_Fade");
 
         sealed class Calibration
         {
@@ -27,6 +31,8 @@ namespace Echo.Tutorial
         Transform _hips;
         Transform _hand;
         Renderer[] _renderers;
+        MaterialPropertyBlock _block;
+        float _fade;
         readonly Dictionary<AnimationClip, Calibration> _calibrations = new Dictionary<AnimationClip, Calibration>();
 
         public bool Visible { get; private set; }
@@ -62,6 +68,17 @@ namespace Echo.Tutorial
             }
 
             Hide();
+            Fade();
+        }
+
+        void LateUpdate()
+        {
+            float wanted = Visible ? 1f : 0f;
+            if (_fade != wanted)
+            {
+                _fade = Mathf.MoveTowards(_fade, wanted, Time.deltaTime / FadeTime);
+                Fade();
+            }
         }
 
         void OnDestroy() => _poser?.Destroy();
@@ -108,22 +125,25 @@ namespace Echo.Tutorial
 
             ClipName = clip.name;
             Frame = frame;
-            SetVisible(true);
+            Visible = true;
         }
 
-        public void Hide() => SetVisible(false);
+        /// <summary>It fades where it stands.</summary>
+        public void Hide() => Visible = false;
 
-        void SetVisible(bool visible)
+        void Fade()
         {
-            Visible = visible;
             if (_renderers == null)
             {
                 return;
             }
 
+            _block ??= new MaterialPropertyBlock();
+            _block.SetFloat(FadeId, _fade);
             foreach (Renderer renderer in _renderers)
             {
-                renderer.enabled = visible;
+                renderer.enabled = _fade > 0f;
+                renderer.SetPropertyBlock(_block);
             }
         }
 

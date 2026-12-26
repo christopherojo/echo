@@ -5,45 +5,12 @@ using UnityEngine;
 
 namespace Echo.Tests.EditMode
 {
-    /// <summary>The rules of the Lost Valley's enemies: whose echo goes first, who holds whom, and what a closed egg does.</summary>
+    /// <summary>The rules of the Lost Valley's enemies: how it mows, who holds whom, and what a closed egg does.</summary>
     public class LostValleyFoeBrainTests
     {
         const float Dt = 1f / 60f;
 
-        // ---- the Gleaner's echo ------------------------------------------------------------------------------------------
-
-        [Test]
-        public void EchoLead_TheEchoCutsThatMuchBeforeTheRealBlade_AndIsGoneByThen()
-        {
-            const float windup = 1.35f, lead = 0.55f, strike = 0.133f;
-            Assert.That(EchoLead.Body(windup, lead), Is.EqualTo(0.8f).Within(0.001f));
-            Assert.That(EchoLead.BodyWaits(0.5f, lead), Is.True);
-            Assert.That(EchoLead.BodyWaits(0.6f, lead), Is.False);
-            Assert.That(EchoLead.Progress(windup - lead, windup, lead), Is.EqualTo(1f).Within(0.001f));
-            Assert.That(EchoLead.Cuts(0.79f, windup, lead, strike), Is.False);
-            Assert.That(EchoLead.Cuts(0.85f, windup, lead, strike), Is.True);
-            Assert.That(EchoLead.Strength(0.8f, windup, lead, strike), Is.EqualTo(1f));
-            Assert.That(EchoLead.Strength(windup, windup, lead, strike), Is.EqualTo(0f).Within(0.001f));
-        }
-
-        [Test]
-        public void EchoFeint_AboutOneInThreeComesFromTheOtherEnd_NeverTwiceRunning_NeverTheFirst()
-        {
-            var feint = new EchoFeint();
-            var chance = new System.Random(5);
-            int others = 0;
-            bool last = false;
-            for (int i = 0; i < 3000; i++)
-            {
-                feint.Next(0.5f, (float)chance.NextDouble(), (float)chance.NextDouble());
-                Assert.That(i == 0 && feint.Differs, Is.False, "The first is as it was shown.");
-                Assert.That(last && feint.Differs, Is.False, "Never twice running.");
-                last = feint.Differs;
-                others += last ? 1 : 0;
-            }
-
-            Assert.That(others / 3000f, Is.EqualTo(1f / 3f).Within(0.04f));
-        }
+        // ---- the Gleaner -------------------------------------------------------------------------------------------------
 
         [Test]
         public void LowSweep_HitsTheRightHandFirst_AndTheLeftHandFirstWhenItComesBack()
@@ -125,13 +92,62 @@ namespace Echo.Tests.EditMode
             Assert.That(brain.CanBeHurt, Is.False);
             float t = 0f;
             Run(() => brain.SnapsThisTick, 3f, () => { brain.Tick(Dt, t < 0.05f, true); t += Dt; });
-            Assert.That(t, Is.EqualTo(config.TrembleTime + config.SnapTime * 0.417f).Within(0.06f), "Leaving it doesn't stop it, but there is time.");
+            Assert.That(t, Is.EqualTo(brain.ToBite).Within(0.06f), "Leaving it doesn't stop it, but there is time.");
             Run(() => brain.State == SnareState.Open, 2f, () => brain.Tick(Dt, false, true));
             Assert.That(brain.CanBeHurt, Is.True);
             Assert.That(Lasts(() => brain.State == SnareState.Open, () => brain.Tick(Dt, false, true)), Is.EqualTo(config.TiredTime).Within(0.05f));
             Run(() => brain.State == SnareState.Closed, 2f, () => brain.Tick(Dt, true, true));
             Assert.That(brain.CanBeHurt, Is.False);
             Assert.That(Lasts(() => brain.State == SnareState.Closed, () => brain.Tick(Dt, true, true)), Is.EqualTo(config.RestTime).Within(0.05f), "It rests before it stirs again.");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void Snare_TakesWhoeverRunsStraightOverIt_ButNobodyWhoHasJustLanded(bool together)
+        {
+            (SnarebloomBrain brain, SnarebloomConfig config) = Snare();
+            brain.Together = together;
+            Vector2 running = Vector2.up * 7f, at = Vector2.down * 8f;
+            Run(() => brain.SnapsThisTick, 3f, () =>
+            {
+                brain.Tick(Dt, brain.Feels(at, running, 1f), true);
+                at += running * Dt;
+            });
+            Assert.That(at.magnitude, Is.LessThan(config.GrabRadius), "There it is when they are.");
+            Assert.That(brain.ToBite, Is.GreaterThan(0.4f), "Time enough to jump.");
+            Assert.That(brain.Feels(Vector2.zero, Vector2.zero, config.LandingGrace * 0.9f), Is.False, "Not at once under somebody who comes down on it.");
+            Assert.That(brain.Feels(new Vector2(1.6f, 0f), running, 1f), Is.False, "Nor at whoever runs past.");
+        }
+
+        [Test]
+        public void Snare_ASmashBurstsItOpen_ShutOrBelowTheGround()
+        {
+            (SnarebloomBrain brain, SnarebloomConfig config) = Snare();
+            Assert.That(brain.Burst(), Is.True);
+            Assert.That(brain.CanBeHurt && brain.OpenFor == config.BurstOpenTime);
+            Run(() => brain.State == SnareState.Under, 5f, () => brain.Tick(Dt, false, true));
+            Assert.That(brain.CanBeHurt, Is.False);
+            Assert.That(brain.Burst(), Is.True, "Out it comes.");
+        }
+
+        [Test]
+        public void Snare_DigsWhenNobodyComes_AndComesUpUnderNobody()
+        {
+            (SnarebloomBrain brain, SnarebloomConfig config) = Snare();
+            Assert.That(Lasts(() => brain.State == SnareState.Closed, () => brain.Tick(Dt, false, true, wanders: true)), Is.EqualTo(config.Patience).Within(0.1f));
+            Assert.That(brain.DigsThisTick);
+            brain.GoUnder(1f);
+            Run(() => brain.Way >= 1f, 3f, () => brain.Tick(Dt, false, true, wanders: true, clear: false));
+            for (int i = 0; i < 60; i++)
+            {
+                brain.Tick(Dt, false, true, wanders: true, clear: false);
+            }
+
+            Assert.That(brain.State, Is.EqualTo(SnareState.Under), "Somebody stands there.");
+            Run(() => brain.State == SnareState.Closed, 1f, () => brain.Tick(Dt, true, true));
+            Assert.That(SnarebloomBrain.Worth(config, Vector2.right * (config.ClearOf - 0.1f), Vector2.zero), Is.LessThan(0f), "Too near");
+            Assert.That(SnarebloomBrain.Worth(config, Vector2.down * 5f, Vector2.up * 7f), Is.LessThan(0f), "They would run into it as it rises");
+            Assert.That(SnarebloomBrain.Worth(config, Vector2.down * 7f, Vector2.up * 4f), Is.GreaterThan(SnarebloomBrain.Worth(config, Vector2.up * 7f, Vector2.up * 4f)), "Rather ahead of them than behind");
         }
 
         [Test]
@@ -314,6 +330,75 @@ namespace Echo.Tests.EditMode
             Assert.That(brain.State, Is.EqualTo(PipState.Stuck));
             Assert.That(brain.IsOpen, Is.True);
             Assert.That(Lasts(() => brain.State == PipState.Stuck, () => brain.Tick(Dt, Near, false)), Is.EqualTo(config.StuckTime).Within(0.05f));
+        }
+
+        [Test]
+        public void Pip_LeapsRollsAndLeapsTwice_InTurn()
+        {
+            (PipbackBrain brain, PipbackConfig config) = Pip();
+            for (int round = 0; round < 2; round++)
+            {
+                Run(() => brain.State == PipState.Ready, 5f, () => brain.Tick(Dt, Near, false));
+                Run(() => brain.State == PipState.Stuck, 3f, () => brain.Tick(Dt, Near, false));
+                Run(() => brain.State == PipState.Rock, 5f, () => brain.Tick(Dt, Near, false));
+                Run(() => brain.State == PipState.Dizzy, 6f, () => brain.Tick(Dt, Near, false));
+                Run(() => brain.State == PipState.Leap, 8f, () => brain.Tick(Dt, Near, false));
+                int leap = brain.LeapId;
+                Run(() => brain.State != PipState.Leap, 2f, () => brain.Tick(Dt, Near, false));
+                Assert.That(brain.State, Is.EqualTo(PipState.Ready), "Off again at once.");
+                Assert.That(Lasts(() => brain.State == PipState.Ready, () => brain.Tick(Dt, Near, false)), Is.EqualTo(config.SecondReadyTime).Within(0.03f));
+                Assert.That(brain.LeapId, Is.EqualTo(leap + 1), "It can hit the same person again.");
+                Run(() => brain.State == PipState.Stuck, 2f, () => brain.Tick(Dt, Near, false));
+            }
+        }
+
+        static (PipbackBrain brain, PipbackConfig config) Bowling()
+        {
+            (PipbackBrain brain, PipbackConfig config) = Pip();
+            brain.Next = PipAttack.Roll;
+            Run(() => brain.State == PipState.Rock, 5f, () => brain.Tick(Dt, Near, false));
+            Assert.That(Lasts(() => brain.State == PipState.Rock, () => { Assert.That(brain.IsShut, Is.True); brain.Tick(Dt, Near, false); }), Is.EqualTo(config.RockTime).Within(0.03f));
+            Assert.That(brain.State, Is.EqualTo(PipState.Bowl));
+            return (brain, config);
+        }
+
+        [Test]
+        public void Pip_TurnsItsSideToSomebodyAndRollsAtThem_WellPastThem_AndIsOpenAfterwards()
+        {
+            (PipbackBrain brain, PipbackConfig config) = Bowling();
+            Assert.That(Mathf.Abs(Vector2.Dot(brain.Facing, Vector2.up)), Is.LessThan(0.1f), "Side on.");
+            float way = 0f;
+            Lasts(() => brain.State == PipState.Bowl, () => { brain.Tick(Dt, Near, false); way += brain.Velocity.y * Dt; });
+            Assert.That(way, Is.InRange(6f, 12f));
+            Assert.That(brain.State, Is.EqualTo(PipState.Dizzy));
+            Assert.That(brain.DizzyFor, Is.EqualTo(config.BowlDizzyTime));
+        }
+
+        [Test]
+        public void Pip_RollingAtSomebody_AHeavySendsItBack_AWallToo_AndALightOrASmashDoNothing()
+        {
+            (PipbackBrain brain, PipbackConfig _) = Bowling();
+            brain.Tick(Dt, Near, false);
+            Assert.That(brain.Take(Vector2.down, heavy: false, plunging: false), Is.EqualTo(PipBlow.Rings));
+            Assert.That(brain.Take(Vector2.down, heavy: true, plunging: true), Is.EqualTo(PipBlow.Rings));
+            Assert.That(brain.State, Is.EqualTo(PipState.Bowl));
+            brain.Bounce(Vector2.down, 0.8f);
+            Assert.That(brain.Roll.y, Is.LessThan(-5f), "Off a wall it comes back.");
+            Assert.That(brain.State, Is.EqualTo(PipState.Bowl));
+            Assert.That(brain.Take(Vector2.right, heavy: true, plunging: false), Is.EqualTo(PipBlow.KnocksAway));
+            Assert.That(brain.State, Is.EqualTo(PipState.Rolling), "Now it is theirs.");
+            Assert.That(brain.IsAttacking, Is.False);
+        }
+
+        [Test]
+        public void Pip_RollingAtSomebody_StopsAtADrop()
+        {
+            (PipbackBrain brain, PipbackConfig _) = Bowling();
+            brain.Tick(Dt, Near, false);
+            brain.Halt();
+            brain.Tick(Dt, Near, false);
+            Assert.That(brain.State, Is.EqualTo(PipState.Dizzy));
+            Assert.That(brain.Velocity, Is.EqualTo(Vector2.zero));
         }
 
         [Test]

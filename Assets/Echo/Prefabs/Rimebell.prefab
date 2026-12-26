@@ -141,7 +141,6 @@ MonoBehaviour:
   _glintMaterial: {fileID: 0}
   _debrisMaterial: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _claws: []
-  _attackZoneMaterial: {fileID: 0}
   _shade: {fileID: 0}
   _hook: {fileID: 0}
   _link: {fileID: 0}
@@ -150,10 +149,6 @@ MonoBehaviour:
   _moltenGlow: {fileID: 0}
   _shardPrefab: {fileID: 5617108958402114463, guid: 3eb939a352dd85543be296907aa6ea98, type: 3}
   _weakSpot: {fileID: 0}
-  _picture: {fileID: 0}
-  _pictureStrokes: []
-  _pictureTrail: {fileID: 0}
-  _pictureAlpha: 0.6
   _slab: {fileID: 0}
   _reach: {fileID: 0}
   _egg: {fileID: 0}

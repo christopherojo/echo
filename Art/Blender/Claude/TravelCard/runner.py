@@ -1,10 +1,11 @@
 """The guard in their own colours, inked, for the road between two stages: running (run_00.png ...) and then standing and
-breathing (stand_00.png ...).
+breathing (stand_00.png ...), each with a dye for the player's colour (run_dye_00.png ..., see InterfaceKit/dye.py).
 
-  blender -b --python-exit-code 1 -P runner.py
+  blender -b --python-exit-code 1 -P runner.py [-- dye]      dye: only the dyes, for the pictures that are there
 
 The same eye and frame as build.py's run, so the road pictures and their road.json stay as they are.
 """
+import sys
 from math import radians, tan
 from pathlib import Path
 
@@ -12,6 +13,10 @@ import bpy
 from mathutils import Vector as V
 
 ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT.parent / "InterfaceKit"))
+import dye
+
+ONLY_DYE = "dye" in sys.argv[sys.argv.index("--"):] if "--" in sys.argv else False
 EYE, LOOK = (54, 31, 222), (2, 0, 243)
 BELOW, FRAME = .23, 2.36
 # action, name, frames, picture width: the standing one is wider, for the sword sticks out
@@ -36,6 +41,10 @@ rig = next(o for o in scene.objects if o.type == "ARMATURE")
 rig.animation_data_create()
 for track in rig.animation_data.nla_tracks:
     track.mute = True
+for bone in rig.pose.bones:
+    bone.matrix_basis.identity()
+bpy.context.view_layer.update()
+dye.mark_cloth(bpy.data.objects["EchoGuard"])
 
 
 def material(name, lit):
@@ -49,7 +58,7 @@ def material(name, lit):
     link(light.outputs[0], out.inputs[0])
     if not lit:
         light.inputs[0].default_value = lin("ffe9b8")
-        return
+        return light
     paint, diffuse, rgb, steps, mix, lift = (new(n) for n in ("ShaderNodeVertexColor", "ShaderNodeBsdfDiffuse", "ShaderNodeShaderToRGB", "ShaderNodeValToRGB", "ShaderNodeMix", "ShaderNodeGamma"))
     paint.layer_name = "Shade"
     ramp = steps.color_ramp
@@ -61,10 +70,11 @@ def material(name, lit):
     lift.inputs[1].default_value = .72
     link(diffuse.outputs[0], rgb.inputs[0]); link(rgb.outputs[0], steps.inputs[0]); link(steps.outputs[0], mix.inputs[6])
     link(paint.outputs[0], lift.inputs[0]); link(lift.outputs[0], mix.inputs[7]); link(mix.outputs[2], light.inputs[0])
+    return dye.mask_material(m)
 
 
-material("EG_painted", True)
-material("EG_echo", False)
+show = material("EG_painted", True)
+glow = material("EG_echo", False)
 ink = bpy.data.materials.new("Ink")
 ink.use_nodes = True
 ink.node_tree.nodes.clear()
@@ -104,6 +114,16 @@ for action, name, frames, wide in LOOPS:
     first, last = (int(v) for v in loop.frame_range)
     for k in range(frames):
         scene.frame_set(first + round(k * (last - first) / frames))
-        scene.render.filepath = str(ROOT / f"{name}_{k:02}.png")
-        bpy.ops.render.render(write_still=True)
+        picture, mask = ROOT / f"{name}_{k:02}.png", ROOT / "mask.png"
+        for path, is_mask in ((picture, False), (mask, True)):
+            if ONLY_DYE and not is_mask:
+                continue
+            show(is_mask)
+            glow.inputs[0].default_value = (0, 1, 0, 1) if is_mask else lin("ffe9b8")
+            line.inputs[0].default_value = (0, 0, 0, 1) if is_mask else lin("1a1220")
+            scene.view_settings.view_transform = "Raw" if is_mask else "Standard"
+            scene.render.filepath = str(path)
+            bpy.ops.render.render(write_still=True)
+        dye.compose(picture, mask, ROOT / f"{name}_dye_{k:02}.png")
+        mask.unlink()
 print("RUNNER", [(n, f) for _, n, f, _ in LOOPS])

@@ -30,6 +30,9 @@ namespace Echo.Bosses
 
         /// <summary>Across the court, one wing low over the water.</summary>
         Skim,
+
+        /// <summary>Its wing was parried: the pass is over, and it comes down where it is.</summary>
+        Reel,
         Land,
         Folded,
     }
@@ -50,7 +53,7 @@ namespace Echo.Bosses
         Wing,
         Buffet,
 
-        /// <summary>The water did it, where the bill was before.</summary>
+        /// <summary>Its echo did it, where the bill was before.</summary>
         Repeat,
     }
 
@@ -91,8 +94,21 @@ namespace Echo.Bosses
         Rekindled,
         Touched,
 
-        /// <summary>The water struck where the bill was before.</summary>
+        /// <summary>Its echo struck there.</summary>
         Repeated,
+
+        /// <summary>It draws back for its next strike. Index: which of the round.</summary>
+        Draws,
+
+        /// <summary>Its echo draws back to strike there.</summary>
+        Stirred,
+
+        /// <summary>Somebody parried its wing.</summary>
+        WingStopped,
+
+        /// <summary>A planted echo shines there, and its next strike goes to that; and then it has struck it.</summary>
+        Lured,
+        Fooled,
     }
 
     public readonly struct HeronEvent
@@ -109,7 +125,7 @@ namespace Echo.Bosses
         }
     }
 
-    /// <summary>Its light, gathering in the water where its bill will strike.</summary>
+    /// <summary>Where its bill will strike: the water trembles there, seen only while it can't be seen itself.</summary>
     public sealed class HeronMark
     {
         /// <summary>Whom it follows.</summary>
@@ -124,19 +140,27 @@ namespace Echo.Bosses
 
         /// <summary>Whoever it was meant for was there when it stopped.</summary>
         public bool Close;
+
+        /// <summary>It follows the light of a planted echo, and nobody.</summary>
+        public bool Bait;
     }
 
-    /// <summary>A place in the water that is about to repeat a strike.</summary>
+    /// <summary>A strike of its echo: where the bill comes down, where the echo stands for it, and which way it looks.</summary>
     public sealed class HeronRepeat
     {
-        public Vector2 At;
-        public float Left;
+        public Vector2 At, Stand;
+        public float Heading;
+
+        /// <summary>Seconds until the strike, and how many there were at first.</summary>
+        public float Left, Whole;
     }
 
     /// <summary>
-    /// The Lantern Heron's timing, movement and decisions, engine-free. Its light gathers in the water under a player, and there its bill
-    /// comes down: whoever runs is left alone, but only whoever stands and answers it makes the bill sit fast in the floor. Its wing puts
-    /// out the court's lanterns, one pass after another, and where none burns its light can't be seen. Later the water repeats its strikes.
+    /// The Lantern Heron's timing, movement and decisions, engine-free. It aims its bill at a player, and there it comes down: whoever
+    /// runs is left alone, but only whoever stands and answers it makes the bill sit fast in the floor. Its wing puts out the court's
+    /// lanterns, one pass after another, unless somebody parries it. With none left it strikes from the dark, until its bill has been
+    /// held once or the lanterns catch again by themselves. Later its echo strikes too, but never where light lies. In the dark a
+    /// player's planted echo is a light: it strikes at that, and sticks.
     /// </summary>
     public sealed class HeronBrain
     {
@@ -149,12 +173,22 @@ namespace Echo.Bosses
 
         static readonly HeronAttack[] Order = { HeronAttack.Spear, HeronAttack.Skim, HeronAttack.Spear, HeronAttack.Spear, HeronAttack.Skim };
 
+        /// <summary>So far away an echo's light may be for each second more that it draws back (m/s).</summary>
+        const float HopSpeed = 45f;
+
         /// <summary>A pass begins and ends this far outside the court, and it is down after this far (m).</summary>
         const float Beyond = 4f, Descent = 6f;
 
         /// <summary>Half the depth of its wing (m), and how high its wing still bites (m).</summary>
         const float WingDeep = 1.05f, Low = 0.8f;
         const int Headings = 16, Samples = 24;
+
+        /// <summary>Out of a pass that was stopped it is back on its feet after this long (s).</summary>
+        const float ReelsDown = 0.25f;
+
+        /// <summary>Its wings fly open as it wakes, and then the lanterns go out one after the other (s).</summary>
+        public const float WakesAt = 44 / 30f;
+        const float WakeEvery = 0.25f;
 
         readonly HeronConfig _config;
         readonly RamCourt _court;
@@ -174,6 +208,9 @@ namespace Echo.Bosses
         int _cursor;
         int _step;
         int _circling = 1;
+
+        /// <summary>From which side of whoever it strikes at the next echo comes.</summary>
+        int _echoSide = 1;
         int _passes;
         float _speed;
         float _under;
@@ -184,6 +221,14 @@ namespace Echo.Bosses
         bool _answered;
         bool _lands;
         bool _down;
+        float _reelFrom;
+        float _dark;
+        int _returns;
+        float _returnIn;
+        Vector2 _lampAt;
+        float _lampReach;
+        readonly EchoBait _bait = new EchoBait();
+        bool _fooled;
 
         // The way it flies: from a, leaving along u, to b, arriving along v.
         Vector2 _a, _u, _b, _v;
@@ -249,6 +294,12 @@ namespace Echo.Bosses
         public float StuckFor { get; private set; }
         public int Catches { get; private set; }
 
+        /// <summary>Where a planted echo of the players shines now, set by the owner before each step; null: nowhere.</summary>
+        public Vector2? EchoLight { get; set; }
+
+        /// <summary>How often it has struck at one instead of a player.</summary>
+        public int Lures => _bait.Taken;
+
         /// <summary>The wing that is low: 1 its right, -1 its left.</summary>
         public int LowWing { get; private set; } = 1;
 
@@ -291,6 +342,10 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>With every lantern out: how near they are to catching again by themselves (0 to 1).</summary>
+        public float Returning => _returns > 0 ? 1f : Mathf.Clamp01(_dark / DarkLasts);
+        float DarkLasts => Mathf.Max(0.01f, Together ? _config.DarkLasts : _config.DarkLastsAlone);
+
         static Vector2 Way(float heading) => new Vector2(Mathf.Sin(heading * Mathf.Deg2Rad), Mathf.Cos(heading * Mathf.Deg2Rad));
         static float Toward(Vector2 way) => Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg;
         static Vector2 Flat(Vector3 v) => new Vector2(v.x, v.z);
@@ -318,8 +373,13 @@ namespace Echo.Bosses
             _targetId = -1;
             _cursor = _step = _passes = 0;
             _speed = _under = _temper = 0f;
+            _dark = _returnIn = _lampReach = 0f;
+            _returns = 0;
             _since = -1f;
             _passWay = Vector2.zero;
+            _bait.Reset();
+            _fooled = false;
+            EchoLight = null;
             Enter(HeronPhase.Asleep);
         }
 
@@ -344,9 +404,21 @@ namespace Echo.Bosses
         /// <summary>Whether that lantern burns: players light them again.</summary>
         public void Lit(int lantern, bool burns) => _burning[lantern] = burns;
 
-        /// <summary>A lantern that burns shows its light in the water there.</summary>
+        /// <summary>Where the party's own lantern is, and how far round it the water keeps quiet (m; 0: it is out).</summary>
+        public void Carried(Vector2 at, float reach)
+        {
+            _lampAt = at;
+            _lampReach = reach;
+        }
+
+        /// <summary>The light of a lantern lies there, one of the court's or the party's own. With all of the court's burning it lies everywhere.</summary>
         public bool IsLit(Vector2 at)
         {
+            if ((_lampAt - at).magnitude < _lampReach || Burning == _lanterns.Length)
+            {
+                return true;
+            }
+
             for (int i = 0; i < _lanterns.Length; i++)
             {
                 if (_burning[i] && (_lanterns[i] - at).magnitude < _config.LampReach)
@@ -383,6 +455,31 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>Somebody parried its low wing: what lies ahead of it on this pass is spared, and it makes no other.</summary>
+        public void StopWing()
+        {
+            if (Phase == HeronPhase.Skim)
+            {
+                _passes = 0;
+                _reelFrom = Height;
+                _between.Add(new HeronEvent(HeronEventKind.WingStopped, Position, LowWing));
+                Enter(HeronPhase.Reel);
+            }
+        }
+
+        /// <summary>How soon its low wing reaches a player there; -1 for not at all.</summary>
+        public float TimeToWing(Vector3 player)
+        {
+            if (Phase != HeronPhase.Skim || player.y - Floor >= _config.WingHeight)
+            {
+                return -1f;
+            }
+
+            Vector2 off = Flat(player) - _b;
+            float left = (Vector2.Dot(off, _passWay) - WingDeep - _flown) / Mathf.Max(0.1f, _config.SkimSpeed);
+            return left > 0f && UnderWing(Vector2.Dot(off, Right(_passWay)) * LowWing) ? left : -1f;
+        }
+
         /// <summary>How soon its bill reaches a player there; -1 for not at all.</summary>
         public float TimeToBlow(Vector3 player) =>
             Phase == HeronPhase.Spear && _marks.Count > 0 && _marks[0].Left > 0f && (Flat(player) - _marks[0].At).magnitude < _config.SpearRadius + 0.3f ? _marks[0].Left : -1f;
@@ -403,11 +500,22 @@ namespace Echo.Bosses
             }
 
             Watch(dt, players);
+            TickDark(dt);
+            MindTheEcho(dt, players);
             TickRepeats(dt, players);
             Rain(dt, players);
             switch (Phase)
             {
                 case HeronPhase.Rise:
+                    for (int i = 0; i < _config.WakeBlows; i++)
+                    {
+                        int lantern = System.Array.LastIndexOf(_burning, true);
+                        if (lantern >= 0 && Passed(WakesAt + WakeEvery * i, dt))
+                        {
+                            Blow(lantern);
+                        }
+                    }
+
                     if (PhaseTime >= RiseTime)
                     {
                         Stalk(players);
@@ -430,8 +538,8 @@ namespace Echo.Bosses
                 case HeronPhase.Stuck:
                     if (Stage >= 1 && Passed(StuckFor - _config.FreedWarning, dt))
                     {
-                        // As it comes free, the water strikes there once more.
-                        _repeats.Add(new HeronRepeat { At = Position + Forward * _config.Reach, Left = _config.FreedWarning });
+                        // As it comes free, its echo strikes there once more.
+                        Stir(Position + Forward * _config.Reach, _config.FreedWarning, Heading);
                     }
 
                     if (PhaseTime >= StuckFor)
@@ -451,6 +559,9 @@ namespace Echo.Bosses
                     break;
                 case HeronPhase.Skim:
                     TickSkim(dt, players);
+                    break;
+                case HeronPhase.Reel:
+                    TickReel(dt, players);
                     break;
                 case HeronPhase.Land:
                     Height = _config.FlyHeight * Mathf.Clamp01(1f - PhaseTime / TouchesAt);
@@ -490,11 +601,104 @@ namespace Echo.Bosses
             _under = under && Phase == HeronPhase.Stalk ? _under + dt : Mathf.Max(0f, _under - dt);
         }
 
+        /// <summary>
+        /// In the dark the light of a planted echo is all it sees: the next strike it can still turn goes there, and then the round is over.
+        /// </summary>
+        void MindTheEcho(float dt, IReadOnlyList<BossTarget> players)
+        {
+            _bait.Tick(dt);
+            if (Attack != HeronAttack.Dark || Burning > 0 || !_bait.Tempts || !EchoLight.HasValue)
+            {
+                return;
+            }
+
+            if (Phase == HeronPhase.Stalk && Find(players, _targetId, out _))
+            {
+                _speed = 0f;
+                _attacks[(int)HeronAttack.Dark]++;
+                Spear(players);
+            }
+
+            int next = Phase == HeronPhase.Spear ? _marks.FindIndex(mark => !mark.Locked) : -1;
+            if (next < 0)
+            {
+                return;
+            }
+
+            _bait.Take(_config.BaitRest, _config.BaitRestMore);
+            _marks.RemoveRange(next + 1, _marks.Count - next - 1);
+            HeronMark at = _marks[next];
+            at.Bait = true;
+            at.Target = -1;
+            at.At = InCourt(EchoLight.Value);
+            float far = (at.At - Position - Forward * _config.Reach).magnitude;
+            at.Left = Mathf.Max(at.Left, _config.BaitWindup + far / HopSpeed);
+            at.Whole = Mathf.Max(at.Whole, at.Left);
+            _events.Add(new HeronEvent(HeronEventKind.Lured, at.At));
+        }
+
+        /// <summary>The lanterns don't stay out: after a while they catch again, one after the other.</summary>
+        void TickDark(float dt)
+        {
+            if (_returns > 0)
+            {
+                _returnIn -= dt;
+                if (_returnIn <= 0f)
+                {
+                    _returns--;
+                    _returnIn = _config.ReturnEvery;
+                    Kindle(System.Array.IndexOf(_burning, false));
+                }
+
+                return;
+            }
+
+            _dark = Burning == 0 && _lanterns.Length > 0 && Phase != HeronPhase.Rise ? _dark + dt : 0f;
+            if (_dark >= DarkLasts)
+            {
+                _dark = _returnIn = 0f;
+                _returns = _lanterns.Length;
+            }
+        }
+
+        void Kindle(int lantern)
+        {
+            if (lantern >= 0)
+            {
+                _burning[lantern] = true;
+                _dark = 0f;
+                _events.Add(new HeronEvent(HeronEventKind.Rekindled, _lanterns[lantern], lantern));
+            }
+        }
+
+        void Blow(int lantern)
+        {
+            _burning[lantern] = false;
+            _events.Add(new HeronEvent(HeronEventKind.PutOut, _lanterns[lantern], lantern));
+        }
+
+        /// <summary>Its echo draws back for a strike there. Where light lies there is none.</summary>
+        void Stir(Vector2 at, float left, float heading)
+        {
+            if (!IsLit(at))
+            {
+                _repeats.Add(new HeronRepeat { At = at, Stand = at - Way(heading) * _config.Reach, Heading = heading, Left = left, Whole = left });
+                _events.Add(new HeronEvent(HeronEventKind.Stirred, at));
+            }
+        }
+
         void TickRepeats(float dt, IReadOnlyList<BossTarget> players)
         {
             for (int i = _repeats.Count - 1; i >= 0; i--)
             {
                 HeronRepeat repeat = _repeats[i];
+                if (IsLit(repeat.At))
+                {
+                    // Somebody has brought light: it is gone.
+                    _repeats.RemoveAt(i);
+                    continue;
+                }
+
                 repeat.Left -= dt;
                 if (repeat.Left > 0f)
                 {
@@ -515,8 +719,8 @@ namespace Echo.Bosses
         }
 
         /// <summary>
-        /// The water strikes where they stand: after its first stage while it is in the air, and always at whoever is left
-        /// while their partner is down.
+        /// Its echo strikes where they stand: after its first stage while it is in the air, and always at whoever is left
+        /// while their partner is down. Light keeps it off.
         /// </summary>
         void Rain(float dt, IReadOnlyList<BossTarget> players)
         {
@@ -543,7 +747,9 @@ namespace Echo.Bosses
             {
                 if (player.Alive)
                 {
-                    _repeats.Add(new HeronRepeat { At = InCourt(Flat(player.Position)), Left = _config.RepeatDelay });
+                    Vector2 at = InCourt(Flat(player.Position)), out_ = at - _court.Middle;
+                    _echoSide = -_echoSide;
+                    Stir(at, _config.RepeatDelay, Toward(at, (out_.magnitude > 2f ? Toward(out_) : Heading) + 30f * _echoSide));
                 }
             }
         }
@@ -715,8 +921,9 @@ namespace Echo.Bosses
             StrikeTime = 0f;
             _speed = 0f;
             _since = -1f;
-            Recoils = false;
+            Recoils = _fooled = false;
             Enter(HeronPhase.Spear);
+            _events.Add(new HeronEvent(HeronEventKind.Draws, _marks[0].At, Strike));
         }
 
         Vector2 InCourt(Vector2 at) => _court.Inside(at, 0.4f);
@@ -747,6 +954,7 @@ namespace Echo.Bosses
 
                 Strike++;
                 StrikeTime = 0f;
+                _events.Add(new HeronEvent(HeronEventKind.Draws, _marks[0].At, Strike));
             }
 
             StrikeTime += dt;
@@ -758,7 +966,7 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>The light goes after whoever it is meant for, slower than they run, until it stands.</summary>
+        /// <summary>Its aim goes after whoever it is meant for, slower than they run, until it stands.</summary>
         void Follow(HeronMark mark, float dt, IReadOnlyList<BossTarget> players)
         {
             if (mark.Locked)
@@ -767,7 +975,12 @@ namespace Echo.Bosses
             }
 
             bool there = Find(players, mark.Target, out BossTarget target);
-            if (there)
+            if (mark.Bait)
+            {
+                // Where it went out it still strikes.
+                mark.At = InCourt(EchoLight ?? mark.At);
+            }
+            else if (there)
             {
                 mark.At = InCourt(Vector2.MoveTowards(mark.At, Flat(target.Position), _config.LightSpeed * dt));
             }
@@ -779,20 +992,27 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>It hops to where its bill reaches the light, wherever that leaves it inside the court.</summary>
-        void Stand(HeronMark mark, float dt)
+        /// <summary>The heading nearest to the one it likes from which its bill reaches that place while it stands inside the court.</summary>
+        float Toward(Vector2 at, float liked)
         {
-            Vector2 way = mark.At - Position;
-            float toward = way.sqrMagnitude > 0.04f ? Toward(way) : Heading;
-            Vector2 stand = Position;
+            float heading = liked;
             for (int i = 0; i < 24; i++)
             {
-                stand = mark.At - Way(toward + 15f * ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1)) * _config.Reach;
-                if ((stand - _court.Middle).magnitude < _court.Radius - _config.EdgeKeep)
+                heading = liked + 15f * ((i + 1) / 2) * (i % 2 == 0 ? 1 : -1);
+                if ((at - Way(heading) * _config.Reach - _court.Middle).magnitude < _court.Radius - _config.EdgeKeep)
                 {
                     break;
                 }
             }
+
+            return heading;
+        }
+
+        /// <summary>It hops to where its bill reaches its mark, wherever that leaves it inside the court.</summary>
+        void Stand(HeronMark mark, float dt)
+        {
+            Vector2 way = mark.At - Position;
+            Vector2 stand = mark.At - Way(Toward(mark.At, way.sqrMagnitude > 0.04f ? Toward(way) : Heading)) * _config.Reach;
 
             float left = Mathf.Max(dt, mark.Left - 0.1f);
             Vector2 step = (stand - Position) * Mathf.Clamp01(1.7f * dt / left);
@@ -813,7 +1033,7 @@ namespace Echo.Bosses
             _answered = false;
             Recoils = false;
 
-            // The bill is as long as it is: it stands where that takes it to the light.
+            // The bill is as long as it is: it stands where that takes it to its mark.
             Position = _court.Inside(mark.At - Forward * _config.Reach, 0f);
             _events.Add(new HeronEvent(HeronEventKind.Struck, mark.At, Strike));
             bool caught = false;
@@ -832,25 +1052,30 @@ namespace Echo.Bosses
                 Answer(parried: false);
             }
 
-            if (Stage >= 1)
+            if (mark.Bait)
             {
-                _repeats.Add(new HeronRepeat { At = mark.At, Left = _config.RepeatDelay });
+                _fooled = true;
+                _events.Add(new HeronEvent(HeronEventKind.Fooled, mark.At));
+            }
+            else if (Stage >= 1)
+            {
+                Stir(mark.At, _config.RepeatDelay, Heading);
             }
         }
 
         void EndRound()
         {
-            if (Attack == HeronAttack.Dark)
+            bool held = Answers >= AnswersNeeded;
+            if (held && Attack == HeronAttack.Dark)
             {
                 Rekindle();
             }
 
-            bool held = Answers >= AnswersNeeded;
-            if (held || _answered)
+            if (held || _answered || _fooled)
             {
                 Catches += held ? 1 : 0;
-                StuckFor = held ? _config.StuckTime : _config.StuckBriefly;
-                _events.Add(new HeronEvent(HeronEventKind.Stuck, Position + Forward * _config.Reach, held ? 1 : 0));
+                StuckFor = held ? _config.StuckTime : _fooled ? _config.BaitStuck : _config.StuckBriefly;
+                _events.Add(new HeronEvent(HeronEventKind.Stuck, Position + Forward * _config.Reach, held || _fooled ? 1 : 0));
                 Enter(HeronPhase.Stuck);
             }
             else
@@ -859,7 +1084,7 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>A spark falls from its crown into the lantern nearest to its bill.</summary>
+        /// <summary>Its bill sits fast, and the blow shakes a spark from its crown into the nearest lantern.</summary>
         void Rekindle()
         {
             Vector2 bill = Position + Forward * _config.Reach;
@@ -872,10 +1097,9 @@ namespace Echo.Bosses
                 }
             }
 
-            if (Burning == 0 && nearest >= 0)
+            if (Burning == 0)
             {
-                _burning[nearest] = true;
-                _events.Add(new HeronEvent(HeronEventKind.Rekindled, _lanterns[nearest], nearest));
+                Kindle(nearest);
             }
         }
 
@@ -1068,6 +1292,20 @@ namespace Echo.Bosses
             FlyOn();
         }
 
+        /// <summary>Thrown off its line: it slides on, comes down on its feet, and has to find its balance.</summary>
+        void TickReel(float dt, IReadOnlyList<BossTarget> players)
+        {
+            float left = Mathf.Clamp01(1f - PhaseTime / Mathf.Max(0.01f, _config.ReelTime));
+            _speed = _config.SkimSpeed * 0.5f * left * left;
+            Height = _reelFrom * Mathf.Clamp01(1f - PhaseTime / ReelsDown);
+            Vector2 on = Position + _passWay * (_speed * dt);
+            Position = Vector2.MoveTowards(on, _court.Inside(on, _config.EdgeKeep), 9f * dt);
+            if (PhaseTime >= _config.ReelTime)
+            {
+                Stalk(players);
+            }
+        }
+
         /// <summary>What its low wing went over since the last frame.</summary>
         void Sweep(float was, Vector2 right, IReadOnlyList<BossTarget> players)
         {
@@ -1087,8 +1325,7 @@ namespace Echo.Bosses
                 float along = Vector2.Dot(off, _passWay);
                 if (_burning[i] && along > was && along <= _flown && UnderWing(Vector2.Dot(off, right) * LowWing))
                 {
-                    _burning[i] = false;
-                    _events.Add(new HeronEvent(HeronEventKind.PutOut, _lanterns[i], i));
+                    Blow(i);
                 }
             }
         }
