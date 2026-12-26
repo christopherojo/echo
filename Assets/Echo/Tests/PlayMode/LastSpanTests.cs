@@ -18,7 +18,7 @@ namespace Echo.Tests.PlayMode
         {
             foreach ((float x, float z) in places)
             {
-                yield return WalkTo(Party.Players.Count > 1 ? Keys : Pad, One, new Vector3(x, 0f, z), 7f);
+                yield return WalkTo(Pad, One, new Vector3(x, 0f, z), 7f);
             }
         }
 
@@ -131,9 +131,24 @@ namespace Echo.Tests.PlayMode
             Assert.That(Seen, Does.Contain(WrightPhase.Gather));
             yield return Until(() => Arena.WayOnOpen && Arena.BridgeRests, 9f, "It breaks to pieces, the bridge settles, and the way on opens");
             Assert.That(Arena.Closed, Is.False);
-            Put(One, new Vector3(0f, 10.5f, 126f));
-            yield return Walk((0f, 131f), (0f, 135f));
-            Assert.That(One.transform.position.y, Is.EqualTo(10.4f).Within(0.3f), "Out on the great bridge");
+            for (int i = 0; i < Party.Players.Count; i++)
+            {
+                Put(Party.Players[i], new Vector3(i * 1.4f, 10.5f, 125.5f));
+            }
+
+            // Side by side: the shared picture keeps two from walking far apart.
+            for (float t = 0f; t < 8f && One.transform.position.z < 134f; t += Time.deltaTime)
+            {
+                Keys.Stick = Pad.Stick = Vector2.up;
+                yield return Frame();
+            }
+
+            Keys.Stick = Pad.Stick = Vector2.zero;
+            foreach (PlayerController player in Party.Players)
+            {
+                Assert.That(player.transform.position.z, Is.GreaterThan(132f), () => $"Out on the great bridge: {State(player)}");
+                Assert.That(player.transform.position.y, Is.EqualTo(10.4f).Within(0.3f));
+            }
         }
 
         [UnityTest, Timeout(400000)]

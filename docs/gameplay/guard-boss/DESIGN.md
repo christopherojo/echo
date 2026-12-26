@@ -32,7 +32,8 @@ one side, pale teal mist from the other coming up out of the deep. Dry grass, br
 Neither Highmarch's snow nor Ashforge's black iron.
 
 - **The way** winds down one wall of the gorge, past the stump of a cut bridge, over a small rope bridge, round a stack of rock and up to the
-  bridgehead. One sees the great bridge and the figure at the start, loses it behind the stack, and has it before one again at the top.
+  bridgehead. At the start only the top of a bridge tower shows over the rocks; past the stack the whole bridge and the
+  figure under its cable stand before one.
 - **Teaching without words:** the small rope bridge has come down and hangs from the far side of a cleft, in plain sight. On the near
   side a big pin stands loose in the ground with the bridge's cable on it. Each blow drives it deeper and hauls the bridge up a step.
   That is the fight's idea, learnt before it.
@@ -121,5 +122,17 @@ All in `Assets/Echo/Config/Cablewright.asset`. Health goes through `BossNumbers`
 count as elsewhere. Aim: 2 to 3 minutes for two skilled players.
 
 ## Try it
-Title screen, Levels, Practice, **The Last Span (test)** (open the levels on the testing page first). Or in the Editor: open
+Title screen, Levels, Practice, **The Last Span (test)**. Or in the Editor: open
 `Assets/Echo/Scenes/LastSpan.unity` and press Play. `Echo/Build Last Span` in the menu makes the scene anew.
+
+## Pictures
+Taken in the game with two players (`LastSpanCapture`, only with `-spanPictures FOLDER`).
+
+![The gate](01-gate.png)
+![The bridge hangs](02-hanging-bridge.png)
+![Three blows later](03-bridge-hauled-up.png)
+![The bridgehead](04-bridgehead.png)
+![Cast, from close by](05-cast-close.png)
+![The line mows](06-line-mows.png)
+![Nailed fast](07-nailed.png)
+![The bridge holds](08-bridge-holds.png)
