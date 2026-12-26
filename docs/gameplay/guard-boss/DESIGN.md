@@ -31,18 +31,19 @@ A deep, dry gorge between the works of Ashforge and the wet land of Fenlight. Th
 one side, pale teal mist from the other coming up out of the deep. Dry grass, bridge towers and drums of green bronze (verdigris).
 Neither Highmarch's snow nor Ashforge's black iron.
 
-- **The way** winds down one wall of the gorge, under a cut bridge, over a small rope bridge, round a stack of rock and up to the
+- **The way** winds down one wall of the gorge, past the stump of a cut bridge, over a small rope bridge, round a stack of rock and up to the
   bridgehead. One sees the great bridge and the figure at the start, loses it behind the stack, and has it before one again at the top.
-- **Teaching without words:** the small rope bridge hangs slack, too low to walk. Beside it a big pin stands loose in the rock with the
-  bridge's rope on it. Each blow drives it deeper and pulls the bridge up a step. That is the fight's idea, learnt before it.
+- **Teaching without words:** the small rope bridge has come down and hangs from the far side of a cleft, in plain sight. On the near
+  side a big pin stands loose in the ground with the bridge's cable on it. Each blow drives it deeper and hauls the bridge up a step.
+  That is the fight's idea, learnt before it.
 - **One group of guards** at most, in a wide place, and a checkpoint before the bridgehead.
 - **The arena:** the round bridgehead, 16 m from the middle to the edge, paved, open to the gorge on three sides. No posts and no
   walls to hide behind. The great bridge leaves it in the north, and is the way on.
 
 ## Shape
 Tall, heavy and broad above narrow legs, bent a little forward under what it carries: **a bronze pulley wheel as wide as its
-shoulders on its back**, standing up like a disc. From the far camera that disc is the figure. Rust-red work coat, open and
-weathered, quilted at the shoulders, leather apron, bronze arm guard on the throwing arm, a scarf, grey braids; the face weathered
+shoulders on its back**, standing up like a disc. From the far camera that disc is the figure. Blue work coat, open and
+weathered, quilted at the shoulders, leather apron, bronze arm guard on the throwing arm, a rust-red scarf, grey braids; the face weathered
 and tired rather than wicked. Painted like the Guard-lord: warm and cool bands, ink line, worn edges.
 
 **Weapon: the bridge pin**, a bronze wedge as long as an arm with an eye at its head, on a steel cable that runs over the wheel.
@@ -77,7 +78,7 @@ The common glint marks what can be parried. Nothing is drawn on the ground.
 | **Zip**: is pulled along its line to the pin, wheel first | crouches, the wheel begins to turn and to spark | get off the line. It ends beside the pin, which it tears out |
 | **Haul**: drags the pin home over the ground | leans back, hand over hand | jump it, or be elsewhere. Also what ends the line if nobody nails it |
 | **Cuff**: a short swing of the pin on a bit of cable, twice from stage 2 | pin drawn back low behind the hip; glint | parry or roll. Comes when somebody stays close with the line wound in |
-| **Shove**: turns and bats with the wheel | the wheel dips toward somebody | step back. Against whoever only stays behind it |
+| **Shove**: turns once right round and bats with the wheel | the wheel dips toward somebody | step back. Against whoever only stays behind it, or strikes on and on |
 
 Nothing beats all of it: far away one is thrown at, close one is cuffed, on the line one is ridden down, beside the pin the line comes
 round. Standing still is never right, and neither is only hammering or only hitting.
@@ -89,8 +90,7 @@ round. Standing still is never right, and neither is only hammering or only hitt
 | 2 | two thirds | Ripple; the Round goes further and faster; second Cuff |
 | 3 | one third | **Two pins.** Both stick, the line runs from one over the boss to the other. It rides between them. Alone: nail either. Two players: nail both. The Round may turn back |
 
-Between stages it takes hold of the great cable for a breath, the bridge groans, and it goes on. That is its only pause, and one can
-hit it then.
+Between stages it hauls everything in and its wheel runs up, howling. That is its only pause, and every blow counts whole then.
 
 ## Entrance
 From the way one sees it, small and far, with the bridge's cable over its shoulders. When both step on to the bridgehead, it looks
@@ -119,3 +119,7 @@ anything.
 ## Numbers
 All in `Assets/Echo/Config/Cablewright.asset`. Health goes through `BossNumbers` like everybody's, so that difficulty and a partner
 count as elsewhere. Aim: 2 to 3 minutes for two skilled players.
+
+## Try it
+Title screen, Levels, Practice, **The Last Span (test)** (open the levels on the testing page first). Or in the Editor: open
+`Assets/Echo/Scenes/LastSpan.unity` and press Play. `Echo/Build Last Span` in the menu makes the scene anew.

@@ -47,5 +47,8 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Echo/Scenes/OldCapital.unity
     guid: 016cf24dc97f87c4cb1387185f45da5a
+  - enabled: 1
+    path: Assets/Echo/Scenes/LastSpan.unity
+    guid: 53caaa10f18f68a42ab77b7ac679a8be
   m_configObjects: {}
   m_UseUCBPForAssetBundles: 0

@@ -55,6 +55,7 @@ namespace Echo.Menus
             new LevelEntry("Combat Arena", "Waves of enemies", SceneNames.Arena),
             new LevelEntry("Training Ground", "Dummies, and enemies you place", SceneNames.Training),
             new LevelEntry("Twin Bells (test)", "The planted echo as a puzzle", SceneNames.TideLock),
+            new LevelEntry("The Last Span (test)", "A gorge and the Cablewright", SceneNames.LastSpan),
         };
 
         public static string TitleOf(string scene)

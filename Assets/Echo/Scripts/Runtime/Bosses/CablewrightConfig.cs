@@ -144,7 +144,7 @@ namespace Echo.Bosses
         public WrightMove Zip = new WrightMove { Tell = 0.8f, Lock = 0.6f, TurnSpeed = 420f, Rest = 0.75f, Damage = 24f, Knockback = 14f };
 
         [Min(1f)] public float ZipSpeed = 17f;
-        [Min(0f)] public float ZipHalfWidth = 1.15f;
+        [Min(0f)] public float ZipHalfWidth = 1.25f;
 
         [Header("Haul: drags its pins home. Jump them.")]
         public WrightMove Haul = new WrightMove { Tell = 0.6f, Lock = 0.4f, TurnSpeed = 420f, Rest = 0.35f, Damage = 16f, Knockback = 10f };
@@ -160,8 +160,8 @@ namespace Echo.Bosses
         public WrightMove CuffBack = new WrightMove { Tell = 0.5f, Lock = 0.35f, TurnSpeed = 230f, Rest = 0.65f, Damage = 18f, Knockback = 10f };
 
         [Tooltip("It cuffs at anyone this near (m).")]
-        [Min(0f)] public float CuffRange = 3.1f;
-        [Min(0f)] public float CuffReach = 3.4f;
+        [Min(0f)] public float CuffRange = 3.3f;
+        [Min(0f)] public float CuffReach = 3.7f;
 
         [Tooltip("To either side of its front (degrees).")]
         [Range(0f, 180f)] public float CuffAngle = 65f;
@@ -172,7 +172,7 @@ namespace Echo.Bosses
         [Header("Shove: turns once and bats with the wheel. For whoever stays at its back, or strikes on and on.")]
         public WrightMove Shove = new WrightMove { Tell = 0.5f, Lock = 0f, TurnSpeed = 0f, Rest = 0.5f, Damage = 14f, Knockback = 14f };
 
-        [Min(0f)] public float ShoveReach = 2.5f;
+        [Min(0f)] public float ShoveReach = 2.8f;
 
         [Tooltip("How long the wheel is out there (s).")]
         [Min(0f)] public float ShoveTime = 0.22f;
@@ -197,11 +197,19 @@ namespace Echo.Bosses
         [Min(0f)] public float GatherTime = 1.7f;
 
         [Header("Its body")]
-        [Min(0f)] public float BodyRadius = 0.8f;
-        [Min(0f)] public float BodyHeight = 2.6f;
+        [Min(0f)] public float BodyRadius = 0.9f;
+        [Min(0f)] public float BodyHeight = 3f;
 
         [Tooltip("It stays this far from the edge of its ground, and its pins stick this far from it (m).")]
         [Min(0f)] public float EdgeSelf = 1.3f;
         [Min(0f)] public float EdgePin = 3.4f;
+
+        [Header("The bridge that hangs in the cleft on the way to it")]
+        [Tooltip("Blows until its pin is nailed fast. A light one counts one, a heavy one two.")]
+        [Min(1)] public int BridgeNotches = 3;
+
+        [Tooltip("How hard the cable hauls it up, and how soon it stops swinging.")]
+        [Min(1f)] public float BridgePull = 34f;
+        [Min(0f)] public float BridgeDrag = 7.5f;
     }
 }

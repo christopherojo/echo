@@ -18,10 +18,13 @@ namespace Echo.Bosses
 
         const float ShakeTime = 0.22f;
 
-        HitReel _white;
+        HitReel _reel;
         Func<HitInfo, bool> _struck;
         float _shake, _shownDepth;
         Vector3 _shakeWay;
+
+        /// <summary>Its owner may wake before it does.</summary>
+        HitReel White => _reel ??= new HitReel(_model);
 
         /// <summary>Its eye, which the cable runs through.</summary>
         public Vector3 Eye => transform.position;
@@ -35,7 +38,6 @@ namespace Echo.Bosses
 
         void Awake()
         {
-            _white = new HitReel(_model);
             _touchable.enabled = false;
         }
 
@@ -43,7 +45,7 @@ namespace Echo.Bosses
         {
             if (_struck != null && _struck(hit))
             {
-                _white.Hit(0f);
+                White.Hit(0f);
                 Shake(hit.Direction);
             }
 
@@ -81,7 +83,7 @@ namespace Echo.Bosses
             _touchable.enabled = canBeStruck;
         }
 
-        public void Tick(float deltaTime) => _white.Tick(deltaTime);
+        public void Tick(float deltaTime) => White.Tick(deltaTime);
 
         public void Show(bool shown)
         {

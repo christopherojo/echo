@@ -37,7 +37,7 @@ namespace Echo.Bosses
         [SerializeField] Renderer _hub;
 
         [Tooltip("How far out the cable lies on the wheel (m).")]
-        [Min(0f)] [SerializeField] float _rim = 0.57f;
+        [Min(0f)] [SerializeField] float _rim = 0.665f;
         [SerializeField] WrightPinBody[] _pins = new WrightPinBody[0];
 
         [Header("What it stirs up")]
@@ -47,7 +47,7 @@ namespace Echo.Bosses
         [SerializeField] BossBar _bar;
 
         // Speeds at which the feet of its walking takes keep pace (m/s), from build.py times the model's scale.
-        const float WalkPace = 2.5f, TautPace = 2.28f, SidePace = 1.63f, RunPace = 9f;
+        const float WalkPace = 2.92f, TautPace = 2.66f, SidePace = 1.9f, RunPace = 10f;
         const float Fade = 0.14f;
 
         // In its entrance it lets go of the bridge here, and pulls the pin out of the ground here (s).
@@ -66,6 +66,7 @@ namespace Echo.Bosses
         readonly Dictionary<string, AnimationClip> _take = new Dictionary<string, AnimationClip>();
         readonly Dictionary<string, Transform> _bone = new Dictionary<string, Transform>();
         readonly List<Vector3> _line = new List<Vector3>();
+        readonly List<Vector3>[] _lay = { new List<Vector3>(), new List<Vector3>() };
         readonly WrightCable[] _cables = new WrightCable[2];
         CablewrightBrain _brain;
         Health _health;
@@ -78,7 +79,7 @@ namespace Echo.Bosses
         BossHitZones _zones;
         BossHitZones.Zone _breast, _wheel;
         Vector3 _axle, _down;
-        float _clock, _before, _stride, _spin, _spinning, _tight, _reachBefore, _dustClock, _runSound;
+        float _dropping, _clock, _before, _stride, _spin, _spinning, _tight, _reachBefore, _dustClock, _runSound;
 
         public CablewrightBrain Brain => _brain;
         public CablewrightConfig Config => _config;
@@ -127,8 +128,8 @@ namespace Echo.Bosses
             _dust = new DustCloud(transform.parent, _debrisMaterial, Dust, DustShade);
             _reelOnHit = new HitReel(_animator.gameObject);
             _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, Lamp, core: 0.3f);
-            _breast = _zones.Weak("breast", "Torso", new Vector3(0f, 1.8f, 0.3f), 0.75f);
-            _wheel = _zones.Weak("wheel", "Wheel", new Vector3(0f, 2.12f, -0.5f), 0.85f);
+            _breast = _zones.Weak("breast", "Torso", new Vector3(0f, 2.1f, 0.35f), 0.87f);
+            _wheel = _zones.Weak("wheel", "Wheel", new Vector3(0f, 2.47f, -0.58f), 1f);
             for (int i = 0; i < _pins.Length; i++)
             {
                 int pin = i;
@@ -193,7 +194,7 @@ namespace Echo.Bosses
                 _shatter.Restore();
             }
 
-            _spinning = 0f;
+            _spinning = _dropping = 0f;
             _bar.Hide();
             Present(0f);
         }
@@ -550,7 +551,7 @@ namespace Echo.Bosses
         {
             if (IsGone)
             {
-                _pins[1].Show(false); // the one it let go of stays where it stands
+                FallDown(dt);
                 return;
             }
 
@@ -580,6 +581,32 @@ namespace Echo.Bosses
             bool throws = _brain.Phase == WrightPhase.Cast || _brain.Phase == WrightPhase.CastAgain;
             WrightPinBody mine = _pins[throws ? _brain.Throwing : 0];
             ParryCue.Show(_glint, throws ? mine.Eye : mine.Tip, BossNumbers.RealTime(_brain.TimeToParry, _brain.Tell), _config.ParryCueTime, throws ? transform.position + Vector3.up * 1.8f : mine.Eye);
+        }
+
+        /// <summary>It is gone. Pins that stick stay where they stand, and what it held of the lines drops to the floor.</summary>
+        void FallDown(float dt)
+        {
+            for (int i = 0; i < _pins.Length; i++)
+            {
+                bool stays = _brain.Pins[i].Holds;
+                _pins[i].Show(stays);
+                if (!stays)
+                {
+                    _cables[i].Hide();
+                    continue;
+                }
+
+                _pins[i].Tick(dt);
+                _dropping += dt / _pins.Length;
+                for (int k = 0; k < _lay[i].Count; k++)
+                {
+                    Vector3 at = _lay[i][k];
+                    at.y = Mathf.Max(Mathf.Min(at.y, _middle.y + CableThick), at.y - 9f * _dropping * dt);
+                    _lay[i][k] = at;
+                }
+
+                _cables[i].Show(_lay[i]);
+            }
         }
 
         void PlacePins(float dt)
@@ -692,6 +719,8 @@ namespace Echo.Bosses
                 _line.Add(Vector3.Lerp(Vector3.Lerp(start, top + Vector3.up * 0.2f, t), Vector3.Lerp(top + Vector3.up * 0.2f, rim, t), t));
             }
 
+            _lay[index].Clear();
+            _lay[index].AddRange(_line);
             _cables[index].Show(_line);
         }
 
