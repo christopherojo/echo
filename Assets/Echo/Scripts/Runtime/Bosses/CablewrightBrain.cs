@@ -184,6 +184,9 @@ namespace Echo.Bosses
         /// <summary>It is off round the pin, not leaning into the line any more, nor standing to turn back.</summary>
         public bool Mowing => Phase == WrightPhase.Round && PhaseTime >= _config.Round.Tell && _wait <= 0f && Mathf.Abs(_turned) < _toTurn;
 
+        /// <summary>The run isn't over yet, also while it stands to turn back.</summary>
+        public bool IsRunning => Phase == WrightPhase.Round && Mathf.Abs(_turned) < _toTurn;
+
         /// <summary>It is on its way along the line.</summary>
         public bool Flying => Phase == WrightPhase.Zip && _released && !_arrived;
         bool _arrived;
