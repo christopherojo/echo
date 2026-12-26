@@ -98,7 +98,7 @@ namespace Echo.World
             }
 
             float dt = Time.deltaTime;
-            bool together = _joinManager.Players.Count > 1;
+            bool together = Difficulty.Together(_joinManager.Players.Count);
             for (int i = 0; i < _columns.Length; i++)
             {
                 LavaColumn column = _work[i];

@@ -1,4 +1,5 @@
 using System;
+using Echo.Bosses;
 using UnityEngine;
 
 namespace Echo.Enemies
@@ -144,7 +145,7 @@ namespace Echo.Enemies
 
                     State = BossState.Chase;
                     Facing = EnemySenses.TurnToward(Facing, senses.ToTarget, turn);
-                    if (_timer < _config.AttackPause && senses.ToTarget.magnitude > _config.SweepRange)
+                    if (_timer < BossNumbers.Rest(_config.AttackPause) && senses.ToTarget.magnitude > _config.SweepRange)
                     {
                         Velocity = senses.ToTarget.normalized * _config.MoveSpeed;
                     }

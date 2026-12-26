@@ -12,13 +12,24 @@ namespace Echo.Bosses
         /// <summary>In the ring somebody is run into only so often (s).</summary>
         const float BumpRest = 1f;
 
+        /// <summary>How far each act had come at the step before: a dog that waits in its crouch gets no older.</summary>
+        readonly float[] _wasAt = new float[2];
+
         /// <summary>It turns with its prey until so long after it has made ready to grab (s).</summary>
         const float GrabAims = 0.16f;
 
         readonly HashSet<int>[] _struck = { new HashSet<int>(), new HashSet<int>() };
         readonly Dictionary<int, float> _bumped = new Dictionary<int, float>();
         readonly int[] _preyOf = { -1, -1 };
+
+        /// <summary>Whom the blow it is at is meant for.</summary>
+        public int PreyOf(int dog) => _preyOf[dog];
         readonly float[] _leapFar = new float[2];
+
+        // It has gone on once already after a miss: this time that is all. And how often they have charged and sprung.
+        readonly bool[] _spent = new bool[2];
+        int _charges;
+        int _springs;
         float _tugged;
         float _dragged;
 
@@ -37,7 +48,14 @@ namespace Echo.Bosses
                 return;
             }
 
-            float before = dog.Time - dt;
+            if (dog.IsFree || dog.IsOpen)
+            {
+                _spent[dog.Index] = false;
+            }
+
+            float before = _wasAt[dog.Index];
+            _wasAt[dog.Index] = dog.Time;
+            before = before <= dog.Time ? before : 0f;
             bool Passed(float at) => before < at && dog.Time >= at;
             switch (dog.Act)
             {
@@ -70,7 +88,8 @@ namespace Echo.Bosses
 
                     break;
                 case HoundAct.Charge:
-                    dog.Dash(dt);
+                    Bend(dog, dt);
+                    dog.Dash(_config.RunSpeed, dt);
                     Catch(dog, bites: false);
                     if (dog.Left <= _config.RunSpeed * (dog.Vaults ? Hound.VaultOn : Hound.BiteAt))
                     {
@@ -126,8 +145,9 @@ namespace Echo.Bosses
         // ---- The bite in passing --------------------------------------------------------------------------------------------
 
         /// <summary>Off it goes, past a place on one side of it.</summary>
-        void Charge(Hound dog, Vector2 mark, bool left)
+        void Charge(Hound dog, int id, Vector2 mark, bool left)
         {
+            _preyOf[dog.Index] = id;
             Vector2 way = mark - dog.Position;
             way = way.sqrMagnitude > 0.01f ? way.normalized : dog.Forward;
 
@@ -138,14 +158,86 @@ namespace Echo.Bosses
             dog.Left = (past - dog.Position).magnitude;
             dog.BitesLeft = left;
             dog.Low = false;
+            bool runsUp = (mark - dog.Position).magnitude > _config.RunSpeed * _config.JinkAt + 1f;
             dog.Do(HoundAct.Charge);
+            dog.Jinks = Hard && runsUp && ++_charges % _config.JinkEvery == 0;
             _struck[dog.Index].Clear();
             Say(HoundEventKind.Started, dog);
         }
 
+        /// <summary>The side somebody is going to is the one it bites to; whoever stands gets it now from here, now from there.</summary>
+        bool Side(Hound dog, in BossTarget prey)
+        {
+            Vector2 way = (Flat(prey) - dog.Position).normalized;
+            float aside = Vector2.Dot(Going(prey.Id), new Vector2(way.y, -way.x));
+            _left = Mathf.Abs(aside) > 2f ? aside < 0f : !_left;
+            return _left;
+        }
+
+        /// <summary>It bends after its prey, to where they will be when its teeth close, until it is too near for that.</summary>
+        void Bend(Hound dog, float dt)
+        {
+            bool bites = dog.Act == HoundAct.Bite;
+            if (dog.Vaults || !Find(_preyOf[dog.Index], out BossTarget prey))
+            {
+                return;
+            }
+
+            float left = bites ? Hound.BiteAt - dog.Time : (Flat(prey) - dog.Position).magnitude / _config.RunSpeed;
+            if (left < _config.SteerLock)
+            {
+                return;
+            }
+
+            Vector2 mark = Ahead(prey, left), way = mark - dog.Position;
+            if (way.sqrMagnitude < 0.5f || Vector2.Dot(way, dog.Way) <= 0f)
+            {
+                return;
+            }
+
+            // The wrong side first, if it means to step over at the last moment.
+            bool toTheLeft = dog.BitesLeft != (dog.Jinks && left > _config.JinkAt);
+            way = way.normalized;
+            var right = new Vector2(way.y, -way.x);
+            mark += (toTheLeft ? right : -right) * _config.CrossLane;
+            way = mark - dog.Position;
+            float turn = Mathf.DeltaAngle(Hound.HeadingOf(dog.Way), Hound.HeadingOf(way));
+            dog.Way = Hound.Way2(Hound.HeadingOf(dog.Way) + Mathf.Clamp(turn, -_config.Steer * dt, _config.Steer * dt));
+            dog.Left = Vector2.Dot(way, dog.Way);
+        }
+
+        /// <summary>From close by it comes slowly, so that its teeth are never there before they close (m/s).</summary>
+        const float SlowestBite = 1.5f;
+
+        /// <summary>As fast as it takes for its teeth to be beside its prey when they close.</summary>
+        float InTime(Hound dog)
+        {
+            float left = Hound.BiteAt - dog.Time;
+            if (left < 0.02f || !Find(_preyOf[dog.Index], out BossTarget prey))
+            {
+                return _config.RunSpeed;
+            }
+
+            float far = Vector2.Dot(Ahead(prey, left) - dog.Position, dog.Way) - 0.3f * _config.Size;
+            return Mathf.Clamp(far / left, SlowestBite, _config.BiteSpeed);
+        }
+
+        /// <summary>It missed, but whoever it was after is still right before it: it isn't done yet, one time.</summary>
+        bool GoesAfter(Hound dog, float least = 0f)
+        {
+            if (dog.Caught || !dog.Solid || _spent[dog.Index] || Fallen != null || !Find(_preyOf[dog.Index], out BossTarget prey))
+            {
+                return false;
+            }
+
+            Vector2 off = Flat(prey) - dog.Position;
+            return off.magnitude < _config.AgainFar && off.magnitude > least && Vector2.Angle(off, dog.Forward) < _config.AgainAngle;
+        }
+
         void TickBite(Hound dog, float dt, bool snaps)
         {
-            dog.Dash(dt);
+            Bend(dog, dt);
+            dog.Dash(InTime(dog), dt);
             if (snaps)
             {
                 Say(HoundEventKind.Snapped, dog);
@@ -170,7 +262,7 @@ namespace Echo.Bosses
         /// <summary>Its teeth to one side while it bites, and its body all the way.</summary>
         void Catch(Hound dog, bool bites)
         {
-            if (dog.Speed < 5f)
+            if (dog.Speed < 5f && !bites)
             {
                 return;
             }
@@ -180,7 +272,8 @@ namespace Echo.Bosses
             {
                 Vector2 off = Flat(player) - dog.Position;
                 float along = Vector2.Dot(off, dog.Way), toTheRight = Vector2.Dot(off, right), aside = dog.BitesLeft ? -toTheRight : toTheRight;
-                bool body = Mathf.Abs(aside) < _config.BodyRadius + 0.3f && along > 0f && along < _config.BodyFront + 0.35f;
+                bool almost = dog.Act == HoundAct.Bite && player.Id == _preyOf[dog.Index] && dog.Time <= Hound.BiteAt - Early;
+                bool body = !almost && Mathf.Abs(aside) < _config.BodyRadius + 0.3f && along > 0f && along < _config.BodyFront + 0.35f;
                 bool teeth = bites && aside > -_config.BiteOther && aside < _config.BiteReach && along > -0.5f && along < 1.3f * _config.Size;
                 if (player.Alive && (body || teeth) && player.Position.y < _config.BodyHeight && _struck[dog.Index].Add(player.Id))
                 {
@@ -251,6 +344,7 @@ namespace Echo.Bosses
             dog.From = dog.To = dog.Position;
             _struck[dog.Index].Clear();
             Say(HoundEventKind.Growled, dog);
+            dog.Holds = Hard && ++_springs % _config.HoldEvery == 0 ? _config.HoldTime : 0f;
         }
 
         /// <summary>One that runs this fast is somewhere else by the time the other comes down (m/s).</summary>
@@ -292,13 +386,19 @@ namespace Echo.Bosses
                 dog.From = dog.To = dog.Position;
                 if (Find(_preyOf[dog.Index], out BossTarget prey))
                 {
-                    Vector2 at = Flat(prey) + Going(prey.Id) * 0.1f;
+                    Vector2 at = Ahead(prey, Hound.PounceAt - dog.Time);
                     dog.Face(at, dt);
                     dog.To = ShortOfTheOther(dog, Mathf.Clamp((at - dog.Position).magnitude - dog.PounceAhead, 0.4f, _leapFar[dog.Index]));
                 }
             }
             else if (dog.Time < Hound.PounceAt + dt)
             {
+                if (Find(_preyOf[dog.Index], out BossTarget prey))
+                {
+                    Vector2 paws = dog.Forward * dog.PounceAhead;
+                    dog.To = Inside(Vector2.MoveTowards(dog.To, Ahead(prey, Hound.PounceAt - dog.Time) - paws, _config.AirSteer * dt));
+                }
+
                 KeepClearOfTheOther(dog, dt);
                 dog.Position = Vector2.Lerp(dog.From, dog.To, (dog.Time - Hound.PounceUp) / (Hound.PounceAt - Hound.PounceUp));
             }
@@ -323,11 +423,18 @@ namespace Echo.Bosses
                 }
             }
 
+            if (!dog.GoesOn && !dog.High && dog.Time >= Hound.PounceAt + Late && !dog.IsOpen && GoesAfter(dog))
+            {
+                _spent[dog.Index] = dog.GoesOn = true;
+            }
+
             if (dog.GoesOn && dog.Time >= Hound.PounceAt + (Together ? _config.ChainRest : _config.ChainRestAlone))
             {
                 // Whoever jumped over it is still in the air.
                 bool any = Nearest(dog.Position, out BossTarget near);
-                Snap(dog, any ? near.Id : -1, 1);
+                int after = _spent[dog.Index] ? _preyOf[dog.Index] : any ? near.Id : -1;
+                _spent[dog.Index] = true;
+                Snap(dog, after, 1);
                 dog.High = true;
             }
             else if (!dog.GoesOn && dog.Time >= (dog.Caught ? Hound.PounceTime : Hound.PounceAt + _config.PounceOpen * (Together ? _config.OpenTogether : 1f)))
@@ -338,12 +445,16 @@ namespace Echo.Bosses
 
         // ---- Snap after snap ------------------------------------------------------------------------------------------------
 
+        /// <summary>It steps from this share of the time on until its teeth meet.</summary>
+        const float SnapSteps = 0.25f;
+
         void Snap(Hound dog, int id, int count)
         {
             _preyOf[dog.Index] = id;
             dog.Do(HoundAct.Snap);
             dog.Low = false;
             dog.Snaps = count - 1;
+            dog.Holds = _spent[dog.Index] ? 0f : _config.SnapHold;
             _struck[dog.Index].Clear();
             Say(HoundEventKind.Growled, dog);
         }
@@ -353,13 +464,17 @@ namespace Echo.Bosses
             float shuts = _config.SnapTime * Hound.SnapShare;
             dog.Speed = 0f;
             bool any = Find(_preyOf[dog.Index], out BossTarget prey);
-            if (any && dog.Time < shuts * 0.5f)
+            Vector2 at = any ? Ahead(prey, shuts - dog.Time) : dog.Position + dog.Forward * _config.SnapReach;
+            if (dog.Time < shuts * 0.6f)
             {
-                dog.Face(Flat(prey), dt);
+                dog.Face(at, dt);
             }
-            else if (dog.Time < shuts && (!any || (Flat(prey) - dog.Position).magnitude > _config.BodyFront + 0.5f))
+
+            // After whoever gives way, as far as it can reach with one step.
+            float to = Vector2.Dot(at - dog.Position, dog.Forward) - _config.BodyFront - 0.5f;
+            if (dog.Time > shuts * SnapSteps && dog.Time < shuts && to > 0f)
             {
-                dog.Position += dog.Forward * (_config.SnapStep / (shuts * 0.5f) * dt);
+                dog.Position += dog.Forward * Mathf.Min(to, _config.SnapStep / (shuts * (1f - SnapSteps)) * dt);
             }
 
             if (closes)
@@ -398,6 +513,12 @@ namespace Echo.Bosses
                 _chains[dog.Index] = false;
                 LeapHigh(dog, _preyOf[dog.Index]);
             }
+            else if (GoesAfter(dog, _config.SnapReach + 0.3f))
+            {
+                // They only gave way: it springs after them.
+                _spent[dog.Index] = true;
+                Pounce(dog, _preyOf[dog.Index], _config.LeapFar);
+            }
             else
             {
                 Finish(dog, _config.SnapOpen, 1f);
@@ -419,8 +540,7 @@ namespace Echo.Bosses
             dog.GiveWay(_config.BackSpeed, dt);
             if (dog.Time >= _config.BackTime || Room(dog.Position - dog.Forward) < 1.3f)
             {
-                _left = !_left;
-                Charge(dog, Flat(prey) + Going(prey.Id) * 0.15f, _left);
+                Charge(dog, prey.Id, Ahead(prey, 0.5f), Side(dog, prey));
                 dog.RunsOn = _chains[dog.Index];
                 dog.Low = true;
             }
@@ -432,6 +552,7 @@ namespace Echo.Bosses
         {
             _preyOf[dog.Index] = id;
             dog.Do(HoundAct.Grab);
+            dog.Holds = _config.GrabHold;
             dog.Low = false;
             Say(HoundEventKind.Growled, dog);
         }
@@ -440,7 +561,7 @@ namespace Echo.Bosses
         {
             if (dog.Time < GrabAims && Find(_preyOf[dog.Index], out BossTarget prey))
             {
-                dog.Face(Flat(prey), dt);
+                dog.Face(Ahead(prey, Hound.GrabAt - dog.Time), dt);
             }
             else if (dog.Time < Hound.GrabAt)
             {
@@ -575,19 +696,61 @@ namespace Echo.Bosses
         {
             Hound dog = _dogs[index];
             var at = new Vector2(player.x, player.z);
+            float shuts = _config.SnapTime * Hound.SnapShare;
             float left = dog.Act switch
             {
-                HoundAct.Bite => Hound.BiteAt,
-                HoundAct.Pounce => Hound.PounceAt,
-                HoundAct.Grab => Hound.GrabAt,
-                HoundAct.Snap => _config.SnapTime * Hound.SnapShare,
+                HoundAct.Bite => Hound.BiteAt - Early,
+
+                // The snap that follows a spring.
+                HoundAct.Pounce when dog.GoesOn && dog.Time > Hound.PounceAt + Late => Hound.PounceAt + (Together ? _config.ChainRest : _config.ChainRestAlone) + shuts - Early * 0.5f,
+                HoundAct.Pounce => Hound.PounceAt - Early * 0.5f,
+                HoundAct.Grab => Hound.GrabAt - 0.02f,
+
+                // And the next one of a chain, as soon as this one is over.
+                HoundAct.Snap when dog.Snaps > 0 && dog.Time > shuts + Late => _config.SnapTime + shuts - Early * 0.5f,
+                HoundAct.Snap => shuts - Early * 0.5f,
                 _ => 0f,
-            } - dog.Time;
+            } - dog.Time + Mathf.Max(0f, dog.Holds);
             if (!dog.Solid || left <= 0f || dog.Act == HoundAct.Pounce && dog.High)
             {
                 return -1f;
             }
 
+            // For whoever it is after all the way down, wherever they go; for others where they stand or will be by then.
+            if (_preyOf[index] >= 0 && Find(_preyOf[index], out BossTarget prey) && (Flat(prey) - at).sqrMagnitude < 0.01f && (at - dog.Position).magnitude < SignFar)
+            {
+                return left;
+            }
+
+            if (dog.Act == HoundAct.Bite && Mathf.Abs(Vector2.Dot(at - dog.Position, new Vector2(dog.Way.y, -dog.Way.x))) < _config.BodyRadius + 0.3f)
+            {
+                // It is on its way to somebody else, right through this one.
+                float runs = (Vector2.Dot(at - dog.Position, dog.Way) - _config.BodyFront - 0.35f) / Mathf.Max(1f, dog.Speed);
+                return runs > 0f && runs < left + 0.1f ? runs : -1f;
+            }
+
+            return Reaches(dog, at, left) || Reaches(dog, at + GoingFrom(at) * left, left) ? left : -1f;
+        }
+
+        /// <summary>Farther off than this a blow no longer means them (m).</summary>
+        const float SignFar = 9f;
+
+        /// <summary>How whoever stands here is going.</summary>
+        Vector2 GoingFrom(Vector2 at)
+        {
+            foreach (BossTarget player in _players)
+            {
+                if ((Flat(player) - at).sqrMagnitude < 0.01f)
+                {
+                    return Going(player.Id);
+                }
+            }
+
+            return Vector2.zero;
+        }
+
+        bool Reaches(Hound dog, Vector2 at, float left)
+        {
             bool near;
             if (dog.Act == HoundAct.Bite)
             {
@@ -608,7 +771,7 @@ namespace Echo.Bosses
                 near = (at - dog.Position).magnitude < _config.GrabReach + _config.GrabStep && Vector2.Angle(at - dog.Position, dog.Forward) < _config.GrabAngle + 10f;
             }
 
-            return near ? left : -1f;
+            return near;
         }
     }
 }

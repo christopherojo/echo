@@ -137,6 +137,16 @@ def heavy():
         s.brush([(50 + m * 25, 8), (50 + m * 25, 34)], 3.6, press=(.1, .8), smooth=False).brush([(50 + m * 36, 20), (50 + m * 36, 42)], 3, press=(.1, .8), smooth=False)
     s.save("heavy")
 
+def found():
+    """How many things somebody found, whatever they are: an open box, and what was in it shining over it."""
+    s = Sheet().shape([(14, 60), (86, 60), (80, 96), (20, 96)], smooth=False)
+    s.shape([(18, 57), (33, 47), (9, 36), (4, 48)], smooth=False).shape([(82, 57), (67, 47), (91, 36), (96, 48)], smooth=False)
+    s.brush([(20, 72), (80, 72)], 3, ink=False, press=(1, 1))
+    star(s, 50, 27, 23, 5, .45, -pi / 2)
+    for x, y, a in ((20, 26, -1.2), (80, 26, 1.2), (27, 8, -.7), (73, 8, .7)):
+        s.brush([(x, y), (x + sin(a) * 10, y - cos(a) * 10)], 3.6, press=(1, .4))
+    s.save("found")
+
 def streak():
     """Blow after blow without being hit: three cuts, one behind the other."""
     s = Sheet()
@@ -159,5 +169,5 @@ def crowned():
     s.save("wreath")
 
 if __name__ == "__main__":
-    for draw in (whirligig, boat, float_, owl, parcel, bell, salamander, jar, kite, knight, star_, star_open, last, heavy, streak, crowned):
+    for draw in (whirligig, boat, float_, owl, parcel, bell, salamander, jar, kite, knight, star_, star_open, last, heavy, found, streak, crowned):
         draw()

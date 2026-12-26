@@ -17,7 +17,7 @@ namespace Echo.Capital
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] GuardPost _after;
 
-        [Tooltip("Whoever else stands about there counts as well.")]
+        [Tooltip("Whoever else stands about there counts as well, once they have risen or been called.")]
         [SerializeField] GuardPost[] _beside = Array.Empty<GuardPost>();
 
         [Tooltip("On call, and only for two players.")]
@@ -50,10 +50,10 @@ namespace Echo.Capital
             int others = 0;
             foreach (GuardPost post in _beside)
             {
-                others += Standing(post);
+                others += post.Arrived || post.IsCalled ? Standing(post) : 0;
             }
 
-            if (_rule.Tick(Time.deltaTime, arrived, Standing(_after) + _after.ReserveCount, others, _joinManager.Players.Count > 1, Unhurt(), Open()))
+            if (_rule.Tick(Time.deltaTime, arrived, Standing(_after) + _after.ReserveCount, others, Difficulty.Together(_joinManager.Players.Count), Unhurt(), Open()))
             {
                 foreach (GuardPost post in _second)
                 {

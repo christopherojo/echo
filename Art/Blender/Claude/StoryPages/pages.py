@@ -16,6 +16,10 @@ for stage in sys.argv[1:] or list(BOARDS):
     for part in (Path(tempfile.gettempdir()) / "echo-comics" / "parts").glob(f"{stage}_*.json"):
         p = json.loads(part.read_text(encoding="utf-8"))
         have[p["name"]] = p
+    for page in BOARDS[stage]:                              # how it comes and how long it plays needs no new drawing
+        for n, how in page:
+            if n in have:
+                have[n].update(enter=how["enter"], seconds=how["seconds"], shake=how.get("shake", 0.), sound=how.get("sound", ""))
     missing = [n for page in BOARDS[stage] for n, _ in page if n not in have or not (folder / have[n]["layers"][0]["file"]).exists()]
     pages = [{"panels": [have[n] for n, _ in page if n not in missing]} for page in BOARDS[stage]]
     (folder / "page.json").write_text(json.dumps({"paper": PAPER, "pages": [p for p in pages if p["panels"]]}, indent=1), encoding="utf-8")

@@ -230,6 +230,8 @@ namespace Echo.Tests.EditMode
             bout.Down(1);
             Assert.That(bout.Settle(Step), Is.True);
             Assert.That(bout.IsOver, Is.False);
+            Assert.That(new[] { bout.Left(0), bout.Left(1) }, Is.All.EqualTo(1f), "All of it anew, with a whole life");
+            Assert.That(bout.Time, Is.Zero);
         }
 
         [Test]
@@ -282,7 +284,17 @@ namespace Echo.Tests.EditMode
             Assert.That(RevealBeats.StepAt(RevealBeats.Draws + 0.01f), Is.EqualTo(RevealStep.Draws));
             Assert.That(RevealBeats.StepAt(RevealBeats.Changes + 0.01f), Is.EqualTo(RevealStep.Changes));
             Assert.That(RevealBeats.StepAt(RevealBeats.Over), Is.EqualTo(RevealStep.Over));
-            Assert.That(RevealBeats.Over, Is.InRange(8f, 13f), "Not a film");
+            Assert.That(RevealBeats.Over, Is.InRange(12f, 18f), "Not a film, and in the middle of it there is a page");
+        }
+
+        [Test]
+        public void TheHoodedOne_IsGone_BeforeTheFriendGreets_AndThePageComesBeforeTheCrown()
+        {
+            Assert.That(RevealBeats.Dark(RevealBeats.Turns), Is.EqualTo(1f));
+            Assert.That(RevealBeats.Dark(RevealBeats.Turned), Is.Zero);
+            Assert.That(RevealBeats.Turned, Is.LessThan(RevealBeats.Greets));
+            Assert.That(RevealBeats.Page, Is.GreaterThanOrEqualTo(RevealBeats.Greets + LampGreeting.Length));
+            Assert.That(RevealBeats.Page, Is.LessThan(RevealBeats.CrownRises));
         }
 
         [Test]

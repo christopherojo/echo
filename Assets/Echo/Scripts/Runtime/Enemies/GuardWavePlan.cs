@@ -122,6 +122,24 @@ namespace Echo.Enemies
         }
 
         /// <summary>
+        /// The fight is meant for more or fewer than when it began: those who have come stay in the order, and behind them come those of
+        /// the new plan who haven't been here yet.
+        /// </summary>
+        /// <param name="come">So many of the order have come already, fallen or not.</param>
+        /// <param name="plan">The whole order as it would be now.</param>
+        public static void GoOnWith(List<int> order, int come, IReadOnlyList<int> plan)
+        {
+            var left = new List<int>(plan);
+            for (int i = 0; i < come; i++)
+            {
+                left.Remove(order[i]);
+            }
+
+            order.RemoveRange(come, order.Count - come);
+            order.AddRange(left);
+        }
+
+        /// <summary>
         /// How many reserve guards should rise out of shards now. Waits until at least two guards have fallen (or the
         /// field is empty) so reinforcements arrive as clean waves instead of one-by-one trickles.
         /// </summary>

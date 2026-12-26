@@ -52,7 +52,8 @@ namespace Echo.Session
             {
                 _buttons[i].Follow(_devices(i));
                 Ready.SetHere(i, _buttons[i].HasDevice);
-                if (Open && _buttons[i].PressedThisFrame && Ready.Toggle(i))
+                bool takesBack = _buttons[i].BackPressedThisFrame && Ready.IsReady(i);
+                if (Open && (_buttons[i].PressedThisFrame || takesBack) && Ready.Toggle(i))
                 {
                     Changed = i;
                 }

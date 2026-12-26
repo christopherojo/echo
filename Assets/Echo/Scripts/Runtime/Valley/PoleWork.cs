@@ -25,6 +25,13 @@ namespace Echo.Valley
 
         public int NearestEnd(Vector2 at) => (Hand(0) - at).sqrMagnitude <= (Hand(1) - at).sqrMagnitude ? 0 : 1;
 
+        /// <summary>It lies here now.</summary>
+        public void Put(Vector2 middle, Vector2 along)
+        {
+            Middle = middle;
+            Along = along.normalized;
+        }
+
         /// <summary>One pulls it by this end, and the other end trails.</summary>
         public void Drag(int end, Vector2 hand)
         {

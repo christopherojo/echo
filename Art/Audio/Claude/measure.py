@@ -12,7 +12,9 @@ For a sound:  peak/true peak, crest, rise (time to the loudest 5 ms), lead (sile
 For a loop:   seam: step from the last sample to the first against the usual step; jump: change of level over the seam against the
               biggest elsewhere; colour: how far the spectra on both sides of the seam lie apart against the usual (over 1: heard);
               sides: likeness of left and right (1: mono); room: level at 1-4 kHz against the whole (LU);
-              repeats: after how long the same music comes again; swing: loudness range between quiet and loud stretches (LU)."""
+              repeats: after how long the same music comes again; swing: loudness range between quiet and loud stretches (LU);
+              held: share of the tones from 230 to 4000 Hz that stand instead of dying away; wail: share of those that stand and also
+              wander in pitch (vibrato, slides, slow swaying), with how far (sway, cents): what the owner heard as wailing (N235)."""
 import glob
 import json
 import os
@@ -119,6 +121,58 @@ def repeats(x, sr):
     return x.size / sr
 
 
+def follow(x, sr, low=230.0, high=4000.0):
+    """The tones of the middle and high range, each followed for as long as it lasts: lists of (time s, Hz, strength)."""
+    size, hop = 4096, 1024
+    window = np.hanning(size)
+    first, last = int(low * size / sr), int(high * size / sr)
+    loudest = 1e-9
+    living, done = [], []
+    for i in range(max(0, (x.size - size) // hop + 1)):
+        mag = np.abs(np.fft.rfft(x[i * hop : i * hop + size] * window))[first - 1 : last + 2]
+        loudest = max(loudest * 0.999, mag.max())
+        inner = mag[1:-1]
+        at = np.nonzero((inner > mag[:-2]) & (inner >= mag[2:]) & (inner > 0.02 * loudest))[0] + 1
+        at = at[np.argsort(-mag[at])][:24]
+        a, b, c = (np.log(mag[at + d] + 1e-12) for d in (-1, 0, 1))
+        freq = (at + first - 1 + 0.5 * (a - c) / (a - 2 * b + c - 1e-12)) * sr / size
+        left = list(zip(freq, mag[at]))
+        still = []
+        for path in living:
+            near = min(left, key=lambda p: abs(p[0] - path[-1][1]), default=None)
+            if near is not None and abs(1200 * np.log2(near[0] / path[-1][1])) < 45:
+                path.append((i * hop / sr, *near))
+                left.remove(near)
+                still.append(path)
+            else:
+                done.append(path)
+        living = still + [[(i * hop / sr, *p)] for p in left]
+    return done + living
+
+
+def wail(x, sr):
+    """What whines: tones of the middle and high range that are held (not struck and dying away) for over 0.8 s and whose pitch
+    wanders by more than 25 cents. Less than that also comes from neighbouring notes that ring into each other (a piano whose notes stand
+    perfectly still shows 15 to 20 in a full piece). Gives their share of the energy of all tones there (%), and how far they wander (cents, on average)."""
+    everything, bad, sway, held = 0.0, 0.0, 0.0, 0.0
+    for path in follow(x, sr):
+        p = np.array(path)
+        power = p[:, 2] ** 2
+        everything += power.sum()
+        if p[-1, 0] - p[0, 0] < 0.8:
+            continue
+        k = max(1, len(p) // 4)
+        if db(np.sqrt(power[-2 * k : -k].mean()) / np.sqrt(power[k : 2 * k].mean())) < -7:
+            continue
+        held += power.sum()
+        cents = np.convolve(1200 * np.log2(p[2:-2, 1] / np.median(p[:, 1])), np.ones(3) / 3, "valid")
+        spread = np.percentile(cents, 95) - np.percentile(cents, 5)
+        if spread > 25:
+            bad += power.sum()
+            sway += power.sum() * spread
+    return 100 * bad / (everything + 1e-12), sway / (bad + 1e-12), 100 * held / (everything + 1e-12)
+
+
 def measure(path):
     data, sr = read(path)
     x = data.mean(axis=1)
@@ -137,6 +191,7 @@ def measure(path):
         "dc": float(db(np.abs(x.mean()))), "click": bool(max(np.abs(data[0]).max(), np.abs(data[-1]).max()) > 0.005),
     }
     if out["loop"]:
+        out["wail"], out["sway"], out["held"] = (float(v) for v in wail(x, sr))
         step = np.abs(np.diff(data, axis=0))
         turned = np.roll(x, sr // 2)
         change = np.abs(np.diff(db(loudness(turned, sr // 4))))
@@ -166,8 +221,8 @@ def line(m):
     text = "%-22s %6.2fs pk%6.1f tp%6.1f crest%5.1f | LUFS whole%6.1f short%6.1f | low/mid/warn/high %s centre%5d flat%.2f" % (
         m["name"], m["length"], m["peak"], m["true"], m["crest"], m["whole"], m["short"], bands, m["centre"], m["flat"])
     if m["loop"]:
-        text += " | seam %.2f jump %.1f/%.1f colour %.2f sides %.2f room %.1f repeats %.1fs swing %.1f" % tuple(
-            m[k] for k in ("seam", "jump", "jumps", "colour", "sides", "room", "repeats", "swing"))
+        text += " | seam %.2f jump %.1f/%.1f colour %.2f sides %.2f room %.1f repeats %.1fs swing %.1f | held %.0f%% wail %.1f%% sway %.0f ct" % tuple(
+            m[k] for k in ("seam", "jump", "jumps", "colour", "sides", "room", "repeats", "swing", "held", "wail", "sway"))
     else:
         text += " | rise %.3f lead %.3f tail %.2f" % (m["rise"], m["lead"], m["tail"])
     return text + (" CLICK" if m["click"] and not m["loop"] else "") + (" DC" if m["dc"] > -50 else "") + (" OVER" if m["true"] > -0.5 else "")

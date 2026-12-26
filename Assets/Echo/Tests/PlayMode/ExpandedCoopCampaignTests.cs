@@ -93,10 +93,10 @@ namespace Echo.Tests.PlayMode
                 Assert.That(hasTitleClip, Is.True, "MainMenu: MusicRig should hold the Music_Title AudioClip.");
 
                 // 2. Enable cheats (leave AutoFullHeal false so Echo Flask healing is directly verifiable).
-                TestingCheats.Invincible = true;
-                TestingCheats.AutoFullHeal = false;
-                TestingCheats.NoCooldown = true;
-                TestingCheats.DamageDealtMultiplier = 10f;
+                TestingCheats.ForBoth(c => c.Invincible = true);
+                TestingCheats.ForBoth(c => c.AutoFullHeal = false);
+                TestingCheats.ForBoth(c => c.EndlessEcho = true);
+                TestingCheats.ForBoth(c => c.DamageDealt = 10f);
 
                 // All 10 campaign stages + TideLock (11 gameplay scenes total).
                 Assert.That(LevelsPanel.Stages.Count, Is.EqualTo(10), "Expected all 10 campaign stages in LevelsPanel.Stages.");
@@ -151,7 +151,7 @@ namespace Echo.Tests.PlayMode
                         Assert.That(caster.Charges.Ready, Is.EqualTo(caster.Charges.Max), $"{title}: NoCooldown keeps echo charges full.");
                     }
 
-                    Assert.That(TestingCheats.DamageDealtMultiplier, Is.EqualTo(10f), $"{title}: 10x damage multiplier remains set.");
+                    Assert.That(TestingCheats.For(0).DamageDealt, Is.EqualTo(10f), $"{title}: 10x damage multiplier remains set.");
 
                     if (sceneName == SceneNames.Awakening)
                     {
@@ -184,9 +184,9 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Capture_LiveGameplayScreenshots_WithCharactersAndHud()
         {
             EnsureDevices();
-            TestingCheats.Invincible = true;
-            TestingCheats.AutoFullHeal = false;
-            TestingCheats.NoCooldown = true;
+            TestingCheats.ForBoth(c => c.Invincible = true);
+            TestingCheats.ForBoth(c => c.AutoFullHeal = false);
+            TestingCheats.ForBoth(c => c.EndlessEcho = true);
 
             string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "playtests", "gameplay-live"));
             Directory.CreateDirectory(outDir);
@@ -287,10 +287,10 @@ namespace Echo.Tests.PlayMode
             yield return WaitForGrounded(p1, 1.5f);
 
             int chargesBefore = p1.Flask.Charges;
-            bool prevInvincible = TestingCheats.Invincible;
-            bool prevAutoHeal = TestingCheats.AutoFullHeal;
-            TestingCheats.Invincible = false;
-            TestingCheats.AutoFullHeal = false;
+            bool prevInvincible = TestingCheats.For(0).Invincible;
+            bool prevAutoHeal = TestingCheats.For(0).AutoFullHeal;
+            TestingCheats.ForBoth(c => c.Invincible = false);
+            TestingCheats.ForBoth(c => c.AutoFullHeal = false);
 
             try
             {
@@ -325,31 +325,15 @@ namespace Echo.Tests.PlayMode
                     yield return null;
                 }
 
-                // Checkpoint refill brings depleted charges back to CheckpointRefillTo.
-                if (p1.Flask.Charges < p1.Flask.CheckpointRefillTo)
-                {
-                    bool refilled = p1.TryRefillFlaskAtCheckpoint();
-                    Assert.That(refilled, Is.True, "TryRefillFlaskAtCheckpoint must restore depleted flask charges.");
-                    Assert.That(p1.Flask.Charges, Is.EqualTo(p1.Flask.CheckpointRefillTo),
-                        "TryRefillFlaskAtCheckpoint must restore charges to CheckpointRefillTo.");
-                }
-
-                // Banked charges above CheckpointRefillTo must never be dropped by a checkpoint refill.
-                bool added = p1.AddFlaskCharge(2);
-                Assert.That(added, Is.True, "AddFlaskCharge(2) should bank charges above CheckpointRefillTo.");
-                int bankedCharges = p1.Flask.Charges;
-                Assert.That(bankedCharges, Is.GreaterThan(p1.Flask.CheckpointRefillTo),
-                    "Banked charge count should exceed CheckpointRefillTo before verifying non-destructive refill.");
-
-                bool refilledOverBanked = p1.TryRefillFlaskAtCheckpoint();
-                Assert.That(refilledOverBanked, Is.False, "TryRefillFlaskAtCheckpoint must return false when already at/above refill target.");
-                Assert.That(p1.Flask.Charges, Is.EqualTo(bankedCharges),
-                    "TryRefillFlaskAtCheckpoint must never drop banked charges above CheckpointRefillTo.");
+                // Nothing fills them but what is found, and that up to the cap.
+                int left = p1.Flask.Charges;
+                Assert.That(p1.AddFlaskCharge(p1.Flask.MaxCharges), Is.True, "Found flasks are banked.");
+                Assert.That(p1.Flask.Charges, Is.EqualTo(p1.Flask.MaxCharges).And.GreaterThan(left));
             }
             finally
             {
-                TestingCheats.Invincible = prevInvincible;
-                TestingCheats.AutoFullHeal = prevAutoHeal;
+                TestingCheats.ForBoth(c => c.Invincible = prevInvincible);
+                TestingCheats.ForBoth(c => c.AutoFullHeal = prevAutoHeal);
             }
         }
 

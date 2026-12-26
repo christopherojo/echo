@@ -24,7 +24,7 @@ namespace Echo.Bosses
         [Min(1f)] public float MaxHealth = 330f;
 
         [Tooltip("Added for a second player.")]
-        [Min(0f)] public float PartnerHealth = 250f;
+        [Min(0f)] public float PartnerHealth = 220f;
 
         [Header("Against one player")]
         [Tooltip("Their blows do this share of their damage.")]
@@ -100,6 +100,37 @@ namespace Echo.Bosses
         [Tooltip("Whoever comes this near to one that goes round gets it at them.")]
         [Min(0f)] public float NipReach = 3.9f;
 
+        [Header("Where their prey is going")]
+        [Tooltip("They strike where somebody will be by the time the blow is there: this share of the way, at most so far ahead (m). At 0 one only has to walk on.")]
+        [Range(0f, 1f)] public float Lead = 0.95f;
+        [Min(0f)] public float LeadMost = 4.2f;
+
+        [Tooltip("Running, one still bends after its prey this fast (degrees a second), until so long before its teeth close (s): from then on whoever turns back, rolls or jumps is out of it.")]
+        [Min(0f)] public float Steer = 150f;
+        [Min(0f)] public float SteerLock = 0.3f;
+
+        [Tooltip("Every so many charges it comes on one side and steps over to the other so long before its teeth close (s).")]
+        [Min(1)] public int JinkEvery = 3;
+        [Min(0f)] public float JinkAt = 0.42f;
+
+        [Tooltip("In the air it still bends so much after its prey (m/s).")]
+        [Min(0f)] public float AirSteer = 1.8f;
+
+        [Tooltip("Every so many springs it stays down for so long and waits for the first wrong step (s).")]
+        [Min(1)] public int HoldEvery = 3;
+        [Min(0f)] public float HoldTime = 0.3f;
+
+        [Tooltip("Before the first snap of a chain, and before it takes hold, it draws back for so long: time enough to see what comes (s).")]
+        [Min(0f)] public float SnapHold = 0.2f;
+        [Min(0f)] public float GrabHold = 0.14f;
+
+        [Tooltip("Its last strides before a bite may be this fast, to be there in time (m/s).")]
+        [Min(1f)] public float BiteSpeed = 15f;
+
+        [Tooltip("It missed, but its prey is still this near before it (m), within this angle to either side: it goes on at once, one time. Whoever got past its shoulder has it open.")]
+        [Min(0f)] public float AgainFar = 5.4f;
+        [Range(0f, 180f)] public float AgainAngle = 62f;
+
         [Tooltip("Half as wide as a dog, and how far its body reaches before and behind its middle.")]
         [Min(0f)] public float BodyRadius = 0.6f;
         [Min(0f)] public float BodyFront = 1.25f;
@@ -131,16 +162,16 @@ namespace Echo.Bosses
         [Min(0f)] public float LeapFrom = 6f;
         [Min(0f)] public float LeapFar = 5.6f;
 
-        [Tooltip("A chain of quick snaps: from how far, how many, how long each takes, and how far it steps with each.")]
+        [Tooltip("A chain of quick snaps: from how far, how many, how long each takes, and how far it steps after its prey with each at most.")]
         [Min(0f)] public float SnapFrom = 4f;
         [Min(1)] public int SnapCount = 3;
         [Min(0.1f)] public float SnapTime = 0.48f;
-        [Min(0f)] public float SnapStep = 1.5f;
+        [Min(0f)] public float SnapStep = 3f;
         [Min(0f)] public float SnapReach = 2.6f;
         [Range(0f, 180f)] public float SnapAngle = 34f;
         [Min(0f)] public float SnapDamage = 12f;
         [Min(0f)] public float SnapKnockback = 4f;
-        [Min(0f)] public float SnapOpen = 1.25f;
+        [Min(0f)] public float SnapOpen = 1.15f;
 
         [Tooltip("It gives way, snarling, from this near and this fast for so long, and then it charges.")]
         [Min(0f)] public float BackFrom = 4.8f;
@@ -200,16 +231,16 @@ namespace Echo.Bosses
         [Min(0f)] public float AimLock = 0.25f;
 
         [Tooltip("Each keeps this far to one side of the line, so that whoever is on it is between them.")]
-        [Min(0f)] public float CrossLane = 1f;
+        [Min(0f)] public float CrossLane = 0.8f;
 
         [Tooltip("Their teeth reach this far to the side they snap to, and this far to the other.")]
-        [Min(0f)] public float BiteReach = 1.75f;
-        [Min(0f)] public float BiteOther = 0.7f;
+        [Min(0f)] public float BiteReach = 2f;
+        [Min(0f)] public float BiteOther = 0.5f;
         [Min(0f)] public float BiteDamage = 24f;
         [Min(0f)] public float BiteKnockback = 10f;
 
         [Tooltip("After a bite into the air it skids, and is open for this long.")]
-        [Min(0f)] public float SkidOpen = 1.45f;
+        [Min(0f)] public float SkidOpen = 1.25f;
 
         [Header("Over the back: one lies flat, the other leaps off it")]
         [Tooltip("It lies this far before its prey, and the other starts this far behind it.")]
@@ -219,14 +250,13 @@ namespace Echo.Bosses
         [Tooltip("The other starts so long after it lies flat.")]
         [Min(0f)] public float FlatTime = 0.35f;
 
-        [Tooltip("It comes down where its prey will be so much later, between this far and this far from the back.")]
-        [Min(0f)] public float VaultLead = 0.4f;
+        [Tooltip("It comes down between this far and this far from the back.")]
         [Min(0f)] public float VaultNear = 5f;
         [Min(0f)] public float VaultMost = 9f;
         [Min(0f)] public float LandRadius = 2.2f;
         [Min(0f)] public float LandDamage = 28f;
         [Min(0f)] public float LandKnockback = 11f;
-        [Min(0f)] public float LandOpen = 1.2f;
+        [Min(0f)] public float LandOpen = 1.1f;
 
         [Tooltip("The one that lay flat stays down this long after the leap.")]
         [Min(0f)] public float FlatOpen = 1.2f;
@@ -264,7 +294,7 @@ namespace Echo.Bosses
         [Min(0f)] public float PounceRadius = 1.5f;
         [Min(0f)] public float PounceDamage = 22f;
         [Min(0f)] public float PounceKnockback = 9f;
-        [Min(0f)] public float PounceOpen = 1.05f;
+        [Min(0f)] public float PounceOpen = 0.95f;
 
         [Header("The other one: it comes from behind at whoever strikes an open one")]
         [Tooltip("So long after the opening began.")]
@@ -298,7 +328,7 @@ namespace Echo.Bosses
         [Tooltip("Broken off by blows while it dragged somebody or nudged the fallen one.")]
         [Min(0f)] public float StopOpen = 1.5f;
 
-        [Tooltip("The glint at its teeth begins so long before they can be parried.")]
+        [Tooltip("The sign at its teeth: 0 for none.")]
         [Min(0f)] public float ParryCueTime = 0.45f;
 
         [Header("The howl: the light turns, and one of them is only a memory")]

@@ -5,6 +5,7 @@ import sys
 
 import numpy as np
 
+from instruments import play
 from synth import SR, band, curve, grains, hall, hz, press, resonate, ring, save, seconds, shards, strike, sweep, tone
 
 STEEL = [(1, 1.0, 0.7), (2.76, 0.7, 0.5), (5.4, 0.45, 0.3), (8.93, 0.25, 0.16)]
@@ -138,15 +139,20 @@ def echo_burst(rng):
 
 
 def boss_fall(rng):
-    """Something great is over: a toll from below, a body that comes down, and a hollow voice that sinks away."""
+    """Something great is over: a toll from below, a body that comes down, and three low notes of a piano, each deeper: A, F, D.
+    (Until 2026-12-26 a hollow voice slid down there, and it wailed.)"""
     t = seconds(5.4)
     toll = ring(t, 0.01, hz("D2"), longer(BELL, 6.0), 0.6, 0.006) + 0.5 * ring(t, 0.01, hz("A2"), longer(BELL, 4.0), 0.9, 0.006)
     fall = tone(t, curve(t, (0, 66), (0.8, 40), (5.4, 34))) * strike(t, 0.42, 1.5, 0.02)
     rubble = resonate(grains(rng, t.size, curve(t, (0, 0), (0.4, 0), (0.45, 260), (1.6, 60), (3.0, 0)), 0.003) * band(rng, t.size, 120, 4200), [(110, 1.4), (230, 1), (520, 0.8), (1300, 0.4)], 5)
-    slide = curve(t, (0, hz("A3")), (0.9, hz("A3")), (3.4, hz("D3")), (5.4, hz("D3")))
-    voice = sum(tone(t, slide * k) / k ** 1.3 for k in (1, 3, 5, 7)) * (1 + 0.12 * tone(t, 4.6)) * curve(t, (0, 0), (0.7, 0.9), (2.4, 0.7), (4.8, 0))
-    breath = sweep(rng, t.size, slide * 3, 0.35) * curve(t, (0, 0), (0.7, 0.8), (4.6, 0))
-    out = 0.9 * toll + 1.0 * fall + 0.5 * rubble / (np.std(rubble) * 6) + 0.32 * voice + 0.16 * breath
+    notes = np.zeros(t.size)
+    for at, key, loud in ((0.75, 57, 0.7), (1.55, 53, 0.65), (2.5, 50, 0.75)):
+        for up, share in ((0, 1.0), (-12, 0.8)):
+            sound = play(("piano", key + up, 3.0, loud))
+            first = int(at * SR)
+            notes[first : first + sound.size] += share * sound[: t.size - first]
+    breath = sweep(rng, t.size, np.full(t.size, 420.0), 0.8) * curve(t, (0, 0), (0.7, 0.8), (4.6, 0))
+    out = 0.9 * toll + 1.0 * fall + 0.5 * rubble / (np.std(rubble) * 6) + 2.6 * notes + 0.10 * breath
     return press(hall(rng, out, 3.4, 0.3, 3000), 1.5), 0.8
 
 
@@ -164,27 +170,27 @@ def last_found(rng):
 
 
 def soft_death(rng):
-    """A traveller comes apart: one last heartbeat, a breath out, and a hollow note that sinks. Sad, never loud or harsh."""
+    """A traveller comes apart: one last heartbeat, a breath out, and three soft notes of glass that go home: A, F, D. Sad, never loud or
+    harsh. (Until 2026-12-26 one hollow note that slid down.)"""
     t = seconds(2.8)
     beat = tone(t, curve(t, (0, 74), (0.2, 46), (2.8, 42))) * (strike(t, 0.01, 0.3, 0.012) + 0.6 * strike(t, 0.27, 0.34, 0.015))
-    slide = curve(t, (0, hz("A4")), (0.35, hz("A4")), (1.4, hz("D4")), (2.8, hz("D4") * 0.985))
-    note = sum(tone(t, slide * k) / k ** 1.6 for k in (1, 3, 5)) * curve(t, (0, 0), (0.22, 1), (1.1, 0.6), (2.6, 0))
-    under = tone(t, slide * 0.5) * curve(t, (0, 0), (0.3, 0.6), (2.6, 0))
+    note = sum(ring(t, at, hz(name), [(0.5, 0.35, 2.0), (1, 1.0, 2.2), (2.003, 0.22, 1.1), (2.756, 0.12, 0.6)], 0, 0.008) * loud
+               for name, at, loud in (("A4", 0.10, 0.9), ("F4", 0.52, 0.85), ("D4", 1.0, 1.0)))
     breath = sweep(rng, t.size, curve(t, (0, 1300), (2.8, 320)), 0.6) * curve(t, (0, 0), (0.3, 0.8), (1.0, 0.35), (2.5, 0))
     motes = shards(rng, t, 0.35, 1.8, 30, 1400, 4600, (0.05, 0.2))
-    return press(hall(rng, 0.9 * beat + 0.3 * note + 0.22 * under + 0.2 * breath + 0.45 * motes, 2.4, 0.32), 1.2), 0.6
+    return press(hall(rng, 0.9 * beat + 0.42 * note + 0.2 * breath + 0.45 * motes, 2.4, 0.32), 1.2), 0.6
 
 
 def waking_gather(rng):
-    """The fog draws together into somebody: scattered tones and breaths find each other on D, and are one after 4.2 s."""
+    """The fog draws together into somebody: tone after tone joins on D, closer and closer, and they are one after 4.2 s.
+    (Until 2026-12-26 the tones slid toward each other; the story pages play this, and it wailed there.)"""
     t = seconds(6.5)
     near = np.clip(t / 4.2, 0, 1)
     out = np.zeros(t.size)
     for k in range(1, 10):
-        home = hz("D3") * k
-        path = home * 2 ** ((1 - near) ** 1.4 * rng.uniform(-0.9, 0.9))
-        out += tone(t, path, rng.uniform(0, 6)) / k ** 1.1 * (0.6 + 0.4 * tone(t, rng.uniform(0.3, 1.1), rng.uniform(0, 6)) * (1 - near))
-    out *= curve(t, (0, 0), (1.5, 0.25), (4.2, 1), (5, 0.45), (6.5, 0))
+        joins = 3.6 * (1 - 0.8 ** (k - 1)) / (1 - 0.8 ** 8)
+        out += tone(t, hz("D3") * k, rng.uniform(0, 6)) / k ** 1.25 * np.clip((t - joins) / 0.9, 0, 1) ** 2
+    out *= curve(t, (0, 0.3), (1.5, 0.4), (4.2, 1), (5, 0.4), (6.5, 0))
     breath = sweep(rng, t.size, curve(t, (0, 260), (4.1, 1500), (4.6, 700), (6.5, 300)), 0.7) * curve(t, (0, 0), (0.8, 0.25), (4.1, 1), (4.35, 0.35), (6, 0))
     motes = np.zeros(t.size)
     for _ in range(70):

@@ -121,6 +121,9 @@ namespace Echo.Player
         /// <summary>Monotonic count of incoming attacks dodged automatically by the Lucky cheat.</summary>
         public int LuckyMisses { get; private set; }
 
+        /// <summary>The testing switches set for this player.</summary>
+        PlayerCheats Cheats => TestingCheats.For(PlayerIndex);
+
         public int PlayerIndex { get; private set; }
         public Vector3 Velocity => _motor.Velocity;
         public bool IsRolling => _motor.IsRolling;
@@ -180,6 +183,9 @@ namespace Echo.Player
 
         /// <summary>How many attacks this player has parried.</summary>
         public int ParriesLanded { get; private set; }
+
+        /// <summary>Those that caught a blow which would have hurt: only they earn echo. A lesson's blade earns none.</summary>
+        public int ParriesPaid { get; private set; }
 
         /// <summary>Goes up each time the game moves the player (falls, respawns).</summary>
         public int TeleportCount { get; private set; }
@@ -346,12 +352,6 @@ namespace Echo.Player
         /// <summary>Something has them by the leg: whatever they were doing is over, and until <see cref="Free"/> they can only parry.</summary>
         public void Seize(IHolder holder)
         {
-            if (TestingCheats.Lucky)
-            {
-                RegisterLuckyMiss();
-                return;
-            }
-
             if (IsDead)
             {
                 return;
@@ -381,19 +381,21 @@ namespace Echo.Player
                 return;
             }
 
-            if (TestingCheats.Lucky)
-            {
-                RegisterLuckyMiss();
-                return;
-            }
-
-            float scale = TestingCheats.EffectiveDamageTakenFor(PlayerIndex);
+            float scale = Cheats.EffectiveDamageTaken;
             if (scale <= 0f)
             {
                 return;
             }
 
             float scaled = damage * scale;
+            if (Cheats.Misses(scaled, _life.Health.Current))
+            {
+                // It would have been the last of them. Nor does it hold them for ever instead.
+                Holder = null;
+                RegisterLuckyMiss();
+                return;
+            }
+
             float before = _life.Health.Current;
             bool killed = _life.TakeFallDamage(scaled) == HitResult.Killed;
             StageStats.Current?.RecordDamageTaken(PlayerIndex, before - _life.Health.Current, killed);
@@ -442,19 +444,6 @@ namespace Echo.Player
             return true;
         }
 
-        /// <summary>Refills Echo Flask charges to at least CheckpointRefillTo without lowering banked stacks.</summary>
-        public bool TryRefillFlaskAtCheckpoint()
-        {
-            if (_flask == null || !_flask.RefillAtCheckpoint())
-            {
-                return false;
-            }
-
-            JourneyFlasks.Set(PlayerIndex, _flask.Charges);
-            CheckpointRefugeVfx.SpawnFlaskRefill(transform.position);
-            return true;
-        }
-
         /// <summary>Drops a swing they are in the middle of, for something that needs their hands now.</summary>
         public void CutShort()
         {
@@ -478,8 +467,9 @@ namespace Echo.Player
         public bool IsShutIn { get; set; }
 
         /// <summary>
-        /// The party has rested, or a boss fell: from here on a new try gives them back what they have now. At the same place it
-        /// never gets less than it was, so that nobody is punished for coming by hurt. Whoever was down for good is back.
+        /// The party has rested, or a boss fell: from here on a new try gives them back what they have now (N221). It heals nobody and
+        /// gives nothing. At the same place it never gets less than it was, so that nobody is punished for coming by hurt. Whoever was
+        /// down for good is back.
         /// </summary>
         public void Rest(bool elsewhere)
         {
@@ -491,22 +481,26 @@ namespace Echo.Player
             }
 
             _life.CountHelpsAnew();
-            var now = new SavedRest
-            {
-                Health = IsDead ? _life.NextReviveShare : _life.Health.Fraction,
-                Echo = TryGetComponent(out EchoCaster caster) ? caster.Charges.Parts : 0,
-                Flasks = _flask?.Charges ?? 0,
-            };
+            SavedRest now = Now;
             Kept = elsewhere || Kept == null ? now : now.OrBetter(Kept);
         }
+
+        /// <summary>The health, echo and flasks they have at this moment.</summary>
+        public SavedRest Now => new SavedRest
+        {
+            Health = IsDead ? _life.NextReviveShare : _life.Health.Fraction,
+            Echo = TryGetComponent(out EchoCaster caster) ? caster.Charges.Parts : 0,
+            Flasks = _flask?.Charges ?? 0,
+        };
 
         /// <summary>What a new try gives back; null before the first moment of the stage.</summary>
         public SavedRest Kept { get; private set; }
 
-        /// <summary>The journey goes on at a checkpoint: with what they had there.</summary>
-        public void BeginWith(SavedRest rest)
+        /// <summary>The journey goes on at a checkpoint, with what they had there; or they had left and join again, with what they left with.</summary>
+        /// <param name="kept">What a new try gives them; null: the same.</param>
+        public void BeginWith(SavedRest rest, SavedRest kept = null)
         {
-            Kept = rest;
+            Kept = kept ?? rest;
             GiveBack(rest);
         }
 
@@ -551,7 +545,8 @@ namespace Echo.Player
             if (TryGetComponent(out EchoCaster caster))
             {
                 caster.Recorder.ExtraRecordTime = upgrades.BonusEchoDuration;
-                caster.Charges.SetExtraMaxCharges(upgrades.BonusEchoCharges, grantNew);
+                // Room for one more; the echo itself is earned in the fight (N221).
+                caster.Charges.SetExtraMaxCharges(upgrades.BonusEchoCharges);
             }
         }
 
@@ -563,18 +558,13 @@ namespace Echo.Player
                 return;
             }
 
-            if (TestingCheats.Lucky)
-            {
-                RegisterLuckyMiss();
-                return;
-            }
-
             // IncomingHit.Direction is the blow's travel direction (attacker -> player), except drag hooks which
             // carry the pull vector (player -> attacker). Only deflect blows arriving from in front of the player.
             Vector3 blowDirection = hit.From.HasValue ? transform.position - hit.From.Value : hit.Drags ? -hit.Direction : hit.Direction;
             if (hit.Parryable && _parry.TryDeflect(transform.forward, blowDirection))
             {
                 ParriesLanded++;
+                ParriesPaid += hit.Damage > 0f ? 1 : 0;
                 MoveLedger.Current.CountParry(PlayerIndex);
                 StageStats.Current?.RecordParry(PlayerIndex);
                 hit.Parried?.Invoke();
@@ -595,13 +585,18 @@ namespace Echo.Player
             }
 
             // Testing cheat: invincibility or 0% damage taken ignores incoming hits cleanly.
-            float damageScale = TestingCheats.EffectiveDamageTakenFor(PlayerIndex);
+            float damageScale = Cheats.EffectiveDamageTaken;
             if (damageScale <= 0f)
             {
                 return;
             }
 
             float scaledDamage = hit.Damage * damageScale;
+            if (!_life.IsProtected && Cheats.Misses(scaledDamage, _life.Health.Current))
+            {
+                RegisterLuckyMiss();
+                return;
+            }
 
             // Only a hit taken while committed (attacking, or recovering from a parry) staggers; a heavy blow always throws, a hook always drags.
             bool committed = hit.Drags || IsAttacking || _parry.Phase == ParryPhase.Recovering;
@@ -690,9 +685,15 @@ namespace Echo.Player
                 Rest(elsewhere: true);
             }
 
-            if (TestingCheats.AutoFullHeal && _life.Health.Fraction < 1f)
+            if (Cheats.AutoFullHeal && _life.Health.Fraction < 1f)
             {
                 _life.Health.Restore();
+            }
+
+            if (Cheats.EndlessFlasks && _flask != null && _flask.Charges < _flask.MaxCharges)
+            {
+                _flask.SetCharges(_flask.MaxCharges);
+                JourneyFlasks.Set(PlayerIndex, _flask.Charges);
             }
 
             UpdateTint(deltaTime);
@@ -762,6 +763,7 @@ namespace Echo.Player
 
             // Parry: from neutral on the ground, or breaking off a swing's recovery once the hit has landed.
             // Presses made slightly early are buffered and fire as soon as parry becomes legal.
+            _parry.CostsNothing = Cheats.EndlessEcho;
             _parry.Tick(deltaTime);
             if (_pendingParry && !stunned)
             {
@@ -968,7 +970,7 @@ namespace Echo.Player
                 isLocked: attacking || stunned || parrying, lockedHorizontalVelocity: attackVelocity, gravityScale: gravityScale);
             ClearPendingPresses();
 
-            _motor.SpeedMultiplier = TestingCheats.EffectiveMoveSpeedMultiplier;
+            _motor.SpeedMultiplier = Cheats.EffectiveMoveSpeed;
             Vector3 delta = _motor.Tick(motorInput, deltaTime);
             if (!_wasRolling && _motor.IsRolling)
             {
@@ -1249,12 +1251,13 @@ namespace Echo.Player
             // Whoever is down there again at once stood badly: then it's the checkpoint, and costs nothing more.
             bool again = Time.time - _lastFallTime < FallsAgainWithin;
             _lastFallTime = Time.time;
-            float scale = TestingCheats.EffectiveDamageTakenFor(PlayerIndex);
-            bool waits = scale > 0f && HasLivingPartner();
+            float scale = Cheats.EffectiveDamageTaken;
+            bool waits = scale > 0f && !Cheats.Lucky && HasLivingPartner();
             bool toCheckpoint = waits ? !IsShutIn && !nearPartner : again;
             PutDown(toCheckpoint ? _spawnPosition : back);
             float before = _life.Health.Current;
-            HitResult result = scale <= 0f || again && !waits ? HitResult.Ignored : _life.FallOff(waits, scale);
+            bool missed = Cheats.Misses(_life.Health.Max * _vitals.FallShare * scale, before);
+            HitResult result = scale <= 0f || missed || again && !waits ? HitResult.Ignored : _life.FallOff(waits, scale);
             LiesAtCheckpoint = waits && toCheckpoint;
             Suffer(result, before);
         }
@@ -1268,9 +1271,10 @@ namespace Echo.Player
             }
 
             PutDown(position);
-            float effectiveDamage = damage * TestingCheats.EffectiveDamageTakenFor(PlayerIndex);
+            float effectiveDamage = damage * Cheats.EffectiveDamageTaken;
             float beforeHealth = _life.Health.Current;
-            Suffer(effectiveDamage > 0f ? _life.TakeFallDamage(effectiveDamage) : HitResult.Ignored, beforeHealth);
+            bool hurts = effectiveDamage > 0f && !Cheats.Misses(effectiveDamage, beforeHealth);
+            Suffer(hurts ? _life.TakeFallDamage(effectiveDamage) : HitResult.Ignored, beforeHealth);
         }
 
         /// <summary>Somewhere else all at once. Whatever they were doing is over.</summary>

@@ -74,6 +74,28 @@ namespace Echo.Bosses
             NextBlow = Mathf.Max(0f, at - PhaseTime) / Pace;
         }
 
+        /// <summary>How long the wind-up it is in takes (s), 0 outside of one. Its fists follow each other faster than that, and keep their time.</summary>
+        public float Tell
+        {
+            get
+            {
+                switch (Phase)
+                {
+                    case HarePhase.Tell:
+                    case HarePhase.Perch:
+                        return PhaseLength;
+                    case HarePhase.BackKick:
+                        return PhaseTime < KickAt ? KickAt / Pace : 0f;
+                    case HarePhase.Box:
+                        return PhaseTime < SlamAt ? Punches[0] / Pace : 0f;
+                    case HarePhase.Sweep:
+                        return PhaseTime < SweepStart ? SweepStart / Pace : 0f;
+                    default:
+                        return 0f;
+                }
+            }
+        }
+
         void Drum(float before, float[] moments)
         {
             foreach (float moment in moments)

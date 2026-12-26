@@ -10,14 +10,11 @@ namespace Echo.Combat
     public sealed class EchoFlaskConfig : ScriptableObject
     {
         [Header("Echo Flask charges")]
-        [Tooltip("Charges each player begins a new run with.")]
-        [Min(0)] public int StartingCharges = 2;
+        [Tooltip("Charges each player begins every stage with.")]
+        [Min(0)] public int StartingCharges = 1;
 
         [Tooltip("Maximum bankable charges a player can carry.")]
         [Min(1)] public int MaxCharges = 3;
-
-        [Tooltip("Minimum charges restored when reaching a checkpoint (never reduces banked charges above this).")]
-        [Min(0)] public int CheckpointRefillTo = 2;
 
         [Header("Drinking")]
         [Tooltip("Fraction of MaxHealth restored per flask sip (0.45 = 45%).")]

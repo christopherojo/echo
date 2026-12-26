@@ -43,6 +43,8 @@ namespace Echo.World
         float _wide;
         float _fall;
         bool _barDown;
+        bool _openAtCheckpoint;
+        Quaternion _barTurn;
 
         /// <summary>The yard is free.</summary>
         public bool IsUnlocked { get; private set; }
@@ -59,7 +61,7 @@ namespace Echo.World
 
         public void SetDone(int done)
         {
-            IsUnlocked = _barDown = true;
+            IsUnlocked = _barDown = _openAtCheckpoint = true;
             _bar.gameObject.SetActive(false);
             _time = _config.KeepBarFalls + 1f;
             _ajar = 1f;
@@ -72,7 +74,38 @@ namespace Echo.World
             _leftClosed = _leftHinge.localRotation;
             _rightClosed = _rightHinge.localRotation;
             _barAt = _bar.localPosition;
+            _barTurn = _bar.localRotation;
             _dust = new DustCloud(transform, _debrisMaterial, Snow, SnowShade, 160);
+        }
+
+        void OnEnable()
+        {
+            PartyReturn.Saved += Remember;
+            PartyReturn.WentBack += GoBack;
+        }
+
+        void OnDisable()
+        {
+            PartyReturn.Saved -= Remember;
+            PartyReturn.WentBack -= GoBack;
+        }
+
+        void Remember() => _openAtCheckpoint = IsUnlocked;
+
+        /// <summary>The party tries again: opened since the last checkpoint, it is barred once more until the yard is free.</summary>
+        void GoBack()
+        {
+            if (!IsUnlocked || _openAtCheckpoint)
+            {
+                return;
+            }
+
+            IsUnlocked = _barDown = false;
+            _time = _ajar = _wide = _fall = 0f;
+            _bar.localPosition = _barAt;
+            _bar.localRotation = _barTurn;
+            _bar.gameObject.SetActive(true);
+            Turn();
         }
 
         void Update()

@@ -18,7 +18,7 @@ namespace Echo.World
         [SerializeField] FireSpot[] _beacons = new FireSpot[0];
         [SerializeField] Dusk _dusk;
 
-        [Tooltip("Turns round its x from upright to level.")]
+        [Tooltip("Lies along its own -z over the gap, and turns round its x: upright it stands as a wall before whoever wants to go over.")]
         [SerializeField] Transform _leaf;
         [SerializeField] Transform _gate;
 
@@ -34,7 +34,7 @@ namespace Echo.World
         void Awake()
         {
             _gateAt = _gate.localPosition;
-            _leaf.localRotation = Quaternion.Euler(-LeafUp, 0f, 0f);
+            _leaf.localRotation = Quaternion.Euler(LeafUp, 0f, 0f);
             for (int i = 0; i < _beacons.Length; i++)
             {
                 int beacon = i;
@@ -109,7 +109,7 @@ namespace Echo.World
             if (_beacons[1].Burns && _down < 1f)
             {
                 _down = Mathf.Min(1f, _down + Time.deltaTime / LeafTime);
-                _leaf.localRotation = Quaternion.Euler(-LeafUp * (1f - _down * _down), 0f, 0f);
+                _leaf.localRotation = Quaternion.Euler(LeafUp * (1f - _down * _down), 0f, 0f);
                 if (_down >= 1f)
                 {
                     CameraShake.Add(0.25f);

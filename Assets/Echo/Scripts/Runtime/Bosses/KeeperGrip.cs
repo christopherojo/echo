@@ -5,10 +5,11 @@ namespace Echo.Bosses
     /// <summary>He holds you both: light like fingers comes out of his open hands, five to each player, and lies round them.</summary>
     public sealed class KeeperGrip
     {
+        public const int Most = 4;
         const int Fingers = 5, Points = 30;
         const float Round = 0.62f;
 
-        readonly LineRenderer[,] _fingers = new LineRenderer[2, Fingers];
+        readonly LineRenderer[,] _fingers = new LineRenderer[Most, Fingers];
         readonly Vector3[] _at = new Vector3[Points];
         readonly MaterialPropertyBlock _block = new MaterialPropertyBlock();
         readonly Material _light;
@@ -18,7 +19,7 @@ namespace Echo.Bosses
             _light = KeeperLight.Made(light, 0, 0.32f, 0.2f, 0.8f, 0.04f);
             Transform root = new GameObject("Hands Of Light").transform;
             root.SetParent(owner, false);
-            for (int who = 0; who < 2; who++)
+            for (int who = 0; who < Most; who++)
             {
                 for (int i = 0; i < Fingers; i++)
                 {

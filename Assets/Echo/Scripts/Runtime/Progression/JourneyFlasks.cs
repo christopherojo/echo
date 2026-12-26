@@ -4,8 +4,8 @@ using UnityEngine;
 namespace Echo.Progression
 {
     /// <summary>
-    /// Persists each player's banked Echo Flask charges across stage transitions in memory.
-    /// Cleared when returning to the title screen alongside <see cref="JourneyProgression"/>.
+    /// Each player's Echo Flask charges within one stage. Every stage begins without: then everybody has as many as
+    /// <see cref="Echo.Combat.EchoFlaskConfig.StartingCharges"/> says (N221).
     /// </summary>
     public static class JourneyFlasks
     {

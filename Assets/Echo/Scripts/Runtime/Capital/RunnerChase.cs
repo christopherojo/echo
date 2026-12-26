@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Bosses;
 using UnityEngine;
 
 namespace Echo.Capital
@@ -13,7 +14,7 @@ namespace Echo.Capital
         /// <summary>It has had enough of running and comes at one of them.</summary>
         Comes,
 
-        /// <summary>Before them it draws back for a blow of its own. A blade still goes through it.</summary>
+        /// <summary>Before them it draws back for a blow of its own.</summary>
         Draws,
 
         /// <summary>That blow, with a leap at them. A parry catches it.</summary>
@@ -28,7 +29,8 @@ namespace Echo.Capital
 
     /// <summary>
     /// The runner on the ring of the round bridge. It flees from whoever is nearest and is faster than they are, but every few seconds it
-    /// turns on them: parried it is caught, and when its last blow meets nobody it stands open. Between two it stands at bay.
+    /// turns on them with a row of blows: a parry staggers it, and when the last one meets nobody it stands open. Between two it stands at
+    /// bay. Blows count whenever they reach it; so many of them take a coil off, and whoever strikes it on the run has it at their throat (N253).
     /// When its way is barred it stops short before it turns. Everything is measured in degrees round the ring's middle; <see cref="Way"/> is +1 or -1.
     /// </summary>
     public sealed class RunnerChase
@@ -48,8 +50,9 @@ namespace Echo.Capital
             public float Still { get; }
         }
 
-        /// <summary>It turns on nobody further away than this (m along the ring).</summary>
-        const float Bold = 20f;
+        /// <summary>At bay its blow takes so long (s). It lands at this share of it, and at this one of a leap at somebody.</summary>
+        const float StrikeTime = 0.18f;
+        public const float StrikesAt = 0.35f, LungesAt = 0.5f;
 
         readonly CapitalConfig _config;
         readonly float _radius;
@@ -59,8 +62,11 @@ namespace Echo.Capital
         float _to;
         float _breath;
         float _patience;
+        float _comes;
         bool _crossed;
         bool _landed;
+        bool _turnsRound;
+        int _taken;
 
         public RunnerChase(CapitalConfig config, float radius, float angle)
         {
@@ -105,8 +111,44 @@ namespace Echo.Capital
         /// <summary>It stands and gets its breath back.</summary>
         public bool Breathes => State == RunnerState.Runs && _breath < 0f;
 
-        /// <summary>A blow does something to it now.</summary>
-        public bool CanBeCaught => State == RunnerState.AtBay || State == RunnerState.Strikes || State == RunnerState.Open;
+        /// <summary>For how many the fight is meant: more blows to a coil (<see cref="Session.Difficulty.Fighters"/>).</summary>
+        public int Fighters { get; set; } = 2;
+
+        /// <summary>So many blows take one coil off.</summary>
+        public int BlowsEach => Mathf.Max(1, Mathf.RoundToInt((_config.CoilBlows + _config.CoilBlowsMore * (Mathf.Max(1, Fighters) - 1)) / BossNumbers.Taken(1f)));
+
+        /// <summary>How loose the next coil already is (0 to 1).</summary>
+        public float Loosened => Mathf.Clamp01((float)_taken / BlowsEach);
+
+        /// <summary>How long the wind-up that runs now takes (s), 0 if there is none.</summary>
+        public float Tell => State == RunnerState.Draws || State == RunnerState.AtBay ? _whole : 0f;
+
+        /// <summary>It stands where it is, and one can go on striking it: at bay, open after a miss, or staggered.</summary>
+        public bool CanBeCaught => State == RunnerState.AtBay || State == RunnerState.Strikes || State == RunnerState.Open || State == RunnerState.Reels;
+
+        /// <summary>A blow counts: always, but not in the middle of a leap.</summary>
+        public bool CanBeStruck => State != RunnerState.Lunges && State != RunnerState.Leaps && State != RunnerState.Held;
+
+        /// <summary>Until its next blow lands (s); 0 when none is on its way.</summary>
+        public float TimeToBlow
+        {
+            get
+            {
+                switch (State)
+                {
+                    case RunnerState.Draws:
+                        return _left + _config.LungeTime * LungesAt;
+                    case RunnerState.Lunges:
+                        return Mathf.Max(0f, _left - _config.LungeTime * (1f - LungesAt));
+                    case RunnerState.AtBay:
+                        return _left + StrikeTime * StrikesAt;
+                    case RunnerState.Strikes:
+                        return Mathf.Max(0f, _left - StrikeTime * (1f - StrikesAt));
+                    default:
+                        return 0f;
+                }
+            }
+        }
 
         /// <summary>It is about to strike, or strikes.</summary>
         public bool IsAngry => State == RunnerState.Comes || State == RunnerState.Draws || State == RunnerState.Lunges || State == RunnerState.AtBay || State == RunnerState.Strikes;
@@ -114,11 +156,22 @@ namespace Echo.Capital
         /// <summary>Metres along the ring from the runner to a place, positive the way the angles grow.</summary>
         public float Along(float angle) => Mathf.DeltaAngle(Angle, angle) * Mathf.Deg2Rad * _radius;
 
+        /// <param name="alone">Only one is really there and on their feet: nobody can close in from the other side, so it runs out of breath now and then.</param>
         public void Tick(float dt, IReadOnlyList<Hunter> hunters, bool alone, bool bell)
         {
             if (State == RunnerState.Held)
             {
                 return;
+            }
+
+            if (_turnsRound)
+            {
+                _turnsRound = false;
+                if (hunters.Count > 0)
+                {
+                    TurnOnNearest(hunters);
+                    Enter(RunnerState.Draws, _config.DrawTime);
+                }
             }
 
             if (State == RunnerState.Runs || State == RunnerState.Baulks && IsBetween(hunters))
@@ -161,10 +214,10 @@ namespace Echo.Capital
                     Lunge();
                     break;
                 case RunnerState.Lunges:
-                    Struck(hunters, alone);
+                    Struck(hunters);
                     break;
                 case RunnerState.AtBay:
-                    Enter(RunnerState.Strikes, 0.25f);
+                    Enter(RunnerState.Strikes, StrikeTime);
                     break;
                 case RunnerState.Strikes:
                     Enter(RunnerState.Open, _config.OpenTime);
@@ -175,7 +228,9 @@ namespace Echo.Capital
                     break;
                 case RunnerState.Leaps:
                     Pace = Way * _config.RunnerSpeed;
-                    Calm(alone);
+                    Calm();
+                    // Once it has lost a coil it doesn't run far: it lands, turns round and comes back at them.
+                    _patience *= Coils < _config.Coils ? 0.35f : 1f;
                     Enter(RunnerState.Runs, 0f);
                     break;
                 default:
@@ -185,18 +240,37 @@ namespace Echo.Capital
         }
 
         /// <summary>A blow reached it, or somebody parried one of its own.</summary>
-        /// <returns>Whether that took a coil off the bollard.</returns>
-        public bool Catch(bool parried = false)
+        /// <param name="blows">For how many it counts.</param>
+        /// <returns>Whether it counted. The coil is off if <see cref="Coils"/> is one less.</returns>
+        public bool Catch(bool parried = false, int blows = 1)
         {
-            if (!CanBeCaught && !(parried && State == RunnerState.Lunges))
+            bool stopped = parried && (State == RunnerState.Lunges || State == RunnerState.Strikes);
+            if (!CanBeStruck && !stopped)
             {
                 return false;
             }
 
-            Coils--;
-            _crossed = false;
-            Pace = 0f;
-            Enter(Coils == 0 ? RunnerState.Held : RunnerState.Reels, Coils == 0 ? 0f : _config.ReelTime);
+            _taken += stopped ? _config.ParryCounts : Mathf.Max(1, blows);
+            if (_taken >= BlowsEach)
+            {
+                _taken = 0;
+                Coils--;
+                _crossed = false;
+                Pace = 0f;
+                Enter(Coils == 0 ? RunnerState.Held : RunnerState.Reels, Coils == 0 ? 0f : _config.ReelTime);
+            }
+            else if (stopped)
+            {
+                Pace = 0f;
+                Enter(RunnerState.Reels, _config.ParriedTime);
+            }
+            else if (!OnlyRuns && (State == RunnerState.Runs || State == RunnerState.Baulks || State == RunnerState.Comes))
+            {
+                // Awake: whoever strikes it on the run has it at their throat.
+                Blow = 0;
+                _turnsRound = true;
+            }
+
             return true;
         }
 
@@ -255,6 +329,8 @@ namespace Echo.Capital
         {
             Look(hunters, out float before, out float behind, out float still);
             _breath -= alone ? dt : 0f;
+            // With nobody near it has nothing to run from, and turns the sooner.
+            _patience -= OnlyRuns ? 0f : Mathf.Min(before, behind) > _config.AtEase ? dt * 3f : dt;
             if (Breathes)
             {
                 Share = Mathf.Clamp01(-_breath / Mathf.Max(0.01f, _config.BreathTime));
@@ -278,12 +354,12 @@ namespace Echo.Capital
             }
 
             float nearest = Mathf.Min(before, behind);
-            _patience -= OnlyRuns ? 0f : dt;
-            if (_patience <= 0f && nearest < Bold && !OnlyRuns)
+            if (_patience <= 0f && hunters.Count > 0 && !OnlyRuns)
             {
                 Blow = 0;
                 Aim = Angle + Way * (before <= behind ? before : -behind) / _radius * Mathf.Rad2Deg;
-                Enter(RunnerState.Comes, _config.ComesTime);
+                _comes = _config.ComesSpeed;
+                Enter(RunnerState.Comes, 0f);
                 return;
             }
 
@@ -326,6 +402,21 @@ namespace Echo.Capital
 
         // ---- Its own blows ----------------------------------------------------------------------------------------------
 
+        void TurnOnNearest(IReadOnlyList<Hunter> hunters)
+        {
+            float nearest = float.MaxValue;
+            foreach (Hunter hunter in hunters)
+            {
+                float along = Along(hunter.Angle);
+                if (Mathf.Abs(along) < nearest)
+                {
+                    nearest = Mathf.Abs(along);
+                    Aim = hunter.Angle;
+                    Way = along >= 0f ? 1 : -1;
+                }
+            }
+        }
+
         /// <summary>Whom it has turned on goes on moving, and it goes on looking at them.</summary>
         void Follow(IReadOnlyList<Hunter> hunters)
         {
@@ -352,16 +443,19 @@ namespace Echo.Capital
                 return;
             }
 
-            if (Mathf.Abs(Along(Aim)) < _config.ComesNear)
+            float left = Mathf.Abs(Along(Aim)) - _config.ComesNear;
+            if (left < 0f)
             {
                 Enter(RunnerState.Draws, _config.DrawTime);
                 return;
             }
 
-            Move(dt, Way * _config.ComesSpeed);
-            if (_left <= 0f || hunters.Count == 0)
+            // Wherever they are on the ring, and however they run: it gets there, but not past them.
+            _comes = Mathf.Min(_config.ComesMost, _comes + _config.ComesGathers * dt);
+            Move(dt, Way * Mathf.Min(_comes, Mathf.Sqrt(_config.ComesSpeed * _config.ComesSpeed + 2f * _config.RunnerGathers * left)));
+            if (hunters.Count == 0)
             {
-                // They ran away from it: then it has won that.
+                // They left the ring: then it has won that.
                 _patience = _config.TurnsAfter * 0.5f;
                 Enter(RunnerState.Runs, 0f);
             }
@@ -377,22 +471,22 @@ namespace Echo.Capital
             Enter(RunnerState.Lunges, _config.LungeTime);
         }
 
-        /// <summary>What comes after its blow: away from whom it has hurt, another one at somebody else, or it stands open.</summary>
-        void Struck(IReadOnlyList<Hunter> hunters, bool alone)
+        /// <summary>What comes after its blow: another one, at the other of the two if it can; after the last one it stands open, or runs from whom it has hurt.</summary>
+        void Struck(IReadOnlyList<Hunter> hunters)
         {
-            int blows = alone ? 1 : Mathf.Min(_config.MostBlows, 1 + _config.Coils - Coils);
-            if (_landed)
-            {
-                Look(hunters, out float before, out float behind, out _);
-                Way = before <= behind ? -Way : Way;
-                Calm(alone);
-                Enter(RunnerState.Runs, 0f);
-            }
-            else if (Blow + 1 < blows && hunters.Count > 0)
+            int blows = Mathf.Min(_config.MostBlows, (Fighters < 2 ? 1 : 2) + _config.Coils - Coils);
+            if (Blow + 1 < blows && hunters.Count > 0)
             {
                 Blow++;
                 Next(hunters);
                 Enter(RunnerState.Draws, _config.DrawAgainTime);
+            }
+            else if (_landed)
+            {
+                Look(hunters, out float before, out float behind, out _);
+                Way = before <= behind ? -Way : Way;
+                Calm();
+                Enter(RunnerState.Runs, 0f);
             }
             else
             {
@@ -415,7 +509,7 @@ namespace Echo.Capital
             }
         }
 
-        void Calm(bool alone) => _patience = alone ? _config.TurnsAfterAlone : _config.TurnsAfter;
+        void Calm() => _patience = BossNumbers.Rest(Fighters < 2 ? _config.TurnsAfterAlone : _config.TurnsAfter);
 
         /// <summary>Over the nearest one, or over the middle; and on from there, away from them.</summary>
         void Leap(IReadOnlyList<Hunter> hunters, bool across)

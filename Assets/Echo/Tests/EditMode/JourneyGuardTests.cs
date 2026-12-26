@@ -86,6 +86,56 @@ namespace Echo.Tests.EditMode
             Assert.That(JourneySave.Current.CaughtHareIds, Does.Contain("Greenwood:Find 1"));
         }
 
+        /// <summary>A party at level 8 with one upgrade chosen by each of them.</summary>
+        SharedProgression Grown(SharedProgression party)
+        {
+            party.RestoreProgress(8, 2);
+            Assert.That(party.TryPick(0, 0, out _), Is.True);
+            Assert.That(party.TryPick(1, 1, out _), Is.True);
+            return party;
+        }
+
+        [Test]
+        public void LevelsAndUpgrades_AreKeptAtOnce_WithoutACheckpoint()
+        {
+            SaveAJourney();
+            var party = new SharedProgression(_config);
+            JourneySave.ContinueJourney(party);
+            JourneySave.OnGrown(SceneNames.BuriedPass, Grown(party));
+            JourneySave.ResetCache();
+            Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(8));
+            Assert.That(JourneySave.Current.SharedMemory, Is.EqualTo(2));
+            Assert.That(JourneySave.Current.CurrentStageScene, Is.EqualTo(SceneNames.BuriedPass));
+            var back = new SharedProgression(_config);
+            JourneySave.ContinueJourney(back);
+            Assert.That(back.UpgradesFor(0).TotalPicked, Is.EqualTo(1), "Left without a checkpoint, and still theirs (N239).");
+            Assert.That(back.UpgradesFor(1).TotalPicked, Is.EqualTo(1));
+
+            JourneySave.OnGrown(SceneNames.BuriedPass, new SharedProgression(_config));
+            Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(8), "Never less.");
+        }
+
+        [Test]
+        public void WhatThePartyGrowsToInAStageFromTheList_IsTheirs_ButTheJourneyStaysWhereItIs()
+        {
+            SaveAJourney();
+            var party = new SharedProgression(_config);
+            JourneySave.PlayStage(party);
+            JourneySave.OnGrown(SceneNames.Greenwood, Grown(party));
+            JourneySave.ResetCache();
+            Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(8));
+            Assert.That(JourneySave.Current.Picks[0].Counts, Is.Not.Empty);
+            Assert.That(JourneySave.Current.CurrentStageScene, Is.EqualTo(SceneNames.BuriedPass));
+        }
+
+        [Test]
+        public void StartedOnItsOwn_NothingTheyGrowToIsKept()
+        {
+            SaveAJourney();
+            JourneySave.OnGrown(SceneNames.SaltPans, Grown(new SharedProgression(_config)));
+            AssertUntouched();
+        }
+
         [Test]
         public void StartedOnItsOwn_AStageIsNotTheJourneyEither()
         {

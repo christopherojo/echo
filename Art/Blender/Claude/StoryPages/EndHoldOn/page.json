@@ -50,7 +50,7 @@
        "from": [
         0,
         0,
-        1.1856
+        1.197
        ],
        "to": [
         0,
@@ -61,7 +61,8 @@
        "alpha": [
         1,
         1
-       ]
+       ],
+       "only": 1
       },
       {
        "file": "crowned_c.png",
@@ -80,7 +81,7 @@
         1,
         1
        ],
-       "dye": 1
+       "only": 1
       },
       {
        "file": "crowned_d.png",
@@ -99,10 +100,69 @@
         1,
         1
        ],
-       "dye": 2
+       "dye": 1,
+       "only": 1
       },
       {
        "file": "crowned_e.png",
+       "from": [
+        0,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "only": 2
+      },
+      {
+       "file": "crowned_f.png",
+       "from": [
+        0,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "only": 2
+      },
+      {
+       "file": "crowned_g.png",
+       "from": [
+        0,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 2,
+       "only": 2
+      },
+      {
+       "file": "crowned_h.png",
        "from": [
         0,
         0,
@@ -120,7 +180,7 @@
        ]
       },
       {
-       "file": "crowned_f.png",
+       "file": "crowned_i.png",
        "from": [
         0,
         0,
@@ -143,7 +203,55 @@
        "drawn": false
       },
       {
-       "file": "crowned_g.png",
+       "file": "crowned_j.png",
+       "from": [
+        0,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.25,
+        0.8
+       ],
+       "drawn": false,
+       "only": 1
+      },
+      {
+       "file": "crowned_k.png",
+       "from": [
+        0,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "when": [
+        0.25,
+        0.8
+       ],
+       "drawn": false,
+       "only": 2
+      },
+      {
+       "file": "crowned_l.png",
        "from": [
         0,
         0,
@@ -209,9 +317,9 @@
       {
        "file": "back_b.png",
        "from": [
-        0.01,
         0,
-        1.1742
+        0,
+        1.197
        ],
        "to": [
         0,
@@ -222,7 +330,8 @@
        "alpha": [
         1,
         1
-       ]
+       ],
+       "only": 1
       },
       {
        "file": "back_c.png",
@@ -241,7 +350,7 @@
         1,
         1
        ],
-       "dye": 1
+       "only": 1
       },
       {
        "file": "back_d.png",
@@ -260,10 +369,127 @@
         1,
         1
        ],
-       "dye": 2
+       "dye": 1,
+       "only": 1
       },
       {
        "file": "back_e.png",
+       "from": [
+        0,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "only": 3
+      },
+      {
+       "file": "back_f.png",
+       "from": [
+        0.01,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "only": 3
+      },
+      {
+       "file": "back_g.png",
+       "from": [
+        0.01,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 2,
+       "only": 3
+      },
+      {
+       "file": "back_h.png",
+       "from": [
+        0,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "only": 5
+      },
+      {
+       "file": "back_i.png",
+       "from": [
+        0.01,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "only": 5
+      },
+      {
+       "file": "back_j.png",
+       "from": [
+        0.01,
+        0,
+        1.1742
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 2,
+       "only": 5
+      },
+      {
+       "file": "back_k.png",
        "from": [
         0,
         0,
@@ -281,7 +507,7 @@
        ]
       },
       {
-       "file": "back_f.png",
+       "file": "back_l.png",
        "from": [
         0,
         0,
@@ -299,7 +525,7 @@
        ]
       },
       {
-       "file": "back_g.png",
+       "file": "back_m.png",
        "from": [
         0,
         0,
@@ -792,7 +1018,8 @@
        "alpha": [
         1,
         1
-       ]
+       ],
+       "only": 1
       },
       {
        "file": "bound_f.png",
@@ -811,7 +1038,8 @@
         1,
         1
        ],
-       "dye": 1
+       "dye": 1,
+       "only": 1
       },
       {
        "file": "bound_g.png",
@@ -829,7 +1057,8 @@
        "alpha": [
         1,
         1
-       ]
+       ],
+       "only": 2
       },
       {
        "file": "bound_h.png",
@@ -848,7 +1077,8 @@
         1,
         1
        ],
-       "dye": 2
+       "dye": 2,
+       "only": 2
       }
      ],
      "shake": 0.0,

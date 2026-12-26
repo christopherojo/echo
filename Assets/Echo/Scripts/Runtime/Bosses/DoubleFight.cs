@@ -211,7 +211,10 @@ namespace Echo.Bosses
         {
             Stage = DoubleStage.Fighting;
             _again = true;
-            _brain.Together = _joinManager.Players.Count > 1;
+            int players = _joinManager.Players.Count;
+            _brain.Together = Difficulty.Together(players);
+            _brain.Pair = players > 1;
+            _brain.Whole = BossNumbers.Health(_config.HealthAlone, _config.HealthTogether - _config.HealthAlone, players);
             _brain.Stand(at, heading);
             _brain.Begin(_progress.Start);
         }
@@ -358,7 +361,8 @@ namespace Echo.Bosses
                 }
             }
 
-            IReadOnlyList<DoubleHit> hits = _brain.Tick(dt, _foes);
+            float clock = BossNumbers.Clock(dt, _brain.WindUp);
+            IReadOnlyList<DoubleHit> hits = _brain.Tick(clock, _foes);
             foreach (DoubleEvent one in _brain.Events)
             {
                 Show(one);
@@ -370,9 +374,9 @@ namespace Echo.Bosses
                 Strike(players[hit.Id], hit);
             }
 
-            _body.Present(dt);
+            _body.Present(clock);
             _body.Cue(Soonest(_brain.Body));
-            DrawEchoes(dt);
+            DrawEchoes(clock);
             KeepClear(players);
             Stir(dt);
             _bar.Show(_brain.Health / _brain.MaxHealth, _body.Color, _brain.IsOpen, dt);
@@ -413,7 +417,7 @@ namespace Echo.Bosses
             float knockback = _config.Knockback * (heavy ? 1.3f : 0.8f) * (hit.By.IsBody ? 1f : 0.7f);
             // Its dash slash rolls right through them and cuts from behind, sooner than anybody can turn round: a parry holds whichever way they face.
             Vector3? from = hit.Stroke != null && hit.Stroke.Move == GuardMove.DashSlash ? player.transform.position : (Vector3?)null;
-            player.ReceiveHit(new IncomingHit(hit.Damage, new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, hit.Parryable, hit.Parryable ? () => _brain.Parried(hit) : (Action)null, throws: heavy && hit.By.IsBody, from: from));
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(hit.Damage), new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, hit.Parryable, hit.Parryable ? () => _brain.Parried(hit) : (Action)null, throws: heavy && hit.By.IsBody, from: from));
         }
 
         /// <summary>A player's blade met one of its echoes.</summary>
@@ -566,10 +570,10 @@ namespace Echo.Bosses
 
             ghost.Figure.Trail.Dye(ColorOf(who.Style), 0.8f);
             ghost.Figure.Trail.Follow(ghost.Figure.Grip, ghost.Figure.Tip, DoublePoses.Cuts(who, _config));
-            ParryCue.Show(glint, ghost.Figure.Tip, Soonest(who), _config.ParryCueTime);
+            ParryCue.Show(glint, ghost.Figure.Tip, Soonest(who), _config.ParryCueTime, ghost.Figure.Grip);
         }
 
-        /// <summary>Until the next blow that somebody could parry (s), or 0.</summary>
+        /// <summary>Until the next blow that somebody could parry, on the players' clock (s), or 0.</summary>
         float Soonest(DoubleFighter who)
         {
             float soonest = 0f;
@@ -582,7 +586,7 @@ namespace Echo.Bosses
                 }
             }
 
-            return soonest;
+            return BossNumbers.RealTime(soonest, _brain.WindUp);
         }
 
         /// <summary>He fights with the players' own strokes: a little deeper, so nobody takes one for his partner's.</summary>

@@ -11,16 +11,16 @@ using UnityEngine;
 namespace Echo.Tutorial
 {
     /// <summary>
-    /// Interactive echo reliquary reward on the Fractured Bridge east lookout terrace (PT-16).
-    /// Awards EXP, plays a chime + shard burst, heals/grants a Flask pickup, and hides cleanly once collected.
-    /// Its plinth and the walls round it are solid (TutorialStretchBuilder); co-op safe across all active players.
+    /// A flask that somebody left on the plinth of the bridge's lookout (PT-16): whoever looks aside gets it, one for each player,
+    /// and a little memory with it. It is a flask and looks like one; the first piece of the crown is the hare's.
+    /// Its plinth and the walls round it are solid (TutorialStretchBuilder).
     /// </summary>
     public sealed class BridgeRelicPickup : MonoBehaviour, IStageWork
     {
         public const int ExpReward = 30;
         const float CollectRadius = 2.15f;
 
-        static readonly Color VioletGlow = new Color(0.76f, 0.52f, 1.0f, 1f);
+        static readonly Color Drink = new Color(1f, 0.72f, 0.24f, 1f);
         static readonly Color WarmGold = new Color(1.0f, 0.88f, 0.46f, 1f);
 
         [SerializeField] PlayerJoinManager _joinManager;
@@ -56,9 +56,10 @@ namespace Echo.Tutorial
             _animTime += dt;
             if (_visual != null)
             {
-                float bob = Mathf.Sin(_animTime * 2.4f) * 0.09f;
-                _visual.localPosition = _baseLocalPos + Vector3.up * bob;
-                _visual.localRotation = Quaternion.Euler(24f, _animTime * 55f, 18f);
+                // It stands there; a small hop now and then catches the eye.
+                float hop = Mathf.Max(0f, Mathf.Sin(_animTime * 2.6f)) * Mathf.Max(0f, Mathf.Sin(_animTime * 0.65f));
+                _visual.localPosition = _baseLocalPos + Vector3.up * (0.16f * hop);
+                _visual.localRotation = Quaternion.Euler(0f, _animTime * 25f, 7f * hop * Mathf.Sin(_animTime * 9f));
             }
 
             if (_joinManager == null || _joinManager.Players == null)
@@ -112,12 +113,15 @@ namespace Echo.Tutorial
             Material debris = ShardBurst.DefaultMaterial;
             if (debris != null)
             {
-                ShardBurst.Spawn(debris, transform.position + Vector3.up * 0.9f, Vector3.up, VioletGlow, WarmGold, 22, 6.0f, 0.12f);
+                ShardBurst.Spawn(debris, transform.position + Vector3.up * 0.9f, Vector3.up, Drink, WarmGold, 22, 6.0f, 0.12f);
             }
 
             if (_joinManager != null && _joinManager.Players != null)
             {
-                FlaskPickup.Spawn(transform.position + Vector3.up * 0.25f, _joinManager.Players);
+                for (int i = 0; i < _joinManager.Players.Count; i++)
+                {
+                    FlaskPickup.Spawn(transform.position + Vector3.up * 0.25f, _joinManager.Players);
+                }
             }
         }
     }

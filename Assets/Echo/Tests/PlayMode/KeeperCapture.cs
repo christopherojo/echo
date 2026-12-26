@@ -208,7 +208,7 @@ namespace Echo.Tests.PlayMode
             Stand(new Vector2(-3f, -4f), new Vector2(4f, -1f));
             yield return Shot("47-bows", KeeperAct.LightLamp, 0.9f);
             yield return Shot("48-lamp-flies", KeeperAct.LightLamp, 1.45f);
-            Brain.Wanted = KeeperAct.Guide;
+            Brain.Wanted = KeeperAct.Bind; // he can't do that here
             yield return For(1.6f);
             Shoot("49-lamp-burns");
             yield return For(4.2f);
@@ -220,13 +220,13 @@ namespace Echo.Tests.PlayMode
             yield return Shot("53-hands-close", KeeperAct.Grasp, 3.12f, Heal);
             yield return Into(KeeperPart.Crown, KeeperAct.Flail);
             Action near = () => Stand(Off(1.9f, 0.2f), Off(4f, 2.6f));
-            yield return Shot("54-flail-windup", KeeperAct.Flail, 0.45f, near);
-            yield return Shot("55-flail", KeeperAct.Flail, 0.62f, near);
-            yield return Shot("56-flail-third", KeeperAct.Flail, 1.42f, near);
+            yield return Shot("54-flail-windup", KeeperAct.Flail, KeeperMoves.Flail[0] - 0.4f, near);
+            yield return Shot("55-flail", KeeperAct.Flail, KeeperMoves.Flail[0], near);
+            yield return Shot("56-flail-third", KeeperAct.Flail, KeeperMoves.Flail[2], near);
             yield return Into(KeeperPart.Crown);
             Two.Drain(9999f);
             Put(One, On(new Vector2(-4f, -3f)));
-            yield return Shot("57-lights-the-way", KeeperAct.Guide, 2.6f);
+            yield return Shot("57-one-is-down", KeeperAct.Stomp, KeeperMoves.StompAt + 0.2f);
         }
 
         [UnityTest, Timeout(900000)]
@@ -253,6 +253,19 @@ namespace Echo.Tests.PlayMode
             yield return Into(KeeperPart.Echo, KeeperAct.Mirror);
             yield return Shot("79-their-own", KeeperAct.Mirror, KeeperMoves.MirrorStrikes - 0.7f, apart);
             yield return Shot("80-they-strike", KeeperAct.Mirror, KeeperMoves.MirrorStrikes - 0.05f);
+            yield return Into(KeeperPart.Echo, KeeperAct.Leap);
+            yield return Shot("81-shadow", KeeperAct.Leap, Brain.LeapLands(0) - 0.4f);
+            yield return Shot("82-lands", KeeperAct.Leap, Brain.LeapLands(0) + 0.1f);
+            foreach (KeeperPastKind kind in Enum.GetValues(typeof(KeeperPastKind)))
+            {
+                yield return Into(KeeperPart.Echo, KeeperAct.Call);
+                Brain.WantedPast = kind;
+                yield return While(() => Brain.Pasts.Any(past => past.Shown >= 1f), 25f, kind.ToString(), Heal);
+                Shoot($"83-{kind}");
+            }
+
+            yield return Into(KeeperPart.Echo, KeeperAct.Away, fewer: 1);
+            yield return Shot("84-outside", KeeperAct.Away, KeeperMoves.AwayGoes + Fight.Config.AwayStrikesFirst + 0.9f);
         }
 
         [UnityTest, Timeout(900000)]
@@ -277,7 +290,12 @@ namespace Echo.Tests.PlayMode
                 yield return For(1.6f);
                 if (i == 5)
                 {
-                    yield return Shot("60-tears-out", KeeperAct.Tear, KeeperMoves.TearsOut + 0.4f);
+                    yield return Shot("60-he-falls", KeeperAct.FalseEnd, KeeperMoves.FallenAt - 0.4f);
+                    yield return Shot("60-he-remembers", KeeperAct.FalseEnd, 4.6f);
+                    yield return Shot("60-heart", KeeperAct.FalseEnd, KeeperMoves.HeartAt + 0.08f);
+                    yield return Shot("60-pulled-up", KeeperAct.FalseEnd, KeeperMoves.FalseEnd - 0.5f);
+                    yield return Shot("60-kicked", KeeperAct.Tear, KeeperMoves.KickAt + 0.1f);
+                    yield return Shot("60-tears-out", KeeperAct.Tear, KeeperMoves.KickEnds + 0.4f);
                     yield return Shot("60-great", KeeperAct.Tear, KeeperMoves.Tear - 0.2f);
                 }
             }

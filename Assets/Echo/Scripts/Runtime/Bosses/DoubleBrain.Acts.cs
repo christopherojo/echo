@@ -132,7 +132,7 @@ namespace Echo.Bosses
             else
             {
                 Body.Target = Alive(0) ? 0 : 1;
-                if (Together && Body.Style == Body.Target)
+                if (Pair && Body.Style == Body.Target)
                 {
                     Body.Style = Other(Body.Target);
                     Body.Enter(DoubleAct.TurnOver);
@@ -196,7 +196,7 @@ namespace Echo.Bosses
         void Go(DoubleFighter who, float breath)
         {
             who.Enter(DoubleAct.Stalk);
-            who.Breath = breath;
+            who.Breath = BossNumbers.Rest(breath);
             who.Waited = 0f;
             who.Ready = false;
             who.Side = Chance() < 0.5f ? 1f : -1f;
@@ -298,7 +298,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            if (who.IsBody && !Together && EchoIsNear(who))
+            if (who.IsBody && !Pair && EchoIsNear(who))
             {
                 return;
             }
@@ -372,7 +372,7 @@ namespace Echo.Bosses
             bool habit = _hands[who.Style].Habit == GuardMove.Echo && !_echoedLast && Chance() < _config.EchoChance;
             if (Part >= 2 && !Twins && _attacks % _config.EchoEvery == 0)
             {
-                Plant(who.Stroke, Living == 2 || Together ? Other(who.Style) : who.Style, _config.EchoDamage);
+                Plant(who.Stroke, Living == 2 || Pair ? Other(who.Style) : who.Style, _config.EchoDamage);
             }
             else if (habit)
             {
@@ -452,7 +452,7 @@ namespace Echo.Bosses
         }
 
         /// <summary>How often it goes straight on after an attack. Not in the first part, where one learns it; not at somebody whose partner is down; alone half as often.</summary>
-        float Chains => Part == 1 || Together && Living < 2 ? 0f : (Part == 2 ? _config.ChainSecond : _config.ChainThird) * (Together ? 1f : 0.5f);
+        float Chains => Part == 1 || Pair && Living < 2 ? 0f : (Part == 2 ? _config.ChainSecond : _config.ChainThird) * (Together ? 1f : 0.5f);
 
         void Struck(DoubleFighter who, DoubleStroke stroke)
         {

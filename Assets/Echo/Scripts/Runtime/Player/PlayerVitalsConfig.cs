@@ -78,11 +78,11 @@ namespace Echo.Player
         [Min(0f)] public float HitFlashDuration = 0.1f;
 
         [Header("Parry")]
-        [Tooltip("How long after pressing Parry an incoming parryable hit is negated (s).")]
-        [Min(0f)] public float ParryWindow = 0.15f;
+        [Tooltip("How long after pressing Parry an incoming parryable hit is negated (s). It starts with the press. ParryCue's star flashes 0.18 s before the blow, so a press on the star holds, one 0.07 s too early as well.")]
+        [Min(0f)] public float ParryWindow = 0.25f;
 
         [Tooltip("After a parry that caught nothing: how long the player can't act and a hit staggers them (s).")]
-        [Min(0f)] public float ParryWhiffRecovery = 0.4f;
+        [Min(0f)] public float ParryWhiffRecovery = 0.35f;
 
         [Tooltip("After a successful parry: how long before the player can act again (s). Short, to allow a counter.")]
         [Min(0f)] public float ParrySuccessRecovery = 0.1f;

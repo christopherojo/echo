@@ -37,7 +37,7 @@ namespace Echo.Tests.PlayMode
         protected IEnumerator Seen()
         {
             yield return For(0.1f);
-            yield return Until(() => !_isle.Look.Holds, 12f, "The camera comes back");
+            yield return Until(() => !_isle.Look.Holds, 16f, "The camera comes back");
             yield return Frame();
         }
 
@@ -175,7 +175,7 @@ namespace Echo.Tests.PlayMode
                 _isle.LoosenNext();
             }
 
-            yield return Until(() => _isle.IsDown, 9f, "The isle is down");
+            yield return Until(() => _isle.IsDown, 12f, "The isle is down");
             yield return For(1.5f);
             Assert.That(ways.Light(3).Shown, Is.GreaterThan(0.8f), "Over the lake");
         }
@@ -287,8 +287,54 @@ namespace Echo.Tests.PlayMode
                 yield return For(3f);
             }
 
-            yield return For(2f);
-            Assert.That(fall.Rings, Is.EqualTo(0), "The lake lies still again");
+            yield return Until(() => fall.Rings == 0, 16f, "The lake lies still again");
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator AfterTheRoot_TheCameraGlidesToTheWay_AndDoesntCut()
+        {
+            Time.captureFramerate = 60;
+            yield return Arrive();
+            NobodyElse();
+            Transform eye = Camera.main.transform;
+            for (int i = 0; i < 3; i++)
+            {
+                _isle.LoosenNext();
+                yield return Until(() => The<RootFall>().HasStruck, 6f, $"Root {i} strikes");
+                Vector3 struck = eye.forward, was = eye.position;
+                Quaternion turned = eye.rotation;
+                float seen = 0f;
+                yield return Until(() =>
+                {
+                    Assert.That(Vector3.Distance(eye.position, was), Is.LessThan(8f), "No jump");
+                    Assert.That(Quaternion.Angle(eye.rotation, turned), Is.LessThan(9f), "No jump");
+                    (was, turned) = (eye.position, eye.rotation);
+                    seen += Vector3.Angle(struck, eye.forward) < 12f ? Time.deltaTime : 0f;
+                    return !_isle.Look.Holds;
+                }, 16f, "And back to them");
+                Assert.That(seen, Is.GreaterThan(0.9f), "It lies there for a while before the camera leaves it");
+                yield return For(1f);
+            }
+
+            Time.captureFramerate = 0;
+        }
+
+        [UnityTest, Timeout(120000)]
+        public IEnumerator TheIsle_StrikesTheLake_Dips_AndThenLocks()
+        {
+            yield return Arrive();
+            NobodyElse();
+            for (int i = 0; i < 3; i++)
+            {
+                _isle.LoosenNext();
+            }
+
+            yield return Until(() => _isle.HasLanded, 12f, "It strikes the water");
+            Assert.That(_isle.IsDown, Is.False, "It still gives");
+            Assert.That(The<RootFall>().Rings, Is.GreaterThan(0), "Rings run out over the lake");
+            yield return Until(() => _isle.Height < -0.2f, 1.2f, "Under its own weight it goes deeper");
+            yield return Until(() => _isle.IsDown, 3f, "And locks");
+            Assert.That(_isle.Height, Is.Zero.Within(0.01f));
         }
 
         // ---- The guests ------------------------------------------------------------------------------------------------------
@@ -342,7 +388,15 @@ namespace Echo.Tests.PlayMode
             GuardPost Post(string name) => Object.FindObjectsByType<GuardPost>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(one => one.name == $"{name} Guard");
             int Standing() => Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None).Count(one => !one.IsDead && !one.IsPendingArrival);
             GuardPost first = Post(place), second = Post($"{place} Second");
-            first.gameObject.SetActive(true);
+            // As it is when one comes there: the roots before it have let go, and whoever stood at them is gone.
+            for (int i = 0; i < (place == "Lake" ? 3 : place == "Shore" ? 2 : 0); i++)
+            {
+                _isle.LoosenNext();
+                yield return For(0.2f);
+                yield return Seen();
+            }
+
+            yield return Until(() => first.isActiveAndEnabled, 3f, "The way there is open");
             Vector3 near = place == "Terrace" ? new Vector3(-48f, 13.2f, 27f) : place == "Shore" ? new Vector3(28f, 2.6f, 106.4f) : new Vector3(-6f, 0.2f, 136.4f);
             Put(One, near);
             Put(Two, near + Vector3.right * 0.8f);
@@ -374,8 +428,8 @@ namespace Echo.Tests.PlayMode
 
         // ---- The runner ------------------------------------------------------------------------------------------------------
 
-        [UnityTest, Timeout(180000)]
-        public IEnumerator TheRunner_TurnsOnThem_AndCaughtThreeTimes_FreesTheRoot()
+        [UnityTest, Timeout(480000)]
+        public IEnumerator TheRunner_TurnsOnThem_AndBlowForBlowTheRootGetsFree()
         {
             yield return Arrive();
             NobodyElse();
@@ -411,11 +465,14 @@ namespace Echo.Tests.PlayMode
                     Turn(One, runner.At);
                 }
 
-                Keys.Stick = near || state == RunnerState.Draws ? Vector2.zero : Round(One, runner.Chase.Along(Angle(One)) < 0f ? 1f : -1f);
-                Keys.Held = state == RunnerState.Lunges ? Act.Roll : near && state == RunnerState.Open && blows++ % 8 < 4 ? Act.Light : Act.None;
+                // Out of its blow, away from it: a roll towards it ends in it, and then it doesn't stand open.
+                float past = runner.Chase.Along(Angle(One)) < 0f ? 1f : -1f;
+                Keys.Stick = state == RunnerState.Lunges ? Round(One, -past) : near || state == RunnerState.Draws ? Vector2.zero : Round(One, past);
+                Keys.Held = state == RunnerState.Lunges ? Act.Roll : near && runner.Chase.CanBeCaught && blows++ % 8 < 4 ? Act.Light : Act.None;
                 One.Life.Health.Restore();
+                Two.Life.Health.Restore(); // who only stands there all the while
                 return runner.Chase.Coils < 3;
-            }, 60f, "Caught after it has missed");
+            }, 120f, "Caught after it has missed");
             Keys.Held = Act.None;
             Assert.That(turned, Is.True);
 
@@ -440,7 +497,7 @@ namespace Echo.Tests.PlayMode
 
                 frame++;
                 return runner.Chase.State == RunnerState.Held;
-            }, 90f, "Caught three times between the two");
+            }, 180f, "All of its coils, between the two");
             Keys.Stick = Pad.Stick = Vector2.zero;
             Keys.Held = Pad.Held = Act.None;
             Assert.That(_isle.Loose, Is.EqualTo(2));
@@ -505,9 +562,64 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(hand.Hand.IsOpen, Is.True);
             Assert.That(_isle.Loose, Is.EqualTo(3));
-            yield return Until(() => _isle.IsDown, 9f, "The isle lies on the water");
+            yield return Until(() => _isle.IsDown, 12f, "The isle lies on the water");
             Assert.That(hand.Turns.Below, Is.EqualTo(-1), "And everybody is above again");
             Assert.That(One.GetComponentsInChildren<SkinnedMeshRenderer>().Any(part => part.gameObject.layer == CapitalLayers.OnlyMirrored), Is.False);
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator EachRing_CallsOthers_AndTheNextPillarIsDarkUntilTheyAreBeaten()
+        {
+            yield return Arrive();
+            NobodyElse();
+            _isle.LoosenNext();
+            _isle.LoosenNext();
+            yield return For(7f);
+            yield return Seen();
+            var hand = The<CapitalHand>();
+            GuardPost Post(string name) => Object.FindObjectsByType<GuardPost>(FindObjectsInactive.Include, FindObjectsSortMode.None).Single(one => one.name == $"{name} Guard");
+            foreach (string name in new[] { "Hand", "Hand Second", "Hand Third", "Hand Fourth", "Hand Fifth" })
+            {
+                Assert.That(Post(name), Is.Not.Null);
+            }
+
+            GuardPost second = Post("Hand Second");
+            second.enabled = true;
+            Vector3 pillar = hand.PillarAt(0), ring = hand.RingAt(0), away = Well + Vector3.back * 6f;
+            Put(Two, ring + (Well - ring).normalized * 1.8f);
+            Put(One, Well + Vector3.right * 4f);
+            yield return Seen(); // the camera looks into the water once, and nobody walks meanwhile
+            Assert.That(second.Alive.Count, Is.Zero, "Not before the first ring is broken");
+            yield return WalkTo(Keys, One, Well);
+            yield return WalkTo(Keys, One, pillar + (Well - pillar).normalized * 1.7f);
+            yield return Strike(Keys, One, pillar, () => hand.Hand.PillarLeft == 0, 8f, "The pillar falls");
+            yield return Until(() => hand.Hand.IsBare(0), 4f, "The finger lets go");
+            yield return For(0.6f);
+            Put(Two, ring + (Well - ring).normalized * 1.8f);
+            yield return Strike(Pad, Two, ring, () => hand.Hand.Turn == 1, 8f, "The ring breaks");
+            Assert.That(hand.IsGuarded, Is.True);
+            yield return Until(() =>
+            {
+                One.Life.Health.Restore();
+                Two.Life.Health.Restore();
+                return second.Arrived;
+            }, 9f, "Others come for it");
+            Assert.That(second.Alive.Count, Is.GreaterThanOrEqualTo(3));
+            Assert.That(second.Alive.Select(one => one.name).Distinct().Count(), Is.GreaterThan(1), "A mixture");
+            Assert.That(hand.IsGuarded, Is.True, "The next pillar waits for that");
+            yield return Until(() =>
+            {
+                One.Life.Health.Restore();
+                Two.Life.Health.Restore();
+                Put(One, away);
+                Put(Two, away + Vector3.right);
+                foreach (Enemy guest in second.Alive.Where(one => one != null).ToArray())
+                {
+                    Object.Destroy(guest.gameObject);
+                }
+
+                return !hand.IsGuarded;
+            }, 15f, "They are beaten, and it goes on");
         }
 
         [UnityTest, Timeout(120000)]
@@ -586,7 +698,7 @@ namespace Echo.Tests.PlayMode
                 _isle.LoosenNext();
             }
 
-            yield return Until(() => _isle.IsDown, 9f, "The isle is down");
+            yield return Until(() => _isle.IsDown, 12f, "The isle is down");
             yield return For(3f);
             var night = The<NightWalk>();
             Put(One, new Vector3(-20.6f, 0f, 146f));

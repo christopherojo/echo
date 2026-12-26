@@ -59,8 +59,11 @@ namespace Echo.Editor
         /// <summary>In the lock's passage, past its gate: too narrow to miss, and out of reach until the gate is open.</summary>
         public static readonly Vector3 YardCheckpoint = new Vector3(12f, Height, 358.2f);
 
-        /// <summary>Right behind the yard's gate, immediately after defeating CustomsMachine (PT-23).</summary>
-        public static readonly Vector3 LedgeCheckpoint = new Vector3(12f, Height, 373.4f);
+        /// <summary>
+        /// Well up the path behind the yard's gate (east and north; it lies on the land there). It once stood right at the gate and
+        /// reached through it into the yard, so that it could be lit without beating the machine (N229).
+        /// </summary>
+        public static readonly Vector2 LedgeCheckpoint = new Vector2(8.9f, 382.6f);
 
         /// <summary>On the west strand, before the first channel.</summary>
         public static readonly Vector3 StrandCheckpoint = new Vector3(37.2f, Height, 388.2f);
@@ -390,7 +393,7 @@ namespace Echo.Editor
             BuildCollision();
 
             LiftGate yardGate = BuildYardGate();
-            BuildMachine(joinManager, hud, yardGate);
+            CustomsYard machineYard = BuildMachine(joinManager, hud, yardGate);
             BuildTide(joinManager, "Dry Tide West", WestChannel, true, TideConfigPath);
             BuildTide(joinManager, "Dry Tide East", EastChannel, false, QuickTideConfigPath);
             BuildCrabFights(joinManager, assets);
@@ -399,7 +402,7 @@ namespace Echo.Editor
             spring.position += Vector3.up * TerraceHeight;
             BuildCourt(joinManager, hud);
 
-            WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Post-Customs Checkpoint", LedgeCheckpoint, 4, LevelConfigPath);
+            WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Post-Customs Checkpoint", OnLand(LedgeCheckpoint.x, LedgeCheckpoint.y), 4, LevelConfigPath, after: machineYard);
             WarFrontSceneBuilder.CreateCheckpoint(joinManager, "Terrace Checkpoint", TerraceCheckpoint, 7, LevelConfigPath);
             scenery.Add(upper);
             scenery.Add(saltGate);
@@ -764,7 +767,7 @@ namespace Echo.Editor
 
         // ---- The customs machine ----------------------------------------------------------------------------------
 
-        static void BuildMachine(PlayerJoinManager joinManager, GameObject hud, LiftGate gate)
+        static CustomsYard BuildMachine(PlayerJoinManager joinManager, GameObject hud, LiftGate gate)
         {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<CustomsMachineConfig>(MachineConfigPath);
             // As far as the yard goes, and a faster turn (PT-26).
@@ -817,12 +820,14 @@ namespace Echo.Editor
             serialized.FindProperty("_bar").objectReferenceValue = Bar(hud, "Customs Machine");
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
-            var yard = new SerializedObject(new GameObject("Customs Yard").AddComponent<CustomsYard>());
+            var ground = new GameObject("Customs Yard").AddComponent<CustomsYard>();
+            var yard = new SerializedObject(ground);
             yard.FindProperty("_joinManager").objectReferenceValue = joinManager;
             yard.FindProperty("_machine").objectReferenceValue = machine;
             yard.FindProperty("_gate").objectReferenceValue = gate;
             yard.FindProperty("_yard").rectValue = Yard;
             yard.ApplyModifiedPropertiesWithoutUndo();
+            return ground;
         }
 
         /// <summary>A stationary actor: a wrapper that turns, the model in it, and a solid body that swords find (radius, height).</summary>
@@ -1408,7 +1413,8 @@ namespace Echo.Editor
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serialized.FindProperty("_animator").objectReferenceValue = animator;
             SetClips(serialized, LordPath, ("_guard", "Guard"), ("_walk", "Walk"), ("_sideStep", "Side"), ("_lunge", "Lunge"), ("_reap", "Reap"), ("_reapBack", "ReapBack"),
-                ("_dash", "Dash"), ("_leap", "Leap"), ("_hop", "Backstep"), ("_call", "Call"), ("_reel", "BellBreak"), ("_disarm", "Disarm"));
+                ("_dash", "Dash"), ("_leap", "Leap"), ("_hop", "Backstep"), ("_call", "Call"), ("_reel", "BellBreak"), ("_disarm", "Disarm"),
+                ("_heel", "Heel"), ("_butt", "Butt"), ("_block", "Block"));
             serialized.FindProperty("_ground").rectValue = LordGround;
 
             // Her rounds: she tries one bell, looks down the steps, and tries the other.

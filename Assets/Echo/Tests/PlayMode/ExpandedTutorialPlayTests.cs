@@ -162,6 +162,7 @@ namespace Echo.Tests.PlayMode
             Vector3 violet = gate.DiscAt(EchoGateState.Echoed);
             Vector3 golden = gate.DiscAt(EchoGateState.Living);
             violet.y = golden.y = 0f;
+            GiveEcho(One);
             Put(One, violet + Vector3.back * 2f);
             Keys.Stick = Vector2.up;
             yield return For(0.5f);
@@ -191,6 +192,8 @@ namespace Echo.Tests.PlayMode
         public IEnumerator SomebodyWithoutAnEcho_IsShownTheSpring_AndGetsOneThere()
         {
             yield return LoadLessons();
+            Assert.That(Echoes(One).Charges.Ready, Is.Zero, "The first echo of all comes from the fountain (N223).");
+            GiveEcho(One);
             Put(One, new Vector3(13f, 0f, 143f));
             yield return For(0.3f);
             Assert.That(_lessons.EchoSign.Shown, Is.Null, "Not while they have one.");
@@ -202,6 +205,7 @@ namespace Echo.Tests.PlayMode
             yield return For(0.2f);
             Assert.That(_lessons.EchoSign.Shown, Is.EqualTo(SignAct.EchoBack));
             EchoSpring spring = Object.FindObjectsByType<EchoSpring>(FindObjectsSortMode.None).OrderBy(one => Vector3.Distance(one.transform.position, _lessons.EchoSign.At)).First();
+            yield return Until(() => spring.IsCalling(One), 6f, "And called, if they stay without.");
             Put(One, spring.transform.position + Vector3.right * 1.6f);
             yield return Until(() => Echoes(One).Charges.Ready > 0, 3f, "It gives one back.");
             yield return For(0.2f);

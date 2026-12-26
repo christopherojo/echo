@@ -62,6 +62,7 @@ namespace Echo.Tests.PlayMode
             yield return LoadTraining();
             TestControls hands = pad ? Pad : Keys;
             Put(One, Before(_west));
+            GiveEcho(One);
             yield return For(0.2f);
             yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
             yield return Cut(hands, One, Vector2.down);
@@ -78,7 +79,7 @@ namespace Echo.Tests.PlayMode
             yield return Cut(hands, One, Vector2.down);
             yield return Until(() => _middle.HitCount == 1, 0.6f, "The player hits the other");
             Debug.Log($"[Echo] {(pad ? "Pad" : "Keyboard")}: hit {hit - pressed:0.00} s after the press, at the next target {arrived - pressed:0.00} s, echo hit {echoed - hit:0.00} s after the first.");
-            Assert.That(echoed - arrived, Is.GreaterThan(0.3f), "Time to spare for the walk.");
+            Assert.That(echoed - hit, Is.LessThan(1.9f), "The recording doesn't run on once there is only walking (N222).");
             yield return For(1.5f);
             Assert.That(_west.HitCount, Is.EqualTo(2), "One strike, one echo.");
         }
@@ -90,6 +91,7 @@ namespace Echo.Tests.PlayMode
             TestControls hands = pad ? Pad : Keys;
             EchoCharges charges = Echoes(One).Charges;
             Put(One, Before(_west));
+            GiveEcho(One);
             yield return For(0.2f);
             yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
             yield return Combo(hands, One, Vector2.down);
@@ -116,6 +118,8 @@ namespace Echo.Tests.PlayMode
             yield return Join();
             Put(One, Before(_west));
             Put(Two, Before(_middle));
+            GiveEcho(One);
+            GiveEcho(Two);
             yield return For(0.3f);
             Keys.Held = Act.Echo;
             Pad.Held = Act.Echo;
@@ -154,6 +158,7 @@ namespace Echo.Tests.PlayMode
             TestControls hands = pad ? Pad : Keys;
             Vector3 dummy = _shielded.transform.position;
             Put(One, dummy + Vector3.left * 1.7f);
+            GiveEcho(One);
             yield return For(1.5f);
             yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
             yield return Cut(hands, One, Vector2.right);

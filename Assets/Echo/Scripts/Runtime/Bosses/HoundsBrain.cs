@@ -196,7 +196,20 @@ namespace Echo.Bosses
         public float FigureTime { get; private set; }
         public Hound Dog(int index) => _dogs[index];
         public IReadOnlyList<HoundEvent> Events => _events;
+
+        /// <summary>They are as strong and as quick as against two.</summary>
         public bool Together { get; set; }
+
+        /// <summary>There is only one player, whatever they are made for: what takes a second pair of hands is left as it is for one.</summary>
+        public bool Alone { get; set; }
+        bool Pair => Together && !Alone;
+
+        /// <summary>What each of them can take; 0: as the config says.</summary>
+        public float FullStrength { get; set; }
+
+        /// <summary>The share of the usual pause between two attacks.</summary>
+        public float Rest { get; set; } = 1f;
+
         /// <summary>The fight was won long ago, and both lie at home under their tree.</summary>
         public void RestAtHome()
         {
@@ -264,7 +277,7 @@ namespace Echo.Bosses
         public Hound Other(Hound dog) => _dogs[1 - dog.Index];
 
         // The first time against one player too: what everybody sees shouldn't take long.
-        float WakeTime => Together || _wakes == 0 ? _config.WakeTime : _config.WakeTimeAlone;
+        float WakeTime => Pair || _wakes == 0 ? _config.WakeTime : _config.WakeTimeAlone;
 
         /// <summary>What is left of both together (0 to 1).</summary>
         public float Share => (_dogs[Dawn].Health + _dogs[Dusk].Health) / (_dogs[Dawn].Strength + _dogs[Dusk].Strength);
@@ -290,6 +303,8 @@ namespace Echo.Bosses
             System.Array.Clear(_done, 0, _done.Length);
             _howls = _turn = _next = _wakes = _breaks = 0;
             _drives = false;
+            _charges = _springs = 0;
+            _spent[0] = _spent[1] = false;
             _bait.Reset();
             Planted = null;
             System.Array.Clear(_moves, 0, _moves.Length);
@@ -308,7 +323,7 @@ namespace Echo.Bosses
                 dog.Speed = 0f;
                 dog.Low = false;
                 dog.Solid = true;
-                dog.Strength = dog.Health = _config.Strength(Together);
+                dog.Strength = dog.Health = FullStrength > 0f ? FullStrength : _config.Strength(Together);
                 dog.Still = dog.OpenTaken = 0f;
                 dog.Woken = dog.SetBack = 0f;
                 dog.Falls = 0;
@@ -485,8 +500,8 @@ namespace Echo.Bosses
             return fromAbove ? _config.AboveShare : aside ? _config.OpenShare : _config.ElsewhereShare;
         }
 
-        /// <summary>A blade got through. <paramref name="damage"/> is what is left of it.</summary>
-        public void Hurt(int index, float damage)
+        /// <summary>A blade got through. <paramref name="damage"/> is what is left of it, and so much its strength goes down, if that isn't the same.</summary>
+        public void Hurt(int index, float damage, float? takes = null)
         {
             Hound dog = _dogs[index];
             if (IsWon || damage <= 0f)
@@ -507,7 +522,7 @@ namespace Echo.Bosses
             bool spared = Fallen != null && _wakes == 0;
             float least = spared ? Mathf.Min(dog.Health, dog.Strength * _config.RescueShare) : 0f;
             bool open = dog.IsOpen;
-            dog.Health = Mathf.Max(least, dog.Health - damage);
+            dog.Health = Mathf.Max(least, dog.Health - (takes ?? damage));
             dog.Stung += damage;
             if (dog.Health <= 0f)
             {
@@ -521,7 +536,7 @@ namespace Echo.Bosses
             }
             else if (dog.Act == HoundAct.Nudge)
             {
-                if (dog.Stung >= _config.Break(Together))
+                if (dog.Stung >= _config.Break(Pair))
                 {
                     BreakOff(dog);
                 }
@@ -529,7 +544,7 @@ namespace Echo.Bosses
             else if (open)
             {
                 dog.OpenTaken += damage;
-                if (dog.OpenTaken >= _config.Limit(Together))
+                if (dog.OpenTaken >= _config.Limit(Pair))
                 {
                     // Enough: it springs up and is off.
                     dog.Do(HoundAct.Go);
@@ -684,6 +699,10 @@ namespace Echo.Bosses
 
             return count > 0 ? sum / count : _middle;
         }
+
+        /// <summary>Where they will be so much later (s), as they are going now.</summary>
+        Vector2 Ahead(in BossTarget player, float time) =>
+            Inside(Flat(player) + Vector2.ClampMagnitude(Going(player.Id) * (_config.Lead * Mathf.Max(0f, time)), _config.LeadMost), 0.6f);
 
         Vector2 Going(int id) => _going.TryGetValue(id, out Vector2 speed) ? speed : Vector2.zero;
         Vector2 Inside(Vector2 at, float fromEdge = 1.3f) => _middle + Vector2.ClampMagnitude(at - _middle, _radius - fromEdge);

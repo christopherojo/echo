@@ -15,7 +15,7 @@ from synth import AUDIO, SR
 
 WANTED = {
     # Healing was louder than any blow, a breath louder than a boss.
-    "FlaskDrink": -15.0, "FlaskRefill": -15.0, "HealthMote": -17.0, "Sfx_LifeDraw": -11.5, "Sfx_WaterSpout": -11.5, "Sfx_BowLoose": -11.0,
+    "FlaskDrink": -15.0, "FlaskRefill": -15.0, "HealthMote": -17.0, "Sfx_LifeDraw": -11.5, "Sfx_SoftDeath": -9.9, "Sfx_WakingGather": -8.9, "Sfx_WaterSpout": -11.5, "Sfx_BowLoose": -11.0,
     # A boss's sounds that drowned.
     "HareDig": -16.0, "PlateClose": -15.0, "Chain": -17.0, "Winch": -16.0, "WardRise": -15.0, "WardOpen": -16.0, "GuardDisarm": -14.5,
     "Breach": -13.5, "DistantCall": -14.5, "RelayBreak": -14.0, "WakeReturn": -16.0, "RearBell": -14.5, "Sfx_SwordStuck": -13.5,

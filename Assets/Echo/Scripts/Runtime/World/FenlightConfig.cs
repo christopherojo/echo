@@ -7,9 +7,13 @@ namespace Echo.World
     public sealed class FenlightConfig : ScriptableObject
     {
         [Header("Taking the flame")]
-        [Tooltip("Whoever stands this near it with free hands (m) for this long (s) takes it.")]
+        [Tooltip("Whoever stands this near it with free hands (m) for this long (s) takes it: from a fire, and off the ground or in the court while it is fought on.")]
         [Min(0.1f)] public float TakeReach = 1.35f;
-        [Min(0f)] public float TakeTime = 0.22f;
+        [Min(0f)] public float TakeTime = 0.7f;
+        [Min(0f)] public float TakeTimeQuick = 0.26f;
+
+        [Tooltip("The same for a second lantern on its hook (s).")]
+        [Min(0f)] public float SpareTime = 0.55f;
 
         [Tooltip("Whoever let go of it can't take it again for so long (s).")]
         [Min(0f)] public float RestTime = 0.9f;
@@ -71,6 +75,9 @@ namespace Echo.World
 
         [Tooltip("Deeper than this it takes whoever is in it (m).")]
         [Min(0f)] public float WadeDepth = 0.75f;
+
+        [Tooltip("Once the water is up it takes them from this depth on (m), except where the old roads run down into it: what lies under it is no floor for the feet.")]
+        [Min(0f)] public float SwimDepth = 0.22f;
 
         [Tooltip("Firm ground reaches at least this far round whoever stands on it (m).")]
         [Min(0f)] public float FirmReach = 0.6f;

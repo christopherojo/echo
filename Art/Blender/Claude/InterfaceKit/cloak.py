@@ -10,7 +10,7 @@ import bpy
 from mathutils import Matrix, Vector as V
 
 HERE = Path(__file__).resolve().parent
-COLOURS = [(.95, .55, .2), (.2, .7, .85), (.62, .42, .95), (.95, .45, .66), (.45, .8, .36), (.84, .89, 1.), (.3, .46, 1.)]
+COLOURS = [(.95, .55, .2), (.2, .7, .85), (.80, .88, .25), (.95, .45, .66), (.45, .8, .36), (.84, .89, 1.), (.3, .46, 1.)]
 STRENGTH = .72
 # Every piece of cloth is a piece of its own in the model: how wide, and from where to where in height (m).
 CLOTH = {"cloak": (.54, .43, 1.35), "hood": (.40, 1.37, 1.74), "cowl low": (.42, 1.23, 1.42), "cowl middle": (.38, 1.27, 1.45), "cowl high": (.28, 1.35, 1.47), "cape": (.66, 1.15, 1.38)}

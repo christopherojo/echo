@@ -108,18 +108,36 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator OutOfTheLine_BothRunPast()
+        public IEnumerator OverTheirBacks_BothRunPast()
         {
             yield return Fight(HoundsFigure.Cross);
             yield return Until(() => Dawn.Act == HoundAct.Charge && Dusk.Act == HoundAct.Charge, 12f, "They run");
-            var aside = new Vector2(Dawn.Way.y, -Dawn.Way.x);
             yield return Until(() =>
             {
-                Walk(aside);
+                float left = Mathf.Max(Brain.TimeToBlow(HoundsBrain.Dawn, One.transform.position), Brain.TimeToBlow(HoundsBrain.Dusk, One.transform.position));
+                Pad.Held = left > 0f && left < 0.24f || !One.IsGrounded ? Act.Jump : Act.None;
                 return Dawn.Act == HoundAct.Skid && Dusk.Act == HoundAct.Skid;
             }, 4f, "Both skid past");
+            Pad.Held = Act.None;
             Assert.That(_pair.HitsDealt, Is.Zero);
             Assert.That(Dawn.IsOpen && Dusk.IsOpen);
+        }
+
+        /// <summary>The owner's own way to beat them: they never hit anybody who only walked aside.</summary>
+        [UnityTest]
+        public IEnumerator WhoeverOnlyWalksAside_IsCaught([Values(HoundsFigure.Cross, HoundsFigure.Drive, HoundsFigure.Hunt)] HoundsFigure attack)
+        {
+            yield return Fight(attack);
+            Vector2 way = Vector2.zero;
+            yield return Until(() =>
+            {
+                Hound comes = Dawn.IsDangerous ? Dawn : Dusk.IsDangerous ? Dusk : null;
+                Vector2 me = Flat(One.transform.position), off = comes != null ? (me - comes.Position).normalized : Vector2.zero;
+                way = comes == null ? Vector2.zero : way != Vector2.zero ? way : new Vector2(off.y, -off.x);
+                Vector2 middle = Flat(_pair.Middle) - me;
+                Walk(middle.magnitude > _pair.Radius - 2.5f ? way + middle.normalized : way);
+                return _pair.HitsDealt > 0;
+            }, 20f, "It comes where they are going");
         }
 
         [UnityTest]

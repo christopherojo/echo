@@ -69,7 +69,7 @@ MonoBehaviour:
   StarFull: {fileID: 21300000, guid: b6980d3bda666094cb8fcd72910eea9e, type: 3}
   StarOpen: {fileID: 21300000, guid: 5e4c2048c278f6447b4fa7aa8ee4baae, type: 3}
   LastBlow: {fileID: 21300000, guid: 60e3a2100ee74364a9dbdc8c0bebcce0, type: 3}
-  HardestBlow: {fileID: 21300000, guid: d80c9a46358ee954fa91e9bc68ac590b, type: 3}
+  Found: {fileID: 21300000, guid: 067503b2d44aa4344ae54281758c5bce, type: 3}
   Streak: {fileID: 21300000, guid: f155b0dfdd08c3b428de86f0c2e9d58d, type: 3}
   Wreath: {fileID: 21300000, guid: 3b0d15ff1d08be04c8412faa8f8b1dac, type: 3}
   Hover: 0.75

@@ -305,6 +305,201 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator JGoesOn_KGoesBack_UnlessTheSettingsSayNo()
+        {
+            yield return Load(SceneNames.Arena);
+            SettingsService.Set(new GameSettings());
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            PlayerController player = Object.FindAnyObjectByType<PlayerJoinManager>().Players[0];
+            pause.Open();
+            yield return null;
+            EventSystem.current.SetSelectedGameObject(pause.Stack.Current.Find(SettingsPanel.Name).gameObject);
+            yield return null;
+            yield return Tap(_keyboard.jKey);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo(SettingsPanel.Name), "J goes on.");
+            yield return Tap(_keyboard.kKey);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"), "K goes back.");
+            Press(_keyboard.kKey);
+            yield return null;
+            Assert.That(pause.IsOpen, Is.False, "And out of the menu.");
+            for (int i = 0; i < 10; i++)
+            {
+                Assert.That(player.IsAttacking, Is.False, "That K is no blow.");
+                yield return null;
+            }
+
+            Release(_keyboard.kKey);
+            yield return null;
+            SettingsService.Set(new GameSettings { JAndKInMenus = false });
+            pause.Open();
+            yield return null;
+            EventSystem.current.SetSelectedGameObject(pause.Stack.Current.Find(SettingsPanel.Name).gameObject);
+            yield return null;
+            yield return Tap(_keyboard.jKey);
+            yield return Tap(_keyboard.kKey);
+            Assert.That(pause.IsOpen, Is.True);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"), "Neither does anything now.");
+            pause.Close();
+        }
+
+        IEnumerator Choose(ButtonRow row, UnityEngine.InputSystem.Controls.ButtonControl button)
+        {
+            EventSystem.current.SetSelectedGameObject(row.gameObject);
+            yield return null;
+            ExecuteEvents.Execute(row.gameObject, new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
+            yield return null;
+            yield return Tap(button);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator OwnButtons_CountOnceTheyAreSaved_AndTheSameTwiceCanNotBe()
+        {
+            yield return Load(SceneNames.Arena);
+            SettingsService.Set(new GameSettings());
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            PlayerController player = Object.FindAnyObjectByType<PlayerJoinManager>().Players[0];
+            yield return Tap(_keyboard.escapeKey);
+            Click(pause.Stack, ControlsPanel.Name);
+            yield return null;
+            var page = Object.FindAnyObjectByType<ButtonsPage>();
+            var save = (Button)pause.Stack.Current.Find(ControlsPanel.SaveLabel);
+            page.GoTo(ButtonPlan.Keys);
+            Assert.That(page.CanSave, Is.False, "Nothing is new.");
+
+            // K means only what it is chosen for, and Esc only ends the choosing.
+            ButtonRow jump = page.Row(GameButton.Jump);
+            yield return Choose(jump, _keyboard.kKey);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo(ControlsPanel.Name), "It didn't go back.");
+            Assert.That(page.IsListening, Is.False);
+            Assert.That(page.Draft.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/k"));
+            Assert.That(page.Draft.Clashes(ButtonPlan.Keys, GameButton.HeavyAttack), Is.True, "That one has it, too.");
+            Assert.That(save.interactable, Is.False);
+            Click(pause.Stack, ControlsPanel.SaveLabel);
+            Assert.That(OwnButtons.Current.SameAs(new ButtonPlan()), Is.True);
+            yield return Choose(jump, _keyboard.escapeKey);
+            Assert.That(pause.IsOpen, Is.True);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo(ControlsPanel.Name));
+            Assert.That(page.Draft.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/k"), "Called off.");
+
+            yield return Choose(jump, _keyboard.fKey);
+            Assert.That(save.interactable, Is.True);
+            Assert.That(OwnButtons.Current.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/space"), "Not saved yet.");
+
+            // Leaving forgets it.
+            yield return Tap(_keyboard.escapeKey);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"));
+            Click(pause.Stack, ControlsPanel.Name);
+            yield return null;
+            Assert.That(page.Draft.SameAs(new ButtonPlan()), Is.True);
+
+            page.GoTo(ButtonPlan.Keys);
+            yield return Choose(jump, _keyboard.fKey);
+            page.GoTo(ButtonPlan.Pad);
+            yield return Choose(page.Row(GameButton.Echo), _gamepad.rightTrigger);
+            Click(pause.Stack, ControlsPanel.SaveLabel);
+            Assert.That(SettingsService.Load().Buttons.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/f"), "Saved.");
+            Assert.That(OwnButtons.Current.At(ButtonPlan.Pad, GameButton.Echo), Is.EqualTo("<Gamepad>/rightTrigger"));
+            pause.Close();
+            yield return null;
+            yield return null;
+
+            Press(_keyboard.spaceKey);
+            yield return null;
+            Assert.That(player.InputSource.JumpHeld, Is.False, "The old one does nothing any more.");
+            Release(_keyboard.spaceKey);
+            yield return null;
+            Press(_keyboard.fKey);
+            yield return null;
+            Assert.That(player.InputSource.JumpHeld, Is.True, "The new one jumps.");
+            Release(_keyboard.fKey);
+            yield return null;
+
+            SettingsService.Set(new GameSettings());
+            Press(_keyboard.spaceKey);
+            yield return null;
+            Assert.That(player.InputSource.JumpHeld, Is.True, "Back to the usual ones.");
+            Release(_keyboard.spaceKey);
+        }
+
+        [UnityTest]
+        public IEnumerator Cheats_AreEachPlayersOwn()
+        {
+            yield return Load(SceneNames.Arena);
+            var manager = Object.FindAnyObjectByType<PlayerJoinManager>();
+            Press(_gamepad.startButton);
+            yield return new WaitForSecondsRealtime(1f);
+            Release(_gamepad.startButton);
+            yield return null;
+            Assume.That(manager.Players.Count, Is.EqualTo(2));
+
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            pause.Open();
+            yield return null;
+            Click(pause.Stack, TestingPanel.Name);
+            yield return null;
+            var who = (CycleRow)pause.Stack.Current.Find(TestingPanel.WhoRow);
+            for (int i = 0; i < 3 && !who.ValueText.Contains("Player 2"); i++)
+            {
+                who.Step(1);
+            }
+
+            Assert.That(who.ValueText, Does.Contain("Player 2"));
+            ((CycleRow)pause.Stack.Current.Find(TestingPanel.InvincibleRow)).Step(1);
+            ((CycleRow)pause.Stack.Current.Find(TestingPanel.FlasksRow)).Step(1);
+            Assert.That(TestingCheats.For(1).Invincible, Is.True);
+            Assert.That(TestingCheats.For(0).Invincible, Is.False);
+            pause.Close();
+            yield return null;
+
+            PlayerController one = manager.Players[0], two = manager.Players[1];
+            float health = one.Life.Health.Current;
+            one.Drain(10f);
+            two.Drain(10f);
+            Assert.That(one.Life.Health.Current, Is.EqualTo(health - 10f).Within(0.01f));
+            Assert.That(two.Life.Health.Current, Is.EqualTo(two.Life.Health.Max));
+
+            Assume.That(two.Flask, Is.Not.Null);
+            two.Flask.SetCharges(0);
+            one.Flask.SetCharges(0);
+            yield return null;
+            yield return null;
+            Assert.That(two.Flask.Charges, Is.EqualTo(two.Flask.MaxCharges), "Never empty.");
+            Assert.That(one.Flask.Charges, Is.Zero);
+        }
+
+        /// <summary>The cheats are more rows than fit on a wide screen: the page begins at its top, and whichever row one is on can be seen.</summary>
+        [UnityTest]
+        public IEnumerator TheCheats_OnALowScreen_BeginAtTheTop_AndFollowTheRow()
+        {
+            yield return Load(SceneNames.Arena);
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            pause.Open();
+            Click(pause.Stack, TestingPanel.Name);
+            MenuPanel panel = pause.Stack.Current;
+            var page = (RectTransform)panel.Root.transform;
+            float over = page.rect.height - 1000f;
+            page.offsetMax -= new Vector2(0f, over * 0.5f);
+            page.offsetMin += new Vector2(0f, over * 0.5f);
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(page.rect.height, Is.EqualTo(1000f).Within(1f));
+            Assert.That(((RectTransform)panel.Column).rect.height, Is.GreaterThan(1000f), "Otherwise this says nothing.");
+            Seen(panel.TitleText.rectTransform);
+            foreach (Selectable item in panel.Items)
+            {
+                EventSystem.current.SetSelectedGameObject(item.gameObject);
+                yield return new WaitForSecondsRealtime(0.6f);
+                Seen((RectTransform)item.transform);
+            }
+
+            void Seen(RectTransform row)
+            {
+                float at = page.InverseTransformPoint(row.TransformPoint(row.rect.center)).y - page.rect.center.y;
+                Assert.That(Mathf.Abs(at) + row.rect.height * 0.5f, Is.LessThanOrEqualTo(500f), row.name);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator TestingPanel_ArrowsStepBothWays_AndNewCheatsApplyLive()
         {
             yield return Load(SceneNames.Arena);
@@ -318,10 +513,10 @@ namespace Echo.Tests.PlayMode
             yield return null;
             Assert.That(pause.Stack.Current.Name, Is.EqualTo(TestingPanel.Name));
 
-            var walkRow = (CycleRow)pause.Stack.Current.Find("Walking Speed");
-            var atkRow = (CycleRow)pause.Stack.Current.Find("Attack Speed");
-            var capRow = (CycleRow)pause.Stack.Current.Find("Level Cap");
-            var luckyRow = (CycleRow)pause.Stack.Current.Find("Lucky (Attacks Miss)");
+            var walkRow = (CycleRow)pause.Stack.Current.Find(TestingPanel.MoveRow);
+            var atkRow = (CycleRow)pause.Stack.Current.Find(TestingPanel.AttackRow);
+            var capRow = (CycleRow)pause.Stack.Current.Find(TestingPanel.CapRow);
+            var luckyRow = (CycleRow)pause.Stack.Current.Find(TestingPanel.LuckyRow);
             Assert.That(walkRow, Is.Not.Null);
             Assert.That(atkRow, Is.Not.Null);
             Assert.That(capRow, Is.Not.Null);
@@ -335,24 +530,24 @@ namespace Echo.Tests.PlayMode
 
             var click = new PointerEventData(EventSystem.current) { button = PointerEventData.InputButton.Left };
             ExecuteEvents.Execute(leftArrow.gameObject, click, ExecuteEvents.pointerClickHandler);
-            Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(0.75f), "Clicking < decreases Walking Speed.");
+            Assert.That(TestingCheats.For(0).MoveSpeed, Is.EqualTo(0.75f), "Clicking < decreases Walking Speed.");
             Assert.That(walkRow.ValueText, Does.Contain("0.75x"));
 
             ExecuteEvents.Execute(rightArrow.gameObject, click, ExecuteEvents.pointerClickHandler);
             ExecuteEvents.Execute(rightArrow.gameObject, click, ExecuteEvents.pointerClickHandler);
             ExecuteEvents.Execute(rightArrow.gameObject, click, ExecuteEvents.pointerClickHandler);
             ExecuteEvents.Execute(rightArrow.gameObject, click, ExecuteEvents.pointerClickHandler);
-            Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(2f), "Clicking > increases Walking Speed.");
+            Assert.That(TestingCheats.For(0).MoveSpeed, Is.EqualTo(2f), "Clicking > increases Walking Speed.");
             Assert.That(walkRow.ValueText, Does.Contain("2x"));
 
             // Keyboard LeftArrow / RightArrow on Attack Speed and Level Cap.
             EventSystem.current.SetSelectedGameObject(atkRow.gameObject);
             yield return null;
             yield return Tap(_keyboard.rightArrowKey);
-            Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(1.25f));
+            Assert.That(TestingCheats.For(0).AttackSpeed, Is.EqualTo(1.25f));
             yield return Tap(_keyboard.leftArrowKey);
             yield return Tap(_keyboard.leftArrowKey);
-            Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(0.75f));
+            Assert.That(TestingCheats.For(0).AttackSpeed, Is.EqualTo(0.75f));
 
             EventSystem.current.SetSelectedGameObject(capRow.gameObject);
             yield return null;
@@ -360,31 +555,32 @@ namespace Echo.Tests.PlayMode
             Assert.That(TestingCheats.LevelCapOverride, Is.EqualTo(-1), "Left arrow wraps Level Cap to Unlimited.");
             Assert.That(capRow.ValueText, Does.Contain("Unlimited"));
 
-            // Enable Lucky and verify every incoming attack & drain misses completely.
+            // Lucky: blows hit, but not the last one.
             ExecuteEvents.Execute(luckyRow.transform.Find("Right Arrow").gameObject, click, ExecuteEvents.pointerClickHandler);
-            Assert.That(TestingCheats.Lucky, Is.True);
+            Assert.That(TestingCheats.For(0).Lucky && TestingCheats.For(1).Lucky, Is.True, "Both, until one of them is chosen.");
             Assert.That(luckyRow.ValueText, Does.Contain("On"));
 
             pause.Close();
             yield return null;
 
             float startHp = player.Life.Health.Current;
-            player.ReceiveHit(new Echo.Combat.IncomingHit(45f, Vector3.back, 8f, throws: true));
             player.Drain(25f);
-            Assert.That(player.Life.Health.Current, Is.EqualTo(startHp), "Lucky causes incoming hits and drains to miss.");
-            Assert.That(player.HitsTaken, Is.Zero, "Lucky prevents HitsTaken increments.");
-            Assert.That(player.IsStunned, Is.False, "Lucky prevents hit-stun/knockback.");
-            Assert.That(player.LuckyMisses, Is.EqualTo(2), "LuckyMisses counts dodged incoming attacks.");
+            Assert.That(player.Life.Health.Current, Is.EqualTo(startHp - 25f).Within(0.01f), "What doesn't kill hits as usual.");
+            player.ReceiveHit(new Echo.Combat.IncomingHit(startHp * 2f, Vector3.back, 8f, throws: true));
+            player.Drain(startHp * 2f);
+            Assert.That(player.Life.Health.Current, Is.EqualTo(startHp - 25f).Within(0.01f), "What would kill misses.");
+            Assert.That(player.IsStunned, Is.False, "Nor does it throw them.");
+            Assert.That(player.LuckyMisses, Is.EqualTo(2));
 
             // Walking Speed 2x runs noticeably faster than 1x.
-            TestingCheats.MoveSpeedMultiplier = 1f;
+            TestingCheats.For(0).MoveSpeed = 1f;
             Vector3 start1x = player.transform.position;
             Press(_keyboard.wKey);
             for (float t = 0f; t < 0.35f; t += Time.deltaTime) yield return null;
             Release(_keyboard.wKey);
             float dist1x = Vector3.Distance(start1x, player.transform.position);
 
-            TestingCheats.MoveSpeedMultiplier = 2f;
+            TestingCheats.For(0).MoveSpeed = 2f;
             Vector3 start2x = player.transform.position;
             Press(_keyboard.wKey);
             for (float t = 0f; t < 0.35f; t += Time.deltaTime) yield return null;
@@ -397,10 +593,10 @@ namespace Echo.Tests.PlayMode
             yield return null;
             Click(pause.Stack, TestingPanel.Name);
             yield return null;
-            Click(pause.Stack, "Reset Cheats");
-            Assert.That(TestingCheats.Lucky, Is.False);
-            Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(1f));
-            Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(1f));
+            Click(pause.Stack, TestingPanel.ResetLabel);
+            Assert.That(TestingCheats.For(0).Lucky, Is.False);
+            Assert.That(TestingCheats.For(0).MoveSpeed, Is.EqualTo(1f));
+            Assert.That(TestingCheats.For(0).AttackSpeed, Is.EqualTo(1f));
             Assert.That(TestingCheats.LevelCapOverride, Is.EqualTo(0));
             Assert.That(walkRow.ValueText, Does.Contain("1x"));
             Assert.That(luckyRow.ValueText, Does.Contain("Off"));

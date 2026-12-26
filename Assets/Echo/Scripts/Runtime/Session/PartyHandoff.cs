@@ -7,19 +7,13 @@ using UnityEngine.InputSystem;
 
 namespace Echo.Session
 {
-    /// <summary>One player as they arrive in a stage.</summary>
+    /// <summary>One player as they arrive in a stage. Health, echo and flasks don't come along: every stage begins afresh (N221).</summary>
     public sealed class PartyMember
     {
-        /// <summary>Null: start fresh (a player who joined after arriving, or came through dead).</summary>
-        public float? Health;
-
-        /// <summary>Echo charge parts; null: start fresh.</summary>
-        public int? EchoParts;
-
         public List<InputDevice> Devices = new List<InputDevice>();
     }
 
-    /// <summary>The party as it entered a stage: who plays on which devices, their health and echoes, and the shards they carry.</summary>
+    /// <summary>The party as it entered a stage: who plays on which devices, and the shards they carry.</summary>
     public sealed class PartyState
     {
         public PartyState(string stage, int shards)
@@ -107,18 +101,7 @@ namespace Echo.Session
             var state = new PartyState(stage, shards);
             foreach (PlayerController player in players)
             {
-                var member = new PartyMember { Devices = new List<InputDevice>(player.InputSource.Devices) };
-                if (!player.IsDead)
-                {
-                    member.Health = player.Life.Health.Current;
-                }
-
-                if (player.TryGetComponent(out EchoCaster caster))
-                {
-                    member.EchoParts = caster.Charges.Parts;
-                }
-
-                state.Members.Add(member);
+                state.Members.Add(new PartyMember { Devices = new List<InputDevice>(player.InputSource.Devices) });
             }
 
             return state;

@@ -112,6 +112,7 @@ Material:
     - _DstBlendAlpha: 0
     - _EchoFade: 1
     - _EnvironmentReflections: 1
+    - _Faded: 0
     - _Gloom: 1
     - _GlossMapScale: 0
     - _Glossiness: 0
@@ -143,6 +144,7 @@ Material:
     - _Color: {r: 0.45098037, g: 0.31764704, b: 0.4078431, a: 1}
     - _EmissionColor: {r: 0, g: 0, b: 0, a: 1}
     - _FlashColor: {r: 1, g: 1, b: 1, a: 0}
+    - _Living: {r: 0, g: 0, b: 0, a: 0}
     - _OpenA: {r: 0, g: 0, b: 0, a: 0}
     - _OpenB: {r: 0, g: 0, b: 0, a: 0}
     - _OpenCracks: {r: 0, g: 0, b: 0, a: 0}

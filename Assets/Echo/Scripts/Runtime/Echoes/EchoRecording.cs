@@ -24,6 +24,9 @@ namespace Echo.Echoes
 
         public int FrameCount => _times.Count;
         public int HitCount => _hits.Count;
+
+        /// <summary>When its first blow falls (s); -1 without one.</summary>
+        public float FirstHit => _hitTimes.Count > 0 ? _hitTimes[0] : -1f;
         public float Duration => _times.Count > 0 ? _times[_times.Count - 1] : 0f;
 
         public void Clear()
@@ -76,6 +79,17 @@ namespace Echo.Echoes
                 positions[i] = Vector3.Lerp(_positions[a], _positions[b], blend);
                 rotations[i] = Quaternion.Slerp(_rotations[a], _rotations[b], blend);
             }
+        }
+
+        /// <summary>
+        /// How fast an echo runs through the time before its first blow, so that this takes no longer than <paramref name="rush"/>;
+        /// 1 if it is as short as that by itself.
+        /// </summary>
+        /// <param name="until">Up to here it hurries (s).</param>
+        public static float RushSpeed(float firstHit, float keeps, float rush, out float until)
+        {
+            until = Mathf.Max(0f, firstHit - keeps);
+            return Mathf.Max(1f, until / Mathf.Max(0.01f, rush));
         }
 
         /// <summary>Collects the hitboxes after <paramref name="after"/>, up to and including <paramref name="upTo"/>.</summary>

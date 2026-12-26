@@ -433,6 +433,49 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Returning, Is.Zero);
         }
 
+        /// <summary>"As for two", with one there: as many strikes, but nothing that needs a second pair of hands.</summary>
+        [Test]
+        public void AFightForTwo_CanBeWonByOneAlone_AlsoInTheDark()
+        {
+            Started(together: true);
+            Until(() => _brain.Phase == HeronPhase.Stalk, Players(South));
+            PutOutAll();
+            Until(() => _brain.Attack == HeronAttack.Dark && _brain.Phase == HeronPhase.Spear, Players(South));
+            Assert.That(_brain.Marks.Count, Is.EqualTo(_config.DarkStrikes));
+            Assert.That(_brain.AnswersNeeded, Is.EqualTo(_config.DarkAnswersAlone));
+            Until(() => _brain.Phase == HeronPhase.Stuck, () => StepAside(South));
+            Assert.That(_brain.Catches, Is.EqualTo(1));
+            Assert.That(_brain.Burning, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void Alone_TheDarkIsNoLonger_AlsoInAFightForTwo()
+        {
+            Started(together: true);
+            Until(() => _brain.Phase == HeronPhase.Stalk, Players(South));
+            PutOutAll();
+            float dark = 0f;
+            Until(() => _brain.Burning > 0, () =>
+            {
+                dark += Step;
+                return Players(South);
+            }, 20f);
+            Assert.That(dark, Is.EqualTo(_config.DarkLastsAlone).Within(0.1f));
+        }
+
+        /// <summary>A faster heron must not get faster than anybody can parry: it says how long each wind-up is.</summary>
+        [Test]
+        public void EveryWindup_SaysHowLongItIs()
+        {
+            Started(together: true);
+            Until(() => _brain.Phase == HeronPhase.Spear, Players(South, West));
+            Assert.That(_brain.Tell, Is.EqualTo(_config.SpearWindup).Within(0.01f));
+            Until(() => _brain.Strike == 1, Players(South, West));
+            Assert.That(_brain.Tell, Is.EqualTo(_config.SpearNext).Within(0.03f));
+            Until(() => _brain.Phase == HeronPhase.Stalk, Players(South, West));
+            Assert.That(_brain.Tell, Is.Zero);
+        }
+
         [Test]
         public void TheDark_EndsByItself_OneLanternAfterTheOther([Values(true, false)] bool together)
         {
@@ -462,6 +505,66 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.PhaseTime, Is.EqualTo(HeronBrain.WakesAt).Within(0.03f), "With its wings, and not before.");
             Until(() => _brain.Phase == HeronPhase.Stalk, Players(South));
             Assert.That(_brain.Burning, Is.EqualTo(Lanterns.Length - 2));
+            Assert.That(Count(HeronEventKind.PutOut), Is.EqualTo(2));
+        }
+
+        // ---- how it comes ---------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void ItComesOutOfTheSky_OnceRoundTheCourt_AndLandsInTheMiddle()
+        {
+            Started();
+            float round = 0f;
+            Vector2 last = _brain.Position;
+            Until(() => _brain.Phase == HeronPhase.Land, () =>
+            {
+                Assert.That(_brain.IsThere, Is.False);
+                Assert.That(_brain.Share(false), Is.Zero, "Nothing strikes it up there.");
+                round += Vector2.Angle(last, _brain.Position);
+                last = _brain.Position;
+                return Players(South);
+            }, 8f);
+            Assert.That(round, Is.EqualTo(360f).Within(20f));
+            Assert.That(_brain.Position.magnitude, Is.LessThan(0.01f));
+            Until(() => _brain.Phase == HeronPhase.Stalk, Players(South), 6f);
+            Assert.That(Count(HeronEventKind.Dives), Is.EqualTo(1));
+            Assert.That(Count(HeronEventKind.Alighted), Is.EqualTo(1));
+            Assert.That(Count(HeronEventKind.Called), Is.EqualTo(1));
+            Assert.That(_brain.IsThere, Is.True);
+            Assert.That(_hits, Is.Empty);
+        }
+
+        [Test]
+        public void AfterALostTry_ItOnlyDives([Values(true, false)] bool lost)
+        {
+            _config.WakeBlows = 2;
+            _brain.Begin(brief: lost);
+            float took = 0f;
+            Until(() => _brain.Phase == HeronPhase.Stalk, () =>
+            {
+                took += Step;
+                return Players(South);
+            }, 10f);
+            Assert.That(took, lost ? Is.LessThan(2f) : Is.GreaterThan(4f));
+            Assert.That(_brain.Burning, Is.EqualTo(Lanterns.Length - 2), "The lanterns go out either way.");
+        }
+
+        [Test]
+        public void ItsEntrance_CanBeCutShort_AtAnyMoment([Values(0.1f, 1.5f, 3f, 4.2f)] float after)
+        {
+            _config.WakeBlows = 2;
+            Started();
+            for (float t = 0f; t < after; t += Step)
+            {
+                Tick(Players(South));
+            }
+
+            _brain.Hurry();
+            _brain.Hurry();
+            Until(() => _brain.Phase == HeronPhase.Stalk, Players(South), 1.8f);
+            Assert.That(_brain.Position.magnitude, Is.LessThan(0.1f));
+            Assert.That(_brain.Height, Is.Zero);
+            Assert.That(Count(HeronEventKind.Dives), Is.EqualTo(1));
             Assert.That(Count(HeronEventKind.PutOut), Is.EqualTo(2));
         }
 

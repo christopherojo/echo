@@ -25,7 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
-    - _Alpha: 0.92
+    - _Alpha: 0.97
     - _EchoFade: 1
     - _Fade: 1
     - _RimStrength: 1.1

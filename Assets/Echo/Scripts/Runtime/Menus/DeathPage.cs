@@ -150,7 +150,7 @@ namespace Echo.Menus
             _canvas = MenuUi.CreateCanvas("Death Page", 60);
             _canvas.transform.SetParent(transform, false);
             _canvas.additionalShaderChannels |= AdditionalCanvasShaderChannels.TexCoord1;
-            _stack = new MenuStack(cancelAtRoot: null);
+            _stack = new MenuStack(cancelAtRoot: null, () => MenuPress.SeatsOf(_party));
             var panel = new MenuPanel(_canvas.transform, "Down", string.Empty, Ink, itemHeight: 66f);
             panel.TitleText.gameObject.SetActive(false);
             ((RectTransform)panel.Column).anchoredPosition = new Vector2(0f, -318f);

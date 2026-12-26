@@ -43,7 +43,7 @@ namespace Echo.Session
 
         public Color Color { get; }
 
-        /// <summary>The most one blow took off an enemy.</summary>
+        /// <summary>The most one blow took off an enemy. Not compared: everybody would only go for one big blow.</summary>
         public int HardestBlow { get; }
 
         /// <summary>The most blows that landed one after another without being hit in between.</summary>
@@ -110,8 +110,8 @@ namespace Echo.Session
         }
 
         /// <summary>
-        /// Counts how many of the 5 core stage categories (Damage Done, Least Damage Taken, Enemies Beaten,
-        /// Fewest Downs, Blows Parried) <paramref name="playerIndex"/> won in a 2P co-op stage.
+        /// Counts how many of the 6 stage categories (Damage Done, Least Damage Taken, Enemies Beaten,
+        /// Fewest Downs, Blows Parried, Things Found) <paramref name="playerIndex"/> won in a 2P co-op stage.
         /// </summary>
         public int CategoryWins(int playerIndex)
         {
@@ -126,6 +126,7 @@ namespace Echo.Session
             if (Leader(s => s.EnemiesBeaten, lowerIsBetter: false) == playerIndex) wins++;
             if (Leader(s => s.TimesDown, lowerIsBetter: true) == playerIndex) wins++;
             if (Leader(s => s.Parries, lowerIsBetter: false) == playerIndex) wins++;
+            if (Leader(s => s.Finds, lowerIsBetter: false) == playerIndex) wins++;
             return wins;
         }
 

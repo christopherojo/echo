@@ -1,3 +1,4 @@
+using System;
 using Echo.Audio;
 using Echo.Combat;
 using Echo.Player;
@@ -8,9 +9,10 @@ using UnityEngine;
 namespace Echo.Echoes
 {
     /// <summary>
-    /// Gives a player who stands at it with no echo charge one more, so a puzzle can always be tried again without a fight.
-    /// Displays an animated floating glowing purple Echo Essence orb hovering above the basin (PT-26) so players immediately
-    /// read that it recharges Echoes.
+    /// The fountain of echo: whoever comes to it without a charge gets one, so a puzzle can always be tried again without a fight.
+    /// The crystal over the bowl goes out to them in drops of light, into them and on into their sign in the corner of the screen,
+    /// and then it grows again. Somebody who has been without an echo for a while, and needs one here, is called: drops of light
+    /// come to them from the bowl.
     /// </summary>
     [ExecuteAlways]
     public sealed class EchoSpring : MonoBehaviour
@@ -33,6 +35,27 @@ namespace Echo.Echoes
         Vector3 _orbRestLocal;
         bool _hasOrbRest;
         float _flare;
+
+        /// <summary>1: full; it sinks as it gives and fills again by itself.</summary>
+        float _full = 1f;
+        EchoMotes _motes;
+        TideLock _lock;
+        readonly bool[] _giving = new bool[PlayerDeviceRoster.MaxPlayers];
+        readonly float[] _without = new float[PlayerDeviceRoster.MaxPlayers];
+        float _nextCall;
+        int _sent;
+
+        const float LeftAfterGiving = 0.15f;
+        const float CallEvery = 0.13f;
+
+        /// <summary>Whether this player still needs an echo here; asked before calling them. Left out: as long as the bells keep the way shut.</summary>
+        public Predicate<PlayerController> Needed { get; set; }
+
+        /// <summary>Its light is out looking for this player.</summary>
+        public bool IsCalling(PlayerController player) => _config != null && player.PlayerIndex < _without.Length && _without[player.PlayerIndex] >= _config.SpringCallAfter;
+
+        /// <summary>How full it is (0 to 1).</summary>
+        public float Full => _full;
 
         void Awake()
         {
@@ -87,45 +110,140 @@ namespace Echo.Echoes
                 return;
             }
 
-            bool anyoneEmptyNearby = false;
+            _full = Mathf.MoveTowards(_full, 1f, Time.deltaTime / Mathf.Max(0.1f, _config != null ? _config.SpringFillTime : 1f));
+            bool beckons = false;
             if (_joinManager != null && _config != null)
             {
                 foreach (PlayerController player in _joinManager.Players)
                 {
-                    if (player == null || player.IsDead)
-                    {
-                        continue;
-                    }
-
-                    Vector3 offset = player.transform.position - transform.position;
-                    offset.y = 0f;
-                    var caster = player.GetComponent<EchoCaster>();
-                    if (caster != null && caster.Charges.Ready == 0 && offset.magnitude <= _config.SpringRadius * 2.4f)
-                    {
-                        anyoneEmptyNearby = true;
-                    }
-
-                    if (offset.magnitude > _config.SpringRadius || caster == null)
-                    {
-                        continue;
-                    }
-
-                    if (caster.Charges.Refill())
-                    {
-                        _flare = 1f;
-                        SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.8f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position);
-                        FloatingText.Spawn(player.transform.position + Vector3.up * 2.8f, "+1", player.Color);
-                        Material debris = ShardBurst.DefaultMaterial;
-                        if (debris != null)
-                        {
-                            Vector3 burstAt = _essenceOrb != null ? _essenceOrb.position : transform.position + Vector3.up * 1.4f;
-                            ShardBurst.Spawn(debris, burstAt, Vector3.up, EssenceViolet, EssencePale, 18, 4.6f, 0.14f);
-                        }
-                    }
+                    beckons |= player != null && player.PlayerIndex < _giving.Length && Attend(player);
                 }
             }
 
-            AnimateEssenceOrb(anyoneEmptyNearby);
+            AnimateEssenceOrb(beckons);
+        }
+
+        /// <summary>Gives to them, or calls them. True while they have none and are near.</summary>
+        bool Attend(PlayerController player)
+        {
+            int who = player.PlayerIndex;
+            if (player.IsDead || _giving[who] || !player.TryGetComponent(out EchoCaster caster) || caster.Charges.Ready > 0)
+            {
+                _without[who] = 0f;
+                return false;
+            }
+
+            Vector3 offset = player.transform.position - transform.position;
+            offset.y = 0f;
+            float away = offset.magnitude;
+            if (away <= _config.SpringRadius)
+            {
+                _without[who] = 0f;
+                Give(player, caster);
+                return true;
+            }
+
+            bool busy = caster.Phase != EchoPhase.Idle || caster.Ghost != null && caster.Ghost.IsVisible;
+            _without[who] = !busy && away <= _config.SpringCallRange && IsNeededBy(player) ? _without[who] + Time.deltaTime : 0f;
+            if (IsCalling(player))
+            {
+                Call(player, away);
+            }
+
+            return away <= _config.SpringCallRange && _without[who] > 0f;
+        }
+
+        bool IsNeededBy(PlayerController player)
+        {
+            if (Needed != null)
+            {
+                return Needed(player);
+            }
+
+            _lock = _lock != null ? _lock : FindAnyObjectByType<TideLock>();
+            return _lock != null && !_lock.WayClear;
+        }
+
+        Vector3 Heart => _essenceOrb != null ? _essenceOrb.position : transform.position + Vector3.up * 1.4f;
+
+        /// <summary>The crystal's light runs out into them; with the first drops they have it, and some run on into their sign.</summary>
+        void Give(PlayerController player, EchoCaster caster)
+        {
+            const int Drops = 18, On = 7;
+            int who = player.PlayerIndex;
+            _giving[who] = true;
+            _full = LeftAfterGiving;
+            _flare = 1f;
+            SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.8f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position);
+            Vector3 Chest() => player != null ? player.transform.position + Vector3.up * 1.15f : Heart;
+            Vector3 Sign()
+            {
+                Camera view = Camera.main;
+                // Where their crystals are in the corner of the screen (PlayerHealthBars).
+                return view != null ? view.ViewportToWorldPoint(new Vector3(who % 2 == 0 ? 0.095f : 0.905f, 0.89f, 7f)) : Chest();
+            }
+
+            Color own = Color.Lerp(player.Color, Color.white, 0.25f);
+            for (int i = 0; i < Drops; i++)
+            {
+                Motes.Send(Heart, Chest, 0.022f * i, _config.SpringFlowTime, 0.5f + 0.25f * (i % 3), 0.35f * Mathf.Sin(i * 2.4f), 0.2f - 0.004f * i, EssenceViolet, own, arrives: i == 0 ? Arrived : (Action)null);
+            }
+
+            void Arrived()
+            {
+                _giving[who] = false;
+                if (player == null || caster == null || player.IsDead)
+                {
+                    return;
+                }
+
+                caster.Charges.Refill();
+                SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.6f, pitchJitter: 0f, cooldown: 0.08f, worldPos: player.transform.position);
+                ShardBurst.Spawn(ShardBurst.DefaultMaterial, Chest(), Vector3.up, own, EssencePale, 12, 3.4f, 0.1f);
+                for (int i = 0; i < On; i++)
+                {
+                    Motes.Send(Chest(), Sign, 0.16f + 0.05f * i, 0.55f, 0.3f, 0.2f * Mathf.Sin(i * 1.9f), 0.13f, own, EssencePale);
+                }
+            }
+        }
+
+        /// <summary>A thread of drops from the bowl to somebody who waits without an echo; it ends just before them, so that they look where it comes from.</summary>
+        void Call(PlayerController player, float away)
+        {
+            if (Time.time < _nextCall)
+            {
+                return;
+            }
+
+            _nextCall = Time.time + CallEvery;
+            _sent++;
+            Vector3 Before()
+            {
+                Vector3 at = player != null ? player.transform.position : transform.position;
+                Vector3 back = transform.position - at;
+                back.y = 0f;
+                return at + back.normalized * 0.9f + Vector3.up * 1.1f;
+            }
+
+            Motes.Send(Heart, Before, 0f, Mathf.Clamp(away / 7f, 0.6f, 2f), 0.6f + 0.05f * away, 0.4f * Mathf.Sin(_sent * 0.9f), 0.17f, EssenceViolet, EssencePale, fades: true);
+            if (_sent % 16 == 1)
+            {
+                SoundPlayer.PlayCue(lib => lib.Gleam, volume: 0.35f, pitchJitter: 0.04f, cooldown: 0.5f, worldPos: transform.position);
+            }
+        }
+
+        EchoMotes Motes
+        {
+            get
+            {
+                if (_motes == null)
+                {
+                    _motes = new GameObject("Echo Motes").AddComponent<EchoMotes>();
+                    _motes.transform.SetParent(transform.parent, false);
+                }
+
+                return _motes;
+            }
         }
 
         void AnimateEssenceOrb(bool beckon)
@@ -145,7 +263,7 @@ namespace Echo.Echoes
                 float bob = Mathf.Sin(t * 2.4f) * 0.14f;
                 _essenceOrb.localPosition = _orbRestLocal + Vector3.up * bob;
                 _essenceOrb.localRotation = Quaternion.Euler(12f * Mathf.Sin(t * 1.7f), t * 52f, 0f);
-                _essenceOrb.localScale = Vector3.one * pulse;
+                _essenceOrb.localScale = Vector3.one * (pulse * Mathf.SmoothStep(0.05f, 1f, _full));
             }
 
             if (_essenceOrbit != null)
@@ -155,7 +273,7 @@ namespace Echo.Echoes
 
             if (_essenceLight != null)
             {
-                _essenceLight.intensity = (beckon ? 3.2f : 2.2f) + 0.5f * Mathf.Sin(t * 3.5f) + 2.0f * _flare;
+                _essenceLight.intensity = ((beckon ? 4.2f : 2.2f) + 0.5f * Mathf.Sin(t * 3.5f)) * Mathf.Lerp(0.3f, 1f, _full) + 2.0f * _flare;
             }
 
             float rim = (beckon ? 3.1f : 2.45f) + 0.35f * Mathf.Sin(t * 3.2f) + 1.4f * _flare;

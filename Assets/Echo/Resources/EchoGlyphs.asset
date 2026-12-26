@@ -43,6 +43,196 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 95e0fa17e3feb4c438c495b692f17ee8, type: 3}
   - {fileID: 21300000, guid: 01edc30658ca69c4d8ff172ed9cc96a6, type: 3}
   - {fileID: 21300000, guid: ceed5c263b9641a4088f1b41c3fd6099, type: 3}
+  KeysArrows: {fileID: 21300000, guid: 833900ccdbc708142ad9e88838e01369, type: 3}
+  Pressed:
+  - Name: 0
+    Picture: {fileID: 21300000, guid: 629b056ed43e296489a6119a417ea97e, type: 3}
+  - Name: 4
+    Picture: {fileID: 21300000, guid: 1718d2b3251c0464b99e5b215fd3c023, type: 3}
+  - Name: 5
+    Picture: {fileID: 21300000, guid: 63cbf0aa7c41f0240bc156e6b4336a55, type: 3}
+  - Name: 6
+    Picture: {fileID: 21300000, guid: d87481335492d7640b017c9c04beeabb, type: 3}
+  - Name: 7
+    Picture: {fileID: 21300000, guid: 59a82c0c9ce452143951a4853053eb0a, type: 3}
+  - Name: 8
+    Picture: {fileID: 21300000, guid: 3c90a6ca173c5644e93552f185cb3cdb, type: 3}
+  - Name: 9
+    Picture: {fileID: 21300000, guid: fd802262caafbcc4cacf5fc6b963fd40, type: 3}
+  - Name: a
+    Picture: {fileID: 21300000, guid: 3723bb4ddfc339342bc238d9de44a73f, type: 3}
+  - Name: b
+    Picture: {fileID: 21300000, guid: 93c6895898d7dc045a5e04511af3305a, type: 3}
+  - Name: backquote
+    Picture: {fileID: 21300000, guid: 51f7b4ae0a3adae40881a8b0dffb22ee, type: 3}
+  - Name: backslash
+    Picture: {fileID: 21300000, guid: 8b3ae811e72c14a47a9c6d2985863e30, type: 3}
+  - Name: backspace
+    Picture: {fileID: 21300000, guid: 55bc70036a4cb32489429ef22a866cda, type: 3}
+  - Name: buttonEast
+    Picture: {fileID: 21300000, guid: c7adca984fa96b44298564ed89381631, type: 3}
+  - Name: c
+    Picture: {fileID: 21300000, guid: bda369432108e8a4daae70c5da5b8fa7, type: 3}
+  - Name: capsLock
+    Picture: {fileID: 21300000, guid: 38f94c2c179f5d143aebde16d189fbe7, type: 3}
+  - Name: comma
+    Picture: {fileID: 21300000, guid: abb18b9ed7833dd428271a09cf758357, type: 3}
+  - Name: d
+    Picture: {fileID: 21300000, guid: 99ca7cfebcd69204f8f591a10f77e3f9, type: 3}
+  - Name: delete
+    Picture: {fileID: 21300000, guid: bc54ef2b2d7b26c47958ee508aa547d4, type: 3}
+  - Name: downArrow
+    Picture: {fileID: 21300000, guid: c687daa2e294d704d90c35d7f48692dd, type: 3}
+  - Name: end
+    Picture: {fileID: 21300000, guid: 682a183d808ad634ca234807df52fcd8, type: 3}
+  - Name: enter
+    Picture: {fileID: 21300000, guid: 6866e6b5b2fcdb14c81cbbc824c82582, type: 3}
+  - Name: equals
+    Picture: {fileID: 21300000, guid: 4ae1fcdf44c6f6f49b137bead416c4b2, type: 3}
+  - Name: escape
+    Picture: {fileID: 21300000, guid: 1d26896c3e4b2df428be132eb46f80b2, type: 3}
+  - Name: f
+    Picture: {fileID: 21300000, guid: 14a574e3c46c0b74299d37fe170fcafa, type: 3}
+  - Name: f1
+    Picture: {fileID: 21300000, guid: c8b209e0be2faca4c94554d8826a7e8c, type: 3}
+  - Name: f10
+    Picture: {fileID: 21300000, guid: 1b336fba3b32c524dbc0b02015550386, type: 3}
+  - Name: f11
+    Picture: {fileID: 21300000, guid: 31fa6788c23d4c74393902b222a34cdb, type: 3}
+  - Name: f12
+    Picture: {fileID: 21300000, guid: a8063b518b4bc3440a94da94325648a5, type: 3}
+  - Name: f2
+    Picture: {fileID: 21300000, guid: 103cccf6e9a50e742b5686090b1065a3, type: 3}
+  - Name: f3
+    Picture: {fileID: 21300000, guid: 963b9d655458e524da0eb0e1fc0defa5, type: 3}
+  - Name: f4
+    Picture: {fileID: 21300000, guid: 5d2b36bae9f422c4c95ca1816bd7f1bc, type: 3}
+  - Name: f5
+    Picture: {fileID: 21300000, guid: 9f84bc56c4b37ea40aa664b76467ae84, type: 3}
+  - Name: f6
+    Picture: {fileID: 21300000, guid: 1b26914667ee37545be2d0229bd91dcb, type: 3}
+  - Name: f7
+    Picture: {fileID: 21300000, guid: cdcb168b63dfa0646a92040b340f989d, type: 3}
+  - Name: f8
+    Picture: {fileID: 21300000, guid: 1d9b821ad4e6157439cefad267c70309, type: 3}
+  - Name: f9
+    Picture: {fileID: 21300000, guid: f177147ee6344464ab8b6d038eea29be, type: 3}
+  - Name: g
+    Picture: {fileID: 21300000, guid: 411df9427259d794cbab409f464b5d5e, type: 3}
+  - Name: h
+    Picture: {fileID: 21300000, guid: 9a7840a6d5177ae45bf4bf0d05cc1899, type: 3}
+  - Name: home
+    Picture: {fileID: 21300000, guid: 04bb5f832db70d349be54b14ca8165ee, type: 3}
+  - Name: i
+    Picture: {fileID: 21300000, guid: 1bbb5bb1babdeb0429fd4d0438741cdf, type: 3}
+  - Name: insert
+    Picture: {fileID: 21300000, guid: e460ca7f49b87a541ace57d45222891a, type: 3}
+  - Name: l
+    Picture: {fileID: 21300000, guid: 1fe95ce66f08eb34a8314102233e1598, type: 3}
+  - Name: leftAlt
+    Picture: {fileID: 21300000, guid: 09fa30b05da369247bfaf9373338183c, type: 3}
+  - Name: leftArrow
+    Picture: {fileID: 21300000, guid: 2cb3b46ca4c3560418ceda4175e4e79c, type: 3}
+  - Name: leftBracket
+    Picture: {fileID: 21300000, guid: 2afb737087cbbdc44b558104e721a1c0, type: 3}
+  - Name: leftCtrl
+    Picture: {fileID: 21300000, guid: 0c19d115f66b6404e8cacdb7bf4ca8aa, type: 3}
+  - Name: leftStickPress
+    Picture: {fileID: 21300000, guid: f6e0e1ec60fc8db43853e4835978e41a, type: 3}
+  - Name: m
+    Picture: {fileID: 21300000, guid: 45f2181597dda7846b0edd156797fbf6, type: 3}
+  - Name: minus
+    Picture: {fileID: 21300000, guid: 107de316757e7424c94d7841a56e83e3, type: 3}
+  - Name: n
+    Picture: {fileID: 21300000, guid: eab499d03f6d7e14780ce713eb678504, type: 3}
+  - Name: numLock
+    Picture: {fileID: 21300000, guid: 025cd26b3bd9e9d4085e5add3edf9fb6, type: 3}
+  - Name: numpad0
+    Picture: {fileID: 21300000, guid: b1543a38d05222544871d44b07a22267, type: 3}
+  - Name: numpad1
+    Picture: {fileID: 21300000, guid: 053bf440b04636c48891bc0eeac04ced, type: 3}
+  - Name: numpad2
+    Picture: {fileID: 21300000, guid: 9fc28b86c506d104482290320bc9278f, type: 3}
+  - Name: numpad3
+    Picture: {fileID: 21300000, guid: 6d3f9bfbec04d3944ba7beeb06be8440, type: 3}
+  - Name: numpad4
+    Picture: {fileID: 21300000, guid: d318bf09f2f8a294ebdd31b08f0f783f, type: 3}
+  - Name: numpad5
+    Picture: {fileID: 21300000, guid: 48aefd15ded0c78468ded5529d732d59, type: 3}
+  - Name: numpad6
+    Picture: {fileID: 21300000, guid: c8a41c328a800f142b6eed0f3c8bbf0b, type: 3}
+  - Name: numpad7
+    Picture: {fileID: 21300000, guid: 6ddec59bd18f2f04da6e2383acc58e94, type: 3}
+  - Name: numpad8
+    Picture: {fileID: 21300000, guid: e1f66cf11f36eeb4e99467400c8fcb18, type: 3}
+  - Name: numpad9
+    Picture: {fileID: 21300000, guid: 2f85a74209d5234459df283cfdd05e86, type: 3}
+  - Name: numpadDivide
+    Picture: {fileID: 21300000, guid: 144c2a1ba3bf5b443a36077812daf4b7, type: 3}
+  - Name: numpadEnter
+    Picture: {fileID: 21300000, guid: 5b6690d2ac282a042b9c2c574b6f58b3, type: 3}
+  - Name: numpadEquals
+    Picture: {fileID: 21300000, guid: 02b3dfb50cef0db4e975952f52f6fd1e, type: 3}
+  - Name: numpadMinus
+    Picture: {fileID: 21300000, guid: 0b12c3edada1557419812430955d1892, type: 3}
+  - Name: numpadMultiply
+    Picture: {fileID: 21300000, guid: 2b765bde9b44b6c41b0a303803ecfc56, type: 3}
+  - Name: numpadPeriod
+    Picture: {fileID: 21300000, guid: 0eeba173a7927fa40a2173eaf2116ceb, type: 3}
+  - Name: numpadPlus
+    Picture: {fileID: 21300000, guid: 8b33d2bf3ba34b642874b10de3e97eea, type: 3}
+  - Name: o
+    Picture: {fileID: 21300000, guid: 4946d48e6a939ad41a4c8595812eb93e, type: 3}
+  - Name: p
+    Picture: {fileID: 21300000, guid: dc2c0006ad80b48498c70bcdb90da9e2, type: 3}
+  - Name: pageDown
+    Picture: {fileID: 21300000, guid: c74885c006227f145acd0074d792aa79, type: 3}
+  - Name: pageUp
+    Picture: {fileID: 21300000, guid: 653d810d0ca5082489c31d977ce590fd, type: 3}
+  - Name: pause
+    Picture: {fileID: 21300000, guid: cd0cfa339a891a94598f9beacbacacd8, type: 3}
+  - Name: period
+    Picture: {fileID: 21300000, guid: 26c764dc866cf734f9b02af7460626a2, type: 3}
+  - Name: quote
+    Picture: {fileID: 21300000, guid: 677b77d06552e94428bdef0b78847ec3, type: 3}
+  - Name: r
+    Picture: {fileID: 21300000, guid: 72d8be6aa5a77c846ab3fd4c33922fc5, type: 3}
+  - Name: rightAlt
+    Picture: {fileID: 21300000, guid: 5475e768985c4484eafec18d7dcfdf96, type: 3}
+  - Name: rightArrow
+    Picture: {fileID: 21300000, guid: 18be4d4a498edd544b579f449dd0e4ff, type: 3}
+  - Name: rightBracket
+    Picture: {fileID: 21300000, guid: 6557d343e09df7e47b6fed979e3ee46b, type: 3}
+  - Name: rightCtrl
+    Picture: {fileID: 21300000, guid: 9767feefb63b42049babec0f4343f685, type: 3}
+  - Name: rightStickPress
+    Picture: {fileID: 21300000, guid: 343e9a5c47c69ae4e8a7345fcb4db9e6, type: 3}
+  - Name: rightTrigger
+    Picture: {fileID: 21300000, guid: 327f21f7b7e43994593c24aecdb8430f, type: 3}
+  - Name: s
+    Picture: {fileID: 21300000, guid: b0941dcb5f1c0504ea66442ecfac8719, type: 3}
+  - Name: scrollLock
+    Picture: {fileID: 21300000, guid: 9d3a4513fd421284fbba0e50646691a1, type: 3}
+  - Name: semicolon
+    Picture: {fileID: 21300000, guid: 4b3c051ac1cd09748baf9bd35f65e89a, type: 3}
+  - Name: slash
+    Picture: {fileID: 21300000, guid: 39a73ce964cbe9946894f88b50afa4c3, type: 3}
+  - Name: t
+    Picture: {fileID: 21300000, guid: 316dfe9e90d9e8649b56f10c72f8b816, type: 3}
+  - Name: u
+    Picture: {fileID: 21300000, guid: c5bc84045f7667a4aad4dd2ea2bdedbf, type: 3}
+  - Name: upArrow
+    Picture: {fileID: 21300000, guid: 61524173286c27c47b9fb2d9b2f46e3a, type: 3}
+  - Name: v
+    Picture: {fileID: 21300000, guid: 356fb33d6a7c0124aa247c97c41f3d80, type: 3}
+  - Name: w
+    Picture: {fileID: 21300000, guid: 24d03073f417df740a6b579e1ef29f4d, type: 3}
+  - Name: x
+    Picture: {fileID: 21300000, guid: acf0d01e5571c94488b917c847da9fac, type: 3}
+  - Name: y
+    Picture: {fileID: 21300000, guid: e453c15f1ccaf9b4cb053226b57e04d1, type: 3}
+  - Name: z
+    Picture: {fileID: 21300000, guid: 5a0ae83a2d0657649b57b63d0f93ddef, type: 3}
   Flask: {fileID: 21300000, guid: 1fe3502b82b8ad9428a5532b8519e93b, type: 3}
   FlaskFull: {fileID: 21300000, guid: 83b9c40e9db7fd447bc9ba43d6654ff3, type: 3}
   Gains:

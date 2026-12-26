@@ -115,12 +115,13 @@ def three_friends(p, s):
 # ---- 2, the lady's: a lamp for somebody ----------------------------------------------------------------------------------
 @scene("SaltPans", "memory", "Valley")
 def the_gift(p, s):
+    """Who gives it one does not see: two old hands and their sleeves."""
     x, y, z = -8.2, -31.2, s.ground(-8.2, -31.2)
-    p.eye(s, (x - .2, y + 3.25, z + 1.38), (x, y, z + 1.42), 49)
+    p.eye(s, (x - .46, y + 3.25, z + 1.38), (x - .40, y, z + 1.40), 35)
     lit(s, "Valley", 120, 24, .45, .7)
     s.without("LV_Glow", "LV_Kite")
     at = V((x + .05, y + .28, z + 1.31))
-    k = friend(s, lantern=False).hide("LK_SmallLamp").at(x + .66, y - .02, z).look((x - .2, y + .75, 0)).nod(8, 4)
+    k = friend(s, lantern=False).hide("LK_SmallLamp", "LK_KindHat").at(x + .56, y - .02, z).look((x - .2, y + .75, 0)).nod(8, 4)
     a = lost(s).at(x - .60, y + .02, z).look((x + .3, y + .85, 0)).nod(6, -2)
     k.reach("_r", at + V((.03, .02, -.02)), (.3, 0, -1)).fingers("_r", .5)
     k.reach("_l", at + V((.12, .12, .16)), (-.4, .2, -1)).fingers("_l", .3)
@@ -134,7 +135,7 @@ def the_gift(p, s):
     p.people([a], RED, come=(-.01, 0, 1.03))
     p.people([lamp], LIT, come=(0, 0, 1.03), land=False)
     p.glow("ffc060", (at, .20, .62), (at, .06, .8), alpha=(.15, 1))
-    token(p, s, 2, (.09, .82)), veil(p, 2)
+    token(p, s, 2, (.90, .80)), veil(p, 2)
 
 
 # ---- 3, the ray's: the hand that slipped ---------------------------------------------------------------------------------

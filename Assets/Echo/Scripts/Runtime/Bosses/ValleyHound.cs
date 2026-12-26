@@ -143,10 +143,10 @@ namespace Echo.Bosses
             _swings[swing] = Time.time;
             _counted = true;
             Cuts++;
-            float before = _dog.Health, damage = hit.Damage * share;
+            float before = _dog.Health, damage = hit.Damage * share, takes = BossNumbers.Taken(damage);
             HoundAct was = _dog.Act;
             bool down = _dog.IsDown;
-            _brain.Hurt(_dog.Index, damage);
+            _brain.Hurt(_dog.Index, damage, takes);
             StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _dog.Health, _brain.IsWon, boss: true);
             _dog.Still = Mathf.Max(_dog.Still, hit.HitStop);
             _reel.Hit(hit.HitStop);
@@ -156,7 +156,7 @@ namespace Echo.Bosses
             ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.6f, _light, Color.white, hit.IsHeavy ? 12 : 7, 5f, 0.14f);
             if (!down)
             {
-                FloatingText.Spawn(at + Vector3.up * 1.2f, Mathf.RoundToInt(damage).ToString(), hit.DisplayColor);
+                FloatingText.Spawn(at + Vector3.up * 1.2f, Mathf.RoundToInt(takes).ToString(), hit.DisplayColor);
             }
 
             return !down && _dog.Act == HoundAct.Reel && was != HoundAct.Reel;
@@ -209,6 +209,12 @@ namespace Echo.Bosses
             }
 
             Lean(dt);
+            if (_dog.IsWaiting && dt > 0f)
+            {
+                // Drawn back and trembling: it only waits for a wrong step.
+                _lean = 1.6f * Mathf.Sin(Time.time * 70f);
+            }
+
             Pant(dt);
             transform.SetPositionAndRotation(new Vector3(_dog.Position.x, _floor + _dog.Height, _dog.Position.y), Quaternion.Euler(0f, _dog.Heading, 0f) * Quaternion.Euler(-_nose, 0f, _lean));
             _body.enabled = _ribs.enabled = here && _dog.Solid;
@@ -421,7 +427,7 @@ namespace Echo.Bosses
             _heartShape.SetPropertyBlock(_block);
         }
 
-        /// <summary>A glint at its teeth just before they can be parried.</summary>
+        /// <summary>The sign for a parry: light runs from its heart to its teeth.</summary>
         public void Cue(IReadOnlyList<BossTarget> targets)
         {
             float soonest = 0f;
@@ -434,7 +440,7 @@ namespace Echo.Bosses
                 }
             }
 
-            ParryCue.Show(_glint, _jaw.position, soonest, _config.ParryCueTime);
+            ParryCue.Show(_glint, _jaw.position, BossNumbers.RealTime(soonest), _config.ParryCueTime, _heart.position);
         }
 
         public void HideCue() => _glint.Hide();

@@ -66,6 +66,47 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void WhileTheGreatEchoIsOutside_TheyComeQuickly_AndOnlySoMany([Values] bool together)
+        {
+            _company.GoesOut();
+            int came = 0, most = 0, alive = 0;
+            float first = -1f;
+            for (float t = 0f; t < 30f; t += Step)
+            {
+                // Each of them falls four seconds after it has come.
+                KeeperGuest guest = _company.TickOutside(Step, together, 0, alive);
+                if (guest != KeeperGuest.Nobody)
+                {
+                    Assert.That(guest, Is.EqualTo(KeeperGuest.Fighter), "Nobody shoots: they come to be fought");
+                    came++;
+                    alive++;
+                    first = first < 0f ? t : first;
+                }
+
+                most = Mathf.Max(most, alive);
+                alive = t % 4f < Step ? 0 : alive;
+            }
+
+            Assert.That(first, Is.LessThan(0.1f), "At once");
+            Assert.That(came, Is.EqualTo(together ? _config.AwayFoesInAll : _config.AwayFoesInAllAlone));
+            Assert.That(most, Is.EqualTo(together ? _config.AwayFoes : _config.AwayFoesAlone));
+            Assert.That(_company.AllCame(together));
+        }
+
+        [Test]
+        public void ThreeOrFour_OneMoreAtTheSameTime_NotMoreThanThat()
+        {
+            int fighters = 0;
+            for (float t = 0f; t < 60f; t += Step)
+            {
+                fighters += _company.Tick(Step, true, true, _config.Company, 1, more: 1) != KeeperGuest.Nobody ? 1 : 0;
+            }
+
+            Assert.That(fighters, Is.GreaterThan(0));
+            Assert.That(_company.Tick(60f, true, true, _config.Company + 1, 1, more: 1), Is.EqualTo(KeeperGuest.Nobody));
+        }
+
+        [Test]
         public void ASecondShooter_NeverComes()
         {
             Assert.That(After(300f, alive: 1, shooters: 1).Shooters, Is.Zero);

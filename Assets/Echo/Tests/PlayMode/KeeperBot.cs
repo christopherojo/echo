@@ -160,7 +160,79 @@ namespace Echo.Tests.PlayMode
                 return;
             }
 
+            if (Jumps() || Leaves() || Dodges())
+            {
+                return;
+            }
+
             Fight();
+        }
+
+        /// <summary>Over every ring that comes.</summary>
+        bool Jumps()
+        {
+            foreach (KeeperRing ring in He.Rings)
+            {
+                float comes = ((Me - ring.At).magnitude - ring.Radius) / _fight.Config.RingSpeed + _error;
+                if (_answers && comes > 0.03f && comes < 0.25f && _me.IsGrounded)
+                {
+                    Leap();
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Out from under whatever comes down.</summary>
+        bool Leaves()
+        {
+            Vector2 off = Me - He.ShadowAt;
+            if (!_answers || He.ShadowDark < 0.6f || off.magnitude > He.ShadowWide + 0.8f)
+            {
+                return false;
+            }
+
+            _hands.Stick = off.sqrMagnitude > 0.01f ? off.normalized : Turned(_side * 90f);
+            return true;
+        }
+
+        /// <summary>Parries the echo of a beaten boss, or gets out of its way.</summary>
+        bool Dodges()
+        {
+            foreach (KeeperPast past in He.Pasts)
+            {
+                float left = past.BlowAt - past.Time;
+                if (past.Broken || past.TargetId != _id && (Me - past.At).magnitude > 5f || left > 1.2f && !past.Strikes)
+                {
+                    continue;
+                }
+
+                if (past.CanBeParried)
+                {
+                    if (past.TimeToBlow(Me) > 0.35f)
+                    {
+                        Lean(past.At);
+                    }
+
+                    Parry();
+                    return true;
+                }
+
+                if (_answers && (left < 0.35f || past.Strikes))
+                {
+                    if (past.Kind == KeeperPastKind.Ray && (Me - past.At).magnitude < 5f)
+                    {
+                        Leap();
+                    }
+
+                    Vector2 off = Me - past.At, beside = new Vector2(off.y, -off.x).normalized * _side;
+                    _hands.Stick = Vector2.Dot(beside, Me) > 9f ? -beside : beside;
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>A fallen partner comes first, unless something is about to strike.</summary>
@@ -213,7 +285,7 @@ namespace Echo.Tests.PlayMode
                 return false;
             }
 
-            float nearest = He.Act == KeeperAct.Stalk && (Alone || He.TargetId != _id) ? 9f : 2.4f;
+            float nearest = He.Act == KeeperAct.Away ? 30f : He.Act == KeeperAct.Stalk && (Alone || He.TargetId != _id) ? 9f : 2.4f;
             Vector2 at = default;
             bool any = false;
             foreach (Echo.Enemies.Enemy foe in _fight.Company)
@@ -340,6 +412,13 @@ namespace Echo.Tests.PlayMode
                     return;
                 case KeeperAct.Palm:
                     Palm();
+                    return;
+                case KeeperAct.Pounce:
+                    if (!Parry() && He.TargetId == _id)
+                    {
+                        Lean(He.Lift > 0.1f ? He.ShadowAt : He.Position);
+                    }
+
                     return;
                 case KeeperAct.Reap:
                 case KeeperAct.Mirror:

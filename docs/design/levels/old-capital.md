@@ -75,7 +75,7 @@ Two squares of the town hang from one great root like the pans of a pair of scal
 A guard of the town ran for help that night and never got there. His echo still runs his round, with the root's loose end wound round his wrist.
 - **The rule:** it flees from whoever is nearest, and it is a little faster than you (7.5 m/s, 9 while the bell rings). It can't leave the ring, the root holds it. When
   somebody bars its way it stops short, looks at them and turns round.
-- **The aim:** come at it from both sides at once. Then it turns at bay and strikes once. Hit it or parry, and one coil comes off the bollard. The whole root jerks. It leaps over you and runs on. Three times.
+- **The aim:** come at it from both sides at once. Then it turns at bay and strikes two to four times in a row. Every blow on it counts: three (alone) or five (for two) take one coil off the bollard; a parry or a charged heavy counts as two. The whole root jerks. It leaps over you and runs on. Three times.
 - **It changes:** from the second time on it leaps over whoever only stands and waits. The third time it leaps once right over the bollard.
 - **If nobody has caught it after 14 s,** two of light do it first: they close in from both sides, and it stands at bay between them.
 - **What it tells:** when you have him the third time he sinks down and fades.
@@ -89,6 +89,7 @@ The third root ends in a hand. Its five fingers clutch five pillars. Above, only
 - **In the water** gates of gold stand between the pillars. They are the only thing there that stops you.
 - **One step:** the one in the water strikes the pillar until it falls (4 blows). So it has never stood above, the finger holds nothing and curls up. Under it a gold ring lies bare. The one above strikes the ring (3 blows), and the next gate in the water opens. Five times, once round.
 - You can change places whenever you like. You will want to, because of the enemies.
+- **Every broken ring but the last calls its own group** from the bays between the fingers, growing, with a reserve from the third on. The next pillar stays dark until at most one of them is left (alone: none).
 - **At the end** the hand lies open. It slides into the lake, the isle comes down onto the water, and the way north is free.
 
 ## Enemies
@@ -127,7 +128,7 @@ One round, flat, empty floor, radius 18, on the isle. A low wall in pieces runs 
 
 - **The double** is fought here (it needs 12 m). This is where the king died. The two gold rings at 5 and 12 m are inlays, not marks for an attack.
 - **The Lantern Keeper** is fought here (17 to 19 m). The low wall is the rim to run along. His small lamps burn where the hall's own flames did, on the wall and the pillars. The hook for the last one is on the pillar at the back on the right.
-- **Between the two fights** comes a story page (`LastWatch`): who the Keeper is, before he comes. The double stays beaten, so nobody has to beat it twice. Whoever goes down comes back on the steps in front of the hall and walks in when they are ready. While somebody fights, golden bars stand across the way back; those across the way up sink when the Keeper lets go.
+- **Between the two fights he comes** (D76): from afar the dark hooded one, no face. As he draws near, light breaks out of him and he is the lantern man. Then the story page (`LastWatch`): why he did it. After it he takes the crown and fights. The double stays beaten, so nobody has to beat it twice. Whoever goes down comes back on the steps in front of the hall and walks in when they are ready. While somebody fights, golden bars stand across the way back; those across the way up sink when the Keeper lets go.
 
 ## The choice
 
@@ -141,7 +142,7 @@ North of the hall, one flat rise up, all in one picture:
 
 Each of you walks to one side and stays there 2 s; a ring of light runs round you, as when you get your partner up. Until then you can change your mind. As long as you stand there, that side's light and air grow stronger.
 - **The same side:** that is the ending.
-- **Different sides:** the ring breaks, and you two fight for it down in the hall. The first to go down has lost, and the winner's side is the ending. The loser gets up again.
+- **Different sides:** the crown rises whole and hangs over the hall, and you two fight for it below. Both begin with full health, one flask and full echo. A parry doesn't hurt, it leaves the other one open for 0.75 s. The first to go down has lost, bursts as an echo and is gone; the winner's side is the ending, and only the winner is in it (`WhoIsLeft`).
 - **Alone** you simply choose.
 
 ## Alone

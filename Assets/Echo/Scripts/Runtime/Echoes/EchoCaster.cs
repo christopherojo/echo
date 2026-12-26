@@ -32,6 +32,7 @@ namespace Echo.Echoes
         int _parries;
         int _finishers;
         int _attacksStopped;
+        int _blowsBefore;
 
         public EchoCharges Charges { get; private set; }
         public EchoRecorder Recorder => _recorder;
@@ -73,7 +74,7 @@ namespace Echo.Echoes
                 return;
             }
 
-            if (Echo.Menus.TestingCheats.NoCooldown && Charges.Ready < Charges.Max)
+            if (Echo.Menus.TestingCheats.For(_player.PlayerIndex).EndlessEcho && Charges.Ready < Charges.Max)
             {
                 Charges.Fill();
             }
@@ -90,13 +91,15 @@ namespace Echo.Echoes
 
             bool interrupted = _player.IsDead || _player.IsStunned || _player.TeleportCount != _teleports;
             _teleports = _player.TeleportCount;
-            _recorder.Tick(deltaTime, pressed, IsActing(), _player.IsAttacking, interrupted);
+            bool quiet = _combat.BlowsLanded > _blowsBefore && !IsBusy();
+            _recorder.Tick(deltaTime, pressed, IsActing(), _player.IsAttacking, interrupted, quiet);
 
             if (_recorder.BeganThisTick)
             {
                 // Paid for on the first move, so changing your mind before that is free.
                 Charges.TrySpend();
                 _recording.Clear();
+                _blowsBefore = _combat.BlowsLanded;
                 SoundPlayer.PlayCue(lib => lib.Record, volume: 0.8f, pitchJitter: 0f, cooldown: 0.04f, worldPos: transform.position);
             }
 
@@ -124,10 +127,10 @@ namespace Echo.Echoes
 
         void EarnCharges()
         {
-            int parts = (_player.ParriesLanded - _parries) * _config.ParryParts
+            int parts = (_player.ParriesPaid - _parries) * _config.ParryParts
                 + (_combat.FinishersLanded - _finishers) * _config.FinisherParts
                 + (_combat.AttacksStopped - _attacksStopped) * _config.StopAttackParts;
-            _parries = _player.ParriesLanded;
+            _parries = _player.ParriesPaid;
             _finishers = _combat.FinishersLanded;
             _attacksStopped = _combat.AttacksStopped;
             if (parts > 0 && Charges.Earn(parts))
@@ -140,9 +143,10 @@ namespace Echo.Echoes
         {
             Vector3 velocity = _player.Velocity;
             velocity.y = 0f;
-            return _player.IsAttacking || _player.IsRolling || !_player.IsGrounded || _player.Parry.IsBusy
-                || velocity.magnitude > _config.MoveStartSpeed;
+            return IsBusy() || velocity.magnitude > _config.MoveStartSpeed;
         }
+
+        bool IsBusy() => _player.IsAttacking || _player.IsRolling || !_player.IsGrounded || _player.Parry.IsBusy;
 
         void Capture(float time)
         {

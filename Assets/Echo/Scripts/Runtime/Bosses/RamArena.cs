@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Enemies;
+using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Bosses
@@ -80,9 +81,9 @@ namespace Echo.Bosses
             {
                 _herd.NextRun();
             }
-            else if (one.Kind == RamEventKind.Landed && Party.Players.Count > 1)
+            else if (one.Kind == RamEventKind.Landed && Difficulty.Together(Party.Players.Count))
             {
-                _herd.Call(_first + _calls++, Party.Players);
+                _herd.Call(_first + _calls++ + BossHerd.OneMore(Party.Players.Count), Party.Players);
             }
         }
 

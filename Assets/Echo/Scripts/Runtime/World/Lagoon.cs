@@ -25,6 +25,9 @@ namespace Echo.World
         const float Bob = 0.035f;
         const float DampHeight = 0.6f;
 
+        /// <summary>A wheel's middle is this high over the ground, its ring is this wide, and its light this big (m).</summary>
+        const float WheelHigh = 1.25f, WheelRing = 1.3f, WheelLight = 0.5f;
+
         static readonly Color Spray = new Color(0.72f, 0.8f, 1f), SprayShade = new Color(0.42f, 0.48f, 0.86f);
 
         [SerializeField] PlayerJoinManager _joinManager;
@@ -52,8 +55,15 @@ namespace Echo.World
 
         [Tooltip("Beds nobody climbs out of: x and z of one corner, then x and z of the other. Whoever gets down there is taken with the water low, too.")]
         [SerializeField] Vector4[] _sinks = Array.Empty<Vector4>();
+
+        [Tooltip("Where the old roads run down into it, corners as above: only there one may wade once it is high. Everywhere else what lies under it is no floor.")]
+        [SerializeField] Vector4[] _shallows = Array.Empty<Vector4>();
         [SerializeField] Material _debrisMaterial;
         [SerializeField] MirrorView _mirror;
+
+        [Tooltip("The rings and the lights at the wheels, and what else shines there, one for each wheel.")]
+        [SerializeField] Material _ringMaterial;
+        [SerializeField] SmallLight[] _wheelLights = Array.Empty<SmallLight>();
 
         static readonly int CoverId = Shader.PropertyToID("_Cover");
         static readonly int MirrorId = Shader.PropertyToID("_Mirror");
@@ -68,6 +78,9 @@ namespace Echo.World
         Material _waterMat;
         float _shownCover = 0.56f;
         float _sinceCheck;
+        StandRing[] _rings;
+        CallLight[] _calls;
+        float[] _before;
 
         public LagoonWork Work { get; private set; }
         public float Surface => Mathf.Lerp(_low, _high, Work.Level);
@@ -102,15 +115,19 @@ namespace Echo.World
                 }
             }
 
+            _before = new float[_wheels.Length];
+            _rings = Array.ConvertAll(_wheels, _ => new StandRing(transform, _ringMaterial, WheelRing));
+            _calls = Array.ConvertAll(_wheels, _ => new CallLight(transform, _ringMaterial, _debrisMaterial, WheelLight));
             Settle();
         }
 
         /// <summary>Whether something at that place is in water.</summary>
         public bool IsWet(Vector3 at)
         {
-            bool pool = new Vector2(at.x - _pool.x, at.z - _pool.y).sqrMagnitude < _pool.z * _pool.z;
-            return at.y < (pool ? _pool.w : Surface);
+            return at.y < (InPool(at) ? _pool.w : Surface);
         }
+
+        bool InPool(Vector3 at) => new Vector2(at.x - _pool.x, at.z - _pool.y).sqrMagnitude < _pool.z * _pool.z;
 
         /// <summary>A float's boards are awash too, so that there is no dry place out on the water.</summary>
         public bool IsDamp(Vector3 feet) => IsWet(feet + Vector3.down * DampHeight);
@@ -149,7 +166,7 @@ namespace Echo.World
             for (int i = 0; i < _wheels.Length; i++)
             {
                 Vector3 wheel = _wheels[i].position;
-                float before = Work.Turned(i);
+                float before = _before[i] = Work.Turned(i);
                 _held[i] = PartyFight.Anyone(players, at => Mathf.Abs(at.y - wheel.y) < 2.4f && new Vector2(at.x - wheel.x, at.z - wheel.z).magnitude < _config.WheelReach);
                 if (before >= 1f && !_held[i] && !Work.IsOpen)
                 {
@@ -176,6 +193,7 @@ namespace Echo.World
                 }
             }
 
+            ShowWheels(dt);
             if (!wasHigh && Work.IsHigh)
             {
                 Risen?.Invoke();
@@ -186,6 +204,33 @@ namespace Echo.World
             Settle();
             Take(players);
             Drown(dt);
+        }
+
+        /// <summary>A light on each wheel until the sluice is open, and a ring that closes round whoever turns it. One that waits for the other beats faster.</summary>
+        void ShowWheels(float dt)
+        {
+            for (int i = 0; i < _wheels.Length; i++)
+            {
+                Vector3 hub = _wheels[i].position, foot = hub + Vector3.down * WheelHigh;
+                float turned = Work.Turned(i);
+                bool waits = false;
+                for (int other = 0; other < _wheels.Length; other++)
+                {
+                    waits |= other != i && Work.Turned(other) > 0.5f;
+                }
+
+                if (_before[i] < 1f && turned >= 1f)
+                {
+                    _rings[i].Burst(foot);
+                }
+
+                _rings[i].Tick(dt, !Work.IsOpen, foot, Work.IsOpen ? 0f : turned);
+                _calls[i].Tick(dt, !Work.IsOpen && turned < 1f, hub + Vector3.back * 0.45f, waits);
+                if (i < _wheelLights.Length && _wheelLights[i] != null)
+                {
+                    _wheelLights[i].Glow = Mathf.MoveTowards(_wheelLights[i].Glow, Work.IsOpen ? 0f : 0.7f + 0.3f * Mathf.Sin(Time.time * 3f), dt * 2f);
+                }
+            }
         }
 
         /// <summary>Smoothly clears the central submerged basin water so walkable stone routes show unmistakably.</summary>
@@ -331,11 +376,19 @@ namespace Echo.World
             }
         }
 
-        bool IsUnder(Vector3 at) => at.y < (InSink(at) ? _high : Surface) - _config.WadeDepth;
-
-        bool InSink(Vector3 at)
+        /// <summary>
+        /// Whether the water has them there. Once it is high it is deep: what lies under it, be it a ledge or the foot of a quay, carries nobody,
+        /// except where the old roads run down into it.
+        /// </summary>
+        public bool IsUnder(Vector3 at)
         {
-            foreach (Vector4 sink in _sinks)
+            bool swims = Work.IsHigh && !InPool(at) && !IsIn(_shallows, at);
+            return at.y < (IsIn(_sinks, at) ? _high : Surface) - (swims ? _config.SwimDepth : _config.WadeDepth);
+        }
+
+        static bool IsIn(Vector4[] places, Vector3 at)
+        {
+            foreach (Vector4 sink in places)
             {
                 if (at.x > sink.x && at.x < sink.z && at.z > sink.y && at.z < sink.w)
                 {

@@ -4,7 +4,7 @@ namespace Echo.Capital
 {
     /// <summary>
     /// What is left of each of the two while they fight over the last choice, as shares of a life. It always ends, and with one of them: blows
-    /// that land in the same moment never take both, and after a while both grow tired. Nobody's own death decides it.
+    /// that land in the same moment never take both, and after a while both grow tired. If both really lie there it begins anew.
     /// </summary>
     public sealed class DuelBout
     {
@@ -55,7 +55,7 @@ namespace Echo.Capital
         public void Down(int who) => _down[who] = true;
 
         /// <summary>The end of a frame.</summary>
-        /// <returns>True if both have gone down in this one: they get up again, and the next blow decides.</returns>
+        /// <returns>True if both really lie there: it begins anew. Blows of one moment leave each a last bit instead, and the next one decides.</returns>
         public bool Settle(float dt)
         {
             if (IsOver)
@@ -80,7 +80,8 @@ namespace Echo.Capital
             _down[0] = _down[1] = false;
             if (first && second)
             {
-                _left[0] = _left[1] = Sliver;
+                _left[0] = _left[1] = fell ? 1f : Sliver;
+                Time = fell ? 0f : Time;
                 return fell;
             }
 

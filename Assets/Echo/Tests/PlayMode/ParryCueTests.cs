@@ -14,11 +14,11 @@ namespace Echo.Tests.PlayMode
     /// <summary>The gold glint says when to parry, in a fight as in the lesson, and two pupils each get their own attacker.</summary>
     public class ParryCueTests : HandsOnTests
     {
-        /// <summary>A usual reaction to something seen (s).</summary>
-        const float Reaction = 0.22f;
+        /// <summary>The splinters are seen running together, so nobody is surprised by the star: this late after it (s).</summary>
+        const float Late = 0.05f;
 
         [UnityTest]
-        public IEnumerator ReactingToTheGlint_ParriesTheLungersLungeAndCut_AndTheBulwarksSweep()
+        public IEnumerator PressingOnTheStar_ParriesTheLungersLungeAndCut_AndTheBulwarksSweep()
         {
             yield return Load("Training");
             var spawner = Object.FindAnyObjectByType<TrainingSpawner>();
@@ -32,10 +32,11 @@ namespace Echo.Tests.PlayMode
                 yield return null;
                 Assert.That(enemy.Glint, Is.Not.Null, $"{attack}: a blade that can be parried can glint.");
                 yield return Until(() => enemy.Glint.gameObject.activeSelf, 8f, $"The {attack} glints.");
-                yield return For(Reaction);
+                yield return Until(() => enemy.Glint.IsBright, 1.5f, $"The {attack}'s star opens.");
+                yield return For(Late);
                 yield return Do(Keys, Act.Parry, () => One.Parry.Phase == ParryPhase.Active, $"Parries the {attack}.");
                 yield return Until(() => One.Parry.Succeeded || One.Life.Health.Current < health, 1f, $"The {attack} lands.");
-                Assert.That(One.Parry.Succeeded, Is.True, $"The {attack} is parried on the glint.");
+                Assert.That(One.Parry.Succeeded, Is.True, $"The {attack} is parried on the star.");
                 Assert.That(One.Life.Health.Current, Is.EqualTo(health), attack);
                 yield return Frame();
                 Assert.That(enemy.Glint.gameObject.activeSelf, Is.False, $"{attack}: no glint once it has landed.");

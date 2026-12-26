@@ -5,7 +5,8 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// Third part: he holds on to the moment. He floats and looks at somebody in the light in the middle of the hall: the lighthouse, a lamp
-    /// that burns for one of them, his open hands, the lantern on its short chain.
+    /// that burns for one of them, his open hands, the lantern on its short chain. And he is the king: his foot comes down, and he leaps at
+    /// them. When the last piece of it falls, it looks as if he were dead.
     /// </summary>
     public sealed partial class KeeperBrain
     {
@@ -76,23 +77,6 @@ namespace Echo.Bosses
 
         /// <summary>How strongly his hands draw them in (0 to 1).</summary>
         public float Pulling => Act == KeeperAct.Grasp && Time >= KeeperMoves.PullFrom && Time < KeeperMoves.HandsClose ? Mathf.Clamp01((Time - KeeperMoves.PullFrom) / 0.35f) : 0f;
-
-        /// <summary>The fallen one he lights the way to, or -1.</summary>
-        public int Fallen
-        {
-            get
-            {
-                foreach (BossTarget player in _players)
-                {
-                    if (!player.Alive)
-                    {
-                        return player.Id;
-                    }
-                }
-
-                return -1;
-            }
-        }
 
         void ClearCrown()
         {
@@ -198,8 +182,19 @@ namespace Echo.Bosses
                     Face(Between(), _config.CrownTurn, dt);
                     _next = _chase > 4f ? KeeperAct.Flail : _next;
                     return;
-                case KeeperAct.Guide:
-                    Attack(KeeperAct.Guide);
+                case KeeperAct.Stomp:
+                case KeeperAct.Pounce:
+                    way = Flat(target) - Position;
+                    Face(Flat(target), _config.CrownTurn, dt);
+                    if (way.magnitude > (_next == KeeperAct.Stomp ? _config.Stomp.Reach - 2f : _config.PounceFar))
+                    {
+                        StepTo(target, _config.DriftFast, 1.4f * Size, dt);
+                    }
+                    else if (Vector2.Angle(Forward, way) < 30f)
+                    {
+                        Attack(_next);
+                    }
+
                     return;
             }
 
@@ -221,12 +216,6 @@ namespace Echo.Bosses
                 return Wanted.Value;
             }
 
-            if (OneIsDown)
-            {
-                // No lamp and no hands now. He lights the way to the fallen one, and swings only now and then.
-                return _last == KeeperAct.Guide ? KeeperAct.Flail : KeeperAct.Guide;
-            }
-
             foreach (BossTarget player in _players)
             {
                 if (player.Alive && _alone[player.Id] > _config.LeaveAlone)
@@ -236,13 +225,14 @@ namespace Echo.Bosses
                 }
             }
 
-            if (_next != KeeperAct.Flail && _next != KeeperAct.Guide && _chase == 0f && Time > 0.05f)
+            if (_next != KeeperAct.Flail && _chase == 0f && Time > 0.05f)
             {
                 return _next;
             }
 
-            return Pick((KeeperAct.Flail, 1.6f), (KeeperAct.BeamStart, _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < 4f ? 4f : 0f), (KeeperAct.LightLamp, _lampRest <= 0f && _lamps.Count == 0 ? 4f : 0f),
-                (KeeperAct.Grasp, _graspRest <= 0f && _lamps.Count == 0 ? 3f : 0f)) ?? KeeperAct.Flail;
+            // While one of them is down there is no lamp and there are no hands: both are meant for everybody.
+            return Pick((KeeperAct.Flail, 1.6f), (KeeperAct.Pounce, 1.5f), (KeeperAct.Stomp, 1.1f), (KeeperAct.BeamStart, _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < 4f ? 4f : 0f),
+                (KeeperAct.LightLamp, !OneIsDown && _lampRest <= 0f && _lamps.Count == 0 ? 4f : 0f), (KeeperAct.Grasp, !OneIsDown && _graspRest <= 0f && _lamps.Count == 0 ? 3f : 0f)) ?? KeeperAct.Flail;
         }
 
         /// <summary>How long the one he has left alone longest has been untouched (s).</summary>
@@ -262,7 +252,7 @@ namespace Echo.Bosses
 
         bool OthersWithin(float distance)
         {
-            foreach (BossTarget player in _players)
+            foreach (BossTarget player in _standing)
             {
                 if ((Flat(player) - Position).magnitude > distance)
                 {
@@ -330,8 +320,14 @@ namespace Echo.Bosses
                 case KeeperAct.Flail:
                     TickFlail(target, found, dt);
                     break;
-                case KeeperAct.Guide:
-                    TickGuide(dt);
+                case KeeperAct.Stomp:
+                    TickStomp(target, found, dt);
+                    break;
+                case KeeperAct.Pounce:
+                    TickPounce(target, found, dt);
+                    break;
+                case KeeperAct.FalseEnd:
+                    TickFalseEnd(dt);
                     break;
             }
         }
@@ -452,7 +448,7 @@ namespace Echo.Bosses
             _lampsLit++;
             if (Together && _lampsLit > 1)
             {
-                foreach (BossTarget player in _players)
+                foreach (BossTarget player in _standing)
                 {
                     LightFor(player);
                 }
@@ -652,28 +648,27 @@ namespace Echo.Bosses
 
         void TickFlail(in BossTarget target, bool found, float dt)
         {
-            Vector2[] strokes = KeeperMoves.Flail;
-            if (found && target.Alive && Time < strokes[3].x)
+            // He comes after them, but stands still for each stroke: it falls where he looked just before, and in one moment.
+            float left = NextStroke;
+            if (found && left > KeeperMoves.FlailSets)
             {
-                Face(Flat(target), Time < 0.4f ? _config.CrownTurn : _config.CrownTurn * 0.7f, dt);
-                if (Time > 0.35f)
-                {
-                    StepTo(target, Together ? _config.FlailSpeed : _config.FlailSpeedAlone, 1.3f * Size, dt);
-                }
+                Face(Flat(target), Time < 0.4f ? _config.CrownTurn : FlailTurn, dt);
             }
 
+            if (found && left > KeeperMoves.FlailPlants && Time > FlailWaits)
+            {
+                StepTo(target, FlailSpeed, 1.3f * Size, dt);
+            }
+
+            float[] strokes = KeeperMoves.Flail;
             for (int i = 0; i < strokes.Length; i++)
             {
-                if (Passed(strokes[i].x))
-                {
-                    Say(KeeperEventKind.Came, i);
-                }
-
-                if (!During(strokes[i]))
+                if (!Passed(strokes[i]))
                 {
                     continue;
                 }
 
+                Say(KeeperEventKind.Came, i);
                 foreach (BossTarget player in _players)
                 {
                     if (Reaches(player, _config.Flail.Reach, 85f))
@@ -683,23 +678,127 @@ namespace Echo.Bosses
                 }
             }
 
-            EndsAfter(strokes[3].y, _config.Flail.After);
+            EndsAfter(strokes[strokes.Length - 1], _config.Flail.After);
         }
 
-        // ---- Even now -------------------------------------------------------------------------------------------------------
+        const float FlailWaits = 0.35f;
+        float FlailTurn => _config.CrownTurn * 0.7f;
+        float FlailSpeed => Together ? _config.FlailSpeed : _config.FlailSpeedAlone;
 
-        void TickGuide(float dt)
+        /// <summary>Until the next stroke (s); less than nothing after the last one.</summary>
+        float NextStroke
         {
-            if (!TryFind(Fallen, out BossTarget fallen))
+            get
             {
-                Stalk(0f);
-                return;
+                foreach (float stroke in KeeperMoves.Flail)
+                {
+                    if (stroke > Time)
+                    {
+                        return stroke - Time;
+                    }
+                }
+
+                return -1f;
+            }
+        }
+
+        // ---- The king leaps at them -----------------------------------------------------------------------------------------
+
+        /// <summary>Where he lands if he leaps from there at somebody there: the lantern before them.</summary>
+        Vector2 PounceTo(Vector2 from, Vector2 aim)
+        {
+            Vector2 way = aim - from;
+            return Kept(from + way.normalized * Mathf.Clamp(way.magnitude - 1.2f * Size, 0f, _config.PounceFar));
+        }
+
+        void TickPounce(in BossTarget target, bool found, float dt)
+        {
+            if (found && Time < KeeperMoves.PounceAims)
+            {
+                Face(Flat(target), _config.CrownTurn, dt);
+                _aim = Flat(target);
             }
 
-            Face(Flat(fallen), 70f, dt);
-            if (Time >= 5f)
+            if (Time < KeeperMoves.PounceUp)
             {
-                Stalk(0f);
+                _leapFrom = Position;
+            }
+            else if (Time < KeeperMoves.PounceAt)
+            {
+                Position = Vector2.Lerp(_leapFrom, PounceTo(_leapFrom, _aim), (Time - KeeperMoves.PounceUp) / (KeeperMoves.PounceAt - KeeperMoves.PounceUp));
+            }
+
+            if (Passed(KeeperMoves.PounceUp))
+            {
+                Say(KeeperEventKind.LeapsUp, Position, 0);
+            }
+
+            if (Passed(KeeperMoves.PounceAt))
+            {
+                Position = PounceTo(_leapFrom, _aim);
+                Say(KeeperEventKind.Lands, Position, 0);
+                foreach (BossTarget player in _players)
+                {
+                    if (Reaches(player, _config.Pounce.Reach / Size, 75f))
+                    {
+                        Catch(player, KeeperBlow.Pounce, 0, Flat(player) - Position);
+                    }
+                }
+            }
+
+            EndsAfter(KeeperMoves.PounceAt, _config.Pounce.After);
+        }
+
+        float TimeToPounce(Vector2 place)
+        {
+            float left = KeeperMoves.PounceAt - Time;
+            Vector2 aim = Time < KeeperMoves.PounceAims && TryFind(TargetId, out BossTarget target) ? Flat(target) : _aim, from = Time < KeeperMoves.PounceUp ? Position : _leapFrom;
+            Vector2 off = place - PounceTo(from, aim);
+            return left > 0f && off.magnitude <= _config.Pounce.Reach + BodyReach && Vector2.Angle(aim - from, off) <= 75f ? left : -1f;
+        }
+
+        // ---- It looks like the end ------------------------------------------------------------------------------------------
+
+        /// <summary>The last piece of the third part is gone. Nobody can know that there is more to come.</summary>
+        void SeemsOver()
+        {
+            ClearCrown();
+            ClearEcho();
+            _givesWay = Vector2.zero;
+            _borne = 0f;
+            Do(KeeperAct.FalseEnd);
+            Say(KeeperEventKind.SeemsOver);
+        }
+
+        void TickFalseEnd(float dt)
+        {
+            if (Passed(KeeperMoves.GoesDark))
+            {
+                Say(KeeperEventKind.GoesDark);
+            }
+
+            if (Passed(KeeperMoves.HeartAt) || Passed(KeeperMoves.HeartAt + KeeperMoves.HeartAgain))
+            {
+                Say(KeeperEventKind.HeartBeats, Time < KeeperMoves.HeartAt + KeeperMoves.HeartAgain ? 0 : 1);
+            }
+
+            // The lamps round the hall go back to what they were, as they do when all of it is over; and then they turn again.
+            LampsTurned = Mathf.MoveTowards(LampsTurned, Time > KeeperMoves.GoesDark && Time < KeeperMoves.HeartAt ? 0f : 1f, dt / 1.6f);
+            if (Passed(KeeperMoves.PulledAt))
+            {
+                TearsHimself();
+                Say(KeeperEventKind.PulledUp);
+            }
+
+            if (Time > KeeperMoves.PulledAt + 0.5f)
+            {
+                Heading = Mathf.Repeat(Mathf.MoveTowardsAngle(Heading, ManHeading, 130f * dt), 360f);
+            }
+
+            if (Time >= KeeperMoves.FalseEnd)
+            {
+                LampsTurned = 1f;
+                NextPart();
             }
         }
 
@@ -708,20 +807,39 @@ namespace Echo.Bosses
         /// <summary>Seconds until a blow that can be parried reaches somebody there, or -1.</summary>
         public float TimeToBlow(int id, Vector2 place)
         {
+            float soonest = OwnBlow(id, place);
+            foreach (KeeperPast past in _pasts)
+            {
+                float left = past.TimeToBlow(place);
+                soonest = left > 0f && (soonest < 0f || left < soonest) ? left : soonest;
+            }
+
+            return soonest;
+        }
+
+        /// <summary>And of his own weapons only, without the echoes of beaten bosses.</summary>
+        public float OwnBlow(int id, Vector2 place)
+        {
             Vector2 off = place - Position;
             float far = off.magnitude;
             switch (Act)
             {
                 case KeeperAct.Swing:
                 case KeeperAct.SwingBack:
-                    if (far > _config.Lantern.Reach + 1f || far < _config.Inside)
+                    if (far > _config.Lantern.Reach + BodyReach || far < _config.Inside)
                     {
                         return -1f;
                     }
 
                     float bearing = Mathf.DeltaAngle(Heading, HeadingOf(off));
                     Vector2 span = KeeperMoves.LanternFrames(Act);
-                    float sign = Mathf.Sign(KeeperMoves.Bearing(KeeperMoves.Lantern(Act, span.y)) - KeeperMoves.Bearing(KeeperMoves.Lantern(Act, span.x)));
+                    float first = KeeperMoves.Bearing(KeeperMoves.Lantern(Act, span.x)), sign = Mathf.Sign(KeeperMoves.Bearing(KeeperMoves.Lantern(Act, span.y)) - first);
+                    if ((first - bearing) * sign > Mathf.Atan2(0.3f, far) * Mathf.Rad2Deg)
+                    {
+                        // Beside or behind him, where the lantern doesn't come past.
+                        return -1f;
+                    }
+
                     for (float t = Time; t < Time + 1.4f; t += 1f / 60f)
                     {
                         float frame = KeeperMoves.LanternFrame(Act, t, _config.SwingPace, _config.LanternBehind);
@@ -738,7 +856,7 @@ namespace Echo.Bosses
 
                     return -1f;
                 case KeeperAct.Prod:
-                    return far < _config.Prod.Reach + 0.6f ? KeeperMoves.ProdFrom - Time : -1f;
+                    return WillReach(place, _config.Prod.Reach * Size, 32f, 0f, 0f, 60f) ? KeeperMoves.ProdFrom - Time : -1f;
                 case KeeperAct.Both:
                     float soonest = -1f;
                     foreach (Hook hook in _hooks)
@@ -752,9 +870,13 @@ namespace Echo.Bosses
 
                     return soonest;
                 case KeeperAct.Dance:
-                    return far < _config.Dance.Reach * Size + 2f ? NextOf(KeeperMoves.Dance) : -1f;
+                    float cut = NextOf(KeeperMoves.Dance), steps = Mathf.Min(cut, 0.168f) / 0.24f * _config.DanceStep;
+                    return cut > 0f && WillReach(place, _config.Dance.Reach * Size, 80f, steps, 1.2f * Size, _config.HooksTurn * 0.55f * cut) ? cut : -1f;
                 case KeeperAct.Flail:
-                    return far < _config.Flail.Reach * Size + 2f ? NextOf(KeeperMoves.Flail) : -1f;
+                    float stroke = NextStroke, runs = Mathf.Max(0f, stroke - KeeperMoves.FlailPlants - Mathf.Max(0f, FlailWaits - Time));
+                    return stroke > 0f && WillReach(place, _config.Flail.Reach * Size, 85f, FlailSpeed * runs, 1.3f * Size, FlailTurn * Mathf.Max(0f, stroke - KeeperMoves.FlailSets)) ? stroke : -1f;
+                case KeeperAct.Pounce:
+                    return TimeToPounce(place);
                 case KeeperAct.Reap:
                     return TimeToReap(off);
                 case KeeperAct.Mirror:

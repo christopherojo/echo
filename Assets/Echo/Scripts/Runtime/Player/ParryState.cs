@@ -27,6 +27,9 @@ namespace Echo.Player
         float _timer;
         float _bufferTimer;
 
+        /// <summary>For testing: a parry into nothing has no recovery.</summary>
+        public bool CostsNothing { get; set; }
+
         public ParryState(PlayerVitalsConfig config)
         {
             _config = config != null ? config : throw new ArgumentNullException(nameof(config));
@@ -96,7 +99,7 @@ namespace Echo.Player
 
             if (Phase == ParryPhase.Active)
             {
-                if (Echo.Menus.TestingCheats.NoCooldown)
+                if (CostsNothing)
                 {
                     Phase = ParryPhase.Idle;
                     return;

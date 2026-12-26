@@ -76,6 +76,23 @@ namespace Echo.Story
             [Tooltip("A cloak or a light in a player's own colour: 1 the first player's, 2 the second's. 0: painted as it is.")]
             [Range(0, 2)] public int Dye;
 
+            [Tooltip("Who has to be left for it. 0 nobody, 1 the first player, 2 the second, 3 both, 4 the first alone, 5 the second alone.")]
+            [Range(0, 5)] public int Only;
+
+            /// <summary>Whether it belongs in the picture, by who of the two is left.</summary>
+            public bool IsFor(bool first, bool second)
+            {
+                switch (Only)
+                {
+                    case 1: return first;
+                    case 2: return second;
+                    case 3: return first && second;
+                    case 4: return first && !second;
+                    case 5: return second && !first;
+                    default: return true;
+                }
+            }
+
             /// <summary>How far it has come, 0-1.</summary>
             /// <param name="share">Part of the panel's seconds that has passed.</param>
             public float Come(float share)

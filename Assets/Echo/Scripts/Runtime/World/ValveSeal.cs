@@ -51,6 +51,7 @@ namespace Echo.World
         float[] _turned;
         Quaternion[] _rest;
         bool _wiped;
+        int _came;
 
         public ValveWork Work { get; private set; }
         public override bool IsDone => Work.IsDone;
@@ -126,6 +127,7 @@ namespace Echo.World
             {
                 _wiped = false;
                 Work.Shut();
+                _came = 0;
             }
 
             bool first = Held(0), second = Held(1);
@@ -133,12 +135,9 @@ namespace Echo.World
             float share = Work.Share(Together);
             if (!IsDone && share > 0f)
             {
-                for (int i = 0; i < _roused.Length; i++)
+                while (_came < _roused.Length && share * _roused.Length >= _came)
                 {
-                    if (share * _roused.Length >= i)
-                    {
-                        _roused[i].Call();
-                    }
+                    _roused[_came++].CallAgain();
                 }
             }
 

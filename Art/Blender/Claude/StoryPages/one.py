@@ -11,6 +11,9 @@ from inkkit import F, rgb, save
 
 args = [a for a in sys.argv[3:] if "=" not in a and a != "big"]
 moments = [float(a[2:]) for a in sys.argv[3:] if a.startswith("t=")] or [1.]
+for a in sys.argv[3:]:
+    if a.startswith("only="):                              # one of you alone: 1 or 2
+        Player.THERE = a == "only=1", a == "only=2"
 player = Player.__new__(Player)
 player.folder, player.cache = OUT / sys.argv[2], {}
 out = []

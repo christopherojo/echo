@@ -74,6 +74,7 @@ namespace Echo.Editor
                         When = layer.when != null && layer.when.Length == 2 ? new Vector2(layer.when[0], layer.when[1]) : Vector2.zero,
                         Drawn = layer.drawn,
                         Dye = Mathf.Clamp(layer.dye, 0, 2),
+                        Only = Mathf.Clamp(layer.only, 0, 5),
                     }).ToArray(),
                 }).ToArray(),
             }).ToArray();
@@ -229,6 +230,7 @@ namespace Echo.Editor
             public float[] when = Array.Empty<float>();
             public bool drawn;
             public int dye;
+            public int only;
         }
     }
 }

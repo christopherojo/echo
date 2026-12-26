@@ -93,6 +93,7 @@ namespace Echo.Bosses
             }
 
             Expose(seconds * Remember(how));
+            GiveRoom(how);
             return true;
         }
 

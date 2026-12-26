@@ -184,6 +184,7 @@ namespace Echo.Bosses
         {
             _drum = -1f;
             float left = _progress.Start;
+            _health = new Health(BossNumbers.Health(_config.MaxHealth, 0f, Players.Count));
             _health.Set(_health.Max * left);
             _brain.HealthLeft = left;
             _brain.Begin();
@@ -235,6 +236,7 @@ namespace Echo.Bosses
         void Suffer(float damage, int attacker, Color shown)
         {
             float beforeHealth = _health.Current;
+            damage = BossNumbers.Taken(damage);
             bool defeated = _health.Damage(damage);
             StageStats.Current?.RecordDamageDone(attacker, beforeHealth - _health.Current, defeated, boss: true);
             FloatingText.Spawn(transform.position + Vector3.up * 2f, Mathf.RoundToInt(damage).ToString(), shown);
@@ -262,7 +264,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            float dt = _reel != null ? _reel.Tick(Time.deltaTime) : Time.deltaTime;
+            float dt = BossNumbers.Clock(_reel != null ? _reel.Tick(Time.deltaTime) : Time.deltaTime, _brain.Tell);
             if (_hitStop > 0f)
             {
                 // Its own blow connecting stops it for a moment, mid-pose.
@@ -391,29 +393,29 @@ namespace Echo.Bosses
             switch (hareEvent.Kind)
             {
                 case HareEventKind.Kick:
-                    return new IncomingHit(_config.KickDamage, -_brain.Facing, _config.KickKnockback, true, _brain.Parried, throws: true);
+                    return new IncomingHit(BossNumbers.Dealt(_config.KickDamage), -_brain.Facing, _config.KickKnockback, true, _brain.Parried, throws: true);
                 case HareEventKind.Jab:
-                    return new IncomingHit(_config.JabDamage, away, _config.JabKnockback, true, _brain.Parried);
+                    return new IncomingHit(BossNumbers.Dealt(_config.JabDamage), away, _config.JabKnockback, true, _brain.Parried);
                 case HareEventKind.Haymaker:
-                    return new IncomingHit(_config.HaymakerDamage, away, _config.HaymakerKnockback, true, _brain.Parried, throws: true);
+                    return new IncomingHit(BossNumbers.Dealt(_config.HaymakerDamage), away, _config.HaymakerKnockback, true, _brain.Parried, throws: true);
                 case HareEventKind.Sweep:
-                    return new IncomingHit(_config.SweepDamage, away, _config.SweepKnockback, true, _brain.Parried, throws: true);
+                    return new IncomingHit(BossNumbers.Dealt(_config.SweepDamage), away, _config.SweepKnockback, true, _brain.Parried, throws: true);
                 case HareEventKind.Dive:
-                    return new IncomingHit(_config.DiveDamage, _brain.Facing, _config.DiveKnockback, true, _brain.Parried, throws: true);
+                    return new IncomingHit(BossNumbers.Dealt(_config.DiveDamage), _brain.Facing, _config.DiveKnockback, true, _brain.Parried, throws: true);
                 case HareEventKind.StoneHit:
                     int stone = hareEvent.Stone;
-                    return new IncomingHit(_config.StoneDamage, WayOf(stone, away), _config.JabKnockback, true, () =>
+                    return new IncomingHit(BossNumbers.Dealt(_config.StoneDamage), WayOf(stone, away), _config.JabKnockback, true, () =>
                     {
                         _returnedBy = id;
                         _brain.ParriedStone(stone);
                     });
                 case HareEventKind.Slam:
-                    return new IncomingHit(_config.SlamDamage, away, _config.LandingKnockback, throws: true);
+                    return new IncomingHit(BossNumbers.Dealt(_config.SlamDamage), away, _config.LandingKnockback, throws: true);
                 case HareEventKind.Shed:
-                    return new IncomingHit(_config.ShedDamage, away, _config.LandingKnockback, throws: true);
+                    return new IncomingHit(BossNumbers.Dealt(_config.ShedDamage), away, _config.LandingKnockback, throws: true);
                 default:
                     bool big = _brain.Leaping == HareLeap.Big;
-                    return new IncomingHit(big ? _config.LandingDamage : _config.SmallDamage, away, _config.LandingKnockback, throws: big);
+                    return new IncomingHit(BossNumbers.Dealt(big ? _config.LandingDamage : _config.SmallDamage), away, _config.LandingKnockback, throws: big);
             }
         }
 
@@ -814,7 +816,7 @@ namespace Echo.Bosses
                     tip = _foreRight.position;
                 }
 
-                ParryCue.Show(_glint, tip, _brain.NextBlow, _config.ParryCueTime);
+                ParryCue.Show(_glint, tip, BossNumbers.RealTime(_brain.NextBlow, _brain.Tell), _config.ParryCueTime);
             }
 
             // Of a volley only the stone that is next to reach somebody glints.
@@ -842,7 +844,7 @@ namespace Echo.Bosses
                 }
             }
 
-            ParryCue.Show(_stoneGlint, at, soonest, _config.ParryCueTime);
+            ParryCue.Show(_stoneGlint, at, BossNumbers.RealTime(soonest, _brain.Tell), _config.ParryCueTime);
         }
 
         /// <summary>One slab for every stone in the air.</summary>

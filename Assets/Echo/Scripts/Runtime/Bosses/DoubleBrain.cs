@@ -46,6 +46,8 @@ namespace Echo.Bosses
         bool _split;
         bool _echoedLast;
         bool _stood;
+        bool? _pair;
+        float _whole;
 
         /// <param name="shares">For each player what the <see cref="MoveLedger"/> says of them.</param>
         public DoubleBrain(DoubleConfig config, DoubleGround ground, float[][] shares, int seed = 17)
@@ -71,13 +73,47 @@ namespace Echo.Bosses
         /// <summary>What happened in the last tick.</summary>
         public IReadOnlyList<DoubleEvent> Events => _events;
         public float Health { get; private set; }
-        public float MaxHealth => Together ? _config.HealthTogether : _config.HealthAlone;
+        public float MaxHealth => _whole > 0f ? _whole : Together ? _config.HealthTogether : _config.HealthAlone;
+
+        /// <summary>Another health than its config's, for more fighters than two (<see cref="BossNumbers.Health"/>). 0: the usual one. Set before <see cref="Begin"/>.</summary>
+        public float Whole { set => _whole = value; }
 
         /// <summary>1 to 3.</summary>
         public int Part { get; private set; }
 
-        /// <summary>Two came. Set before <see cref="Begin"/>.</summary>
+        /// <summary>It is as strong and as quick as against two. Set before <see cref="Begin"/>.</summary>
         public bool Together { get; set; }
+
+        /// <summary>
+        /// Two are really there. Only then it fights at one of them with the other's attacks, and spares whoever has to help the other up.
+        /// Without being told it goes by <see cref="Together"/>.
+        /// </summary>
+        public bool Pair
+        {
+            get => _pair ?? Together;
+            set => _pair = value;
+        }
+
+        /// <summary>How long the wind-up that runs now takes (s), 0 if there is none: a faster clock must not make it too short to see.</summary>
+        public float WindUp
+        {
+            get
+            {
+                switch (Body.Act)
+                {
+                    case DoubleAct.Attack:
+                        DoubleBlow[] blows = Body.Stroke.AllBlows;
+                        int next = Body.Stroke.Next;
+                        return Body.Stroke.Time > blows[next].At ? 0f : blows[next].At - (next > 0 ? blows[next - 1].At : 0f);
+                    case DoubleAct.Riposte when Body.Time < _config.RiposteTime:
+                        return _config.RiposteTime;
+                    case DoubleAct.Snap when Body.Time < _config.SnapTime:
+                        return _config.SnapTime;
+                    default:
+                        return 0f;
+                }
+            }
+        }
 
         /// <summary>Blows that broke something out of it.</summary>
         public int PiecesLost { get; private set; }
@@ -144,7 +180,7 @@ namespace Echo.Bosses
                 Tell(DoubleEventKind.PieceLost, Body);
             }
 
-            Body.Style = Together ? 1 : 0;
+            Body.Style = Pair ? 1 : 0;
             Body.Target = 0;
             Tell(DoubleEventKind.Woke, Body);
             Body.Left = _random.Next(_config.RoundLeast, _config.RoundMost + 1);
@@ -402,7 +438,7 @@ namespace Echo.Bosses
 
         void Hurt(float damage)
         {
-            Health = Mathf.Max(0f, Health - damage);
+            Health = Mathf.Max(0f, Health - BossNumbers.Taken(damage));
             if (Health <= 0f)
             {
                 Fall();

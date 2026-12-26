@@ -52,6 +52,8 @@ namespace Echo.Echoes
         float _time;
         int _swingId;
         float _stays;
+        float _rushUntil;
+        float _rushSpeed;
 
         public bool IsVisible => _mode != Mode.Hidden;
         public bool IsReplaying => _mode == Mode.Replaying;
@@ -103,6 +105,28 @@ namespace Echo.Echoes
             _hitThisSwing.Clear();
             _stays = 0f;
             Show(Mode.Replaying);
+            Rush();
+        }
+
+        /// <summary>
+        /// Blows on a foe come soon: it dashes through whatever was before the first of them. Where no foe is, it takes as long as
+        /// its player did, because then somebody counts on its time or its place.
+        /// </summary>
+        void Rush()
+        {
+            _rushUntil = 0f;
+            _rushSpeed = 1f;
+            float first = _recording.FirstHit;
+            if (first < 0f)
+            {
+                return;
+            }
+
+            _recording.GetHits(first - 0.001f, first, _hits);
+            if (_hits.Count > 0 && TryFindTarget(_hits[0], _config.RushReach, out _))
+            {
+                _rushSpeed = EchoRecording.RushSpeed(first, _config.RushKeeps, _config.RushTime, out _rushUntil);
+            }
         }
 
         /// <summary>It is there for at least so much longer (s): once its replay is over it stands still, and only then does it fade.</summary>
@@ -171,7 +195,7 @@ namespace Echo.Echoes
         void TickReplay(float deltaTime)
         {
             float before = _time;
-            _time += deltaTime;
+            _time = _time >= 0f && _time < _rushUntil ? Mathf.Min(_time + deltaTime * _rushSpeed, _rushUntil) : _time + deltaTime;
             SetAlpha(Mathf.MoveTowards(_alpha, _config.ReplayAlpha, AppearSpeed * deltaTime));
             if (_time < 0f)
             {
@@ -232,7 +256,7 @@ namespace Echo.Echoes
                 {
                     speed *= 0.5f;
                 }
-                else if (TryFindTarget(_hits[0], out Vector3 target))
+                else if (TryFindTarget(_hits[0], _config.AimHelpDistance, out Vector3 target))
                 {
                     wanted = EchoAim.Slide(_hits[0].Center, _hits[0].Size, target, _config.AimHelpDistance);
                 }
@@ -241,10 +265,10 @@ namespace Echo.Echoes
             _slide = Vector3.MoveTowards(_slide, wanted, speed * deltaTime);
         }
 
-        bool TryFindTarget(in SwingHitbox hitbox, out Vector3 target)
+        bool TryFindTarget(in SwingHitbox hitbox, float within, out Vector3 target)
         {
             target = default;
-            float radius = _config.AimHelpDistance + Mathf.Max(hitbox.Size.x, hitbox.Size.z) * 0.5f;
+            float radius = within + Mathf.Max(hitbox.Size.x, hitbox.Size.z) * 0.5f;
             int count = Physics.OverlapSphereNonAlloc(hitbox.Center, radius, _overlaps, Physics.AllLayers, QueryTriggerInteraction.Collide);
             float best = float.MaxValue;
             for (int i = 0; i < count; i++)

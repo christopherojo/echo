@@ -24,7 +24,7 @@
       ]
      ],
      "enter": "fade",
-     "seconds": 4.4,
+     "seconds": 4.0,
      "ink": 0.0,
      "layers": [
       {
@@ -329,7 +329,7 @@
       ]
      ],
      "enter": "right",
-     "seconds": 3.4,
+     "seconds": 3.0,
      "ink": 0.007,
      "layers": [
       {
@@ -851,60 +851,6 @@
       },
       {
        "file": "land_g.png",
-       "from": [
-        -0.02,
-        -0.02,
-        1.1856
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "land_h.png",
-       "from": [
-        -0.02,
-        -0.02,
-        1.1856
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        0.35,
-        1
-       ]
-      },
-      {
-       "file": "land_i.png",
-       "from": [
-        -0.02,
-        -0.02,
-        1.1856
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "add",
-       "alpha": [
-        0.5,
-        1
-       ]
-      },
-      {
-       "file": "land_j.png",
        "from": [
         0.05,
         -0.05,

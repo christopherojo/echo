@@ -80,7 +80,7 @@ namespace Echo.Bosses
     /// jumpable/parryable radial shield slams, and bull-rush charges targets at medium range before skidding to an
     /// overcommitted halt with its rear bell exposed. Ringing its rear bell, parrying a blow, or breaking the shield
     /// leaves it open; live planted echoes can bait its front shield or flank its rear bell. How it deals with people who wait, with two
-    /// at once, and its flying shield are in the other parts of this class.
+    /// at once, with being hurt, and its flying shield are in the other parts of this class.
     /// </summary>
     public sealed partial class CustomsMachineBrain
     {
@@ -196,14 +196,14 @@ namespace Echo.Bosses
         public float TimeToSlam => Phase == MachinePhase.Slamming && !_landed ? Mathf.Max(0f, _config.SlamWindupTime - PhaseTime) : 0f;
 
         /// <summary>Seconds until the bull-rush charge launches; 0 when not winding up a charge.</summary>
-        public float TimeToCharge => Phase == MachinePhase.ChargeWindup ? Mathf.Max(0f, _config.ChargeWindupTime - PhaseTime) : 0f;
+        public float TimeToCharge => Phase == MachinePhase.ChargeWindup ? Mathf.Max(0f, ChargeWindup - PhaseTime) : 0f;
 
         /// <summary>Seconds until the 360° shield spin sweeps; 0 when not winding up a spin.</summary>
         public float TimeToSpin => Phase == MachinePhase.SpinWindup ? Mathf.Max(0f, _config.SpinWindupTime - PhaseTime) : 0f;
 
         /// <summary>Normalized progress [0..1] through the charge windup telegraph.</summary>
-        public float ChargeWindupProgress => Phase == MachinePhase.ChargeWindup && _config.ChargeWindupTime > 0f
-            ? Mathf.Clamp01(PhaseTime / _config.ChargeWindupTime)
+        public float ChargeWindupProgress => Phase == MachinePhase.ChargeWindup && ChargeWindup > 0f
+            ? Mathf.Clamp01(PhaseTime / ChargeWindup)
             : 0f;
 
         /// <summary>Normalized progress [0..1] through the shield slam windup telegraph.</summary>
@@ -277,6 +277,7 @@ namespace Echo.Bosses
             ForgetPlayers();
             ResetShield();
             ResetAnswers();
+            ResetWound();
             Enter(MachinePhase.Asleep);
         }
 
@@ -320,6 +321,9 @@ namespace Echo.Bosses
 
             OpenLength = seconds;
             MoveVelocity = Vector2.zero;
+            _spent = 0f;
+            _roomShare = 1f;
+            StopRushing();
             Enter(MachinePhase.Open);
         }
 
@@ -359,6 +363,7 @@ namespace Echo.Bosses
             ShieldStuckThisTick = false;
             ShieldCaughtThisTick = false;
             FurrowStruckThisTick = false;
+            HeavedThisTick = false;
             MoveVelocity = Vector2.zero;
             PhaseTime += deltaTime;
             TickWatch(deltaTime, players);
@@ -404,7 +409,7 @@ namespace Echo.Bosses
 
                 case MachinePhase.ChargeWindup:
                     _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
-                    if (PhaseTime >= _config.ChargeWindupTime)
+                    if (PhaseTime >= ChargeWindup)
                     {
                         _struckThisAttack.Clear();
                         Enter(MachinePhase.Charging);
@@ -431,8 +436,14 @@ namespace Echo.Bosses
                         }
                     }
 
-                    if (PhaseTime >= _config.ChargeRecoverTime)
+                    if (TickRushOn(deltaTime, players))
                     {
+                        break;
+                    }
+
+                    if (PhaseTime >= ChargeRecover)
+                    {
+                        StopRushing();
                         EndAttack(players);
                     }
 
@@ -519,6 +530,8 @@ namespace Echo.Bosses
                     if (PhaseTime >= _config.SpinDuration)
                     {
                         ToppleStartedThisTick = true;
+                        _spent = 0f;
+                        _roomShare = 1f;
                         OpenLength = Mathf.Max(ShortestTopple, _config.ToppleDuration * Remember(MachineOpening.Topple));
                         Enter(MachinePhase.Toppled);
                     }
@@ -538,6 +551,11 @@ namespace Echo.Bosses
                     break;
 
                 case MachinePhase.Open:
+                    if (HasHadEnough())
+                    {
+                        break;
+                    }
+
                     if (PhaseTime >= OpenLength)
                     {
                         _targetId = -1;
@@ -662,6 +680,11 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (TryChain(toTarget))
+            {
+                return;
+            }
+
             // Close-range attacks: alternate quick Shield Bash with radial Shield Slam.
             if (dist <= _config.BashRange && angle <= _config.BashAim)
             {
@@ -698,19 +721,14 @@ namespace Echo.Bosses
                 if (_config.ThrowEveryNthRush > 0 && _targetId < EchoIdOffset && _rushes % _config.ThrowEveryNthRush == _config.ThrowEveryNthRush - 1 && CanThrowAt(Position + toTarget))
                 {
                     _rushes++;
-                    _chargeCooldown = _config.ChargeCooldown;
+                    _chargeCooldown = BossNumbers.Rest(_config.ChargeCooldown);
                     BeginThrow(_targetId, dist);
                 }
                 else if (runway >= ChargeMinRunway)
                 {
                     _rushes++;
-                    Facing = chargeDir;
-                    ChargeLaneLength = runway;
-                    Charges++;
-                    _chargeCooldown = _config.ChargeCooldown;
-                    _struckThisAttack.Clear();
-                    _skidBlocked = false;
-                    Enter(MachinePhase.ChargeWindup);
+                    StopRushing();
+                    Rush(chargeDir, runway);
                 }
             }
         }

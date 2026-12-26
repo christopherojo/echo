@@ -15,7 +15,7 @@ MonoBehaviour:
   PieceHealth: 300
   PieceHealthAlone: 125
   LastPieces: 1.6
-  ShutShare: 0.25
+  ShutShare: 0.4
   OpenShare: 1.4
   GivesWay: 0.12
   Patience: 7
@@ -170,7 +170,4 @@ MonoBehaviour:
   FlailSpeedAlone: 5
   OutlineTime: 12
   OutlineSteps: 3
-  VigilTime: 2
-  VigilReach: 2.4
-  ParryCueTime: 0.34
   BodyRadius: 0.42

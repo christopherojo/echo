@@ -61,7 +61,7 @@ namespace Echo.Tests.EditMode
         {
             Assert.That(PartyHandoff.For("WarFront"), Is.Null);
             var state = new PartyState("WarFront", 1);
-            state.Members.Add(new PartyMember { Health = 40f, EchoParts = 3, Devices = Devices(_keyboard) });
+            state.Members.Add(new PartyMember { Devices = Devices(_keyboard) });
             PartyHandoff.Set(state);
             Assert.That(PartyHandoff.For("Awakening"), Is.Null);
             Assert.That(PartyHandoff.For("WarFront").Shards, Is.EqualTo(1));
@@ -70,8 +70,6 @@ namespace Echo.Tests.EditMode
             Assert.That(_roster.TryJoin(_padA, out _), Is.True);
             state.Follow(_roster);
             Assert.That(state.Members.Count, Is.EqualTo(2));
-            Assert.That(state.Members[0].Health, Is.EqualTo(40f), "Player 1 keeps what they came with.");
-            Assert.That(state.Members[1].Health, Is.Null, "Someone new starts fresh.");
             Assert.That(state.Members[1].Devices, Is.EquivalentTo(new InputDevice[] { _padA }));
 
             Assert.That(_roster.TryLeave(1), Is.True);
@@ -80,7 +78,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Health_IsCarried_ButNeverDeadOrOverfull()
+        public void Health_IsGivenBack_ButNeverDeadOrOverfull()
         {
             var health = new Health(100f);
             health.Set(35f);

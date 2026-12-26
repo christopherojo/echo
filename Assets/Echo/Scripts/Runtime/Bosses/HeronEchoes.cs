@@ -142,7 +142,7 @@ namespace Echo.Bosses
                 }
                 else if (bird.For != null)
                 {
-                    Strike(bird, IsComing(bird.For, brain.Repeats), targets, dt);
+                    Strike(bird, IsComing(bird.For, brain.Repeats), targets, dt, brain.Tell);
                 }
             }
         }
@@ -191,14 +191,14 @@ namespace Echo.Bosses
             bird.Root.SetPositionAndRotation(new Vector3(repeat.Stand.x, _floor, repeat.Stand.y), Quaternion.Euler(0f, repeat.Heading, 0f));
         }
 
-        void Strike(Bird bird, bool coming, IReadOnlyList<BossTarget> targets, float dt)
+        void Strike(Bird bird, bool coming, IReadOnlyList<BossTarget> targets, float dt, float tell)
         {
             HeronRepeat one = bird.For;
             if (coming)
             {
                 bird.Shown = Mathf.MoveTowards(bird.Shown, 1f, dt / ComeTime);
                 bird.Poser.Pose(_spear, LanternHeron.SpearTime(one.Whole - one.Left, one.Left, first: true));
-                ParryCue.Show(bird.Glint, bird.Bill.position, TimeToBlow(one, targets), _config.ParryCueTime);
+                ParryCue.Show(bird.Glint, bird.Bill.position, BossNumbers.RealTime(TimeToBlow(one, targets), tell), _config.ParryCueTime);
             }
             else
             {

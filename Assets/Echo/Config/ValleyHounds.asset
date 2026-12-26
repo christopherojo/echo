@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.HoundsConfig
   Size: 1.5
   MaxHealth: 330
-  PartnerHealth: 250
+  PartnerHealth: 220
   AloneDamage: 1
   RibsAngle: 58
   OpenShare: 1.25
@@ -49,6 +49,20 @@ MonoBehaviour:
   ProwlTimeLate: 0.35
   ProwlTogether: 0.5
   NipReach: 3.9
+  Lead: 0.95
+  LeadMost: 4.2
+  Steer: 150
+  SteerLock: 0.3
+  JinkEvery: 3
+  JinkAt: 0.42
+  AirSteer: 1.8
+  HoldEvery: 3
+  HoldTime: 0.3
+  SnapHold: 0.2
+  GrabHold: 0.14
+  BiteSpeed: 15
+  AgainFar: 5.4
+  AgainAngle: 62
   BodyRadius: 0.6
   BodyFront: 1.25
   BodyBack: 1.1
@@ -66,12 +80,12 @@ MonoBehaviour:
   SnapFrom: 4
   SnapCount: 3
   SnapTime: 0.48
-  SnapStep: 1.5
+  SnapStep: 3
   SnapReach: 2.6
   SnapAngle: 34
   SnapDamage: 12
   SnapKnockback: 4
-  SnapOpen: 1.25
+  SnapOpen: 1.15
   BackFrom: 4.8
   BackSpeed: 4.6
   BackTime: 0.8
@@ -99,22 +113,21 @@ MonoBehaviour:
   StareTime: 0.75
   StareTimeAgain: 0.5
   AimLock: 0.25
-  CrossLane: 1
-  BiteReach: 1.75
-  BiteOther: 0.7
+  CrossLane: 0.8
+  BiteReach: 2
+  BiteOther: 0.5
   BiteDamage: 24
   BiteKnockback: 10
-  SkidOpen: 1.45
+  SkidOpen: 1.25
   VaultFar: 6.6
   VaultRunUp: 8
   FlatTime: 0.35
-  VaultLead: 0.4
   VaultNear: 5
   VaultMost: 9
   LandRadius: 2.2
   LandDamage: 28
   LandKnockback: 11
-  LandOpen: 1.2
+  LandOpen: 1.1
   FlatOpen: 1.2
   CreepFrom: 6
   CreepSpeed: 2.2
@@ -138,11 +151,16 @@ MonoBehaviour:
   PounceRadius: 1.5
   PounceDamage: 22
   PounceKnockback: 9
-  PounceOpen: 1.05
+  PounceOpen: 0.95
   ReliefTime: 0.5
   ReliefTimeTogether: 0.25
   ReliefStare: 0.35
   ReliefFrom: 5.6
+  BaitReach: 10
+  BaitHold: 2.1
+  BaitAlarm: 0.9
+  BaitRest: 20
+  BaitRestMore: 8
   ReelOpen: 2.1
   ReelOpenTogether: 1.7
   OpenTogether: 0.8

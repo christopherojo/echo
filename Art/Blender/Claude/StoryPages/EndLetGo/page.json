@@ -50,6 +50,44 @@
        "from": [
         0,
         0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "only": 1
+      },
+      {
+       "file": "laid_c.png",
+       "from": [
+        0,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "only": 2
+      },
+      {
+       "file": "laid_d.png",
+       "from": [
+        0,
+        0,
         1.1742
        ],
        "to": [
@@ -62,43 +100,6 @@
         1,
         1
        ]
-      },
-      {
-       "file": "laid_c.png",
-       "from": [
-        0,
-        0,
-        1.1856
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ]
-      },
-      {
-       "file": "laid_d.png",
-       "from": [
-        0,
-        0,
-        1.1856
-       ],
-       "to": [
-        0,
-        0,
-        1.14
-       ],
-       "blend": "normal",
-       "alpha": [
-        1,
-        1
-       ],
-       "dye": 1
       },
       {
        "file": "laid_e.png",
@@ -117,7 +118,7 @@
         1,
         1
        ],
-       "dye": 2
+       "only": 1
       },
       {
        "file": "laid_f.png",
@@ -135,10 +136,69 @@
        "alpha": [
         1,
         1
-       ]
+       ],
+       "dye": 1,
+       "only": 1
       },
       {
        "file": "laid_g.png",
+       "from": [
+        0,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "only": 2
+      },
+      {
+       "file": "laid_h.png",
+       "from": [
+        0,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ],
+       "dye": 2,
+       "only": 2
+      },
+      {
+       "file": "laid_i.png",
+       "from": [
+        0,
+        0,
+        1.1856
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "laid_j.png",
        "from": [
         0,
         0,
@@ -156,7 +216,7 @@
        ]
       },
       {
-       "file": "laid_h.png",
+       "file": "laid_k.png",
        "from": [
         0.05,
         -0.05,
@@ -573,16 +633,16 @@
        "from": [
         0,
         0,
-        1.14
+        1.1742
        ],
        "to": [
         0,
         0,
         1.14
        ],
-       "blend": "add",
+       "blend": "normal",
        "alpha": [
-        0,
+        1,
         1
        ]
       },
@@ -591,18 +651,23 @@
        "from": [
         0,
         0,
-        1.14
+        1.1742
        ],
        "to": [
         0,
         0,
         1.14
        ],
-       "blend": "add",
+       "blend": "normal",
        "alpha": [
-        0,
+        1,
         1
-       ]
+       ],
+       "when": [
+        0.35,
+        0.9
+       ],
+       "drawn": false
       },
       {
        "file": "rest_e.png",
@@ -661,6 +726,42 @@
       {
        "file": "rest_h.png",
        "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        1
+       ]
+      },
+      {
+       "file": "rest_i.png",
+       "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "add",
+       "alpha": [
+        0,
+        1
+       ]
+      },
+      {
+       "file": "rest_j.png",
+       "from": [
         -0.1,
         0.14,
         1.197
@@ -677,7 +778,7 @@
        ]
       },
       {
-       "file": "rest_i.png",
+       "file": "rest_k.png",
        "from": [
         -0.08,
         0.16,
@@ -1096,7 +1197,8 @@
        "alpha": [
         1,
         1
-       ]
+       ],
+       "only": 3
       },
       {
        "file": "morning_f.png",
@@ -1119,6 +1221,24 @@
       {
        "file": "morning_g.png",
        "from": [
+        0,
+        0,
+        1.14
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "morning_h.png",
+       "from": [
         0.1,
         -0.04,
         1.254
@@ -1135,7 +1255,7 @@
        ]
       },
       {
-       "file": "morning_h.png",
+       "file": "morning_i.png",
        "from": [
         0.05,
         -0.05,

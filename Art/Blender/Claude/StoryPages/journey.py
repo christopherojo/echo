@@ -85,27 +85,6 @@ def friend_near(p, s, at, far=4.6, clip="HangLamp", share=.5, turn=180., nod=0.,
     return f.at(*(head - f.spot("Head")), yaw=yaw)
 
 
-def under(p, s, at):
-    """The place on the land behind a point of the panel."""
-    eye, m, wide = s.cam.matrix_world.translation.copy(), s.cam.matrix_world.to_3x3(), np.tan(s.cam.data.angle_x / 2)
-    u, v = p.on(at)
-    way, g, q = (m @ V(((u * 2 - 1) * wide, (1 - v * 2) * wide * p.h / p.w, -1))).normalized(), bpy.context.evaluated_depsgraph_get(), eye
-    for _ in range(20):
-        hit, spot, _, _, o, _ = s.scene.ray_cast(g, q, way)
-        if not hit:
-            break
-        if not o.original.hide_render and not any(k in o.name for k in ("Sky", "Cloud", "Mist", "Glow")):
-            return spot
-        q = spot + way * .02
-    raise ValueError(f"nothing under {at}")
-
-
-def friend_on(p, s, at, clip="Walk", share=.5, turn=180., size=1.):
-    """The same on the land itself, his feet where the panel shows `at`."""
-    ahead = s.cam.matrix_world.to_3x3() @ V((0, 0, -1))
-    return friend(s).clip(clip, share=share).at(*under(p, s, at), yaw=np.degrees(np.arctan2(-ahead.x, ahead.y)) + turn, size=size)
-
-
 def warmly(p, s, f, come=(0, 0, 1.03), land=True, strength=1.):
     """He, and the light he brings: always gold, always the same, wherever he turns up."""
     lamp, small = (middle(next(o for o in f.meshes if o.name.startswith(n))) for n in ("LK_Lantern", "LK_SmallLamp"))
@@ -245,7 +224,6 @@ def the_pans(p, s):
     p.back()
     p.glow(GOLD, ((-6, -140, 14), .16, .55), alpha=(.1, 1))
     p.people(from_behind(p, s, ((.80, .58), (.68, .66)), point=(-6, -140, 14)), land=False, come=(.02, -.02, 1.04))
-    warmly(p, s, friend_near(p, s, (.20, .56), 4.9, "Walk", .3, 118, -8), come=(-.02, -.01, 1.03), land=False)
     p.drift("petal", 24, "f0c8ff", .006, 4)
 
 
@@ -258,7 +236,6 @@ def the_wood(p, s):
     p.glow(GOLD, ((-6, -60, 16), .17, .5), alpha=(.1, 1))
     p.glow("fff0b0", ((.45, .05), .30, .28))
     p.people(from_behind(p, s, ((.84, .58), (.73, .66)), point=(-6, -60, 16)), land=False, come=(.02, -.02, 1.04))
-    warmly(p, s, friend_near(p, s, (.19, .58), 4.8, "KneelHold", .5, 215, -14, pole=False), come=(-.02, -.02, 1.04), land=False)
     p.drift("mote", 40, "fff2b0", .004, 4, add=True)
 
 
@@ -270,7 +247,6 @@ def the_march(p, s):
     p.back()
     p.glow(GOLD, ((-30, -150, 50), .20, .5), alpha=(.1, 1))
     p.people(from_behind(p, s, ((.14, .60), (.26, .67)), point=(-30, -150, 50)), land=False, come=(-.02, -.02, 1.04))
-    warmly(p, s, friend_near(p, s, (.84, .50), 5.0, "Greet", .5, 150, -12), come=(.02, -.02, 1.04), land=False)
     p.drift("mote", 60, "ffffff", .005, 4)
 
 
@@ -314,7 +290,6 @@ def the_pass(p, s):
     p.back()
     p.glow(GOLD, ((-30, -136, 24), .17, .5), alpha=(.1, 1))
     p.people(from_behind(p, s, ((.86, .58), (.74, .66)), point=(-30, -136, 24)), land=False, come=(.02, -.02, 1.04))
-    warmly(p, s, friend_on(p, s, (.42, .88), "Walk", .3, 22, 2.4), come=(0, -.01, 1.03), strength=1.4)
     p.drift("mote", 80, "ffffff", .006, 4, come=(.10, -.06, 1.12))
 
 
@@ -344,7 +319,6 @@ def the_forge(p, s):
     p.glow("ff9a4a", ((-20, -110, 10), .30, .30))
     p.glow(GOLD, ((40, -114, 32), .16, .5), alpha=(.1, 1))
     p.people(from_behind(p, s, ((.84, .58), (.72, .66)), point=(20, -114, 30)), land=False, come=(.02, -.02, 1.04))
-    warmly(p, s, friend_near(p, s, (.17, .52), 5.2, "LightLamp", .5, 200, -12), come=(-.02, -.02, 1.04), land=False)
     p.drift("mote", 40, "ffb060", .004, 4, add=True)
 
 

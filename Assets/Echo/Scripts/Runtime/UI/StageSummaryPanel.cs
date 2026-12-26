@@ -25,6 +25,20 @@ namespace Echo.UI
         const float BlossomTime = 0.5f;
         const float ScoreRow = TopRow + 96f;
         const float TrophyRow = 396f;
+
+        /// <summary>
+        /// How far a row may reach from the middle, its number and blossom with it: beyond that hang the bosses. The longer the
+        /// number, the shorter its stroke.
+        /// </summary>
+        const float Reach = 545f;
+        const float ReachAlone = 700f;
+        const float DigitWidth = 34.3f;
+        const float BlossomRoom = 65f;
+
+        /// <summary>From three bosses on they hang smaller, five side by side, outside of all numbers.</summary>
+        const int TrophiesInARow = 5;
+        const float TrophyStep = 76f;
+        const float TrophyMiddle = 449f;
         const float FigureHeight = 800f;
         const float FigureTime = 0.6f;
         const float PlantRate = 15f;
@@ -36,9 +50,9 @@ namespace Echo.UI
         const float LateTime = 0.4f;
 
         /// <summary>Alone nothing is compared; a stroke is half as long as it can get at these numbers.</summary>
-        static readonly float[] Usual = { 700f, 120f, 14f, 3f, 8f, 40f, 16f };
+        static readonly float[] Usual = { 700f, 120f, 14f, 3f, 8f, 4f, 16f };
 
-        static readonly string[] Names = { "Damage dealt", "Damage taken", "Enemies beaten", "Times down", "Parries", "Hardest blow", "Blows in a row" };
+        static readonly string[] Names = { "Damage dealt", "Damage taken", "Enemies beaten", "Times down", "Parries", "Things found", "Blows in a row" };
 
         sealed class Row
         {
@@ -48,6 +62,7 @@ namespace Echo.UI
             public readonly Image[] Bars = new Image[2];
             public readonly NumeralGraphic[] Counts = new NumeralGraphic[2];
             public OpeningBlossom Blossom;
+            public float Length;
             public bool Heard;
         }
 
@@ -157,11 +172,13 @@ namespace Echo.UI
                 AddSide(page, glyphs, figures, player, snapshot.Players[player].Color, two ? (i == 0 ? -676f : 676f) : -430f, comparison.Ahead(i));
             }
 
-            Sprite[] pictures = { glyphs.Deal, glyphs.Take, glyphs.Mask, glyphs.Fall, glyphs.GainOf(UpgradeKind.ParryWindow), _kit.HardestBlow, _kit.Streak };
+            Sprite[] pictures = { glyphs.Deal, glyphs.Take, glyphs.Mask, glyphs.Fall, glyphs.GainOf(UpgradeKind.ParryWindow), _kit.Found, _kit.Streak };
             for (int i = 0; i < comparison.Rows.Count; i++)
             {
                 StageComparison.Row numbers = comparison.Rows[i];
                 var row = new Row { Numbers = numbers, Group = InkUi.Child<CanvasGroup>($"{numbers.Feat}", page) };
+                float number = NumeralGraphic.Digits(Mathf.Max(numbers.Left, numbers.Right)) * DigitWidth;
+                row.Length = Mathf.Min(BarLength, (two ? Reach : ReachAlone) - BarStart - 14f - number - BlossomRoom);
                 Transform at = row.Group.transform;
                 InkUi.Place(row.Group, two ? 0f : -20f, TopRow - i * RowHeight, 0f, 0f);
                 if (i > 0)
@@ -405,12 +422,12 @@ namespace Echo.UI
         void ShowTrophies(Side side, IReadOnlyList<string> bosses, int crownPieces)
         {
             int all = bosses.Count + (crownPieces > 0 ? 1 : 0);
-            float step = Mathf.Min(112f, 480f / Mathf.Max(1, all));
+            float step = all <= 2 ? 112f : TrophyStep;
             float size = step * 0.92f;
-            float x = side.Hand * -26f - (all - 1) * step * 0.5f;
+            int at = 0;
             foreach (string scene in bosses)
             {
-                RectTransform boss = AddTrophy(side, "Boss", x);
+                RectTransform boss = AddTrophy(side, "Boss", at++, all);
                 DrawBoss(boss, scene, StageStatsColor(side.Player), size);
                 if (_names && all <= 2)
                 {
@@ -418,13 +435,12 @@ namespace Echo.UI
                 }
 
                 Late(boss);
-                x += step;
             }
 
             if (crownPieces > 0)
             {
                 EchoGlyphs glyphs = EchoGlyphs.Load();
-                RectTransform crown = AddTrophy(side, "Crown", x);
+                RectTransform crown = AddTrophy(side, "Crown", at, all);
                 Color dark = InkUi.Night;
                 dark.a = 0.6f;
                 InkUi.Picture("Blot", crown, glyphs.Blot, dark, 0f, 0f, size, size);
@@ -447,11 +463,26 @@ namespace Echo.UI
             }
         }
 
-        static RectTransform AddTrophy(Side side, string name, float x)
+        RectTransform AddTrophy(Side side, string name, int number, int all)
         {
             RectTransform trophy = InkUi.Child<RectTransform>(name, side.Group.transform);
-            InkUi.Place(trophy, x, TrophyRow, 0f, 0f);
+            Vector2 at = PlaceOfTrophy(number, all, side.Hand, Comparison.Two);
+            InkUi.Place(trophy, at.x, at.y, 0f, 0f);
             return trophy;
+        }
+
+        /// <summary>From the middle of the guard: one or two over the head, more in rows of five beside the numbers.</summary>
+        static Vector2 PlaceOfTrophy(int number, int all, int hand, bool two)
+        {
+            if (all <= 2)
+            {
+                return new Vector2((two ? hand * -26f : -60f) + (number - (all - 1) * 0.5f) * 112f, TrophyRow);
+            }
+
+            int rows = (all - 1) / TrophiesInARow + 1, row = number / TrophiesInARow;
+            int inRow = Mathf.Min(TrophiesInARow, all - row * TrophiesInARow);
+            return new Vector2((two ? hand * 64f : -170f) + (number % TrophiesInARow - (inRow - 1) * 0.5f) * TrophyStep,
+                TrophyMiddle + ((rows - 1) * 0.5f - row) * TrophyStep);
         }
 
         /// <summary>That stage's own boss in a ring, and over it a cross in the colour of whoever beat it.</summary>
@@ -547,6 +578,7 @@ namespace Echo.UI
         public void Tick(float deltaTime, float fade = 0f)
         {
             _time += deltaTime;
+            Fit();
             _group.alpha = InkUi.InOut(InkUi.Part(_time, 0f, 0.45f)) * (1f - InkUi.InOut(fade));
             for (int i = 0; i < _twigs.Length; i++)
             {
@@ -571,6 +603,17 @@ namespace Echo.UI
                 float come = InkUi.Part(_time, late.From, LateTime);
                 late.Group.alpha = InkUi.Out(come) * late.Alpha;
                 late.Group.transform.localScale = Vector3.one * Mathf.LerpUnclamped(0.4f, 1f, InkUi.OutBack(come));
+            }
+        }
+
+        /// <summary>All of it is always on the screen: the canvas of the menus is lower than the page on a wide one.</summary>
+        void Fit()
+        {
+            Vector2 there = ((RectTransform)transform).rect.size;
+            float fits = there.x > 1f && there.y > 1f ? Mathf.Min(1f, there.x / 1920f, there.y / 1080f) : 1f;
+            if (!Mathf.Approximately(_page.localScale.x, fits))
+            {
+                _page.localScale = Vector3.one * fits;
             }
         }
 
@@ -613,7 +656,7 @@ namespace Echo.UI
 
                 int value = row.Numbers.Of(side);
                 float share = Comparison.Two ? row.Numbers.Share(side) : value / (value + Usual[(int)row.Numbers.Feat]);
-                float length = value > 0 ? Mathf.Max(26f, BarLength * share) * grown : 0f;
+                float length = value > 0 ? Mathf.Max(26f, row.Length * share) * grown : 0f;
                 Vector2 size = row.Bars[side].rectTransform.sizeDelta;
                 if (!Mathf.Approximately(size.x, length))
                 {
@@ -626,7 +669,7 @@ namespace Echo.UI
                 ((RectTransform)row.Counts[side].transform).anchoredPosition = new Vector2(hand * at, 0f);
                 if (row.Numbers.Better == side)
                 {
-                    tip = hand * (at + NumeralGraphic.Digits(value) * 34f + 36f);
+                    tip = hand * (at + NumeralGraphic.Digits(value) * DigitWidth + 36f);
                 }
             }
 

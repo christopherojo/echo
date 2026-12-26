@@ -114,16 +114,15 @@ namespace Echo.Tests.PlayMode
         // ---- The way there ----------------------------------------------------------------------------------------
 
         [UnityTest]
-        public IEnumerator Alone_WalkingOutLeadsToTheWarFront_WithHealthAndEchoesKept_TheCameraSettled_AndTheFrontWaiting()
+        public IEnumerator Alone_WalkingOutLeadsToTheWarFront_WholeAndWithoutEcho_TheCameraSettled_AndTheFrontWaiting()
         {
             yield return Load(SceneNames.Awakening);
             float view = Camera.main.transform.eulerAngles.x; // before the outlook on the pass takes the camera
             Teleport(One, Landing);
             yield return null;
             One.Life.Health.Set(35f);
-            var echoes = One.GetComponent<EchoCaster>();
-            echoes.Charges.Restore(1);
-            int parts = echoes.Charges.Parts;
+            One.GetComponent<EchoCaster>().Charges.Restore(1);
+            One.Flask.SetCharges(3);
             yield return Walk(Vector2.up, () => StageTravel.IsTravelling, 4f, "Walking out leaves");
             Assert.That(Scene, Is.EqualTo(SceneNames.Awakening), "Fades first.");
             yield return WaitUntil(() => StageTravel.ShowingCard, 4f, "The picture");
@@ -142,8 +141,9 @@ namespace Echo.Tests.PlayMode
             Assert.That(StageTravel.IsTravelling, Is.False);
 
             yield return Arrive();
-            Assert.That(One.Life.Health.Current, Is.EqualTo(35f));
-            Assert.That(One.GetComponent<EchoCaster>().Charges.Parts, Is.EqualTo(parts));
+            Assert.That(One.Life.Health.Fraction, Is.EqualTo(1f), "Every stage begins whole (N221).");
+            Assert.That(One.Flask.Charges, Is.EqualTo(1), "With one flask.");
+            Assert.That(One.GetComponent<EchoCaster>().Charges.Parts, Is.Zero, "And no echo.");
             Assert.That(One.InputSource.Devices, Is.EquivalentTo(new InputDevice[] { _keyboard, _gamepad }));
             float z = One.transform.position.z;
             yield return Walk(Vector2.up, () => One.transform.position.z > z + 1f, 3f, "They walk on");
@@ -297,7 +297,9 @@ namespace Echo.Tests.PlayMode
             Assert.That(StageTravel.IsTravelling, Is.False);
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             Assert.That(_manager.Players.Count, Is.EqualTo(2));
-            Assert.That(One.Life.Health.Current, Is.EqualTo(60f), "As they came in.");
+            Assert.That(One.Life.Health.Fraction, Is.EqualTo(1f), "Whole again (N221).");
+            Assert.That(One.Flask.Charges, Is.EqualTo(1));
+            Assert.That(One.GetComponent<EchoCaster>().Charges.Parts, Is.Zero);
             Assert.That(Two.InputSource.Devices, Is.EquivalentTo(new InputDevice[] { _gamepad }));
         }
 

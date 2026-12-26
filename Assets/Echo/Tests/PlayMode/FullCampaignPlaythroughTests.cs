@@ -44,11 +44,11 @@ namespace Echo.Tests.PlayMode
             _keyboard = InputSystem.AddDevice<Keyboard>();
             _gamepad = InputSystem.AddDevice<Gamepad>();
 
-            TestingCheats.Invincible = true;
-            TestingCheats.AutoFullHeal = true;
+            TestingCheats.ForBoth(c => c.Invincible = true);
+            TestingCheats.ForBoth(c => c.AutoFullHeal = true);
             TestingCheats.InstantRespawn = true;
-            TestingCheats.NoCooldown = true;
-            TestingCheats.DamageDealtMultiplier = 10f;
+            TestingCheats.ForBoth(c => c.EndlessEcho = true);
+            TestingCheats.ForBoth(c => c.DamageDealt = 10f);
 
             // Walk through every campaign stage in order, verifying spawn, grounded, invincibility & no-cooldown echo.
             foreach (LevelEntry stage in LevelsPanel.Stages)

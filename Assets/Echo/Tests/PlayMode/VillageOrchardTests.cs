@@ -233,15 +233,16 @@ namespace Echo.Tests.PlayMode
             JourneyProgression.Reset();
             yield return Load();
             BridgeRelicPickup relic = Object.FindAnyObjectByType<BridgeRelicPickup>();
-            Assert.That(relic, Is.Not.Null, "PT-16: Fractured Bridge east lookout terrace must hold an interactive Echo Relic.");
+            Assert.That(relic, Is.Not.Null, "Something waits on the bridge's east lookout (PT-16).");
             Assert.That(relic.IsCollected, Is.False);
+            Assert.That(relic.transform.Find("Flask"), Is.Not.Null, "It is what it gives, not a piece of the crown (N226).");
 
             int expBefore = JourneyProgression.Current.TotalMemoryEarned;
             Teleport(_player, new Vector3(9.6f, 0f, 105.7f));
             yield return null;
-            yield return Walk(Vector2.right, () => relic.IsCollected, 4f, "Walk onto Fractured Bridge east lookout to collect Echo Relic");
+            yield return Walk(Vector2.right, () => relic.IsCollected, 4f, "Walk up to the flask");
             Assert.That(JourneyProgression.Current.TotalMemoryEarned - expBefore, Is.EqualTo(BridgeRelicPickup.ExpReward),
-                "PT-16: Bridge lookout relic must award real EXP on pickup.");
+                "And a little memory with it.");
             JourneyProgression.Clear();
         }
 

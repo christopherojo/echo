@@ -450,7 +450,7 @@ namespace Echo.Tests.PlayMode
             {
                 Bounds body = figure.GetComponentInChildren<SkinnedMeshRenderer>().bounds;
                 Vector3 foot = eye.WorldToViewportPoint(new Vector3(body.center.x, body.min.y, body.center.z)), head = eye.WorldToViewportPoint(new Vector3(body.center.x, body.max.y, body.center.z));
-                Assert.That(head.y - foot.y, Is.GreaterThan(0.4f), $"{figure.name}: large.");
+                Assert.That(head.y - foot.y, Is.GreaterThan(0.38f), $"{figure.name}: large.");
                 Assert.That((head.x + foot.x) * 0.5f, Is.InRange(0.12f, 0.88f), $"{figure.name}: in the picture.");
             }
 

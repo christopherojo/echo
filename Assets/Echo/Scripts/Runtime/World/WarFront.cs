@@ -116,6 +116,7 @@ namespace Echo.World
             if (glow != null)
             {
                 _glintFallback = new Material(glow) { name = "WarFront Glint", hideFlags = HideFlags.DontSave };
+                StarFlash.SeeThrough(_glintFallback);
             }
 
             float south = _endZ, west = float.MaxValue, east = float.MinValue;
@@ -146,7 +147,7 @@ namespace Echo.World
                 _bodies[i] = s.Formation != null ? s.Formation.GetComponentsInChildren<Renderer>(true) : new Renderer[0];
                 if (_glintFallback != null && s.Formation != null)
                 {
-                    _spearGlints[i] = StarFlash.Create(transform, _glintFallback, StarHue.Gold);
+                    _spearGlints[i] = StarFlash.Create(transform, _glintFallback, StarHue.Pale); // can't be parried
                 }
             }
 

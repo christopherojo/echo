@@ -184,7 +184,7 @@ namespace Echo.Tests.PlayMode
             foreach (PlayerController player in party.Players)
             {
                 player.Life.Health.Set(player.Life.Health.Max * 0.7f);
-                player.Flask.SetCharges(0);
+                player.Flask.SetCharges(2);
             }
 
             party.SetCheckpoint(place, at.Order);
@@ -221,7 +221,7 @@ namespace Echo.Tests.PlayMode
                 Assert.That(Mathf.Abs(off.y), Is.LessThan(1.5f), $"{here}: {State(player)}");
                 Assert.That(player.IsDead, Is.False, here);
                 Assert.That(player.Life.Health.Fraction, Is.EqualTo(0.7f).Within(0.02f), $"{here}: what they had there (N219).");
-                Assert.That(player.Flask.Charges, Is.GreaterThanOrEqualTo(2), $"{here}: every checkpoint fills the flasks.");
+                Assert.That(player.Flask.Charges, Is.EqualTo(2), $"{here}: the flasks they had there, no more and no less (N221).");
                 Assert.That(player.IsGrounded, Is.True, $"{here}: {State(player)}");
             }
 
@@ -453,6 +453,21 @@ namespace Echo.Tests.PlayMode
             }
 
             Assert.That(until(), Is.True, what);
+        }
+
+        /// <summary>Whom they beat before the checkpoint stands there again (N230), and has no memory left to give.</summary>
+        [UnityTest, Timeout(300000)]
+        public IEnumerator BeatenGuards_StandThereAgain_AndGiveNoMemoryTwice()
+        {
+            yield return Load(SceneNames.TideLock);
+            const int FirstTwoGave = 3 << 2;
+            yield return PlayTo(SceneNames.BuriedPass, new At(1, "GuardPost|Hollow").With("GuardPost", FirstTwoGave));
+            List<SavedWork> saved = JourneySave.Current.Checkpoint.Copy().Works;
+            yield return ComeBack(SceneNames.BuriedPass, new At(1), JourneySave.Current.Checkpoint.Position, saved);
+            GuardPost hollow = Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None).First(post => post.name.Contains("Hollow"));
+            Assert.That(hollow.Cleared, Is.False);
+            Assert.That(hollow.Alive.Count, Is.GreaterThan(0));
+            Assert.That(hollow.Alive.Count(guard => !guard.GivesMemory), Is.InRange(1, 2));
         }
 
         // ---- And what isn't Continue ----------------------------------------------------------------------------------------

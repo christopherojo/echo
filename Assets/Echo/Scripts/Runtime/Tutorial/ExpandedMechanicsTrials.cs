@@ -73,6 +73,11 @@ namespace Echo.Tutorial
                 _loops[i] = TeachingLoop.For(_barriers[i].Needs);
             }
 
+            foreach (EchoSpring spring in _springs)
+            {
+                spring.Needed = player => !_gate.IsOpen && !_gate.State.HasDone(player.PlayerIndex);
+            }
+
             _echoLoops = TeachingLoop.ForEcho(Vector3.Distance(_gate.DiscAt(EchoGateState.Echoed), _gate.DiscAt(EchoGateState.Living)));
         }
 

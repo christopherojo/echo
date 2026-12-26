@@ -1,4 +1,5 @@
 using Echo.Audio;
+using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
@@ -20,6 +21,7 @@ namespace Echo.Enemies
 
         void TickBoss(float dt, in EnemySenses senses)
         {
+            dt = BossNumbers.Clock(dt, _boss.CurrentWindup);
             _boss.Tick(dt, senses, Health.Fraction);
             var config = (BossConfig)_config;
 
@@ -169,7 +171,7 @@ namespace Echo.Enemies
                 Vector3 away = player.transform.position - transform.position;
                 away.y = 0f;
                 Vector3 direction = away.sqrMagnitude > 1e-4f ? away.normalized : transform.forward;
-                player.ReceiveHit(new IncomingHit(config.SlamDamage, direction, config.SlamKnockback));
+                player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(config.SlamDamage), direction, config.SlamKnockback));
             }
         }
 
@@ -188,7 +190,7 @@ namespace Echo.Enemies
                 }
 
                 _hitStopTimer = Mathf.Max(_hitStopTimer, _config.HitLandedStop);
-                player.ReceiveHit(new IncomingHit(damage, transform.forward, knockback, parryable, parryable ? OnParried : (System.Action)null));
+                player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage), transform.forward, knockback, parryable, parryable ? OnParried : (System.Action)null));
             }
         }
 

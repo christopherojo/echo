@@ -40,9 +40,9 @@ def tree(s, x, y, tall, seed=0, leaves=("4f8f4a", "6fae52", "8cc45c"), z=None):
     return out
 
 
-def flowers(s, x, y, wide, deep, count, seed=0, tall=(.10, .34), colours=("f7f0e4", "ffc6da", "ffd86a", "c9a4ff", "ff9f86")):
+def flowers(s, x, y, wide, deep, count, seed=0, tall=(.10, .34), colours=("f7f0e4", "ffc6da", "ffd86a", "c9a4ff", "ff9f86"), z=None):
     q, out = np.random.default_rng(seed), []
-    z = s.ground(x, y)
+    z = s.ground(x, y) if z is None else z
     for k in range(count):
         a, b, h = x + q.uniform(-wide, wide), y + q.uniform(-deep, deep), q.uniform(*tall)
         top = V((a + q.uniform(-.05, .05), b, z + h))

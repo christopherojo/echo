@@ -66,7 +66,7 @@ namespace Echo.Editor
             config.StarFull = Picture("star");
             config.StarOpen = Picture("star_open");
             config.LastBlow = Picture("last");
-            config.HardestBlow = Picture("heavy");
+            config.Found = Picture("found");
             config.Streak = Picture("streak");
             config.Wreath = Picture("wreath");
             EditorUtility.SetDirty(config);

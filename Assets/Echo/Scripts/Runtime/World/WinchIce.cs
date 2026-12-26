@@ -64,6 +64,25 @@ namespace Echo.World
             }
         }
 
+        /// <summary>It is as whole as it was: whoever guards the hall is back.</summary>
+        public void Freeze()
+        {
+            _melting = IsGone = false;
+            _time = _drip = _shake = 0f;
+            for (int i = 0; i < _ice.Length; i++)
+            {
+                _ice[i].gameObject.SetActive(true);
+                _ice[i].localPosition = _rest[i];
+                _ice[i].localScale = _whole[i];
+            }
+
+            for (int i = 0; i < _puddles.Length; i++)
+            {
+                _puddles[i].gameObject.SetActive(false);
+                _puddles[i].localScale = _pool[i];
+            }
+        }
+
         /// <summary>A blow on it: splinters, and it holds.</summary>
         public void Chip(Vector3 at)
         {

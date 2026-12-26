@@ -474,7 +474,7 @@ namespace Echo.Editor
         }
 
         /// <param name="configPath">Decides how near is near enough. The default suits the wide road and the market's steps.</param>
-        internal static void CreateCheckpoint(PlayerJoinManager joinManager, string name, Vector3 position, int order, string configPath = LevelConfigPath, float radius = 4.5f, bool again = false)
+        internal static void CreateCheckpoint(PlayerJoinManager joinManager, string name, Vector3 position, int order, string configPath = LevelConfigPath, float radius = 4.5f, bool again = false, MonoBehaviour after = null)
         {
             bool made = AssetDatabase.LoadAssetAtPath<LevelConfig>(configPath) == null;
             var config = ArenaSceneBuilder.LoadOrCreateAsset<LevelConfig>(configPath);
@@ -491,6 +491,7 @@ namespace Echo.Editor
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
             serialized.FindProperty("_order").intValue = order;
             serialized.FindProperty("_again").boolValue = again;
+            serialized.FindProperty("_after").objectReferenceValue = after;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 

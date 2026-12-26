@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.Bosses;
 using Echo.CameraRig;
 using Echo.Combat;
 using Echo.Player;
 using Echo.Progression;
+using Echo.Session;
 using Echo.Vfx;
 using UnityEngine;
 
@@ -177,6 +179,9 @@ namespace Echo.Enemies
 
         /// <summary>True while waiting out of sight for the party to come near.</summary>
         public bool IsPendingArrival => _arrival == ArrivalPhase.Pending;
+
+        /// <summary>Whether memory flies out of it when it falls. One that stands up again after a lost try has given its own already.</summary>
+        public bool GivesMemory { get; set; } = true;
 
         /// <summary>True once the enemy broke into pieces on death.</summary>
         public bool HasShattered => _shattered;
@@ -426,12 +431,13 @@ namespace Echo.Enemies
             float baseDamage = !shelled ? hit.Damage
                 : hit.Damage * (onItsShell && !shellCrushed ? ((MeleeEnemyConfig)_config).ShellDamage : ((MeleeEnemyConfig)_config).BellyDamage);
             float damage = baseDamage * matchup.DamageMultiplier * share;
+            float taken = _boss != null ? BossNumbers.Taken(damage) : damage;
             float beforeHealth = Health.Current;
-            bool killed = Health.Damage(damage);
+            bool killed = Health.Damage(taken);
             _lastBlow = hit.Direction;
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - Health.Current, killed);
             FloatingText.Spawn(transform.position + Vector3.up * (_characterController.height + 0.4f),
-                Mathf.RoundToInt(damage).ToString(), onItsShell && !shellCrushed ? ShellColor : hit.DisplayColor);
+                Mathf.RoundToInt(taken).ToString(), onItsShell && !shellCrushed ? ShellColor : hit.DisplayColor);
             bool reacts;
             if (onItsShell)
             {
@@ -822,7 +828,7 @@ namespace Echo.Enemies
 
         void ReleaseTurn()
         {
-            _turns?.Release(this, Time.time, _config.AttackTurnGap * (_standing > 1 ? _config.TurnGapTogether : 1f));
+            _turns?.Release(this, Time.time, _config.AttackTurnGap * (Difficulty.Together(_standing) ? _config.TurnGapTogether : 1f));
             _turns = null;
         }
 
@@ -918,11 +924,11 @@ namespace Echo.Enemies
             Vector3 offset = _target.transform.position - transform.position;
             if (_melee != null)
             {
-                _melee.ExtraRuns = _standing > 1 ? ((MeleeEnemyConfig)_config).ExtraRunsTogether : 0;
+                _melee.ExtraRuns = Difficulty.Together(_standing) ? ((MeleeEnemyConfig)_config).ExtraRunsTogether : 0;
             }
 
             AttackTurns turns = TurnsOf(_target);
-            int limit = _config.MaxAttackers + (_standing > 1 ? _config.ExtraAttackersTogether : 0);
+            int limit = _config.MaxAttackers + (Difficulty.Together(_standing) ? _config.ExtraAttackersTogether : 0);
             bool paired = HasOrders && _pairedSpacing > 0f;
             limit += paired ? 1 : 0;
             bool free = Tolls || IsRiled || turns == null || turns.MayAttack(this, Time.time, limit, paired ? _pairedSpacing : _config.AttackSpacing);
@@ -1027,7 +1033,11 @@ namespace Echo.Enemies
             ReleaseTurn();
             UpdateMotion();
             UpdateColor();
-            MemoryOrb.SpawnBurst(transform.position, _config.MaxHealth, _boss != null, _players);
+            if (GivesMemory)
+            {
+                MemoryOrb.SpawnBurst(transform.position, _config.MaxHealth, _boss != null, _players);
+            }
+
             bool hasShell = _melee != null && ((MeleeEnemyConfig)_config).HasShell;
             HealthOrb.SpawnFromEnemy(transform.position, _config.MaxHealth, _boss != null, hasShell, _players);
             Died?.Invoke(this);
@@ -1585,7 +1595,7 @@ namespace Echo.Enemies
                     _lastBossAttack = state;
                 }
 
-                Motion = EnemyMotions.Boss(state, _lastBossAttack, animSpeed, _boss.CurrentWindup, _boss.RecoverTime, (BossConfig)_config);
+                Motion = EnemyMotions.Boss(state, _lastBossAttack, animSpeed, BossNumbers.RealTime(_boss.CurrentWindup, _boss.CurrentWindup), BossNumbers.RealTime(_boss.RecoverTime), (BossConfig)_config);
             }
         }
 

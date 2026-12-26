@@ -6,22 +6,23 @@ using UnityEngine;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// What is left of the whole fight, in one pull of the brush like every other boss's, with a crystal where each part of it ends. No words. It
-    /// shakes when a part is over, and beats like his heart while blows count in full.
+    /// What is left of him, in one pull of the brush like every other boss's, with a crystal where each part ends. It says nothing of a fourth
+    /// one: it runs empty with the third, and when his echo stands there it fills up to full again. No words. It shakes when a part is over, and
+    /// beats like his heart while blows count in full.
     /// </summary>
     public sealed class KeeperBar : MonoBehaviour
     {
         [SerializeField] RectTransform _row;
 
         readonly BossBarState _state = new BossBarState();
-        float[] _marks = Array.Empty<float>();
+        IReadOnlyList<float> _marks = Array.Empty<float>();
         BossBarInk _ink;
         int _behind;
         float _shaken;
 
         public bool IsShown => gameObject.activeSelf;
 
-        /// <summary>What is seen of the whole fight (0 to 1), and the marks on it.</summary>
+        /// <summary>What is seen of him (0 to 1), and the marks on it.</summary>
         public float Shown => _state.CurrentFraction;
         public IReadOnlyList<float> Marks => _marks;
 
@@ -39,8 +40,13 @@ namespace Echo.Bosses
             if (_ink == null)
             {
                 _ink = new BossBarInk(_row);
-                _marks = new[] { brain.ShareAfter(KeeperPart.Pole), brain.ShareAfter(KeeperPart.Hooks), brain.ShareAfter(KeeperPart.Crown) };
+            }
+
+            if (_marks != brain.Marks)
+            {
+                _marks = brain.Marks;
                 _ink.SetMarks(_marks);
+                begins = true;
             }
 
             _state.SetFraction(brain.Share);

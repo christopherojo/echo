@@ -456,7 +456,7 @@ namespace Echo.Bosses
             }
         }
 
-        float Pause => IsBare ? _config.IdlePauseBare : _config.IdlePause;
+        float Pause => BossNumbers.Rest(IsBare ? _config.IdlePauseBare : _config.IdlePause);
 
         void Enter(HarePhase phase, float length = 0f)
         {

@@ -128,7 +128,11 @@ namespace Echo.Bosses
         /// <param name="again">The party has been here before: no entrance.</param>
         public void Begin(bool again)
         {
-            _brain.Together = _joinManager.Players.Count > 1;
+            int players = _joinManager.Players.Count;
+            _brain.Together = Difficulty.Together(players);
+            _brain.Alone = players < 2;
+            _brain.Rest = BossNumbers.Rest(1f);
+            _brain.FullStrength = BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players);
             _brain.Begin(again);
             _brain.GoOnFrom(_progress.Start);
             _shown = false;
@@ -177,7 +181,9 @@ namespace Echo.Bosses
             }
 
             LookForEchoes(players);
-            foreach (HoundHit hit in _brain.Tick(Time.deltaTime, _targets))
+            float dt = BossNumbers.Clock(Time.deltaTime);
+            _brain.Alone = players.Count < 2;
+            foreach (HoundHit hit in _brain.Tick(dt, _targets))
             {
                 Strike(players[hit.Id], hit);
             }
@@ -190,7 +196,7 @@ namespace Echo.Bosses
 
             foreach (ValleyHound hound in _hounds)
             {
-                hound.Present(Time.deltaTime, players);
+                hound.Present(dt, players);
                 hound.Cue(_targets);
             }
 
@@ -244,7 +250,7 @@ namespace Echo.Bosses
             bool held = hit.Blow == HoundBlow.Grab || hit.Blow == HoundBlow.Drag;
             bool parryable = hit.Blow == HoundBlow.Bite || hit.Blow == HoundBlow.Pounce || hit.Blow == HoundBlow.Grab || hit.Blow == HoundBlow.Snap;
             damage *= _brain.Together ? 1f : _config.AloneDamage;
-            player.ReceiveHit(new IncomingHit(damage, new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, parryable, parryable ? () => _brain.Parried(dog) : (Action)null, throws: !held && hit.Blow != HoundBlow.Snap));
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage), new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, parryable, parryable ? () => _brain.Parried(dog) : (Action)null, throws: !held && hit.Blow != HoundBlow.Snap));
         }
 
         /// <summary>Whoever is dragged along stays at its teeth, whatever they do.</summary>

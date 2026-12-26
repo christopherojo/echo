@@ -62,6 +62,9 @@ namespace Echo.Bosses
         /// <summary>When a snap closes, as a share of its time: as in the clip of the grab, which it is.</summary>
         public const float SnapShare = GrabAt / GrabTime;
 
+        /// <summary>From here on in its crouch it can wait (s).</summary>
+        float HoldsAt => Act == HoundAct.Pounce ? 0.2f : 0.08f;
+
         const float Brake = 40f, SlideTime = 0.42f, Arrived = 0.12f;
 
         readonly HoundsConfig _config;
@@ -100,6 +103,12 @@ namespace Echo.Bosses
         /// <summary>This snap goes upwards, at whoever jumped; this leap goes high, and comes down with its whole weight: no blade turns that.</summary>
         public bool High;
 
+        /// <summary>So long it stays down before it springs, or has still to (s).</summary>
+        public float Holds;
+
+        /// <summary>It steps over to the side it bites to only at the last moment.</summary>
+        public bool Jinks;
+
         /// <summary>What it did last caught somebody.</summary>
         public bool Caught;
 
@@ -130,6 +139,9 @@ namespace Echo.Bosses
 
         public HoundAct Act { get; private set; }
         public float Time { get; private set; }
+
+        /// <summary>It is down and waits for its prey's next step.</summary>
+        public bool IsWaiting => Holds > 0f && Time >= HoldsAt;
 
         /// <summary>It turns on the spot, this fast (degrees a second).</summary>
         public float Turning { get; private set; }
@@ -188,8 +200,8 @@ namespace Echo.Bosses
             Act = act;
             Time = 0f;
             OpenTime = openTime;
-            Exposed = GoesOn = High = false;
-            Stung = 0f;
+            Exposed = GoesOn = High = Jinks = false;
+            Stung = Holds = 0f;
             if (act == HoundAct.Charge)
             {
                 Vaults = RunsOn = false;
@@ -217,7 +229,15 @@ namespace Echo.Bosses
 
         public void Age(float dt)
         {
-            Time += dt;
+            if (Holds > 0f && Time >= HoldsAt)
+            {
+                Holds -= dt;
+            }
+            else
+            {
+                Time += dt;
+            }
+
             _moved = false;
             Turning = 0f;
         }
@@ -243,7 +263,7 @@ namespace Echo.Bosses
             float off = Mathf.DeltaAngle(Heading, HeadingOf(to));
             float turn = Mathf.Lerp(_config.WalkTurn, _config.RunTurn, Speed / _config.RunSpeed);
             float bend = turn * Mathf.Deg2Rad * far / (2f * Mathf.Max(0.05f, Mathf.Sin(Mathf.Min(Mathf.Abs(off), 90f) * Mathf.Deg2Rad)));
-            float wanted = Mathf.Min(speed, Mathf.Min(Mathf.Sqrt(2f * 0.7f * Brake * far), Mathf.Max(1.2f, bend)));
+            float wanted = Mathf.Min(speed, Mathf.Min(Mathf.Sqrt(2f * 0.7f * Brake * far), Mathf.Max(far < 1f ? 0.4f : 1.2f, bend)));
             if (Mathf.Abs(off) > 110f)
             {
                 wanted = Mathf.Min(wanted, 2.4f);
@@ -279,10 +299,10 @@ namespace Echo.Bosses
             return Mathf.Abs(off) < 4f;
         }
 
-        /// <summary>Straight along its line, as fast as it can.</summary>
-        public void Dash(float dt)
+        /// <summary>Straight along its line.</summary>
+        public void Dash(float speed, float dt)
         {
-            Speed = Mathf.MoveTowards(Speed, _config.RunSpeed, _config.SpeedUp * 1.3f * dt);
+            Speed = Mathf.MoveTowards(Speed, speed, _config.SpeedUp * 1.3f * dt);
             float off = Mathf.DeltaAngle(Heading, HeadingOf(Way));
             Heading += Mathf.Clamp(off, -720f * dt, 720f * dt);
             Position += Way * (Speed * dt);

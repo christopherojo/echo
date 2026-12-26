@@ -19,9 +19,6 @@ namespace Echo.Menus
         /// <summary>How strongly the camera shakes, in percent of how it was made.</summary>
         public static readonly int[] ShakeOptions = { 0, 50, 100 };
 
-        /// <summary>What a player takes of the damage, in percent: above 100 it is a handicap for the stronger one.</summary>
-        public static readonly int[] DamageTakenOptions = { 0, 10, 25, 50, 75, 100, 150, 200, 300 };
-
         public const int VolumeStep = 10;
 
         public bool Fullscreen = true;
@@ -51,11 +48,17 @@ namespace Echo.Menus
         [Tooltip("The cloak of player 2; never the same as player 1's.")]
         public int CloakTwo = 1;
 
-        [Tooltip("Of the damage, how much player 1 takes (%), one of DamageTakenOptions.")]
-        public int DamageTakenOne = 100;
+        [Tooltip("How hard the fights are, a DifficultyLevel.")]
+        public int Difficulty = (int)DifficultyLevel.AsMany;
 
-        [Tooltip("Of the damage, how much player 2 takes (%), one of DamageTakenOptions.")]
-        public int DamageTakenTwo = 100;
+        [Tooltip("In menus J goes on and K goes back, as A and B do on a pad.")]
+        public bool JAndKInMenus = true;
+
+        [Tooltip("The keys the players have chosen, in the order of GameButton; empty: the usual ones.")]
+        public string[] Keys = Array.Empty<string>();
+
+        [Tooltip("The same for the pads.")]
+        public string[] PadButtons = Array.Empty<string>();
 
         [Tooltip("How strongly the camera shakes (%), one of ShakeOptions.")]
         public int ScreenShake = 100;
@@ -89,8 +92,8 @@ namespace Echo.Menus
             }
 
             ScreenShake = Nearest(ShakeOptions, ScreenShake);
-            DamageTakenOne = Nearest(DamageTakenOptions, DamageTakenOne);
-            DamageTakenTwo = Nearest(DamageTakenOptions, DamageTakenTwo);
+            Difficulty = Mathf.Clamp(Difficulty, 0, DifficultyNames.Length - 1);
+            Buttons = Buttons;
             CloakOne = Mathf.Clamp(CloakOne, 0, CloakColours.Count - 1);
             CloakTwo = Mathf.Clamp(CloakTwo, 0, CloakColours.Count - 1);
             if (CloakTwo == CloakOne)
@@ -114,18 +117,27 @@ namespace Echo.Menus
             }
         }
 
-        public int DamageTakenOf(int player) => player % 2 == 0 ? DamageTakenOne : DamageTakenTwo;
+        /// <summary>One for each DifficultyLevel, in its order.</summary>
+        static readonly string[] DifficultyNames = { "As many as play", "As for two", "Evil (three)", "Impossible (four)" };
 
-        /// <summary>Right is always more. It stops at either end: after the most there is not suddenly nothing.</summary>
-        public void StepDamageTaken(int player, int direction)
+        public string DifficultyLabel => DifficultyNames[Difficulty];
+
+        /// <summary>Right is always harder; it stops at either end.</summary>
+        public void StepDifficulty(int direction) => Difficulty = Mathf.Clamp(Difficulty + Math.Sign(direction), 0, DifficultyNames.Length - 1);
+
+        /// <summary>What every button does. A file in which two do the same loads as the usual ones.</summary>
+        public ButtonPlan Buttons
         {
-            if (player % 2 == 0)
+            get
             {
-                DamageTakenOne = Step(DamageTakenOptions, DamageTakenOne, direction);
+                var plan = new ButtonPlan(Keys, PadButtons);
+                return plan.CanSave ? plan : new ButtonPlan();
             }
-            else
+
+            set
             {
-                DamageTakenTwo = Step(DamageTakenOptions, DamageTakenTwo, direction);
+                Keys = value.ToSave(ButtonPlan.Keys);
+                PadButtons = value.ToSave(ButtonPlan.Pad);
             }
         }
 

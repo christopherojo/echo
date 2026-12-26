@@ -58,6 +58,7 @@ namespace Echo.Bosses
             _sideRest = Mathf.Max(0f, _sideRest - deltaTime);
             _lureRest = Mathf.Max(0f, _lureRest - deltaTime);
             _answerRest = Mathf.Max(0f, _answerRest - deltaTime);
+            _chainRest = Mathf.Max(0f, _chainRest - deltaTime);
             if (HasPair)
             {
                 _relayRest = Mathf.Max(0f, _relayRest - deltaTime);
@@ -304,12 +305,12 @@ namespace Echo.Bosses
                 return false;
             }
 
-            _relayRest = _config.RelayRest;
+            _relayRest = BossNumbers.Rest(_config.RelayRest);
             BeginThrow(_targetId, toTarget.magnitude, other);
             return true;
         }
 
-        float Pause => HasPair ? Mathf.Min(_config.PairPause, _config.BashPause) : _config.BashPause;
+        float Pause => BossNumbers.Rest(ForTwo ? Mathf.Min(_config.PairPause, _config.BashPause) : _config.BashPause);
 
         /// <summary>Behind its shield again. Against two it strikes at the one beside it, or turns to the other one now, unless somebody has its eye.</summary>
         void EndAttack(IReadOnlyList<BossTarget> players)

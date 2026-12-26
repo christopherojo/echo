@@ -17,6 +17,9 @@ namespace Echo.Tests.EditMode
         HoundsConfig _config;
         HoundsBrain _brain;
         Vector2[] _at;
+
+        /// <summary>How high above the ground the first one is.</summary>
+        float _up;
         readonly List<HoundHit> _hits = new List<HoundHit>();
         readonly List<HoundEvent> _events = new List<HoundEvent>();
 
@@ -33,6 +36,7 @@ namespace Echo.Tests.EditMode
         {
             _brain = new HoundsBrain(_config, Vector2.zero, Radius) { Home = new Vector2(-10f, 10f), HomeHeading = 128f, Together = players.Length > 1 };
             _at = players;
+            _up = 0f;
             _hits.Clear();
             _events.Clear();
             _brain.Begin(again);
@@ -40,7 +44,7 @@ namespace Echo.Tests.EditMode
 
         void Tick()
         {
-            _hits.AddRange(_brain.Tick(Step, _at.Select((at, i) => new BossTarget(i, new Vector3(at.x, 0f, at.y), true)).ToList()));
+            _hits.AddRange(_brain.Tick(Step, _at.Select((at, i) => new BossTarget(i, new Vector3(at.x, i == 0 ? _up : 0f, at.y), true)).ToList()));
             _events.AddRange(_brain.Events);
         }
 
@@ -116,28 +120,106 @@ namespace Echo.Tests.EditMode
         // ---- What they do ---------------------------------------------------------------------------------------------------
 
         [Test]
-        public void Crossing_CatchesWhoeverStands_AndMissesWhoeverStepsOutOfTheLine()
+        public void Crossing_CatchesWhoeverStands_AndRunsUnderWhoeverJumps()
         {
             Only(HoundsFigure.Cross, new Vector2(1f, 0f));
             Until(() => _hits.Any(hit => hit.Blow == HoundBlow.Bite), 6f, "both bite");
             Assert.That(_hits.Select(hit => hit.Dog).Distinct().Count(), Is.EqualTo(2), "From both sides");
 
             Only(HoundsFigure.Cross, new Vector2(1f, 0f));
-            Vector2 aside = Vector2.zero;
-            Until(() => Dawn.Act == HoundAct.Skid && Dusk.Act == HoundAct.Skid, 6f, "both miss and skid", () =>
-            {
-                if (Dawn.Act == HoundAct.Charge && aside == Vector2.zero)
-                {
-                    aside = _at[0] + new Vector2(Dawn.Way.y, -Dawn.Way.x) * 2.6f;
-                }
-
-                if (aside != Vector2.zero)
-                {
-                    Run(0, aside);
-                }
-            });
+            Until(() => Dawn.Act == HoundAct.Skid && Dusk.Act == HoundAct.Skid, 6f, "both miss and skid",
+                () => _up = Dawn.Act == HoundAct.Bite && Mathf.Abs(Dawn.Time - Hound.BiteAt) < 0.15f ? 1.4f : 0f);
             Assert.That(_hits, Is.Empty);
             Assert.That(Dawn.IsOpen && Dusk.IsOpen);
+        }
+
+        // ---- Walking is not enough ------------------------------------------------------------------------------------------
+
+        /// <summary>Somebody walks out of the way of all they do, and turns round so long before each blow (s), if at all.</summary>
+        float WalkedInto(HoundsFigure figure, HoundBlow blow, float turnsAt = -1f)
+        {
+            int came = 0, hit = 0;
+            foreach (Vector2 from in new[] { new Vector2(0f, 0f), new Vector2(5f, 3f), new Vector2(-6f, 2f), new Vector2(2f, -7f) })
+            {
+                foreach (int side in new[] { -1, 1 })
+                {
+                    Only(figure, from);
+                    Vector2 speed = Vector2.zero, way = Vector2.zero;
+                    var was = new[] { HoundAct.Go, HoundAct.Go };
+                    bool turned = false, caught = false;
+                    for (float t = 0f; t < 7f && _brain.Figure == figure && !caught; t += Step)
+                    {
+                        foreach (Hound dog in new[] { Dawn, Dusk })
+                        {
+                            HoundAct act = blow == HoundBlow.Bite ? HoundAct.Bite : HoundAct.Pounce;
+                            came += dog.Act == act && was[dog.Index] != act ? 1 : 0;
+                            was[dog.Index] = dog.Act;
+                            float left = _brain.TimeToBlow(dog.Index, new Vector3(_at[0].x, 0f, _at[0].y));
+                            Vector2 off = (_at[0] - dog.Position).normalized;
+                            way = dog.IsDangerous && way == Vector2.zero ? new Vector2(off.y, -off.x) * side : way;
+                            if (!turned && turnsAt > 0f && left > 0f && left < turnsAt)
+                            {
+                                turned = true;
+                                way = -way;
+                            }
+                        }
+
+                        speed = Vector2.MoveTowards(speed, way * 7f, 60f * Step);
+                        _at[0] = Vector2.ClampMagnitude(_at[0] + speed * Step, Radius - 1f);
+                        Tick();
+                        caught = _hits.Any(one => one.Blow == blow);
+                        hit += caught ? 1 : 0;
+                        _hits.Clear();
+                    }
+                }
+            }
+
+            Assert.That(came, Is.GreaterThan(0));
+            Debug.Log($"[Hounds] {figure}, turning at {turnsAt}: {hit} of {came}");
+            return hit / (float)came;
+        }
+
+        [Test]
+        public void WhoeverOnlyWalksOutOfTheWay_IsCaught([Values(HoundsFigure.Cross, HoundsFigure.Drive)] HoundsFigure figure) =>
+            Assert.That(WalkedInto(figure, HoundBlow.Bite), Is.GreaterThan(0.4f), "It comes where they are going");
+
+        [Test]
+        public void WhoeverTurnsBackAtTheLastMoment_IsOutOfIt() =>
+            Assert.That(WalkedInto(HoundsFigure.Drive, HoundBlow.Bite, turnsAt: 0.26f), Is.LessThan(0.3f), "Too near to follow them any more");
+
+        [Test]
+        public void ItsSign_CountsDownEvenly_ForWhomeverItIsAfter()
+        {
+            Only(HoundsFigure.Hunt, new Vector2(-4f, 0f), new Vector2(4f, 0f));
+            var last = new float[2, 2];
+            var goal = new Vector2(-8f, 6f);
+            for (int i = 0; i < 60 * 60; i++)
+            {
+                if (_brain.Held >= 0)
+                {
+                    _brain.Shake(_brain.Held);
+                }
+
+                goal = i % 90 == 0 ? new Vector2(-goal.y, goal.x) : goal;
+                Run(0, goal, 5f);
+                Tick();
+                foreach (HoundHit hit in _hits)
+                {
+                    if (hit.Id == _brain.PreyOf(hit.Dog) && (hit.Blow == HoundBlow.Bite || hit.Blow == HoundBlow.Snap || hit.Blow == HoundBlow.Pounce))
+                    {
+                        Assert.That(last[hit.Dog, hit.Id], Is.LessThan(0.07f), $"{hit.Blow} of {hit.Dog} on {hit.Id}, {_brain.Dog(hit.Dog).Time:F2} into it, prey {_brain.PreyOf(hit.Dog)}: the sign had come to its end. {Now()}");
+                    }
+                }
+
+                _hits.Clear();
+                for (int dog = 0; dog < 2; dog++)
+                {
+                    for (int who = 0; who < 2; who++)
+                    {
+                        last[dog, who] = _brain.TimeToBlow(dog, new Vector3(_at[who].x, 0f, _at[who].y));
+                    }
+                }
+            }
         }
 
         [Test]
@@ -314,24 +396,15 @@ namespace Echo.Tests.EditMode
         // ---- Two against one ------------------------------------------------------------------------------------------------
 
         [Test]
-        public void OneDrives_AndTheOtherComesDownWhereTheyGetTo()
+        public void OneDrives_AndTheOtherComesDownOnWhoeverGotOverTheFirst()
         {
-            Only(HoundsFigure.Drive, new Vector2(0f, 0f), new Vector2(9f, 0f));
+            Only(HoundsFigure.Drive, new Vector2(0f, 0f));
+            _brain.Together = true;
             Hound drives = null;
-            Vector2 aside = Vector2.zero;
-            Until(() => _hits.Count > 0, 9f, "whoever only steps aside is caught by the second one", () =>
+            Until(() => _hits.Count > 0, 9f, "whoever jumps over the first one is caught by the second", () =>
             {
                 drives ??= Dawn.Act == HoundAct.Charge ? Dawn : Dusk.Act == HoundAct.Charge ? Dusk : null;
-                if (drives != null && aside == Vector2.zero)
-                {
-                    int who = _brain.TargetId;
-                    aside = _at[who] + new Vector2(drives.Way.y, -drives.Way.x) * (drives.BitesLeft ? 3f : -3f);
-                }
-
-                if (aside != Vector2.zero)
-                {
-                    Run(_brain.TargetId, aside);
-                }
+                _up = drives != null && drives.Act == HoundAct.Bite && Mathf.Abs(drives.Time - Hound.BiteAt) < 0.15f ? 1.4f : 0f;
             });
             HoundHit hit = _hits[0];
             Assert.That((hit.Dog, hit.Blow, hit.Id), Is.EqualTo((1 - drives.Index, HoundBlow.Landing, _brain.TargetId)));

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Audio;
+using Echo.Capital;
 using Echo.Session;
 using Echo.UI;
 using UnityEngine;
@@ -109,7 +110,7 @@ namespace Echo.Story
             {
                 cut.Layers[i] = Add(group.transform, "Layer", shape, box, panel.Layers[i].Picture, panel.Layers[i].Adds);
                 cut.Layers[i].color = Dyed(panel.Layers[i]);
-                cut.Layers[i].enabled = panel.Layers[i].Picture != null;
+                cut.Layers[i].enabled = panel.Layers[i].Picture != null && panel.Layers[i].IsFor(WhoIsLeft.Has(0), WhoIsLeft.Has(1));
             }
 
             cut.Ink = InkUi.Child<StoryInk>("Ink", group.transform);

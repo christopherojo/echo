@@ -1129,7 +1129,7 @@ namespace Echo.Tests.PlayMode
             _stage.Pictures.Add(_notes.Picture("end"));
             _notes.Line(("line", "stage"), ("stage", _scene), ("level", _level), ("seed", _seed), ("end", how), ("step", _step?.Name), ("seconds", _clock), ("walked", _spent[(int)Doing.Walks]), ("fought", _spent[(int)Doing.Fights]),
                 ("riddles", _spent[(int)Doing.Solves]), ("looking", _spent[(int)Doing.Waits]), ("heldStillByPages", _pagedInAll), ("heldStillByLooksAndScenes", _heldStill), ("friendIsThere", _friend != null), ("friendTurnsToThemAt", _greeted < 0f ? null : (object)_greeted),
-                ("friendHelpedAt", _helped < 0f ? null : (object)_helped), ("choice", _chosen), ("damageTakenSetting", new[] { SettingsService.Current.DamageTakenOf(0), SettingsService.Current.DamageTakenOf(1) }), ("longestWithNothingToDo", _longestIdle), ("longestWithNothingToDoAt", _longestIdleAt), ("lost", _stage.Lost), ("downs", _stage.Downs), ("wipes", _stage.Wipes),
+                ("friendHelpedAt", _helped < 0f ? null : (object)_helped), ("choice", _chosen), ("damageTakenSetting", new[] { TestingCheats.For(0).DamageTaken, TestingCheats.For(1).DamageTaken }), ("longestWithNothingToDo", _longestIdle), ("longestWithNothingToDoAt", _longestIdleAt), ("lost", _stage.Lost), ("downs", _stage.Downs), ("wipes", _stage.Wipes),
                 ("helpedUp", _stage.Revived), ("flasks", _stage.Flasks), ("parries", _stage.Parries), ("falls", _falls), ("upgrades", _upgrades), ("hits", _stage.Hits), ("damageBy", _stage.Hurt), ("swings", _stage.Swings),
                 ("swingsWithoutDamage", _stage.Vain), ("stuck", _stuck), ("notPlayed", _notPlayed), ("trouble", _trouble), ("pictures", _stage.Pictures));
         }

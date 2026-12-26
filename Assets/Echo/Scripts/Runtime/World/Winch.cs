@@ -54,13 +54,14 @@ namespace Echo.World
         readonly bool[] _next = new bool[WinchWork.Levers];
         float _shown;
         bool _thawing;
+        bool _thawedAtCheckpoint;
         float _sinceHalf;
         bool _glanced;
 
         public bool IsTurned => _work.IsDone;
 
-        /// <summary>Its hall is still guarded, or the ice has not let go of it yet.</summary>
-        public bool IsFrozen => IsGuarded || _ice != null && !_ice.IsLoose;
+        /// <summary>The ice has not let go of it yet; without ice: its hall is still guarded. Guards who come back later don't freeze it.</summary>
+        public bool IsFrozen => _ice != null ? !_ice.IsLoose : IsGuarded;
 
         bool IsGuarded => _roomGuard != null && !_roomGuard.Cleared;
 
@@ -74,7 +75,7 @@ namespace Echo.World
 
         public void SetDone(int done)
         {
-            _thawing = true;
+            _thawing = _thawedAtCheckpoint = true;
             if (_ice != null)
             {
                 _ice.BeGone();
@@ -101,6 +102,30 @@ namespace Echo.World
             foreach (WinchLever lever in _levers)
             {
                 lever.Struck += OnStruck;
+            }
+        }
+
+        void OnEnable()
+        {
+            PartyReturn.Saved += Remember;
+            PartyReturn.WentBack += GoBack;
+        }
+
+        void OnDisable()
+        {
+            PartyReturn.Saved -= Remember;
+            PartyReturn.WentBack -= GoBack;
+        }
+
+        void Remember() => _thawedAtCheckpoint = _thawing;
+
+        /// <summary>The party tries again: ice that went since the last checkpoint holds it once more, unless it is wound up already.</summary>
+        void GoBack()
+        {
+            if (_thawing && !_thawedAtCheckpoint && !IsTurned)
+            {
+                _thawing = false;
+                _ice.Freeze();
             }
         }
 

@@ -58,6 +58,52 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void TheRing_ClosesWhileSomebodyStandsThere_AndOpensAgainOnceTheyStepAway()
+        {
+            Assert.That(Stand(0, _config.TakeTime * 0.6f), Is.False);
+            float closed = _flame.Taking;
+            Assert.That(closed, Is.EqualTo(0.6f).Within(0.06f));
+            Assert.That(Stand(-1, _config.TakeTime * 0.3f), Is.False);
+            Assert.That(_flame.Taking, Is.InRange(0.2f, closed - 0.2f), "It sinks, and isn't gone at once.");
+            Assert.That(Stand(-1, _config.TakeTime), Is.False);
+            Assert.That(_flame.Taking, Is.Zero);
+            Take(0);
+            Assert.That(_flame.Taking, Is.Zero, "Whoever drops it begins anew.");
+        }
+
+        [Test]
+        public void InAFight_ItIsTakenFaster()
+        {
+            _flame.Quick = true;
+            Assert.That(Stand(0, _config.TakeTimeQuick + 0.05f), Is.True);
+            Assert.That(_config.TakeTimeQuick, Is.LessThan(_config.TakeTime));
+        }
+
+        [Test]
+        public void TheFirefly_ShowsItAgainAndAgain_AndMakesRoomForWhoeverComes()
+        {
+            var show = new FireflyShow();
+            int took = 0;
+            float most = 0f, round = FireflyShow.Comes + FireflyShow.Sits + FireflyShow.Goes + FireflyShow.Away;
+            for (float t = 0f; t < round * 2f; t += Step)
+            {
+                show.Tick(Step, wanted: true);
+                took += show.Took ? 1 : 0;
+                most = Mathf.Max(most, show.Share);
+                Assert.That(show.Share <= 0f || show.Off.magnitude < 3.5f, Is.True, "The ring closes only round the one that sits there.");
+            }
+
+            Assert.That(took, Is.EqualTo(2));
+            Assert.That(most, Is.EqualTo(1f));
+            for (float t = 0f; t < 0.4f; t += Step)
+            {
+                show.Tick(Step, wanted: false);
+            }
+
+            Assert.That(show.Size + show.Share, Is.Zero);
+        }
+
+        [Test]
         public void Thrown_ItIsCaughtByTheOther_NeverByTheSame()
         {
             Take(0);

@@ -94,7 +94,7 @@ namespace Echo.Menus
             bool any = false;
             foreach (Side side in _sides)
             {
-                if (OfferOf(side) != null && Pressed(InputOf(side)))
+                if (OfferOf(side) != null && InputOf(side) is { } input && MenuPress.On(input.Devices))
                 {
                     any = true;
                     Take(side, side.At);
@@ -103,21 +103,6 @@ namespace Echo.Menus
 
             _chosenAt = any ? Time.frameCount : -1;
             return any;
-        }
-
-        static bool Pressed(PlayerInputSource input)
-        {
-            for (int i = 0; input != null && i < input.Devices.Count; i++)
-            {
-                if (input.Devices[i] is Keyboard keys && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame
-                        || keys.spaceKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame)
-                    || input.Devices[i] is Gamepad pad && (pad.buttonSouth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame))
-                {
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         static bool HasMouse(PlayerInputSource input)

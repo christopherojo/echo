@@ -179,14 +179,47 @@ namespace Echo.Tests.EditMode
             Assert.That(chase.Until(() => chase.Runner.State != RunnerState.Runs, 40f), Is.False);
         }
 
+        /// <summary>Struck as often as it can be until a coil is off.</summary>
+        static void Unwind(Chase chase)
+        {
+            int left = chase.Runner.Coils - 1;
+            Assert.That(chase.Until(() =>
+            {
+                if (chase.Runner.CanBeCaught)
+                {
+                    chase.Runner.Catch();
+                }
+
+                return chase.Runner.Coils == left;
+            }, 60f), Is.True, $"Down to {left} coils");
+        }
+
+        /// <summary>From its first leap on: how many blows it strikes in a row until it stands open.</summary>
+        static int Row(Chase chase)
+        {
+            int blows = 1;
+            bool drew = false;
+            Assert.That(chase.Until(() =>
+            {
+                RunnerState state = chase.Runner.State;
+                if (drew && state == RunnerState.Lunges)
+                {
+                    blows++;
+                }
+
+                drew = state == RunnerState.Draws;
+                return state == RunnerState.Open;
+            }, 6f), Is.True);
+            return blows;
+        }
+
         /// <summary>It has turned on the one who runs after it, and strikes.</summary>
         Chase Struck(int coils = 0)
         {
             var chase = new Chase(_config, -60f);
             for (int i = 0; i < coils; i++)
             {
-                Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Open, 40f), Is.True);
-                Assert.That(chase.Runner.Catch(), Is.True);
+                Unwind(chase);
             }
 
             Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Lunges, 20f), Is.True);
@@ -198,11 +231,10 @@ namespace Echo.Tests.EditMode
         {
             var chase = new Chase(_config, -60f);
             Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Draws, 8f), Is.True);
-            Assert.That(chase.Runner.CanBeCaught, Is.False, "A blade still goes through it");
-            Assert.That(chase.Runner.Whole, Is.GreaterThanOrEqualTo(0.7f), "Long enough to see it");
+            Assert.That(chase.Runner.CanBeCaught, Is.False, "It isn't open");
+            Assert.That(chase.Runner.Whole, Is.InRange(0.4f, 0.6f), "Awake, but one can still see it come");
             Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Lunges, _config.DrawTime + 0.1f), Is.True);
-            Assert.That(chase.Until(() => chase.Runner.State != RunnerState.Lunges, _config.LungeTime + 0.1f), Is.True);
-            Assert.That(chase.Runner.State, Is.EqualTo(RunnerState.Open), "It has met nobody");
+            Assert.That(Row(chase), Is.EqualTo(2), "It has met nobody");
             Assert.That(chase.Runner.Catch(), Is.True);
         }
 
@@ -212,7 +244,9 @@ namespace Echo.Tests.EditMode
             RunnerChase runner = Struck().Runner;
             Assert.That(runner.Catch(), Is.False);
             Assert.That(runner.Catch(parried: true), Is.True);
-            Assert.That(runner.Coils, Is.EqualTo(_config.Coils - 1));
+            Assert.That(runner.State, Is.EqualTo(RunnerState.Reels));
+            Assert.That(runner.Loosened, Is.EqualTo((float)_config.ParryCounts / runner.BlowsEach).Within(0.001f), "It counts for more than a blow");
+            Assert.That(runner.Coils, Is.EqualTo(_config.Coils), "But not for all of them");
         }
 
         [Test]
@@ -221,16 +255,83 @@ namespace Echo.Tests.EditMode
             Chase chase = Struck();
             chase.Runner.Land();
             Assert.That(chase.Until(() => chase.Runner.State != RunnerState.Lunges, 1f), Is.True);
+            Assert.That(chase.Runner.State, Is.EqualTo(RunnerState.Draws), "It goes on striking");
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Lunges, 1f), Is.True);
+            chase.Runner.Land();
+            Assert.That(chase.Until(() => chase.Runner.State != RunnerState.Lunges, 1f), Is.True);
             Assert.That(chase.Runner.State, Is.EqualTo(RunnerState.Runs));
         }
 
         [Test]
         public void EachTimeItWasCaught_ItStrikesOnceMoreInARow()
         {
-            Chase chase = Struck(coils: 1);
-            Assert.That(chase.Until(() => chase.Runner.State != RunnerState.Lunges, 1f), Is.True);
+            Assert.That(Row(Struck()), Is.EqualTo(2));
+            Assert.That(Row(Struck(coils: 1)), Is.EqualTo(3));
+        }
+
+        /// <summary>Whoever only stands there, runs from it round the ring, or runs after it: nobody waits long for its next blow.</summary>
+        [Test]
+        public void WhereverOneIsOnTheRing_ItComesAtThemSoon([Values(0, 1)] int coils, [Values(-170f, -90f, 60f, 150f)] float from, [Values(true, false)] bool moves)
+        {
+            var chase = new Chase(_config, -60f) { Alone = true };
+            chase.Runner.Fighters = 1;
+            for (int i = 0; i < coils; i++)
+            {
+                Unwind(chase);
+            }
+
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Runs, 6f), Is.True);
+            chase.At[0] = chase.Runner.Angle + from;
+            chase.Moves[0] = moves;
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Draws || chase.Runner.State == RunnerState.AtBay, 4.5f), Is.True);
+        }
+
+        [Test]
+        public void ACoil_TakesSeveralBlows_AndMoreForTwo()
+        {
+            var runner = new RunnerChase(_config, Radius, 0f) { Fighters = 1 };
+            int alone = runner.BlowsEach;
+            runner.Fighters = 2;
+            Assert.That(alone, Is.GreaterThanOrEqualTo(3));
+            Assert.That(runner.BlowsEach, Is.GreaterThan(alone));
+        }
+
+        [Test]
+        public void StruckWhileItRuns_ItTurnsRoundAndStrikesBack()
+        {
+            var chase = new Chase(_config, -20f);
+            chase.Until(() => false, 0.3f);
+            Assert.That(chase.Runner.State, Is.EqualTo(RunnerState.Runs));
+            Assert.That(chase.Runner.Catch(), Is.True, "Every blow counts");
+            chase.Until(() => false, Step * 2f);
             Assert.That(chase.Runner.State, Is.EqualTo(RunnerState.Draws));
-            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Open, 2f), Is.True);
+            Assert.That(chase.Runner.Along(chase.At[0]) * chase.Runner.Way, Is.GreaterThan(0f), "At whoever did it");
+        }
+
+        [Test]
+        public void BeforeEachBlow_TheTimeToItRunsDownEvenly()
+        {
+            var chase = new Chase(_config, -60f);
+            Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Draws, 8f), Is.True);
+            float last = chase.Runner.TimeToBlow;
+            Assert.That(last, Is.GreaterThanOrEqualTo(0.45f), "What the sign of a parry needs");
+            while (last > Step * 1.5f)
+            {
+                chase.Until(() => false, Step);
+                Assert.That(chase.Runner.TimeToBlow, Is.EqualTo(last - Step).Within(Step * 1.01f));
+                last = chase.Runner.TimeToBlow;
+            }
+        }
+
+        [Test]
+        public void TheIsle_FallsFasterAndFaster_DipsUnder_AndLocksAtTheWater()
+        {
+            float from = _config.Hangs[2], down = _config.Hangs[3], half = CapitalIsle.Falling(_config, from, _config.SinkTime * 0.5f);
+            Assert.That(CapitalIsle.Falling(_config, from, 0f), Is.EqualTo(from).Within(0.001f));
+            Assert.That(from - half, Is.LessThan(half - down), "Most of the way in the second half");
+            Assert.That(CapitalIsle.Falling(_config, from, _config.SinkTime), Is.EqualTo(down).Within(0.001f));
+            Assert.That(CapitalIsle.Falling(_config, from, _config.SinkTime + _config.LockTime * 0.5f), Is.LessThan(down - 0.3f), "Its weight takes it under");
+            Assert.That(CapitalIsle.Falling(_config, from, _config.SinkTime + _config.LockTime), Is.EqualTo(down).Within(0.001f));
         }
 
         [Test]
@@ -244,7 +345,7 @@ namespace Echo.Tests.EditMode
                 bool runs = chase.Runner.State == RunnerState.Runs || chase.Runner.State == RunnerState.Comes || chase.Runner.State == RunnerState.Baulks;
                 if (runs && ran)
                 {
-                    Assert.That(Mathf.Abs(Mathf.DeltaAngle(last, chase.Runner.Angle)) * Mathf.Deg2Rad * Radius, Is.LessThan(_config.RunnerSpeedInBell * Step + 0.01f));
+                    Assert.That(Mathf.Abs(Mathf.DeltaAngle(last, chase.Runner.Angle)) * Mathf.Deg2Rad * Radius, Is.LessThan(_config.ComesMost * Step + 0.01f));
                     Assert.That(Mathf.Abs(chase.Runner.Pace - pace), Is.LessThan(_config.RunnerGathers * Step + 0.01f));
                 }
 
@@ -259,6 +360,7 @@ namespace Echo.Tests.EditMode
         public void FromBothSides_ItStandsAtBay_AndStrikes_AndIsOpen()
         {
             var chase = new Chase(_config, -80f, 80f);
+            chase.Runner.OnlyRuns = true;
             Assert.That(chase.Until(() => chase.Runner.State == RunnerState.AtBay, 15f), Is.True);
             Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Strikes, _config.BayTime + 0.1f), Is.True);
             Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Open, 0.5f), Is.True);
@@ -281,9 +383,14 @@ namespace Echo.Tests.EditMode
                     return chase.Runner.CanBeCaught;
                 }, 30f), Is.True, $"With {coil} coils");
                 crossings += crossed ? 1 : 0;
-                Assert.That(chase.Runner.Catch(), Is.True);
-                Assert.That(chase.Runner.Catch(), Is.False, "Once each time");
+                for (int blow = 0; blow < chase.Runner.BlowsEach; blow++)
+                {
+                    Assert.That(chase.Runner.Coils, Is.EqualTo(coil));
+                    Assert.That(chase.Runner.Catch(), Is.True, "Each blow counts");
+                }
+
                 Assert.That(chase.Runner.Coils, Is.EqualTo(coil - 1));
+                Assert.That(chase.Until(() => !chase.Runner.CanBeCaught, 2f), Is.True, "Then it gets away once more");
             }
 
             Assert.That(chase.Runner.State, Is.EqualTo(RunnerState.Held));
@@ -294,8 +401,8 @@ namespace Echo.Tests.EditMode
         public void TheSecondTime_ItLeapsOverWhoeverOnlyStandsThere()
         {
             var chase = new Chase(_config, -80f, 80f);
-            Assert.That(chase.Until(() => chase.Runner.CanBeCaught, 30f), Is.True);
-            chase.Runner.Catch();
+            chase.Runner.OnlyRuns = true;
+            Unwind(chase);
             Assert.That(chase.Until(() => chase.Runner.State == RunnerState.Runs, 6f), Is.True);
             chase.Moves[1] = false;
             bool leapt = false;

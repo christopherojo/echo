@@ -380,7 +380,7 @@ namespace Echo.Tests.EditMode
             SerializedProperty property = new SerializedObject(component).GetIterator();
             for (bool enterChildren = true; property.NextVisible(enterChildren); enterChildren = false)
             {
-                if (property.propertyType == SerializedPropertyType.ObjectReference && property.name != "m_Script")
+                if (property.propertyType == SerializedPropertyType.ObjectReference && property.name != "m_Script" && !property.tooltip.StartsWith("Optional"))
                 {
                     Assert.That(property.objectReferenceValue, Is.Not.Null, $"{component.GetType().Name}.{property.name} is not assigned.");
                 }

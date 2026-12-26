@@ -22,8 +22,6 @@ namespace Echo.World
         readonly FenlightConfig _config;
         int _last = -1;
         float _rest;
-        int _near = -1;
-        float _nearFor;
         float _sinceTouch = float.MaxValue;
 
         public FlameWork(FenlightConfig config)
@@ -42,6 +40,13 @@ namespace Echo.World
 
         /// <summary>Seconds in this phase.</summary>
         public float Elapsed { get; private set; }
+
+        /// <summary>How far whoever stands beside it has got with taking it, 0 to 1. It sinks again once they step away.</summary>
+        public float Taking { get; private set; }
+
+        /// <summary>In the middle of a fight nobody has time to stand about: it is taken as fast as from the ground.</summary>
+        public bool Quick { get; set; }
+        public float TakeTime => Quick || Phase == FlamePhase.Lying ? _config.TakeTimeQuick : _config.TakeTime;
 
         /// <summary>Touches it can still take.</summary>
         public int Strength { get; private set; }
@@ -82,15 +87,20 @@ namespace Echo.World
         /// <returns>True once they have it.</returns>
         public bool Offer(int who, float deltaTime)
         {
-            if (Phase != FlamePhase.Home && Phase != FlamePhase.Lying || who < 0 || who == _last && _rest > 0f)
+            if (Phase != FlamePhase.Home && Phase != FlamePhase.Lying)
             {
-                _near = -1;
                 return false;
             }
 
-            _nearFor = who == _near ? _nearFor + deltaTime : 0f;
-            _near = who;
-            if (_nearFor < _config.TakeTime)
+            float step = deltaTime / Math.Max(0.001f, TakeTime);
+            if (who < 0 || who == _last && _rest > 0f)
+            {
+                Taking = Math.Max(0f, Taking - step);
+                return false;
+            }
+
+            Taking = Math.Min(1f, Taking + step);
+            if (Taking < 1f)
             {
                 return false;
             }
@@ -189,7 +199,6 @@ namespace Echo.World
         {
             Bearer = who;
             _last = who;
-            _near = -1;
             Enter(FlamePhase.Carried);
         }
 
@@ -215,6 +224,7 @@ namespace Echo.World
         {
             Phase = phase;
             Elapsed = 0f;
+            Taking = 0f;
         }
     }
 }

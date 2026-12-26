@@ -10,7 +10,7 @@ namespace Echo.Session
         Beaten,
         Falls,
         Parried,
-        Heaviest,
+        Found,
         Streak,
     }
 
@@ -64,7 +64,7 @@ namespace Echo.Session
             Add(snapshot, StageFeat.Falls, player => player.TimesDown, true);
             // Not how often they helped each other up: that is only the other's falls again.
             Add(snapshot, StageFeat.Parried, player => player.Parries, false);
-            Add(snapshot, StageFeat.Heaviest, player => player.HardestBlow, false);
+            Add(snapshot, StageFeat.Found, player => player.Finds, false);
             Add(snapshot, StageFeat.Streak, player => player.LongestStreak, false);
         }
 

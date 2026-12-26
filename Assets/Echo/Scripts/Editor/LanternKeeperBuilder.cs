@@ -21,8 +21,8 @@ using Object = UnityEngine.Object;
 namespace Echo.Editor
 {
     /// <summary>
-    /// The Lantern Keeper, last boss of the Old Capital. Model and clips are Art/Blender/Claude/LanternKeeper. <see cref="Build"/> makes prefabs,
-    /// materials and the config asset; <see cref="Place"/> puts the whole fight under any object of the open scene; <see cref="BuildHall"/> makes
+    /// The Lantern Keeper, last boss of the Old Capital. Model and clips are Art/Blender/Claude/LanternKeeper. <see cref="Build"/> makes prefabs
+    /// (also the echoes of the bosses they have beaten, from those bosses' own models), materials and the config asset; <see cref="Place"/> puts the whole fight under any object of the open scene; <see cref="BuildHall"/> makes
     /// a scene of its own to try it in (not in the build list). Run with -executeMethod Echo.Editor.LanternKeeperBuilder.BuildHall.
     /// </summary>
     public static class LanternKeeperBuilder
@@ -30,9 +30,10 @@ namespace Echo.Editor
         public const string ScenePath = "Assets/Echo/Scenes/KeeperHall.unity";
         const string Source = "Art/Blender/Claude/LanternKeeper";
         const string Folder = "Assets/Echo/Art/Characters/LanternKeeper";
-        const string ModelPath = Folder + "/LanternKeeper.fbx", ClipsPath = Folder + "/LanternKeeper_Animations.fbx", DyingPath = Folder + "/LanternKeeper_Dying.fbx", ShapesPath = Folder + "/LanternKeeperShapes.asset";
+        const string ModelPath = Folder + "/LanternKeeper.fbx", ClipsPath = Folder + "/LanternKeeper_Animations.fbx", DyingPath = Folder + "/LanternKeeper_Dying.fbx", EchoClipsPath = Folder + "/LanternKeeper_Echo.fbx", ShapesPath = Folder + "/LanternKeeperShapes.asset";
         const string PrefabFolder = "Assets/Echo/Prefabs/Bosses";
         const string PrefabPath = PrefabFolder + "/LanternKeeper.prefab", LampPath = PrefabFolder + "/KeeperLamp.prefab", EchoPath = PrefabFolder + "/KeeperEcho.prefab", TwinPath = PrefabFolder + "/Double.prefab";
+        const string PastFolder = PrefabFolder + "/Past", Characters = "Assets/Echo/Art/Characters";
         const string ConfigPath = "Assets/Echo/Config/LanternKeeper.asset";
 
         // The small lamps round the hall: one every 24 degrees, and the one he hangs up himself at 48.
@@ -51,6 +52,11 @@ namespace Echo.Editor
             File.Copy($"{Source}/LanternKeeper_Dying.fbx", DyingPath, true);
             AssetDatabase.ImportAsset(DyingPath);
             TutorialStretchBuilder.ImportClips(DyingPath, loop: false);
+
+            // What he does as the king, how he falls and is torn up, and what the great echo does with its hands and feet (echo.py).
+            File.Copy($"{Source}/LanternKeeper_Echo.fbx", EchoClipsPath, true);
+            AssetDatabase.ImportAsset(EchoClipsPath);
+            TutorialStretchBuilder.ImportClips(EchoClipsPath, loop: false);
             Dictionary<string, Material> materials = CharacterBuilder.BuildMaterials($"{Folder}/LanternKeeper.materials.json", $"{Folder}/Materials");
             var importer = (ModelImporter)AssetImporter.GetAtPath(ModelPath);
             importer.animationType = ModelImporterAnimationType.Generic;
@@ -60,7 +66,123 @@ namespace Echo.Editor
             HighmarchFoeBuilder.ImportShape(importer, materials);
             EchoOfThem();
             BuildKeeper(materials);
+            BuildPasts();
             AssetDatabase.SaveAssets();
+        }
+
+        // ---- Echoes of bosses they have beaten ------------------------------------------------------------------------------
+
+        /// <summary>The file of the Pangolin's ball is drawn this large (m, as in its own builder).</summary>
+        const float BallDrawn = 0.8f;
+
+        static string PastPath(KeeperPastKind kind) => $"{PastFolder}/{kind}.prefab";
+
+        /// <summary>Their own models and clips, nothing else of them, a third smaller: the great echo fights here as well.</summary>
+        static void BuildPasts()
+        {
+            ArenaSceneBuilder.EnsureFolder(PastFolder);
+            const float large = KeeperPast.BallSize;
+            Past(KeeperPastKind.Hare, MillToSaltcoastBuilder.HarePath, MillToSaltcoastBuilder.HarePath, 1f, null);
+            Past(KeeperPastKind.GuardLord, $"{Characters}/Saltcoast/GuardLord.fbx", $"{Characters}/Saltcoast/GuardLord.fbx", 1.1f, "Hook");
+            Past(KeeperPastKind.Ray, $"{Characters}/MirrorRay/MirrorRay.fbx", null, 0.45f, null, turned: true);
+            Past(KeeperPastKind.Stag, $"{Characters}/BelfryStag/BelfryStag.fbx", $"{Characters}/BelfryStag/BelfryStag_Animations.fbx", 2f * large, null, turned: true);
+            Past(KeeperPastKind.Ram, $"{Characters}/ClockhornRam/ClockhornRam.fbx", $"{Characters}/ClockhornRam/ClockhornRam_Animations.fbx", 2.6f * large, null, turned: true);
+            Past(KeeperPastKind.Pangolin, $"{Characters}/KilnPangolin/KilnPangolin.fbx", $"{Characters}/KilnPangolin/KilnPangolin_Animations.fbx", 2.2f * large, null, turned: true);
+            Past(KeeperPastKind.Heron, $"{Characters}/LanternHeron/LanternHeron.fbx", $"{Characters}/LanternHeron/LanternHeron_Animations.fbx", 0.8f, null, turned: true);
+            Past(KeeperPastKind.Hound, $"{Characters}/ValleyHounds/HoundDawn.fbx", $"{Characters}/ValleyHounds/Hounds_Animations.fbx", 1.15f, "jaw", turned: null);
+        }
+
+        /// <param name="tip">The bone that strikes, for the gold star.</param>
+        /// <param name="turned">The file looks the other way; null: if its head says so.</param>
+        static void Past(KeeperPastKind kind, string path, string clips, float size, string tip, bool? turned = false)
+        {
+            var file = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            if (file == null)
+            {
+                Debug.LogWarning($"[Echo] Lantern Keeper: no {path}, so its echo doesn't come. Build that boss's scene first.");
+                AssetDatabase.DeleteAsset(PastPath(kind));
+                return;
+            }
+
+            var root = new GameObject(kind.ToString());
+            GameObject holder = Child("Model", root.transform, Vector3.zero);
+            var model = (GameObject)PrefabUtility.InstantiatePrefab(file, holder.transform);
+            PrefabUtility.UnpackPrefabInstance(model, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+            foreach (Collider one in model.GetComponentsInChildren<Collider>(true))
+            {
+                Object.DestroyImmediate(one);
+            }
+
+            Transform[] bones = model.GetComponentsInChildren<Transform>(true);
+            if (turned ?? root.transform.InverseTransformPoint(bones.First(one => one.name == "head").position).z < 0f)
+            {
+                model.transform.localRotation = Quaternion.Euler(0f, 180f, 0f) * model.transform.localRotation;
+            }
+
+            holder.transform.localScale = Vector3.one * size;
+            Animator animator = model.GetComponent<Animator>();
+            if (clips == null)
+            {
+                // The Ray is held by its bones.
+                Object.DestroyImmediate(animator);
+            }
+            else if (animator == null)
+            {
+                animator = model.AddComponent<Animator>();
+            }
+
+            Glow(model);
+            GameObject ball = null;
+            float rolls = 0f;
+            if (kind == KeeperPastKind.Pangolin)
+            {
+                rolls = AssetDatabase.LoadAssetAtPath<PangolinConfig>("Assets/Echo/Config/KilnPangolin.asset").BallRadius * KeeperPast.BallSize;
+                ball = Child("Ball", root.transform, Vector3.up * rolls);
+                var round = (GameObject)PrefabUtility.InstantiatePrefab(AssetDatabase.LoadAssetAtPath<GameObject>($"{Characters}/KilnPangolin/PangolinBall.fbx"), ball.transform);
+                PrefabUtility.UnpackPrefabInstance(round, PrefabUnpackMode.Completely, InteractionMode.AutomatedAction);
+                round.transform.localScale *= rolls / BallDrawn;
+                Glow(round);
+            }
+
+            AnimationClip[] moves = clips == null ? new AnimationClip[0] : TutorialStretchBuilder.LoadClips(clips);
+            var body = root.AddComponent<KeeperPastBody>();
+            Set(body, ("_kind", (int)kind), ("_model", clips == null ? holder : model), ("_clips", moves), ("_ballRadius", rolls), ("_size", kind == KeeperPastKind.Ray ? 1.4f : Mathf.Max(1f, size)));
+            if (ball != null)
+            {
+                Set(body, ("_ball", ball));
+            }
+
+            if (tip != null)
+            {
+                Transform bone = bones.First(one => one.name == tip);
+                if (kind == KeeperPastKind.GuardLord)
+                {
+                    // The end of her hook as her swing begins, seen from her (Art/Blender/Claude/GuardLord/contact.json).
+                    moves.First(clip => clip.name.EndsWith("Reap")).SampleAnimation(model, 0f);
+                    GameObject end = Child("Hook Tip", bone, holder.transform.TransformPoint(new Vector3(0.9173f, 1.6023f, 2.4186f)));
+                    bone = end.transform;
+                }
+
+                Set(body, ("_tip", bone));
+            }
+
+            PrefabUtility.SaveAsPrefabAsset(root, PastPath(kind));
+            Object.DestroyImmediate(root);
+        }
+
+        /// <summary>All of it is light: it throws no shadow, and it is drawn wherever its limbs go.</summary>
+        static void Glow(GameObject model)
+        {
+            foreach (Renderer one in model.GetComponentsInChildren<Renderer>(true))
+            {
+                one.sharedMaterials = Enumerable.Repeat(EchoSkin(), one.sharedMaterials.Length).ToArray();
+                one.shadowCastingMode = ShadowCastingMode.Off;
+                if (one is SkinnedMeshRenderer skin)
+                {
+                    skin.localBounds = new Bounds(skin.localBounds.center, Vector3.Max(skin.localBounds.size * 2f, Vector3.one));
+                    skin.updateWhenOffscreen = true;
+                }
+            }
         }
 
         /// <summary>Light that hangs in the air (Echo/KeeperLight): his, and the Old Capital's signs.</summary>
@@ -99,7 +221,7 @@ namespace Echo.Editor
             }
 
             Animator animator = model.TryGetComponent(out Animator own) ? own : model.AddComponent<Animator>();
-            AnimationClip[] clips = TutorialStretchBuilder.LoadClips(ClipsPath).Concat(TutorialStretchBuilder.LoadClips(DyingPath)).ToArray();
+            AnimationClip[] clips = TutorialStretchBuilder.LoadClips(ClipsPath).Concat(TutorialStretchBuilder.LoadClips(DyingPath)).Concat(TutorialStretchBuilder.LoadClips(EchoClipsPath)).ToArray();
             SkinnedMeshRenderer Skin(string name) => skins.First(one => one.name == "LK_" + name);
 
             AssetDatabase.DeleteAsset(ShapesPath);
@@ -303,8 +425,9 @@ namespace Echo.Editor
             (Enemy raker, _, _, Enemy spitter, Enemy lunger) = PansFoeBuilder.Load();
             Set(fight, ("_config", ArenaSceneBuilder.LoadOrCreateAsset<LanternKeeperConfig>(ConfigPath)), ("_joinManager", Object.FindAnyObjectByType<PlayerJoinManager>()), ("_keeper", keeper.GetComponent<LanternKeeper>()),
                 ("_radius", radius), ("_lamps", lamps.ToArray()), ("_lastLamp", last), ("_lampPrefab", prefab.GetComponent<KeeperLampLight>()), ("_lostOne", lost), ("_light", Light()), ("_chainMaterial", Chain()),
-                ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()), ("_bar", BuildBar(root.transform)),
-                ("_fighters", new Object[] { lunger, raker }), ("_shooter", spitter), ("_dress", root.AddComponent<EchoDress>()), ("_echoOfThem", AssetDatabase.LoadAssetAtPath<GameObject>(EchoPath).GetComponent<DoubleGhost>()));
+                ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_glintMaterial", ArenaSceneBuilder.ParryGlintMaterial()), ("_shadeMaterial", GreenwoodFoeBuilder.Shade()), ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()), ("_bar", BuildBar(root.transform)),
+                ("_fighters", new Object[] { lunger, raker }), ("_shooter", spitter), ("_dress", root.AddComponent<EchoDress>()), ("_echoOfThem", AssetDatabase.LoadAssetAtPath<GameObject>(EchoPath).GetComponent<DoubleGhost>()),
+                ("_pasts", ((KeeperPastKind[])System.Enum.GetValues(typeof(KeeperPastKind))).Select(kind => AssetDatabase.LoadAssetAtPath<KeeperPastBody>(PastPath(kind))).Where(one => one != null).Cast<Object>().ToArray()));
             Survey(fight, ruins);
             return fight;
         }

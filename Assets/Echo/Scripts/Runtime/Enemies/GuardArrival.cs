@@ -62,6 +62,74 @@ namespace Echo.Enemies
         }
 
         /// <summary>
+        /// Where somebody of a group rises: at the place meant for them, or, if a player or another guard stands there, at the nearest
+        /// other place of the group that is free. With no such place at the one farthest from everybody, a step towards the group's middle.
+        /// Never anywhere else: beside its places there may be water, a wall or a fall.
+        /// </summary>
+        /// <param name="places">All places of the group.</param>
+        /// <param name="taken">Where others of the group stand or are about to rise.</param>
+        /// <param name="clearance">So far away players have to be (m).</param>
+        public static Vector3 PickPlace(Vector3 wanted, IReadOnlyList<Vector3> places, IReadOnlyList<Vector3> taken, IReadOnlyList<Vector3> players, float clearance)
+        {
+            if (Nearest(wanted, taken) >= Elbow && Nearest(wanted, players) >= clearance)
+            {
+                return wanted;
+            }
+
+            bool found = false;
+            Vector3 free = wanted, farthest = wanted, middle = Vector3.zero;
+            float near = float.MaxValue, far = -1f;
+            for (int i = 0; i < places.Count; i++)
+            {
+                Vector3 place = places[i];
+                middle += place / places.Count;
+                float room = Nearest(place, players), off = (place - wanted).sqrMagnitude;
+                if (room >= clearance && off < near && Nearest(place, taken) >= Elbow)
+                {
+                    found = true;
+                    near = off;
+                    free = place;
+                }
+
+                if (room > far)
+                {
+                    far = room;
+                    farthest = place;
+                }
+            }
+
+            if (found || places.Count == 0)
+            {
+                return free;
+            }
+
+            if (Nearest(farthest, taken) >= Elbow)
+            {
+                return farthest;
+            }
+
+            Vector3 step = middle - farthest;
+            step.y = 0f;
+            return step.sqrMagnitude < Elbow * Elbow ? farthest : farthest + step.normalized * Elbow;
+        }
+
+        /// <summary>Two of a group stand at least this far from each other (m).</summary>
+        const float Elbow = 1.2f;
+
+        /// <summary>How far the nearest of them is on the ground; endlessly far when there is none.</summary>
+        static float Nearest(Vector3 place, IReadOnlyList<Vector3> others)
+        {
+            float nearest = float.MaxValue;
+            for (int i = 0; others != null && i < others.Count; i++)
+            {
+                Vector3 off = others[i] - place;
+                nearest = Mathf.Min(nearest, new Vector2(off.x, off.z).magnitude);
+            }
+
+            return nearest;
+        }
+
+        /// <summary>
         /// If a living player is standing right on <paramref name="authored"/>, shifts the arrival point horizontally
         /// away from the nearest player to at least <paramref name="minClearance"/> so nobody materializes on top of them.
         /// </summary>

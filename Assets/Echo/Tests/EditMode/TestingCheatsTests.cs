@@ -13,64 +13,104 @@ namespace Echo.Tests.EditMode
         public void Reset() => TestingCheats.Reset();
 
         [Test]
-        public void Defaults_AreAllNeutralOff()
+        public void AsMade_NothingIsChanged()
         {
-            Assert.That(TestingCheats.Invincible, Is.False);
-            Assert.That(TestingCheats.AutoFullHeal, Is.False);
-            Assert.That(TestingCheats.InstantRespawn, Is.False);
-            Assert.That(TestingCheats.NoCooldown, Is.False);
-            Assert.That(TestingCheats.AllStages, Is.False);
-            Assert.That(TestingCheats.KeepBossProgress, Is.False);
-            Assert.That(TestingCheats.Lucky, Is.False);
-            Assert.That(TestingCheats.EffectiveDamageDealtMultiplier, Is.EqualTo(1f));
-            Assert.That(TestingCheats.EffectiveDamageTakenFor(0), Is.EqualTo(1f));
-            Assert.That(TestingCheats.EffectiveDamageTakenFor(1), Is.EqualTo(1f));
-            Assert.That(TestingCheats.EffectiveMoveSpeedMultiplier, Is.EqualTo(1f));
-            Assert.That(TestingCheats.EffectiveAttackSpeedMultiplier, Is.EqualTo(1f));
+            for (int player = 0; player < 2; player++)
+            {
+                PlayerCheats one = TestingCheats.For(player);
+                Assert.That(one.Invincible || one.Lucky || one.AutoFullHeal || one.EndlessEcho || one.EndlessFlasks, Is.False);
+                Assert.That(new[] { one.EffectiveDamageDealt, one.EffectiveDamageTaken, one.EffectiveMoveSpeed, one.EffectiveAttackSpeed }, Is.All.EqualTo(1f));
+            }
+
+            Assert.That(TestingCheats.InstantRespawn || TestingCheats.AllStages || TestingCheats.KeepBossProgress, Is.False);
+            Assert.That(TestingCheats.BossResistance, Is.EqualTo(1f));
+            Assert.That(TestingCheats.BossDamage, Is.EqualTo(1f));
             Assert.That(TestingCheats.LevelCapOverride, Is.EqualTo(0));
             Assert.That(TestingCheats.EffectiveMaxLevel(10), Is.EqualTo(10));
         }
 
         [Test]
-        public void MultipliersAndInvincibility_StepBothDirectionsAndResetCleanly()
+        public void EachPlayerHasTheirOwn_AndResetTakesAllBack()
         {
-            TestingCheats.StepDamageDealt(1);
-            Assert.That(TestingCheats.DamageDealtMultiplier, Is.EqualTo(2f));
-            TestingCheats.StepDamageDealt(1);
-            Assert.That(TestingCheats.DamageDealtMultiplier, Is.EqualTo(5f));
-            TestingCheats.StepDamageDealt(-1);
-            Assert.That(TestingCheats.DamageDealtMultiplier, Is.EqualTo(2f));
+            TestingCheats.For(1).Invincible = true;
+            TestingCheats.For(1).StepMoveSpeed(1);
+            Assert.That(TestingCheats.For(1).EffectiveDamageTaken, Is.Zero);
+            Assert.That(TestingCheats.For(1).MoveSpeed, Is.EqualTo(1.25f));
+            Assert.That(TestingCheats.For(0).EffectiveDamageTaken, Is.EqualTo(1f), "The other one's stays.");
+            Assert.That(TestingCheats.For(0).MoveSpeed, Is.EqualTo(1f));
 
-            TestingCheats.StepMoveSpeed(1);
-            Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(1.25f));
-            TestingCheats.StepMoveSpeed(-2);
-            Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(1f));
-            TestingCheats.StepMoveSpeed(-1);
-            Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(0.75f));
-
-            TestingCheats.StepAttackSpeed(1);
-            Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(1.25f));
-            TestingCheats.StepAttackSpeed(-1);
-            Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(1f));
-            TestingCheats.StepAttackSpeed(-1);
-            Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(0.75f));
-
-            TestingCheats.Invincible = true;
-            Assert.That(TestingCheats.EffectiveDamageTakenFor(0), Is.EqualTo(0f));
-
-            TestingCheats.Invincible = false;
-            TestingCheats.Lucky = true;
-            Assert.That(TestingCheats.EffectiveDamageTakenFor(1), Is.EqualTo(0f));
-
-            TestingCheats.KeepBossProgress = true;
+            TestingCheats.ForBoth(one => one.EndlessFlasks = true);
+            Assert.That(TestingCheats.For(0).EndlessFlasks && TestingCheats.For(1).EndlessFlasks, Is.True);
+            TestingCheats.BossDamage = 3f;
             TestingCheats.Reset();
-            Assert.That(TestingCheats.KeepBossProgress, Is.False);
-            Assert.That(TestingCheats.DamageDealtMultiplier, Is.EqualTo(1f));
-            Assert.That(TestingCheats.MoveSpeedMultiplier, Is.EqualTo(1f));
-            Assert.That(TestingCheats.AttackSpeedMultiplier, Is.EqualTo(1f));
-            Assert.That(TestingCheats.LevelCapOverride, Is.EqualTo(0));
-            Assert.That(TestingCheats.Invincible, Is.False);
-            Assert.That(TestingCheats.Lucky, Is.False);
+            AsMade_NothingIsChanged();
+        }
+
+        [Test]
+        public void Numbers_RightIsMore_AndStopAtBothEnds()
+        {
+            PlayerCheats one = TestingCheats.For(0);
+            one.StepDamageTaken(1);
+            Assert.That(one.DamageTaken, Is.EqualTo(1.5f));
+            for (int i = 0; i < 20; i++)
+            {
+                one.StepDamageTaken(-1);
+                one.StepDamageDealt(1);
+                TestingCheats.StepBossResistance(1);
+                TestingCheats.StepBossDamage(-1);
+            }
+
+            Assert.That(one.DamageTaken, Is.Zero);
+            Assert.That(one.DamageDealt, Is.EqualTo(25f));
+            Assert.That(TestingCheats.BossResistance, Is.EqualTo(3f));
+            Assert.That(TestingCheats.BossDamage, Is.EqualTo(0.25f));
+        }
+
+        [Test]
+        public void Lucky_OnlyTheBlowThatWouldKillMisses()
+        {
+            PlayerCheats one = TestingCheats.For(0);
+            Assert.That(one.Misses(100f, 40f), Is.False, "Without luck everything hits.");
+            one.Lucky = true;
+            Assert.That(one.EffectiveDamageTaken, Is.EqualTo(1f));
+            Assert.That(one.Misses(30f, 40f), Is.False);
+            Assert.That(one.Misses(39f, 40f), Is.False, "One is left.");
+            Assert.That(one.Misses(40f, 40f), Is.True);
+            Assert.That(one.Misses(39.8f, 40f), Is.True, "What is left would be shown as nothing.");
+            Assert.That(one.Misses(0f, 0.3f), Is.False);
+        }
+
+        [Test]
+        public void LevelUp_GoesOnPastTheCapOfTheWay_AndToTheHighest()
+        {
+            var config = ScriptableObject.CreateInstance<ProgressionConfig>();
+            try
+            {
+                config.MaxLevel = 9;
+                config.FirstCap = 3;
+                config.Caps = new[] { new LevelCap() };
+                var progress = new SharedProgression(config);
+                for (int level = 2; level <= 5; level++)
+                {
+                    TestingCheats.LevelUp(progress);
+                    Assert.That(progress.Level, Is.EqualTo(level), "One each time.");
+                }
+
+                TestingCheats.LevelUpToHighest(progress);
+                Assert.That(progress.Level, Is.EqualTo(9));
+                TestingCheats.LevelUp(progress);
+                Assert.That(progress.Level, Is.EqualTo(9), "There is nothing above it.");
+
+                TestingCheats.LevelCapOverride = -1;
+                TestingCheats.LevelUpToHighest(progress);
+                Assert.That(progress.Level, Is.EqualTo(9), "Without a cap it still ends somewhere.");
+                TestingCheats.LevelUp(progress);
+                Assert.That(progress.Level, Is.EqualTo(10));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
         }
 
         [Test]

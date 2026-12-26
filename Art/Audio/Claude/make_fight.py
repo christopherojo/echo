@@ -18,7 +18,7 @@ import numpy as np
 
 import synth
 from measure import blocks
-from synth import SR, band, curve, grains, hz, resonate, ring, seconds, shards, strike, sweep, tone
+from synth import SR, band, curve, grains, hall, hz, resonate, ring, seconds, shards, strike, sweep, tone
 
 HOME = {}
 for _folder, _names in {
@@ -1046,6 +1046,96 @@ def _(r, t, k):
     # Starts at once and pulls upward: what was just done will be done again.
     x = one(sum(tone(t, curve(t, (0, f * 0.75), (0.6, f))) * g for f, g in ((587, 1.0), (880, 0.8), (1760, 0.5))) * curve(t, (0, 0), (0.03, 0.6), (0.6, 1), (0.72, 0)))
     return x + 0.5 * one(sweep(r, t.size, curve(t, (0, 700), (0.62, 2600)), 0.5) * curve(t, (0, 0), (0.6, 1), (0.7, 0)))
+
+
+# ---- The last fight and the castle's island (2026-12-26) -------------------------------------------------------------------------------
+
+
+@sound("IsleCrash", -8.8, 8.5)
+def _(r, t, k):
+    # 2.6 s of stone that gives way, in three heaves, each deeper; then a hill falls into the sea.
+    down = 2.6
+    heave = sum(swell(t, at, up, 0.5) * loud for at, up, loud in ((0.75, 0.6, 0.55), (1.6, 0.5, 0.75), (2.5, 0.8, 1.0))) * (t < down + 0.15)
+    grind = grains(r, t.size, 20 + 150 * heave, 0.005) * band(r, t.size, 60, 2600)
+    groan = one(resonate(grind, [(47, 1.7), (71, 1.6), (113, 1.2), (188, 1.0), (330, 0.6), (690, 0.3)], 9, 0.06) * heave)
+    under = one(tone(t, curve(t, (0, 58), (down, 39), (9, 36))) * heave)
+    snaps = sum(crack(r, t, at, 0.12, 180, 2600) * loud for at, loud in ((0.72, 0.35), (1.18, 0.25), (1.57, 0.5), (2.1, 0.4), (2.42, 0.6)))
+    out = 0.42 * groan + 0.30 * under + 0.16 * snaps
+    # The blow: weight, broken stone, and a second body right behind it.
+    out += 1.3 * thud(t, down, 96, 38, 2.4, 0.06, 0.004) + 0.45 * thud(t, down + 0.24, 74, 41, 1.3, 0.06, 0.006)
+    out += 0.95 * crack(r, t, down, 0.75, 70, 3800, 0.002) + 0.5 * crack(r, t, down + 0.2, 0.6, 90, 1900, 0.003)
+    out += 0.4 * rubble(r, t, down + 0.05, 2.4, 170, 140, 1500)
+    # The water: pushed aside, thrown up, and falling back for a long time.
+    deep = one(band(r, t.size, 55, 330) * curve(t, (0, 0), (down, 0), (down + 0.35, 1), (down + 1.6, 0.45), (8.3, 0)))
+    up = one(band(r, t.size, 300, 5200) * curve(t, (0, 0), (down + 0.04, 0), (down + 0.55, 1), (down + 1.5, 0.5), (down + 3.2, 0.16), (8.3, 0)))
+    rain = one(grains(r, t.size, curve(t, (0, 0), (down + 0.7, 0), (down + 1.5, 900), (down + 3.0, 300), (8.0, 10)), 0.0018) * band(r, t.size, 700, 5000))
+    out += 0.7 * deep + 0.62 * up + 0.3 * rain
+    return hall(r, out, 3.2, 0.22, 2600)
+
+
+@sound("IsleLock", -11.5, 4.5)
+def _(r, t, k):
+    # A small catch first, then the whole weight falls into its bed. Nothing rattles on: one clunk, and the ground hums.
+    at = 0.085
+    out = 0.3 * crack(r, t, 0.004, 0.03, 220, 2200) + 0.3 * wood(r, t, 0.004, 210, 0.05)
+    out += 1.3 * thud(t, at, 128, 46, 1.0, 0.035, 0.002) + 1.1 * crack(r, t, at, 0.10, 160, 2400)
+    out += 1.0 * one(ring(t, at, 93, [(1, 0.8, 0.55), (1.58, 0.8, 0.45), (2.37, 0.9, 0.34), (3.9, 0.7, 0.24), (5.6, 0.5, 0.16), (8.3, 0.3, 0.1)], 0, 0.001))
+    out += 0.30 * one(ring(t, at + 0.004, hz("D2"), [(1, 1.0, 3.8), (2.0, 0.5, 2.4), (3.01, 0.22, 1.5)], 0, 0.02))
+    out += 0.12 * one(band(r, t.size, 70, 420) * swell(t, at + 0.06, 0.05, 1.6))
+    return hall(r, out, 2.6, 0.2, 1800)
+
+
+@sound("KeeperFalseEnd", -21.0, 5.0)
+def _(r, t, k):
+    # The lantern breathes out: its flame gutters, slower and slower, one last soft breath, and the glass ticks as it grows cold.
+    gutter = np.clip(0.5 + 0.5 * np.sin(2 * np.pi * np.cumsum(curve(t, (0, 9), (2.0, 3.2), (5, 1))) / SR), 0, 1) ** 1.5
+    flame = one(band(r, t.size, 160, 1100) * (0.35 + 0.65 * gutter) * curve(t, (0, 0.9), (0.5, 1), (2.1, 0.3), (2.5, 0)))
+    breath = one(resonate(band(r, t.size, 180, 2600) * curve(t, (0, 0), (2.2, 0), (2.75, 1), (4.2, 0.12), (4.8, 0)), [(430, 1.0), (980, 0.7), (1900, 0.25)], 4, 0.15))
+    glow = one(sum(tone(t, hz(n)) * g for n, g in (("C3", 1.0), ("G3", 0.6), ("Eb4", 0.35))) * curve(t, (0, 1), (1.2, 0.55), (2.6, 0)) * (0.7 + 0.3 * gutter))
+    ticks = sum(glass(r, t, at, base, 0.12, 0) * g for at, base, g in ((2.95, 1320, 0.10), (3.32, 1175, 0.08), (3.98, 1245, 0.06)))
+    return hall(r, 0.6 * flame + 0.75 * breath + 0.5 * glow + ticks + 0.5 * thud(t, 0.004, 92, 48, 0.5), 2.8, 0.34, 2200)
+
+
+@sound("KeeperHeart", -13.0, 1.9)
+def _(r, t, k):
+    # Two beats and no more. A second tone an octave higher, so that small speakers have them too.
+    out = np.zeros(t.size)
+    for at, loud in ((0.006, 0.92), (0.72, 1.0)):
+        out += loud * (1.2 * thud(t, at, 104, 47, 0.42, 0.045, 0.006) + 0.5 * thud(t, at, 180, 94, 0.22, 0.04, 0.006) + 0.5 * crack(r, t, at, 0.09, 140, 800, 0.004))
+        out += loud * 0.2 * thud(t, at + 0.17, 80, 43, 0.35, 0.045, 0.01)
+    return hall(r, np.tanh(1.3 * out), 1.4, 0.16, 900)
+
+
+@sound("KeeperRise", -10.5, 4.5)
+def _(r, t, k):
+    # Everything is drawn in, a chord fills from below without a slide in it, and at 2.6 s it is all inside him.
+    full = 2.6
+    near = np.clip(t / full, 0, 1)
+    inside = np.where(t < full, near ** 2.2, np.exp(-5.0 * (t - full)))
+    pull = one(sweep(r, t.size, curve(t, (0, 170), (full, 1500), (9, 1500)), 0.8) * np.where(t < full, near ** 2.6, 0))
+    chord = np.zeros(t.size)
+    for i, name in enumerate(("C2", "G2", "C3", "Eb3", "G3", "C4")):
+        come = np.clip((t - 0.32 * i) / 0.9, 0, 1) * inside
+        for q in range(1, 7):
+            chord += tone(t, hz(name) * q, i + q) * come / q ** 1.5 * np.clip(0.25 + near - 0.12 * q, 0, 1)
+    links = chain(r, t, 0.5, 2.0, 16, 620, 0.12) * near
+    steps = sum(thud(t, at, 110, 50, 0.3) * loud for at, loud in ((0.9, 0.35), (1.55, 0.5), (2.05, 0.65), (2.38, 0.8)))
+    burst = 1.4 * thud(t, full, 118, 41, 1.5, 0.05, 0.003) + 0.8 * crack(r, t, full, 0.3, 120, 3200) + 0.45 * glass(r, t, full, hz("C4"), 1.6, 1.0)
+    burst += 0.5 * one(ring(t, full, hz("C2"), [(1, 1, 2.6), (1.5, 0.6, 2.0), (2.0, 0.6, 1.8), (3.0, 0.3, 1.2)], 0, 0.004)) + 0.35 * shards(r, t, full, 0.9, 40, 700, 3200)
+    return hall(r, 0.5 * pull + 0.55 * one(chord) + 0.2 * links + 0.5 * steps + burst, 2.6, 0.24, 3000)
+
+
+@sound("ParryStar", -16.5, 0.49)
+def _(r, t, k):
+    # Heard from its first moment, climbs a fifth while the splinters run together, and is there at exactly 0.35 s: that is the press.
+    # A small glass star, gone 0.12 s later. Its strength lies where the blades leave room, below what tires the ear.
+    now = 0.35
+    f = curve(t, (0, hz("D5")), (0.04, hz("D5")), (now, hz("A5")), (1, hz("A5")))
+    rise = curve(t, (0, 0.10), (0.06, 0.16), (0.2, 0.32), (now - 0.01, 0.72), (now + 0.004, 0.5), (now + 0.05, 0))
+    climb = one(tone(t, f) + 0.55 * tone(t, 2 * f) + 0.22 * tone(t, 3 * f)) * rise
+    dust = one(sweep(r, t.size, 2.6 * f, 0.3)) * rise
+    star = one(ring(t, now - 0.002, hz("A5"), [(1, 1.0, 0.16), (2.0, 0.75, 0.14), (3.01, 0.35, 0.10)], 0, 0.002))
+    return 0.62 * climb + 0.16 * dust + 1.0 * star
 
 
 # ---- Files ---------------------------------------------------------------------------------------------------------------------------

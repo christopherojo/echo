@@ -81,7 +81,7 @@ namespace Echo.Tests.PlayMode
                 One.Life.Health.Restore();
                 frame++;
                 return runner.Chase.State == RunnerState.Held;
-            }, 150f, "Caught three times by one");
+            }, 240f, "All of its coils, by one");
             Assert.That(_isle.Loose, Is.EqualTo(2));
         }
 

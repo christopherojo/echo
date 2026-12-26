@@ -46,7 +46,7 @@ namespace Echo.Menus
             canvas.transform.SetParent(transform, false);
             _canvas = canvas;
 
-            _stack = new MenuStack(cancelAtRoot: null);
+            _stack = new MenuStack(cancelAtRoot: null, () => _pair != null ? _pair.Seats : null);
             MenuPanel testing = TestingPanel.Create(canvas.transform, MenuUi.DeepNight, null, _stack.Back);
             MenuPanel settings = SettingsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);
             MenuPanel controls = ControlsPanel.Create(canvas.transform, MenuUi.DeepNight, _stack.Back);

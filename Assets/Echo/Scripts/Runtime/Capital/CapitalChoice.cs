@@ -51,8 +51,8 @@ namespace Echo.Capital
         public LastChoice Choice => _choice;
         public LastDuel Duel => _duel;
 
-        /// <summary>From the crown's breaking until one of the two has won.</summary>
-        public bool IsDuel => _duel.Now == LastDuel.Part.Breaks || _duel.Now == LastDuel.Part.Fights;
+        /// <summary>From the crown's rising until one of the two has won.</summary>
+        public bool IsDuel => _duel.Now == LastDuel.Part.Rises || _duel.Now == LastDuel.Part.Fights;
         public Vector3 PlaceOf(Side side) => _spots[(int)side - 1].transform.position;
         public ChoiceSpot SpotOf(Side side) => _spots[(int)side - 1];
         public ChoiceVision VisionOf(Side side) => _visions[(int)side - 1];

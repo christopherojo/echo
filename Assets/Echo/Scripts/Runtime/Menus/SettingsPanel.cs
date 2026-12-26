@@ -1,5 +1,4 @@
 using System.Collections.Generic;
-using Echo.Session;
 using Echo.UI;
 using UnityEngine;
 
@@ -14,19 +13,16 @@ namespace Echo.Menus
         public const string VibrationRow = "Vibration";
         public const string NumbersRow = "Damage numbers";
 
-        public static string DamageRow(int player) => $"Damage to player {player + 1}";
+        public const string DifficultyRow = "Difficulty";
+        public const string MenuKeysRow = "J / K in menus";
 
         public static MenuPanel Create(Transform canvas, Color background, System.Action back)
         {
             var panel = new MenuPanel(canvas, Name, "Settings", background, itemHeight: 50f, spacing: 4f, titleHeight: 78f, titleFontSize: 52);
+            panel.LetScroll();
             CloakRow.Add(panel, 0);
             CloakRow.Add(panel, 1);
-            for (int i = 0; i < PlayerDeviceRoster.MaxPlayers; i++)
-            {
-                int player = i;
-                panel.AddCycleRow(DamageRow(player), () => $"{SettingsService.Current.DamageTakenOf(player)}%",
-                    direction => Change(s => s.StepDamageTaken(player, direction)));
-            }
+            panel.AddCycleRow(DifficultyRow, () => SettingsService.Current.DifficultyLabel, direction => Change(s => s.StepDifficulty(direction)));
 
             List<Vector2Int> resolutions = SettingsService.ResolutionOptions();
 
@@ -59,6 +55,7 @@ namespace Echo.Menus
             panel.AddCycleRow(NumbersRow, () => SettingsService.Current.DamageNumbers ? "On" : "Off", _ => Change(s => s.DamageNumbers = !s.DamageNumbers));
             panel.AddCycleRow("Auto-return when down", () => SettingsService.Current.AutoReturnOnDown ? "On" : "Off",
                 _ => Change(s => s.AutoReturnOnDown = !s.AutoReturnOnDown));
+            panel.AddCycleRow(MenuKeysRow, () => SettingsService.Current.JAndKInMenus ? "On" : "Off", _ => Change(s => s.JAndKInMenus = !s.JAndKInMenus));
             panel.AddCycleRow(NamesRow, () => SymbolNames.Shown ? "On" : "Off", _ => SymbolNames.Shown = !SymbolNames.Shown);
             panel.AddButton("Back", () => back());
             return panel;

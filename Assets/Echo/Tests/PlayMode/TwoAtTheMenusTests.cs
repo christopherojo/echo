@@ -61,12 +61,20 @@ namespace Echo.Tests.PlayMode
             button.onClick.Invoke();
         }
 
+        /// <summary>The input system drops an event whose time is a little older than the last one's, and the fixture's clock can step back: then once more.</summary>
         IEnumerator Tap(ButtonControl button)
         {
-            Press(button);
-            yield return null;
-            Release(button);
-            yield return null;
+            for (int i = 0; i < 1000 && !button.isPressed; i++)
+            {
+                Press(button);
+                yield return null;
+            }
+
+            for (int i = 0; i < 1000 && button.isPressed; i++)
+            {
+                Release(button);
+                yield return null;
+            }
         }
 
         static IEnumerator UntilReal(System.Func<bool> done, float maxSeconds, string what)
@@ -177,8 +185,13 @@ namespace Echo.Tests.PlayMode
             float until = Time.realtimeSinceStartup + 1.2f;
             yield return UntilReal(() => Time.realtimeSinceStartup > until, 3f, "Held");
             Assert.That(done, Is.False, "One alone can't take it from the other.");
-            OnTheWay.Set(Gamepad.current, true);
-            yield return UntilReal(() => done, 5f, "Both hold");
+            yield return UntilReal(() =>
+            {
+                // Again each frame: a lost event puts itself right.
+                OnTheWay.Set(Keyboard.current, !done);
+                OnTheWay.Set(Gamepad.current, !done);
+                return done;
+            }, 5f, "Both hold");
             OnTheWay.Set(Keyboard.current, false);
             OnTheWay.Set(Gamepad.current, false);
             yield return null;
@@ -243,12 +256,104 @@ namespace Echo.Tests.PlayMode
             var page = pause.Stack.Current.Root.GetComponent<UpgradesPanel>();
             Assert.That(page.Highlighted(1), Is.EqualTo(first), "The ring waits on the first of the three.");
 
+            // A press right after the page has come was meant for the one before.
+            yield return new WaitForSecondsRealtime(MenuPair.Settle + 0.1f);
             yield return Tap(Gamepad.current.buttonSouth);
             Assert.That(progress.UpgradesFor(1).CountOf(first), Is.EqualTo(1));
             Assert.That(progress.UpgradesFor(0).TotalPicked, Is.Zero, "Not the other's.");
             Assert.That(pause.Stack.Current.Name, Is.EqualTo(UpgradesPanel.Name), "Still there to look at it.");
             yield return Tap(Gamepad.current.buttonSouth);
             Assert.That(pause.Stack.Current.Name, Is.Not.EqualTo(UpgradesPanel.Name), "Nothing left to choose: it goes back.");
+        }
+
+        /// <summary>N268: each has a flower of their own; whoever clicks first decides where the page goes.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator InAMenu_EachGoesTheirOwnWay_AndWhoeverPressesFirstDecidesWhereItLeads()
+        {
+            yield return Load(SceneNames.Arena);
+            yield return Join();
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            Press(Gamepad.current.dpad.down);
+            yield return null;
+            pause.Open();
+            yield return new WaitForSecondsRealtime(MenuPair.Settle + 0.1f);
+            Assert.That(pause.Stack.At(1).name, Is.EqualTo("Resume"), "Held since before it opened: they let go first.");
+            Release(Gamepad.current.dpad.down);
+            yield return null;
+
+            yield return Tap(Keyboard.current.sKey);
+            for (int i = 0; i < 4; i++)
+            {
+                yield return Tap(Gamepad.current.dpad.down);
+            }
+
+            Assert.That(pause.Stack.At(0).name, Is.EqualTo(UpgradesPanel.Name));
+            Assert.That(pause.Stack.At(1).name, Is.EqualTo(SettingsPanel.Name));
+
+            yield return Tap(Gamepad.current.buttonSouth);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo(SettingsPanel.Name), "Where the second one was.");
+            Selectable first = pause.Stack.Current.First;
+            Assert.That(pause.Stack.At(0), Is.EqualTo(first), "Both begin anew there.");
+            Assert.That(pause.Stack.At(1), Is.EqualTo(first));
+
+            string cloak = ((CycleRow)first).ValueText;
+            yield return Tap(Keyboard.current.enterKey);
+            Assert.That(((CycleRow)first).ValueText, Is.EqualTo(cloak), "The other one pressed a moment too late; that was for the page before.");
+            yield return new WaitForSecondsRealtime(MenuPair.Settle);
+
+            // Left and right are for the line each is on.
+            yield return Tap(Gamepad.current.dpad.down);
+            yield return Tap(Gamepad.current.dpad.down);
+            var second = (CycleRow)pause.Stack.At(1);
+            string before = second.ValueText;
+            yield return Tap(Gamepad.current.dpad.right);
+            Assert.That(second.ValueText, Is.Not.EqualTo(before));
+            Assert.That(((CycleRow)first).ValueText, Is.EqualTo(cloak));
+            Assert.That(pause.Stack.At(0), Is.EqualTo(first));
+
+            yield return Tap(Keyboard.current.kKey);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"), "Either may go back.");
+            Assert.That(pause.Stack.At(0).name, Is.EqualTo(SettingsPanel.Name));
+            Assert.That(pause.Stack.At(1).name, Is.EqualTo(SettingsPanel.Name));
+
+            yield return new WaitForSecondsRealtime(MenuPair.Settle);
+            pause.Close();
+            yield return null;
+            Assert.That(EventSystem.current.sendNavigationEvents, Is.True, "Other pages listen to every device again.");
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator OnTheControlsPage_EachHasAColumnOfTheirOwn_AndOneMayChooseAButton()
+        {
+            yield return Load(SceneNames.Arena);
+            yield return Join();
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            pause.Open();
+            Click(pause.Stack, ControlsPanel.Name);
+            var page = pause.Stack.Current.Root.GetComponent<ButtonsPage>();
+            yield return new WaitForSecondsRealtime(MenuPair.Settle + 0.1f);
+            int first = page.ColumnOf(0);
+            Assert.That(page.ColumnOf(1), Is.EqualTo(ButtonPlan.Pad));
+            for (int i = 0; i < 4; i++)
+            {
+                yield return Tap(Gamepad.current.dpad.down);
+            }
+
+            yield return Tap(first == ButtonPlan.Keys ? Keyboard.current.dKey : Keyboard.current.aKey);
+            Assert.That(page.ColumnOf(0), Is.Not.EqualTo(first));
+            Assert.That(page.ColumnOf(1), Is.EqualTo(ButtonPlan.Pad), "The other one's stays.");
+
+            Assert.That(((ButtonRow)pause.Stack.At(1)).Button, Is.EqualTo(GameButton.Jump));
+            yield return Tap(Gamepad.current.buttonSouth);
+            Assert.That(page.IsListening, Is.True);
+            yield return Tap(Gamepad.current.rightStickButton);
+            Assert.That(page.IsListening, Is.False);
+            Assert.That(page.Draft.At(ButtonPlan.Pad, GameButton.Jump), Is.EqualTo("<Gamepad>/rightStickPress"));
+            yield return null;
+            yield return null;
+            Assert.That(EventSystem.current.sendNavigationEvents, Is.False, "The two still have the menu to themselves.");
+            yield return Tap(Gamepad.current.dpad.down);
+            Assert.That(((ButtonRow)pause.Stack.At(1)).Button, Is.EqualTo(GameButton.Dodge), "One step, not two.");
         }
 
         [UnityTest, Timeout(60000)]

@@ -13,7 +13,10 @@ namespace Echo.Session
         public int Falls;
         public int Helped;
         public int Finds;
+
+        /// <summary>On no page: <see cref="Echo.Progression.StageNumbers"/> needs it to put a stage's numbers back.</summary>
         public int HardestBlow;
+
         public int LongestStreak;
         public int LastBlows;
         public int CrownPieces;

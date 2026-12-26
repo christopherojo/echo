@@ -44,7 +44,11 @@ namespace Echo.Bosses
         public float TieTight => IsTied ? Mathf.Clamp01((TieTo - TieFrom).magnitude / Mathf.Max(0.1f, TieLength)) : 0f;
 
         /// <summary>It is an echo at the other end.</summary>
-        public bool TiedToEcho => IsTied && !Together;
+        public bool TiedToEcho => IsTied && TiedB < 0;
+
+        /// <summary>Who hangs on it: two of them, or one and nobody (-1).</summary>
+        public int TiedA { get; private set; } = -1;
+        public int TiedB { get; private set; } = -1;
 
         void ClearHooks()
         {
@@ -93,7 +97,7 @@ namespace Echo.Bosses
             }
 
             // He runs, comes close and doesn't stop: up to them to strike, between them to throw, else round them.
-            Vector2 wish = _plan == KeeperAct.Both && Together ? Beside()
+            Vector2 wish = _plan == KeeperAct.Both && Pair ? Beside()
                 : _pause > 0f ? Flat(target) - toward * (2.6f * Size) + new Vector2(toward.y, -toward.x) * (_sideWay * 2.4f)
                 : Flat(target) - toward * (1.6f * Size);
             Vector2 way = wish - Position;
@@ -105,16 +109,16 @@ namespace Echo.Bosses
         /// <summary>What he runs for next.</summary>
         KeeperAct? PlanHooks(in BossTarget target)
         {
-            bool near = Together && (Flat(_players[0]) - Flat(_players[1])).magnitude < 9.5f;
+            bool near = Pair && (Flat(_standing[0]) - Flat(_standing[1])).magnitude < 9.5f;
             bool leftAlone = _alone[target.Id] > _config.LeaveAlone && Wanted == null;
-            return Pick((KeeperAct.Dance, 3f), (KeeperAct.Both, !leftAlone && _bothRest <= 0f && !OneIsDown && (near || !Together) ? 3.5f : 0f), (KeeperAct.Bind, !leftAlone && CanTie() ? IsAlwaysNext() : 0f),
+            return Pick((KeeperAct.Dance, 3f), (KeeperAct.Both, !leftAlone && _bothRest <= 0f && !OneIsDown && (near || !Pair) ? 3.5f : 0f), (KeeperAct.Bind, !leftAlone && CanTie() ? IsAlwaysNext() : 0f),
                 (KeeperAct.Snatch, Beside(2.4f) > 1 ? 3.5f : 1.3f));
         }
 
-        /// <summary>A place from which he reaches both of them.</summary>
+        /// <summary>A place from which he reaches two of them.</summary>
         Vector2 Beside()
         {
-            Vector2 middle = Between(), way = Flat(_players[0]) - middle, aside = new Vector2(way.y, -way.x).normalized;
+            Vector2 middle = (Flat(_standing[0]) + Flat(_standing[1])) * 0.5f, way = Flat(_standing[0]) - middle, aside = new Vector2(way.y, -way.x).normalized;
             return middle + aside * ((Vector2.Dot(Position - middle, aside) < 0f ? -1f : 1f) * 1.9f);
         }
 
@@ -123,7 +127,7 @@ namespace Echo.Bosses
 
         bool CanTie() => !IsTied && _tieRest <= 0f && !OneIsDown;
 
-        /// <summary>Everybody within reach of a hook.</summary>
+        /// <summary>A hook for each of two, or both for the only one: they have to be within its reach.</summary>
         bool CanThrow()
         {
             if (_bothRest > 0f || OneIsDown)
@@ -131,16 +135,16 @@ namespace Echo.Bosses
                 return false;
             }
 
-            foreach (BossTarget player in _players)
+            for (int i = 0; i < Mathf.Min(2, _standing.Count); i++)
             {
-                float far = (Flat(player) - Position).magnitude;
+                float far = (Flat(_standing[i]) - Position).magnitude;
                 if (far > _config.Both.Reach - 0.4f || far < 1.2f * Size)
                 {
                     return false;
                 }
             }
 
-            return true;
+            return _standing.Count > 0;
         }
 
         int Beside(float distance)
@@ -166,12 +170,12 @@ namespace Echo.Bosses
             _bothRest = 6f;
             for (int i = 0; i < 2; i++)
             {
-                BossTarget at = _players[Mathf.Min(i, _players.Count - 1)];
-                _hooks[i] = new Hook { Id = at.Id, Aim = Flat(at), LandsAt = KeeperMoves.BothLands + (Together ? 0f : i * _config.BothApart) };
+                BossTarget at = _standing[Mathf.Min(i, _standing.Count - 1)];
+                _hooks[i] = new Hook { Id = at.Id, Aim = Flat(at), LandsAt = KeeperMoves.BothLands + (Pair ? 0f : i * _config.BothApart) };
             }
 
             // The right hook for whoever stands further right.
-            if (Together && Vector2.Dot(_hooks[0].Aim - Position, Right) < Vector2.Dot(_hooks[1].Aim - Position, Right))
+            if (Pair && Vector2.Dot(_hooks[0].Aim - Position, Right) < Vector2.Dot(_hooks[1].Aim - Position, Right))
             {
                 (_hooks[0], _hooks[1]) = (_hooks[1], _hooks[0]);
             }
@@ -226,7 +230,7 @@ namespace Echo.Bosses
                         Face(Between(), _config.HooksTurn * 0.5f, dt);
                     }
 
-                    if (Passed(KeeperMoves.BindAt) && !OneIsDown)
+                    if (Passed(KeeperMoves.BindAt) && !OneIsDown && _standing.Count > 0)
                     {
                         Tie();
                     }
@@ -259,7 +263,7 @@ namespace Echo.Bosses
                     continue;
                 }
 
-                if (Time < _hooks[i].LandsAt - _config.BothAims)
+                if (player.Alive && Time < _hooks[i].LandsAt - _config.BothAims)
                 {
                     _hooks[i].Aim = Flat(player);
                 }
@@ -356,6 +360,8 @@ namespace Echo.Bosses
         void Tie()
         {
             IsTied = true;
+            TiedA = _standing[0].Id;
+            TiedB = Pair ? _standing[1].Id : -1;
             _tieLeft = _config.TieTime;
             FindEnds();
             TieLength = Mathf.Max(_config.TieLength, (TieTo - TieFrom).magnitude);
@@ -390,10 +396,11 @@ namespace Echo.Bosses
 
         void FindEnds()
         {
-            TieFrom = Flat(_players[0]);
-            if (Together)
+            TryFind(TiedA, out BossTarget a);
+            TieFrom = Flat(a);
+            if (TryFind(TiedB, out BossTarget b))
             {
-                TieTo = Flat(_players[1]);
+                TieTo = Flat(b);
                 return;
             }
 
@@ -417,7 +424,7 @@ namespace Echo.Bosses
             }
 
             _tieLeft -= dt;
-            if (_tieLeft <= 0f || Standing < _players.Count)
+            if (_tieLeft <= 0f || !_standing.Exists(one => one.Id == TiedA) || TiedB >= 0 && !_standing.Exists(one => one.Id == TiedB))
             {
                 Untie();
                 return;
@@ -425,7 +432,7 @@ namespace Echo.Bosses
 
             FindEnds();
             TieLength = Mathf.MoveTowards(TieLength, _config.TieLength, _config.TieDraws * dt);
-            if (Together)
+            if (!TiedToEcho)
             {
                 HoldTogether(dt);
             }
@@ -447,7 +454,7 @@ namespace Echo.Bosses
             }
 
             way /= far;
-            int a = _players[0].Id, b = _players[1].Id;
+            int a = TiedA, b = TiedB;
             float outA = Mathf.Max(0f, -Vector2.Dot(_step[a], way)), outB = Mathf.Max(0f, Vector2.Dot(_step[b], way));
             float share = Mathf.Clamp01((far - tightens) / Mathf.Max(0.01f, TieLength - tightens));
             float backA = outA * share * 0.85f, backB = outB * share * 0.85f, over = far - TieLength - backA - backB;
@@ -491,8 +498,8 @@ namespace Echo.Bosses
 
             // The way the chain went over him.
             Vector2 went = new Vector2(-way.y, way.x) * Mathf.Sign(before);
-            float a = Vector2.Dot(_going[_players[0].Id], went);
-            bool together = Together ? a >= _config.TripPace && Vector2.Dot(_going[_players[1].Id], went) >= _config.TripPace : _going[_players[0].Id].magnitude >= _config.TripPace;
+            float a = Vector2.Dot(_going[TiedA], went), other = TiedToEcho ? 0f : Vector2.Dot(_going[TiedB], went);
+            bool together = TiedToEcho ? _going[TiedA].magnitude >= _config.TripPace : a >= _config.TripPace && other >= _config.TripPace;
             _lastBeside = -Mathf.Sign(before) * 0.5f;
             if (together && IsBusy)
             {
@@ -504,7 +511,6 @@ namespace Echo.Bosses
             else if (Act == KeeperAct.Stalk)
             {
                 // Only if they bring it to him: where he walks over it himself, it lies on the floor.
-                float other = Together ? Vector2.Dot(_going[_players[1].Id], went) : 0f;
                 _seesChain = Mathf.Max(a, other) >= _config.TripPace;
             }
         }

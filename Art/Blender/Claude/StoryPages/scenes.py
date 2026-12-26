@@ -23,6 +23,18 @@ def scene(stage, name, land=None):
     return keep
 
 
+def absent(figures):
+    """As if they were not there. -> brings them back"""
+    seen = [(o, o.hide_render) for f in figures for o in (f.objects if hasattr(f, "objects") else [f])]
+    for o, _ in seen:
+        o.hide_render = True
+
+    def back():
+        for o, was in seen:
+            o.hide_render = was
+    return back
+
+
 class Board(Panel):
     def __init__(self, stage, name):
         how = next(h for page in BOARDS[stage] for n, h in page if n == name)
@@ -42,28 +54,41 @@ class Board(Panel):
         return x, y
 
     # -- layers
-    def back(self, figures=(), after=None, come=(0, 0, 1.05), sky=None, when=None, **how):
-        """The land without the figures, but with their shadows. figures: everybody who stands in it. sky: a painting behind it, where the land has none."""
+    def back(self, figures=(), after=None, come=(0, 0, 1.05), sky=None, when=None, without=(), **how):
+        """The land without the figures, but with their shadows. figures: everybody who stands in it. sky: a painting behind it, where the land has none. without: who may be away, and throws no shadow (shade)."""
+        there = absent(without)
         shot = self.s.shoot(self.w, self.h, behind=figures)
+        there()
         a = finish(shot, **self.finely({"bg": None if sky is not None else "000000", "brush": 3.2, "outer": 1.1, "inner": .6, "far": 45, "haze": getattr(self.s, "haze", None), **how}))
         if sky is not None:
             a = ink.over(sky, a)
         self.put(after(a) if after else a, come, when=when)
         return self
 
+    def shade(self, figures, others=(), come=(0, 0, 1.05), only=0):
+        """The shadow of figures that are not always there, as a layer on the land that `back` drew with others only."""
+        flat = lambda shot: finish(shot, bg="808080", brush=0, outer=0, inner=0)[..., :3].mean(2)
+        dark = flat(self.s.shoot(self.w, self.h, behind=[*others, *figures]))
+        back = absent(figures)
+        bare = flat(self.s.shoot(self.w, self.h, behind=others))
+        back()
+        a = np.clip((bare - dark) / np.maximum(bare - .08, .05), 0, 1)
+        self.put(np.dstack([np.ones(a.shape + (3,), F) * ink.rgb("241638"), np.where(a > .06, a * .85, 0)]).astype(F), come, only=only)
+        return self
+
     def finely(self, how):
         """Ink and brush are as broad on a large picture as on a small one."""
         return {k: v * self.fine if k in ("outer", "inner", "brush") else v for k, v in how.items()}
 
-    def people(self, figures, after=None, come=(0, 0, 1.), land=True, when=None, alpha=(1, 1), dye=True, end=(0, 0, 1.), **how):
-        """Figures and things as a layer of their own. land: what stands before them hides them. dye: your cloaks take the players' own colours."""
+    def people(self, figures, after=None, come=(0, 0, 1.), land=True, when=None, alpha=(1, 1), dye=True, end=(0, 0, 1.), only=0, **how):
+        """Figures and things as a layer of their own. land: what stands before them hides them. dye: your cloaks take the players' own colours. only: as in put."""
         walls = [o for o in self.s.land if not o.hide_render and o.type == "MESH"] if land else []
         how = self.finely({"outer": 1.7, "inner": .85, **how})
         shot = self.s.shoot(self.w, self.h, only=figures, holdout=walls)
         a = finish(shot, **how)
         if after:
             a = np.dstack([after(a[..., :3]), a[..., 3]])
-        self.put(a, come, when=when, alpha=alpha, end=end)
+        self.put(a, come, when=when, alpha=alpha, end=end, only=only)
         for f in [f for f in figures if dye and getattr(f, "dye", 0)]:
             back = white(f)
             shot = self.s.shoot(self.w, self.h, only=[f], holdout=walls + [g for g in figures if g is not f])
@@ -71,12 +96,12 @@ class Board(Panel):
             a = finish(shot, **how)
             cloth = ink.resize(np.ascontiguousarray(shot.rgba[..., 3]), self.w, self.h, "triangle")
             if cloth.max() > .02:
-                self.put(np.dstack([after(a[..., :3]) if after else a[..., :3], np.clip(cloth, 0, 1)]), come, when=when, alpha=alpha, dye=f.dye, end=end)
+                self.put(np.dstack([after(a[..., :3]) if after else a[..., :3], np.clip(cloth, 0, 1)]), come, when=when, alpha=alpha, dye=f.dye, end=end, only=only)
         return self
 
-    def glow(self, colour, *spots, alpha=(1, 1), when=None, come=(0, 0, 1.), dye=0):
+    def glow(self, colour, *spots, alpha=(1, 1), when=None, come=(0, 0, 1.), dye=0, only=0):
         """Soft lights on top. spots: place (three numbers in the world or two shares of the panel), radius (share of the width), strength. dye: as in put."""
-        self.put(ink.light(self.w // 2, self.h // 2, colour, [(*self.on(p), r / self.rest, k) for p, r, k in spots]), come, add=True, alpha=alpha, when=when, dye=dye)
+        self.put(ink.light(self.w // 2, self.h // 2, colour, [(*self.on(p), r / self.rest, k) for p, r, k in spots]), come, add=True, alpha=alpha, when=when, dye=dye, only=only)
         return self
 
     def drift(self, kind, count, colour, size=.012, seed=0, come=(.05, -.05, 1.12), add=False, **how):

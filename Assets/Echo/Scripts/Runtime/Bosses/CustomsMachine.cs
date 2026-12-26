@@ -68,6 +68,7 @@ namespace Echo.Bosses
         StarFlash _glint;
         DustCloud _dust;
         HitReel _reel;
+        readonly SteadyCount _rushSign = new SteadyCount();
         CapsuleCollider _bodyCollider;
 
         Vector3 _shieldScale;
@@ -136,8 +137,12 @@ namespace Echo.Bosses
         /// <summary>Somebody walked in.</summary>
         public void Begin()
         {
-            _health = new Health(_config.MaxHealth + (_joinManager.Players.Count > 1 ? _config.PartnerHealth : 0f));
+            int players = _joinManager.Players.Count;
+            _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players));
             _health.Set(_health.Max * _progress.Start);
+            _brain.Together = Difficulty.Together(players);
+            _brain.HealthLeft = _health.Fraction;
+            _rushSign.Reset();
             _brain.Wake();
             _bar.Show(_health.Fraction);
         }
@@ -155,6 +160,8 @@ namespace Echo.Bosses
             _strideDistance = 0f;
             _stridePhase = 0f;
             _smoothedMoveBlend = 0f;
+            _wild = false;
+            _rushSign.Reset();
             _bar.Hide();
             transform.position = new Vector3(_brain.HomePosition.x, _homeY, _brain.HomePosition.y);
             Present();
@@ -189,10 +196,13 @@ namespace Echo.Bosses
             }
 
             float beforeHealth = _health.Current;
-            bool defeated = _health.Damage(hit.Damage);
+            float taken = BossNumbers.Taken(hit.Damage);
+            bool defeated = _health.Damage(taken);
+            _brain.Hurt(hit.Damage);
+            _brain.HealthLeft = _health.Fraction;
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, defeated);
             _reel.Hit(hit.HitStop);
-            FloatingText.Spawn(transform.position + Vector3.up * 2.9f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
+            FloatingText.Spawn(transform.position + Vector3.up * 2.9f, Mathf.RoundToInt(taken).ToString(), hit.DisplayColor);
             _bar.Show(_health.Fraction);
             if (_health.IsDead)
             {
@@ -268,7 +278,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            float dt = _reel.Tick(Time.deltaTime);
+            float dt = BossNumbers.Clock(_reel.Tick(Time.deltaTime), _brain.Tell);
             _guard.Tick(dt);
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             CollectTargets(players);
@@ -283,6 +293,7 @@ namespace Echo.Bosses
             HandleStepAndAttackFeedback(dt, bashComing);
             HandleShieldAndAnswers(dt, beforePhase);
             DeliverHits(struck, players);
+            _rushSign.Tick(_brain.TimeToRush(_targets), dt);
 
             Present();
         }
@@ -541,6 +552,17 @@ namespace Echo.Bosses
                 ShardBurst.Spawn(sparks, transform.position + transform.forward * 0.8f + Vector3.up * 0.25f, -transform.forward + Vector3.up * 0.6f, Brass, Gold, hitWall ? 22 : 12, hitWall ? 7f : 5f, 0.2f);
             }
 
+            if (_brain.HeavedThisTick)
+            {
+                // It has had enough of them: it shakes and heaves itself up from under their blows.
+                SoundPlayer.PlayCue(lib => lib.Chain, volume: 0.95f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: transform.position);
+                _dust?.Ring(transform.position + Vector3.up * 0.06f, 1.6f, 22, 0.4f);
+                CameraShake.Add(0.35f);
+                _bellSwing = Mathf.Max(_bellSwing, 0.6f);
+            }
+
+            ShowWild(dt);
+
             // Shield slam shockwave impact.
             if (_brain.SlamLandedThisTick)
             {
@@ -555,6 +577,31 @@ namespace Echo.Bosses
                 _dust?.DrawIn(transform.position + Vector3.up * 0.06f, _config.SlamRadius * 0.85f, _brain.SlamWindupProgress, dt);
             }
         }
+
+        /// <summary>Its spring runs wild: the bell on its back never comes to rest, and sparks fly from its back, more of them while it rushes on and on.</summary>
+        void ShowWild(float dt)
+        {
+            if (!_brain.IsWild || dt <= 0f)
+            {
+                return;
+            }
+
+            if (!_wild)
+            {
+                _wild = true;
+                SoundPlayer.PlayCue(lib => lib.RearBell, volume: 0.8f, pitchJitter: 0f, cooldown: 0.05f, worldPos: _bellBone.position);
+                BossSounds.Warn(lib => lib.MachineTell, transform.position, 1f, 0.8f);
+                CameraShake.Add(0.45f);
+            }
+
+            _bellSwing = Mathf.Max(_bellSwing, _brain.RushesOn ? 0.75f : 0.3f);
+            if (Random.value < dt * (_brain.RushesOn ? 16f : 4f))
+            {
+                ShardBurst.Spawn(_debrisMaterial, _bellBone.position, -transform.forward + Vector3.up * 0.9f, Gold, Brass, 3, 3.8f, 0.1f);
+            }
+        }
+
+        bool _wild;
 
         void DeliverHits(IReadOnlyList<int> struck, IReadOnlyList<PlayerController> players)
         {
@@ -614,7 +661,8 @@ namespace Echo.Bosses
                 }
 
                 HitsDealt++;
-                player.ReceiveHit(new IncomingHit(damage, direction, knockback, parryable: kind != MachineAttackKind.Furrow,
+                Vector3 from = shieldFlies ? player.transform.position - flight : transform.position;
+                player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage), direction, knockback, parryable: kind != MachineAttackKind.Furrow,
                     parried: () =>
                     {
                         if (shieldFlies)
@@ -625,7 +673,7 @@ namespace Echo.Bosses
                         {
                             _brain.Open(MachineOpening.Parry, _config.ParryOpenTime);
                         }
-                    }, throws: true));
+                    }, throws: true, from: from));
             }
         }
 
@@ -647,10 +695,10 @@ namespace Echo.Bosses
                     break;
 
                 case MachinePhase.Toppled:
-                    // Falls over onto the flagstones (0..0.35 s), lies toppled & rocking, then struggles back upright (last 0.75 s).
+                    // Falls over onto the flagstones (0..0.35 s), lies toppled & rocking, then struggles back upright (at the end).
                     float toppleT = _brain.PhaseTime;
                     float totalTopple = Mathf.Max(1.2f, _brain.OpenLength);
-                    float riseStart = totalTopple - 0.75f;
+                    float riseStart = totalTopple - CustomsMachineBrain.RiseTime;
                     float tilt;
                     if (toppleT < 0.35f)
                     {
@@ -664,7 +712,7 @@ namespace Echo.Bosses
                     }
                     else
                     {
-                        float getUpU = Mathf.Clamp01((toppleT - riseStart) / 0.75f);
+                        float getUpU = Mathf.Clamp01((toppleT - riseStart) / CustomsMachineBrain.RiseTime);
                         // Effortful two-beat mechanical heave back onto its feet.
                         float heaveStep = Mathf.SmoothStep(0f, 1f, getUpU) - 0.08f * Mathf.Sin(getUpU * Mathf.PI * 2f);
                         tilt = Mathf.Lerp(82f, 0f, Mathf.Clamp01(heaveStep));
@@ -702,36 +750,31 @@ namespace Echo.Bosses
 
         void UpdateParryCue()
         {
-            float timeToShield = _brain.TimeToShield(_targets);
-            if (timeToShield > 0f || _brain.TimeToSide > 0f)
+            float timeToShield = _brain.TimeToShield(_targets), time;
+            Vector3 tip, from = transform.position + Vector3.up * 1.3f;
+            if (timeToShield > 0f)
             {
-                bool flies = timeToShield > 0f;
-                Vector3 glintAt = flies
-                    ? OnFloor(_brain.ShieldAt) + Vector3.up * 1.5f
-                    : transform.position + new Vector3(_brain.SideWay.x, 0f, _brain.SideWay.y) * 1.3f + Vector3.up * 1.7f;
-                ParryCue.Show(_glint, glintAt, flies ? timeToShield : _brain.TimeToSide, _config.ParryCueTime);
-                return;
+                tip = OnFloor(_brain.ShieldAt) + Vector3.up * 1.5f;
+                from = tip;
+                time = timeToShield;
+            }
+            else if (_brain.TimeToSide > 0f)
+            {
+                tip = transform.position + new Vector3(_brain.SideWay.x, 0f, _brain.SideWay.y) * 1.3f + Vector3.up * 1.7f;
+                time = _brain.TimeToSide;
+            }
+            else if (_brain.TimeToSlam > 0f)
+            {
+                tip = transform.position + transform.forward * 0.5f + Vector3.up * 2.6f;
+                time = _brain.TimeToSlam;
+            }
+            else
+            {
+                tip = transform.position + transform.forward * 1.5f + Vector3.up * 1.7f;
+                time = Mathf.Max(_brain.TimeToBash, _brain.TimeToJab, _brain.TimeToSpin, _rushSign.Left);
             }
 
-            float timeToHit = _brain.TimeToBash > 0f ? _brain.TimeToBash : _brain.TimeToJab;
-            if (timeToHit <= 0f && _brain.TimeToSlam > 0f)
-            {
-                timeToHit = _brain.TimeToSlam;
-            }
-            else if (timeToHit <= 0f && _brain.TimeToSpin > 0f)
-            {
-                timeToHit = _brain.TimeToSpin;
-            }
-            else if (timeToHit <= 0f && _brain.Phase == MachinePhase.ChargeWindup)
-            {
-                timeToHit = _brain.TimeToCharge;
-            }
-            else if (timeToHit <= 0f && (_brain.Phase == MachinePhase.Charging || _brain.Phase == MachinePhase.Spinning))
-            {
-                timeToHit = _config.ParryCueTime * 0.45f;
-            }
-
-            ParryCue.Show(_glint, transform.position + transform.forward * 1.5f + Vector3.up * 1.7f, timeToHit, _config.ParryCueTime);
+            ParryCue.Show(_glint, tip, BossNumbers.RealTime(time, _brain.Tell), _config.ParryCueTime, from);
         }
 
         // Where in their takes the parts of an attack meet (s).
@@ -764,7 +807,7 @@ namespace Echo.Bosses
                     PoseMove(_charge, ChargeOff, ChargeStops, t / _config.ChargeDuration);
                     break;
                 case MachinePhase.ChargeRecover:
-                    PoseMove(_charge, ChargeStops, _charge.length, t / _config.ChargeRecoverTime);
+                    PoseMove(_charge, ChargeStops, _charge.length, t / _brain.ChargeRecover);
                     break;
                 case MachinePhase.Slamming:
                     if (_brain.TimeToSlam > 0f)

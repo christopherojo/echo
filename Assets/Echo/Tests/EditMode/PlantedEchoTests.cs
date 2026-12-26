@@ -105,6 +105,54 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void OnceAFoeIsStruck_AndTheyOnlyWalk_TheRecordingEndsSoon()
+        {
+            _config.QuietTime = 0.6f;
+            StartRecording();
+            for (int i = 0; i < 3; i++)
+            {
+                Tick(acting: true, attacking: true);
+            }
+
+            // A pause between two blows doesn't end it: the time starts again.
+            for (int i = 0; i < 4; i++)
+            {
+                _recorder.Tick(Dt, false, true, false, false, quiet: true);
+            }
+
+            Tick(acting: true, attacking: true);
+            int ticks = 0;
+            while (!_recorder.FinishedThisTick && ticks < 100)
+            {
+                _recorder.Tick(Dt, false, true, false, false, quiet: true);
+                ticks++;
+            }
+
+            Assert.That(ticks * Dt, Is.EqualTo(0.6f).Within(Dt * 1.5f), "N222: no waiting for the two seconds.");
+        }
+
+        [Test]
+        public void AnEchosFirstBlowOnAFoe_FallsWithinPointEightSeconds_HoweverLongTheWayToItWas()
+        {
+            var real = ScriptableObject.CreateInstance<EchoConfig>();
+            try
+            {
+                foreach (float first in new[] { 0.1f, 0.35f, 0.9f, 1.9f, 2.7f })
+                {
+                    float speed = EchoRecording.RushSpeed(first, real.RushKeeps, real.RushTime, out float until);
+                    float falls = real.ReplayDelay + until / speed + (first - until);
+                    Assert.That(speed, Is.GreaterThanOrEqualTo(1f));
+                    Assert.That(falls, Is.LessThanOrEqualTo(0.801f), $"First blow recorded at {first} s");
+                    Assert.That(first - until, Is.GreaterThanOrEqualTo(Mathf.Min(first, real.RushKeeps) - 0.001f), "The swing itself is as fast as theirs.");
+                }
+            }
+            finally
+            {
+                Object.DestroyImmediate(real);
+            }
+        }
+
+        [Test]
         public void BeingStaggered_EndsTheRecording_WithoutThatMoment()
         {
             StartRecording();

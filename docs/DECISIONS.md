@@ -849,5 +849,31 @@ From the owner's note N219. Replaces the 25 % of D69.
 - Diamonds over the fallen player show how often they can still be helped up; the last one is red. A small dark one means nobody can.
 - *Filled in by Claude, for the owner to judge:* down for good lasts until the party reaches the next checkpoint, the partner walks back to the last one, or a boss falls. They then get up with 50 %, and the count begins anew, as it does with a new try. Flasks count like health and echo, after the checkpoint has filled them up to two; that goes for every checkpoint, also Fenlight's beacons and those in Awakening, which only a script sets. Resting again at the same checkpoint never makes what is kept there less. A new try begins with one second in which enemies' blows miss, as after being helped up; attacking ends it.
 
+## D74 — A checkpoint only remembers (2026-12-26; built, waiting for the next playtest)
+From the owner's notes N221, N223, N230 and N239. Replaces what D69 to D73 say about flasks at checkpoints.
+- **A checkpoint keeps what each has:** health, echo and flasks. It heals nobody and gives nothing. A new try gives exactly that back.
+- **Every stage begins with full health, one flask and no echo,** also after Restart. Echo is earned by fighting; the fountain of the first lessons gives the first one.
+- **Whoever tries again meets the foes again,** also those beaten before the checkpoint. Bosses that fell, solved riddles and found things stay as they are.
+- **Levels and upgrades are never lost,** neither by dying nor by leaving the game. That holds for a stage played again from the list too (before, only finds went back into the journey from there).
+- *Filled in by Claude, for the owner to judge:* each guard gives its memory once in a run of a stage, so that nobody grows by dying. A way that a fight opened shuts again if no checkpoint was kept after it. Guards wait until the party has left the checkpoint. Who leaves and joins again gets back what they left with.
+
+## D75 — How hard it is, and what one may change (2026-12-26; built, waiting for the next playtest)
+From N222, N224, N225, N233, N236, N246, N259, N261 and N268.
+- **Difficulty** is a setting: as many foes as there are players, as for two, Evil (as for three), Impossible (as for four; bosses take less, rest less and are quicker). D62 still holds: more come one after the other, not all at once. Riddles count the players who are really there.
+- **Echoes hit harder** than the blows they repeat.
+- **One sign for every blow that can be parried,** the same for foes and bosses.
+- **Buttons can be changed.** J and K go forward and back in menus.
+- **Two in a menu (N268):** each has a flower in their own colour and moves it alone; the page belongs to both, and whoever clicks first decides where it leads. *Filled in by Claude:* the other's press counts for nothing in the first 0.3 s of a new page.
+- **Cheats are set for each player,** the damage they take too. Lucky only turns aside the blow that would kill.
+
+## D76 — The guards died, and the end is told anew (2026-12-26; built, waiting for the next playtest)
+From N220, N238, N241, N250, N256, N262, N263, N265 and N266. Changes D70, D71 and the opening of D69.
+- **The opening:** the two serve the king without masks. He is murdered, everybody points at them, they put on the masks and flee, the murderer follows, and they die. The world then remembers them.
+- **The crown bursts once,** when the murderer puts it on. With the one point he kept he made the lost child again, and it broke into echo. That is why he needs the whole crown.
+- **The lantern man is on fewer story pages,** so that nobody grows suspicious too early.
+- **He comes as the murderer and becomes the friend** as he draws near.
+- **The last boss seems to die after three parts,** then his echo rises with a full bar and two phases of its own. Echoes of beaten bosses help it, one move each.
+- **After different choices the loser of the duel dies as an echo,** and only the winner is in the ending. In the duel a parry opens but doesn't hurt; both begin with full health, one flask and full echo.
+
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

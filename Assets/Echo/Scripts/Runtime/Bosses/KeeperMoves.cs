@@ -17,7 +17,9 @@ namespace Echo.Bosses
 
         public const float SwingNext = 48 / Rate, SwingGoesBack = 33 / Rate, SwingBackNext = 43 / Rate;
         public const float DropFrom = 30 / Rate, DropTo = 33 / Rate;
-        public const float ProdFrom = 13 / Rate, ProdTo = 16 / Rate;
+
+        /// <summary>The clip is drawn one frame quicker: that would be too short to see the sign and parry it.</summary>
+        public const float ProdFrom = 14 / Rate, ProdTo = 16 / Rate;
         public const float ShutAt = 1.2f;
         public const float WardAt = 0.62f, WardEnds = 1.12f;
         public const float Reel = 20 / Rate, ReelOpens = 4 / Rate, Rally = 0.8f, CrownReel = 0.8f, CrownRally = 32 / Rate;
@@ -32,8 +34,20 @@ namespace Echo.Bosses
         public const float LampUp = 35 / Rate;
         public const float PullFrom = 27 / Rate, HandsClose = 93 / Rate, HandsClosed = 96 / Rate;
 
-        /// <summary>His echo tears itself out of him, throws him to the rim in so long, and stands there grown.</summary>
-        public const float TearsOut = 1.5f, Flung = 1.2f, Tear = 4.6f;
+        /// <summary>
+        /// It looks like the end (Art/Blender/Claude/LanternKeeper/echo.py): he staggers and falls, his lantern goes out, and he lies there for a
+        /// while. His heart beats twice (as in its sound), he is pulled up by it, and then the echo comes (s).
+        /// </summary>
+        public const float GoesDark = 1.35f, FallenAt = 86 / Rate, HeartAt = 6.1f, HeartAgain = 0.714f, PulledAt = 7.3f, FalseEnd = PulledAt + 72 / Rate;
+
+        /// <summary>His echo tears itself out of him, kicks him so long after, he flies to the rim in so long, and it stands there grown.</summary>
+        public const float TearsOut = 0.25f, KickFrom = 1f, KickAt = KickFrom + 18 / Rate, KickEnds = KickFrom + 52 / Rate, Flung = 1.2f, Tear = 5f;
+
+        /// <summary>In the clip in which he is torn up he stands bent from here on, and flings his arms open until here.</summary>
+        public const float PulledUpright = 50 / Rate, PulledEnds = 72 / Rate;
+
+        /// <summary>It roars, the lamps burst, and it goes on (s).</summary>
+        public const float RouseAt = 1.2f, Rouse = 2.3f;
 
         /// <summary>The great echo: how long the lantern takes to come down and back out of the floor, and the shove at its feet.</summary>
         public const float StampAt = 1.4f, StampOut = 0.8f, ShoveAt = 0.95f;
@@ -42,7 +56,57 @@ namespace Echo.Bosses
         public static float StampClip(float time, float sticks) => time < StampAt ? time / StampAt * DropFrom : time < StampAt + sticks ? DropFrom : DropFrom + time - StampAt - sticks;
 
         /// <summary>The hand sets out, crosses the floor in so long, and the second time comes back after so long. So far it goes (degrees).</summary>
-        public const float PalmFrom = 1.2f, PalmTakes = 1.05f, PalmWaits = 0.55f, PalmTurn = 210f;
+        public const float PalmFrom = 36 / Rate, PalmTakes = 31 / Rate, PalmWaits = 0.6f, PalmTurn = 210f;
+
+        /// <summary>
+        /// The foot is down after so long, his and the great echo's; the other foot comes so much later. In the clip it is down at frame 27.
+        /// </summary>
+        public const float StompAt = 0.95f, GreatStompAt = 1.2f, StompAgain = 0.95f;
+        const float StompClipAt = 27 / Rate, StompUp = 20 / Rate;
+
+        /// <summary>Where the clip of the stomp is: the second time the knee only comes up again.</summary>
+        public static float StompClip(float time, float at, bool twice)
+        {
+            if (time <= at)
+            {
+                return time / at * StompClipAt;
+            }
+
+            float since = time - at;
+            if (!twice)
+            {
+                return StompClipAt + since;
+            }
+
+            return since < StompAgain * 0.35f ? StompClipAt + 0.1f * since / (StompAgain * 0.35f)
+                : since < StompAgain * 0.8f ? Mathf.Lerp(StompClipAt + 0.1f, StompUp, (since / StompAgain - 0.35f) / 0.45f)
+                : since < StompAgain ? Mathf.Lerp(StompUp, StompClipAt, (since / StompAgain - 0.8f) / 0.2f) : StompClipAt + since - StompAgain;
+        }
+
+        /// <summary>The king jumps, chooses his spot until so shortly after, and the lantern lands (s; the clip runs a little slower than drawn).</summary>
+        public const float PounceUp = 0.7f, PounceAims = 0.78f, PounceAt = 1.28f, PounceHigh = 2.1f;
+
+        public static float PounceClip(float time) => time < PounceUp ? time / PounceUp * (17 / Rate)
+            : time < PounceAt ? Mathf.Lerp(17 / Rate, 33 / Rate, (time - PounceUp) / (PounceAt - PounceUp)) : 33 / Rate + time - PounceAt;
+
+        /// <summary>
+        /// The great echo leaps: it crouches, goes up out of sight, its shadow follows them, stays for so long, and it comes down (s). The
+        /// second time it crouches for less and follows for less.
+        /// </summary>
+        public const float LeapCrouch = 0.8f, LeapCrouchAgain = 0.65f, LeapRises = 0.4f, LeapFollows = 0.9f, LeapFollowsAgain = 0.6f, LeapStays = 0.8f, LeapFalls = 0.26f, LeapHigh = 26f;
+
+        /// <summary>Out over the edge and back again (s), and the lantern's way in from out there: it follows them, stays, lands.</summary>
+        public const float AwayGoes = 1.5f, AwayUp = 0.75f, StrikeInAims = 0.75f, StrikeInAt = 1.25f, StrikeInOut = 1f;
+
+        /// <summary>Where the clip of a leap is: crouched after so long, in the air until it lands.</summary>
+        public static float LeapClip(float time, float up, float lands) => time < up ? time / up * (20 / Rate)
+            : time < lands ? 20 / Rate + (time < lands - 0.22f ? Mathf.Min(18 / Rate, (time - up) * 0.6f) : Mathf.Lerp(18 / Rate, 24 / Rate, 1f - (lands - time) / 0.22f)) : 44 / Rate + time - lands;
+
+        /// <summary>Between two leaps it stays down as it has landed, and only gathers itself at the end (0 to 1 of that time).</summary>
+        public static float LeapAgainClip(float share) => share < 0.6f ? (44 + 12 * share / 0.6f) / Rate : Mathf.Lerp(14 / Rate, 20 / Rate, (share - 0.6f) / 0.4f);
+
+        /// <summary>It lifts its arms, and so much later the echo of a boss is there; the second one a little later still (s).</summary>
+        public const float CallAt = 0.85f, CallAgain = 1.1f, CallOut = 0.6f;
 
         /// <summary>The lantern is whirled overhead, then goes round so many times, each in so long, the last one faster.</summary>
         public const float ReapFrom = 1.55f, ReapTakes = 1.2f, ReapLast = 0.95f;
@@ -74,9 +138,36 @@ namespace Echo.Bosses
         /// <summary>Where the clip in which he crawls is after so many metres.</summary>
         public static float CrawlClip(float metres) => Mathf.Repeat(metres / (2f * Stroke), 1f) * CrawlLoop;
 
-        /// <summary>From and to, for each cut of the dance and each stroke of the flail.</summary>
-        public static readonly Vector2[] Dance = { new Vector2(14, 18) / Rate, new Vector2(25, 29) / Rate, new Vector2(48, 52) / Rate };
-        public static readonly Vector2[] Flail = { new Vector2(16, 20) / Rate, new Vector2(28, 32) / Rate, new Vector2(40, 44) / Rate, new Vector2(52, 56) / Rate };
+        /// <summary>From and to, for each cut of the dance: short, so that a parry meets it when the sign says so.</summary>
+        public static readonly Vector2[] Dance = { new Vector2(14, 16) / Rate, new Vector2(25, 27) / Rate, new Vector2(48, 50) / Rate };
+
+        /// <summary>
+        /// The strokes of the flail: each strikes in one moment, when the lantern is right before him. Not evenly: he waits before the last one.
+        /// The clip was drawn faster, with the lantern there at the times below.
+        /// </summary>
+        public static readonly float[] Flail = { 0.95f, 1.62f, 2.3f, 3.15f };
+        static readonly float[] FlailDrawn = { 18.6f / Rate, 30.6f / Rate, 42.6f / Rate, 54.6f / Rate };
+
+        /// <summary>He stands still for so long before each stroke, and no longer turns for so long (s).</summary>
+        public const float FlailPlants = 0.24f, FlailSets = 0.12f;
+
+        public static float FlailClip(float time)
+        {
+            float from = 0f, drawnFrom = 0f;
+            for (int i = 0; i < Flail.Length; i++)
+            {
+                if (time < Flail[i])
+                {
+                    // It hangs back and then comes quickly: that is how one sees when.
+                    float share = (time - from) / (Flail[i] - from);
+                    return Mathf.Lerp(drawnFrom, FlailDrawn[i], share < 0.7f ? share / 0.7f * 0.55f : 0.55f + (share - 0.7f) / 0.3f * 0.45f);
+                }
+
+                (from, drawnFrom) = (Flail[i], FlailDrawn[i]);
+            }
+
+            return drawnFrom + time - from;
+        }
 
         // The lantern's way, one place a frame.
         const int SwingFirst = 12, BackFirst = 8, DropFirst = 22;
@@ -114,7 +205,7 @@ namespace Echo.Bosses
         {
             if (!IsSwing(act))
             {
-                return time;
+                return act == KeeperAct.Prod ? time < ProdFrom ? time * 13f / 14f : time - 1 / Rate : act == KeeperAct.Flail ? FlailClip(time) : act == KeeperAct.Pounce ? PounceClip(time) : time;
             }
 
             (float from, float to) = Slow(act);
@@ -125,7 +216,7 @@ namespace Echo.Bosses
         /// <summary>The points go up at once and stay up until he bursts out; then he catches himself.</summary>
         public static float WardClip(float time) => time < 0.2f ? time : time < WardAt ? Mathf.Lerp(0.2f, 0.3f, (time - 0.2f) / (WardAt - 0.2f)) : 0.3f + (time - WardAt);
 
-        /// <summary>And the other way round.</summary>
+        /// <summary>And the other way round, for the swings.</summary>
         public static float ActTime(KeeperAct act, float clip, float pace)
         {
             if (!IsSwing(act))

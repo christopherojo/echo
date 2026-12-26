@@ -292,6 +292,7 @@ namespace Echo.Tests.PlayMode
             Put(One, new Vector3(6f, 0.2f, 99f));
             yield return Until(() => Pool.State == CourtState.Fighting, 2f, "It begins");
             var caster = One.GetComponent<EchoCaster>();
+            GiveEcho(One);
             // Whoever is still in the air has made their first move already: the recording would begin at once, and their one charge be gone.
             yield return Until(() => One.IsGrounded, 1f, "Their feet are down");
             yield return Tap(Pad, Act.Echo, () => caster.Phase == EchoPhase.Armed, 2f, "Ready to record");

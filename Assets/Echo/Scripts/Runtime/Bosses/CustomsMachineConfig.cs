@@ -9,10 +9,10 @@ namespace Echo.Bosses
     [CreateAssetMenu(menuName = "Echo/Customs Machine Config", fileName = "CustomsMachine")]
     public sealed class CustomsMachineConfig : ScriptableObject
     {
-        [Min(1f)] public float MaxHealth = 220f;
+        [Min(1f)] public float MaxHealth = 260f;
 
         [Tooltip("More of it with two: they were through with it before it had shown half of what it does.")]
-        [Min(0f)] public float PartnerHealth = 260f;
+        [Min(0f)] public float PartnerHealth = 300f;
 
         [Tooltip("Take: how long it needs to get up (s).")]
         [Min(0f)] public float WakeTime = 1.4f;
@@ -181,6 +181,35 @@ namespace Echo.Bosses
         [Tooltip("After an echo rings the bell (s): it never saw who did it.")]
         [Min(0f)] public float EchoBellOpenTime = 3.2f;
 
+        [Header("Greed: after so many blows into one opening it heaves itself up with a slam")]
+        [Tooltip("So much damage it takes in one opening, against one.")]
+        [Min(1f)] public float OpenRoom = 50f;
+
+        [Tooltip("The same against two.")]
+        [Min(1f)] public float OpenRoomForTwo = 72f;
+
+        [Tooltip("An echo at its bell, a broken shield or a shield sent back by both gives this much more room (times).")]
+        [Min(1f)] public float HardWonRoom = 1.7f;
+
+        [Header("Wild: with half of it gone it rushes several times without a stop")]
+        [Tooltip("From this share of its health.")]
+        [Range(0f, 1f)] public float WildFrom = 0.55f;
+
+        [Tooltip("So many rushes on end against two, one after the other at one and at the other; alone one fewer.")]
+        [Min(1)] public int ChainRushes = 3;
+
+        [Tooltip("At least this long from one such run to the next (s).")]
+        [Min(0f)] public float ChainRest = 9f;
+
+        [Tooltip("The crouch before the second and third (s). The first has the usual one.")]
+        [Min(0.45f)] public float ChainWindup = 0.5f;
+
+        [Tooltip("How fast it swings round on its heel in between (degrees a second).")]
+        [Min(1f)] public float ChainTurn = 460f;
+
+        [Tooltip("After the last it slides and stands with its back to them this long (s).")]
+        [Min(0.1f)] public float ChainRecover = 2f;
+
         [Header("It watches: what it does about someone who waits")]
         [Tooltip("Someone in front of it who holds a heavy blow this long is seen (s). From then on its shield is set: that blow leaves no crack.")]
         [Min(0f)] public float NoticeCharge = 0.35f;
@@ -208,8 +237,8 @@ namespace Echo.Bosses
         [Min(0f)] public float EyeTime = 2.6f;
 
         [Header("Jab: a short shove at a raised sword within its reach")]
-        [Min(0.05f)] public float JabHitTime = 0.36f;
-        [Min(0.1f)] public float JabTime = 0.95f;
+        [Min(0.05f)] public float JabHitTime = 0.46f;
+        [Min(0.1f)] public float JabTime = 1.05f;
         [Min(0f)] public float JabReach = 3f;
         [Min(0f)] public float JabHalfWidth = 1.1f;
         [Min(0f)] public float JabRest = 1.3f;
@@ -291,7 +320,7 @@ namespace Echo.Bosses
         [Min(0f)] public float SideNotice = 0.45f;
         [Min(0.05f)] public float SideHitTime = 0.5f;
         [Min(0.1f)] public float SideTime = 0.9f;
-        [Min(0f)] public float SideRest = 3.4f;
+        [Min(0f)] public float SideRest = 2.4f;
         [Min(0f)] public float SideDamage = 16f;
         [Min(0f)] public float SideKnockback = 13f;
 

@@ -78,5 +78,15 @@ namespace Echo.Tests.EditMode
             Assert.That(GuardWavePlan.RoomLeft(2, 2, 3, 4, true), Is.EqualTo(0));
             Assert.That(GuardWavePlan.RoomLeft(2, 2, 3, 4, false), Is.EqualTo(2));
         }
+
+        [Test]
+        public void SomebodyJoins_InTheMiddleOfAFight_OnlyThoseWhoHaventBeenHereComeOnTop()
+        {
+            var order = new System.Collections.Generic.List<int> { 0, 1, 2 };
+            GuardWavePlan.GoOnWith(order, 2, new[] { 0, 3, 1, 4, 2, 0 });
+            Assert.That(order, Is.EqualTo(new[] { 0, 1, 3, 4, 2, 0 }), "0 and 1 have come; one more 0 of the longer plan still may.");
+            GuardWavePlan.GoOnWith(order, 4, new[] { 0, 1, 2 });
+            Assert.That(order, Is.EqualTo(new[] { 0, 1, 3, 4, 2 }), "They leave: whoever has come stays, and fewer follow.");
+        }
     }
 }

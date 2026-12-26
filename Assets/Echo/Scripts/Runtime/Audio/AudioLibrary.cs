@@ -4,7 +4,7 @@ using UnityEngine;
 namespace Echo.Audio
 {
     /// <summary>
-    /// Strongly typed catalog of all 317 imported Echo WAV cues, stored at
+    /// Strongly typed catalog of all imported Echo WAV cues, stored at
     /// <c>Assets/Echo/Resources/AudioLibrary.asset</c> so gameplay scenes can load it on demand without re-serializing
     /// every scene file.
     /// </summary>
@@ -12,7 +12,7 @@ namespace Echo.Audio
     public sealed class AudioLibrary : ScriptableObject
     {
         public const string ResourcePath = "AudioLibrary";
-        public const int ExpectedClipCount = 320;
+        public const int ExpectedClipCount = 326;
 
         static AudioLibrary _cached;
         static bool _triedLoad;
@@ -230,17 +230,17 @@ namespace Echo.Audio
         public AudioClip SfxHeartbeat;
 
         [Header("Biome & Boss Music")]
-        [Tooltip("Stereo looping dedicated Echo Title Screen theme — intimate harp, felt piano (Echo motif), choir, and night wind (D minor).")]
+        [Tooltip("Stereo looping dedicated Echo Title Screen theme — intimate harp, felt piano (Echo motif) and a little air (D minor).")]
         public AudioClip MusicTitle;
         [Tooltip("Stereo looping Awakening theme — Apocalyptic Abyss (D minor / Dorian).")]
         public AudioClip MusicAwakening;
         [Tooltip("Stereo looping Highmarch & Buried Pass theme — Somber Piano (F# minor).")]
         public AudioClip MusicSnow;
-        [Tooltip("Stereo looping Ashforge theme — Energetic Cello (D Phrygian).")]
+        [Tooltip("Stereo looping Ashforge theme — piano in octaves over short low strings (D Phrygian).")]
         public AudioClip MusicFire;
-        [Tooltip("Stereo looping Greenwood theme — Lyrical Violin & Harp (G Dorian).")]
+        [Tooltip("Stereo looping Greenwood theme — lute and harp (G Dorian).")]
         public AudioClip MusicGrass;
-        [Tooltip("Stereo looping War Front & Saltcoast theme — Coastal Strings & Horn (E Dorian).")]
+        [Tooltip("Stereo looping War Front & Saltcoast theme — harp and piano over low strings (E Dorian).")]
         public AudioClip MusicCoast;
         [Tooltip("Stereo looping Fenlight theme — Nocturnal Lantern Celesta (C minor).")]
         public AudioClip MusicDusk;
@@ -474,6 +474,19 @@ namespace Echo.Audio
         public AudioClip AxeTell;
         [Tooltip("The long axe.")]
         public AudioClip AxeSwing;
+        [Header("The Last Fight and the Island")]
+        [Tooltip("The castle's island goes down: a long groan of stone, then the crash into the water (the crash comes 2.6 s in).")]
+        public AudioClip IsleCrash;
+        [Tooltip("The island has settled: one deep clunk with a long tail.")]
+        public AudioClip IsleLock;
+        [Tooltip("The Keeper seems beaten: everything goes quiet, and the lantern breathes out for the last time.")]
+        public AudioClip KeeperFalseEnd;
+        [Tooltip("Two heavy beats of a heart.")]
+        public AudioClip KeeperHeart;
+        [Tooltip("The Keeper gets up again and draws everything into himself.")]
+        public AudioClip KeeperRise;
+        [Tooltip("The star of a parry: short and clear, it rises until the moment has come, 0.35 s after its start.")]
+        public AudioClip ParryStar;
         [Header("Music of the Last Fights")]
         [Tooltip("The Old Capital's two fights: the boss's beat and key, with voices and piano.")]
         public AudioClip MusicLastFight;
@@ -823,6 +836,12 @@ namespace Echo.Audio
             yield return (nameof(DoubleTell), DoubleTell);
             yield return (nameof(AxeTell), AxeTell);
             yield return (nameof(AxeSwing), AxeSwing);
+            yield return (nameof(IsleCrash), IsleCrash);
+            yield return (nameof(IsleLock), IsleLock);
+            yield return (nameof(KeeperFalseEnd), KeeperFalseEnd);
+            yield return (nameof(KeeperHeart), KeeperHeart);
+            yield return (nameof(KeeperRise), KeeperRise);
+            yield return (nameof(ParryStar), ParryStar);
             yield return (nameof(MusicLastFight), MusicLastFight);
             yield return (nameof(MusicCredits), MusicCredits);
 

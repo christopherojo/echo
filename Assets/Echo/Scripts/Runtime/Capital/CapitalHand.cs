@@ -19,6 +19,8 @@ namespace Echo.Capital
     /// the pillars that stand only there; above, the finger that held one lets go, and the other breaks the ring under it.
     /// Whoever is in the water keeps standing on the same floor. Only the mirror sees them, and only for them the pillars and gates are there.
     /// Above, their outline of light goes where they go. A column of light stands on what has to be done next.
+    /// Each finger that has let go calls a group of its own, larger and more mixed than the last, and the hand holds what is next until
+    /// they have nearly beaten it (N254).
     /// </summary>
     public sealed class CapitalHand : MonoBehaviour, IStageWork
     {
@@ -45,7 +47,7 @@ namespace Echo.Capital
         [Tooltip("What sinks into the lake at the end.")]
         [SerializeField] Transform _whole;
 
-        [Tooltip("Who comes: at first, after the first finger, after the third.")]
+        [Tooltip("Who comes: at first, and after each finger but the last.")]
         [SerializeField] GuardPost[] _guards = Array.Empty<GuardPost>();
         [SerializeField] Material _debrisMaterial;
 
@@ -85,10 +87,18 @@ namespace Echo.Capital
         LightWay _leads;
         MoveSign _sign;
         float[] _winced;
-        float _sunk, _idle;
+        float _sunk, _idle, _calledFor;
+        int _wave = -1;
         bool _looked, _hopped;
 
+        /// <summary>Called, and not there after so long (s): then nobody waits for them. With two, so many may be left when the hand gives the next one free.</summary>
+        const float ComeWithin = 9f;
+        const int LeftOver = 1;
+
         public ClutchedHand Hand => _hand ??= new ClutchedHand(_config);
+
+        /// <summary>Those whom the last finger called are still at it: the next pillar is dark until they are nearly beaten.</summary>
+        public bool IsGuarded => _wave >= 0;
         public MirrorWell Turns => _turns ??= new MirrorWell(_config.TurnTime);
         public Vector3 Well => _well;
 
@@ -176,6 +186,7 @@ namespace Echo.Capital
 
             float dt = Time.deltaTime;
             Hand.Tick(dt);
+            Watch(dt);
             foreach (PlayerController player in _joinManager.Players)
             {
                 Step(player);
@@ -337,6 +348,11 @@ namespace Echo.Capital
             }
 
             int turn = Hand.Turn;
+            if (IsGuarded)
+            {
+                return false; // first those who came for the last one
+            }
+
             if (!(inTheWater ? Hand.StrikePillar(index) : Hand.StrikeRing(index)))
             {
                 return false;
@@ -379,10 +395,47 @@ namespace Echo.Capital
                 SoundPlayer.PlayCue(lib => lib.RootTear, volume: 1f, pitchJitter: 0f, cooldown: 0.2f);
                 _isle.LoosenNext();
             }
-            else if (finger == 0 || finger == 2)
+            else if (finger + 1 < _guards.Length)
             {
-                GuardPost post = _guards[finger == 0 ? 1 : 2];
+                _wave = finger + 1;
+                _calledFor = 0f;
+                _guards[_wave].CallAgain();
+            }
+        }
+
+        // ---- Who comes for each finger ---------------------------------------------------------------------------------
+
+        void Watch(float dt)
+        {
+            if (_wave < 0)
+            {
+                return;
+            }
+
+            GuardPost post = _wave < _guards.Length ? _guards[_wave] : null;
+            if (post == null || !post.isActiveAndEnabled || post.Cleared || Hand.IsOpen)
+            {
+                _wave = -1;
+                return;
+            }
+
+            if (!post.IsCalled && !PartyFight.EveryoneDown(_joinManager.Players))
+            {
+                // Everybody was down, and they went away with that: they come again.
                 post.Call();
+            }
+
+            int standing = 0;
+            foreach (Enemy guest in post.Alive)
+            {
+                standing += guest != null && !guest.IsDead ? 1 : 0;
+            }
+
+            _calledFor = post.Arrived || !Quiet() ? 0f : _calledFor + dt;
+            bool nearly = post.Arrived && post.ReserveCount == 0 && standing <= (_joinManager.Players.Count > 1 ? LeftOver : 0);
+            if (nearly || _calledFor > ComeWithin)
+            {
+                _wave = -1;
             }
         }
 
@@ -394,7 +447,7 @@ namespace Echo.Capital
             for (int i = 0; i < _pillars.Length; i++)
             {
                 bool stands = Hand.Stands(i);
-                _pillars[i].Present(stands && i == Hand.Turn && !Hand.IsOpen);
+                _pillars[i].Present(stands && i == Hand.Turn && !Hand.IsOpen && !IsGuarded);
                 _rings[i].Present(Hand.IsBare(i));
                 _rings[i].gameObject.SetActive(i >= Hand.Turn);
                 if (!stands && _fallen[i] < 1f)
@@ -474,7 +527,7 @@ namespace Echo.Capital
 
             bool here = nearest < _near && !Hand.IsOpen, below = Turns.Below >= 0;
             int turn = Mathf.Min(Hand.Turn, ClutchedHand.Fingers - 1);
-            bool stands = here && Hand.Stands(turn), bare = here && Hand.IsBare(turn);
+            bool guarded = IsGuarded, stands = here && Hand.Stands(turn) && !guarded, bare = here && Hand.IsBare(turn);
             _overWell.Wanted = stands && !below ? 1f : 0f;
             Vector3 pillar = _pillars[turn].transform.position, ring = _rings[turn].transform.position;
             pillar.y = _well.y;
@@ -494,8 +547,9 @@ namespace Echo.Capital
                 _leads.Lead(new[] { pillar + raised, (pillar + ring) * 0.5f + Vector3.up * 1.8f, ring + raised });
             }
 
-            _leads.Wanted = here && (below || !stands) ? 1f : 0f;
-            Outlines(dt, here && below && !Hand.Stands(turn));
+            // While they fight nothing leads on, and whoever is still in the water sees how one gets out to help.
+            _leads.Wanted = here && !guarded && (below || !stands) ? 1f : 0f;
+            Outlines(dt, here && below && (guarded || !Hand.Stands(turn)));
         }
 
         bool Quiet()

@@ -45,7 +45,15 @@ namespace Echo.Enemies
                 lead = ((BossConfig)_config).ParryCueTime;
             }
 
-            ParryCue.Show(_glint, _blade != null ? _blade.Tip : _claws[Mathf.Min((int)_melee.Attack, _claws.Length - 1)].position, timeToHit, lead);
+            if (_blade != null)
+            {
+                ParryCue.Show(_glint, _blade.Tip, timeToHit, lead, _blade.Grip);
+            }
+            else
+            {
+                ParryCue.Show(_glint, _claws[Mathf.Min((int)_melee.Attack, _claws.Length - 1)].position, timeToHit, lead);
+            }
+
             for (int i = 0; i < _claws.Length; i++)
             {
                 if (_claws[i].TryGetComponent(out TrailRenderer trail))

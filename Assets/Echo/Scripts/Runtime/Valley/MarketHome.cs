@@ -37,9 +37,13 @@ namespace Echo.Valley
         [SerializeField] GuardPost[] _called = Array.Empty<GuardPost>();
         [SerializeField] Material _moteMaterial;
 
+        [Tooltip("The ring where somebody has to stand still.")]
+        [SerializeField] Material _ringMaterial;
+
         Renderer[] _outline;
         MaterialPropertyBlock _block;
         LightStream _steam;
+        StandRing _ring;
         Vector3 _loafSize, _fireSize;
         float _sinceSteam;
         float _filled;
@@ -55,6 +59,7 @@ namespace Echo.Valley
             _outline = _guest.GetComponentsInChildren<Renderer>();
             _block = new MaterialPropertyBlock();
             _steam = new LightStream(transform, _moteMaterial, 60);
+            _ring = new StandRing(transform, _ringMaterial, _config.GuestReach);
             _loafSize = _loaf.localScale;
             _fireSize = _fire.localScale;
         }
@@ -96,6 +101,7 @@ namespace Echo.Valley
 
             if (Work.Done && !done)
             {
+                _ring.Burst(_guest.position);
                 SoundPlayer.PlayCue(lib => lib.BellEast, volume: 0.6f, worldPos: _loaf.position);
                 CameraShake.Add(0.12f);
                 _given = _config.GiveTime;
@@ -131,6 +137,7 @@ namespace Echo.Valley
         void Show(float dt, PlayerController guest)
         {
             float share = Work.Share, now = Time.time;
+            _ring.Tick(dt, !Work.Done, _guest.position, Work.Done ? 0f : share);
 
             // The outline takes on the colour of whoever fills it.
             _filled = Mathf.MoveTowards(_filled, guest != null ? 1f : 0f, dt * 4f);

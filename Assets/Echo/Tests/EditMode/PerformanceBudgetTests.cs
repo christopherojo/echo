@@ -217,7 +217,7 @@ namespace Echo.Tests.EditMode
             Assert.That(stats.DuplicateGroups, Is.Empty, "Fenlight should have zero identical duplicate materials.");
             Assert.That(stats.ShadowCasters, Is.LessThanOrEqualTo(121), $"Fenlight shadow casters, the friend and what he works at among them, exceeded budget (106, 16 of them crates and baskets that were part of the land): {stats.ShadowCasters}");
             Assert.That(stats.ShadowPassTriangles, Is.LessThanOrEqualTo(1_000_000), $"Fenlight shadow-pass tris, the friend among them, exceeded budget (was 1,006,383): {stats.ShadowPassTriangles:N0}");
-            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(20), $"Fenlight unique materials, the friend among them, exceeded budget (was 15): {stats.UniqueMaterials}");
+            Assert.That(stats.UniqueMaterials, Is.LessThanOrEqualTo(21), $"Fenlight unique materials, the friend and the ring of light among them, exceeded budget (was 15): {stats.UniqueMaterials}");
             Assert.That(stats.InstancedMaterials, Is.GreaterThanOrEqualTo(10), $"Fenlight GPU-instanced materials below budget: {stats.InstancedMaterials}");
         }
 

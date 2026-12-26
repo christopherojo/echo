@@ -42,6 +42,7 @@ namespace Echo.Tests.EditMode
             Assert.That(config.Stages.Select(look => look.Model), Is.Unique);
             Assert.That(config.Box, Is.Not.Null);
             Assert.That(config.Star, Is.Not.Null);
+            Assert.That(config.Found, Is.Not.Null, "Run the builder of the things to find.");
         }
 
         [Test]
@@ -81,6 +82,7 @@ namespace Echo.Tests.EditMode
             Assert.That(sum.Players[0].EnemiesBeaten, Is.EqualTo(2));
             Assert.That(sum.Players[0].HardestBlow, Is.EqualTo(70), "The hardest, not all of them.");
             Assert.That(sum.Players[0].Finds, Is.EqualTo(3));
+            Assert.That(new StageComparison(sum).Rows[(int)StageFeat.Found].Left, Is.EqualTo(3), "Those of all stages, a stage played again once.");
             Assert.That(sum.Players[0].Upgrades, Is.EqualTo(2), "Those they have, not added up.");
             Assert.That(new StageComparison(sum).Winner, Is.EqualTo(0));
 

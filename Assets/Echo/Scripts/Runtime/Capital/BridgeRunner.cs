@@ -16,9 +16,9 @@ namespace Echo.Capital
 {
     /// <summary>
     /// The second root's job (<see cref="RunnerChase"/>): an echo in the players' own cloak runs round the bridge with the root's loose
-    /// end at its wrist. Every few seconds it turns on one of them: whoever parries that blow, or strikes it while it stands open after a miss,
-    /// takes a coil off the bollard, and so does whoever strikes it when they have it between them. Lights run from its wrist to the root, so
-    /// that one sees what hangs on what; and if nobody finds out how to catch it, two of light do it first.
+    /// end at its wrist. It never runs for long: it turns on one of them with a row of blows. Every blow of theirs that reaches it loosens a
+    /// coil on the bollard, and most of them land after a parry, after a miss of its own, or when they have it between them (N253). Lights run
+    /// from its wrist to the root, so that one sees what hangs on what; and if nobody finds out how to catch it, two of light do it first.
     /// </summary>
     public sealed class BridgeRunner : MonoBehaviour, IHittable, IStageWork
     {
@@ -87,7 +87,10 @@ namespace Echo.Capital
         LightWay _bound;
         Vector3[] _slack;
         HitReel[] _reels;
-        float _time, _stride, _jerk, _gone, _hunted, _guided, _shines;
+        float _time, _stride, _jerk, _gone, _hunted, _guided, _shines, _flinch;
+        StarFlash _glint;
+        Transform _sword;
+        Vector3 _tip, _grip;
         bool _blowDone, _showing, _hasShown, _sprints;
 
         public RunnerChase Chase => _chase ??= new RunnerChase(_config, _radius, 0f);
@@ -113,6 +116,33 @@ namespace Echo.Capital
             _bound = LightWay.Create(transform, "What It Is Bound To", _light, 2.6f, 5f, 0.75f);
             _slack = new Vector3[_tether.positionCount];
             _reels = Array.ConvertAll(_coils, coil => new HitReel(coil, white: 0.6f));
+            _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+            FindBlade();
+        }
+
+        /// <summary>Its sword's two ends: the hand is at the grip, and the parry sign gathers at the other one.</summary>
+        void FindBlade()
+        {
+            foreach (MeshFilter part in _animator.GetComponentsInChildren<MeshFilter>(true))
+            {
+                if (part.name.StartsWith("Greatsword") && part.sharedMesh != null)
+                {
+                    Bounds bounds = part.sharedMesh.bounds;
+                    Vector3 size = bounds.size, along = Vector3.zero;
+                    int axis = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+                    along[axis] = size[axis] / 2f;
+                    _sword = part.transform;
+                    Vector3 hand = _sword.InverseTransformPoint(_sword.parent.position);
+                    _tip = bounds.center + along;
+                    _grip = bounds.center - along;
+                    if ((_grip - hand).sqrMagnitude > (_tip - hand).sqrMagnitude)
+                    {
+                        (_tip, _grip) = (_grip, _tip);
+                    }
+
+                    return;
+                }
+            }
         }
 
         void Start()
@@ -146,6 +176,11 @@ namespace Echo.Capital
         {
             _body.gameObject.SetActive(false);
             _tether.enabled = _halo.enabled = false;
+            if (_glint != null)
+            {
+                _glint.Hide();
+            }
+
             _bound.Wanted = 0f;
             foreach (MeshRenderer guide in _guides)
             {
@@ -184,7 +219,8 @@ namespace Echo.Capital
             if (Chase.State != RunnerState.Held)
             {
                 Chase.OnlyRuns = _showing;
-                Chase.Tick(dt, _hunters, _joinManager.Players.Count < 2, BellRings());
+                Chase.Fighters = Difficulty.Fighters(_joinManager.Players.Count);
+                Chase.Tick(BossNumbers.Clock(dt, Chase.Tell), _hunters, Standing < 2, BellRings());
             }
 
             if (Chase.State != _was)
@@ -192,13 +228,38 @@ namespace Echo.Capital
                 Changed();
             }
 
-            if (!_blowDone && (Chase.State == RunnerState.Strikes && Chase.Share > 0.3f || Chase.State == RunnerState.Lunges && Chase.Share > 0.55f))
+            if (!_blowDone && (Chase.State == RunnerState.Strikes && Chase.Share >= RunnerChase.StrikesAt || Chase.State == RunnerState.Lunges && Chase.Share >= RunnerChase.LungesAt))
             {
                 _blowDone = true;
                 Strike();
             }
 
             Present(dt);
+        }
+
+        /// <summary>After its pose: the same parry sign as everybody's.</summary>
+        void LateUpdate()
+        {
+            if (_sword != null)
+            {
+                Vector3 tip = _sword.TransformPoint(_tip);
+                ParryCue.Show(_glint, tip, BossNumbers.RealTime(Chase.TimeToBlow, Chase.Tell), from: _sword.TransformPoint(_grip));
+            }
+        }
+
+        /// <summary>Players who are really there and on their feet: what takes two pairs of hands asks here, not the difficulty.</summary>
+        int Standing
+        {
+            get
+            {
+                int standing = 0;
+                foreach (PlayerController player in _joinManager.Players)
+                {
+                    standing += player.IsDead ? 0 : 1;
+                }
+
+                return standing;
+            }
         }
 
         void Look(float dt)
@@ -219,7 +280,7 @@ namespace Echo.Capital
             }
 
             // Alone, one's echo is the other side.
-            if (_joinManager.Players.Count < 2)
+            if (Standing < 2)
             {
                 foreach (EchoGhost echo in FindObjectsByType<EchoGhost>(FindObjectsSortMode.None))
                 {
@@ -237,7 +298,7 @@ namespace Echo.Capital
         /// </summary>
         void ShowHow(float dt)
         {
-            bool none = Chase.Coils == _config.Coils && Chase.State != RunnerState.Held;
+            bool none = Chase.Coils == _config.Coils && Chase.Loosened <= 0f && Chase.State != RunnerState.Held;
             if (!_showing)
             {
                 _hunted += _hunters.Count > 0 && none ? dt : 0f;
@@ -321,14 +382,12 @@ namespace Echo.Capital
                     break;
                 case RunnerState.Draws:
                     BossSounds.Warn(lib => lib.DoubleTell, At, pitch: 1.08f + 0.1f * Chase.Blow);
-                    StarFlash.Spawn(_glintMaterial, At + Vector3.up * 1.9f, 0.9f, Chase.Whole * 0.8f, StarHue.Gold);
                     break;
                 case RunnerState.Lunges:
                     BossSounds.Do(lib => lib.LungeHeavy, At, 0.85f, 0.95f);
                     break;
                 case RunnerState.AtBay:
                     BossSounds.Warn(lib => lib.DoubleTell, At);
-                    StarFlash.Spawn(_glintMaterial, At + Vector3.up * 1.9f, 0.9f, _config.BayTime * 0.8f, StarHue.Gold);
                     break;
                 case RunnerState.Strikes:
                     BossSounds.Do(lib => lib.Heavy, At, 0.8f, 0.84f);
@@ -351,7 +410,7 @@ namespace Echo.Capital
                 if (!player.IsDead && ahead && way.magnitude < BlowReach && _struckNow.Add(player))
                 {
                     float before = player.Life.Health.Current;
-                    player.ReceiveHit(new IncomingHit(_config.RunnerDamage, way.sqrMagnitude < 0.01f ? _body.forward : way.normalized, 7f, true, Parried));
+                    player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(_config.RunnerDamage), way.sqrMagnitude < 0.01f ? _body.forward : way.normalized, 7f, true, Parried, from: At));
                     if (player.Life.Health.Current < before)
                     {
                         Chase.Land();
@@ -364,20 +423,38 @@ namespace Echo.Capital
 
         public bool ReceiveHit(in HitInfo hit)
         {
-            if (!Chase.CanBeCaught)
+            // In the middle of a leap it is only an echo: the blade goes through.
+            int coils = Chase.Coils;
+            if (!Chase.CanBeStruck)
             {
-                // Only an echo: from behind, the blade goes through.
                 return false;
             }
 
-            Caught(hit.Direction);
+            Caught(hit.Direction, false, hit.IsChargedHeavy ? 2 : 1);
+            if (Chase.Coils == coils)
+            {
+                SwordSounds.Hit(hit, At + Vector3.up);
+            }
+
             return true;
         }
 
-        void Caught(Vector3 direction, bool parried = false)
+        void Caught(Vector3 direction, bool parried = false, int blows = 1)
         {
-            if (!Chase.Catch(parried))
+            int coils = Chase.Coils;
+            if (!Chase.Catch(parried, blows))
             {
+                return;
+            }
+
+            _flinch = 1f;
+            if (Chase.Coils == coils)
+            {
+                // It gives a little: the next coil hangs looser with every blow.
+                _jerk = Mathf.Max(_jerk, 0.45f);
+                _reels[Mathf.Clamp(coils - 1, 0, _reels.Length - 1)].Hit(0f);
+                CameraShake.Add(parried ? 0.3f : 0.15f);
+                ShardBurst.Spawn(_debrisMaterial, At + Vector3.up * 1.1f, direction + Vector3.up * 0.5f, Pale, Gold, parried ? 14 : 9, 5f, 0.15f);
                 return;
             }
 
@@ -415,6 +492,7 @@ namespace Echo.Capital
             RunnerState state = Chase.State;
             _time += dt;
             _jerk = Mathf.MoveTowards(_jerk, 0f, dt * 1.6f);
+            _flinch = Mathf.MoveTowards(_flinch, 0f, dt / 0.22f);
 
             // Where it is, and the way it looks.
             Vector3 at = Place(Chase.Angle), ahead = Place(Chase.Angle + Chase.Way * 6f) - at;
@@ -479,6 +557,9 @@ namespace Echo.Capital
                 case RunnerState.Strikes:
                     _poser.Pose(_strike, _strike.length * Mathf.Lerp(_drawn, _struck, Chase.Share), 0f, dt);
                     break;
+                case RunnerState.Open when _flinch > 0f:
+                    _poser.Pose(_hit, _hit.length * 0.4f * (1f - _flinch), 0.04f, dt);
+                    break;
                 case RunnerState.Open:
                     _poser.Pose(_strike, _strike.length * Mathf.Lerp(_struck, 0.86f, Chase.Share), 0f, dt);
                     break;
@@ -503,7 +584,8 @@ namespace Echo.Capital
                 }
 
                 // The one that comes off next breathes; all of them wince when it is caught.
-                float breathes = i == Chase.Coils - 1 ? 0.035f * Mathf.Sin(Time.time * 3.2f) : 0f;
+                float loose = i == Chase.Coils - 1 ? Chase.Loosened : 0f;
+                float breathes = i == Chase.Coils - 1 ? 0.035f * Mathf.Sin(Time.time * (3.2f + 9f * loose)) + 0.13f * loose : 0f;
                 _coils[i].transform.localScale = Vector3.one * (1f + breathes - 0.09f * _jerk * _jerk + 0.05f * _jerk * Mathf.Sin(Time.time * 40f));
                 _reels[i].Tick(dt);
             }

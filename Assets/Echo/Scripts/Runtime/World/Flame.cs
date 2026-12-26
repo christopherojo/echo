@@ -27,6 +27,9 @@ namespace Echo.World
         /// <summary>Under water and out again counts as one dip if it takes no longer than this (s).</summary>
         const float DipTime = 0.5f;
 
+        /// <summary>The ring round it, how near they come before the firefly does, and how much nearer another fire has to be to get it (m).</summary>
+        const float RingRadius = 0.85f, ShowReach = 13f, Keeps = 1.5f;
+
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] FenlightConfig _config;
 
@@ -41,6 +44,9 @@ namespace Echo.World
         [Tooltip("The water it must not touch (optional).")]
         [SerializeField] Lagoon _lagoon;
 
+        [Tooltip("The ring that closes round it, and the firefly that shows how it is taken.")]
+        [SerializeField] Material _ringMaterial;
+
         DustCloud _smoke;
         PlayerController _bearer;
         Vector3 _from, _to;
@@ -49,9 +55,24 @@ namespace Echo.World
         int _drownings;
         float _dipped = float.MinValue;
         Transform _cage;
+        StandRing _ring;
+        FireflyShow _show;
+        Transform _firefly;
+        FireSpot _by;
+        float _there;
+        bool _wasTaken;
 
         public FlameWork Work { get; private set; }
         public float Reach => _reach;
+
+        /// <summary>What <see cref="StandRing"/>s are drawn with.</summary>
+        public Material RingMaterial => _ringMaterial;
+
+        /// <summary>How long somebody has to stand under a second lantern (s).</summary>
+        public float SpareTime => _config.SpareTime;
+
+        /// <summary>Before anybody carries it, it stands on the ground beside a fire that burns: this one, or null.</summary>
+        public FireSpot By => Work.Phase == FlamePhase.Home ? _by : null;
 
         /// <summary>The middle of its fire.</summary>
         public Vector3 Position => _model.position + Vector3.down * (LanternTall * 0.6f);
@@ -65,13 +86,20 @@ namespace Echo.World
         public float SpeedShare => InFight ? _config.CarrySpeedFight : _bearer != null && !_bearer.IsGrounded ? _config.CarryJump : _config.CarrySpeed;
 
         /// <summary>Set by the boss's court while it is fought on: whoever carries it there is almost as fast as the others.</summary>
-        public bool InFight { get; set; }
+        public bool InFight
+        {
+            get => Work.Quick;
+            set => Work.Quick = value;
+        }
 
         void Awake()
         {
             Work = new FlameWork(_config);
             _size = _fire.localScale;
             _smoke = new DustCloud(transform, _debrisMaterial, Smoke, SmokeShade, 200);
+            _ring = new StandRing(transform, _ringMaterial, RingRadius);
+            _show = new FireflyShow();
+            _firefly = Firefly();
             _model.gameObject.SetActive(false);
         }
 
@@ -131,9 +159,12 @@ namespace Echo.World
                     break;
                 case FlamePhase.Home:
                 case FlamePhase.Lying:
+                    Stand(players, dt);
                     PlayerController near = Nearest(players);
                     if (Work.Offer(near != null ? near.PlayerIndex : -1, dt))
                     {
+                        _ring.Burst(_model.position + Vector3.down * LanternTall);
+                        SoundPlayer.PlayCue(lib => lib.HealthMote, volume: 0.55f, pitchJitter: 0.02f, cooldown: 0.1f, worldPos: Position);
                         Give(near);
                     }
 
@@ -143,14 +174,75 @@ namespace Echo.World
 
         void LateUpdate()
         {
-            _model.gameObject.SetActive(Shines);
+            bool waits = Work.Phase == FlamePhase.Home && _by != null;
+            _model.gameObject.SetActive(Shines || waits);
             if (_bearer != null)
             {
                 _model.position = _bearer.transform.TransformPoint(InHand);
                 _model.rotation = Quaternion.Euler(8f * Mathf.Sin(Time.time * 6f) * Mathf.Clamp01(_bearer.Velocity.magnitude * 0.2f), _bearer.transform.eulerAngles.y, 0f);
             }
 
-            FireSpot.Dance(_fire, _size * (0.45f + 0.55f * Work.Life) * (Work.Strength < Work.Full ? 0.75f : 1f), 3f);
+            // It burns low while it waits, and grows as somebody stands there.
+            float taking = Mathf.Max(Work.Taking, _show.Share), grown = Shines && Work.Phase != FlamePhase.Lying ? 1f : 0.5f + 0.6f * taking;
+            FireSpot.Dance(_fire, _size * (grown * (0.45f + 0.55f * Work.Life) * (Work.Strength < Work.Full ? 0.75f : 1f)), 3f);
+            _model.localScale = Vector3.one * (waits ? Mathf.SmoothStep(0f, 1f, _there) : 1f);
+
+            Vector3 foot = _model.position + Vector3.down * LanternTall;
+            _ring.Tick(Time.deltaTime, waits || Work.Phase == FlamePhase.Lying, foot, taking);
+            _firefly.gameObject.SetActive(_show.Size > 0.01f);
+            if (_show.Size > 0.01f)
+            {
+                _firefly.position = Position + _show.Off;
+                _firefly.localScale = Vector3.one * (0.2f * _show.Size * (1f + 0.25f * Mathf.Sin(Time.time * 17f)));
+            }
+        }
+
+        /// <summary>
+        /// Nobody carries it: it stands on the ground beside the burning fire they are nearest to. Until one of them has taken it once, a
+        /// firefly shows how, whenever they come near.
+        /// </summary>
+        void Stand(IReadOnlyList<PlayerController> players, float dt)
+        {
+            if (Work.Phase == FlamePhase.Home)
+            {
+                FireSpot by = Fire(players);
+                if (by != _by)
+                {
+                    _by = by;
+                    _there = 0f;
+                }
+
+                _there = Mathf.MoveTowards(_there, 1f, dt / 0.35f);
+                if (by != null)
+                {
+                    _model.SetPositionAndRotation(by.LanternAt + Vector3.up * (LanternTall + 0.02f), Quaternion.identity);
+                }
+            }
+
+            bool near = false;
+            foreach (PlayerController player in players)
+            {
+                near |= !player.IsDead && Gap(player, Position) < ShowReach;
+            }
+
+            _show.Tick(dt, near && !_wasTaken && !InFight && Work.Taking <= 0f && Work.Phase == FlamePhase.Home && _by != null);
+            if (_show.Took)
+            {
+                ShardBurst.Spawn(_debrisMaterial, Position, Vector3.up, Spark, Color.white, 10, 2.5f, 0.09f);
+            }
+        }
+
+        Transform Firefly()
+        {
+            GameObject fly = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            fly.name = "Firefly";
+            Destroy(fly.GetComponent<Collider>());
+            var body = fly.GetComponent<Renderer>();
+            body.sharedMaterial = _ringMaterial;
+            body.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            fly.transform.SetParent(transform, false);
+            fly.SetActive(false);
+            return fly.transform;
         }
 
         /// <summary>Whoever stands nearest to it, or to a fire that burns, with nothing in their hands.</summary>
@@ -165,7 +257,7 @@ namespace Echo.World
                     continue;
                 }
 
-                float far = Work.Phase == FlamePhase.Lying ? Gap(player, Position) : ToFire(player);
+                float far = Work.Phase == FlamePhase.Lying ? Gap(player, Position) : _by != null ? Mathf.Min(Gap(player, Position), ToFire(player)) : ToFire(player);
                 if (far < least)
                 {
                     least = far;
@@ -199,6 +291,8 @@ namespace Echo.World
 
         void Give(PlayerController player)
         {
+            _wasTaken = true;
+            _show.Tick(1f, false);
             _bearer = player;
             _drownings = _lagoon != null ? _lagoon.Falls(player) : 0;
             player.Take(this);
@@ -426,14 +520,29 @@ namespace Echo.World
         /// <summary>The fire where the next light is to be had: the nearest one that burns.</summary>
         void Beckon(IReadOnlyList<PlayerController> players)
         {
+            FireSpot nearest = Fire(players);
+            if (nearest != null)
+            {
+                nearest.Beckon();
+            }
+        }
+
+        FireSpot Fire(IReadOnlyList<PlayerController> players)
+        {
             FireSpot nearest = null;
             float least = float.MaxValue;
             foreach (FireSpot spot in FireSpot.Everywhere)
             {
+                if (!spot.Burns || !spot.Gives)
+                {
+                    continue;
+                }
+
                 foreach (PlayerController player in players)
                 {
-                    float far = (spot.Heart - player.transform.position).sqrMagnitude;
-                    if (spot.Burns && spot.Gives && !player.IsDead && far < least)
+                    // The one it stands at keeps it unless another is clearly nearer.
+                    float far = (spot.Heart - player.transform.position).magnitude - (spot == _by ? Keeps : 0f);
+                    if (!player.IsDead && far < least)
                     {
                         least = far;
                         nearest = spot;
@@ -441,10 +550,7 @@ namespace Echo.World
                 }
             }
 
-            if (nearest != null)
-            {
-                nearest.Beckon();
-            }
+            return nearest;
         }
 
         /// <summary>This second lantern hangs round it still.</summary>

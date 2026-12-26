@@ -70,6 +70,10 @@ namespace Echo.Editor
             glyphs.KeyQ = Glyph("key_q");
             glyphs.KeyTab = Glyph("key_tab");
             glyphs.KeyNumbers = new[] { Glyph("key_1"), Glyph("key_2"), Glyph("key_3") };
+            glyphs.KeysArrows = Glyph("keys_arrows");
+            glyphs.Pressed = Directory.GetFiles($"{Source}/glyphs", "press_*.png").Select(file => Path.GetFileNameWithoutExtension(file).Substring("press_".Length))
+                .OrderBy(name => name, System.StringComparer.Ordinal)
+                .Select(name => new EchoGlyphs.ButtonPicture { Name = name, Picture = Glyph($"press_{name}") }).ToArray();
             glyphs.Flask = Glyph("flask");
             glyphs.FlaskFull = Glyph("flask_full");
             glyphs.Gains = Gains.Select(Glyph).ToArray();

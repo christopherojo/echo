@@ -49,7 +49,7 @@ namespace Echo.Editor
 
             var duel = root.AddComponent<LastDuel>();
             Set(duel, ("_joinManager", joinManager), ("_config", config), ("_scene", scene), ("_debrisMaterial", debris), ("_light", light), ("_crown", crown),
-                ("_halves", CrownHalves(crown, root.transform)), ("_middle", arena), ("_crownFrom", new Vector3(0f, 5.5f, 219f)),
+                ("_echo", OldCapitalSceneBuilder.Memory("OC_fallen", new Color(0.3f, 0.14f, 0.7f), new Color(0.72f, 0.52f, 1f), 0.75f)), ("_middle", arena), ("_crownFrom", new Vector3(0f, 5.5f, 219f)),
                 ("_twoFrom", arena + new Vector3(0f, 2.4f, -9f)), ("_twoAt", arena + new Vector3(0f, 2f, 7f)));
 
             var choice = root.AddComponent<CapitalChoice>();
@@ -192,48 +192,6 @@ namespace Echo.Editor
                 MeshRenderer renderer = Shown(name + half, parent, Saved(skin, name + half));
                 renderer.transform.SetPositionAndRotation(parent.position, up);
                 return (Object)renderer;
-            }).ToArray();
-        }
-
-        /// <summary>The crown, broken in two across its middle: each half where the whole one stands.</summary>
-        static Object[] CrownHalves(Transform crown, Transform parent)
-        {
-            MeshFilter[] parts = crown.GetComponentsInChildren<MeshFilter>();
-            return new[] { 0, 1 }.Select(half =>
-            {
-                GameObject holder = Child(half == 0 ? "Western Half" : "Eastern Half", parent, crown.position, crown.rotation);
-                for (int p = 0; p < parts.Length; p++)
-                {
-                    MeshFilter whole = parts[p];
-                    Matrix4x4 inCrown = crown.worldToLocalMatrix * whole.transform.localToWorldMatrix;
-                    Mesh broken = Object.Instantiate(whole.sharedMesh);
-                    Vector3[] at = broken.vertices;
-                    for (int sub = 0; sub < broken.subMeshCount; sub++)
-                    {
-                        int[] faces = broken.GetTriangles(sub);
-                        var left = new List<int>();
-                        for (int i = 0; i < faces.Length; i += 3)
-                        {
-                            Vector3 centre = inCrown.MultiplyPoint3x4((at[faces[i]] + at[faces[i + 1]] + at[faces[i + 2]]) / 3f);
-
-                            // Not cut, but broken: the edge runs to and fro.
-                            if (centre.x + 0.12f * Mathf.Sin(centre.y * 9f + centre.z * 5f) < 0f == (half == 0))
-                            {
-                                left.AddRange(new[] { faces[i], faces[i + 1], faces[i + 2] });
-                            }
-                        }
-
-                        broken.SetTriangles(left, sub);
-                    }
-
-                    MeshRenderer renderer = Shown("Piece", holder.transform, Saved(broken, $"OC_CrownHalf{half}_{p}"));
-                    renderer.sharedMaterials = whole.GetComponent<MeshRenderer>().sharedMaterials;
-                    renderer.transform.localPosition = crown.InverseTransformPoint(whole.transform.position);
-                    renderer.transform.localRotation = Quaternion.Inverse(crown.rotation) * whole.transform.rotation;
-                    renderer.transform.localScale = whole.transform.lossyScale;
-                }
-
-                return (Object)holder.transform;
             }).ToArray();
         }
 
@@ -413,7 +371,7 @@ namespace Echo.Editor
         internal static CapitalReveal Reveal(Transform hall, Vector3 arena, Transform crown, PlayerJoinManager joinManager, KeeperFight keeper, Object[] flames)
         {
             GameObject root = Child("The Friend", hall, arena);
-            Vector3 stands = arena + new Vector3(0f, 0f, 3.6f), comes = arena + new Vector3(9.87f, 0f, 11.55f);
+            Vector3 stands = arena + new Vector3(0f, 0f, 3.6f), comes = arena + new Vector3(-3f, 1.2f, 28f), halts = arena + new Vector3(0f, 0.1f, 18.9f);
             LanternFriend friend = LamplighterBuilder.PlaceFriend(root.transform, comes, stands);
 
             // What he brings out from under his cloak in this clip is not a lamp this time.
@@ -421,6 +379,9 @@ namespace Echo.Editor
             {
                 mesh.gameObject.SetActive(false);
             }
+
+            // From far away, down from the throne, somebody in a dark hood: the one of that night. No lamp, and the sword stays under the cloak.
+            NightFigure hooded = OldCapitalSceneBuilder.Figure("Hooded One", root.transform, comes, 180f, true, 0.97f, false);
 
             GameObject picture = Object.Instantiate(crown.gameObject, root.transform);
             picture.name = "Crown He Sees";
@@ -433,16 +394,18 @@ namespace Echo.Editor
             GameObject sword = Sword(root.transform, out float length);
             var reveal = root.AddComponent<CapitalReveal>();
             Set(reveal, ("_joinManager", joinManager), ("_scene", Told("Reveal Scene", root.transform, joinManager)), ("_keeper", keeper), ("_friend", friend), ("_flames", flames),
+                ("_hooded", hooded), ("_stand", OldCapitalSceneBuilder.GuardClip("Guard_Idle")), ("_walk", OldCapitalSceneBuilder.GuardClip("Walk_Loop")), ("_halts", halts),
                 ("_crown", picture.transform), ("_sword", sword.transform), ("_swordLong", length), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()),
                 ("_comesFrom", comes), ("_stands", stands), ("_crownHangs", arena + new Vector3(-1.3f, 1.35f, 1.9f)),
                 ("_players", new[] { arena + new Vector3(-1.1f, 0f, -0.4f), arena + new Vector3(1.1f, 0f, -0.4f) }));
 
-            // He comes; he greets, seen from between the two; the crown and he; his hand with the sword; the hood; and the hall round all of them.
+            // Small and far away at the end of the hall; nearer, where he turns into the friend; he greets, seen from between the two, and there the page is told; the crown and he; his hand with the sword; the hood; and the hall round all of them.
             (float at, Vector3 from, Vector3 aim, float wide)[] shots =
             {
-                (0f, new Vector3(-2.8f, 1.8f, -3.6f), new Vector3(1.4f, 1.3f, 5f), 42f),
+                (0f, new Vector3(-1.6f, 1.5f, 0.6f), new Vector3(-0.2f, 1.9f, 18f), 28f),
+                (RevealBeats.Glows - 1.2f, new Vector3(1.5f, 1.2f, 1f), new Vector3(0f, 1.6f, 9f), 36f),
                 (RevealBeats.Greets - 0.35f, new Vector3(0.4f, 1.6f, 0.1f), new Vector3(0f, 1.5f, 3.6f), 47f),
-                (RevealBeats.Sees - 0.2f, new Vector3(2.4f, 1.6f, 0.5f), new Vector3(-0.6f, 1.4f, 3f), 44f),
+                (RevealBeats.Sees + 0.05f, new Vector3(2.4f, 1.6f, 0.5f), new Vector3(-0.6f, 1.4f, 3f), 44f),
                 (RevealBeats.Draws + 0.15f, new Vector3(2.1f, 1.2f, 0.9f), new Vector3(0.2f, 1.15f, 3.4f), 42f),
                 (RevealBeats.Changes - 0.1f, new Vector3(-0.3f, 0.95f, -0.1f), new Vector3(0f, 1.6f, 3.6f), 48f),
                 (RevealBeats.Changes + 3f, new Vector3(0f, 3.4f, -6.6f), new Vector3(0f, 1.5f, 4f), 52f),

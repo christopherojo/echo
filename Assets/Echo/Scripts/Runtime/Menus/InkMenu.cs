@@ -50,7 +50,7 @@ namespace Echo.Menus
             return row;
         }
 
-        static RectTransform CreateItem(Transform parent, string name, float height, out Image under)
+        internal static RectTransform CreateItem(Transform parent, string name, float height, out Image under)
         {
             var item = (RectTransform)new GameObject(name, typeof(RectTransform)).transform;
             item.SetParent(parent, false);
@@ -66,7 +66,7 @@ namespace Echo.Menus
             return item;
         }
 
-        static PenText Write(Transform item, string name, string words, int size, TextAnchor alignment, float from, float to)
+        internal static PenText Write(Transform item, string name, string words, int size, TextAnchor alignment, float from, float to)
         {
             PenText text = PenText.Create(name, item, words, size, alignment, InkUi.Cream);
             text.StaysOnOneLine = true;
@@ -90,15 +90,14 @@ namespace Echo.Menus
         }
 
         /// <summary>How a line of the menu looks, chosen or not.</summary>
-        sealed class InkItem : MonoBehaviour, ISelectHandler, IDeselectHandler
+        sealed class InkItem : MonoBehaviour, ISelectHandler, IDeselectHandler, IMenuMark
         {
-            const float Change = 7f;
-
             Image _under;
             Graphic[] _drawn;
             Text _label;
-            OpeningBlossom _blossom;
+            MenuFlowers _flowers;
             bool _chosen;
+            int _who = MenuPair.Everybody;
             float _lit;
 
             public void Bind(Image under, Text label, params Graphic[] others)
@@ -108,19 +107,23 @@ namespace Echo.Menus
                 _drawn = new Graphic[others.Length + 1];
                 _drawn[0] = label;
                 others.CopyTo(_drawn, 1);
-                _blossom = OpeningBlossom.Create(transform, EchoGlyphs.Load(), 0f, 0f, 44f);
+                _flowers = new MenuFlowers(transform, 44f);
                 Apply();
             }
 
             void OnEnable()
             {
                 _chosen = EventSystem.current != null && EventSystem.current.currentSelectedGameObject == gameObject;
-                _lit = _chosen ? 1f : 0f;
+                _who = _who == MenuPair.Everybody ? _who : 0;
                 if (_drawn != null)
                 {
+                    // All at once.
+                    _flowers.Tick(_who, _chosen, 1f);
                     Apply();
                 }
             }
+
+            public void Mark(int who, int last) => _who = who;
 
             public void OnSelect(BaseEventData eventData)
             {
@@ -136,21 +139,21 @@ namespace Echo.Menus
 
             void LateUpdate()
             {
-                float to = _chosen ? 1f : 0f;
-                if (_lit != to)
+                _flowers.Tick(_who, _chosen, Time.unscaledDeltaTime);
+                if (_lit != _flowers.Lit)
                 {
-                    _lit = Mathf.MoveTowards(_lit, to, Time.unscaledDeltaTime * Change);
                     Apply();
                 }
 
                 if (_lit > 0f)
                 {
-                    PlaceBlossom();
+                    PlaceFlowers();
                 }
             }
 
             void Apply()
             {
+                _lit = _flowers.Lit;
                 float lit = InkUi.Out(_lit);
                 InkUi.Fade(_under, 0.84f * lit);
                 _under.transform.localScale = new Vector3(Mathf.Lerp(0.75f, 1f, lit), Mathf.Lerp(0.6f, 1f, lit), 1f);
@@ -161,17 +164,16 @@ namespace Echo.Menus
                     one.color = color;
                 }
 
-                PlaceBlossom();
-                _blossom.Open(_lit);
+                PlaceFlowers();
             }
 
-            /// <summary>Before the first letter, wherever that is.</summary>
-            void PlaceBlossom()
+            /// <summary>Before the first letter, wherever that is, and as far behind the last or at the end of the line.</summary>
+            void PlaceFlowers()
             {
                 bool left = (int)_label.alignment % 3 == 0;
                 Rect line = ((RectTransform)transform).rect;
-                float x = left ? line.xMin - 18f : -Mathf.Min(_label.preferredWidth, line.width) * 0.5f - 44f;
-                ((RectTransform)_blossom.transform).anchoredPosition = new Vector2(x, 0f);
+                float half = Mathf.Min(_label.preferredWidth, line.width) * 0.5f + 44f;
+                _flowers.Place(left ? line.xMin - 18f : -half, left ? line.xMax + 18f : Mathf.Min(half, line.xMax + 14f));
             }
         }
 

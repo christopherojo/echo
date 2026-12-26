@@ -35,6 +35,9 @@ namespace Echo.World
         [SerializeField, Min(0f)] float _reach = 9f;
         [SerializeField, Min(0f)] float _foot = 0.7f;
 
+        [Tooltip("On the ground beside it, where the party's lantern stands while nobody carries it. All 0: in front of it.")]
+        [SerializeField] Vector3 _lanternAt;
+
         Vector3 _size;
         float _grown;
 
@@ -47,6 +50,7 @@ namespace Echo.World
         public Vector3 Heart => _fire.position + Vector3.up * 0.45f;
         public float Reach => _reach;
         public float Foot => _foot;
+        public Vector3 LanternAt => _lanternAt != Vector3.zero ? _lanternAt : transform.position + Vector3.back * (_foot + 0.95f);
 
         /// <summary>Whoever comes to it while it burns may take a light from it.</summary>
         public bool Gives { get; set; } = true;

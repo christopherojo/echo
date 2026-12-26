@@ -37,6 +37,9 @@ namespace Echo.Menus
         {
             AudioListener.volume = settings.MasterVolume / 100f;
             SoundPlayer.SetMixVolumes(settings.SfxVolume / 100f, settings.MusicVolume / 100f);
+            Difficulty.Level = (DifficultyLevel)settings.Difficulty;
+            MenuKeys.JAndK = settings.JAndKInMenus;
+            OwnButtons.Set(settings.Buttons);
             QualitySettings.vSyncCount = settings.VSync ? 1 : 0;
             Application.targetFrameRate = settings.FrameCap == 0 ? -1 : settings.FrameCap;
             if (!Application.isEditor && !Application.isBatchMode)

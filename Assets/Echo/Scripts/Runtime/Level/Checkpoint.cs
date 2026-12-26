@@ -11,7 +11,8 @@ namespace Echo.Level
     /// When any living player reaches it, the whole party respawns here from then on (and after falling into a pit).
     /// Checkpoints only move forward: reaching an earlier one again does nothing. On open ground, those that share an order may
     /// be marked to count again: then the party returns to the last of them it was at. Every rest there keeps what the party has
-    /// become since (<see cref="PartyReturn"/>), fills the flasks, and is shown by its flame alone.
+    /// become since (<see cref="PartyReturn"/>), and is shown by its flame alone. It heals nobody and fills nothing (N221).
+    /// While a boss has the party shut in none can be reached, and one behind a boss counts only once the boss is beaten (N229).
     /// </summary>
     public sealed class Checkpoint : MonoBehaviour, IStageWork
     {
@@ -30,6 +31,9 @@ namespace Echo.Level
 
         [Tooltip("Coming back to it counts again, unless a later one was reached since.")]
         [SerializeField] bool _again;
+
+        [Tooltip("Optional: the boss's ground it lies behind. It can't be reached before that is won.")]
+        [SerializeField] MonoBehaviour _after;
 
         [Tooltip("Placeholder marker that lights up once reached.")]
         [SerializeField] Renderer _marker;
@@ -84,7 +88,7 @@ namespace Echo.Level
                 return;
             }
 
-            bool here = AnyoneHere();
+            bool here = IsOpen && AnyoneHere();
             if (here && !_wasHere)
             {
                 if (!IsReached || _again)
@@ -100,11 +104,14 @@ namespace Echo.Level
             _wasHere = here;
         }
 
+        /// <summary>Whatever has to be beaten before it is.</summary>
+        bool IsOpen => IsReached || !(_after is IStageWork before) || before.Done != 0;
+
         bool AnyoneHere()
         {
             foreach (PlayerController player in _joinManager.Players)
             {
-                if (player == null || player.IsDead)
+                if (player == null || player.IsDead || player.IsShutIn)
                 {
                     continue;
                 }
@@ -135,13 +142,7 @@ namespace Echo.Level
                 }
 
                 TriggerLightPulse();
-
-                bool refilledAny = RefillPartyFlasks();
-                CheckpointRefugeVfx.SpawnRefuge(transform.position, flaskRefilled: refilledAny);
-                if (refilledAny)
-                {
-                    SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
-                }
+                CheckpointRefugeVfx.SpawnRefuge(transform.position);
             }
 
             Keep();
@@ -151,17 +152,9 @@ namespace Echo.Level
 
         void Rest()
         {
-            bool refilled = RefillPartyFlasks();
             Keep();
-            if (!refilled)
-            {
-                return;
-            }
-
             TriggerLightPulse();
             Shine(true, flare: true);
-            CheckpointRefugeVfx.SpawnRefuge(transform.position, flaskRefilled: true);
-            SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
         }
 
         /// <summary>Someone may rest at an earlier one while the party would come back at a later: what they have is kept all the same.</summary>
@@ -185,20 +178,6 @@ namespace Echo.Level
             {
                 _campfire.SetLit(lit, triggerFlare: flare);
             }
-        }
-
-        bool RefillPartyFlasks()
-        {
-            bool refilledAny = false;
-            foreach (PlayerController player in _joinManager.Players)
-            {
-                if (player != null && !player.IsDead && player.TryRefillFlaskAtCheckpoint())
-                {
-                    refilledAny = true;
-                }
-            }
-
-            return refilledAny;
         }
 
         void TriggerLightPulse()

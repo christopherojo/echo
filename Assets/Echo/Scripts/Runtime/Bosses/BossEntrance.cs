@@ -1,3 +1,4 @@
+using Echo.CameraRig;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
@@ -9,7 +10,7 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// Non-blocking boss entrance reveal: sleek letterbox bars, minimal bold boss name card (zero prose), and a brief
-    /// gentle camera focus toward the boss that releases smoothly back to the players in 1.8 s (skippable after 0.25 s,
+    /// gentle camera focus toward the boss that releases smoothly back to the players in 1.8 s (skippable after 0.25 s with a blow,
     /// plays once per boss encounter so retries after a wipe jump straight into combat).
     /// </summary>
     public sealed class BossEntrance : MonoBehaviour
@@ -17,6 +18,9 @@ namespace Echo.Bosses
         const float MaxBarHeight = 88f;
         const float FocusWeightPeak = 1.45f;
         const float FocusRadius = 2.6f;
+
+        /// <summary>So much more than anybody in the party, that where they stand makes no difference to the picture.</summary>
+        const float GroundWeightPeak = 18f;
 
         readonly BossEntranceState _state = new BossEntranceState();
 
@@ -26,6 +30,8 @@ namespace Echo.Bosses
         CinemachineTargetGroup _targetGroup;
         Transform _focusAnchor;
         bool _memberAdded;
+        Vector3? _ground;
+        float _groundRadius;
 
         GameObject _overlayRoot;
         RectTransform _topBar;
@@ -71,6 +77,13 @@ namespace Echo.Bosses
             HookMillHareVictory();
         }
 
+        /// <summary>The picture is of this much of the ground (m around a place), wherever the party comes from, instead of leaning towards the boss.</summary>
+        public void Frame(Vector3 middle, float radius)
+        {
+            _ground = middle;
+            _groundRadius = radius;
+        }
+
         /// <summary>Plays the entrance reveal if this boss has not been introduced yet.</summary>
         public bool Play(string title = null, Transform focus = null)
         {
@@ -99,6 +112,12 @@ namespace Echo.Bosses
             {
                 _state.Tick(_state.Duration);
                 return false;
+            }
+
+            SharedCameraRig rig = FindAnyObjectByType<SharedCameraRig>();
+            if (rig != null)
+            {
+                OverlookMixer.For(rig).Hurry(_state.Duration);
             }
 
             AttachCameraFocus();
@@ -173,9 +192,9 @@ namespace Echo.Bosses
                     continue;
                 }
 
+                // Not a jump or a dodge: a party that comes running in presses those anyway, and would never see the picture.
                 PlayerInputSource input = player.InputSource;
-                if (input.AttackPressedThisFrame || input.HeavyAttackPressedThisFrame || input.JumpPressedThisFrame
-                    || input.DodgePressedThisFrame || input.ParryPressedThisFrame || input.EchoPressedThisFrame)
+                if (input.AttackPressedThisFrame || input.HeavyAttackPressedThisFrame || input.ParryPressedThisFrame || input.EchoPressedThisFrame)
                 {
                     return true;
                 }
@@ -186,7 +205,7 @@ namespace Echo.Bosses
 
         void AttachCameraFocus()
         {
-            if (_focus == null)
+            if (_focus == null && _ground == null)
             {
                 return;
             }
@@ -207,8 +226,8 @@ namespace Echo.Bosses
                 _focusAnchor.SetParent(transform, false);
             }
 
-            _focusAnchor.position = _focus.position;
-            _targetGroup.AddMember(_focusAnchor, 0f, FocusRadius);
+            _focusAnchor.position = _ground ?? _focus.position;
+            _targetGroup.AddMember(_focusAnchor, 0f, _ground != null ? _groundRadius : FocusRadius);
             _memberAdded = true;
         }
 
@@ -314,7 +333,7 @@ namespace Echo.Bosses
 
             if (_memberAdded && _targetGroup != null && _focusAnchor != null)
             {
-                if (_focus != null)
+                if (_focus != null && _ground == null)
                 {
                     _focusAnchor.position = _focus.position;
                 }
@@ -323,7 +342,8 @@ namespace Echo.Bosses
                 if (index >= 0 && index < _targetGroup.Targets.Count)
                 {
                     CinemachineTargetGroup.Target target = _targetGroup.Targets[index];
-                    target.Weight = _state.CameraFocusWeight * FocusWeightPeak;
+                    float focus = _state.CameraFocusWeight;
+                    target.Weight = _ground != null ? focus * focus * GroundWeightPeak : focus * FocusWeightPeak;
                     _targetGroup.Targets[index] = target;
                 }
             }

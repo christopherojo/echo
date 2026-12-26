@@ -43,7 +43,7 @@ namespace Echo.Tests.PlayMode
                 _isle.LoosenNext();
             }
 
-            yield return Until(() => _isle.IsDown, 9f, "The isle is down");
+            yield return Until(() => _isle.IsDown, 12f, "The isle is down");
 
             // They come here without having met the double: it would begin as soon as the duel takes them into its hall.
             The<CapitalHall>().Double.enabled = false;
@@ -74,6 +74,11 @@ namespace Echo.Tests.PlayMode
         IEnumerator Divided()
         {
             yield return AtTheChoice();
+            yield return Divide();
+        }
+
+        IEnumerator Divide()
+        {
             Put(One, _choice.PlaceOf(Side.HoldOn));
             Put(Two, _choice.PlaceOf(Side.LetGo));
             yield return For(0.2f);
@@ -122,6 +127,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(StageTravel.IsTravelling, Is.False, "First they see it");
             yield return TheEnding();
             Assert.That(Object.FindAnyObjectByType<Echo.Story.StoryPagePlayer>(), Is.Not.Null);
+            Assert.That(WhoIsLeft.Only, Is.Zero, "Both are in it");
         }
 
         [UnityTest, Timeout(180000)]
@@ -241,7 +247,7 @@ namespace Echo.Tests.PlayMode
         // ---- The fight between the two --------------------------------------------------------------------------------------
 
         [UnityTest, Timeout(240000)]
-        public IEnumerator DifferentSides_AreFoughtOut_AndTheLoserIsHelpedUp([Values(0, 1)] int winner)
+        public IEnumerator DifferentSides_AreFoughtOut_AndTheLoserBurstsLikeAnEcho([Values(0, 1)] int winner)
         {
             yield return Divided();
             PlayerController strong = Party.Players[winner], weak = Party.Players[1 - winner];
@@ -276,8 +282,13 @@ namespace Echo.Tests.PlayMode
             yield return For(0.2f);
             Assert.That(Choice.Ending, Is.EqualTo(winner == 0 ? Side.HoldOn : Side.LetGo));
             Assert.That(strong.GetComponent<DuelBody>(), Is.Null, "Nobody can hurt the other any more");
-            yield return Until(() => Duel.Now == LastDuel.Part.Over, 12f, "The winner has helped the other one up");
-            Assert.That(One.IsDead || Two.IsDead, Is.False);
+            Assert.That(weak.IsDead, Is.True);
+            Put(strong, weak.transform.position + Vector3.right);
+            yield return Until(() => Duel.Now == LastDuel.Part.Over, 12f, "They burst, and the crown is back");
+            Assert.That(weak.IsDead, Is.True, "Nobody gets up from that");
+            Assert.That(strong.IsDead, Is.False);
+            Assert.That(weak.GetComponentsInChildren<Renderer>(true).Any(part => part.enabled && !(part is ParticleSystemRenderer)), Is.False, "Nothing is left of them");
+            Assert.That(WhoIsLeft.Only, Is.EqualTo(winner + 1), "Whoever draws the end knows it");
             Assert.That(Party.Stats.For(1 - winner).TimesDown, Is.EqualTo(downs), "That is nobody's to count");
             yield return TheEnding();
         }
@@ -295,9 +306,60 @@ namespace Echo.Tests.PlayMode
             yield return Until(() => !One.IsDead && !Two.IsDead, 2f, "Both up again");
             Assert.That(Duel.IsFighting, Is.True);
             yield return For(0.5f);
-            Duel.Bout.Hit(0, 0.5f);
+            BothAreWhole();
+            Duel.Bout.Hit(0, 5f);
             yield return Until(() => Duel.Now == LastDuel.Part.Over, 14f, "Then it ends");
             Assert.That(Choice.Ending, Is.EqualTo(Side.LetGo));
+        }
+
+        void BothAreWhole()
+        {
+            for (int i = 0; i < 2; i++)
+            {
+                PlayerController player = Party.Players[i];
+                Assert.That(Duel.Bout.Left(i), Is.EqualTo(1f), $"Player {i + 1}: a whole life");
+                Assert.That(player.Life.Health.Fraction, Is.EqualTo(1f).Within(0.001f));
+                Assert.That(player.Flask.Charges, Is.EqualTo(1), $"Player {i + 1}: one flask");
+                Echo.Echoes.EchoCharges charges = player.GetComponent<Echo.Echoes.EchoCaster>().Charges;
+                Assert.That(charges.Ready, Is.EqualTo(charges.Max), $"Player {i + 1}: every echo");
+            }
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator BothBeginItWithTheSame_WhateverTheyBroughtAlong()
+        {
+            yield return AtTheChoice();
+            One.Life.Health.Set(12f);
+            One.Flask.SetCharges(0);
+            Two.Flask.SetCharges(3);
+            Two.GetComponent<Echo.Echoes.EchoCaster>().Charges.Restore(0);
+            yield return Divide();
+            BothAreWhole();
+        }
+
+        [UnityTest, Timeout(240000)]
+        public IEnumerator AParry_CostsNobodyAnything_ButLeavesTheOtherOneOpen()
+        {
+            yield return Divided();
+            Put(One, Duel.Middle + Vector3.left * 0.8f);
+            Put(Two, Duel.Middle + Vector3.right * 0.8f);
+            yield return For(0.2f);
+            int parries = Two.ParriesLanded, frame = 0;
+            yield return Until(() =>
+            {
+                Turn(One, Two.transform.position);
+                Turn(Two, One.transform.position);
+                Keys.Held = frame % 40 < 4 ? Act.Light : Act.None;
+                Pad.Held = One.IsAttacking && frame % 8 < 4 ? Act.Parry : Act.None;
+                frame++;
+                return Two.ParriesLanded > parries;
+            }, 20f, "The partner's blow is turned away");
+            Keys.Held = Pad.Held = Act.None;
+            float left = Duel.Bout.Left(0);
+            yield return For(0.4f);
+            Assert.That(Duel.Bout.Left(0), Is.EqualTo(left), "It costs nothing");
+            Assert.That(One.IsStunned, Is.True, "But they stagger");
+            yield return Until(() => !One.IsStunned, 1.5f, "Not for long");
         }
 
         [UnityTest, Timeout(240000)]
@@ -320,9 +382,7 @@ namespace Echo.Tests.PlayMode
         [UnityTest, Timeout(240000)]
         public IEnumerator SomebodyWhoTakesNoDamage_CanStillBeBeaten()
         {
-            GameSettings kind = SettingsService.Current.Clone();
-            kind.DamageTakenTwo = 0;
-            SettingsService.Set(kind);
+            TestingCheats.For(1).DamageTaken = 0f;
             yield return Divided();
             Put(One, Duel.Middle + Vector3.left);
             Put(Two, Duel.Middle + Vector3.right * 0.4f);

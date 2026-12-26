@@ -1,11 +1,13 @@
 using System.Linq;
+using Echo.Session;
 using Echo.Story;
 using NUnit.Framework;
 using UnityEditor;
 
 namespace Echo.Tests.EditMode
 {
-    /// <summary>The pages before Awakening tell one thing after the other: king, crown broken, years of echo, the world remembers, they wake.</summary>
+    /// <summary>The pages before Awakening tell one thing after the other: the king, the murder, everybody points at them,
+    /// the masks, the flight, their death, the crown broken, years of echo, the world remembers, they wake.</summary>
     public class OpeningStoryTests
     {
         [Test]
@@ -14,7 +16,11 @@ namespace Echo.Tests.EditMode
             var story = AssetDatabase.LoadAssetAtPath<StoryPageConfig>("Assets/Echo/Config/Story/Awakening.asset");
             Assert.That(story, Is.Not.Null);
             string[] panels = story.Pages.SelectMany(page => page.Panels).Select(panel => panel.Name).ToArray();
-            string[] order = { "king", "blow", "bursts", "loose", "reaches", "age1", "age4", "kept", "remembers", "eyes1", "eyes2", "wakes" };
+            string[] order = 
+            {
+                "king", "given", "blow", "stolen", "accused", "look", "masked", "flee", "follows", "stand", "battle", "felled", "dead", "graves",
+                "tries", "bursts", "loose", "reaches", "age1", "age4", "kept", "remembers", "eyes1", "eyes2", "wakes",
+            };
             Assert.That(panels.Where(order.Contains), Is.EqualTo(order), "Built from page.json by StoryPageBuilder.");
             Assert.That(panels.Last(), Is.EqualTo("wakes"));
             EveryPictureIsThere(story);
@@ -37,9 +43,10 @@ namespace Echo.Tests.EditMode
             EveryPictureIsThere(story);
         }
 
-        [TestCase("LastWatch", new[] { "remembered", "truly", "why", "now" })]
+        [TestCase("LastWatch", new[] { "remembered", "truly", "refused", "strikes", "made", "well", "splits", "gone", "now" })]
         [TestCase("LastChoice", new[] { "out", "keep", "give" })]
         [TestCase("EndHoldOn", new[] { "crowned", "back", "again1", "again2", "again3", "bound" })]
+        [TestCase("EndLetGo", new[] { "laid", "dark", "goes", "rest", "year1", "year2", "year3", "morning" })]
         public void TheEnd_TellsItselfInOrder(string page, string[] order)
         {
             StoryPageConfig story = Story(page);
@@ -60,6 +67,47 @@ namespace Echo.Tests.EditMode
             int[] dyes = Story("WarFront").Pages.SelectMany(page => page.Panels).SelectMany(panel => panel.Layers).Select(layer => layer.Dye).ToArray();
             Assert.That(dyes, Has.Some.EqualTo(1).And.Some.EqualTo(2));
             Assert.That(dyes, Is.All.InRange(0, 2));
+        }
+
+        [Test]
+        public void NobodysCloak_HasTheVioletOfTheDouble()
+        {
+            var violet = new UnityEngine.Vector3(0.62f, 0.4f, 1f);
+            for (int i = 0; i < CloakColours.Count; i++)
+            {
+                UnityEngine.Color worn = CloakColours.At(i);
+                float apart = UnityEngine.Vector3.Distance(new UnityEngine.Vector3(worn.r, worn.g, worn.b), violet);
+                Assert.That(apart, Is.GreaterThan(0.25f), CloakColours.NameOf(i));
+            }
+        }
+
+        [TestCase(0, true, true, true)]
+        [TestCase(1, true, false, true)]
+        [TestCase(2, false, true, true)]
+        [TestCase(3, false, false, true)]
+        [TestCase(4, true, false, false)]
+        [TestCase(5, false, true, false)]
+        public void ALayer_IsThere_ForThoseWhoAreLeft(int only, bool firstAlone, bool secondAlone, bool both)
+        {
+            var layer = new StoryPageConfig.Layer { Only = only };
+            Assert.That(layer.IsFor(true, false), Is.EqualTo(firstAlone), "the first alone");
+            Assert.That(layer.IsFor(false, true), Is.EqualTo(secondAlone), "the second alone");
+            Assert.That(layer.IsFor(true, true), Is.EqualTo(both), "both");
+        }
+
+        [TestCase("EndHoldOn", "crowned")]
+        [TestCase("EndHoldOn", "back")]
+        [TestCase("EndHoldOn", "bound")]
+        [TestCase("EndLetGo", "laid")]
+        public void TheEndings_ShowOnlyWhoIsLeft_InTheirOwnColour(string page, string name)
+        {
+            StoryPageConfig.Layer[] layers = Story(page).Pages.SelectMany(one => one.Panels).First(panel => panel.Name == name).Layers;
+            int[] first = layers.Where(layer => layer.IsFor(true, false)).Select(layer => layer.Dye).ToArray();
+            int[] second = layers.Where(layer => layer.IsFor(false, true)).Select(layer => layer.Dye).ToArray();
+            int[] both = layers.Where(layer => layer.IsFor(true, true)).Select(layer => layer.Dye).ToArray();
+            Assert.That(first, Has.Some.EqualTo(1).And.None.EqualTo(2), "the first alone");
+            Assert.That(second, Has.Some.EqualTo(2).And.None.EqualTo(1), "the second alone");
+            Assert.That(both, Has.Some.EqualTo(1).And.Some.EqualTo(2), "both");
         }
 
         static StoryPageConfig Story(string page)

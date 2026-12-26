@@ -35,6 +35,9 @@ namespace Echo.World
         /// <summary>Nobody comes aboard nearer to a player than this (m).</summary>
         const float BoardClear = 2.2f;
 
+        /// <summary>Those who come a second time come this much further up (0-1).</summary>
+        const float AgainLater = 0.08f;
+
         /// <summary>The counterweight falls this fast once it is hung on, and strikes the end of its chain (m/s).</summary>
         const float WeightFalls = 9f;
 
@@ -103,7 +106,7 @@ namespace Echo.World
         {
             _sledFloor = _sled != null ? _sled.GetComponent<Collider>() : null;
             Ride = new HoistRide(Vector3.Distance(_below, _above), _config.HoistSpeed, _config.HoistHold);
-            _boarded = new bool[_boarders.Length];
+            _boarded = new bool[_boarders.Length * 2];
             _hang = _weightHangs.x;
             Present();
         }
@@ -362,26 +365,30 @@ namespace Echo.World
         void Board(float dt)
         {
             _boardRest -= dt;
-            bool together = _joinManager.Players.Count > 1;
-            for (int i = 0; i < _boarders.Length; i++)
+            bool together = Difficulty.Together(_joinManager.Players.Count);
+            int party = _joinManager.Players.Count, all = _boarders.Length + Difficulty.More(_boarders.Length, party);
+            int most = (together ? _config.HoistMostForTwo : _config.HoistMost) + BossHerd.OneMore(party);
+            for (int nth = 0; nth < Mathf.Min(all, _boarded.Length); nth++)
             {
-                if (_boarded[i] || Ride.Share < _boardAt[i])
+                // From the third fighter on some kinds come a second time, a little later than the first.
+                int i = nth % _boarders.Length;
+                if (_boarded[nth] || Ride.Share < _boardAt[i] + (nth == i ? 0f : AgainLater))
                 {
                     continue;
                 }
 
                 if (_boardForTwo[i] && !together)
                 {
-                    _boarded[i] = true;
+                    _boarded[nth] = true;
                     continue;
                 }
 
-                if (_boardRest > 0f || _enemies.Count >= (together ? _config.HoistMostForTwo : _config.HoistMost))
+                if (_boardRest > 0f || _enemies.Count >= most)
                 {
                     return;
                 }
 
-                _boarded[i] = true;
+                _boarded[nth] = true;
                 _boardRest = _config.HoistBoardsEvery;
                 Vector3 place = new Vector3(_boardPlace[i].x, 0.08f, _boardPlace[i].y);
                 if (PartyFight.Anyone(_joinManager.Players, player => (player - _sled.position - place).sqrMagnitude < BoardClear * BoardClear))
@@ -395,6 +402,7 @@ namespace Echo.World
                 Enemy enemy = Instantiate(_boarders[i], at, Quaternion.LookRotation(inward.sqrMagnitude > 0.01f ? inward : Vector3.back));
                 enemy.name = _boarders[i].name;
                 enemy.Initialize(_joinManager.Players, alert: true);
+                enemy.GivesMemory = PartyReturn.IsFirstTry;
                 ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.9f, Vector3.up, MemoryColor, Color.white, 22, 5f, 0.2f);
                 _enemies.Add(enemy);
             }

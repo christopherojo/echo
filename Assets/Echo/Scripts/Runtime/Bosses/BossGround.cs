@@ -199,6 +199,9 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>Whom and what the players' camera has in the picture.</summary>
+        protected CinemachineTargetGroup InView => _group;
+
         /// <summary>What the camera keeps in view besides the players. A boss that crosses the whole ground may pull this along.</summary>
         protected virtual Vector3 Watched => Middle;
 

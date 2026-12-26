@@ -29,6 +29,16 @@ namespace Echo.UI
             return blossom;
         }
 
+        /// <summary>Petals of another colour than gold.</summary>
+        public void Paint(Color color)
+        {
+            foreach (Image petal in _petals)
+            {
+                color.a = petal.color.a;
+                petal.color = color;
+            }
+        }
+
         /// <param name="t">0 closed and unseen, 1 open.</param>
         public void Open(float t)
         {

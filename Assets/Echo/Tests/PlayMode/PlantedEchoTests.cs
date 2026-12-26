@@ -30,6 +30,8 @@ namespace Echo.Tests.PlayMode
             _player = Object.FindAnyObjectByType<PlayerJoinManager>().Players[0];
             _caster = _player.GetComponent<EchoCaster>();
             _dummy = Object.FindAnyObjectByType<TrainingDummy>();
+            Assert.That(_caster.Charges.Parts, Is.Zero, "Nobody begins with an echo (N223).");
+            _caster.Charges.Refill();
             MovePlayer(_dummy.transform.position + new Vector3(0f, 0.05f, -1.5f));
             yield return new WaitForSeconds(0.2f);
         }
@@ -76,10 +78,10 @@ namespace Echo.Tests.PlayMode
             // Walk away while the recording runs out: the echo must strike without the player there.
             Press(_keyboard.sKey, queueEventOnly: true);
             yield return WaitFor(() => _caster.Ghost.IsReplaying, 3f, "replays by itself");
-            Release(_keyboard.sKey, queueEventOnly: true);
             Assert.That(Vector3.Distance(_caster.Ghost.transform.position, start), Is.LessThan(0.3f));
             yield return WaitFor(() => _dummy.HitCount == 2, 2f, "the echo hits");
-            Assert.That(Vector3.Distance(_player.transform.position, _dummy.transform.position), Is.GreaterThan(3f));
+            Release(_keyboard.sKey, queueEventOnly: true);
+            Assert.That(Vector3.Distance(_player.transform.position, _dummy.transform.position), Is.GreaterThan(2.5f));
 
             yield return WaitFor(() => !_caster.Ghost.IsVisible, 4f, "fades away");
             Assert.That(_dummy.HitCount, Is.EqualTo(2), "One replay only.");
@@ -106,7 +108,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator AnEchoCostsACharge_OnTheFirstMove_AndNoneMeansNoEcho()
         {
             yield return LoadFacingDummy();
-            Assert.That(_caster.Charges.Ready, Is.EqualTo(1), "One to start with.");
+            Assert.That(_caster.Charges.Ready, Is.EqualTo(1));
             yield return Tap(_keyboard.eKey);
             yield return Tap(_keyboard.eKey);
             Assert.That(_caster.Charges.Ready, Is.EqualTo(1), "Cancelling before moving is free.");

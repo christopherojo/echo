@@ -53,7 +53,7 @@ namespace Echo.Enemies
                     Vector3 at = enemy.transform.position;
                     _crabs.Add(new PackCrab(enemy.GetInstanceID(), new Vector2(at.x, at.z), enemy.IsTipped, enemy.TippedLeft, enemy.IsFree));
                 }
-                else if (isNew && _joinManager.Players.Count < 2)
+                else if (isNew && !Difficulty.Together(_joinManager.Players.Count))
                 {
                     enemy.gameObject.SetActive(false);
                     Destroy(enemy.gameObject);

@@ -324,6 +324,32 @@ namespace Echo.Tests.PlayMode
             yield return Until(() => Mill.Crank.IsHome, 1f, "It is home");
         }
 
+        /// <summary>The owner threw the crank away and couldn't find it again (N247).</summary>
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator TheCrank_LeftSomewhere_GoesBackToWhereItWasFound_ButNotUnderTheirNose()
+        {
+            yield return Begin();
+            MissingThing crank = Mill.Crank;
+            Put(One, crank.Position + new Vector3(0.7f, 0.3f, 0f));
+            yield return Until(() => crank.Bearer == One, 2f, "They take it up");
+            Put(One, On(-46f, 65f));
+            yield return For(0.5f);
+            yield return Do(Pad, Act.Light, () => crank.Bearer == null, "Down with it");
+            Vector3 lay = crank.Position;
+            Assert.That((lay - crank.First).magnitude, Is.GreaterThan(10f));
+            yield return For(8f);
+            Assert.That((crank.Position - lay).magnitude, Is.LessThan(0.1f), "They stand beside it: it stays.");
+
+            Put(One, On(-46f, 76f));
+            yield return For(3f);
+            Assert.That((crank.Position - lay).magnitude, Is.LessThan(0.1f), "Not yet");
+            yield return Until(() => (crank.Position - crank.First).magnitude < 0.1f, 5f, "It goes back");
+            yield return Until(() => !crank.GoesBack && crank.Model.localScale.x > 0.9f, 2f, "It is all there again");
+            Put(One, crank.Position + new Vector3(0.7f, 0.3f, 0f));
+            yield return Until(() => crank.Bearer == One, 2f, "And can be taken up again");
+        }
+
         // ---- the washing ---------------------------------------------------------------------------------------------------
 
         static readonly Vector2[] UpWithThePole = { P(66f, 83f), P(61f, 77.5f), P(54f, 73f), P(49f, 72.6f) };
@@ -385,6 +411,26 @@ namespace Echo.Tests.PlayMode
             }
 
             yield return Until(() => washing.Stands, 3f, "It stands");
+        }
+
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator ThePole_LeftOnTheWay_GoesBack_AndTheLineLiesInTheGrassUntilItStands()
+        {
+            yield return Begin();
+            WashingHome washing = Washing;
+            Assert.That(washing.Broken, Is.EqualTo(1f));
+            Put(One, washing.HandAt(1));
+            yield return Until(() => washing.Bearers == 1, 2f, "They take an end");
+            Vector3 first = washing.HandAt(1);
+            yield return WalkTo(Pad, One, new Vector3(66f, 0f, 81f), 6f);
+            yield return Do(Pad, Act.Light, () => washing.Bearers == 0, "Down with it");
+            Assert.That((washing.HandAt(1) - first).magnitude, Is.GreaterThan(1.5f), "It has come some way");
+            Put(One, On(54f, 73f));
+            yield return Until(() => washing.GoesBack, 8f, "It goes back");
+            yield return Until(() => !washing.GoesBack, 2f, "It is all there again");
+            Assert.That((washing.HandAt(1) - first).magnitude, Is.LessThan(1f));
+            Assert.That(washing.Broken, Is.EqualTo(1f));
         }
 
         // ---- the market ----------------------------------------------------------------------------------------------------

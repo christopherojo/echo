@@ -139,9 +139,9 @@ namespace Echo.Bosses
 
         public void Begin()
         {
-            int partners = Mathf.Max(0, _joinManager.Players.Count - 1);
-            _health = new Health(_config.MaxHealth + _config.PartnerHealth * partners);
-            _brain.Together = partners > 0;
+            int players = _joinManager.Players.Count;
+            _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players));
+            _brain.Together = Difficulty.Together(players);
             float left = _progress.Start;
             _health.Set(_health.Max * left);
             _brain.GoOnFrom(left);
@@ -207,13 +207,14 @@ namespace Echo.Bosses
 
             _counted = true;
             float beforeHealth = _health.Current;
-            bool folded = _health.Damage(damage);
+            float taken = BossNumbers.Taken(damage);
+            bool folded = _health.Damage(taken);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded, boss: true);
             SwordSounds.Hit(hit, at);
             _brain.Hurt(damage);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
-            FloatingText.Spawn(at + Vector3.up * 1.4f, Mathf.RoundToInt(damage).ToString(), hit.DisplayColor);
+            FloatingText.Spawn(at + Vector3.up * 1.4f, Mathf.RoundToInt(taken).ToString(), hit.DisplayColor);
             ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up, Snow, _brain.IsOpen ? Violet : Gold, hit.IsHeavy ? 12 : 6, 5f, 0.16f);
             _bar.Show(_health.Fraction);
             if (_health.IsDead)
@@ -255,7 +256,7 @@ namespace Echo.Bosses
             ShowRing();
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             PartyFight.Collect(players, _targets);
-            float dt = _reel.Tick(Time.deltaTime);
+            float dt = BossNumbers.Clock(_reel.Tick(Time.deltaTime));
             foreach (RamHit hit in _brain.Tick(dt, _targets))
             {
                 Strike(players[hit.Id], hit);
@@ -314,7 +315,7 @@ namespace Echo.Bosses
         {
             HitsDealt++;
             damage *= _brain.Together ? 1f : _config.AloneDamage;
-            player.ReceiveHit(new IncomingHit(damage, push, knockback, parryable: horns, parried: horns ? _brain.Parried : (System.Action)null, throws: true, from: transform.position));
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage), push, knockback, parryable: horns, parried: horns ? _brain.Parried : (System.Action)null, throws: true, from: transform.position));
         }
 
         /// <summary>The players as its rings see them: a wall in between keeps a ring off.</summary>
@@ -666,7 +667,7 @@ namespace Echo.Bosses
 
             // On the horn that leads the swing.
             bool second = _brain.PhaseTime > 0.85f;
-            ParryCue.Show(_glint, _coils[second ? 0 : 1].position, soonest, _config.ParryCueTime);
+            ParryCue.Show(_glint, _coils[second ? 0 : 1].position, BossNumbers.RealTime(soonest), _config.ParryCueTime);
         }
 
         void ShowRings()

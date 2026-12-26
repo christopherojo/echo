@@ -398,7 +398,7 @@ namespace Echo.Tests.PlayMode
             yield return Into(KeeperPart.Crown, KeeperAct.LightLamp);
             yield return While(() => Brain.Lamps.Count > 0, 12f, "A lamp", Heal);
             KeeperLampFor lamp = Brain.Lamps[0];
-            Brain.Wanted = KeeperAct.Guide;
+            Brain.Wanted = KeeperAct.Bind; // he can't do that here: he only drifts about
             yield return For(1.5f);
             PlayerController owner = Party.Players[lamp.Owner], partner = Party.Players[1 - lamp.Owner];
             TestControls hands = lamp.Owner == 0 ? Pad : Keys;
@@ -424,22 +424,30 @@ namespace Echo.Tests.PlayMode
             yield return Into(KeeperPart.Crown, KeeperAct.LightLamp);
             yield return While(() => Brain.Lamps.Count > 0, 12f, "Another lamp", Heal);
             owner = Party.Players[Brain.Lamps[0].Owner];
-            Brain.Wanted = KeeperAct.Guide;
+            Brain.Wanted = KeeperAct.Bind; // he can't do that here: he only drifts about
             owner.Life.Health.Set(30f);
             float least = 30f, most = 0f;
+            int[] struck = (int[])Fight.HitsBy.Clone();
             yield return While(() => Brain.Lamps.Count == 0, 9f, "It burns down", () =>
             {
+                if ((At(owner) - Brain.Position).magnitude < 5f)
+                {
+                    // Only the lamp is meant here, not his pole.
+                    Put(owner, On(-Brain.Position.normalized * 8f));
+                }
+
                 float now = Health(owner);
                 most = Mathf.Max(most, least - now);
                 least = now;
             });
-            Assert.That(owner.IsDead, Is.False, "No lamp takes the very last of anybody");
+            string by = string.Join(", ", Fight.HitsBy.Select((hits, i) => (hits: hits - struck[i], blow: (KeeperBlow)i)).Where(one => one.hits > 0).Select(one => $"{one.blow} {one.hits}"));
+            Assert.That(owner.IsDead, Is.False, $"No lamp takes the very last of anybody: {by}, {Brain.Act}");
             Assert.That(least, Is.EqualTo(1f).Within(0.01f));
             Assert.That(most, Is.LessThan(8f), "And never much at once");
         }
 
         [UnityTest]
-        public IEnumerator HisBar_IsOneForTheWholeFight_WithAMarkWhereEachPartEnds()
+        public IEnumerator HisBar_SaysThreeParts_AndForHisEcho_ItIsFullAgain()
         {
             yield return Enter(two: true);
             Assert.That(Fight.Bar.IsShown, Is.False);
@@ -447,10 +455,14 @@ namespace Echo.Tests.PlayMode
             yield return For(0.2f);
             Assert.That(Fight.Bar.IsShown, Is.True);
             Assert.That(Fight.Bar.Shown, Is.EqualTo(Brain.Share).Within(0.02f));
-            Assert.That(Fight.Bar.Marks.Count, Is.EqualTo(3));
+            Assert.That(Fight.Bar.Marks.Count, Is.EqualTo(2), "Three parts, and not a word of what comes then");
             Assert.That(Fight.Bar.Marks, Is.Ordered.Descending);
             Assert.That(Fight.Bar.Shown, Is.InRange(Fight.Bar.Marks[1], Fight.Bar.Marks[0]), "Between the first two marks");
             Assert.That(Fight.Bar.GetComponentsInChildren<UnityEngine.UI.Text>(true).Where(text => text.name != "Name In Ink"), Is.Empty, "No words but his name");
+            yield return Into(KeeperPart.Echo);
+            yield return For(0.5f);
+            Assert.That(Fight.Bar.Shown, Is.EqualTo(1f).Within(0.02f));
+            Assert.That(Fight.Bar.Marks.Count, Is.EqualTo(1), "Two halves");
         }
 
         [UnityTest]
@@ -501,15 +513,60 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator OneDown_NoLampBurns_HeLightsTheWay_AndTheFallenOneGetsUp()
+        public IEnumerator OneDown_NoLampBurns_HeLeavesThemAlone_AndTheFallenOneGetsUp()
         {
             yield return Into(KeeperPart.Crown);
+            yield return While(() => Brain.TargetId == 1 && Brain.Act != KeeperAct.Stalk && Brain.Time > 0.3f, 40f, "He goes for the second one", Heal);
             Two.Drain(9999f);
-            yield return Act(KeeperAct.Guide, 1f, Heal);
-            Assert.That(Brain.Lamps, Is.Empty);
-            Put(One, Two.transform.position + Vector3.right);
-            yield return While(() => !Two.IsDead, 6f, "Helped up", Heal);
-            yield return While(() => Brain.Act != KeeperAct.Guide, 2f, "He goes on");
+            yield return Frame();
+            for (float t = 0f; t < 6f; t += Time.deltaTime)
+            {
+                Heal();
+                Assert.That(Two.IsDead, Is.True);
+                Assert.That(Brain.TargetId, Is.EqualTo(0), "From that moment on he goes for the other one");
+                Assert.That(Brain.Lamps, Is.Empty);
+                yield return Frame();
+            }
+
+            Brain.Wanted = KeeperAct.Bind; // he can't do that here: he only drifts about
+            yield return While(() => !Two.IsDead, 12f, "Helped up", () =>
+            {
+                Heal();
+                if ((At(One) - At(Two)).magnitude > 1.6f)
+                {
+                    Put(One, Two.transform.position + Vector3.right);
+                }
+            });
+        }
+
+        [UnityTest]
+        public IEnumerator Stomp_TheRingGoesUnderWhoeverJumps()
+        {
+            yield return Into(KeeperPart.Crown, KeeperAct.Stomp);
+            yield return Act(KeeperAct.Stomp, KeeperMoves.StompAt - 0.4f, Heal);
+            Put(One, On(Off(4f, 0.8f)));
+            Put(Two, On(Off(4f, -0.8f)));
+            Heal();
+            float comes = KeeperMoves.StompAt + 3.4f / Fight.Config.RingSpeed;
+            yield return While(() => Brain.Act != KeeperAct.Stomp || Brain.Time > comes + 0.35f, 4f, "The ring has passed", () => Keys.Held = Brain.Time > comes - 0.27f && Brain.Time < comes + 0.1f ? PlayMode.Act.Jump : PlayMode.Act.None);
+            Keys.Held = PlayMode.Act.None;
+            Assert.That(Health(One), Is.EqualTo(100f), "Over it");
+            Assert.That(Health(Two), Is.EqualTo(100f - Fight.Config.Stomp.Damage));
+        }
+
+        [UnityTest]
+        public IEnumerator Pounce_CanBeParried_AndOpensHim()
+        {
+            yield return Into(KeeperPart.Crown, KeeperAct.Pounce);
+            yield return While(() => Fight.HitsBy[(int)KeeperBlow.Pounce] > 0, 14f, "It lands on them");
+            yield return Into(KeeperPart.Crown, KeeperAct.Pounce);
+            yield return While(() => Brain.Act == KeeperAct.Open, 20f, "Parried", () =>
+            {
+                Heal();
+                Parry(Keys, 0);
+                Parry(Pad, 1);
+            });
+            Assert.That(Brain.Opening, Is.EqualTo(KeeperOpening.Flail));
         }
 
         [UnityTest]
@@ -543,10 +600,29 @@ namespace Echo.Tests.PlayMode
             yield return Act(KeeperAct.Flail, 0.3f, Heal);
             Brain.Parried(KeeperBlow.Flail, 0);
             yield return For(0.4f);
+            int ended = 0;
+            Fight.Beaten += _ => ended++;
+            Fight.CrownFreed += _ => ended++;
+            Fight.Lost += () => ended++;
+            Fight.Happened += one => ended += one.Kind == KeeperEventKind.ShowsHim || one.Kind == KeeperEventKind.Shattered || one.Kind == KeeperEventKind.Falls || one.Kind == KeeperEventKind.Ended ? 1 : 0;
+            bool emptied = false, hidden = false, remembers = false;
             Brain.Strike(0, -Brain.Forward, false, 900f, out _);
-            yield return While(() => Brain.Act == KeeperAct.Tear, 3f, "He draws once more");
+            yield return While(() => Brain.Act == KeeperAct.FalseEnd, 3f, "He seems to be dead");
             Heal();
+            yield return While(() => Brain.Act == KeeperAct.Tear, 11f, "His echo comes", () =>
+            {
+                emptied |= Fight.Bar.Shown < 0.01f;
+                hidden |= !Fight.Bar.IsShown;
+                remembers |= Fight.Keeper.Memory != null && Fight.Keeper.Memory.IsShown;
+            });
+            Assert.That(emptied && hidden, "His bar runs empty and goes, as if that had been all of him");
+            Assert.That(remembers, "The king turns away from him once more");
+            Assert.That(Time.timeScale, Is.EqualTo(1f));
             yield return While(() => Brain.Act != KeeperAct.Tear, 6f, "It stands there");
+            yield return For(0.5f);
+            Assert.That(ended, Is.Zero, "Nothing of the end has happened: no crown, no page, no choice");
+            Assert.That(Fight.Bar.IsShown, Is.True);
+            Assert.That(Fight.Bar.Shown, Is.EqualTo(1f).Within(0.02f), "And his bar is full again");
             Assert.That(Health(One) + Health(Two), Is.EqualTo(200f), "It hurts nobody");
             Assert.That(Brain.Size, Is.EqualTo(Fight.Config.SizeEcho).Within(0.001f));
             Assert.That(Brain.HasMan, Is.True);
@@ -655,6 +731,73 @@ namespace Echo.Tests.PlayMode
             yield return While(() => Brain.Act == KeeperAct.Open, 20f, "One parried", () => Parry(Keys, 0));
             Assert.That(Brain.Opening, Is.EqualTo(KeeperOpening.HalfMirrored));
             Assert.That(Health(Two), Is.EqualTo(100f - Fight.Config.Mirror.Damage));
+        }
+
+        [UnityTest]
+        public IEnumerator Leap_CrushesWhoeverStaysUnderIt([Values] bool stays)
+        {
+            yield return Into(KeeperPart.Echo, KeeperAct.Leap);
+            yield return Act(KeeperAct.Leap, 0f, Heal);
+            Heal();
+            int hits = Fight.HitsBy[(int)KeeperBlow.Leap];
+            yield return While(() => Brain.Act != KeeperAct.Leap, 5f, "It is down again", () =>
+            {
+                bool runs = !stays && Brain.Time > Brain.LeapLands(0) - KeeperMoves.LeapStays;
+                Keys.Stick = Leaves(One);
+                Pad.Stick = Leaves(Two);
+
+                Vector2 Leaves(PlayerController player)
+                {
+                    Vector2 off = At(player) - Brain.ShadowAt;
+                    return !runs ? Vector2.zero : off.sqrMagnitude > 0.01f ? off.normalized : Vector2.right;
+                }
+            });
+            Assert.That(Fight.HitsBy[(int)KeeperBlow.Leap] > hits, Is.EqualTo(stays));
+        }
+
+        /// <summary>Each of the eight as it is in the game: its own model, its one move, and it is gone.</summary>
+        [UnityTest]
+        public IEnumerator EchoesOfBeatenBosses_EachDoesItsOneMove_AndIsGone([Values] KeeperPastKind kind)
+        {
+            yield return Into(KeeperPart.Echo, KeeperAct.Call);
+            Brain.WantedPast = kind;
+            yield return While(() => Brain.Pasts.Count > 0, 25f, "It comes", Heal);
+            Brain.Wanted = KeeperAct.Bind; // it only walks
+            yield return Frame();
+            KeeperPastBody body = Fight.Pasts.There.Values.Single();
+            Assert.That(body.Kind, Is.EqualTo(kind));
+            Assert.That(body.GetComponentsInChildren<Collider>(true), Is.Empty);
+            Assert.That(body.GetComponentsInChildren<Renderer>().Any(part => part.enabled));
+            yield return While(() => Fight.HitsBy[(int)KeeperBlow.Past] > 0, 6f, "It strikes whoever stands there");
+            yield return While(() => Brain.Pasts.Count == 0, 5f, "And bursts");
+            yield return Frame();
+            Assert.That(Fight.Pasts.There, Is.Empty);
+        }
+
+        [UnityTest]
+        public IEnumerator ItGoesOutside_AFewFoesFight_AndItComesBackWhenTheyHaveFallen()
+        {
+            yield return Into(KeeperPart.Echo, KeeperAct.Away, fewer: 1);
+            Fight.ComesAlone = false;
+            int most = 0;
+            var came = new System.Collections.Generic.HashSet<Echo.Enemies.Enemy>();
+            yield return While(() => Brain.IsOutside, 40f, "It is out there", Heal);
+            Assert.That(Brain.Act, Is.EqualTo(KeeperAct.Away));
+            Assert.That(Fight.LampsBroken, Is.Zero, "That came with its roar, and here it was left out");
+            yield return While(() => Brain.Act == KeeperAct.Leap, 20f, "It comes back", () =>
+            {
+                Heal();
+                most = Mathf.Max(most, Fight.Company.Count(one => one != null && !one.IsDead));
+                foreach (Echo.Enemies.Enemy one in Fight.Company)
+                {
+                    came.Add(one);
+                }
+            });
+            Assert.That(came.Count, Is.GreaterThanOrEqualTo(2));
+            Assert.That(most, Is.InRange(1, 2), "Never a crowd");
+            yield return While(() => Brain.Act != KeeperAct.Leap, 5f, "It is back", Heal);
+            Assert.That(Brain.Position.magnitude, Is.LessThan(Fight.Radius));
+            Assert.That(Fight.Company, Is.Empty);
         }
 
         // ---- Alone ----------------------------------------------------------------------------------------------------------

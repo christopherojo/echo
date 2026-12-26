@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Menus;
+using Echo.Session;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -63,23 +64,47 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void DamageTaken_RightIsMore_StopsAtBothEnds_AndEachPlayerHasTheirOwn()
+        public void Difficulty_RightIsHarder_AndStopsAtBothEnds()
         {
             var settings = new GameSettings();
-            Assert.That(settings.DamageTakenOf(0), Is.EqualTo(100), "As it should be, until somebody changes it.");
-            settings.StepDamageTaken(0, 1);
-            Assert.That(settings.DamageTakenOf(0), Is.EqualTo(150));
-            Assert.That(settings.DamageTakenOf(1), Is.EqualTo(100), "The other one's stays.");
-            for (int i = 0; i < 20; i++)
+            Assert.That(settings.Difficulty, Is.EqualTo((int)DifficultyLevel.AsMany));
+            settings.StepDifficulty(-1);
+            Assert.That(settings.Difficulty, Is.EqualTo((int)DifficultyLevel.AsMany));
+            for (int i = 0; i < 9; i++)
             {
-                settings.StepDamageTaken(0, 1);
-                settings.StepDamageTaken(1, -1);
+                settings.StepDifficulty(1);
             }
 
-            Assert.That(settings.DamageTakenOf(0), Is.EqualTo(300), "It stops at the most.");
-            Assert.That(settings.DamageTakenOf(1), Is.EqualTo(0), "And at nothing.");
-            settings.StepDamageTaken(1, 1);
-            Assert.That(settings.DamageTakenOf(1), Is.EqualTo(10));
+            Assert.That(settings.Difficulty, Is.EqualTo((int)DifficultyLevel.Impossible));
+            Assert.That(settings.DifficultyLabel, Does.StartWith("Impossible"));
+            Assert.That(GameSettings.FromJson(settings.ToJson()).Difficulty, Is.EqualTo((int)DifficultyLevel.Impossible));
+            Assert.That(GameSettings.FromJson("{\"Difficulty\":77}").Difficulty, Is.EqualTo((int)DifficultyLevel.Impossible));
+        }
+
+        [Test]
+        public void OwnButtons_AreSaved_AndAFileInWhichTwoAreTheSame_LoadsAsTheUsualOnes()
+        {
+            var settings = new GameSettings { JAndKInMenus = false };
+            ButtonPlan plan = settings.Buttons;
+            plan.Set(ButtonPlan.Keys, GameButton.Jump, "<Keyboard>/f");
+            settings.Buttons = plan;
+            GameSettings loaded = GameSettings.FromJson(settings.ToJson());
+            Assert.That(loaded.Buttons.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/f"));
+            Assert.That(loaded.Buttons.At(ButtonPlan.Pad, GameButton.Jump), Is.EqualTo("<Gamepad>/buttonSouth"));
+            Assert.That(loaded.JAndKInMenus, Is.False);
+
+            plan.Set(ButtonPlan.Keys, GameButton.Jump, "<Keyboard>/k");
+            settings.Buttons = plan;
+            Assert.That(GameSettings.FromJson(settings.ToJson()).Buttons.SameAs(new ButtonPlan()), Is.True);
+        }
+
+        [Test]
+        public void AnOldFile_WithTheDamageOfThePlayersInIt_StillLoads()
+        {
+            GameSettings old = GameSettings.FromJson("{\"MasterVolume\":40,\"DamageTakenOne\":25,\"DamageTakenTwo\":300}");
+            Assert.That(old.MasterVolume, Is.EqualTo(40));
+            Assert.That(old.JAndKInMenus, Is.True, "On until somebody turns it off.");
+            Assert.That(old.Buttons.SameAs(new ButtonPlan()), Is.True);
         }
 
         [Test]
@@ -95,16 +120,13 @@ namespace Echo.Tests.EditMode
             Assert.That(GameSettings.ShakeLabel(settings.ScreenShake), Is.EqualTo("Half"));
             settings.StepScreenShake(-1);
             settings.StepScreenShake(-1);
-            settings.DamageTakenOne = 25;
             GameSettings loaded = GameSettings.FromJson(settings.ToJson());
             Assert.That(loaded.ShakeShare, Is.EqualTo(0f));
             Assert.That(loaded.Vibration, Is.False);
             Assert.That(loaded.DamageNumbers, Is.False);
-            Assert.That(loaded.DamageTakenOf(0), Is.EqualTo(25));
 
-            GameSettings broken = GameSettings.FromJson("{\"ScreenShake\":70,\"DamageTakenTwo\":9000}");
+            GameSettings broken = GameSettings.FromJson("{\"ScreenShake\":70}");
             Assert.That(broken.ScreenShake, Is.EqualTo(50));
-            Assert.That(broken.DamageTakenOf(1), Is.EqualTo(300));
         }
 
         [Test]

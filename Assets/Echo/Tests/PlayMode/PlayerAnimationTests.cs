@@ -64,6 +64,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator CallingTheEcho_IsAGestureOfTheArms_AndDoesntStopTheLegs()
         {
             yield return LoadForTwo();
+            GiveEcho(One);
             Keys.Stick = Vector2.right;
             yield return For(0.3f);
             Keys.Held = Act.Echo;

@@ -196,137 +196,171 @@ MonoBehaviour:
     At: 12.86
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: crossed
     At: 16.07
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: blow
     At: 19.29
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: bursts
     At: 22.50
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: wakes
     At: 25.71
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: hare
     At: 28.93
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: coast
     At: 32.14
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: machine
     At: 35.36
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: guardlord
     At: 38.57
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: lantern
     At: 41.79
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: pans
     At: 45.00
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: ray
     At: 48.21
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: afraid
     At: 51.96
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: wood
     At: 55.71
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: stag
     At: 57.86
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: march
     At: 60.00
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: wayguards
     At: 62.14
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: pass
     At: 64.29
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: ram
     At: 66.43
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: ashforge
     At: 68.57
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: pangolin
     At: 70.71
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: keeper
     At: 72.86
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: heron
     At: 75.00
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: valley
     At: 77.14
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: hounds
     At: 79.29
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: capital
     At: 81.43
     Cloaks: 1
     Ending: 
+    Alone: 0
   - Picture: double
     At: 83.57
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: why
     At: 85.71
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: lanternkeeper
     At: 87.86
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: out
     At: 90.00
     Cloaks: 0
     Ending: 
+    Alone: 0
   - Picture: hold_back
     At: 94.29
     Cloaks: 1
     Ending: EndHoldOn
+    Alone: 1
   - Picture: hold_bound
     At: 98.57
     Cloaks: 1
     Ending: EndHoldOn
+    Alone: 1
   - Picture: let_goes
     At: 94.29
     Cloaks: 0
     Ending: EndLetGo
+    Alone: 0
   - Picture: let_morning
     At: 98.57
     Cloaks: 0
     Ending: EndLetGo
+    Alone: 1
   Two: two
   Paint: {fileID: 2100000, guid: 27c2259a5e749e947883fc7b15380241, type: 2}

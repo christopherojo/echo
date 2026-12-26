@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-Nothing. The joined version is finished except N207 (one more guard boss) and waits for the owner's playtest. Since 2026-12-26 it is in `main` as well (branch `merge/main-and-wave9`, folder `echo-merge`). New work starts from there, not from `echo-gemini`.
+Nothing. The owner's third playtest (N220 to N268) is worked in and waits for the next playtest, in the folder `echo-merge` (branch `merge/main-and-wave9`), not yet committed. Still open: N207, one more guard boss.
 <!-- /working-now -->
 
 ---
@@ -952,3 +952,44 @@ Saltcoast's new stretch is built on from the market without any loading, so it a
 The simulated pair's playthrough and the comparison with Dark Souls, Hades and Hob: [the big review](../../playtests/2026-12-25-big-review.md).
 
 **ChatGPT:** please verify the art style, above all the broken Old Capital beside `docs/splashart` picture 20, the great echo, the crown, and the credits' pictures.
+
+---
+
+## 2026-12-26 · The owner's third playtest, N220–N268: fairer rules, harder fights, the end told anew · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D74–D76; by group on [the board](../../issues/PLAYTEST-4.md)):
+- **Checkpoints only remember.** Every stage begins with full health, one flask and no echo. A new try brings back the foes and keeps the upgrades.
+- **Difficulty** in the settings: as many foes as there are players, as for two, Evil (three) or Impossible (four).
+- **Menus:** players can choose their own buttons, J and K move through menus, and cheats are set for each player. The last stats page counts the things each player found, in place of the hardest blow.
+- **Two in a menu** (N268): each has a flower in their cloak colour, the first before the line and the second behind it, and moves it alone. Whoever clicks or goes back first decides where the page leads.
+- **Parries:** one sign for every blow that can be parried. Echoes hit harder.
+- **Coast:** the Customs machine and the Guard-lord have more health and more ways to strike; the Mirror Ray's entrance shows its pool.
+- **Lost Valley:** the hounds hunt together, lost things come back to their place, and the washing line hangs visibly broken.
+- **Fenlight:** the lantern stands in a ring of light on the ground, the drowned floats carry nobody, and the heron flies in from the sky.
+- **Old Capital:** more foes at the mirrors, a quicker echo on the scales, slower camera moves, and the isle falls with a crash and waves.
+- **The last fight:** he seems to die after three parts. Then his echo rises with a full bar, two phases of its own and one move from each beaten boss. He leaves whoever is down alone.
+- **The story:** a new opening (they serve the king, he is murdered, they are blamed). The crown bursts once. The loser of the duel dies as an echo and isn't in the ending.
+- **Music** without the wailing instrument.
+
+**Checks:** all 1929 EditMode tests pass. The whole PlayMode run before the last changes: 743 of 797 passed, 47 run only on request, 7 failed. Six of those passed alone, and the seventh was a fault of the test, now fixed. After the last changes (two in a menu, the heron's picture) only their own tests and the menu tests ran again, not the whole PlayMode run; all of them pass, two after making the tests' button presses reliable. In a probe with 600 simulated presses the menu ignored none that reached the pad.
+
+**Windows build:** 2026-12-26 10:10, `Builds/Windows/Echo.exe`, 2.7 GB. It ran for 30 s without errors, hidden and without graphics.
+
+**Simulated pair, very skilled:** Customs machine 43 and 60 s, Guard-lord 103 and 76 s, Runner 19 and 26 s, the Double 79 and 103 s (two runs). It did not beat the hounds in 360 s (32 % left) or the last boss in the 360 s the test allows. Started at the giant echo, it lost with about 6 % of its health left. It has no trouble reading signs but doesn't learn, so real players may do better. The heron was not measured: the simulated pair falls at Fenlight's floats.
+
+**Not checked:** nobody real has played it. No frame rate measured in the Old Capital.
+
+**Pictures,** in [claude-status/2026-12-26-owner-notes-3/](claude-status/2026-12-26-owner-notes-3/):
+
+| Picture | What to check |
+|---|---|
+| `01-false-death-and-rise.jpg` | He falls, the echo pulls everything in, tears itself off and rises. |
+| `02-echoes-of-beaten-bosses.jpg` | The echoes that help the great echo: each should be recognised by its outline. |
+| `03-heron-lands.jpg` | The heron dives, lands and opens its wings. Both players stay above its bar. |
+| `04-isle-falls.jpg` | The last isle falls into the water. |
+| `05-clearer-places.jpg` | Lantern ring, raised bridge, washing line, the ray's pool. |
+| `06-menus.jpg` | Settings, controls, cheats, the last stats page. The cheats page was cut off at its top here; corrected since, not filmed again. |
+| `07-story-pages.jpg` | The new opening pages, and the pages about the king's no and the lost child. |
+| `08-two-flowers.jpg` | A flower for each player in the pause menu, settings, controls and on the title. |
+
+**ChatGPT:** please verify the art style, above all the new opening pages and the echoes of the bosses.

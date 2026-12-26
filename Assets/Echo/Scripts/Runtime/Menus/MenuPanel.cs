@@ -116,6 +116,12 @@ namespace Echo.Menus
             }
         }
 
+        /// <summary>For a page with many rows: it moves with the row one is on when the screen is too low for all of it.</summary>
+        public void LetScroll() => MenuScroll.Attach((RectTransform)Root.transform, (RectTransform)Column);
+
+        /// <summary>A word over the rows that belong together.</summary>
+        public void AddHeading(string words) => AddText(words, 34, TextAnchor.LowerCenter, 62f).color = InkUi.Gold;
+
         public Text AddText(string content, int fontSize, TextAnchor alignment, float height)
         {
             PenText text = PenText.Create("Text", Column, content, fontSize, alignment, InkUi.Cream);
@@ -155,7 +161,8 @@ namespace Echo.Menus
             }
         }
 
-        void Add(Selectable item)
+        /// <summary>Puts something of another kind, already in the <see cref="Column"/>, into the way up and down.</summary>
+        public void Add(Selectable item)
         {
             // Explicit up/down wrap-around; left/right is left to option rows.
             if (_items.Count > 0)

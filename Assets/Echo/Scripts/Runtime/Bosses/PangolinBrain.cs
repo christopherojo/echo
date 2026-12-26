@@ -538,6 +538,9 @@ namespace Echo.Bosses
             return _hits;
         }
 
+        /// <summary>The one short warning it gives (s): how long it digs in at the edge before it rolls again; 0 otherwise.</summary>
+        public float Tell => Digs ? _config.DigTime : 0f;
+
         bool Passed(float at, float dt) => PhaseTime >= at && PhaseTime - dt < at;
 
         void Enter(PangolinPhase phase)
@@ -703,7 +706,7 @@ namespace Echo.Bosses
             }
 
             Vector2 at = Flat(target.Position), off = at - Position;
-            if (PhaseTime >= Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)Stage / _config.Stages.Length : 0f))
+            if (PhaseTime >= BossNumbers.Rest(Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)Stage / _config.Stages.Length : 0f)))
             {
                 switch (Attack)
                 {

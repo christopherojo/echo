@@ -220,6 +220,12 @@ MonoBehaviour:
   DoubleTell: {fileID: 8300000, guid: 0a99ade632f802c44ba4e4c3b299eed2, type: 3}
   AxeTell: {fileID: 8300000, guid: 6006b9836b27d134cb69ff48a9bf5cad, type: 3}
   AxeSwing: {fileID: 8300000, guid: 2daa7b1093c5be643a5f4220ae71b1da, type: 3}
+  IsleCrash: {fileID: 8300000, guid: 6ed038f667d77244998cbb3180aafd4c, type: 3}
+  IsleLock: {fileID: 8300000, guid: b4fc5090523889b45a8ee7679d8f1cc7, type: 3}
+  KeeperFalseEnd: {fileID: 8300000, guid: ecae71140a7c7e345a1263c9dcccbf95, type: 3}
+  KeeperHeart: {fileID: 8300000, guid: 70c29f1da1a17fb4eb8f65180d9c49b6, type: 3}
+  KeeperRise: {fileID: 8300000, guid: 949194d430c879f4da93d29961adcaa1, type: 3}
+  ParryStar: {fileID: 8300000, guid: 4b1fa6cef87289345a99b011427a9823, type: 3}
   MusicLastFight: {fileID: 8300000, guid: 2c9d2aa84043b144987b30d87d172ac3, type: 3}
   MusicCredits: {fileID: 8300000, guid: 99402ec4d01d47aea1b7e484aba10f91, type: 3}
   Takes:

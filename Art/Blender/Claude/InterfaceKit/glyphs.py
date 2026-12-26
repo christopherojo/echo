@@ -1034,6 +1034,88 @@ def title():
     line.save("title_echo", .3)
 
 
+# ---- every key and button that can be chosen --------------------------------------------------------------------------------------------
+SIGNS = {
+    "[": [[(44, 8), (22, 9)], [(22, 9), (21, 50), (22, 92)], [(22, 92), (44, 91)]],
+    "]": [[(16, 8), (38, 9)], [(38, 9), (39, 50), (38, 92)], [(38, 92), (16, 91)]],
+    "\\": [[(12, 8), (30, 50), (50, 94)]], "`": [[(14, 12), (30, 30)]], "=": [[(10, 38), (32, 36), (54, 37)], [(10, 64), (32, 62), (54, 63)]],
+    ";": [[(30, 78), (27, 92), (17, 104)]], "*": [[(32, 14), (32, 74)], [(8, 28), (56, 60)], [(56, 28), (8, 60)]],
+}
+
+def keycap(words):
+    """A key with its letter, its sign or a short word on it, in the game's own handwriting."""
+    s = key()
+    high = 512
+    line = Image.new("L", (high * len(words), round(high * 1.12)), 0)
+    x = 0
+    for c in words:
+        if c in SIGNS:
+            sheet = Sheet(110, 110, high)
+            for stroke in SIGNS[c]:
+                sheet.nib([(px + 10, py + 4) for px, py in stroke], start=.9, end=.7, **PEN)
+            if c == ";":
+                sheet.dot(41, 46, 7.)
+            im = sheet.ink(.7)
+        else:
+            im = letter(c.upper(), high)
+        box = im.getbbox()
+        line.paste(im.crop((box[0], 0, box[2], im.size[1])), (x, 0))
+        x += box[2] - box[0] + round(high * .07)
+    top, low = round(high * .1), round(high * .94)
+    line = line.crop((0, top, max(1, x - round(high * .07)), low))
+    tall = 46. if len(words) == 1 else 30. if len(words) == 2 else 24.
+    scale = min(tall * s.k / line.size[1], (46. if len(words) == 1 else 62.) * s.k / line.size[0])
+    line = line.resize((max(1, round(line.size[0] * scale)), max(1, round(line.size[1] * scale))), Image.LANCZOS)
+    s.im.paste(255, (round(50 * s.k - line.size[0] / 2), round(47.5 * s.k - line.size[1] / 2)), line)
+    return s
+
+def pad_stick(right):
+    """A pad from the front with one of its sticks pressed down."""
+    s = Sheet()
+    s.shape([(26, 24), (50, 27), (74, 24), (90, 34), (97, 66), (92, 82), (80, 78), (68, 66), (32, 66), (20, 78), (8, 82), (3, 66), (10, 34)])
+    s.shape([(27, 28.5), (50, 31.5), (73, 28.5), (86.5, 37), (92.6, 66), (89.5, 76.5), (82, 74), (69.5, 61.5), (30.5, 61.5), (18, 74), (10.5, 76.5), (7.4, 66), (13.5, 37)], ink=False)
+    for x in (35, 65):
+        if (x > 50) == right:
+            s.dot(x, 47, 15.5, ink=False).dot(x, 47, 13.5)
+            s.shape([(x - 6, 14), (x + 6, 14), (x + 6, 1), (x - 6, 1)], smooth=False).shape([(x - 11, 12), (x + 11, 12), (x, 25)], smooth=False)
+        else:
+            s.dot(x, 47, 9).dot(x, 47, 6, ink=False)
+    return s
+
+WORDS = dict(leftCtrl="CTRL", rightCtrl="CTRL", leftAlt="ALT", rightAlt="ALT", capsLock="CAPS", insert="INS", delete="DEL", home="HOME", end="END",
+             pageUp="PG+", pageDown="PG-", numLock="NUM", scrollLock="SCR", pause="PSE",
+             leftBracket="[", rightBracket="]", backslash="\\", backquote="`", minus="-", equals="=", semicolon=";", quote="'", comma=",", period=".", slash="/",
+             numpadEnter="ENT", numpadPlus="+", numpadMinus="-", numpadMultiply="*", numpadDivide="/", numpadPeriod=".", numpadEquals="=",
+             escape="ESC", enter="ENT", backspace="BACK")
+WORDS.update({c: c.upper() for c in "abcdefghijklmnopqrstuvwxyz0123456789"})
+WORDS.update({f"numpad{i}": str(i) for i in range(10)})
+WORDS.update({f"f{i}": f"F{i}" for i in range(1, 13)})
+
+@glyph
+def chosen_buttons():
+    """One picture for each path of the input system, called press_<its name>; those drawn by hand above stay as they are there."""
+    for name, words in WORDS.items():
+        if name not in ("j", "k", "e", "q", "1", "2", "3"):
+            keycap(words).save(f"press_{name}", .5 if len(words) > 1 else .7)
+    pad_buttons((81, 50)).turned(0, (50, 50), (-2, 0)).save("press_buttonEast")
+    pad_from_behind(("trigger", 1)).save("press_rightTrigger")
+    pad_stick(False).save("press_leftStickPress")
+    pad_stick(True).save("press_rightStickPress")
+    for name, turn in (("upArrow", 0), ("rightArrow", 270), ("downArrow", 180), ("leftArrow", 90)):
+        s, sign = key(), Sheet()
+        sign.shape([(50, 24), (71, 46), (29, 46)], smooth=False).shape([(45, 44), (55, 44), (55, 69), (45, 69)], smooth=False)
+        s.im = ImageChops.lighter(s.im, sign.turned(turn, (50, 47)).im)
+        s.save(f"press_{name}")
+    # The four arrow keys as one sign, for whoever walks with keys of their own: these always work.
+    small = {}
+    for name in ("upArrow", "rightArrow", "downArrow", "leftArrow"):
+        small[name] = Image.open(ROOT / f"press_{name}.png").getchannel("A")
+    s = Image.new("L", (256, 256), 0)
+    for name, x, y in (("upArrow", 86, 36), ("leftArrow", 0, 124), ("downArrow", 86, 124), ("rightArrow", 172, 124)):
+        s.paste(small[name].resize((84, 84), Image.LANCZOS), (x, y))
+    write("keys_arrows", s)
+
+
 if __name__ == "__main__":
     for name in sys.argv[1:] or DRAWN:
         DRAWN[name]()

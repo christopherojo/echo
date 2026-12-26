@@ -6,6 +6,7 @@ using Echo.Enemies;
 using Echo.Level;
 using Echo.Player;
 using Echo.Session;
+using Echo.World;
 using UnityEngine;
 
 namespace Echo.Valley
@@ -34,6 +35,10 @@ namespace Echo.Valley
         [Tooltip("The brake's lever, turning round its x at its origin.")]
         [SerializeField] Transform _brake;
 
+        [Tooltip("The ring where somebody has to stand still, this far under the lever's axle (m).")]
+        [SerializeField] Material _ringMaterial;
+        [SerializeField] float _brakeFoot = 0.45f;
+
         [Tooltip("Whoever is lower than this is down by the race (height).")]
         [SerializeField] float _below = 0f;
 
@@ -53,6 +58,7 @@ namespace Echo.Valley
         Collider[] _floors;
         float _left;
         float _lever;
+        StandRing _ring;
         float _grind;
         bool _on;
 
@@ -69,6 +75,7 @@ namespace Echo.Valley
             Wheel = new WheelWork(_config);
             _floors = Array.ConvertAll(_seats, seat => seat.GetComponent<Collider>());
             _crank.Found += Call;
+            _ring = new StandRing(transform, _ringMaterial, _config.BrakeReach * 0.8f);
             Turn(ride: false);
         }
 
@@ -103,7 +110,7 @@ namespace Echo.Valley
             Brake(dt, players);
             Wheel.Tick(dt, _on, _crank.IsHome);
             Turn(ride: true);
-            _crank.Tick(players);
+            _crank.Tick(dt, players);
             if (_miller != null)
             {
                 _miller.Watches = _crank.Bearer != null ? _crank.Bearer.transform : null;
@@ -161,6 +168,7 @@ namespace Echo.Valley
             // It creeps back while nobody holds it, so you see how long it still lasts.
             float wanted = !_on ? 0f : held || below > 0 ? 1f : 1f - 0.75f * _left / Mathf.Max(0.1f, _linger);
             _lever = Mathf.MoveTowards(_lever, wanted, dt * 5f);
+            _ring.Tick(dt, !_crank.IsHome, _brake.position + Vector3.down * _brakeFoot, _crank.IsHome ? 0f : _lever);
             _brake.localRotation = Quaternion.Euler(Mathf.Lerp(-34f, 38f, _lever), 0f, 0f);
         }
 

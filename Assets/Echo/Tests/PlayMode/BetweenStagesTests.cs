@@ -115,7 +115,7 @@ namespace Echo.Tests.PlayMode
             yield return OnTheWay.GoOn(() => Scene == SceneNames.Greenwood && !StageTravel.IsTravelling, 40f, "Both ready: on to Greenwood", _keyboard, _gamepad);
             _manager = Object.FindAnyObjectByType<PlayerJoinManager>();
             Assert.That(_manager.Players.Count, Is.EqualTo(2));
-            Assert.That(_manager.Players[0].Life.Health.Current, Is.EqualTo(41f), "As they left.");
+            Assert.That(_manager.Players[0].Life.Health.Current, Is.EqualTo(_manager.Players[0].Life.Health.Max), "Every stage begins with full health (D74).");
             Assert.That(_manager.Players[0].InputSource.Devices, Is.EquivalentTo(new InputDevice[] { _keyboard }));
             Assert.That(_manager.Players[1].InputSource.Devices, Is.EquivalentTo(new InputDevice[] { _gamepad }));
             Assert.That(Time.timeScale, Is.EqualTo(1f));

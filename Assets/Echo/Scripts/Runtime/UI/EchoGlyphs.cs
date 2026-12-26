@@ -1,4 +1,5 @@
 using System;
+using Echo.Session;
 using UnityEngine;
 
 namespace Echo.UI
@@ -9,6 +10,14 @@ namespace Echo.UI
     /// </summary>
     public sealed class EchoGlyphs : ScriptableObject
     {
+        [Serializable]
+        public struct ButtonPicture
+        {
+            [Tooltip("What the input system calls it.")]
+            public string Name;
+            public Sprite Picture;
+        }
+
         [Header("What each of them did")]
         public Sprite Deal;
         public Sprite Take;
@@ -44,6 +53,12 @@ namespace Echo.UI
         public Sprite KeyTab;
         [Tooltip("1, 2, 3.")]
         public Sprite[] KeyNumbers = Array.Empty<Sprite>();
+
+        [Tooltip("The four arrow keys together: they always walk, whatever else does.")]
+        public Sprite KeysArrows;
+
+        [Tooltip("Every other key and button that can be chosen.")]
+        public ButtonPicture[] Pressed = Array.Empty<ButtonPicture>();
 
         [Header("What a player carries")]
         public Sprite Flask;
@@ -81,6 +96,45 @@ namespace Echo.UI
         public Handwriting Letters = new Handwriting();
 
         static EchoGlyphs _loaded;
+
+        /// <summary>The key or button that does this now, as the players have chosen it (<see cref="OwnButtons"/>).</summary>
+        public Sprite ButtonOf(GameButton button, bool pad) => PictureOf(OwnButtons.Current.At(pad ? ButtonPlan.Pad : ButtonPlan.Keys, button));
+
+        /// <summary>The picture of a key or a button of a pad, by its input path; null if there is none.</summary>
+        public Sprite PictureOf(string path)
+        {
+            switch (path)
+            {
+                case "<Gamepad>/buttonSouth": return PadSouth;
+                case "<Gamepad>/buttonWest": return PadWest;
+                case "<Gamepad>/buttonNorth": return PadNorth;
+                case "<Gamepad>/leftTrigger": return PadTrigger;
+                case "<Gamepad>/rightShoulder": return PadShoulder;
+                case "<Gamepad>/leftShoulder": return PadBumper;
+                case "<Gamepad>/dpad/up": return CrossUp;
+                case "<Gamepad>/dpad/down": return CrossDown;
+                case "<Gamepad>/dpad/left": return CrossLeft;
+                case "<Gamepad>/dpad/right": return CrossRight;
+                case "<Keyboard>/space": return KeySpace;
+                case "<Keyboard>/leftShift":
+                case "<Keyboard>/rightShift": return KeyShift;
+                case "<Keyboard>/tab": return KeyTab;
+            }
+
+            string name = ButtonNames.OnTheKey(path);
+            switch (name)
+            {
+                case "j": return KeyJ;
+                case "k": return KeyK;
+                case "e": return KeyE;
+                case "q": return KeyQ;
+                case "1":
+                case "2":
+                case "3": return KeyNumbers.Length == 3 ? KeyNumbers[name[0] - '1'] : null;
+            }
+
+            return Array.Find(Pressed, one => one.Name == name).Picture;
+        }
 
         /// <summary>The picture for an upgrade, or null.</summary>
         public Sprite GainOf(Echo.Progression.UpgradeKind kind) => (int)kind < Gains.Length ? Gains[(int)kind] : null;

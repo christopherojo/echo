@@ -24,7 +24,7 @@
       ]
      ],
      "enter": "fade",
-     "seconds": 4.4,
+     "seconds": 4.0,
      "ink": 0.0,
      "layers": [
       {
@@ -286,7 +286,7 @@
       ]
      ],
      "enter": "right",
-     "seconds": 3.4,
+     "seconds": 3.0,
      "ink": 0.007,
      "layers": [
       {

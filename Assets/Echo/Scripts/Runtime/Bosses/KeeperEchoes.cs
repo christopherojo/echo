@@ -124,7 +124,8 @@ namespace Echo.Bosses
         /// <param name="to">Where he is.</param>
         public void Show(KeeperBrain brain, Vector3 to, float dt)
         {
-            bool there = brain.Stage == KeeperStage.Fight || brain.Stage == KeeperStage.Falling && !brain.HasBurst;
+            // When he seems to be dead they are gone as well.
+            bool there = brain.Stage == KeeperStage.Fight && !brain.LooksDead || brain.Stage == KeeperStage.Falling && !brain.HasBurst;
             int wanted = there ? In[(int)brain.Part] : 0;
             if (wanted > 0 && !_placed)
             {
@@ -135,7 +136,7 @@ namespace Echo.Bosses
             {
                 // One after the other, so that one sees them come.
                 bool leaves = brain.HasMan && IsOnHisWay(brain, _all[i].At);
-                float later = leaves ? 1f / Leaves : there ? 0.35f + 0.5f * (i % 5) / 4f : 1.4f;
+                float later = leaves || brain.LooksDead ? 1f / Leaves : there ? 0.35f + 0.5f * (i % 5) / 4f : 1.4f;
                 _all[i].Shown = Mathf.MoveTowards(_all[i].Shown, i < wanted && !leaves ? 1f : 0f, dt * later);
             }
 

@@ -41,7 +41,8 @@ namespace Echo.Player
         /// <summary>What the sword is drawn with.</summary>
         public Renderer[] Blade => _sword != null ? _sword.GetComponentsInChildren<Renderer>() : new Renderer[0];
 
-        /// <summary>The blade's tip in the world, as posed this frame.</summary>
+        /// <summary>Where the hand holds it, and the blade's tip, in the world, as posed this frame.</summary>
+        public Vector3 Grip => _sword != null ? _sword.position : transform.position;
         public Vector3 Tip => _sword != null ? _sword.TransformPoint(_tipPoint) : transform.position;
 
         void Awake()

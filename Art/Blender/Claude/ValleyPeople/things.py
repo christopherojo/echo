@@ -43,7 +43,7 @@ elif WHO == "Washer":
     prop("line", lambda into: tube([V((-1.2, .20, 2.10)), V((1.2, .20, 2.10))], (.008, .008), lin("6b5a50"), None, n=5, **_raw(into)))
     bin_ = lambda c, r, h: (lambda into: lathe(V(c), Z, ((0, r * .80), (h * .5, r * .95), (h, r), (h, r * .86), (h * .8, r * .82)), lin("8a6440"), None, 14, into=into))
     prop("basket", bin_((.300, .400, 0), .27, .42)); prop("seat", bin_((0, -.36, 0), .30, .42))
-    STAGE = {"ReachLine": ["basket"], "HangUp": ["basket", "line"], "Rest": ["seat"]}
+    STAGE = {"ReachLine": ["basket"], "HangUp": ["basket", "line"], "HoldLine": ["basket", "line"], "Rest": ["seat"]}
 elif WHO == "Miller":
     box_("block", (-.55, .95, 0), (.95, 1.6, 1.6), STONE); box_("behind", (-.6, -.95, 0), (.6, -.32, 1.6), STONE)
     prop("arm", lambda into: (tube([V((0, .60, 0)), V((0, 0, 0)), V((0, 0, .45)), ], (.03, .03, .03), GOLD, None, n=6, **_raw(into))))
@@ -61,7 +61,7 @@ def set_stage(clip, f):
         o.hide_render = True
     for n in STAGE.get(clip, []):
         props[n].hide_render = False
-    if clip in ("TurnHead", "Fade") or (WHO == "Washer" and clip == "Rest") or (WHO == "Miller" and clip != "TurnCrank") or (WHO == "Baker" and clip == "Rest"):
+    if clip in ("TurnHead", "Fade") or (WHO == "Washer" and clip in ("Rest", "HoldLine")) or (WHO == "Miller" and clip != "TurnCrank") or (WHO == "Baker" and clip == "Rest"):
         return
     o = props[CARRIED[0]]
     o.hide_render = False

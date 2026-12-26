@@ -7,12 +7,15 @@ namespace Echo.Session
 {
     /// <summary>
     /// One player's button for "yes, go on" on the pages between two stages, on their own devices only: the lowest button of a
-    /// pad, space, enter or a click. A press that began before the page doesn't count, for the action wasn't listening then.
+    /// pad, space, enter, J (<see cref="MenuKeys"/>) or a click; and for "no, not yet": B or K. A press that began before the page doesn't count, for the action wasn't listening then.
     /// </summary>
     public sealed class ConfirmButton : IDisposable
     {
         readonly InputActionMap _map = new InputActionMap("Confirm");
         readonly InputAction _press;
+        readonly InputAction _j;
+        readonly InputAction _back;
+        readonly InputAction _k;
         readonly List<InputDevice> _bound = new List<InputDevice>();
         readonly List<InputDevice> _wanted = new List<InputDevice>();
         bool _following;
@@ -24,11 +27,17 @@ namespace Echo.Session
             _press.AddBinding("<Keyboard>/space");
             _press.AddBinding("<Keyboard>/enter");
             _press.AddBinding("<Mouse>/leftButton");
+            _j = _map.AddAction("J", InputActionType.Button, "<Keyboard>/j");
+            _back = _map.AddAction("Back", InputActionType.Button, "<Gamepad>/buttonEast");
+            _k = _map.AddAction("K", InputActionType.Button, "<Keyboard>/k");
         }
 
-        public bool PressedThisFrame => _press.WasPressedThisFrame();
+        public bool PressedThisFrame => _press.WasPressedThisFrame() || MenuKeys.JAndK && _j.WasPressedThisFrame();
 
-        public bool Held => _press.IsPressed();
+        public bool Held => _press.IsPressed() || MenuKeys.JAndK && _j.IsPressed();
+
+        /// <summary>They take back what they have said.</summary>
+        public bool BackPressedThisFrame => _back.WasPressedThisFrame() || MenuKeys.JAndK && _k.WasPressedThisFrame();
 
         /// <summary>Whether to draw a pad's button: what they used last, of what they have.</summary>
         public bool OnPad { get; private set; }

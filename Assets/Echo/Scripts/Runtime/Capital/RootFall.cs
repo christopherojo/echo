@@ -11,6 +11,7 @@ namespace Echo.Capital
     /// <summary>
     /// A root that has let go comes down on the lake: it gives, hangs for a moment and falls. Where its lowest parts strike first the water
     /// leaps up, and the splash runs along it; its middle strikes with a heavy thud. Rings run out over the lake long after it is gone.
+    /// The isle itself comes down here as well, and its rings run over the whole lake (N255).
     /// </summary>
     public sealed class RootFall : MonoBehaviour
     {
@@ -18,6 +19,9 @@ namespace Echo.Capital
 
         /// <summary>How far a ring runs (m) and how long (s), and how high its crest is where it begins (m).</summary>
         const float RingFar = 34f, RingTime = 3.4f, Crest = 1.5f;
+
+        /// <summary>The isle's own: out to the shores, and so long.</summary>
+        const float WaveFar = 170f, WaveTime = 9f;
 
         [SerializeField] CapitalConfig _config;
 
@@ -28,9 +32,16 @@ namespace Echo.Capital
         [SerializeField] float _level;
 
         readonly List<Vector3> _line = new List<Vector3>();
-        readonly List<(WaterRing ring, Vector2 at, float time, float strong)> _rings = new List<(WaterRing, Vector2, float, float)>();
-        readonly Stack<WaterRing> _spare = new Stack<WaterRing>();
-        DustCloud _spray;
+        struct Wave
+        {
+            public WaterRing Ring;
+            public Vector2 At;
+            public float Time, Strong, From, Far, Lasts;
+        }
+
+        readonly List<Wave> _rings = new List<Wave>();
+        readonly Stack<WaterRing> _spare = new Stack<WaterRing>(), _spareWide = new Stack<WaterRing>();
+        DustCloud _spray, _wall;
         int _next, _heavy;
         float _since = -1f;
 
@@ -68,14 +79,17 @@ namespace Echo.Capital
 
         void OnDestroy()
         {
-            foreach ((WaterRing ring, _, _, _) in _rings)
+            foreach (Wave wave in _rings)
             {
-                ring.Destroy();
+                wave.Ring.Destroy();
             }
 
-            foreach (WaterRing ring in _spare)
+            foreach (Stack<WaterRing> spare in new[] { _spare, _spareWide })
             {
-                ring.Destroy();
+                foreach (WaterRing ring in spare)
+                {
+                    ring.Destroy();
+                }
             }
         }
 
@@ -139,41 +153,90 @@ namespace Echo.Capital
             SoundPlayer.PlayCue(lib => lib.Surge, volume: 0.9f, pitchJitter: 0f, cooldown: 0.2f, rank: SoundRank.Player, pitch: 0.8f);
         }
 
+        /// <summary>The isle strikes the lake: a wall of spray leaps up all round its shore, and great rings run out from it, one behind the other.</summary>
+        /// <param name="reach">Half its width and half its length (m).</param>
+        public void Land(Vector3 middle, Vector2 reach)
+        {
+            middle.y = _level;
+            _wall ??= new DustCloud(transform, _debrisMaterial, Spray, new Color(0.84f, 0.8f, 1f), 900);
+            const int round = 40;
+            for (int i = 0; i < round; i++)
+            {
+                Vector3 way = Quaternion.Euler(0f, i * 360f / round, 0f) * Vector3.forward, foot = middle + new Vector3(way.x * reach.x, 0f, way.z * reach.y);
+                for (int k = 0; k < 14; k++)
+                {
+                    // The wall itself, and in front of it what is thrown out over the lake.
+                    bool high = k % 3 != 0;
+                    float out_ = high ? Random.Range(0.5f, 5f) : Random.Range(5f, 15f), up = high ? Random.Range(5f, 19f) : Random.Range(1f, 6f);
+                    Vector3 aside = Vector3.Cross(Vector3.up, way) * Random.Range(-3f, 3f);
+                    _wall.Throw(foot + aside + way * (out_ * 0.3f), foot + aside + way * out_ + Vector3.up * up, Random.Range(2.8f, 5.4f), high ? 2.6f : 1.8f);
+                }
+
+                if (i % 2 == 0)
+                {
+                    ShardBurst.Spawn(_debrisMaterial, foot + Vector3.up * 0.5f, way * 0.5f + Vector3.up, Spray, Water, 16, 27f, 0.8f);
+                }
+            }
+
+            float shore = Mathf.Min(reach.x, reach.y);
+            for (int i = 0; i < 5; i++)
+            {
+                Ring(middle, 2.3f - 0.35f * i, -0.85f * i, shore, WaveFar, WaveTime, true);
+            }
+
+            SoundPlayer.PlayCue(lib => lib.Surge, volume: 0.8f, pitchJitter: 0f, cooldown: 0.2f, rank: SoundRank.Player, pitch: 0.6f);
+        }
+
+        /// <summary>It lies still: one last, low ring runs away from it.</summary>
+        public void Settle(Vector3 middle, Vector2 reach)
+        {
+            Ring(middle, 0.9f, 0f, Mathf.Min(reach.x, reach.y), WaveFar * 0.7f, WaveTime * 0.8f, true);
+            for (int i = 0; i < 30; i++)
+            {
+                Vector3 way = Quaternion.Euler(0f, i * 12f, 0f) * Vector3.forward, foot = middle + new Vector3(way.x * reach.x, 0f, way.z * reach.y);
+                _wall?.Throw(foot, foot + way * 4f + Vector3.up * Random.Range(0.5f, 2f), Random.Range(1.4f, 2.4f), 1.4f);
+            }
+        }
+
+        void Ring(Vector3 at, float strong, float time = 0f) => Ring(at, strong, time, 2.5f, RingFar * Mathf.Sqrt(strong), RingTime, false);
+
         /// <param name="time">Below 0 it only begins after so long (s).</param>
-        void Ring(Vector3 at, float strong, float time = 0f)
+        /// <param name="wide">A swell and no ripple: only those of the isle.</param>
+        void Ring(Vector3 at, float strong, float time, float from, float far, float lasts, bool wide)
         {
             // Wider than the lake: it never meets an end.
+            Stack<WaterRing> spare = wide ? _spareWide : _spare;
             WaterRing ring;
-            if (_spare.Count > 0)
+            if (spare.Count > 0)
             {
-                ring = _spare.Pop();
+                ring = spare.Pop();
             }
             else
             {
-                ring = new WaterRing(transform, _water, _foam, new Rect(at.x - 200f, at.z - 200f, 400f, 400f), _level, Crest, width: 3.2f);
+                ring = new WaterRing(transform, _water, _foam, new Rect(at.x - 200f, at.z - 200f, 400f, 400f), _level, Crest, width: wide ? 6f : 3.2f);
                 CapitalLayers.Move(gameObject, CapitalLayers.NotMirrored); // the lake would show it from below
             }
 
-            _rings.Add((ring, new Vector2(at.x, at.z), time, strong));
+            _rings.Add(new Wave { Ring = ring, At = new Vector2(at.x, at.z), Time = time, Strong = strong, From = from, Far = far, Lasts = lasts });
         }
 
         void Run(float dt)
         {
             for (int i = _rings.Count - 1; i >= 0; i--)
             {
-                (WaterRing ring, Vector2 at, float time, float strong) = _rings[i];
-                time += dt;
-                _rings[i] = (ring, at, time, strong);
-                if (time >= RingTime)
+                Wave wave = _rings[i];
+                wave.Time += dt;
+                _rings[i] = wave;
+                if (wave.Time >= wave.Lasts)
                 {
-                    ring.Hide();
-                    _spare.Push(ring);
+                    wave.Ring.Hide();
+                    (wave.Lasts > RingTime ? _spareWide : _spare).Push(wave.Ring);
                     _rings.RemoveAt(i);
                 }
-                else if (time > 0f)
+                else if (wave.Time > 0f)
                 {
-                    float u = time / RingTime;
-                    ring.Show(at, Mathf.Lerp(2.5f, RingFar * Mathf.Sqrt(strong), 1f - (1f - u) * (1f - u)), strong * (1f - u) * Mathf.Clamp01(u * 12f));
+                    float u = wave.Time / wave.Lasts;
+                    wave.Ring.Show(wave.At, Mathf.Lerp(wave.From, wave.Far, 1f - (1f - u) * (1f - u)), wave.Strong * (1f - u) * Mathf.Clamp01(u * 12f));
                 }
             }
         }

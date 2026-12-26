@@ -5,8 +5,13 @@ namespace Echo.Bosses
 {
     public enum HeronPhase
     {
-        /// <summary>On one leg in the middle of its court.</summary>
+        /// <summary>It isn't there: the court lies still, and it is somewhere in the sky.</summary>
         Asleep,
+
+        /// <summary>It comes: its shadow goes round the court once, high up, and then it dives.</summary>
+        Arrive,
+
+        /// <summary>It has landed: its wings fly open, the lanterns go out, it calls, and folds them.</summary>
         Rise,
 
         /// <summary>On its feet, round its target.</summary>
@@ -109,6 +114,11 @@ namespace Echo.Bosses
         /// <summary>A planted echo shines there, and its next strike goes to that; and then it has struck it.</summary>
         Lured,
         Fooled,
+
+        /// <summary>As it comes: it dives, it is down in the water, and it calls.</summary>
+        Dives,
+        Alighted,
+        Called,
     }
 
     public readonly struct HeronEvent
@@ -190,6 +200,12 @@ namespace Echo.Bosses
         public const float WakesAt = 44 / 30f;
         const float WakeEvery = 0.25f;
 
+        /// <summary>It has landed on its feet already: from here on it only draws itself up and opens its wings (s into that clip).</summary>
+        public const float OpensFrom = 32 / 30f;
+
+        /// <summary>Round the court it keeps this far from the middle, and it comes in from out there (m).</summary>
+        const float CirclesAt = 8.5f, ComesFrom = 26f;
+
         readonly HeronConfig _config;
         readonly RamCourt _court;
         readonly Vector2[] _lanterns;
@@ -230,6 +246,14 @@ namespace Echo.Bosses
         readonly EchoBait _bait = new EchoBait();
         bool _fooled;
 
+        /// <summary>No circling, and no show once it is down. And so many lanterns still have to go out for it.</summary>
+        bool _brief;
+        int _toBlow;
+
+        /// <summary>How many really play, and how long the wind-up of this strike was as it began (s).</summary>
+        int _here = 1;
+        float _tell;
+
         // The way it flies: from a, leaving along u, to b, arriving along v.
         Vector2 _a, _u, _b, _v;
         float _length;
@@ -269,7 +293,10 @@ namespace Echo.Bosses
         /// <summary>Set by the owner from what is left of its health.</summary>
         public float HealthLeft { get; set; }
 
-        /// <summary>Set by the owner as the fight begins: two play.</summary>
+        /// <summary>
+        /// Set by the owner as the fight begins: it is a fight for two. That may be so for one alone, too: whatever asks for a second pair
+        /// of hands looks at who is really there.
+        /// </summary>
         public bool Together { get; set; }
         public IReadOnlyList<HeronEvent> Events => _events;
         public int Attacks(HeronAttack kind) => _attacks[(int)kind];
@@ -282,6 +309,9 @@ namespace Echo.Bosses
         public int Strike { get; private set; }
         public float StrikeTime { get; private set; }
         public float SinceStrike => _since;
+
+        /// <summary>How long the wind-up it is in now takes at its usual speed (s); 0 while it winds up for nothing.</summary>
+        public float Tell => Phase == HeronPhase.Spear && _since < 0f ? _tell : Phase == HeronPhase.Buffet && PhaseTime < BuffetAt ? BuffetAt : 0f;
 
         /// <summary>The last strike was parried: its head flies up.</summary>
         public bool Recoils { get; private set; }
@@ -309,8 +339,14 @@ namespace Echo.Bosses
         /// <summary>Its bill sits fast: every blow counts.</summary>
         public bool IsOpen => Phase == HeronPhase.Stuck && PhaseTime < StuckFor - Freeing;
 
+        /// <summary>It is on its way down, or has just landed: nothing strikes it, and it strikes nobody.</summary>
+        public bool Arrives { get; private set; }
+
+        /// <summary>While it comes: 0 until it dives, 1 as it is over the court.</summary>
+        public float Dive => Phase != HeronPhase.Arrive ? 0f : Mathf.Clamp01((PhaseTime - _config.ArriveCircle) / Mathf.Max(0.01f, _config.ArriveDive));
+
         /// <summary>It is up, and can be struck.</summary>
-        public bool IsThere => Phase != HeronPhase.Asleep && Phase != HeronPhase.Rise && Phase != HeronPhase.Folded;
+        public bool IsThere => !Arrives && Phase != HeronPhase.Asleep && Phase != HeronPhase.Folded;
         public bool IsFlying => Phase == HeronPhase.Fly || Phase == HeronPhase.Skim || Height > 0.4f;
 
         /// <summary>How many of <see cref="HeronConfig.Stages"/> are behind it.</summary>
@@ -344,7 +380,7 @@ namespace Echo.Bosses
 
         /// <summary>With every lantern out: how near they are to catching again by themselves (0 to 1).</summary>
         public float Returning => _returns > 0 ? 1f : Mathf.Clamp01(_dark / DarkLasts);
-        float DarkLasts => Mathf.Max(0.01f, Together ? _config.DarkLasts : _config.DarkLastsAlone);
+        float DarkLasts => Mathf.Max(0.01f, Together && _here > 1 ? _config.DarkLasts : _config.DarkLastsAlone);
 
         static Vector2 Way(float heading) => new Vector2(Mathf.Sin(heading * Mathf.Deg2Rad), Mathf.Cos(heading * Mathf.Deg2Rad));
         static float Toward(Vector2 way) => Mathf.Atan2(way.x, way.y) * Mathf.Rad2Deg;
@@ -353,7 +389,7 @@ namespace Echo.Bosses
 
         // ---- The owner's calls ----------------------------------------------------------------------------------------------
 
-        /// <summary>Asleep in the middle again.</summary>
+        /// <summary>Gone again, and everything as before the fight.</summary>
         public void Reset()
         {
             _events.Clear();
@@ -369,7 +405,8 @@ namespace Echo.Bosses
             HealthLeft = 1f;
             Height = Banks = 0f;
             Answers = Catches = Strike = 0;
-            Recoils = _buffeted = _answered = _lands = _down = false;
+            Recoils = _buffeted = _answered = _lands = _down = Arrives = _brief = false;
+            _toBlow = 0;
             _targetId = -1;
             _cursor = _step = _passes = 0;
             _speed = _under = _temper = 0f;
@@ -383,12 +420,47 @@ namespace Echo.Bosses
             Enter(HeronPhase.Asleep);
         }
 
-        public void Begin()
+        /// <summary>It comes down out of the sky.</summary>
+        /// <param name="brief">They have seen it before: straight down, and the fight is on.</param>
+        public void Begin(bool brief = false)
         {
-            if (Phase == HeronPhase.Asleep)
+            if (Phase != HeronPhase.Asleep)
             {
-                Enter(HeronPhase.Rise);
+                return;
             }
+
+            Enter(HeronPhase.Arrive);
+            Arrives = true;
+            _brief = brief;
+            _toBlow = _config.WakeBlows;
+            Height = _config.ArriveHigh;
+            Position = _court.Middle + Way(0f) * (brief ? CirclesAt : ComesFrom);
+            if (brief)
+            {
+                StartDive();
+            }
+        }
+
+        /// <summary>Somebody has seen enough: whatever is left of its entrance is cut short.</summary>
+        public void Hurry()
+        {
+            if (!Arrives || _brief)
+            {
+                return;
+            }
+
+            _brief = true;
+            if (Phase == HeronPhase.Arrive && Dive <= 0f)
+            {
+                StartDive();
+            }
+        }
+
+        void StartDive()
+        {
+            PhaseTime = Mathf.Max(PhaseTime, _config.ArriveCircle);
+            _a = Position;
+            _between.Add(new HeronEvent(HeronEventKind.Dives, _court.Middle));
         }
 
         /// <summary>Its health is gone.</summary>
@@ -398,6 +470,7 @@ namespace Echo.Bosses
             _repeats.Clear();
             _speed = Height = Banks = 0f;
             Position = _court.Inside(Position, _config.EdgeKeep + 3f);
+            Arrives = false;
             Enter(HeronPhase.Folded);
         }
 
@@ -467,16 +540,18 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>How soon its low wing reaches a player there; -1 for not at all.</summary>
+        /// <summary>How soon its low wing reaches a player there, also while it still flies to where the pass begins; -1 for not at all.</summary>
         public float TimeToWing(Vector3 player)
         {
-            if (Phase != HeronPhase.Skim || player.y - Floor >= _config.WingHeight)
+            bool comes = Phase == HeronPhase.Fly && !_lands;
+            if (Phase != HeronPhase.Skim && !comes || player.y - Floor >= _config.WingHeight)
             {
                 return -1f;
             }
 
             Vector2 off = Flat(player) - _b;
-            float left = (Vector2.Dot(off, _passWay) - WingDeep - _flown) / Mathf.Max(0.1f, _config.SkimSpeed);
+            float left = (Vector2.Dot(off, _passWay) - WingDeep - (comes ? 0f : _flown)) / Mathf.Max(0.1f, _config.SkimSpeed)
+                         + (comes ? (1f - _flown) * Mathf.Max(1f, _length) / Mathf.Max(0.1f, _config.FlySpeed) : 0f);
             return left > 0f && UnderWing(Vector2.Dot(off, Right(_passWay)) * LowWing) ? left : -1f;
         }
 
@@ -494,6 +569,7 @@ namespace Echo.Bosses
             _events.AddRange(_between);
             _between.Clear();
             PhaseTime += dt;
+            _here = players.Count;
             if (Phase == HeronPhase.Asleep || Phase == HeronPhase.Folded || dt <= 0f)
             {
                 return _hits;
@@ -506,19 +582,23 @@ namespace Echo.Bosses
             Rain(dt, players);
             switch (Phase)
             {
+                case HeronPhase.Arrive:
+                    TickArrive(dt);
+                    break;
                 case HeronPhase.Rise:
-                    for (int i = 0; i < _config.WakeBlows; i++)
+                    if (Passed(WakesAt, dt))
                     {
-                        int lantern = System.Array.LastIndexOf(_burning, true);
-                        if (lantern >= 0 && Passed(WakesAt + WakeEvery * i, dt))
-                        {
-                            Blow(lantern);
-                        }
+                        _events.Add(new HeronEvent(HeronEventKind.Called, Position));
                     }
 
-                    if (PhaseTime >= RiseTime)
+                    if (PhaseTime >= WakesAt + WakeEvery * (_config.WakeBlows - _toBlow))
                     {
-                        Stalk(players);
+                        BlowOne();
+                    }
+
+                    if (PhaseTime >= RiseTime || _brief)
+                    {
+                        Settle(players);
                     }
 
                     break;
@@ -567,12 +647,20 @@ namespace Echo.Bosses
                     Height = _config.FlyHeight * Mathf.Clamp01(1f - PhaseTime / TouchesAt);
                     if (Passed(TouchesAt, dt))
                     {
-                        _events.Add(new HeronEvent(HeronEventKind.Touched, Position));
+                        _events.Add(new HeronEvent(Arrives ? HeronEventKind.Alighted : HeronEventKind.Touched, Position));
                     }
 
                     if (PhaseTime >= LandTime)
                     {
-                        Stalk(players);
+                        if (Arrives && !_brief)
+                        {
+                            Enter(HeronPhase.Rise);
+                            PhaseTime = OpensFrom;
+                        }
+                        else
+                        {
+                            Settle(players);
+                        }
                     }
 
                     break;
@@ -587,6 +675,56 @@ namespace Echo.Bosses
         {
             Phase = phase;
             PhaseTime = 0f;
+        }
+
+        /// <summary>Once round, so high that only its shadow is seen, and then down to the middle.</summary>
+        void TickArrive(float dt)
+        {
+            float round = Mathf.Max(0.01f, _config.ArriveCircle);
+            if (PhaseTime < round)
+            {
+                float u = PhaseTime / round;
+                Vector2 was = Position;
+                Position = _court.Middle + Way(360f * u) * Mathf.Lerp(ComesFrom, CirclesAt, Mathf.SmoothStep(0f, 1f, u * 3.5f));
+                Heading = Toward(Position - was);
+                return;
+            }
+
+            if (PhaseTime - dt < round && !_brief)
+            {
+                StartDive();
+            }
+
+            float dive = Dive;
+            Turn(_court.Middle - _a, 420f, dt);
+            Position = Vector2.Lerp(_a, _court.Middle, Mathf.SmoothStep(0f, 1f, dive));
+            Height = Mathf.Lerp(_config.ArriveHigh, _config.FlyHeight, Mathf.Sin(dive * Mathf.PI * 0.5f));
+            if (dive >= 1f)
+            {
+                Enter(HeronPhase.Land);
+            }
+        }
+
+        /// <summary>It has come: whatever lanterns it still wanted out go out, and the fight is on.</summary>
+        void Settle(IReadOnlyList<BossTarget> players)
+        {
+            while (_toBlow > 0)
+            {
+                BlowOne();
+            }
+
+            Arrives = false;
+            Stalk(players);
+        }
+
+        void BlowOne()
+        {
+            int lantern = _toBlow > 0 ? System.Array.LastIndexOf(_burning, true) : -1;
+            _toBlow = Mathf.Max(0, _toBlow - 1);
+            if (lantern >= 0)
+            {
+                Blow(lantern);
+            }
         }
 
         /// <summary>For how long somebody has stayed under it.</summary>
@@ -653,7 +791,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            _dark = Burning == 0 && _lanterns.Length > 0 && Phase != HeronPhase.Rise ? _dark + dt : 0f;
+            _dark = Burning == 0 && _lanterns.Length > 0 && !Arrives ? _dark + dt : 0f;
             if (_dark >= DarkLasts)
             {
                 _dark = _returnIn = 0f;
@@ -730,7 +868,7 @@ namespace Echo.Bosses
                 living += player.Alive ? 1 : 0;
             }
 
-            bool flies = Phase == HeronPhase.Fly || Phase == HeronPhase.Skim, hunts = living > 0 && living < players.Count && Phase != HeronPhase.Rise;
+            bool flies = Phase == HeronPhase.Fly || Phase == HeronPhase.Skim, hunts = living > 0 && living < players.Count && !Arrives;
             if (!hunts && !(flies && Stage >= 1))
             {
                 return;
@@ -830,7 +968,7 @@ namespace Echo.Bosses
             }
 
             float share = _config.Stages.Length > 0 ? (float)Stage / _config.Stages.Length : 0f;
-            if (PhaseTime >= Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, share))
+            if (PhaseTime >= BossNumbers.Rest(Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, share)))
             {
                 _buffeted = false;
                 _attacks[(int)Attack]++;
@@ -916,12 +1054,14 @@ namespace Echo.Bosses
                 _marks.Add(new HeronMark { Target = who.Id, At = InCourt(Flat(who.Position)), Left = left, Whole = left });
             }
 
-            AnswersNeeded = Mathf.Clamp(dark ? (Together ? _config.DarkAnswers : _config.DarkAnswersAlone) : count - _config.Misses, 1, count);
+            // One alone, or the last one standing, has to give all the answers.
+            AnswersNeeded = Mathf.Clamp(dark ? (Together && living.Count > 1 ? _config.DarkAnswers : _config.DarkAnswersAlone) : count - _config.Misses, 1, count);
             Answers = Strike = 0;
             StrikeTime = 0f;
             _speed = 0f;
             _since = -1f;
             Recoils = _fooled = false;
+            _tell = windup;
             Enter(HeronPhase.Spear);
             _events.Add(new HeronEvent(HeronEventKind.Draws, _marks[0].At, Strike));
         }
@@ -954,6 +1094,7 @@ namespace Echo.Bosses
 
                 Strike++;
                 StrikeTime = 0f;
+                _tell = _marks[0].Left;
                 _events.Add(new HeronEvent(HeronEventKind.Draws, _marks[0].At, Strike));
             }
 

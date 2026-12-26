@@ -1,4 +1,5 @@
 using Echo.Audio;
+using Echo.Session;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem.UI;
@@ -73,8 +74,19 @@ namespace Echo.Menus
             module.AssignDefaultActions();
         }
 
+        /// <summary>Esc or B, and K if the settings say so. Never while somebody chooses a button.</summary>
         public static bool CancelPressedThisFrame()
         {
+            if (MenuKeys.Choosing)
+            {
+                return false;
+            }
+
+            if (MenuKeys.BackPressedThisFrame)
+            {
+                return true;
+            }
+
             var module = EventSystem.current != null ? EventSystem.current.currentInputModule as InputSystemUIInputModule : null;
             return module != null && module.cancel != null && module.cancel.action != null && module.cancel.action.WasPressedThisFrame();
         }

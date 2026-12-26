@@ -15,8 +15,8 @@ MonoBehaviour:
   RecordTime: 2
   FinishAttackTime: 0.8
   MoveStartSpeed: 0.5
-  ReplayDelay: 0.3
-  DamageScale: 0.5
+  ReplayDelay: 0.2
+  DamageScale: 1.25
   AimHelp: 1
   AimHelpDistance: 1.5
   AimHelpLead: 0.25

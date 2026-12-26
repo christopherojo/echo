@@ -104,6 +104,9 @@ namespace Echo.Editor
             echo.SetFloat("_Alpha", 0.6f);
             echo.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 10; // after the court's water, which would lie over it
 
+            Material shadow = ArenaSceneBuilder.GlowMaterial("HeronShadow", new Color(0.03f, 0.04f, 0.13f), 0.5f);
+            shadow.renderQueue = (int)UnityEngine.Rendering.RenderQueue.Transparent + 5; // it lies on the pool
+
             GameObject bill = Place(Bill, court);
             bill.transform.position = middle;
             bill.SetActive(false);
@@ -115,7 +118,7 @@ namespace Echo.Editor
                 ("_feet", new Object[] { Bone("leg_r_c"), Bone("leg_l_c") }), ("_wingTips", new Object[] { Tip(Bone("feather_r9"), holder.transform, 3f), Tip(Bone("feather_l9"), holder.transform, 3f) }),
                 ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()), ("_glintMaterial", ArenaSceneBuilder.ParryGlintMaterial()),
                 ("_eyes", new Object[] { Eye(1f), Eye(-1f) }), ("_echoMaterial", echo), ("_eyeMaterial", ArenaSceneBuilder.ParryGlintMaterial()),
-                ("_flame", flame), ("_plain", plain), ("_foam", foam), ("_waterBill", bill), ("_bar", SaltcoastUpperBuilder.Bar(hud, "The Lantern Heron")));
+                ("_flame", flame), ("_plain", plain), ("_foam", foam), ("_waterBill", bill), ("_shadowMaterial", shadow), ("_bar", SaltcoastUpperBuilder.Bar(hud, "The Lantern Heron")));
             return BuildArena(court, heron, joinManager, words, dusk, flame, middle);
         }
 
@@ -178,7 +181,7 @@ namespace Echo.Editor
             view.transform.position = middle;
             FenlightSceneBuilder.Set(view, ("_joinManager", joinManager), ("_rig", Object.FindAnyObjectByType<SharedCameraRig>()), ("_config", config));
 
-            Vector2[] places = { new Vector2(-9f, 6f), new Vector2(9f, 6f) };
+            Vector2[] places = { new Vector2(-9f, 6f), new Vector2(9f, 6f), new Vector2(0f, 10f) };
             var arena = court.gameObject.AddComponent<HeronArena>();
             FenlightSceneBuilder.Set(arena, ("_joinManager", joinManager), ("_heron", heron), ("_startZ", 155f), ("_wayBack", back), ("_wayOn", on), ("_view", view),
                 ("_entryView", GameObject.Find("Gate Overlook").GetComponent<CameraOverlook>()), ("_group", Object.FindAnyObjectByType<CinemachineTargetGroup>()), ("_words", words), ("_hint", ""), ("_hintTime", 0f),

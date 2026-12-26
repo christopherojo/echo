@@ -40,8 +40,9 @@ rz, rx, ry = (lambda t: Matrix.Rotation(t, 3, "Z")), (lambda t: Matrix.Rotation(
 # down: crouch. off: hips aside, ahead. yaw: chest, + to her left. hand: right fist. swing: shaft, - to her right. lift: tip up.
 # lean: forward. trail: coat. two: left hand on the shaft. left/right foot: x, y, height, turned out, heel up.
 # free: where the left hand goes when it is not on the shaft, from its shoulder, in the chest's own directions. open: right hand lets go.
+# slide: how far the shaft has run back through her hands, butt first.
 GUARD = dict(down=0., off=(0., 0.), yaw=-.34, hand=(-.38, -.39, 1.2), swing=-.34, lift=.19, lean=.04, trail=0., two=0.,
-             left=(.31, -.26, 0., .23, 0.), right=(-.31, .26, 0., -.23, 0.), free=(.20, -.30, -.34), open=0.)
+             left=(.31, -.26, 0., .23, 0.), right=(-.31, .26, 0., -.23, 0.), free=(.20, -.30, -.34), open=0., slide=0.)
 def pose(base=GUARD, **changes):
     assert set(changes) <= set(GUARD), changes
     return {**base, **changes}
@@ -196,6 +197,7 @@ def put(p, name, bake=True, drop=None):
     if drop is not None:
         grip = grip.lerp(V((-.69, -.36, .067)), drop * drop)
         shaft = rz(p["swing"] * (1 - drop) - 1.19 * drop) @ rx(-p["lift"] * (1 - drop))
+    grip = grip + shaft @ V((0, p["slide"], 0))
     setbone("Hook", grip, shaft)
     # The coat goes with her waist; a dash blows it back, a hop away blows it forward.
     m = Matrix.Translation(hip) @ (rz(p["yaw"] * .62) @ rx(p["lean"] * .30)).to_4x4() @ Matrix.Translation(-BONE["Hip"])
@@ -270,7 +272,24 @@ ca_hold = pose(down=.06, off=(0., .02), yaw=.05, hand=(-.10, -.54, 1.30), swing=
 ca_high = pose(down=-.01, off=(0., -.03), yaw=.0, hand=(-.10, -.46, 1.66), swing=0., lift=1.46, lean=-.10, trail=.2, two=1., left=(.31, -.26, 0., .23, .1), right=(-.31, .26, 0., -.23, .25))
 ca_hit = pose(down=.24, off=(0., .05), yaw=.05, hand=(-.10, -.60, 1.02), swing=0., lift=1.40, lean=.26, trail=.55, two=1.)
 
+# Heel: the shaft is drawn forward past her, she looks over her shoulder and sinks, and then its butt goes straight back.
+he_wind = pose(down=.12, off=(0., .15), yaw=-.78, hand=(-.34, -.80, 1.12), swing=.02, lift=.06, lean=.24, trail=.05, left=(.30, -.44, 0., .2, 0.), right=(-.31, .10, 0., -.4, .2), free=(.10, -.44, .06), slide=-.10)
+he_hold = pose(he_wind, down=.17, off=(0., .19), yaw=-.92, hand=(-.34, -.86, 1.10), slide=-.16)
+he_hit = pose(down=.26, off=(0., -.26), yaw=-1.12, hand=(-.44, -.16, 1.06), swing=.0, lift=-.02, lean=-.22, trail=-.10, left=(.28, -.40, 0., .1, -.05), right=(-.32, .52, 0., -.9, 0.), free=(.36, -.36, .10), slide=1.02)
+he_over = pose(he_hit, down=.28, slide=1.06)
+# Butt: the shaft whips round so that its butt looks ahead, and she puts her shoulder behind it.
+bu_wind = pose(down=.13, off=(-.03, -.14), yaw=-.96, hand=(-.46, -.16, 1.18), swing=-2.75, lift=.10, lean=-.06, trail=.10, left=(.30, -.22, .03, .1, -.1), right=(-.31, .32, 0., -.5, 0.), free=(.16, -.46, .04), slide=-.12)
+bu_hold = pose(bu_wind, down=.17, off=(-.03, -.18), yaw=-1.06, slide=-.18)
+bu_hit = pose(down=.26, off=(.02, .16), yaw=-.10, hand=(-.20, -.66, 1.14), swing=-3.10, lift=.02, lean=.34, trail=.50, left=(.26, -.58, 0., .05, 0.), right=(-.28, .42, 0., -.45, .7), free=(.40, .20, .04), slide=.84)
+bu_over = pose(bu_hit, down=.28, slide=.88)
+# Block: the shaft jumps across her to meet a blow, gives a hand's breadth, and stays there a moment.
+bl_meet = pose(down=.10, off=(0., -.02), yaw=.02, hand=(-.32, -.50, 1.10), swing=1.18, lift=.55, lean=.02, trail=.10, two=.0, free=(.06, -.50, .06))
+bl_give = pose(bl_meet, down=.16, off=(0., -.10), yaw=-.06, hand=(-.29, -.44, 1.12), lean=-.08, trail=-.06)
+
 TAKES = {
+    "Heel": [(1, G, ""), (9, he_wind, "out"), (14, he_hold, "smooth"), (16, he_hit, "in"), (18, he_over, "out"), (22, he_over, "line"), (34, G, "smooth")],
+    "Butt": [(1, G, ""), (10, bu_wind, "smooth"), (14, bu_hold, "smooth"), (16, bu_hit, "in"), (18, bu_over, "out"), (22, bu_over, "line"), (34, G, "smooth")],
+    "Block": [(1, bl_meet, ""), (3, bl_give, "out"), (7, bl_give, "line"), (14, G, "smooth")],
     "Lunge": [(1, G, ""), (12, lu_back, "out"), (18, lu_hold, "smooth"), (22, lu_hit, "snap"), (27, lu_over, "out"), (33, lu_over, "line"), (46, G, "smooth")],
     "Reap": [(1, G, ""), (13, re_wind, "out"), (20, re_hold, "smooth"), (24, re_mid, "in"), (28, re_end, "out"), (32, re_over, "out"), (36, re_over, "line"), (52, G, "smooth")],
     "ReapBack": [(1, re_over, ""), (10, rb_wind, "smooth"), (14, rb_mid, "in"), (18, rb_end, "out"), (22, rb_over, "out"), (27, rb_over, "line"), (44, G, "smooth")],
@@ -344,7 +363,7 @@ def frames_of(name):
         short = max(0., .46 - f.length)
         p["free"] = tuple(f + V((short * 1.3, 0, -short * .4)))
     return poses
-for name in ("Guard", "Walk", "Side", "Lunge", "Reap", "ReapBack", "Dash", "Leap", "Backstep", "Call", "Ward", "BellBreak", "Disarm"):
+for name in ("Guard", "Walk", "Side", "Lunge", "Reap", "ReapBack", "Dash", "Leap", "Backstep", "Call", "Ward", "BellBreak", "Disarm", "Heel", "Butt", "Block"):
     poses = frames_of(name)
     lead = bpy.data.actions.new("lead")                               # frames before the first, for the coat alone
     rig.animation_data.action = lead
@@ -377,6 +396,8 @@ for name in ("Guard", "Walk", "Side", "Lunge", "Reap", "ReapBack", "Dash", "Leap
 print("legs pulled past their length:", stretched[:12], len(stretched))
 was = {**json.loads(OLD.read_text()), **{k: v for k, v in json.loads((ROOT / "contact.json").read_text()).items()}}
 for name, path in contact.items():
+    if name not in was:
+        continue                                                      # a new take
     off = max((V(a[1:]) - V(b[1:])).length for a, b in zip(path, was[name])) if len(path) == len(was[name]) else 9.
     print(f"HOOK {name}: {off * 1000:.1f} mm from where it was")
     assert off < .004, name

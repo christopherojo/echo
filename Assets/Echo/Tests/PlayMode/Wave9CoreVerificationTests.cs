@@ -107,7 +107,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator LiveHoistAndPartyLift_JumpingMidRide_RisesAndLandsCleanly()
         {
             _keyboard = InputSystem.AddDevice<Keyboard>();
-            TestingCheats.Invincible = true;
+            TestingCheats.ForBoth(c => c.Invincible = true);
 
             // 1. Live Ashforge Hoist jump test (exact scene from 07_ashforge_hoist_air_suspension.jpg!).
             yield return SceneManager.LoadSceneAsync(SceneNames.Ashforge, LoadSceneMode.Single);
@@ -239,7 +239,7 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Capture_Wave9Core_URPScreenshots_OccluderFadeAndCampfire()
         {
             _keyboard = InputSystem.AddDevice<Keyboard>();
-            TestingCheats.Invincible = true;
+            TestingCheats.ForBoth(c => c.Invincible = true);
 
             string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "playtests", "w9-core"));
             Directory.CreateDirectory(outDir);

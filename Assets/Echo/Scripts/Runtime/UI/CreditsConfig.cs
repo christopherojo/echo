@@ -45,6 +45,9 @@ namespace Echo.UI
 
         [Tooltip("Only after this story page; empty: always.")]
         public string Ending;
+
+        [Tooltip("There is one of its own for each player, for when only that one is left.")]
+        public bool Alone;
     }
 
     /// <summary>What the credits after the last stage say (<c>Resources/Credits.asset</c>, decision D71).</summary>

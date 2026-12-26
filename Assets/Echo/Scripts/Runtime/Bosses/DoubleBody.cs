@@ -441,7 +441,7 @@ namespace Echo.Bosses
         }
 
         /// <summary>A glint at its tip just before a blow that can be parried.</summary>
-        public void Cue(float timeToBlow) => ParryCue.Show(_glint, _figure.Tip, timeToBlow, _config.ParryCueTime);
+        public void Cue(float timeToBlow) => ParryCue.Show(_glint, _figure.Tip, timeToBlow, _config.ParryCueTime, _figure.Grip);
 
         /// <summary>The flash on its blade while it charges.</summary>
         public void Flash(bool last) => StarFlash.Spawn(_glintMaterial, _figure.Tip, last ? 1.15f : 0.7f, last ? 0.3f : 0.2f);

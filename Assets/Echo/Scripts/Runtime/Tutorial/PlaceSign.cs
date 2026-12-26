@@ -1,3 +1,4 @@
+using Echo.Session;
 using Echo.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -40,6 +41,7 @@ namespace Echo.Tutorial
         int _of;
         float _time;
         float _flash;
+        bool _beats, _beat;
         int _stressed;
         Color? _called;
 
@@ -114,6 +116,7 @@ namespace Echo.Tutorial
             {
                 _time = 0f;
                 _stressed = 0;
+                _beats = false;
             }
 
             _shown = act;
@@ -131,6 +134,13 @@ namespace Echo.Tutorial
 
         /// <summary>Of a sign with two buttons, the one that matters now (1 or 2); 0 for both alike.</summary>
         public void Stress(int button) => _stressed = button;
+
+        /// <summary>The buttons are pressed when told, not in a round of their own: true at the very moment it is right.</summary>
+        public void Beat(bool now)
+        {
+            _beats = true;
+            _beat = now;
+        }
 
         /// <summary>It is this player's turn: the sign glows in their colour. Null for an ordinary sign.</summary>
         public void Call(Color? colour) => _called = colour;
@@ -152,23 +162,49 @@ namespace Echo.Tutorial
         {
             EchoGlyphs glyphs = EchoGlyphs.Load();
             TutorialSigns more = TutorialSigns.Load();
-            Sprite light = pad ? glyphs.PadWest : glyphs.KeyJ;
-            Sprite heavy = pad ? glyphs.PadNorth : glyphs.KeyK;
+            Sprite walk = pad ? more.PadStick : WalksAsUsual() ? more.KeysMove : glyphs.KeysArrows;
+            Sprite light = glyphs.ButtonOf(GameButton.Attack, pad);
+            Sprite heavy = glyphs.ButtonOf(GameButton.HeavyAttack, pad);
             return act switch
             {
-                SignAct.Move => (pad ? more.PadStick : more.KeysMove, null),
-                SignAct.Jump => (pad ? glyphs.PadSouth : glyphs.KeySpace, null),
+                SignAct.Move => (walk, null),
+                SignAct.Jump => (glyphs.ButtonOf(GameButton.Jump, pad), null),
                 SignAct.Light => (light, null),
                 SignAct.TripleLight => (light, null),
                 // Both need a direction: a roll without one goes straight on, a parry stops only what one looks at.
-                SignAct.Roll => (pad ? more.PadStick : more.KeysMove, pad ? glyphs.PadTrigger : glyphs.KeyShift),
-                SignAct.Parry => (pad ? more.PadStick : more.KeysMove, pad ? more.PadEast : more.KeyL),
+                SignAct.Roll => (walk, glyphs.ButtonOf(GameButton.Dodge, pad)),
+                SignAct.Parry => (walk, glyphs.ButtonOf(GameButton.Parry, pad)),
                 SignAct.Heavy => (heavy, null),
                 SignAct.ChargedHeavy => (heavy, null),
-                SignAct.EchoThenLight => (pad ? glyphs.PadShoulder : glyphs.KeyE, light),
-                SignAct.Drink => (pad ? more.PadBumper : more.KeyQ, null),
+                SignAct.EchoThenLight => (glyphs.ButtonOf(GameButton.Echo, pad), light),
+                SignAct.Drink => (glyphs.ButtonOf(GameButton.Heal, pad), null),
                 _ => (null, null),
             };
+        }
+
+        static bool WalksAsUsual()
+        {
+            for (GameButton way = GameButton.Up; way <= GameButton.Right; way++)
+            {
+                if (OwnButtons.Current.At(ButtonPlan.Keys, way) != ButtonPlan.UsualAt(ButtonPlan.Keys, way))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        void OnEnable() => OwnButtons.Changed += OnButtonsChosen;
+
+        void OnDisable() => OwnButtons.Changed -= OnButtonsChosen;
+
+        void OnButtonsChosen()
+        {
+            if (_shown.HasValue)
+            {
+                Lay(_shown.Value);
+            }
         }
 
         static Sprite Picture(SignAct act)
@@ -260,7 +296,7 @@ namespace Echo.Tutorial
             float at = _time % Loop;
             for (int i = 0; i < _buttons.Length; i++)
             {
-                float press = Press(at, i % 2 == 1);
+                float press = _beats ? (_beat && i % 2 == 1 ? 1f : 0f) : Press(at, i % 2 == 1);
                 Transform button = _buttons[i].transform;
                 button.localScale = Vector3.one * Mathf.Lerp(button.localScale.x, 1f - 0.18f * press, 1f - Mathf.Exp(-26f * delta));
                 Color colour = Color.Lerp(InkUi.Cream, InkUi.Gold, press);

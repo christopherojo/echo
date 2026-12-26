@@ -433,6 +433,12 @@ namespace Echo.Editor
             library.DoubleTell = Get("DoubleTell");
             library.AxeTell = Get("AxeTell");
             library.AxeSwing = Get("AxeSwing");
+            library.IsleCrash = Get("IsleCrash");
+            library.IsleLock = Get("IsleLock");
+            library.KeeperFalseEnd = Get("KeeperFalseEnd");
+            library.KeeperHeart = Get("KeeperHeart");
+            library.KeeperRise = Get("KeeperRise");
+            library.ParryStar = Get("ParryStar");
             library.MusicLastFight = Get("Music_LastFight");
             library.MusicCredits = Get("Music_Credits");
         }

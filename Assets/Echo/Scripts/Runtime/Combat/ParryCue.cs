@@ -3,34 +3,82 @@ using UnityEngine;
 
 namespace Echo.Combat
 {
+    /// <summary>What the parry sign looks like at one moment.</summary>
+    public readonly struct ParryPose
+    {
+        /// <summary>0 as the splinters of light appear, 1 as they meet. -1 when there are none.</summary>
+        public readonly float Gather;
+
+        /// <summary>The star, as a share of its usual size: the time to press. 0 before.</summary>
+        public readonly float Star;
+
+        /// <summary>1 white, as it flashes, to 0 gold.</summary>
+        public readonly float White;
+
+        public ParryPose(float gather, float star, float white)
+        {
+            Gather = gather;
+            Star = star;
+            White = white;
+        }
+
+        public bool Shows => Gather >= 0f || Star > 0f;
+    }
+
     /// <summary>
-    /// When to parry, engine-free: a glint on the blade that snaps open a fixed time before the blow lands, however long the
-    /// wind-up is, and draws in until it does. The parry lesson and the enemies' blades share it.
+    /// When to parry, one sign for the whole game, foes, bosses and the lesson alike: four splinters of light run together on
+    /// the weapon, always at the same speed, and where they meet a star flashes. That is the moment to press, and the star
+    /// stays for as long as pressing still helps. A blow that can't be parried has none.
     /// </summary>
     public static class ParryCue
     {
-        const float OpenTime = 0.05f;
-        const float SizeAtContact = 0.5f;
+        /// <summary>The star flashes this long before the blow lands (s). Well inside the parry window, so that a press on the flash holds.</summary>
+        public const float StarLead = 0.18f;
+
+        /// <summary>The splinters take this long to meet (s), however long the wind-up is: an eye can only learn one speed.</summary>
+        public const float GatherTime = 0.35f;
+
+        /// <summary>The whole sign, from the first light to the blow (s).</summary>
+        public const float Lead = StarLead + GatherTime;
+
+        const float OpenTime = 0.03f;
+        const float SettleTime = 0.09f;
+        const float FlashSize = 1.4f;
+        const float HeldSize = 0.9f;
+
+        /// <summary>With less than this left until the star, the rising sound can't end on it: the star gets a short one.</summary>
+        const float SoundNeeds = 0.27f;
 
         // The blows that were on their way last, wherever from. Every boss and every blade reports them to Show.
         static readonly (Vector3 from, float time)[] Coming = new (Vector3, float)[8];
         static int _told;
 
-        /// <summary>The glint's size (m, centre to tip) at its largest.</summary>
-        public const float FullSize = 0.75f;
+        /// <summary>The star, centre to tip (m), near by; further away it keeps its size on the screen.</summary>
+        public const float FullSize = 0.8f;
 
-        /// <param name="timeToHit">Seconds until the blow lands.</param>
-        /// <param name="lead">How long before the blow the glint shows (s); 0 for none.</param>
-        /// <returns>0 (hidden) to 1 (full size).</returns>
-        public static float Size(float timeToHit, float lead)
+        /// <summary>The same as a share of the camera's distance: about a fourteenth of the picture's height at the game's lens (40 degrees).</summary>
+        public const float SizeByDistance = 0.05f;
+
+        /// <summary>How large the star is for a camera this far away (m, centre to tip).</summary>
+        public static float SizeAt(float distance) => Mathf.Max(FullSize, distance * SizeByDistance);
+
+        /// <param name="timeToHit">Seconds until the blow lands; 0 for none.</param>
+        public static ParryPose At(float timeToHit)
         {
-            if (timeToHit <= 0f || timeToHit > lead)
+            if (timeToHit <= 0f || timeToHit > Lead)
             {
-                return 0f;
+                return new ParryPose(-1f, 0f, 0f);
             }
 
-            float since = lead - timeToHit;
-            return Mathf.Clamp01(since / OpenTime) * Mathf.Lerp(1f, SizeAtContact, since / lead);
+            if (timeToHit > StarLead)
+            {
+                return new ParryPose((Lead - timeToHit) / GatherTime, 0f, 0f);
+            }
+
+            float since = StarLead - timeToHit;
+            float settled = Mathf.Clamp01((since - OpenTime) / SettleTime);
+            float star = since < OpenTime ? Mathf.Lerp(0.6f, FlashSize, since / OpenTime) : Mathf.Lerp(FlashSize, HeldSize, settled);
+            return new ParryPose(-1f, star, 1f - settled);
         }
 
         /// <summary>True while a blow is on its way from within this distance (m), long before it glints: a roll is a dodge then.</summary>
@@ -48,30 +96,42 @@ namespace Echo.Combat
             return false;
         }
 
-        /// <summary>Shows <paramref name="glint"/> on a blade's tip for this moment, or hides it.</summary>
-        public static void Show(StarFlash glint, Vector3 tip, float timeToHit, float lead)
+        /// <summary>Call every frame with whatever is left until the blow; it shows the sign when it is time, and hides it.</summary>
+        /// <param name="tip">What will strike: the tip of the blade, the fist, the horn.</param>
+        /// <param name="timeToHit">Seconds until it meets whom it is meant for; 0 when no blow that can be parried is coming.</param>
+        /// <param name="lead">0: this one can't be parried, no sign. Anything else: the usual sign (its times are the same everywhere).</param>
+        /// <param name="from">The other end of the weapon: the light runs along it to the tip. Left out, it gathers at the tip.</param>
+        public static void Show(StarFlash glint, Vector3 tip, float timeToHit, float lead = Lead, Vector3? from = null)
         {
             if (timeToHit > 0f)
             {
                 Coming[_told++ & 7] = (tip, Time.time);
             }
 
-            float size = Size(timeToHit, lead);
-            if (size <= 0f)
+            ParryPose pose = At(lead > 0f ? timeToHit : 0f);
+            if (!pose.Shows)
             {
                 glint.Hide();
                 return;
             }
 
-            if (!glint.gameObject.activeSelf)
+            bool begins = !glint.gameObject.activeSelf || timeToHit > glint.Left + 0.05f;
+            if (begins)
             {
-                SoundPlayer.PlayCue(lib => lib.Gleam, volume: 0.4f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: tip);
+                glint.Rises = timeToHit - StarLead >= SoundNeeds;
+                if (glint.Rises)
+                {
+                    SoundPlayer.PlayCue(lib => lib.ParryStar, volume: 0.6f, pitchJitter: 0f, cooldown: 0.06f, worldPos: tip, rank: SoundRank.Warning);
+                }
             }
 
-            // A little toward the camera, so the blade doesn't cut through it.
-            Camera view = Camera.main;
-            Vector3 toView = view != null ? (view.transform.position - tip).normalized * 0.3f : Vector3.zero;
-            glint.Show(tip + toView, size * FullSize, 0f, 1f);
+            if (pose.Star > 0f && !glint.Rises && (begins || glint.Left > StarLead))
+            {
+                SoundPlayer.PlayCue(lib => lib.Gleam, volume: 0.55f, pitchJitter: 0.02f, cooldown: 0.06f, worldPos: tip, rank: SoundRank.Warning);
+            }
+
+            glint.Left = timeToHit;
+            glint.ShowParry(from.HasValue && pose.Gather >= 0f ? Vector3.Lerp(from.Value, tip, pose.Gather) : tip, pose);
         }
     }
 }

@@ -10,7 +10,8 @@ namespace Echo.Arena
 {
     /// <summary>
     /// The arena encounter: stepping on the start circle begins the waves; each wave's enemies spawn at the spawn points;
-    /// the last wave is the Bulwark. Fails (and clears the arena) if every player is down at once.
+    /// the last wave is the Bulwark. Fails (and clears the arena) if every player is down at once. A new try and Continue bring
+    /// back every fight that isn't a boss's, also one that was won before the checkpoint (N230).
     /// </summary>
     public sealed class WaveArena : MonoBehaviour, IStageWork
     {
@@ -37,8 +38,16 @@ namespace Echo.Arena
         [SerializeField] Bounds _area;
 
         readonly List<Enemy> _alive = new List<Enemy>();
+        readonly Queue<Enemy> _reserve = new Queue<Enemy>();
+        int _most;
         EncounterState _state;
         int _nextSpawnPoint;
+        int _come;
+        int _given;
+        bool _forGood;
+
+        /// <summary>In <see cref="Done"/>, over the two bits that tell how far it is: whose memory has been given, eight for each wave.</summary>
+        const int GivenFrom = 2, OfAWave = 8, MostGiven = 29;
         readonly List<Vector3> _spots = new List<Vector3>();
         readonly List<Vector3> _living = new List<Vector3>();
 
@@ -76,13 +85,42 @@ namespace Echo.Arena
             _state ??= new EncounterState(_config);
         }
 
-        /// <summary>Only a fight that comes once is ever done.</summary>
-        public int Done => _state != null && !_config.RestartAfterClear && (_state.Phase == EncounterPhase.Cleared || _state.Phase == EncounterPhase.Completed) ? 1 : 0;
+        void OnEnable()
+        {
+            PartyReturn.WentBack += ComeAgain;
+        }
+
+        void OnDisable()
+        {
+            PartyReturn.WentBack -= ComeAgain;
+        }
+
+        /// <summary>The party lost and tries again: they are here once more, whenever they were beaten.</summary>
+        void ComeAgain()
+        {
+            if (!IsBoss && !_forGood)
+            {
+                _state.Reopen();
+            }
+        }
+
+        /// <summary>One of its waves is a boss, and a beaten boss stays beaten.</summary>
+        bool IsBoss => System.Array.Exists(_config.Waves, wave => wave.Boss);
+
+        bool IsWon => _state != null && (_state.Phase == EncounterPhase.Cleared || _state.Phase == EncounterPhase.Completed);
+
+        /// <summary>1: won for good, which only a boss's fight ever is. Over that, one bit for each foe who has given their memory.</summary>
+        public int Done => _config.RestartAfterClear ? 0 : (_forGood || IsBoss && IsWon ? 1 : 0) | _given << GivenFrom;
 
         public void SetDone(int done)
         {
-            _state ??= new EncounterState(_config);
-            _state.Complete();
+            _given = done >> GivenFrom;
+            if ((done & 1) != 0)
+            {
+                _forGood = true;
+                _state ??= new EncounterState(_config);
+                _state.Complete();
+            }
         }
 
         /// <summary>Starts the encounter, optionally at a later wave (e.g. straight to the boss).</summary>
@@ -105,7 +143,8 @@ namespace Echo.Arena
                 GatherStragglers();
             }
 
-            _state.Tick(Time.deltaTime, _alive.Count, AllPlayersDown());
+            Reinforce();
+            _state.Tick(Time.deltaTime, _alive.Count + _reserve.Count, AllPlayersDown());
             if (_state.SpawnWaveThisTick)
             {
                 SpawnWave(_state.CurrentWave);
@@ -119,6 +158,7 @@ namespace Echo.Arena
                 }
 
                 _alive.Clear();
+                _reserve.Clear();
                 ActiveBoss = null;
             }
 
@@ -230,6 +270,7 @@ namespace Echo.Arena
 
         void SpawnWave(Wave wave)
         {
+            _come = 0;
             if (wave.Boss && _bossPrefab != null)
             {
                 Transform point = _bossSpawnPoint != null ? _bossSpawnPoint : transform;
@@ -245,6 +286,35 @@ namespace Echo.Arena
             for (int i = 0; i < wave.Spitters; i++)
             {
                 SpawnAtNextPoint(_spitterPrefab);
+            }
+
+            Hold(wave);
+        }
+
+        /// <summary>From the third fighter on more wait behind a wave, of the same kinds in turn; none behind one with a boss.</summary>
+        void Hold(Wave wave)
+        {
+            _reserve.Clear();
+            _most = wave.Lungers + wave.Spitters;
+            int more = wave.Boss ? 0 : Difficulty.More(_most, _joinManager.Players.Count);
+            for (int i = 0; i < more; i++)
+            {
+                bool shooter = wave.Lungers == 0 || i % 2 == 1 && i / 2 < wave.Spitters;
+                _reserve.Enqueue(shooter ? _spitterPrefab : _lungerPrefab);
+            }
+        }
+
+        /// <summary>Those who wait come once two have fallen, or all: never more at a time than the wave began with.</summary>
+        void Reinforce()
+        {
+            if (_reserve.Count == 0 || _state.Phase != EncounterPhase.Fighting || _alive.Count > Mathf.Max(0, _most - 2) || AllPlayersDown())
+            {
+                return;
+            }
+
+            while (_reserve.Count > 0 && _alive.Count < _most)
+            {
+                SpawnAtNextPoint(_reserve.Dequeue());
             }
         }
 
@@ -291,7 +361,20 @@ namespace Echo.Arena
             enemy.name = prefab.name;
             enemy.Initialize(_joinManager.Players, alert: true);
             _alive.Add(enemy);
+            if (!_config.RestartAfterClear)
+            {
+                GiveOnce(enemy);
+            }
+
             return enemy;
+        }
+
+        /// <summary>Everybody gives their memory once in a stage: those who come back after a lost try have none left to give.</summary>
+        void GiveOnce(Enemy enemy)
+        {
+            int own = 1 << Mathf.Min(_state.WaveIndex * OfAWave + Mathf.Min(_come++, OfAWave - 1), MostGiven - 1);
+            enemy.GivesMemory = (_given & own) == 0;
+            enemy.Died += _ => _given |= own;
         }
     }
 }

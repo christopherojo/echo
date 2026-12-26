@@ -32,24 +32,30 @@ def page(shapes, *panels):
 
 def journey(edge, first, second, sound="Travel", ways=("down", "ink", "right"), before="memory", also=()):
     """What the point just won remembers (memories.py), where its light points; then the land, and who waits there. also: a panel ahead of the memory."""
-    past = ("memory", "fade", 4.4, dict(sound="WakingGather", ink=0.)) if before == "memory" else (before, "left", 2.8, dict(sound="Reform"))
-    return [page(rows([TOP, edge, LOW], [*also[1:], first], [second]), *also[:1], past, ("map", ways[0], 3.4), ("land", ways[1], 3.6, dict(sound=sound)), ("waits", ways[2], 3.2))]
+    past = ("memory", "fade", 4.0, dict(sound="WakingGather", ink=0.)) if before == "memory" else (before, "left", 2.8, dict(sound="Reform"))
+    return [page(rows([TOP, edge, LOW], [*also[1:], first], [second]), *also[:1], past, ("map", ways[0], 3.0), ("land", ways[1], 3.6, dict(sound=sound)), ("waits", ways[2], 3.2))]
 
 
 BOARDS = {
     "Awakening": [
         page(rows([TOP, (640, 590), LOW], [], [(660, 620), (1290, 1262)]),
-             ("king", "fade", 4.2, dict(sound="HighWind")), ("before", "up", 3.0), ("worse", "cut", 2.4, dict(shake=.35, sound="WoodLash")), ("gone", "cut", 3.0, dict(shake=.6, sound="RootTear"))),
+             ("king", "fade", 4.0, dict(sound="HighWind")), ("before", "up", 2.8), ("worse", "cut", 2.0, dict(shake=.35, sound="WoodLash")), ("gone", "cut", 2.6, dict(shake=.6, sound="RootTear"))),
         page(rows([TOP, (560, 612), LOW], [], [(1120, 1040)]),
-             ("spreads", "ink", 5.6), ("cross", "left", 4.2, dict(shake=.25, sound="Cut")), ("given", "right", 3.0)),
-        page(rows([TOP, (566, 530), LOW], [(1130, 1210)], [(1040, 960)]),
-             ("behind", "fade", 3.8, dict(sound="HighWind")), ("blow", "cut", 2.4, dict(shake=1., sound="Finisher")), ("stolen", "left", 3.6), ("blamed", "right", 3.2)),
+             ("spreads", "ink", 4.2), ("cross", "left", 3.4, dict(shake=.25, sound="Cut")), ("given", "right", 2.8)),
+        page(rows([TOP, (530, 500), LOW], [(1130, 1210)], []),
+             ("behind", "fade", 3.4, dict(sound="HighWind")), ("blow", "cut", 2.2, dict(shake=1., sound="Finisher")), ("stolen", "left", 2.8)),
+        page([[(EDGE, EDGE), (1196, EDGE), (1130, 1080 - EDGE), (EDGE, 1080 - EDGE)], [(1212, EDGE), (1894, EDGE), (1894, 536), (1179, 516)], [(1178, 532), (1894, 552), (1894, 1080 - EDGE), (1146, 1080 - EDGE)]],
+             ("accused", "cut", 4.6, dict(shake=.5, sound="Finisher")), ("look", "fade", 3.0), ("masked", "cut", 2.0, dict(sound="Cut"))),
+        page(rows([TOP, (600, 556), LOW], [], [(900, 960)]),
+             ("flee", "ink", 3.6, dict(sound="Travel")), ("follows", "right", 2.6, dict(shake=.2)), ("stand", "fade", 3.0, dict(sound="HighWind"))),
+        page(rows([TOP, (470, 510), LOW], [(1010, 940)], [(860, 930)]),
+             ("battle", "left", 2.6, dict(shake=.5, sound="Cut")), ("felled", "cut", 2.2, dict(shake=1., sound="Finisher")), ("dead", "fade", 3.6), ("graves", "fade", 3.6, dict(sound="HighWind"))),
         page(rows([TOP, (556, 590), LOW], [(760, 840)], [(1010, 930)]),
-             ("tries", "left", 3.4), ("bursts", "cut", 2.8, dict(shake=1., sound="Reform")), ("scatter", "down", 3.6), ("loose", "fade", 3.6, dict(shake=.4, sound="RootTear"))),
+             ("tries", "left", 3.0), ("bursts", "cut", 2.6, dict(shake=1., sound="Reform")), ("scatter", "down", 3.2), ("loose", "fade", 3.0, dict(shake=.4, sound="RootTear"))),
         page(rows([TOP, (516, 548), LOW], [], [(478, 470), (952, 960), (1420, 1440)]),
-             ("reaches", "ink", 5.6, dict(sound="HighWind")), ("age1", "up", 2.2), ("age2", "up", 2.8), ("age3", "up", 2.6), ("age4", "up", 3.4)),
+             ("reaches", "ink", 4.6, dict(sound="HighWind")), ("age1", "up", 1.8), ("age2", "up", 2.2), ("age3", "up", 2.2), ("age4", "up", 2.6)),
         page(rows([TOP, (574, 540), LOW], [(700, 640)], [(430, 470), (850, 890)]),
-             ("kept", "fade", 3.0), ("remembers", "ink", 5.6, dict(sound="WakingGather")), ("eyes1", "cut", 1.6), ("eyes2", "cut", 1.8), ("wakes", "fade", 4.4, dict(sound="Refuge"))),
+             ("kept", "fade", 2.6), ("remembers", "ink", 5.2, dict(sound="WakingGather")), ("eyes1", "cut", 1.4), ("eyes2", "cut", 1.6), ("wakes", "fade", 3.8, dict(sound="Refuge"))),
     ],
     "WarFront": journey((520, 556), (850, 910), (1190, 1130)),
     "SaltPans": journey((540, 500), (1330, 1280), (1130, 1180), ways=("up", "ink", "left"), also=(("won", "left", 2.8, dict(sound="Reform")), (640, 700))),
@@ -61,8 +67,10 @@ BOARDS = {
     "LostValley": journey((540, 510), (920, 860), (1110, 1170), "HighWind", ways=("up", "fade", "ink")),
     "OldCapital": journey((516, 552), (900, 960), (1250, 1180), ways=("right", "ink", "fade")),
     "LastWatch": [
-        page(rows([TOP, (530, 530), LOW], [(960, 960)], [(1040, 960)]),
-             ("remembered", "fade", 3.8, dict(sound="HighWind", ink=0.)), ("truly", "cut", 5.4, dict(shake=.8, sound="Finisher")), ("why", "fade", 5.0, dict(sound="SfxHeartbeat")), ("now", "right", 3.8, dict(sound="KeeperTell"))),
+        page(rows([TOP, (450, 450), LOW], [(960, 960)], [(1180, 1230)]),
+             ("remembered", "fade", 3.0, dict(sound="HighWind", ink=0.)), ("truly", "cut", 4.6, dict(shake=.8, sound="Finisher")), ("refused", "left", 4.2, dict(sound="KeeperTell")), ("strikes", "cut", 1.8, dict(shake=1., sound="Finisher"))),
+        page(rows([TOP, (560, 530), LOW], [(980, 920)], [(560, 590), (1100, 1060)]),
+             ("made", "ink", 3.6, dict(sound="WakingGather")), ("well", "fade", 2.6, dict(sound="Refuge")), ("splits", "cut", 2.0, dict(shake=.4, sound="Chain")), ("gone", "cut", 2.6, dict(shake=.8, sound="Reform")), ("now", "right", 3.8, dict(sound="KeeperTell"))),
     ],
     "LastChoice": [
         page(rows([TOP, (450, 450), LOW], [], [(960, 960)]),

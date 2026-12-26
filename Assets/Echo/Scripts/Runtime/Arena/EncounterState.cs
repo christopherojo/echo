@@ -70,6 +70,16 @@ namespace Echo.Arena
             Enter(EncounterPhase.Completed, 0f);
         }
 
+        /// <summary>It has been cleared, and waits for the party once more: they lost and try again. A fight that is on ends by itself.</summary>
+        public void Reopen()
+        {
+            if (Phase == EncounterPhase.Cleared || Phase == EncounterPhase.Completed)
+            {
+                WaveIndex = 0;
+                Enter(EncounterPhase.Waiting, 0f);
+            }
+        }
+
         /// <param name="aliveEnemies">Enemies still alive (including ones summoned during the wave).</param>
         /// <param name="allPlayersDown">True if every player is dead at the same time.</param>
         public void Tick(float deltaTime, int aliveEnemies, bool allPlayersDown)

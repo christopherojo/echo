@@ -37,7 +37,13 @@ def box(panel):
     return (max(xs) - min(xs)) * 1920, (max(ys) - min(ys)) * 1080
 
 
-def flat(stage, name, width, height, zoom=1., at=(0., 0.)):
+def is_for(only, left):
+    """What Layer.IsFor in StoryPageConfig says. left: 0 both players, else the number of the one who is left."""
+    first, second = left != 2, left != 1
+    return (True, first, second, first and second, first and not second, second and not first)[only]
+
+
+def flat(stage, name, width, height, zoom=1., at=(0., 0.), left=0):
     """The panel's box when everything has come, cut to width x height. zoom: closer; at: what lies in the middle (shares, right and up).
     Gives the picture, and for each player the light their cloth gives where it is painted white (all linear)."""
     panel, folder = find(stage, name)
@@ -50,6 +56,8 @@ def flat(stage, name, width, height, zoom=1., at=(0., 0.)):
     pic = np.zeros((height, width, 3), F)
     worn = [np.zeros_like(pic), np.zeros_like(pic)]
     for layer in panel["layers"]:
+        if not is_for(layer.get("only", 0), left):
+            continue
         a = read(folder / layer["file"])
         if a.shape[2] == 3:
             a = np.dstack([a, np.ones(a.shape[:2], F)])

@@ -36,7 +36,7 @@ namespace Echo.Tests.PlayMode
                 _isle.LoosenNext();
             }
 
-            yield return Until(() => _isle.IsDown, 9f, "The isle is down");
+            yield return Until(() => _isle.IsDown, 12f, "The isle is down");
             _hall = The<CapitalHall>();
             Put(One, Steps + Vector3.left);
             Put(Two, Steps + Vector3.right);
@@ -90,23 +90,27 @@ namespace Echo.Tests.PlayMode
         /// <summary>The double has fallen: the friend comes, they watch all of it, and the page about him is put away.</summary>
         IEnumerator SeeHimCome()
         {
-            yield return Unhurt(() => _hall.Reveal.IsOn, 12f, "The friend comes in");
-            Assert.That(_hall.Reveal.Friend.gameObject.activeInHierarchy, Is.True);
+            yield return Unhurt(() => _hall.Reveal.IsOn, 12f, "Somebody comes in");
+            Assert.That(_hall.Reveal.Friend.gameObject.activeInHierarchy, Is.False, "Far away it is only somebody in a dark hood");
+            yield return Unhurt(() => _hall.Reveal.Friend.gameObject.activeInHierarchy, RevealBeats.Turns + 1f, "Nearer, it is the friend");
             Assert.That(_hall.Keeper.gameObject.activeSelf, Is.False, "He is still the friend");
             Assert.That(_hall.Double.Story.ShowsLantern, Is.False, "There is one lamp here, and it is his");
-            yield return Unhurt(() => _hall.Keeper.gameObject.activeSelf, RevealBeats.Changes + 1f, "He changes");
+            yield return TurnThePage();
+            yield return Unhurt(() => _hall.Keeper.gameObject.activeSelf, RevealBeats.Changes - RevealBeats.Page + 1f, "He takes the crown and changes");
             Assert.That(_hall.Reveal.Friend.gameObject.activeInHierarchy, Is.False, "One of him, not two");
             Assert.That(Keeper.Act, Is.EqualTo(KeeperAct.Unveil));
             Assert.That(One.IsDead || Two.IsDead, Is.False);
-            yield return TurnThePage();
+            yield return Unhurt(() => Keeper.Stage == KeeperStage.Fight, KeeperMoves.Unveil + 1f, "And fights, in one go");
+            Assert.That(Echo.Story.StoryInterlude.IsShown, Is.False);
         }
 
         IEnumerator TurnThePage()
         {
-            yield return Unhurt(() => Echo.Story.StoryInterlude.IsShown, KeeperMoves.Unveil + 2f, "The page about him");
+            yield return Unhurt(() => Echo.Story.StoryInterlude.IsShown, RevealBeats.Page + 2f, "The page about him");
+            Assert.That(_hall.Reveal.Now, Is.LessThanOrEqualTo(RevealBeats.Page + 0.01f), "All of it waits");
+            Assert.That(_hall.Keeper.gameObject.activeSelf, Is.False, "First the page, then the crown");
             Echo.Story.StoryInterlude.Abandon();
             yield return null;
-            yield return Unhurt(() => Keeper.Stage == KeeperStage.Fight, 2f, "He fights");
         }
 
         [UnityTest, Timeout(400000)]
@@ -273,9 +277,9 @@ namespace Echo.Tests.PlayMode
             Keys.Held = Act.None;
             yield return For(0.2f);
             Keys.Held = Pad.Held = Act.Jump;
-            yield return Unhurt(() => _hall.Reveal.IsDone, 1.5f, "Both want to go on");
-            Assert.That(_hall.Reveal.Now, Is.LessThan(RevealBeats.Changes), "Long before its end");
             yield return TurnThePage();
+            yield return Unhurt(() => _hall.Reveal.IsDone, 0.5f, "Both want to go on");
+            yield return Unhurt(() => Keeper.Stage == KeeperStage.Fight, 1f, "He fights at once");
             Keys.Held = Pad.Held = Act.None;
             Assert.That(_hall.Reveal.Friend.gameObject.activeInHierarchy, Is.False);
             Assert.That(_hall.Keeper.gameObject.activeSelf, Is.True);

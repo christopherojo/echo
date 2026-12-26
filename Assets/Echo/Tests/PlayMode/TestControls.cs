@@ -95,6 +95,9 @@ namespace Echo.Tests.PlayMode
         protected PlayerController Two => Party.Players[1];
         protected static EchoCaster Echoes(PlayerController player) => player.GetComponent<EchoCaster>();
 
+        /// <summary>One echo in hand, as from a fountain: everybody begins without.</summary>
+        protected static void GiveEcho(PlayerController player) => Echoes(player).Charges.Refill();
+
         /// <summary>Keeps virtual test input flowing reliably in batchmode even when another window takes focus (issue 11).</summary>
         public override void Setup()
         {
@@ -103,11 +106,12 @@ namespace Echo.Tests.PlayMode
             InputSystem.settings.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
         }
 
-        /// <summary>Forgets who travelled to a stage: the next test that loads it would start with that party, in twos if they were two.</summary>
+        /// <summary>Forgets who travelled to a stage: the next test that loads it would start with that party, in twos if they were two. Nor does a cheat outlive its test.</summary>
         public override void TearDown()
         {
             Echo.World.StageTravel.Abandon();
             PartyHandoff.Clear();
+            Echo.Menus.TestingCheats.Reset();
             base.TearDown();
         }
 
@@ -253,7 +257,8 @@ namespace Echo.Tests.PlayMode
 
         protected IEnumerator Join()
         {
-            for (float t = 0f; t < 1f; t += Time.unscaledDeltaTime)
+            // One long frame on a busy machine must not end the hold too early.
+            for (float t = 0f; t < 1f || Party.Players.Count < 2 && t < 4f; t += Time.unscaledDeltaTime)
             {
                 InputSystem.QueueStateEvent(InputSystem.GetDevice<Gamepad>(),
                     new GamepadState().WithButton(GamepadButton.Start));

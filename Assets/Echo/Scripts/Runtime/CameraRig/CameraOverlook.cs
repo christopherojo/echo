@@ -8,7 +8,8 @@ namespace Echo.CameraRig
 {
     /// <summary>
     /// A place with a view: while the whole party stands near it, the shared camera sinks and looks up, so that what lies
-    /// ahead is seen from afar before the path hides it again. A partner further off keeps the ordinary view.
+    /// ahead is seen from afar before the path hides it again. A partner further off keeps the ordinary view. Where several
+    /// of them want the camera at once, the rig's <see cref="OverlookMixer"/> makes one picture of them.
     /// </summary>
     public sealed class CameraOverlook : MonoBehaviour
     {
@@ -16,9 +17,8 @@ namespace Echo.CameraRig
         [SerializeField] SharedCameraRig _rig;
         [SerializeField] OverlookConfig _config;
 
-        CameraHaze _haze;
-        Quaternion _level;
-        float _distance;
+        OverlookMixer _mixer;
+        OverlookMix.View _view;
         float _speed;
 
         /// <summary>0: the ordinary view. 1: the overlook's.</summary>
@@ -29,33 +29,39 @@ namespace Echo.CameraRig
 
         void Start()
         {
-            _level = _rig.transform.rotation;
-            _distance = _rig.Closest;
-            _haze = Camera.main != null ? Camera.main.GetComponent<CameraHaze>() : null;
+            _mixer = OverlookMixer.For(_rig);
+            _view = _mixer.Mix.Add();
+        }
+
+        void OnDestroy()
+        {
+            if (_mixer != null)
+            {
+                _mixer.LetGo(_view, _config.Smoothing);
+            }
         }
 
         void LateUpdate()
         {
             float wanted = On ? Wanted(_joinManager.Players) : 0f;
+            _view.Wanted = wanted > 0f;
+            _view.Off = !On;
             if (wanted <= 0f && Blend <= 0f)
             {
                 return;
             }
 
-            Blend = Mathf.SmoothDamp(Blend, wanted, ref _speed, _config.Smoothing);
+            Blend = Mathf.SmoothDamp(Blend, wanted, ref _speed, _mixer.Pace(_config.Smoothing));
             if (wanted <= 0f && Blend < 0.002f)
             {
                 Blend = 0f;
                 _speed = 0f;
             }
 
-            Vector3 angles = _level.eulerAngles;
-            _rig.transform.rotation = Quaternion.Euler(Mathf.Lerp(angles.x, _config.Pitch, Blend), angles.y, angles.z);
-            _rig.SetSceneFraming(Mathf.Lerp(_distance, _config.Distance, Blend), new Vector2(0f, -_config.Below * Blend));
-            if (_haze != null)
-            {
-                _haze.Further = _config.ClearAir * Blend;
-            }
+            _view.Picture = new OverlookPicture(_config.Pitch, _config.Distance, _config.Below, _config.ClearAir);
+            _view.Share = Blend;
+            _mixer.Mix.Tick(_view, Time.deltaTime);
+            _mixer.Show();
         }
 
         /// <summary>The ordinary view at once: the party has been put somewhere else.</summary>
@@ -63,12 +69,8 @@ namespace Echo.CameraRig
         {
             On = false;
             Blend = _speed = 0f;
-            _rig.transform.rotation = _level;
-            _rig.SetSceneFraming(_distance, Vector2.zero);
-            if (_haze != null)
-            {
-                _haze.Further = 0f;
-            }
+            _view.Share = 0f;
+            _mixer.Show();
         }
 
         float Wanted(IReadOnlyList<PlayerController> players)

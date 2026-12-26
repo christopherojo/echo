@@ -561,6 +561,9 @@ namespace Echo.Bosses
             return _hits;
         }
 
+        /// <summary>How long the short wind-up it is in takes (s): before it tosses somebody out of the air, and before a leap. 0 otherwise.</summary>
+        public float Tell => Phase == StagPhase.Toss && PhaseTime < TossFrom ? TossFrom : Phase == StagPhase.Leap && PhaseTime < LeapUp ? LeapUp : 0f;
+
         bool Passed(float at, float dt) => PhaseTime >= at && PhaseTime - dt < at;
 
         void After(float time, IReadOnlyList<BossTarget> players)
@@ -717,14 +720,14 @@ namespace Echo.Bosses
         /// <summary>Begins what is next in its order as soon as it stands right for it, or something like it once it has gone about for long enough.</summary>
         bool Attacks(Vector2 at, Vector2 off, float far)
         {
-            if (PhaseTime < Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)_done / _config.Stages.Length : 0f))
+            if (PhaseTime < BossNumbers.Rest(Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)_done / _config.Stages.Length : 0f)))
             {
                 return false;
             }
 
             bool blocked = _wary > 0f && _court.Between(Position, at, _config.RunHalfWidth);
             bool faces = Vector2.Angle(Forward, off) < 50f;
-            bool late = PhaseTime >= _config.StalkMost;
+            bool late = PhaseTime >= BossNumbers.Rest(_config.StalkMost);
             switch (Attack)
             {
                 case StagAttack.Run when !blocked && (far >= _config.RunLeast || late):

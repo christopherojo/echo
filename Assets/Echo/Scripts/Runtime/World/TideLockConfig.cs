@@ -43,5 +43,15 @@ namespace Echo.World
         [Header("Spring")]
         [Tooltip("A player this close to the spring with no echo charge gets one (m).")]
         [Min(0f)] public float SpringRadius = 1.5f;
+
+        [Tooltip("Its light takes so long to reach them; then they have the charge (s).")]
+        [Min(0.05f)] public float SpringFlowTime = 0.5f;
+
+        [Tooltip("After giving it is full again in this time; it gives in between as well (s).")]
+        [Min(0.1f)] public float SpringFillTime = 2.2f;
+
+        [Tooltip("Whoever needs an echo and is this near (m) without one for so long (s) is called by drops of light.")]
+        [Min(0f)] public float SpringCallRange = 16f;
+        [Min(0f)] public float SpringCallAfter = 3f;
     }
 }

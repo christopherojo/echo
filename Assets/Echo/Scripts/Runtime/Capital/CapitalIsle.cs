@@ -18,8 +18,14 @@ namespace Echo.Capital
     {
         const int Roots = 3;
 
-        /// <summary>Until the root has struck the lake along its whole length, and the first rings run (s).</summary>
-        const float LooksFor = 4f;
+        /// <summary>Until the root has struck the lake along its whole length, and then long enough to see how huge it is (N252) (s).</summary>
+        const float LooksFor = 5.3f;
+
+        /// <summary>The last time the picture stays until the isle lies still: so long after it has locked (s).</summary>
+        const float LooksAfterLock = 1.1f;
+
+        /// <summary>The heavy sound of its landing groans for so long before the blow (s).</summary>
+        const float Groans = 2.6f;
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] CapitalConfig _config;
@@ -50,6 +56,10 @@ namespace Echo.Capital
         [Tooltip("With this, it waits until these are beaten: they stand still for it.")]
         [SerializeField] GuardPost _lookAfter;
 
+        [Header("Where it meets the lake: the middle of its shore, and half of how wide and how long it is (m)")]
+        [SerializeField] Vector3 _shore = new Vector3(0f, 0f, 212f);
+        [SerializeField] Vector2 _shoreReach = new Vector2(28f, 37f);
+
         [Serializable]
         public sealed class HeldBy
         {
@@ -68,7 +78,7 @@ namespace Echo.Capital
         Vector3 _place;
         float _height, _from, _sinking = 1f, _since;
         readonly List<GuardPost> _next = new List<GuardPost>();
-        bool _seen;
+        bool _seen, _groaned, _landed;
         GameObject _loose;
 
         /// <summary>How many roots have let go.</summary>
@@ -81,6 +91,9 @@ namespace Echo.Capital
 
         /// <summary>The camera's own looks, one after the other.</summary>
         public CapitalLook Look => _look;
+
+        /// <summary>It has struck the lake for good (N255), and sways there until it locks.</summary>
+        public bool HasLanded => Loose == Roots && (_landed || _sinking >= 1f);
 
         /// <summary>A root has let go: how many it is now.</summary>
         public event Action<int> LetGo;
@@ -135,6 +148,7 @@ namespace Echo.Capital
             _loose = _holds[Loose].Models.Length > 0 ? _holds[Loose].Models[0] : null;
             _from = _height;
             _sinking = _since = 0f;
+            _groaned = _landed = false;
             HeldBy gone = _holds[Loose];
             Loose++;
             Leave(gone.Guests);
@@ -162,7 +176,7 @@ namespace Echo.Capital
                 wide = Mathf.Clamp(Vector3.Angle(up, down) + 20f, 34f, 62f);
             }
 
-            _look.Watch(from, from + aim.normalized * 60f, wide, LooksFor);
+            _look.Watch(from, from + aim.normalized * 60f, wide, Loose == Roots ? _config.SinkTime + _config.LockTime + LooksAfterLock : LooksFor);
         }
 
         void Leave(GuardPost[] guests)
@@ -214,16 +228,65 @@ namespace Echo.Capital
 
             if (_sinking < 1f)
             {
-                _sinking = Mathf.Min(1f, _sinking + Time.deltaTime / _config.SinkTime);
                 _since += Time.deltaTime;
+                if (Loose == Roots)
+                {
+                    Land();
+                    return;
+                }
+
                 // It gives way, falls and is caught.
+                _sinking = Mathf.Min(1f, _since / _config.SinkTime);
                 _height = Mathf.Lerp(_from, _config.Hangs[Loose], Mathf.SmoothStep(0f, 1f, _sinking));
                 Present();
                 if (_sinking >= 1f)
                 {
-                    CameraShake.Add(Loose == Roots ? 0.7f : 0.35f);
+                    CameraShake.Add(0.35f);
                 }
             }
+        }
+
+        /// <summary>Nothing holds it any more: it falls faster and faster, strikes the lake, goes under a little, comes up and locks (N255).</summary>
+        void Land()
+        {
+            _sinking = Mathf.Min(1f, _since / (_config.SinkTime + _config.LockTime));
+            _height = Falling(_config, _from, _since);
+            if (!_groaned && _since > _config.SinkTime - Groans)
+            {
+                _groaned = true;
+                SoundPlayer.PlayCue(lib => lib.IsleCrash, volume: 1f, pitchJitter: 0f, cooldown: 1f, duckAmbience: true, rank: SoundRank.BossWarning);
+            }
+
+            if (!_landed && _since >= _config.SinkTime)
+            {
+                _landed = true;
+                CameraShake.Add(1f);
+                CameraShake.AddImpulse(Vector3.down, 1.4f);
+                _fall.Land(_shore, _shoreReach);
+            }
+
+            Present();
+            if (_sinking >= 1f)
+            {
+                CameraShake.Add(0.45f);
+                CameraShake.AddImpulse(Vector3.down, 0.9f);
+                SoundPlayer.PlayCue(lib => lib.IsleLock, volume: 1f, pitchJitter: 0f, cooldown: 1f, rank: SoundRank.BossWarning);
+                _fall.Settle(_shore, _shoreReach);
+            }
+        }
+
+        /// <summary>How high the isle is, so long after the last root has let go (m).</summary>
+        public static float Falling(CapitalConfig config, float from, float since)
+        {
+            float down = config.Hangs[Roots];
+            if (since < config.SinkTime)
+            {
+                float t = Mathf.Max(0f, since) / config.SinkTime;
+                return Mathf.Lerp(from, down, Mathf.Pow(t, 2.6f));
+            }
+
+            float sways = config.LockTime <= 0f ? 1f : Mathf.Clamp01((since - config.SinkTime) / config.LockTime);
+            return down - config.LandsUnder * Mathf.Sin(sways * Mathf.PI) * (1f - 0.35f * sways);
         }
 
         void Present()

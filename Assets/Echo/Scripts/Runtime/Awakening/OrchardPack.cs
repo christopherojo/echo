@@ -81,7 +81,7 @@ namespace Echo.Awakening
         void Sort()
         {
             OrchardWave wave = _config.Waves[Mathf.Min(_arena.State.WaveIndex, _config.Waves.Length - 1)];
-            bool alone = _joinManager.Players.Count < 2;
+            bool alone = !Difficulty.Together(_joinManager.Players.Count);
             int blades = 0, shooters = 0;
             IReadOnlyList<Enemy> alive = _arena.Alive;
             for (int i = 0; i < alive.Count; i++)

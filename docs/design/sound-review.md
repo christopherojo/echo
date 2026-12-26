@@ -1,5 +1,7 @@
 # Sound review: what everything sounds like, and what had to change
 
+**Changed on 2026-12-26 (N235):** all 18 pieces were made anew without horn, violin, cello tunes and vibrato, because one of them wailed. Felt piano, harp, lute, glass bowls, wood and short low strings carry the tunes now; the choir is soft and still. What stands below about instruments, choir, the waking and the tense layers is older.
+
 2026-12-25. Every sound in the game measured, every place that plays one read. **Nobody has listened yet:** numbers are measured, words about the character of a sound are my judgement from its spectrum and envelope and from how it is made. [Hear old and new side by side](sound-listen.html).
 
 ## What to change, and what has been changed

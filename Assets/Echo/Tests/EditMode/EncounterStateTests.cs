@@ -124,6 +124,20 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void ANewTry_OpensAWonFightOnceMore_AndLeavesARunningOneAlone()
+        {
+            _config.RestartAfterClear = false;
+            _state.Complete();
+            _state.Reopen();
+            Assert.That(_state.Phase, Is.EqualTo(EncounterPhase.Waiting));
+            _state.Begin();
+            Assert.That(TickUntilSpawn(), Is.True);
+            Assert.That(_state.WaveIndex, Is.EqualTo(0));
+            _state.Reopen();
+            Assert.That(_state.Phase, Is.EqualTo(EncounterPhase.Fighting));
+        }
+
+        [Test]
         public void Begin_IsIgnoredWhileRunning()
         {
             _state.Begin();

@@ -625,11 +625,12 @@ namespace Echo.Bosses
             Vector2 at = Flat(target.Position);
             Vector2 off = at - Position;
             bool blocked = _wary > 0f && _court.Between(Position, at);
-            float least = Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)_done / _config.Stages.Length : 0f);
+            float least = BossNumbers.Rest(Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)_done / _config.Stages.Length : 0f));
+            float most = BossNumbers.Rest(_config.StalkMost);
             if (PhaseTime >= least)
             {
                 bool faces = Vector2.Angle(Forward, off) < 50f;
-                if (Attack == RamAttack.Run && !blocked && off.magnitude >= _config.RunLeast || PhaseTime >= _config.StalkMost && !blocked)
+                if (Attack == RamAttack.Run && !blocked && off.magnitude >= _config.RunLeast || PhaseTime >= most && !blocked)
                 {
                     Wind();
                     return;
@@ -641,7 +642,7 @@ namespace Echo.Bosses
                     return;
                 }
 
-                if (Attack == RamAttack.Stamp && (at - Hooves).magnitude < _config.StampRadius - 0.3f || PhaseTime >= _config.StalkMost + 1.4f)
+                if (Attack == RamAttack.Stamp && (at - Hooves).magnitude < _config.StampRadius - 0.3f || PhaseTime >= most + 1.4f)
                 {
                     Stamp();
                     return;

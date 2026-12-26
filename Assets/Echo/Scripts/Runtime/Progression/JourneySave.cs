@@ -22,6 +22,9 @@ namespace Echo.Progression
         /// <summary>Continue was chosen, and the stage it leads to hasn't begun yet.</summary>
         static bool _goingOn;
 
+        /// <summary>A stage from the level list is being played with the party of the saved journey: what they grow to there is theirs.</summary>
+        static bool _savedParty;
+
         /// <summary>Disables reading from and writing to disk completely (for automated tests).</summary>
         public static bool DisableDiskIO { get; set; }
 
@@ -85,12 +88,13 @@ namespace Echo.Progression
 
         /// <summary>
         /// A stage from the level list, with what the party of the saved journey has grown to. Nothing of it goes back into that
-        /// journey but what is found, unless there is no journey yet.
+        /// journey but what is found and what they grow to (N239), unless there is no journey yet.
         /// </summary>
         public static void PlayStage(SharedProgression progression)
         {
             _goingOn = false;
             SetOut(Current.IsBlank);
+            _savedParty = true;
             ApplyToProgression(progression);
         }
 
@@ -130,6 +134,7 @@ namespace Echo.Progression
         {
             JourneySaveData save = Current;
             _onJourney = onJourney;
+            _savedParty = false;
             // Off the journey the numbers are written on a copy, which nobody keeps.
             Echo.Session.JourneyTally.Current = onJourney ? save.Run : save.Run.Copy();
         }
@@ -212,6 +217,23 @@ namespace Echo.Progression
             }
         }
 
+        /// <summary>
+        /// A new level, a chosen upgrade, or the stage is left: levels, memory and upgrades are kept at once, whether a checkpoint
+        /// was lit or not (N239). Where the journey stands isn't touched. A stage that was started on its own in the Editor keeps nothing.
+        /// </summary>
+        public static void OnGrown(string stageScene, SharedProgression progression)
+        {
+            if (!CanUseDisk || JourneySaveData.StageIndexFor(stageScene) < 0 || !_savedParty && (_onJourney != true || Current.CurrentStageScene != stageScene))
+            {
+                return;
+            }
+
+            if (Current.Grow(progression.Level, progression.Memory, progression.Remember().Picks))
+            {
+                Save();
+            }
+        }
+
         static void Record(string stageScene, SharedProgression progression)
         {
             if (Current.RecordStageReached(stageScene, progression.Level, progression.Memory, progression.Remember().Picks))
@@ -273,14 +295,14 @@ namespace Echo.Progression
         {
             _current = null;
             _onJourney = null;
-            _goingOn = false;
+            _goingOn = _savedParty = false;
         }
 
         public static void ClearAll()
         {
             _current = new JourneySaveData();
             _onJourney = null;
-            _goingOn = false;
+            _goingOn = _savedParty = false;
             Echo.Session.JourneyTally.Current = _current.Run;
             if (!CanUseDisk)
             {

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Enemies;
+using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Bosses
@@ -64,7 +65,7 @@ namespace Echo.Bosses
             {
                 _herd.NextRun();
             }
-            else if (one.Kind == PangolinEventKind.PourRuns && Party.Players.Count > 1 && _calls < _pangolin.Brain.Stage)
+            else if (one.Kind == PangolinEventKind.PourRuns && Difficulty.Together(Party.Players.Count) && _calls < _pangolin.Brain.Stage)
             {
                 _calls = _pangolin.Brain.Stage;
                 _herd.Call(_places.Length, Party.Players);

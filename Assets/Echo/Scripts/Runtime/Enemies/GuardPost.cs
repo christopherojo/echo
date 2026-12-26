@@ -10,8 +10,9 @@ namespace Echo.Enemies
 {
     /// <summary>
     /// Enemies that arrive visibly from shards when the party nears, stagger large 2P groups into mixed-archetype
-    /// waves so players have room to move (Issue 5 / D62), dissolve when a boss fight starts (Issue 4), and reset
-    /// after a wipe unless already cleared.
+    /// waves so players have room to move (Issue 5 / D62), and dissolve when a boss fight starts (Issue 4). A new try and Continue
+    /// bring back everybody, also those beaten before the checkpoint (N230): they rise once the party is on its way and has given
+    /// them room. Only those a story called and who were beaten before the checkpoint stay away.
     /// </summary>
     public sealed class GuardPost : MonoBehaviour, IStageWork
     {
@@ -50,11 +51,22 @@ namespace Echo.Enemies
         // group that had to wait needs before it rises (m).
         const float FightRange = 14f, RoomToRise = 3f, TimeToNotice = 5f;
 
+        // After a new try: so far has somebody to be from where they came back, and so much room those who come again wait for (m).
+        const float OnTheWay = 4f, RoomAfterReturn = 6f;
+
+        // They don't wait for room longer than this; then they rise at places of theirs where nobody stands (s). And so long
+        // after somebody joined their extra foes come, if nobody has fallen by then (s).
+        const float Patience = 2.5f, Breath = 3f;
+
+        /// <summary>In <see cref="Done"/>, over the two bits that tell how far the post is: whose memory has been given.</summary>
+        const int GivenFrom = 2, MostGiven = 29;
+
         static readonly List<GuardPost> s_posts = new List<GuardPost>();
 
         readonly List<Enemy> _alive = new List<Enemy>();
-        readonly List<Enemy> _extra = new List<Enemy>();
         readonly List<Vector3> _livingPlayers = new List<Vector3>(4);
+        readonly List<Vector3> _spots = new List<Vector3>();
+        readonly List<Vector3> _taken = new List<Vector3>();
         readonly List<int> _order = new List<int>();
         int _nextIndex;
         int _activeCap;
@@ -63,10 +75,17 @@ namespace Echo.Enemies
         bool _heldBack;
         bool _comesNext;
         float _arrivedAt = float.NegativeInfinity;
+        float _crowdedSince = float.NegativeInfinity;
+        float _latecomersAt = float.NegativeInfinity;
         bool _dismissedForBoss;
-        bool _forTwoPosted;
+        int _postedFor;
+        int _given;
         bool _wiped;
+        bool _returned;
+        bool _comesBack;
+        bool _calledOverAndOver;
         bool _clearedAtCheckpoint;
+        bool _forGood;
         bool _emptied;
 
         /// <summary>The guards still standing.</summary>
@@ -75,22 +94,31 @@ namespace Echo.Enemies
         /// <summary>True once this group has visibly arrived.</summary>
         public bool Arrived => _arrived;
 
+        /// <summary>A story has called those on call here, and they haven't gone away since with a lost try.</summary>
+        public bool IsCalled => _called;
+
         /// <summary>Total guards this post plans to field across its opening wave and staggered reserves.</summary>
         public int PlannedCount => _order.Count;
 
         /// <summary>Guards waiting in reserve to rise once some of the active group have fallen.</summary>
         public int ReserveCount => Math.Max(0, _order.Count - _nextIndex);
 
-        /// <summary>Every guard has been beaten, for good.</summary>
+        /// <summary>Every guard has been beaten. A new try brings them back.</summary>
         public bool Cleared { get; private set; }
 
         /// <summary>Raised once, when the last guard falls.</summary>
         public event Action Emptied;
 
-        bool Together => _joinManager.Players.Count > 1;
+        bool Together => Difficulty.Together(_joinManager.Players.Count);
+
+        /// <summary>For how many the fight is meant (<see cref="Difficulty"/>).</summary>
+        int Fighters => Difficulty.Fighters(_joinManager.Players.Count);
         float EffectiveArriveRange => Mathf.Min(_arriveRange, GuardArrival.DefaultArriveRange);
 
-        Vector3 _floorRest;
+        Vector3 _floorRest, _floorMoved;
+
+        /// <summary>How far the ground they stand on has moved (a lift, a wagon).</summary>
+        Vector3 Moved => _floor != null ? _floor.position - _floorRest : Vector3.zero;
 
         void Awake()
         {
@@ -118,18 +146,28 @@ namespace Echo.Enemies
             _clearedAtCheckpoint = Cleared;
         }
 
-        /// <summary>The party tries again: beaten since the last checkpoint is not beaten. Those a story calls come only once.</summary>
+        /// <summary>
+        /// The party tries again (N230). Everybody who stands here comes back, whenever they were beaten. Those a story called come back
+        /// if they weren't beaten before the last checkpoint, as soon as the party is near; whoever is called over and over waits for that.
+        /// </summary>
         void GoBack()
         {
-            if (Cleared && !_clearedAtCheckpoint && !_onCall)
+            _returned = true;
+            if (_forGood || _onCall && !_called && !Cleared || _onCall && Cleared && _clearedAtCheckpoint && !_calledOverAndOver)
             {
-                Cleared = false;
-                _wiped = true;
+                return;
             }
+
+            _comesBack = _onCall && !_calledOverAndOver && !_dismissedForBoss;
+            _called = _onCall;
+            Cleared = false;
+            _wiped = true;
         }
 
         void Start()
         {
+            // Continue puts the party at a checkpoint, and nobody rises at their feet there.
+            _returned |= _joinManager.CameBackTo != null;
             if (!_onCall && !Cleared)
             {
                 _arrived = false;
@@ -137,29 +175,42 @@ namespace Echo.Enemies
             }
         }
 
-        /// <summary>1: every guard is beaten. 2: they have been called, and somebody still has to beat them.</summary>
-        public int Done => Cleared ? 1 : _onCall && _called ? 2 : 0;
+        /// <summary>
+        /// 1: nobody will stand here any more. 2: they have been called, and somebody still has to beat them. 0: they stand here when the
+        /// party comes, beaten before or not. Over that, one bit for each guard who has given their memory.
+        /// </summary>
+        public int Done => (_forGood ? 1 : !_onCall || _calledOverAndOver ? 0 : Cleared ? 1 : _called ? 2 : 0) | _given << GivenFrom;
 
         /// <summary>Nobody stands here any more, and nobody is called; or those who were called wait until the party comes.</summary>
         public void SetDone(int done)
         {
-            if (done == 2)
+            _given = done >> GivenFrom;
+            switch (done & 3)
             {
-                if (isActiveAndEnabled && _onCall)
-                {
-                    _called = true;
-                    _arrived = false;
-                    SetUp(pendingArrival: true);
-                }
+                case 0:
+                    // Whoever waits here already was put there before it was known who has given their memory.
+                    if (_given != 0 && _alive.Count > 0)
+                    {
+                        Dismiss(_alive);
+                        SetUp(pendingArrival: true);
+                    }
 
-                return;
+                    return;
+                case 2:
+                    if (isActiveAndEnabled && _onCall)
+                    {
+                        _called = _returned = true;
+                        _arrived = false;
+                        SetUp(pendingArrival: true);
+                    }
+
+                    return;
             }
 
             Dismiss(_alive);
-            _extra.Clear();
             _nextIndex = _order.Count;
             _called = _arrived = true;
-            Cleared = _emptied = _clearedAtCheckpoint = true;
+            Cleared = _emptied = _clearedAtCheckpoint = _forGood = true;
         }
 
         /// <summary>
@@ -172,16 +223,21 @@ namespace Echo.Enemies
             {
                 CollectLivingPlayers();
                 _called = true;
+                _wiped = _returned = false;
                 _arrived = GuardWavePlan.MayJoin(OthersFighting(), Together);
                 _heldBack = _comesNext = !_arrived;
                 SetUp(pendingArrival: !_arrived);
             }
         }
 
-        /// <summary>A group on call that has been beaten comes once more; one that is still there stays as it is.</summary>
+        /// <summary>
+        /// A group on call that has been beaten comes once more; one that is still there stays as it is. Whoever calls this way does so
+        /// again after a lost try, when their part of the stage has begun anew.
+        /// </summary>
         public void CallAgain()
         {
-            if (_onCall && Cleared)
+            _calledOverAndOver = true;
+            if (_onCall && Cleared && !_forGood)
             {
                 Cleared = false;
                 _called = false;
@@ -199,7 +255,6 @@ namespace Echo.Enemies
 
             _dismissedForBoss = true;
             Dissolve(_alive);
-            _extra.Clear();
             _nextIndex = _order.Count;
         }
 
@@ -217,8 +272,18 @@ namespace Echo.Enemies
 
             _order.Clear();
             _nextIndex = 0;
-            _forTwoPosted = Together;
+            _latecomersAt = float.NegativeInfinity;
+            _floorMoved = Moved;
+            Plan(_order);
 
+            int initial = Math.Min(_activeCap, _order.Count);
+            SpawnFromOrder(initial, alertOverride: _onCall, pendingArrival: pendingArrival, isReinforcement: false);
+        }
+
+        /// <summary>Who comes, and in which order, for as many as the fight is meant for now.</summary>
+        void Plan(List<int> order)
+        {
+            _postedFor = Fighters;
             int soloCount = Math.Max(0, _prefabs.Length - _forTwo);
             string[] kinds = new string[_prefabs.Length];
             for (int i = 0; i < _prefabs.Length; i++)
@@ -226,81 +291,123 @@ namespace Echo.Enemies
                 kinds[i] = _prefabs[i] != null ? _prefabs[i].name : "";
             }
 
-            int[] plan = GuardWavePlan.OrderForMix(kinds, soloCount, _forTwo, _forTwoPosted, _maxActiveTogether, _maxExtrasTogether);
-            _order.AddRange(plan);
-            _activeCap = GuardWavePlan.ActiveCap(soloCount, _order.Count, _forTwoPosted, _maxActiveTogether);
+            order.AddRange(GuardWavePlan.OrderForMix(kinds, soloCount, _forTwo, Together, _maxActiveTogether, _maxExtrasTogether));
+            _activeCap = GuardWavePlan.ActiveCap(soloCount, order.Count, Together, _maxActiveTogether);
+            // Only now: they come after the fallen, and no more stand at a time than for two.
+            GuardReserve.Add(order, _prefabs.Length, _joinManager.Players.Count);
+        }
 
-            int initial = Math.Min(_activeCap, _order.Count);
-            SpawnFromOrder(initial, alertOverride: _onCall, pendingArrival: pendingArrival, isReinforcement: false);
+        /// <summary>
+        /// Somebody joined or left, or the difficulty was changed. Those who wait unseen, or stand far off and whole, are put there anew.
+        /// In the middle of a fight whoever stands goes on, and only those behind them change (N232).
+        /// </summary>
+        void CountAnew()
+        {
+            if (!_arrived || _alive.Count == _nextIndex && Unseen())
+            {
+                Dismiss(_alive);
+                SetUp(pendingArrival: !_arrived);
+                return;
+            }
+
+            var plan = new List<int>();
+            Plan(plan);
+            GuardWavePlan.GoOnWith(_order, _nextIndex, plan);
+            _latecomersAt = Time.time + Breath;
         }
 
         void SpawnFromOrder(int count, bool alertOverride, bool pendingArrival, bool isReinforcement)
         {
             CollectLivingPlayers();
-            int soloCount = Math.Max(0, _prefabs.Length - _forTwo);
+            CollectPlaces();
             for (int n = 0; n < count && _nextIndex < _order.Count; n++)
             {
                 int i = _order[_nextIndex++];
-                Vector3 at = _places[i] + (_floor != null ? _floor.position - _floorRest : Vector3.zero);
-                if (isReinforcement)
+                Vector3 at = _spots[i];
+                if (!pendingArrival)
                 {
-                    at = SafeReinforcementSpot(at);
-                }
-                else if (_onCall)
-                {
-                    at = GuardArrival.PickSafeSpot(at, transform.position, _livingPlayers, GuardArrival.MinAmbushClearance);
+                    at = GuardArrival.PickPlace(at, _spots, _taken, _livingPlayers, isReinforcement || _onCall ? GuardArrival.MinAmbushClearance : RoomToRise);
+                    _taken.Add(at);
                 }
 
                 Enemy guard = Instantiate(_prefabs[i], at, Quaternion.Euler(0f, _yaws[i], 0f));
                 guard.name = _prefabs[i].name;
                 guard.Initialize(_joinManager.Players, alert: alertOverride, pendingArrival: pendingArrival);
+                Watch(guard, i);
                 if (!pendingArrival)
                 {
                     guard.BeginArrival(_shards);
                 }
 
                 _alive.Add(guard);
-                if (i >= soloCount)
+            }
+        }
+
+        /// <summary>Everybody gives their memory once in a stage: those who come back after a lost try have none left to give.</summary>
+        void Watch(Enemy guard, int index)
+        {
+            int own = 1 << Math.Min(index, MostGiven - 1);
+            guard.GivesMemory = (_given & own) == 0;
+            guard.Died += _ => _given |= own;
+        }
+
+        /// <summary>The places of this post where they are now, and those where one of its guards stands.</summary>
+        void CollectPlaces()
+        {
+            _spots.Clear();
+            foreach (Vector3 place in _places)
+            {
+                _spots.Add(place + Moved);
+            }
+
+            _taken.Clear();
+            foreach (Enemy guard in _alive)
+            {
+                if (guard != null && !guard.IsDead)
                 {
-                    _extra.Add(guard);
+                    _taken.Add(guard.transform.position);
                 }
             }
         }
 
-        Vector3 SafeReinforcementSpot(Vector3 preferred)
+        /// <summary>Those who waited out of sight rise, each at their place unless somebody stands there.</summary>
+        void Rise()
         {
-            const float minClearSq = 3.2f * 3.2f;
-            if (!PartyFight.Anyone(_joinManager.Players, at => (at - preferred).sqrMagnitude < minClearSq))
+            CollectPlaces();
+            _taken.Clear();
+            foreach (Enemy guard in _alive)
             {
-                return preferred;
-            }
-
-            Vector3 best = preferred;
-            float bestMinDistSq = -1f;
-            for (int i = 0; i < _places.Length; i++)
-            {
-                Vector3 candidate = _places[i];
-                float nearestSq = float.MaxValue;
-                foreach (var player in _joinManager.Players)
+                if (guard == null || guard.IsDead)
                 {
-                    if (player != null && !player.IsDead)
-                    {
-                        float d = (player.transform.position - candidate).sqrMagnitude;
-                        if (d < nearestSq)
-                        {
-                            nearestSq = d;
-                        }
-                    }
+                    continue;
                 }
 
-                if (nearestSq > bestMinDistSq)
+                if (guard.IsPendingArrival)
                 {
-                    bestMinDistSq = nearestSq;
-                    best = candidate;
+                    guard.transform.position = GuardArrival.PickPlace(guard.transform.position + Moved - _floorMoved, _spots, _taken, _livingPlayers, RoomToRise);
                 }
-            }
 
-            return GuardArrival.PickSafeSpot(best, transform.position, _livingPlayers, GuardArrival.MinAmbushClearance);
+                _taken.Add(guard.transform.position);
+                guard.BeginArrival(_shards);
+            }
+        }
+
+        /// <summary>The party stands again after everyone was down: from the beginning.</summary>
+        void BeginAnew()
+        {
+            _wiped = _dismissedForBoss = false;
+            Dismiss(_alive);
+            _order.Clear();
+            _nextIndex = 0;
+            _arrived = _heldBack = _comesNext = false;
+            _crowdedSince = float.NegativeInfinity;
+            _returned = true;
+            _called = _onCall && _comesBack;
+            _comesBack = false;
+            if (!_onCall || _called)
+            {
+                SetUp(pendingArrival: true);
+            }
         }
 
         void Update()
@@ -310,29 +417,6 @@ namespace Echo.Enemies
                 return;
             }
 
-            if (_dismissedForBoss)
-            {
-                if (PartyFight.EveryoneDown(_joinManager.Players))
-                {
-                    _wiped = true;
-                }
-                else if (_wiped)
-                {
-                    _wiped = false;
-                    _dismissedForBoss = false;
-                    _called = false;
-                    _arrived = false;
-                    if (!_onCall)
-                    {
-                        SetUp(pendingArrival: true);
-                    }
-                }
-
-                return;
-            }
-
-            _alive.RemoveAll(guard => guard == null || guard.IsDead);
-
             if (PartyFight.EveryoneDown(_joinManager.Players))
             {
                 _wiped = true;
@@ -341,22 +425,25 @@ namespace Echo.Enemies
 
             if (_wiped)
             {
-                _wiped = false;
-                Dismiss(_alive);
-                _extra.Clear();
-                _called = _comesNext = false;
-                _arrived = false;
-                if (!_onCall)
-                {
-                    SetUp(pendingArrival: true);
-                }
-
+                BeginAnew();
                 return;
+            }
+
+            if (_dismissedForBoss)
+            {
+                return;
+            }
+
+            _alive.RemoveAll(guard => guard == null || guard.IsDead);
+            bool others = _postedFor != Fighters && (_forTwo > 0 || Math.Max(_postedFor, Fighters) > 2);
+            if (others || Time.time < _latecomersAt && _alive.Count == _nextIndex && Unseen())
+            {
+                CountAnew();
             }
 
             if (_arrived)
             {
-                int reinforce = GuardWavePlan.ReinforcementsToSpawn(_alive.Count, ReserveCount, _activeCap);
+                int reinforce = _alive.Count > 0 && Time.time < _latecomersAt ? 0 : GuardWavePlan.ReinforcementsToSpawn(_alive.Count, ReserveCount, _activeCap);
                 if (reinforce > 0 && Together)
                 {
                     CollectLivingPlayers();
@@ -381,51 +468,59 @@ namespace Echo.Enemies
                 return;
             }
 
-            if (_forTwo > 0 && _forTwoPosted != Together && (!_arrived || Unseen()))
-            {
-                _forTwoPosted = Together;
-                bool keepPending = !_arrived;
-                Dismiss(_alive);
-                _extra.Clear();
-                SetUp(pendingArrival: keepPending);
-            }
-
             if (!_arrived)
             {
                 CollectLivingPlayers();
                 if (MayArrive())
                 {
                     _arrived = true;
-                    for (int i = 0; i < _alive.Count; i++)
-                    {
-                        _alive[i].BeginArrival(_shards);
-                    }
+                    Rise();
                 }
             }
         }
 
-        /// <summary>Somebody is near enough, and no other group is still at it. One that had to wait doesn't rise at anybody's feet.</summary>
+        /// <summary>
+        /// Somebody is near enough, and no other group is still at it. One that had to wait, or that comes back after a lost try, gives
+        /// the party a little time to make room, and doesn't rise at anybody's feet.
+        /// </summary>
         bool MayArrive()
         {
             // Those who were called and had to wait come as soon as it is their turn, however far away the party is.
             if (!_comesNext && !GuardArrival.ShouldArrive(_livingPlayers, _places, EffectiveArriveRange))
             {
                 _heldBack = false;
+                _crowdedSince = float.NegativeInfinity;
+                return false;
+            }
+
+            if (_returned && !PartyFight.Anyone(_joinManager.Players, at => (at - _joinManager.SpawnPosition).sqrMagnitude > OnTheWay * OnTheWay))
+            {
                 return false;
             }
 
             if (!GuardWavePlan.MayJoin(OthersFighting(), Together))
             {
                 _heldBack = true;
+                _crowdedSince = float.NegativeInfinity;
                 return false;
             }
 
-            if (_heldBack && GuardArrival.ShouldArrive(_livingPlayers, _places, RoomToRise))
+            if ((_heldBack || _returned) && GuardArrival.ShouldArrive(_livingPlayers, _places, _returned ? RoomAfterReturn : RoomToRise))
             {
-                return false;
+                if (float.IsNegativeInfinity(_crowdedSince))
+                {
+                    _crowdedSince = Time.time;
+                }
+
+                // Whoever goes on standing there must not keep them away for good (N232).
+                if (Time.time - _crowdedSince < Patience)
+                {
+                    return false;
+                }
             }
 
-            _heldBack = _comesNext = false;
+            _heldBack = _comesNext = _returned = false;
+            _crowdedSince = float.NegativeInfinity;
             _arrivedAt = Time.time;
             return true;
         }

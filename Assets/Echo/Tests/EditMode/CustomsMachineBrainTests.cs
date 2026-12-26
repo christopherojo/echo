@@ -343,7 +343,7 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.TimeToBash, Is.Zero);
             Assert.That(Run(_config.BellOpenTime - 2f * Step, players), Is.Empty);
             Run(3f * Step, players);
-            Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Guarding));
+            Assert.That(_brain.Phase, Is.Not.EqualTo(MachinePhase.Open), "And with one of them beside it, it may strike at once.");
         }
 
         [Test]

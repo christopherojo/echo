@@ -64,7 +64,6 @@ namespace Echo.World
         // The arrows come down (or up) to their height over the field within this far (m).
         const float Settle = 3f;
         const float StreakLength = 1.7f;
-        const float GleamTime = 0.3f;
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] WarFrontConfig _config;
@@ -97,6 +96,11 @@ namespace Echo.World
             _block = new MaterialPropertyBlock();
             _light = Runtime("Echo/Trail", "Bow String");
             _glow = Runtime("Echo/Glow", "Arrow Gleam");
+            if (_glow != null)
+            {
+                StarFlash.SeeThrough(_glow);
+            }
+
             _logic = new VolleyLane[_lanes.Length];
             _archers = new Archer[_lanes.Length][];
             _gleams = new StarFlash[_lanes.Length];
@@ -198,7 +202,7 @@ namespace Echo.World
                 return;
             }
 
-            float rest = _joinManager.Players.Count > 1 ? _config.VolleyRestTogether : _config.VolleyRest;
+            float rest = Difficulty.Together(_joinManager.Players.Count) ? _config.VolleyRestTogether : _config.VolleyRest;
             for (int i = 0; i < _logic.Length; i++)
             {
                 VolleyLane lane = _logic[i];
@@ -296,7 +300,6 @@ namespace Echo.World
             {
                 VolleyLane lane = _logic[i];
                 var ahead = new Vector3(lane.Way, 0f, 0f);
-                Vector3 gleam = Vector3.zero;
                 for (int k = 0; k < _archers[i].Length; k++)
                 {
                     Archer archer = _archers[i][k];
@@ -322,7 +325,6 @@ namespace Echo.World
                     archer.String.SetPosition(1, loosed ? (top + bottom) * 0.5f : nock);
                     archer.String.SetPosition(2, bottom);
                     archer.String.widthMultiplier = left;
-                    gleam += grip + aim * 0.35f;
 
                     Fly(i, k, archer, lane, ahead);
                     if (left < 1f)
@@ -333,7 +335,7 @@ namespace Echo.World
                     }
                 }
 
-                Gleam(i, lane, gleam / Mathf.Max(1, _archers[i].Length), left);
+                Gleam(i, lane);
             }
         }
 
@@ -379,23 +381,40 @@ namespace Echo.World
             archer.Streak.SetPosition(1, tip - ahead * (0.2f + Mathf.Min(StreakLength, gone)));
         }
 
-        void Gleam(int i, VolleyLane lane, Vector3 at, float left)
+        void Gleam(int i, VolleyLane lane)
         {
             if (_gleams[i] == null)
             {
                 return;
             }
 
-            float into = lane.Drawing - (_config.DrawTime - GleamTime);
-            if (into <= 0f || _front.Ended || lane.Flying)
+            // The bows drawn say that arrows will come; the sign says when they are there, on the arrows themselves.
+            float comes = TimeToArrow(i, lane, out Vector3 at);
+            comes = _front.Ended ? 0f : comes;
+            ParryCue.Show(_gleams[i], at, comes);
+        }
+
+        /// <summary>Until this volley meets the next player in its way (s); 0 if there is nobody.</summary>
+        float TimeToArrow(int i, VolleyLane lane, out Vector3 at)
+        {
+            float soonest = 0f;
+            at = new Vector3(lane.ArrowX, _config.ArrowHeight, lane.Z);
+            foreach (PlayerController player in _joinManager.Players)
             {
-                _gleams[i].Hide();
-                return;
+                if (!lane.Flying || player == null || player.IsDead || _past[i].Contains(player) || lane.IsClearOf(player.transform.position, _playerRadius))
+                {
+                    continue;
+                }
+
+                float comes = ((player.transform.position.x - lane.ArrowX) * lane.Way - _playerRadius) / _config.ArrowSpeed;
+                if (comes > 0f && (soonest <= 0f || comes < soonest))
+                {
+                    soonest = comes;
+                    at.z = player.transform.position.z;
+                }
             }
 
-            float p = Mathf.Clamp01(into / GleamTime);
-            float pulse = Mathf.Sin(p * Mathf.PI);
-            _gleams[i].Show(at, 0.55f * pulse, p * 140f, pulse * left);
+            return soonest;
         }
 
         void Fade(Renderer[] parts, float left)

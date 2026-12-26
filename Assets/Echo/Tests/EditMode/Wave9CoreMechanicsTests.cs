@@ -47,8 +47,7 @@ namespace Echo.Tests.EditMode
             EchoFlaskConfig config = AssetDatabase.LoadAssetAtPath<EchoFlaskConfig>("Assets/Echo/Config/EchoFlask.asset");
             Assert.That(config, Is.Not.Null);
             Assert.That(config.MaxCharges, Is.EqualTo(3));
-            Assert.That(config.StartingCharges, Is.EqualTo(2));
-            Assert.That(config.CheckpointRefillTo, Is.EqualTo(2));
+            Assert.That(config.StartingCharges, Is.EqualTo(1), "Every stage begins with one (N221).");
             Assert.That(config.DrinkDuration, Is.EqualTo(1.5f).Within(1e-4f));
             Assert.That(config.HealAtTime, Is.EqualTo(1.5f).Within(1e-4f));
             Assert.That(config.MoveSpeedMultiplier, Is.EqualTo(0.42f).Within(1e-4f));

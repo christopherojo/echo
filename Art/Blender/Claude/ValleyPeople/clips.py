@@ -114,6 +114,16 @@ if WHO == "Washer":
          (108, "inout", {**step_back, "nod": -26., "tip": 5., "lean": -3., "shrug": -3.}), (118, "soft", dict(shrug=6., nod=-27., tip=6.)), (134, "soft", dict(shrug=-7., nod=-24., tip=7.)), (146, "line", dict(nod=-22.)), (147, "line", dict(trp=(.270, .400, .420))),
          (162, "flow", {k: half_up[k] for k in ("x", "y", "z", "tilt", "lean", "twist", "look", "nod")} | low_hands | dict(rh=(.340, .330, .760), lh=(.080, .330, .740), tip=0., shrug=0.)), (180, "inout", ch(BENT)), loop=True, also=breath(180, 5, .8))
     NOTE["HangUp"] = "The cloth hangs on the line from frame 74 (upper edge at 2.08 m, 0.20 m ahead): leave one there and hide hers until frame 172 of this round, when the next one comes out of the basket."
+    # She has the fallen line by one hand and won't let it go; with the other she waves to whoever could help, over there to the right, and calls.
+    HOLDS = {**BASE, "fr": (.150, .060, 0., 16., 8.), "fl": (-.130, -.060, 0., -10., 14.), "y": .020, "z": .020, "lean": -4., "side": -3., "twist": 10., "shrug": 8., "reach_l": 16., "nod": -8., "look": 44.,
+             "lh": (-.200, .200, 1.980), "lf": (.10, .30, .92), "ln": (.55, .80, -.15), "le": (-.80, .25, -.45), "lc": .95,
+             "rh": (.520, .240, 1.760), "rf": (.42, .15, .90), "rn": (.55, .80, -.10), "re": (.80, -.30, -.50), "rc": .05}
+    left_, right_ = dict(rh=(.300, .270, 1.880), rf=(-.12, .20, .97), side=-5.), dict(rh=(.690, .200, 1.560), rf=(.80, .15, .58), side=-1.)
+    calls = dict(rh=(.165, .180, 1.530), rf=(-.30, .55, .78), rn=(-.85, .10, .25), re=(.85, -.25, -.45), rc=.25, lean=3., nod=-14., twist=14., side=-1.)
+    drags = lambda f: dict(lh=(0, 0, -.022 * max(0., wave(f, 60, 1))), y=.010 * wave(f, 60, 1, .1))    # it pulls at her
+    make("HoldLine", HOLDS, (7, "soft", left_), (15, "soft", right_), (23, "soft", left_), (31, "soft", right_), (39, "soft", left_), (54, "inout", calls), (62, "soft", dict(nod=-20., lean=6.)), (74, "soft", dict(nod=-13.)), (82, "soft", dict(nod=-20.)), (96, "soft", dict(nod=-12.)),
+         (112, "inout", ch(HOLDS)), (120, "soft", {}), loop=True, also=lambda f: plus_all(breath(120, 4, .8)(f), drags(f)))
+    NOTE["HoldLine"] = "Her left hand holds the fallen line, 1.98 m high, 0.20 m ahead and 0.20 m to her left. She waves to her right until frame 39 and calls from 54 to 96."
     SEAT = {**BASE, "y": -.300, "z": -.335, "tilt": -8., "lean": 0., "nod": -22., "look": 0., "tip": 4., "shrug": -4., "fr": (.105, .150, 0., 6., 0.), "fl": (-.105, .110, 0., -8., 0.),
             "rh": (.035, .010, .655), "rf": (-.80, .50, -.10), "rn": (-.15, -.10, 1.), "rc": .25, "re": (.75, -.50, -.3), "lh": (-.030, .020, .630), "lf": (.80, .50, -.10), "ln": (.15, -.10, 1.), "lc": .25, "le": (-.75, -.50, -.3)}
     make("Rest", SEAT, (150, "line", {}), loop=True, also=lambda f: plus_all(breath(150, 3, 1.6)(f), dict(look=9 * wave(f, 150, 1, .1), tip=5 * wave(f, 150, 1, .3), nod=3.5 * wave(f, 150, 1, .55), side=1.5 * wave(f, 150, 1, .3), lean=1.5 * wave(f, 150, 1, .5))))

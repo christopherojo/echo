@@ -163,8 +163,15 @@ namespace Echo.Bosses
         /// <summary>Set by the owner from what its relays still hold.</summary>
         public float ChargeLeft { get; set; }
 
-        /// <summary>Set by the owner as the fight begins: two play.</summary>
+        /// <summary>
+        /// Set by the owner as the fight begins: it is one for two. Its rhythm goes by that alone; whatever is for a partner looks for
+        /// one among those who stand, so one alone can win it as well.
+        /// </summary>
         public bool Together { get; set; }
+
+        /// <summary>The usual length of the wind-up that is running now (s); 0 when none is.</summary>
+        public float Tell => Phase == RayPhase.Aim ? AimLength : Phase == RayPhase.Swell ? _config.SwellTime
+            : Phase == RayPhase.Lash && PhaseTime < _config.LashTell ? _config.LashTell : Phase == RayPhase.Slap && PhaseTime < _config.SlapTell ? _config.SlapTell : 0f;
 
         /// <summary>Attacks of one kind begun.</summary>
         public int Attacks(RayAttack kind) => _attacks[(int)kind];
@@ -564,7 +571,7 @@ namespace Echo.Bosses
             Hold(deltaTime, 0f, 6f, 4f, 0f, 0f);
             Fly(deltaTime, goal, _config.GlideSpeed, _config.TurnSpeed, _config.GlideHeight);
             bool mayStrike = !EchoUp || EchoTogether && _echo != null;
-            if (mayStrike && (there && PhaseTime >= _glideLeast || PhaseTime >= Mathf.Max(_config.GlideMost, _glideLeast)))
+            if (mayStrike && (there && PhaseTime >= _glideLeast || PhaseTime >= Mathf.Max(BossNumbers.Rest(_config.GlideMost), _glideLeast)))
             {
                 Enter(_plan == RayAttack.Breach ? RayPhase.Dive : RayPhase.Aim);
                 if (Phase == RayPhase.Aim)
@@ -938,7 +945,7 @@ namespace Echo.Bosses
 
         void Rise(IReadOnlyList<BossTarget> players)
         {
-            _glideLeast = Mathf.Lerp(_config.GlideTimeLate, _config.GlideTime, ChargeLeft);
+            _glideLeast = BossNumbers.Rest(Mathf.Lerp(_config.GlideTimeLate, _config.GlideTime, ChargeLeft));
             Plan(players);
             Enter(RayPhase.Glide);
         }

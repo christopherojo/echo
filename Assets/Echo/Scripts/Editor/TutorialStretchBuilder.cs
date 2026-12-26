@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Echo.Awakening;
 using Echo.Capital;
 using Echo.Session;
@@ -438,29 +439,13 @@ namespace Echo.Editor
             relicHost.transform.SetParent(dressing, false);
             relicHost.transform.position = Relic;
 
-            Material memory = AwakeningSceneBuilder.MemoryMaterial();
-            GameObject visual = MillToSaltcoastBuilder.Place("MH_Shard", relicHost.transform, Relic + new Vector3(0f, 1.15f, 0f), 0f, MillToSaltcoastBuilder.MillFolder);
-            if (visual == null)
-            {
-                visual = ArenaSceneBuilder.CreateVisual(PrimitiveType.Cube, "Relic Crystal", relicHost.transform, memory);
-                visual.transform.localPosition = new Vector3(0f, 1.15f, 0f);
-                visual.transform.localScale = new Vector3(0.38f, 0.58f, 0.38f);
-            }
-            else
-            {
-                visual.transform.localPosition = new Vector3(0f, 1.15f, 0f);
-                visual.transform.localScale = Vector3.one * 1.45f;
-            }
-
-            foreach (Renderer r in visual.GetComponentsInChildren<Renderer>(true))
-            {
-                r.shadowCastingMode = ShadowCastingMode.Off;
-            }
+            // It used to be the hare's piece of the crown. What it gives is a flask, so that is what stands there.
+            Transform visual = FlaskModel(relicHost.transform, Relic + Vector3.up * 0.72f);
 
             var pickup = relicHost.AddComponent<BridgeRelicPickup>();
             var pickupSo = new SerializedObject(pickup);
             pickupSo.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            pickupSo.FindProperty("_visual").objectReferenceValue = visual.transform;
+            pickupSo.FindProperty("_visual").objectReferenceValue = visual;
             pickupSo.ApplyModifiedPropertiesWithoutUndo();
 
             var lampGo = new GameObject("Bridge Alcove Lantern");
@@ -471,6 +456,82 @@ namespace Echo.Editor
             so.FindProperty("_color").colorValue = new Color(1.45f, 0.96f, 0.55f);
             so.FindProperty("_reach").floatValue = 8.5f;
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>A round flask with a cork, two thirds full of the golden drink, as in the players' corner of the screen. Its foot is at <paramref name="at"/>.</summary>
+        static Transform FlaskModel(Transform parent, Vector3 at)
+        {
+            Transform flask = new GameObject("Flask").transform;
+            flask.SetParent(parent, false);
+            flask.position = at;
+            flask.localScale = Vector3.one * 0.8f;
+            var cork = new Color(0.62f, 0.42f, 0.24f);
+            var cord = new Color(0.78f, 0.3f, 0.26f);
+            var rim = new Color(0.9f, 0.95f, 1f);
+            Material painted = ArenaSceneBuilder.DebrisMaterial();
+            Turned("Drink", flask, ArenaSceneBuilder.GlowMaterial("FlaskDrink", new Color(1f, 0.72f, 0.24f), 1f), Color.white,
+                (0f, 0.05f), (0.13f, 0.055f), (0.225f, 0.12f), (0.262f, 0.22f), (0.262f, 0.3f), (0.238f, 0.38f), (0f, 0.385f));
+            MeshRenderer glass = Turned("Glass", flask, ArenaSceneBuilder.GlowMaterial("FlaskGlass", new Color(0.82f, 0.93f, 1f), 0.26f), Color.white,
+                (0f, 0f), (0.16f, 0.005f), (0.265f, 0.09f), (0.305f, 0.21f), (0.3f, 0.32f), (0.24f, 0.43f), (0.13f, 0.51f), (0.095f, 0.58f), (0.095f, 0.72f));
+            glass.sortingOrder = 1; // over the drink in it
+            Turned("Rim", flask, painted, rim, (0.095f, 0.69f), (0.135f, 0.7f), (0.135f, 0.745f), (0.09f, 0.755f));
+            Turned("Cord", flask, painted, cord, (0.1f, 0.565f), (0.128f, 0.575f), (0.128f, 0.62f), (0.1f, 0.63f));
+            Turned("Cork", flask, painted, cork, (0.085f, 0.73f), (0.09f, 0.76f), (0.1f, 0.84f), (0.085f, 0.86f), (0f, 0.865f));
+            return flask;
+        }
+
+        /// <summary>Something turned on a lathe: how wide it is (m) at which height, from the foot up.</summary>
+        static MeshRenderer Turned(string name, Transform parent, Material material, Color color, params (float Wide, float High)[] profile)
+        {
+            const int sides = 20;
+            var vertices = new List<Vector3>();
+            var triangles = new List<int>();
+            foreach ((float wide, float high) in profile)
+            {
+                for (int i = 0; i <= sides; i++)
+                {
+                    float angle = i * Mathf.PI * 2f / sides;
+                    vertices.Add(new Vector3(Mathf.Cos(angle) * wide, high, Mathf.Sin(angle) * wide));
+                }
+            }
+
+            for (int ring = 0; ring + 1 < profile.Length; ring++)
+            {
+                for (int i = 0; i < sides; i++)
+                {
+                    int low = ring * (sides + 1) + i, up = low + sides + 1;
+                    triangles.AddRange(new[] { low, up, low + 1, low + 1, up, up + 1 });
+                }
+            }
+
+            string path = $"{LessonBuilder.Folder}/TL_Flask{name}.asset";
+            ArenaSceneBuilder.EnsureFolder(LessonBuilder.Folder);
+            var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            bool isNew = mesh == null;
+            mesh = isNew ? new Mesh() : mesh;
+            mesh.Clear();
+            mesh.name = "TL_Flask" + name;
+            mesh.SetVertices(vertices);
+            mesh.SetTriangles(triangles, 0);
+            mesh.SetColors(Enumerable.Repeat(color, vertices.Count).ToList());
+            mesh.RecalculateNormals();
+            mesh.RecalculateBounds();
+            if (isNew)
+            {
+                AssetDatabase.CreateAsset(mesh, path);
+            }
+            else
+            {
+                EditorUtility.SetDirty(mesh);
+            }
+
+            var part = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+            part.transform.SetParent(parent, false);
+            part.GetComponent<MeshFilter>().sharedMesh = mesh;
+            var look = part.GetComponent<MeshRenderer>();
+            look.sharedMaterial = material;
+            look.shadowCastingMode = ShadowCastingMode.Off;
+            return look;
         }
 
         /// <summary>The pear tree, its bloom and the seal under it (from the old Duel Street, Z 88): hidden until the death memory shows them.</summary>

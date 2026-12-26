@@ -34,6 +34,24 @@ namespace Echo.Editor
         /// <summary>What stands high over the gate and its dam: from the heron's court the camera looks through it, so it has to fade by itself.</summary>
         static readonly Bounds GateRoofs = BuriedPassSceneBuilder.Within(new Vector3(-20f, 5.2f, 138f), new Vector3(24f, 20f, 146f));
 
+        /// <summary>
+        /// The parapet that is drawn right across the place where one jumps from the last float to the gate's terrace. The land has no collider
+        /// for it there, so one went through a wall: it is taken out.
+        /// </summary>
+        static readonly Bounds LandingWall = BuriedPassSceneBuilder.Within(new Vector3(8.8f, 1.05f, 125.2f), new Vector3(12.4f, 2.8f, 130.2f));
+
+        /// <summary>Where boards are missing on the way to the net yard: middle (x, z), half as long as this along the way, and its bearing (degrees from east).</summary>
+        static readonly Vector4[] Gaps = { new Vector4(-11.4f, 38.3f, 1.8f, 180f), new Vector4(-22.6f, 39.5f, 1.8f, 158f) };
+
+        /// <summary>Broken boards stick out over each gap. They look as if they carried, so the last of them does (m).</summary>
+        const float Splinter = 0.1f;
+
+        /// <summary>The two old roads down into the lagoon's bed: x and z of one corner, then of the other.</summary>
+        static readonly Vector4[] Ramps = { new Vector4(-42f, 50f, -30f, 64f), new Vector4(5f, 76f, 17f, 90f) };
+
+        /// <summary>The footbridge's leaf is as long as its gap (m), and hinged on the side the party comes from.</summary>
+        const float LeafLong = 4.8f;
+
         /// <summary>Ground, cliffs, stone and plants come in tiles, so that what is far off screen isn't drawn.</summary>
         static readonly string[] Tiled = { "FL_Land", "FL_Cliff", "FL_Stone", "FL_Plants" };
         static readonly string[] Whole = { "FL_Light0", "FL_Light1", "FL_Light2", "FL_Light3", "FL_Far", "FL_Sky", "FL_Cloud", "FL_Glow", "FL_Water", "FL_Pool", "FL_Falls", "FL_Afloat", "FL_Deck", "FL_Rail" };
@@ -89,7 +107,7 @@ namespace Echo.Editor
             public int quarter;
         }
 
-        static Vector3 Land(float x, float z) => OnLand(x, z, LandName);
+        internal static Vector3 Land(float x, float z) => OnLand(x, z, LandName);
 
         [MenuItem("Echo/Build Fenlight")]
         public static void Build()
@@ -113,6 +131,18 @@ namespace Echo.Editor
             foreach (Transform stone in land.Cast<Transform>().Where(one => one.name.StartsWith("FL_Stone")).ToArray())
             {
                 BuriedPassSceneBuilder.StandAlone(stone, $"Gate Roofs {stone.name.Substring("FL_Stone".Length).Trim('_')}".Trim(), GateRoofs, default, Folder);
+                string wall = $"Landing Wall {stone.name.Substring("FL_Stone".Length).Trim('_')}".Trim();
+                BuriedPassSceneBuilder.StandAlone(stone, wall, LandingWall, default, Folder);
+                GameObject cut = GameObject.Find(wall);
+                if (cut != null)
+                {
+                    Object.DestroyImmediate(cut.transform.root.gameObject);
+                }
+            }
+
+            foreach (Vector4 gap in Gaps)
+            {
+                EdgeBoards(land, gap);
             }
 
             Physics.SyncTransforms();
@@ -134,6 +164,9 @@ namespace Echo.Editor
             Fireflies(camera.transform);
             OptimizeScene(scene);
             LamplighterStages.Fenlight(joinManager);
+            Transform hinge = GameObject.Find("Footbridge").transform;
+            FenlightSignsBuilder.Build(joinManager, Object.FindAnyObjectByType<LanternTown>(), Object.FindAnyObjectByType<Lagoon>(),
+                new[] { GameObject.Find("Beacon 0").GetComponent<FireSpot>(), GameObject.Find("Beacon 1").GetComponent<FireSpot>() }, hinge, hinge.Find("Leaf"));
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
@@ -314,14 +347,14 @@ namespace Echo.Editor
             Model("FL_Hand", lantern.transform, Folder);
             Transform inside = Fire(lantern.transform, new Vector3(0f, -0.7f, 0f), 0.44f);
             var flame = light.AddComponent<Flame>();
-            Set(flame, ("_joinManager", joinManager), ("_config", config), ("_model", lantern.transform), ("_fire", inside), ("_debrisMaterial", debris), ("_lagoon", lagoon));
+            Set(flame, ("_joinManager", joinManager), ("_config", config), ("_model", lantern.transform), ("_fire", inside), ("_debrisMaterial", debris), ("_lagoon", lagoon), ("_ringMaterial", RingMaterial()));
 
-            BuildFire("Shrine", "FL_Shrine", At(places.shrine), 1.2f, 1.15f, 1.25f, town, joinManager, burns: true);
+            BuildFire("Shrine", "FL_Shrine", At(places.shrine), 1.2f, 1.15f, 1.25f, town, joinManager, burns: true, lanternAt: InFront(places.shrine, 1.25f));
             Vector3[] back = { Land(-36f, 43f), Land(14f, 92.6f), Land(2f, 130.6f) };
             var beacons = new FireSpot[3];
             for (int i = 0; i < 3; i++)
             {
-                beacons[i] = BuildFire($"Beacon {i}", "FL_Beacon", At(places.beacons[i].at), 1.36f, 1.35f, 1f, town, joinManager, burns: false, checkpoint: i + 1, comeBackAt: back[i] + Vector3.up * 0.05f);
+                beacons[i] = BuildFire($"Beacon {i}", "FL_Beacon", At(places.beacons[i].at), 1.36f, 1.35f, 1f, town, joinManager, burns: false, checkpoint: i + 1, comeBackAt: back[i] + Vector3.up * 0.05f, lanternAt: InFront(places.beacons[i].at, 1f));
             }
 
             foreach (Place place in places.reeds)
@@ -336,7 +369,9 @@ namespace Echo.Editor
             Model("FL_GreatCage", great.transform, Folder);
             Dusk dusk = BuildDusk(places, land, town, camera, flame, paper);
 
-            GameObject leaf = Child("Footbridge", town, At(places.leaf.at), Quaternion.Euler(0f, places.leaf.yaw, 0f));
+            // Up, it stands like a wall right before whoever comes from the market: nobody takes that for a gap to jump.
+            Quaternion turned = Quaternion.Euler(0f, places.leaf.yaw + 180f, 0f);
+            GameObject leaf = Child("Footbridge", town, At(places.leaf.at) + turned * Vector3.forward * LeafLong, turned);
             GameObject turns = Child("Leaf", leaf.transform, leaf.transform.position, leaf.transform.rotation);
             Model("FL_Leaf", turns.transform, Folder);
             Floor(turns, new Vector3(0f, -0.15f, -2.4f), new Vector3(4.9f, 0.3f, 4.8f));
@@ -349,7 +384,10 @@ namespace Echo.Editor
             var posts = new List<FireSpot>();
             foreach (Place place in places.posts)
             {
-                FireSpot post = BuildFire("Court Lantern", "FL_Post", At(place.at), 1.9f, 0.85f, 0.6f, town, joinManager, burns: true);
+                // Toward the middle, and its foot out of the water.
+                Vector3 inward = (new Vector3(Court.x, 0f, Court.z) - new Vector3(place.at[0], 0f, place.at[2])).normalized * (0.6f + BesideFire);
+                FireSpot post = BuildFire("Court Lantern", "FL_Post", At(place.at), 1.9f, 0.85f, 0.6f, town, joinManager, burns: true,
+                    lanternAt: new Vector3(place.at[0], CourtWater + 0.02f, place.at[2]) + inward);
                 var solid = post.gameObject.AddComponent<CapsuleCollider>();
                 solid.center = Vector3.up;
                 solid.radius = 0.5f;
@@ -359,6 +397,32 @@ namespace Echo.Editor
 
             var words = (Caption)new SerializedObject(notes).FindProperty("_message").objectReferenceValue;
             Set(notes, ("_ground", LanternHeronBuilder.Build(joinManager, hud, words, posts.ToArray(), dusk, flame)));
+        }
+
+        /// <summary>The party's lantern waits so far from the foot of a fire (m).</summary>
+        const float BesideFire = 0.95f;
+
+        /// <summary>On the ground before a fire, a little to one side: whoever stands there doesn't hide it.</summary>
+        static Vector3 InFront(float[] fire, float foot)
+        {
+            Vector3 off = new Vector3(0.35f, 0f, -0.94f) * (foot + BesideFire);
+            return Land(fire[0] + off.x, fire[2] + off.z);
+        }
+
+        /// <summary>Gold light that lets the ground through: every ring round something that is taken by standing still.</summary>
+        static Material RingMaterial() => ArenaSceneBuilder.GlowMaterial("StandRing", new Color(1f, 0.74f, 0.26f), 0.9f);
+
+        /// <summary>A narrow floor along both sides of a gap, under the broken boards.</summary>
+        static void EdgeBoards(Transform land, Vector4 gap)
+        {
+            Vector3 way = Quaternion.Euler(0f, -gap.w, 0f) * Vector3.right;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                GameObject edge = Child("Broken Board", land, new Vector3(gap.x, Deck, gap.y) + way * (side * (gap.z - Splinter * 0.5f)), Quaternion.Euler(0f, -gap.w, 0f));
+                var box = edge.AddComponent<BoxCollider>();
+                box.center = Vector3.down * 0.17f;
+                box.size = new Vector3(Splinter, 0.3f, 4.8f);
+            }
         }
 
         static void Floor(GameObject host, Vector3 center, Vector3 size)
@@ -383,13 +447,13 @@ namespace Echo.Editor
         }
 
         static FireSpot BuildFire(string name, string module, Vector3 at, float height, float size, float foot, Transform town, PlayerJoinManager joinManager,
-            bool burns, int checkpoint = -1, Vector3 comeBackAt = default)
+            bool burns, int checkpoint = -1, Vector3 comeBackAt = default, Vector3 lanternAt = default)
         {
             GameObject root = Child(name, town, at);
             Model(module, root.transform, Folder);
             var spot = root.AddComponent<FireSpot>();
             Set(spot, ("_fire", Fire(root.transform, Vector3.up * height, size)), ("_burnsFirst", burns), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()),
-                ("_checkpoint", checkpoint), ("_comeBackAt", comeBackAt), ("_joinManager", joinManager), ("_foot", foot));
+                ("_checkpoint", checkpoint), ("_comeBackAt", comeBackAt), ("_joinManager", joinManager), ("_foot", foot), ("_lanternAt", lanternAt));
             return spot;
         }
 
@@ -423,6 +487,7 @@ namespace Echo.Editor
         {
             GameObject root = Child("Lagoon", town, SpawnPosition);
             var wheels = new List<Object>();
+            var lights = new List<Object>();
             foreach (Place place in places.wheels)
             {
                 GameObject wheel = Child("Sluice Wheel", root.transform, At(place.at));
@@ -430,6 +495,9 @@ namespace Echo.Editor
                 GameObject turn = Child("Turn", wheel.transform, wheel.transform.position + Vector3.up * 1.25f);
                 Model("FL_Turn", turn.transform, Folder);
                 wheels.Add(turn.transform);
+                var light = Child("Wheel Light", wheel.transform, turn.transform.position + new Vector3(0f, 0.4f, -0.8f)).AddComponent<SmallLight>();
+                Set(light, ("_color", new Color(1.6f, 1.05f, 0.45f)), ("_reach", 6f));
+                lights.Add(light);
             }
 
             var floats = new List<Object>();
@@ -450,6 +518,7 @@ namespace Echo.Editor
                 ("_floats", floats.ToArray()), ("_beds", beds.ToArray()), ("_wheels", wheels.ToArray()), ("_ambush", new Object[] { ambush }),
                 // Under the landing and beside the first boardwalk, where there is no way up again.
                 ("_sinks", new[] { new Vector4(-8f, -7f, 10.5f, 11f), new Vector4(14f, 17f, 25.5f, 42f) }),
+                ("_shallows", Ramps), ("_ringMaterial", RingMaterial()), ("_wheelLights", lights.ToArray()),
                 ("_pool", new Vector4(Court.x, Court.z, 26f, CourtWater)), ("_debrisMaterial", ArenaSceneBuilder.DebrisMaterial()));
             return lagoon;
         }

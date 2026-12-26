@@ -214,10 +214,11 @@ VEIL = lambda a: ink.grade(a, expose=.86, sat=.85, contrast=1.22, tint="b9a0ff",
 
 @scene("Awakening", "kept", "Waking")
 def kept(p, s):
-    """Nobody is left. Only the swords are still there."""
-    p.eye(s, (-1.0, 4.1, 1.30), (.62, -1.9, .92), 54)
+    """The frame of `graves`, a hundred years on: overgrown, and nobody left who comes here."""
+    from flight import GRAVE, upright
+    p.eye(s, *GRAVE)
     garden(p, s)
-    w = swords(s, True)
+    w = upright(s, True)
     p.back(w, VEIL, come=(0, 0, 1.05), haze=MIST, far=14)
     p.people(w, lambda a: ink.grade(a, expose=.92, tint="d8c8ff"), come=(-.01, 0, 1.03))
     p.glow(DEEP, ((0, -1.5, .1), .30, .40), alpha=(0, 1))
@@ -241,8 +242,11 @@ def remembers(p, s):
     """The light runs in from all over the land, and out of it the place makes the two again."""
     p.eye(s, (.1, 5.3, 1.40), (0, -1.6, 1.02), 56)
     garden(p, s)
+    from flight import upright
     w = swords(s, True)
-    p.back(w, VEIL, come=(0, 0, 1.04), haze=MIST, far=14)
+    lie = upright(s, True, only_masks=True)
+    p.back([*w, *lie], VEIL, come=(0, 0, 1.04), haze=MIST, far=14)
+    p.people(lie, lambda a: ink.grade(a, expose=.98, tint="e4d8ff"), come=(0, 0, 1.04), alpha=(1, 0))
     p.people(w, lambda a: ink.grade(a, expose=.92, tint="d8c8ff"), come=(0, 0, 1.04), alpha=(1, .25))
     flows(p, ((9, -5, .1), (-9, -6, .1), (6, 2.2, .1), (-6, 2.2, .1), (8, -2.6, .1), (-8, -2.2, .1)), LILAC, (.02, .52))
     p.glow(DEEP, *((V((x, y, .5)), .16, .8) for x, y in HERE_), when=(.30, .55))

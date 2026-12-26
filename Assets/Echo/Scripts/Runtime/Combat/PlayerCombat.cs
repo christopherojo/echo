@@ -38,6 +38,7 @@ namespace Echo.Combat
         int _liveHitboxFrame = -1;
         HitInfo _lastHitInfo;
         bool _swingCounted;
+        bool _swingLanded;
 
         public ComboState Combo => _combo;
         public bool IsAttacking => _combo.IsAttacking;
@@ -47,6 +48,9 @@ namespace Echo.Combat
 
         /// <summary>How many combo finishers have hit a foe; each swing counts once.</summary>
         public int FinishersLanded { get; private set; }
+
+        /// <summary>How many swings have hit a foe; each swing counts once.</summary>
+        public int BlowsLanded { get; private set; }
 
         /// <summary>How many heavies have stopped an enemy's attack; each swing counts once.</summary>
         public int AttacksStopped { get; private set; }
@@ -58,7 +62,7 @@ namespace Echo.Combat
         public float AttackSpeedMultiplier { get; set; } = 1f;
 
         /// <summary>How fast the sword is right now: attacks run this many times their usual speed.</summary>
-        public float AttackSpeed => Mathf.Max(0.25f, AttackSpeedMultiplier * Echo.Menus.TestingCheats.EffectiveAttackSpeedMultiplier);
+        public float AttackSpeed => Mathf.Max(0.25f, AttackSpeedMultiplier * Echo.Menus.TestingCheats.For(PlayerIndex).EffectiveAttackSpeed);
 
         void Awake()
         {
@@ -85,7 +89,7 @@ namespace Echo.Combat
                 {
                     _lastSwingId = _combo.HitboxSwingId;
                     _hitThisSwing.Clear();
-                    _swingCounted = false;
+                    _swingCounted = _swingLanded = false;
                 }
 
                 hitStop = DetectHits();
@@ -171,13 +175,19 @@ namespace Echo.Combat
             bool finisher = kind == AttackKind.Light && _combo.HitboxStepIndex == _config.Steps.Length - 1;
             Vector3 direction = transform.forward;
             direction.y = 0f;
-            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale * Mathf.Max(0.1f, DamageMultiplier) * Echo.Menus.TestingCheats.EffectiveDamageDealtMultiplier,
+            var hit = new HitInfo(step.Damage * _combo.HitboxDamageScale * Mathf.Max(0.1f, DamageMultiplier) * Echo.Menus.TestingCheats.For(PlayerIndex).EffectiveDamageDealt,
                 kind, _combo.HitboxStepIndex, direction.normalized, hitStop, finisher, PlayerIndex, _combo.HitboxChargeLevel);
             _liveHitbox = new SwingHitbox(_combo.HitboxSwingId, transform.TransformPoint(step.HitboxCenter), transform.rotation, step.HitboxSize, hit);
             _lastHitInfo = hit;
             _liveHitboxFrame = Time.frameCount;
             _onTargetHit ??= OnTargetHit;
             bool landed = _liveHitbox.Apply(_overlaps, _hitThisSwing, out bool hitFoe, out bool stoppedAttack, _onTargetHit);
+            if (hitFoe && !_swingLanded)
+            {
+                _swingLanded = true;
+                BlowsLanded++;
+            }
+
             if (!_swingCounted && hitFoe && finisher)
             {
                 _swingCounted = true;

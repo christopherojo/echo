@@ -1,4 +1,3 @@
-using System.Linq;
 using Echo.Audio;
 using Echo.Bosses;
 using Echo.CameraRig;
@@ -11,7 +10,7 @@ namespace Echo.World
 {
     /// <summary>
     /// The wreck's bell has to be rung out. Every toll calls another boarding party; whoever is quick may ring again before
-    /// the last one is beaten. A light in the bell says that it hangs still and may be struck, and of the teeth round it one
+    /// the last one is beaten. After a lost try it has to be rung from the first toll again, and they all come again. A light in the bell says that it hangs still and may be struck, and of the teeth round it one
     /// comes up with each toll that counted.
     /// </summary>
     public sealed class BellSeal : Seal, IStageWork
@@ -54,10 +53,10 @@ namespace Echo.World
             _light = new CallLight(transform, _glow, _sparks, 0.95f);
         }
 
-        /// <summary>As many tolls as have been rung; this much more once it is rung out.</summary>
+        /// <summary>As many tolls as it took, and this much more: it is rung out. Half rung is not rung.</summary>
         const int RungOut = 100;
 
-        public int Done => Work.Tolls + (IsDone ? RungOut : 0);
+        public int Done => IsDone ? Work.Tolls + RungOut : 0;
 
         public void SetDone(int done)
         {
@@ -85,7 +84,7 @@ namespace Echo.World
             CameraShake.Add(0.5f);
             if (!Work.IsDone && Work.Tolls <= _boarders.Length)
             {
-                _boarders[Work.Tolls - 1].Call();
+                _boarders[Work.Tolls - 1].CallAgain();
             }
         }
 
@@ -104,7 +103,7 @@ namespace Echo.World
             else if (_wiped)
             {
                 _wiped = false;
-                Work.FallBackTo(_boarders.TakeWhile(post => post.Cleared).Count());
+                Work.BeginAnew();
             }
 
             Present(Time.deltaTime);

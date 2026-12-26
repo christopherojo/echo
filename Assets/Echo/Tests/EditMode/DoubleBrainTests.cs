@@ -717,6 +717,31 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Health, Is.EqualTo(health), "It is only a picture.");
         }
 
+        /// <summary>The difficulty "as for two" with one player: as strong as against two, and still to be beaten by one.</summary>
+        [Test]
+        public void AloneButAsForTwo_ItWaitsForNobodyWhoIsntThere()
+        {
+            Fight(Jumper);
+            _brain.Together = true;
+            _brain.Pair = false;
+            _brain.Begin();
+            Assert.That(_brain.MaxHealth, Is.EqualTo(_config.HealthTogether));
+            foreach (float share in new[] { 0.6f, 0.3f, 0f })
+            {
+                HurtTo(share);
+                _told.Clear();
+                for (float t = 0f; t < 15f && !_brain.IsDown; t += Tick)
+                {
+                    Step();
+                    Assert.That(_brain.Body.Style, Is.Zero, "There is only one style to have");
+                }
+
+                Assert.That(_told.Any(one => one.Kind == DoubleEventKind.Split), Is.False);
+            }
+
+            Assert.That(_brain.IsDown, Is.True);
+        }
+
         [Test]
         public void Alone_ItHasYourStyle_AndNoEchoPlaysWhileItStrikes()
         {

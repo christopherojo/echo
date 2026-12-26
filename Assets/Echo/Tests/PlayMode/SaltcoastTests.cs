@@ -6,6 +6,7 @@ using Echo.Bosses;
 using Echo.Combat;
 using Echo.Echoes;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Menus;
 using Echo.Player;
 using Echo.World;
@@ -58,20 +59,19 @@ namespace Echo.Tests.PlayMode
         /// <summary>Turns a player toward a place without going there.</summary>
         IEnumerator Face(TestControls hands, PlayerController player, Vector3 place)
         {
-            Vector3 way = place - player.transform.position;
-            Vector3 flat = new Vector3(way.x, 0f, way.z);
-            if (flat.sqrMagnitude > 0.0001f)
+            for (float t = 0f; t < 0.8f; t += Time.deltaTime)
             {
-                flat.Normalize();
-                hands.Stick = new Vector2(flat.x, flat.z) * (ReferenceEquals(hands, Pad) ? 0.25f : 1f);
-                for (float t = 0f; t < 0.35f; t += Time.deltaTime)
+                // They drift on while they turn, so the way there changes. The keyboard only knows eight ways: 22.5 degrees at most.
+                Vector3 way = place - player.transform.position;
+                way.y = 0f;
+                if (way.sqrMagnitude < 0.0001f || t >= 0.06f && Vector3.Angle(player.transform.forward, way) < 24f)
                 {
-                    yield return Frame();
-                    if (t >= 0.06f && Vector3.Dot(player.transform.forward, flat) > 0.75f)
-                    {
-                        break;
-                    }
+                    break;
                 }
+
+                way.Normalize();
+                hands.Stick = new Vector2(way.x, way.z) * (ReferenceEquals(hands, Pad) ? 0.25f : 1f);
+                yield return Frame();
             }
 
             hands.Stick = Vector2.zero;
@@ -338,7 +338,30 @@ namespace Echo.Tests.PlayMode
             yield return WalkTo(Keys, One, At(14.6f, 364.6f));
             yield return WalkTo(Keys, One, At(13.0f, 369.6f));
             yield return WalkTo(Keys, One, At(12.8f, 373.5f));
-            Assert.That(Party.CheckpointOrder, Is.EqualTo(4), "Post-Customs checkpoint activates right after defeating CustomsMachine (PT-23).");
+            Assert.That(Party.CheckpointOrder, Is.LessThan(4), "Not yet at the gate (N229).");
+            yield return WalkTo(Pad, Two, At(9.3f, 380.6f));
+            yield return For(0.2f);
+            Assert.That(Party.CheckpointOrder, Is.EqualTo(4), "Up the path behind it.");
+        }
+
+        /// <summary>N229: it could be lit from inside the yard, so that a new try began behind a machine nobody had beaten.</summary>
+        [UnityTest]
+        public IEnumerator TheCheckpointBehindTheMachine_CountsOnlyOnceItIsBeaten()
+        {
+            yield return Load();
+            Checkpoint behind = Object.FindObjectsByType<Checkpoint>(FindObjectsSortMode.None).Single(one => one.Order == 4);
+            Vector3 place = behind.transform.position;
+            Assert.That(place.z, Is.GreaterThan(378f), "Well past the yard, which ends at 371.6.");
+            Put(One, At(12f, 370.6f));
+            yield return For(0.4f);
+            Assert.That(behind.IsReached, Is.False, "Close to the shut gate.");
+            Put(One, place);
+            yield return For(0.4f);
+            Assert.That(behind.IsReached, Is.False, "However they got there.");
+            _yard.SetDone(1);
+            yield return For(0.4f);
+            Assert.That(behind.IsReached, Is.True);
+            Assert.That(Party.CheckpointOrder, Is.EqualTo(4));
         }
 
         [UnityTest]
@@ -1094,7 +1117,8 @@ namespace Echo.Tests.PlayMode
             yield return Face(Keys, One, _bells[East].transform.position);
             yield return Tap(Keys, Act.Light, () => _lord.Brain.Phase == LordPhase.Open, 2.5f, "Run.");
 
-            _lord.ReceiveHit(new HitInfo(_lord.Config.MaxResolve * 0.3f, AttackKind.Light, 0, Vector3.forward, 0f));
+            // Down to the next stage, whatever the bells have given her back meanwhile.
+            _lord.ReceiveHit(new HitInfo(_lord.Resolve.Current - _lord.Resolve.Max * 0.3f, AttackKind.Light, 0, Vector3.forward, 0f));
             yield return Until(() => _lord.IsWarded, 8f, "Again");
             One.Life.Health.Restore();
             yield return Until(() => !One.IsStunned, 2f, "On their feet");
@@ -1102,6 +1126,7 @@ namespace Echo.Tests.PlayMode
             yield return For(0.15f);
             yield return Until(() => One.IsGrounded && !One.IsStunned, 2f, "Grounded beside west bell");
             int before = _bells[West].Strikes;
+            GiveEcho(One);
             yield return Do(Keys, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
             yield return Strike(Keys, One, West);
             yield return Until(() => !One.IsAttacking, 1f, "The cut ends");

@@ -57,6 +57,7 @@ namespace Echo.Capital
         float _length;
         float _back;
         bool _shortened;
+        bool _waits;
 
         /// <summary>It is being told.</summary>
         public bool IsOn { get; private set; }
@@ -101,13 +102,26 @@ namespace Echo.Capital
             _back = 0f;
             Now = 0f;
             IsOn = true;
-            WasSkipped = false;
+            WasSkipped = _waits = false;
             Put(shots[0].From, Quaternion.LookRotation(shots[0].Aim - shots[0].From), shots[0].Wide);
             _camera.PreviousStateIsValid = false;
             Blend(Goes);
             _camera.Priority = Above;
             Seats();
             Hold();
+        }
+
+        /// <summary>The picture stays as it is while something else is told, until <see cref="GoOn"/>.</summary>
+        public void Wait() => _waits = true;
+
+        public void GoOn()
+        {
+            _waits = false;
+            if (Holds)
+            {
+                // At once: whoever told it has let go of the players, and the press that ended it is no blow.
+                Hold();
+            }
         }
 
         /// <summary>That was it: back to the players.</summary>
@@ -147,8 +161,13 @@ namespace Echo.Capital
                 return;
             }
 
-            Now += dt;
+            Now += _waits ? 0f : dt;
             Look();
+            if (_waits)
+            {
+                return;
+            }
+
             if (_skip.Seats != Mathf.Max(1, _joinManager.Players.Count))
             {
                 Seats();

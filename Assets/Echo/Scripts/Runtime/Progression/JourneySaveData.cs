@@ -181,6 +181,42 @@ namespace Echo.Progression
             return true;
         }
 
+        /// <summary>
+        /// The party has grown: levels, memory and upgrades, wherever they stand. Never less than is saved. True if it is news.
+        /// </summary>
+        public bool Grow(int sharedLevel, int sharedMemory, int[][] picks)
+        {
+            if (sharedLevel < SharedLevel || sharedLevel == SharedLevel && sharedMemory < SharedMemory || Chosen(picks) < Chosen(Progress().Picks))
+            {
+                return false;
+            }
+
+            if (sharedLevel == SharedLevel && sharedMemory == SharedMemory && Chosen(picks) == Chosen(Progress().Picks))
+            {
+                return false;
+            }
+
+            SharedLevel = sharedLevel;
+            SharedMemory = sharedMemory;
+            Picks = CopyPicks(picks);
+            return true;
+        }
+
+        /// <summary>How many upgrades all of them have chosen.</summary>
+        static int Chosen(int[][] picks)
+        {
+            int chosen = 0;
+            foreach (int[] counts in picks)
+            {
+                foreach (int count in counts ?? Array.Empty<int>())
+                {
+                    chosen += count;
+                }
+            }
+
+            return chosen;
+        }
+
         /// <summary>What a journey that goes on from here starts with.</summary>
         public ProgressSave Progress()
         {

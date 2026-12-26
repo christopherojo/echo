@@ -186,8 +186,7 @@ namespace Echo.Tutorial
         [Tooltip("Consecutive successful parries required per player to pass the Parry lesson.")]
         [Min(1)] public int ParryRequiredStreak = 3;
 
-        [Tooltip("The blade glints this long before the contact (s). A test checks it matches the enemies' own glint, so the lesson " +
-            "teaches the timing of a real fight.")]
+        [Tooltip("Anything but 0: the parry sign shows on the blade, with the same times as in every fight (ParryCue).")]
         [Min(0f)] public float ParryCueTime = 0.3f;
 
         [Tooltip("A press up to this long after the contact is told it was late (s).")]

@@ -223,7 +223,19 @@ namespace Echo.Tests.PlayMode
                 return;
             }
 
-            bool pokes = B.Phase == LordPhase.Stalk && B.TargetId != p.PlayerIndex && Will(who, "poke" + B.Attacks(LordPhase.Lunge) + "." + B.Attacks(LordPhase.Reap), Bold);
+            // An echo where she stands throws her out of her guard or her wind-up.
+            if (!IsOpen && off.magnitude < 3f && B.TargetId != p.PlayerIndex)
+            {
+                MayPlant(p, who, "lord" + Mathf.FloorToInt(Time.time / 12f), 0.55f);
+            }
+
+            if (Planting(h, p, who, was, -off))
+            {
+                return;
+            }
+
+            // From the front the shaft catches it: only from behind her.
+            bool pokes = B.Phase == LordPhase.Stalk && B.TargetId != p.PlayerIndex && Vector2.Dot(off, fwd) < 0.3f && Will(who, "poke" + B.Attacks(LordPhase.Lunge) + "." + B.Attacks(LordPhase.Reap), Bold);
             if (IsOpen && B.PhaseTime > React || pokes)
             {
                 if (off.magnitude < 1.8f)
@@ -273,11 +285,12 @@ namespace Echo.Tests.PlayMode
             string round = $"{B.Phase}.{B.Attacks(B.Phase)}";
             bool rightly = Will(who, round, Skill), seen = B.PhaseTime > React;
             Vector2 beside = Safe(me, rgt * SideOf(who, round, aside), Middle, Ground);
-            if (B.Phase == LordPhase.Lunge && along > -0.5f && along < 6.5f && Mathf.Abs(aside) < 1.6f)
+            bool butt = B.Phase == LordPhase.Heel ? along < 0.5f && along > -3.2f : B.Phase == LordPhase.Butt && along > -0.5f && along < 3.6f;
+            if ((butt || B.Phase == LordPhase.Lunge && along > -0.5f && along < 6.5f) && Mathf.Abs(aside) < 1.6f)
             {
                 if (Will(who, "parry" + round, 0.6f))
                 {
-                    if (B.TimeToLunge > 0f && B.TimeToLunge < (rightly ? 0.11f : 0.3f))
+                    if (B.TimeToParry > 0f && B.TimeToParry < (rightly ? 0.11f : 0.3f))
                     {
                         Parry(h, who);
                     }
@@ -667,8 +680,7 @@ namespace Echo.Tests.PlayMode
             if (parries)
             {
                 // They stand, look at it and wait for the teeth.
-                // Those catch somebody a moment before the time it gives: a bite as soon as they come past.
-                if (left >= 0f && left < (dog.Act == HoundAct.Bite ? 0.16f : 0.135f))
+                if (left >= 0f && left < 0.135f)
                 {
                     Parry(h, who);
                 }
@@ -784,7 +796,7 @@ namespace Echo.Tests.PlayMode
         public override int Wipes => _wipes;
         public override float Left => B.Share;
         public override bool IsOpen => B.IsOpen;
-        public override bool Threatens => B.Stage == KeeperStage.Fight && B.Act != KeeperAct.Idle && B.Act != KeeperAct.Open && B.Drawing <= 0f;
+        public override bool Threatens => B.Stage == KeeperStage.Fight && B.Act != KeeperAct.Idle && B.Act != KeeperAct.Open && B.Act != KeeperAct.FalseEnd && B.Drawing <= 0f;
         public override string Doing => B.Act.ToString();
         public override Vector2 At => Flat(_fight.Middle) + (B != null ? B.Position : Vector2.zero);
         public override IReadOnlyDictionary<string, int> Hits => Counted<KeeperBlow>(_fight.HitsBy);
@@ -820,6 +832,11 @@ namespace Echo.Tests.PlayMode
             foreach (KeeperMirror mirror in B.Mirrors)
             {
                 from = B.Act == KeeperAct.Mirror && mirror.Player == who && !mirror.Struck && Mathf.Abs(mirror.StrikesAt - B.Time - left) < 0.02f ? mirror.At : from;
+            }
+
+            foreach (KeeperPast past in B.Pasts)
+            {
+                from = past.TargetId == who && past.CanBeParried && !past.Broken && Mathf.Abs(past.TimeToBlow(at) - left) < 0.02f ? past.At : from;
             }
 
             // A swing reaches them sooner or later as they move, and it is still the same one.
@@ -926,9 +943,6 @@ namespace Echo.Tests.PlayMode
         static readonly Vector2 Middle = new Vector2(52f, 80f);
         const float Ring = 12.2f;
 
-        /// <summary>Its blow lands so far into its leap, and at bay so far into its stroke (shares of them).</summary>
-        const float LungeLands = 0.55f, StrokeLands = 0.3f;
-        const float LungeTime = 0.3f, StrokeTime = 0.25f;
         readonly BridgeRunner _runner = Object.FindAnyObjectByType<BridgeRunner>();
         readonly CapitalIsle _isle = Object.FindAnyObjectByType<CapitalIsle>();
         readonly PlayerController[] _party;
@@ -1000,14 +1014,7 @@ namespace Echo.Tests.PlayMode
         }
 
         /// <summary>Until its blow lands (s); far off when none is on its way.</summary>
-        float Lands => Chase.State switch
-        {
-            RunnerState.Draws => Chase.Whole * (1f - Chase.Share) + LungeLands * LungeTime,
-            RunnerState.Lunges when Chase.Share < LungeLands => (LungeLands - Chase.Share) * Chase.Whole,
-            RunnerState.AtBay => Chase.Whole * (1f - Chase.Share) + StrokeLands * StrokeTime,
-            RunnerState.Strikes when Chase.Share < StrokeLands => (StrokeLands - Chase.Share) * Chase.Whole,
-            _ => 9f,
-        };
+        float Lands => Chase.TimeToBlow > 0f ? Chase.TimeToBlow : 9f;
 
         protected override void Play(TestControls h, PlayerController p, int who, int players)
         {

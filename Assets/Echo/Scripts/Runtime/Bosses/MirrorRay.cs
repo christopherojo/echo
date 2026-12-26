@@ -61,6 +61,9 @@ namespace Echo.Bosses
         const float CrestOver = 1.15f;
         const float LidTime = 0.16f;
 
+        // How far back along its flight its body was as the wing came for somebody (m).
+        const float WingFrom = 4.5f;
+
         static readonly Color Gold = new Color(1f, 0.85f, 0.3f);
         static readonly Color Spray = new Color(0.86f, 0.93f, 1f);
         static readonly Color SprayShade = new Color(0.66f, 0.68f, 0.96f);
@@ -177,11 +180,11 @@ namespace Echo.Bosses
 
         public void Begin()
         {
-            int partners = Mathf.Max(0, _joinManager.Players.Count - 1);
-            _charge = new Health(_config.MaxCharge + _config.PartnerCharge * partners);
+            int players = _joinManager.Players.Count;
+            _charge = new Health(BossNumbers.Health(_config.MaxCharge, _config.PartnerCharge, players));
             float left = _progress.Start;
             _charge.Set(_charge.Max * left);
-            _brain.Together = partners > 0;
+            _brain.Together = Difficulty.Together(players);
             _brain.ChargeLeft = left;
             _brain.Begin();
             _bar.Show(_charge.Fraction);
@@ -259,12 +262,13 @@ namespace Echo.Bosses
 
             _relayStruck = true;
             float beforeCharge = _charge.Current;
-            bool settled = _charge.Damage(hit.Damage);
+            float taken = BossNumbers.Taken(hit.Damage);
+            bool settled = _charge.Damage(taken);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeCharge - _charge.Current, settled, boss: true);
             SoundPlayer.PlayCue(lib => lib.RelayBreak, volume: 0.95f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: at);
             _brain.ChargeLeft = _charge.Fraction;
             _reel.Hit(hit.HitStop);
-            FloatingText.Spawn(at + Vector3.up * 1f, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
+            FloatingText.Spawn(at + Vector3.up * 1f, Mathf.RoundToInt(taken).ToString(), hit.DisplayColor);
             ShardBurst.Spawn(_debrisMaterial, at, at - _body.position + Vector3.up, Gold, Mote, hit.IsHeavy ? 12 : 6, 5f, 0.16f);
             _bar.Show(_charge.Fraction);
             if (_charge.IsDead)
@@ -324,10 +328,11 @@ namespace Echo.Bosses
             ShowGlance();
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             PartyFight.Collect(players, _targets);
-            float dt = _reel.Tick(Time.deltaTime);
+            float still = _reel.Tick(Time.deltaTime);
+            float dt = BossNumbers.Clock(still, _brain.Tell);
             RayPhase phase = _brain.Phase;
             _phaseBefore = _brain.PhaseTime;
-            Wade(players, dt);
+            Wade(players, still);
             foreach (RayHit hit in _brain.Tick(dt, _targets))
             {
                 Strike(players[hit.Id], hit);
@@ -432,7 +437,11 @@ namespace Echo.Bosses
             bool wing = hit.Blow == RayBlow.Wing;
             System.Action parried = !wing ? null : hit.ByEcho ? (System.Action)OnEchoParried : OnParried;
             var push = new Vector3(hit.Push.x, 0f, hit.Push.y);
-            player.ReceiveHit(new IncomingHit(damage * (hit.ByEcho ? _config.EchoDamage : 1f), push, knockback, parryable: wing, parried: parried, throws: true));
+
+            // A wing is met by whoever faces where it comes from: the body it hangs on, as that was a moment ago.
+            RayPose pose = hit.ByEcho ? _brain.EchoPose : _brain.Pose;
+            Vector3 from = Ground(wing ? pose.Position - pose.Forward * WingFrom : pose.Position);
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage * (hit.ByEcho ? _config.EchoDamage : 1f)), push, knockback, parryable: wing, parried: parried, throws: true, from: from));
         }
 
         /// <summary>The wing is thrown back, and the wave it had begun falls flat with it.</summary>
@@ -471,7 +480,7 @@ namespace Echo.Bosses
 
             Vector3 away = player.transform.position - Ground(from);
             away.y = 0f;
-            player.ReceiveHit(new IncomingHit(_config.WaveDamage, away.sqrMagnitude > 0.01f ? away.normalized : Vector3.back, _config.WaveKnockback, throws: true));
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(_config.WaveDamage), away.sqrMagnitude > 0.01f ? away.normalized : Vector3.back, _config.WaveKnockback, throws: true, from: Ground(from)));
         }
 
         /// <summary>Nobody stands inside its body while it is down.</summary>
@@ -895,7 +904,7 @@ namespace Echo.Bosses
                 }
             }
 
-            ParryCue.Show(glint, body.WingEdge(side > 0 ? 1 : 0), soonest, _config.ParryCueTime);
+            ParryCue.Show(glint, body.WingEdge(side > 0 ? 1 : 0), BossNumbers.RealTime(soonest, _brain.Tell), _config.ParryCueTime);
         }
 
         int ShowRings(RingWaves waves, int from)

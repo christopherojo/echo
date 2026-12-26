@@ -46,7 +46,7 @@ namespace Echo.Bosses
         /// <summary>Both keep their eyes on their prey. True once the first one has run off.</summary>
         bool SetOff(in BossTarget prey, float dt)
         {
-            Vector2 at = Flat(prey) + Going(prey.Id) * 0.1f;
+            Vector2 at = Ahead(prey, 0.5f);
             foreach (Hound dog in _dogs)
             {
                 if (dog.Act == HoundAct.Stare)
@@ -61,7 +61,7 @@ namespace Echo.Bosses
             }
 
             _left = !_left;
-            Charge(_first, at, _left);
+            Charge(_first, prey.Id, at, _left);
             _first.RunsOn = true;
             return true;
         }
@@ -170,7 +170,7 @@ namespace Echo.Bosses
                     if (Hard && _done[(int)HoundsFigure.Feint] % 2 == 0 && _first.Act == HoundAct.Guard && _clock >= Hound.PounceAt - Hound.BiteAt + (Together ? _config.DriveGap : _config.DriveGapAlone))
                     {
                         Say(HoundEventKind.Growled, _first);
-                        Charge(_first, Flat(prey) + Going(prey.Id) * 0.1f, _left);
+                        Charge(_first, prey.Id, Ahead(prey, 0.5f), Side(_first, prey));
                         Step(5);
                     }
                     else if (!_second.IsDangerous)

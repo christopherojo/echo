@@ -185,6 +185,17 @@ namespace Echo.Bosses
         [Tooltip("A planted echo shines so much brighter than that (a factor): it is a light.")]
         [Min(0f)] public float EchoShines = 1.5f;
 
+        [Header("How it comes: out of the sky")]
+        [Tooltip("Its shadow goes round the court once in so long, and then it dives for so long (s). After a lost try it only dives.")]
+        [Min(0f)] public float ArriveCircle = 2.5f;
+        [Min(0.05f)] public float ArriveDive = 0.65f;
+
+        [Tooltip("So high up it circles (m): out of the picture, only its shadow is seen.")]
+        [Min(0f)] public float ArriveHigh = 18f;
+
+        [Tooltip("Its entrance can be cut short after so long (s).")]
+        [Min(0f)] public float ArriveSkip = 0.4f;
+
         [Header("Its body")]
         [Tooltip("Nobody stands nearer than this to one of its feet.")]
         [Min(0f)] public float FootRadius = 0.5f;

@@ -68,6 +68,7 @@ namespace Echo.World
         ParticleSystem _spray;
         float _sprayTimer;
         float _drained;
+        bool _openAtCheckpoint;
 
         /// <summary>Nobody gets through.</summary>
         public bool Closed => _drained < ClearAt;
@@ -88,7 +89,45 @@ namespace Echo.World
             Shape();
         }
 
+        void OnEnable()
+        {
+            PartyReturn.Saved += Remember;
+            PartyReturn.WentBack += GoBack;
+        }
+
+        void OnDisable()
+        {
+            PartyReturn.Saved -= Remember;
+            PartyReturn.WentBack -= GoBack;
+        }
+
         void OnDestroy() => Destroy(_mesh);
+
+        void Remember() => _openAtCheckpoint = _drained > 0f;
+
+        /// <summary>The party tries again: what ran dry since the last checkpoint runs once more, as the crabs are back too.</summary>
+        void GoBack()
+        {
+            if (_drained <= 0f)
+            {
+                return;
+            }
+
+            if (_openAtCheckpoint)
+            {
+                SetDone(1);
+                return;
+            }
+
+            _drained = 0f;
+            _solid.enabled = true;
+            _sheet.enabled = true;
+            Shape();
+            if (_spray != null)
+            {
+                _spray.Play();
+            }
+        }
 
         /// <summary>It runs dry, or has.</summary>
         public int Done => _drained > 0f ? 1 : 0;
@@ -96,6 +135,7 @@ namespace Echo.World
         public void SetDone(int done)
         {
             _drained = 1f;
+            _openAtCheckpoint = true;
             _solid.enabled = false;
             _sheet.enabled = false;
             if (_spray != null)

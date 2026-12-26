@@ -139,6 +139,20 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void WhoIsLeftAlone_HasPicturesOfTheirOwn_AtTheirEnding([Values(1, 2)] int left)
+        {
+            ReelPicture[] alone = Config.Reel.Where(picture => picture.Alone).ToArray();
+            CollectionAssert.AreEquivalent(new[] { "hold_back", "hold_bound", "let_morning" }, alone.Select(picture => picture.Picture));
+            foreach (ReelPicture picture in alone)
+            {
+                string name = $"{picture.Picture}_alone{left}";
+                Assert.That(Resources.Load<Texture2D>("CreditsReel/" + name), Is.Not.Null, name);
+                Assert.That(Resources.Load<Texture2D>($"CreditsReel/{name}_{left}") != null, Is.EqualTo(picture.Cloaks), $"{name}: their own cloth");
+                Assert.That(Resources.Load<Texture2D>($"CreditsReel/{name}_{3 - left}"), Is.Null, $"{name}: nobody else's");
+            }
+        }
+
+        [Test]
         public void ThePage_GathersWay_ComesToRest_AndNeverGoesBack()
         {
             Assert.That(CreditsReel.Way(-1f), Is.EqualTo(0f));

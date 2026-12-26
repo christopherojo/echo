@@ -20,7 +20,8 @@ namespace Echo.Session
     /// <summary>
     /// Owns the local party: spawns player 1 with every device, lets a second player join from another device and leave again
     /// by holding a button, notices when the pad somebody plays with is gone, keeps each player's device list current and keeps the shared camera's target group in sync. A party that
-    /// travelled here from another stage (<see cref="PartyHandoff"/>) arrives as it left.
+    /// travelled here from another stage (<see cref="PartyHandoff"/>) arrives with the same players and devices, and like every party
+    /// that begins a stage with full health, one flask and no echo; only Continue gives back what they had at the checkpoint.
     /// </summary>
     public sealed class PlayerJoinManager : MonoBehaviour
     {
@@ -49,6 +50,10 @@ namespace Echo.Session
         HoldToSkip _leaving = new HoldToSkip(LeaveHold);
         bool _shutIn;
         Pose _beginning;
+
+        // What each place in the party begins with instead of a fresh start: what they had at the checkpoint, or when they left.
+        readonly SavedRest[] _had = new SavedRest[PlayerDeviceRoster.MaxPlayers];
+        readonly SavedRest[] _hadKept = new SavedRest[PlayerDeviceRoster.MaxPlayers];
 
         /// <summary>How far player 2 has held the button to leave, 0 to 1.</summary>
         public float LeaveShare => _leaving.Share;
@@ -108,6 +113,7 @@ namespace Echo.Session
             _join = session.FindAction("Join", throwIfNotFound: true);
             _leave = session.FindAction("Leave", throwIfNotFound: true);
 
+            JourneyFlasks.Clear();
             CameBackTo = JourneySave.EnterStage(gameObject.scene.name);
             if (CameBackTo != null)
             {
@@ -155,6 +161,11 @@ namespace Echo.Session
                 StageNumbers.Restore(_stats, i, checkpoint.Players[i]);
             }
 
+            for (int i = 0; i < Mathf.Min(_had.Length, checkpoint.Rests.Count); i++)
+            {
+                _had[i] = checkpoint.Rests[i];
+            }
+
             StageWorks.Attach(this).GoOnFrom(checkpoint);
         }
 
@@ -192,24 +203,14 @@ namespace Echo.Session
             }
         }
 
-        /// <summary>Everyone who left the last stage, side by side, with the health, echoes and devices they had.</summary>
+        /// <summary>Everyone who left the last stage, side by side, with the devices they had.</summary>
         void Arrive(PartyState party)
         {
             _roster.Restore(party.Members.Select(member => (IReadOnlyList<InputDevice>)member.Devices), InputSystem.devices);
             for (int i = 0; i < _roster.PlayerCount; i++)
             {
                 Vector3 beside = _spawnPoint.right * ((i - (_roster.PlayerCount - 1) * 0.5f) * _partyConfig.JoinSpawnOffset);
-                PlayerController player = SpawnPlayer(i, _spawnPoint.position + beside, _spawnPoint.rotation);
-                PartyMember member = party.Members[i];
-                if (member.Health.HasValue)
-                {
-                    player.Life.Health.Set(member.Health.Value);
-                }
-
-                if (member.EchoParts.HasValue && player.TryGetComponent(out EchoCaster caster))
-                {
-                    caster.Charges.Restore(member.EchoParts.Value);
-                }
+                SpawnPlayer(i, _spawnPoint.position + beside, _spawnPoint.rotation);
             }
         }
 
@@ -356,7 +357,7 @@ namespace Echo.Session
             return !Physics.Linecast(anchor + eye, feet + eye, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         }
 
-        /// <summary>Their devices go to player 1.</summary>
+        /// <summary>Their devices go to player 1. Whoever joins again in this stage has what the one who left had: going and coming heals nobody.</summary>
         void Leave(int playerIndex)
         {
             if (!_roster.TryLeave(playerIndex))
@@ -366,6 +367,8 @@ namespace Echo.Session
 
             _padLost[playerIndex] = false;
             PlayerController leaving = _players[playerIndex];
+            _had[playerIndex] = leaving.Now;
+            _hadKept[playerIndex] = leaving.Kept;
             _players.RemoveAt(playerIndex);
             _targetGroup.RemoveMember(leaving.transform);
             Destroy(leaving.gameObject);
@@ -454,9 +457,9 @@ namespace Echo.Session
             SharedProgression prog = JourneyProgression.Current;
             prog.EnsurePlayerCaughtUp(playerIndex);
             player.ApplyUpgrades(prog.UpgradesFor(playerIndex), grantNew: false);
-            if (CameBackTo != null && playerIndex < CameBackTo.Rests.Count)
+            if (_had[playerIndex] != null)
             {
-                player.BeginWith(CameBackTo.Rests[playerIndex]);
+                player.BeginWith(_had[playerIndex], _hadKept[playerIndex]);
             }
 
             _players.Insert(playerIndex, player);

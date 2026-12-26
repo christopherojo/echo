@@ -33,5 +33,27 @@ namespace Echo.Tests.EditMode
             Assert.That(Vector2.Distance(new Vector2(shifted.x, shifted.z), new Vector2(closePlayer.x, closePlayer.z)),
                 Is.GreaterThanOrEqualTo(4.49f));
         }
+
+        static readonly Vector3[] Places = { new Vector3(0f, 1f, 0f), new Vector3(6f, 2f, 0f), new Vector3(14f, 3f, 0f) };
+
+        [Test]
+        public void PickPlace_IsTheirOwn_UnlessSomebodyStandsThere_AndAlwaysOneOfTheGroup()
+        {
+            var nobody = new Vector3[0];
+            Assert.That(GuardArrival.PickPlace(Places[0], Places, nobody, new[] { new Vector3(-6f, 0f, 0f) }, 4.5f), Is.EqualTo(Places[0]));
+            Vector3[] here = { new Vector3(0.5f, 1f, 0f) };
+            Assert.That(GuardArrival.PickPlace(Places[0], Places, nobody, here, 4.5f), Is.EqualTo(Places[1]), "The nearest free one.");
+            Assert.That(GuardArrival.PickPlace(Places[0], Places, new[] { Places[1] }, here, 4.5f), Is.EqualTo(Places[2]), "Not where another of them stands.");
+        }
+
+        [Test]
+        public void PickPlace_WithNoFreeOne_TakesTheFarthest_AndKeepsOffTheOtherGuards()
+        {
+            Vector3[] everywhere = { new Vector3(0f, 0f, 0f), new Vector3(6f, 0f, 0f), new Vector3(11f, 0f, 0f) };
+            Assert.That(GuardArrival.PickPlace(Places[0], Places, new Vector3[0], everywhere, 4.5f), Is.EqualTo(Places[2]));
+            Vector3 beside = GuardArrival.PickPlace(Places[0], Places, new[] { Places[2] }, everywhere, 4.5f);
+            Assert.That(beside.x, Is.EqualTo(Places[2].x - 1.2f).Within(0.01f), "A step towards the middle of the group: there is ground.");
+            Assert.That(beside.y, Is.EqualTo(Places[2].y));
+        }
     }
 }

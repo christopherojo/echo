@@ -1,7 +1,9 @@
 using System.Collections.Generic;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Player;
+using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Bosses
@@ -32,6 +34,9 @@ namespace Echo.Bosses
         /// <summary>How many of them the boss has run over, for tests.</summary>
         public int Trampled { get; private set; }
 
+        /// <summary>One more at a time from the third fighter on, not more: the floor stays open (D62).</summary>
+        public static int OneMore(int players) => Mathf.Min(1, Difficulty.BeyondTwo(players));
+
         /// <summary>So many come, as far as there are places for them.</summary>
         public void Call(int count, IReadOnlyList<PlayerController> players)
         {
@@ -40,6 +45,7 @@ namespace Echo.Bosses
                 Enemy one = Object.Instantiate(_kind, _places[i], Quaternion.Euler(0f, 180f, 0f));
                 one.name = _kind.name;
                 one.Initialize(players, alert: true);
+                one.GivesMemory = PartyReturn.IsFirstTry;
                 Burst(_places[i], 22);
                 _living.Add(one);
             }

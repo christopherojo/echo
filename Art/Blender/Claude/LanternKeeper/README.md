@@ -9,6 +9,7 @@ floor as pale as the hall's).
 blender -b --python-exit-code 1 -P build.py [-- preview <folder> [only=looks,<clips>] [frames=6] [yaw=35] [check]]
 blender -b --python-exit-code 1 -P Double/build.py [-- preview <folder>]
 blender -b --python-exit-code 1 -P dying.py
+blender -b --python-exit-code 1 -P echo.py
 ```
 Blender 4.2. `check` prints the lowest point of every clip, how far standing feet slip, his size, and opens the exported files again.
 
@@ -17,6 +18,7 @@ Blender 4.2. `check` prints the lowest point of every clip, how far standing fee
 | `LanternKeeper.fbx` | model, 15 meshes, 64 bones |
 | `LanternKeeper_Animations.fbx` | the same rig with 60 clips, 30 frames a second |
 | `LanternKeeper_Dying.fbx` | the same rig with the four clips of his end (`dying.py`); pictures in `Sheet_Dying.jpg` |
+| `LanternKeeper_Echo.fbx` | the same rig with the clips of the king's and the great echo's new moves and of the false end (`echo.py`) |
 | `LanternKeeper.materials.json` | what kind each material is (toon or glow), colour, strength |
 | `contact.json` | clips, hits in frames (`clips`) and seconds (`times`), looks, materials, the lantern's path |
 | `Double/EchoDouble.fbx`, `.materials.json` | the double's breast, cracks and shards |
@@ -158,6 +160,18 @@ The game no longer uses these four: he doesn't kneel any more (N214).
 | `Crawl` | 2.00 | yes | two strokes of 0.42 m, one with each arm; the game slows it down |
 | `LieDown` | 3.73 |  | the arms give way, he sinks onto his face |
 | `Dead` | 1.00 | yes | he lies there; nothing moves |
+
+**The king, the great echo and the false end** (`LanternKeeper_Echo.fbx`, all on the spot and as large as he is; the game carries the height)
+
+| Clip | Frames | |
+|---|---|---|
+| `Sweep`, `SweepL` | 92 | the palm lies on the floor from 24, creeps back until 36, crosses from 36 to 67, from his right to his left (`SweepL` the other way) |
+| `Stomp` | 58 | the foot is down at 27 |
+| `Leap` | 78 | crouches to 16, leaves the floor at 20, in the air 28 to 38, lands 44, stays down until 56 |
+| `Pounce` | 74 | the king's leap: up at 17, the lantern lands at 33 |
+| `Kick` | 52 | at 18 |
+| `FallDown` | 120 | on his knees at 42, on his face at 86, then still |
+| `Pulled` | 72 | from there torn up from 16 to 56, arms open at 66 |
 
 **How he comes in**
 

@@ -4,7 +4,7 @@ import numpy as np
 import inkkit as ink
 from drawing import finish
 from inkkit import F, smooth
-from scenes import crown, faced, flatly, GOLD, golden, guard, hood, friend, king, lit, look, lost, moon, MOON, put_on, scene, sky, skyline, slung, stick, thorns, turned, V, wield
+from scenes import crown, faced, flatly, GOLD, golden, hood, friend, king, lit, look, lost, moon, MOON, put_on, scene, sheet, sky, skyline, slung, stick, thorns, turned, V, wield
 
 
 # ---- the king's chamber -------------------------------------------------------------------------------------------------
@@ -84,9 +84,10 @@ def given(p, s):
     put_on(k, c)
     h = k.spot("hand_l")
     brush = [stick(s, [tip + V((0, -.02, .03)), h + V((0, .02, .05)), h + V((.02, -.12, .16))], .015, "7a4a30", r1=.009), stick(s, [tip, tip + V((.01, -.025, .035)), tip + V((.02, -.06, .06))], .003, "b01c28", r1=.021)]
+    from faces import bare
     them = []
     for i, (x, y, side) in enumerate(((-.98, 2.98, "_l"), (.12, 3.26, "_r"))):
-        g = guard(s, bool(i), sword=False).clip("Guard_Idle").at(x, y, 0).look((.5, .6, 0)).bow(16).nod(-6)
+        g = bare(s, bool(i), "shock").clip("Guard_Idle").at(x, y, 0).look((.5, .6, 0)).bow(16).nod(-6)
         way = (tip - g.spot("upperarm" + side)).normalized()
         g.reach(side, g.spot("upperarm" + side) + way * .56 + V((0, 0, .16)), (.5 if side == "_r" else -.5, -.3, -1)).palm(side, (0, .15, 1), (0, 1, 0)).fingers(side, .06)
         them.append(slung(s, g))
@@ -137,11 +138,12 @@ def behind(p, s):
 
 
 @scene("Awakening", "blow")
-def blow(p, s):
+def blow(p, s, who=hood, seen=False):
+    """One stroke, two colours. seen: he is no shadow any more, one sees who it is."""
     p.eye(s, (0, -6.2, 1.15), (0, 0, 1.32), 41)
     s.sun(3, "ffffff", 40, 40)
     black = "14081a"
-    h = hood(s)
+    h = who(s)
     h.at(.86, 0, 0, yaw=82).bow(26).nod(12)
     w = s.cast("Sword")
     wield(h, w, (.02, -.05, 1.36), (-1., 0, .02), flat=(0, -1, .5), poles=((.6, .4, -1), (-.6, .4, -1)))
@@ -160,8 +162,13 @@ def blow(p, s):
     a = a * (1 - moon) + ink.rgb("fff0dd") * moon
     p.painting(a, come=(0, 0, 1.08))
     p.painting(ink.rays(p.w, p.h, "ffe9dc", p.on((-.85, 0, 1.40)), [15, 38, 62, 88, 112, 131, 152, 171, 193, 214, 236, 262, 287, 311, 338], .035, .75, .55, 4), add=True, when=(0, .06), come=(0, 0, 1.))
-    shot = finish(s.shoot(p.w, p.h, only=[h, w, k]), outer=0, inner=0)
+    shot = finish(s.shoot(p.w, p.h, only=[w, k] if seen else [h, w, k]), outer=0, inner=0)
     p.painting(flatly(shot, black), come=(.02, 0, 1.03))
+    if seen:
+        s.sun(2.2, "ffd8c8", 60, 30)
+        s.air("c86a78", .6)
+        p.people([h], lambda q: ink.grade(q, contrast=1.15, expose=.95, tint="ffd0c4"), come=(.02, 0, 1.03), land=False, outer=2.2)
+        p.glow("ffcf70", (h.spot("heart"), .05, .8), come=(.02, 0, 1.03))
     shot = finish(s.shoot(p.w, p.h, only=[c]), outer=2.2 * p.fine, inner=p.fine)
     p.painting(shot, come=(.05, -.05, .95))
     p.glow(GOLD, (c.root.matrix_world.translation, .16, .5))
@@ -177,14 +184,15 @@ def fallen_king(s):
 
 @scene("Awakening", "stolen", "Room")
 def stolen(p, s):
-    p.eye(s, (-3.5, -4.9, 2.15), (1.45, 1.75, .62), 49)
+    p.eye(s, (-3.5, -5.8, 3.0), (1.45, 1.3, .86), 66)
     chamber(s, fire=.75)
     s.lamp((1.0, 6.0, 4.0), "9fb4ff", 500, .4)
     s.lamp((-2.6, -1.4, 2.6), "a8b4ff", 60, .4)
     s.lamp((6.6, 3.5, 2.6), "b8c4ff", 110, .3)
     s.look = MOON
     k = fallen_king(s)
-    w = turned(s.cast("Sword"), (.05, .05, 1.02), (-.14, .05, -1), front=(-.7, -1, 0))
+    k.root.matrix_world.translation += V((-.10, 1.05, 0))
+    w = turned(s.cast("Sword"), (-.25, -.15, 1.02), (-.14, .05, -1), front=(-.7, -1, 0))
     h = hood(s)
     h.clip("Walk", share=.3).at(4.75, 3.35, 0, yaw=-84).bow(20).nod(4, 64)
     c = crown(s)
@@ -200,34 +208,6 @@ def stolen(p, s):
     p.glow("ffb060", ((3, 4.9, 1.9), .10, .3))
 
 
-@scene("Awakening", "blamed", "Room")
-def blamed(p, s):
-    p.eye(s, (-3.5, -4.9, 2.15), (1.45, 1.75, .62), 49)
-    chamber(s, fire=.75)
-    s.lamp((5.9, 3.5, 2.7), "ffc070", 260, .2)
-    s.lamp((-2.6, -1.4, 2.6), "d8ccf0", 75, .4)
-    k = fallen_king(s)
-    g = guard(s, sword=False)
-    g.clip("Guard_Idle").at(-.75, -.10, 0).look((-2.0, -4.5, 0)).nod(2, 58)
-    w = s.cast("Sword")
-    wield(g, w, g.spot("pelvis") + V((-.36, -.34, .10)), (.10, -.10, -1.), flat=(-.6, -1, 0), hands="r")
-    g.reach("_l", g.spot("Head") + V((.44, -.10, -.20)), (-.4, -.4, -1)).fingers("_l", .1).palm("_l", (.2, .2, 1), (0, 1, .2))
-    b = guard(s, True, sword=False).clip("Plunge_Land", share=.3).at(.62, .62, 0)     # the other one has knelt down by him, too late
-    b.look((2.6, -1.6, 0)).nod(-14, -40)
-    b.reach("_r", k.spot("Head") + V((-.62, .35, .14)), (.4, -.3, -1)).fingers("_r", .15)
-    slung(s, b)
-    them = []
-    for x, y in ((4.7, 3.3), (3.5, 1.95), (3.1, 3.9)):
-        f = s.cast("Gold", tint=("d08a38", .95, "MULTIPLY"))
-        s.lamp((x + .5, y - 1.2, 2.2), "ffd9a0", 30, .2)
-        them.append(f.clip("Notice", share=.5).at(x, y, 0).look((-.7, -.1, 0)))
-    p.back([k, g, b, w, *them], come=(.02, 0, 1.06))
-    p.people(them, come=(.03, 0, 1.04))
-    p.people([k, b], come=(.005, 0, 1.02))
-    p.people([g, w], come=(-.01, 0, 1.01))
-    p.glow("ffb860", ((6.1, 3.5, 1.9), .16, .5), ((3, 4.9, 1.9), .08, .3), alpha=(.2, 1))
-
-
 # ---- the good king, and the valley --------------------------------------------------------------------------------------
 def warm(a):
     """The Old Capital before all this: its violet turned to gold and blue."""
@@ -235,63 +215,62 @@ def warm(a):
     return ink.grade(a, expose=1.04, sat=1.12, contrast=1.08, dark="54527c", light="ffe9bf", tone=.22)
 
 
-def whole(s):
-    """The isle of the Old Capital without the pieces of its broken ring, which hang in the air today. -> puts them back"""
-    from stagekit import bpy
-    import bmesh
-    o = bpy.data.objects["OC_Isle"]
-    was, o.data = o.data, o.data.copy()
-    bpy.context.view_layer.update()
-    b = bmesh.new()
-    b.from_mesh(o.data)
-    left, gone = set(b.verts), []
-    while left:
-        piece, todo = [], [left.pop()]
-        while todo:
-            v = todo.pop()
-            piece.append(v)
-            near = {e.other_vert(v) for e in v.link_edges} & left
-            left -= near
-            todo += near
-        at = [o.matrix_world @ v.co for v in piece]
-        low, high = V([min(q[a] for q in at) for a in range(3)]), V([max(q[a] for q in at) for a in range(3)])
-        if low.z > 3.6 and -247 < low.y and high.y < -238 and (high - low).length < 6:
-            gone += piece
-    bmesh.ops.delete(b, geom=gone, context="VERTS")
-    b.to_mesh(o.data)
-    b.free()
-
-    def back():
-        o.data = was
-    return back
+def whole(s, at, z):
+    """The Old Capital as it stood before: the town that today only the lake shows, and a terrace of the king's without a crack."""
+    from plants import ball
+    s.without("OC_City", "OC_Root", "OC_Isle", "OC_Shard", "OC_Crown", "OC_Flame", "OC_Gold", "OC_Keel", "OC_Falls", "OC_Finger", "OC_Wrist", "OC_Stone", "OC_Kerb").also("OC_Night_")
+    x, y = at
+    q = np.random.default_rng(2)
+    out = [sheet(s, "Floor", "c9b48e", [(x - 16, y - 9, z - .02), (x + 16, y - 9, z - .02), (x + 16, y + 9, z - .02), (x - 16, y + 9, z - .02)])]
+    for j in range(12):                                     # paved, course by course
+        cut = [-16.]
+        while cut[-1] < 16:
+            cut.append(cut[-1] + q.uniform(1.1, 2.1))
+        for a, b in zip(cut, cut[1:]):
+            v, w = y - 9 + 1.5 * j, y - 7.54 + 1.5 * j
+            out.append(sheet(s, "Slab", ("f1e2c0", "e8d6b0", "f7ead0", "ddcaa2")[q.integers(4)], [(x + a + .03, v, z), (x + b - .03, v, z), (x + b - .03, w, z), (x + a + .03, w, z)]))
+    back = y - 7.2                                          # the balustrade, and between its posts golden poles with the king's red cloth
+    for k in range(-40, 41):
+        out.append(stick(s, [V((x + .42 * k, back, z)), V((x + .42 * k, back, z + .34)), V((x + .42 * k, back, z + .82))], .115, "f3e6c8", r1=.075))
+    out += [stick(s, [V((x - 17, back, z + h)), V((x + 17, back, z + h))], r, c) for h, r, c in ((.03, .17, "e2d0a8"), (.90, .15, "fff2d6"))]
+    for k in (-3, -2, -1, 1, 2, 3):
+        a = x + 3.9 * k - .6 * np.sign(k)
+        out += [stick(s, [V((a, back, z)), V((a, back, z + 1.25))], .34, "efe0ba"), stick(s, [V((a, back, z + 1.25)), V((a, back, z + 1.40))], .42, "e6b34a"), ball(s, (a, back, z + 1.62), (.26, .26, .26), "e6b34a", detail=3)]
+    for k in (-1, 1):
+        a = x + 5.4 * k
+        out += [stick(s, [V((a, back + .3, z)), V((a, back + .3, z + 6.4))], .07, "e0a83c"), stick(s, [V((a - .75, back + .3, z + 5.0)), V((a + .75, back + .3, z + 5.0))], .045, "e0a83c"),
+                sheet(s, "Banner", "b3202e", [(a - .62, back + .36, z + 4.95), (a + .62, back + .36, z + 4.95), (a + .62, back + .36, z + 2.2), (a, back + .36, z + 1.8), (a - .62, back + .36, z + 2.2)])]
+    return out
 
 
 @scene("Awakening", "king", "Capital")
 def good_king(p, s):
-    back = whole(s)
-    p.eye(s, (-1.1, -216.4, 3.3), (.35, -226.0, 3.95), 50)
-    lit(s, "Capital", 42, 34, 1.15)
-    s.without("OC_Root", "OC_Crown", "OC_Shard", "OC_IsleRoots", "OC_Flame")
-    k, c = king(s)
     z = s.ground(0, -223.2)
+    whole(s, (0, -222.), z)
+    p.eye(s, (-1.0, -215.6, 3.35), (.22, -226.0, 3.82), 49)
+    lit(s, "Capital", 42, 34, 1.0)
+    from faces import bare
+    from flight import royal
+    k, c = king(s)
     k.at(.10, -222.2, z + .20, yaw=4).nod(-2)
     k.reach("_l", k.spot("chest") + V((-.66, .34, -.04)), (-.5, -.6, -1)).palm("_l", (-.8, .7, .1), (0, .3, 1)).fingers("_l", .1)
     k.reach("_r", k.spot("chest") + V((.68, .34, -.04)), (.5, -.6, -1)).palm("_r", (.8, .7, .1), (0, .3, 1)).fingers("_r", .1)
     put_on(k, c)
     pair = []
     for i, x in enumerate((-1.62, 1.72)):                   # one of you on each side of him
-        g = guard(s, bool(i), sword=False).clip("Guard_Idle").at(x, -222.7, s.ground(x, -222.7), yaw=(-14, 12)[i])
+        g = bare(s, bool(i), "glad").clip("Guard_Idle").at(x, -221.6, z, yaw=(-10, 10)[i])
         w = s.cast("Sword")
         wield(g, w, g.spot("pelvis") + V((.02, .42, .22)), (0, 0, -1), flat=(0, 1, 0))
         pair += [g, w]
-    f = friend(s)
-    f.at(2.85, -223.6, s.ground(2.85, -223.6), yaw=24)
-    all_ = [k, c, *pair, f]
-    p.back(all_, come=(.012, 0, 1.07), after=warm)
-    p.people([k, c, *pair, f], come=(0, 0, 1.03))
+    ring = []                                               # his guards stand round him in half a circle, and nobody nearer than you
+    for a in (4, 24, 44, 64, 116, 136, 156, 176):
+        x, y = .05 + 4.1 * np.cos(np.radians(a)), -222.7 - 2.3 * np.sin(np.radians(a))
+        ring.append(royal(s).at(x, y, z).look((x * 1.5, -212, 0)))
+    p.back([k, c, *pair, *ring], come=(.012, 0, 1.07), after=warm)
+    p.people(ring, lambda a: ink.grade(a, expose=1.04, sat=1.05), come=(.006, 0, 1.05))
+    p.people([k, c, *pair], come=(0, 0, 1.03))
     p.glow("ffdf9a", (c.root.matrix_world.translation, .16, .40), alpha=(.2, 1))
     p.drift("petal", 34, "ffd9e6", .007, 4)
-    back()
 
 
 VALLEY = (-13.5, -13.5, 20.4), (9.5, -95, 4.0), 44               # where everybody stands who looks at the valley
@@ -318,8 +297,9 @@ def valley(p, s, stage):
         line = stick(s, [hand.lerp(end, t) - V((0, 0, .9 * t * (1 - t))) for t in np.linspace(0, 1, 9)], .008, "f4ecd8")
         f = friend(s, lantern=False).at(x + 1.02, y - .42, ground(x + 1, y - .4)).look((-9.4, -27.0, 0), 18).nod(6, 12)
         f.reach("_l", a.spot("arm_r") + V((.05, -.06, .08)), (-.4, -.3, -1)).fingers("_l", .2)
-        g = slung(s, guard(s).clip("Guard_Idle").at(x - 1.15, y - .45, ground(x - 1.2, y - .5)).look((-9.7, -27, 0), 40).nod(-4))
-        b = slung(s, guard(s, True).clip("Guard_Idle").at(x + 1.95, y - .75, ground(x + 2.1, y - .9)).look((-9.7, -27, 0), -30).nod(-4))
+        from faces import bare
+        g = slung(s, bare(s).clip("Guard_Idle").at(x - 1.15, y - .45, ground(x - 1.2, y - .5)).look((-9.7, -27, 0), 40).nod(-4))
+        b = slung(s, bare(s, True).clip("Guard_Idle").at(x + 1.95, y - .75, ground(x + 2.1, y - .9)).look((-9.7, -27, 0), -30).nod(-4))
         who = [f, g, b, a, *kite, line]
     else:
         s.without(*(("LV_Arch3", "LV_Arch6") if stage == 1 else ("LV_Arch2", "LV_Arch3", "LV_Arch4", "LV_Arch5", "LV_Arch6", "LV_Arch8", "LV_Land_17", "LV_Cliff_2", "LV_Plants_4", "LV_Stone_31", "LV_Water", "LV_Land_16", "LV_Stone_6", "LV_Plants_27", "LV_Cliff_1")))

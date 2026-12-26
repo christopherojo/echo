@@ -9,7 +9,7 @@ using UnityEngine;
 namespace Echo.Capital
 {
     /// <summary>
-    /// The hall on the crown's isle: first the players' own double, then the friend comes in and turns out to be the one, then the choice.
+    /// The hall on the crown's isle: first the players' own double, then somebody comes in who turns out to be the friend, and the one; then the choice.
     /// While somebody fights here nobody walks out, and a fight that is won stays won. The camera stays nearer than outside.
     /// </summary>
     public sealed class CapitalHall : MonoBehaviour, IStageWork
@@ -78,6 +78,7 @@ namespace Echo.Capital
             _keeper.CrownFreed += CrownFreed;
             _keeper.StageShowsHim = true;
             _keeper.Beaten += KeeperBeaten;
+            _reveal.PageDue += TellWhoHeIs;
             _keeper.gameObject.SetActive(false);
             _crown.gameObject.SetActive(false);
             Raise(_back, 0f, 1f);
@@ -117,7 +118,7 @@ namespace Echo.Capital
         void Update()
         {
             Raise(_back, _fighting || _duels ? 1f : 0f, Time.deltaTime / Rising);
-            Raise(_ahead, _open ? 0f : 1f, Time.deltaTime / Rising);
+            Raise(_ahead, _open || _reveal.LetsHimIn ? 0f : 1f, Time.deltaTime / Rising);
             Near();
             Give();
             GoesOn();
@@ -170,7 +171,6 @@ namespace Echo.Capital
             _until = 0.0001f;
         }
 
-        /// <summary>He is about to fight them for the first time: a page tells who he is.</summary>
         void Tell(KeeperEvent one)
         {
             if (one.Kind == KeeperEventKind.ShowsHim)
@@ -178,19 +178,28 @@ namespace Echo.Capital
                 ShowHim();
             }
 
-            if (one.Kind != KeeperEventKind.FightBegan || _told)
+            if (one.Kind == KeeperEventKind.FightBegan && !_told)
             {
-                return;
+                // Without having come in: then there is nothing to tell any more.
+                KeepTold();
             }
+        }
 
+        /// <summary>He stands before them with his lamp: a page tells who he is, and after it he takes the crown.</summary>
+        void TellWhoHeIs()
+        {
+            KeepTold();
+            StoryInterlude.Tell(_joinManager, "LastWatch", _reveal.GoOn);
+        }
+
+        void KeepTold()
+        {
             _told = true;
             if (PartyReturn.Here != null)
             {
                 // Whoever leaves the game now doesn't have to watch him come again.
                 PartyReturn.Here.Save();
             }
-
-            StoryInterlude.Tell(_joinManager, "LastWatch", null);
         }
 
         /// <summary>The music and the shut ways of a boss fight are the two's as well while they fight each other.</summary>

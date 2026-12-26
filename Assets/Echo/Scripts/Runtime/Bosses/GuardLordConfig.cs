@@ -48,10 +48,10 @@ namespace Echo.Bosses
         public const float Rate = 30f;
 
         [Tooltip("Her resolve. At nothing she is disarmed, not killed.")]
-        [Min(1f)] public float MaxResolve = 260f;
+        [Min(1f)] public float MaxResolve = 320f;
 
         [Tooltip("More of it for a partner who is there when the duel starts, so that two don't end it in half the time.")]
-        [Min(0f)] public float PartnerResolve = 130f;
+        [Min(0f)] public float PartnerResolve = 400f;
 
         [Tooltip("Below these shares of it she fights harder, and raises her ward once each time.")]
         public float[] Stages = { 0.66f, 0.33f };
@@ -89,7 +89,7 @@ namespace Echo.Bosses
         [Min(0f)] public float Grudge = 20f;
 
         [Tooltip("An opening is over once it has cost her this much: she hops away and strikes back. Otherwise two would skip a whole stage in one.")]
-        [Min(1f)] public float TogetherOpenRoom = 90f;
+        [Min(1f)] public float TogetherOpenRoom = 50f;
 
         [Tooltip("From the second stage on a leap sends a ring of water out from under the hook, this long after it lands (s).")]
         [Min(0f)] public float LeapWaveAfter = 0.15f;
@@ -105,6 +105,73 @@ namespace Echo.Bosses
 
         [Tooltip("... and this long between them the bells don't answer (s).")]
         [Min(0f)] public float TogetherRest = 2.4f;
+
+        [Header("On guard: between her attacks the shaft is across whoever she faces")]
+        [Tooltip("Blows from this many degrees either side of straight ahead are caught.")]
+        [Range(0f, 180f)] public float GuardAngle = 75f;
+
+        [Tooltip("What a caught blow still does (share).")]
+        [Range(0f, 1f)] public float CaughtShare = 0.25f;
+
+        [Tooltip("The same move from the same player for the nth time running is caught from any side, also while she recovers. A whole light combo counts once.")]
+        [Min(2)] public int ReadAfter = 3;
+
+        [Tooltip("She forgets a move after this long (s).")]
+        [Min(0f)] public float ReadMemory = 5f;
+
+        [Tooltip("After so many caught blows she answers with the butt of the shaft.")]
+        [Min(1)] public int AnswerAfter = 3;
+
+        [Header("An echo can't be read: on guard, winding up or after a blow it knocks the shaft aside")]
+        [Min(0f)] public float EchoOpenTime = 2.6f;
+
+        [Tooltip("Not again until this long after (s). Until then an echo's blows simply go through.")]
+        [Min(0f)] public float EchoRest = 8f;
+
+        [Tooltip("Such an opening may cost her this much more before she is up again (times).")]
+        [Min(1f)] public float EchoRoom = 1.6f;
+
+        [Header("The butt of the shaft: back at whoever is behind her, forward at whoever strikes on at her guard. Can be parried.")]
+        public LordMove Heel = new LordMove
+        {
+            Lock = 0.4f, TurnSpeed = 90f, HitFrom = 0.5f, HitTo = 0.6f, Length = 1.1f, Damage = 16f, Knockback = 12f,
+        };
+
+        public LordMove Butt = new LordMove
+        {
+            Lock = 0.4f, TurnSpeed = 170f, MoveFrom = 0.4f, MoveTo = 0.5333f, Distance = 0.9f, HitFrom = 0.5f, HitTo = 0.6f, Length = 1.1f, Damage = 16f, Knockback = 12f,
+        };
+
+        [Tooltip("Behind her: at least this many degrees off her front ...")]
+        [Range(90f, 180f)] public float HeelFrom = 115f;
+
+        [Tooltip("... and this near (m) ...")]
+        [Min(0f)] public float HeelReach = 2.5f;
+
+        [Tooltip("... for this long (s).")]
+        [Min(0f)] public float HeelNotice = 0.35f;
+
+        [Tooltip("At least this long between two of them (s).")]
+        [Min(0f)] public float HeelRest = 2.8f;
+        [Min(0f)] public float ButtReach = 2.3f;
+        [Min(0f)] public float ButtHalfWidth = 0.95f;
+
+        [Header("Whoever waits, and whoever leaves it to the other one")]
+        [Tooltip("Within this much ground (m) ...")]
+        [Min(0f)] public float StillRadius = 1f;
+
+        [Tooltip("... for this long (s) counts as standing there. Then her pauses are only this share.")]
+        [Min(0f)] public float StillAfter = 1.3f;
+        [Range(0f, 1f)] public float StillPause = 0.35f;
+
+        [Tooltip("Who hasn't struck her for this long (s) is mostly overlooked while the other one strikes.")]
+        [Min(0f)] public float IdleAfter = 7f;
+
+        [Tooltip("While her ward is up each bell that feeds it gives her back this share of her resolve a second ...")]
+        [Range(0f, 0.1f)] public float RegainRate = 0.006f;
+
+        [Tooltip("... but no more than this much above the stage she is in.")]
+        [Range(0f, 1f)] public float RegainMost = 0.12f;
 
         [Header("Between attacks: she closes in, circles, backs away")]
         [Tooltip("Shortest time between two attacks: at first, and after each stage (s).")]
@@ -175,6 +242,9 @@ namespace Echo.Bosses
             Lock = 0.5333f, TurnSpeed = 200f, MoveFrom = 0.55f, MoveTo = 0.7333f, Distance = 2.4f, HitFrom = 0.6667f, HitTo = 0.8f, Length = 1.5f,
             Damage = 18f, Knockback = 9f,
         };
+
+        [Tooltip("Now and then she holds it at the coil for this long (s).")]
+        [Min(0f)] public float LungeHold = 0.4f;
 
         [Tooltip("Reach from her middle, not counting the step (m).")]
         [Min(0f)] public float LungeReach = 3.2f;
@@ -289,7 +359,7 @@ namespace Echo.Bosses
         [Min(0f)] public float BellOpenTime = 4f;
 
         [Tooltip("After a parried lunge (s).")]
-        [Min(0f)] public float ParryOpenTime = 1.8f;
+        [Min(0f)] public float ParryOpenTime = 1.6f;
 
         [Tooltip("Take: she reels until here (s) ...")]
         [Min(0f)] public float ReelTime = 0.2f;

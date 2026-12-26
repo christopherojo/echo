@@ -1117,19 +1117,60 @@ MonoBehaviour:
   - {fileID: 3227787408649570398, guid: a982e298ec22c4246a3a96493429e849, type: 3}
   - {fileID: 3972558838831095908, guid: a982e298ec22c4246a3a96493429e849, type: 3}
   - {fileID: 8883758031929787628, guid: a982e298ec22c4246a3a96493429e849, type: 3}
+  - {fileID: -8711385032959126501, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -8421775099324421026, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -7631681108284159645, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -7313927409967314013, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -5843093792940073782, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -5367513646191429553, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -5168144729486330401, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -3767682975942640364, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -3089809281753085207, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -2555174611197712919, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -2467877348459129255, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -2366301601542234295, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -1405291235055257330, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -1304315743410043857, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -971023748487688812, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: -486935102284089703, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 150011529929728467, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 457372302739125414, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 610256158179696044, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 911845085120679589, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 973553963885149415, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 1017303057909073105, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 1960238027791359476, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 2261322790673859582, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 2563610264117193972, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 2687173364938786461, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 3144909312255644712, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 3172176592191846732, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 3227787408649570398, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 3377601443464112117, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 3972558838831095908, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 4378934763458876082, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 4602445138427951969, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 5153960822238793380, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 6690909081564076358, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 6817441447523254469, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 7300962259835036570, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 7495388057955837167, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 8558423662355673865, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
+  - {fileID: 8883758031929787628, guid: 49d8a4cec7ea86641a7df16376cffd88, type: 3}
   _body: {fileID: 7583143628310878355}
   _debrisMaterial: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}
   _glintMaterial: {fileID: 2100000, guid: a59f76c450cb9a143b3ea3b2cda4ce97, type: 2}
   _light: {fileID: 2100000, guid: 8d329aabe9bbf0f48b962300c97029fc, type: 2}
   _chainMaterial: {fileID: 2100000, guid: 4633a4653ac75344ab821921a0a718fb, type: 2}
   _echoSkin: {fileID: 2100000, guid: 79fd394fdc46fde4eb614ddba7b8ef33, type: 2}
+  _remembers: 1
   _pieceShapes:
   - {fileID: 4300000, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
-  - {fileID: 5391765117918234495, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
-  - {fileID: 8120623985206880685, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
-  - {fileID: -2069114554655835515, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
-  - {fileID: 2601701878166201660, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
-  - {fileID: -1584098170150702914, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
+  - {fileID: -6614669631715067264, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
+  - {fileID: 6736971187723343519, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
+  - {fileID: 2863506218452336271, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
+  - {fileID: -5048205970928840707, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
+  - {fileID: -6918279794068374152, guid: 5fd26cfd320b2014b91194f670c3f2bf, type: 2}
   _pieceMaterial: {fileID: 2100000, guid: 679ca4c9ced9eb94ca20d4759516aec2, type: 2}
   _lampHangs: {x: -0.26132786, y: 2.1092129, z: 0.35570306}
 --- !u!1 &1310095344088687473

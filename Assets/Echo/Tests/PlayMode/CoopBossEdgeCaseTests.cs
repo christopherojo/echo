@@ -86,8 +86,8 @@ namespace Echo.Tests.PlayMode
                 yield return HoldStartToJoin();
                 Assert.That(manager.Players.Count, Is.EqualTo(2), "Player 2 must join via Gamepad Start hold.");
 
-                TestingCheats.Invincible = false;
-                TestingCheats.AutoFullHeal = false;
+                TestingCheats.ForBoth(c => c.Invincible = false);
+                TestingCheats.ForBoth(c => c.AutoFullHeal = false);
 
                 PlayerController p1 = manager.Players[0];
                 PlayerController p2 = manager.Players[1];
@@ -198,8 +198,8 @@ namespace Echo.Tests.PlayMode
                 yield return HoldStartToJoin();
                 Assert.That(manager.Players.Count, Is.EqualTo(2), "Player 2 must join via Gamepad Start hold.");
 
-                TestingCheats.Invincible = false;
-                TestingCheats.AutoFullHeal = false;
+                TestingCheats.ForBoth(c => c.Invincible = false);
+                TestingCheats.ForBoth(c => c.AutoFullHeal = false);
 
                 PlayerController p1 = manager.Players[0];
                 PlayerController p2 = manager.Players[1];

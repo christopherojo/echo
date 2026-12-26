@@ -3,16 +3,19 @@ using System.Collections.Generic;
 using Echo.Audio;
 using Echo.CameraRig;
 using Echo.Combat;
+using Echo.Echoes;
 using Echo.Player;
+using Echo.Progression;
 using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Capital
 {
     /// <summary>
-    /// They want different things. The crown breaks, a half of it for each; the camera looks at the two, each with their side behind them; a
-    /// border of light closes round them, and they fight (<see cref="DuelBout"/>). Whoever wins helps the other one up. After the players' own
-    /// movement, so that a frame's blows are all in.
+    /// They want different things. The crown leaves its stand and hangs over the hall, whole; the camera looks at the two, each with their side
+    /// behind them; a border of light closes round them, and they fight (<see cref="DuelBout"/>). Both begin with the same: all their health, one
+    /// flask, every echo. Whoever loses goes the way of every echo and is gone (<see cref="WhoIsLeft"/>). After the players' own movement, so that
+    /// a frame's blows are all in.
     /// </summary>
     [DefaultExecutionOrder(60)]
     public sealed class LastDuel : MonoBehaviour
@@ -20,19 +23,22 @@ namespace Echo.Capital
         public enum Part
         {
             None,
-            Breaks,
+            Rises,
             Fights,
-            Helps,
+            Falls,
             Over,
         }
 
-        /// <summary>The crown trembles until it breaks; the halves drift apart until they fly (s). The two are taken into the hall unseen after so long (s).</summary>
-        const float Trembles = 1.15f, Drifts = 0.7f, Flies = 1.1f, Unseen = 1.5f;
+        /// <summary>The crown trembles for so long, and then needs so long to its place over the hall, or back (s). The two are taken into the hall unseen after so long (s).</summary>
+        const float Trembles = 1.15f, Flies = 1.6f, Unseen = 1.5f;
 
-        /// <summary>The halves over the two: so high, and so large (m, times the whole crown). They need so long to become whole again (s).</summary>
-        const float Above = 2.75f, Small = 0.42f, Joins = 1.5f;
+        /// <summary>It hangs so high over the middle of the floor (m), and so large (times itself). On its way it rises so much higher, over the camera (m).</summary>
+        const float Above = 5f, Small = 0.6f, Arc = 6f;
 
-        static readonly Color Gold = new Color(1f, 0.82f, 0.4f), Violet = new Color(0.7f, 0.48f, 1f);
+        /// <summary>Whoever has lost lies there for so long before they begin to flicker (s).</summary>
+        const float Lies = 0.7f;
+
+        static readonly Color Violet = new Color(0.7f, 0.48f, 1f);
 
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] CapitalConfig _config;
@@ -42,9 +48,11 @@ namespace Echo.Capital
         [Tooltip("Echo/KeeperLight.")]
         [SerializeField] Material _light;
 
-        [Tooltip("The whole crown on its stand, and its western and eastern half in the same place.")]
+        [Tooltip("The violet look of an echo: what is left of whoever loses.")]
+        [SerializeField] Material _echo;
+
+        [Tooltip("The crown on its stand. It stays whole.")]
         [SerializeField] Transform _crown;
-        [SerializeField] Transform[] _halves = Array.Empty<Transform>();
 
         [Tooltip("The middle of the floor they fight on.")]
         [SerializeField] Vector3 _middle;
@@ -57,7 +65,8 @@ namespace Echo.Capital
         readonly DuelBody[] _bodies = new DuelBody[2];
         readonly int[] _flasks = new int[2];
         readonly float[] _drank = new float[2];
-        readonly Vector3[] _from = new Vector3[2];
+        readonly List<Renderer> _parts = new List<Renderer>();
+        readonly List<Material[]> _looks = new List<Material[]>();
         readonly List<PlayerController> _held = new List<PlayerController>();
         DuelBout _bout;
         DuelRing _ring;
@@ -66,9 +75,11 @@ namespace Echo.Capital
         Quaternion _stood;
         Vector3 _whole;
         float _time;
-        float _helped;
+        float _ended;
+        float _way;
         int _west;
-        bool _broken;
+        bool _asEcho;
+        bool _gone;
         bool _placed;
         bool _statsAway;
 
@@ -83,23 +94,16 @@ namespace Echo.Capital
         /// <summary>Seat of whoever has won, -1 before.</summary>
         public int Winner => _bout != null ? _bout.Winner : -1;
 
-        void Awake()
-        {
-            foreach (Transform half in _halves)
-            {
-                half.gameObject.SetActive(false);
-            }
-        }
-
         /// <param name="west">Seat of whoever fights for the throne.</param>
         public void Begin(int west)
         {
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             _west = west;
             _bout = new DuelBout(_config);
-            _time = _helped = 0f;
-            _broken = _placed = false;
-            Now = Part.Breaks;
+            _time = _ended = _way = 0f;
+            _placed = _asEcho = _gone = false;
+            WhoIsLeft.Only = 0;
+            Now = Part.Rises;
             _stands = _crown.position;
             _stood = _crown.rotation;
             _whole = _crown.localScale;
@@ -110,8 +114,8 @@ namespace Echo.Capital
             Color throne = players[west].Color, tree = players[1 - west].Color;
             _ring = DuelRing.Create(transform, _light, _middle, _config.DuelRadius, throne, tree);
             _bars = DuelBars.Create(transform, throne, tree);
-            _scene.Begin(_config.BreakTime + _config.FacingTime, new ToldScene.Shot(0f, _crownFrom, _stands + Vector3.up * 0.2f, 38f),
-                new ToldScene.Shot(_config.BreakTime - 0.3f, _twoFrom, _twoAt, 46f));
+            _scene.Begin(_config.RiseTime + _config.FacingTime, new ToldScene.Shot(0f, _crownFrom, _stands + Vector3.up * 0.2f, 38f),
+                new ToldScene.Shot(_config.RiseTime - 0.3f, _twoFrom, _twoAt, 46f));
             SoundPlayer.PlayCue(lib => lib.StoneGrind, volume: 0.8f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _stands);
         }
 
@@ -133,50 +137,35 @@ namespace Echo.Capital
 
             switch (Now)
             {
-                case Part.Breaks:
-                    Break(players);
+                case Part.Rises:
+                    Rise(players);
                     break;
                 case Part.Fights:
                     Fight(players, dt);
                     break;
-                case Part.Helps:
-                    Help(players, dt);
+                case Part.Falls:
+                    Fall(players, dt);
                     break;
             }
 
-            Halves(players, dt);
+            Crown(dt);
             _ring.Tick(Now == Part.Fights, players, dt);
-            bool barsStay = _placed && (Now == Part.Breaks || Now == Part.Fights || Now == Part.Helps && _helped < 2.2f);
+            bool barsStay = _placed && (Now == Part.Rises || Now == Part.Fights || Now == Part.Falls && !_gone);
             _bars.Show(barsStay, _bout.Left(_west), _bout.Left(1 - _west), !_bout.IsOver ? -1 : _bout.Winner == _west ? 0 : 1, dt);
         }
 
-        // ---- The crown breaks -----------------------------------------------------------------------------------------------
+        // ---- The crown leaves its stand -------------------------------------------------------------------------------------
 
-        void Break(IReadOnlyList<PlayerController> players)
+        void Rise(IReadOnlyList<PlayerController> players)
         {
             // Somebody was in a hurry: then all of it happens at once.
             bool looks = _scene.Holds && !_scene.WasSkipped;
-            if (!_broken)
-            {
-                float t = Mathf.Clamp01(_time / Trembles);
-                _crown.position = _stands + new Vector3(Mathf.Sin(_time * 71f), Mathf.Sin(_time * 53f), Mathf.Sin(_time * 61f)) * (0.05f * t * t);
-                if (t >= 1f || !looks)
-                {
-                    Crack();
-                }
-            }
-
             if (!_placed && (_time > Unseen || !looks))
             {
                 _placed = true;
                 for (int i = 0; i < players.Count && i < 2; i++)
                 {
-                    if (players[i].IsDead)
-                    {
-                        players[i].ForceReviveFull();
-                    }
-
-                    players[i].Life.Health.Restore();
+                    MakeReady(players[i]);
                     Put(players[i], i);
                 }
             }
@@ -184,16 +173,11 @@ namespace Echo.Capital
             _bout.Settle(0f);
             if (_bout.IsOver)
             {
-                if (!_broken)
-                {
-                    Crack();
-                }
-
                 End(players);
                 return;
             }
 
-            if (_scene.Holds || !_broken || !_placed)
+            if (_scene.Holds || !_placed)
             {
                 return;
             }
@@ -201,8 +185,7 @@ namespace Echo.Capital
             for (int i = 0; i < 2; i++)
             {
                 _bodies[i] = DuelBody.Give(players[i], i, players[1 - i], _bout, _config);
-                _flasks[i] = players[i].Flask?.Charges ?? 0;
-                _drank[i] = 0f;
+                Count(players[i], i);
             }
 
             Now = Part.Fights;
@@ -211,28 +194,60 @@ namespace Echo.Capital
             SoundPlayer.PlayCue(lib => lib.BellWest, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _middle);
         }
 
-        void Crack()
+        /// <summary>Nobody has an advantage from the way here: all their health, one flask, every echo.</summary>
+        void MakeReady(PlayerController player)
         {
-            _broken = true;
-            _crown.position = _stands;
-            _crown.gameObject.SetActive(false);
-            for (int i = 0; i < _halves.Length; i++)
+            if (player.IsDead)
             {
-                _halves[i].SetPositionAndRotation(_stands, _stood);
-                _halves[i].localScale = _whole;
-                _halves[i].gameObject.SetActive(true);
-                _from[i] = _stands;
+                player.ForceReviveFull();
             }
 
-            for (int i = 0; i < 8; i++)
+            player.Life.Health.Restore();
+            if (player.Flask != null)
             {
-                Vector3 out_ = Quaternion.Euler(0f, i * 45f, 0f) * Vector3.forward;
-                ShardBurst.Spawn(_debrisMaterial, _stands + out_ * 0.7f, out_ + Vector3.up, Gold, Violet, 7, 6f, 0.2f);
+                player.Flask.Interrupt();
+                player.Flask.SetCharges(_config.DuelFlasks);
+                JourneyFlasks.Set(player.PlayerIndex, player.Flask.Charges);
             }
 
-            _time = Mathf.Max(_time, Trembles);
-            CameraShake.Add(0.8f);
-            SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 1f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _stands, duckAmbience: true);
+            if (player.TryGetComponent(out EchoCaster caster))
+            {
+                caster.Charges.Fill();
+            }
+        }
+
+        /// <summary>It trembles, rises, and hangs over them while they fight for it; then it goes back to where it stood.</summary>
+        void Crown(float dt)
+        {
+            if (Now == Part.Over)
+            {
+                return;
+            }
+
+            bool up = Now == Part.Rises || Now == Part.Fights;
+            if (up && _time < Trembles)
+            {
+                float t = _time / Trembles;
+                _crown.position = _stands + new Vector3(Mathf.Sin(_time * 71f), Mathf.Sin(_time * 53f), Mathf.Sin(_time * 61f)) * (0.05f * t * t);
+                return;
+            }
+
+            if (up && _way <= 0f)
+            {
+                SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _stands);
+            }
+
+            // It goes back only once whoever lost is gone.
+            if (up || _gone)
+            {
+                _way = Mathf.MoveTowards(_way, up ? 1f : 0f, dt / Flies);
+            }
+
+            float way = Mathf.SmoothStep(0f, 1f, _way);
+            Vector3 hangs = _middle + Vector3.up * (Above + 0.1f * Mathf.Sin(_time * 1.6f));
+            _crown.position = Vector3.Lerp(_stands, hangs, way) + Vector3.up * (Arc * Mathf.Sin(way * Mathf.PI));
+            _crown.rotation = Quaternion.AngleAxis((360f + 20f * _time) * way, Vector3.up) * _stood;
+            _crown.localScale = _whole * Mathf.Lerp(1f, Small, way);
         }
 
         /// <summary>Face to face, each on the side of what they fight for.</summary>
@@ -241,40 +256,6 @@ namespace Echo.Capital
             float side = seat == _west ? -1f : 1f;
             player.PlaceAt(_middle + Vector3.right * (side * _config.DuelApart * 0.5f));
             player.transform.rotation = Quaternion.LookRotation(Vector3.right * -side);
-        }
-
-        void Halves(IReadOnlyList<PlayerController> players, float dt)
-        {
-            if (!_broken || Now == Part.Over)
-            {
-                return;
-            }
-
-            float since = _time - Trembles;
-            for (int h = 0; h < _halves.Length; h++)
-            {
-                int seat = h == 0 ? _west : 1 - _west;
-                Transform half = _halves[h];
-                if (Now == Part.Helps)
-                {
-                    // It becomes whole again where it stood, whoever has won.
-                    float back = Mathf.SmoothStep(0f, 1f, (_helped - 0.4f) / Joins);
-                    half.position = Vector3.Lerp(_from[h], _stands, back) + Vector3.up * (2.2f * Mathf.Sin(back * Mathf.PI));
-                    half.rotation = Quaternion.AngleAxis(360f * back, Vector3.up) * _stood;
-                    half.localScale = _whole * Mathf.Lerp(Small, 1f, back);
-                    continue;
-                }
-
-                Vector3 apart = _stands + new Vector3(h == 0 ? -0.75f : 0.75f, 0.35f, -0.2f) * Mathf.SmoothStep(0f, 1f, since / Drifts);
-                bool has = _placed && seat < players.Count;
-                float flies = has ? Mathf.SmoothStep(0f, 1f, (since - Drifts) / Flies) : 0f;
-                Vector3 to = has ? players[seat].transform.position + Vector3.up * (Above + 0.08f * Mathf.Sin(_time * 2f + h)) : apart;
-                Vector3 wants = Vector3.Lerp(apart, to, flies) + Vector3.up * (1.5f * Mathf.Sin(flies * Mathf.PI));
-                half.position = flies >= 1f ? Vector3.Lerp(half.position, wants, 1f - Mathf.Exp(-10f * dt)) : wants;
-                half.rotation = Quaternion.AngleAxis(flies * 360f + _time * 25f * flies, Vector3.up) * _stood;
-                half.localScale = _whole * Mathf.Lerp(1f, Small, flies);
-                _from[h] = half.position;
-            }
         }
 
         // ---- The fight ------------------------------------------------------------------------------------------------------
@@ -294,10 +275,11 @@ namespace Echo.Capital
 
             if (_bout.Settle(dt))
             {
-                // Both in the same moment: up again, and the next blow decides.
+                // Both are down: all of it once more, from the beginning.
                 for (int i = 0; i < players.Count && i < 2; i++)
                 {
-                    players[i].ForceReviveFull();
+                    MakeReady(players[i]);
+                    Count(players[i], i);
                     Put(players[i], i);
                 }
             }
@@ -317,6 +299,13 @@ namespace Echo.Capital
             }
         }
 
+        /// <summary>From here on what is gone from the flasks was drunk in the duel.</summary>
+        void Count(PlayerController player, int seat)
+        {
+            _flasks[seat] = player.Flask?.Charges ?? 0;
+            _drank[seat] = 0f;
+        }
+
         /// <summary>A flask still helps. Nothing else that fills them up does, or it might never end.</summary>
         void Drink(PlayerController player, int seat, float dt)
         {
@@ -332,23 +321,44 @@ namespace Echo.Capital
 
         void End(IReadOnlyList<PlayerController> players)
         {
-            Now = Part.Helps;
-            _helped = 0f;
+            Now = Part.Falls;
+            _ended = 0f;
             TakeBodies();
-            int loser = 1 - _bout.Winner;
-            if (loser < players.Count && !players[loser].IsDead)
+            if (players.Count < 2)
             {
-                PlayerController down = players[loser];
-                down.Drain(down.Life.Health.Max * 100f);
-                if (!down.IsDead)
+                // Whoever lost has left the game: nobody dies of that.
+                _gone = true;
+                return;
+            }
+
+            PlayerController down = players[1 - _bout.Winner];
+            WhoIsLeft.Only = _bout.Winner + 1;
+            down.Drain(down.Life.Health.Max * 100f);
+            if (!down.IsDead)
+            {
+                // Nothing hurts them, by the settings or a cheat. Here it is over all the same.
+                down.CutShort();
+                down.Life.TakeFallDamage(down.Life.Health.Max * 100f);
+            }
+
+            // Nobody can help them up, and nothing brings them back.
+            down.enabled = false;
+            if (down.TryGetComponent(out EchoCaster caster) && caster.Ghost != null)
+            {
+                caster.Ghost.Dismiss();
+                caster.enabled = false;
+            }
+
+            foreach (Renderer part in down.GetComponentsInChildren<Renderer>())
+            {
+                if (part is MeshRenderer || part is SkinnedMeshRenderer)
                 {
-                    // Nothing hurts them, by the settings or a cheat; then they only stop.
-                    down.CutShort();
+                    _parts.Add(part);
+                    _looks.Add(part.sharedMaterials);
                 }
             }
 
             CameraShake.Add(0.6f);
-            SoundPlayer.PlayCue(lib => lib.Reform, volume: 1f, pitchJitter: 0f, cooldown: 0.1f, duckAmbience: true);
         }
 
         void TakeBodies()
@@ -364,58 +374,84 @@ namespace Echo.Capital
 
         // ---- Afterwards -----------------------------------------------------------------------------------------------------
 
-        /// <summary>The winner goes to the other one and kneels, as they always did for each other.</summary>
-        void Help(IReadOnlyList<PlayerController> players, float dt)
+        /// <summary>
+        /// Whoever lost lies there. Then they flicker as every echo does at its end, more and more, and burst: they were one as well. The winner can
+        /// only stand and see it.
+        /// </summary>
+        void Fall(IReadOnlyList<PlayerController> players, float dt)
         {
-            _helped += dt;
-            int winner = _bout.Winner, loser = 1 - winner;
-            bool lies = loser < players.Count && players[loser].IsDead;
+            _ended += dt;
             foreach (PlayerController player in players)
             {
                 Hold(player, Vector2.zero);
             }
 
-            if (lies)
+            if (!_gone && players.Count > 1)
             {
-                Vector3 way = players[loser].transform.position - players[winner].transform.position;
-                way.y = 0f;
-                if (_helped > 0.9f && way.magnitude > 1.35f)
+                float t = Mathf.Clamp01((_ended - Lies) / Mathf.Max(0.1f, _config.DuelBursts - Lies));
+                Dress(t > 0.92f || t > 0f && Mathf.PerlinNoise(_ended * 17f, 0.3f) < 0.2f + 0.7f * t);
+                if (t >= 1f)
                 {
-                    Hold(players[winner], Stick(way.normalized * 0.75f));
+                    Burst(players[1 - _bout.Winner]);
                 }
 
-                if (_helped > _config.DuelRise)
-                {
-                    players[loser].GetUp();
-                }
+                return;
             }
 
-            bool whole = _helped > 0.4f + Joins;
-            if (whole && !_crown.gameObject.activeSelf)
+            _gone = true;
+            if (_way <= 0f)
             {
-                foreach (Transform half in _halves)
-                {
-                    half.gameObject.SetActive(false);
-                }
-
-                _crown.gameObject.SetActive(true);
-                ShardBurst.Spawn(_debrisMaterial, _stands, Vector3.up, Gold, Color.white, 16, 4f, 0.14f);
+                _crown.SetPositionAndRotation(_stands, _stood);
+                _crown.localScale = _whole;
                 SoundPlayer.PlayCue(lib => lib.Shard, volume: 0.9f, pitchJitter: 0f, cooldown: 0.1f, worldPos: _stands);
-            }
-
-            if (whole && !lies)
-            {
                 CountAgain();
                 Now = Part.Over;
             }
         }
 
-        /// <summary>A way in the world as the stick would have to be pushed for it.</summary>
-        static Vector2 Stick(Vector3 way)
+        /// <summary>The look of an echo, or their own.</summary>
+        void Dress(bool asEcho)
         {
-            Camera view = Camera.main;
-            Vector3 seen = view != null ? Quaternion.Euler(0f, -view.transform.eulerAngles.y, 0f) * way : way;
-            return new Vector2(seen.x, seen.z);
+            if (_asEcho == asEcho)
+            {
+                return;
+            }
+
+            _asEcho = asEcho;
+            for (int i = 0; i < _parts.Count; i++)
+            {
+                if (_parts[i] == null)
+                {
+                    continue;
+                }
+
+                var look = (Material[])_looks[i].Clone();
+                if (asEcho)
+                {
+                    Array.Fill(look, _echo);
+                }
+
+                _parts[i].sharedMaterials = look;
+            }
+        }
+
+        void Burst(PlayerController loser)
+        {
+            _gone = true;
+            Vector3 at = loser.transform.position + Vector3.up * 0.5f;
+            foreach (Renderer part in loser.GetComponentsInChildren<Renderer>(true))
+            {
+                part.enabled = false;
+            }
+
+            for (int i = 0; i < 6; i++)
+            {
+                Vector3 out_ = Quaternion.Euler(0f, i * 60f, 0f) * Vector3.forward;
+                ShardBurst.Spawn(_debrisMaterial, at + out_ * 0.3f, out_ + Vector3.up * 1.3f, i % 2 == 0 ? Violet : loser.Color, Color.white, 9, 6f, 0.17f);
+            }
+
+            CameraShake.Add(0.7f);
+            SoundPlayer.PlayCue(lib => lib.EchoBreak, volume: 1f, pitchJitter: 0f, cooldown: 0.1f, worldPos: at, duckAmbience: true);
         }
 
         void Hold(PlayerController player, Vector2 stick)
@@ -440,6 +476,9 @@ namespace Echo.Capital
                 StageStats.Bind(_joinManager.Stats);
             }
         }
+
+        /// <summary>The next journey begins with everybody again.</summary>
+        void OnDestroy() => WhoIsLeft.Only = 0;
 
         void OnDisable()
         {

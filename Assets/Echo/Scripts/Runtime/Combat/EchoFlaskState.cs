@@ -6,21 +6,19 @@ namespace Echo.Combat
     /// Pure-C# Echo Flask state machine (zero MonoBehaviour coupling).
     /// Requires holding the heal input continuously through <see cref="HealAtTime"/> (1.5 s) while walking slowly;
     /// releasing early or getting staggered cancels cleanly without wasting a charge.
-    /// Checkpoints raise charges to at least <see cref="CheckpointRefillTo"/> while preserving higher banked stacks.
+    /// Every stage begins with one; more are found, and a checkpoint only remembers them (D74).
     /// </summary>
     public sealed class EchoFlaskState
     {
         public EchoFlaskState(
-            int startingCharges = 2,
+            int startingCharges = 1,
             int maxCharges = 3,
-            int checkpointRefillTo = 2,
             float healFraction = 0.45f,
             float drinkDuration = 1.5f,
             float healAtTime = 1.5f,
             float moveSpeedScale = 0.42f)
         {
             MaxCharges = Math.Max(1, maxCharges);
-            CheckpointRefillTo = Math.Min(MaxCharges, Math.Max(0, checkpointRefillTo));
             Charges = Math.Min(MaxCharges, Math.Max(0, startingCharges));
             HealFraction = Math.Min(1f, Math.Max(0.05f, healFraction));
             DrinkDuration = Math.Max(0.1f, drinkDuration);
@@ -30,9 +28,8 @@ namespace Echo.Combat
 
         public EchoFlaskState(EchoFlaskConfig config)
             : this(
-                config != null ? config.StartingCharges : 2,
+                config != null ? config.StartingCharges : 1,
                 config != null ? config.MaxCharges : 3,
-                config != null ? config.CheckpointRefillTo : 2,
                 config != null ? config.HealFraction : 0.45f,
                 config != null ? config.DrinkDuration : 1.5f,
                 config != null ? config.HealAtTime : 1.5f,
@@ -42,7 +39,6 @@ namespace Echo.Combat
 
         public int Charges { get; private set; }
         public int MaxCharges { get; }
-        public int CheckpointRefillTo { get; }
         public float HealFraction { get; }
         public float DrinkDuration { get; }
         public float HealAtTime { get; }
@@ -134,21 +130,6 @@ namespace Echo.Combat
             }
 
             Charges = Math.Min(MaxCharges, Charges + count);
-            return true;
-        }
-
-        /// <summary>
-        /// Refills charges up to at least <see cref="CheckpointRefillTo"/>.
-        /// Never reduces banked charges above <see cref="CheckpointRefillTo"/>. Returns true if charges increased.
-        /// </summary>
-        public bool RefillAtCheckpoint()
-        {
-            if (Charges >= CheckpointRefillTo)
-            {
-                return false;
-            }
-
-            Charges = CheckpointRefillTo;
             return true;
         }
 

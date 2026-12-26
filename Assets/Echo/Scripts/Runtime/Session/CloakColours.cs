@@ -7,6 +7,7 @@ namespace Echo.Session
     /// <summary>
     /// The colours a player can wear. Which one each of them does is in the settings; whatever shows a player's colour, their
     /// cloak, their echo or their part of the screen, gets it here through <see cref="PartyConfig.ColorFor"/>.
+    /// Violet is not among them: it belongs to the double, the tangle and what is remembered.
     /// </summary>
     public static class CloakColours
     {
@@ -14,14 +15,14 @@ namespace Echo.Session
         {
             new Color(0.95f, 0.55f, 0.2f),
             new Color(0.2f, 0.7f, 0.85f),
-            new Color(0.62f, 0.42f, 0.95f),
+            new Color(0.8f, 0.88f, 0.25f),
             new Color(0.95f, 0.45f, 0.66f),
             new Color(0.45f, 0.8f, 0.36f),
             new Color(0.84f, 0.89f, 1f),
             new Color(0.3f, 0.46f, 1f),
         };
 
-        static readonly string[] Names = { "Amber", "Teal", "Violet", "Rose", "Leaf", "Moon", "Cobalt" };
+        static readonly string[] Names = { "Amber", "Teal", "Citron", "Rose", "Leaf", "Moon", "Cobalt" };
 
         /// <summary>Somebody chose another one.</summary>
         public static event Action Changed;

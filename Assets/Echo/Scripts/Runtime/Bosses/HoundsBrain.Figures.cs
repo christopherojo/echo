@@ -241,7 +241,7 @@ namespace Echo.Bosses
                 }
             }
 
-            float time = Mathf.Lerp(_config.ProwlTimeLate, _config.ProwlTime, Share) * (Together ? _config.ProwlTogether : 1f);
+            float time = Mathf.Lerp(_config.ProwlTimeLate, _config.ProwlTime, Share) * (Together ? _config.ProwlTogether : 1f) * Rest;
             if (FigureTime >= time && BothFree)
             {
                 Next();
@@ -359,7 +359,7 @@ namespace Echo.Bosses
                 float time = _again || _howls == 0 ? _config.StareTime : _config.StareTimeAgain;
                 if (_clock < time - _config.AimLock)
                 {
-                    _mark = at + Going(prey.Id) * 0.1f;
+                    _mark = Ahead(prey, 0.5f);
                 }
 
                 foreach (Hound dog in _dogs)
@@ -377,7 +377,7 @@ namespace Echo.Bosses
                     {
                         if (dog.Act == HoundAct.Stare)
                         {
-                            Charge(dog, _mark, _left);
+                            Charge(dog, prey.Id, _mark, _left);
                             dog.RunsOn = _again;
                         }
                     }
@@ -484,9 +484,8 @@ namespace Echo.Bosses
                 _cuts++;
                 if (cuts.IsFree)
                 {
-                    _left = !_left;
                     Say(HoundEventKind.Growled, cuts);
-                    Charge(cuts, at + Going(prey.Id) * 0.1f, _left);
+                    Charge(cuts, prey.Id, Ahead(prey, 0.5f), Side(cuts, prey));
                     cuts.RunsOn = true;
                 }
             }
@@ -678,7 +677,7 @@ namespace Echo.Bosses
             Vector2 off = dog.Way * _config.VaultFar;
             if (Find(TargetId, out BossTarget prey))
             {
-                off = Flat(prey) + Going(prey.Id) * _config.VaultLead - dog.Over;
+                off = Ahead(prey, Hound.VaultDown - Hound.VaultOff) - dog.Over;
             }
 
             float aside = Mathf.Clamp(Mathf.DeltaAngle(Hound.HeadingOf(dog.Way), Hound.HeadingOf(off)), -40f, 40f);
@@ -818,7 +817,7 @@ namespace Echo.Bosses
                 if (_clock > _config.TugHelp && !_relieved)
                 {
                     _relieved = true;
-                    Charge(_second, at, left: false);
+                    Charge(_second, TargetId, at, left: false);
                 }
                 else if (!_relieved)
                 {
@@ -891,7 +890,7 @@ namespace Echo.Bosses
                 {
                     _relieved = true;
                     Vector2 way = at - dog.Position, right = new Vector2(way.y, -way.x);
-                    Charge(dog, at, left: Vector2.Dot(open.Position - at, right) < 0f);
+                    Charge(dog, striker.Id, at, left: Vector2.Dot(open.Position - at, right) < 0f);
                 }
 
                 return;
@@ -999,7 +998,11 @@ namespace Echo.Bosses
                 }
 
                 Vector2 place = Inside(fallen.Position + fallen.Right * (_side * beside), 1.1f);
-                if (dog.GoTo(Round(dog.Position, place, fallen.Position, beside - 0.1f), _config.RunSpeed, dt) && dog.Face(fallen.Position, dt))
+                bool there = dog.GoTo(Round(dog.Position, place, fallen.Position, beside - 0.1f), _config.RunSpeed, dt);
+
+                // At the wall it could go round and round its place: after a while beside the other is near enough.
+                there |= _clock > 3f && (dog.Position - fallen.Position).magnitude < beside + 0.6f;
+                if (there && dog.Face(fallen.Position, dt))
                 {
                     dog.Do(HoundAct.Nudge);
                     Say(HoundEventKind.Rescues, dog);

@@ -63,16 +63,17 @@ class Panel:
         return np.dstack([crop(c, r, self.w, self.h, sharp), smooth(crop(a, r, self.w, self.h), .06, .94)])
 
     # -- layers: a = picture in the panel's own size, with or without alpha
-    def put(self, a, come=(0, 0, 1.), add=False, alpha=(1, 1), end=(0, 0, 1.), when=None, drawn=False, dye=0):
+    def put(self, a, come=(0, 0, 1.), add=False, alpha=(1, 1), end=(0, 0, 1.), when=None, drawn=False, dye=0, only=0):
         """
         come: where the layer starts (x, y as shares of the panel, right and up; scale against its rest). end: the same for the end.
         when: it comes from this to that share of the panel's seconds; drawn: along the panel's longer side, as with a brush.
         dye: 1 or 2, the game gives it the colour the first or the second player wears.
+        only: who has to be there for it. 0 nobody, 1 the first, 2 the second, 3 both, 4 the first alone, 5 the second alone.
         """
         # A light that starts so small or so far aside that its own edge is in sight ends softly before it.
         if add and max(abs(come[0]), abs(come[1])) > self.rest * come[2] / 2 - .5:
             a = rim(a, .14)
-        self.layers.append(dict(a=a, come=come, end=end, add=add, alpha=alpha, when=when, drawn=drawn, dye=dye))
+        self.layers.append(dict(a=a, come=come, end=end, add=add, alpha=alpha, when=when, drawn=drawn, dye=dye, only=only))
         return self
 
     def write(self, folder):
@@ -94,6 +95,8 @@ class Panel:
                 out[-1].update(when=list(l["when"]), drawn=l["drawn"])
             if l["dye"]:
                 out[-1]["dye"] = l["dye"]
+            if l["only"]:
+                out[-1]["only"] = l["only"]
         return {"name": self.name, "shape": [[round(x, 4), round(y, 4)] for x, y in self.shape], "enter": self.enter, "seconds": self.seconds,
                 "ink": self.ink, "layers": out, "shake": self.shake, "sound": self.sound}
 
@@ -116,6 +119,11 @@ class Panel:
 
 
 # ---- the preview ----------------------------------------------------------------------------------------------------------
+def shown(only, first=True, second=True):
+    """As StoryPageConfig.Layer.Shown: whether a layer is there, by who of you two is."""
+    return (True, first, second, first and second, first and not second, second and not first)[only]
+
+
 def ease(t):
     t = min(max(t, 0), 1)
     return 1 - (1 - t) ** 2.2
@@ -124,6 +132,7 @@ def ease(t):
 class Player:
     """Plays a page as the contract says. Panels come one after the other, each when the one before has played."""
     ENTER = .38
+    THERE = True, True
 
     def __init__(self, stage, width=1280):
         self.folder = OUT / stage
@@ -185,6 +194,8 @@ class Player:
         k = ease(t / p["seconds"]) + max(0, t - p["seconds"]) * .01
         bw, bh = X1 - X0, Y1 - Y0
         for l in p["layers"]:
+            if not shown(l.get("only", 0), *self.THERE):
+                continue
             a = self.layer(l["file"], bw, bh)
             x, y, s = (f + (g - f) * k for f, g in zip(l["from"], l["to"]))
             al = l["alpha"][0] + (l["alpha"][1] - l["alpha"][0]) * min(k, 1)

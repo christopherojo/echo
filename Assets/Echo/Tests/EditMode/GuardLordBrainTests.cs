@@ -615,7 +615,7 @@ namespace Echo.Tests.EditMode
             for (float t = 0f; t < 25f; t += Step)
             {
                 _brain.Tick(Step, players);
-                if (_brain.Phase != last && _brain.Attacking)
+                if (_brain.Phase != last && _brain.Attacking && _brain.Phase != LordPhase.Heel) // that one only answers whoever is at her back
                 {
                     targets.Add(_brain.TargetId);
                 }

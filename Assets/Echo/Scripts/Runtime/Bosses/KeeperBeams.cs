@@ -3,8 +3,7 @@ using UnityEngine;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// The lighthouse: volumes of light with dust in them, from the lantern over his head out to the rim. A warm, narrow one lights the way to a
-    /// fallen player; that one harms nobody.
+    /// The lighthouse: volumes of light with dust in them, from the lantern over his head out to the rim.
     /// </summary>
     public sealed class KeeperBeams
     {
@@ -78,10 +77,8 @@ namespace Echo.Bosses
 
         /// <param name="centre">On the floor under the lantern.</param>
         /// <param name="heading">The way the first one points; the second one points the other way.</param>
-        /// <param name="warm">The one that shows the way.</param>
-        public void Show(Vector3 centre, float heading, int count, float width, float length, float strength, bool warm)
+        public void Show(Vector3 centre, float heading, int count, float width, float length, float strength)
         {
-            Color light = warm ? KeeperLight.Warm : KeeperLight.Violet, heart = warm ? KeeperLight.WarmPale : KeeperLight.Pale;
             for (int i = 0; i < 2; i++)
             {
                 bool on = i < count && strength > 0.004f;
@@ -90,8 +87,8 @@ namespace Echo.Bosses
                 _inner[i].transform.SetPositionAndRotation(centre + Vector3.up * 0.42f, way);
                 _outer[i].transform.localScale = new Vector3(width, 1f, length);
                 _inner[i].transform.localScale = new Vector3(width * 0.45f, 0.72f, length);
-                KeeperLight.Shine(_outer[i], _block, light, heart, on ? strength * (warm ? 0.95f : 0.62f) : 0f);
-                KeeperLight.Shine(_inner[i], _block, Color.Lerp(light, heart, 0.45f), heart, on ? strength * (warm ? 0.15f : 0.14f) : 0f);
+                KeeperLight.Shine(_outer[i], _block, KeeperLight.Violet, KeeperLight.Pale, on ? strength * 0.62f : 0f);
+                KeeperLight.Shine(_inner[i], _block, Color.Lerp(KeeperLight.Violet, KeeperLight.Pale, 0.45f), KeeperLight.Pale, on ? strength * 0.14f : 0f);
                 _dust[i].transform.SetPositionAndRotation(centre, way);
                 ParticleSystem.ShapeModule filled = _dust[i].shape;
                 filled.position = new Vector3(0f, 1.35f, length * 0.52f);
@@ -110,6 +107,6 @@ namespace Echo.Bosses
             }
         }
 
-        public void Hide() => Show(_root.position, 0f, 0, 1f, 1f, 0f, false);
+        public void Hide() => Show(_root.position, 0f, 0, 1f, 1f, 0f);
     }
 }

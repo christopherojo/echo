@@ -177,11 +177,12 @@ namespace Echo.Greenwood
 
             bool stopped = _brain.Warning;
             float beforeHealth = _health.Current;
-            bool defeated = _health.Damage(hit.Damage);
+            float taken = BossNumbers.Taken(hit.Damage);
+            bool defeated = _health.Damage(taken);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, defeated);
             SwordSounds.Hit(hit, transform.position);
             _flash = FlashTime;
-            FloatingText.Spawn(over, Mathf.RoundToInt(hit.Damage).ToString(), hit.DisplayColor);
+            FloatingText.Spawn(over, Mathf.RoundToInt(taken).ToString(), hit.DisplayColor);
             if (!_health.IsDead)
             {
                 return false;
@@ -210,7 +211,7 @@ namespace Echo.Greenwood
                 transform.position = _home;
             }
 
-            if (_onlyTogether && players.Count < 2 && _brain.Phase == WoodcutterPhase.Away)
+            if (_onlyTogether && !Difficulty.Together(players.Count) && _brain.Phase == WoodcutterPhase.Away)
             {
                 return;
             }
@@ -218,7 +219,7 @@ namespace Echo.Greenwood
             PartyFight.Collect(players, _targets);
             float before = _brain.Phase == WoodcutterPhase.Stroke ? _brain.PhaseTime : float.MaxValue;
             bool wasWarning = _brain.Warning, wasSwinging = _brain.Swinging, wasHunting = _brain.Hunting;
-            foreach (int id in _brain.Tick(Time.deltaTime, _targets))
+            foreach (int id in _brain.Tick(BossNumbers.Clock(Time.deltaTime), _targets))
             {
                 Strike(players[id]);
             }
@@ -321,7 +322,7 @@ namespace Echo.Greenwood
             away.y = 0f;
             away = away.sqrMagnitude > 0.01f ? away.normalized : transform.forward;
             Vector3 along = Vector3.Cross(away, Vector3.up);
-            player.ReceiveHit(new IncomingHit(_config.Damage, (away + along).normalized, _config.Knockback, parryable: true, parried: Parried, throws: true, from: transform.position));
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(_config.Damage), (away + along).normalized, _config.Knockback, parryable: true, parried: Parried, throws: true, from: transform.position));
         }
 
         void Parried()
@@ -359,7 +360,7 @@ namespace Echo.Greenwood
             _skin.SetPropertyBlock(_block);
 
             _trail.emitting = _brain.Swinging;
-            ParryCue.Show(_glint, _edge.position, _brain.TimeToBlow, _config.ParryCueTime);
+            ParryCue.Show(_glint, _edge.position, BossNumbers.RealTime(_brain.TimeToBlow), _config.ParryCueTime);
             ShowHealth(_body.enabled && phase != WoodcutterPhase.Forming);
         }
 

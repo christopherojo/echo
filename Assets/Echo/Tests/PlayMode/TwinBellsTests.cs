@@ -61,6 +61,7 @@ namespace Echo.Tests.PlayMode
             yield return Load();
             TestControls hands = pad ? Pad : Keys;
             Put(One, Beside[West]);
+            GiveEcho(One);
             yield return For(0.2f);
             yield return Do(hands, Act.Echo, () => Echoes(One).Phase == EchoPhase.Armed, "Ready to record");
             yield return Strike(hands, One, West);
@@ -128,6 +129,9 @@ namespace Echo.Tests.PlayMode
             Assert.That(_lock.Bells.Lit, Is.EqualTo(2));
             yield return Until(() => !One.IsAttacking && !Two.IsAttacking, 1f, "The cuts end");
             yield return For(0.8f);
+
+            GiveEcho(One);
+            GiveEcho(Two);
 
             // Both record a blow at the same moment, and strike again as the echoes do.
             Keys.Held = Pad.Held = Act.Echo;
@@ -203,6 +207,27 @@ namespace Echo.Tests.PlayMode
             Assert.That(_lock.WayClear, Is.False);
         }
 
+        [UnityTest]
+        public IEnumerator SomebodyWithoutAnEcho_IsCalledByTheSpring_AndItFillsAgain()
+        {
+            yield return Load();
+            var spring = Object.FindAnyObjectByType<EchoSpring>();
+            Put(One, Beside[East]);
+            Assert.That(Echoes(One).Charges.Ready, Is.Zero, "Everybody begins without one (N223).");
+            yield return For(1f);
+            Assert.That(spring.IsCalling(One), Is.False, "Not at once.");
+            yield return Until(() => spring.IsCalling(One), 6f, "It calls whoever goes without for a while.");
+            yield return Until(() => Object.FindObjectsByType<EchoMotes>(FindObjectsSortMode.None).Any(motes => motes.Flying > 3), 2f, "Its light comes to them.");
+
+            Put(One, spring.transform.position + Vector3.back * 1.6f);
+            yield return Until(() => spring.Full < 0.5f, 0.5f, "Its light runs out into them.");
+            Assert.That(Echoes(One).Charges.Ready, Is.Zero, "They have it once it has reached them.");
+            yield return Until(() => Echoes(One).Charges.Ready == 1, 1f, "It has.");
+            Assert.That(spring.IsCalling(One), Is.False);
+            yield return Until(() => spring.Full >= 1f, 4f, "Full again.");
+            Assert.That(Echoes(One).Charges.Parts, Is.EqualTo(3), "One, and no more while they have it.");
+        }
+
         IEnumerator RollLungeEast()
         {
             int before = _bells[East].Strikes;
@@ -221,6 +246,7 @@ namespace Echo.Tests.PlayMode
             yield return Load();
             EchoCaster echoes = Echoes(One);
             Put(One, Beside[West]);
+            GiveEcho(One);
             yield return For(0.2f);
             yield return Do(Keys, Act.Echo, () => echoes.Phase == EchoPhase.Armed, "Ready to record");
             yield return Strike(Keys, One, West);
@@ -259,6 +285,7 @@ namespace Echo.Tests.PlayMode
             yield return Load();
             EchoCaster echoes = Echoes(One);
             Put(One, Beside[West]);
+            GiveEcho(One);
             yield return For(0.2f);
             yield return Do(Keys, Act.Echo, () => echoes.Phase == EchoPhase.Armed, "Ready to record");
             Keys.Stick = Vector2.left;

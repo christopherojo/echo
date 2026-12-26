@@ -149,9 +149,9 @@ namespace Echo.Bosses
 
         public void Begin()
         {
-            int partners = Mathf.Max(0, _joinManager.Players.Count - 1);
-            _health = new Health(_config.MaxHealth + _config.PartnerHealth * partners);
-            _brain.Together = partners > 0;
+            int players = _joinManager.Players.Count;
+            _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players));
+            _brain.Together = Difficulty.Together(players);
             float left = _progress.Start;
             _health.Set(_health.Max * left);
             _brain.HealthLeft = left;
@@ -245,13 +245,14 @@ namespace Echo.Bosses
 
             _counted = true;
             float beforeHealth = _health.Current;
-            bool folded = _health.Damage(damage);
+            float taken = BossNumbers.Taken(damage);
+            bool folded = _health.Damage(taken);
             Echo.Session.StageStats.Current?.RecordDamageDone(hit.AttackerIndex, beforeHealth - _health.Current, folded, boss: true);
             SwordSounds.Hit(hit, at);
             _brain.Hurt(damage);
             _brain.HealthLeft = _health.Fraction;
             _reel.Hit(hit.HitStop);
-            FloatingText.Spawn(at + Vector3.up * 1.4f, Mathf.RoundToInt(damage).ToString(), hit.DisplayColor);
+            FloatingText.Spawn(at + Vector3.up * 1.4f, Mathf.RoundToInt(taken).ToString(), hit.DisplayColor);
             ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up, Ivory, _brain.IsOpen ? Violet : Gold, hit.IsHeavy ? 12 : 6, 5f, 0.16f);
             _bar.Show(_health.Fraction);
             if (_health.IsDead)
@@ -293,7 +294,7 @@ namespace Echo.Bosses
             ShowRing();
             IReadOnlyList<PlayerController> players = _joinManager.Players;
             PartyFight.Collect(players, _targets);
-            float dt = _reel.Tick(Time.deltaTime);
+            float dt = BossNumbers.Clock(_reel.Tick(Time.deltaTime), _brain.Tell);
             foreach (PangolinHit hit in _brain.Tick(dt, _targets))
             {
                 Strike(players[hit.Id], hit);
@@ -315,7 +316,7 @@ namespace Echo.Bosses
         void Strike(PlayerController player, PangolinHit hit)
         {
             HitsDealt++;
-            float share = _brain.Together ? 1f : _config.AloneDamage;
+            float share = BossNumbers.Dealt(_brain.Together ? 1f : _config.AloneDamage);
             var push = new Vector3(hit.Push.x, 0f, hit.Push.y);
             switch (hit.Blow)
             {
@@ -390,7 +391,7 @@ namespace Echo.Bosses
         void Show(in PangolinEvent one, IReadOnlyList<PlayerController> players)
         {
             Vector3 at = Ground(one.At);
-            float share = _brain.Together ? 1f : _config.AloneDamage;
+            float share = BossNumbers.Dealt(_brain.Together ? 1f : _config.AloneDamage);
             switch (one.Kind)
             {
                 case PangolinEventKind.Launch:
@@ -892,7 +893,7 @@ namespace Echo.Bosses
             Vector3 at = _brain.Phase == PangolinPhase.Roll
                 ? transform.position + transform.forward * _config.BallRadius + Vector3.up * (_config.BallRadius * 1.2f)
                 : _claws[_brain.PhaseTime > 0.8f ? 1 : 0].position;
-            ParryCue.Show(_glint, at, soonest, _config.ParryCueTime);
+            ParryCue.Show(_glint, at, BossNumbers.RealTime(soonest, _brain.Tell), _config.ParryCueTime);
         }
 
         void ShowBlades(float dt)

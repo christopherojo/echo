@@ -130,17 +130,25 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void Bell_AfterAWipe_KeepsOnlyTheTollsWhoseBoardersWereBeaten()
+        public void Bell_AfterALostTry_IsRungFromTheFirstToll_UnlessItIsRungOut()
         {
             var bell = new TollWork(_config);
             bell.Strike(true);
             bell.Tick(5f);
             bell.Strike(true);
-            bell.FallBackTo(1);
-            Assert.That(bell.Tolls, Is.EqualTo(1));
+            bell.BeginAnew();
+            Assert.That(bell.Tolls, Is.Zero);
             Assert.That(bell.IsStill, Is.True);
-            bell.FallBackTo(3);
-            Assert.That(bell.Tolls, Is.EqualTo(1), "Never forward.");
+            while (!bell.IsDone)
+            {
+                bell.Strike(false);
+                bell.Tick(20f);
+            }
+
+            int tolls = bell.Tolls;
+            bell.BeginAnew();
+            Assert.That(bell.IsDone, Is.True, "A solved riddle stays solved.");
+            Assert.That(bell.Tolls, Is.EqualTo(tolls));
         }
 
         [Test]

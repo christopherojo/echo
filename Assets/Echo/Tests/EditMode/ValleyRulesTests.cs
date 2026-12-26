@@ -1,4 +1,5 @@
 using Echo.Valley;
+using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -160,6 +161,130 @@ namespace Echo.Tests.EditMode
             Vector2 trail = pole.Hand(1 - end) - hand;
             Assert.That(trail.magnitude, Is.EqualTo(2f * _config.Grip).Within(1e-3f), "It keeps its length.");
             Assert.That(trail.y, Is.LessThan(-1.9f * _config.Grip), "It has come round behind them.");
+        }
+
+        [Test]
+        public void ItLies_WhereItIsPut()
+        {
+            PoleWork pole = Pole();
+            pole.Drag(0, new Vector2(9f, 4f));
+            pole.Put(new Vector2(3f, 2f), new Vector2(0f, 5f));
+            Assert.That(pole.Middle, Is.EqualTo(new Vector2(3f, 2f)));
+            Assert.That(pole.Hand(1), Is.EqualTo(new Vector2(3f, 2f + _config.Grip)));
+        }
+
+        // ---- taken up by standing still ------------------------------------------------------------------------------------------
+
+        [Test]
+        public void ItIsTaken_ByStandingThereLongEnough_AndTheRingOpensAgainOtherwise()
+        {
+            var taking = new StandWork();
+            for (float t = 0f; t < _config.TakeTime * 0.7f; t += Step)
+            {
+                Assert.That(taking.Tick(Step, true, _config.TakeTime), Is.False);
+            }
+
+            Assert.That(taking.Share, Is.InRange(0.65f, 0.8f));
+            for (float t = 0f; t < _config.TakeTime; t += Step)
+            {
+                Assert.That(taking.Tick(Step, false, _config.TakeTime), Is.False);
+            }
+
+            Assert.That(taking.Share, Is.Zero, "They stepped away.");
+            float stood = 0f;
+            while (stood < 5f && !taking.Tick(Step, true, _config.TakeTime))
+            {
+                stood += Step;
+            }
+
+            Assert.That(stood, Is.EqualTo(_config.TakeTime).Within(0.05f));
+            Assert.That(taking.Share, Is.Zero, "It begins anew.");
+        }
+
+        // ---- what is left lying ------------------------------------------------------------------------------------------------
+
+        static readonly Vector3 There = new Vector3(20f, 0f, 0f);
+
+        Stray Left() => new Stray(_config.ReturnAfter, _config.ReturnNear);
+
+        /// <summary>How long until it goes back (s), or -1 if it stays there for a minute.</summary>
+        static float GoesAfter(Stray stray, float nearest, bool lost = false, Vector3 speed = default)
+        {
+            Vector3 at = There;
+            for (float t = 0f; t < 60f; t += Step)
+            {
+                at += speed * Step;
+                if (stray.Tick(Step, at, Vector3.zero, nearest, lost))
+                {
+                    return t;
+                }
+            }
+
+            return -1f;
+        }
+
+        [Test]
+        public void LeftLyingAlone_ItGoesBack_AfterAFewSeconds() => Assert.That(GoesAfter(Left(), nearest: 12f), Is.EqualTo(6f).Within(0.1f));
+
+        [Test]
+        public void WithSomebodyBesideIt_OrWhileItMoves_ItStays()
+        {
+            Assert.That(GoesAfter(Left(), nearest: 4.9f), Is.EqualTo(-1f), "Not under their nose");
+            Assert.That(GoesAfter(Left(), nearest: 30f, speed: Vector3.right), Is.EqualTo(-1f), "It still moves");
+        }
+
+        [Test]
+        public void InTheWater_ItGoesBackAtOnce() => Assert.That(GoesAfter(Left(), nearest: 1f, lost: true), Is.Zero);
+
+        [Test]
+        public void WhereItBelongs_ItStays()
+        {
+            Stray stray = Left();
+            for (float t = 0f; t < 30f; t += Step)
+            {
+                Assert.That(stray.Tick(Step, Vector3.right * 0.2f, Vector3.zero, 50f, false), Is.False);
+            }
+        }
+
+        [Test]
+        public void WhoeverComesByInBetween_GivesItItsTimeAgain()
+        {
+            Stray stray = Left();
+            for (float t = 0f; t < 5f; t += Step)
+            {
+                Assert.That(stray.Tick(Step, There, Vector3.zero, 12f, false), Is.False);
+            }
+
+            stray.Tick(Step, There, Vector3.zero, 3f, false);
+            Assert.That(GoesAfter(stray, nearest: 12f), Is.EqualTo(6f).Within(0.1f));
+        }
+
+        // ---- the fallen line -----------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void TheFallenLine_GoesFromNailToHand_IntoTheGrass_AndUpAgain()
+        {
+            var line = new FallenLine(-3.4f, -2.6f, -4.6f);
+            Assert.That(line.At(-FallenLine.Half), Is.Zero.Within(1e-3f));
+            Assert.That(line.At(-3.4f), Is.EqualTo(-2.6f).Within(1e-3f), "She holds it.");
+            Assert.That(line.At(2f), Is.EqualTo(-4.6f).Within(1e-3f), "It lies there.");
+            Assert.That(line.At(FallenLine.Half), Is.Zero.Within(1e-3f));
+            for (float x = -10f; x < 9.9f; x += 0.1f)
+            {
+                Assert.That(Mathf.Abs(line.At(x + 0.1f) - line.At(x)), Is.LessThan(0.25f), $"In one piece at {x}");
+            }
+        }
+
+        [Test]
+        public void NothingOnIt_IsUnderTheGround_AndWholeItIsAsItWasDrawn()
+        {
+            var line = new FallenLine(-3.4f, -2.6f, -4.6f);
+            for (float x = -9.5f; x < 9.6f; x += 0.5f)
+            {
+                var hem = new Vector3(x, FallenLine.Whole(x) - 1.7f, 0.1f);
+                Assert.That(line.Hang(hem, 1f, -4.6f).y, Is.GreaterThanOrEqualTo(-4.6f));
+                Assert.That((line.Hang(hem, 0f, -4.6f) - hem).magnitude, Is.LessThan(1e-4f));
+            }
         }
 
         // ---- the queue -----------------------------------------------------------------------------------------------------

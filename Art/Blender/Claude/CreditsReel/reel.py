@@ -51,7 +51,7 @@ PICTURES = {
     "hounds": ("Reel", "hounds", TALL, 1., (.02, 0)),
     "capital": ("OldCapital", "land", WIDE, 1., (0, 0)),
     "double": ("Reel", "double", TALL, 1.05, (-.02, 0)),
-    "why": ("LastWatch", "why", WIDE, 1., (0, 0)),
+    "why": ("LastWatch", "well", WIDE, 1., (0, 0)),
     "lanternkeeper": ("Reel", "keeper", TALL, 1., (.03, 0)),
     "out": ("LastChoice", "out", TALL, 1., (0, 0)),
     "hold_back": ("EndHoldOn", "back", WIDE, 1., (0, 0)),
@@ -60,6 +60,8 @@ PICTURES = {
     "let_morning": ("EndLetGo", "morning", TALL, 1., (0, 0)),
     "two": ("Reel", "two", TALL, 1.06, (0, .02)),
 }
+# Of these there is one of its own for each player, for when only that one is left: <name>_alone1 and <name>_alone2.
+ALONE = ("hold_back", "hold_bound", "let_morning")
 
 
 def edge(name, width, height, soft=46):
@@ -89,11 +91,13 @@ if __name__ == "__main__":
     OUT.mkdir(exist_ok=True)
     for name in sys.argv[1:] or PICTURES:
         stage, panel, (width, height), closer, at = PICTURES[name]
-        picture, worn = flat(stage, panel, width, height, closer, at)
         alpha = edge(name, width, height)
-        put(name, gamma(picture), alpha)
-        for i, cloth in enumerate(worn):
-            if cloth.max() > .02:
-                # The story shader takes light to the power of .8.
-                put(f"{name}_{i + 1}", gamma(np.maximum(cloth, 0) ** 1.25), alpha)
-        print(name, [round(float(c.max()), 2) for c in worn], flush=True)
+        for left in (0, 1, 2) if name in ALONE else (0,):
+            picture, worn = flat(stage, panel, width, height, closer, at, left)
+            file = f"{name}_alone{left}" if left else name
+            put(file, gamma(picture), alpha)
+            for i, cloth in enumerate(worn):
+                if cloth.max() > .02:
+                    # The story shader takes light to the power of .8.
+                    put(f"{file}_{i + 1}", gamma(np.maximum(cloth, 0) ** 1.25), alpha)
+            print(file, [round(float(c.max()), 2) for c in worn], flush=True)

@@ -78,7 +78,7 @@ namespace Echo.Tests.PlayMode
                 {
                     MillHareArena arena = The<MillHareArena>();
                     MillHare hare = arena.Hare;
-                    return Of(hare.Health, new Vector3(13f, 0f, 197f), () => arena.State == MillFightState.Fighting, () => arena.Wipes, hare.Config.ShedAt);
+                    return Of(() => hare.Health, new Vector3(13f, 0f, 197f), () => arena.State == MillFightState.Fighting, () => arena.Wipes, hare.Config.ShedAt);
                 }
 
                 case "Customs Machine":

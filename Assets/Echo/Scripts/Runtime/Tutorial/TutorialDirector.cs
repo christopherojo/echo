@@ -1056,6 +1056,8 @@ namespace Echo.Tutorial
                 // Turned away from the blow, no parry helps: first the direction, then the button.
                 bool facing = ParryState.IsFacingIncomingHit(player.transform.forward, -ParrySides.Toward(state.ParrySide));
                 sign.Stress(state.Parry.Phase != DrillPhase.Aiming ? 0 : facing ? 2 : 1);
+                // The button goes down as the star flashes on the blade, not in a round of its own.
+                sign.Beat(ParryCue.At(state.Parry.TimeToContact).Star > 0f);
             }
             else if (_calls[player.PlayerIndex].IsOn && _requests[player.PlayerIndex] is Request request)
             {

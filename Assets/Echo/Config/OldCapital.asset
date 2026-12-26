@@ -39,26 +39,27 @@ MonoBehaviour:
   ShyOf: 6.5
   AtEase: 11
   EasySpeed: 2.4
-  BaulkTime: 0.4
+  BaulkTime: 0.2
   BayReach: 4.6
-  BayTime: 0.8
-  OpenTime: 1.1
-  RunnerDamage: 14
-  TurnsAfter: 2.8
-  TurnsAfterAlone: 4.6
-  ComesSpeed: 6.5
-  ComesTime: 2.6
+  BayTime: 0.55
+  OpenTime: 1.2
+  RunnerDamage: 13
+  TurnsAfter: 1.1
+  TurnsAfterAlone: 1.8
+  ComesSpeed: 9
+  ComesGathers: 10
+  ComesMost: 18
   ComesNear: 4.4
-  DrawTime: 0.75
-  DrawAgainTime: 0.5
-  LungeTime: 0.3
+  DrawTime: 0.45
+  DrawAgainTime: 0.27
+  LungeTime: 0.22
   LungeFar: 5
   LungeShort: 1.3
-  MostBlows: 3
-  MissedTime: 1.6
-  ReelTime: 1.3
+  MostBlows: 4
+  MissedTime: 1.3
+  ReelTime: 0.6
   LeapFar: 9
-  LeapTime: 0.75
+  LeapTime: 0.6
   Coils: 3
   TooStill: 0.7
   BreathEvery: 7
@@ -78,16 +79,17 @@ MonoBehaviour:
   SignTime: 1
   ChoiceSeen: 1.5
   PlaceRadius: 2.3
-  BreakTime: 2.4
+  RiseTime: 2.4
   FacingTime: 2.4
   DuelApart: 5.4
   DuelRadius: 9
   DuelShare: 0.4
   DuelMost: 0.22
   DuelPush: 5
-  DuelParryDamage: 6
+  DuelParryOpens: 0.75
+  DuelFlasks: 1
   DuelHandicap: {x: 0.5, y: 2}
   DuelTires: 60
   DuelTiring: 0.02
-  DuelRise: 6
+  DuelBursts: 2.3
   EndAfter: 2

@@ -28,6 +28,14 @@ namespace Echo.Valley
         [Tooltip("Ground counts as firm with this much of it on all sides (m).")]
         [Min(0f)] public float FirmReach = 0.5f;
 
+        [Header("Whatever is carried")]
+        [Tooltip("Whoever stands still beside it for so long takes it up (s).")]
+        [Min(0f)] public float TakeTime = 0.6f;
+
+        [Tooltip("Left lying for so long (s) with nobody this near it (m), it goes back to where it was found; at once out of the water or off the land.")]
+        [Min(0f)] public float ReturnAfter = 6f;
+        [Min(0f)] public float ReturnNear = 5f;
+
         [Header("The mill")]
         [Tooltip("How fast the wheel turns when nobody holds it, with the brake on, and once the mill is at rest (degrees per second).")]
         [Min(1f)] public float FreeSpin = 58f;
@@ -62,6 +70,10 @@ namespace Echo.Valley
         [Tooltip("It goes up once its middle is this near its place (m), in so long (s).")]
         [Min(0.1f)] public float RaiseReach = 3.6f;
         [Min(0.1f)] public float RaiseTime = 1.3f;
+
+        [Tooltip("An end that is taken up comes to their hands this fast (m/s), and the pole creaks once every so many metres (m).")]
+        [Min(0.1f)] public float LiftSpeed = 2.6f;
+        [Min(0.1f)] public float CreakEvery = 1.7f;
 
         [Header("The guest who never came")]
         [Tooltip("Somebody has to stand this near the place (m) for so long, with two players and alone (s). An attack or a roll holds it up.")]

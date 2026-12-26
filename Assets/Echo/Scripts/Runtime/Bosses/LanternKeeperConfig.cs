@@ -30,7 +30,7 @@ namespace Echo.Bosses
             }
         }
 
-        [Header("Four parts, two openings' worth of health in each")]
+        [Header("Three parts, and the great echo with two of its own: a piece of health for each half")]
         [Min(1f)] public float PieceHealth = 300f;
         [Min(1f)] public float PieceHealthAlone = 125f;
 
@@ -47,7 +47,7 @@ namespace Echo.Bosses
         [Header("The camera while the great echo fights: all of it is in the picture, and all of them")]
         [Tooltip("Never nearer to them than this, and never further away (m). Further, and the players are too small to play.")]
         [Min(1f)] public float EchoNearest = 20f;
-        [Min(1f)] public float EchoFarthest = 30f;
+        [Min(1f)] public float EchoFarthest = 34f;
 
         [Tooltip("They and the echo fill so much of the picture (share), and stand so much lower in it than its middle (0 to 1): the bars and the emblem need the top.")]
         [Range(0.5f, 1f)] public float EchoFrame = 0.85f;
@@ -57,7 +57,7 @@ namespace Echo.Bosses
         [Min(0f)] public float EchoTall = 2.05f;
 
         [Tooltip("While his light burns he is shut: this share of every blow counts, from every side.")]
-        [Range(0f, 1f)] public float ShutShare = 0.25f;
+        [Range(0f, 1f)] public float ShutShare = 0.4f;
 
         [Tooltip("While his light is out he is open: this share of every blow counts, from every side.")]
         [Min(0f)] public float OpenShare = 1.4f;
@@ -117,6 +117,10 @@ namespace Echo.Bosses
 
         [Tooltip("So much more between two attacks against one player.")]
         [Min(0f)] public float AlonePause = 0.65f;
+
+        [Tooltip("And so much more while one of them is down. In the great echo's second half its pauses are this share of the usual ones.")]
+        [Min(0f)] public float DownPause = 0.7f;
+        [Range(0.2f, 1f)] public float LastPauses = 0.7f;
 
         [Tooltip("Whoever he has left alone this long comes first.")]
         [Min(1f)] public float LeaveAlone = 9f;
@@ -264,6 +268,14 @@ namespace Echo.Bosses
         [Min(0f)] public float FlailSpeed = 5.8f;
         [Min(0f)] public float FlailSpeedAlone = 5f;
 
+        [Header("He is the king: a foot that comes down, and a leap that lands with the lantern")]
+        [Tooltip("Reach: how far the ring runs out from under his foot.")]
+        public Blow Stomp = new Blow(12f, 9f, 1.4f, 0.55f);
+        public Blow Pounce = new Blow(18f, 3.6f, 2.4f, 0.8f);
+
+        [Tooltip("He leaps no further than this (m).")]
+        [Min(1f)] public float PounceFar = 10f;
+
         [Header("Foes who join him in the third part")]
         [Tooltip("None for so long after he has drawn from the crown, and so long between two of them (s).")]
         [Min(0f)] public float CompanyFirst = 8f;
@@ -306,7 +318,8 @@ namespace Echo.Bosses
         [Min(1)] public int StuckFlamesAlone = 3;
 
         [Header("A hand of light over half the floor")]
-        public Blow Palm = new Blow(18f, 21f, 3f, 0.9f);
+        [Tooltip("Reach: the hand itself gets half as far; the rest is the light it pushes before it.")]
+        public Blow Palm = new Blow(18f, 16f, 3f, 0.9f);
         [Min(0f)] public float PalmHalf = 0.75f;
         [Min(0f)] public float PalmHeight = 0.8f;
 
@@ -319,15 +332,48 @@ namespace Echo.Bosses
         public Blow Mirror = new Blow(15f, 1.9f, 1.4f, 0.8f);
         [Min(0f)] public float MirrorRest = 15f;
 
+        [Header("A foot, and a leap")]
+        [Tooltip("Reach: how far the ring runs out. What it does to somebody is the same for every ring of the great echo (Ring).")]
+        public Blow GreatStomp = new Blow(13f, 24f, 1.6f, 0.7f);
+
+        [Tooltip("Reach: how wide it crushes where it comes down. A ring runs out from there as well.")]
+        public Blow Leap = new Blow(26f, 3.4f, 3.6f, 1f);
+
+        [Tooltip("Its shadow follows them this fast at least (m/s). The players run 7.")]
+        [Min(0f)] public float LeapFollows = 5.5f;
+
+        [Tooltip("It lands no further than this from the middle of where it roams (m): it is still seen whole there. The ring gets to everybody else.")]
+        [Min(0f)] public float LeapFar = 8.5f;
+        [Min(0f)] public float LeapRest = 9f;
+
+        [Header("Echoes of bosses they have beaten")]
+        public Blow Past = new Blow(15f, 0f, 2.6f, 0f);
+        [Min(0f)] public float CallRest = 12f;
+
+        [Header("It goes outside, in its second half")]
+        [Tooltip("So long after that began at the earliest, so long until the next time, and so long it stays at most (s).")]
+        [Min(0f)] public float AwayFirst = 9f;
+        [Min(0f)] public float AwayRest = 55f;
+        [Min(4f)] public float AwayTime = 15f;
+
+        [Tooltip("The lantern comes in from out there so long after it left, and again so often (s).")]
+        [Min(0f)] public float AwayStrikesFirst = 2.6f;
+        [Min(2.5f)] public float AwayStrikesEvery = 4f;
+        public Blow StrikeIn = new Blow(18f, 2.4f, 2.4f, 0f);
+        [Min(0f)] public float StrikeInRing = 8f;
+
+        [Tooltip("So many foes at the same time, and so many in all; and against one player.")]
+        [Range(0, 2)] public int AwayFoes = 2;
+        [Range(0, 1)] public int AwayFoesAlone = 1;
+        [Min(0)] public int AwayFoesInAll = 4;
+        [Min(0)] public int AwayFoesInAllAlone = 2;
+
         [Header("Somebody in the light")]
         [Tooltip("Undisturbed for this long the outline grows clearer, so many times at most.")]
         [Min(0.1f)] public float OutlineTime = 12f;
         [Min(1)] public int OutlineSteps = 3;
 
         [Header("To be seen")]
-        [Tooltip("The gold glint shows this long before a blow that can be parried.")]
-        [Min(0f)] public float ParryCueTime = 0.34f;
-
         [Tooltip("Nobody stands inside him (m).")]
         [Min(0f)] public float BodyRadius = 0.42f;
 

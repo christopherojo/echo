@@ -46,7 +46,7 @@ namespace Echo.Menus
             _canvas = MenuUi.CreateCanvas("Pause Menu", 10);
             _canvas.transform.SetParent(transform, false);
 
-            _stack = new MenuStack(cancelAtRoot: Close);
+            _stack = new MenuStack(cancelAtRoot: Close, Seats);
             MenuPanel testing = TestingPanel.Create(_canvas.transform, Background,
                 () => LevelsPanel.Open(_canvas.transform, Background, _stack, PlayStage), _stack.Back, _joinManager);
             MenuPanel settings = SettingsPanel.Create(_canvas.transform, Background, _stack.Back);
@@ -74,6 +74,12 @@ namespace Echo.Menus
             if (StageTravel.IsTravelling || StoryInterlude.IsShown)
             {
                 HideQuickStatsOverlay();
+                return;
+            }
+
+            if (MenuKeys.Choosing)
+            {
+                // Esc and Start only end the choosing of a button (ButtonsPage).
                 return;
             }
 
@@ -172,7 +178,9 @@ namespace Echo.Menus
             var panel = new MenuPanel(canvasTransform, StageStatsLabel, string.Empty, new Color(InkUi.Night.r, InkUi.Night.g, InkUi.Night.b, 0.94f));
             panel.TitleText.gameObject.SetActive(false);
             var column = (RectTransform)panel.Column;
-            column.anchoredPosition = new Vector2(0f, -490f);
+            // From the lower edge: how high the canvas is depends on the screen.
+            column.anchorMin = column.anchorMax = new Vector2(0.5f, 0f);
+            column.anchoredPosition = new Vector2(0f, 50f);
             column.sizeDelta = new Vector2(340f, 0f);
             panel.AddButton("Back", _stack.Back);
             return panel;
@@ -260,17 +268,7 @@ namespace Echo.Menus
         }
 
         /// <summary>The devices of everybody who plays.</summary>
-        List<IReadOnlyList<InputDevice>> Seats()
-        {
-            var seats = new List<IReadOnlyList<InputDevice>>();
-            PlayerJoinManager party = Party;
-            for (int i = 0; party != null && i < party.Players.Count; i++)
-            {
-                seats.Add(party.Players[i].InputSource.Devices);
-            }
-
-            return seats;
-        }
+        List<IReadOnlyList<InputDevice>> Seats() => MenuPress.SeatsOf(Party);
 
         static void LoadScene(string sceneName)
         {

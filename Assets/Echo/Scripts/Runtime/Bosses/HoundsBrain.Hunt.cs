@@ -35,6 +35,9 @@ namespace Echo.Bosses
         /// <summary>Whoever stands this close to the one before them for so long is snapped at (s).</summary>
         const float LureNips = 0.35f;
 
+        /// <summary>Whoever is faster than this is on their way somewhere (m/s).</summary>
+        const float WalksOff = 4.5f;
+
         /// <summary>Whoever is this near an open one strikes it (m).</summary>
         const float Strikes = 3f;
 
@@ -129,7 +132,7 @@ namespace Echo.Bosses
                 }
                 else if (_blows < most && (!together || _turnOf == dog.Index))
                 {
-                    Stalk(dog, prey, together, _since >= (Together ? _config.HuntGap : _config.HuntGapAlone), dt);
+                    Stalk(dog, prey, together, _since >= (Together ? _config.HuntGap : _config.HuntGapAlone) * Rest, dt);
                 }
                 else
                 {
@@ -175,7 +178,7 @@ namespace Echo.Bosses
             float from = From(move), far = (at - dog.Position).magnitude;
             if (dog.Act == HoundAct.Stare)
             {
-                dog.Face(at + Going(prey.Id) * 0.1f, dt);
+                dog.Face(Ahead(prey, 0.25f), dt);
                 if (far > from + 2.4f)
                 {
                     dog.Do(HoundAct.Go);
@@ -273,7 +276,7 @@ namespace Echo.Bosses
             {
                 _returns[dog.Index] = false;
                 _left = !dog.BitesLeft;
-                Charge(dog, at + Going(prey.Id) * 0.1f, _left);
+                Charge(dog, prey.Id, Ahead(prey, 0.5f), Side(dog, prey));
             }
         }
 
@@ -304,10 +307,13 @@ namespace Echo.Bosses
                 dog.Do(HoundAct.Go);
             }
 
-            Vector2 place = Spot(at, Hound.HeadingOf(dog.Position - at), _config.LureFar);
+            // Whoever walks off finds it waiting where they are going.
+            Vector2 going = Going(prey.Id);
+            bool cuts = going.magnitude > WalksOff;
+            Vector2 place = Spot(at, Hound.HeadingOf(cuts ? going : dog.Position - at), _config.LureFar + (cuts ? 1f : 0f));
             if ((place - dog.Position).magnitude >= Near)
             {
-                dog.GoTo(place, Lope, dt);
+                dog.GoTo(cuts ? Round(dog.Position, place, at, 2.6f) : place, cuts ? _config.RunSpeed : Lope, dt);
             }
             else if (dog.Face(at, dt))
             {

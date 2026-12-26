@@ -46,6 +46,7 @@ namespace Echo.Greenwood
         float _strain;
         float _pull;
         float _withered;
+        bool _freeAtCheckpoint;
 
         public bool IsFree => _lift.enabled;
 
@@ -59,7 +60,7 @@ namespace Echo.Greenwood
 
         public void SetDone(int done)
         {
-            _lift.enabled = true;
+            _lift.enabled = _freeAtCheckpoint = true;
             _strain = _pull = 0f;
             _withered = 1f;
             _boards.localPosition = _boardsRest;
@@ -73,6 +74,37 @@ namespace Echo.Greenwood
             _boardsRest = _boards.localPosition;
             _torn = new DustCloud(transform, _debrisMaterial, Leaf, Vine, 200);
             _lift.enabled = false;
+        }
+
+        void OnEnable()
+        {
+            PartyReturn.Saved += Remember;
+            PartyReturn.WentBack += GoBack;
+        }
+
+        void OnDisable()
+        {
+            PartyReturn.Saved -= Remember;
+            PartyReturn.WentBack -= GoBack;
+        }
+
+        void Remember() => _freeAtCheckpoint = IsFree;
+
+        /// <summary>The party tries again: freed since the last checkpoint, it is held fast once more, down where they get on.</summary>
+        void GoBack()
+        {
+            if (!IsFree || _freeAtCheckpoint)
+            {
+                return;
+            }
+
+            _lift.SetDone(1);
+            _lift.enabled = false;
+            _strain = _pull = _withered = 0f;
+            _boards.localPosition = _boardsRest;
+            _vines.localScale = Vector3.one;
+            _vines.localRotation = _vinesRest;
+            _vines.gameObject.SetActive(true);
         }
 
         void Update()

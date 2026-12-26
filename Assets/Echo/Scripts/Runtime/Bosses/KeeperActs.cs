@@ -73,10 +73,16 @@ namespace Echo.Bosses
         Grasp,
         Flail,
 
-        /// <summary>One of them is down: he lights the other one the way.</summary>
-        Guide,
+        /// <summary>A foot comes down: a ring of light runs out from it. The king's, and the great echo's.</summary>
+        Stomp,
 
-        /// <summary>The echo tears itself out of him and shoves him aside.</summary>
+        /// <summary>The king jumps, and lands with the lantern before somebody.</summary>
+        Pounce,
+
+        /// <summary>It looks like the end: he falls and lies there, his lantern is out, and everything is quiet. Then it beats, and pulls him up.</summary>
+        FalseEnd,
+
+        /// <summary>The echo tears itself out of him and kicks him aside.</summary>
         Tear,
 
         /// <summary>The great echo brings the lantern down: rings run outward, and the lantern sticks in the floor.</summary>
@@ -90,6 +96,18 @@ namespace Echo.Bosses
 
         /// <summary>Beside each of them stands an echo of their own and strikes their own blow.</summary>
         Mirror,
+
+        /// <summary>Half of its strength is gone: it roars, some of the lamps go out for good, and from now on it does more.</summary>
+        Rouse,
+
+        /// <summary>High up and out of sight; its shadow goes where they go, stays, and it comes down there.</summary>
+        Leap,
+
+        /// <summary>It calls an echo of a boss they have beaten: that one does one thing of its own and is gone.</summary>
+        Call,
+
+        /// <summary>Over the edge: a few foes fight for it, and now and then it strikes in from outside.</summary>
+        Away,
 
         /// <summary>It staggers and bursts.</summary>
         Fall,
@@ -155,6 +173,16 @@ namespace Echo.Bosses
 
         /// <summary>Their own blow, from their own echo.</summary>
         Mirror,
+
+        /// <summary>The king has jumped and lands with the lantern.</summary>
+        Pounce,
+
+        /// <summary>The great echo comes down on them; its lantern does, from outside.</summary>
+        Leap,
+        StrikeIn,
+
+        /// <summary>An echo of a boss they have beaten.</summary>
+        Past,
     }
 
     /// <summary>What became of a blow on him.</summary>
@@ -185,11 +213,15 @@ namespace Echo.Bosses
         /// <summary>The way it pushes them (x, z).</summary>
         public readonly Vector2 Push;
 
-        public KeeperHit(int id, KeeperBlow blow, Vector2 push)
+        /// <summary>Which of the echoes of beaten bosses it comes from, or -1.</summary>
+        public readonly int Past;
+
+        public KeeperHit(int id, KeeperBlow blow, Vector2 push, int past = -1)
         {
             Id = id;
             Blow = blow;
             Push = push;
+            Past = past;
         }
     }
 
@@ -248,8 +280,18 @@ namespace Echo.Bosses
         /// <summary>And is as large as he gets in it.</summary>
         Grown,
 
-        /// <summary>The echo stands beside him, and he flies to the rim.</summary>
+        /// <summary>It looks like the end: he falls; his lantern goes out; his heart beats once more; he is pulled up.</summary>
+        SeemsOver,
+        GoesDark,
+        HeartBeats,
+        PulledUp,
+
+        /// <summary>The echo stands behind him; then it kicks him, and he flies to the rim.</summary>
         Torn,
+        Kicked,
+
+        /// <summary>It has roared, and some of the hall's lamps have burst.</summary>
+        Roused,
         RingSent,
 
         /// <summary>The hand sets out over the floor; the lantern begins a round.</summary>
@@ -259,6 +301,20 @@ namespace Echo.Bosses
         MirrorsCome,
         MirrorStrikes,
         MirrorBreaks,
+
+        /// <summary>It is off the floor; it has landed.</summary>
+        LeapsUp,
+        Lands,
+
+        /// <summary>It is outside and its foes come; it climbs back and they go; the lantern comes in from out there.</summary>
+        GoneOut,
+        ComesBack,
+        StrikesIn,
+
+        /// <summary>An echo of a beaten boss stands there; does what it came for; is gone. The index: its number.</summary>
+        PastCame,
+        PastStrikes,
+        PastGone,
 
         /// <summary>The great echo staggers, and bursts. The crown is free.</summary>
         Falls,
@@ -354,14 +410,18 @@ namespace Echo.Bosses
     {
         internal readonly HashSet<int> Caught = new HashSet<int>();
 
-        public KeeperRing(int number, Vector2 at)
+        public KeeperRing(int number, Vector2 at, float reach)
         {
             Number = number;
             At = at;
+            Reach = reach;
         }
 
         public int Number { get; }
         public Vector2 At { get; }
+
+        /// <summary>It runs out to here (m).</summary>
+        public float Reach { get; }
         public float Radius { get; internal set; }
     }
 

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Echo.Audio;
 using Echo.Player;
 using Echo.Session;
@@ -212,7 +213,9 @@ namespace Echo.World
                 yield return End(ending, colors);
             }
 
-            _road = TravelRoad.Create(transform, _config, colors, _joinManager.gameObject.scene.name);
+            // Whoever lost the last duel is gone and doesn't walk along; they still have their seat at the pages.
+            List<Color> walking = colors.Where((_, seat) => Capital.WhoIsLeft.Has(seat)).ToList();
+            _road = TravelRoad.Create(transform, _config, walking, _joinManager.gameObject.scene.name);
             _party = new ReadyParty(players.Count, _config.ReadyBeat, DevicesOf);
             StageTally stage = Remember(out StageStatsSnapshot summary, out int[] finders);
             // The end of the journey: the title is only asked for once the credits have all their pictures.

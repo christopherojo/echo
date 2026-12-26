@@ -1,5 +1,4 @@
 using System;
-using Echo.Audio;
 using Echo.Bosses;
 using Echo.Player;
 using Echo.Progression;
@@ -25,17 +24,17 @@ namespace Echo.Level
     }
 
     /// <summary>
-    /// What a party that is beaten comes back to. A checkpoint keeps the level, the memory and everyone's upgrades, health, echo
-    /// and flasks (<see cref="PlayerController.Rest"/>) as they were when it was last rested at, and so does a beaten boss; <see cref="TryAgain"/> goes back to that. Everything won since is
-    /// lost. The stage itself stays: opened ways, found things and beaten bosses are still there, unfinished fights begin again
-    /// by themselves, and whoever listens to <see cref="WentBack"/> undoes what belongs to the lost try.
+    /// What a party that is beaten comes back to. A checkpoint keeps everyone's health, echo and flasks
+    /// (<see cref="PlayerController.Rest"/>) as they were when it was last rested at, and so does a beaten boss;
+    /// <see cref="TryAgain"/> gives them back. Levels, memory and upgrades are never lost: they are written down as soon as they
+    /// come (N239). Found things, solved riddles and beaten bosses stay as well; every ordinary fight of the stage begins again,
+    /// also those won before the checkpoint (N230), and whoever listens to <see cref="WentBack"/> undoes what belongs to the lost try.
     /// One for each stage, made by itself wherever a party can play.
     /// </summary>
     public sealed class PartyReturn : MonoBehaviour
     {
         const float AwayFrom = 8f, BackAt = 2.5f;
         PlayerJoinManager _party;
-        ProgressSave _save;
         StageStatsSnapshot _before;
         StageWorks _works;
         int _order;
@@ -43,6 +42,9 @@ namespace Echo.Level
         float _yaw;
         bool _wentAway;
         bool _saveSoon;
+        int _level;
+        int _picks;
+        int _lostTries;
 
         public static PartyReturn Here { get; private set; }
 
@@ -53,6 +55,12 @@ namespace Echo.Level
         public static event Action WentBack;
 
         public PlayerJoinManager Party => _party;
+
+        /// <summary>
+        /// The party hasn't lost a try in this stage yet: whoever a boss brings along still has memory to give. Later they have
+        /// none, or dying would be the quickest way to grow.
+        /// </summary>
+        public static bool IsFirstTry => Here == null || Here._lostTries == 0;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         static void Hook()
@@ -83,6 +91,7 @@ namespace Echo.Level
             made._works = StageWorks.Attach(party);
             made._yaw = party.SpawnYaw;
             made.Keep();
+            made.HasGrown();
             return made;
         }
 
@@ -95,6 +104,8 @@ namespace Echo.Level
         void OnDisable()
         {
             BossGround.FightEnded -= OnFightEnded;
+            // The stage is left: what memory came since the last level is kept too.
+            JourneySave.OnGrown(gameObject.scene.name, JourneyProgression.Current);
             if (Here == this)
             {
                 Here = null;
@@ -103,6 +114,11 @@ namespace Echo.Level
 
         void Update()
         {
+            if (HasGrown())
+            {
+                JourneySave.OnGrown(gameObject.scene.name, JourneyProgression.Current);
+            }
+
             BringBackAtCheckpoint();
             // Checkpoints a script sets (Awakening, the beacons of Fenlight) show only by their order.
             if (_party.CheckpointOrder != _order)
@@ -113,6 +129,22 @@ namespace Echo.Level
             {
                 Save();
             }
+        }
+
+        /// <summary>A new level, or somebody chose an upgrade, since this was last asked.</summary>
+        bool HasGrown()
+        {
+            SharedProgression progress = JourneyProgression.Current;
+            int picks = 0;
+            for (int i = 0; i < PlayerDeviceRoster.MaxPlayers; i++)
+            {
+                picks += progress.UpgradesFor(i).TotalPicked;
+            }
+
+            bool grown = progress.Level != _level || picks != _picks;
+            _level = progress.Level;
+            _picks = picks;
+            return grown;
         }
 
         /// <summary>
@@ -167,28 +199,12 @@ namespace Echo.Level
             if (elsewhere)
             {
                 _yaw = WayOn();
-                FillFlasks();
             }
 
             RestAll(elsewhere);
             Keep();
             JourneySave.OnCheckpoint(gameObject.scene.name, JourneyProgression.Current, Checkpoint());
             Saved?.Invoke();
-        }
-
-        /// <summary>Every new checkpoint fills them, also one that only a script sets; one that stands in the stage has done it already.</summary>
-        void FillFlasks()
-        {
-            bool any = false;
-            foreach (PlayerController player in _party.Players)
-            {
-                any |= player != null && !player.IsDead && player.TryRefillFlaskAtCheckpoint();
-            }
-
-            if (any)
-            {
-                SoundPlayer.PlayCue(lib => lib.FlaskRefill, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: _party.SpawnPosition);
-            }
         }
 
         /// <summary>Whoever gets there first is going the way the journey goes.</summary>
@@ -239,7 +255,6 @@ namespace Echo.Level
             _order = _party.CheckpointOrder;
             _place = _party.SpawnPosition;
             _saveSoon = false;
-            _save = JourneyProgression.Current.Remember();
             _before = _party.Stats.Snapshot();
         }
 
@@ -251,23 +266,13 @@ namespace Echo.Level
             return new TryTally(now.DamageDone - then.DamageDone, now.DamageTaken - then.DamageTaken, now.EnemiesBeaten - then.EnemiesBeaten);
         }
 
-        /// <summary>Everyone who is down gets up at the last checkpoint, with what they had when it was saved.</summary>
+        /// <summary>Everyone gets up at the last checkpoint, with the health, echo and flasks they had when it was saved.</summary>
         public void TryAgain()
         {
-            // A boss fell and everyone went down before its memory had arrived: it won't come again, so they keep it.
-            if (!_saveSoon)
-            {
-                JourneyProgression.Current.GoBackTo(_save);
-                foreach (MemoryOrb orb in FindObjectsByType<MemoryOrb>(FindObjectsSortMode.None))
-                {
-                    Destroy(orb.gameObject);
-                }
-            }
-
+            _lostTries++;
             _before = _party.Stats.Snapshot();
             foreach (PlayerController player in _party.Players)
             {
-                player.ApplyUpgrades(JourneyProgression.Current.UpgradesFor(player.PlayerIndex));
                 player.Life.ReturnNow();
             }
 

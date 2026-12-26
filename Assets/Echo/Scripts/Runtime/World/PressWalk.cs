@@ -66,7 +66,7 @@ namespace Echo.World
                 return;
             }
 
-            float period = _joinManager.Players.Count > 1 ? _config.PressPeriod : _config.PressPeriodAlone;
+            float period = Difficulty.Together(_joinManager.Players.Count) ? _config.PressPeriod : _config.PressPeriodAlone;
             for (int i = 0; i < _presses.Length; i++)
             {
                 PressCycle cycle = _cycles[i];
@@ -99,7 +99,7 @@ namespace Echo.World
         void Strike(int press)
         {
             Vector3 bed = _presses[press].position;
-            bool together = _joinManager.Players.Count > 1;
+            bool together = Difficulty.Together(_joinManager.Players.Count);
             foreach (PlayerController player in _joinManager.Players)
             {
                 if (player.IsDead)

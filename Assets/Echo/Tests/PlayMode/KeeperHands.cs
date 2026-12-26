@@ -75,7 +75,16 @@ namespace Echo.Tests.PlayMode
                 return next?.At;
             }
 
-            return brain.Act == KeeperAct.Reap ? brain.Position : (Vector2?)null;
+            foreach (KeeperPast past in brain.Pasts)
+            {
+                // Somebody else's echo, wherever that stands.
+                if (past.TargetId == player && past.CanBeParried && !past.Broken && past.Time < past.BlowAt)
+                {
+                    return past.At;
+                }
+            }
+
+            return brain.Act == KeeperAct.Reap || brain.Act == KeeperAct.Pounce ? brain.Position : (Vector2?)null;
         }
 
         protected void Heal()

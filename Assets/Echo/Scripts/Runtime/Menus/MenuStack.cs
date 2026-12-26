@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Session;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -7,18 +8,26 @@ using UnityEngine.UI;
 namespace Echo.Menus
 {
     /// <summary>
-    /// Which panel of a menu is showing. Opening a sub-panel pushes it; Back (or the UI cancel button: Esc, B) pops it.
-    /// Keeps something selected so a controller can always navigate.
+    /// Which panel of a menu is showing. Opening a sub-panel pushes it; Back (or the UI cancel button: Esc, B, K) pops it.
+    /// Keeps something selected so a controller can always navigate. With two players each has a mark of their own (<see cref="MenuPair"/>).
     /// </summary>
     public sealed class MenuStack
     {
         readonly List<MenuPanel> _stack = new List<MenuPanel>();
         readonly System.Action _cancelAtRoot;
+        readonly System.Func<IReadOnlyList<IReadOnlyList<InputDevice>>> _seats;
+        readonly MenuPair _pair = new MenuPair();
 
-        public MenuStack(System.Action cancelAtRoot)
+        /// <param name="seats">The devices of each who plays; null where the menu is one player's.</param>
+        public MenuStack(System.Action cancelAtRoot, System.Func<IReadOnlyList<IReadOnlyList<InputDevice>>> seats = null)
         {
             _cancelAtRoot = cancelAtRoot;
+            _seats = seats;
         }
+
+        /// <summary>The line this player is on; while there is one mark for everybody, that one.</summary>
+        public Selectable At(int player) => _pair.IsOn ? _pair.At(player)
+            : EventSystem.current != null && EventSystem.current.currentSelectedGameObject != null ? EventSystem.current.currentSelectedGameObject.GetComponent<Selectable>() : null;
 
         public MenuPanel Current => _stack.Count > 0 ? _stack[_stack.Count - 1] : null;
         public int Depth => _stack.Count;
@@ -30,6 +39,7 @@ namespace Echo.Menus
             panel.SetVisible(true);
             MenuUi.SuppressSelectSfx();
             Select(panel.First);
+            Turned();
         }
 
         public void Back()
@@ -55,6 +65,15 @@ namespace Echo.Menus
             Selectable opener = Current.Find(closing.Name);
             MenuUi.SuppressSelectSfx();
             Select(opener != null ? opener : Current.First);
+            Turned();
+        }
+
+        void Turned()
+        {
+            IReadOnlyList<IReadOnlyList<InputDevice>> seats = _seats?.Invoke();
+            _pair.Turn();
+            _pair.Set(seats != null && seats.Count >= MenuPair.Players);
+            _pair.Show(Current);
         }
 
         /// <summary>Hides every panel.</summary>
@@ -66,17 +85,21 @@ namespace Echo.Menus
             }
 
             _stack.Clear();
+            _pair.Set(false);
         }
 
         /// <summary>Call every frame while the menu is open.</summary>
         public void Tick()
         {
-            if (Current == null)
+            if (Current == null || MenuKeys.Choosing)
             {
                 return;
             }
 
-            if (MenuUi.CancelPressedThisFrame())
+            IReadOnlyList<IReadOnlyList<InputDevice>> seats = _seats?.Invoke();
+            bool two = seats != null && seats.Count >= MenuPair.Players;
+            _pair.Set(two);
+            if (!two && MenuUi.CancelPressedThisFrame())
             {
                 Back();
                 return;
@@ -89,7 +112,21 @@ namespace Echo.Menus
                 selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             }
 
-            // Attack (J, X) and the button that goes on everywhere else (Space) choose here too, beside Enter and A.
+            if (two)
+            {
+                MenuPanel page = Current;
+                _pair.Tick(page, seats, Back, () => Current == page);
+                if (Current != null)
+                {
+                    _pair.Show(Current);
+                }
+
+                return;
+            }
+
+            _pair.Show(Current);
+
+            // J (MenuKeys), a pad's X and the button that goes on everywhere else (Space) choose here too, beside Enter and A.
             if (selected != null && selected.activeInHierarchy && FreshSubmitPress())
             {
                 ExecuteEvents.Execute(selected, new BaseEventData(EventSystem.current), ExecuteEvents.submitHandler);
@@ -98,10 +135,15 @@ namespace Echo.Menus
 
         static bool FreshSubmitPress()
         {
+            if (MenuKeys.OnPressedThisFrame)
+            {
+                return true;
+            }
+
             for (int i = 0; i < InputSystem.devices.Count; i++)
             {
                 InputDevice device = InputSystem.devices[i];
-                if (device is Keyboard keyboard && (keyboard.jKey.wasPressedThisFrame || keyboard.spaceKey.wasPressedThisFrame))
+                if (device is Keyboard keyboard && keyboard.spaceKey.wasPressedThisFrame)
                 {
                     return true;
                 }

@@ -250,7 +250,7 @@ namespace Echo.World
                 if (fast && Vector3.Dot(off, way) > 0f && _struck.Add(player))
                 {
                     Struck++;
-                    player.ReceiveHit(new IncomingHit(_config.LadleDamage * (players.Count > 1 ? 1f : _config.AloneDamage), (way + off.normalized).normalized,
+                    player.ReceiveHit(new IncomingHit(_config.LadleDamage * (Difficulty.Together(players.Count) ? 1f : _config.AloneDamage), (way + off.normalized).normalized,
                         _config.LadleKnockback, throws: true));
                 }
 

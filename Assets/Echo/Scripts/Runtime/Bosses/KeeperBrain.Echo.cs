@@ -4,9 +4,10 @@ using UnityEngine;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// Last part: his echo has torn itself out of him and is fought alone, four times as large as he was. The lantern comes down and
-    /// sticks in the floor, a hand of light crosses the floor, the lantern goes round on its long chain, and beside each of them stands an
-    /// echo of their own. He himself crawls out of the hall meanwhile, slower and slower, and lies down on his face outside it.
+    /// Last stage: his echo has torn itself out of him and is fought alone, four times as large as he was, in two halves. The lantern comes
+    /// down and sticks in the floor, a hand crosses the floor and pushes its light before it, the lantern goes round on its long chain, and
+    /// beside each of them stands an echo of their own. He himself crawls out of the hall meanwhile, slower and slower, and lies down on his
+    /// face outside it.
     /// </summary>
     public sealed partial class KeeperBrain
     {
@@ -29,6 +30,9 @@ namespace Echo.Bosses
 
         /// <summary>He has been thrown out of his echo: a man of his own size, whom nobody strikes.</summary>
         public bool HasMan => Part == KeeperPart.Echo && (Act != KeeperAct.Tear || Time >= KeeperMoves.TearsOut);
+
+        /// <summary>It has torn itself out of him and he still stands before it: it kicks him in a moment.</summary>
+        public bool IsStillHeld => Act == KeeperAct.Tear && Time < KeeperMoves.KickAt;
         public Vector2 Man => _manTime < KeeperMoves.Flung ? Vector2.Lerp(_thrownFrom, LandsAt(_manWay), 1f - Mathf.Pow(1f - Flight, 2f)) : LandsAt(_manWay) + _manWay * ManCrawled;
 
         /// <summary>He falls on his face and crawls on the way he was thrown: out.</summary>
@@ -69,7 +73,7 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Only one piece is left: what it does comes twice.</summary>
+        /// <summary>Its second half: what it does comes twice, and it does more.</summary>
         public bool IsLast => Part == KeeperPart.Echo && Pieces <= 1;
 
         /// <summary>The rings that run out over the floor.</summary>
@@ -82,7 +86,7 @@ namespace Echo.Bosses
         public bool IsStuck => Act == KeeperAct.Stamp && Time >= KeeperMoves.StampAt && Time < KeeperMoves.StampAt + _config.StuckTime;
         public Vector2 StuckAt => Position + Forward * _config.Crush.Reach;
 
-        /// <summary>The way the hand points while it crosses the floor (degrees, 0 toward +z), and how bright it is (0 to 1).</summary>
+        /// <summary>The way the hand points while it crosses the floor (degrees, 0 toward +z), and how bright the light before it is (0 to 1).</summary>
         public float PalmHeading => Heading + PalmOff(Time);
         public float PalmLight => Act != KeeperAct.Palm ? 0f : Mathf.Clamp01((Time - 0.35f) / 0.5f) * Mathf.Clamp01((PalmEnds + 0.35f - Time) / 0.35f);
 
@@ -97,9 +101,13 @@ namespace Echo.Bosses
         {
             _rings.Clear();
             _mirrors.Clear();
+            _pasts.Clear();
             _planned = null;
+            _fromOutside = _onlyOnce = false;
             _reapRest = 5f;
             _mirrorRest = 8f;
+            _leapRest = 3f;
+            _callRest = 6f;
         }
 
         // ---- How it comes out of him ----------------------------------------------------------------------------------------
@@ -158,6 +166,10 @@ namespace Echo.Bosses
         {
             _reapRest -= dt;
             _mirrorRest -= dt;
+            _leapRest -= dt;
+            _callRest -= dt;
+            _awayRest -= dt;
+            TickPasts(dt);
             for (int i = _rings.Count - 1; i >= 0; i--)
             {
                 KeeperRing ring = _rings[i];
@@ -174,7 +186,7 @@ namespace Echo.Bosses
                     }
                 }
 
-                if (ring.Radius > _config.Ring.Reach)
+                if (ring.Radius > ring.Reach)
                 {
                     _rings.RemoveAt(i);
                 }
@@ -193,11 +205,13 @@ namespace Echo.Bosses
             _planned = _planned == KeeperAct.Reap && !comesNear ? null : _planned;
             if (_pause <= 0f && _planned == null)
             {
-                _planned = Pick((KeeperAct.Stamp, 1.5f), (KeeperAct.Palm, 1.3f), (KeeperAct.Reap, _reapRest <= 0f && comesNear ? 2f : 0f), (KeeperAct.Mirror, _mirrorRest <= 0f && !OneIsDown ? 3f : 0f));
+                _planned = Pick((KeeperAct.Stamp, 1.4f), (KeeperAct.Palm, far < _config.Palm.Reach - 1f ? 1.4f : 0f), (KeeperAct.Stomp, 1f), (KeeperAct.Leap, _leapRest <= 0f ? 2.2f : 0f),
+                    (KeeperAct.Reap, _reapRest <= 0f && comesNear ? 2f : 0f), (KeeperAct.Mirror, _mirrorRest <= 0f && !OneIsDown ? 3f : 0f), (KeeperAct.Call, _callRest <= 0f && _pasts.Count == 0 ? 3f : 0f),
+                    (KeeperAct.Away, IsLast && _awayRest <= 0f && _pasts.Count == 0 && !OneIsDown ? 6f : 0f));
             }
 
-            bool looks = Vector2.Angle(Forward, off) < 20f;
-            if (_planned != null && (_planned == KeeperAct.Reap ? far < _config.Reap.Reach - 1.5f : _planned == KeeperAct.Mirror || looks))
+            bool looks = Vector2.Angle(Forward, off) < 20f || _planned == KeeperAct.Mirror || _planned == KeeperAct.Leap || _planned == KeeperAct.Call || _planned == KeeperAct.Away;
+            if (_planned != null && (_planned == KeeperAct.Reap ? far < _config.Reap.Reach - 1.5f : looks))
             {
                 KeeperAct act = _planned.Value;
                 _planned = null;
@@ -205,6 +219,10 @@ namespace Echo.Bosses
                 Kindle(act == KeeperAct.Stamp ? _config.StuckFlames : 0, act == KeeperAct.Stamp ? _config.StuckFlamesAlone : 0);
                 _reapRest = act == KeeperAct.Reap ? _config.ReapRest : _reapRest;
                 _mirrorRest = act == KeeperAct.Mirror ? _config.MirrorRest : _mirrorRest;
+                _leapRest = act == KeeperAct.Leap || act == KeeperAct.Away ? _config.LeapRest : _leapRest;
+                _callRest = act == KeeperAct.Call ? _config.CallRest : _callRest;
+                _awayRest = act == KeeperAct.Away ? _config.AwayRest : _awayRest;
+                _foesGone = _onlyOnce = false;
                 Attack(act);
                 return;
             }
@@ -214,8 +232,18 @@ namespace Echo.Bosses
             Vector2 side = new Vector2(toward.y, -toward.x) * _sideWay;
             float near = 1.9f * Size;
             Vector2 way = toward * Mathf.Clamp((far - near) * 0.6f, -0.6f, 1f) + side * (far < near + 2f ? 0.7f : 0.2f);
+            // A leap may have taken it out to the rim: from there it comes in again.
+            Vector2 home = EchoMiddle - Position;
+            way = home.magnitude > _config.EchoRoams + 0.3f ? home : way;
             Vector2 to = Position + way.normalized * 0.3f;
             _sideWay = Kept(to) != to && far < near + 2f && Vector2.Dot(side, Position - EchoMiddle) > 0f ? -_sideWay : _sideWay;
+            if ((Kept(to) - Position).magnitude < 0.12f)
+            {
+                // It can go no further that way: along the edge of its ground, it never only stands there.
+                Vector2 rim = Position - EchoMiddle;
+                way = new Vector2(rim.y, -rim.x) * _sideWay;
+            }
+
             Walk(way.normalized * _config.EchoSpeed, dt);
         }
 
@@ -225,19 +253,7 @@ namespace Echo.Bosses
             switch (Act)
             {
                 case KeeperAct.Tear:
-                    if (Passed(KeeperMoves.TearsOut))
-                    {
-                        Say(KeeperEventKind.Torn);
-                    }
-
-                    // As it grows it comes to where it is seen whole.
-                    Vector2 home = EchoMiddle - Position;
-                    if (Time >= KeeperMoves.TearsOut && home.magnitude > _config.EchoRoams)
-                    {
-                        Walk(home.normalized * Mathf.Min(_config.EchoSpeed * 1.3f, (home.magnitude - _config.EchoRoams) / dt), dt);
-                    }
-
-                    Face(Between(), 60f, dt);
+                    TickTear(dt);
                     SayGrown();
                     if (Time >= KeeperMoves.Tear)
                     {
@@ -275,6 +291,30 @@ namespace Echo.Bosses
                 case KeeperAct.Mirror:
                     TickMirrors(dt);
                     break;
+                case KeeperAct.Stomp:
+                    TickStomp(target, found, dt);
+                    break;
+                case KeeperAct.Leap:
+                    TickLeap(target, found, dt);
+                    break;
+                case KeeperAct.Call:
+                    TickCall(target, found, dt);
+                    break;
+                case KeeperAct.Away:
+                    TickAway(target, found, dt);
+                    break;
+                case KeeperAct.Rouse:
+                    if (Passed(KeeperMoves.RouseAt))
+                    {
+                        Say(KeeperEventKind.Roused);
+                    }
+
+                    if (Time >= KeeperMoves.Rouse)
+                    {
+                        Stalk(0f);
+                    }
+
+                    break;
                 case KeeperAct.Fall:
                     if (Passed(KeeperMoves.ShatterAt))
                     {
@@ -307,13 +347,45 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>So far behind him it stands: as far as its foot gets, as large as it is by then (m).</summary>
+        const float KickFar = 1.7f;
+
+        /// <summary>It tears itself out of him, steps behind him, kicks him to the rim, and comes to where it is seen whole.</summary>
+        void TickTear(float dt)
+        {
+            if (Passed(KeeperMoves.TearsOut))
+            {
+                Say(KeeperEventKind.Torn);
+            }
+
+            if (Passed(KeeperMoves.KickAt))
+            {
+                Say(KeeperEventKind.Kicked, _thrownFrom, 0);
+            }
+
+            if (Time < KeeperMoves.KickEnds)
+            {
+                Heading = Mathf.Repeat(Mathf.MoveTowardsAngle(Heading, ManHeading, 200f * dt), 360f);
+                Position = _thrownFrom - _manWay * (KickFar * Mathf.SmoothStep(0f, 1f, (Time - KeeperMoves.TearsOut) / 0.5f));
+                return;
+            }
+
+            Vector2 home = EchoMiddle - Position;
+            if (home.magnitude > _config.EchoRoams)
+            {
+                Walk(home.normalized * Mathf.Min(_config.EchoSpeed * 1.3f, (home.magnitude - _config.EchoRoams) / dt), dt);
+            }
+
+            Face(Between(), 90f, dt);
+        }
+
         // ---- The lantern in the floor ---------------------------------------------------------------------------------------
 
         void TickStamp()
         {
             if (Passed(KeeperMoves.StampAt))
             {
-                SendRing();
+                SendRing(StuckAt, _config.Ring.Reach);
                 foreach (BossTarget player in _players)
                 {
                     Vector2 off = Flat(player) - Position;
@@ -327,16 +399,18 @@ namespace Echo.Bosses
 
             if (IsLast && Passed(KeeperMoves.StampAt + _config.RingAgain))
             {
-                SendRing();
+                SendRing(StuckAt, _config.Ring.Reach);
             }
 
             EndsAfter(KeeperMoves.StampAt + _config.StuckTime, KeeperMoves.StampOut);
         }
 
-        void SendRing()
+        KeeperRing SendRing(Vector2 from, float reach)
         {
-            _rings.Add(new KeeperRing(_ringNumber++, StuckAt));
-            Say(KeeperEventKind.RingSent, StuckAt, _ringNumber - 1);
+            var ring = new KeeperRing(_ringNumber++, from, reach);
+            _rings.Add(ring);
+            Say(KeeperEventKind.RingSent, from, ring.Number);
+            return ring;
         }
 
         /// <summary>A blow on the lantern while it sticks in the floor: a flame goes out, and it hurts the echo as well. With the last flame it falls.</summary>
@@ -465,9 +539,9 @@ namespace Echo.Bosses
                     }
 
                     AddMirror(player, KeeperMoves.MirrorStrikes + later);
-                    if (!Together || IsLast)
+                    if (!Pair || IsLast)
                     {
-                        AddMirror(player, KeeperMoves.MirrorStrikes + later + (Together ? KeeperMoves.MirrorAgain : KeeperMoves.MirrorLaterAlone));
+                        AddMirror(player, KeeperMoves.MirrorStrikes + later + (Pair ? KeeperMoves.MirrorAgain : KeeperMoves.MirrorLaterAlone));
                     }
 
                     later += KeeperMoves.MirrorLater;
@@ -486,12 +560,12 @@ namespace Echo.Bosses
             if (over)
             {
                 bool any = false, all = _mirrors.Count > 0;
-                foreach (BossTarget player in _players)
+                foreach (BossTarget player in _standing)
                 {
                     List<KeeperMirror> own = _mirrors.FindAll(one => one.Player == player.Id);
                     int parried = own.FindAll(one => one.Parried).Count;
                     any |= parried > 0;
-                    all &= own.Count == 0 || parried >= (Together ? 1 : own.Count);
+                    all &= own.Count == 0 || parried >= (Pair ? 1 : own.Count);
                 }
 
                 _mirrors.Clear();
@@ -522,9 +596,10 @@ namespace Echo.Bosses
 
         void TickMirror(KeeperMirror mirror, float dt)
         {
-            if (mirror.Struck || !TryFind(mirror.Player, out BossTarget player))
+            if (mirror.Struck || !TryFind(mirror.Player, out BossTarget player) || !player.Alive)
             {
-                mirror.Struck |= Time >= mirror.StrikesAt;
+                // Whoever is down is let go.
+                mirror.Struck = true;
                 return;
             }
 

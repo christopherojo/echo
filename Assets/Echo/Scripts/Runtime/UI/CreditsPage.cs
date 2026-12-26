@@ -226,7 +226,7 @@ namespace Echo.UI
             {
                 _two.Tick(deltaTime);
             }
-            else if (_twoPicture != null && _twoPicture[0] != null && _reel.IsQuiet)
+            else if (_twoPicture != null && _twoPicture[0] != null && _reel.IsQuiet && Capital.WhoIsLeft.Only == 0)
             {
                 _two = CreditsFlash.Create(_beside, _twoPicture, _config.Paint, new Vector2(0f, 248f), 720f, 0, float.PositiveInfinity);
             }
@@ -276,7 +276,16 @@ namespace Echo.UI
             _asked = Resources.LoadAsync<Texture2D>(Folder + NameOf(_fetch));
         }
 
-        string NameOf(int index) => index < _reel.Pictures.Count ? _reel.Pictures[index].Picture : _config.Two;
+        string NameOf(int index)
+        {
+            if (index >= _reel.Pictures.Count)
+            {
+                return _config.Two;
+            }
+
+            ReelPicture picture = _reel.Pictures[index];
+            return picture.Alone && Capital.WhoIsLeft.Only != 0 ? $"{picture.Picture}_alone{Capital.WhoIsLeft.Only}" : picture.Picture;
+        }
 
         bool WithCloaks(int index) => index >= _reel.Pictures.Count || _reel.Pictures[index].Cloaks;
 

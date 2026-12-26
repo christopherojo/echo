@@ -18,7 +18,10 @@ namespace Echo.World
         public Sprite StarFull;
         public Sprite StarOpen;
         public Sprite LastBlow;
-        public Sprite HardestBlow;
+
+        [Tooltip("How many things somebody found, whatever they are in that stage.")]
+        public Sprite Found;
+
         public Sprite Streak;
 
         [Tooltip("Lies round the head of whoever came out ahead on the whole journey.")]

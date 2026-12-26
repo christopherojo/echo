@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: adec30349d8d9a04f887e56d414ec72f, type: 3}
   m_Name: GuardLord
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.GuardLordConfig
-  MaxResolve: 260
-  PartnerResolve: 130
+  MaxResolve: 320
+  PartnerResolve: 520
   Stages:
   - 0.66
   - 0.33
@@ -23,16 +23,16 @@ MonoBehaviour:
   EntranceWait: 1.1
   EntranceRun: 0.55
   EntranceRest: 0.45
-  TogetherPause: 0.62
+  TogetherPause: 0.5
   ChainAfter: 0.34
   DashBackAfter: 0.15
   Grudge: 20
-  TogetherOpenRoom: 90
+  TogetherOpenRoom: 50
   LeapWaveAfter: 0.15
   TogetherWaveEvery: 1.6
   TogetherQuietTime: 0.9
   TogetherStrokes: 2
-  TogetherRest: 2.4
+  TogetherRest: 1.9
   Pauses:
   - 0.8
   - 0.6
@@ -56,7 +56,7 @@ MonoBehaviour:
     HitFrom: 0.6333
     HitTo: 0.9
     Length: 1.7
-    Damage: 20
+    Damage: 24
     Knockback: 11
   ReapAngles:
   - 101
@@ -78,7 +78,7 @@ MonoBehaviour:
     HitFrom: 0.3
     HitTo: 0.5667
     Length: 1.4333
-    Damage: 20
+    Damage: 24
     Knockback: 11
   ReapBackAngles:
   - -98.1
@@ -102,7 +102,7 @@ MonoBehaviour:
     HitFrom: 0.6667
     HitTo: 0.8
     Length: 1.5
-    Damage: 18
+    Damage: 22
     Knockback: 9
   LungeReach: 3.2
   LungeHalfWidth: 0.45
@@ -116,7 +116,7 @@ MonoBehaviour:
     HitFrom: 0.6667
     HitTo: 1.0667
     Length: 1.8333
-    Damage: 20
+    Damage: 24
     Knockback: 12
   DashBack:
     Lock: 0.5
@@ -127,7 +127,7 @@ MonoBehaviour:
     HitFrom: 0.5667
     HitTo: 0.9667
     Length: 1.7333
-    Damage: 20
+    Damage: 24
     Knockback: 12
   DashPast: 2.6
   DashRight: 2.6
@@ -165,11 +165,11 @@ MonoBehaviour:
   WaveHeight: 0.42
   WaveSwell: 1.6
   WaveReach: 14.5
-  WaveDamage: 12
+  WaveDamage: 14
   WaveKnockback: 7
   BellQuietTime: 3.6
   BellOpenTime: 4
-  ParryOpenTime: 1.8
+  ParryOpenTime: 1.6
   ReelTime: 0.2
   RecoverTime: 0.6333
   BodyRadius: 0.55

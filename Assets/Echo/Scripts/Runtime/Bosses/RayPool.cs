@@ -13,6 +13,12 @@ namespace Echo.Bosses
         [Tooltip("Optional Crown Piece gate kept closed until the Mirror Ray's Crown Piece is picked up (PT-29).")]
         [SerializeField] GameObject _crownGate;
 
+        [Tooltip("What its entrance shows: so much around a place (m) that all of the pool is in the picture.")]
+        [Min(0f)] [SerializeField] float _seen = 7.8f;
+
+        [Tooltip("That place lies so much nearer than the pool's middle (m): seen at a slant, the near bank needs more room.")]
+        [SerializeField] float _seenNearer = 2.5f;
+
         public MirrorRay Ray => _ray;
         protected override string BossTitle => "MIRROR RAY";
         protected override Transform BossFocus => _ray != null ? _ray.transform : null;
@@ -44,6 +50,7 @@ namespace Echo.Bosses
         protected override void Start()
         {
             base.Start();
+            GetComponent<BossEntrance>().Frame(Middle + Vector3.back * _seenNearer, _seen);
             if (_ray != null && _ray.CrownDrop != null)
             {
                 _ray.CrownDrop.Collected += OnCrownCollected;

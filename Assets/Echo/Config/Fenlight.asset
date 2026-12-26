@@ -13,7 +13,9 @@ MonoBehaviour:
   m_Name: Fenlight
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.FenlightConfig
   TakeReach: 1.35
-  TakeTime: 0.22
+  TakeTime: 0.7
+  TakeTimeQuick: 0.26
+  SpareTime: 0.55
   RestTime: 0.9
   CarrySpeed: 0.82
   CarryJump: 0.62
@@ -39,6 +41,7 @@ MonoBehaviour:
   WheelHoldAlone: 16
   RiseTime: 9
   WadeDepth: 0.75
+  SwimDepth: 0.22
   FirmReach: 0.6
   FloatDip: 0.16
   AloneDamage: 0.7

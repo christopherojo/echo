@@ -52,6 +52,10 @@ namespace Echo.Tests.EditMode
             Assert.That(snap.Leader(s => s.Finds), Is.EqualTo(1));
             Assert.That(snap.Players[0].Parries, Is.EqualTo(2));
             Assert.That(new StageComparison(snap).Rows[(int)StageFeat.Parried].Better, Is.EqualTo(0));
+            StageComparison.Row found = new StageComparison(snap).Rows[(int)StageFeat.Found];
+            Assert.That((found.Left, found.Right, found.Better), Is.EqualTo((0, 1, 1)), "Who found more is ahead in that row.");
+            stats.RecordFind(0);
+            Assert.That(new StageComparison(stats.Snapshot()).Rows[(int)StageFeat.Found].Better, Is.EqualTo(-1), "As many each: nobody.");
         }
 
         [Test]
@@ -104,6 +108,66 @@ namespace Echo.Tests.EditMode
                 Assert.That(panel.Counted(0, 1), Is.EqualTo(90));
                 Assert.That(panel.Comparison.Rows[0].Better, Is.EqualTo(1));
                 Assert.That(panel.GetComponentsInChildren<Text>(true).Length > 0, Is.EqualTo(names));
+            }
+            finally
+            {
+                SymbolNames.Shown = before;
+                Object.DestroyImmediate(canvas);
+            }
+        }
+
+        [Test]
+        public void SummaryPanel_LongNumbers_StayClearOfTheBossesAndOfTheWinner([Values(9, 999, 99999, 999999)] int dealt, [Values] bool names)
+        {
+            var journey = new JourneyTally();
+            string[] scenes = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(Echo.World.StageCollectiblesCatalog.CampaignStages, one => one.StageScene));
+            for (int i = 0; i < scenes.Length; i++)
+            {
+                var stats = new StageStats();
+                for (int player = 0; player < 2; player++)
+                {
+                    stats.RecordDamageDone(player, i == 0 ? dealt : 0f, defeated: true, boss: i < 9);
+                    stats.RecordCrownPiece(player);
+                }
+
+                journey.Keep(scenes[i], stats.Snapshot(), 1, 5, 9);
+            }
+
+            var canvas = new GameObject("TestCanvas", typeof(RectTransform));
+            ((RectTransform)canvas.transform).sizeDelta = new Vector2(1920f, 1080f);
+            bool before = SymbolNames.Shown;
+            try
+            {
+                SymbolNames.Shown = names;
+                StageSummaryPanel panel = StageSummaryPanel.Build(canvas.transform, journey.Sum(), null);
+                panel.ShowJourney(journey);
+                for (int i = 0; i < 600 && !panel.Settled; i++)
+                {
+                    panel.Tick(0.02f);
+                }
+
+                float Far(Component part) => Mathf.Abs(canvas.transform.InverseTransformPoint(part.transform.position).x);
+                float numbers = 0f, bosses = float.MaxValue;
+                foreach (NumeralGraphic number in panel.transform.Find("Page/Dealt").GetComponentsInChildren<NumeralGraphic>())
+                {
+                    numbers = Mathf.Max(numbers, Far(number) + NumeralGraphic.Digits(number.Value) * 0.535f * 64f);
+                }
+
+                foreach (Transform part in panel.GetComponentsInChildren<Transform>(true))
+                {
+                    if (part.name == "Boss" || part.name == "Crown")
+                    {
+                        bosses = Mathf.Min(bosses, Far(part) - 35f);
+                    }
+
+                    if (part.name == "Rows Won")
+                    {
+                        Assert.That(Far(part) + 65f, Is.LessThan(550f), "The word below it.");
+                    }
+                }
+
+                Assert.That(numbers, Is.GreaterThan(60f).And.LessThan(bosses));
+                Assert.That(bosses, Is.GreaterThan(545f));
             }
             finally
             {

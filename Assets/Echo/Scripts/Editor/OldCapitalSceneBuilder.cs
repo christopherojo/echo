@@ -424,13 +424,14 @@ namespace Echo.Editor
             Vector3 OnPan(float x, float z) => new Vector3(x, 13f, z);
             Vector3 OnLake(float x, float z) => new Vector3(x, 0f, z);
             Transform Pan(string name) => (Transform)new SerializedObject(Named(name)).FindProperty("_floor").objectReferenceValue;
-            Second("Terrace", Array.Empty<string>(), Land, ("Terrace Second", null, new[] { (cinderfin, -54.4f, 36f, 165f), (raker, -49.4f, 39.4f, 180f), (gleaner, -43.4f, 37f, 200f) }));
+            string[] hand = { "Hand", "Hand Second", "Hand Third", "Hand Fourth", "Hand Fifth" };
+            Second("Terrace", new[] { "Scales" }, Land, ("Terrace Second", null, new[] { (cinderfin, -54.4f, 36f, 165f), (raker, -49.4f, 39.4f, 180f), (gleaner, -43.4f, 37f, 200f) }));
             Second("Scales", new[] { "West Pan", "East Pan" }, OnPan, ("West Pan Second", Pan("West Pan"), new[] { (ramkin, -62.2f, 59.8f, 160f), (crab, -56.4f, 60.4f, 190f) }),
                 ("East Pan Second", Pan("East Pan"), new[] { (stumplash, -40.2f, 60.2f, 170f), (pipback, -34.4f, 59.8f, 200f) }));
-            Second("Shore", Array.Empty<string>(), Land, ("Shore Second", null, new[] { (hookhand, 18.6f, 112.8f, 55f), (leafwing, 15.4f, 113.8f, 60f), (crab, 17f, 115.2f, 50f) }));
+            Second("Shore", hand, Land, ("Shore Second", null, new[] { (hookhand, 18.6f, 112.8f, 55f), (leafwing, 15.4f, 113.8f, 60f), (crab, 17f, 115.2f, 50f) }));
             Second("Lake", Array.Empty<string>(), OnLake, ("Lake Second", null, new[] { (lunger, -14f, 143f, 130f), (stumplash, -16.6f, 142.8f, 120f), (pipback, -15.6f, 145f, 130f) }));
 
-            string[][] at = { new[] { "Terrace", "Terrace Second", "Scales", "West Pan", "East Pan", "West Pan Second", "East Pan Second" }, new[] { "Round Bridge", "Bridge Bell" }, new[] { "Hand", "Hand Second", "Hand Third" } };
+            string[][] at = { new[] { "Terrace", "Terrace Second", "Scales", "West Pan", "East Pan", "West Pan Second", "East Pan Second" }, new[] { "Round Bridge", "Bridge Bell" }, hand };
             var serialized = new SerializedObject(isle);
             for (int i = 0; i < at.Length; i++)
             {
@@ -845,10 +846,10 @@ namespace Echo.Editor
 
         // ---- The second root: the runner on the round bridge -----------------------------------------------------------
 
-        static AnimationClip GuardClip(string name) => WarFrontSceneBuilder.Clip(CharacterBuilder.AnimationsPath, name);
+        internal static AnimationClip GuardClip(string name) => WarFrontSceneBuilder.Clip(CharacterBuilder.AnimationsPath, name);
 
         /// <summary>What the lake's memories are made of.</summary>
-        static Material Memory(string name, Color deep, Color bright, float alpha)
+        internal static Material Memory(string name, Color deep, Color bright, float alpha)
         {
             Material memory = MillToSaltcoastBuilder.ModelMaterial(name, "Echo/Memory", Folder);
             memory.SetColor("_Deep", deep);
@@ -996,17 +997,29 @@ namespace Echo.Editor
                 }
             }
 
-            // Whoever is above has them alone while the other one is in the water: two at a time, and never the same two.
+            // Two at first, for whoever is above while the other one is in the water. Then a group for every finger that lets go (N254): each
+            // rises from other sides than the last, has other kinds in it, and for two there is one more to come from the third on.
             (Enemy blade, Enemy snuffwing, Enemy _) = FenlightFoeBuilder.Load();
-            Enemy hookhand = AshforgeFoeBuilder.Load().hookhand, rimebell = HighmarchFoeBuilder.Load().rimebell;
+            (Enemy ramkin, Enemy wayguard, Enemy rimebell) = HighmarchFoeBuilder.Load();
+            (Enemy cinderfin, Enemy hookhand, Enemy _) = AshforgeFoeBuilder.Load();
+            (Enemy stumplash, Enemy leafwing, Enemy _) = GreenwoodFoeBuilder.Load();
+            (Enemy _, Enemy skate, Enemy crab, Enemy _, Enemy lunger) = PansFoeBuilder.Load();
+            (Enemy gleaner, Enemy _, Enemy pipback) = LostValleyFoeBuilder.Load();
             Transform guards = GameObject.Find("Capital Guards").transform;
             Vector3 OnWater(float x, float z) => new Vector3(x, 0f, z);
-            GuardPost Post(string name, float x, float z, float yaw, bool called, Enemy forTwo, float x2, float z2) =>
-                PostGuard(name, guards, joinManager, new[] { (blade, x, z, yaw) }, new[] { (forTwo, x2, z2, yaw) }, called, OnWater, debris);
+            GuardPost Post(string name, bool called, (Enemy, float, float, float)[] always, params (Enemy, float, float, float)[] forTwo) =>
+                PostGuard(name, guards, joinManager, always, forTwo, called, OnWater, debris);
+
+            // The bays between the fingers, where one can stand: north-west, north-east, west, east and south.
             Object[] posts =
             {
-                Post("Hand", -3f, 122.6f, 160f, false, snuffwing, 4f, 123f), Post("Hand Second", 3.4f, 122.4f, 200f, true, hookhand, -4f, 113f),
-                Post("Hand Third", -9f, 115.4f, 90f, true, rimebell, 9f, 115f),
+                Post("Hand", false, new[] { (blade, -3f, 122.6f, 160f) }, (snuffwing, 4f, 123f, 160f), (crab, 9f, 115f, 280f)),
+                Post("Hand Second", true, new[] { (blade, 6.2f, 126.8f, 215f), (crab, -10.6f, 115f, 75f) }, (hookhand, -0.2f, 107.4f, 0f), (rimebell, -6.4f, 126.6f, 145f)),
+                Post("Hand Third", true, new[] { (ramkin, 10.4f, 115.6f, 285f), (snuffwing, -6.4f, 126.6f, 145f) }, (blade, -10.6f, 115f, 75f), (skate, -0.2f, 107.4f, 0f), (gleaner, 6.2f, 126.8f, 215f)),
+                Post("Hand Fourth", true, new[] { (blade, -0.2f, 107.4f, 0f), (leafwing, 6.2f, 126.8f, 215f) }, (hookhand, -10.6f, 115f, 75f), (stumplash, 10.4f, 115.6f, 285f),
+                    (pipback, -6.4f, 126.6f, 145f), (cinderfin, 9f, 115f, 280f)),
+                Post("Hand Fifth", true, new[] { (blade, -6.4f, 126.6f, 145f), (wayguard, 10.4f, 115.6f, 285f) }, (rimebell, -0.2f, 107.4f, 0f), (lunger, 6.2f, 126.8f, 215f),
+                    (cinderfin, -10.6f, 115f, 75f), (gleaner, -9f, 115.4f, 90f)),
             };
 
             Set(hand, ("_joinManager", joinManager), ("_config", config), ("_isle", isle), ("_well", well), ("_radius", places.hand.well * 0.55f), ("_pillars", pillars), ("_rings", rings),
@@ -1025,7 +1038,7 @@ namespace Echo.Editor
         static readonly Color IvoryDeep = new Color(0.45f, 0.34f, 0.7f), IvoryBright = new Color(0.98f, 0.93f, 1f);
 
         /// <summary>Somebody of that night. <paramref name="dark"/>: the one with the lamp, taller, whose face one never sees.</summary>
-        static NightFigure Figure(string name, Transform parent, Vector3 at, float yaw, bool dark, float alpha, bool lamp)
+        internal static NightFigure Figure(string name, Transform parent, Vector3 at, float yaw, bool dark, float alpha, bool lamp)
         {
             GameObject holder = Child(name, parent, at, Quaternion.Euler(0f, yaw, 0f));
             GameObject body = Child("Body", holder.transform, at, holder.transform.rotation);

@@ -7,7 +7,7 @@ using Object = UnityEngine.Object;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// He himself, once his echo has torn itself out of him: a man of his own size in his own colours. Thrown aside he lies there, comes up on
+    /// He himself, once his echo has torn itself out of him: a man of his own size in his own colours. It kicks him aside; he lies there, comes up on
     /// his arms, crawls out of the hall, slower and slower, over its edge, and lies down on his face. He never gets up again. Nothing meets him.
     /// </summary>
     public sealed class KeeperMan
@@ -128,7 +128,12 @@ namespace Echo.Bosses
         void Pose(KeeperBrain brain, float fades, float dt)
         {
             float time = brain.ManTime, down = time - brain.ManLies;
-            if (time < KeeperMoves.Trip)
+            if (brain.IsStillHeld)
+            {
+                // It has torn itself out of him, and he still stands there as it left him.
+                Pose("Pulled", KeeperMoves.PulledEnds, 0f, dt);
+            }
+            else if (time < KeeperMoves.Trip)
             {
                 Pose("Trip", time, 0.05f * fades, dt);
             }

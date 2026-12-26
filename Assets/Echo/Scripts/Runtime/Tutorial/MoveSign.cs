@@ -1,3 +1,4 @@
+using Echo.Session;
 using Echo.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -86,6 +87,18 @@ namespace Echo.Tutorial
 
         public void Hide() => _shown = null;
 
+        void OnEnable() => OwnButtons.Changed += OnButtonsChosen;
+
+        void OnDisable() => OwnButtons.Changed -= OnButtonsChosen;
+
+        void OnButtonsChosen()
+        {
+            if (_shown.HasValue)
+            {
+                Lay(EchoGlyphs.Load());
+            }
+        }
+
         /// <summary>Somebody did it: it says well done with a light, and goes.</summary>
         public void Done()
         {
@@ -97,10 +110,10 @@ namespace Echo.Tutorial
 
         static (Sprite First, Sprite Second) Keys(EchoGlyphs glyphs, PlayerAbility ability, bool pad)
         {
-            Sprite roll = pad ? glyphs.PadTrigger : glyphs.KeyShift;
-            Sprite jump = pad ? glyphs.PadSouth : glyphs.KeySpace;
-            Sprite light = pad ? glyphs.PadWest : glyphs.KeyJ;
-            Sprite heavy = pad ? glyphs.PadNorth : glyphs.KeyK;
+            Sprite roll = glyphs.ButtonOf(GameButton.Dodge, pad);
+            Sprite jump = glyphs.ButtonOf(GameButton.Jump, pad);
+            Sprite light = glyphs.ButtonOf(GameButton.Attack, pad);
+            Sprite heavy = glyphs.ButtonOf(GameButton.HeavyAttack, pad);
             return ability switch
             {
                 PlayerAbility.ChargedHeavy => (heavy, null),
@@ -108,7 +121,7 @@ namespace Echo.Tutorial
                 PlayerAbility.RollingLunge => (roll, heavy),
                 PlayerAbility.AerialSlash => (jump, light),
                 PlayerAbility.PlungingSmash => (jump, heavy),
-                _ => (pad ? glyphs.PadShoulder : glyphs.KeyE, null),
+                _ => (glyphs.ButtonOf(GameButton.Echo, pad), null),
             };
         }
 

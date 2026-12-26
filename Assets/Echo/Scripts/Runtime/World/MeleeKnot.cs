@@ -19,7 +19,9 @@ namespace Echo.World
         static readonly int FadeId = Shader.PropertyToID("_Fade");
         static readonly Color GoldTint = new Color(1f, 0.82f, 0.38f);
         static readonly Color TideTint = new Color(0.45f, 0.72f, 1f);
-        const float GleamTime = 0.3f;
+
+        /// <summary>A player this much further off than the clash reaches is warned of it too (m).</summary>
+        const float Heeds = 1.5f;
         const float Gone = 0.22f;
 
         [SerializeField] PlayerJoinManager _joinManager;
@@ -84,6 +86,7 @@ namespace Echo.World
             if (glow != null)
             {
                 _glow = new Material(glow) { name = "Clash Gleam", hideFlags = HideFlags.DontSave };
+                StarFlash.SeeThrough(_glow);
                 _gleam = StarFlash.Create(transform, _glow, StarHue.Gold);
             }
 
@@ -279,16 +282,22 @@ namespace Echo.World
                 return;
             }
 
-            float into = phase == MeleePhase.Drawing ? age - (_config.SwingTime - GleamTime) : 0f;
-            if (into <= 0f)
+            // Only for somebody whom it will catch: they clash all day.
+            float comes = phase == MeleePhase.Drawing && Threatens() ? _config.SwingTime - age : 0f;
+            ParryCue.Show(_gleam, Middle(1.45f), comes);
+        }
+
+        bool Threatens()
+        {
+            foreach (PlayerController player in _joinManager.Players)
             {
-                _gleam.Hide();
-                return;
+                if (player != null && !player.IsDead && Within(player.transform.position, _config.ClashReach + Heeds, Heeds))
+                {
+                    return true;
+                }
             }
 
-            float p = Mathf.Clamp01(into / GleamTime);
-            float pulse = Mathf.Sin(p * Mathf.PI);
-            _gleam.Show(Middle(1.45f), 0.8f * pulse, p * 140f, pulse);
+            return false;
         }
 
         void Clip(int k, MeleePhase phase, float age)

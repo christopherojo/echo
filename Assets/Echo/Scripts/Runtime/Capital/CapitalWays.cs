@@ -25,7 +25,8 @@ namespace Echo.Capital
 
         [Tooltip("The camera looks along a way from so far away.")]
         [SerializeField] Vector3 _lookFrom = new Vector3(-1.5f, 12f, -16f);
-        [SerializeField] float _looksFor = 2.3f;
+        [Tooltip("With the glide there (s).")]
+        [SerializeField] float _looksFor = 3.9f;
 
         [Serializable]
         public struct Way

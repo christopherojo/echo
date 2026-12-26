@@ -11,7 +11,7 @@ namespace Echo.Capital
     /// <summary>
     /// A look of the camera's own, away from the players for a few seconds and back to them. While it watches something (<see cref="Watch"/>)
     /// the players stand still until it is all the way back: they walk the way the camera looks, and nobody should walk where they don't
-    /// see themselves. A press of any button ends it, and where it is set, walking on does too.
+    /// see themselves. A press of any button ends it, and where it is set, walking on does too. From one thing to the next it glides (N251).
     /// </summary>
     [RequireComponent(typeof(CinemachineCamera))]
     public sealed class CapitalLook : MonoBehaviour
@@ -20,6 +20,9 @@ namespace Echo.Capital
 
         /// <summary>So long there, back to the players, and back if somebody was in a hurry (s).</summary>
         const float There = 1.3f, Home = 1.1f, Hurry = 0.45f;
+
+        /// <summary>From one thing it looks at to the next (s).</summary>
+        public const float Glides = 1.9f;
 
         /// <summary>Whoever still hammers away at what they have just cut through doesn't want to skip what comes of it (s).</summary>
         const float NoHurryBefore = 1.1f;
@@ -34,7 +37,8 @@ namespace Echo.Capital
         CinemachineCamera _camera;
         CinemachineBrain _brain;
         CinemachineBlendDefinition _usual;
-        float _left, _back, _since, _pushed;
+        float _left, _back, _since, _pushed, _glided = 1f;
+        (Vector3 at, Quaternion faces, float wide) _from, _to;
         bool _watches, _shortened;
 
         public bool IsLooking => _left > 0f;
@@ -77,17 +81,45 @@ namespace Echo.Capital
 
         void Take(Vector3 from, Vector3 aim, float fieldOfView, float hold)
         {
-            transform.SetPositionAndRotation(from, Quaternion.LookRotation(aim - from));
-            LensSettings lens = _camera.Lens;
-            lens.FieldOfView = fieldOfView;
-            _camera.Lens = lens;
+            _glided = 1f;
+            Put(from, Quaternion.LookRotation(aim - from), fieldOfView);
             _camera.PreviousStateIsValid = false;
             _camera.Priority = Above;
             _left = hold;
             _back = 0f;
         }
 
-        /// <summary>After what it looks at now; at once if it looks at nothing. Everybody stands still for this one as well.</summary>
+        void Put(Vector3 at, Quaternion faces, float wide)
+        {
+            transform.SetPositionAndRotation(at, faces);
+            LensSettings lens = _camera.Lens;
+            lens.FieldOfView = wide;
+            _camera.Lens = lens;
+        }
+
+        /// <summary>Away from what it looks at now and over to the next, in one movement.</summary>
+        void Glide(Vector3 from, Vector3 aim, float fieldOfView, float hold)
+        {
+            _from = (transform.position, transform.rotation, _camera.Lens.FieldOfView);
+            _to = (from, Quaternion.LookRotation(aim - from), fieldOfView);
+            _glided = 0f;
+            _left = Mathf.Max(hold, Glides);
+        }
+
+        void Move(float dt)
+        {
+            if (_glided >= 1f)
+            {
+                return;
+            }
+
+            _glided = Mathf.Min(1f, _glided + dt / Glides);
+            float t = Mathf.SmoothStep(0f, 1f, _glided);
+            Put(Vector3.Lerp(_from.at, _to.at, t), Quaternion.Slerp(_from.faces, _to.faces, t), Mathf.Lerp(_from.wide, _to.wide, t));
+        }
+
+        /// <summary>After what it looks at now, which it then glides away from; at once if it looks at nothing. Everybody stands still for this one as well.</summary>
+        /// <param name="hold">With the way there, but without the way back (s).</param>
         public void Then(Vector3 from, Vector3 aim, float fieldOfView, float hold)
         {
             if (IsLooking)
@@ -131,6 +163,7 @@ namespace Echo.Capital
             }
 
             _left -= Time.deltaTime;
+            Move(Time.deltaTime);
             _pushed = _watches && _walkEnds > 0f && SomebodyWalks() ? _pushed + Time.deltaTime : 0f;
             if (_watches && _since > NoHurryBefore && (SomebodyPresses() || _walkEnds > 0f && _pushed >= _walkEnds))
             {
@@ -141,7 +174,7 @@ namespace Echo.Capital
             else if (_left <= 0f && _next.Count > 0)
             {
                 (Vector3 from, Vector3 aim, float wide, float hold) = _next.Dequeue();
-                Take(from, aim, wide, hold);
+                Glide(from, aim, wide, hold);
             }
             else if (_left <= 0f)
             {

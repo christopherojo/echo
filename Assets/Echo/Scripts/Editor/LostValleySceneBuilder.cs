@@ -80,6 +80,7 @@ namespace Echo.Editor
         public static void Build()
         {
             string[] modules = Import();
+            Bendable("LV_Cloths");
             ImportPeople();
             Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             SharedAssets assets = ArenaSceneBuilder.LoadSharedAssets(rebuildPrefabs: false);
@@ -189,6 +190,14 @@ namespace Echo.Editor
             return all.Where(name => Lit.Contains(name) || name == "LV_Rail" || name == "LV_Boards" || Tiled.Any(tile => name.StartsWith(tile + "_"))).ToArray();
         }
 
+        /// <summary>The game bends this one itself.</summary>
+        static void Bendable(string module)
+        {
+            var importer = (ModelImporter)AssetImporter.GetAtPath($"{Folder}/{module}.fbx");
+            importer.isReadable = true;
+            importer.SaveAndReimport();
+        }
+
         static Material Water()
         {
             Material water = MillToSaltcoastBuilder.ModelMaterial("LV_water", "Echo/Water", Folder);
@@ -231,8 +240,9 @@ namespace Echo.Editor
 
             ValleyMorning morning = BuildBridge(places, valley, joinManager, config, debris, mote);
             Dictionary<string, GuardPost> called = PostGuards(new GameObject("Valley Guards").transform, joinManager);
-            BuildMill(places, valley, joinManager, config, morning, called);
-            BuildWashing(places, valley, joinManager, config, morning, debris, called);
+            var deep = Child("Deep", valley, SpawnPosition).AddComponent<ValleyDeep>();
+            BuildMill(places, valley, joinManager, config, morning, mote, deep, called);
+            BuildWashing(places, valley, joinManager, config, morning, debris, mote, deep, called);
             BuildMarket(places, valley, joinManager, config, morning, mote, called);
 
             BuildKiteMaker(valley, joinManager, config, morning);
@@ -246,7 +256,7 @@ namespace Echo.Editor
             Vector3[] to = { new Vector3(8f, 8f, 98f), new Vector3(24f, 8f, 88f), new Vector3(10f, 9f, 150f), new Vector3(16f, 9f, 150f),
                 new Vector3(-60.3f, 20f, 57f), new Vector3(-57.5f, 20f, 46.3f), new Vector3(-56f, 20f, 41.6f), new Vector3(-46.1f, 3.9f, 35f), new Vector3(-54.8f, 3.9f, 36.5f),
                 new Vector3(-46.1f, 3.9f, 36.5f), new Vector3(-30f, 3.9f, 45f), new Vector3(-30f, 3.9f, 53f), new Vector3(-56.6f, 3f, 46.3f), new Vector3(-45.7f, 3.9f, 57f) };
-            Set(Child("Deep", valley, SpawnPosition).AddComponent<ValleyDeep>(), ("_joinManager", joinManager), ("_config", config), ("_from", from), ("_to", to));
+            Set(deep, ("_joinManager", joinManager), ("_config", config), ("_from", from), ("_to", to));
         }
 
         static ValleyMorning BuildBridge(Places places, Transform valley, PlayerJoinManager joinManager, ValleyConfig config, Material debris, Material mote)
@@ -473,7 +483,10 @@ namespace Echo.Editor
             return glint;
         }
 
-        static void BuildMill(Places places, Transform valley, PlayerJoinManager joinManager, ValleyConfig config, ValleyMorning morning, Dictionary<string, GuardPost> called)
+        /// <summary>The one ring of light for everything that wants somebody to stand still.</summary>
+        static Material RingMaterial() => ArenaSceneBuilder.GlowMaterial("StandRing", new Color(1f, 0.74f, 0.26f), 0.9f);
+
+        static void BuildMill(Places places, Transform valley, PlayerJoinManager joinManager, ValleyConfig config, ValleyMorning morning, Material mote, ValleyDeep deep, Dictionary<string, GuardPost> called)
         {
             GameObject root = Child("Mill Home", valley, Mill);
             GameObject wheel = Child("Wheel", root.transform, At(places.wheel.at));
@@ -497,29 +510,55 @@ namespace Echo.Editor
             GameObject thing = Child("Thing", crank.transform, crank.transform.position, Quaternion.Euler(0f, 40f, 0f));
             Model("LV_Crank", thing.transform, Folder);
             var missing = crank.AddComponent<MissingThing>();
-            Set(missing, ("_config", config), ("_model", thing.transform), ("_glint", Glint(thing.transform)));
+            Set(missing, ("_config", config), ("_model", thing.transform), ("_glint", Glint(thing.transform)), ("_deep", deep), ("_moteMaterial", mote), ("_ringMaterial", RingMaterial()));
             var mill = root.AddComponent<MillHome>();
             // He reaches for the crank from in front of it.
             Vector3 hub = At(places.crank.home);
             ValleyPerson miller = Person("Miller", "MI", root.transform, Land(hub.x - 0.2f, hub.z - 0.96f), 0f, "Miller_ReachCrank", "Miller_TurnCrank", once: false);
+            Set(mill, ("_ringMaterial", RingMaterial()), ("_brakeFoot", brake.transform.position.y - Mill.y));
             Set(mill, ("_called", new Object[] { called["Crank"] }), ("_miller", miller), ("_joinManager", joinManager), ("_config", config), ("_morning", morning), ("_home", 0), ("_wheel", wheel.transform), ("_seats", seats.ToArray()),
                 ("_reach", places.wheel.reach), ("_brake", brake.transform), ("_crank", missing), ("_place", At(places.crank.home)));
         }
 
-        static void BuildWashing(Places places, Transform valley, PlayerJoinManager joinManager, ValleyConfig config, ValleyMorning morning, Material debris, Dictionary<string, GuardPost> called)
+        static void BuildWashing(Places places, Transform valley, PlayerJoinManager joinManager, ValleyConfig config, ValleyMorning morning, Material debris, Material mote, ValleyDeep deep, Dictionary<string, GuardPost> called)
         {
             GameObject root = Child("Washing Home", valley, Washing);
             GameObject pole = Child("Pole", root.transform, At(places.pole.at), Quaternion.Euler(0f, places.pole.yaw, 0f));
             Model("LV_Pole", pole.transform, Folder);
             GameObject line = Child("Line", root.transform, At(places.line.at), Quaternion.Euler(0f, places.line.yaw, 0f));
             Model("LV_Cloths", line.transform, Folder);
+            // It lies in the grass, but for the bit she holds on to. She waves to her right with the other hand: there the pole is.
+            ValleyPerson washer = Person("Washer", "WA", root.transform, Land(46.3f, 73.17f), places.line.yaw, "Washer_HoldLine", "KiteMaker_Stand", once: false);
+            Vector3 hand = line.transform.InverseTransformPoint(washer.transform.TransformPoint(new Vector3(-0.2f, 1.98f, 0.2f)));
+            var washingLine = line.AddComponent<WashingLine>();
+            Set(washingLine, ("_hand", hand.x), ("_held", hand.y), ("_height", line.transform.position.y - Washing.y));
+
+            // One end of the pole leans in a forked stake, with a sheet that the wind has blown there.
+            const float Lean = 1.5f, StakeAt = 1.5f;
+            Vector3 stakeAt = pole.transform.position + pole.transform.right * StakeAt;
+            Model("LV_Stake", Child("Stake", root.transform, Land(stakeAt.x, stakeAt.z), pole.transform.rotation).transform, Folder);
+            Material cloth = MillToSaltcoastBuilder.PaintedMaterial("LV_sheet", outlined: false, Folder);
+            cloth.SetFloat("_Cull", 0f);
+            cloth.SetFloat("_ShadowTint", 0.72f);
+            cloth.SetColor("_Albedo", new Color(1f, 0.56f, 0.5f));
+            EditorUtility.SetDirty(cloth);
+            GameObject sheet = Child("Blown Sheet", pole.transform, pole.transform.position + pole.transform.right * 1.85f + Vector3.up * 0.12f);
+            sheet.AddComponent<BlownSheet>();
+            sheet.GetComponent<MeshRenderer>().sharedMaterial = cloth;
+            var holds = new List<Object>();
+            for (int end = 0; end < 2; end++)
+            {
+                GameObject hold = Child($"Hold {end}", pole.transform, pole.transform.position + pole.transform.right * ((end == 1 ? 1f : -1f) * config.Grip), pole.transform.rotation);
+                Model("LV_Hold", hold.transform, Folder);
+                holds.Add(hold.transform);
+            }
+
+            Vector3 place = At(places.pole.home);
+            Model("LV_Foot", Child("Foot", root.transform, place + Vector3.up * 0.36f).transform, Folder);
             var washing = root.AddComponent<WashingHome>();
-            // The line has sunk to where she can just touch it, and what she hangs there slips off again.
-            ValleyPerson washer = Person("Washer", "WA", root.transform, Land(46.3f, 73.17f), places.line.yaw, "Washer_ReachLine", "KiteMaker_Stand", once: false);
-            GameObject cloth = InHand(washer, "hold_r", "LV_Cloth", Quaternion.identity, 1f);
-            Set(washer, ("_held", cloth));
-            Set(washing, ("_called", new Object[] { called["Pole"] }), ("_washer", washer), ("_sag", 1.78f), ("_joinManager", joinManager), ("_config", config), ("_morning", morning), ("_home", 1), ("_pole", pole.transform),
-                ("_place", At(places.pole.home)), ("_line", line.transform), ("_glint", Glint(pole.transform)), ("_debrisMaterial", debris));
+            Set(washing, ("_lean", Lean), ("_holds", holds.ToArray()), ("_ringMaterial", RingMaterial()), ("_moteMaterial", mote), ("_deep", deep));
+            Set(washing, ("_called", new Object[] { called["Pole"] }), ("_washer", washer), ("_joinManager", joinManager), ("_config", config), ("_morning", morning), ("_home", 1), ("_pole", pole.transform),
+                ("_place", place), ("_line", washingLine), ("_glint", Glint(pole.transform)), ("_debrisMaterial", debris));
         }
 
         static void BuildMarket(Places places, Transform valley, PlayerJoinManager joinManager, ValleyConfig config, ValleyMorning morning, Material mote, Dictionary<string, GuardPost> called)
@@ -558,7 +597,7 @@ namespace Echo.Editor
 
             var market = root.AddComponent<MarketHome>();
             Set(market, ("_called", new Object[] { called["Queue"], called["Queue Again"] }), ("_baker", baker), ("_joinManager", joinManager), ("_config", config), ("_morning", morning), ("_home", 2), ("_guest", guest.transform), ("_loaf", loaf.transform),
-                ("_loafLight", shine), ("_fire", fire.transform), ("_fireLight", glow), ("_moteMaterial", mote));
+                ("_loafLight", shine), ("_fire", fire.transform), ("_fireLight", glow), ("_moteMaterial", mote), ("_ringMaterial", RingMaterial()));
         }
 
         /// <summary>Blossom on the wind, wherever the camera goes.</summary>

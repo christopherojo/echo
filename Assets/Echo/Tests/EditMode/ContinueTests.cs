@@ -259,7 +259,7 @@ namespace Echo.Tests.EditMode
             Assert.That(has.Falls, Is.EqualTo(2));
             Assert.That(has.Helped, Is.EqualTo(1));
             Assert.That(has.Finds, Is.EqualTo(2));
-            Assert.That(has.HardestBlow, Is.EqualTo(60));
+            Assert.That(has.HardestBlow, Is.EqualTo(60), "On no page any more, but the numbers are put back with it.");
             Assert.That(has.LongestStreak, Is.EqualTo(7));
             Assert.That(has.LastBlows, Is.EqualTo(1));
             Assert.That(has.CrownPieces, Is.EqualTo(1));

@@ -12,7 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ac38fb7ae23b4ba42aea726d5b9f6aac, type: 3}
   m_Name: CustomsMachine
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.CustomsMachineConfig
-  MaxHealth: 220
+  MaxHealth: 260
+  PartnerHealth: 420
   WakeTime: 1.4
   BashRange: 3
   BashAim: 20
@@ -74,6 +75,15 @@ MonoBehaviour:
   - 0.45
   - 0.35
   EchoBellOpenTime: 3.2
+  OpenRoom: 50
+  OpenRoomForTwo: 72
+  HardWonRoom: 1.7
+  WildFrom: 0.55
+  ChainRushes: 3
+  ChainRest: 9
+  ChainWindup: 0.5
+  ChainTurn: 460
+  ChainRecover: 2
   NoticeCharge: 0.35
   RemembersCharge: 0.7
   NoticeStill: 3.2
@@ -82,8 +92,8 @@ MonoBehaviour:
   SidestepSpeed: 2.6
   AnswerRest: 1.9
   EyeTime: 2.6
-  JabHitTime: 0.36
-  JabTime: 0.95
+  JabHitTime: 0.46
+  JabTime: 1.05
   JabReach: 3
   JabHalfWidth: 1.1
   JabRest: 1.3

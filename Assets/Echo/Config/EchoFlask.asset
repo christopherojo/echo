@@ -12,9 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9ff3564d38a420f4bb7f436f6b355fb3, type: 3}
   m_Name: EchoFlask
   m_EditorClassIdentifier: Echo.Runtime::Echo.Combat.EchoFlaskConfig
-  StartingCharges: 2
+  StartingCharges: 1
   MaxCharges: 3
-  CheckpointRefillTo: 2
   HealFraction: 0.45
   DrinkDuration: 1.5
   HealAtTime: 1.5

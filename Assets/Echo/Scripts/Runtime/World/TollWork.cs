@@ -45,12 +45,12 @@ namespace Echo.World
 
         public void Tick(float deltaTime) => _rest = Math.Max(0f, _rest - deltaTime);
 
-        /// <summary>After a wipe: only as many tolls as boarding parties were beaten.</summary>
-        public void FallBackTo(int tolls)
+        /// <summary>After a lost try it has to be rung from the first toll again (N230). Rung out stays rung out.</summary>
+        public void BeginAnew()
         {
             if (!IsDone)
             {
-                Tolls = Math.Min(Tolls, tolls);
+                Tolls = 0;
                 _rest = 0f;
             }
         }

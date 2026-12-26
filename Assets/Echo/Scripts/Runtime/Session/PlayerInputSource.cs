@@ -40,7 +40,25 @@ namespace Echo.Session
             _parry = _gameplay.FindAction("Parry", throwIfNotFound: true);
             _echo = _gameplay.FindAction("Echo", throwIfNotFound: true);
             _heal = _gameplay.FindAction("Heal", throwIfNotFound: true);
+            FollowOwnButtons();
+            OwnButtons.Changed += FollowOwnButtons;
             SetDevices(Array.Empty<InputDevice>());
+        }
+
+        /// <summary>This player's copy of the actions listens to what the players have chosen instead of the usual keys.</summary>
+        void FollowOwnButtons()
+        {
+            for (int i = 0; i < _gameplay.bindings.Count; i++)
+            {
+                InputBinding binding = _gameplay.bindings[i];
+                string instead = binding.isComposite ? null : OwnButtons.Current.Instead(binding.path);
+                if (instead != null)
+                {
+                    // Null takes an earlier one back.
+                    binding.overridePath = instead == binding.path ? null : instead;
+                    _gameplay.ApplyBindingOverride(i, binding);
+                }
+            }
         }
 
         /// <summary>While set, the player's stick is held here and their buttons do nothing (travelling between stages).</summary>
@@ -88,6 +106,7 @@ namespace Echo.Session
 
         public void Dispose()
         {
+            OwnButtons.Changed -= FollowOwnButtons;
             _gameplay.Disable();
             Object.Destroy(_actions);
         }

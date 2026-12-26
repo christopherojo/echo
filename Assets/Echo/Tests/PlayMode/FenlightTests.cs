@@ -128,6 +128,89 @@ namespace Echo.Tests.PlayMode
             Assert.That(Light.Work.Catches, Is.EqualTo(1));
         }
 
+        /// <summary>It stands on the ground beside the fire for all to see, and grows for whoever stays with it (N242).</summary>
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator TheLantern_StandsBesideTheFire_AndGrowsForWhoeverStaysThere()
+        {
+            yield return Begin();
+            FireSpot shrine = GameObject.Find("Shrine").GetComponent<FireSpot>();
+            Put(One, On(shrine.LanternAt.x - 3.5f, shrine.LanternAt.z - 0.5f));
+            yield return For(0.6f);
+            Assert.That(Light.By, Is.EqualTo(shrine));
+            Transform lantern = Light.transform.Find("Lantern");
+            Assert.That(lantern.gameObject.activeInHierarchy, Is.True, "It is there to be seen.");
+            Assert.That(Physics.Raycast(lantern.position, Vector3.down, out RaycastHit ground, 3f, ~0, QueryTriggerInteraction.Ignore), Is.True);
+            Assert.That(lantern.position.y - ground.point.y, Is.EqualTo(0.8f).Within(0.12f), "On the ground.");
+            Put(One, On(shrine.LanternAt.x, shrine.LanternAt.z));
+            yield return Until(() => Light.Work.Taking > 0.4f, 1f, "The ring closes");
+            Put(One, On(shrine.LanternAt.x - 5f, shrine.LanternAt.z - 0.5f));
+            yield return Until(() => Light.Work.Taking <= 0f, 1.5f, "And opens again");
+            Assert.That(Light.Bearer, Is.Null);
+            Put(One, On(shrine.LanternAt.x, shrine.LanternAt.z));
+            yield return Until(() => Light.Bearer == One, 1.5f, "Whoever stays has it");
+        }
+
+        /// <summary>Upright before them, not hanging down out of sight behind the edge (N244).</summary>
+        [UnityTest]
+        [Timeout(240000)]
+        public IEnumerator TheFootbridge_StandsBeforeThem_UntilTheSluicesBeaconBurns()
+        {
+            yield return Begin();
+            Transform leaf = GameObject.Find("Footbridge").transform.Find("Leaf");
+            Assert.That(leaf.TransformPoint(new Vector3(0f, 0f, -4.6f)).y, Is.GreaterThan(Deck + 3.5f), "Its free end is in the air.");
+            Put(One, On(27.8f, 62f));
+            var lights = Object.FindAnyObjectByType<WayLights>();
+            yield return Until(() => lights.ToBridge.Wave.IsCalling, 2f, "A light leaves it");
+            yield return Until(() => lights.ToSluice.Wave.IsCalling, 8f, "And runs on from the beacon");
+            Pad.Stick = new Vector2(-0.29f, 0.96f);
+            Pad.Held = Act.Jump;
+            yield return For(1.2f);
+            Pad.Held = Act.None;
+            Pad.Stick = Vector2.zero;
+            Assert.That(Lagoon.Falls(One), Is.Zero, "Nobody gets past it into the gap.");
+            Assert.That(One.transform.position.z, Is.LessThan(67.2f));
+        }
+
+        /// <summary>Once it is high the water is deep right from the edge: no ledge under it is a floor (N243).</summary>
+        [UnityTest]
+        [Timeout(300000)]
+        public IEnumerator NothingUnderTheHighWater_CarriesAnybody()
+        {
+            yield return Begin();
+            Lagoon.Flood();
+            yield return For(0.3f);
+            var ledges = new System.Collections.Generic.List<Vector3>();
+            for (float x = -20f; x <= 42f; x += 1f)
+            {
+                for (float z = 92f; z <= 140f; z += 1f)
+                {
+                    if (Physics.Raycast(new Vector3(x, 12f, z), Vector3.down, out RaycastHit hit, 40f, ~0, QueryTriggerInteraction.Ignore)
+                        && hit.point.y < Lagoon.Surface - 0.3f && hit.point.y > Lagoon.Surface - 0.7f && hit.normal.y > 0.75f
+                        && ledges.All(other => (other - hit.point).magnitude > 6f))
+                    {
+                        ledges.Add(hit.point);
+                    }
+                }
+            }
+
+            foreach (Vector3 ledge in ledges.Take(5))
+            {
+                Heal();
+                int fell = Lagoon.Falls(One);
+                Put(One, ledge + Vector3.up * 0.05f);
+                yield return Until(() => Lagoon.Falls(One) > fell, 1f, $"The water takes them at {ledge}");
+                yield return Until(() => One.IsGrounded && One.transform.position.y > Lagoon.Surface, 4f, "And they stand on dry ground again");
+            }
+
+            // Whatever the search found: out there half a metre down is deep, and the floats are not.
+            Assert.That(Lagoon.IsUnder(new Vector3(24f, Lagoon.Surface - 0.4f, 110f)), Is.True);
+            Assert.That(Lagoon.Floats.All(one => !Lagoon.IsUnder(one.position)), Is.True);
+
+            // On the old road down into the bed one still gets one's feet wet first.
+            Assert.That(Lagoon.IsUnder(new Vector3(-37.2f, Lagoon.Surface - 0.4f, 56f)), Is.False);
+        }
+
         [UnityTest]
         [Timeout(240000)]
         public IEnumerator TheGapInTheBoards_IsJumpedWithFreeHands_AndNotWithTheLight([Values(false, true)] bool light)
@@ -390,14 +473,17 @@ namespace Echo.Tests.PlayMode
 
         [UnityTest]
         [Timeout(240000)]
-        public IEnumerator TheHeron_WakesWhenSomeoneWalksIn_AndBringsTheOtherAlong()
+        public IEnumerator TheHeron_ComesWhenSomeoneWalksIn_AndBringsTheOtherAlong()
         {
             yield return BeginFight(two: true);
             yield return For(0.4f);
             Assert.That(Arena.Closed, Is.True);
             Assert.That(Two.transform.position.z, Is.GreaterThan(151f), "Nobody is left outside.");
             Assert.That(Heron.Health.Max, Is.EqualTo(Heron.Config.MaxHealth + Heron.Config.PartnerHealth));
-            Assert.That(Heron.Brain.Phase, Is.EqualTo(HeronPhase.Rise));
+            Assert.That(Heron.Brain.Phase, Is.EqualTo(HeronPhase.Arrive));
+            Assert.That(Heron.Brain.Height, Is.GreaterThan(10f), "Its shadow comes first.");
+            yield return Until(() => { Heal(); return Heron.Brain.Phase == HeronPhase.Stalk; }, 8f, "It lands, and the fight is on");
+            Assert.That(Heron.transform.position.y, Is.EqualTo(Heron.Floor).Within(0.1f));
         }
 
         [UnityTest]

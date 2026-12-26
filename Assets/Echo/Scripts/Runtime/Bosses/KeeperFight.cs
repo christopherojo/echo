@@ -5,6 +5,7 @@ using Echo.CameraRig;
 using Echo.Capital;
 using Echo.Combat;
 using Echo.Enemies;
+using Echo.Level;
 using Echo.Menus;
 using Echo.Player;
 using Echo.Session;
@@ -44,6 +45,10 @@ namespace Echo.Bosses
         [SerializeField] Material _light;
         [SerializeField] Material _chainMaterial;
         [SerializeField] Material _debrisMaterial;
+        [SerializeField] Material _glintMaterial;
+
+        [Tooltip("What something in the air throws on the floor under it.")]
+        [SerializeField] Material _shadeMaterial;
 
         [Tooltip("The camera keeps him and the floor in view, besides the players.")]
         [SerializeField] CinemachineTargetGroup _group;
@@ -65,6 +70,9 @@ namespace Echo.Bosses
         [Tooltip("An echo of the players' own kind: round the edge, and beside them in the last part.")]
         [SerializeField] DoubleGhost _echoOfThem;
 
+        [Tooltip("Echoes of the bosses they have beaten on the way, one of each: the great echo calls them.")]
+        [SerializeField] KeeperPastBody[] _pasts = new KeeperPastBody[0];
+
         /// <summary>When the great echo bursts, time runs this slowly for so long (real s).</summary>
         const float Slow = 0.25f, SlowFor = 0.9f;
 
@@ -73,6 +81,13 @@ namespace Echo.Bosses
 
         /// <summary>So long the camera takes to have all of the great echo in the picture (s).</summary>
         const float Widens = 1.6f;
+
+        /// <summary>So much of the floor in front of them stays in the picture while the great echo fights (m).</summary>
+        const float SeenBefore = 4f;
+
+        /// <summary>When it roars every third lamp of the hall bursts. So quiet and dark it is while he seems to be dead (0 to 1).</summary>
+        const int BurstsEvery = 3;
+        const float Quiet = 0.7f;
 
         static readonly Color Dust = new Color(0.86f, 0.8f, 0.92f), DustShade = new Color(0.52f, 0.44f, 0.66f);
 
@@ -89,6 +104,13 @@ namespace Echo.Bosses
         KeeperEchoes _echoes;
         KeeperMirrors _mirrors;
         KeeperFloorLight _floor;
+        KeeperPasts _past;
+        FallShade _shade;
+        readonly HashSet<int> _broken = new HashSet<int>();
+        float _quiet;
+        float _stirs;
+        float _palmWas;
+        bool _lies;
         KeeperPart _reached;
         MeshRenderer _drawn;
         float _draws;
@@ -106,6 +128,9 @@ namespace Echo.Bosses
 
         /// <summary>The great echo from its feet to its head: the camera has all of it in the picture. How much it minds that by now (0 to 1).</summary>
         Transform _feet, _head;
+
+        /// <summary>The floor a little nearer to the camera than whoever stands nearest: what comes from there is seen, and nobody fights behind its bar.</summary>
+        Transform _before;
         float _whole;
         int _seen;
         float _barLeft;
@@ -134,6 +159,10 @@ namespace Echo.Bosses
         /// <summary>Foes who fight beside him now.</summary>
         public IReadOnlyList<Enemy> Company => _company;
         public KeeperEchoes Echoes => _echoes;
+
+        /// <summary>The echoes of beaten bosses that are there now, and how many lamps of the hall have burst.</summary>
+        public KeeperPasts Pasts => _past;
+        public int LampsBroken => _broken.Count;
 
         /// <summary>Nobody joins him, so that one attack can be looked at by itself (for tests).</summary>
         public bool ComesAlone { get; set; }
@@ -166,6 +195,8 @@ namespace Echo.Bosses
             _echoes = new KeeperEchoes(transform, _echoOfThem, _keeper.EchoSkin, _radius);
             _mirrors = new KeeperMirrors(transform, _echoOfThem);
             _floor = new KeeperFloorLight(transform, _light);
+            _past = new KeeperPasts(transform, _pasts, _keeper.EchoSkin, _light, _glintMaterial, _radius);
+            _shade = _shadeMaterial != null ? new FallShade(_shadeMaterial, "Keeper's Shade") : null;
             _drawn = KeeperLight.Halo(transform, "Crown Drawn From", _halo);
             _drawn.enabled = false;
             _echo = KeeperLight.Shape(transform, "Your Echo", _echoLight, KeeperLight.Figure);
@@ -187,8 +218,10 @@ namespace Echo.Bosses
             _watched.SetParent(transform, false);
             _feet = new GameObject("Its Feet").transform;
             _head = new GameObject("Its Head").transform;
+            _before = new GameObject("The Floor before Them").transform;
             _feet.SetParent(transform, false);
             _head.SetParent(transform, false);
+            _before.SetParent(transform, false);
             if (_lastLamp >= 0 && _lastLamp < _lamps.Length)
             {
                 // He stands where his lamp comes to hang on its hook.
@@ -210,6 +243,7 @@ namespace Echo.Bosses
             _floor?.Dispose();
             _beams?.Dispose();
             _grip?.Dispose();
+            _shade?.Remove();
             foreach (Material made in new[] { _arcLight, _outline, _echoLight, _halo, _drop })
             {
                 Destroy(made);
@@ -333,6 +367,10 @@ namespace Echo.Bosses
             _echoes.Clear();
             _mirrors.Clear();
             _floor.Clear();
+            _past.Clear();
+            _shade?.Hide();
+            _broken.Clear();
+            _quiet = 0f;
             Hurry();
             _seen = 0;
             _keeper.Restore();
@@ -377,12 +415,14 @@ namespace Echo.Bosses
                 _group.AddMember(_watched, _watchWeight, 2f);
                 _group.AddMember(_feet, 0f, 1f);
                 _group.AddMember(_head, 0f, 1f);
+                _group.AddMember(_before, 0f, 0.5f);
             }
             else
             {
                 _group.RemoveMember(_watched);
                 _group.RemoveMember(_feet);
                 _group.RemoveMember(_head);
+                _group.RemoveMember(_before);
             }
         }
 
@@ -398,7 +438,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            bool his = _brain.Stage != KeeperStage.Fight || _brain.Drawing > 0f;
+            bool his = _brain.Stage != KeeperStage.Fight || _brain.Drawing > 0f || _brain.Act == KeeperAct.FalseEnd;
             Vector3 him = Him;
             // Not further than this, or it would lose the players.
             float far = 0f, calm = 1f - Mathf.Exp(-2f * dt);
@@ -427,11 +467,22 @@ namespace Echo.Bosses
             _whole = Mathf.MoveTowards(_whole, great ? 1f : 0f, dt / Widens);
             if (great)
             {
-                _feet.position = him;
-                _head.position = him + Vector3.up * (_config.SizeEcho * _config.EchoTall);
+                // Outside, where only the upper half of it is seen, the floor with those who fight there is what counts.
+                bool outside = _brain.IsOutside;
+                Vector3 feet = outside ? Middle + Vector3.ClampMagnitude(him - Middle, _radius) : him;
+                float calm = outside || _brain.Act == KeeperAct.Leap ? 1f - Mathf.Exp(-4f * dt) : 1f;
+                _feet.position = Vector3.Lerp(_feet.position, feet, calm);
+                _head.position = Vector3.Lerp(_head.position, feet + Vector3.up * (_config.SizeEcho * _config.EchoTall * (outside ? 0.5f : 1f)), calm);
             }
 
-            foreach (Transform end in new[] { _feet, _head })
+            Vector3 nearest = Middle + Vector3.forward * _radius;
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                nearest = player.transform.position.z < nearest.z ? player.transform.position : nearest;
+            }
+
+            _before.position = new Vector3(nearest.x, Middle.y, nearest.z - SeenBefore);
+            foreach (Transform end in new[] { _feet, _head, _before })
             {
                 int place = _group.FindMember(end);
                 CinemachineTargetGroup.Target target = _group.Targets[place];
@@ -449,7 +500,9 @@ namespace Echo.Bosses
                 return;
             }
 
-            float dt = Time.deltaTime;
+            // Two clocks: his own, which the difficulty can make faster, for all that he is and does, and everybody else's.
+            // While he falls and is torn up both are the same: its sounds are as long as they are.
+            float dt = Time.deltaTime, his = _brain.Act == KeeperAct.FalseEnd ? dt : BossNumbers.Clock(dt, _brain.Tell);
             if (_slowed)
             {
                 _slow -= Time.unscaledDeltaTime;
@@ -501,7 +554,7 @@ namespace Echo.Bosses
                 }
             }
 
-            IReadOnlyList<KeeperHit> hits = _brain.Tick(dt, _targets);
+            IReadOnlyList<KeeperHit> hits = _brain.Tick(his, _targets);
             _seen = 0;
             for (int i = 0; i < hits.Count; i++)
             {
@@ -517,13 +570,17 @@ namespace Echo.Bosses
             }
 
             KeepClear(players);
-            _keeper.Present(dt, players);
+            _keeper.Present(his, players);
             _keeper.Cue(_targets);
-            _mirrors.Show(_brain, players, dt);
+            _mirrors.Show(_brain, players, his);
             GlintOnMirrors();
-            _floor.Show(_brain, _config, Middle, dt);
+            _past.Show(_brain, _targets, time => BossNumbers.RealTime(time, _brain.Tell), his);
+            _floor.Show(_brain, _config, Middle, his);
             _echoes.Show(_brain, _keeper.transform.position, dt);
             Draw(dt);
+            Fallen(dt);
+            StirsBeforeTheHand(dt);
+            Shadow(dt);
             Join(players, dt);
             HangArcs();
             Tie(players);
@@ -533,7 +590,7 @@ namespace Echo.Bosses
             Lamps(false);
             Somebody();
             ShowBar(dt);
-            Vector3 wanted = Vector3.Lerp(Middle, Him, _brain.Stage == KeeperStage.Fight ? 0.55f : 0.8f);
+            Vector3 wanted = Vector3.Lerp(Middle, Him, _brain.Stage == KeeperStage.Fight && _brain.Act != KeeperAct.FalseEnd ? 0.55f : 0.8f);
             _watched.position = Vector3.MoveTowards(_watched.position, wanted, 5f * dt);
         }
 
@@ -588,7 +645,7 @@ namespace Echo.Bosses
             Vector3 way = player.transform.position - _keeper.transform.position;
             way.y = 0f;
             way = way.sqrMagnitude > 0.01f ? way.normalized : -_keeper.transform.forward;
-            player.ReceiveHit(new IncomingHit(_config.Points.Damage, way, ThrownSpeed(_config.Points.Push), throws: true));
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(_config.Points.Damage), way, ThrownSpeed(_config.Points.Push), throws: true));
         }
 
         void Strike(PlayerController player, in KeeperHit hit)
@@ -599,11 +656,11 @@ namespace Echo.Bosses
             switch (kind)
             {
                 case KeeperBlow.Pull:
-                    player.Drain(_config.PullDamage);
+                    player.Drain(BossNumbers.Dealt(_config.PullDamage));
                     return;
                 case KeeperBlow.Lamp:
                     // A sip of their life. It hurts, and it is seen to go; but no lamp takes the very last of anybody.
-                    float before = player.Life.Health.Current, sip = Mathf.Min(player.Life.Health.Max * _brain.SipShare, before - 1f);
+                    float before = player.Life.Health.Current, sip = Mathf.Min(BossNumbers.Dealt(player.Life.Health.Max * _brain.SipShare), before - 1f);
                     if (sip > 0f)
                     {
                         player.Drain(sip);
@@ -624,7 +681,7 @@ namespace Echo.Bosses
                 KeeperBlow.Prod => _config.Prod,
                 KeeperBlow.Ward => _brain.Part == KeeperPart.Echo ? _config.Shove : _config.Ward,
                 KeeperBlow.Crush => _config.Crush,
-                KeeperBlow.Ring => _config.Ring,
+                KeeperBlow.Ring => _brain.Part == KeeperPart.Echo ? _config.Ring : _config.Stomp,
                 KeeperBlow.Palm => _config.Palm,
                 KeeperBlow.Reap => _config.Reap,
                 KeeperBlow.Mirror => _config.Mirror,
@@ -635,18 +692,30 @@ namespace Echo.Bosses
                 KeeperBlow.Snatch => _config.Snatch,
                 KeeperBlow.Beam => _config.Beam,
                 KeeperBlow.Hands => _config.Hands,
+                KeeperBlow.Pounce => _config.Pounce,
+                KeeperBlow.Leap => _config.Leap,
+                KeeperBlow.StrikeIn => _config.StrikeIn,
+                KeeperBlow.Past => _config.Past,
                 _ => _config.Flail,
             };
-            bool parryable = kind == KeeperBlow.Lantern || kind == KeeperBlow.Prod || kind == KeeperBlow.Hook || kind == KeeperBlow.Cut || kind == KeeperBlow.LastCut || kind == KeeperBlow.Flail || kind == KeeperBlow.Reap || kind == KeeperBlow.Mirror;
-            bool throws = kind == KeeperBlow.Lantern || kind == KeeperBlow.Drop || kind == KeeperBlow.Hook || kind == KeeperBlow.LastCut || kind == KeeperBlow.Snatch || kind == KeeperBlow.Hands || kind == KeeperBlow.Ward || kind == KeeperBlow.Crush || kind == KeeperBlow.Reap;
-            bool drags = kind == KeeperBlow.Prod || kind == KeeperBlow.Beam || kind == KeeperBlow.Arc || kind == KeeperBlow.Palm;
-            int id = hit.Id;
-            Action parried = parryable ? () => _brain.Parried(kind, id) : (Action)null;
+            int id = hit.Id, number = hit.Past;
+            KeeperPast past = null;
+            foreach (KeeperPast one in _brain.Pasts)
+            {
+                past = kind == KeeperBlow.Past && one.Number == number ? one : past;
+            }
+
+            bool parryable = kind == KeeperBlow.Lantern || kind == KeeperBlow.Prod || kind == KeeperBlow.Hook || kind == KeeperBlow.Cut || kind == KeeperBlow.LastCut || kind == KeeperBlow.Flail || kind == KeeperBlow.Reap || kind == KeeperBlow.Mirror
+                || kind == KeeperBlow.Pounce || past != null && past.CanBeParried;
+            bool throws = kind == KeeperBlow.Lantern || kind == KeeperBlow.Drop || kind == KeeperBlow.Hook || kind == KeeperBlow.LastCut || kind == KeeperBlow.Snatch || kind == KeeperBlow.Hands || kind == KeeperBlow.Ward || kind == KeeperBlow.Crush || kind == KeeperBlow.Reap
+                || kind == KeeperBlow.Pounce || kind == KeeperBlow.Leap || kind == KeeperBlow.StrikeIn || past != null && past.Kind != KeeperPastKind.Heron;
+            bool drags = kind == KeeperBlow.Prod || kind == KeeperBlow.Beam || kind == KeeperBlow.Arc || kind == KeeperBlow.Palm || kind == KeeperBlow.Past && !throws;
+            Action parried = parryable ? () => _brain.Parried(kind, id, number) : (Action)null;
             float push = kind == KeeperBlow.Arc ? 0.5f : blow.Push;
 
-            // Their own echo stands somewhere else than the great one.
-            Vector3 from = kind == KeeperBlow.Mirror ? player.transform.position - way.normalized * 1.2f : _keeper.transform.position;
-            player.ReceiveHit(new IncomingHit(blow.Damage, way, throws ? ThrownSpeed(push) : player.SpeedToSend(push), parryable, parried, throws, drags, from));
+            // Echoes and the lantern from outside come from somewhere else than he does: that is where they have to look to parry.
+            Vector3 from = past != null ? Middle + new Vector3(past.At.x, 0f, past.At.y) : kind == KeeperBlow.Mirror || kind == KeeperBlow.StrikeIn ? player.transform.position - way.normalized * 1.2f : _keeper.transform.position;
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(blow.Damage), way, throws ? ThrownSpeed(push) : player.SpeedToSend(push), parryable, parried, throws, drags, from));
         }
 
         /// <summary>Nobody stands inside him.</summary>
@@ -667,7 +736,7 @@ namespace Echo.Bosses
                 }
 
                 Vector2 at = Flat(player.transform.position - Middle);
-                if (!_brain.HasBurst)
+                if (!_brain.HasBurst && _brain.Lift < 2.4f && !_brain.IsOutside)
                 {
                     // Lying on its hands the great echo is long: nobody stands in its back either.
                     float along = Mathf.Clamp(Vector2.Dot(at - _brain.Position, _brain.Forward), 0f, lies);
@@ -734,7 +803,23 @@ namespace Echo.Bosses
         void Join(IReadOnlyList<PlayerController> players, float dt)
         {
             _company.RemoveAll(one => one == null || one.IsDead);
-            if (_brain.Stage != KeeperStage.Fight || _brain.Part != KeeperPart.Crown || _brain.Drawing > 0f || ComesAlone)
+            int more = BossHerd.OneMore(players.Count);
+            if (_brain.Stage == KeeperStage.Fight && _brain.Act == KeeperAct.Away && _brain.Time >= KeeperMoves.AwayGoes && !ComesAlone)
+            {
+                KeeperGuest comes = _brain.WantsFoes ? _calls.TickOutside(dt, _brain.Together, more, _company.Count) : KeeperGuest.Nobody;
+                if (comes != KeeperGuest.Nobody)
+                {
+                    Bring(comes, players);
+                }
+                else if (_calls.AllCame(_brain.Together) && _company.Count == 0)
+                {
+                    _brain.FoesAreGone();
+                }
+
+                return;
+            }
+
+            if (_brain.Stage != KeeperStage.Fight || _brain.Part != KeeperPart.Crown || _brain.Act == KeeperAct.FalseEnd || _brain.Drawing > 0f || ComesAlone)
             {
                 _calls.Reset();
                 Dismiss();
@@ -747,8 +832,17 @@ namespace Echo.Bosses
                 shooters += _shooter != null && one.name == _shooter.name ? 1 : 0;
             }
 
-            bool busy = _brain.Act == KeeperAct.BeamStart || _brain.Act == KeeperAct.Beam || _brain.Act == KeeperAct.Grasp || _brain.IsDark || _brain.Fallen >= 0;
-            KeeperGuest guest = _calls.Tick(dt, !busy, _brain.Together, _company.Count, shooters);
+            bool busy = _brain.Act == KeeperAct.BeamStart || _brain.Act == KeeperAct.Beam || _brain.Act == KeeperAct.Grasp || _brain.IsDark;
+            foreach (BossTarget player in _targets)
+            {
+                busy |= !player.Alive;
+            }
+
+            Bring(_calls.Tick(dt, !busy, _brain.Together, _company.Count, shooters, more), players);
+        }
+
+        void Bring(KeeperGuest guest, IReadOnlyList<PlayerController> players)
+        {
             Enemy kind = guest == KeeperGuest.Shooter ? _shooter : guest == KeeperGuest.Fighter && _fighters.Length > 0 ? _fighters[_foes++ % _fighters.Length] : null;
             if (kind == null)
             {
@@ -772,6 +866,7 @@ namespace Echo.Bosses
             Enemy made = Instantiate(kind, Middle + off + Vector3.up * 0.05f, Quaternion.LookRotation(-side));
             made.name = kind.name;
             made.Initialize(_joinManager.Players, alert: true, pendingArrival: true);
+            made.GivesMemory = PartyReturn.IsFirstTry;
             if (_dress != null)
             {
                 _dress.Take(made);
@@ -803,7 +898,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            for (int player = 0; player < 2; player++)
+            for (int player = 0; player < _joinManager.Players.Count; player++)
             {
                 KeeperMirror next = null;
                 foreach (KeeperMirror mirror in _brain.Mirrors)
@@ -860,7 +955,7 @@ namespace Echo.Bosses
                 return;
             }
 
-            Vector3 from = players[_targets[0].Id].transform.position + Vector3.up * 0.95f, to;
+            Vector3 from = players[_brain.TiedA].transform.position + Vector3.up * 0.95f, to;
             if (echo)
             {
                 var at = new Vector3(_brain.TieTo.x, 0f, _brain.TieTo.y);
@@ -873,47 +968,23 @@ namespace Echo.Bosses
             }
             else
             {
-                to = players[_targets[1].Id].transform.position + Vector3.up * 0.95f;
+                to = players[_brain.TiedB].transform.position + Vector3.up * 0.95f;
             }
 
             float tight = _brain.TieTight;
             _tie.Show(from, to, _brain.TieLength, Middle.y, 0.22f + 0.78f * Mathf.Clamp01((tight - _config.TieTightens) / (1f - _config.TieTightens)));
         }
 
-        void Lighthouse()
-        {
-            Vector3 centre = _keeper.transform.position;
-            if (_brain.Act == KeeperAct.Guide)
-            {
-                int fallen = _brain.Fallen;
-                if (fallen >= 0 && fallen < _joinManager.Players.Count)
-                {
-                    float far = Flat(_joinManager.Players[fallen].transform.position - centre).magnitude, comes = Mathf.Clamp01(_brain.Time - 0.6f) * Mathf.Clamp01((5f - _brain.Time) * 2f);
-                    _beams.Show(centre, _brain.Heading, 1, 1.5f, far + 1.8f, comes, warm: true);
-                }
-
-                return;
-            }
-
-            _beams.Show(centre, _brain.BeamHeading, _brain.BeamCount, _config.BeamWidth, _radius + 0.9f, _brain.BeamLight * Weaker, warm: false);
-        }
+        void Lighthouse() =>
+            _beams.Show(_keeper.transform.position, _brain.BeamHeading, _brain.BeamCount, _config.BeamWidth, _radius + 0.9f, _brain.BeamLight * Weaker);
 
         /// <summary>With every flame that is struck out the light he uses grows weaker.</summary>
         float Weaker => Mathf.Lerp(0.5f, 1f, _brain.FlamesShare);
 
         void HoldsThem(IReadOnlyList<PlayerController> players)
         {
-            if (_brain.Act == KeeperAct.Palm)
-            {
-                // The hand itself: its fingers end where it reaches.
-                Vector3 tip = _keeper.transform.position + Quaternion.Euler(0f, _brain.PalmHeading, 0f) * Vector3.forward * (_config.Palm.Reach - 1f) + Vector3.up * 0.5f;
-                float comes = Mathf.SmoothStep(0f, 1f, (_brain.Time - KeeperMoves.PalmFrom + 0.65f) / 0.55f);
-                _grip.Show(0, _brain.SweepWay > 0f ? _keeper.RightHand : _keeper.LeftHand, tip, comes, _brain.PalmLight * 1.2f);
-                _grip.Hide(1);
-                return;
-            }
-
-            for (int i = 0; i < 2; i++)
+            // Only round somebody's body: stretched out to anything else these fingers become a cage across the hall.
+            for (int i = 0; i < KeeperGrip.Most; i++)
             {
                 bool reaches = _brain.Act == KeeperAct.Grasp && i < players.Count && !players[i].IsDead;
                 Vector3 body = reaches ? players[i].transform.position + Vector3.up : Vector3.zero, off = body - _keeper.transform.position;
@@ -950,6 +1021,27 @@ namespace Echo.Bosses
 
                 light.Bright = 0.45f + 0.55f * lamp.Share;
                 light.Bind(players[lamp.Owner].transform.position + Vector3.up * 1.05f, lamp.Share, lamp.Flames, lamp.Chokes > 0f);
+            }
+
+            // Whatever burns on after he has let go of it goes out, and gives back what it has drunk.
+            _over.Clear();
+            foreach (int number in _burning.Keys)
+            {
+                bool burns = false;
+                foreach (KeeperLampFor lamp in _brain.Lamps)
+                {
+                    burns |= lamp.Number == number;
+                }
+
+                if (!burns)
+                {
+                    _over.Add(number);
+                }
+            }
+
+            foreach (int number in _over)
+            {
+                PutOut(number, false);
             }
         }
 
@@ -1010,7 +1102,8 @@ namespace Echo.Bosses
                 return;
             }
 
-            _barLeft = _brain.Stage == KeeperStage.Fight ? KeeperMoves.ShatterAt + 0.4f : _brain.Stage == KeeperStage.Away ? 0f : _barLeft - dt;
+            // It goes when he seems to be dead, as every beaten boss's does.
+            _barLeft = _brain.LooksDead ? Mathf.Min(_barLeft, 0.8f) - dt : _brain.Stage == KeeperStage.Fight ? KeeperMoves.ShatterAt + 0.4f : _brain.Stage == KeeperStage.Away ? 0f : _barLeft - dt;
             if (_barLeft > 0f)
             {
                 _bar.Show(_brain, _brain.IsDark, dt);
@@ -1028,6 +1121,8 @@ namespace Echo.Bosses
         void Lamps(bool atOnce)
         {
             int count = _lamps.Length;
+            bool dead = _brain.LooksDead;
+            _quiet = Mathf.MoveTowards(_quiet, dead ? 1f : 0f, Time.deltaTime / (dead ? 1.2f : 0.4f));
             for (int i = 0; i < count; i++)
             {
                 int away = Mathf.Abs(i - _lastLamp);
@@ -1039,7 +1134,7 @@ namespace Echo.Bosses
 
                 // They gutter while he draws the light out of them.
                 float gutters = 1f - _brain.Drawing * (0.45f + 0.35f * Mathf.Sin(Time.time * 31f + i * 2.1f));
-                _lamps[i].Bright = hung ? (_brain.IsDark ? 1.35f : 1f) * gutters : 0f;
+                _lamps[i].Bright = hung && !_broken.Contains(i) ? (_brain.IsDark ? 1.35f : 1f) * gutters * (1f - Quiet * _quiet) : 0f;
                 if (_lamps[i].gameObject.activeSelf != hung)
                 {
                     _lamps[i].gameObject.SetActive(hung);
@@ -1055,13 +1150,72 @@ namespace Echo.Bosses
                 return;
             }
 
-            float clear = _brain.Stage == KeeperStage.Away || _brain.HasBurst || _brain.Act == KeeperAct.Rise ? 0f : _brain.Part == KeeperPart.Crown ? Mathf.Lerp(0.4f, 1f, _brain.Clearness) : _brain.Clearness;
+            float clear = _brain.Stage == KeeperStage.Away || _brain.HasBurst || _brain.Act == KeeperAct.Rise || _brain.Act == KeeperAct.FalseEnd ? 0f : _brain.Part == KeeperPart.Crown ? Mathf.Lerp(0.4f, 1f, _brain.Clearness) : _brain.Clearness;
             Vector3 stands = new Vector3(_brain.Outline.x, 0f, _brain.Outline.y);
             _figure.transform.localPosition = stands + Vector3.up * (0.05f + 0.04f * Mathf.Sin(Time.time * 1.1f));
             _figure.transform.localRotation = Quaternion.Euler(0f, 180f + 8f * Mathf.Sin(Time.time * 0.5f), 0f);
             KeeperLight.Shine(_figure, _block, KeeperLight.Violet, KeeperLight.Pale, clear * 1.6f);
             KeeperLight.FaceCamera(_figureLight.transform, _lostOne.transform.TransformPoint(stands + Vector3.up * 0.9f), 3.8f, -0.4f);
             KeeperLight.Shine(_figureLight, _block, KeeperLight.Violet, KeeperLight.Violet, clear * 0.6f);
+        }
+
+        // ---- What goes over the floor ---------------------------------------------------------------------------------------
+
+        /// <summary>He has gone down on his knees, and now he falls on his face.</summary>
+        void Fallen(float dt)
+        {
+            bool lies = _brain.Act == KeeperAct.FalseEnd && _brain.Time >= KeeperMoves.FallenAt;
+            if (lies && !_lies)
+            {
+                Vector3 at = _keeper.transform.position + _keeper.transform.forward * 0.8f;
+                BossSounds.Do(lib => lib.LordLand, at, 0.6f, 1.3f);
+                CameraShake.Add(0.2f);
+                _dust.Ring(at, 1.4f, 22, 0.42f);
+            }
+
+            _lies = lies;
+        }
+
+        /// <summary>Dust that the light of the hand pushes along before it, at their ankles. While the palm lies there and waits only a little of it stirs.</summary>
+        void StirsBeforeTheHand(float dt)
+        {
+            float light = _brain.PalmLight, now = _brain.PalmHeading, turns = Mathf.DeltaAngle(_palmWas, now);
+            _palmWas = now;
+            if (light < 0.3f)
+            {
+                _stirs = 0f;
+                return;
+            }
+
+            bool moves = Mathf.Abs(turns) > 0.2f * dt * 60f;
+            float side = moves ? Mathf.Sign(turns) : _brain.SweepWay;
+            for (_stirs += dt * (moves ? 130f : 26f); _stirs >= 1f; _stirs--)
+            {
+                float far = UnityEngine.Random.Range(1.8f, _config.Palm.Reach);
+                Quaternion way = Quaternion.Euler(0f, now + side * UnityEngine.Random.Range(1f, 5f), 0f);
+                Vector3 at = _keeper.transform.position + way * Vector3.forward * far, along = way * Vector3.right * (side * (moves ? UnityEngine.Random.Range(1.2f, 2.6f) : 0.4f));
+                at.y = Middle.y + 0.1f;
+                _dust.Throw(at, at + along + Vector3.up * UnityEngine.Random.Range(0.1f, 0.45f), UnityEngine.Random.Range(0.22f, 0.46f), moves ? 0.55f : 0.4f);
+            }
+        }
+
+        /// <summary>Under it while it is up there, and under the lantern when that comes in from outside: a shadow that grows as they come down.</summary>
+        void Shadow(float dt)
+        {
+            float dark = _brain.ShadowDark;
+            if (_shade == null || dark <= 0f)
+            {
+                _shade?.Hide();
+                return;
+            }
+
+            Vector3 under = Middle + new Vector3(_brain.ShadowAt.x, 0f, _brain.ShadowAt.y);
+            _shade.Lay(under + Vector3.up * 1.2f, 3f, _brain.ShadowWide * Mathf.Lerp(0.5f, 1f, dark));
+            if (dark > 0.8f)
+            {
+                // The air it pushes ahead of it.
+                _dust.Gust(under, _brain.ShadowWide, dark, dt);
+            }
         }
 
         // ---- What is heard and stirred up -----------------------------------------------------------------------------------
@@ -1241,6 +1395,12 @@ namespace Echo.Bosses
                     break;
                 case KeeperEventKind.Draws:
                     Dismiss();
+                    if ((KeeperPart)one.Index == KeeperPart.Echo)
+                    {
+                        // That sound began when he was pulled up off the floor.
+                        break;
+                    }
+
                     Sound(lib => lib.WardRise, 1f, at, 0f, true);
                     Sound(lib => lib.Surge, 0.9f, at);
                     CameraShake.Add(0.5f);
@@ -1252,6 +1412,91 @@ namespace Echo.Bosses
                     CameraShake.Add(0.8f);
                     _dust.Ring(at, 2f * _brain.Size, 24, 0.3f);
                     ShardBurst.Spawn(_debrisMaterial, _keeper.Heart, Vector3.up, KeeperLight.Violet, KeeperLight.Pale, 40, 9f, 0.2f);
+                    break;
+                case KeeperEventKind.SeemsOver:
+                    // All of it looks as if this had been the end: time slows, the music goes, and he falls.
+                    Dismiss();
+                    Sound(lib => lib.KeeperFalseEnd, 1f, at, 0f);
+                    SoundPlayer.DuckAmbience(1.2f, KeeperMoves.HeartAt + 0.3f); // the most of it that can be taken down, the music too
+                    CameraShake.Add(0.6f);
+                    ShardBurst.Spawn(_debrisMaterial, _keeper.Heart, Vector3.up, KeeperLight.WarmPale, KeeperLight.Violet, 36, 6f, 0.18f);
+                    SlowDown();
+                    break;
+                case KeeperEventKind.GoesDark:
+                    BossSounds.Do(lib => lib.LordLand, at, 0.45f, 1.5f);
+                    _dust.Ring(at, 0.9f, 14, 0.34f);
+                    break;
+                case KeeperEventKind.HeartBeats:
+                    if (one.Index == 0)
+                    {
+                        // Both beats are in it.
+                        Sound(lib => lib.KeeperHeart, 1f, at, 0f);
+                    }
+
+                    CameraShake.Add(0.22f + 0.14f * one.Index);
+                    CameraShake.PunchFov(0.5f + 0.5f * one.Index);
+                    foreach (KeeperLampLight lamp in _lamps)
+                    {
+                        lamp.Flash();
+                    }
+
+                    break;
+                case KeeperEventKind.PulledUp:
+                    Sound(lib => lib.KeeperRise, 1f, at, 0f, true);
+                    CameraShake.Add(0.5f);
+                    _dust.Ring(at, 1.6f, 26, 0.4f);
+                    break;
+                case KeeperEventKind.Kicked:
+                    BossSounds.Do(lib => lib.LordLand, at, 1f, 1.15f);
+                    Sound(lib => lib.Finisher, 0.9f, at);
+                    CameraShake.Add(0.9f);
+                    _dust.Fan(at, ahead, 35f, 3.5f, 26, 0.5f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up, ahead + Vector3.up * 0.4f, KeeperLight.Pale, KeeperLight.Violet, 26, 8f, 0.17f);
+                    break;
+                case KeeperEventKind.Roused:
+                    Rouses(at);
+                    break;
+                case KeeperEventKind.LeapsUp:
+                    bool great = _brain.Part == KeeperPart.Echo;
+                    BossSounds.Do(lib => lib.LordLand, at, great ? 0.9f : 0.5f, great ? 0.95f : 1.5f);
+                    CameraShake.Add(great ? 0.45f : 0.15f);
+                    _dust.Ring(at, 0.7f * _brain.Size, great ? 34 : 14, great ? 0.6f : 0.36f);
+                    break;
+                case KeeperEventKind.Lands:
+                    bool falls = _brain.Part == KeeperPart.Echo;
+                    BossSounds.Do(lib => lib.LordLand, at, 1f, falls ? 0.6f : 1.05f);
+                    CameraShake.Add(falls ? 1f : 0.4f);
+                    _dust.Ring(at, (falls ? _config.Leap.Reach : 1f), falls ? 44 : 20, falls ? 0.7f : 0.45f);
+                    if (!falls)
+                    {
+                        Sound(lib => lib.ShieldCrack, 0.6f, _keeper.Lantern);
+                        ShardBurst.Spawn(_debrisMaterial, _keeper.Lantern, Vector3.up, KeeperLight.Pale, KeeperLight.Violet, 16, 5f, 0.14f);
+                    }
+
+                    break;
+                case KeeperEventKind.GoneOut:
+                    _calls.GoesOut();
+                    Sound(lib => lib.IsleCrash, 0.5f, at);
+                    CameraShake.Add(0.4f);
+                    break;
+                case KeeperEventKind.ComesBack:
+                    Dismiss();
+                    break;
+                case KeeperEventKind.StrikesIn:
+                    BossSounds.Warn(lib => lib.Winch, at, 1f, 0.9f);
+                    break;
+                case KeeperEventKind.PastCame:
+                    BossSounds.Warn(lib => lib.RepeatWarning, at, 1f, 1.15f);
+                    Sound(lib => lib.Replay, 0.9f, at);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up, Vector3.up, KeeperLight.Pale, KeeperLight.Violet, 20, 5f, 0.14f);
+                    break;
+                case KeeperEventKind.PastStrikes:
+                    BossSounds.Do(lib => lib.KeeperPole, at, 1f, 0.85f);
+                    _dust.Ring(at, 0.9f, 14, 0.4f);
+                    break;
+                case KeeperEventKind.PastGone:
+                    Sound(lib => lib.EchoBreak, 0.7f, at, 0.05f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up, Vector3.up, KeeperLight.Pale, KeeperLight.Violet, 34, 7f, 0.17f);
                     break;
                 case KeeperEventKind.Torn:
                     Sound(lib => lib.ShellShatter, 1f, at, 0f, true);
@@ -1291,6 +1536,22 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>Half of it is gone, and it roars: lamps of the hall burst and stay dark, and the floor has cracks of light from now on.</summary>
+        void Rouses(Vector3 at)
+        {
+            Sound(lib => lib.WardRise, 1f, at, 0f, true);
+            Sound(lib => lib.ShellShatter, 0.9f, at);
+            CameraShake.Add(1f);
+            CameraShake.PunchFov(1.6f);
+            _dust.Ring(at, 3f, 40, 0.5f);
+            ShardBurst.Spawn(_debrisMaterial, _keeper.Heart, Vector3.up, KeeperLight.Violet, KeeperLight.Pale, 50, 10f, 0.2f);
+            for (int i = 1; i < _lamps.Length; i += BurstsEvery)
+            {
+                _broken.Add(i);
+                ShardBurst.Spawn(_debrisMaterial, _lamps[i].Middle, Vector3.up, KeeperLight.Pale, KeeperLight.Violet, 14, 5f, 0.13f);
+            }
+        }
+
         /// <summary>The great echo bursts: time slows, the hall shakes, all of it flies apart, and the crown is free.</summary>
         void Shatter(Vector3 at)
         {
@@ -1308,6 +1569,9 @@ namespace Echo.Bosses
             ShardBurst.Spawn(_debrisMaterial, heart, Vector3.up, KeeperLight.WarmPale, KeeperLight.Warm, 40, 12f, 0.2f);
             _dust.Ring(at, 5f, 40, 0.5f);
             _floor.Burst(at);
+
+            // And the light of the hall comes back.
+            _broken.Clear();
             foreach (KeeperLampLight lamp in _lamps)
             {
                 lamp.Flash();
@@ -1346,7 +1610,6 @@ namespace Echo.Bosses
                     BossSounds.Warn(lib => lib.WardRise, at);
                     break;
                 case KeeperAct.LightLamp:
-                case KeeperAct.Guide:
                     Sound(lib => lib.BellWest, 0.6f, at, 0f);
                     break;
                 case KeeperAct.Grasp:
@@ -1357,6 +1620,22 @@ namespace Echo.Bosses
                     break;
                 case KeeperAct.Stamp:
                     BossSounds.Warn(lib => lib.KeeperTell, at, 1f, 0.7f);
+                    break;
+                case KeeperAct.Stomp:
+                    BossSounds.Warn(lib => lib.KeeperTell, at, 1f, 0.85f);
+                    break;
+                case KeeperAct.Pounce:
+                    BossSounds.Warn(lib => lib.KeeperTell, at, 1f, 1.05f);
+                    break;
+                case KeeperAct.Leap:
+                case KeeperAct.Away:
+                    BossSounds.Warn(lib => lib.KeeperTell, at, 1f, 0.58f);
+                    break;
+                case KeeperAct.Call:
+                    BossSounds.Warn(lib => lib.BellHollow, at, 0.8f, 1.2f);
+                    break;
+                case KeeperAct.Rouse:
+                    BossSounds.Warn(lib => lib.Surge, at, 1f, 0.7f);
                     break;
                 case KeeperAct.Palm:
                     BossSounds.Warn(lib => lib.Surge, at, 1f, 0.8f);
@@ -1393,6 +1672,11 @@ namespace Echo.Bosses
                     break;
                 case KeeperAct.Flail:
                     BossSounds.Do(lib => lib.KeeperPole, at, 0.85f, 1.1f);
+                    break;
+                case KeeperAct.Away:
+                    BossSounds.Do(lib => lib.LordLand, at, 1f, 0.85f);
+                    CameraShake.Add(0.5f);
+                    _dust.Ring(at, _config.StrikeIn.Reach, 26, 0.5f);
                     break;
             }
         }
