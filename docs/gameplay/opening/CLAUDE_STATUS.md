@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-Nothing. The joined version is finished except N207 (one more guard boss) and waits for the owner's playtest. It lives in the folder `echo-merge`, branch `merge/main-and-wave9`, and isn't committed yet, so please do no stage work in `echo` or `echo-gemini` until it is.
+Nothing. The joined version is finished except N207 (one more guard boss) and waits for the owner's playtest. Since 2026-12-26 it is in `main` as well (branch `merge/main-and-wave9`, folder `echo-merge`). New work starts from there, not from `echo-gemini`.
 <!-- /working-now -->
 
 ---
