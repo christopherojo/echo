@@ -188,6 +188,36 @@ namespace Echo.Tests.EditMode
             AssertStands(0, SceneNames.Greenwood, 9);
         }
 
+        /// <summary>N301: whoever takes their upgrades back finds it so the next time, too.</summary>
+        [Test]
+        public void UpgradesGivenBack_AreKept_ThoughTheyAreFewer()
+        {
+            Travel(0, SceneNames.Greenwood, 9);
+            SharedProgression progress = JourneyProgression.Current;
+            JourneySave.ContinueJourney(progress);
+            JourneySave.EnterStage(SceneNames.Greenwood);
+            progress.ChooseAll(0);
+            JourneySave.OnChosenAnew(SceneNames.Greenwood, progress);
+            Assert.That(SavedPicks(), Is.EqualTo(progress.UpgradesFor(0).TotalPicked).And.GreaterThan(8));
+
+            progress.ChooseAnew(0);
+            JourneySave.OnChosenAnew(SceneNames.Greenwood, progress);
+            Assert.That(SavedPicks(), Is.Zero);
+            Assert.That(progress.TryPick(0, 0, out _), Is.True);
+            JourneySave.OnGrown(SceneNames.Greenwood, progress);
+            Assert.That(SavedPicks(), Is.EqualTo(1), "And what is chosen after it as well.");
+
+            int SavedPicks()
+            {
+                JourneySave.ResetCache();
+                JourneyProgression.Clear();
+                var again = JourneyProgression.Current;
+                JourneySave.ContinueJourney(again);
+                JourneySave.EnterStage(SceneNames.Greenwood);
+                return again.UpgradesFor(0).TotalPicked;
+            }
+        }
+
         // ---- The comics -----------------------------------------------------------------------------------------------------
 
         [Test]

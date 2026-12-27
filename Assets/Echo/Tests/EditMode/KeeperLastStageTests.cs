@@ -160,12 +160,13 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void HisLeap_LandsWhereTheyWere_AStepAsideIsEnough_AndItCanBeParried()
+        public void HisLeap_LandsWhereTheyWere_AStepAsideIsEnough_AndOpensHim_AndNoBladeHoldsIt()
         {
             Only(KeeperAct.Pounce, KeeperPart.Crown, 0, new Vector2(0f, -4f), new Vector2(9f, 9f));
             int who = _brain.TargetId;
             Until(() => _brain.Act != KeeperAct.Pounce, 4f, "over");
             Assert.That(Count(KeeperBlow.Pounce, who), Is.EqualTo(1), "Whoever stands is hit");
+            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Stalk), "And he goes on");
             Only(KeeperAct.Pounce, KeeperPart.Crown, 0, new Vector2(0f, -4f), new Vector2(9f, 9f));
             who = _brain.TargetId;
             Until(() => _brain.Act != KeeperAct.Pounce, 4f, "over", () =>
@@ -174,9 +175,18 @@ namespace Echo.Tests.EditMode
                 _at[who] += _brain.Time > KeeperMoves.PounceAims ? new Vector2(way.y, -way.x).normalized * (9f * Step) : Vector2.zero;
             });
             Assert.That(Count(KeeperBlow.Pounce, who), Is.Zero);
+            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Open), "All his weight went into the empty floor");
+            Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Missed));
+
+            // Rolled through: he landed on them, and yet has hit nobody.
             Only(KeeperAct.Pounce, KeeperPart.Crown, 0, new Vector2(0f, -4f), new Vector2(9f, 9f));
-            _brain.Parried(KeeperBlow.Pounce, 0);
-            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Open));
+            who = _brain.TargetId;
+            Until(() => Count(KeeperBlow.Pounce, who) > 0, 4f, "he lands on them");
+            _brain.Parried(KeeperBlow.Pounce, who);
+            Assert.That(_brain.Act, Is.EqualTo(KeeperAct.Pounce));
+            _brain.Evaded(KeeperBlow.Pounce, who);
+            Until(() => _brain.Act != KeeperAct.Pounce, 1f, "over");
+            Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.Missed));
         }
 
         /// <summary>Up there nobody can tell where or when it comes down; then it is there in a third of a second.</summary>
@@ -269,6 +279,7 @@ namespace Echo.Tests.EditMode
         public void AParryPutsItOnItsKnee_AndThenItWalksWearily_ButAPieceWornAwayDoesNot()
         {
             Only(KeeperAct.Reap, KeeperPart.Echo, 1, new Vector2(0f, -4f), new Vector2(3f, -5f));
+            Until(() => _brain.Time > KeeperMoves.ReapFrom + KeeperMoves.ReapTakes, 6f, "the last round");
             _brain.Parried(KeeperBlow.Reap, 0);
             Assert.That(_brain.FallsDown);
             Until(() => _brain.Act == KeeperAct.Stalk, 12f, "up again");
@@ -300,7 +311,7 @@ namespace Echo.Tests.EditMode
         [TestCase(0.2f, true, 3)]
         [TestCase(0.5f, false, 1)]
         [TestCase(0.2f, false, 2)]
-        public void ItCallsThem_NeverTheSameTwiceInARow_AndTheyNeverStrikeTogether(float left, bool two, int together)
+        public void ItCallsThem_OneAfterAnother_NeverTheSameTwiceInARow_AndTheyNeverStrikeTogether(float left, bool two, int inARow)
         {
             Begin(KeeperPart.Echo, left > 0.5f ? 0 : 1, two ? new[] { new Vector2(0f, -5f), new Vector2(4f, -6f) } : new[] { new Vector2(0f, -5f) });
             for (int i = 0; i < 5000 && _brain.Share > left; i++)
@@ -309,9 +320,11 @@ namespace Echo.Tests.EditMode
             }
 
             var kinds = new List<KeeperPastKind>();
-            var seen = new HashSet<int>();
+            HashSet<int> seen = new HashSet<int>(), there = new HashSet<int>();
+            var gaps = new List<float>();
             int most = 0;
-            float struck = -9f;
+            float met = -9f;
+            KeeperPast before = null;
             for (float t = 0f; t < 400f; t += Step)
             {
                 for (int i = 0; i < _at.Length; i++)
@@ -321,17 +334,31 @@ namespace Echo.Tests.EditMode
 
                 _brain.Wanted = _brain.Pasts.Count == 0 ? KeeperAct.Call : KeeperAct.Bind;
                 Tick();
-                most = Mathf.Max(most, _brain.Pasts.Count);
-                if (_brain.Events.Any(one => one.Kind == KeeperEventKind.PastStrikes))
+                most = Mathf.Max(most, _brain.Pasts.Count(past => !past.IsSpent));
+                foreach (KeeperPast past in _brain.Pasts.Where(past => !past.Broken && past.Time >= past.MeetsAt && there.Add(past.Number)))
                 {
-                    Assert.That(t - struck, Is.GreaterThan(0.4f), "One after the other");
-                    struck = t;
+                    Assert.That(t - met, Is.GreaterThan(_config.CallApart - 0.15f), $"One after the other: {past.Kind}");
+                    met = t;
                 }
 
                 foreach (KeeperPast past in _brain.Pasts.Where(past => seen.Add(past.Number)).OrderBy(past => past.Number))
                 {
                     kinds.Add(past.Kind);
-                    Assert.That(past.Damage, Is.EqualTo(together > 2 ? _config.ThreeStrike : 1f), "Three of them are weaker");
+                    Assert.That(past.Damage, Is.EqualTo(inARow > 2 ? _config.ThreeStrike : 1f), "Three of them are weaker");
+                    if (before != null && (past.Number % inARow) != 0)
+                    {
+                        // As the one before comes to them, or while they still get out of its way.
+                        gaps.Add(before.Time - before.MeetsAt);
+                        Assert.That(gaps[gaps.Count - 1], Is.InRange(_config.CallNext.x - 0.1f, _config.CallNext.y + 0.1f), $"{past.Kind} after {before.Kind}");
+                        Assert.That((past.At - _at[past.TargetId]).magnitude, Is.GreaterThan(4f), "And not on top of them");
+                    }
+
+                    if (inARow > 1 && past.Number % inARow == inARow - 1)
+                    {
+                        Assert.That(past.CanBeParried, "The last one is the one to parry");
+                    }
+
+                    before = past;
                     foreach (KeeperPast other in _brain.Pasts.Where(other => other.Number < past.Number))
                     {
                         Assert.That(other.Kind, Is.Not.EqualTo(past.Kind));
@@ -341,12 +368,77 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(kinds.Count, Is.GreaterThan(12));
-            Assert.That(most, Is.EqualTo(together));
+            Assert.That(most, Is.LessThanOrEqualTo(2), "Never a crowd (D62)");
+            Assert.That(gaps.Count == 0, Is.EqualTo(inARow == 1));
+            if (gaps.Count > 0)
+            {
+                Assert.That(gaps.Max() - gaps.Min(), Is.GreaterThan(0.35f), "Nobody can count it");
+            }
+
             Assert.That(kinds.Distinct().Count(), Is.GreaterThanOrEqualTo(6), "All sorts of them");
             for (int i = 1; i < kinds.Count; i++)
             {
                 Assert.That(kinds[i], Is.Not.EqualTo(kinds[i - 1]));
             }
+        }
+
+        /// <summary>Whoever rolls out of the way of one runs toward the next: it stands there, and heads for where they will be.</summary>
+        [Test]
+        public void TheNextOne_ComesWhereTheyAreGoing()
+        {
+            int ahead = 0, all = 0;
+            for (int i = 0; i < 24; i++)
+            {
+                float turn = i / 24f;
+                foreach (Vector2 going in new[] { new Vector2(7f, 0f), new Vector2(-7f, 0f), new Vector2(0f, 7f) })
+                {
+                    var past = new KeeperPast(1, KeeperPastKind.Ram, 0, Vector2.zero, turn, Radius, follows: true, going: going, leads: _config.CallLead);
+                    ahead += Vector2.Dot(past.At.normalized, going.normalized) > 0.3f ? 1 : 0;
+                    all++;
+                    Assert.That(past.MeetsAt, Is.GreaterThan(1f), "They still have time to see it");
+                    Vector2 at = Vector2.zero;
+                    for (float t = 0f; past.Time < past.BlowAt - 0.5f; t += Step)
+                    {
+                        at += going * Step;
+                        past.Tick(Step, new[] { new BossTarget(0, new Vector3(at.x, 0f, at.y), true) }, (_, __) => { });
+                    }
+
+                    Vector2 way = new Vector2(Mathf.Sin(past.Heading * Mathf.Deg2Rad), Mathf.Cos(past.Heading * Mathf.Deg2Rad)), off = at + going * (_config.CallLead + 0.16f) - past.At;
+                    Assert.That(Vector2.Angle(way, off), Is.LessThan(12f), "It heads for where they will be");
+                }
+            }
+
+            Assert.That(ahead / (float)all, Is.GreaterThan(0.8f));
+        }
+
+        /// <summary>Each parry breaks one of them, but the opening has to be earned: only the last one takes it down.</summary>
+        [Test]
+        public void AParryOfOneInARow_BreaksIt_AndOnlyTheLastOpensIt()
+        {
+            Begin(KeeperPart.Echo, 1, new Vector2(0f, -5f), new Vector2(4f, -6f));
+            for (int i = 0; i < 5000 && _brain.Share > 0.2f; i++)
+            {
+                _brain.Strike(0, _brain.Forward, false, 2f, out _);
+            }
+
+            _brain.WantedPast = KeeperPastKind.GuardLord;
+            _brain.Wanted = KeeperAct.Call;
+            int parried = 0, seen = _hits.Count;
+            Until(() => _brain.Act == KeeperAct.Open, 60f, "opened", () =>
+            {
+                for (; seen < _hits.Count; seen++)
+                {
+                    if (_hits[seen].Blow != KeeperBlow.Past || _brain.Act == KeeperAct.Open)
+                    {
+                        continue;
+                    }
+
+                    _brain.Parried(KeeperBlow.Past, _hits[seen].Id, _hits[seen].Past);
+                    parried++;
+                }
+            });
+            Assert.That(parried, Is.EqualTo(3));
+            Assert.That(_brain.Opening, Is.EqualTo(KeeperOpening.HalfMirrored));
         }
 
         // ---- Outside --------------------------------------------------------------------------------------------------------

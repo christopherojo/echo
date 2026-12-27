@@ -209,7 +209,7 @@ namespace Echo.Tests.PlayMode
                 }
             }
 
-            bool lines = B.Phase == StagPhase.Scrape && B.PhaseTime > c.ScrapeTime - c.AimLock + React || B.Phase == StagPhase.Turn && B.PhaseTime > c.TurnTime - c.AimLock + React || B.Phase == StagPhase.Run || B.Phase == StagPhase.Gather;
+            bool lines = B.Phase == StagPhase.Scrape && B.PhaseTime > B.ScrapeFor - c.AimLock + React || B.Phase == StagPhase.Turn && B.PhaseTime > B.TurnFor - c.AimLock + React || B.Phase == StagPhase.Run || B.Phase == StagPhase.Gather;
             if (lines)
             {
                 float along = Vector2.Dot(off, fwd), aside = Vector2.Dot(off, rgt);

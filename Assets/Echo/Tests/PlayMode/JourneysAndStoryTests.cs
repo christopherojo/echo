@@ -125,9 +125,12 @@ namespace Echo.Tests.PlayMode
             JourneySave.Choose(0);
             yield return Load(SceneNames.MainMenu);
             Assert.That(Selected, Is.EqualTo(TitleMenu.ContinueLabel));
+            Assert.That(Words(Title.Stack.Current, TitleMenu.ContinueLabel), Does.EndWith(JourneysPanel.RowOf(0)), "It says with which (N297).");
             Click(Title.Stack, JourneysPanel.Name);
             yield return null;
             MenuPanel page = Title.Stack.Current;
+            Assert.That(page.Find(JourneysPanel.RowOf(0)).transform.Find(JourneysPanel.LastLabel), Is.Not.Null);
+            Assert.That(page.Find(JourneysPanel.RowOf(2)).transform.Find(JourneysPanel.LastLabel), Is.Null, "Only one is the last one.");
             Assert.That(Selected, Is.EqualTo(JourneysPanel.RowOf(0)));
             Assert.That(Words(page, JourneysPanel.RowOf(0)), Is.EqualTo(LevelsPanel.TitleOf(SceneNames.Highmarch)));
             Assert.That(Words(page, JourneysPanel.RowOf(1)), Is.EqualTo(JourneysPanel.EmptyLabel));
@@ -185,6 +188,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(JourneySave.Peek(1).SharedLevel, Is.EqualTo(4), "The other one stays.");
             Title.Stack.Back();
             Assert.That(Title.Stack.Current.Find(TitleMenu.ContinueLabel), Is.Not.Null, "And is what one goes on with now.");
+            Assert.That(Words(Title.Stack.Current, TitleMenu.ContinueLabel), Does.EndWith(JourneysPanel.RowOf(1)));
             Assert.That(JourneySave.Slot, Is.EqualTo(1));
 
             Click(Title.Stack, JourneysPanel.Name);

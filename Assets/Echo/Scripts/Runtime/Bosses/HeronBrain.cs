@@ -36,7 +36,7 @@ namespace Echo.Bosses
         /// <summary>Across the court, one wing low over the water.</summary>
         Skim,
 
-        /// <summary>Its wing was parried: the pass is over, and it comes down where it is.</summary>
+        /// <summary>Its wing caught nobody in the whole flight: it has landed off balance, and slides and sways.</summary>
         Reel,
         Land,
         Folded,
@@ -108,8 +108,8 @@ namespace Echo.Bosses
         /// <summary>Its echo draws back to strike there.</summary>
         Stirred,
 
-        /// <summary>Somebody parried its wing.</summary>
-        WingStopped,
+        /// <summary>It lands off balance.</summary>
+        Stumbles,
 
         /// <summary>A planted echo shines there, and its next strike goes to that; and then it has struck it.</summary>
         Lured,
@@ -167,8 +167,9 @@ namespace Echo.Bosses
 
     /// <summary>
     /// The Lantern Heron's timing, movement and decisions, engine-free. It aims its bill at a player, and there it comes down: whoever
-    /// runs is left alone, but only whoever stands and answers it makes the bill sit fast in the floor. Its wing puts out the court's
-    /// lanterns, one pass after another, unless somebody parries it. With none left it strikes from the dark, until its bill has been
+    /// runs is left alone, but only whoever stands and answers it, the last strike of a round above all, makes the bill sit fast in the
+    /// floor. Its wing puts out the court's lanterns, one pass after another, and no parry holds it: over it, or out of its way. If it
+    /// catches nobody, it lands off balance. With none left it strikes from the dark, until its bill has been
     /// held once or the lanterns catch again by themselves. Later its echo strikes too, but never where light lies. In the dark a
     /// player's planted echo is a light: it strikes at that, and sticks.
     /// </summary>
@@ -192,9 +193,6 @@ namespace Echo.Bosses
         /// <summary>Half the depth of its wing (m), and how high its wing still bites (m).</summary>
         const float WingDeep = 1.05f, Low = 0.8f;
         const int Headings = 16, Samples = 24;
-
-        /// <summary>Out of a pass that was stopped it is back on its feet after this long (s).</summary>
-        const float ReelsDown = 0.25f;
 
         /// <summary>Its wings fly open as it wakes, and then the lanterns go out one after the other (s).</summary>
         public const float WakesAt = 44 / 30f;
@@ -237,7 +235,7 @@ namespace Echo.Bosses
         bool _answered;
         bool _lands;
         bool _down;
-        float _reelFrom;
+        bool _caught;
         float _dark;
         int _returns;
         float _returnIn;
@@ -405,7 +403,7 @@ namespace Echo.Bosses
             HealthLeft = 1f;
             Height = Banks = 0f;
             Answers = Catches = Strike = 0;
-            Recoils = _buffeted = _answered = _lands = _down = Arrives = _brief = false;
+            Recoils = _buffeted = _answered = _lands = _down = _caught = Arrives = _brief = false;
             _toBlow = 0;
             _targetId = -1;
             _cursor = _step = _passes = 0;
@@ -505,7 +503,7 @@ namespace Echo.Bosses
 
         /// <summary>The share of a blow's damage that counts: 0 if it only rings.</summary>
         /// <param name="fromAbove">A smash from the air: it glances off its stilts.</param>
-        public float Share(bool fromAbove) => !IsThere || IsFlying ? 0f : IsOpen ? _config.StuckShare : fromAbove ? 0f : _config.LegShare;
+        public float Share(bool fromAbove) => !IsThere || IsFlying ? 0f : IsOpen ? _config.StuckShare : fromAbove ? 0f : Phase == HeronPhase.Reel ? _config.ReelShare : _config.LegShare;
 
         /// <summary>It lost so much health. On its feet, it puts up with only so much.</summary>
         public void Hurt(float damage)
@@ -528,18 +526,6 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Somebody parried its low wing: what lies ahead of it on this pass is spared, and it makes no other.</summary>
-        public void StopWing()
-        {
-            if (Phase == HeronPhase.Skim)
-            {
-                _passes = 0;
-                _reelFrom = Height;
-                _between.Add(new HeronEvent(HeronEventKind.WingStopped, Position, LowWing));
-                Enter(HeronPhase.Reel);
-            }
-        }
-
         /// <summary>How soon its low wing reaches a player there, also while it still flies to where the pass begins; -1 for not at all.</summary>
         public float TimeToWing(Vector3 player)
         {
@@ -554,6 +540,10 @@ namespace Echo.Bosses
                          + (comes ? (1f - _flown) * Mathf.Max(1f, _length) / Mathf.Max(0.1f, _config.FlySpeed) : 0f);
             return left > 0f && UnderWing(Vector2.Dot(off, Right(_passWay)) * LowWing) ? left : -1f;
         }
+
+        /// <summary>How soon both its wings come down on a player near its feet; -1 for not at all.</summary>
+        public float TimeToBuffet(Vector3 player) =>
+            Phase == HeronPhase.Buffet && PhaseTime < BuffetAt && (Flat(player) - Position).magnitude < _config.BuffetReach + 0.8f ? BuffetAt - PhaseTime : -1f;
 
         /// <summary>How soon its bill reaches a player there; -1 for not at all.</summary>
         public float TimeToBlow(Vector3 player) =>
@@ -648,6 +638,13 @@ namespace Echo.Bosses
                     if (Passed(TouchesAt, dt))
                     {
                         _events.Add(new HeronEvent(Arrives ? HeronEventKind.Alighted : HeronEventKind.Touched, Position));
+                        if (!Arrives && !_caught)
+                        {
+                            Height = 0f;
+                            _events.Add(new HeronEvent(HeronEventKind.Stumbles, Position));
+                            Enter(HeronPhase.Reel);
+                            break;
+                        }
                     }
 
                     if (PhaseTime >= LandTime)
@@ -1206,13 +1203,14 @@ namespace Echo.Bosses
 
         void EndRound()
         {
-            bool held = Answers >= AnswersNeeded;
+            // It is the last strike that holds it, on top of all the others; in the dark any of them will do.
+            bool enough = Answers >= AnswersNeeded, held = enough && (_answered || Attack == HeronAttack.Dark);
             if (held && Attack == HeronAttack.Dark)
             {
                 Rekindle();
             }
 
-            if (held || _answered || _fooled)
+            if (enough || _answered || _fooled)
             {
                 Catches += held ? 1 : 0;
                 StuckFor = held ? _config.StuckTime : _fooled ? _config.BaitStuck : _config.StuckBriefly;
@@ -1344,7 +1342,7 @@ namespace Echo.Bosses
             Position += Forward * (_speed * dt);
             if (PhaseTime >= TakeOffTime)
             {
-                _lands = false;
+                _lands = _caught = false;
                 FlyOn();
             }
         }
@@ -1433,14 +1431,12 @@ namespace Echo.Bosses
             FlyOn();
         }
 
-        /// <summary>Thrown off its line: it slides on, comes down on its feet, and has to find its balance.</summary>
+        /// <summary>It slides on over the wet floor and has to find its balance.</summary>
         void TickReel(float dt, IReadOnlyList<BossTarget> players)
         {
             float left = Mathf.Clamp01(1f - PhaseTime / Mathf.Max(0.01f, _config.ReelTime));
-            _speed = _config.SkimSpeed * 0.5f * left * left;
-            Height = _reelFrom * Mathf.Clamp01(1f - PhaseTime / ReelsDown);
-            Vector2 on = Position + _passWay * (_speed * dt);
-            Position = Vector2.MoveTowards(on, _court.Inside(on, _config.EdgeKeep), 9f * dt);
+            _speed = _config.ReelSlide * left * left;
+            Position = _court.Inside(Position + Forward * (_speed * dt), _config.EdgeKeep);
             if (PhaseTime >= _config.ReelTime)
             {
                 Stalk(players);
@@ -1456,6 +1452,7 @@ namespace Echo.Bosses
                 float along = Vector2.Dot(off, _passWay);
                 if (player.Alive && along > was - WingDeep && along < _flown + WingDeep && UnderWing(Vector2.Dot(off, right) * LowWing) && player.Position.y - Floor < _config.WingHeight && _struck.Add(player.Id))
                 {
+                    _caught = true;
                     _hits.Add(new HeronHit(player.Id, HeronBlow.Wing, _passWay));
                 }
             }

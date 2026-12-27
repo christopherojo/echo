@@ -24,6 +24,12 @@ namespace Echo.Bosses
         /// <summary>The water swells where it will come out.</summary>
         Swell,
 
+        /// <summary>So deep that nothing shows of it, for as long as it likes.</summary>
+        Deep,
+
+        /// <summary>Out of the water and up, before it chooses where it falls.</summary>
+        Leap,
+
         /// <summary>Low on the water with a relay open, or both.</summary>
         Drift,
 
@@ -35,6 +41,19 @@ namespace Echo.Bosses
 
         /// <summary>It lies on the water. It is over.</summary>
         Settled,
+    }
+
+    /// <summary>Where it comes down out of a leap.</summary>
+    public enum RayAim
+    {
+        /// <summary>Where somebody is about to be: whoever rolls on without looking rolls into it.</summary>
+        Ahead,
+
+        /// <summary>Where they are.</summary>
+        Here,
+
+        /// <summary>Somewhere else round them.</summary>
+        Aside,
     }
 
     /// <summary>A player caught by the Ray, or by its reflection.</summary>
@@ -80,8 +99,9 @@ namespace Echo.Bosses
     /// can begin, turns after one player, and strikes along a line that is fixed a moment before. Where a wing dips for a
     /// rake a wave runs out: clear the wing first, then its wave. Each strike leaves it low on the water with a relay open on the side it used, or both. Whoever keeps to the pool's edge is charged across it; whoever
     /// stays behind it meets its tail, and whoever has emptied its relays the slap of its wings. A salt shelf is no refuge: it
-    /// skips over those. Later its reflection repeats each attack from the other side. The waves of a player's own echo draw it
-    /// away from the players, and break its reflection.
+    /// skips over those. Sometimes it goes so deep that nothing shows of it, leaps out and falls on a place it chooses only up there.
+    /// From its second part on its reflection repeats each attack from the other side. The waves of a player's own echo draw it
+    /// away from the players, and break its reflection. One parry of its wing only takes the blow away; not the first one brings it down.
     /// </summary>
     public sealed class MirrorRayBrain
     {
@@ -89,11 +109,18 @@ namespace Echo.Bosses
         const float EdgeShare = 0.76f, HomeShare = 0.55f;
         const float DriftSpeed = 1.5f, AimSpeed = 1.8f, AimTurn = 300f;
 
-        static readonly RayAttack[] Order = { RayAttack.Rake, RayAttack.Breach, RayAttack.Rake, RayAttack.Skip, RayAttack.Breach, RayAttack.Rake, RayAttack.Skip };
+        static readonly RayAttack[] Order = { RayAttack.Rake, RayAttack.Plunge, RayAttack.Rake, RayAttack.Skip, RayAttack.Breach, RayAttack.Rake, RayAttack.Plunge, RayAttack.Skip };
+
+        /// <summary>Its body turns against its swing, and then with it (degrees a second).</summary>
+        const float LashWinds = -26f, LashTurns = 95f;
+
+        /// <summary>A wing whose blow was only stopped springs up for so long (s).</summary>
+        const float JoltTime = 0.3f;
 
         readonly MirrorRayConfig _config;
         readonly PoolShape _pool;
         readonly float _floor;
+        readonly System.Random _random;
         readonly List<RayHit> _hits = new List<RayHit>();
         readonly List<RaySplash> _splashes = new List<RaySplash>();
         readonly HashSet<int> _struck = new HashSet<int>();
@@ -116,7 +143,15 @@ namespace Echo.Bosses
         float _dipLeft;
         bool _second;
         bool _lashed;
+        bool _met;
         bool _parried;
+        int _shaken;
+        float _jolt;
+        float _diveFrom;
+        float _deep;
+        float _lastDeep = 0.5f;
+        float _heapLeft;
+        bool _heapBig;
         bool _slapped;
         Vector2? _lure;
         bool _deaf;
@@ -136,11 +171,13 @@ namespace Echo.Bosses
         int _echoTouched;
 
         /// <param name="floor">The height players stand at in the pool.</param>
-        public MirrorRayBrain(MirrorRayConfig config, PoolShape pool, float floor)
+        /// <param name="seed">What it draws its lots from: how long it stays down, and where it falls.</param>
+        public MirrorRayBrain(MirrorRayConfig config, PoolShape pool, float floor, int seed = 1)
         {
             _config = config;
             _pool = pool;
             _floor = floor;
+            _random = new System.Random(seed);
             Reset();
         }
 
@@ -171,6 +208,7 @@ namespace Echo.Bosses
 
         /// <summary>The usual length of the wind-up that is running now (s); 0 when none is.</summary>
         public float Tell => Phase == RayPhase.Aim ? AimLength : Phase == RayPhase.Swell ? _config.SwellTime
+            : Phase == RayPhase.Leap ? _config.PlungeUp + _config.PlungeFalls : Phase == RayPhase.Strike && Flight.Attack == RayAttack.Plunge ? _config.PlungeFalls
             : Phase == RayPhase.Lash && PhaseTime < _config.LashTell ? _config.LashTell : Phase == RayPhase.Slap && PhaseTime < _config.SlapTell ? _config.SlapTell : 0f;
 
         /// <summary>Attacks of one kind begun.</summary>
@@ -188,6 +226,20 @@ namespace Echo.Bosses
 
         /// <summary>Openings so far.</summary>
         public int Openings { get; private set; }
+
+        /// <summary>How often a parry has brought it down, and whether its wing was parried since then: the next one will.</summary>
+        public int Crashes { get; private set; }
+        public bool IsShaken => _shaken > 0;
+
+        /// <summary>How it chose the place of its last plunge.</summary>
+        public RayAim Aimed { get; private set; }
+
+        /// <summary>It has just come down there out of a plunge; null at every other moment.</summary>
+        public Vector2? Crashed { get; private set; }
+
+        /// <summary>Where the water heaps up round it after that, and how far: 0 to 1; 0 as well once the ring is off.</summary>
+        public Vector2 HeapAt { get; private set; }
+        public float HeapRise => _heapLeft > 0f ? 1f - _heapLeft / Mathf.Max(0.01f, _config.PlungeHeap) : 0f;
 
         public IReadOnlyList<RaySplash> Splashes => _splashes;
         public bool IsOpen(int side) => _open[side] > 0f && _room[side] > 0f;
@@ -243,7 +295,8 @@ namespace Echo.Bosses
         /// <summary>How far its coming has got: 0 to 1.</summary>
         public float EchoRise => _echoTime < 0f ? 0f : Mathf.Clamp01(_echoTime / _config.EchoTell);
 
-        bool EchoWanted => ChargeLeft <= (Together ? _config.EchoFromTogether : _config.EchoFrom);
+        /// <summary>Never in its first part, whatever the numbers say (N308).</summary>
+        bool EchoWanted => Stage > 0 && ChargeLeft <= (Together ? _config.EchoFromTogether : _config.EchoFrom);
         bool EchoTogether => Together && ChargeLeft <= _config.TogetherFrom;
 
         // ---- What the owner tells it --------------------------------------------------------------------------------------
@@ -264,8 +317,10 @@ namespace Echo.Bosses
             Flight = null;
             _targetId = -1;
             _cursor = 0;
-            _second = _lashed = _parried = _slapped = _deaf = false;
-            _dipLeft = 0f;
+            _second = _lashed = _met = _parried = _slapped = _deaf = false;
+            _shaken = 0;
+            _dipLeft = _heapLeft = _jolt = 0f;
+            Crashed = null;
             _lure = null;
             _footing.Clear();
             _atEdge.Clear();
@@ -283,7 +338,9 @@ namespace Echo.Bosses
             SettledAt = _pool.Keep(_pose.Position, 0.85f);
             Flight = null;
             _lure = null;
-            _dipLeft = 0f;
+            _dipLeft = _heapLeft = _jolt = 0f;
+            _shaken = 0;
+            Crashed = null;
             StopEcho();
             _open[0] = _open[1] = 0f;
             _fallFrom = _pose;
@@ -302,14 +359,29 @@ namespace Echo.Bosses
             return true;
         }
 
-        /// <summary>The low wing has met a sword at the right moment: it comes down where it is, with both relays open.</summary>
+        /// <summary>
+        /// The low wing has met a sword at the right moment. That takes the blow away and shakes it; once it has been shaken often enough,
+        /// it comes down where it is, with both relays open. One rake counts once, however many parry it.
+        /// </summary>
         public void Parried()
         {
-            if (Phase == RayPhase.Strike && Flight.Attack == RayAttack.Rake)
+            if (Phase != RayPhase.Strike || Flight.Attack != RayAttack.Rake || _met)
             {
-                _parried = true;
-                _dipLeft = 0f;
+                return;
             }
+
+            _met = true;
+            _shaken++;
+            if (_shaken < _config.ParriesToCrash)
+            {
+                _jolt = JoltTime;
+                return;
+            }
+
+            _shaken = 0;
+            Crashes++;
+            _parried = true;
+            _dipLeft = 0f;
         }
 
         /// <summary>The same for its reflection, which breaks.</summary>
@@ -328,7 +400,7 @@ namespace Echo.Bosses
                 StopEcho();
             }
 
-            if (_deaf || Phase != RayPhase.Glide && Phase != RayPhase.Dive && Phase != RayPhase.Under)
+            if (_deaf || Phase != RayPhase.Glide && Phase != RayPhase.Dive && Phase != RayPhase.Under && Phase != RayPhase.Deep)
             {
                 return;
             }
@@ -340,7 +412,10 @@ namespace Echo.Bosses
 
             // Where the water was stirred last.
             _lure = _pool.Keep(at, 0.85f);
-            _plan = RayAttack.Breach;
+            if (Phase != RayPhase.Deep)
+            {
+                _plan = RayAttack.Breach;
+            }
         }
 
         /// <summary>Seconds until the wing of a coming rake reaches this player; -1 if it won't.</summary>
@@ -375,6 +450,75 @@ namespace Echo.Bosses
             return reaches < 0f || reaches + left < 0f ? -1f : reaches + left;
         }
 
+        /// <summary>Seconds until its body itself strikes this player, which no parry holds: skipping, bursting out, coming down; -1 if it won't.</summary>
+        public float TimeToBody(Vector3 player)
+        {
+            if (Phase == RayPhase.Strike)
+            {
+                return InTime(Flight.BodyReaches(player), PhaseTime);
+            }
+
+            if (Phase == RayPhase.Swell)
+            {
+                return (Flat(player) - _pose.Position).magnitude < _config.BurstRadius + 0.8f ? Mathf.Max(0.001f, _config.SwellTime - PhaseTime) : -1f;
+            }
+
+            float left = AimLength - PhaseTime;
+            return Phase == RayPhase.Aim && _plan == RayAttack.Skip && left <= _config.AimLock
+                ? InTime(RayFlight.Skip(_config, _pose.Position, _pose.Heading, SkipDistance(_pose.Position, _pose.Heading, Flat(player))).BodyReaches(player), -left) : -1f;
+        }
+
+        /// <summary>The same for its reflection.</summary>
+        public float EchoTimeToBody(Vector3 player)
+        {
+            float left = _config.EchoTell - _echoTime;
+            if (!EchoUp || left > _config.AimLock)
+            {
+                return -1f;
+            }
+
+            RayFlight flight = _echo ?? Reflected();
+            if (flight.Attack == RayAttack.Breach && left > 0f)
+            {
+                return (Flat(player) - flight.From).magnitude < _config.BurstRadius + 0.8f ? left : -1f;
+            }
+
+            return InTime(flight.BodyReaches(player), -left);
+        }
+
+        static float InTime(float reaches, float now) => reaches < 0f || reaches <= now ? -1f : reaches - now;
+
+        /// <summary>Seconds until its tail reaches this player; -1 if it won't.</summary>
+        public float TimeToTail(Vector3 player)
+        {
+            if (Phase != RayPhase.Lash || PhaseTime >= _config.LashTell + _config.LashTime)
+            {
+                return -1f;
+            }
+
+            Vector2 seen = _pose.Seen(Flat(player));
+            if (seen.magnitude < _config.LashInner || seen.magnitude > _config.LashReach)
+            {
+                return -1f;
+            }
+
+            // Its body turns all the while, and the tail with it.
+            float wait = Mathf.Max(0f, _config.LashTell - PhaseTime), from = Mathf.Max(0f, PhaseTime - _config.LashTell);
+            float at = _side * BehindSigned(seen) + LashWinds * wait;
+            const float step = 0.01f;
+            for (float t = from; t <= _config.LashTime + step; t += step)
+            {
+                float tail = Mathf.Lerp(-_config.LashAngle, _config.LashAngle, Mathf.SmoothStep(0f, 1f, t / _config.LashTime));
+                if (tail + 6f >= at + LashTurns * (t - from))
+                {
+                    bool past = t <= from && (from > 0f || at < -_config.LashAngle - 6f);
+                    return past ? -1f : Mathf.Max(0.001f, wait + t - from);
+                }
+            }
+
+            return -1f;
+        }
+
         float AimLength => _plan == RayAttack.Skip ? _config.SkipTell : _second ? _config.SecondTell : _config.RakeTell;
 
         // ---- Time ---------------------------------------------------------------------------------------------------------
@@ -384,6 +528,7 @@ namespace Echo.Bosses
         {
             _hits.Clear();
             _splashes.Clear();
+            Crashed = null;
             if (deltaTime <= 0f)
             {
                 return _hits;
@@ -421,11 +566,25 @@ namespace Echo.Bosses
                     float u = Mathf.Clamp01(PhaseTime / _config.DiveTime);
                     _pose.Position = _pool.Keep(_pose.Position + _pose.Forward * (_config.GlideSpeed * 0.8f * deltaTime), 0.92f);
                     _pose.Pitch = -58f * Mathf.Sin(Mathf.PI * Mathf.Min(1f, u * 1.1f));
-                    _pose.Height = Mathf.Lerp(_config.GlideHeight, -2f, u * u);
+                    _pose.Height = Mathf.Lerp(_diveFrom, -2f, u * u);
                     Hold(deltaTime, -34f, -24f, 9f, 0f, -12f);
                     if (u >= 1f)
                     {
-                        Enter(RayPhase.Under);
+                        _deep = _plan == RayAttack.Plunge ? StaysDown() : 0f;
+                        Enter(_plan == RayAttack.Plunge ? RayPhase.Deep : RayPhase.Under);
+                    }
+
+                    break;
+
+                case RayPhase.Deep:
+                    Deep(deltaTime, players);
+                    break;
+
+                case RayPhase.Leap:
+                    _pose = RayFlight.Leap(_config, _pose.Position, _pose.Heading, PhaseTime / _config.PlungeUp);
+                    if (PhaseTime >= _config.PlungeUp)
+                    {
+                        Launch(RayFlight.Plunge(_config, _pose.Position, ChoosePlace(players), _pose.Heading));
                     }
 
                     break;
@@ -475,6 +634,7 @@ namespace Echo.Bosses
             }
 
             Dip(deltaTime);
+            Heap(deltaTime);
             TickEcho(deltaTime, players);
             return _hits;
         }
@@ -560,7 +720,8 @@ namespace Echo.Bosses
             float away = (to - _pose.Position).magnitude;
             Vector2 goal = to;
             bool there = away < 5.5f;
-            if (_plan != RayAttack.Breach)
+            bool dives = _plan == RayAttack.Breach || _plan == RayAttack.Plunge;
+            if (!dives)
             {
                 // From across the pool, so that it has room to come from.
                 Vector2 off = _pool.Centre - to;
@@ -573,7 +734,7 @@ namespace Echo.Bosses
             bool mayStrike = !EchoUp || EchoTogether && _echo != null;
             if (mayStrike && (there && PhaseTime >= _glideLeast || PhaseTime >= Mathf.Max(BossNumbers.Rest(_config.GlideMost), _glideLeast)))
             {
-                Enter(_plan == RayAttack.Breach ? RayPhase.Dive : RayPhase.Aim);
+                Enter(dives ? RayPhase.Dive : RayPhase.Aim);
                 if (Phase == RayPhase.Aim)
                 {
                     ChooseSide(to);
@@ -634,7 +795,7 @@ namespace Echo.Bosses
             else
             {
                 _cursor++;
-                if (under == alive && _last != RayAttack.Breach && _plan == RayAttack.Rake)
+                if (under == alive && _last != RayAttack.Breach && _last != RayAttack.Plunge && _plan == RayAttack.Rake)
                 {
                     _plan = RayAttack.Breach;
                 }
@@ -710,6 +871,7 @@ namespace Echo.Bosses
         {
             Flight = flight;
             _struck.Clear();
+            _met = false;
             _touched = 0;
             _last = flight.Attack;
             _attacks[(int)flight.Attack]++;
@@ -745,6 +907,16 @@ namespace Echo.Bosses
             {
                 DipAt = _pool.Keep(_pose.Position + _pose.Right * (_side * _config.RakeAim), 0.97f);
                 _dipLeft = _config.DipRise;
+            }
+
+            if (_jolt > 0f)
+            {
+                // The wing that was parried springs up, and it sways; then it flies on as if nothing had been.
+                float up = Mathf.Sin(Mathf.PI * Mathf.Clamp01(_jolt / JoltTime));
+                _pose.WingL += _side < 0 ? 38f * up : 0f;
+                _pose.WingR += _side > 0 ? 38f * up : 0f;
+                _pose.Roll -= _side * 13f * up;
+                _jolt -= PhaseTime - before;
             }
 
             int touches = Flight.TouchesBy(PhaseTime);
@@ -795,6 +967,10 @@ namespace Echo.Bosses
                     _splashes.Add(new RaySplash(Flight.End, big: true));
                     _speed = 0f;
                     BeginDrift(_lure.HasValue ? _config.LureOpen : _config.BreachOpen, left: true, right: true);
+                    break;
+
+                case RayAttack.Plunge:
+                    ComeDown(players);
                     break;
 
                 case RayAttack.Skip:
@@ -853,6 +1029,138 @@ namespace Echo.Bosses
                 }
 
                 Enter(RayPhase.Swell);
+            }
+        }
+
+        // ---- Plunge -------------------------------------------------------------------------------------------------------
+
+        float Draw() => (float)_random.NextDouble();
+
+        /// <summary>How long nothing shows of it this time: never about as long as the last time, so that nobody can count it.</summary>
+        float StaysDown()
+        {
+            _lastDeep = Mathf.Repeat(_lastDeep + 0.3f + 0.4f * Draw(), 1f);
+            return Mathf.Lerp(_config.PlungeDeep.x, _config.PlungeDeep.y, _lastDeep);
+        }
+
+        void Deep(float deltaTime, IReadOnlyList<BossTarget> players)
+        {
+            // It is gone; it still glides on for a moment, for whoever sees its shadow sink.
+            _pose.Height = Mathf.MoveTowards(_pose.Height, -4f, 5f * deltaTime);
+            _pose.Pitch = _pose.Roll = 0f;
+            _pose.Position = _pool.Keep(_pose.Position + _pose.Forward * (_config.GlideSpeed * 0.6f * Mathf.Clamp01(1f - PhaseTime * 2.5f) * deltaTime), 0.92f);
+
+            // Its reflection strikes first, and then it comes itself.
+            if (PhaseTime < _deep || EchoUp)
+            {
+                return;
+            }
+
+            Vector2 to = _lure ?? (Find(players, _targetId, out BossTarget target) || Any(players, out target) ? Flat(target.Position) : _pool.Centre);
+            _pose.Position = ComesFrom(to, players);
+            _pose.Heading = RayPose.HeadingOf(to - _pose.Position);
+            Enter(RayPhase.Leap);
+        }
+
+        /// <summary>A place to burst out at, some way from whom it is after and with nobody standing there.</summary>
+        Vector2 ComesFrom(Vector2 to, IReadOnlyList<BossTarget> players)
+        {
+            const int ways = 12;
+            float turn = Draw() * 360f, best = float.MinValue;
+            Vector2 from = _pool.Centre;
+            for (int i = 0; i < ways; i++)
+            {
+                Vector2 at = _pool.Keep(to + RayPose.Way(turn + i * 360f / ways) * _config.PlungeFrom, 0.88f);
+                float free = (at - to).magnitude + 0.8f * Draw();
+                foreach (BossTarget player in players)
+                {
+                    free = player.Alive ? Mathf.Min(free, (at - Flat(player.Position)).magnitude + 0.8f * Draw()) : free;
+                }
+
+                if (free > best)
+                {
+                    best = free;
+                    from = at;
+                }
+            }
+
+            return from;
+        }
+
+        /// <summary>At the top of its leap: where somebody will be, where they are, or somewhere else round them.</summary>
+        Vector2 ChoosePlace(IReadOnlyList<BossTarget> players)
+        {
+            if (_lure.HasValue)
+            {
+                return _lure.Value;
+            }
+
+            if (!Find(players, _targetId, out BossTarget target) && !Any(players, out target))
+            {
+                return _pool.Centre;
+            }
+
+            float Weight(RayAim aim, float usual) => usual * (Aimed == aim ? 0.5f : 1f);
+            float ahead = Weight(RayAim.Ahead, _config.PlungeAhead), here = Weight(RayAim.Here, _config.PlungeHere), aside = Weight(RayAim.Aside, _config.PlungeAside);
+            float lot = Draw() * (ahead + here + aside);
+            Aimed = lot < ahead ? RayAim.Ahead : lot < ahead + here ? RayAim.Here : RayAim.Aside;
+
+            Vector2 at = Flat(target.Position), way = Vector2.zero;
+            _going.TryGetValue(target.Id, out Vector2 going);
+            if (Aimed == RayAim.Ahead)
+            {
+                // Whoever stands still will most likely roll away from it.
+                way = going.magnitude > 1.5f ? going * _config.PlungeLead : (at - _pose.Position).normalized * _config.PlungeStep;
+            }
+            else if (Aimed == RayAim.Aside)
+            {
+                way = RayPose.Way(Draw() * 360f) * Mathf.Lerp(_config.PlungeOff.x, _config.PlungeOff.y, Draw());
+            }
+
+            return _pool.Keep(at + way, 0.86f);
+        }
+
+        /// <summary>It lands. The water heaps up round it, and only then its ring runs out. Later on it often goes down again at once.</summary>
+        void ComeDown(IReadOnlyList<BossTarget> players)
+        {
+            Vector2 at = Flight.End;
+            float share = _config.PlungeAgain.Length > 0 ? _config.PlungeAgain[Mathf.Min(Stage, _config.PlungeAgain.Length - 1)] : 0f;
+            bool again = !_second && !_lure.HasValue && Draw() < share && Any(players, out _);
+            Crashed = HeapAt = at;
+            _heapLeft = Mathf.Max(0.001f, _config.PlungeHeap);
+            _heapBig = !again;
+            _speed = 0f;
+            if (!again)
+            {
+                BeginDrift(_lure.HasValue ? _config.LureOpen : _config.BreachOpen, left: true, right: true);
+                return;
+            }
+
+            _second = true;
+            foreach (BossTarget player in players)
+            {
+                if (player.Alive && player.Id != _targetId)
+                {
+                    _targetId = player.Id;
+                    break;
+                }
+            }
+
+            Flight = null;
+            Enter(RayPhase.Dive);
+        }
+
+        void Heap(float deltaTime)
+        {
+            if (_heapLeft <= 0f)
+            {
+                return;
+            }
+
+            _heapLeft -= deltaTime;
+            if (_heapLeft <= 0f)
+            {
+                _splashes.Add(new RaySplash(HeapAt, big: _heapBig));
             }
         }
 
@@ -1001,7 +1309,7 @@ namespace Echo.Bosses
             _pose.TailUp = Mathf.Lerp(_pose.TailUp, swinging ? (over ? 9f : 0f) : PhaseTime < _config.LashTell ? 20f : 4f, 1f - Mathf.Exp(-12f * deltaTime));
 
             // Its whole body winds up the other way.
-            _pose.Heading += _side * (swinging ? 95f : PhaseTime < _config.LashTell ? -26f : 0f) * deltaTime;
+            _pose.Heading += _side * (swinging ? LashTurns : PhaseTime < _config.LashTell ? LashWinds : 0f) * deltaTime;
             _pose.Height = Mathf.Lerp(_pose.Height, 0.25f, 1f - Mathf.Exp(-8f * deltaTime));
             Wings(deltaTime, 6f, 16f, 16f, -4f, -4f);
             if (swinging)
@@ -1035,7 +1343,8 @@ namespace Echo.Bosses
                 return;
             }
 
-            _echoAttack = _last;
+            // Out of the deep only the Ray itself comes: its reflection comes up under somebody instead.
+            _echoAttack = _last == RayAttack.Plunge ? RayAttack.Breach : _last;
             _echoTarget = _targetId;
             _echoSide = -_side;
             _echo = null;
@@ -1226,6 +1535,7 @@ namespace Echo.Bosses
 
         void Enter(RayPhase phase)
         {
+            _diveFrom = _pose.Height;
             Phase = phase;
             PhaseTime = 0f;
         }

@@ -8,7 +8,8 @@ namespace Echo.Menus
 {
     /// <summary>
     /// The tucked-away Testing page. First whose switches the rows below it change, player 1's, player 2's or both; then what counts
-    /// for everybody, and what is done at once: heal, one level up, all levels, everything as usual again. At its top the way to every
+    /// for everybody, how hard it is and what is found (these three are saved with the settings), and what is done at once: heal, levels,
+    /// everything as usual again. At its top the way to every
     /// boss (<see cref="BossesPanel"/>), and in a stage to the level list as well (<see cref="LevelsPanel"/>; the title has it in plain sight).
     /// </summary>
     public static class TestingPanel
@@ -17,8 +18,8 @@ namespace Echo.Menus
 
         public const string WhoRow = "Whose";
         public const string InvincibleRow = "Invincible";
-        public const string LuckyRow = "Lucky: the last blow misses";
-        public const string HealRow = "Heals at once";
+        public const string LuckyRow = "Lucky";
+        public const string InstantHealRow = "Instant heal";
         public const string EchoRow = "Endless echo";
         public const string FlasksRow = "Endless flasks";
         public const string MoveRow = "Walking speed";
@@ -26,6 +27,12 @@ namespace Echo.Menus
         public const string DealtRow = "Damage dealt";
         public const string TakenRow = "Damage taken";
 
+        public const string AllUpgradesLabel = "All upgrades";
+        public const string ClearUpgradesLabel = "Clear upgrades";
+
+        public const string DifficultyRow = "Difficulty";
+        public const string HealthRow = "Health from enemies";
+        public const string CrateRow = "Finds in crates";
         public const string AllStagesRow = "All stages open";
         public const string RespawnRow = "Instant respawn";
         public const string KeepBossRow = "Keep boss progress";
@@ -33,7 +40,7 @@ namespace Echo.Menus
         public const string BossDamageRow = "Bosses' damage";
         public const string CapRow = "Level cap";
 
-        public const string HealAllLabel = "Heal everybody now";
+        public const string FullHealLabel = "Full heal";
         public const string LevelUpLabel = "Level up now";
         public const string HighestLabel = "To the highest level";
         public const string ResetLabel = "Reset cheats";
@@ -60,7 +67,7 @@ namespace Echo.Menus
             });
             Flag(InvincibleRow, one => one.Invincible, (one, on) => one.Invincible = on);
             Flag(LuckyRow, one => one.Lucky, (one, on) => one.Lucky = on);
-            Flag(HealRow, one => one.AutoFullHeal, (one, on) => one.AutoFullHeal = on);
+            Flag(InstantHealRow, one => one.InstantHeal, (one, on) => one.InstantHeal = on);
             Flag(EchoRow, one => one.EndlessEcho, (one, on) => one.EndlessEcho = on);
             Flag(FlasksRow, one => one.EndlessFlasks, (one, on) => one.EndlessFlasks = on);
             Number(MoveRow, one => one.MoveSpeed, (one, value) => one.MoveSpeed = value, (one, direction) => one.StepMoveSpeed(direction));
@@ -68,7 +75,16 @@ namespace Echo.Menus
             Number(DealtRow, one => one.DamageDealt, (one, value) => one.DamageDealt = value, (one, direction) => one.StepDamageDealt(direction));
             Number(TakenRow, one => one.DamageTaken, (one, value) => one.DamageTaken = value, (one, direction) => one.StepDamageTaken(direction));
 
+            if (joinManager != null)
+            {
+                panel.AddButton(AllUpgradesLabel, () => ChangeUpgrades((progress, player) => progress.ChooseAll(player)));
+                panel.AddButton(ClearUpgradesLabel, () => ChangeUpgrades((progress, player) => progress.ChooseAnew(player)));
+            }
+
             panel.AddHeading("Everybody");
+            panel.AddCycleRow(DifficultyRow, () => SettingsService.Current.DifficultyLabel, direction => SettingsService.Change(s => s.StepDifficulty(direction)));
+            panel.AddCycleRow(HealthRow, () => SettingsService.Current.HealthLabel, direction => SettingsService.Change(s => s.StepHealthFromFoes(direction)));
+            panel.AddCycleRow(CrateRow, () => SettingsService.Current.CrateLabel, direction => SettingsService.Change(s => s.StepCrateLuck(direction)));
             panel.AddCycleRow(AllStagesRow, () => OnOff(TestingCheats.AllStages), _ => TestingCheats.AllStages = !TestingCheats.AllStages);
             panel.AddCycleRow(RespawnRow, () => OnOff(TestingCheats.InstantRespawn), _ => TestingCheats.InstantRespawn = !TestingCheats.InstantRespawn);
             panel.AddCycleRow(KeepBossRow, () => OnOff(TestingCheats.KeepBossProgress), _ => TestingCheats.KeepBossProgress = !TestingCheats.KeepBossProgress);
@@ -78,7 +94,7 @@ namespace Echo.Menus
             if (joinManager != null)
             {
                 // On the title there is nobody to heal, and a journey sets out with the levels it was left with.
-                panel.AddButton(HealAllLabel, () => HealAllPlayers(joinManager));
+                panel.AddButton(FullHealLabel, () => FullHeal(joinManager));
                 panel.AddButton(LevelUpLabel, () => TestingCheats.LevelUp(JourneyProgression.Current));
                 panel.AddButton(HighestLabel, () => TestingCheats.LevelUpToHighest(JourneyProgression.Current));
             }
@@ -86,6 +102,7 @@ namespace Echo.Menus
             panel.AddButton(ResetLabel, () =>
             {
                 TestingCheats.Reset();
+                SettingsService.Change(settings => settings.UsualFights());
                 panel.RefreshCycleRows();
             });
             panel.AddButton("Back", () => back());
@@ -104,6 +121,27 @@ namespace Echo.Menus
                 {
                     change(TestingCheats.For(who));
                 }
+            }
+
+            // For whoever is chosen above, also for a second player who only joins later.
+            void ChangeUpgrades(Action<SharedProgression, int> change)
+            {
+                SharedProgression progress = JourneyProgression.Current;
+                for (int i = 0; i < PlayerDeviceRoster.MaxPlayers; i++)
+                {
+                    if (who != PlayerDeviceRoster.MaxPlayers && who != i)
+                    {
+                        continue;
+                    }
+
+                    change(progress, i);
+                    if (i < joinManager.Players.Count && joinManager.Players[i] != null)
+                    {
+                        joinManager.Players[i].ApplyUpgrades(progress.UpgradesFor(i), grantNew: true);
+                    }
+                }
+
+                JourneySave.OnChosenAnew(joinManager.gameObject.scene.name, progress);
             }
 
             string Show(Func<PlayerCheats, string> value)
@@ -132,27 +170,14 @@ namespace Echo.Menus
 
         static string Times(float value) => $"{value.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}x";
 
-        public static void HealAllPlayers(PlayerJoinManager joinManager)
+        /// <summary>Everybody has all their health, every flask and every echo; whoever was down stands.</summary>
+        public static void FullHeal(PlayerJoinManager joinManager)
         {
-            if (joinManager == null)
-            {
-                return;
-            }
-
             foreach (PlayerController player in joinManager.Players)
             {
-                if (player == null)
+                if (player != null)
                 {
-                    continue;
-                }
-
-                if (player.IsDead)
-                {
-                    player.ForceReviveFull();
-                }
-                else
-                {
-                    player.Life.Health.Restore();
+                    player.FullHeal();
                 }
             }
         }

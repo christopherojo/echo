@@ -10,7 +10,7 @@ namespace Echo.Menus
 {
     /// <summary>
     /// The journeys that are kept beside each other (N280), one in each row: where it stands, how far the party has grown and how
-    /// many stars it has. An empty row begins one. To the right of a journey is the way to delete it, which asks first.
+    /// many stars it has. The one that was played last, with which "Continue" goes on, says so. An empty row begins one. To the right of a journey is the way to delete it, which asks first.
     /// </summary>
     public static class JourneysPanel
     {
@@ -18,6 +18,7 @@ namespace Echo.Menus
         public const string EmptyLabel = "New journey";
         public const string FinishedLabel = "Finished";
         public const string DeleteLabel = "Delete";
+        public const string LastLabel = "Last played";
 
         /// <summary>The width of a journey and of the whole line; what is right of the journey belongs to "Delete" and the flowers round it.</summary>
         const float RowWidth = 760f, Width = 1010f;
@@ -84,6 +85,15 @@ namespace Echo.Menus
             if (!save.IsUsed)
             {
                 return button;
+            }
+
+            if (slot == JourneySave.Slot)
+            {
+                PenText last = PenText.Create(LastLabel, button.transform, LastLabel, 22, TextAnchor.MiddleLeft, InkUi.Gold);
+                last.StaysOnOneLine = true;
+                last.rectTransform.anchorMin = last.rectTransform.anchorMax = new Vector2(0f, 0.5f);
+                last.rectTransform.sizeDelta = new Vector2(300f, 26f);
+                last.rectTransform.anchoredPosition = new Vector2(name + 150f, -36f);
             }
 
             RectTransform grown = At(button.transform, "Level", level);

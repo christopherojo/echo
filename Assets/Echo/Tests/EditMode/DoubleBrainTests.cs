@@ -564,6 +564,115 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.ThirdParriedOpen));
         }
 
+        /// <summary>N305: its big blows open it, the quick ones are only stopped.</summary>
+        [Test]
+        public void OnlyItsBigBlows_OpenItWhenParried([Values(1, 4, 5, 6)] int which)
+        {
+            var move = (GuardMove)which;
+            bool big = move == GuardMove.Heavy || move == GuardMove.RollingLunge;
+            Fight(Shares((move, 1f)), Shares((move, 1f)));
+            Until(() => _hits.Any(hit => hit.Stroke.Move == move && hit.Stroke.Rhythm == DoubleRhythm.Plain && hit.Stroke == _brain.Body.Stroke), 60f, "It lands");
+            _brain.Parried(_hits.Last());
+            Assert.That(_brain.Body.Act, Is.EqualTo(big ? DoubleAct.Open : DoubleAct.Attack));
+            if (big)
+            {
+                Assert.That(_brain.Body.Lasts, Is.EqualTo(_config.For(move).Open + _config.ParriedMore).Within(0.001f));
+            }
+        }
+
+        /// <summary>Gold: parry. Red: dodge. Never both, and one of them before every blow that lands.</summary>
+        [Test]
+        public void BeforeEachBlow_OneSignShows_RedForWhatNoParryHolds([Values(0, 1, 2, 3, 4, 5, 6)] int which)
+        {
+            var move = (GuardMove)which;
+            bool heavy = move == GuardMove.ChargedHeavy || move == GuardMove.JumpingHeavy;
+            Fight(Shares((move, 1f)), Shares((move, 1f)));
+            int blows = 0;
+            for (float t = 0f; t < 60f; t += Tick)
+            {
+                DoubleFighter body = _brain.Body;
+                float gold = 0f, red = 0f;
+                foreach (DoubleFoe foe in _foes)
+                {
+                    gold = Mathf.Max(gold, _brain.TimeToBlow(body, foe.At));
+                    red = Mathf.Max(red, _brain.TimeToHeavy(body, foe.At));
+                }
+
+                Assert.That(gold > 0f && red > 0f, Is.False, "Both at once");
+                bool strikes = body.Act == DoubleAct.Attack && body.Stroke.Move == move;
+                _hits.Clear();
+                Step();
+                if (strikes && _hits.Any(hit => hit.By == body) && gold + red > 0f)
+                {
+                    blows++;
+                    Assert.That(red > 0f, Is.EqualTo(heavy));
+                }
+            }
+
+            Assert.That(blows, Is.GreaterThan(2));
+        }
+
+        [Test]
+        public void ItsAnswer_IsOnlyStopped()
+        {
+            Fight(Parrier, Parrier);
+            Until(() => _brain.Body.Act == DoubleAct.Stance, 60f, "It takes its stance");
+            Vector2 front = _brain.Body.At + _brain.Body.Forward * 1.5f;
+            Move(0, front);
+            _hits.Clear();
+            Hit(0, GuardMove.Heavy, 10f, front);
+            Until(() => _hits.Any(hit => hit.Act == DoubleAct.Riposte), 1f, "The answer");
+            _brain.Parried(_hits.Last());
+            Assert.That(_brain.Body.Act, Is.EqualTo(DoubleAct.Riposte));
+        }
+
+        // ---- From behind ----------------------------------------------------------------------------------------------------
+
+        /// <summary>N316: from the end of a roll past somebody to its blow there is time for the whole parry sign.</summary>
+        [Test]
+        public void ItsDashSlash_WaitsBehindThem_AsLongAsTheSignNeeds([Values(0.8f, 1f)] float haste, [Values] DoubleRhythm rhythm)
+        {
+            var stroke = new DoubleStroke(_config, GuardMove.DashSlash, rhythm, 0, 0, haste: haste);
+            Vector2 at = Vector2.zero, target = new Vector2(0f, 3f);
+            float heading = 0f;
+            stroke.Begin(at, heading, 1f);
+            float past = -1f;
+            while (stroke.Time < stroke.Windup)
+            {
+                stroke.Tick(Tick, target, ref at, ref heading, new DoubleGround(Vector2.zero, 17.4f));
+                past = past < 0f && at.y > target.y + 1f ? stroke.Time : past;
+                if (stroke.Time > _config.DashRollTime + 0.15f)
+                {
+                    Assert.That(Vector2.Angle(DoubleStroke.Forward(heading), target - at), Is.LessThan(5f), "It has turned round, and one sees it");
+                }
+            }
+
+            Assert.That(past, Is.GreaterThan(0f), "It rolls past them");
+            Assert.That(stroke.Windup - _config.DashRollTime, Is.GreaterThanOrEqualTo(ParryCue.Lead - 0.001f));
+        }
+
+        [Test]
+        public void AfterEveryRollPastSomebody_TheWholeSignComes([Values(0, 1, 4, 5, 6)] int which)
+        {
+            Fight(Shares(((GuardMove)which, 0.8f), (GuardMove.Roll, 0.2f)), Shares(((GuardMove)which, 0.8f), (GuardMove.Roll, 0.2f)));
+            int rolls = 0;
+            DoubleAct was = DoubleAct.Stalk;
+            for (float t = 0f; t < 120f; t += Tick)
+            {
+                Step();
+                if (was == DoubleAct.Slip && _brain.Body.Act == DoubleAct.Attack)
+                {
+                    rolls++;
+                    Assert.That(_brain.Body.Stroke.Windup, Is.GreaterThanOrEqualTo(ParryCue.Lead - 0.001f));
+                    Assert.That(_brain.WindUp, Is.LessThanOrEqualTo(BossNumbers.ShortestTell), "And no difficulty makes it quicker");
+                }
+
+                was = _brain.Body.Act;
+            }
+
+            Assert.That(rolls, Is.GreaterThan(2), "Round to their other side, and once more");
+        }
+
         // ---- The three parts ------------------------------------------------------------------------------------------------
 
         [Test]

@@ -13,7 +13,7 @@ namespace Echo.Bosses
     /// <summary>
     /// The Kiln Pangolin in the scene: runs the <see cref="PangolinBrain"/>, poses the model from its clips, shows the ball in its
     /// place while it is rolled up, and hits through the players' normal defence. Nothing is drawn on the ground to show where it
-    /// will strike (D49): the ball digs in before it comes on, blades rattle before they fly home, and a thread of metal falls
+    /// will strike (D49): the ball digs in, or spins on the spot, before it comes on, and glows when the next parry will burst it; blades rattle before they fly home, and a thread of metal falls
     /// where the furnace is about to pour. The rows on its back are bare as long as their blades are gone, and push out again, glowing,
     /// when it grows them. Beaten, it falls on its side and bursts.
     /// </summary>
@@ -59,6 +59,9 @@ namespace Echo.Bosses
         /// <summary>It is down this long after the last blow, and the crown's piece shows so much later (s).</summary>
         const float FallTime = 2.7f, PieceAfter = 0.4f;
 
+        /// <summary>After a parry that only stops a claw it holds still this long (s).</summary>
+        const float JoltTime = 0.07f;
+
         /// <summary>Its rows shrink and grow this fast (rows a second).</summary>
         const float RowSpeed = 9f;
 
@@ -82,7 +85,7 @@ namespace Echo.Bosses
         ClipPoser _poser;
         HitReel _reel;
         DustCloud _dust;
-        StarFlash _glint;
+        StarFlash _glint, _heavy;
         MoltenPool _pool;
         Renderer[] _body;
         Renderer[] _ballRenderers;
@@ -122,7 +125,7 @@ namespace Echo.Bosses
         void Awake()
         {
             _floor = transform.position.y;
-            _brain = new PangolinBrain(_config, new RamCourt(_middle, _radius, new Vector2[0], new float[0], new float[0]));
+            _brain = new PangolinBrain(_config, new RamCourt(_middle, _radius, new Vector2[0], new float[0], new float[0]), Random.Range(1, int.MaxValue));
             _brain.Blades.Floor = _floor;
             _health = new Health(_config.MaxHealth);
             _progress = new BossProgress(_config.Stages);
@@ -136,6 +139,7 @@ namespace Echo.Bosses
             PrepareZones();
             _dust = new DustCloud(transform.parent, _debrisMaterial, Dust, DustShade, 900);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+            _heavy = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Ember);
             _body = _animator.GetComponentsInChildren<Renderer>(true);
             _ballRenderers = _ball.GetComponentsInChildren<Renderer>(true);
             _block = new MaterialPropertyBlock();
@@ -321,12 +325,15 @@ namespace Echo.Bosses
             switch (hit.Blow)
             {
                 case PangolinBlow.Roll:
-                    // Back it goes, away from whoever stood their ground.
-                    Vector3 off = transform.position - player.transform.position;
-                    player.ReceiveHit(new IncomingHit(_config.RollDamage * share, push, _config.RollKnockback, parryable: true, parried: () => SendBack(new Vector2(off.x, off.z)), throws: true));
+                    // Off it goes, to the side they look at.
+                    Vector3 facing = player.transform.forward;
+                    player.ReceiveHit(new IncomingHit(_config.RollDamage * share, push, _config.RollKnockback, parryable: true, parried: () => TurnAside(new Vector2(facing.x, facing.z)), throws: true));
+                    break;
+                case PangolinBlow.Land:
+                    player.ReceiveHit(new IncomingHit(_config.LeapDamage * share, push, _config.LeapKnockback, throws: true));
                     break;
                 case PangolinBlow.Rake:
-                    player.ReceiveHit(new IncomingHit(_config.RakeDamage * share, push, _config.RakeKnockback, parryable: true, parried: _brain.Parried, throws: true));
+                    player.ReceiveHit(new IncomingHit(_config.RakeDamage * share, push, _config.RakeKnockback, parryable: true, parried: ParriedClaw, throws: true));
                     break;
                 case PangolinBlow.Whip:
                     player.ReceiveHit(new IncomingHit(_config.TailDamage * share, push, _config.TailKnockback, throws: true));
@@ -338,11 +345,21 @@ namespace Echo.Bosses
             }
         }
 
-        void SendBack(Vector2 way)
+        void TurnAside(Vector2 facing)
         {
-            if (_brain.SendBack(way))
+            if (_brain.TurnAside(facing))
             {
                 _ballFlash = 1f;
+            }
+        }
+
+        /// <summary>The second one fells it. The first only jolts it, and the other paw comes all the same.</summary>
+        void ParriedClaw()
+        {
+            if (!_brain.Parried())
+            {
+                _reel.Hit(JoltTime);
+                ShardBurst.Spawn(_debrisMaterial, _claws[0].position, Vector3.up, Ivory, Gold, 8, 5f, 0.12f);
             }
         }
 
@@ -357,10 +374,11 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Nobody stands inside it while it is on its feet or on its back. The ball throws people aside by itself.</summary>
+        /// <summary>Nobody stands inside it while it is on its feet, on its back or turning on the spot. The rolling ball throws people aside by itself, and once it has burst there is nothing left to stand in.</summary>
         void KeepClear(IReadOnlyList<PlayerController> players)
         {
-            if (_brain.Phase == PangolinPhase.Roll)
+            bool ball = _brain.Phase == PangolinPhase.Roll;
+            if (ball && !_brain.Digs || _shatter != null && _shatter.IsGone)
             {
                 return;
             }
@@ -374,8 +392,8 @@ namespace Echo.Bosses
                 }
 
                 Vector2 off = new Vector2(player.transform.position.x, player.transform.position.z) - _brain.Position;
-                off -= ahead * Mathf.Clamp(Vector2.Dot(off, ahead), -_config.BodyBack, _config.BodyFront);
-                float inside = _config.BodyRadius + player.BodyRadius - off.magnitude;
+                off -= ball ? Vector2.zero : ahead * Mathf.Clamp(Vector2.Dot(off, ahead), -_config.BodyBack, _config.BodyFront);
+                float inside = (ball ? _config.BallRadius : _config.BodyRadius) + player.BodyRadius - off.magnitude;
                 if (inside > 0f)
                 {
                     Vector2 way = off.sqrMagnitude > 0.0004f ? off.normalized : right;
@@ -404,6 +422,27 @@ namespace Echo.Bosses
                     CameraShake.Add(0.45f);
                     _dust.Ring(at, 2.6f, 26, 0.6f);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 1f, Ground(_middle) - at, Dust, Gold, 12, 6f, 0.18f);
+                    break;
+                case PangolinEventKind.Brakes:
+                    BossSounds.Warn(lib => lib.PangolinCurl, at, 0.9f, 1.35f);
+                    CameraShake.Add(0.14f);
+                    _dust.Fan(at, new Vector3(_brain.Forward.x, 0f, _brain.Forward.y), 26f, 3.4f, 16, 0.55f);
+                    break;
+                case PangolinEventKind.Springs:
+                    BossSounds.Do(lib => lib.PangolinRoll, at, 1f, 1.15f);
+                    CameraShake.Add(0.26f);
+                    _dust.Fan(at, -new Vector3(_brain.Forward.x, 0f, _brain.Forward.y), 34f, 4.5f, 22, 0.6f);
+                    break;
+                case PangolinEventKind.Leaps:
+                    BossSounds.Do(lib => lib.PangolinThrow, at, 1f, 0.8f);
+                    CameraShake.Add(0.2f);
+                    _dust.Ring(at, 2.2f, 20, 0.55f);
+                    break;
+                case PangolinEventKind.Lands:
+                    BossSounds.Do(lib => lib.PangolinBounce, at, 1f, 0.75f);
+                    CameraShake.Add(0.75f);
+                    _dust.Ring(at, _config.LeapReach, 36, 0.7f);
+                    ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.3f, Vector3.up, Dust, Gold, 16, 6.5f, 0.2f);
                     break;
                 case PangolinEventKind.Returned:
                     // Every strike back rings higher: the shell is about to give.
@@ -684,12 +723,20 @@ namespace Echo.Bosses
                     _dust.Ring(at, Random.Range(1.4f, 2.4f), 6, 0.5f);
                     break;
                 case PangolinPhase.Roll when _brain.Digs:
-                    // It digs in: grit flies up the wall behind it.
-                    Vector3 to = _brain.TargetId >= 0 ? (Ground(_middle) - at).normalized : ahead;
+                    // It digs in: grit flies up the wall behind it, or out behind it where it spins.
+                    Vector3 to = _brain.TargetId >= 0 && !_brain.Spins ? (Ground(_middle) - at).normalized : ahead;
                     for (int i = 0; i < 4; i++)
                     {
                         Vector3 from = at + right * Random.Range(-1f, 1f);
                         _dust.Throw(from, from - to * Random.Range(0.6f, 1.6f) + right * Random.Range(-0.6f, 0.6f) + Vector3.up * Random.Range(0.6f, 2.2f), 0.45f, 0.5f);
+                    }
+
+                    break;
+                case PangolinPhase.Roll when _brain.IsInAir:
+                    if (_brain.Leapt > 0.6f)
+                    {
+                        // The air it pushes ahead of it as it falls.
+                        _dust.Gust(Ground(_brain.Landing), _config.LeapReach, (_brain.Leapt - 0.6f) / 0.4f, 0.03f);
                     }
 
                     break;
@@ -766,16 +813,19 @@ namespace Echo.Bosses
             }
 
             _touchable.enabled = _brain.IsThere && !rolls;
-            _ballTouchable.enabled = _brain.Phase == PangolinPhase.Roll;
+            _ballTouchable.enabled = _brain.Phase == PangolinPhase.Roll && !_brain.IsInAir;
             if (rolls)
             {
-                // Digging in, it already turns as fast as it is about to go.
-                _turned = Mathf.Repeat(_turned + Mathf.Max(_brain.Speed, _brain.Digs ? 9f : 0f) / _config.BallRadius * Mathf.Rad2Deg * dt, 360f);
+                // Digging in, it already turns as fast as it is about to go; spinning on the spot, faster still.
+                _ball.localPosition = Vector3.up * (_config.BallRadius + _brain.Height);
+                _turned = Mathf.Repeat(_turned + Mathf.Max(_brain.Speed, _brain.Spins ? 17f : _brain.Digs || _brain.IsInAir ? 9f : 0f) / _config.BallRadius * Mathf.Rad2Deg * dt, 360f);
                 _ball.localRotation = Quaternion.Euler(_turned, 0f, 0f);
-                // Each time it was sent back it comes closer to bursting, and the light inside shows through more.
-                float strained = _brain.Phase == PangolinPhase.Roll ? (float)_brain.Returns / _brain.ReturnsNeeded : 0f;
-                Color glow = Color.Lerp(_brain.IsAlight ? Heat : Violet, Color.white, _ballFlash);
-                glow.a = Mathf.Max(_ballFlash * 0.7f, _brain.IsAlight ? 0.42f : 0f, strained * (0.5f + 0.15f * Mathf.Sin(Time.time * 16f)));
+                // Each time it was struck back it comes closer to bursting, and the light inside shows through a little more; when the
+                // next one will burst it, it glows and beats.
+                bool ready = _brain.IsReady;
+                float strained = _brain.Phase == PangolinPhase.Roll ? 0.26f * Mathf.Min(1f, (float)_brain.Returns / Mathf.Max(1, _brain.ReturnsNeeded - 1)) : 0f;
+                Color glow = Color.Lerp(_brain.IsAlight && !ready ? Heat : Violet, Color.white, _ballFlash);
+                glow.a = Mathf.Max(_ballFlash * 0.7f, _brain.IsAlight ? 0.42f : 0f, ready ? 0.62f + 0.2f * Mathf.Sin(Time.time * 22f) : strained);
                 _block.SetColor(FlashColorId, glow);
                 foreach (Renderer renderer in _ballRenderers)
                 {
@@ -877,10 +927,10 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>A glint just before its claws, or the ball, can be parried.</summary>
+        /// <summary>The gold sign before its claws, or the ball, can be parried; the red one before it comes down on somebody or its tail comes round.</summary>
         void Cue()
         {
-            float soonest = 0f;
+            float soonest = 0f, heavy = 0f;
             foreach (BossTarget target in _targets)
             {
                 float time = target.Alive ? _brain.TimeToBlow(target.Position) : -1f;
@@ -888,12 +938,23 @@ namespace Echo.Bosses
                 {
                     soonest = time;
                 }
+
+                float crushes = target.Alive ? _brain.TimeToHeavy(target.Position) : -1f;
+                if (crushes > 0f && (heavy <= 0f || crushes < heavy))
+                {
+                    heavy = crushes;
+                }
             }
 
-            Vector3 at = _brain.Phase == PangolinPhase.Roll
+            Vector3 at = _brain.Phase == PangolinPhase.Roll || _brain.Phase == PangolinPhase.Curl
                 ? transform.position + transform.forward * _config.BallRadius + Vector3.up * (_config.BallRadius * 1.2f)
                 : _claws[_brain.PhaseTime > 0.8f ? 1 : 0].position;
             ParryCue.Show(_glint, at, BossNumbers.RealTime(soonest, _brain.Tell), _config.ParryCueTime);
+            float tail = _brain.TailHeading * Mathf.Deg2Rad;
+            Vector3 what = _brain.Phase == PangolinPhase.Whip
+                ? transform.position + new Vector3(Mathf.Sin(tail), 0f, Mathf.Cos(tail)) * (_config.TailReach * 0.7f) + Vector3.up * 0.8f
+                : transform.position + Vector3.up * (_config.BallRadius + _brain.Height);
+            ParryCue.ShowHeavy(_heavy, what, BossNumbers.RealTime(heavy, _brain.Tell));
         }
 
         void ShowBlades(float dt)

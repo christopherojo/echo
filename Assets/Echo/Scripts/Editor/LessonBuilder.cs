@@ -79,6 +79,7 @@ namespace Echo.Editor
             signs.KeysMove = Sign("keys_move");
             signs.Life = Sign("life");
             signs.Flask = Sign("flask");
+            signs.Roll = Sign("roll");
             EditorUtility.SetDirty(signs);
             AssetDatabase.SaveAssets();
         }

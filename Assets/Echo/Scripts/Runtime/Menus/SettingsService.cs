@@ -33,12 +33,19 @@ namespace Echo.Menus
             }
         }
 
+        /// <summary>Changes only something of what is set now.</summary>
+        public static void Change(System.Action<GameSettings> edit)
+        {
+            GameSettings settings = Current.Clone();
+            edit(settings);
+            Set(settings);
+        }
+
         public static void Apply(GameSettings settings)
         {
             AudioListener.volume = settings.MasterVolume / 100f;
             SoundPlayer.SetMixVolumes(settings.SfxVolume / 100f, settings.MusicVolume / 100f);
             Difficulty.Level = (DifficultyLevel)settings.Difficulty;
-            MenuKeys.JAndK = settings.JAndKInMenus;
             OwnButtons.Set(settings.Buttons);
             QualitySettings.vSyncCount = settings.VSync ? 1 : 0;
             Application.targetFrameRate = settings.FrameCap == 0 ? -1 : settings.FrameCap;

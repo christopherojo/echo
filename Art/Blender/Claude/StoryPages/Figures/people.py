@@ -1,5 +1,6 @@
 """
-The king, and the one in the dark hood, for the story pages.  blender -b --factory-startup -P people.py -- King Hood
+The king, and the one in the dark hood, for the story pages.  blender -b --factory-startup -P people.py -- King King1 King2 King3 King4 Hood
+King1 to King4 are the same man in the years before he is old (AGES).
 
 Both stand on the Lantern Keeper's own figure (../../LanternKeeper/figure.py): the same bones and clips, other colours and clothes.
 For the one in the hood that is the point: it IS the Keeper, only that nobody can see it. The king gets hair, beard and mantle of his own.
@@ -51,35 +52,57 @@ def write(name):
 
 
 # ---- the king -----------------------------------------------------------------------------------------------------------
-def king():
+# The years before he is the old man everybody knows: hair and beard from their shade to their light, brows; how long the beard is and in how
+# many layers it falls; how much higher the hair ends; whether there are lines on his face yet.
+AGES = {
+    "King1": dict(hair=("2c1a14", "7a4a2c"), brows="3a2218", beard=0., layers=0, up=.135, lines=False),
+    "King2": dict(hair=("33201a", "835434"), brows="3a2218", beard=.36, layers=2, up=.085, lines=False),
+    "King3": dict(hair=("43342f", "b3a69c"), brows="54433c", beard=.60, layers=3, up=.040, lines=True),
+    "King4": dict(hair=("756c75", "dcd5d1"), brows="a59c99", beard=.82, layers=4, up=.0, lines=True),
+}
+
+
+def king(name="King"):
+    age = AGES.get(name)
     fresh_("KG")
     globals().update(
         SKIN=lin("8a5a3e"), SKIN_LIT=lin("a87450"), SKIN_DEEP=lin("55321f"), LIP=lin("6d3a30"), STUBBLE=lin("7a5a48"),
         BEARD=lin("e4ded8"), BEARD_LIT=lin("ffffff"), BROW=lin("f1ece6"), GREY=lin("d9d2d2"), GREY_LIT=lin("ffffff"), GREY_DEEP=lin("a59aa8"),
         INDIGO=lin("a3202e"), INDIGO_LIT=lin("c93a3c"), INDIGO_DEEP=lin("611428"), NAVY=lin("e2d3b4"), NAVY_LIT=lin("f3e8cf"), PLUM=lin("7d1c33"),
         CREAM=lin("f4ecdd"), CREAM_OLD=lin("d9c9a6"), ROPE=lin("c99a45"), ROPE_LIT=lin("f1d28a"), LEATHER=lin("4a2a24"), LEATHER_LIT=lin("6d4234"))
+    if age:
+        deep, light = (lin(c) for c in age["hair"])
+        globals().update(GREY_DEEP=deep, GREY=deep.lerp(light, .45), GREY_LIT=light, BEARD=deep.lerp(light, .40), BEARD_LIT=light, BROW=lin(age["brows"]))
     run(section("bones"))
     run(section("how cloth"))
-    run(section("the face"))
+    face = section("the face")
+    if age and not age["lines"]:
+        face = face[:face.index("# Old lines on his brow")] + face[face.index("# A trimmed grey beard"):]
+        face = face.replace("for dz, x1 in ((.0030, .0100), (-.0012, .0112), (-.0052, .0092)):", "for dz, x1 in ():")
+    if age and not age["beard"]:                            # nothing on his chin yet, and no shadow of it
+        globals().update(STUBBLE=SKIN)
+        face = face[:face.index("# A trimmed grey beard")]
+    run(face)
+    long_beard, layers, up = (age["beard"], age["layers"], age["up"]) if age else (1., 4, 0.)
     white = lambda k: (lambda p: GREY_DEEP.lerp(BEARD_LIT, clamp(.35 + k * .5 + .35 * noise.noise(V((p.x * 60, p.y * 40, p.z * 14))))))
     out_ = lambda p: V((p.x, p.y + .01, 0)) if (V((p.x, p.y + .01, 0))).length > .01 else Y
     # The beard falls from cheek to belt in four layers, each a row of broad locks.
     falls = lambda p: mix(mix({"chest": 1}, {"neck": 1}, ramp(p.z, 1.52, 1.62)), {"head": 1}, ramp(p.z, 1.63, 1.70))
-    for layer, (n, wide_, z0, long_, off) in enumerate(((9, 74, 1.722, .270, .000), (8, 60, 1.712, .345, .010), (7, 46, 1.704, .400, .020), (5, 26, 1.700, .440, .030))):
+    for layer, (n, wide_, z0, long_, off) in enumerate(((9, 74, 1.722, .270, .000), (8, 60, 1.712, .345, .010), (7, 46, 1.704, .400, .020), (5, 26, 1.700, .440, .030))[:layers]):
         for k in range(n):
             a = radians(lerp(-wide_, wide_, (k + .5 * (layer % 2)) / (n - 1 + .5 * (layer % 2))))
             c = cos(a) ** .8
-            far = long_ * (.55 + .45 * c) * random.uniform(.9, 1.06)
+            far = long_ * long_beard * (.55 + .45 * c) * random.uniform(.9, 1.06)
             top = V((sin(a) * .078, .010 + cos(a) * .086, z0 + .055 * (1 - c)))
             line = [top, top + V((sin(a) * .018, .030 * c + off, -.045)), top + V((sin(a) * .012, .046 * c + off, -far * .45)), top + V((-sin(a) * .020, .040 * c + off, -far * .78)), top + V((-sin(a) * .045 + random.uniform(-.012, .012), .052 * c + off, -far))]
             lock(line, .058, .020, white((k + layer) % 3 / 2), falls, out=out_, n=3, taper=.55, root=.7, five=True)
     for q in (1, -1):                                       # a moustache that joins it
-        for dz, w in ((0, .022), (.006, .014)):
+        for dz, w in ((0, .022), (.006, .014)) if layers else ():
             line = [face_at(q * x, z + dz, .006)[0] + Y * o for x, z, o in ((.003, 1.742, .004), (.018, 1.738, .008), (.036, 1.722, .010), (.052, 1.690, .012), (.058, 1.645, .018))]
             lock(line, w, .012, white(1), head, out=out_, n=3, taper=.5, root=.6, five=True)
         # Heavy brows.
         line = [face_at(q * x, z, .004)[0] for x, z in ((.010, 1.818), (.026, 1.827), (.046, 1.824), (.070, 1.812))]
-        lock(line, .017, .010, white(1), head, out=lambda p: Y, n=3, taper=.45, root=.7, five=True)
+        lock(line, .017 if up < .08 else .012, .010, white(1) if up < .02 else (lambda p: BROW), head, out=lambda p: Y, n=3, taper=.45, root=.7, five=True)
     # Hair, combed back from a high brow and down to the shoulders.
     hair = section("hair")
     run(hair[:hair.index("# One mass first")])
@@ -89,7 +112,7 @@ def king():
             phi = lerp(66, 294, (k + .5 * (layer % 2)) / (n - 1 + .5 * (layer % 2)))
             a = radians(phi)
             s = V((sin(a), cos(a), 0))
-            z_ = z1 + random.uniform(-.02, .03) + .05 * abs(cos(a / 2 + pi / 2)) * 0
+            z_ = z1 + up + random.uniform(-.02, .03) + .05 * abs(cos(a / 2 + pi / 2)) * 0
             line = [CROWN_OF + V((s.x * R3.x * r, s.y * R3.y * r, z - 1.826)) + s * o for r, z, o in ((.42, 1.946, .004 + off * .4), (.95, 1.890, off * .8), (1.02, 1.800, off + .006), (1.0, 1.700, off + .010), (1.06, 1.600, off + .014), (1.16, z_, off + .024))]
             lock([p for p in line if p.z >= z_ - .001], .060, .018, white((k * 2 + layer) % 4 / 3), nape, out=lambda p: V((p.x, p.y + .016, 0)), n=3, taper=.62, root=.8, five=True)
     for i, (phi, lift) in enumerate(((-46, .014), (-30, .018), (-14, .020), (2, .022), (18, .020), (34, .018), (50, .014))):
@@ -119,7 +142,7 @@ def king():
                 twig_ = [put(x + q * r * t ** 1.2, z + .11 * t - .03 * t * t) for t in steps(0, 1, 5)]
                 strip(twig_, [.012, .010, .008, .006, .004, .002], None, GOLD_LIT if q > 0 else GOLD, cloak_, into=KC)
     # Ermine over the shoulders and a high collar.
-    fur = lambda p: CREAM.lerp(BEARD_LIT, .5) * (1 + .12 * noise.noise(p * 40))
+    fur = lambda p: CREAM.lerp(lin("ffffff"), .5) * (1 + .12 * noise.noise(p * 40))
     short_cape.__globals__["GOLD_DEEP"], keepg = lin("f4ecdd"), GOLD_DEEP
     rows, off = [], (.012, .020, .028, .032, .034, .030, .012)
     for i, t in enumerate((0, .12, .30, .55, .80, .96, 1.)):
@@ -150,7 +173,7 @@ def king():
     for c in e:
         ball(c, .024, GOLD_LIT, chest, 9, into=KC)
         ball(c + V((0, .012, 0)), .014, lin("7a45d8"), chest, 8, into=KC)
-    write("King")
+    write(name)
 
 
 # ---- the one in the hood ------------------------------------------------------------------------------------------------
@@ -201,7 +224,8 @@ def hood():
     write("Hood")
 
 
-if "King" in WHO:
-    king()
+for one in ("King", *AGES):
+    if one in WHO:
+        king(one)
 if "Hood" in WHO:
     hood()

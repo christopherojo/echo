@@ -42,14 +42,17 @@ namespace Echo.Bosses
 
     public enum RayAttack
     {
-        /// <summary>One wing low past its target. Jump the wing, pass on its raised side, or parry it.</summary>
+        /// <summary>One wing low past its target. Jump the wing, pass on its raised side, or parry its edge.</summary>
         Rake,
 
-        /// <summary>Up out of the water under its target.</summary>
+        /// <summary>Up out of the water under its target. All of its body: no blade holds that.</summary>
         Breach,
 
-        /// <summary>Across the whole pool, touching the water like a flat stone.</summary>
+        /// <summary>Across the whole pool, touching the water like a flat stone. Too heavy for a parry as well.</summary>
         Skip,
+
+        /// <summary>Out of the deep, up, and down on a place it chooses only up there: this is the fall. Too heavy as well.</summary>
+        Plunge,
     }
 
     /// <summary>What part of it a player ran into.</summary>
@@ -122,7 +125,10 @@ namespace Echo.Bosses
         const float BodyHalfWidth = 1.2f, BodyHalfLength = 3.6f, BodyTall = 1.9f;
 
         // Out of the water it can be hit by for this long.
-        const float BurstTime = 0.16f, LandTime = 0.12f;
+        const float BurstTime = 0.16f, LandTime = 0.12f, PlungeLandTime = 0.03f;
+
+        /// <summary>Whoever is this near to where it comes out or down is warned as well (m).</summary>
+        const float Near = 0.8f;
 
         // How the wings are held as a rake begins, and as it cuts.
         public const float RaisedWing = 44f, LowWing = -40f, LowCurl = 38f, HighWing = 34f;
@@ -130,9 +136,11 @@ namespace Echo.Bosses
 
         readonly MirrorRayConfig _config;
         readonly int _touches;
+        readonly float _turnsFrom;
 
-        RayFlight(MirrorRayConfig config, RayAttack attack, Vector2 from, float heading, int side, float distance, float length)
+        RayFlight(MirrorRayConfig config, RayAttack attack, Vector2 from, float heading, int side, float distance, float length, float? turnsFrom = null)
         {
+            _turnsFrom = turnsFrom ?? heading;
             _config = config;
             Attack = attack;
             From = from;
@@ -163,6 +171,14 @@ namespace Echo.Bosses
         public static RayFlight Breach(MirrorRayConfig config, Vector2 from, float heading) =>
             new RayFlight(config, RayAttack.Breach, from, heading, 1, config.BreachDistance, config.BreachTime);
 
+        /// <summary>The fall, from the top of its leap onto a place.</summary>
+        /// <param name="heading">It looked this way as it came up; on its way down it turns to where it lands.</param>
+        public static RayFlight Plunge(MirrorRayConfig config, Vector2 from, Vector2 to, float heading)
+        {
+            Vector2 way = to - from;
+            return new RayFlight(config, RayAttack.Plunge, from, way.sqrMagnitude > 0.01f ? RayPose.HeadingOf(way) : heading, 1, way.magnitude, config.PlungeFalls, heading);
+        }
+
         /// <summary>The heading from which the middle of the low wing passes over a target.</summary>
         public static float RakeHeading(MirrorRayConfig config, Vector2 from, Vector2 target, int side)
         {
@@ -187,7 +203,10 @@ namespace Echo.Bosses
             return left < Brake ? 1f - left * left / (2f * Brake) / whole : (u - SpeedUp * 0.5f) / whole;
         }
 
-        Vector2 At(float t) => From + RayPose.Way(Heading) * (Distance * Run(t / Length));
+        Vector2 At(float t) => From + RayPose.Way(Heading) * (Distance * Over(Mathf.Clamp01(t / Length)));
+
+        /// <summary>A plunge goes over its place first, and then only down.</summary>
+        float Over(float u) => Attack == RayAttack.Plunge ? u * (2f - u) : Run(u);
 
         public Vector2 End => At(Length);
 
@@ -242,9 +261,46 @@ namespace Echo.Bosses
                     pose.TailUp = Mathf.Lerp(-10f, 22f, u);
                     break;
                 }
+
+                case RayAttack.Plunge:
+                {
+                    // Nose down, faster and faster. The air presses its wings up; as it hits the water they slap down.
+                    float flat = Mathf.Clamp01((1f - u) * 9f);
+                    pose.Heading = Mathf.LerpAngle(_turnsFrom, Heading, u * 2.5f);
+                    pose.Height = _config.PlungeHigh * (1f - u * u);
+                    pose.Pitch = Mathf.Lerp(LeapEnds, -42f, Mathf.SmoothStep(0f, 1f, u * 1.6f)) * flat;
+                    pose.WingL = pose.WingR = Mathf.Lerp(LeapWing, 60f, u * 2.2f) * flat;
+                    pose.CurlL = pose.CurlR = 14f;
+                    pose.TailUp = Mathf.Lerp(-8f, 26f, u);
+                    break;
+                }
             }
 
             return pose;
+        }
+
+        // How it hangs at the top of its leap, where its fall begins.
+        const float LeapEnds = 8f, LeapWing = 20f;
+
+        /// <summary>How it shoots up out of the water before a <see cref="Plunge"/>.</summary>
+        /// <param name="u">0 as it breaks through, 1 at the top.</param>
+        public static RayPose Leap(MirrorRayConfig config, Vector2 at, float heading, float u)
+        {
+            u = Mathf.Clamp01(u);
+            float up = 1f - (1f - u) * (1f - u);
+            float wing = Mathf.Lerp(-48f, LeapWing, Mathf.SmoothStep(0f, 1f, u));
+            return new RayPose
+            {
+                Position = at,
+                Heading = heading,
+                Height = Mathf.Lerp(-1.6f, config.PlungeHigh, up),
+                Pitch = Mathf.Lerp(78f, LeapEnds, u * u),
+                WingL = wing,
+                WingR = wing,
+                CurlL = Mathf.Lerp(-30f, 14f, u),
+                CurlR = Mathf.Lerp(-30f, 14f, u),
+                TailUp = Mathf.Lerp(-16f, -8f, u),
+            };
         }
 
         /// <summary>Whether it catches a player between two moments of it, and with what.</summary>
@@ -254,6 +310,12 @@ namespace Echo.Bosses
             var at = new Vector2(player.x, player.z);
             float feet = player.y - floor;
             RayPose was = Pose(before), is_ = Pose(now);
+            if (Attack == RayAttack.Plunge)
+            {
+                blow = RayBlow.Landing;
+                return now >= Length - PlungeLandTime && (at - End).magnitude < _config.PlungeRadius && feet < 1.4f;
+            }
+
             if (Attack == RayAttack.Breach)
             {
                 if (before <= BurstTime && (at - From).magnitude < _config.BurstRadius + PlayerRadius * 0.5f && feet < 3f)
@@ -300,11 +362,27 @@ namespace Echo.Bosses
 
             Vector2 seen = Pose(0f).Seen(new Vector2(player.x, player.z));
             float out_ = seen.x * Side, along = seen.y - WingAhead - _config.RakeHalfDepth;
-            if (out_ < BodyHalfWidth || out_ > _config.RakeReach + 0.3f || along > Distance)
+            return out_ < BodyHalfWidth || out_ > _config.RakeReach + 0.3f || along > Distance ? -1f : When(along);
+        }
+
+        /// <summary>When its body itself reaches someone, or comes down on them (s from its start); -1 if it doesn't.</summary>
+        public float BodyReaches(Vector3 player)
+        {
+            var at = new Vector2(player.x, player.z);
+            if (Attack == RayAttack.Breach || Attack == RayAttack.Plunge)
             {
-                return -1f;
+                bool plunges = Attack == RayAttack.Plunge;
+                return (at - End).magnitude < (plunges ? _config.PlungeRadius : _config.LandRadius) + Near ? Length - (plunges ? PlungeLandTime : LandTime) : -1f;
             }
 
+            Vector2 seen = Pose(0f).Seen(at);
+            float along = seen.y - BodyHalfLength - PlayerRadius;
+            return Mathf.Abs(seen.x) > (Attack == RayAttack.Skip ? _config.SkipHalfWidth : BodyHalfWidth) || along <= 0f || along > Distance ? -1f : When(along);
+        }
+
+        /// <summary>When it has come so far (s from its start).</summary>
+        float When(float along)
+        {
             float low = 0f, high = 1f;
             for (int i = 0; i < 14; i++)
             {

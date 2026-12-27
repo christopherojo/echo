@@ -55,8 +55,28 @@ MonoBehaviour:
   LungeTime: 0.22
   LungeFar: 5
   LungeShort: 1.3
-  MostBlows: 4
+  Blows:
+  - 2
+  - 4
+  - 5
+  BlowsAlone:
+  - 1
+  - 4
+  - 5
+  RollsThrough: 0.65
+  Feints: 0.4
+  RollsTwice: 0.35
+  FeintTime: 0.42
+  RollTime: 0.42
+  RollPast: 2.3
+  RollFar: 7.5
+  DrawTurnedTime: 0.46
   MissedTime: 1.3
+  CoilBlows: 3
+  CoilBlowsMore: 2
+  ParryCounts: 2
+  ParriedTime: 1.1
+  StoppedCounts: 1
   ReelTime: 0.6
   LeapFar: 9
   LeapTime: 0.6

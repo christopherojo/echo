@@ -82,16 +82,30 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void UsualFights_TakesBackTheDifficultyAndWhatIsFound_AndNothingElse()
+        {
+            var settings = new GameSettings { MasterVolume = 40, Vibration = false };
+            settings.StepDifficulty(1);
+            settings.StepHealthFromFoes(-1);
+            settings.StepCrateLuck(1);
+            settings.UsualFights();
+            var usual = new GameSettings();
+            Assert.That(new[] { settings.Difficulty, settings.HealthFromFoes, settings.CrateLuck },
+                Is.EqualTo(new[] { usual.Difficulty, usual.HealthFromFoes, usual.CrateLuck }));
+            Assert.That(settings.MasterVolume, Is.EqualTo(40));
+            Assert.That(settings.Vibration, Is.False);
+        }
+
+        [Test]
         public void OwnButtons_AreSaved_AndAFileInWhichTwoAreTheSame_LoadsAsTheUsualOnes()
         {
-            var settings = new GameSettings { JAndKInMenus = false };
+            var settings = new GameSettings();
             ButtonPlan plan = settings.Buttons;
             plan.Set(ButtonPlan.Keys, GameButton.Jump, "<Keyboard>/f");
             settings.Buttons = plan;
             GameSettings loaded = GameSettings.FromJson(settings.ToJson());
             Assert.That(loaded.Buttons.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/f"));
             Assert.That(loaded.Buttons.At(ButtonPlan.Pad, GameButton.Jump), Is.EqualTo("<Gamepad>/buttonSouth"));
-            Assert.That(loaded.JAndKInMenus, Is.False);
 
             plan.Set(ButtonPlan.Keys, GameButton.Jump, "<Keyboard>/k");
             settings.Buttons = plan;
@@ -123,11 +137,10 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void AnOldFile_WithTheDamageOfThePlayersInIt_StillLoads()
+        public void AnOldFile_WithWhatIsNoSettingAnyMore_StillLoads()
         {
-            GameSettings old = GameSettings.FromJson("{\"MasterVolume\":40,\"DamageTakenOne\":25,\"DamageTakenTwo\":300}");
+            GameSettings old = GameSettings.FromJson("{\"MasterVolume\":40,\"DamageTakenOne\":25,\"DamageTakenTwo\":300,\"JAndKInMenus\":false}");
             Assert.That(old.MasterVolume, Is.EqualTo(40));
-            Assert.That(old.JAndKInMenus, Is.True, "On until somebody turns it off.");
             Assert.That(old.Buttons.SameAs(new ButtonPlan()), Is.True);
         }
 

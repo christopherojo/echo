@@ -32,12 +32,12 @@ namespace Echo.Session
             _k = _map.AddAction("K", InputActionType.Button, "<Keyboard>/k");
         }
 
-        public bool PressedThisFrame => _press.WasPressedThisFrame() || MenuKeys.JAndK && _j.WasPressedThisFrame();
+        public bool PressedThisFrame => _press.WasPressedThisFrame() || _j.WasPressedThisFrame();
 
-        public bool Held => _press.IsPressed() || MenuKeys.JAndK && _j.IsPressed();
+        public bool Held => _press.IsPressed() || _j.IsPressed();
 
         /// <summary>They take back what they have said.</summary>
-        public bool BackPressedThisFrame => _back.WasPressedThisFrame() || MenuKeys.JAndK && _k.WasPressedThisFrame();
+        public bool BackPressedThisFrame => _back.WasPressedThisFrame() || _k.WasPressedThisFrame();
 
         /// <summary>Whether to draw a pad's button: what they used last, of what they have.</summary>
         public bool OnPad { get; private set; }

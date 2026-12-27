@@ -4,7 +4,7 @@ namespace Echo.World
 {
     /// <summary>
     /// The health each player gets from the lantern friend's lamp at one meeting (N281). Whoever isn't hurt keeps what is left of
-    /// it, and gets it when they come back wounded.
+    /// it, and gets it when they come back wounded. In kingdoms where his lamp doesn't heal it is a gift of 0 (N293).
     /// </summary>
     public sealed class LampGift
     {

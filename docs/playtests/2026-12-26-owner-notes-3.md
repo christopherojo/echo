@@ -102,3 +102,49 @@ Word for word, numbers added; they go on from the [second notes](2026-12-25-owne
 * **N286** also his sweeping attacks, as the fight continues he can do them faster and he can also do more than 360 spins sometimes rather than only doing a small fan shape.
 * **N287** he is maybe allowed to spawn more than one boss as he loses more health in his final stage
 * **N288** also his stomp attack takes too long for him to fall on the ground its very predictable and easy to dodge, maybe when hes at the peak of his jump you can't see his shadow on the ground, then as he lands it gets bigger very quickly and when he hits the ground the screen shakes.
+
+## After the build of 16:40, the same day
+
+### Story
+* **N289** the opening scene maybe have it when the king is young he protects the whol land and a scene where we see teh kign aging and gets older, his golden circle starting to fade and the purple at the edges starts to creep in, so he shrinks the size of his golden circle to protect the rest of the kingdoms and gain back some territory against the purple so its very obvious that he was not strong enough to hold the purple back and had to make that decision.
+* **N290** also when all the guards are with the king and the lantern man is there too, the salt coast guard and potentially new guard should be there too.
+* **N291** for the comic after you beat the mill hare, is that guy actively living in the tangled zone, or thats how the world remembers him? maybe he should be more purple to show that hes an echo? or is that not what that is communicating?
+
+### Lessons, help and menus
+* **N292** maybe for the dodge part of the tutorial it should roll out of the way instead of just side step, so its clear to the player what theyare supposed to do
+* **N293** hold on the old man already had health drops in some stages? i had no idea, when i played through it looked like it was only the second stage he did that and the rest he didn't. if he already gives some out then you don't need the 30 or you cna make it 15, or none at all, i was assuming he only gave it out on one stage, but it seems more fun if he does give it out on some stages but not always
+* **N294** idk about having bright lights lead to an exit, just some sort of guidance.
+* **N295** toggle difficulty, and health and crate drops should be in cheats, not in settings.
+* **N296** j/K in the menus should be always on, and you dont need a setting for it.
+* **N297** maybe continue should indicate which save file was most recently played, so you don't accidentally click continue and continue with save 1, when you thought it was on save 2.
+* **N298** instead of heal everybody all at once, it should be full heal, and it should heal you all the way up as well as refill pots and refill echoes. ... heal all at once isn't clear
+* **N299** the lucky setting shouldn't need the text beside it, it should jsut be lucky.
+* **N300** maybe isntant heal could be a setting where you drink pots isntantly.
+* **N301** in cheats we should have one for upgrade all abilites, then one for clear upgrades
+* **N302** and for the ugprades in game, you should be able to press tab again to minimize your upgrade even if you haven't finished assigning all the point yet
+
+### Bosses and parries
+* **N303** the crane doesn't do that move in its boss battle, it flies or it pecks, i dont know where you got that move from.
+* **N304** also I think it may be more fun if the boss moves were slightly staggered instead of all at once. this way you might dodge the first one but the second one spawns in and can be heading towards you.
+* **N305** maybe some parries on bosses and stuff don't necessarily guarantee the stun and an opening to attack but just nullifies the damage.
+* **N306** I think some of the bosses should have moves where you have to dodge them and you can't parry them, such as the customs guard charging you, it doesnt make sense that you can parry that size of a beast. same thing with a cranes wing, or the final stage old capital bosses stomp, or a ram's headbutt
+* **N307** can you make the salt coast guard a bit taller, she just seems small for a boss.
+* **N308** it seems like the echo mirror ray comes in early and starts attacking in stage 1, maybe we should save that for stage 2. and similar to the stomp, maybe the mirror ray dives deep below the water and you see its figure completely disappear, then it rises up quickly and its shadow grows as it bursts out and lands on the ground. maybe sometimes it does that in the direction your going so you might dodge into it and somtimes it targets where you currently are, and sometimes its somewhere else around you.
+* **N309** the mirror ray bouncing attack is another one what shouldn't be parryable.
+* **N310** in the bellfry stag fight, it seems like there are 2 parry symbols just flashing outside the arena on the right side
+* **N311** like mentioned earlier, the bellfry stag cahrge shouldn't be parryable, but the head swing can be.
+* **N312** it seems like even though the bellfry stag died and disappeared, theres an invisble collision block where its body used to be
+* **N313** all of the bosses I faced on 2 player difficulty while in single player / the mirror ray i had moderate difficulty but that was as single player / the bellfry stag was still a bit easy tbh as a single player player. / the kiln boss was also a bit easy still, once you get the timing of parrying his roll, the boss is quite easy in single player. / the heron i had moderate difficulty but that was still single player. / the hell hound boss was a good difficulty, i thought it was a bit difficult at first, but when i switched to 1 player mode and focused on good parrying I was able to beat it.
+* **N314** maybe this is because i upgrade my parry window to the max, but parrying was extremely easy now. maybe we have to nerf the parry window upgrade time.
+* **N315** maybe for the echo guy, for the 3rd  and 4th one, sometimes he will roll through you the attack, so you have to turn around to get the parry, and for the 5th one, he can hold his sword up as a feint, then roll, and attack from the other side, or roll again and attack
+* **N316** for facing your own shadow echo boss, sometimes he rolls past you and instantly attacks from behind which *(the sentence stops here)*
+
+### Questions (answered in the chat)
+* **N317** how does our overall game, artstyle, story telling, combat, bosses, enemies, and difficulty compare to soulslike like dark souls, elden ring, nine sol, sekiro, and lives of pi.
+* **N318** how much health do we normally have? how much damage does each enemy and each boss do with each of their attacks? how much do we heal from enemy health point drops, how often do they show up? how quick do we reach level 15 on average? if we fight all enemies?
+* **N319** which boss attacks do damage to enemies?
+
+## While N289 to N319 were being tested, the same day
+* **N320** I think when the tangled zone is getting a bit bad, then the king puts the X on it, and then we see that the tangled zone gets extremely bad, and the guy dies.
+* **N321** also in the map between levels where the crown shows where to go next, i like the edge of the map being purple like the first picture in the comic where the king gets weaker.
+* **N322** also for the incomplete guard boss you can start the sound design and forging that terrain and area and trinkets etc

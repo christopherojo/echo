@@ -98,7 +98,7 @@ namespace Echo.World
                 return;
             }
 
-            _lights ??= LeadingLights.Create(transform);
+            _lights ??= LeadingLights.Create(transform, _config);
             foreach (PlayerController player in _joinManager.Players)
             {
                 if (player != missing && _gate.Contains(player.transform.position))

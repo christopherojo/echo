@@ -13,6 +13,10 @@ MonoBehaviour:
   m_Name: OldCapitalTravel
   m_EditorClassIdentifier: Echo.Runtime::Echo.World.StageTravelConfig
   GatherTime: 0.4
+  LeadAfter: 4
+  ArrowFade: 0.8
+  ArrowPace: 1.5
+  ArrowAgain: 3
   FadeTime: 0.35
   CardTime: 2.6
   CompareAfter: 1.1

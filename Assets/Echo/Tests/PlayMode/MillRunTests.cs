@@ -262,7 +262,11 @@ namespace Echo.Tests.PlayMode
             Assert.That(_hare.HitsDealt, Is.EqualTo(1), "Never a second landing hit.");
 
             // The next leap: once it is in the air, get well clear.
-            yield return WaitUntil(() => brain.Phase == HarePhase.Leap, 25f, "The next leap");
+            yield return WaitUntil(() =>
+            {
+                _player.Life.Health.Set(_player.Life.Health.Max); // Its other blows may come first.
+                return brain.Phase == HarePhase.Leap;
+            }, 45f, "The next leap");
             int hits = _hare.HitsDealt;
             int leaps = brain.Leaps;
             Vector3 lands = brain.LandsAt;

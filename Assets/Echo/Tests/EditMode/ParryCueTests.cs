@@ -41,6 +41,22 @@ namespace Echo.Tests
         }
 
         [Test]
+        public void ABlowNoParryHolds_BurstsApart_AndNeverShowsAStar()
+        {
+            float before = 2f;
+            for (float left = ParryCue.Lead - 0.001f; left > 0.001f; left -= 0.01f)
+            {
+                ParryPose pose = ParryCue.HeavyAt(left);
+                Assert.That(pose.Star, Is.EqualTo(0f));
+                Assert.That(pose.Gather, Is.LessThan(before), "The other way round than a parry's.");
+                before = pose.Gather;
+            }
+
+            Assert.That(ParryCue.HeavyAt(ParryCue.Lead + 0.01f).Shows, Is.False);
+            Assert.That(ParryCue.HeavyAt(0f).Shows, Is.False);
+        }
+
+        [Test]
         public void TheStarIsAsLargeOnTheScreen_FromFarAway()
         {
             // A lens of 40 degrees: this much of the picture's height, centre to tip.

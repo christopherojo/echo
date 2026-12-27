@@ -3,22 +3,19 @@ using UnityEngine.InputSystem;
 
 namespace Echo.Session
 {
-    /// <summary>In menus and on pages that wait for a press J goes on and K goes back, as A and B do on a pad, unless the settings say no.</summary>
+    /// <summary>In menus and on pages that wait for a press J goes on and K goes back, as A and B do on a pad.</summary>
     public static class MenuKeys
     {
         static int _choosingUntil = -1;
-
-        /// <summary>What the settings say.</summary>
-        public static bool JAndK { get; set; } = true;
 
         /// <summary>Somebody is choosing a button for something: until the frame after it, a press means only that.</summary>
         public static bool Choosing => Time.frameCount <= _choosingUntil;
 
         public static void KeepChoosing() => _choosingUntil = Time.frameCount + 1;
 
-        public static bool OnPressedThisFrame => JAndK && !Choosing && Pressed(Key.J);
+        public static bool OnPressedThisFrame => !Choosing && Pressed(Key.J);
 
-        public static bool BackPressedThisFrame => JAndK && !Choosing && Pressed(Key.K);
+        public static bool BackPressedThisFrame => !Choosing && Pressed(Key.K);
 
         static bool Pressed(Key key)
         {

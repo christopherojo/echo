@@ -212,8 +212,8 @@ namespace Echo.Bosses
                 LeaveArc();
             }
 
-            // Still somebody there: at once back again.
-            if (Act == KeeperAct.Swing && Passed(KeeperMoves.ActTime(Act, KeeperMoves.SwingGoesBack, pace)) && _arcs.Count < _config.ArcsForShut && Wanted == null && SomebodyBefore(3.7f, 110f))
+            // Still somebody there: at once back again. The one who has parried it always gets that: it is the one that opens him.
+            if (Act == KeeperAct.Swing && Passed(KeeperMoves.ActTime(Act, KeeperMoves.SwingGoesBack, pace)) && (_checked || _arcs.Count < _config.ArcsForShut && Wanted == null && SomebodyBefore(3.7f, 110f)))
             {
                 _leftArc = false;
                 Attack(KeeperAct.SwingBack);

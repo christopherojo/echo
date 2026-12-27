@@ -72,7 +72,9 @@ namespace Echo.Menus
             bool any = JourneySave.CanUseDisk && JourneySave.AnyUsed;
             if (JourneySave.CanUseDisk && JourneySave.HasActiveRun)
             {
-                ShowWhere(root.AddButton(ContinueLabel, ContinueJourney).transform, JourneySave.Current.CurrentStageScene);
+                Button goOn = root.AddButton(ContinueLabel, ContinueJourney);
+                goOn.GetComponentInChildren<Text>().text = $"{ContinueLabel}: {JourneysPanel.RowOf(JourneySave.Slot)}";
+                ShowWhere(goOn.transform, JourneySave.Current.CurrentStageScene);
             }
             else if (!JourneySave.Current.Finished)
             {
@@ -103,13 +105,13 @@ namespace Echo.Menus
             return root;
         }
 
-        /// <summary>Beside Continue: the name of the stage it leads to.</summary>
+        /// <summary>Beside Continue, which says itself which journey it is: the name of the stage it leads to.</summary>
         static void ShowWhere(Transform button, string scene)
         {
-            const float wide = 420f;
+            const float wide = 420f, from = 330f;
             PenText where = PenText.Create("Where", button, LevelsPanel.TitleOf(scene), 27, TextAnchor.MiddleLeft, InkUi.Cream);
             where.StaysOnOneLine = true;
-            InkUi.Place(where, 300f + wide * 0.5f, 0f, wide, 36f);
+            InkUi.Place(where, from + wide * 0.5f, 0f, wide, 36f);
             InkUi.Fade(where, 0.85f);
         }
 

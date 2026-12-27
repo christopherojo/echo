@@ -128,7 +128,7 @@ namespace Echo.Tests.PlayMode
 
             _hall.Keeper.SkipTo(KeeperPart.Echo, 1);
             Keeper.Wanted = KeeperAct.Reap;
-            yield return Unhurt(() => Keeper.Act == KeeperAct.Reap && Keeper.Time >= 0.3f, 40f, "His echo strikes");
+            yield return Unhurt(() => Keeper.Act == KeeperAct.Reap && Keeper.Time >= KeeperMoves.ReapFrom + KeeperMoves.ReapTakes * (KeeperMoves.ReapRounds - 1) + 0.05f, 40f, "His echo strikes");
             Keeper.Parried(KeeperBlow.Reap, 0);
             yield return For(0.4f);
             Keeper.Strike(0, -Keeper.Forward, false, 900f, out _);

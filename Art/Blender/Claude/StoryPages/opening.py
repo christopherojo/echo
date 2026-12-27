@@ -4,7 +4,7 @@ import numpy as np
 import inkkit as ink
 from drawing import finish
 from inkkit import F, smooth
-from scenes import crown, faced, flatly, GOLD, golden, hood, friend, king, lit, look, lost, moon, MOON, put_on, scene, sheet, sky, skyline, slung, stick, thorns, turned, V, wield
+from scenes import crown, faced, flatly, GOLD, golden, hood, friend, king, lit, look, lost, moon, MOON, put_on, scene, sky, skyline, slung, stick, thorns, turned, V, wield
 
 
 # ---- the crown's light --------------------------------------------------------------------------------------------------
@@ -56,19 +56,6 @@ def ablaze(a):
     return ink.grade(np.clip(a, 0, 1) ** .55, sat=1.55, tint="ffdf8c", expose=1.12)
 
 
-def on_table(points, high=.004):
-    return [(x * 1.22, 2.02 + y * 1.22, .925 + high * 1.22) for x, y in points]
-
-
-def ring_of_light(p, come, shore=True, wall=True, high=.045, **how):
-    """The crown's light on the map on the table."""
-    if shore:
-        p.painting(curtain(p, on_table(SHORE), high), come=come, **how)
-    if wall:
-        p.painting(curtain(p, on_table(WALL), high * 1.5, thick=.0042), come=come, **how)
-    return p
-
-
 # ---- the king's chamber -------------------------------------------------------------------------------------------------
 def chamber(s, sky="Sky_Night", moon=1., fire=1.):
     """The king's room. moon: what comes through the windows, fire: the candles."""
@@ -86,39 +73,15 @@ def spread_map(s, stage):
     return m.at(0, 2.02, .925, size=1.22)
 
 
-@scene("Awakening", "spreads", "Room")
-def spreads(p, s):
-    """The king's map: over the castle the crown, round the land its light, and what grows in the valley comes as far as that and no further."""
-    come = (0, 0, 1.05)
-    p.eye(s, (.02, .42, 2.62), (.02, 1.95, .93), 49.5)
-    chamber(s, moon=.7, fire=.6)
-    m = spread_map(s, 0)
-    s.lamp((-.2, .9, 2.3), "ffce90", 17, .3)
-    c = crown(s).at(.024, 2.05, 1.185, size=.72, tip=-14)
-    s.lamp((.02, 1.90, 1.36), "ffc048", 2.2, .04)
-    p.back([c], come=come, outer=1.3)
-    p.people([m], come=come)
-    p.glow("ffc04a", ((.02, 2.16, .95), .50, .26), alpha=(.6, 1))
-    for i in range(3):
-        t = s.cast("Map").show(*(f"Map_{q}_{j + 1}" for j in range(i + 1) for q in ("Tangle", "Stain")), *(["Map_Valley"] if i < 2 else [])).at(0, 2.02, .925, size=1.22)
-        p.people([t], come=come, when=(.16 + .20 * i, .28 + .20 * i))
-    ring_of_light(p, come)
-    # Where the thorns touch the light they burn.
-    p.glow("fff0b0", *(((x * 1.22, 2.02 + y * 1.22, .95), .055, .85) for x, y in WALL[14:-14:20]), when=(.60, .74))
-    p.painting(ink.rays(p.w, p.h, "ffd15a", p.on((.024, 2.05, 1.26)), range(0, 360, 24), .034, .42, .42, 5), add=True, come=(0, 0, 1.), alpha=(.5, 1))
-    p.people([c], come=(0, .012, 1.05), after=ablaze, land=False)
-    p.glow(GOLD, ((.024, 2.05, 1.26), .16, .35), alpha=(.5, 1))
-
-
 @scene("Awakening", "cross", "Room")
 def cross(p, s):
-    p.eye(s, (-.55, -1.30, 2.45), (.08, 2.20, 1.36), 50)
+    p.eye(s, (-.50, -1.30, 2.50), (.05, 2.20, 1.30), 44)
     chamber(s, "Sky_Dusk", moon=1.3, fire=.8)
     s.lamp((.5, .7, 2.2), "ffc890", 40, .3)
     s.lamp((1.6, 5.8, 3.2), "ffb080", 160, .4)
-    m = spread_map(s, 3)
+    m = spread_map(s, 1)                                    # the valley is only a little ill
     k, c = king(s)
-    k.at(.02, 3.02, 0, yaw=180).bow(27, 4).nod(20, -4)
+    k.at(.02, 3.02, 0, yaw=180).bow(20, 4).nod(7, -4)
     tip = V((-.12, 1.62, 1.03))
     k.reach("_r", tip + V((.02, .36, .17)), (.9, -.3, .2)).reach("_l", (.62, 2.45, .985), (-.8, -.4, .3)).palm("_l", (0, 1, -.1), (0, 0, -1)).fingers("_r", .8)
     k.palm("_r", (.1, 1, -.35), (-.4, 0, -1))
@@ -126,15 +89,16 @@ def cross(p, s):
     h = k.spot("hand_r")
     b1 = stick(s, [tip + V((.0, .02, .03)), h + V((.03, .02, .06)), h + V((.06, .16, .22))], .013, "7a4a30", r1=.008)
     b2 = stick(s, [tip, tip + V((.0, .025, .035)), tip + V((.004, .06, .06))], .003, "b01c28", r1=.019)
-    everybody = [k, c, m, b1, b2]
+    from reign import on_table as at_his, tide_of, weak_ring
+    violet = tide_of(s, 2.75, .55, at_his)                   # as far as it has come by now; and what is left of the wide ring
+    everybody = [k, c, m, b1, b2, *violet]
     p.back(everybody, come=(0, 0, 1.03))
-    p.people([m], come=(-.008, 0, 1.03))
-    ring_of_light(p, (-.008, 0, 1.03), wall=False)
+    p.people([m, *violet], come=(-.008, 0, 1.03))
+    p.painting(weak_ring(p), come=(-.008, 0, 1.03), alpha=(1, .7))
     for i, name in enumerate(("X1", "X2")):
         x = s.cast("Map").show(f"Map_{name}").at(0, 2.02, .925, size=1.22)
         p.people([x], come=(-.008, 0, 1.03), when=(.16 + .30 * i, .36 + .30 * i))
         p.layers[-1]["drawn"] = True
-    ring_of_light(p, (-.008, 0, 1.03), shore=False)
     p.people([k, c, b1, b2], come=(-.030, .012, 1.05), end=(.026, -.008, 1.05))         # his whole weight goes with the brush
     p.glow("8f45ff", ((0, 1.53, 1.0), .26, .34))
     p.glow("ffb060", ((-1.1, 2.68, 1.25), .13, .35), ((1.18, 2.66, 1.2), .13, .35))
@@ -142,11 +106,11 @@ def cross(p, s):
 
 @scene("Awakening", "given", "Room")
 def given(p, s):
-    """Over the king's shoulder: his red brush is not down yet, and you two hold out your hands. Stop."""
-    p.eye(s, (.62, -.72, 2.02), (-.14, 3.1, 1.28), 47)
+    """Over the king's shoulder, and everybody who serves him stands before him: his red brush is not down yet, and you two hold out your hands. Stop."""
+    p.eye(s, (.62, -.95, 2.12), (-.16, 3.1, 1.24), 52)
     chamber(s, "Sky_Dusk", moon=1.3, fire=.6)
     s.lamp((1.6, .4, 2.6), "ffc890", 90, .3)
-    m = spread_map(s, 3)
+    m = spread_map(s, 1)
     k, c = king(s)
     k.at(.98, .72, 0, yaw=14).bow(10).nod(12, 6)
     tip = V((.12, 1.62, 1.16))
@@ -162,15 +126,23 @@ def given(p, s):
         g.reach(side, g.spot("upperarm" + side) + way * .56 + V((0, 0, .16)), (.5 if side == "_r" else -.5, -.3, -1)).palm(side, (0, .15, 1), (0, 1, 0)).fingers(side, .06)
         them.append(slung(s, g))
     f = friend(s, lantern=False)
-    f.at(.84, 5.2, 0).look((.1, .8, 0)).nod(24, 12)
+    f.at(.98, 4.75, 0).look((.1, .8, 0)).nod(24, 12)
+    lady = s.cast("Lady").clip("Ward", share=.5).at(-2.10, 4.15, 0).look((.3, .9, 0), 6)        # the Guard-lord of the coast
+    wright = s.cast("Wright").clip("Guard", share=.5).hide("BridgePin").at(-.42, 4.75, 0).look((.3, .9, 0), -4)       # and the one who holds the bridges
+    from flight import royal
+    men = [royal(s).at(x, y, 0).look((.3, .9, 0)) for x, y in ((-3.1, 5.6), (-1.45, 6.1), (.42, 6.3), (2.0, 5.9))]
     f.reach("_r", f.spot("chest") + V((-.12, -.20, .03)), (.7, -.2, -1)).fingers("_r", .6)
-    p.back([f, *them, k, c, m, *brush], come=(.015, 0, 1.06))
-    p.people([f], come=(.02, 0, 1.03))
+    court = [f, lady, wright]
+    from reign import on_table as at_his, tide_of, weak_ring
+    violet = tide_of(s, 2.75, .55, at_his)
+    p.back([*men, *court, *them, k, c, m, *brush, *violet], come=(.015, 0, 1.06))
+    p.people(men, lambda a: ink.grade(a, expose=.80, sat=.85, tint="e8dcff"), come=(.022, 0, 1.03))
+    p.people(court, come=(.018, 0, 1.03))
     p.glow("ffcf70", (f.spot("heart"), .04, .30), alpha=(.4, 1))
-    p.people([m, *them], come=(-.01, 0, 1.02))
+    p.people([m, *them, *violet], come=(-.01, 0, 1.02))
     for i, name in enumerate(("X1", "X2")):
         p.people([s.cast("Map").show(f"Map_{name}").at(0, 2.02, .925, size=1.22)], come=(-.01, 0, 1.02))
-    ring_of_light(p, (-.01, 0, 1.02))
+    p.painting(weak_ring(p), come=(-.01, 0, 1.02))
     p.people([k, c, *brush], come=(.05, -.02, 1.06), after=lambda a: ink.grade(a, expose=.72, sat=.9), outer=2.2)
 
 
@@ -286,160 +258,53 @@ def stolen(p, s):
 
 
 # ---- the good king, and the valley --------------------------------------------------------------------------------------
-def warm(a):
-    """The Old Capital before all this: its violet turned to gold and blue."""
-    a = np.clip(a * np.array([1.06, 1.12, .92], F), 0, 1)
-    return ink.grade(a, expose=1.04, sat=1.12, contrast=1.08, dark="54527c", light="ffe9bf", tone=.22)
-
-
-def whole(s, at, z):
-    """The Old Capital as it stood before: the town that today only the lake shows, and a terrace of the king's without a crack."""
-    from plants import ball
-    s.without("OC_City", "OC_Root", "OC_Isle", "OC_Shard", "OC_Crown", "OC_Flame", "OC_Gold", "OC_Keel", "OC_Falls", "OC_Finger", "OC_Wrist", "OC_Stone", "OC_Kerb").also("OC_Night_")
-    x, y = at
-    q = np.random.default_rng(2)
-    out = [sheet(s, "Floor", "c9b48e", [(x - 16, y - 9, z - .02), (x + 16, y - 9, z - .02), (x + 16, y + 9, z - .02), (x - 16, y + 9, z - .02)])]
-    for j in range(12):                                     # paved, course by course
-        cut = [-16.]
-        while cut[-1] < 16:
-            cut.append(cut[-1] + q.uniform(1.1, 2.1))
-        for a, b in zip(cut, cut[1:]):
-            v, w = y - 9 + 1.5 * j, y - 7.54 + 1.5 * j
-            out.append(sheet(s, "Slab", ("f1e2c0", "e8d6b0", "f7ead0", "ddcaa2")[q.integers(4)], [(x + a + .03, v, z), (x + b - .03, v, z), (x + b - .03, w, z), (x + a + .03, w, z)]))
-    back = y - 7.2                                          # the balustrade, and between its posts golden poles with the king's red cloth
-    for k in range(-40, 41):
-        out.append(stick(s, [V((x + .42 * k, back, z)), V((x + .42 * k, back, z + .34)), V((x + .42 * k, back, z + .82))], .115, "f3e6c8", r1=.075))
-    out += [stick(s, [V((x - 17, back, z + h)), V((x + 17, back, z + h))], r, c) for h, r, c in ((.03, .17, "e2d0a8"), (.90, .15, "fff2d6"))]
-    for k in (-3, -2, -1, 1, 2, 3):
-        a = x + 3.9 * k - .6 * np.sign(k)
-        out += [stick(s, [V((a, back, z)), V((a, back, z + 1.25))], .34, "efe0ba"), stick(s, [V((a, back, z + 1.25)), V((a, back, z + 1.40))], .42, "e6b34a"), ball(s, (a, back, z + 1.62), (.26, .26, .26), "e6b34a", detail=3)]
-    for k in (-1, 1):
-        a = x + 5.4 * k
-        out += [stick(s, [V((a, back + .3, z)), V((a, back + .3, z + 6.4))], .07, "e0a83c"), stick(s, [V((a - .75, back + .3, z + 5.0)), V((a + .75, back + .3, z + 5.0))], .045, "e0a83c"),
-                sheet(s, "Banner", "b3202e", [(a - .62, back + .36, z + 4.95), (a + .62, back + .36, z + 4.95), (a + .62, back + .36, z + 2.2), (a, back + .36, z + 1.8), (a - .62, back + .36, z + 2.2)])]
-    return out
-
-
-@scene("Awakening", "king", "Capital")
-def good_king(p, s):
-    z = s.ground(0, -223.2)
-    whole(s, (0, -222.), z)
-    p.eye(s, (-1.0, -215.6, 3.35), (.22, -226.0, 3.82), 49)
-    lit(s, "Capital", 42, 34, 1.0)
-    from faces import bare
-    from flight import royal
-    k, c = king(s)
-    k.at(.10, -222.2, z + .20, yaw=4).nod(-2)
-    k.reach("_l", k.spot("chest") + V((-.66, .34, -.04)), (-.5, -.6, -1)).palm("_l", (-.8, .7, .1), (0, .3, 1)).fingers("_l", .1)
-    k.reach("_r", k.spot("chest") + V((.68, .34, -.04)), (.5, -.6, -1)).palm("_r", (.8, .7, .1), (0, .3, 1)).fingers("_r", .1)
-    put_on(k, c)
-    pair = []
-    for i, x in enumerate((-1.62, 1.72)):                   # one of you on each side of him
-        g = bare(s, bool(i), "glad").clip("Guard_Idle").at(x, -221.6, z, yaw=(-10, 10)[i])
-        w = s.cast("Sword")
-        wield(g, w, g.spot("pelvis") + V((.02, .42, .22)), (0, 0, -1), flat=(0, 1, 0))
-        pair += [g, w]
-    ring = []                                               # his guards stand round him in half a circle, and nobody nearer than you
-    for a in (4, 24, 44, 64, 116, 136, 156, 176):
-        x, y = .05 + 4.1 * np.cos(np.radians(a)), -222.7 - 2.3 * np.sin(np.radians(a))
-        ring.append(royal(s).at(x, y, z).look((x * 1.5, -212, 0)))
-    p.back([k, c, *pair, *ring], come=(.012, 0, 1.07), after=warm)
-    p.people(ring, lambda a: ink.grade(a, expose=1.04, sat=1.05), come=(.006, 0, 1.05))
-    p.people([k, c, *pair], come=(0, 0, 1.03))
-    p.glow("ffdf9a", (c.root.matrix_world.translation, .16, .40), alpha=(.2, 1))
-    p.drift("petal", 34, "ffd9e6", .007, 4)
-
-
-@scene("Awakening", "holds", "Capital")
-def holds(p, s):
-    """What the crown is for: out of it comes the light that stands between the violet and everybody who lives. Look at nothing else on this page."""
-    z = s.ground(0, -223.2)
-    whole(s, (0, -222.), z)
-    p.eye(s, (.2, -215.1, z + 1.62), (.2, -226.0, z + 1.74), 50)
-    lit(s, "Capital", 42, 34, .9)
-    from faces import bare
-    eye, turn, wide = s.cam.matrix_world.translation.copy(), s.cam.matrix_world.to_3x3(), np.tan(s.cam.data.angle_x / 2)
-
-    def at(u, v, far):
-        """A place of the finished panel, so many metres before the camera."""
-        x, y = p.on((u, v))
-        return eye + turn @ V(((x * 2 - 1) * wide * far, (1 - y * 2) * wide * far * p.h / p.w, -far))
-
-    def stands(f, u, far, yaw):
-        q = at(u, .5, far)
-        return f.at(q.x, q.y, z, yaw=yaw)
-    k, c = king(s)
-    stands(k, .475, 5.9, 46).bow(-5).nod(-6, -26)
-    chest, axes = k.spot("chest"), k._axes()
-    k.reach("_r", chest + axes @ V((.52, -.34, -.52)), (.6, -.6, -.6)).palm("_r", (.5, -.6, -.7), (-.2, -1, 0)).fingers("_r", .08)
-    k.reach("_l", chest + axes @ V((-.50, -.22, -.55)), (-.6, -.6, -.6)).palm("_l", (-.5, -.5, -.7), (.2, -1, 0)).fingers("_l", .08)
-    put_on(k, c, 1.22)
-    s.lamp(c.root.matrix_world.translation + V((0, .5, .35)), "ffc452", 60, .08)
-    s.lamp(at(.93, .3, 6.), "8a4dff", 420, .4)
-    pair = [slung(s, stands(bare(s, bool(i), ("shock", "glad")[i]).clip("Guard_Idle"), u, far, 74).nod(-10)) for i, (u, far) in enumerate(((.335, 6.2), (.240, 6.6)))]
-    folk = [stands(s.cast(who).clip(clip, share=share), u, far, yaw).nod(-8) for who, clip, share, u, far, yaw in (
-        ("Fishmonger", "ShopIdle", .2, .150, 7.0, 66), ("Porter", "PorterStand", .4, .072, 6.7, 72), ("Customer", "ShopIdle", .4, .012, 7.5, 70), ("Salter", "ShopIdle", .7, .195, 8.4, 74))]
-    everybody = [k, c, *pair, *folk]
-    # The dome of light, painted: over all of them, and its edge is where the violet ends.
-    mid, wide_, tall = (.30, 1.02), .435, .955
-    yy, xx = np.mgrid[0:p.h, 0:p.w].astype(F)
-    u, v = (xx / p.w - .5) * p.rest + .5, (yy / p.h - .5) * p.rest + .5
-    far = (1 - np.sqrt(((u - mid[0]) / wide_) ** 2 + ((v - mid[1]) / tall) ** 2)) * wide_          # shares of the width, inside is more than 0
-    inside = np.clip(far * p.w / 3 + .5, 0, 1)[..., None]
-    bright = lambda a: ink.grade(warm(a), expose=.90, tint="ffe2a4", contrast=1.06)
-    lost_ = lambda a: ink.grade(a, expose=.42, sat=.75, contrast=1.25, tint="a87cff", dark="150a34", light="a56aff", tone=.55)
-    p.back(everybody, come=(0, 0, 1.), after=lambda a: bright(a) * inside + lost_(a) * (1 - inside))
-    p.glow("8f45ff", ((.93, .45), .30, .75), ((.72, .0), .22, .55), alpha=(.4, 1))
-    edge = lambda w, more=0.: (mid[0] + np.cos(w) * (wide_ + more), mid[1] - np.sin(w) * (wide_ + more) * tall / wide_)
-    # The tangle comes from the right and from above, runs against the light and has to bend away from it.
-    behind_, before_, touch = [], [], []
-    for i, (w, side, r, far_) in enumerate(((.12, 1, .085, 5.6), (.34, -1, .105, 6.0), (.55, 1, .120, 5.7), (.76, -1, .100, 6.2), (.98, 1, .115, 5.9), (1.22, -1, .090, 6.3), (1.50, 1, .085, 6.4), (1.80, -1, .070, 6.6), (.23, 1, .060, 7.4), (.45, -1, .065, 7.6), (.66, 1, .070, 7.2), (.88, -1, .060, 7.5), (1.10, 1, .065, 7.3), (1.36, -1, .055, 7.4))):
-        path = [at(*edge(w + side * a, b), far_ + c) for a, b, c in ((-.30, .60, 1.), (-.05, .36, .5), (-.12, .18, .2), (-.04, .055, 0.), (.0, .014, 0.), (.055, .016, 0.), (.12, .060, 0.), (.10, .115, .05), (.045, .110, .1))]     # and curls up where it burnt itself
-        (before_ if i < 8 else behind_).extend(thorns(s, path, r, 60 + i))
-        touch.append((edge(w, .012), edge(w + side * .05, .012)))
-    dim = lambda a: ink.grade(a, expose=.80)
-    p.people(behind_, dim, land=False, come=(.05, .03, 1.06), outer=1.3)
-    p.people(before_, lambda a: ink.grade(a, expose=1.12, sat=1.1), land=False, come=(.075, .035, 1.08), outer=1.8)
-    # The light itself, from the crown to the edge.
-    head = c.root.matrix_world.translation + V((0, 0, .10))
-    shafts = ink.rays(p.w, p.h, "ffcf55", p.on(head), range(-180, 180, 15), .036, .62, .80, 7)
-    shafts[..., 3:] *= inside
-    p.painting(shafts, add=True, come=(0, 0, 1.), alpha=(.55, 1))
-    line, glow = np.exp(-(far * p.w / (3.2 * p.fine)) ** 2), np.where(far > 0, np.exp(-far / .050) * .72, np.exp(far / .010) * .8)
-    veil = np.clip(np.where(far > 0, .13, 0) + glow, 0, 1)
-    m = 1 - (1 - veil * .85) * (1 - line)
-    p.painting(np.dstack([ink.rgb("ffbe32") + (ink.rgb("fffbe2") - ink.rgb("ffbe32")) * np.clip(line + glow * .35, 0, 1)[..., None], np.clip(m, 0, 1)]).astype(F), come=(0, 0, 1.))
-    p.glow("fff0b8", *((q, .030, .90) for a, b in touch[:8] for q in (a, b)), alpha=(.2, 1), when=(.18, .45))
-    p.people(folk, lambda a: ink.grade(a, expose=1.0, tint="ffeccb"), come=(-.012, 0, 1.03), outer=1.4)
-    p.people(pair, lambda a: ink.grade(a, expose=1.05, tint="fff2da"), come=(-.012, 0, 1.03))
-    p.glow("ffbe3a", (head, .26, .50), alpha=(.6, 1))
-    p.people([k, c], lambda a: ink.grade(a, expose=1.04, tint="fff2dc"), come=(-.006, 0, 1.03), outer=2.)
-    p.people([c], ablaze, land=False, come=(-.006, 0, 1.03), outer=2.4)
-    p.glow("ffd873", (head, .07, .35), (head, .15, .30), alpha=(.5, 1))
-    p.drift("splinter", 26, "d7a6ff", .009, 5, come=(.06, 0, 1.1), clear=(*p.on((.30, .6)), .44))
-
-
 VALLEY = (-13.5, -13.5, 20.4), (9.5, -95, 4.0), 44               # where everybody stands who looks at the valley
 
 
 NEAR = (-9.7, -26.9, 13.55), (-3.0, -52.0, 12.9), 52              # and who stands close enough to see faces
 
 
+def light_on(p, s, away, high, strength, far, foot=12.6):
+    """The ring of the king's light as one sees it from within the land that it goes round: a golden wall at y = away, behind all that stands nearer (far: how far away everything is). -> a picture with alpha"""
+    line = [(a, away + .0011 * a * a / max(1., abs(away) / 60)) for a in np.linspace(-3.2, 3.2, 160) * abs(away)]
+    q = np.array([(*p.s.on_screen(V((x, y, foot))), p.s.on_screen(V((x, y, foot + high)))[1]) for x, y in line])
+    q = q[q[:, 2] > 1]
+    q = q[np.argsort(q[:, 0])]
+    xs, y = (np.arange(p.w) + .5) / p.w, (np.arange(p.h)[:, None] + .5) / p.h
+    low, top = np.interp(xs, q[:, 0], q[:, 1]), np.interp(xs, q[:, 0], q[:, 3])
+    u = (low - y) / np.maximum(low - top, 1e-4)
+    streaks = .86 + .14 * np.sin(xs * 61 + 1.7 * np.sin(xs * 17))
+    wall = np.where((u >= 0) & (u <= 1), (1 - np.clip(u, 0, 1)) ** 1.1, 0) * streaks
+    line = np.exp(-((y - low) * p.h / (.0045 * p.w)) ** 2)
+    soft = np.exp(-np.abs(y - low) * p.h / (.045 * p.w)) * .55
+    m = 1 - (1 - wall * .80) * (1 - line) * (1 - soft)
+    wall_at = np.interp(xs, q[:, 0], q[:, 2])
+    m = m * ink.blur(np.ascontiguousarray((far > np.minimum(wall_at, 70)).astype(F)), .8 * p.fine)
+    return np.dstack([ink.rgb("ffc23a") + (ink.rgb("fff2bd") - ink.rgb("ffc23a")) * np.clip(line + wall * .35, 0, 1)[..., None], np.clip(m * strength, 0, 1)]).astype(F)
+
+
+def far_of(p, s, figures):
+    """How far away the land is at every place of the picture."""
+    z = s.shoot(p.w, p.h, behind=figures).z
+    y, x = (np.arange(p.h) * z.shape[0] // p.h), (np.arange(p.w) * z.shape[1] // p.w)
+    return z[y][:, x]
+
+
 def valley(p, s, stage):
-    """The same place three times: 0 in bloom, 1 falling ill, 2 gone. And the same one in the middle of it, whom somebody holds dear."""
+    """The same place in the same frame: 0 in bloom, 1 a little ill. And the same one in the middle of it, whom somebody holds dear."""
     p.eye(s, *NEAR)
-    lit(s, "Valley", (-28, 60, 60)[stage], (30, 40, 40)[stage], (1.12, .95, .8)[stage], (1., .9, .8)[stage])
+    lit(s, "Valley", (-28, 10)[stage], (30, 34)[stage], (1.12, 1.02)[stage], (1., .95)[stage])
     s.without("LV_Glow", "LV_Kite")
-    x, y = (-8.35, -7.9, -8.2)[stage], (-30.7, -30.4, -29.9)[stage]
-    ground = lambda a, b: s.ground(a, b)
-    who, roots, loose = [], [], []
+    x, y = (-8.35, -8.3)[stage], (-30.7, -30.5)[stage]
+    ground = s.ground
+    roots = []
     if stage == 0:
         a = lost(s).at(x, y, ground(x, y)).look((-9.6, -27.0, 0), 4).nod(-3, 0, 5)
         a.reach("_l", V((x - .60, y + .02, ground(x, y) + 1.66)), (-.7, -.2, -1)).fingers("_l", .9)
         faced(s, a, "glad")
-        kite = kite_in(s, (-10.15, -37.0, 15.45), .72)
+        kite = kite_in(s, (-10.35, -37.0, 14.75), .66)
         hand = a.spot("hand_l") + V((-.03, 0, .07))
-        end = V((-10.25, -37.0, 14.95))
+        end = V((-10.45, -37.0, 14.30))
         line = stick(s, [hand.lerp(end, t) - V((0, 0, .9 * t * (1 - t))) for t in np.linspace(0, 1, 9)], .008, "f4ecd8")
         f = friend(s, lantern=False).at(x + 1.02, y - .42, ground(x + 1, y - .4)).look((-9.4, -27.0, 0), 18).nod(6, 12)
         f.reach("_l", a.spot("arm_r") + V((.05, -.06, .08)), (-.4, -.3, -1)).fingers("_l", .2)
@@ -447,48 +312,115 @@ def valley(p, s, stage):
         g = slung(s, bare(s).clip("Guard_Idle").at(x - 1.15, y - .45, ground(x - 1.2, y - .5)).look((-9.7, -27, 0), 40).nod(-4))
         b = slung(s, bare(s, True).clip("Guard_Idle").at(x + 1.95, y - .75, ground(x + 2.1, y - .9)).look((-9.7, -27, 0), -30).nod(-4))
         who = [f, g, b, a, *kite, line]
-    else:
-        s.without(*(("LV_Arch3", "LV_Arch6") if stage == 1 else ("LV_Arch2", "LV_Arch3", "LV_Arch4", "LV_Arch5", "LV_Arch6", "LV_Arch8", "LV_Land_17", "LV_Cliff_2", "LV_Plants_4", "LV_Stone_31", "LV_Water", "LV_Land_16", "LV_Stone_6", "LV_Plants_27", "LV_Cliff_1")))
-        ways = [((9, -47, 4), (6.5, -44, 13), (1.5, -41, 16.5), (-3.5, -37, 13.2), (-6.2, -34.6, 13)), ((13, -40, 6), (11.5, -36, 14), (6.5, -34, 16.6), (1.5, -33, 14), (-3.5, -32.6, 12.1)), ((-15, -40, 11), (-13.5, -37, 15.5), (-11.6, -35, 16.0), (-9.6, -33.6, 13.4), (-8.9, -32.8, 12.1))]
-        ways += [((22, -60, -2), (19, -56, 11), (13, -52, 15), (8, -46, 12.6), (6, -38, 12.8)), ((30, -90, -4), (24, -84, 16), (12, -80, 22), (2, -76, 15)), ((-20, -70, 4), (-16, -66, 18), (-8, -62, 23), (1, -62, 14))] if stage == 2 else []
-        for i, w in enumerate(ways):
-            roots += thorns(s, w, (.42, .40, .38, .75, 1.3, 1.0)[i] * (1 if stage == 2 else .62), i)
+    else:                                                   # he still hopes: the light stands, and somebody has gone to the king for him
         z = ground(x, y)
-        if stage == 1:                                      # it has them by the foot, and the kite is down
-            a = lost(s, "KiteMaker_LookUp").at(x, y, z).look((-9.7, -26.9, 0), 38).nod(-6, 14)
-            faced(s, a, "fear")
-            hold = thorns(s, [(x + 2.6, y - 1.2, z - .2), (x + 1.5, y - .5, z + .45), (x + .5, y + .15, z + .12), (x - .15, y + .28, z + .28), (x - .22, y - .05, z + .5)], .11, 31)
-            kite = kite_in(s, (x - 1.55, y - .35, z + .26), .40)
-        else:                                               # and then only a hand is left of them
-            a = lost(s, "KiteMaker_HoldOut").at(x + .15, y - .1, z - .34).look((-9.7, -26.9, 0), 4)
-            faced(s, a, "fear")
-            hold = [o for i in range(5) for o in thorns(s, [(x + .15 + np.cos(w) * r, y - .1 + np.sin(w) * r, z + h) for w, r, h in zip(np.linspace(1.26 * i, 1.26 * i + 4.6, 7), (2.0, 1.1, .55, .42, .38, .34, .30), (-.2, .22, .28, .45, .66, .84 + .05 * i, .94 + .06 * i))], .075, 50 + i)]
-            kite = kite_in(s, (x - 1.45, y - .55, z + .24), .40)
-        who, roots = [a, *kite], roots + hold
-        if stage == 2:                                      # what is left of the bridge hangs in the air
-            from stagekit import bpy, Matrix
-            for i, (n, at, size) in enumerate((("LV_Arch3", (2.6, -58, 17.5), .8), ("LV_Arch5", (10, -66, 21), .8), ("LV_Stone_6", (-3.0, -50, 17.8), .9), ("LV_Arch8", (17, -70, 14), .8))):
-                o = s.link(bpy.data.objects[n].copy())
-                o.hide_render = False
-                c = sum((V(q) for q in o.bound_box), V()) / 8
-                wide = max(o.dimensions) or 1
-                o.matrix_world = Matrix.Translation(V(at)) @ Matrix.Rotation(radians_(24 * (-1) ** i), 4, "Y") @ Matrix.Rotation(radians_(14 * i), 4, "X") @ Matrix.Scale(size * 9 / wide, 4) @ Matrix.Translation(-c)
-                loose.append(o)
+        a = lost(s).at(x, y, z).look((-9.7, -26.9, 0), 6).nod(-4, 0, -6)
+        a.reach("_r", V((x + .47, y + .12, z + 1.74)), (.8, -.2, -1)).palm("_r", (.15, .1, 1), (.1, 1, 0)).fingers("_r", .05)
+        a.reach("_l", V((x - .20, y + .32, z + 1.02)), (-.8, -.2, -.5)).fingers("_l", .6)
+        faced(s, a, "glad")
+        kite = kite_in(s, (x - .42, y + .36, z + .98), .24)
+        for i, (w, r) in enumerate((
+                (((3.5, -62, 3), (1.0, -60, 13.0), (-2.5, -58, 17.2), (-5.5, -57, 14.0)), .52), (((-13.5, -45, 8), (-12.4, -43, 14.0), (-10.2, -41.5, 15.0), (-8.6, -41, 13.2)), .30),
+                ([(x + 3.1, y - 2.6, z - .3), (x + 2.6, y - 2.2, z + .55), (x + 2.0, y - 1.9, z + .62), (x + 1.6, y - 1.7, z + .16)], .10),
+                ([(x - 2.4, y - 3.4, z - .3), (x - 2.1, y - 3.0, z + .5), (x - 1.6, y - 2.8, z + .42), (x - 1.35, y - 2.7, z + .06)], .085),
+                ([(x + 1.9, y - .7, z - .2), (x + 1.7, y - .4, z + .26), (x + 1.4, y - .25, z + .22), (x + 1.2, y - .2, z + .03)], .055))):
+            roots += thorns(s, w, r, 20 + i)
+        who = [a, *kite]
     bloom = lambda a: ink.grade(np.clip(a * np.array([.98, 1.16, .92], F), 0, 1), sat=1.32, contrast=1.10, expose=1.06)
-    ill = lambda a: ink.grade(a, expose=.80, sat=.95, contrast=1.12, tint="d8c0ff")
-    over = lambda a: ink.grade(a, expose=.60, sat=.8, contrast=1.25, tint="b48cff", dark="1a0f3c", light="d9a8ff", tone=.45)
-    p.back(who + roots, come=(0, 0, 1.05), after=(bloom, ill, over)[stage])
-    if loose:
-        p.people(loose, lambda a: ink.grade(a ** .7, expose=1.1, tint="b48cff", dark="38207a", light="e2c4ff", tone=.6), come=(0, .06, 1.03), outer=1.2)
-    if roots:
-        p.glow("9a4dff", ((-3, -40, 14), .26, .40), ((2, -60, 13), .30, .45), alpha=(.2, 1))
-        p.people(roots, come=(0, -.03, 1.02), after=lambda a: ink.grade(a, expose=(.95, .85)[stage - 1]))
-    p.people(who, (lambda a: ink.grade(a, sat=1.12, expose=1.06), lambda a: ink.grade(a, expose=.98, tint="efe0ff"), lambda a: ink.grade(a, expose=.92, sat=.9, tint="d9b8ff"))[stage], come=(0, 0, 1.03))
-    if stage == 2:
-        p.people(hold, land=False, come=(0, -.03, 1.05), when=(.10, .60), after=lambda a: ink.grade(a, expose=1.05))
-        p.drift("splinter", 46, "d7a6ff", .014, 5, come=(0, -.05, 1.1))
-    if stage == 0:
-        p.drift("petal", 40, "ffc6da", .010, 7)
+    ill = lambda a: ink.grade(np.clip(a * np.array([1., 1.08, .96], F), 0, 1), expose=.94, sat=1.08, contrast=1.10, tint="ecdcff")
+    p.back(who + roots, come=(0, 0, 1.05), after=(bloom, ill)[stage])
+    if stage == 1:
+        p.painting(light_on(p, s, -230, 34, .75, far_of(p, s, who + roots)), come=(0, 0, 1.05))
+        p.glow("9a4dff", ((-13.5, -40, 14), .12, .30), ((9, -43, 13), .18, .34), alpha=(.2, 1))
+        p.people(roots, come=(0, -.02, 1.02))
+    p.people(who, (lambda a: ink.grade(a, sat=1.12, expose=1.06), lambda a: ink.grade(a, sat=1.08, expose=1.02, tint="fbf0ff"))[stage], come=(0, 0, 1.03))
+    p.drift("petal", (40, 22)[stage], "ffc6da", .010, 7)
+
+
+def ruin(s):
+    """The valley when nothing holds the violet back: the bridge breaks, and pieces of it hang in the air. -> those"""
+    from stagekit import bpy, Matrix
+    s.without("LV_Glow", "LV_Kite", "LV_Arch2", "LV_Arch3", "LV_Arch4", "LV_Arch5", "LV_Arch6", "LV_Arch8", "LV_Land_17", "LV_Cliff_2", "LV_Plants_4", "LV_Stone_31", "LV_Water", "LV_Land_16", "LV_Stone_6", "LV_Plants_27", "LV_Cliff_1")
+    loose = []
+    for i, (n, at, size) in enumerate((("LV_Arch3", (2.6, -58, 17.5), .8), ("LV_Arch5", (10, -66, 21), .8), ("LV_Stone_6", (-3.0, -50, 17.8), .9), ("LV_Arch8", (17, -70, 14), .8))):
+        o = s.link(bpy.data.objects[n].copy())
+        o.hide_render = False
+        c = sum((V(q) for q in o.bound_box), V()) / 8
+        wide = max(o.dimensions) or 1
+        o.matrix_world = Matrix.Translation(V(at)) @ Matrix.Rotation(radians_(24 * (-1) ** i), 4, "Y") @ Matrix.Rotation(radians_(14 * i), 4, "X") @ Matrix.Scale(size * 9 / wide, 4) @ Matrix.Translation(-c)
+        loose.append(o)
+    return loose
+
+
+@scene("Awakening", "leaves", "Valley")
+def leaves(p, s):
+    """What the king's hands do on the page before, seen from the valley: the golden wall goes away from it over the land, and the dark comes after."""
+    p.eye(s, (-10.6, -25.0, 13.75), (-6.2, -52.0, 14.7), 37)
+    lit(s, "Valley", 40, 36, .95, .9)
+    s.without("LV_Glow", "LV_Kite")
+    x, y = -9.35, -30.2
+    z = s.ground(x, y)
+    a = lost(s).at(x, y, z).look((-4.0, -70, 0), 0).nod(-10, 0)
+    far = a.spot("upperarm_r") + V((-.34, -.36, .26))
+    a.reach("_r", far, (-.8, .2, -1)).palm("_r", (-.6, -.7, .3), (0, 0, -1)).fingers("_r", .06)
+    kite = kite_in(s, (x - .95, y + .25, z + .26), .36)
+    roots = []
+    for i, (w, r) in enumerate((
+            (((9, -47, 4), (6.5, -44, 14), (1.5, -41, 18.5), (-3.5, -38, 15.4)), .60), (((-19, -44, 8), (-17.0, -42, 17), (-14.0, -40, 19.5), (-11.0, -38, 17.0)), .55),
+            ([(x + 2.4, y - .6, z - .3), (x + 2.0, y - .3, z + 1.1), (x + 1.4, y - .1, z + 1.25), (x + .9, y + .1, z + .7)], .11),
+            ([(x - 2.2, y - .9, z - .3), (x - 1.9, y - .5, z + 1.3), (x - 1.3, y - .3, z + 1.5), (x - .8, y - .1, z + 1.0)], .11))):
+        roots += thorns(s, w, r, 60 + i)
+    who = [a, *kite]
+    far = far_of(p, s, who + roots)
+    land = finish(s.shoot(p.w, p.h, behind=who + roots), bg="000000", brush=3.2 * p.fine, outer=1.1 * p.fine, inner=.6 * p.fine, far=45, haze=getattr(s, "haze", None))
+    steps = ((None, -52, 19, 1., 1.), ((.14, .26), -85, 24, .95, .72), ((.30, .42), -150, 31, .9, .42), ((.46, .58), -300, 40, .8, .16), ((.66, .84), 0, 0, 0., 0.))
+    for i, (when, away, high, strong, warm) in enumerate(steps):
+        q = ink.grade(land, expose=.60 + .60 * warm, sat=.85 + .25 * warm, contrast=1.16, tint="ffe9b4" if warm > .9 else "ffe6e0" if warm > .6 else "dcc4ff" if warm > .1 else "b890ff")
+        if strong:
+            q = ink.over(q, light_on(p, s, away, high, strong, far))
+        p.painting(q, come=(0, 0, 1.05), when=when)
+    p.people(who, lambda q: ink.grade(q, expose=1.04, sat=1.08, tint="fff0d0"), come=(0, 0, 1.03))
+    p.glow("9a4dff", ((-14, -40, 16), .26, .45), ((1, -41, 16), .28, .45), when=(.55, .95))
+    p.people(roots, lambda q: ink.grade(q, expose=.95), come=(0, -.05, 1.04), when=(.50, .92))
+    p.people(who, lambda q: ink.grade(q, expose=.86, sat=.9, tint="d9b8ff"), come=(0, 0, 1.03), when=(.55, .90))
+
+
+@scene("Awakening", "gone", "Valley")
+def gone(p, s):
+    """Given up. The violet falls on the valley with all its might: roots as thick as houses, no sky any more, and they close over him."""
+    p.eye(s, (-9.9, -26.4, 13.45), (-5.4, -52.0, 14.6), 50)
+    lit(s, "Valley", 60, 40, .8, .8)
+    loose = ruin(s)
+    x, y = -9.05, -30.4
+    z = s.ground(x, y) - .20
+    a = lost(s, "KiteMaker_HoldOut").at(x, y, z).look((-9.9, -26.4, 0), 0).nod(-8)
+    a.reach("_r", a.spot("upperarm_r") + V((.34, .26, .36)), (.7, -.2, -1)).palm("_r", (0, .5, 1), (0, 1, 0)).fingers("_r", .05)
+    faced(s, a, "fear")
+    kite = kite_in(s, (x - 1.35, y + .25, z + .44), .40)
+    ways = [((9, -47, 4), (6.5, -44, 14), (1.5, -41, 18.5), (-3.5, -37, 14.4), (-6.0, -34.6, 13)), ((13, -40, 6), (11.5, -36, 15), (5.5, -34, 18.0), (.5, -33, 15), (-4.0, -32.4, 12.1)),
+            ((-16, -40, 11), (-14.5, -37, 17.5), (-12.6, -35, 18.6), (-10.6, -33.6, 15.4), (-10.4, -32.4, 12.3)), ((22, -60, -2), (17, -56, 14), (9, -52, 21), (3, -47, 18), (1, -40, 13)),
+            ((30, -90, -4), (22, -84, 24), (8, -80, 32), (-4, -76, 24), (-7, -70, 12)), ((-26, -70, 4), (-22, -66, 24), (-13, -62, 31), (-3, -62, 22), (1, -60, 9)),
+            ((-15.5, -33, 10), (-14.4, -31.6, 14.4), (-12.9, -30.6, 15.6), (-11.7, -30.0, 14.2)), ((-3.0, -32, 9), (-3.4, -31, 14.0), (-5.2, -30.2, 15.4), (-6.7, -29.8, 13.9)),
+            ((-2, -46, 6), (-4, -43, 15), (-8, -41, 19), (-12, -40, 16.5)), ((14, -110, 0), (6, -100, 34), (-8, -96, 40), (-20, -92, 26)),
+            ((-28, -60, 0), (-25, -56, 18), (-19, -54, 26), (-11, -54, 24), (-8, -52, 15)), ((6, -36, 8), (4.0, -34, 15), (.5, -32.5, 17.6), (-2.6, -31.8, 16.2), (-4.4, -31.4, 14.4))]
+    thick = .55, .50, .46, 1.0, 1.9, 1.7, .26, .26, .60, 2.2, 1.1, .34
+    roots = [o for i, (w, r) in enumerate(zip(ways, thick)) for o in thorns(s, w, r, 80 + i)]
+    round_him = lambda n, wide, low, high, r, seed, turn=1.26: [o for i in range(n) for o in thorns(s, [
+        (x + np.cos(w) * d, y + np.sin(w) * d, z + h) for w, d, h in zip(np.linspace(turn * i, turn * i + 4.4, 7), np.r_[2.2, 1.2, np.linspace(wide, wide * .72, 5)], np.r_[-.2, low * .6, np.linspace(low, high + .05 * i, 5)])], r, seed + i)]
+    hold = round_him(5, .52, .20, 1.02, .075, 50)
+    shut = round_him(9, .56, .35, 1.86, .125, 150, .70)
+    last = round_him(10, .46, 1.0, 2.0, .15, 250, .64)
+    who = [a, *kite]
+    over = lambda q: ink.grade(q, expose=.50, sat=.85, contrast=1.30, tint="a47cff", dark="160a34", light="d29aff", tone=.50)
+    p.back(who + roots + hold + shut + last, come=(0, 0, 1.05), after=over)
+    p.people(loose, lambda q: ink.grade(q ** .7, expose=1.0, tint="b48cff", dark="38207a", light="e2c4ff", tone=.6), come=(0, .06, 1.03), outer=1.2)
+    p.glow("9a4dff", ((-5, -44, 17), .34, .50), ((3, -60, 18), .34, .50), alpha=(.3, 1))
+    p.people(roots, lambda q: ink.grade(q, expose=.86), come=(0, -.05, 1.05))
+    p.people([*who, *hold], lambda q: ink.grade(q, expose=.98, sat=.95, tint="e0c4ff"), come=(0, 0, 1.03))
+    p.people([*who, *hold, *shut], lambda q: ink.grade(q, expose=.84, sat=.9, tint="d2b0ff"), come=(0, 0, 1.03), when=(.32, .55))
+    p.people([*who, *hold, *shut, *last], lambda q: ink.grade(q, expose=.72, sat=.85, tint="c4a0ff"), come=(0, 0, 1.03), when=(.66, .88))
+    p.glow("8f45ff", (a.spot("chest"), .22, .40), when=(.45, .75))
+    p.drift("splinter", 60, "d7a6ff", .014, 5, come=(0, -.05, 1.1))
 
 
 def radians_(d):
@@ -515,11 +447,6 @@ def before(p, s):
 @scene("Awakening", "worse", "Valley")
 def worse(p, s):
     valley(p, s, 1)
-
-
-@scene("Awakening", "gone", "Valley")
-def gone(p, s):
-    valley(p, s, 2)
 
 
 # ---- the crown ----------------------------------------------------------------------------------------------------------
@@ -682,9 +609,11 @@ def scatter(p, s):
     p.eye(s, (.3, -16.4, 8.1), (.1, .7, -.6), 56)
     s.air("5d66c0", .55)
     s.sun(2.0, "a9bcff", -60, 38)
+    from reign import LOST, tide_of
     m = country(s)
+    violet = tide_of(s, LOST, 1.1, valley=LOST)     # it stands all round the ring that he drew in, and waits
     a = moon(p, sky(p, "6a6cc4", "141643", "6f74c4", .4, .30, 5), (.80, .10), .05)
-    shot = finish(s.shoot(p.w, p.h, only=[m]), outer=1.5 * p.fine, inner=.8 * p.fine)
+    shot = finish(s.shoot(p.w, p.h, only=[m, *violet]), outer=1.5 * p.fine, inner=.8 * p.fine)
     p.painting(ink.over(a, shot), come=(0, 0, 1.06))
     p.painting(curtain(p, [on_map_(q) for q in np.vstack([SHORE, WALL])], .5), come=(0, 0, 1.06), alpha=(1, .45))      # with nobody to feed it the light round the land grows weak
     top = (.46, -.12)

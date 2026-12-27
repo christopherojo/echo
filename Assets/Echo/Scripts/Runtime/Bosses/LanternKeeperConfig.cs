@@ -77,7 +77,7 @@ namespace Echo.Bosses
         [Min(0f)] public float AfterPiece = 0.7f;
 
         [Header("How long he is open")]
-        [Min(0f)] public float OpenLantern = 1.8f;
+        [Min(0f)] public float OpenLantern = 2.2f;
         [Min(0f)] public float OpenBurst = 3.6f;
         [Min(0f)] public float OpenBoth = 4f;
         [Min(0f)] public float OpenOne = 1f;
@@ -85,7 +85,7 @@ namespace Echo.Bosses
         [Min(0f)] public float OpenTrip = 4f;
         [Min(0f)] public float OpenBeam = 4f;
         [Min(0f)] public float OpenGrasp = 3.4f;
-        [Min(0f)] public float OpenFlail = 1.6f;
+        [Min(0f)] public float OpenFlail = 2.1f;
         [Min(0f)] public float OpenLamp = 3.6f;
         [Min(0f)] public float OpenStuck = 3.4f;
         [Min(0f)] public float OpenCaught = 2.8f;
@@ -299,6 +299,9 @@ namespace Echo.Bosses
         [Tooltip("He leaps no further than this (m).")]
         [Min(1f)] public float PounceFar = 10f;
 
+        [Tooltip("No blade holds that leap. Has it caught nobody, the lantern sticks for a moment and he is open for so long (s).")]
+        [Min(0f)] public float OpenMissed = 1.2f;
+
         [Header("Foes who join him in the third part")]
         [Tooltip("None for so long after he has drawn from the crown, and so long between two of them (s).")]
         [Min(0f)] public float CompanyFirst = 8f;
@@ -385,17 +388,28 @@ namespace Echo.Bosses
         public Blow Past = new Blow(15f, 0f, 2.6f, 0f);
         [Min(0f)] public float CallRest = 12f;
 
-        [Tooltip("The more of its health is lost, the more it calls at once: two from this share left on, three from this one. Against one player one less, but always one.")]
+        [Tooltip("The more of its health is lost, the more it calls, one after another: two from this share left on, three from this one. Against one player one less, but always one.")]
         [Range(0f, 1f)] public float CallsTwo = 0.65f;
         [Range(0f, 1f)] public float CallsThree = 0.25f;
         [Range(1, 3)] public int CallsMost = 3;
 
-        [Tooltip("They never strike together: one leads, and each of the others comes so much later than the one before (s).")]
-        [Min(0.5f)] public float CallBeat = 0.9f;
+        [Tooltip("They come one after another. Each next one appears so long after the one before has reached them, least and most, never twice about the same (s); below 0: just before that.")]
+        public Vector2 CallNext = new Vector2(-0.3f, 0.3f);
 
-        [Tooltip("Where there are three, each does so much of its damage, and its way is so much of the usual one (share).")]
+        [Tooltip("Between the moments in which two of them are there lies at least so much (s).")]
+        [Min(0.3f)] public float CallApart = 0.75f;
+
+        [Tooltip("Another one comes: so long after it has reached them one says goodbye, even if its way isn't over (s).")]
+        [Min(0f)] public float CallStays = 0.4f;
+
+        [Tooltip("One that follows aims at where they will be so much later, on top of what it always does (s).")]
+        [Range(0f, 0.6f)] public float CallLead = 0.25f;
+
+        [Tooltip("How often the next one goes for the other player and not for the same one again (share).")]
+        [Range(0f, 1f)] public float CallTurns = 0.5f;
+
+        [Tooltip("Where there are three, each does so much of its damage (share).")]
         [Range(0.1f, 1f)] public float ThreeStrike = 0.7f;
-        [Range(0.3f, 1f)] public float ThreeGo = 0.65f;
 
         [Tooltip("It leaves them alone with them for so long, and for each of them so much longer (s).")]
         [Min(0f)] public float CallLeaves = 0.7f;

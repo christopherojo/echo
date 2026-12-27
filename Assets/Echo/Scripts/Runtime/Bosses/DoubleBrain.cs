@@ -104,6 +104,12 @@ namespace Echo.Bosses
                     case DoubleAct.Attack:
                         DoubleBlow[] blows = Body.Stroke.AllBlows;
                         int next = Body.Stroke.Next;
+                        if (next == 0 && Body.Stroke.ComesFromBehind && Body.Stroke.Time <= blows[0].At)
+                        {
+                            // As much time as the sign needs, on the fastest clock as well.
+                            return BossNumbers.ShortestTell;
+                        }
+
                         return Body.Stroke.Time > blows[next].At ? 0f : blows[next].At - (next > 0 ? blows[next - 1].At : 0f);
                     case DoubleAct.Riposte when Body.Time < _config.RiposteTime:
                         return _config.RiposteTime;
@@ -465,7 +471,8 @@ namespace Echo.Bosses
             }
         }
 
-        int PartNow => Health > MaxHealth * _config.SecondPart ? 1 : Health > MaxHealth * _config.ThirdPart ? 2 : 3;
+        /// <summary>Exactly at the mark the next part has begun, whatever the rounding (it may start there again: <see cref="Begin"/>).</summary>
+        int PartNow => Health > MaxHealth * _config.SecondPart + 0.01f ? 1 : Health > MaxHealth * _config.ThirdPart + 0.01f ? 2 : 3;
 
         void Fall()
         {
@@ -479,10 +486,17 @@ namespace Echo.Bosses
 
         // ---- Its blows ------------------------------------------------------------------------------------------------------
 
-        /// <summary>A player caught one of its blows on the blade.</summary>
+        /// <summary>A player caught one of its blows on the blade. Only the third cut, the heavy and the lunge open it.</summary>
         public void Parried(in DoubleHit hit)
         {
             Tell(DoubleEventKind.Parried, hit.By);
+            bool opens = hit.Stroke != null && hit.Stroke.AllBlows[hit.Blow].Opens;
+            if (!opens)
+            {
+                // That one blow did nothing, and it goes on: with the next cut, the next attack, or it opens by itself.
+                return;
+            }
+
             if (hit.By != Body)
             {
                 // An echo can only be brought to an end.
@@ -495,18 +509,10 @@ namespace Echo.Bosses
                 return;
             }
 
-            switch (hit.Act)
+            if (Body.Act == DoubleAct.Attack && Body.Stroke == hit.Stroke)
             {
-                case DoubleAct.Attack when Body.Stroke == hit.Stroke && hit.Blow == hit.Stroke.AllBlows.Length - 1:
-                    _second = false;
-                    Open(Body, hit.Stroke.Move == GuardMove.LightCombo ? _config.ThirdParriedOpen : _config.For(hit.Stroke.Move).Open + _config.ParriedMore);
-                    break;
-                case DoubleAct.Riposte when Body.Act == DoubleAct.Riposte:
-                    Open(Body, _config.StanceOpen + _config.ParriedMore);
-                    break;
-                case DoubleAct.Snap when Body.Act == DoubleAct.Snap:
-                    Open(Body, _config.BaitOpen);
-                    break;
+                _second = false;
+                Open(Body, hit.Stroke.Move == GuardMove.LightCombo ? _config.ThirdParriedOpen : _config.For(hit.Stroke.Move).Open + _config.ParriedMore);
             }
         }
 
@@ -529,6 +535,21 @@ namespace Echo.Bosses
                 default:
                     return 0f;
             }
+        }
+
+        /// <summary>
+        /// The same for a blow that no parry holds: the charged heavy and the leap. Wherever it can still carry itself to is near enough.
+        /// Of these two only one is ever more than 0.
+        /// </summary>
+        public float TimeToHeavy(DoubleFighter who, Vector2 at)
+        {
+            if (who.Act != DoubleAct.Attack)
+            {
+                return 0f;
+            }
+
+            DoubleBlow blow = who.Stroke.AllBlows[who.Stroke.Next];
+            return !blow.Parryable && (at - who.At).magnitude < blow.Reach + _config.For(who.Stroke.Move).Travel ? Mathf.Max(0f, blow.At - who.Stroke.Time) : 0f;
         }
     }
 }

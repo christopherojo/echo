@@ -146,7 +146,7 @@ namespace Echo.Bosses
                 AnnounceAnswer(here);
             }
 
-            if (Passes(MachinePhase.Jabbing, _config.JabHitTime, dt))
+            if (Passes(MachinePhase.Jabbing, _brain.JabHit, dt))
             {
                 SoundPlayer.PlayCue(lib => lib.PlateClose, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.1f, worldPos: here);
                 _dust?.Line(here + transform.forward * 0.9f, here + transform.forward * _config.JabReach, 0.8f, 14, 0.4f);
@@ -298,9 +298,11 @@ namespace Echo.Bosses
             switch (_brain.Phase)
             {
                 case MachinePhase.Jabbing:
-                    _poser.Pose(_bash, t < _config.JabHitTime
-                        ? t / _config.JabHitTime * _config.BashHitTime
-                        : Mathf.Lerp(_config.BashHitTime, _bash.length, (t - _config.JabHitTime) / Mathf.Max(0.05f, _config.JabTime - _config.JabHitTime)));
+                    // After the quick one the shield is drawn back the way it came, for the bash.
+                    float landed = _brain.JabHit;
+                    _poser.Pose(_bash, t < landed ? t / landed * _config.BashHitTime
+                        : _brain.IsLeadShove ? _config.BashHitTime * Mathf.SmoothStep(1f, 0f, (t - landed) / Mathf.Max(0.05f, _config.LeadGap))
+                        : Mathf.Lerp(_config.BashHitTime, _bash.length, (t - landed) / Mathf.Max(0.05f, _config.JabTime - landed)));
                     break;
                 case MachinePhase.ThrowWindup:
                     PoseMove(_throw, 0f, ThrowGoes, _brain.ThrowWindupProgress);

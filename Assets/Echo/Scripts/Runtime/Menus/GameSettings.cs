@@ -57,9 +57,6 @@ namespace Echo.Menus
         [Tooltip("How often a crate has something in it, one of CrateIntervals.")]
         public int CrateLuck = 1;
 
-        [Tooltip("In menus J goes on and K goes back, as A and B do on a pad.")]
-        public bool JAndKInMenus = true;
-
         [Tooltip("The keys the players have chosen, in the order of GameButton; empty: the usual ones.")]
         public string[] Keys = Array.Empty<string>();
 
@@ -153,6 +150,15 @@ namespace Echo.Menus
         public void StepHealthFromFoes(int direction) => HealthFromFoes = Mathf.Clamp(HealthFromFoes + Math.Sign(direction), 0, HealthShares.Length - 1);
 
         public void StepCrateLuck(int direction) => CrateLuck = Mathf.Clamp(CrateLuck + Math.Sign(direction), 0, CrateIntervals.Length - 1);
+
+        /// <summary>How hard it is and what is found, as usual again. Everything else stays as it was set.</summary>
+        public void UsualFights()
+        {
+            var usual = new GameSettings();
+            Difficulty = usual.Difficulty;
+            HealthFromFoes = usual.HealthFromFoes;
+            CrateLuck = usual.CrateLuck;
+        }
 
         /// <summary>What every button does. A device on which two do the same loads with the usual ones.</summary>
         public ButtonPlan Buttons

@@ -113,7 +113,8 @@ namespace Echo.Bosses
     /// of moves that ends in an opening. It aims where a runner is going, not where they are. It has an answer to whoever walks circles
     /// round it (a low sweep), stays far away (paving stones), stands before it (its fists), stands behind it (its hind feet), or
     /// charges a blow (over their head, and a kick from behind). While it wears its armour one of its chains in two is one slow,
-    /// plain blow that asks to be parried and throws it down for long. With half its health gone it bursts out of its armour, is quicker,
+    /// plain blow that asks to be parried and throws it down for long. Of a row of punches only the last one parried does the same: its other
+    /// blows a parry stops and no more, and its whole weight (leaps, dives, both fists) no blade stops at all. With half its health gone it bursts out of its armour, is quicker,
     /// chains more leaps and kicks, and dives feet first off the wall round the court. It never does the same chain twice running.
     /// </summary>
     public sealed partial class MillHareBrain
@@ -261,6 +262,7 @@ namespace Echo.Bosses
                     case HarePhase.Recover: return Leaping == HareLeap.Big;
                     case HarePhase.BackKick: return PhaseTime >= KickFlop && PhaseTime < KickUp;
                     case HarePhase.Haymaker: return PhaseTime >= HaymakerStuck && PhaseTime < HaymakerUp;
+                    case HarePhase.Sweep: return IsDizzy;
                     case HarePhase.Box: return IsBare && PhaseTime >= SlamAt && PhaseTime < SlamUp;
                     case HarePhase.Splat: return PhaseTime < KickUp - KickFlop;
                     case HarePhase.Reel: return true;
@@ -268,6 +270,9 @@ namespace Echo.Bosses
                 }
             }
         }
+
+        /// <summary>Its legs went all the way round and met nobody: it sways where it stands.</summary>
+        public bool IsDizzy => Phase == HarePhase.Sweep && PhaseTime >= SweepEnd && _struck.Count == 0;
 
         /// <summary>The share of a blow's damage that counts.</summary>
         public float DamageShare => IsOpen ? 1f : _config.GuardedShare;
@@ -330,18 +335,25 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Somebody parried its feet or fists.</summary>
-        public void Parried()
+        /// <summary>
+        /// Somebody parried its feet or fists. True if that throws it on its haunches: the slow blow does, and the last punch of a row.
+        /// Anything else it goes on from.
+        /// </summary>
+        public bool Parried()
         {
             if (Phase == HarePhase.Haymaker)
             {
                 Reel(_config.HaymakerReel);
+                return true;
             }
-            else if (Phase == HarePhase.BackKick || Phase == HarePhase.Box || Phase == HarePhase.Sweep || Phase == HarePhase.Dive
-                || Phase == HarePhase.Splat || Phase == HarePhase.Recover)
+
+            if (Phase == HarePhase.Box && PhaseTime >= Punches[Punches.Length - 1])
             {
                 Reel();
+                return true;
             }
+
+            return false;
         }
 
         /// <summary>Advances by <paramref name="dt"/>; returns what resolved this tick (valid until the next call).</summary>

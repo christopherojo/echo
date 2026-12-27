@@ -137,7 +137,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(replay.Assassin.parent.parent, Is.SameAs(replay.transform));
             Assert.That(replay.Guard.parent.localRotation, Is.EqualTo(replay.Assassin.parent.localRotation), "Same axis correction.");
             Assert.That(replay.Guard.parent.localPosition, Is.EqualTo(replay.Assassin.parent.localPosition), "Same root transform.");
-            foreach (string take in new[] { "Pursuit", "Combo", "Dodge", "Parry", "LostBattle" })
+            foreach (string take in new[] { "Pursuit", "Combo", "DodgeRoll", "Parry", "LostBattle" })
             {
                 Assert.That(replay.Has(take), Is.True, $"{take} clips for both actors.");
             }

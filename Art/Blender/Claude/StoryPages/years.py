@@ -8,6 +8,7 @@ import inkkit as ink
 from journey import PLACES
 from opening import country, curtain, on_map, on_map_, SHORE, WALL
 from drawing import finish
+from reign import LOST, tide_of
 from scenes import AMBER, CLOAKS, guard, LANDS, lit, look, scene, sheet, sky, stick, TEAL, thorns, turned, V
 from stagekit import bpy, CLAUDE, kind_of, land_paint, lin, _mix, _node, _step
 
@@ -98,7 +99,8 @@ def reaches(p, s):
     s.air("8f86d0", .75)
     s.sun(2.3, "ffe0c0", -58, 34)
     m = country(s)
-    shot = finish(s.shoot(p.w, p.h, only=[m]), outer=1.5 * p.fine, inner=.8 * p.fine)
+    outside = tide_of(s, LOST, 1.1, valley=LOST)
+    shot = finish(s.shoot(p.w, p.h, only=[m, *outside]), outer=1.5 * p.fine, inner=.8 * p.fine)
     land = ink.over(sky(p, "8f86d0", "2a2560", "a59adc", .5, .3, 5), shot)
     round_ = np.vstack([SHORE, WALL])
     light = lambda some, high=.55, **how: curtain(p, [on_map_(q) for q in some], high, **how)
@@ -118,9 +120,13 @@ def reaches(p, s):
         p.painting(light(bits, .60, thick=.0046), come=((-.004, .003, .001)[k], (.0, .01, -.004)[k], 1.03), end=((-.045, .050, .010)[k], (.10, .13, .07)[k], (1.10, 1.06, 1.16)[k]), when=(.21, .22), alpha=(1, 0))
     p.glow("fff0c0", *((on_map_(r, high=.02), .05, .55) for r in round_[::38]), when=(.17, .215), alpha=(1, 0))
     steps = ([("Valley", "Coast"), ("Valley", "Fen"), ("Valley", "Capital")], [("Coast", "Pans"), ("Fen", "Forge")], [("Pans", "Wood"), ("Forge", "Pass"), ("Capital", "March")])
+    taken = []
     for i, way in enumerate(steps):
         a, b = .235 + .23 * i, .43 + .23 * i
-        taken = grown(way, i)(s)
+        deep = (2.25, 2.55, 2.85)[i]                        # what stood outside the light breaks in from all sides
+        p.people(tide_of(s, deep, 1.2, valley=min(deep, 2.4)), land=False, when=(a, b), come=(0, 0, 1.05), outer=1.5, inner=.8)
+        p.people([s.cast("Map").show("Map_X", *(f"Map_Tangle_{k + 1}" for k in range(3))).at(0, 0, 0, size=12.)], land=False, when=(a, b), come=(0, 0, 1.05), outer=1.5, inner=.8)
+        taken += grown(way, i)(s)                           # with what it took before, which goes on lying over the broken cross
         p.people(taken, land=False, when=(a, b), come=(0, 0, 1.05), outer=1.1, inner=.45)
         p.glow(DEEP, *((on_map(e, high=.03), .10, .55) for _, e in way), when=(a + .05, b + .06))
     # The places themselves stand on in the middle of it, each with a light that is not its own.

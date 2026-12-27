@@ -762,6 +762,13 @@ namespace Echo.Bosses
                 }
             }
 
+            if (Passed(KeeperMoves.PounceAt + KeeperMoves.PounceSticks) && _caught.Count == 0)
+            {
+                // All that weight into the empty floor: they got out of its way, and now it is their turn.
+                OpenUp(KeeperOpening.Missed);
+                return;
+            }
+
             EndsAfter(KeeperMoves.PounceAt, _config.Pounce.After);
         }
 
@@ -898,8 +905,6 @@ namespace Echo.Bosses
                 case KeeperAct.Flail:
                     float stroke = NextStroke, runs = Mathf.Max(0f, stroke - KeeperMoves.FlailPlants - Mathf.Max(0f, FlailWaits - Time));
                     return stroke > 0f && WillReach(place, _config.Flail.Reach * Size, 85f, FlailSpeed * runs / Pace, 1.3f * Size, FlailTurn * Mathf.Max(0f, stroke - KeeperMoves.FlailSets) / Pace) ? stroke : -1f;
-                case KeeperAct.Pounce:
-                    return TimeToPounce(place);
                 case KeeperAct.Reap:
                     return TimeToReap(id, off);
                 case KeeperAct.Mirror:

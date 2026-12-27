@@ -25,16 +25,20 @@ namespace Echo.Bosses
         /// <summary>Seconds until its next blow that can be parried lands on whoever it is meant for; 0 for none.</summary>
         public float NextBlow { get; private set; }
 
+        /// <summary>Seconds until its whole weight comes down on somebody or through them: no blade stops that. 0 for nothing of the kind.</summary>
+        public float NextHeavy { get; private set; }
+
         /// <summary>Which punch comes next, from 0.</summary>
         public int NextJab { get; private set; }
 
         float[] Punches => IsBare ? JabsBare : Jabs;
 
-        /// <summary>Works out <see cref="NextBlow"/>; the owner asks once a frame, after the tick.</summary>
+        /// <summary>Works out <see cref="NextBlow"/> and <see cref="NextHeavy"/>; the owner asks once a frame, after the tick.</summary>
         public void ReckonBlow(IReadOnlyList<BossTarget> players)
         {
             float at = 0f;
             NextBlow = 0f;
+            NextHeavy = HeavyIn(players);
             switch (Phase)
             {
                 case HarePhase.BackKick:
@@ -60,18 +64,36 @@ namespace Echo.Bosses
                     }
 
                     break;
-                case HarePhase.Perch:
-                case HarePhase.Dive:
-                    if (Find(players, TargetId, out BossTarget target))
-                    {
-                        float flight = Vector3.Dot(Flat(target.Position) - Position, Facing) - 1.5f;
-                        NextBlow = flight > 0f ? flight / _config.DiveSpeed + (Phase == HarePhase.Perch ? PhaseLength - PhaseTime : 0f) : 0f;
-                    }
-
-                    return;
             }
 
             NextBlow = Mathf.Max(0f, at - PhaseTime) / Pace;
+        }
+
+        float HeavyIn(IReadOnlyList<BossTarget> players)
+        {
+            float left = Mathf.Max(0f, PhaseLength - PhaseTime);
+            switch (Phase)
+            {
+                case HarePhase.Tell when Leaping != HareLeap.Rim:
+                    return left + FlightOfLeap;
+                case HarePhase.Leap when Leaping != HareLeap.Rim:
+                    return left;
+                case HarePhase.Box when IsBare && PhaseTime >= Punches[Punches.Length - 1]:
+                    return Mathf.Max(0f, SlamAt - PhaseTime) / Pace;
+                case HarePhase.Shed:
+                    return Mathf.Max(0f, ShedBurst - PhaseTime);
+                case HarePhase.Perch:
+                case HarePhase.Dive:
+                    if (!Find(players, TargetId, out BossTarget target) || _struck.Contains(TargetId))
+                    {
+                        return 0f;
+                    }
+
+                    float flight = Vector3.Dot(Flat(target.Position) - Position, Facing) - 1.5f;
+                    return flight > 0f ? flight / _config.DiveSpeed + (Phase == HarePhase.Perch ? left : 0f) : 0f;
+                default:
+                    return 0f;
+            }
         }
 
         /// <summary>How long the wind-up it is in takes (s), 0 outside of one. Its fists follow each other faster than that, and keep their time.</summary>
@@ -367,6 +389,11 @@ namespace Echo.Bosses
                 {
                     _events.Add(new HareEvent(HareEventKind.Sweep, Position, hits));
                 }
+            }
+
+            if (IsDizzy)
+            {
+                PhaseLength = SweepTime + _config.SweepDizzy;
             }
 
             if (Over)

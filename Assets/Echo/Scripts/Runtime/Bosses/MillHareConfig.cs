@@ -10,7 +10,7 @@ namespace Echo.Bosses
     public sealed class MillHareConfig : ScriptableObject
     {
         [Header("Body")]
-        [Min(1f)] public float MaxHealth = 340f;
+        [Min(1f)] public float MaxHealth = 280f;
 
         [Tooltip("What a blow counts while it is on its guard (share). In an opening all of it counts.")]
         [Range(0f, 1f)] public float GuardedShare = 0.5f;
@@ -76,8 +76,8 @@ namespace Echo.Bosses
         [Min(0f)] public float LandingKnockback = 9f;
 
         [Tooltip("It is winded after a great leap (s), with its armour and without: the opening.")]
-        [Min(0f)] public float RecoverDuration = 1.4f;
-        [Min(0f)] public float RecoverBare = 1.15f;
+        [Min(0f)] public float RecoverDuration = 1.6f;
+        [Min(0f)] public float RecoverBare = 1.35f;
 
         [Tooltip("A quick leap that leads into something else.")]
         [Min(0.1f)] public float SmallTell = 0.45f;
@@ -131,7 +131,7 @@ namespace Echo.Bosses
         [Min(0f)] public float HaymakerDamage = 18f;
         [Min(0f)] public float HaymakerKnockback = 13f;
 
-        [Tooltip("Parried, it sits on its haunches this long (s); after any other parry only ReelTime.")]
+        [Tooltip("Parried, it sits on its haunches this long (s); after the last punch of a row only ReelTime.")]
         [Min(0.1f)] public float HaymakerReel = 3.2f;
 
         [Header("Sweep: once round with both hind legs, low; for whoever walks circles round it")]
@@ -141,6 +141,9 @@ namespace Echo.Bosses
         [Min(0f)] public float SweepClears = 0.6f;
         [Min(0f)] public float SweepDamage = 14f;
         [Min(0f)] public float SweepKnockback = 11f;
+
+        [Tooltip("When its legs met nobody it sways this much longer, open (s): over them is worth more than a parry.")]
+        [Min(0f)] public float SweepDizzy = 0.7f;
 
         [Header("Paving stones: for whoever stays far away")]
         [Min(1)] public int Stones = 3;
@@ -179,8 +182,8 @@ namespace Echo.Bosses
         [Min(0f)] public float FarTime = 2.2f;
 
         [Header("Openings and the change")]
-        [Tooltip("A parry throws it on its haunches this long (s).")]
-        [Min(0.1f)] public float ReelTime = 2.2f;
+        [Tooltip("The last punch of a row parried, or its own stone, throws it on its haunches this long (s). Other parries only stop a blow.")]
+        [Min(0.1f)] public float ReelTime = 2.5f;
 
         [Tooltip("The armour flies: how far it reaches (m), and what it does.")]
         [Min(0f)] public float ShedRadius = 2.8f;

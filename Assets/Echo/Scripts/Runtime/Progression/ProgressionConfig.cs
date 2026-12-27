@@ -83,8 +83,8 @@ namespace Echo.Progression
         [Tooltip("Added roll distance per Long Roll pick (0.15 = +15%). A roll takes as long as before.")]
         [Min(0.01f)] public float RollReachStep = 0.15f;
 
-        [Tooltip("How much longer a parry catches a blow per Steady Guard pick (s).")]
-        [Min(0.005f)] public float ParryWindowStep = 0.025f;
+        [Tooltip("How much longer a parry catches a blow per Steady Guard pick (s). A press on the star has 0.07 s to spare without any: a little more is a help, twice as much made every parry easy (N314).")]
+        [Min(0.005f)] public float ParryWindowStep = 0.015f;
 
         [Tooltip("Health that comes back with every enemy this player beats, per Lifeblood pick.")]
         [Min(1f)] public float LifebloodStep = 4f;
@@ -96,7 +96,7 @@ namespace Echo.Progression
         [Min(1)] public int MostEchoLength = 3;
         [Min(1)] public int MostRunSpeed = 3;
         [Min(1)] public int MostRollReach = 2;
-        [Min(1)] public int MostParryWindow = 3;
+        [Min(1)] public int MostParryWindow = 2;
         [Min(1)] public int MostLifeblood = 3;
 
         /// <summary>How often one player can choose <paramref name="kind"/>.</summary>

@@ -181,10 +181,17 @@ namespace Echo.Tests.EditMode
         [Test]
         public void SomebodyWhoWalksCirclesRoundIt_IsStruck_AgainAndAgain([Values(2.4f, 4f, 6f)] float distance)
         {
-            _brain.Begin();
-            List<HareEvent> events = RunFor(40f, Circling(distance));
-            int hits = events.Count(e => e.Hits.Count > 0);
-            Assert.That(hits, Is.GreaterThanOrEqualTo(4), $"Circles at {distance} m are no safe place: {string.Join(" ", events.Where(e => e.Hits.Count > 0).Select(e => e.Kind))}");
+            // It chooses by chance: over ten fights no luck is left in it.
+            const int Fights = 10;
+            int hits = 0;
+            for (int seed = 1; seed <= Fights; seed++)
+            {
+                _brain = new MillHareBrain(_config, Centre, Home, Vector3.back, seed);
+                _brain.Begin();
+                hits += RunFor(40f, Circling(distance)).Count(e => e.Hits.Count > 0);
+            }
+
+            Assert.That(hits, Is.GreaterThanOrEqualTo(4 * Fights), $"Circles at {distance} m are no safe place.");
         }
 
         [Test]
@@ -197,6 +204,68 @@ namespace Echo.Tests.EditMode
             Vector3 beside = _brain.Position + (still.Position - _brain.Position).normalized * 2f + Vector3.up * (jumps ? 1f : 0f);
             List<HareEvent> events = RunFor(MillHareBrain.SweepEnd + 0.1f, At(beside));
             Assert.That(events.Where(e => e.Kind == HareEventKind.Sweep).Sum(e => e.Hits.Count), Is.EqualTo(jumps ? 0 : 1), "Once round, once struck.");
+        }
+
+        [Test]
+        public void ASweepThatMetNobody_LeavesItSwaying_Open_AndAParriedOneDoesNot([Values(false, true)] bool jumps)
+        {
+            FirstLeap(At(Spot));
+            RunUntil(() => _brain.Phase == HarePhase.Sweep, Circling(2.6f), 30f, "It sweeps.");
+            BossTarget[] near = At(_brain.Position + _brain.Facing * 2f + Vector3.up * (jumps ? 1f : 0f));
+            RunFor(MillHareBrain.SweepEnd + 0.02f, near);
+            Assert.That(_brain.Parried(), Is.False, "Stopped, and no more.");
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Sweep));
+            Assert.That(_brain.IsOpen, Is.EqualTo(jumps));
+            float open = 0f;
+            for (float t = 0f; t < 2f && _brain.Phase == HarePhase.Sweep; t += Dt)
+            {
+                _brain.Tick(Dt, near);
+                open += _brain.IsOpen ? Dt : 0f;
+            }
+
+            Assert.That(open, jumps ? Is.GreaterThan(_config.SweepDizzy) : Is.Zero);
+        }
+
+        [Test]
+        public void AParriedKick_IsStopped_AndEndsOnItsBellyAllTheSame()
+        {
+            FirstLeap(At(Spot));
+            BossTarget[] behind = At(_brain.Position - _brain.Facing * 2.5f);
+            RunUntil(() => _brain.Phase == HarePhase.BackKick && _brain.PhaseTime > MillHareBrain.KickAt, behind);
+            Assert.That(_brain.Parried(), Is.False);
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.BackKick));
+            RunUntil(() => _brain.IsOpen, behind, 1f, "On its belly.");
+        }
+
+        [Test]
+        public void ItsWeight_IsToldAsHeavy_NeverTogetherWithABlowOneCanParry()
+        {
+            System.Func<BossTarget[]> pair = () => At(Centre + Vector3.right * 4f, Centre + Vector3.left * 4f);
+            _brain.Begin();
+            var told = new HashSet<string>();
+            float heavy = 0f;
+            for (float t = 0f; t < 90f; t += Dt)
+            {
+                _brain.HealthLeft = t < 30f ? 1f : 0.4f;
+                foreach (HareEvent now in _brain.Tick(Dt, pair()))
+                {
+                    if (now.Kind == HareEventKind.Landing || now.Kind == HareEventKind.Slam || now.Kind == HareEventKind.Shed)
+                    {
+                        Assert.That(heavy, Is.InRange(0f, 0.05f), $"{now.Kind}: told to the moment it lands.");
+                        told.Add(now.Kind.ToString());
+                    }
+                }
+
+                _brain.ReckonBlow(pair());
+                Assert.That(_brain.NextBlow > 0f && _brain.NextHeavy > 0f, Is.False, _brain.Phase.ToString());
+                heavy = _brain.NextHeavy;
+                if (_brain.Phase == HarePhase.Leap && _brain.Leaping != HareLeap.Rim || _brain.Phase == HarePhase.Perch)
+                {
+                    Assert.That(heavy, Is.GreaterThan(0f), _brain.Phase.ToString());
+                }
+            }
+
+            Assert.That(told, Does.Contain(nameof(HareEventKind.Landing)).And.Contain(nameof(HareEventKind.Shed)));
         }
 
         /// <summary>The place on the court that is furthest from it.</summary>
@@ -250,14 +319,19 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void AParry_ThrowsItOnItsHaunches_WideOpen_AndNoOtherBlowOfThatMoveComes()
+        public void TheLastPunchParried_ThrowsItOnItsHaunches_TheOneBeforeItIsOnlyStopped()
         {
             FirstLeap(At(Spot));
             System.Func<BossTarget[]> before = () => At(_brain.Position + _brain.Facing * 2.4f);
             RunUntil(() => _brain.Phase == HarePhase.Box, before, 30f, "It boxes whoever stands before it.");
             List<HareEvent> events = RunUntil(() => _brain.PhaseTime > 0.55f, before);
             Assert.That(events.Single(e => e.Kind == HareEventKind.Jab).Hits, Is.EquivalentTo(new[] { 0 }));
-            _brain.Parried();
+            Assert.That(_brain.Parried(), Is.False);
+            Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Box), "It goes on.");
+
+            events = RunUntil(() => _brain.PhaseTime > 0.88f, before);
+            Assert.That(events.Single(e => e.Kind == HareEventKind.Jab).Hits, Is.EquivalentTo(new[] { 0 }));
+            Assert.That(_brain.Parried(), Is.True);
             Assert.That(_brain.Phase, Is.EqualTo(HarePhase.Reel));
             Assert.That(_brain.IsOpen, Is.True);
             Assert.That(RunFor(_config.ReelTime - 0.05f, before), Is.Empty);
@@ -309,7 +383,7 @@ namespace Echo.Tests.EditMode
                 open += _brain.IsOpen ? Dt : 0f;
             }
 
-            Assert.That(open, Is.InRange(parried ? _config.ReelTime + 0.8f : 0.3f, parried ? 4f : 1f), "A parry is worth more than getting out of its way.");
+            Assert.That(open, Is.InRange(parried ? _config.HaymakerReel - 0.1f : 0.3f, parried ? 4f : 1f), "A parry is worth more than getting out of its way.");
         }
 
         [Test]

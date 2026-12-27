@@ -23,6 +23,9 @@ namespace Echo.Bosses
         [Tooltip("A blow on its stilts, from the ground (share). One from the air only rings.")]
         [Min(0f)] public float LegShare = 0.3f;
 
+        [Tooltip("The same while it stumbles, after a flight in which its wing caught nobody.")]
+        [Min(0f)] public float ReelShare = 0.7f;
+
         [Tooltip("What a blow does while its bill is stuck.")]
         [Min(0f)] public float StuckShare = 1.35f;
 
@@ -70,11 +73,11 @@ namespace Echo.Bosses
         [Min(0)] public int MoreStrikes = 1;
         [Min(0)] public int MoreStrikesAlone = 1;
 
-        [Tooltip("A glint shows this long before its bill or its low wing can be parried.")]
+        [Tooltip("0: no gold sign on its bill. Anything else: the usual one, whose times are the same everywhere.")]
         [Min(0f)] public float ParryCueTime = 0.5f;
 
         [Header("Stuck")]
-        [Tooltip("With no more strikes left unanswered than this, its bill sits fast in the floor for long; if only the last one was answered, not for long.")]
+        [Tooltip("With no more strikes left unanswered than this, and the last one answered, its bill sits fast in the floor for long; with only one of the two, not for long.")]
         [Min(0)] public int Misses = 1;
         [Min(0f)] public float StuckTime = 2.9f;
         [Min(0f)] public float StuckBriefly = 1.4f;
@@ -122,8 +125,11 @@ namespace Echo.Bosses
         [Min(1)] public int Passes = 1;
         [Min(1)] public int PassesTogether = 2;
 
-        [Tooltip("A parry stops its low wing: the pass is over and no other follows, and it takes so long to find its feet (s).")]
-        [Min(0f)] public float ReelTime = 0.9f;
+        [Tooltip("No parry holds its wing. But when that caught nobody in the whole flight, it lands off balance: it slides on towards them and takes so long to find its feet (s).")]
+        [Min(0f)] public float ReelTime = 1.6f;
+
+        [Tooltip("It slides this fast at first (m/s).")]
+        [Min(0f)] public float ReelSlide = 7f;
 
         [Header("How much of it can be seen")]
         [Tooltip("With none of the court's lanterns burning, with one, with two and so on (1: all of it).")]

@@ -1,6 +1,8 @@
 using System.Collections.Generic;
 using Echo.Capital;
+using Echo.Combat;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace Echo.Tests.EditMode
@@ -239,14 +241,151 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void AParry_CatchesItInItsBlow_AndABladeDoesnt()
+        public void AParry_StopsAnEarlyBlow_AndTheLastOfARowStaggersIt()
         {
-            RunnerChase runner = Struck().Runner;
-            Assert.That(runner.Catch(), Is.False);
+            Chase chase = Struck();
+            RunnerChase runner = chase.Runner;
+            Assert.That(runner.Catch(), Is.False, "A blade doesn't reach it in its leap");
+            Assert.That(runner.Catch(parried: true), Is.True);
+            Assert.That(runner.State, Is.EqualTo(RunnerState.Lunges), "It goes on");
+            Assert.That(runner.Loosened, Is.EqualTo((float)_config.StoppedCounts / runner.BlowsEach).Within(0.001f));
+            Assert.That(chase.Until(() => runner.State == RunnerState.Draws, 1f), Is.True, "To its next blow");
+            Assert.That(chase.Until(() => runner.State == RunnerState.Lunges, 1f), Is.True);
+            Assert.That(runner.IsLast, Is.True);
             Assert.That(runner.Catch(parried: true), Is.True);
             Assert.That(runner.State, Is.EqualTo(RunnerState.Reels));
-            Assert.That(runner.Loosened, Is.EqualTo((float)_config.ParryCounts / runner.BlowsEach).Within(0.001f), "It counts for more than a blow");
+            Assert.That(runner.Loosened, Is.EqualTo((float)(_config.StoppedCounts + _config.ParryCounts) / runner.BlowsEach).Within(0.001f), "That one counts for more");
             Assert.That(runner.Coils, Is.EqualTo(_config.Coils), "But not for all of them");
+        }
+
+        [Test]
+        public void WhoeverParriesAWholeRow_SeesAllOfIt_AndHasACoil([Values(1, 2)] int fighters, [Values(1, 2)] int lost)
+        {
+            var chase = new Chase(_config, -60f) { Alone = fighters < 2 };
+            chase.Runner.Fighters = fighters;
+            for (int i = 0; i < lost; i++)
+            {
+                Unwind(chase);
+            }
+
+            int blows = 0, coils = chase.Runner.Coils;
+            bool lunged = false;
+            Assert.That(chase.Until(() =>
+            {
+                bool lunges = chase.Runner.State == RunnerState.Lunges;
+                if (lunges && !lunged)
+                {
+                    blows++;
+                    chase.Runner.Catch(parried: true);
+                }
+
+                lunged = lunges;
+                return chase.Runner.Coils < coils;
+            }, 30f), Is.True);
+            Assert.That(blows, Is.EqualTo(chase.Runner.Row.Count), "Only the last one takes it off");
+        }
+
+        /// <summary>Its way through a few hundred rows of five, against somebody who dodges them all.</summary>
+        void Rows(System.Action<Chase> each, System.Action<string> row, float seconds)
+        {
+            var chase = new Chase(_config, -60f);
+            Unwind(chase);
+            Unwind(chase);
+            RunnerState was = chase.Runner.State;
+            chase.Until(() =>
+            {
+                each?.Invoke(chase);
+                if (was == RunnerState.Comes && chase.Runner.State == RunnerState.Draws)
+                {
+                    row?.Invoke(string.Join(" ", chase.Runner.Row));
+                }
+
+                was = chase.Runner.State;
+                return false;
+            }, seconds);
+        }
+
+        [Test]
+        public void ItsLongRows_ComeFromBehindAsWell_AndNeverTheSameTwiceRunning()
+        {
+            string last = "";
+            var seen = new Dictionary<string, int>();
+            Rows(null, row =>
+            {
+                Assert.That(row, Is.Not.EqualTo(last));
+                last = row;
+                seen[row] = seen.TryGetValue(row, out int times) ? times + 1 : 1;
+                string[] ways = row.Split(' ');
+                Assert.That(ways.Length, Is.EqualTo(5));
+                Assert.That(ways[0] + ways[1], Is.EqualTo("StraightStraight"));
+                Assert.That(ways[2] == "Through" && ways[3] == "Through", Is.False, "From behind twice running");
+            }, 600f);
+            Assert.That(seen.Count, Is.EqualTo(9), "Three ways to the third and the fourth, and three to the fifth");
+        }
+
+        [Test]
+        public void ARollThroughThem_HurtsNobody_AndLeavesTimeToTurnRound()
+        {
+            float before = 0f;
+            bool rolled = false;
+            int rolls = 0, passed = 0;
+            RunnerState was = RunnerState.Runs;
+            Rows(chase =>
+            {
+                RunnerChase runner = chase.Runner;
+                float along = runner.Along(chase.At[0]);
+                if (runner.State == RunnerState.Rolls)
+                {
+                    before = was == RunnerState.Rolls ? before : along;
+                    rolled = true;
+                    Assert.That(runner.TimeToBlow, Is.Zero);
+                    Assert.That(runner.CanBeStruck, Is.False);
+                }
+                else if (rolled)
+                {
+                    rolled = false;
+                    rolls++;
+                    Assert.That(runner.State, Is.EqualTo(RunnerState.Draws));
+                    Assert.That(Mathf.Abs(along), Is.GreaterThan(0.8f), "Clear of them, though they run away from it as fast as they can");
+                    Assert.That(runner.TimeToBlow, Is.GreaterThanOrEqualTo(ParryCue.Lead - Step * 1.01f), "The whole sign");
+                    bool twice = runner.Row[runner.Blow] == RunnerWay.Twice;
+                    if (Mathf.Abs(before) < 4f)
+                    {
+                        // Whoever has run far off from its raised sword only gets it closer.
+                        passed++;
+                        Assert.That(Mathf.Sign(along) == Mathf.Sign(before), Is.EqualTo(twice), "Behind them; after two rolls where it came from");
+                    }
+                }
+
+                was = runner.State;
+            }, null, 300f);
+            Assert.That(rolls, Is.GreaterThan(20));
+            Assert.That(passed, Is.GreaterThan(rolls / 2));
+        }
+
+        [Test]
+        public void TheRealNumbers_LeaveTheWholeSignAfterARoll()
+        {
+            var config = AssetDatabase.LoadAssetAtPath<CapitalConfig>("Assets/Echo/Config/OldCapital.asset");
+            Assert.That(config.DrawTurnedTime + config.LungeTime * RunnerChase.LungesAt, Is.GreaterThanOrEqualTo(ParryCue.Lead));
+            Assert.That(config.Blows, Is.EqualTo(_config.Blows));
+            Assert.That(config.BlowsAlone, Is.EqualTo(_config.BlowsAlone));
+        }
+
+        [Test]
+        public void ItsFeint_ShowsNoSign_AndARollFollows()
+        {
+            int feints = 0;
+            RunnerState was = RunnerState.Runs;
+            Rows(chase =>
+            {
+                RunnerState state = chase.Runner.State;
+                Assert.That(state != RunnerState.Feints || chase.Runner.TimeToBlow == 0f, Is.True);
+                Assert.That(was != RunnerState.Feints || state == RunnerState.Feints || state == RunnerState.Rolls, Is.True);
+                feints += was == RunnerState.Feints && state == RunnerState.Rolls ? 1 : 0;
+                was = state;
+            }, null, 300f);
+            Assert.That(feints, Is.GreaterThan(5));
         }
 
         [Test]
@@ -263,10 +402,11 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void EachTimeItWasCaught_ItStrikesOnceMoreInARow()
+        public void EachTimeItWasCaught_ItsRowsGetLonger()
         {
             Assert.That(Row(Struck()), Is.EqualTo(2));
-            Assert.That(Row(Struck(coils: 1)), Is.EqualTo(3));
+            Assert.That(Row(Struck(coils: 1)), Is.EqualTo(4));
+            Assert.That(Row(Struck(coils: 2)), Is.EqualTo(5));
         }
 
         /// <summary>Whoever only stands there, runs from it round the ring, or runs after it: nobody waits long for its next blow.</summary>

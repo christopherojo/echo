@@ -130,8 +130,7 @@ namespace Echo.Tests.PlayMode
         {
             yield return Begin();
             yield return Into(KeeperPart.Pole, KeeperAct.Swing, fewer: 1);
-            yield return Act(KeeperAct.Swing, 0.5f, () => Stand(Off(3f), Off(4f, 2f)));
-            Brain.Parried(KeeperBlow.Lantern, 0);
+            yield return ParryTheGreatOne(KeeperBlow.Lantern, () => Stand(Off(3f), Off(4f, 2f)));
             yield return For(0.4f);
             Shoot("23-parried-open");
             Brain.Strike(0, -Brain.Forward, false, 900f, out _);
@@ -271,9 +270,9 @@ namespace Echo.Tests.PlayMode
                 Brain.Strike(0, Brain.Forward, false, 2f, out _);
             }
 
-            yield return While(() => Brain.Pasts.Count == 3, 40f, "Three of them", Heal);
+            yield return While(() => Brain.Pasts.Where(past => !past.IsSpent).Count() == 2, 40f, "The next one comes", Heal);
             yield return For(0.4f);
-            Shoot("86-three-at-once");
+            Shoot("86-one-after-another");
             foreach (KeeperPastKind kind in Enum.GetValues(typeof(KeeperPastKind)))
             {
                 yield return Into(KeeperPart.Echo, KeeperAct.Call);
@@ -302,7 +301,7 @@ namespace Echo.Tests.PlayMode
                     Heal();
                     Stand(new Vector2(-3f, -5f), new Vector2(3f, -5f));
                 });
-                Brain.Parried(by[i / 2], 0);
+                yield return ParryTheGreatOne(by[i / 2], Heal);
                 yield return For(0.3f);
                 Brain.Strike(0, -Brain.Forward, false, 900f, out _);
                 yield return For(1.6f);

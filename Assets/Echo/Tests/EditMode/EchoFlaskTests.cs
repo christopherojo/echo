@@ -79,6 +79,20 @@ namespace Echo.Tests.EditMode
             Assert.That(flask.Charges, Is.EqualTo(1));
         }
 
+        /// <summary>N300.</summary>
+        [Test]
+        public void DrunkAtOnce_CostsOne_AndNeverForNothing()
+        {
+            var flask = new EchoFlaskState(startingCharges: 2, maxCharges: 3);
+            Assert.That(flask.TryDrinkAtOnce(1f), Is.False, "Nothing to heal.");
+            Assert.That(flask.Charges, Is.EqualTo(2));
+            Assert.That(flask.TryDrinkAtOnce(0.5f), Is.True);
+            Assert.That(flask.IsDrinking, Is.False, "No time for it.");
+            Assert.That(flask.TryDrinkAtOnce(0.5f), Is.True);
+            Assert.That(flask.Charges, Is.Zero);
+            Assert.That(flask.TryDrinkAtOnce(0.5f), Is.False, "There is none left.");
+        }
+
         [Test]
         public void AddCharge_RespectsTheCap()
         {

@@ -139,5 +139,50 @@ namespace Echo.Tests.PlayMode
             Assert.That(JourneyProgression.Current.UpgradesFor(1).TotalPicked, Is.EqualTo(1), "P2 picked independently via D-pad.");
             Assert.That(hud.IsShowingOfferFor(1), Is.False);
         }
+
+        /// <summary>N302.</summary>
+        [UnityTest]
+        public IEnumerator TheSameButton_PutsTheThreeAway_WithChoicesLeft_AndTheyStay()
+        {
+            yield return LoadArena();
+            for (int i = 0; i < 3; i++)
+            {
+                JourneyProgression.Current.AddMemory(JourneyProgression.Current.MemoryForNextLevel);
+            }
+
+            yield return null;
+            var hud = Object.FindAnyObjectByType<ProgressionHud>();
+            yield return Tab();
+            Assert.That(hud.IsDrawerOpenFor(0), Is.True);
+            Press(_keyboard.digit1Key);
+            yield return null;
+            Release(_keyboard.digit1Key);
+            yield return null;
+            Assert.That(hud.IsDrawerOpenFor(0), Is.True, "Two are left.");
+            yield return Tab();
+            Assert.That(hud.IsDrawerOpenFor(0), Is.False, "Put away.");
+            Assert.That(hud.IsShowingOfferFor(0), Is.True, "The sign that something waits stays.");
+            Assert.That(JourneyProgression.Current.PendingCountFor(0), Is.EqualTo(2));
+            yield return Tab();
+            Assert.That(hud.IsDrawerOpenFor(0), Is.True);
+
+            // The page in the pause menu goes away with it as well.
+            var pause = Object.FindAnyObjectByType<Echo.Menus.PauseMenu>();
+            pause.Open();
+            ((UnityEngine.UI.Button)pause.Stack.Current.Find(Echo.Menus.UpgradesPanel.Name)).onClick.Invoke();
+            yield return null;
+            yield return Tab();
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"));
+            Assert.That(JourneyProgression.Current.PendingCountFor(0), Is.EqualTo(2));
+            pause.Close();
+
+            IEnumerator Tab()
+            {
+                Press(_keyboard.tabKey);
+                yield return null;
+                Release(_keyboard.tabKey);
+                yield return null;
+            }
+        }
     }
 }

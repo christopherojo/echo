@@ -57,6 +57,7 @@ namespace Echo.Bosses
         int _inARow;
         float _pace = 1f;
         float _weary;
+        bool _checked;
 
         public KeeperBrain(LanternKeeperConfig config, float radius, int seed = 1)
         {
@@ -517,6 +518,7 @@ namespace Echo.Bosses
             KeeperOpening.Caught => _config.OpenCaught,
             KeeperOpening.Mirrored => _config.OpenMirrored,
             KeeperOpening.HalfMirrored => _config.OpenHalfMirrored,
+            KeeperOpening.Missed => _config.OpenMissed,
             _ => _config.OpenFlail,
         };
 
@@ -682,7 +684,10 @@ namespace Echo.Bosses
             return counted;
         }
 
-        /// <summary>One of his blows has been parried.</summary>
+        /// <summary>
+        /// One of his blows has been parried. Only the great one of each attack opens him: the lantern as it comes back, the last cut, the stroke he
+        /// waits before, the lantern's last and fastest round. Every other parry stops the blow and no more, and he goes on.
+        /// </summary>
         /// <param name="past">Which echo of a beaten boss struck it.</param>
         public void Parried(KeeperBlow blow, int player, int past = -1)
         {
@@ -699,24 +704,31 @@ namespace Echo.Bosses
 
             switch (blow)
             {
-                case KeeperBlow.Lantern:
+                case KeeperBlow.Lantern when Act == KeeperAct.SwingBack:
                     OpenUp(KeeperOpening.Lantern);
                     break;
                 case KeeperBlow.LastCut:
                     OpenUp(KeeperOpening.Dance);
                     break;
-                case KeeperBlow.Flail:
-                case KeeperBlow.Pounce:
+                case KeeperBlow.Flail when NextStroke < 0f:
                     OpenUp(KeeperOpening.Flail);
                     break;
                 case KeeperBlow.Hook:
                     ParriedHook(player);
                     break;
-                case KeeperBlow.Reap:
+                case KeeperBlow.Reap when ReapRound(Time) == KeeperMoves.ReapRounds - 1:
                     OpenUp(KeeperOpening.Caught);
                     break;
                 case KeeperBlow.Mirror:
                     ParriedMirror(player);
+                    break;
+                case KeeperBlow.Lantern:
+                case KeeperBlow.Prod:
+                case KeeperBlow.Cut:
+                case KeeperBlow.Flail:
+                case KeeperBlow.Reap:
+                    _checked = true;
+                    Say(KeeperEventKind.Checked, (int)blow);
                     break;
             }
         }
@@ -872,6 +884,7 @@ namespace Echo.Bosses
             float winds = WindsUp(act);
             _pace = winds > 0f ? _config.Tempo(Spent, winds, Difficulty.BossSpeed) : 1f;
             _done[(int)act]++;
+            _checked = false;
             _caught.Clear();
         }
 

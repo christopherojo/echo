@@ -54,7 +54,7 @@ MonoBehaviour:
   MaxExtraEchoCharges: 2
   RunSpeedStep: 0.08
   RollReachStep: 0.15
-  ParryWindowStep: 0.025
+  ParryWindowStep: 0.015
   LifebloodStep: 4
   MostSwordDamage: 4
   MostMaxHealth: 4
@@ -62,5 +62,5 @@ MonoBehaviour:
   MostEchoLength: 3
   MostRunSpeed: 3
   MostRollReach: 2
-  MostParryWindow: 3
+  MostParryWindow: 2
   MostLifeblood: 3

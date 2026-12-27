@@ -257,31 +257,44 @@ namespace Echo.Tests.PlayMode
 
         [UnityTest]
         [Timeout(240000)]
-        public IEnumerator AParryOfItsWing_BringsTheRayDown()
+        public IEnumerator ParriesOfItsWing_BringTheRayDown_ButNotTheFirst()
         {
             yield return BeginPool();
             Put(One, new Vector3(6f, 0.2f, 101f));
             yield return Until(() => Pool.State == CourtState.Fighting, 2f, "It begins");
-            bool down = false;
+            bool down = false, shaken = false, flewOn = false;
             float rest = 0f;
-            for (float t = 0f; t < 120f && !down; t += Time.deltaTime)
+            for (float t = 0f; t < 180f && !down; t += Time.deltaTime)
             {
                 One.Life.Health.Set(One.Life.Health.Max);
                 rest -= Time.deltaTime;
                 float wing = Ray.Brain.TimeToWing(One.transform.position);
                 Pad.Held = Act.None;
+
+                // Back from where its blows push them: it leaps at whoever stays at the edge, and that can't be parried.
+                Vector3 home = new Vector3(6f, 0f, 101f) - One.transform.position;
+                var back = new Vector2(home.x, home.z);
+                Pad.Stick = back.magnitude > 1.5f && (wing <= 0f || wing > 0.6f) ? back.normalized : Vector2.zero;
                 if (wing > 0f && wing < 0.1f && rest <= 0f)
                 {
                     Pad.Held = Act.Parry;
                     rest = 0.6f;
                 }
 
-                int parried = One.ParriesLanded;
                 yield return Frame();
-                down = parried > 0 && Ray.Brain.IsOpen(0) && Ray.Brain.IsOpen(1);
+                shaken |= Ray.Brain.IsShaken;
+                if (Ray.Brain.Crashes == 0 && Ray.Brain.IsShaken && Ray.Brain.Phase == RayPhase.Strike)
+                {
+                    flewOn = true;
+                }
+
+                down = Ray.Brain.Crashes > 0 && Ray.Brain.IsOpen(0) && Ray.Brain.IsOpen(1);
             }
 
-            Assert.That(down, Is.True, $"Both relays lie open ({One.ParriesLanded} parries, {Ray.Brain.Attacks(RayAttack.Rake)} rakes)");
+            Pad.Stick = Vector2.zero;
+            Pad.Held = Act.None;
+            Assert.That(shaken && flewOn, Is.True, "The first parry only takes the blow away.");
+            Assert.That(down, Is.True, $"Both relays lie open ({One.ParriesLanded} parries; {string.Join(", ", ((RayAttack[])System.Enum.GetValues(typeof(RayAttack))).Select(a => $"{a} {Ray.Brain.Attacks(a)}"))}; at {One.transform.position}, {Pool.State})");
         }
 
         [UnityTest]

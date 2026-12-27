@@ -213,17 +213,26 @@ namespace Echo.Tests.PlayMode
         /// <summary>Parries the echo of a beaten boss, or gets out of its way.</summary>
         bool Dodges()
         {
+            // What comes with its whole body, once it can't turn after them any more: across its way.
             foreach (KeeperPast past in He.Pasts)
             {
-                float left = past.BlowAt - past.Time;
-                if (past.Broken || past.TargetId != _id && (Me - past.At).magnitude > 5f || left > 1.2f && !past.Strikes)
+                float meets = past.TimeToMeet(_id, Me);
+                if (_answers && meets > 0f && meets + _error < (past.Kind == KeeperPastKind.Hare ? 0.72f : 0.45f))
                 {
-                    continue;
+                    Vector2 off = Me - past.At, way = Turned(past.Heading), across = new Vector2(way.y, -way.x);
+                    float side = Vector2.Dot(off, across);
+                    across *= Mathf.Abs(side) > 0.3f ? Mathf.Sign(side) : _side;
+                    RollTo(Vector2.Dot(across, Me) > 12f ? -across : across);
+                    return true;
                 }
+            }
 
-                if (past.CanBeParried)
+            foreach (KeeperPast past in He.Pasts)
+            {
+                float blow = past.TimeToBlow(Me);
+                if (past.CanBeParried && !past.Broken && (blow > 0f || past.TargetId == _id && past.BlowAt - past.Time < 1.2f && !past.Strikes))
                 {
-                    if (past.TimeToBlow(Me) > 0.35f)
+                    if (blow > 0.35f || blow <= 0f)
                     {
                         Lean(past.At);
                     }
@@ -231,21 +240,15 @@ namespace Echo.Tests.PlayMode
                     Parry();
                     return true;
                 }
-
-                if (_answers && (left < 0.35f || past.Strikes))
-                {
-                    if (past.Kind == KeeperPastKind.Ray && (Me - past.At).magnitude < 5f)
-                    {
-                        Leap();
-                    }
-
-                    Vector2 off = Me - past.At, beside = new Vector2(off.y, -off.x).normalized * _side;
-                    _hands.Stick = Vector2.Dot(beside, Me) > 9f ? -beside : beside;
-                    return true;
-                }
             }
 
             return false;
+        }
+
+        void RollTo(Vector2 way)
+        {
+            _hands.Stick = way;
+            Press(Act.Roll);
         }
 
         /// <summary>A fallen partner comes first, unless something is about to strike.</summary>
@@ -426,9 +429,11 @@ namespace Echo.Tests.PlayMode
                     Palm();
                     return;
                 case KeeperAct.Pounce:
-                    if (!Parry() && He.TargetId == _id)
+                    // Past him, once he can't aim any more; he stands open for a moment where he came down on nobody.
+                    float falls = He.TimeToHeavy(_id, Me);
+                    if (_answers && falls > 0f && falls + _error < KeeperMoves.PounceAt - KeeperMoves.PounceAims)
                     {
-                        Lean(He.Lift > 0.1f ? He.ShadowAt : He.Position);
+                        RollTo(He.Right * _side);
                     }
 
                     return;

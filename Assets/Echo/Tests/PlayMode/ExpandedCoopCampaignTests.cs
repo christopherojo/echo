@@ -92,9 +92,8 @@ namespace Echo.Tests.PlayMode
                 }
                 Assert.That(hasTitleClip, Is.True, "MainMenu: MusicRig should hold the Music_Title AudioClip.");
 
-                // 2. Enable cheats (leave AutoFullHeal false so Echo Flask healing is directly verifiable).
+                // 2. Enable cheats.
                 TestingCheats.ForBoth(c => c.Invincible = true);
-                TestingCheats.ForBoth(c => c.AutoFullHeal = false);
                 TestingCheats.ForBoth(c => c.EndlessEcho = true);
                 TestingCheats.ForBoth(c => c.DamageDealt = 10f);
 
@@ -185,7 +184,6 @@ namespace Echo.Tests.PlayMode
         {
             EnsureDevices();
             TestingCheats.ForBoth(c => c.Invincible = true);
-            TestingCheats.ForBoth(c => c.AutoFullHeal = false);
             TestingCheats.ForBoth(c => c.EndlessEcho = true);
 
             string outDir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "docs", "playtests", "gameplay-live"));
@@ -283,14 +281,12 @@ namespace Echo.Tests.PlayMode
         IEnumerator VerifyEchoFlaskEndToEnd(PlayerController p1)
         {
             Assert.That(p1.Flask, Is.Not.Null, "Player 1 must have an EchoFlaskState.");
-            Assert.That(p1.Flask.Charges, Is.GreaterThanOrEqualTo(1), "Player 1 must start with at least 1 Echo Flask charge.");
+            p1.Flask.SetCharges(1); // In Awakening one wakes up without any.
             yield return WaitForGrounded(p1, 1.5f);
 
             int chargesBefore = p1.Flask.Charges;
             bool prevInvincible = TestingCheats.For(0).Invincible;
-            bool prevAutoHeal = TestingCheats.For(0).AutoFullHeal;
             TestingCheats.ForBoth(c => c.Invincible = false);
-            TestingCheats.ForBoth(c => c.AutoFullHeal = false);
 
             try
             {
@@ -333,7 +329,6 @@ namespace Echo.Tests.PlayMode
             finally
             {
                 TestingCheats.ForBoth(c => c.Invincible = prevInvincible);
-                TestingCheats.ForBoth(c => c.AutoFullHeal = prevAutoHeal);
             }
         }
 

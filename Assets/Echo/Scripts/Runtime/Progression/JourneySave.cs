@@ -369,7 +369,7 @@ namespace Echo.Progression
         /// </summary>
         public static void OnGrown(string stageScene, SharedProgression progression)
         {
-            if (!CanUseDisk || JourneySaveData.StageIndexFor(stageScene) < 0 || !_savedParty && (_onJourney != true || Current.CurrentStageScene != stageScene))
+            if (!KeepsWhatTheyAre(stageScene))
             {
                 return;
             }
@@ -379,6 +379,20 @@ namespace Echo.Progression
                 Save();
             }
         }
+
+        /// <summary>All upgrades were taken or given back on the testing page: that is kept as well, though it may be fewer than before.</summary>
+        public static void OnChosenAnew(string stageScene, SharedProgression progression)
+        {
+            if (KeepsWhatTheyAre(stageScene))
+            {
+                Current.SetPicks(progression.Remember().Picks);
+                Save();
+            }
+        }
+
+        /// <summary>Whether it is the party of the saved journey that plays here.</summary>
+        static bool KeepsWhatTheyAre(string stageScene) =>
+            CanUseDisk && JourneySaveData.StageIndexFor(stageScene) >= 0 && (_savedParty || _onJourney == true && Current.CurrentStageScene == stageScene);
 
         static void Record(string stageScene, SharedProgression progression)
         {

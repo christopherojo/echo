@@ -26,9 +26,12 @@ MonoBehaviour:
   BashDamage: 18
   BashKnockback: 13
   ParryCueTime: 0.3
+  LeadHitTime: 0.6
+  LeadGap: 0.3
+  LeadFollow: 0.6
   BellOpenTime: 2
   BellRest: 3
-  ParryOpenTime: 1.8
+  ParryOpenTime: 2.3
   OpenFrom: 0.4333
   OpenTo: 1.1
   MoveSpeed: 4.2
@@ -44,7 +47,8 @@ MonoBehaviour:
   ChargeWindupTime: 0.65
   ChargeDuration: 0.75
   ChargeSpeed: 11.5
-  ChargeRecoverTime: 1.35
+  ChargeRecoverTime: 1.6
+  CrashTime: 0.5
   ChargeHalfWidth: 1.15
   ChargeReach: 1.55
   ChargeDamage: 24
@@ -78,6 +82,7 @@ MonoBehaviour:
   OpenRoom: 50
   OpenRoomForTwo: 72
   HardWonRoom: 1.7
+  ParryRoom: 1.3
   WildFrom: 0.55
   ChainRushes: 3
   ChainRest: 9

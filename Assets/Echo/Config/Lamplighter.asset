@@ -18,6 +18,11 @@ MonoBehaviour:
   NearGate: 13
   VeryNearGate: 7
   FightReach: 12
+  Gift: 15
+  LampHeals:
+  - SaltPans
+  - Fenlight
+  GiftReach: 5
   GateTime: 2.2
   LampEvery: 0.35
   LampWarning: 1.6

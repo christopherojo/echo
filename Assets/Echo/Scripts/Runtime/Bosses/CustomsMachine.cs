@@ -49,6 +49,9 @@ namespace Echo.Bosses
 
         const float StrideStepDistance = 1.65f;
 
+        /// <summary>How fast the jolt of a stopped blow goes out of it again (shares a second).</summary>
+        const float JoltFades = 4.5f;
+
         static readonly Color Navy = new Color(0.18f, 0.31f, 0.61f);
         static readonly Color Brass = new Color(0.87f, 0.66f, 0.31f);
         static readonly Color Dust = new Color(0.72f, 0.64f, 0.56f);
@@ -66,9 +69,10 @@ namespace Echo.Bosses
         BossProgress _progress;
         ClipPoser _poser;
         StarFlash _glint;
+        StarFlash _heavySign;
         DustCloud _dust;
         HitReel _reel;
-        readonly SteadyCount _rushSign = new SteadyCount();
+        readonly SteadyCount _wayLeft = new SteadyCount();
         CapsuleCollider _bodyCollider;
 
         Vector3 _shieldScale;
@@ -77,6 +81,7 @@ namespace Echo.Bosses
         float _homeY;
         float _bodyRadius = 0.85f;
         float _bellSwing;
+        float _jolt;
         float _strideDistance;
         float _stridePhase;
         float _smoothedMoveBlend;
@@ -87,6 +92,7 @@ namespace Echo.Bosses
         public Health Health => _health;
         public CustomsMachineConfig Config => _config;
         public StarFlash Glint => _glint;
+        public StarFlash HeavySign => _heavySign;
         public bool IsDown => _brain.Phase == MachinePhase.Down;
 
         /// <summary>Players its shield has caught, for tests and tuning.</summary>
@@ -113,6 +119,7 @@ namespace Echo.Bosses
             _progress = new BossProgress();
             _poser = new ClipPoser(_animator, "Customs Machine");
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+            _heavySign = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
             _dust = new DustCloud(transform.parent, _debrisMaterial, Sand, Dust, 220);
             _reel = new HitReel(_animator.gameObject);
             PrepareZones();
@@ -142,7 +149,7 @@ namespace Echo.Bosses
             _health.Set(_health.Max * _progress.Start);
             _brain.Together = Difficulty.Together(players);
             _brain.HealthLeft = _health.Fraction;
-            _rushSign.Reset();
+            _wayLeft.Reset();
             _brain.Wake();
             _bar.Show(_health.Fraction);
         }
@@ -161,7 +168,8 @@ namespace Echo.Bosses
             _stridePhase = 0f;
             _smoothedMoveBlend = 0f;
             _wild = false;
-            _rushSign.Reset();
+            _jolt = 0f;
+            _wayLeft.Reset();
             _bar.Hide();
             transform.position = new Vector3(_brain.HomePosition.x, _homeY, _brain.HomePosition.y);
             Present();
@@ -293,7 +301,8 @@ namespace Echo.Bosses
             HandleStepAndAttackFeedback(dt, bashComing);
             HandleShieldAndAnswers(dt, beforePhase);
             DeliverHits(struck, players);
-            _rushSign.Tick(_brain.TimeToRush(_targets), dt);
+            _wayLeft.Tick(Mathf.Max(_brain.TimeToRush(_targets), _brain.TimeToBarge(_targets), _brain.TimeToStones(_targets)), dt);
+            _jolt = Mathf.MoveTowards(_jolt, 0f, dt * JoltFades);
 
             Present();
         }
@@ -662,19 +671,31 @@ namespace Echo.Bosses
 
                 HitsDealt++;
                 Vector3 from = shieldFlies ? player.transform.position - flight : transform.position;
-                player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage), direction, knockback, parryable: kind != MachineAttackKind.Furrow,
+                player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage), direction, knockback, parryable: !CustomsMachineBrain.IsTooHeavy(kind),
                     parried: () =>
                     {
                         if (shieldFlies)
                         {
                             SendShieldOn(player);
                         }
-                        else
+                        else if (CustomsMachineBrain.ParryOpens(kind))
                         {
                             _brain.Open(MachineOpening.Parry, _config.ParryOpenTime);
                         }
+                        else
+                        {
+                            Jolt(direction);
+                        }
                     }, throws: true, from: from));
             }
+        }
+
+        /// <summary>A quick blow was stopped: it goes through its arm and shoulder, and the machine goes on.</summary>
+        void Jolt(Vector3 blow)
+        {
+            _jolt = 1f;
+            _bellSwing = Mathf.Max(_bellSwing, 0.35f);
+            ShardBurst.Spawn(_debrisMaterial, transform.position + blow * 1.4f + Vector3.up * 1.3f, Vector3.up * 0.7f - blow, Gold, Brass, 7, 4.5f, 0.13f);
         }
 
         void Present()
@@ -687,6 +708,9 @@ namespace Echo.Bosses
             Vector3 localOffset = Vector3.up * (0.085f * strideLift);
             Vector3 localEuler = new Vector3(5.5f * _smoothedMoveBlend, 0f, 4.2f * strideSway);
             LeanForAnswers(ref localOffset, ref localEuler);
+            float jolt = _jolt * _jolt;
+            localOffset += new Vector3(0f, 0f, -0.22f) * jolt;
+            localEuler += new Vector3(-13f, 0f, 5f * ShieldSide) * jolt;
 
             switch (_brain.Phase)
             {
@@ -746,6 +770,29 @@ namespace Echo.Bosses
             PlaceShield();
 
             UpdateParryCue();
+            UpdateHeavySign();
+        }
+
+        /// <summary>What no blade stops: its rush, its shield from above or all the way round, the stones.</summary>
+        void UpdateHeavySign()
+        {
+            Vector3 at = transform.position + transform.forward * 1.5f + Vector3.up * 1.6f;
+            float time = _wayLeft.Left;
+            if (_brain.TimeToSlam > 0f)
+            {
+                at = transform.position + transform.forward * 0.5f + Vector3.up * 2.6f;
+                time = _brain.TimeToSlam;
+            }
+            else if (_brain.TimeToSpin > 0f)
+            {
+                time = _brain.TimeToSpin;
+            }
+            else if (_brain.Phase == MachinePhase.Furrow)
+            {
+                at = transform.position + transform.forward * Mathf.Max(1f, _brain.FurrowFront) + Vector3.up * (_brain.FurrowFront > 0f ? 0.9f : 2.2f);
+            }
+
+            ParryCue.ShowHeavy(_heavySign, at, BossNumbers.RealTime(time, _brain.Tell));
         }
 
         void UpdateParryCue()
@@ -763,15 +810,10 @@ namespace Echo.Bosses
                 tip = transform.position + new Vector3(_brain.SideWay.x, 0f, _brain.SideWay.y) * 1.3f + Vector3.up * 1.7f;
                 time = _brain.TimeToSide;
             }
-            else if (_brain.TimeToSlam > 0f)
-            {
-                tip = transform.position + transform.forward * 0.5f + Vector3.up * 2.6f;
-                time = _brain.TimeToSlam;
-            }
             else
             {
                 tip = transform.position + transform.forward * 1.5f + Vector3.up * 1.7f;
-                time = Mathf.Max(_brain.TimeToBash, _brain.TimeToJab, _brain.TimeToSpin, _rushSign.Left);
+                time = Mathf.Max(_brain.TimeToBash, _brain.TimeToJab);
             }
 
             ParryCue.Show(_glint, tip, BossNumbers.RealTime(time, _brain.Tell), _config.ParryCueTime, from);

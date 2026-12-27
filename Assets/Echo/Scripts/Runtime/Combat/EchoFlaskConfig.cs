@@ -51,7 +51,7 @@ namespace Echo.Combat
         [Min(1f)] public float HeavyEnemyHealthThreshold = 75f;
 
         /// <summary>How likely a fallen enemy leaves health: more so the worse off the worst off of the party is.</summary>
-        /// <param name="share">What the players chose in the settings: 0 none, 1 as usual.</param>
+        /// <param name="share">What the players chose on the testing page: 0 none, 1 as usual.</param>
         public float HealthOrbChance(float worstHealthFraction, bool isHeavy, bool isBoss, float share)
         {
             if (isBoss)

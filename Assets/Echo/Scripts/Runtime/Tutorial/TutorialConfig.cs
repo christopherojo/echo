@@ -86,7 +86,8 @@ namespace Echo.Tutorial
 
         public LessonSettings Dodge = new LessonSettings
         {
-            Take = "Dodge", TriggerZ = 50f, Origin = new Vector3(3f, 0f, 55f), Yaw = 90f,
+            // Turned so that the guard's roll goes from left to right across the picture (N292).
+            Take = "DodgeRoll", TriggerZ = 50f, Origin = new Vector3(3f, 0f, 55f), Yaw = 25f,
             PracticeZ = new Vector2(45.5f, 62.3f), SeamZ = 62.3f, SeamX = 9f, ReplaySeal = new Vector3(-5.5f, 0f, 52.5f),
         };
 

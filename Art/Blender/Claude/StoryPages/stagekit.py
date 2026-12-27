@@ -310,7 +310,7 @@ class Figure:
         want = Matrix((f, p, f.cross(p))).transposed()
         m = self.matrix("hand" + side)
         turn = want @ have.inverted()
-        self.rig.pose.bones[self.bone("hand" + side)].matrix = self.rig.matrix_world.inverted() @ (Matrix.Translation(m.translation) @ turn.to_4x4())
+        self.rig.pose.bones[self.bone("hand" + side)].matrix = self.rig.matrix_world.inverted() @ (Matrix.Translation(m.translation) @ turn.to_4x4() @ Matrix.Scale(m.to_scale().x, 4))
         bpy.context.view_layer.update()
         return self
 
@@ -396,9 +396,11 @@ CAST = {
     "Wayguard": "HighmarchFoes/Wayguard/Wayguard.blend",
     "King": "StoryPages/Figures/King.blend", "Crown": "StoryPages/Figures/Crown.blend", "Hood": "StoryPages/Figures/Hood.blend", "Map": "StoryPages/Figures/Map.blend",
     "Sword": "StoryPages/Figures/Sword.blend",
+    **{f"King{i}": f"StoryPages/Figures/King{i}.blend" for i in (1, 2, 3, 4)},     # the king in the years before he is old
+    "Wright": "StoryPages/Figures/Cablewright.blend",      # the guard of the bridges; the model comes from the branch claude/new-guard-boss-0f32ed
 }
 KEEPER_BONES = (("upperarm", "arm"), ("lowerarm", "fore"), ("clavicle", "shoulder"), ("Head", "head"), ("neck_01", "neck"), ("pelvis", "hips"), ("thigh", "leg"), ("calf", "shin"), ("ball", "toe"), ("spine_03", "chest"), ("spine_02", "chest"), ("spine_01", "spine"))
-CLIPS = {"King": "Keeper", "Hood": "Keeper"}               # they have the Keeper's bones
+CLIPS = {k: "Keeper" for k in ("King", "King1", "King2", "King3", "King4", "Hood")}     # they have the Keeper's bones
 TURNED = ("Lady", "Hare")                                   # their files look the other way
 SHINES = ("echo", "glow", "light", "lamp", "warm", "flame", "ghost", "spark", "heart", "shred")
 

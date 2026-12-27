@@ -18,7 +18,7 @@ namespace Echo.Menus
     /// each time it can be chosen, in the player's colour where it was. What was never chosen stays in the shade. Everyone has a ring
     /// of their own that goes from one to the next with their own stick or keys, or with the mouse; below stands what that one does.
     /// Whoever has a choice due sees their three lit in gold and takes one with the button that chooses everywhere; nobody else is
-    /// offered anything.
+    /// offered anything. Tab, which opens the three while one plays, puts this page away as well, whatever is left to choose.
     /// </summary>
     public sealed class UpgradesPanel : MonoBehaviour
     {
@@ -44,6 +44,7 @@ namespace Echo.Menus
 
         readonly List<Side> _sides = new List<Side>();
         PlayerJoinManager _party;
+        MenuStack _stack;
         bool _choosing;
         int _chosenAt = -1;
 
@@ -59,6 +60,7 @@ namespace Echo.Menus
             column.sizeDelta = new Vector2(340f, 0f);
             UpgradesPanel page = panel.Root.AddComponent<UpgradesPanel>();
             page._choosing = choosing;
+            page._stack = stack;
             page.Draw(panel.Root.transform);
             panel.AddButton("Back", () =>
             {
@@ -118,6 +120,19 @@ namespace Echo.Menus
             return false;
         }
 
+        static bool TabPressed(PlayerInputSource input)
+        {
+            for (int i = 0; input != null && i < input.Devices.Count; i++)
+            {
+                if (input.Devices[i] is Keyboard keys && keys.tabKey.wasPressedThisFrame)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Chooses that upgrade if it is one of this player's three. False: it isn't, and nothing happens.</summary>
         bool Take(Side side, int at)
         {
@@ -147,6 +162,15 @@ namespace Echo.Menus
 
         void Update()
         {
+            foreach (Side side in _sides)
+            {
+                if (TabPressed(InputOf(side)))
+                {
+                    _stack.Back();
+                    return;
+                }
+            }
+
             foreach (Side side in _sides)
             {
                 foreach (Image light in side.Offered)

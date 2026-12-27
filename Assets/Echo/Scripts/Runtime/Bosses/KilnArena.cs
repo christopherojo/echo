@@ -81,7 +81,7 @@ namespace Echo.Bosses
 
             _herd.ForgetDead();
             PangolinBrain brain = _pangolin.Brain;
-            if (brain.Phase == PangolinPhase.Roll && !brain.Digs)
+            if (brain.Phase == PangolinPhase.Roll && !brain.Digs && !brain.IsInAir)
             {
                 _herd.Trample(brain.Position, brain.Forward, _pangolin.Config.BallRadius + 0.5f, _pangolin.Config.BallRadius, _trample);
             }

@@ -231,6 +231,8 @@ namespace Echo.Tutorial
         {
             switch (act)
             {
+                case SignAct.Roll:
+                    return TutorialSigns.Load().Roll;
                 case SignAct.Drink:
                     return TutorialSigns.Load().Flask;
                 case SignAct.Life:
@@ -252,6 +254,10 @@ namespace Echo.Tutorial
         {
             _picture.sprite = Picture(act);
             _picture.enabled = _picture.sprite != null;
+            Rect drawn = _picture.enabled ? _picture.sprite.rect : new Rect(0f, 0f, 1f, 1f);
+            // Two figures and their way need more room than a flask.
+            float high = Button * (act == SignAct.Roll ? 1.4f : 1.2f);
+            _picture.rectTransform.sizeDelta = new Vector2(high * drawn.width / drawn.height, high);
             _between.enabled = !_picture.enabled && _keyboard && _pad;
             float x = 0f;
             float middle = 0f;

@@ -305,6 +305,47 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.Lures, Is.EqualTo(1));
         }
 
+        [Test]
+        public void TheWayToItsStuckShield_IsToldToWhoeverStandsInIt()
+        {
+            WakeUp(Players(new Vector3(0f, 0f, -4f)));
+            Vector3 echo = new Vector3(0f, 0f, -4.5f);
+            Assert.That(Reach(() => _brain.Shield == ShieldPlace.Stuck, WithEcho(echo, new Vector3(4f, 0f, 2f)), 3f), Is.True);
+            List<BossTarget> inWay = Players(InFront(2.2f));
+            Assert.That(_brain.TimeToBarge(Players(new Vector3(4f, 0f, 2f))), Is.Zero, "Nobody in its way.");
+            float told = _brain.TimeToBarge(inWay);
+            Assert.That(told, Is.GreaterThan(0f));
+            var struck = new List<int>();
+            float took = 0f;
+            for (; took < 1f && struck.Count == 0; took += Step)
+            {
+                struck.AddRange(_brain.Tick(Step, inWay));
+            }
+
+            Assert.That(struck, Is.EqualTo(new[] { 0 }));
+            Assert.That(took, Is.EqualTo(told).Within(0.05f));
+        }
+
+        [Test]
+        public void TheStonesAreToldUntilTheyArrive()
+        {
+            List<BossTarget> waiting = Players(new Vector3(0f, 0f, -5.5f));
+            WakeUp(waiting);
+            _brain.Watch(0, true);
+            Assert.That(Reach(() => _brain.Phase == MachinePhase.Furrow, waiting, 8f), Is.True);
+            float last = 0f;
+            bool hit = false;
+            for (float t = 0f; t < _config.FurrowTime && !hit; t += Step)
+            {
+                last = _brain.TimeToStones(waiting);
+                hit = _brain.Tick(Step, waiting).Count > 0;
+            }
+
+            Assert.That(hit, Is.True);
+            Assert.That(last, Is.InRange(0.005f, 0.07f));
+            Assert.That(_brain.TimeToStones(waiting), Is.Zero);
+        }
+
         // ---- Two of them (N052) -------------------------------------------------------------------------------------------
 
         [Test]
@@ -439,7 +480,7 @@ namespace Echo.Tests.EditMode
                         {
                             _brain.ParryShield();
                         }
-                        else if (_brain.LastHitKind != MachineAttackKind.Furrow)
+                        else if (CustomsMachineBrain.ParryOpens(_brain.LastHitKind))
                         {
                             _brain.Open(MachineOpening.Parry, _config.ParryOpenTime);
                         }

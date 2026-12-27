@@ -20,12 +20,26 @@ namespace Echo.Bosses
         float _sidestep = 1f;
         float _furrow;
         float _furrowWay;
+        bool _leads;
+
+        /// <summary>A parry of this one turns the machine open. The flying shield has its own way: <see cref="ParryShield"/>.</summary>
+        public static bool ParryOpens(MachineAttackKind kind) => kind == MachineAttackKind.Bash;
+
+        /// <summary>All its weight is behind this one, or the ground itself: no blade stops it.</summary>
+        public static bool IsTooHeavy(MachineAttackKind kind) => kind == MachineAttackKind.Charge || kind == MachineAttackKind.Barge
+            || kind == MachineAttackKind.Slam || kind == MachineAttackKind.Spin || kind == MachineAttackKind.Furrow;
+
+        /// <summary>This shove is the quick one before a bash.</summary>
+        public bool IsLeadShove => Phase == MachinePhase.Jabbing && _leads;
+
+        /// <summary>When a jab lands, from its start (s).</summary>
+        public float JabHit => _leads ? _config.LeadHitTime : _config.JabHitTime;
 
         public int Jabs { get; private set; }
         public int Furrows { get; private set; }
         public int SideBlows { get; private set; }
 
-        public float TimeToJab => Phase == MachinePhase.Jabbing && !_landed ? Mathf.Max(0f, _config.JabHitTime - PhaseTime) : 0f;
+        public float TimeToJab => Phase == MachinePhase.Jabbing && !_landed ? Mathf.Max(0f, JabHit - PhaseTime) : 0f;
 
         /// <summary>Whom the free arm goes for, and which way it sweeps (x, z).</summary>
         public int SideTargetId { get; private set; }
@@ -50,6 +64,7 @@ namespace Echo.Bosses
             _relayRest = _config.RelayFirst;
             _sidestep = 1f;
             _furrow = _furrowWay = 0f;
+            _leads = false;
         }
 
         void TickRests(float deltaTime)
@@ -78,10 +93,7 @@ namespace Echo.Bosses
             bool raised = HoldsCharge(_targetId);
             if (raised && distance <= _config.JabReach && angle <= JabAim && _jabRest <= 0f)
             {
-                Jabs++;
-                _jabRest = _config.JabRest;
-                _landed = false;
-                Enter(MachinePhase.Jabbing);
+                BeginJab(leads: false);
                 return true;
             }
 
@@ -118,8 +130,14 @@ namespace Echo.Bosses
                 return;
             }
 
+            BeginJab(leads: false);
+        }
+
+        void BeginJab(bool leads)
+        {
             Jabs++;
             _jabRest = _config.JabRest;
+            _leads = leads;
             _landed = false;
             Enter(MachinePhase.Jabbing);
         }
@@ -146,9 +164,9 @@ namespace Echo.Bosses
             Position = next;
         }
 
-        void TickJab(IReadOnlyList<BossTarget> players)
+        void TickJab(float deltaTime, IReadOnlyList<BossTarget> players)
         {
-            if (!_landed && PhaseTime >= _config.JabHitTime)
+            if (!_landed && PhaseTime >= JabHit)
             {
                 _landed = true;
                 foreach (BossTarget player in players)
@@ -161,10 +179,70 @@ namespace Echo.Bosses
                 }
             }
 
-            if (PhaseTime >= _config.JabTime)
+            if (_leads)
+            {
+                TickLead(deltaTime, players);
+            }
+            else if (PhaseTime >= _config.JabTime)
             {
                 EndAttack(players);
             }
+        }
+
+        /// <summary>The shield is drawn back again, after whoever it was meant for, and then comes the bash, unless they have gone.</summary>
+        void TickLead(float deltaTime, IReadOnlyList<BossTarget> players)
+        {
+            if (!_landed)
+            {
+                return;
+            }
+
+            bool there = Find(players, _targetId, out Vector2 at);
+            Vector2 to = at - Position;
+            if (there)
+            {
+                TickRatchetTurn(to, deltaTime);
+            }
+
+            if (PhaseTime < _config.LeadHitTime + _config.LeadGap)
+            {
+                return;
+            }
+
+            if (there && to.magnitude <= _config.BashRange + _config.LeadFollow && Vector2.Angle(Facing, to) <= _config.BashAim)
+            {
+                BeginBash();
+            }
+            else
+            {
+                EndAttack(players);
+            }
+        }
+
+        /// <summary>Seconds until the stones of its furrow reach somebody in their line; 0 when there is nobody.</summary>
+        public float TimeToStones(IReadOnlyList<BossTarget> players)
+        {
+            if (Phase != MachinePhase.Furrow || _furrowWay > 0f && _furrow >= _furrowWay)
+            {
+                return 0f;
+            }
+
+            float soonest = 0f, length = _furrowWay > 0f ? _furrowWay : _config.FurrowLength;
+            foreach (BossTarget player in players)
+            {
+                Vector2 offset = Flat(player.Position) - Position;
+                float ahead = Vector2.Dot(offset, Facing);
+                if (!player.Alive || player.Id >= EchoIdOffset || _struckThisAttack.Contains(player.Id) || ahead < _furrow || ahead > length
+                    || Mathf.Abs(Cross(Facing, offset)) > _config.FurrowHalfWidth)
+                {
+                    continue;
+                }
+
+                float time = Mathf.Max(0.01f, TimeToFurrow + (ahead - _furrow) / _config.FurrowSpeed);
+                soonest = soonest <= 0f ? time : Mathf.Min(soonest, time);
+            }
+
+            return soonest;
         }
 
         void BeginFurrow()

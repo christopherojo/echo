@@ -47,6 +47,9 @@ namespace Echo.Bosses
         /// <summary>Frames per second of her takes.</summary>
         public const float Rate = 30f;
 
+        [Tooltip("How much larger than her model is drawn she stands there (N307). The reaches, steps and heights below are for this size: change them with it.")]
+        [Min(0.5f)] public float Size = 1.3f;
+
         [Tooltip("Her resolve. At nothing she is disarmed, not killed.")]
         [Min(1f)] public float MaxResolve = 320f;
 
@@ -131,7 +134,7 @@ namespace Echo.Bosses
         [Tooltip("Such an opening may cost her this much more before she is up again (times).")]
         [Min(1f)] public float EchoRoom = 1.6f;
 
-        [Header("The butt of the shaft: back at whoever is behind her, forward at whoever strikes on at her guard. Can be parried.")]
+        [Header("The butt of the shaft: back at whoever is behind her, forward at whoever strikes on at her guard. A parry only stops it.")]
         public LordMove Heel = new LordMove
         {
             Lock = 0.4f, TurnSpeed = 90f, HitFrom = 0.5f, HitTo = 0.6f, Length = 1.1f, Damage = 16f, Knockback = 12f,
@@ -139,22 +142,22 @@ namespace Echo.Bosses
 
         public LordMove Butt = new LordMove
         {
-            Lock = 0.4f, TurnSpeed = 170f, MoveFrom = 0.4f, MoveTo = 0.5333f, Distance = 0.9f, HitFrom = 0.5f, HitTo = 0.6f, Length = 1.1f, Damage = 16f, Knockback = 12f,
+            Lock = 0.4f, TurnSpeed = 170f, MoveFrom = 0.4f, MoveTo = 0.5333f, Distance = 1.1f, HitFrom = 0.5f, HitTo = 0.6f, Length = 1.1f, Damage = 16f, Knockback = 12f,
         };
 
         [Tooltip("Behind her: at least this many degrees off her front ...")]
         [Range(90f, 180f)] public float HeelFrom = 115f;
 
         [Tooltip("... and this near (m) ...")]
-        [Min(0f)] public float HeelReach = 2.5f;
+        [Min(0f)] public float HeelReach = 3.25f;
 
         [Tooltip("... for this long (s).")]
         [Min(0f)] public float HeelNotice = 0.35f;
 
         [Tooltip("At least this long between two of them (s).")]
         [Min(0f)] public float HeelRest = 2.8f;
-        [Min(0f)] public float ButtReach = 2.3f;
-        [Min(0f)] public float ButtHalfWidth = 0.95f;
+        [Min(0f)] public float ButtReach = 3f;
+        [Min(0f)] public float ButtHalfWidth = 1.1f;
 
         [Header("Whoever waits, and whoever leaves it to the other one")]
         [Tooltip("Within this much ground (m) ...")]
@@ -185,31 +188,31 @@ namespace Echo.Bosses
         [Tooltip("She attacks someone she faces within this many degrees either side.")]
         [Range(0f, 180f)] public float Aim = 16f;
 
-        [Tooltip("Walking at someone (m/s). Her take keeps pace at 2.4.")]
-        [Min(0f)] public float WalkSpeed = 2.5f;
+        [Tooltip("Walking at someone (m/s). Her take keeps pace at 2.4 times her size.")]
+        [Min(0f)] public float WalkSpeed = 2.9f;
 
         [Tooltip("The same, when they are far away (m/s).")]
         [Min(0f)] public float HurrySpeed = 4.4f;
 
-        [Tooltip("Circling and backing off (m/s). Her take keeps pace at 1.47.")]
-        [Min(0f)] public float SideSpeed = 1.6f;
+        [Tooltip("Circling and backing off (m/s). Her take keeps pace at 1.47 times her size.")]
+        [Min(0f)] public float SideSpeed = 1.9f;
 
         [Tooltip("She backs away from someone nearer than this, and circles until ...")]
-        [Min(0f)] public float TooNear = 1.5f;
+        [Min(0f)] public float TooNear = 1.9f;
 
         [Tooltip("... they are further than this, when she walks at them (m).")]
-        [Min(0f)] public float TooFar = 3f;
+        [Min(0f)] public float TooFar = 3.7f;
 
         [Tooltip("Never more than this many of the same attack in a row.")]
         [Min(1)] public int SameInARow = 2;
 
-        [Header("Reap: the hook drags on the stones to her right, then goes all the way round. Jump it or get back.")]
+        [Header("Reap: the hook drags on the stones to her right, then goes all the way round. Jump it or get back; a parry only stops it, but one of the second swing opens her.")]
         [Tooltip("She reaps at anyone this near (m).")]
-        [Min(0f)] public float ReapRange = 3f;
+        [Min(0f)] public float ReapRange = 3.7f;
 
         public LordMove Reap = new LordMove
         {
-            Lock = 0.6f, TurnSpeed = 130f, MoveFrom = 0.6f, MoveTo = 0.87f, Distance = 1.1f, HitFrom = 0.6333f, HitTo = 0.9f, Length = 1.7f,
+            Lock = 0.6f, TurnSpeed = 130f, MoveFrom = 0.6f, MoveTo = 0.87f, Distance = 1.4f, HitFrom = 0.6333f, HitTo = 0.9f, Length = 1.7f,
             Damage = 20f, Knockback = 11f,
         };
 
@@ -221,25 +224,25 @@ namespace Echo.Bosses
 
         public LordMove ReapBack = new LordMove
         {
-            Lock = 0.27f, TurnSpeed = 110f, MoveFrom = 0.3f, MoveTo = 0.55f, Distance = 1.1f, HitFrom = 0.3f, HitTo = 0.5667f, Length = 1.4333f,
+            Lock = 0.27f, TurnSpeed = 110f, MoveFrom = 0.3f, MoveTo = 0.55f, Distance = 1.4f, HitFrom = 0.3f, HitTo = 0.5667f, Length = 1.4333f,
             Damage = 20f, Knockback = 11f,
         };
 
         public float[] ReapBackAngles = { -98.1f, -92f, -73.7f, -43.7f, -4.7f, 27.6f, 51.9f, 66.4f, 71.1f };
 
         [Tooltip("Reach of either from her middle (m).")]
-        [Min(0f)] public float ReapReach = 2.9f;
+        [Min(0f)] public float ReapReach = 3.75f;
 
         [Tooltip("Feet at least this high are clear of either (m).")]
-        [Min(0f)] public float ReapHeight = 0.5f;
+        [Min(0f)] public float ReapHeight = 0.6f;
 
-        [Header("Lunge: weight back, hook high, then a long step and a stab. Can be parried.")]
+        [Header("Lunge: weight back, hook high, then a long step and a stab. A parry opens her.")]
         [Tooltip("She lunges at anyone this near who is too far to reap (m).")]
-        [Min(0f)] public float LungeRange = 5f;
+        [Min(0f)] public float LungeRange = 6f;
 
         public LordMove Lunge = new LordMove
         {
-            Lock = 0.5333f, TurnSpeed = 200f, MoveFrom = 0.55f, MoveTo = 0.7333f, Distance = 2.4f, HitFrom = 0.6667f, HitTo = 0.8f, Length = 1.5f,
+            Lock = 0.5333f, TurnSpeed = 200f, MoveFrom = 0.55f, MoveTo = 0.7333f, Distance = 2.7f, HitFrom = 0.6667f, HitTo = 0.8f, Length = 1.5f,
             Damage = 18f, Knockback = 9f,
         };
 
@@ -247,13 +250,13 @@ namespace Echo.Bosses
         [Min(0f)] public float LungeHold = 0.4f;
 
         [Tooltip("Reach from her middle, not counting the step (m).")]
-        [Min(0f)] public float LungeReach = 3.2f;
-        [Min(0f)] public float LungeHalfWidth = 0.45f;
+        [Min(0f)] public float LungeReach = 4.1f;
+        [Min(0f)] public float LungeHalfWidth = 0.55f;
 
         [Tooltip("How long before the blow the gold glint shows (s).")]
         [Min(0f)] public float ParryCueTime = 0.3f;
 
-        [Header("Dash: coiled low, then right past you with the hook held out to her right. Go to her left, or jump.")]
+        [Header("Dash: coiled low, then right past you with the hook held out to her right. Too heavy to parry: go to her left, or jump.")]
         public LordMove Dash = new LordMove
         {
             Lock = 0.6f, TurnSpeed = 220f, MoveFrom = 0.6667f, MoveTo = 1.0667f, Distance = 8f, HitFrom = 0.6667f, HitTo = 1.0667f, Length = 1.8333f,
@@ -268,18 +271,18 @@ namespace Echo.Bosses
         };
 
         [Tooltip("She runs this far past whoever she goes for (m).")]
-        [Min(0f)] public float DashPast = 2.6f;
+        [Min(0f)] public float DashPast = 3.2f;
 
         [Tooltip("How far the hook reaches out to her right (m).")]
-        [Min(0f)] public float DashRight = 2.6f;
+        [Min(0f)] public float DashRight = 3.3f;
 
         [Tooltip("How far she herself reaches to her left (m).")]
-        [Min(0f)] public float DashLeft = 0.6f;
+        [Min(0f)] public float DashLeft = 0.75f;
 
         [Tooltip("Feet at least this high are clear of it (m).")]
-        [Min(0f)] public float DashHeight = 0.9f;
+        [Min(0f)] public float DashHeight = 1f;
 
-        [Header("Leap: up, and the hook comes down first. Move once she is in the air, or run in under her.")]
+        [Header("Leap: up, and the hook comes down first. Too heavy to parry: move once she is in the air, or run in under her.")]
         public LordMove Leap = new LordMove
         {
             Lock = 0.7f, TurnSpeed = 300f, MoveFrom = 0.4667f, MoveTo = 1.1f, Distance = 11f, HitFrom = 1.1f, HitTo = 1.1667f, Length = 2.1667f,
@@ -287,13 +290,13 @@ namespace Echo.Bosses
         };
 
         [Tooltip("Height of the leap (m).")]
-        [Min(0f)] public float LeapHeight = 2.6f;
+        [Min(0f)] public float LeapHeight = 3f;
 
         [Tooltip("The hook comes down this far ahead of her feet (m).")]
-        [Min(0f)] public float LeapAhead = 2f;
+        [Min(0f)] public float LeapAhead = 2.6f;
 
         [Tooltip("The blow reaches this far round the hook (m).")]
-        [Min(0f)] public float LeapRadius = 2.1f;
+        [Min(0f)] public float LeapRadius = 2.6f;
 
         [Tooltip("Feet at least this high are clear of it (m).")]
         [Min(0f)] public float LeapClear = 0.5f;
@@ -316,7 +319,7 @@ namespace Echo.Bosses
 
         [Tooltip("... and stands again (s).")]
         [Min(0f)] public float HopLength = 0.7f;
-        [Min(0f)] public float HopDistance = 3.4f;
+        [Min(0f)] public float HopDistance = 3.8f;
 
         [Tooltip("She strikes back this soon after it (s).")]
         [Min(0f)] public float HopPause = 0.12f;
@@ -358,8 +361,8 @@ namespace Echo.Bosses
         [Tooltip("After the ward breaks (s).")]
         [Min(0f)] public float BellOpenTime = 4f;
 
-        [Tooltip("After a parried lunge (s).")]
-        [Min(0f)] public float ParryOpenTime = 1.6f;
+        [Tooltip("After a parried lunge or second swing (s).")]
+        [Min(0f)] public float ParryOpenTime = 1.9f;
 
         [Tooltip("Take: she reels until here (s) ...")]
         [Min(0f)] public float ReelTime = 0.2f;
@@ -369,7 +372,7 @@ namespace Echo.Bosses
 
         [Header("Her body")]
         [Tooltip("Players are kept this far from her middle (m).")]
-        [Min(0f)] public float BodyRadius = 0.55f;
-        [Min(0f)] public float BodyHeight = 2.2f;
+        [Min(0f)] public float BodyRadius = 0.7f;
+        [Min(0f)] public float BodyHeight = 2.9f;
     }
 }

@@ -42,8 +42,8 @@ namespace Echo.Bosses
         [Min(0f)] public float TurnSpeed = 190f;
 
         [Tooltip("It moves about for at least this long, whole and nearly beaten.")]
-        [Min(0f)] public float StalkTime = 0.9f;
-        [Min(0f)] public float StalkTimeLate = 0.35f;
+        [Min(0f)] public float StalkTime = 0.75f;
+        [Min(0f)] public float StalkTimeLate = 0.2f;
 
         [Tooltip("After this long it attacks from wherever it is.")]
         [Min(0f)] public float StalkMost = 2.4f;
@@ -56,6 +56,10 @@ namespace Echo.Bosses
         [Tooltip("From its first scrape to its first step, and before another run in a row.")]
         [Min(0.1f)] public float ScrapeTime = 1.2f;
         [Min(0.1f)] public float TurnTime = 1f;
+
+        [Tooltip("The same two once both peals are over; in between, something in between.")]
+        [Min(0.1f)] public float ScrapeTimeLate = 0.95f;
+        [Min(0.1f)] public float TurnTimeLate = 0.85f;
 
         [Tooltip("So long before it starts its line is fixed.")]
         [Min(0f)] public float AimLock = 0.4f;
@@ -80,6 +84,18 @@ namespace Echo.Bosses
 
         [Tooltip("After its last run it stands and blows this long. A short opening.")]
         [Min(0f)] public float BrakeOpen = 1.5f;
+        [Min(0f)] public float BrakeOpenLate = 1.25f;
+
+        [Header("Chains: one thing goes straight into the next, not every time and never twice running")]
+        [Tooltip("After so many peals: against two, and against one. Whoever has slipped behind it during a swing is kicked at once. After its last run it sometimes swings round and comes once more before it stands and blows.")]
+        [Min(0)] public int ChainsFrom = 1;
+        [Min(0)] public int ChainsFromAlone = 2;
+
+        [Tooltip("From the end of what should have been its last run to that one. A swing that nobody parried goes into a run the same way after its last peal.")]
+        [Min(0.5f)] public float BackTime = 0.78f;
+
+        [Tooltip("How likely, when it wasn't so the last time.")]
+        [Range(0f, 1f)] public float ChainChance = 0.65f;
 
         [Header("A post in its way: its rack is caught. A long opening")]
         [Min(0f)] public float SnagOpen = 4f;
@@ -105,7 +121,7 @@ namespace Echo.Bosses
         [Min(0f)] public float EchoHalfWidth = 1.1f;
         [Min(0f)] public float EchoDamage = 20f;
 
-        [Header("Rake: its rack swings across before it, later and against two back again. A parry fells it")]
+        [Header("Rake: its rack swings across before it, later and against two back again. A parry of the last swing fells it, one of the first only holds it off")]
         [Min(0f)] public float RakeReach = 5.6f;
 
         [Tooltip("To either side of straight ahead (degrees).")]
@@ -164,6 +180,7 @@ namespace Echo.Bosses
 
         [Tooltip("After the last it needs so long to get up.")]
         [Min(0f)] public float LandOpen = 1f;
+        [Min(0f)] public float LandOpenLate = 0.8f;
 
         [Header("Toss: its rack comes up from below, for whoever plunges at it")]
         [Min(0f)] public float TossReach = 4.8f;

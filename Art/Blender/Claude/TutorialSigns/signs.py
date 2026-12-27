@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(HERE.parent / "InterfaceKit"))
 import glyphs as kit   # noqa: E402
+from PIL import Image   # noqa: E402
 from glyphs import LETTER, Sheet, curve, key, pad_buttons, pad_from_behind   # noqa: E402
 
 kit.ROOT = HERE / "glyphs"
@@ -79,7 +80,24 @@ def flask():
     s.save("flask")
 
 
+def roll():
+    """Head first and over (roll.py), from left to right: nobody takes it for a step aside. Wider than high."""
+    s = Sheet(174, 100)
+    # The dive, and head over heels; of the second the sword would go into the ground.
+    for frame, size, x, foot, cut in ((7, 165, 44, 90, 512), (19, 224, 120, 91, 430)):
+        im = Image.open(HERE / "moves" / f"Roll_{frame:02}.png").split()[3].transpose(Image.FLIP_LEFT_RIGHT)
+        im.paste(0, (0, cut, im.width, max(cut, im.height)))
+        im = im.crop(im.getbbox())
+        k = size / 512 * s.k
+        im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS)
+        s.im.paste(im, (round(x * s.k - im.width / 2), round(foot * s.k - im.height)), im)
+    s.brush([(86, 34), (102, 16), (126, 10), (148, 20), (157, 38)], 6.4, press=(.05, .9))
+    s.shape([(145, 38), (168, 34), (158, 58)], smooth=False)
+    s.brush([(6, 95.5), (80, 94.4), (164, 95)], 3.6, press=(.1, .1))
+    s.save("roll", .6)
+
+
 if __name__ == "__main__":
-    for draw in (pad_east, pad_bumper, pad_stick, key_l, key_q, keys_move, life, flask):
+    for draw in (pad_east, pad_bumper, pad_stick, key_l, key_q, keys_move, life, flask, roll):
         draw()
         print("SIGN", draw.__name__)

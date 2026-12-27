@@ -69,6 +69,9 @@ namespace Echo.Bosses
 
         /// <summary>One for each hand of his, and for each echo of a player.</summary>
         readonly StarFlash[] _glints = new StarFlash[4];
+
+        /// <summary>The other sign, on what no blade holds.</summary>
+        StarFlash _heavy;
         readonly List<Material> _materials = new List<Material>();
         readonly List<(Renderer Renderer, Material[] Own, Material[] Echo)> _skins = new List<(Renderer, Material[], Material[])>();
         readonly List<Material> _echoes = new List<Material>();
@@ -188,6 +191,7 @@ namespace Echo.Bosses
                 _glints[i] = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
             }
 
+            _heavy = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Ember);
             _between = new KeeperChain(transform.parent, "His Chain", KeeperChain.Link, _chainMaterial);
             _lanternHalo = KeeperLight.Halo(transform.parent, "Lantern Halo", Made(0.3f));
             _heartHalo = KeeperLight.Halo(transform.parent, "Heart Halo", Made(0.4f));
@@ -428,6 +432,8 @@ namespace Echo.Bosses
                 _heading = _brain.Heading;
                 Act(moves);
                 LeanIntoIt(moves);
+                _jolt = Mathf.MoveTowards(_jolt, 0f, dt / JoltTime);
+                transform.localRotation *= Quaternion.Euler(-JoltBack * _jolt * _jolt, JoltAside * _jolt * _jolt, 0f);
                 HangBehind();
             }
 
@@ -1032,10 +1038,25 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>A gold glint on what comes, just before it can be parried.</summary>
+        // A parry that only stops a blow throws him back by so much (degrees), and that is gone again after so long (s).
+        const float JoltTime = 0.3f, JoltBack = 7f, JoltAside = 12f;
+        float _jolt;
+
+        /// <summary>His blow has bounced off a blade: one sees it go through him, and he goes on.</summary>
+        public void Jolt() => _jolt = 1f;
+
+        /// <summary>A gold glint on what comes, just before it can be parried; the other sign on what can't be, never both for one blow.</summary>
         public void Cue(IReadOnlyList<BossTarget> targets)
         {
             KeeperAct act = _brain.Act;
+            float falls = 0f;
+            foreach (BossTarget target in targets)
+            {
+                float time = target.Alive ? _brain.TimeToHeavy(target.Id, new Vector2(target.Position.x, target.Position.z)) : -1f;
+                falls = time > 0f && (falls <= 0f || time < falls) ? time : falls;
+            }
+
+            ParryCue.ShowHeavy(_heavy, HeavyAt(act), Real(falls));
             if (act == KeeperAct.Mirror)
             {
                 // Those are on the blades of their own echoes.
@@ -1072,6 +1093,32 @@ namespace Echo.Bosses
             ParryCue.Show(_glints[1], Hook(1), last ? Real(soonest) : 0f, from: LeftHand);
         }
 
+        /// <summary>What comes down on them: his foot, his hand, the lantern, or he himself out of the air. Never a spot on the floor.</summary>
+        Vector3 HeavyAt(KeeperAct act)
+        {
+            float size = _brain.Size;
+            switch (act)
+            {
+                case KeeperAct.Stomp:
+                    return transform.position + transform.forward * (0.4f * size) + transform.right * (0.12f * size) + Vector3.up * (0.6f * size);
+                case KeeperAct.Leap:
+                    // As high as they still see it, and down with it.
+                    return new Vector3(transform.position.x, transform.parent.position.y + Mathf.Min(_brain.Lift, 7f) + 1f, transform.position.z);
+                case KeeperAct.Away:
+                    return transform.parent.position + new Vector3(_brain.ShadowAt.x, 1f + 6f * Mathf.Clamp01(1f - _brain.SinceStrikeIn / KeeperMoves.StrikeInAt), _brain.ShadowAt.y);
+                case KeeperAct.Palm:
+                    return _hands[_sweeps].position;
+                case KeeperAct.Grasp:
+                    return (_hands[0].position + _hands[1].position) * 0.5f;
+                case KeeperAct.Ward:
+                    return Head;
+                case KeeperAct.Spin when _brain.Part == KeeperPart.Hooks:
+                    return Hook(0);
+                default:
+                    return Lantern;
+            }
+        }
+
         /// <summary>His time may run faster than theirs; the sign is for them.</summary>
         float Real(float time) => time > 0f ? BossNumbers.RealTime(time, _brain.Tell) : 0f;
 
@@ -1080,6 +1127,7 @@ namespace Echo.Bosses
 
         public void HideCue()
         {
+            _heavy.Hide();
             foreach (StarFlash glint in _glints)
             {
                 glint.Hide();

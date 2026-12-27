@@ -223,8 +223,41 @@ namespace Echo.Tests.EditMode
             Assert.That(said, Is.GreaterThan(0f));
             Assert.That(waited, Is.EqualTo(said).Within(0.1f));
             _brain.Parried();
+            Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Sweep), "The first only holds it off (N305).");
+            Assert.That(_brain.IsOpen, Is.False);
+            Assert.That(_brain.Stops, Is.EqualTo(1));
+            _hits.Clear();
+            Until(() => _hits.Count > 0, () => Players(stands), 2f);
+            Assert.That(_hits[0].Blow, Is.EqualTo(RamBlow.Sweep));
+            _brain.Parried();
             Assert.That(_brain.Phase, Is.EqualTo(RamPhase.Reel));
             Assert.That(_brain.IsOpen, Is.True);
+        }
+
+        [Test]
+        public void ItSaysWhenItsRunAndItsHoovesArrive_AsBlowsNoParryHolds()
+        {
+            Started();
+            var seen = new Dictionary<RamPhase, float>();
+            var at = new Vector2(0f, -9f);
+            float left = -1f;
+            for (int i = 0; i < 60 * 60 && seen.Count < 2; i++)
+            {
+                _hits.Clear();
+                Tick(Players(at));
+                Vector3 place = new Vector3(at.x, 0f, at.y);
+                Assert.That(_brain.TimeToHeavy(place) > 0f && _brain.TimeToHorns(place) > 0f, Is.False);
+                RamHit hit = _hits.FirstOrDefault(one => one.Blow == RamBlow.Run || one.Blow == RamBlow.Stamp);
+                if (_hits.Any(one => one.Blow == RamBlow.Run || one.Blow == RamBlow.Stamp))
+                {
+                    seen[hit.Blow == RamBlow.Run ? RamPhase.Drive : RamPhase.Stamp] = left;
+                }
+
+                left = _brain.TimeToHeavy(place);
+            }
+
+            Assert.That(seen.Keys, Is.EquivalentTo(new[] { RamPhase.Drive, RamPhase.Stamp }));
+            Assert.That(seen.Values, Is.All.InRange(0f, 0.06f), "The sign runs out as the blow lands.");
         }
 
         // ---- the avalanche --------------------------------------------------------------------------------------------------

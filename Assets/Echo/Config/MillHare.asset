@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: c85265fd51bd68f4bae39bcc6c121231, type: 3}
   m_Name: MillHare
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.MillHareConfig
-  MaxHealth: 340
+  MaxHealth: 280
   GuardedShare: 0.5
   ShedAt: 0.5
   BodyRadius: 0.8
@@ -40,8 +40,8 @@ MonoBehaviour:
   LandingRadius: 2.6
   LandingDamage: 20
   LandingKnockback: 9
-  RecoverDuration: 1.4
-  RecoverBare: 1.15
+  RecoverDuration: 1.6
+  RecoverBare: 1.35
   SmallTell: 0.45
   SmallLeap: 0.5
   SmallHeight: 1.6
@@ -77,6 +77,7 @@ MonoBehaviour:
   SweepClears: 0.6
   SweepDamage: 14
   SweepKnockback: 11
+  SweepDizzy: 0.7
   Stones: 3
   StonesBare: 5
   StoneSpread: 14
@@ -95,7 +96,7 @@ MonoBehaviour:
   CircleAngle: 130
   FarDistance: 8
   FarTime: 2.2
-  ReelTime: 2.2
+  ReelTime: 2.5
   ShedRadius: 2.8
   ShedDamage: 10
   ImpactHitStop: 0.1

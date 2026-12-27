@@ -114,7 +114,7 @@ namespace Echo.Progression
             UpgradeKind.EchoCharge => "+1 Echo Charge",
             UpgradeKind.RunSpeed => $"+{Math.Round(config.RunSpeedStep * 100f)}% Run Speed",
             UpgradeKind.RollReach => $"+{Math.Round(config.RollReachStep * 100f)}% Roll Distance",
-            UpgradeKind.ParryWindow => $"+{config.ParryWindowStep:0.00}s to Parry",
+            UpgradeKind.ParryWindow => $"+{config.ParryWindowStep:0.###}s to Parry",
             UpgradeKind.Lifeblood => $"+{Math.Round(config.LifebloodStep)} Health per Kill",
             _ => "",
         };

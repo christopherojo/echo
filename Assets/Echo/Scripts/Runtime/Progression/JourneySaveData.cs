@@ -237,6 +237,9 @@ namespace Echo.Progression
             return true;
         }
 
+        /// <summary>From the testing page: these are the upgrades now, also if they are fewer. Otherwise <see cref="Grow"/> would never take a choice made anew.</summary>
+        public void SetPicks(int[][] picks) => Picks = CopyPicks(picks);
+
         /// <summary>How many upgrades all of them have chosen.</summary>
         static int Chosen(int[][] picks)
         {

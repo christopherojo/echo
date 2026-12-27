@@ -22,8 +22,11 @@ namespace Echo.World
         [Min(0f)] public float FightReach = 12f;
 
         [Header("What he does")]
-        [Tooltip("Health each player gets from his lamp at every meeting. Whoever isn't hurt gets it when they come back wounded (N281).")]
-        [Min(0f)] public float Gift = 30f;
+        [Tooltip("Health each player gets from his lamp where it heals. Whoever isn't hurt gets it when they come back wounded (N281).")]
+        [Min(0f)] public float Gift = 15f;
+
+        [Tooltip("The scenes in which his lamp heals: only where his other help holds no health, and never in two kingdoms in a row (N293).")]
+        public string[] LampHeals = { "SaltPans", "Fenlight" };
 
         [Tooltip("After the greeting, whoever is this near to him gets what is left of it (m).")]
         [Min(0f)] public float GiftReach = 5f;
@@ -49,5 +52,8 @@ namespace Echo.World
         [Tooltip("He holds the first press up at least and at most this long (s).")]
         [Min(0f)] public float PressLeast = 5f;
         [Min(0f)] public float PressMost = 14f;
+
+        /// <summary>What his lamp has for each player in this scene; 0 for nothing.</summary>
+        public float GiftIn(string scene) => System.Array.IndexOf(LampHeals, scene) >= 0 ? Gift : 0f;
     }
 }

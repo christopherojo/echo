@@ -1,6 +1,6 @@
 # Board: the owner's third playtest (2026-12-26)
 
-The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-26-owner-notes-3.md) (N220 to N288). Before it: [N155 to N219](PLAYTEST-3.md).
+The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-26-owner-notes-3.md) (N220 to N322). Before it: [N155 to N219](PLAYTEST-3.md).
 
 | Group | What | Notes |
 |---|---|---|
@@ -20,8 +20,15 @@ The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-
 | **J Journeys** | Three journeys, past story pages in the pause menu | N278, N280 |
 | **T The opening again** | What the crown holds back, and when it breaks | N273 |
 | **B2 Last boss again** | One knee, faster sweeps and full spins, more guests, a fast stomp | N285, N286, N287, N288 |
+| **P Parries** | Three kinds of blows: opened by a parry, only stopped by it, too heavy for it (new red sign that bursts apart); less from the parry upgrade | N305, N306, N309, N311, N314 |
+| **B3 Bosses** | The keeper's guests one after another and with their real moves, a taller Guard-lord, the ray's deep dive, stag and pangolin harder, nothing solid left behind | N303, N304, N307, N308, N310, N312, N313 |
+| **E2 Echoes** | They roll through you and strike from behind, with time to turn | N315, N316 |
+| **C2 Menus** | Cheats in the cheats, Continue says which journey, full heal, upgrades put away | N295 to N302 |
+| **H2 Help** | The dodge lesson rolls, quiet guidance to the way out, the lantern man heals only here and there | N292, N293, N294 |
+| **G2 The new guard boss** | Its sounds, its land, its trinkets, on its own branch | N322 |
+| **T2 The opening again** | The king grows old and draws his ring in; all guards at his side; who the man after the hare is | N289, N290, N291, N320, N321 |
 
 **Questions, not work:** N227 (what a streak counts), N228 (what to compete for): answered to the owner, who chose: collectibles take the place of "hardest blow" (N267).
 
 ## State
-All groups are built and wait for the owner's playtest: those up to N268 since the Windows build of 2026-12-26 10:10, the rest since the one of 16:40 the same day. Checks and pictures: the last two entries of [CLAUDE_STATUS.md](../gameplay/opening/CLAUDE_STATUS.md). N207, one more guard boss, is playable on the branch `claude/new-guard-boss-0f32ed` and waits for the owner's decision.
+All groups are built and wait for the owner's playtest: those up to N268 since the Windows build of 2026-12-26 10:10, the rest since the one of 16:40 the same day (in main as `bc4a467a`). N289 to N322 came after playing that one; they are built as well (N322 only begun, on its own branch) and wait for the next playtest, in the Windows build of 21:45 the same day. Checks and pictures: the last three entries of [CLAUDE_STATUS.md](../gameplay/opening/CLAUDE_STATUS.md). N207, one more guard boss, is playable with a small stage of its own on the branch `claude/new-guard-boss-0f32ed` and waits for the owner's decision.

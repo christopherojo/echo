@@ -38,7 +38,7 @@ Material:
     - _Threshold: 0.24
     - _UseShade: 0
     m_Colors:
-    - _Albedo: {r: 0.3599997, g: 0.24999967, b: 0.3399997, a: 1}
+    - _Albedo: {r: 0.35999966, g: 0.24999964, b: 0.33999968, a: 1}
     - _FlashColor: {r: 1, g: 1, b: 1, a: 0}
     - _Living: {r: 0, g: 0, b: 0, a: 0}
     - _OpenA: {r: 0, g: 0, b: 0, a: 0}

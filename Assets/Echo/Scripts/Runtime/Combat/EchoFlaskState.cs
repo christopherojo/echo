@@ -64,6 +64,19 @@ namespace Echo.Combat
             return true;
         }
 
+        /// <summary>The whole drink in one moment (a cheat). False if there is none, or nothing to heal.</summary>
+        public bool TryDrinkAtOnce(float healthFraction)
+        {
+            if (Charges <= 0 || healthFraction >= 0.999f)
+            {
+                return false;
+            }
+
+            Interrupt();
+            Charges--;
+            return true;
+        }
+
         /// <summary>
         /// Advances an active drink by <paramref name="dt"/> seconds assuming the heal button remains held.
         /// Returns true on the tick crossing <see cref="HealAtTime"/> (consuming 1 charge and triggering healing).

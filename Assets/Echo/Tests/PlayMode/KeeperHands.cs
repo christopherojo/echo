@@ -84,7 +84,7 @@ namespace Echo.Tests.PlayMode
                 }
             }
 
-            return brain.Act == KeeperAct.Reap || brain.Act == KeeperAct.Pounce ? brain.Position : (Vector2?)null;
+            return brain.Act == KeeperAct.Reap ? brain.Position : (Vector2?)null;
         }
 
         protected void Heal()
@@ -105,6 +105,29 @@ namespace Echo.Tests.PlayMode
             }
 
             Assert.That(until(), Is.True, () => $"{what} (he: {Brain.Stage} {Brain.Part} {Brain.Act} {Brain.Time:F2} s at {Brain.Position}; player 1: {State(One)})");
+        }
+
+        /// <summary>The one blow of each attack whose parry opens him: the lantern as it comes back, the last cut, the last stroke, the last round.</summary>
+        protected IEnumerator ParryTheGreatOne(KeeperBlow blow, Action each = null)
+        {
+            switch (blow)
+            {
+                case KeeperBlow.Lantern:
+                    yield return Act(KeeperAct.Swing, 0.3f, each);
+                    Brain.Parried(blow, 0);
+                    Assert.That(Brain.Act, Is.EqualTo(KeeperAct.Swing), "The first one is only stopped");
+                    yield return Act(KeeperAct.SwingBack, 0.1f, each);
+                    break;
+                case KeeperBlow.Flail:
+                    yield return Act(KeeperAct.Flail, KeeperMoves.Flail[KeeperMoves.Flail.Length - 1] + 0.01f, each);
+                    break;
+                case KeeperBlow.Reap:
+                    yield return Act(KeeperAct.Reap, KeeperMoves.ReapFrom + KeeperMoves.ReapTakes * (KeeperMoves.ReapRounds - 1) + 0.05f, each);
+                    break;
+            }
+
+            Brain.Parried(blow, 0);
+            Assert.That(Brain.Act, Is.EqualTo(KeeperAct.Open), blow.ToString());
         }
 
         protected IEnumerator Act(KeeperAct act, float time, Action each = null) => While(() => Brain.Act == act && Brain.Time >= time, 40f, $"{act} at {time} s", each);

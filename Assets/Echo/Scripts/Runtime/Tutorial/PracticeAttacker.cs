@@ -45,6 +45,9 @@ namespace Echo.Tutorial
         /// <summary>The blade's tip in the world, as posed.</summary>
         public Vector3 BladeTip => _hand != null ? _hand.TransformPoint(_bladeTip) : transform.position + Vector3.up * 1.5f;
 
+        /// <summary>The same of anybody else who holds this blade in this hand: the one in the memory.</summary>
+        public Vector3 BladeTipIn(Transform hand) => hand.TransformPoint(_bladeTip);
+
         void Awake()
         {
             if (_animator == null)

@@ -76,6 +76,7 @@ namespace Echo.Tests.PlayMode
         [UnityTest, Timeout(60000)]
         public IEnumerator BothLookAtTheirUpgrades_EachWithTheirOwnHands()
         {
+            Echo.Progression.JourneyProgression.Reset(); // With a choice due, the ring would begin on the first of the three.
             yield return Load(SceneNames.Training);
             yield return Join();
             var pause = Object.FindAnyObjectByType<PauseMenu>();

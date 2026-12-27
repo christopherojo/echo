@@ -13,20 +13,12 @@ namespace Echo.Menus
         public const string VibrationRow = "Vibration";
         public const string NumbersRow = "Damage numbers";
 
-        public const string DifficultyRow = "Difficulty";
-        public const string HealthRow = "Health from enemies";
-        public const string CrateRow = "Finds in crates";
-        public const string MenuKeysRow = "J / K in menus";
-
         public static MenuPanel Create(Transform canvas, Color background, System.Action back)
         {
             var panel = new MenuPanel(canvas, Name, "Settings", background, itemHeight: 50f, spacing: 4f, titleHeight: 78f, titleFontSize: 52);
             panel.LetScroll();
             CloakRow.Add(panel, 0);
             CloakRow.Add(panel, 1);
-            panel.AddCycleRow(DifficultyRow, () => SettingsService.Current.DifficultyLabel, direction => Change(s => s.StepDifficulty(direction)));
-            panel.AddCycleRow(HealthRow, () => SettingsService.Current.HealthLabel, direction => Change(s => s.StepHealthFromFoes(direction)));
-            panel.AddCycleRow(CrateRow, () => SettingsService.Current.CrateLabel, direction => Change(s => s.StepCrateLuck(direction)));
 
             List<Vector2Int> resolutions = SettingsService.ResolutionOptions();
 
@@ -59,17 +51,11 @@ namespace Echo.Menus
             panel.AddCycleRow(NumbersRow, () => SettingsService.Current.DamageNumbers ? "On" : "Off", _ => Change(s => s.DamageNumbers = !s.DamageNumbers));
             panel.AddCycleRow("Auto-return when down", () => SettingsService.Current.AutoReturnOnDown ? "On" : "Off",
                 _ => Change(s => s.AutoReturnOnDown = !s.AutoReturnOnDown));
-            panel.AddCycleRow(MenuKeysRow, () => SettingsService.Current.JAndKInMenus ? "On" : "Off", _ => Change(s => s.JAndKInMenus = !s.JAndKInMenus));
             panel.AddCycleRow(NamesRow, () => SymbolNames.Shown ? "On" : "Off", _ => SymbolNames.Shown = !SymbolNames.Shown);
             panel.AddButton("Back", () => back());
             return panel;
         }
 
-        static void Change(System.Action<GameSettings> edit)
-        {
-            GameSettings settings = SettingsService.Current.Clone();
-            edit(settings);
-            SettingsService.Set(settings);
-        }
+        static void Change(System.Action<GameSettings> edit) => SettingsService.Change(edit);
     }
 }

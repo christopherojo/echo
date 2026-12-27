@@ -34,10 +34,10 @@ MonoBehaviour:
     FollowsGround: 0
     ReplaySeal: {x: -5.5, y: 0, z: 34.5}
   Dodge:
-    Take: Dodge
+    Take: DodgeRoll
     TriggerZ: 50
     Origin: {x: 3, y: 0, z: 55}
-    Yaw: 90
+    Yaw: 25
     PracticeZ: {x: 45.5, y: 62.3}
     SeamZ: 62.3
     SeamX: 9

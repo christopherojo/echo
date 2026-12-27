@@ -74,7 +74,7 @@ namespace Echo.Menus
             module.AssignDefaultActions();
         }
 
-        /// <summary>Esc or B, and K if the settings say so. Never while somebody chooses a button.</summary>
+        /// <summary>Esc, K or B. Never while somebody chooses a button.</summary>
         public static bool CancelPressedThisFrame()
         {
             if (MenuKeys.Choosing)

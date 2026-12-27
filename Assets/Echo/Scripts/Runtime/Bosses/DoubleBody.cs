@@ -80,7 +80,7 @@ namespace Echo.Bosses
         BossHitZones _zones;
         BossHitZones.Zone _open, _back;
         HitReel _reel;
-        StarFlash _glint, _light;
+        StarFlash _glint, _ember, _light;
         MaterialPropertyBlock _block;
         Color _old = Violet, _new = Violet;
         float _floor;
@@ -117,6 +117,7 @@ namespace Echo.Bosses
             {
                 _reel = new HitReel(_figure.Model, white: 0.55f);
                 _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+                _ember = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Ember);
                 _light = StarFlash.Create(transform.parent, _glintMaterial);
                 _block = new MaterialPropertyBlock();
                 _zones = BossHitZones.Create(transform, _figure.Model, _debrisMaterial, Inside);
@@ -136,6 +137,7 @@ namespace Echo.Bosses
             {
                 _collider.enabled = false;
                 _glint.Hide();
+                _ember.Hide();
                 _light.Hide();
             }
         }
@@ -440,8 +442,12 @@ namespace Echo.Bosses
             one.SetPropertyBlock(_block);
         }
 
-        /// <summary>A glint at its tip just before a blow that can be parried.</summary>
-        public void Cue(float timeToBlow) => ParryCue.Show(_glint, _figure.Tip, timeToBlow, _config.ParryCueTime, _figure.Grip);
+        /// <summary>At its tip just before a blow: gold for one that can be parried, red for one that has to be dodged.</summary>
+        public void Cue(float timeToBlow, float timeToHeavy)
+        {
+            ParryCue.Show(_glint, _figure.Tip, timeToBlow, _config.ParryCueTime, _figure.Grip);
+            ParryCue.ShowHeavy(_ember, _figure.Tip, timeToHeavy);
+        }
 
         /// <summary>The flash on its blade while it charges.</summary>
         public void Flash(bool last) => StarFlash.Spawn(_glintMaterial, _figure.Tip, last ? 1.15f : 0.7f, last ? 0.3f : 0.2f);
@@ -468,6 +474,7 @@ namespace Echo.Bosses
             _ring.gameObject.SetActive(false);
             _light.Hide();
             _glint.Hide();
+            _ember.Hide();
             ShardBurst.Spawn(_debrisMaterial, Heart, Vector3.up, Violet, Pale, 46, 5.5f, 0.18f);
         }
 

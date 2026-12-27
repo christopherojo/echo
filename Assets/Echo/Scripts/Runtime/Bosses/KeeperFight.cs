@@ -195,7 +195,7 @@ namespace Echo.Bosses
             _echoes = new KeeperEchoes(transform, _echoOfThem, _keeper.EchoSkin, _radius);
             _mirrors = new KeeperMirrors(transform, _echoOfThem);
             _floor = new KeeperFloorLight(transform, _light);
-            _past = new KeeperPasts(transform, _pasts, _keeper.EchoSkin, _light, _glintMaterial, _radius);
+            _past = new KeeperPasts(transform, _pasts, _keeper.EchoSkin, _glintMaterial);
             _shade = _shadeMaterial != null ? new FallShade(_shadeMaterial, "Keeper's Shade") : null;
             _drawn = KeeperLight.Halo(transform, "Crown Drawn From", _halo);
             _drawn.enabled = false;
@@ -707,16 +707,22 @@ namespace Echo.Bosses
             }
 
             bool parryable = kind == KeeperBlow.Lantern || kind == KeeperBlow.Prod || kind == KeeperBlow.Hook || kind == KeeperBlow.Cut || kind == KeeperBlow.LastCut || kind == KeeperBlow.Flail || kind == KeeperBlow.Reap || kind == KeeperBlow.Mirror
-                || kind == KeeperBlow.Pounce || past != null && past.CanBeParried;
+                || past != null && past.CanBeParried;
             bool throws = kind == KeeperBlow.Lantern || kind == KeeperBlow.Drop || kind == KeeperBlow.Hook || kind == KeeperBlow.LastCut || kind == KeeperBlow.Snatch || kind == KeeperBlow.Hands || kind == KeeperBlow.Ward || kind == KeeperBlow.Crush || kind == KeeperBlow.Reap
-                || kind == KeeperBlow.Pounce || kind == KeeperBlow.Leap || kind == KeeperBlow.StrikeIn || kind == KeeperBlow.Spin || past != null && past.Kind != KeeperPastKind.Heron;
-            bool drags = kind == KeeperBlow.Prod || kind == KeeperBlow.Beam || kind == KeeperBlow.Arc || kind == KeeperBlow.Palm || kind == KeeperBlow.Past && !throws;
+                || kind == KeeperBlow.Pounce || kind == KeeperBlow.Leap || kind == KeeperBlow.StrikeIn || kind == KeeperBlow.Spin || kind == KeeperBlow.Past;
+            bool drags = kind == KeeperBlow.Prod || kind == KeeperBlow.Beam || kind == KeeperBlow.Arc || kind == KeeperBlow.Palm;
             Action parried = parryable ? () => _brain.Parried(kind, id, number) : (Action)null;
             float push = kind == KeeperBlow.Arc ? 0.5f : blow.Push;
+
+            int taken = player.HitsTaken;
 
             // Echoes and the lantern from outside come from somewhere else than he does: that is where they have to look to parry.
             Vector3 from = past != null ? Middle + new Vector3(past.At.x, 0f, past.At.y) : kind == KeeperBlow.Mirror || kind == KeeperBlow.StrikeIn ? player.transform.position - way.normalized * 1.2f : _keeper.transform.position;
             player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(blow.Damage * (past != null ? past.Damage : 1f)), way, throws ? ThrownSpeed(push) : player.SpeedToSend(push), parryable, parried, throws, drags, from));
+            if (player.HitsTaken == taken)
+            {
+                _brain.Evaded(kind, id);
+            }
         }
 
         /// <summary>Nobody stands inside him.</summary>
@@ -1523,6 +1529,10 @@ namespace Echo.Bosses
                         LifeMote.Fly(transform, _drop, at + Vector3.up * (0.6f + 0.3f * i), () => _keeper.Heart, 0.24f + 0.04f * i, 1.5f, KeeperLight.Warm, KeeperLight.WarmPale, 1.4f, 0f, null);
                     }
 
+                    break;
+                case KeeperEventKind.Checked:
+                    // Stopped, no more: the iron sings and he goes on.
+                    _keeper.Jolt();
                     break;
                 case KeeperEventKind.PastGone:
                     Sound(lib => lib.EchoBreak, 0.7f, at, 0.05f);

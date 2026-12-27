@@ -13,7 +13,7 @@ namespace Echo.World
 {
     /// <summary>
     /// The friend in one kingdom (<see cref="LanternFriend"/>): waits near the way, greets whoever comes, helps once
-    /// (<see cref="FriendHelp"/>), and stays there from then on. His lamp heals whoever is hurt (<see cref="LampGift"/>). Nobody can bump into him, strike him or be held up by him.
+    /// (<see cref="FriendHelp"/>), and stays there from then on. In some kingdoms his lamp heals whoever is hurt (<see cref="LampGift"/>). Nobody can bump into him, strike him or be held up by him.
     /// </summary>
     public sealed class Lamplighter : MonoBehaviour, IStageWork
     {
@@ -50,12 +50,15 @@ namespace Echo.World
         public bool HasHelped => _visit.HasHelped;
         public Vector3 Middle => _middle;
 
+        /// <summary>What his lamp has for each player in this kingdom; 0 for nothing.</summary>
+        public float GiftHere => _config.GiftIn(gameObject.scene.name);
+
         void Awake()
         {
             _visit = new FriendVisit(_helpsFirst);
             _near = _helpsFirst ? _config.NearGate : _waits == "Mourn" ? _config.NearHome : _config.Near;
             _veryNear = _helpsFirst ? _config.VeryNearGate : _config.VeryNear;
-            _gift = new LampGift(PlayerDeviceRoster.MaxPlayers, _config.Gift);
+            _gift = new LampGift(PlayerDeviceRoster.MaxPlayers, GiftHere);
             _help.Take(this);
         }
 
@@ -99,8 +102,22 @@ namespace Echo.World
             }
 
             _flare = Mathf.MoveTowards(_flare, 0f, dt * 0.8f);
-            float shine = _visit.Phase == VisitPhase.Helps ? 1f : _visit.Phase == VisitPhase.Stays ? far < _near + 3f ? 0.8f : 0.35f : 0f;
+            // It burns high before them only as long as it still has something for one of them.
+            float shine = _visit.Phase == VisitPhase.Helps ? 1f : _visit.Phase == VisitPhase.Stays ? far < _near + 3f && HasMore() ? 0.8f : 0.35f : 0f;
             _friend.Brighter = Mathf.MoveTowards(_friend.Brighter, Mathf.Max(shine, _flare), dt * (_flare > shine ? 5f : 1.5f));
+        }
+
+        bool HasMore()
+        {
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != null && _gift.LeftFor(player.PlayerIndex) > 0f)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Light runs from his lamp into everybody near who is hurt, and heals them.</summary>

@@ -125,6 +125,36 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>How soon one of the echoes that run now reaches a player there, and which; -1 for not at all.</summary>
+        public float TimeToEcho(Vector3 player, out int which)
+        {
+            float soonest = which = -1;
+            for (int i = 0; i < MostEchoes; i++)
+            {
+                EchoRun echo = _echoes[i];
+                if (!echo.Used || echo.Age < 0f)
+                {
+                    continue;
+                }
+
+                Vector2 at = echo.Position(_config.RunSpeed), off = new Vector2(player.x, player.z) - at;
+                float along = Vector2.Dot(off, echo.Way), gap = Mathf.Max(0f, along - _config.RackReach);
+                if (along <= 0f || Mathf.Abs(off.x * echo.Way.y - off.y * echo.Way.x) >= _config.EchoHalfWidth || gap > echo.Length - (at - echo.From).magnitude)
+                {
+                    continue;
+                }
+
+                float time = gap / _config.RunSpeed;
+                if (which < 0 || time < soonest)
+                {
+                    soonest = time;
+                    which = i;
+                }
+            }
+
+            return soonest;
+        }
+
         static void Put(Thing[] things, Vector2 at, float after)
         {
             for (int i = 0; i < things.Length; i++)

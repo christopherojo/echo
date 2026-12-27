@@ -890,5 +890,16 @@ From N272 to N288. Changes the numbers of D73 and D74, the opening of D76 and th
 - **The opening:** the crown's light holds the tangle back. The assassin takes the crown whole; it breaks on his head, and then the tangle comes.
 - **The Lantern Keeper** never fights on all fours: a parry or his lantern struck out puts him on one knee, breathing hard; a piece worn away only makes him stagger. (Only at the false end does he still lie on the floor.) His sweeps get faster, some go right round, one, two or three past bosses come the nearer his end is (one fewer against somebody alone), and his stomp falls fast out of a sky without a shadow.
 
+## D78 — Not every blow can be parried, and not every parry opens a boss (2026-12-26; built, waiting for the next playtest)
+From the owner's notes N289 to N319. Refines D48, D53, D62 and D77.
+- **Three kinds of blows.** A big announced blow of a weapon, claw or horn: a parry staggers the boss and opens it. Quick blows and the early blows of a row: a parry takes the damage away and nothing else, the boss goes on. A charge, a wing, a headbutt, a stomp, a landing: no parry holds it, it has to be dodged.
+- **Two signs for it.** Gold splinters run together to a star: parry now (`ParryCue.Show`). Red splinters burst apart, with a low sound: get out of its way (`ParryCue.ShowHeavy`). Never both for one blow, and never a mark on the ground (D49).
+- **The parry upgrade** has two steps of 0.015 s (it had three of 0.025 s). An old journey with three steps gets the third choice back.
+- **Guests of the Lantern Keeper** do what the real bosses do, one after another, at most two of them at work at once. This replaces "up to three at once" in D77.
+- **The lantern man** heals with his lamp only in the Salt Pans and in Fenlight, 15 health; elsewhere his other help is what he gives. This replaces the 30 of D77.
+- **The way out** is shown by one small arrow in the player's colour, after a while, and only while they go the wrong way. No lights.
+- **Difficulty, health from enemies and finds in crates** are on the page with the cheats. J and K always work in menus.
+- **The opening:** the king grows old, his ring fades, and he draws it in by his own decision; the valley stays outside. In the memories between the stages the lost friend is a violet echo.
+
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

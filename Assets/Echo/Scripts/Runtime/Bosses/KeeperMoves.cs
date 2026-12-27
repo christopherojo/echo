@@ -85,8 +85,11 @@ namespace Echo.Bosses
                 : since < StompAgain ? Mathf.Lerp(StompUp, StompClipAt, (since / StompAgain - 0.8f) / 0.2f) : StompClipAt + since - StompAgain;
         }
 
-        /// <summary>The king jumps, chooses his spot until so shortly after, and the lantern lands (s; the clip runs a little slower than drawn).</summary>
-        public const float PounceUp = 0.7f, PounceAims = 0.78f, PounceAt = 1.28f, PounceHigh = 2.1f;
+        /// <summary>
+        /// The king jumps, chooses his spot until so shortly after, and the lantern lands (s; the clip runs a little slower than drawn). Has it hit
+        /// nobody, he reels so long after that.
+        /// </summary>
+        public const float PounceUp = 0.7f, PounceAims = 0.78f, PounceAt = 1.28f, PounceSticks = 0.15f, PounceHigh = 2.1f;
 
         public static float PounceClip(float time) => time < PounceUp ? time / PounceUp * (17 / Rate)
             : time < PounceAt ? Mathf.Lerp(17 / Rate, 33 / Rate, (time - PounceUp) / (PounceAt - PounceUp)) : 33 / Rate + time - PounceAt;
@@ -107,8 +110,11 @@ namespace Echo.Bosses
         /// <summary>Between two leaps it stays down as it has landed, and only gathers itself at the end (0 to 1 of that time).</summary>
         public static float LeapAgainClip(float share) => share < 0.6f ? (44 + 12 * share / 0.6f) / Rate : Mathf.Lerp(14 / Rate, 20 / Rate, (share - 0.6f) / 0.4f);
 
-        /// <summary>It lifts its arms, and so much later the echo of a boss is there; each further one a little later still (s).</summary>
-        public const float CallAt = 0.85f, CallAgain = 0.35f, CallOut = 0.6f;
+        /// <summary>
+        /// It lifts its arms, and so much later the first echo of a boss is there. So long at most it waits for each of them, and so long after
+        /// the last one it lets its arms down (s).
+        /// </summary>
+        public const float CallAt = 0.85f, CallLongest = 3.2f, CallOut = 0.6f;
 
         /// <summary>
         /// He winds up for so long, then his weapon goes round, once in so long. At first only his arms come round, for so long; then he turns

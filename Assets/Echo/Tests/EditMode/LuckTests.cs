@@ -65,17 +65,35 @@ namespace Echo.Tests.EditMode
         [Test]
         public void TheLamp_GivesEachTheirShare_AndKeepsWhatTheyDontNeedYet()
         {
-            var gift = new LampGift(2, 30f);
+            var gift = new LampGift(2, 15f);
             Assert.That(gift.Take(0, 0f), Is.Zero, "Not hurt.");
             Assert.That(gift.Take(0, 4f), Is.Zero, "A scratch.");
-            Assert.That(gift.Take(0, 20f), Is.EqualTo(20f));
-            Assert.That(gift.Take(0, 80f), Is.EqualTo(10f), "The rest of it.");
+            Assert.That(gift.Take(0, 11f), Is.EqualTo(11f));
+            Assert.That(gift.Take(0, 80f), Is.EqualTo(4f), "The rest of it.");
             Assert.That(gift.Take(0, 80f), Is.Zero);
-            Assert.That(gift.Take(1, 80f), Is.EqualTo(30f), "Their partner has their own.");
-            gift.Return(1, 30f);
-            Assert.That(gift.LeftFor(1), Is.EqualTo(30f));
+            Assert.That(gift.Take(1, 80f), Is.EqualTo(15f), "Their partner has their own.");
+            gift.Return(1, 15f);
+            Assert.That(gift.LeftFor(1), Is.EqualTo(15f));
             gift.Finish();
             Assert.That(gift.Take(1, 80f), Is.Zero);
+        }
+
+        [Test]
+        public void TheLamp_HealsInSomeKingdoms_NeverInTwoInARow_NorWhereHisOtherHelpDoes()
+        {
+            string[] way = { SceneNames.Awakening, SceneNames.WarFront, SceneNames.SaltPans, SceneNames.Greenwood, SceneNames.Highmarch, SceneNames.BuriedPass, SceneNames.Ashforge, SceneNames.Fenlight };
+            // The shrine, the pot over the fire, the drifts of snow.
+            string[] others = { SceneNames.Awakening, SceneNames.Greenwood, SceneNames.BuriedPass };
+            var config = UnityEditor.AssetDatabase.LoadAssetAtPath<LamplighterConfig>("Assets/Echo/Config/Lamplighter.asset");
+            Assert.That(config.Gift, Is.EqualTo(15f));
+            Assert.That(config.LampHeals, Is.Not.Empty.And.SubsetOf(way));
+            foreach (string scene in config.LampHeals)
+            {
+                Assert.That(others, Has.No.Member(scene));
+                int next = System.Array.IndexOf(way, scene) + 1;
+                Assert.That(next < way.Length ? config.GiftIn(way[next]) : 0f, Is.Zero, $"After {scene}.");
+                Assert.That(config.GiftIn(scene), Is.EqualTo(config.Gift));
+            }
         }
     }
 }

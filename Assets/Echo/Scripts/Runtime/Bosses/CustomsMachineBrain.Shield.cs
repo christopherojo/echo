@@ -395,6 +395,42 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>Seconds until it runs into somebody on the way to its stuck shield; 0 when nobody is in its way.</summary>
+        public float TimeToBarge(IReadOnlyList<BossTarget> players)
+        {
+            if (Phase != MachinePhase.Fetching || _wrench > 0f)
+            {
+                return 0f;
+            }
+
+            Vector2 way = ClampToYard(ShieldAt - ShieldWay * 1.15f, out _) - Position;
+            float left = way.magnitude, soonest = 0f;
+            if (left < 0.12f)
+            {
+                return 0f;
+            }
+
+            way /= left;
+            foreach (BossTarget player in players)
+            {
+                Vector2 offset = Flat(player.Position) - Position;
+                float ahead = Vector2.Dot(offset, way), aside = Mathf.Abs(Cross(way, offset));
+                if (!player.Alive || player.Id >= EchoIdOffset || _struckThisAttack.Contains(player.Id) || ahead <= 0f || aside > _config.BargeReach)
+                {
+                    continue;
+                }
+
+                float run = ahead - Mathf.Sqrt(_config.BargeReach * _config.BargeReach - aside * aside);
+                if (run <= left)
+                {
+                    float time = Mathf.Max(0.01f, run / Mathf.Max(0.1f, _config.FetchSpeed));
+                    soonest = soonest <= 0f ? time : Mathf.Min(soonest, time);
+                }
+            }
+
+            return soonest;
+        }
+
         void SendHome(ShieldPlace how)
         {
             // Whom it struck on the way out it spares on the way back.

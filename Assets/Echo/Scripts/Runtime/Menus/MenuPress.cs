@@ -26,13 +26,13 @@ namespace Echo.Menus
             return seats;
         }
 
-        /// <summary>Takes what they are on: Enter, Space, J if the settings say so, or a pad's A and X.</summary>
+        /// <summary>Takes what they are on: Enter, Space, J, or a pad's A and X.</summary>
         public static bool On(IReadOnlyList<InputDevice> devices)
         {
             for (int i = 0; i < devices.Count; i++)
             {
                 if (devices[i] is Keyboard keys && (keys.enterKey.wasPressedThisFrame || keys.numpadEnterKey.wasPressedThisFrame
-                        || keys.spaceKey.wasPressedThisFrame || MenuKeys.JAndK && keys.jKey.wasPressedThisFrame)
+                        || keys.spaceKey.wasPressedThisFrame || keys.jKey.wasPressedThisFrame)
                     || devices[i] is Gamepad pad && (pad.buttonSouth.wasPressedThisFrame || pad.buttonWest.wasPressedThisFrame))
                 {
                     return true;
@@ -42,12 +42,12 @@ namespace Echo.Menus
             return false;
         }
 
-        /// <summary>Goes back: Esc, K if the settings say so, or a pad's B.</summary>
+        /// <summary>Goes back: Esc, K, or a pad's B.</summary>
         public static bool Back(IReadOnlyList<InputDevice> devices)
         {
             for (int i = 0; i < devices.Count; i++)
             {
-                if (devices[i] is Keyboard keys && (keys.escapeKey.wasPressedThisFrame || MenuKeys.JAndK && keys.kKey.wasPressedThisFrame)
+                if (devices[i] is Keyboard keys && (keys.escapeKey.wasPressedThisFrame || keys.kKey.wasPressedThisFrame)
                     || devices[i] is Gamepad pad && pad.buttonEast.wasPressedThisFrame)
                 {
                     return true;

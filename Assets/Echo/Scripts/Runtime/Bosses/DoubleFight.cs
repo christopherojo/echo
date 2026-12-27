@@ -71,7 +71,8 @@ namespace Echo.Bosses
         readonly List<Moment> _past = new List<Moment>();
         readonly int[] _swings = new int[MoveLedger.Players];
         readonly bool[] _strikes = new bool[MoveLedger.Players];
-        readonly StarFlash[] _glints = new StarFlash[4];
+        // Of its echoes: gold for a blow to parry, red for one to dodge.
+        readonly StarFlash[] _glints = new StarFlash[4], _embers = new StarFlash[4];
         DoubleBrain _brain;
         BossProgress _progress;
         DustCloud _dust;
@@ -122,6 +123,7 @@ namespace Echo.Bosses
             for (int i = 0; i < _glints.Length; i++)
             {
                 _glints[i] = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+                _embers[i] = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
             }
 
             foreach (DoubleGhost ghost in _ghosts)
@@ -164,9 +166,9 @@ namespace Echo.Bosses
                 ghost.Hide();
             }
 
-            foreach (StarFlash glint in _glints)
+            for (int i = 0; i < _glints.Length; i++)
             {
-                glint.Hide();
+                HideSigns(i);
             }
 
             _past.Clear();
@@ -375,7 +377,7 @@ namespace Echo.Bosses
             }
 
             _body.Present(clock);
-            _body.Cue(Soonest(_brain.Body));
+            _body.Cue(Soonest(_brain.Body), Soonest(_brain.Body, heavy: true));
             DrawEchoes(clock);
             KeepClear(players);
             Stir(dt);
@@ -389,12 +391,12 @@ namespace Echo.Bosses
                     ghost.Hide();
                 }
 
-                foreach (StarFlash glint in _glints)
+                for (int i = 0; i < _glints.Length; i++)
                 {
-                    glint.Hide();
+                    HideSigns(i);
                 }
 
-                _body.Cue(0f);
+                _body.Cue(0f, 0f);
             }
         }
 
@@ -415,9 +417,7 @@ namespace Echo.Bosses
             Struck?.Invoke(hit);
             bool heavy = hit.Damage >= 18f;
             float knockback = _config.Knockback * (heavy ? 1.3f : 0.8f) * (hit.By.IsBody ? 1f : 0.7f);
-            // Its dash slash rolls right through them and cuts from behind, sooner than anybody can turn round: a parry holds whichever way they face.
-            Vector3? from = hit.Stroke != null && hit.Stroke.Move == GuardMove.DashSlash ? player.transform.position : (Vector3?)null;
-            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(hit.Damage), new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, hit.Parryable, hit.Parryable ? () => _brain.Parried(hit) : (Action)null, throws: heavy && hit.By.IsBody, from: from));
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(hit.Damage), new Vector3(hit.Push.x, 0f, hit.Push.y), knockback, hit.Parryable, hit.Parryable ? () => _brain.Parried(hit) : (Action)null, throws: heavy && hit.By.IsBody));
         }
 
         /// <summary>A player's blade met one of its echoes.</summary>
@@ -486,12 +486,12 @@ namespace Echo.Bosses
             if (twin.Act == DoubleAct.Away)
             {
                 _ghosts[Twin].Hide();
-                _glints[0].Hide();
+                HideSigns(0);
             }
             else
             {
                 // The more blows it has taken, the more it flickers.
-                DrawEcho(twin, _ghosts[Twin], _glints[0], 0.95f - 0.45f * _brain.TwinStrain * (0.5f + 0.5f * Mathf.Sin(Time.time * 29f)), dt);
+                DrawEcho(twin, _ghosts[Twin], 0, 0.95f - 0.45f * _brain.TwinStrain * (0.5f + 0.5f * Mathf.Sin(Time.time * 29f)), dt);
             }
 
             int slot = 0;
@@ -499,7 +499,7 @@ namespace Echo.Bosses
             {
                 if (Repeats + slot < _ghosts.Length)
                 {
-                    DrawEcho(one, _ghosts[Repeats + slot], _glints[1 + slot], 0.9f, dt);
+                    DrawEcho(one, _ghosts[Repeats + slot], 1 + slot, 0.9f, dt);
                     slot++;
                 }
             }
@@ -515,7 +515,7 @@ namespace Echo.Bosses
                     ghost.Show(Stands(one.At, 0f), one.Heading, ColorOf(one.Style), Mathf.Lerp(0.2f, 0.6f, near) + 0.05f * Mathf.Sin(Time.time * 9f), 0.15f);
                     ghost.Figure.Pose(DoublePoses.Of(one.Of, 0.02f, _config), dt, fades: false);
                     ghost.Figure.Trail.Forget();
-                    _glints[1 + slot].Hide();
+                    HideSigns(1 + slot);
                     slot++;
                 }
             }
@@ -523,7 +523,7 @@ namespace Echo.Bosses
             for (; Repeats + slot < _ghosts.Length; slot++)
             {
                 _ghosts[Repeats + slot].Hide();
-                _glints[1 + slot].Hide();
+                HideSigns(1 + slot);
             }
         }
 
@@ -555,7 +555,7 @@ namespace Echo.Bosses
         }
 
         /// <summary>An echo of it that moves and strikes by itself.</summary>
-        void DrawEcho(DoubleFighter who, DoubleGhost ghost, StarFlash glint, float alpha, float dt)
+        void DrawEcho(DoubleFighter who, DoubleGhost ghost, int sign, float alpha, float dt)
         {
             ghost.Is = who;
             ghost.Show(Stands(who.At, who.Height), who.Heading, ColorOf(who.Style), alpha);
@@ -570,16 +570,23 @@ namespace Echo.Bosses
 
             ghost.Figure.Trail.Dye(ColorOf(who.Style), 0.8f);
             ghost.Figure.Trail.Follow(ghost.Figure.Grip, ghost.Figure.Tip, DoublePoses.Cuts(who, _config));
-            ParryCue.Show(glint, ghost.Figure.Tip, Soonest(who), _config.ParryCueTime, ghost.Figure.Grip);
+            ParryCue.Show(_glints[sign], ghost.Figure.Tip, Soonest(who), _config.ParryCueTime, ghost.Figure.Grip);
+            ParryCue.ShowHeavy(_embers[sign], ghost.Figure.Tip, Soonest(who, heavy: true));
         }
 
-        /// <summary>Until the next blow that somebody could parry, on the players' clock (s), or 0.</summary>
-        float Soonest(DoubleFighter who)
+        void HideSigns(int sign)
+        {
+            _glints[sign].Hide();
+            _embers[sign].Hide();
+        }
+
+        /// <summary>Until the next blow that somebody could parry, or has to dodge, on the players' clock (s), or 0.</summary>
+        float Soonest(DoubleFighter who, bool heavy = false)
         {
             float soonest = 0f;
             foreach (DoubleFoe foe in _foes)
             {
-                float time = foe.Alive ? _brain.TimeToBlow(who, foe.At) : 0f;
+                float time = !foe.Alive ? 0f : heavy ? _brain.TimeToHeavy(who, foe.At) : _brain.TimeToBlow(who, foe.At);
                 if (time > 0f && (soonest <= 0f || time < soonest))
                 {
                     soonest = time;

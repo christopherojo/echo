@@ -110,6 +110,9 @@ namespace Echo.Bosses
         /// <summary>It has heard a planted echo's sword there and goes for it; and later it has run through that place.</summary>
         Lured,
         Fooled,
+
+        /// <summary>The first swing of its rack was parried: it is held off, and the second comes all the same.</summary>
+        Stopped,
     }
 
     public readonly struct StagEvent
@@ -131,7 +134,8 @@ namespace Echo.Bosses
     /// it with lowered rack, leaps after whoever is far off, and calls the wood down on both players at once. Its line is fixed
     /// before it starts, so that a post can be put in its way: then it is open for long, otherwise only for a moment after each
     /// last run or leap. Whoever plunges at it from the air meets its rising rack. Twice in the fight it rings its bells: the wood
-    /// comes down in strips, the posts stand again, and from then on an echo runs each of its runs once more.
+    /// comes down in strips, the posts stand again, and from then on an echo runs each of its runs once more, and one move goes
+    /// straight into the next. Only the swing of its rack can be parried, and only the last one in a row opens it (N305, N311).
     /// </summary>
     public sealed class StagBrain
     {
@@ -153,7 +157,7 @@ namespace Echo.Bosses
             StagAttack.Leap, StagAttack.Stomp, StagAttack.Rake, StagAttack.Run, StagAttack.Slam, StagAttack.Leap,
         };
 
-        const float PostRoom = 1.1f, BrakeLeast = 0.2f;
+        const float PostRoom = 1.1f, BrakeLeast = 0.2f, LandsAhead = 0.6f;
 
         readonly StagConfig _config;
         readonly StagCourt _court;
@@ -186,6 +190,10 @@ namespace Echo.Bosses
         float _ambientBranchTimer;
         System.Random _rng = new System.Random();
         bool _twice;
+        bool _back;
+        bool _turnsBack;
+        bool _turnedBack;
+        bool _ranOn;
         bool _last;
         readonly EchoBait _bait = new EchoBait();
         Vector2 _rangAt;
@@ -243,6 +251,21 @@ namespace Echo.Bosses
 
         /// <summary>How long it stands open after this run, braking or with its rack in a post.</summary>
         public float OpenFor { get; private set; }
+
+        /// <summary>How long it scrapes, swings round between two runs, and needs to get up after its last leap: quicker from peal to peal.</summary>
+        public float ScrapeFor => Mathf.Lerp(_config.ScrapeTime, _config.ScrapeTimeLate, Form);
+        public float TurnFor => _back ? _config.BackTime : Mathf.Lerp(_config.TurnTime, _config.TurnTimeLate, Form);
+        public float LandFor => Mathf.Lerp(_config.LandOpen, _config.LandOpenLate, Form);
+
+        /// <summary>0 before its first peal, 1 after the last.</summary>
+        float Form => _config.Stages.Length > 0 ? Mathf.Clamp01((float)_done / _config.Stages.Length) : 0f;
+
+        /// <summary>It goes from one thing straight into the next by now.</summary>
+        bool Chains => _done >= Stage && _done >= (Together ? _config.ChainsFrom : _config.ChainsFromAlone);
+
+        /// <summary>First swings that were parried, for tests and tuning, and runs it added to a row.</summary>
+        public int Stops { get; private set; }
+        public int RunsBack { get; private set; }
 
         /// <summary>Its rack comes back again after the first swing.</summary>
         public bool RakesTwice => _twice;
@@ -311,7 +334,9 @@ namespace Echo.Bosses
             Heading = RestHeading;
             Height = 0f;
             HealthLeft = 1f;
-            Snags = Kicks = Tosses = 0;
+            Snags = Kicks = Tosses = Stops = RunsBack = 0;
+            _back = _turnsBack = false;
+            _turnedBack = _ranOn = true;
             _targetId = _snaggedOn = -1;
             _cursor = _step = _left = _done = _waves = _rain = 0;
             _speed = _wary = _near = _behind = _temper = _tossRest = _kickRest = 0f;
@@ -377,14 +402,23 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Somebody parried its rack.</summary>
+        /// <summary>Somebody parried its rack. With another swing to come that only held it off; the last one opens it.</summary>
         public void Parried()
         {
-            if (Phase == StagPhase.Rake)
+            if (Phase != StagPhase.Rake)
             {
-                _speed = 0f;
-                Enter(StagPhase.Reel);
+                return;
             }
+
+            if (_twice && PhaseTime < Swings[1].x)
+            {
+                Stops++;
+                _events.Add(new StagEvent(StagEventKind.Stopped, Position));
+                return;
+            }
+
+            _speed = 0f;
+            Enter(StagPhase.Reel);
         }
 
         /// <summary>A planted echo's sword rang there. Its bells ring with it: it goes for that as soon as it can.</summary>
@@ -416,6 +450,48 @@ namespace Echo.Bosses
             }
 
             return -1f;
+        }
+
+        /// <summary>How soon its whole body, its hooves or its rising rack reach a player there: no parry holds any of those (N306). -1 for not at all.</summary>
+        public float TimeToHeavy(Vector3 player)
+        {
+            Vector2 at = Flat(player), off = at - Position;
+            switch (Phase)
+            {
+                case StagPhase.Scrape:
+                    return RunsInto(off, ScrapeFor - PhaseTime, _config.RunSpeed, _court.ToEdge(Position, Forward, _config.EdgeKeep));
+                case StagPhase.Turn when _speed <= 0f:
+                    return RunsInto(off, TurnFor - PhaseTime, _config.RunSpeed, _court.ToEdge(Position, Forward, _config.EdgeKeep));
+                case StagPhase.Run:
+                    return RunsInto(off, 0f, _config.RunSpeed, _runLeft + BrakeWay);
+                case StagPhase.Gather when _speed > _config.GatherSpeed * 0.6f:
+                    return RunsInto(off, 0f, _speed, (_court.Middle - Position).magnitude);
+                case StagPhase.Slam:
+                    return (at - Hooves).magnitude < _config.SlamRadius ? Before(SlamAt) : -1f;
+                case StagPhase.Leap when IsLeaping:
+                    return (at - _to - Forward * LandsAhead).magnitude < _config.LandRadius ? Before(LeapUp + _config.LeapTime) : -1f;
+                case StagPhase.Toss:
+                    return off.magnitude < _config.TossReach && Vector2.Angle(-Forward, off) > _config.KickAngle ? Before(TossFrom) : -1f;
+                case StagPhase.Kick:
+                    return IsBehind(at, _config.KickReach, _config.KickAngle) ? Before(KickAt) : -1f;
+                default:
+                    return -1f;
+            }
+        }
+
+        float Before(float moment) => moment > PhaseTime ? moment - PhaseTime : -1f;
+
+        /// <summary>When its lowered rack is there, on the line it points along now and with nothing in between.</summary>
+        float RunsInto(Vector2 off, float starts, float speed, float far)
+        {
+            float along = Vector2.Dot(off, Forward), aside = Mathf.Abs(off.x * Forward.y - off.y * Forward.x);
+            float gap = Mathf.Max(0f, along - _config.RackReach);
+            if (along <= 0f || aside >= _config.RunHalfWidth || gap > far || _court.Ahead(Position, Forward, _config.RunHalfWidth * 0.7f, along, out _) >= 0)
+            {
+                return -1f;
+            }
+
+            return Mathf.Max(0f, starts) + gap / speed;
         }
 
         // ---- Time -----------------------------------------------------------------------------------------------------------
@@ -480,13 +556,13 @@ namespace Echo.Bosses
                     TickStalk(dt, players);
                     break;
                 case StagPhase.Scrape:
-                    TickScrape(dt, players, _config.ScrapeTime);
+                    TickScrape(dt, players, ScrapeFor);
                     break;
                 case StagPhase.Turn:
                     Brake(dt, players);
                     if (Phase == StagPhase.Turn)
                     {
-                        TickScrape(dt, players, _config.TurnTime);
+                        TickScrape(dt, players, TurnFor);
                     }
 
                     break;
@@ -720,7 +796,7 @@ namespace Echo.Bosses
         /// <summary>Begins what is next in its order as soon as it stands right for it, or something like it once it has gone about for long enough.</summary>
         bool Attacks(Vector2 at, Vector2 off, float far)
         {
-            if (PhaseTime < BossNumbers.Rest(Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, _config.Stages.Length > 0 ? (float)_done / _config.Stages.Length : 0f)))
+            if (PhaseTime < BossNumbers.Rest(Mathf.Lerp(_config.StalkTime, _config.StalkTimeLate, Form)))
             {
                 return false;
             }
@@ -799,10 +875,7 @@ namespace Echo.Bosses
                 {
                     if (player.Alive && IsBehind(Flat(player.Position), _config.KickReach, _config.KickAngle))
                     {
-                        Kicks++;
-                        _kickRest = _config.KickRest;
-                        _behind = _temper = _speed = 0f;
-                        Enter(StagPhase.Kick);
+                        Kick();
                         return true;
                     }
                 }
@@ -831,8 +904,24 @@ namespace Echo.Bosses
             return true;
         }
 
+        void Kick()
+        {
+            Kicks++;
+            _kickRest = _config.KickRest;
+            _behind = _temper = _speed = 0f;
+            Enter(StagPhase.Kick);
+        }
+
+        /// <summary>By chance, but never twice running.</summary>
+        bool Surprises(ref bool last)
+        {
+            last = !last && _rng.NextDouble() < _config.ChainChance;
+            return last;
+        }
+
         void Begin(StagAttack attack, StagPhase phase)
         {
+            _back = _turnsBack = false;
             Attack = attack;
             _attacks[(int)attack]++;
             _near = _temper = _speed = 0f;
@@ -846,6 +935,7 @@ namespace Echo.Bosses
         {
             _left = Of(Together ? _config.Runs : _config.RunsAlone, _done);
             Begin(StagAttack.Run, StagPhase.Scrape);
+            _turnsBack = Chains && Surprises(ref _turnedBack);
         }
 
         /// <summary>One it has just heard, whatever it was about to do. Its eyes would mind a post in between; its ears don't.</summary>
@@ -888,7 +978,9 @@ namespace Echo.Bosses
                     return;
                 }
 
-                Turn((IsLured ? _rangAt : Aim(players, Lead + _config.AimLock * 0.5f)) - Position, Phase == StagPhase.Turn ? _config.AimTurn * 1.7f : _config.AimTurn, dt);
+                // Quick enough to come right round, however short the time is.
+                float least = 190f / Mathf.Max(0.1f, time - _config.AimLock);
+                Turn((IsLured ? _rangAt : Aim(players, Lead + _config.AimLock * 0.5f)) - Position, Mathf.Max(least, Phase == StagPhase.Turn ? _config.AimTurn * 1.7f : _config.AimTurn), dt);
             }
 
             if (PhaseTime >= time)
@@ -900,6 +992,7 @@ namespace Echo.Bosses
         void Launch(IReadOnlyList<BossTarget> players)
         {
             _left--;
+            _back = false;
             _struck.Clear();
             _speed = _config.RunSpeed;
             float along = IsLured ? Vector2.Dot(_rangAt - Position, Forward) : Find(players, out BossTarget target) ? Vector2.Dot(Flat(target.Position) - Position, Forward) : 0f;
@@ -930,6 +1023,15 @@ namespace Echo.Bosses
                 return;
             }
 
+            if (_left <= 0 && _turnsBack)
+            {
+                // It only looked like the last one.
+                RunsBack++;
+                _turnsBack = false;
+                _back = true;
+                _left = 1;
+            }
+
             if (_left > 0)
             {
                 Next(players);
@@ -937,7 +1039,7 @@ namespace Echo.Bosses
             }
             else
             {
-                OpenFor = IsLured ? _config.BaitOpen : _config.BrakeOpen;
+                OpenFor = IsLured ? _config.BaitOpen : Mathf.Lerp(_config.BrakeOpen, _config.BrakeOpenLate, Form);
                 Enter(StagPhase.Brake);
             }
         }
@@ -1054,7 +1156,39 @@ namespace Echo.Bosses
                 }
             }
 
-            After(_twice ? RakeTwiceTime : RakeTime, players);
+            if (PhaseTime >= (_twice ? RakeTwiceTime : RakeTime) && !GoesOn(players))
+            {
+                Stalk(players);
+            }
+        }
+
+        /// <summary>Nobody has parried its last swing: its hind hooves for whoever slipped behind it, and near the end sometimes a run.</summary>
+        bool GoesOn(IReadOnlyList<BossTarget> players)
+        {
+            if (!Chains)
+            {
+                return false;
+            }
+
+            foreach (BossTarget player in players)
+            {
+                if (player.Alive && IsBehind(Flat(player.Position), _config.KickReach, _config.KickAngle))
+                {
+                    Kick();
+                    return true;
+                }
+            }
+
+            if (_done < _config.Stages.Length || !Surprises(ref _ranOn))
+            {
+                return false;
+            }
+
+            _left = 1;
+            RunsBack++;
+            Begin(StagAttack.Run, StagPhase.Turn);
+            _back = true;
+            return true;
         }
 
         void Toss(BossTarget player)
@@ -1180,7 +1314,7 @@ namespace Echo.Bosses
             _struck.Clear();
             _last = _left <= 0;
             _events.Add(new StagEvent(StagEventKind.Landed, Position));
-            Crush(players, Position + Forward * 0.6f, _config.LandRadius, StagBlow.Landing);
+            Crush(players, Position + Forward * LandsAhead, _config.LandRadius, StagBlow.Landing);
             Enter(StagPhase.Land);
         }
 
@@ -1193,7 +1327,7 @@ namespace Echo.Bosses
             }
             else if (_last)
             {
-                After(_config.LandOpen, players);
+                After(LandFor, players);
             }
         }
 
@@ -1237,6 +1371,7 @@ namespace Echo.Bosses
             if (_waves >= waves && PhaseTime >= PealFirst + _config.WaveEvery * waves)
             {
                 _done++;
+                _turnedBack = _ranOn = true; // the first of each kind is as it was
                 _events.Add(new StagEvent(StagEventKind.Pealed, _court.Middle, _done));
                 Stalk(players);
             }

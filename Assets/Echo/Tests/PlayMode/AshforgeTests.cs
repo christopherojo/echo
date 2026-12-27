@@ -433,7 +433,7 @@ namespace Echo.Tests.PlayMode
 
         [UnityTest]
         [Timeout(240000)]
-        public IEnumerator TheBall_IsParriedBack_UntilItBurstsOpen()
+        public IEnumerator TheBall_IsParriedAside_UntilTheLastRollBurstsIt()
         {
             yield return BeginFight();
             PangolinBrain brain = Pangolin.Brain;
@@ -445,6 +445,13 @@ namespace Echo.Tests.PlayMode
                 Pad.Held = Act.None;
                 Pad.Stick = Vector2.zero;
                 float blow = brain.Phase == PangolinPhase.Roll ? brain.TimeToBlow(One.transform.position) : -1f;
+                if (blow > 0f && blow < 0.6f)
+                {
+                    // Sent aside, it comes from another side each time: whoever parries has to turn to it.
+                    Vector3 off = Pangolin.transform.position - One.transform.position;
+                    Pad.Stick = new Vector2(off.x, off.z).normalized * 0.2f;
+                }
+
                 if (blow > 0f && blow < 0.1f && rest <= 0f)
                 {
                     Pad.Held = Act.Parry;
@@ -547,6 +554,16 @@ namespace Echo.Tests.PlayMode
             BossCrownDrop kilnDrop = Object.FindAnyObjectByType<BossCrownDrop>();
             Assert.That(kilnDrop, Is.Not.Null);
             Assert.That(kilnDrop.IsRevealed, Is.False, "First it falls over.");
+            BossShatter body = Object.FindAnyObjectByType<BossShatter>();
+            yield return Until(() => body.IsGone, 4f, "It bursts");
+
+            // N312: one can stand where its hips lay. The crown's piece comes only later.
+            Vector2 lay = brain.Position - brain.Forward * 0.8f;
+            Put(One, new Vector3(lay.x, Pangolin.Floor + 0.05f, lay.y));
+            yield return For(0.25f);
+            Assert.That((new Vector2(One.transform.position.x, One.transform.position.z) - lay).magnitude, Is.LessThan(0.15f), "Something of it is still in the way.");
+            Vector2 away = lay + (lay.x > Pangolin.Middle.x ? Vector2.left : Vector2.right) * 7f;
+            Put(One, new Vector3(away.x, Pangolin.Floor + 0.05f, away.y));
             yield return Until(() => kilnDrop.IsRevealed, 5f, "The crown's piece shows");
             Assert.That(Pangolin.GetComponentsInChildren<SkinnedMeshRenderer>().Any(part => part.enabled), Is.False, "It has burst; nothing of it hides the piece.");
             Put(One, kilnDrop.transform.position + Vector3.up * 0.1f);

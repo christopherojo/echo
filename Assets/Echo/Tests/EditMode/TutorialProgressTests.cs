@@ -469,6 +469,22 @@ namespace Echo.Tests.EditMode
             Assert.That(drill.PhaseProgress, Is.EqualTo(0f), "Cooldown starts from zero.");
         }
 
+        [Test]
+        public void DodgeDrill_KnowsWhenItsThrustLands_FromTheFirstMoment()
+        {
+            var drill = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f));
+            var player = new Vector3(0f, 0f, 53f);
+            float before = float.MaxValue;
+            while (drill.Tick(Dt, player, false) == DrillResult.None)
+            {
+                Assert.That(drill.TimeToHit, Is.LessThan(before).And.GreaterThanOrEqualTo(0f), "It only runs down, across the lock too.");
+                before = drill.TimeToHit;
+            }
+
+            Assert.That(before, Is.LessThan(2.5f * Dt), "It lands when it said.");
+            Assert.That(drill.TimeToHit, Is.Zero, "None on its way.");
+        }
+
         static DrillResult RunDodge(DodgeDrill drill, System.Func<float, Vector3> playerAt, System.Func<float, bool> rollingAt)
         {
             for (float t = 0f; t < 5f; t += Dt)

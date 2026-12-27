@@ -77,7 +77,17 @@ namespace Echo.Tests.PlayMode
             }
 
             // What he throws or lights for them may heal as well.
-            Assert.That(One.Life.Health.Current, Is.GreaterThanOrEqualTo(hurt + he.Config.Gift - 0.1f), "His lamp healed them (N281).");
+            bool heals = he.GiftHere > 0f, holdsHealth = he.Aid is ShrineHelp || he.Aid is FireHelp || he.Aid is LeadHelp;
+            Assert.That(heals && holdsHealth, Is.False, "Not from both hands (N293).");
+            if (heals)
+            {
+                yield return Until(() => One.Life.Health.Current >= hurt + he.GiftHere - 0.1f, 2f, "His lamp heals them (N281)");
+            }
+            else if (!holdsHealth)
+            {
+                Assert.That(One.Life.Health.Current, Is.EqualTo(hurt).Within(0.1f), "No health here (N293).");
+            }
+
             Assert.That(he.HasHelped && he.Aid.IsGiven, Is.True, () => $"He has helped ({he.Phase}, {he.Friend.Now}).");
             Assert.That(he.Friend.Greeting.IsDone, Is.True, "And greeted.");
             Vector3 stays = he.Friend.transform.position;
@@ -87,7 +97,12 @@ namespace Echo.Tests.PlayMode
             Put(One, Ground(place.From));
             One.Life.Health.Set(hurt);
             yield return For(2.5f);
-            Assert.That(One.Life.Health.Current, Is.LessThan(hurt + he.Config.Gift), "His lamp heals once.");
+            if (!holdsHealth)
+            {
+                // Elsewhere something he threw may still lie about.
+                Assert.That(One.Life.Health.Current, Is.EqualTo(hurt).Within(0.1f), "His lamp heals once.");
+            }
+
             Assert.That(he.Phase, Is.EqualTo(VisitPhase.Stays));
             Assert.That(he.Friend.Now, Is.EqualTo(he.Aid.Rest));
         }

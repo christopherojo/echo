@@ -352,8 +352,10 @@ def faced(s, f, mood="glad"):
     return f
 
 
-def king(s, crowned=True, **paint):
-    k = s.cast("King", **paint).clip("Idle").show("King_Body", "King_KindFace", "King_KindCloak")
+def king(s, crowned=True, age=5, **paint):
+    """age: 1 young, 2 a man, 3 going grey, 4 nearly white, 5 the old king of every other page."""
+    name = "King" if age == 5 else f"King{age}"
+    k = s.cast(name, **paint).clip("Idle").show(*(f"{name}_{part}" for part in ("Body", "KindFace", "KindCloak")))
     return (k, crown(s, k)) if crowned else k
 
 
@@ -387,7 +389,7 @@ def crown(s, wearer=None, pieces=9, size=1., **paint):
 
 
 def put_on(wearer, c, size=1.):
-    up = {"Hood": 1.935, "King": 1.905}.get(wearer.name, 1.80)
+    up = 1.905 if wearer.name.startswith("King") else {"Hood": 1.935}.get(wearer.name, 1.80)
     return wearer.carry(c, "Head", (0, -.012, up), (9, 0, 0), size * (1.18 if wearer.name == "Hood" else 1.))
 
 

@@ -592,28 +592,22 @@ namespace Echo.Tests.PlayMode
 
         [UnityTest]
         [Timeout(240000)]
-        public IEnumerator AParry_StopsItsWing()
+        public IEnumerator AJumpOverItsWing_LetsItLandOffBalance()
         {
             yield return BeginFight();
             HeronBrain brain = Heron.Brain;
-            bool stopped = false;
+            bool stumbles = false;
             float rest = 0f;
-            Heron.Happened += one => stopped |= one.Kind == HeronEventKind.WingStopped;
-            for (float t = 0f; t < 90f && !stopped; t += Time.deltaTime)
+            Heron.Happened += one => stumbles |= one.Kind == HeronEventKind.Stumbles;
+            for (float t = 0f; t < 90f && !stumbles; t += Time.deltaTime)
             {
                 Heal();
                 rest -= Time.deltaTime;
                 Pad.Held = Act.None;
                 float wing = brain.TimeToWing(One.transform.position);
-                if (wing > 0f && wing < 0.4f && !One.Parry.IsBusy)
+                if (wing > 0f && wing < 0.17f && rest <= 0f)
                 {
-                    // It comes from any side, and only a blow from in front can be parried: they look at it, as anybody would.
-                    One.transform.rotation = Quaternion.LookRotation(new Vector3(-brain.Forward.x, 0f, -brain.Forward.y));
-                }
-
-                if (wing > 0f && wing < 0.1f && rest <= 0f)
-                {
-                    Pad.Held = Act.Parry;
+                    Pad.Held = Act.Jump;
                     rest = 0.5f;
                 }
 
@@ -621,8 +615,9 @@ namespace Echo.Tests.PlayMode
             }
 
             Pad.Held = Act.None;
-            Assert.That(stopped, Is.True, $"{brain.Attacks(HeronAttack.Skim)} flights, {One.ParriesLanded} blows parried; {State(One)}");
+            Assert.That(stumbles, Is.True, $"{brain.Attacks(HeronAttack.Skim)} flights, {Heron.HitsDealt} blows; {State(One)}");
             Assert.That(brain.Phase, Is.EqualTo(HeronPhase.Reel));
+            Assert.That(brain.Share(fromAbove: false), Is.EqualTo(Heron.Config.ReelShare));
             yield return Until(() => { Heal(); return brain.Phase == HeronPhase.Stalk; }, 3f, "It finds its feet");
         }
 

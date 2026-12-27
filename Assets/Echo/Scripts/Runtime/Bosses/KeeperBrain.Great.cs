@@ -25,6 +25,12 @@ namespace Echo.Bosses
         readonly float[] _hangs = new float[2];
         float _lastHang;
         int _calls = 1;
+        int _called;
+        int _sameOne;
+        float _calledAt;
+        float _nextAfter;
+        float _lastNext;
+        KeeperPast _ahead;
 
         /// <summary>Echoes of beaten bosses that are there now.</summary>
         public IReadOnlyList<KeeperPast> Pasts => _pasts;
@@ -220,47 +226,82 @@ namespace Echo.Bosses
 
         // ---- Echoes of those they have beaten -------------------------------------------------------------------------------
 
+        /// <summary>
+        /// One after another: the first one strikes, and while they get out of its way the next one is there already, on the side they are going
+        /// to, and heads for where they will be. So it goes on until all of this call have come.
+        /// </summary>
         void TickCall(in BossTarget target, bool found, float dt)
         {
+            if (_before <= 0f)
+            {
+                _called = _sameOne = 0;
+                _calledAt = KeeperMoves.CallAt;
+                _ahead = null;
+            }
+
             if (found)
             {
                 Face(Flat(target), _config.EchoTurn * 0.4f, dt);
-                for (int i = 0; i < _calls; i++)
-                {
-                    if (Passed(KeeperMoves.CallAt + KeeperMoves.CallAgain * i))
-                    {
-                        // By turns for each of them.
-                        Summon(i % 2 == 1 && Pair ? OtherThan(target.Id) : target, i);
-                    }
-                }
             }
 
-            if (Time >= KeeperMoves.CallAt + KeeperMoves.CallAgain * (_calls - 1) + KeeperMoves.CallOut)
+            if (_called < _calls && Time < KeeperMoves.CallAt + KeeperMoves.CallLongest * _calls)
             {
-                // It leaves them a moment with them, and then comes as well.
+                if (found && Time >= KeeperMoves.CallAt && (_ahead == null || _ahead.IsSpent || _ahead.Time - _ahead.MeetsAt >= _nextAfter))
+                {
+                    Summon(WhomNext(target));
+                }
+
+                return;
+            }
+
+            if (Time >= _calledAt + KeeperMoves.CallOut)
+            {
+                // It leaves them a moment with the last one, and then comes as well.
                 Stalk(_config.CallLeaves + _config.CallLeavesEach * _calls);
             }
         }
 
-        /// <summary>Any of them, but never the same one twice in a row, nor two of the same at once.</summary>
-        /// <param name="place">The first one leads; each of the others waits a beat longer, on another side.</param>
-        void Summon(in BossTarget target, int place)
+        /// <summary>The next one may go for the same one of them again, who has only just rolled, or for the other; never three times for the same.</summary>
+        BossTarget WhomNext(in BossTarget target)
         {
+            if (_ahead == null || !TryFind(_ahead.TargetId, out BossTarget same) || !same.Alive)
+            {
+                return target;
+            }
+
+            bool turns = Pair && (_sameOne >= 2 || Roll() < _config.CallTurns);
+            _sameOne = turns ? 0 : _sameOne;
+            return turns ? OtherThan(same.Id) : same;
+        }
+
+        /// <summary>Any of them, but never the same one twice in a row, nor two of the same at once. The last of several is one whose blow a blade holds: that is the one to parry.</summary>
+        void Summon(in BossTarget target)
+        {
+            bool follows = _called > 0, last = _called == _calls - 1;
             int from = _random.Next(PastKinds), kind = from;
-            while (kind == _lastPast || _pasts.Exists(one => (int)one.Kind == kind && !one.Broken))
+            for (int i = 0; i < PastKinds && (kind == _lastPast || follows && last && !KeeperPast.IsParryable((KeeperPastKind)kind) || _pasts.Exists(one => (int)one.Kind == kind && !one.Broken)); i++)
             {
                 kind = (kind + 1) % PastKinds;
-                if (kind == from)
-                {
-                    break;
-                }
             }
 
             _lastPast = WantedPast != null ? (int)WantedPast.Value : kind;
-            bool three = _calls > 2;
-            var past = new KeeperPast(_pastNumber++, (KeeperPastKind)_lastPast, target.Id, Flat(target), Roll(), _radius, place * (_config.CallBeat - KeeperMoves.CallAgain),
-                three ? _config.ThreeStrike : 1f, three ? _config.ThreeGo : 1f, _pasts);
+            _going.TryGetValue(target.Id, out Vector2 going);
+            var past = new KeeperPast(_pastNumber++, (KeeperPastKind)_lastPast, target.Id, Flat(target), Roll(), _radius, _calls > 2 ? _config.ThreeStrike : 1f, _pasts, follows, going, follows ? _config.CallLead : 0f);
+            if (!last)
+            {
+                past.Stays = _config.CallStays;
+            }
+
+            TakesItsTurn(past);
             _pasts.Add(past);
+            _ahead = past;
+            _called++;
+            _sameOne++;
+            _calledAt = Time;
+
+            // Nobody can count it: never about as long as the last time.
+            _lastNext = Mathf.Repeat(_lastNext + 0.3f + 0.4f * Roll(), 1f);
+            _nextAfter = Mathf.Lerp(_config.CallNext.x, _config.CallNext.y, _lastNext);
             Say(KeeperEventKind.PastCame, past.At, past.Number);
         }
 
@@ -288,24 +329,29 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Only the Hound's blow can't be known before it is there: then it waits until no other one falls about the same time.</summary>
-        void TakesItsTurn(KeeperPast hound)
+        /// <summary>
+        /// The last to come waits until the others have had their time: two blows are never so near each other that one can't get out of both. When
+        /// the Hound will bite is only known as it is there; then it holds back.
+        /// </summary>
+        void TakesItsTurn(KeeperPast late)
         {
+            if (late.BlowAt >= float.MaxValue)
+            {
+                return;
+            }
+
             for (int again = 0; again < _pasts.Count; again++)
             {
                 foreach (KeeperPast other in _pasts)
                 {
-                    float left = other.BlowAt - other.Time, own = hound.BlowAt - hound.Time;
-                    if (other != hound && !other.Broken && left > 0f && Mathf.Abs(left - own) < BlowsApart)
+                    float left = other.MeetsAt - other.Time, own = late.MeetsAt - late.Time;
+                    if (other != late && !other.Broken && left < float.MaxValue && Mathf.Abs(left - own) < _config.CallApart)
                     {
-                        hound.Holds(left + BlowsApart - own);
+                        late.Holds(left + _config.CallApart - own);
                     }
                 }
             }
         }
-
-        /// <summary>So long lies between the blows of two of them at least (s).</summary>
-        const float BlowsApart = 0.5f;
 
         void PastHits(KeeperPast past, int player, Vector2 push)
         {
@@ -313,7 +359,7 @@ namespace Echo.Bosses
             _hits.Add(new KeeperHit(player, KeeperBlow.Past, push.sqrMagnitude > 0.0001f ? push.normalized : Forward, past.Number));
         }
 
-        /// <summary>It breaks, and that goes through the one who called it.</summary>
+        /// <summary>It breaks. The last of those it called takes the one who called it down with it; after any other the next one still comes.</summary>
         void ParriedPast(int number)
         {
             KeeperPast past = _pasts.Find(one => one.Number == number);
@@ -324,7 +370,8 @@ namespace Echo.Bosses
 
             past.Break();
             Say(KeeperEventKind.PastBreaks, past.At, past.Number);
-            if (CanBeStruck && Act != KeeperAct.Open && Act != KeeperAct.Rouse)
+            bool more = Act == KeeperAct.Call && _called < _calls || _pasts.Exists(one => !one.IsSpent);
+            if (!more && CanBeStruck && Act != KeeperAct.Open && Act != KeeperAct.Rouse)
             {
                 OpenUp(KeeperOpening.HalfMirrored);
             }
