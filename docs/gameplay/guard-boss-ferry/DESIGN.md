@@ -157,8 +157,27 @@ carried along by hand every frame, and jumps, falls and aim would all count from
 
 ## Numbers
 `Assets/Echo/Config/FerryWarden.asset`. Health goes through `BossNumbers` as everybody's does, so that difficulty and a partner count as
-elsewhere. Aim: two to three minutes for two skilled players.
+elsewhere: 600 alone, 1360 for two, the same as the Kiln Pangolin's for two. Aim: two to three minutes for two skilled players. Test hands that are
+healed all the time and parry nearly everything need 60 to 95 seconds; how long people take is not known yet.
 
 ## Try it
 Open `Assets/Echo/Scenes/FenFerry.unity` in the Editor and press Play. Player 2 joins as usual. She turns round as soon as somebody
 takes a few steps towards her. `Echo/Build Fen Ferry` in the menu makes the scene anew.
+
+## In the game
+Two players, taken by `FenFerryCapture`.
+
+![Coming aboard](04-aboard.png)
+![Everybody on the near side: the deck goes down there](05-the-deck-leans.png)
+![She sends a load; the red sign](06-a-load-is-sent.png)
+![From close by, in play](07-in-play.png)
+![Landed: she is gone, the ramp is down](08-landed.png)
+
+## Not finished
+- Nobody has played it yet. How hard it is for people, how long it takes, and whether the lean stays pleasant for the stomach, only a playtest can tell.
+- Her sounds were made and measured, but nobody has listened to them. In the fight the common boss music plays. Before it
+  and after it there is no music and no sound of the marsh yet, because that is set in shared lists which this draft leaves alone.
+- The way out leads back to the title screen. There is no way there, no riddle and no place in the list of levels.
+- She leaves nothing behind.
+- While the deck leans, arrows to a partner off screen are a little off, by a few percent of the picture's height at most.
+- Alone it is easier than for two at the moment: every one of the player's steps weighs double.
