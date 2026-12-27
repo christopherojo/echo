@@ -43,7 +43,7 @@ namespace Echo.Tests.PlayMode
         public override int Wipes => _pool.Wipes;
         public override float Left => _ray.Charge.Fraction;
         public override bool IsOpen => B.IsOpen(0) || B.IsOpen(1);
-        public override bool Threatens => B.Phase == RayPhase.Strike || B.Phase == RayPhase.Aim || B.Phase == RayPhase.Lash || B.Phase == RayPhase.Under || B.Phase == RayPhase.Swell || B.EchoFlight != null || _ray.Waves.Count > 0;
+        public override bool Threatens => B.Phase == RayPhase.Strike || B.Phase == RayPhase.Aim || B.Phase == RayPhase.Lash || B.Phase == RayPhase.Under || B.Phase == RayPhase.Swell || B.Phase == RayPhase.Deep || B.Phase == RayPhase.Leap || B.EchoFlight != null || _ray.Waves.Count > 0;
         public override string Doing => B.EchoFlight != null ? $"Echo of {B.EchoAttack}" : $"{B.Phase} {B.Attack}";
         public override Vector2 At => B.Pose.Position;
 
@@ -115,7 +115,7 @@ namespace Echo.Tests.PlayMode
             _overWave[who] = false;
             RayPose pose = B.Pose;
             Vector2 seen = pose.Seen(me);
-            string stamp = $"{B.Attacks(RayAttack.Rake) + B.Attacks(RayAttack.Skip) * 100 + B.Attacks(RayAttack.Breach) * 10000}";
+            string stamp = $"{B.Attacks(RayAttack.Rake) + B.Attacks(RayAttack.Skip) * 100 + B.Attacks(RayAttack.Breach) * 10000 + B.Attacks(RayAttack.Plunge) * 1000000}";
             void Jump()
             {
                 if (_jumpRest[who] <= 0f)
@@ -194,7 +194,7 @@ namespace Echo.Tests.PlayMode
             foreach ((RayFlight f, RayPose at, float time, string name) in new[] { (B.Flight, B.Pose, B.PhaseTime, "body" + stamp), (B.EchoFlight, B.EchoPose, 1f, "ebody" + B.Echoes) })
             {
                 bool aims = f == null && name[0] == 'b' && B.Phase == RayPhase.Aim && B.PhaseTime > React && B.Attack == RayAttack.Skip || f == null && name[0] == 'e' && B.EchoUp && B.EchoAttack == RayAttack.Skip && (1f - B.EchoRise) * _ray.Config.EchoTell < 0.4f;
-                if (f == null && !aims || f != null && f.Attack == RayAttack.Breach)
+                if (f == null && !aims || f != null && (f.Attack == RayAttack.Breach || f.Attack == RayAttack.Plunge))
                 {
                     continue;
                 }
@@ -217,6 +217,18 @@ namespace Echo.Tests.PlayMode
                         h.Stick = way;
                     }
 
+                    return;
+                }
+            }
+
+            // Out of the leap it falls: as its shadow grows under them they roll out of it.
+            if (B.Phase == RayPhase.Strike && B.Attack == RayAttack.Plunge && B.Flight != null && B.PhaseTime > Mathf.Min(React, 0.2f))
+            {
+                Vector2 off = me - B.Flight.End;
+                if (off.magnitude < _ray.Config.PlungeRadius + 0.5f && Will(who, "plunge" + stamp, Skill))
+                {
+                    Vector2 way = off.magnitude > 0.3f ? off.normalized : (_ray.Pool.Centre - me).normalized;
+                    Roll(_ray.Pool.Share(me + way * 2.5f) > 1f ? (way + (_ray.Pool.Centre - me).normalized).normalized : way);
                     return;
                 }
             }
@@ -374,7 +386,7 @@ namespace Echo.Tests.PlayMode
             }
 
             // Only somebody good runs along with it before it has come down.
-            if (Skill <= 0.75f || B.Phase != RayPhase.Strike || B.Flight == null)
+            if (Skill <= 0.75f || B.Phase != RayPhase.Strike || B.Flight == null || B.Flight.Attack == RayAttack.Plunge)
             {
                 return null;
             }

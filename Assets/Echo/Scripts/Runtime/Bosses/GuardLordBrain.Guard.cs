@@ -19,7 +19,7 @@ namespace Echo.Bosses
     /// <summary>
     /// Why one blade alone gets little out of her (N231). Between her attacks she holds the shaft across whoever she faces, and she reads
     /// anybody who does the same again and again. Whoever strikes on at her guard gets the butt of the shaft, and so does whoever
-    /// lingers at her back. A partner whom she doesn't face cuts freely, a parry opens her, and an echo, which she can't read, throws her out of her guard or her wind-up.
+    /// lingers at her back. A partner whom she doesn't face cuts freely, a parry of her lunge or of her second swing opens her, and an echo, which she can't read, throws her out of her guard or her wind-up.
     /// </summary>
     public sealed partial class GuardLordBrain
     {
@@ -61,11 +61,102 @@ namespace Echo.Bosses
         /// <summary>She holds this lunge back for so long at its coil (s).</summary>
         public float Hold => Phase == LordPhase.Lunge ? _hold : 0f;
 
-        /// <summary>Seconds until a blow of hers that can be parried lands; 0 when none is coming.</summary>
+        /// <summary>How far ahead of her feet she and the hook reach while she dashes (m).</summary>
+        float BeforeHer => 1.1f * _config.Size;
+
+        /// <summary>The second swing follows this one.</summary>
+        bool SwingsAgain => Phase == LordPhase.Reap && (Stage > 0 || Together);
+
+        /// <summary>A parry of this throws her open: the long stab, and the second swing, for which she has nothing left (N305).</summary>
+        public static bool ParryOpens(LordPhase kind) => kind == LordPhase.Lunge || kind == LordPhase.ReapBack;
+
+        /// <summary>All of her comes along with it: no blade stops that, it has to be dodged (N306).</summary>
+        public static bool IsTooHeavy(LordPhase kind) => kind == LordPhase.Dash || kind == LordPhase.DashBack || kind == LordPhase.Leap;
+
+        /// <summary>Seconds until her lunge or the butt of her shaft lands; 0 when neither is coming. For her swings: <see cref="TimeToReap"/>.</summary>
         public float TimeToParry => Phase == LordPhase.Lunge || Phase == LordPhase.Heel || Phase == LordPhase.Butt ? Mathf.Max(0f, Move.HitFrom - PhaseTime) : 0f;
 
-        /// <summary>The usual length of the wind-up that is running now (s); 0 when none is.</summary>
-        public float Tell => TryMove(out LordMove move) && PhaseTime < move.HitFrom ? move.HitFrom : 0f;
+        /// <summary>The usual length of the wind-up that is running now (s); 0 when none is. That of the second swing begins as the first is through.</summary>
+        public float Tell => !TryMove(out LordMove move) ? 0f
+            : Phase == LordPhase.ReapBack && PhaseTime < move.HitFrom || SwingsAgain && PhaseTime > move.HitTo ? _config.ReapAgainAt - _config.Reap.HitTo + _config.ReapBack.HitFrom
+            : PhaseTime < move.HitFrom ? move.HitFrom : 0f;
+
+        /// <summary>
+        /// Seconds until the hook, on its way round, comes to the first one it will catch; 0 when it catches nobody any more. As soon as the
+        /// first swing is past them it is the time until the second, if there is one: that one alone would be too short to see.
+        /// </summary>
+        public float TimeToReap(IReadOnlyList<BossTarget> players)
+        {
+            if (Phase == LordPhase.ReapBack)
+            {
+                return Passes(players, _config.ReapBack, _config.ReapBackAngles, 0f);
+            }
+
+            float first = Phase == LordPhase.Reap ? Passes(players, _config.Reap, _config.ReapAngles, 0f) : 0f;
+            return first > 0f || !SwingsAgain ? first : Passes(players, _config.ReapBack, _config.ReapBackAngles, _config.ReapAgainAt);
+        }
+
+        /// <param name="begins">This much into the phase the swing begins (s): 0 for the one she is in.</param>
+        float Passes(IReadOnlyList<BossTarget> players, in LordMove move, float[] angles, float begins)
+        {
+            float soonest = 0f;
+            foreach (BossTarget player in players)
+            {
+                Vector2 offset = Flat(player.Position) - Position;
+                if (!player.Alive || offset.magnitude > _config.ReapReach + move.Distance || begins <= 0f && _struckThisAttack.Contains(player.Id))
+                {
+                    continue;
+                }
+
+                // Until she is committed she still turns to the one she is after.
+                float angle = -Vector2.SignedAngle(Facing, offset);
+                angle = player.Id == _targetId ? Mathf.MoveTowards(angle, 0f, move.TurnSpeed * Mathf.Max(0f, begins + move.Lock - PhaseTime)) : angle;
+                for (int i = 0; i < angles.Length - 1; i++)
+                {
+                    if (angle > Mathf.Max(angles[i], angles[i + 1]) || angle < Mathf.Min(angles[i], angles[i + 1]))
+                    {
+                        continue;
+                    }
+
+                    float left = begins + move.HitFrom + (i + Mathf.InverseLerp(angles[i], angles[i + 1], angle)) / GuardLordConfig.Rate - PhaseTime;
+                    soonest = left > 0f && (soonest <= 0f || left < soonest) ? left : soonest;
+                    break;
+                }
+            }
+
+            return soonest;
+        }
+
+        /// <summary>Seconds until she comes down from a leap, or reaches the first one in the way of her dash; 0 when nobody has to get out of her way.</summary>
+        public float TimeToHeavy(IReadOnlyList<BossTarget> players)
+        {
+            LordMove move = Move;
+            if (Phase == LordPhase.Leap)
+            {
+                return Mathf.Max(0f, move.HitFrom - PhaseTime);
+            }
+
+            float speed = Dashing ? _travel / (move.MoveTo - move.MoveFrom) : 0f;
+            if (speed <= 0.01f || PhaseTime > move.HitTo)
+            {
+                return 0f;
+            }
+
+            float soonest = 0f, goes = _travel * (1f - Covered(move, PhaseTime));
+            foreach (BossTarget player in players)
+            {
+                Vector2 at = Local(player.Position, Position);
+                if (!player.Alive || _struckThisAttack.Contains(player.Id) || at.x < -_config.DashLeft || at.x > _config.DashRight || at.y < 0f || at.y > goes + BeforeHer)
+                {
+                    continue;
+                }
+
+                float left = Mathf.Max(0f, move.HitFrom - PhaseTime) + Mathf.Max(0f, at.y - BeforeHer) / speed;
+                soonest = left > 0f && (soonest <= 0f || left < soonest) ? left : soonest;
+            }
+
+            return soonest;
+        }
 
         /// <summary>Somebody strikes at her. Says what becomes of it, and remembers who does what.</summary>
         /// <param name="by">Whose blow it is; -1 for nobody's, which is never caught.</param>
@@ -132,7 +223,7 @@ namespace Echo.Bosses
 
         /// <summary>An attack of hers is over, she stands on the ground, and no second one follows it.</summary>
         public bool Recovering => TryMove(out LordMove move) && !_goingHome && PhaseTime > move.HitTo + 0.05f && Phase != LordPhase.Heel && Phase != LordPhase.Butt
-            && !(Phase == LordPhase.Reap && (Stage > 0 || Together)) && !(Phase == LordPhase.Dash && Together && Living > 1);
+            && !SwingsAgain && !(Phase == LordPhase.Dash && Together && Living > 1);
 
         /// <summary>An echo's blow throws her now: on guard, while she still winds up, or after a blow of hers. Not in the air, and not in the middle of one.</summary>
         bool Shaken => OnGuard && _warded >= Stage || Recovering || Phase != LordPhase.Leap && TryMove(out LordMove move) && PhaseTime < move.Lock;
@@ -208,7 +299,7 @@ namespace Echo.Bosses
                 }
             }
 
-            if (_answerTo < 0 || !Find(players, _answerTo, out Vector2 to) || to.magnitude > _config.ButtReach + 1f)
+            if (_answerTo < 0 || !Find(players, _answerTo, out Vector2 to) || to.magnitude > _config.ButtReach + _config.Size)
             {
                 _answerTo = -1;
                 return false;

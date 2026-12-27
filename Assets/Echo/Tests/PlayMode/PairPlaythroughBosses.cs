@@ -165,7 +165,7 @@ namespace Echo.Tests.PlayMode
         }
     }
 
-    /// <summary>The Guard-lord: a parry for the lunge, over the hook, and each at a bell while she stands behind her ward.</summary>
+    /// <summary>The Guard-lord: a parry for the lunge and for some of her swings, over the hook, and each at a bell while she stands behind her ward.</summary>
     sealed class PairPlaythroughLord : PairFight
     {
         static readonly Vector2 Middle = new Vector2(24.5f, 434f);
@@ -250,7 +250,7 @@ namespace Echo.Tests.PlayMode
                 return;
             }
 
-            Vector2 goal = off.magnitude < 3.6f ? me + off.normalized * 2f : off.magnitude > 7f ? at : me;
+            Vector2 goal = off.magnitude < 4.3f ? me + off.normalized * 2f : off.magnitude > 7f ? at : me;
             if ((goal - Middle).magnitude > Ground - 2f)
             {
                 goal = Middle + new Vector2(who == 0 ? -3f : 3f, 0f);
@@ -285,8 +285,8 @@ namespace Echo.Tests.PlayMode
             string round = $"{B.Phase}.{B.Attacks(B.Phase)}";
             bool rightly = Will(who, round, Skill), seen = B.PhaseTime > React;
             Vector2 beside = Safe(me, rgt * SideOf(who, round, aside), Middle, Ground);
-            bool butt = B.Phase == LordPhase.Heel ? along < 0.5f && along > -3.2f : B.Phase == LordPhase.Butt && along > -0.5f && along < 3.6f;
-            if ((butt || B.Phase == LordPhase.Lunge && along > -0.5f && along < 6.5f) && Mathf.Abs(aside) < 1.6f)
+            bool butt = B.Phase == LordPhase.Heel ? along < 0.5f && along > -4f : B.Phase == LordPhase.Butt && along > -0.5f && along < 4.4f;
+            if ((butt || B.Phase == LordPhase.Lunge && along > -0.5f && along < 7.5f) && Mathf.Abs(aside) < 1.7f)
             {
                 if (Will(who, "parry" + round, 0.6f))
                 {
@@ -308,18 +308,30 @@ namespace Echo.Tests.PlayMode
                 return true;
             }
 
+            bool reaps = (B.Phase == LordPhase.Reap || B.Phase == LordPhase.ReapBack) && off.magnitude < 5.4f;
+            if (reaps && Will(who, "parry" + round, 0.6f))
+            {
+                float lands = B.TimeToReap(new[] { new BossTarget(who, new Vector3(me.x, 0f, me.y), true) });
+                if (lands > 0f && lands < (rightly ? 0.11f : 0.3f))
+                {
+                    Parry(h, who);
+                }
+
+                return true;
+            }
+
             if (!rightly)
             {
                 return false;
             }
 
-            if ((B.Phase == LordPhase.Reap || B.Phase == LordPhase.ReapBack) && off.magnitude < 4.6f)
+            if (reaps)
             {
                 if (left < 0.2f)
                 {
                     Jump(h, who);
                 }
-                else if (seen && off.magnitude < 4.2f)
+                else if (seen && off.magnitude < 5f)
                 {
                     h.Stick = Safe(me, off, Middle, Ground).normalized;
                 }
@@ -327,10 +339,10 @@ namespace Echo.Tests.PlayMode
                 return true;
             }
 
-            if (B.Dashing && along > -0.6f && along < 11f && aside > -1.6f && aside < 3.4f)
+            if (B.Dashing && along > -0.6f && along < 11.5f && aside > -1.7f && aside < 4.1f)
             {
                 // Too fast and too wide for a roll: over the hook as she comes by. It hangs out to her right.
-                float comes = Mathf.Max(0f, left) + Mathf.Max(0f, along - 1.1f) / DashSpeed;
+                float comes = Mathf.Max(0f, left) + Mathf.Max(0f, along - 1.4f) / DashSpeed;
                 if (comes < 0.21f)
                 {
                     Jump(h, who);
@@ -343,9 +355,9 @@ namespace Echo.Tests.PlayMode
                 return true;
             }
 
-            if (B.Phase == LordPhase.Leap && (me - B.LeapMark).magnitude < 3.4f && seen)
+            if (B.Phase == LordPhase.Leap && (me - B.LeapMark).magnitude < 3.9f && seen)
             {
-                if (left < 0.16f && left > 0f && (me - B.LeapMark).magnitude < 2.6f)
+                if (left < 0.16f && left > 0f && (me - B.LeapMark).magnitude < 3.1f)
                 {
                     Jump(h, who);
                 }
@@ -468,6 +480,17 @@ namespace Echo.Tests.PlayMode
                 else if (rightly && B.TimeToBash < 0.22f)
                 {
                     Roll(h, who, was, Inside(me, off));
+                }
+
+                return true;
+            }
+
+            // The quick shove before a bash: a parry takes the hurt out of it.
+            if (B.TimeToJab > 0f && B.InBash(place))
+            {
+                if (Will(who, $"parry{round}.{B.Jabs}", 0.65f) && B.TimeToJab < (rightly ? 0.11f : 0.3f))
+                {
+                    Parry(h, who);
                 }
 
                 return true;

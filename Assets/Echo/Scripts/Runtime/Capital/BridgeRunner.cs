@@ -56,6 +56,7 @@ namespace Echo.Capital
         [SerializeField] AnimationClip _hit;
         [SerializeField] AnimationClip _air;
         [SerializeField] AnimationClip _held;
+        [SerializeField] AnimationClip _roll;
 
         [Tooltip("Where in the strike it draws back, hits and stands open (0 to 1).")]
         [SerializeField] float _drawn = 0.3f;
@@ -87,13 +88,14 @@ namespace Echo.Capital
         LightWay _bound;
         Vector3[] _slack;
         HitReel[] _reels;
-        float _time, _stride, _jerk, _gone, _hunted, _guided, _shines, _flinch;
+        float _time, _stride, _jerk, _gone, _hunted, _guided, _shines, _flinch, _jolt, _side = 1f;
+        int _rolled;
         StarFlash _glint;
         Transform _sword;
         Vector3 _tip, _grip;
         bool _blowDone, _showing, _hasShown, _sprints;
 
-        public RunnerChase Chase => _chase ??= new RunnerChase(_config, _radius, 0f);
+        public RunnerChase Chase => _chase ??= new RunnerChase(_config, _radius, 0f, Environment.TickCount);
         public bool IsFoe => true;
         public Vector3 At => _body.position;
 
@@ -226,6 +228,13 @@ namespace Echo.Capital
             if (Chase.State != _was)
             {
                 Changed();
+            }
+
+            if (Chase.Rolled != _rolled)
+            {
+                // It can roll twice running, so its state alone doesn't tell.
+                _rolled = Chase.Rolled;
+                SoundPlayer.PlayCue(lib => lib.Roll, volume: 0.8f, pitchJitter: 0.05f, cooldown: 0.05f, worldPos: At);
             }
 
             if (!_blowDone && (Chase.State == RunnerState.Strikes && Chase.Share >= RunnerChase.StrikesAt || Chase.State == RunnerState.Lunges && Chase.Share >= RunnerChase.LungesAt))
@@ -381,6 +390,7 @@ namespace Echo.Capital
                     SoundPlayer.PlayCue(lib => lib.StoneSkid, volume: 0.6f, pitchJitter: 0.06f, cooldown: 0.1f, worldPos: At);
                     break;
                 case RunnerState.Draws:
+                case RunnerState.Feints:
                     BossSounds.Warn(lib => lib.DoubleTell, At, pitch: 1.08f + 0.1f * Chase.Blow);
                     break;
                 case RunnerState.Lunges:
@@ -448,6 +458,16 @@ namespace Echo.Capital
             }
 
             _flinch = 1f;
+            if (parried && Chase.State == RunnerState.Lunges)
+            {
+                // Only this blow is stopped: the sword springs back a little, and it goes on.
+                _jolt = 1f;
+                _jerk = Mathf.Max(_jerk, 0.25f);
+                CameraShake.Add(0.12f);
+                ShardBurst.Spawn(_debrisMaterial, At + Vector3.up * 1.1f, direction + Vector3.up * 0.5f, Pale, Gold, 6, 4f, 0.12f);
+                return;
+            }
+
             if (Chase.Coils == coils)
             {
                 // It gives a little: the next coil hangs looser with every blow.
@@ -493,6 +513,7 @@ namespace Echo.Capital
             _time += dt;
             _jerk = Mathf.MoveTowards(_jerk, 0f, dt * 1.6f);
             _flinch = Mathf.MoveTowards(_flinch, 0f, dt / 0.22f);
+            _jolt = Mathf.MoveTowards(_jolt, 0f, dt / 0.16f);
 
             // Where it is, and the way it looks.
             Vector3 at = Place(Chase.Angle), ahead = Place(Chase.Angle + Chase.Way * 6f) - at;
@@ -513,7 +534,7 @@ namespace Echo.Capital
                     at.y += high * LeapHigh;
                 }
             }
-            else if (state == RunnerState.Comes || state == RunnerState.Draws || state == RunnerState.Lunges)
+            else if (state == RunnerState.Comes || state == RunnerState.Draws || state == RunnerState.Feints || state == RunnerState.Lunges)
             {
                 ahead = Mathf.Abs(Chase.Along(Chase.Aim)) > 0.4f ? Place(Chase.Aim) - at : _body.forward;
             }
@@ -548,8 +569,15 @@ namespace Echo.Capital
                     float drawn = Mathf.SmoothStep(0f, 1f, Chase.Share * 1.5f);
                     _poser.Pose(_strike, _strike.length * Mathf.Lerp(Chase.Blow > 0 ? _struck : 0f, _drawn, drawn), 0.12f, dt);
                     break;
+                case RunnerState.Feints:
+                    // The sword goes up as for a blow, and stays there.
+                    _poser.Pose(_strike, _strike.length * Mathf.Lerp(_struck, _drawn, Mathf.SmoothStep(0f, 1f, Chase.Share * 1.9f)), 0.12f, dt);
+                    break;
+                case RunnerState.Rolls:
+                    _poser.Pose(_roll, _roll.length * Mathf.Lerp(0.05f, 1f, Chase.Share), 0.05f, dt);
+                    break;
                 case RunnerState.Lunges:
-                    _poser.Pose(_strike, _strike.length * Mathf.Lerp(_drawn, _struck, Mathf.Clamp01(Chase.Share * 1.4f)), 0f, dt);
+                    _poser.Pose(_strike, _strike.length * Mathf.Lerp(_drawn, _struck, Mathf.Clamp01(Chase.Share * 1.4f) - 0.35f * Mathf.Sin(_jolt * Mathf.PI)), 0f, dt);
                     break;
                 case RunnerState.AtBay:
                     _poser.Pose(_strike, _strike.length * _drawn * Mathf.SmoothStep(0f, 1f, Chase.Share * 1.6f), 0.12f, dt);
@@ -650,7 +678,9 @@ namespace Echo.Capital
             int count = _tether.positionCount;
             Vector3 hand = _wrist.position;
             float angle = AngleOf(At);
-            Vector3 from = Place(angle - Chase.Way * 55f, -_radius + 5.2f) + Vector3.up * (0.4f - 0.9f * (Chase.Coils > 0 ? 0f : 1f));
+            // It rolls past them and back: the loose end swings round after it.
+            _side = Mathf.MoveTowards(_side, Chase.Way, Time.deltaTime * 5f);
+            Vector3 from = Place(angle - _side * 55f, -_radius + 5.2f) + Vector3.up * (0.4f - 0.9f * (Chase.Coils > 0 ? 0f : 1f));
             for (int i = 0; i < count; i++)
             {
                 float t = i / (count - 1f);

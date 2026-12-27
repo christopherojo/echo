@@ -269,7 +269,163 @@ namespace Echo.Tests.EditMode
             Until(() => _brain.Phase != StagPhase.Reel, Players(near), _config.ReelOpen + 0.1f);
         }
 
+        /// <summary>In the form after so many peals, against two.</summary>
+        void After(int peals, System.Func<List<BossTarget>> players)
+        {
+            _brain.Together = true;
+            _brain.GoOnFrom(_config.Stages[peals - 1]);
+            _brain.Begin();
+            Until(() => _brain.Peals == peals && _brain.Phase == StagPhase.Stalk, players);
+        }
+
+        List<BossTarget> Before(float far = 3f) => Players(_court.Inside(_brain.Position + _brain.Forward * far, 0.4f));
+
+        [Test]
+        public void WithTwoSwings_AParryOfTheFirstOnlyHoldsItOff_AndOneOfTheSecondOpensIt()
+        {
+            _brain.Together = true;
+            _brain.Begin();
+            Until(() => _brain.Phase == StagPhase.Rake, () => Before());
+            Vector2 stands = _brain.Position + _brain.Forward * 3f;
+            _hits.Clear();
+            Until(() => _hits.Any(hit => hit.Blow == StagBlow.Rake), Players(stands), 2f);
+            _brain.Parried();
+            Assert.AreEqual(StagPhase.Rake, _brain.Phase, "It swings on.");
+            Assert.IsFalse(_brain.IsOpen);
+            Assert.AreEqual(1, _brain.Stops);
+            Assert.AreEqual(1, _brain.Events.Count(one => one.Kind == StagEventKind.Stopped), "Its head is seen to fly back.");
+            _hits.Clear();
+            Until(() => _hits.Any(hit => hit.Blow == StagBlow.Rake), Players(stands), 2f);
+            _brain.Parried();
+            Assert.AreEqual(StagPhase.Reel, _brain.Phase);
+            Assert.IsTrue(_brain.IsOpen);
+        }
+
+        [Test]
+        public void ItSaysWhenItsRunArrives_AsABlowNoParryHolds()
+        {
+            Build(posts: false);
+            List<BossTarget> players = Players(new Vector2(0f, -10f));
+            Wake(players);
+            Until(() => _brain.Phase == StagPhase.Scrape && _brain.PhaseTime >= _brain.ScrapeFor - _config.AimLock + 0.02f, players);
+            float said = _brain.TimeToHeavy(players[0].Position), waited = 0f;
+            Assert.Greater(said, 0f);
+            Assert.AreEqual(-1f, _brain.TimeToRack(players[0].Position), "No gold sign for this one.");
+            Vector2 aside = (Vector2)Vector2.Perpendicular(_brain.Forward) * (_config.RunHalfWidth + 0.5f);
+            Assert.AreEqual(-1f, _brain.TimeToHeavy(new Vector3(aside.x, 0f, -10f + aside.y)), "It misses whoever is out of its line.");
+            Until(() => _hits.Any(hit => hit.Blow == StagBlow.Run), () => { waited += Step; return players; }, 3f);
+            Assert.That(waited, Is.EqualTo(said).Within(0.06f));
+        }
+
+        [Test]
+        public void NoBlowShowsBothSigns()
+        {
+            var at = new[] { new Vector2(-6f, -5f), new Vector2(5f, 6f) };
+            After(1, () => Players(at));
+            int gold = 0, heavy = 0;
+            for (int i = 0; i < 60 * 90; i++)
+            {
+                at[0] = _court.Inside(_brain.Position + _brain.Forward * 3f, 0.4f);
+                at[1] = _court.Inside(_brain.Position - _brain.Forward * (i % 1200 < 600 ? 3f : 9f), 0.4f);
+                List<BossTarget> players = Players(at);
+                Tick(players);
+                bool parry = players.Any(player => _brain.TimeToRack(player.Position) > 0f), dodge = players.Any(player => _brain.TimeToHeavy(player.Position) > 0f);
+                Assert.IsFalse(parry && dodge, $"{_brain.Phase}");
+                gold += parry ? 1 : 0;
+                heavy += dodge ? 1 : 0;
+            }
+
+            Assert.Greater(gold, 0);
+            Assert.Greater(heavy, 0);
+        }
+
+        [Test]
+        public void AfterItsFirstPeal_WhoeverIsBehindItAsItsRackStops_IsKickedAtOnce()
+        {
+            After(1, () => Before());
+            Until(() => _brain.Phase == StagPhase.Rake && _brain.PhaseTime > 1.85f, () => Before());
+            Until(() => _brain.Phase != StagPhase.Rake, () => Before(-3f), 2f);
+            Assert.AreEqual(StagPhase.Kick, _brain.Phase);
+        }
+
+        [Test]
+        public void NearTheEnd_ALastRunSometimesIsNotTheLast_ButNeverTwiceRunning()
+        {
+            Build(posts: false);
+            _config.ChainChance = 1f;
+            List<BossTarget> players = Players(new Vector2(-9f, -7f), new Vector2(9f, -7f));
+            After(2, () => players);
+            var rows = new List<int>();
+            int runs = 0;
+            StagPhase was = _brain.Phase;
+            for (int i = 0; i < 60 * 120; i++)
+            {
+                Tick(players);
+                runs += _brain.Events.Count(one => one.Kind == StagEventKind.Launch);
+                if (_brain.Phase != was && _brain.Phase == StagPhase.Brake)
+                {
+                    rows.Add(runs);
+                }
+
+                runs = _brain.Phase == StagPhase.Stalk ? 0 : runs;
+                was = _brain.Phase;
+            }
+
+            int usual = _config.Runs[2];
+            rows.RemoveAll(row => row < usual); // those that came out of a swing
+            CollectionAssert.Contains(rows, usual);
+            CollectionAssert.Contains(rows, usual + 1);
+            Assert.AreEqual(usual, rows[0], "The first is as it was.");
+            Assert.LessOrEqual(rows.Max(), usual + 1);
+            Assert.IsFalse(Enumerable.Range(1, rows.Count - 1).Any(i => rows[i] > usual && rows[i - 1] > usual));
+        }
+
+        [Test]
+        public void EveryRowOfRuns_StillEndsWithTimeToStrike([Values(0, 1, 2)] int peals)
+        {
+            Build(posts: false);
+            List<BossTarget> players = Players(new Vector2(0f, -10f));
+            if (peals > 0)
+            {
+                After(peals, () => players);
+            }
+            else
+            {
+                _brain.Begin();
+            }
+
+            Until(() => _brain.Phase == StagPhase.Brake, players);
+            float open = 0f;
+            Until(() => _brain.Phase != StagPhase.Brake, () => { open += _brain.IsOpen ? Step : 0f; return players; });
+            Assert.Greater(open, 0.95f);
+        }
+
         // ---- The wood ----------------------------------------------------------------------------------------------------------
+
+        [Test]
+        public void ItsEchoSaysWhenItArrives_ButOnlyOnceItRuns()
+        {
+            StagWood wood = _brain.Wood;
+            var at = new Vector3(0f, 0f, 2f);
+            wood.Again(new Vector2(0f, -8f), Vector2.up, 14f);
+            Assert.AreEqual(-1f, wood.TimeToEcho(at, out _));
+            var players = new List<BossTarget> { new BossTarget(0, at, true) };
+            float said = -1f, waited = 0f;
+            for (float t = 0f; t < 3f; t += Step)
+            {
+                bool caught = wood.Tick(Step, players).Count > 0;
+                waited += said > 0f ? Step : 0f;
+                if (caught)
+                {
+                    break;
+                }
+
+                said = said > 0f ? said : wood.TimeToEcho(at, out _);
+            }
+
+            Assert.Greater(said, 0f);
+            Assert.That(waited, Is.EqualTo(said).Within(0.05f));
+        }
 
         [Test]
         public void ABoughCatchesOnlyWhoeverStandsUnderIt_WhenItLands()

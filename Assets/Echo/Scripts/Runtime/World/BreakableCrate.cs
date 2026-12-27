@@ -68,12 +68,12 @@ namespace Echo.World
         }
 
         /// <summary>
-        /// Fair session roll: each break rolls 1-in-15, and if 15 breaks happen without a drop the 15th guarantees one.
+        /// Fair session roll: each break rolls 1 in <paramref name="interval"/>, and after so many without a drop the last one gives.
         /// </summary>
-        public static CrateLootKind RollNext(float roll01)
+        public static CrateLootKind RollNext(float roll01, int interval = DropInterval)
         {
             _breaksSinceLastDrop++;
-            bool hit = roll01 >= 0f && roll01 < DropChance || _breaksSinceLastDrop >= DropInterval;
+            bool hit = roll01 >= 0f && roll01 < 1f / interval || _breaksSinceLastDrop >= interval;
             if (!hit)
             {
                 return CrateLootKind.None;
@@ -262,7 +262,7 @@ namespace Echo.World
                 CameraShake.Add(0.08f);
             }
 
-            CrateLootKind loot = BreakableCrateLoot.RollNext(Random.value);
+            CrateLootKind loot = BreakableCrateLoot.RollNext(Random.value, Menus.SettingsService.Current.CrateInterval);
             LastLoot = loot;
             if (Application.isPlaying && loot != CrateLootKind.None)
             {

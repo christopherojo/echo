@@ -52,7 +52,7 @@ namespace Echo.UI
         /// <summary>Alone nothing is compared; a stroke is half as long as it can get at these numbers.</summary>
         static readonly float[] Usual = { 700f, 120f, 14f, 3f, 8f, 4f, 16f };
 
-        static readonly string[] Names = { "Damage dealt", "Damage taken", "Enemies beaten", "Times down", "Parries", "Things found", "Blows in a row" };
+        static readonly string[] Names = { "Damage dealt", "Damage taken", "Enemies beaten", "Times down", "Parries", "Trinkets", "Blows in a row" };
 
         sealed class Row
         {

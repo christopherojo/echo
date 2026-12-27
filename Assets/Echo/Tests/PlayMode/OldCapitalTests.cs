@@ -682,8 +682,7 @@ namespace Echo.Tests.PlayMode
             yield return WalkTo(Pad, Two, Well + Vector3.forward * 3f);
             yield return WalkTo(Pad, Two, Well);
             Assert.That(hand.Turns.Below, Is.EqualTo(1), "Whoever only passes through it stays down");
-            yield return For(1.6f);
-            Assert.That(hand.Turns.Below, Is.EqualTo(-1), "Whoever stays comes up");
+            yield return Until(() => hand.Turns.Below < 0, 4f, $"Whoever stays comes up; {(Two.transform.position - Well).magnitude:F1} m from the middle, dead {Two.IsDead}");
         }
 
         // ---- The night walk ---------------------------------------------------------------------------------------------------

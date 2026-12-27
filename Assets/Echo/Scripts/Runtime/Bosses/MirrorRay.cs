@@ -16,7 +16,8 @@ namespace Echo.Bosses
     /// fly, and hits through the players' normal defence. Nothing is drawn on the ground to show where it will strike (D49):
     /// water runs off the wing it raises, spray flies where a wing or its belly touches, a wave runs out level
     /// from where the wing dips, its shadow shows it under water, and
-    /// the water swells where it will come out. Only the open relays on its flanks can be hurt. A player's echo that wades
+    /// the water swells where it will come out. When it plunges, its shadow grows where it falls. The edge of its wing and its tail can be
+    /// parried and show the gold sign; its body can't and shows the red one. Only the open relays on its flanks can be hurt. A player's echo that wades
     /// through the pool sends out rings of its own, violet and harmless: they draw the Ray, and break its reflection.
     /// </summary>
     public sealed class MirrorRay : MonoBehaviour, IHittable
@@ -61,6 +62,9 @@ namespace Echo.Bosses
         const float CrestOver = 1.15f;
         const float LidTime = 0.16f;
 
+        /// <summary>Its shadow under a plunge begins this small (share of its size).</summary>
+        const float ShadowFrom = 0.2f;
+
         // How far back along its flight its body was as the wing came for somebody (m).
         const float WingFrom = 4.5f;
 
@@ -91,6 +95,9 @@ namespace Echo.Bosses
         MaterialPropertyBlock _block;
         StarFlash _glint;
         StarFlash _echoGlint;
+        StarFlash _heavy;
+        StarFlash _echoHeavy;
+        Vector3 _shadowSize;
         DustCloud _spray;
         DustCloud _motes;
         HitReel _reel;
@@ -138,7 +145,7 @@ namespace Echo.Bosses
         void Awake()
         {
             _floor = transform.position.y;
-            _brain = new MirrorRayBrain(_config, Pool, _floor);
+            _brain = new MirrorRayBrain(_config, Pool, _floor, Random.Range(1, int.MaxValue));
             _waves = new RingWaves(_config.WaveSpeed, _config.WaveHalfWidth, _config.WaveHeight, _config.WaveReach, _floor);
             _ripples = new RingWaves(_config.WaveSpeed, _config.WaveHalfWidth, _config.WaveHeight, _config.RippleReach, _floor);
             _dips = new RingWaves(_config.DipSpeed, _config.WaveHalfWidth, _config.WaveHeight, _config.DipReach, _floor);
@@ -153,6 +160,9 @@ namespace Echo.Bosses
             _block = new MaterialPropertyBlock();
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
             _echoGlint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+            _heavy = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
+            _echoHeavy = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
+            _shadowSize = _shadow.localScale;
             _spray = new DustCloud(transform, _debrisMaterial, Spray, SprayShade, 700);
             _motes = new DustCloud(transform, _debrisMaterial, Mote, MoteShade);
             _reel = new HitReel(_body.gameObject, white: 0.3f);
@@ -351,6 +361,11 @@ namespace Echo.Bosses
                 }
             }
 
+            if (_brain.Crashed.HasValue)
+            {
+                Crash(Ground(_brain.Crashed.Value));
+            }
+
             foreach (int id in _waves.Tick(dt, _targets))
             {
                 Drench(players[id], _waves);
@@ -434,20 +449,31 @@ namespace Echo.Bosses
                 RayBlow.Body when (hit.ByEcho ? _brain.EchoAttack : _brain.Attack) == RayAttack.Skip => (_config.SkipDamage, _config.SkipKnockback),
                 _ => (_config.RakeDamage, _config.RakeKnockback),
             };
-            bool wing = hit.Blow == RayBlow.Wing;
-            System.Action parried = !wing ? null : hit.ByEcho ? (System.Action)OnEchoParried : OnParried;
+            // The edge of its wing and its tail are blades. All else is the whole animal: out of its way.
+            bool wing = hit.Blow == RayBlow.Wing, tail = hit.Blow == RayBlow.Tail;
+            System.Action parried = tail ? OnTailParried : !wing ? null : hit.ByEcho ? (System.Action)OnEchoParried : OnParried;
             var push = new Vector3(hit.Push.x, 0f, hit.Push.y);
 
             // A wing is met by whoever faces where it comes from: the body it hangs on, as that was a moment ago.
             RayPose pose = hit.ByEcho ? _brain.EchoPose : _brain.Pose;
             Vector3 from = Ground(wing ? pose.Position - pose.Forward * WingFrom : pose.Position);
-            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage * (hit.ByEcho ? _config.EchoDamage : 1f)), push, knockback, parryable: wing, parried: parried, throws: true, from: from));
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(damage * (hit.ByEcho ? _config.EchoDamage : 1f)), push, knockback, parryable: wing || tail, parried: parried, throws: true, from: from));
         }
 
-        /// <summary>The wing is thrown back, and the wave it had begun falls flat with it.</summary>
+        /// <summary>The wing is thrown up and flies on; the blow that brings the Ray down also lets the wave it had begun fall flat.</summary>
         void OnParried()
         {
+            int crashes = _brain.Crashes;
             _brain.Parried();
+            if (_brain.Crashes == crashes)
+            {
+                Vector3 edge = _own.WingEdge(_brain.Side > 0 ? 1 : 0);
+                ShardBurst.Spawn(_debrisMaterial, edge, Vector3.up, Gold, Color.white, 16, 6f, 0.16f);
+                return;
+            }
+
+            BossSounds.Do(lib => lib.ShieldCrack, _body.position);
+            CameraShake.Add(0.7f);
             for (int i = 0; i < _dips.Count; i++)
             {
                 _spray.Ring(Ground(_dips.Centre(i)), _dips.Radius(i), 30, 0.3f);
@@ -455,6 +481,9 @@ namespace Echo.Bosses
 
             _dips.Clear();
         }
+
+        /// <summary>That only takes the blow away.</summary>
+        void OnTailParried() => ShardBurst.Spawn(_debrisMaterial, _own.TailTip, Vector3.up, Gold, Color.white, 10, 5f, 0.14f);
 
         void OnEchoParried()
         {
@@ -525,6 +554,9 @@ namespace Echo.Bosses
                     break;
                 case RayPhase.Swell:
                     BossSounds.Warn(lib => lib.RayTell, at, 1f, 0.75f);
+                    break;
+                case RayPhase.Leap:
+                    BossSounds.Warn(lib => lib.RayTell, at, 1f, 1.5f);
                     break;
                 case RayPhase.Lash:
                     BossSounds.Warn(lib => lib.RayTell, at, 0.95f, 1.35f);
@@ -606,6 +638,22 @@ namespace Echo.Bosses
 
                     break;
 
+                case RayPhase.Leap:
+                    if (began)
+                    {
+                        // Out of nothing: all the water stands up where it comes through.
+                        BossSounds.Do(lib => lib.Breach, under, 1f, 1.1f);
+                        Burst(pose.Position, _spray);
+                        _spray.Ring(under, 1.4f, 40, 0.9f);
+                    }
+
+                    ThrowWater(6);
+                    break;
+
+                case RayPhase.Strike when _brain.Flight.Attack == RayAttack.Plunge:
+                    ThrowWater(2);
+                    break;
+
                 case RayPhase.Under:
                     if (puff)
                     {
@@ -675,6 +723,18 @@ namespace Echo.Bosses
                     break;
             }
 
+            if (_brain.HeapRise > 0f)
+            {
+                _spray.Gust(Ground(_brain.HeapAt), _config.PlungeRadius, _brain.HeapRise, dt);
+            }
+
+            if (_brain.IsShaken && puff && !IsSettled && _body.gameObject.activeSelf && Random.value < 0.5f)
+            {
+                // Its wing has been parried: light falls from it until the next parry brings it down.
+                Vector3 loose = Vector3.Lerp(_own.WingMiddle(Random.Range(0, 2)), _own.WingEdge(Random.Range(0, 2)), Random.value);
+                _motes.Throw(loose, loose + Vector3.down * 0.9f + Random.insideUnitSphere * 0.4f, 0.17f, 0.5f);
+            }
+
             if (_brain.DipRise > 0f)
             {
                 _spray.Gust(Ground(_brain.DipAt), 1.6f, _brain.DipRise, dt);
@@ -741,6 +801,28 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>Water streams off all of it, down to the pool.</summary>
+        void ThrowWater(int drops)
+        {
+            for (int i = 0; i < drops; i++)
+            {
+                Vector3 from = Vector3.Lerp(_body.position, _own.WingEdge(i & 1), Random.value);
+                _spray.Throw(from, new Vector3(from.x, _floor + 0.1f, from.z) + Random.insideUnitSphere * 0.6f, 0.32f, 0.5f);
+            }
+        }
+
+        /// <summary>All its weight comes down at once.</summary>
+        void Crash(Vector3 at)
+        {
+            BossSounds.Do(lib => lib.WaterSpout, at, 1f, 0.6f);
+            BossSounds.Do(lib => lib.RayDive, at, 1f, 0.75f);
+            CameraShake.Add(1f);
+            CameraShake.AddImpulse(Vector3.down, 0.9f);
+            _spray.Ring(at, _config.PlungeRadius, 56, 0.8f);
+            _spray.Ring(at, _config.PlungeRadius * 1.7f, 40, 0.55f);
+            ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.2f, Vector3.up, Spray, Color.white, 44, 11f, 0.26f);
+        }
+
         void Burst(Vector2 from, DustCloud cloud)
         {
             Vector3 at = Ground(from);
@@ -769,7 +851,7 @@ namespace Echo.Bosses
         {
             RayPose pose = _brain.Pose;
             RayPhase phase = _brain.Phase;
-            bool under = phase == RayPhase.Under || phase == RayPhase.Swell;
+            bool under = phase == RayPhase.Under || phase == RayPhase.Swell || phase == RayPhase.Deep;
             _body.gameObject.SetActive(!under);
             if (phase == RayPhase.Settled && !_settledSplashed && _brain.PhaseTime >= _config.FallTime)
             {
@@ -799,8 +881,7 @@ namespace Echo.Bosses
             ShowEcho(dt);
             ShowSwell(pose, phase);
             ShowWake(pose, phase);
-            Cue(_glint, _own, _brain.Side, player => _brain.TimeToWing(player));
-            Cue(_echoGlint, _echo, _brain.EchoFlight != null ? _brain.EchoFlight.Side : 1, player => _brain.EchoTimeToWing(player));
+            Cues();
             int shown = ShowRings(_waves, 0);
             for (int i = ShowRings(_dips, ShowRings(_ripples, shown)); i < _rings.Count; i++)
             {
@@ -825,17 +906,29 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>A flat, dark copy of it lies on the water from its dive until it comes out.</summary>
+        /// <summary>A flat, dark copy of it lies on the water from its dive until it comes out, sinks and is gone when it goes deep, and grows where it falls.</summary>
         void ShowShadow(in RayPose pose, RayPhase phase, float dt)
         {
             bool wanted = phase == RayPhase.Under || phase == RayPhase.Swell || phase == RayPhase.Dive && pose.Height < 0f;
-            _shadowShown = Mathf.MoveTowards(_shadowShown, wanted ? 1f : 0f, dt * 5f);
+            bool falls = phase == RayPhase.Strike && _brain.Flight.Attack == RayAttack.Plunge;
+            float fallen = falls ? Mathf.Clamp01(_brain.PhaseTime / _config.PlungeFalls) : 1f;
+            _shadowShown = falls ? Mathf.Lerp(0.55f, 1f, fallen * 3f) : phase == RayPhase.Leap ? 0f : Mathf.MoveTowards(_shadowShown, wanted ? 1f : 0f, dt * 5f);
             _shadow.gameObject.SetActive(_shadowShown > 0f);
             if (_shadowShown > 0f)
             {
+                float size = falls ? Mathf.Lerp(ShadowFrom, 1f, fallen) : phase == RayPhase.Deep ? Mathf.Lerp(0.5f, 1f, _shadowShown) : 1f;
+                _shadow.localScale = new Vector3(_shadowSize.x * size, _shadowSize.y, _shadowSize.z * size);
                 RayPose flat = pose;
                 flat.Pitch = flat.Roll = 0f;
-                flat.WingL = flat.WingR = flat.CurlL = flat.CurlR = 0f;
+                if (falls)
+                {
+                    // Where it will lie, with its wings as they are.
+                    flat.Position = _brain.Flight.End;
+                }
+                else
+                {
+                    flat.WingL = flat.WingR = flat.CurlL = flat.CurlR = 0f;
+                }
                 flat.Height = -0.86f;
                 _dark.Show(flat, _floor, 0f, 0f, 1f, dt);
                 Fade(_darkRenderers, _shadowShown);
@@ -891,8 +984,26 @@ namespace Echo.Bosses
             _wake.emitting = cuts;
         }
 
-        /// <summary>A glint on the low wing just before it can be parried.</summary>
-        void Cue(StarFlash glint, RayBody body, int side, System.Func<Vector3, float> reaches)
+        /// <summary>The gold sign on the wing or the tail just before that can be parried; the red one on its body before that comes down on somebody. Never both.</summary>
+        void Cues()
+        {
+            bool lashes = _brain.Phase == RayPhase.Lash;
+            Vector3 edge = lashes ? _own.TailTip : _own.WingEdge(_brain.Side > 0 ? 1 : 0);
+            Cue(_glint, _heavy, edge, _body.position, lashes ? (System.Func<Vector3, float>)_brain.TimeToTail : _brain.TimeToWing, _brain.TimeToBody);
+            Cue(_echoGlint, _echoHeavy, _echo.WingEdge(_brain.EchoFlight != null && _brain.EchoFlight.Side < 0 ? 0 : 1),
+                _brain.EchoAttack == RayAttack.Breach && _brain.EchoFlight == null ? Ground(_brain.EchoFrom) : _reflection.position, _brain.EchoTimeToWing, _brain.EchoTimeToBody);
+        }
+
+        void Cue(StarFlash gold, StarFlash heavy, Vector3 edge, Vector3 body, System.Func<Vector3, float> edgeIn, System.Func<Vector3, float> bodyIn)
+        {
+            float blade = Soonest(edgeIn), weight = blade > 0f ? 0f : Soonest(bodyIn);
+            body.y = Mathf.Max(body.y, _floor + 1.2f);
+            ParryCue.Show(gold, edge, BossNumbers.RealTime(blade, _brain.Tell), _config.ParryCueTime);
+            ParryCue.ShowHeavy(heavy, body, BossNumbers.RealTime(weight, _brain.Tell));
+        }
+
+        /// <summary>How soon the first of them is struck; 0 for nobody.</summary>
+        float Soonest(System.Func<Vector3, float> reaches)
         {
             float soonest = 0f;
             foreach (BossTarget target in _targets)
@@ -904,7 +1015,7 @@ namespace Echo.Bosses
                 }
             }
 
-            ParryCue.Show(glint, body.WingEdge(side > 0 ? 1 : 0), BossNumbers.RealTime(soonest, _brain.Tell), _config.ParryCueTime);
+            return soonest;
         }
 
         int ShowRings(RingWaves waves, int from)

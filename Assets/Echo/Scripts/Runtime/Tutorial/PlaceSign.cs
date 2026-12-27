@@ -33,6 +33,7 @@ namespace Echo.Tutorial
         readonly Image[] _buttons = new Image[4];
         readonly Image[] _rings = new Image[4];
         readonly Image[] _pips = new Image[MostPips];
+        Image _between;
         SignAct? _shown;
         Vector3 _at;
         bool _keyboard;
@@ -86,6 +87,9 @@ namespace Echo.Tutorial
                 _buttons[i] = InkUi.Picture("Button", transform, null, InkUi.Cream, 0f, 0f, Button, Button);
             }
 
+            Color faint = InkUi.Cream;
+            faint.a = 0.45f;
+            _between = InkUi.Picture("Between", transform, null, faint, 0f, 0f, 3f, Button * 0.9f);
             _picture = InkUi.Picture("Picture", transform, null, InkUi.Cream, 0f, 0f, Button * 1.2f, Button * 1.2f);
             _arrow = InkUi.Picture("Arrow", transform, glyphs.Arrow, InkUi.Cream, 0f, -Button * 1.15f, Button * 0.6f, Button * 0.6f);
             _arrow.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -90f);
@@ -158,26 +162,26 @@ namespace Echo.Tutorial
 
         static bool Points(SignAct act) => act == SignAct.Life || act == SignAct.EchoBack;
 
-        static (Sprite First, Sprite Second) Keys(SignAct act, bool pad)
+        (Sprite First, Sprite Second) Keys(SignAct act, bool pad)
         {
             EchoGlyphs glyphs = EchoGlyphs.Load();
             TutorialSigns more = TutorialSigns.Load();
             Sprite walk = pad ? more.PadStick : WalksAsUsual() ? more.KeysMove : glyphs.KeysArrows;
-            Sprite light = glyphs.ButtonOf(GameButton.Attack, pad);
-            Sprite heavy = glyphs.ButtonOf(GameButton.HeavyAttack, pad);
+            Sprite light = glyphs.ButtonOf(GameButton.Attack, pad, PadOf);
+            Sprite heavy = glyphs.ButtonOf(GameButton.HeavyAttack, pad, PadOf);
             return act switch
             {
                 SignAct.Move => (walk, null),
-                SignAct.Jump => (glyphs.ButtonOf(GameButton.Jump, pad), null),
+                SignAct.Jump => (glyphs.ButtonOf(GameButton.Jump, pad, PadOf), null),
                 SignAct.Light => (light, null),
                 SignAct.TripleLight => (light, null),
                 // Both need a direction: a roll without one goes straight on, a parry stops only what one looks at.
-                SignAct.Roll => (walk, glyphs.ButtonOf(GameButton.Dodge, pad)),
-                SignAct.Parry => (walk, glyphs.ButtonOf(GameButton.Parry, pad)),
+                SignAct.Roll => (walk, glyphs.ButtonOf(GameButton.Dodge, pad, PadOf)),
+                SignAct.Parry => (walk, glyphs.ButtonOf(GameButton.Parry, pad, PadOf)),
                 SignAct.Heavy => (heavy, null),
                 SignAct.ChargedHeavy => (heavy, null),
-                SignAct.EchoThenLight => (glyphs.ButtonOf(GameButton.Echo, pad), light),
-                SignAct.Drink => (glyphs.ButtonOf(GameButton.Heal, pad), null),
+                SignAct.EchoThenLight => (glyphs.ButtonOf(GameButton.Echo, pad, PadOf), light),
+                SignAct.Drink => (glyphs.ButtonOf(GameButton.Heal, pad, PadOf), null),
                 _ => (null, null),
             };
         }
@@ -195,6 +199,22 @@ namespace Echo.Tutorial
             return true;
         }
 
+        /// <summary>Whose pad's buttons it shows: each player may have chosen their own.</summary>
+        public int PadOf
+        {
+            get => _padOf;
+            set
+            {
+                if (_padOf != value)
+                {
+                    _padOf = value;
+                    OnButtonsChosen();
+                }
+            }
+        }
+
+        int _padOf;
+
         void OnEnable() => OwnButtons.Changed += OnButtonsChosen;
 
         void OnDisable() => OwnButtons.Changed -= OnButtonsChosen;
@@ -211,6 +231,8 @@ namespace Echo.Tutorial
         {
             switch (act)
             {
+                case SignAct.Roll:
+                    return TutorialSigns.Load().Roll;
                 case SignAct.Drink:
                     return TutorialSigns.Load().Flask;
                 case SignAct.Life:
@@ -224,10 +246,21 @@ namespace Echo.Tutorial
             }
         }
 
-        /// <summary>Buttons from the left, the picture on the right, the whole of it in the middle; the marks below.</summary>
+        /// <summary>
+        /// The keys on the left, the pad's buttons on the right, the picture between them, or a stroke where there is none: nobody reads
+        /// both as one row (N277). The whole of it in the middle; the marks below.
+        /// </summary>
         void Lay(SignAct act)
         {
+            _picture.sprite = Picture(act);
+            _picture.enabled = _picture.sprite != null;
+            Rect drawn = _picture.enabled ? _picture.sprite.rect : new Rect(0f, 0f, 1f, 1f);
+            // Two figures and their way need more room than a flask.
+            float high = Button * (act == SignAct.Roll ? 1.4f : 1.2f);
+            _picture.rectTransform.sizeDelta = new Vector2(high * drawn.width / drawn.height, high);
+            _between.enabled = !_picture.enabled && _keyboard && _pad;
             float x = 0f;
+            float middle = 0f;
             for (int hand = 0; hand < 2; hand++)
             {
                 bool pad = hand == 1;
@@ -235,13 +268,20 @@ namespace Echo.Tutorial
                 (Sprite first, Sprite second) = Keys(act, pad);
                 x = Put(_buttons[hand * 2], used ? first : null, x);
                 x = Put(_buttons[hand * 2 + 1], used ? second : null, x);
+                if (!pad && _picture.enabled)
+                {
+                    middle = x + _picture.rectTransform.sizeDelta.x * 0.5f;
+                    x += _picture.rectTransform.sizeDelta.x + Gap;
+                }
+                else if (!pad && _between.enabled)
+                {
+                    middle = x + Apart * 0.5f;
+                    x += Apart + Gap;
+                }
             }
 
-            _picture.sprite = Picture(act);
-            _picture.enabled = _picture.sprite != null;
-            float wide = _picture.enabled ? _picture.rectTransform.sizeDelta.x : -Gap;
-            float whole = x + wide;
-            _picture.rectTransform.anchoredPosition = new Vector2(x + wide * 0.5f - whole * 0.5f, 0f);
+            float whole = x - Gap;
+            _picture.rectTransform.anchoredPosition = _between.rectTransform.anchoredPosition = new Vector2(middle - whole * 0.5f, 0f);
             for (int i = 0; i < _buttons.Length; i++)
             {
                 _buttons[i].rectTransform.anchoredPosition -= new Vector2(whole * 0.5f, 0f);
@@ -259,6 +299,9 @@ namespace Echo.Tutorial
         }
 
         const float Gap = 12f;
+
+        /// <summary>Between the keys and the pad's buttons, where there is no picture.</summary>
+        const float Apart = 40f;
 
         static float Put(Image button, Sprite sprite, float x)
         {

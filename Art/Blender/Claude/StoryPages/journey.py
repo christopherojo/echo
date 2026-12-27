@@ -129,6 +129,7 @@ def the_map(stage):
         return [a.lerp(b, t) + side * out * 4 * t * (1 - t) * .5 for t in np.linspace(0, 1, 11)]
 
     def make(p, s):
+        from reign import on_sheet, tide_of
         p.eye(s, (.24, -1.52, 1.18), (.24, -.07, 0), 64)
         s.sun(2.2, "ffe2b8", -46, 48)
         s.air("a58fd0", .75)
@@ -136,8 +137,11 @@ def the_map(stage):
         m.show("Map_Sheet", *(f"Map_{n}" for n in ("Coast", "Pans", "Wood", "March", "Pass", "Forge", "Fen", "Capital")), *(f"Map_{n}_{i + 1}" for i in range(3) for n in ("Tangle", "Stain")), "Map_X")
         pieces = ROAD[k][3]
         c = crown(s, pieces=pieces).at(1.02, .02, .035, size=1.35, yaw=-10)
-        p.back([m, c], bg="2c1b26", come=(0, 0, 1.05))
-        p.people([m], come=(0, 0, 1.05), outer=1.5, inner=.8)
+        # The violet comes in over the edges of the map, a step further with every land, and never as far as the way.
+        now = 1.12 + .085 * k
+        violet = tide_of(s, now, .62 + .03 * k, on_sheet, back=2.6, paper=1.)
+        p.back([m, c, *violet], bg="4a3180", come=(0, 0, 1.05))
+        p.people([m, *violet], come=(0, 0, 1.05), outer=1.5, inner=.8)
         p.glow("8f45ff", ((.02, -.40, .02), .20, .30))
         p.glow("ffb060", ((-.75, .55, .1), .30, .30), ((.85, .50, .1), .24, .22))
         for _, a, b, _n in ROAD[:k]:

@@ -354,11 +354,11 @@ namespace Echo.Bosses
 
         // ---- Striking -------------------------------------------------------------------------------------------------------
 
-        void Begin(DoubleFighter who, GuardMove move, DoubleRhythm rhythm, float haste = 1f)
+        void Begin(DoubleFighter who, GuardMove move, DoubleRhythm rhythm, float haste = 1f, bool rolled = false)
         {
             who.Enter(DoubleAct.Attack);
             who.BlowSeen = -1;
-            who.Stroke = new DoubleStroke(_config, move, rhythm, who.Style, who.Target, who.IsBody ? 1f : _config.EchoDamage, haste);
+            who.Stroke = new DoubleStroke(_config, move, rhythm, who.Style, who.Target, who.IsBody ? 1f : _config.EchoDamage, haste, rolled);
             _stood &= !who.IsBody;
             who.Stroke.Begin(who.At, who.Heading, who.Side);
             _quiet[who.Target] = 0f;
@@ -631,16 +631,16 @@ namespace Echo.Bosses
                 return;
             }
 
-            // It comes back with its next blow at once.
+            // It comes back with its next blow at once, but no sooner than one can see it and turn round (N316).
             who.Heading = DoubleStroke.Heading(_foes[who.Target].At - who.At);
             if (round)
             {
-                Begin(who, who.Stroke.Move, DoubleRhythm.Plain, SecondHaste);
+                Begin(who, who.Stroke.Move, DoubleRhythm.Plain, SecondHaste, rolled: true);
                 return;
             }
 
             GuardMove plan = _hands[who.Style].Pick(Part == 3, out DoubleRhythm rhythm);
-            Begin(who, plan, rhythm);
+            Begin(who, plan, rhythm, rolled: true);
         }
 
         // ---- Its echoes -----------------------------------------------------------------------------------------------------

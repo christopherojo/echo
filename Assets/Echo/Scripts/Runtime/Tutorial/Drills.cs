@@ -147,6 +147,10 @@ namespace Echo.Tutorial
         /// <summary>0 at the start of a phase, 1 at its end.</summary>
         public float PhaseProgress { get; private set; }
 
+        /// <summary>Until its thrust lands (s); 0 while none is on its way.</summary>
+        public float TimeToHit => Phase == DrillPhase.Aiming ? _config.DodgeAimTime - _time + _config.DodgeStrikeDelay
+            : Phase == DrillPhase.Locked ? _config.DodgeStrikeDelay - _time : 0f;
+
         /// <summary>Consecutive successful dodge rolls achieved so far.</summary>
         public int Streak { get; private set; }
 

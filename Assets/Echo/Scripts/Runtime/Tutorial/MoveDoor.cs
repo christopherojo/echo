@@ -246,6 +246,11 @@ namespace Echo.Tutorial
                     }
 
                     bool onPad = AwakeningDirector.UsesGamepad(player);
+                    if (onPad && !pad)
+                    {
+                        _sign.PadOf = player.PlayerIndex;
+                    }
+
                     pad |= onPad;
                     keyboard |= !onPad;
                     near |= !player.IsDead && (player.transform.position - transform.position).sqrMagnitude < reach * reach;

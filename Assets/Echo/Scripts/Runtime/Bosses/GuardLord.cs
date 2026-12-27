@@ -14,7 +14,8 @@ namespace Echo.Bosses
     /// The Guard-lord in the scene: runs the <see cref="GuardLordBrain"/>, moves and poses her, and hits through the players'
     /// normal defence. Nothing is drawn on the ground to show where she will strike (D49): her body says it, and dust flies only
     /// where the hook is. The ward's rings are water: they swell up at her feet, roll over the whole court and fall over its
-    /// edge, also when the ward breaks behind them. A blow her shaft catches rings, throws sparks and does little. Before the duel she walks her rounds. At the end she is disarmed and
+    /// edge, also when the ward breaks behind them. A blow her shaft catches rings, throws sparks and does little. What a parry holds
+    /// has the gold sign on the hook; her dash and her leap have the red one, and must be dodged. Before the duel she walks her rounds. At the end she is disarmed and
     /// stays standing.
     /// </summary>
     public sealed class GuardLord : MonoBehaviour, IHittable
@@ -70,7 +71,7 @@ namespace Echo.Bosses
         [SerializeField] GameObject[] _wardHalves = new GameObject[0];
         [SerializeField] BossBar _bar;
 
-        // Speeds at which the feet of the two walking takes keep pace (m/s), from Art/Blender/Claude/GuardLord/build.py.
+        // Speeds at which the feet of the two walking takes keep pace (m/s) at the size she is drawn, from Art/Blender/Claude/GuardLord/build.py.
         const float WalkPace = 2.4f;
         const float SidePace = 1.47f;
         const float Fade = 0.14f;
@@ -78,7 +79,10 @@ namespace Echo.Bosses
         // The way back starts from her coil, this long before she is off (s).
         const float CoilFrom = 0.24f;
 
-        // From her fist to the butt of the shaft (m), and where in the take of a lunge she holds it back (s).
+        // How fast the jolt of a stopped blow goes out of her again (shares a second).
+        const float JoltFades = 4.5f;
+
+        // From her fist to the butt of the shaft as drawn (m), and where in the take of a lunge she holds it back (s).
         const float ButtEnd = 0.6f;
         const float HoldAt = 0.5f;
 
@@ -109,6 +113,11 @@ namespace Echo.Bosses
         BossProgress _progress;
         ClipPoser _poser;
         StarFlash _glint;
+        StarFlash _heavySign;
+        readonly SteadyCount _reaps = new SteadyCount();
+        readonly SteadyCount _comes = new SteadyCount();
+        Transform _sized;
+        float _jolt;
         DustCloud _dust;
         HitReel _reelOnHit;
         float _floor;
@@ -124,6 +133,7 @@ namespace Echo.Bosses
         public Health Resolve => _resolve;
         public GuardLordConfig Config => _config;
         public StarFlash Glint => _glint;
+        public StarFlash HeavySign => _heavySign;
         public DustCloud Dust => _dust;
         public Transform Hook => _hook;
         public bool IsDisarmed => _brain.Phase == LordPhase.Disarmed;
@@ -141,6 +151,7 @@ namespace Echo.Bosses
         void Awake()
         {
             _floor = transform.position.y;
+            Grow();
             var rounds = new Vector2[_rounds.Length];
             for (int i = 0; i < rounds.Length; i++)
             {
@@ -153,6 +164,7 @@ namespace Echo.Bosses
             _progress = new BossProgress(_config.Stages);
             _poser = new ClipPoser(_animator, "Guard-lord");
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+            _heavySign = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
             _dust = new DustCloud(transform.parent, _debrisMaterial, Sand, SandShade);
             _reelOnHit = new HitReel(_animator.gameObject);
             _bodies = GetComponentsInChildren<Collider>(true);
@@ -162,6 +174,25 @@ namespace Echo.Bosses
             _bar.SetMarks(_config.Stages);
             _bar.Hide();
             Present(0f);
+        }
+
+        /// <summary>As large as the config says, with all that is hers. Her takes move the model itself, so it hangs in something that is scaled.</summary>
+        void Grow()
+        {
+            float size = _config.Size;
+            _sized = new GameObject("Size").transform;
+            _sized.SetParent(transform, false);
+            _sized.localScale = Vector3.one * size;
+            _animator.transform.SetParent(_sized, false);
+            var solid = GetComponent<CapsuleCollider>();
+            solid.radius = _config.BodyRadius;
+            solid.height = _config.BodyHeight;
+            solid.center = Vector3.up * (_config.BodyHeight * 0.5f);
+            _trail.widthMultiplier *= size;
+            foreach (GameObject half in _wardHalves)
+            {
+                half.transform.localScale *= size;
+            }
         }
 
         void OnDestroy()
@@ -202,6 +233,9 @@ namespace Echo.Bosses
             _resolve.Restore();
             _reelOnHit.Clear();
             _sinceBlock = float.MaxValue;
+            _jolt = 0f;
+            _reaps.Reset();
+            _comes.Reset();
             _bar.Hide();
             Present(0f);
         }
@@ -218,7 +252,7 @@ namespace Echo.Bosses
         public void CrackWard()
         {
             SoundPlayer.PlayCue(lib => lib.Shield, volume: 1f, pitchJitter: 0f, cooldown: 0.06f, worldPos: transform.position, duckAmbience: true);
-            ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.1f, Vector3.up, Gold, Color.white, 16, 6f, 0.2f);
+            ShardBurst.Spawn(_debrisMaterial, Chest, Vector3.up, Gold, Color.white, 16, 6f, 0.2f);
             CameraShake.Add(0.4f);
         }
 
@@ -231,7 +265,7 @@ namespace Echo.Bosses
             }
 
             SoundPlayer.PlayCue(lib => lib.WardOpen, volume: 0.95f, pitchJitter: 0f, cooldown: 0.06f, worldPos: transform.position, duckAmbience: true);
-            ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.1f, Vector3.up, Gold, Color.white, 34, 8f, 0.24f);
+            ShardBurst.Spawn(_debrisMaterial, Chest, Vector3.up, Gold, Color.white, 34, 8f, 0.24f);
             CameraShake.Add(0.7f);
             return true;
         }
@@ -246,8 +280,9 @@ namespace Echo.Bosses
             if (IsWarded)
             {
                 SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.8f, pitchJitter: 0.03f, cooldown: 0.04f, worldPos: transform.position);
-                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.2f - hit.Direction * 0.9f, -hit.Direction, Pale, Color.white, 6, 4f, 0.12f);
-                _zones.Ring(transform.position + Vector3.up * 1.2f - hit.Direction * 0.9f, hit.Direction);
+                Vector3 cage = Chest - hit.Direction * (0.9f * _config.Size);
+                ShardBurst.Spawn(_debrisMaterial, cage, -hit.Direction, Pale, Color.white, 6, 4f, 0.12f);
+                _zones.Ring(cage, hit.Direction);
                 return false;
             }
 
@@ -278,11 +313,11 @@ namespace Echo.Bosses
             if (met == GuardedBlow.Opened)
             {
                 SoundPlayer.PlayCue(lib => lib.ShieldCrack, volume: 0.9f, pitchJitter: 0f, cooldown: 0.05f, worldPos: transform.position);
-                ShardBurst.Spawn(_debrisMaterial, transform.position + Vector3.up * 1.2f, -hit.Direction + Vector3.up * 0.5f, Pearl, Color.white, 22, 6.5f, 0.2f);
+                ShardBurst.Spawn(_debrisMaterial, Chest, -hit.Direction + Vector3.up * 0.5f, Pearl, Color.white, 22, 6.5f, 0.2f);
                 CameraShake.Add(0.4f);
             }
 
-            FloatingText.Spawn(transform.position + Vector3.up * 2.4f, Mathf.RoundToInt(taken).ToString(), caught ? Pale : hit.DisplayColor);
+            FloatingText.Spawn(transform.position + Vector3.up * (2.4f * _config.Size), Mathf.RoundToInt(taken).ToString(), caught ? Pale : hit.DisplayColor);
             _bar.Show(_resolve.Fraction);
             if (_resolve.IsDead)
             {
@@ -299,7 +334,7 @@ namespace Echo.Bosses
         void Catch(in HitInfo hit)
         {
             _sinceBlock = 0f;
-            Vector3 at = transform.position + Vector3.up * 1.2f - hit.Direction * 0.8f;
+            Vector3 at = Chest - hit.Direction * (0.8f * _config.Size);
             SoundPlayer.PlayCue(lib => lib.Shield, volume: 0.7f, pitchJitter: 0.05f, cooldown: 0.04f, worldPos: transform.position);
             ShardBurst.Spawn(_debrisMaterial, at, -hit.Direction + Vector3.up * 0.4f, Gold, Color.white, 9, 5f, 0.1f);
             _zones.Ring(at, hit.Direction);
@@ -324,6 +359,10 @@ namespace Echo.Bosses
             {
                 Strike(players[id]);
             }
+
+            _reaps.Tick(_brain.TimeToReap(_targets), dt);
+            _comes.Tick(_brain.TimeToHeavy(_targets), dt);
+            _jolt = Mathf.MoveTowards(_jolt, 0f, dt * JoltFades);
 
             if (IsWarded)
             {
@@ -357,6 +396,11 @@ namespace Echo.Bosses
 
         void Strike(PlayerController player)
         {
+            if (_brain.Phase == LordPhase.Open)
+            {
+                return; // the partner's parry, this very moment, has thrown her open
+            }
+
             HitsDealt++;
             LordMove move = _brain.Move;
             Vector3 ahead = Ahead;
@@ -364,7 +408,7 @@ namespace Echo.Bosses
             Vector3 from = Ground(_brain.Phase == LordPhase.Leap ? _brain.LeapMark : _brain.Position);
             if (_brain.Phase == LordPhase.Lunge || Butting)
             {
-                player.ReceiveHit(new IncomingHit(damage, _brain.Phase == LordPhase.Heel ? -ahead : ahead, move.Knockback, parryable: true, parried: _brain.Parried, from: from));
+                player.ReceiveHit(new IncomingHit(damage, _brain.Phase == LordPhase.Heel ? -ahead : ahead, move.Knockback, parryable: true, parried: Parried, from: from));
                 return;
             }
 
@@ -374,7 +418,20 @@ namespace Echo.Bosses
             Vector3 along = Vector3.Cross(away, Vector3.up); // the way the first sweep turns, seen from here
             Vector3 push = _brain.Phase == LordPhase.Reap ? away + along : _brain.Phase == LordPhase.ReapBack ? away - along
                 : _brain.Dashing ? ahead + away * 0.6f : away;
-            player.ReceiveHit(new IncomingHit(damage, push.normalized, move.Knockback, throws: true, from: from));
+            player.ReceiveHit(new IncomingHit(damage, push.normalized, move.Knockback, parryable: !GuardLordBrain.IsTooHeavy(_brain.Phase), parried: Parried, throws: true, from: from));
+        }
+
+        /// <summary>A blade held: either it throws her open, or it only stops the hook, which jars her arms, and she goes on.</summary>
+        void Parried()
+        {
+            Vector3 at = Butting ? ButtOfShaft : _hook.position;
+            if (_brain.Parried())
+            {
+                return;
+            }
+
+            _jolt = 1f;
+            ShardBurst.Spawn(_debrisMaterial, at, Vector3.up, Gold, Color.white, 7, 4.5f, 0.13f);
         }
 
         void Drench(PlayerController player)
@@ -445,7 +502,7 @@ namespace Echo.Bosses
             Vector3 feet = Ground(_brain.Position);
             Vector3 ahead = Ahead;
             Vector3 tip = _hook.position;
-            bool low = tip.y - _floor < 0.45f;
+            bool low = tip.y - _floor < 0.45f * _config.Size;
             tip.y = _floor + 0.08f;
             LordMove move = _brain.Move;
             if (began)
@@ -466,7 +523,7 @@ namespace Echo.Bosses
                     {
                         for (int i = 0; i < 3; i++)
                         {
-                            _dust.Throw(feet + Right * Random.Range(-0.7f, 0.7f), feet - ahead * Random.Range(0.4f, 1.4f) + Vector3.up * Random.Range(0.1f, 0.4f), 0.42f, 0.8f);
+                            _dust.Throw(feet + Right * (Random.Range(-0.7f, 0.7f) * _config.Size), feet - ahead * Random.Range(0.4f, 1.4f) + Vector3.up * Random.Range(0.1f, 0.4f), 0.42f, 0.8f);
                         }
                     }
 
@@ -502,7 +559,7 @@ namespace Echo.Bosses
                         for (int i = 0; i < 3; i++)
                         {
                             Vector3 way = Quaternion.AngleAxis(angle + Random.Range(-9f, 9f), Vector3.up) * ahead;
-                            _dust.Throw(feet + way * 1.7f, feet + way * (_config.ReapReach * Random.Range(0.86f, 1f)) + Vector3.up * Random.Range(0.1f, 0.45f), 0.5f, 0.75f);
+                            _dust.Throw(feet + way * (1.7f * _config.Size), feet + way * (_config.ReapReach * Random.Range(0.86f, 1f)) + Vector3.up * Random.Range(0.1f, 0.45f), 0.5f, 0.75f);
                         }
                     }
 
@@ -611,12 +668,19 @@ namespace Echo.Bosses
 
         Vector3 Ahead => new Vector3(_brain.Facing.x, 0f, _brain.Facing.y);
         Vector3 Right => new Vector3(_brain.Facing.y, 0f, -_brain.Facing.x);
+        Vector3 Chest => transform.position + Vector3.up * (1.2f * _config.Size);
+
+        /// <summary>The other end of the shaft, seen from the hook.</summary>
+        Vector3 ButtOfShaft => _hook.parent.position + (_hook.parent.position - _hook.position).normalized * (ButtEnd * _config.Size);
         Vector3 Ground(Vector2 at) => new Vector3(at.x, _floor, at.y);
 
         void Present(float dt)
         {
             transform.SetPositionAndRotation(Ground(_brain.Position) + Vector3.up * _brain.Height, Quaternion.LookRotation(Ahead));
             Pose(dt);
+            float jolt = _jolt * _jolt * (_brain.Phase == LordPhase.Heel ? -1f : 1f);
+            _sized.localPosition = Vector3.back * (0.14f * jolt);
+            _sized.localRotation = Quaternion.Euler(-9f * jolt, 0f, 0f);
             if (_brain.Hidden != _hidden)
             {
                 _hidden = _brain.Hidden;
@@ -633,8 +697,8 @@ namespace Echo.Bosses
             }
 
             Vector3 fist = _hook.parent.position;
-            Vector3 strikes = Butting ? fist + (fist - _hook.position).normalized * ButtEnd : _hook.position;
-            ParryCue.Show(_glint, strikes, BossNumbers.RealTime(_brain.TimeToParry, _brain.Tell), _config.ParryCueTime, fist);
+            ParryCue.Show(_glint, Butting ? ButtOfShaft : _hook.position, BossNumbers.RealTime(Mathf.Max(_brain.TimeToParry, _reaps.Left), _brain.Tell), _config.ParryCueTime, fist);
+            ParryCue.ShowHeavy(_heavySign, _hook.position, BossNumbers.RealTime(_comes.Left, _brain.Tell));
             while (_rings.Count < _waves.Count)
             {
                 _rings.Add(new WaterRing(transform.parent, _waterMaterial, _foamMaterial, _court, _floor, _config.WaveHeight * CrestOver, spill: EdgeDrop));
@@ -761,7 +825,7 @@ namespace Echo.Bosses
             }
 
             // The side take steps to her left.
-            _stride += (sideways ? -walking.x / SidePace : walking.y / WalkPace) * dt;
+            _stride += (sideways ? -walking.x / SidePace : walking.y / WalkPace) * dt / _config.Size;
             AnimationClip clip = sideways ? _sideStep : _walk;
             _poser.Pose(clip, Mathf.Repeat(_stride, clip.length), 0.2f, dt);
         }
@@ -776,8 +840,8 @@ namespace Echo.Bosses
         {
             _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, Pearl);
             _zones.AlsoRings(_wardHalves);
-            _heart = _zones.Weak("heart", "Torso", new Vector3(0f, 0.32f, 0.05f), 0.8f);
-            _wards = _zones.Plate("wards", "Torso", new Vector3(0f, 0.4f, 0.4f));
+            _heart = _zones.Weak("heart", "Torso", new Vector3(0f, 0.32f, 0.05f) * _config.Size, 0.8f * _config.Size);
+            _wards = _zones.Plate("wards", "Torso", new Vector3(0f, 0.4f, 0.4f) * _config.Size);
         }
 
         void LateUpdate()

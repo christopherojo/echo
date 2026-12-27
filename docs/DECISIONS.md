@@ -858,12 +858,13 @@ From the owner's notes N221, N223, N230 and N239. Replaces what D69 to D73 say a
 - *Filled in by Claude, for the owner to judge:* each guard gives its memory once in a run of a stage, so that nobody grows by dying. A way that a fight opened shuts again if no checkpoint was kept after it. Guards wait until the party has left the checkpoint. Who leaves and joins again gets back what they left with.
 
 ## D75 — How hard it is, and what one may change (2026-12-26; built, waiting for the next playtest)
-From N222, N224, N225, N233, N236, N246, N259, N261 and N268.
+From N222, N224, N225, N233, N236, N246, N259, N261, N268 and N269 to N271.
 - **Difficulty** is a setting: as many foes as there are players, as for two, Evil (as for three), Impossible (as for four; bosses take less, rest less and are quicker). D62 still holds: more come one after the other, not all at once. Riddles count the players who are really there.
 - **Echoes hit harder** than the blows they repeat.
 - **One sign for every blow that can be parried,** the same for foes and bosses.
 - **Buttons can be changed.** J and K go forward and back in menus.
-- **Two in a menu (N268):** each has a flower in their own colour and moves it alone; the page belongs to both, and whoever clicks first decides where it leads. *Filled in by Claude:* the other's press counts for nothing in the first 0.3 s of a new page.
+- **Two in a menu (N268):** each has a flower in their own colour and moves it alone; the page belongs to both, and whoever clicks first decides where it leads. *Filled in by Claude:* the other's press counts for nothing in the first 0.3 s of a new page. The light behind a flower has its colour (N271). Alone there is the one gold flower (N270).
+- **Testing has a list of bosses (N269):** straight to a few steps before the fight, with what lies before it done (`BossStart`). *Filled in by Claude:* nothing of it touches the saved journey: no stage opens, no level is kept.
 - **Cheats are set for each player,** the damage they take too. Lucky only turns aside the blow that would kill.
 
 ## D76 — The guards died, and the end is told anew (2026-12-26; built, waiting for the next playtest)
@@ -874,6 +875,31 @@ From N220, N238, N241, N250, N256, N262, N263, N265 and N266. Changes D70, D71 a
 - **He comes as the murderer and becomes the friend** as he draws near.
 - **The last boss seems to die after three parts,** then his echo rises with a full bar and two phases of its own. Echoes of beaten bosses help it, one move each.
 - **After different choices the loser of the duel dies as an echo,** and only the winner is in the ending. In the duel a parry opens but doesn't hurt; both begin with full health, one flask and full echo.
+
+## D77 — Health is worth something, and help comes when it is needed (2026-12-26; built, waiting for the next playtest)
+From N272 to N288. Changes the numbers of D73 and D74, the opening of D76 and the last boss of D71.
+- **The first stage begins hurt:** half health and no drink (`Awakening.asset`), for whoever starts the journey there or joins it at the start. Not for a party that goes on from a checkpoint.
+- **Enemies leave less health:** a usual one in 10 % of cases (up to 30 % when somebody is nearly down), a heavy one in 40 to 60 %, a boss always; a drink from a heavy one in 15 % (`EchoFlask.asset`). Before it was 35 to 75 %, always, and 35 %.
+- **Two settings:** health from enemies (none, little, usual, plenty) and finds in crates (rarely, usual, often, very often).
+- **The lantern friend heals** each player 30 at every meeting. *Filled in by Claude:* it heals, it doesn't make the bar longer; whoever isn't hurt keeps what is left of it for when they come back.
+- **Whoever fails the dodge or the parry three times in a row** sees its memory again, slower, every time. Whoever hasn't left the spot they woke on after 2.5 s sees how to walk, each player on their own.
+- **Whoever the others wait for at the way out** is led there after 4 s: lights hop ahead of them along the way their partner took, an arrow shows where to walk, and the camera turns to them.
+- **An echo crystal is only there while somebody has no echo left.** Then it grows, and gives.
+- **Keys and pad are never in one row:** keys on the left, what it does in the middle, the pad's buttons on the right. In the controls each player has a side, and nobody can touch the other's.
+- **Three journeys** can be kept; the one from before is the first. **The pause menu shows the story so far.**
+- **The opening:** the crown's light holds the tangle back. The assassin takes the crown whole; it breaks on his head, and then the tangle comes.
+- **The Lantern Keeper** never fights on all fours: a parry or his lantern struck out puts him on one knee, breathing hard; a piece worn away only makes him stagger. (Only at the false end does he still lie on the floor.) His sweeps get faster, some go right round, one, two or three past bosses come the nearer his end is (one fewer against somebody alone), and his stomp falls fast out of a sky without a shadow.
+
+## D78 — Not every blow can be parried, and not every parry opens a boss (2026-12-26; built, waiting for the next playtest)
+From the owner's notes N289 to N319. Refines D48, D53, D62 and D77.
+- **Three kinds of blows.** A big announced blow of a weapon, claw or horn: a parry staggers the boss and opens it. Quick blows and the early blows of a row: a parry takes the damage away and nothing else, the boss goes on. A charge, a wing, a headbutt, a stomp, a landing: no parry holds it, it has to be dodged.
+- **Two signs for it.** Gold splinters run together to a star: parry now (`ParryCue.Show`). Red splinters burst apart, with a low sound: get out of its way (`ParryCue.ShowHeavy`). Never both for one blow, and never a mark on the ground (D49).
+- **The parry upgrade** has two steps of 0.015 s (it had three of 0.025 s). An old journey with three steps gets the third choice back.
+- **Guests of the Lantern Keeper** do what the real bosses do, one after another, at most two of them at work at once. This replaces "up to three at once" in D77.
+- **The lantern man** heals with his lamp only in the Salt Pans and in Fenlight, 15 health; elsewhere his other help is what he gives. This replaces the 30 of D77.
+- **The way out** is shown by one small arrow in the player's colour, after a while, and only while they go the wrong way. No lights.
+- **Difficulty, health from enemies and finds in crates** are on the page with the cheats. J and K always work in menus.
+- **The opening:** the king grows old, his ring fades, and he draws it in by his own decision; the valley stays outside. In the memories between the stages the lost friend is a violet echo.
 
 ## Undecided — do not implement
 Progression beyond D63, stamina, cooldowns, perfect dodges, weapons beyond the sword, classes, story beyond D25 and D63 (names, script), visual direction beyond the player (D27) and the pieces in D42 to D44, dynamic split-screen.

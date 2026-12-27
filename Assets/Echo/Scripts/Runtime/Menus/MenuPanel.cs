@@ -76,8 +76,12 @@ namespace Echo.Menus
                 case "Settings":
                 case "Controls":
                     return panelName;
-                case "Testing":
+                case TestingPanel.Name:
+                case BossesPanel.Name:
                     return "Settings";
+                case StoriesPanel.Name:
+                case JourneysPanel.Name:
+                    return LevelsPanel.Name;
                 default:
                     return null;
             }

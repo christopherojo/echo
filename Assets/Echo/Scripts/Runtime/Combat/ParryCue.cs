@@ -28,7 +28,8 @@ namespace Echo.Combat
     /// <summary>
     /// When to parry, one sign for the whole game, foes, bosses and the lesson alike: four splinters of light run together on
     /// the weapon, always at the same speed, and where they meet a star flashes. That is the moment to press, and the star
-    /// stays for as long as pressing still helps. A blow that can't be parried has none.
+    /// stays for as long as pressing still helps. A blow that is too heavy for any blade has the opposite (<see cref="ShowHeavy"/>): red
+    /// splinters burst apart, and no star comes (N306). Everything else that can't be parried has no sign.
     /// </summary>
     public static class ParryCue
     {
@@ -81,6 +82,11 @@ namespace Echo.Combat
             return new ParryPose(-1f, star, 1f - settled);
         }
 
+        /// <summary>The sign of a blow that no parry holds: the splinters start together and fly apart until it lands.</summary>
+        /// <param name="timeToHit">Seconds until the blow lands; 0 for none.</param>
+        public static ParryPose HeavyAt(float timeToHit) =>
+            timeToHit <= 0f || timeToHit > Lead ? new ParryPose(-1f, 0f, 0f) : new ParryPose(timeToHit / Lead, 0f, 0f);
+
         /// <summary>True while a blow is on its way from within this distance (m), long before it glints: a roll is a dodge then.</summary>
         public static bool IsComing(Vector3 at, float within)
         {
@@ -94,6 +100,34 @@ namespace Echo.Combat
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// Like <see cref="Show"/>, for a charge, a stomp, a falling body: what has to be dodged. Call it every frame, with a star made in <see cref="StarHue.Ember"/>.
+        /// </summary>
+        /// <param name="at">What will strike.</param>
+        /// <param name="timeToHit">Seconds until it meets whom it is meant for; 0 when nothing of the kind is coming.</param>
+        public static void ShowHeavy(StarFlash sign, Vector3 at, float timeToHit)
+        {
+            if (timeToHit > 0f)
+            {
+                Coming[_told++ & 7] = (at, Time.time);
+            }
+
+            ParryPose pose = HeavyAt(timeToHit);
+            if (!pose.Shows)
+            {
+                sign.Hide();
+                return;
+            }
+
+            if (!sign.gameObject.activeSelf || timeToHit > sign.Left + 0.05f)
+            {
+                SoundPlayer.PlayCue(lib => lib.HollowTell, volume: 0.7f, pitchJitter: 0f, cooldown: 0.1f, worldPos: at, rank: SoundRank.Warning);
+            }
+
+            sign.Left = timeToHit;
+            sign.ShowParry(at, pose);
         }
 
         /// <summary>Call every frame with whatever is left until the blow; it shows the sign when it is time, and hides it.</summary>

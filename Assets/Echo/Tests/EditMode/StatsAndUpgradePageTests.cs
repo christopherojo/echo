@@ -90,7 +90,8 @@ namespace Echo.Tests.EditMode
             var config = ScriptableObject.CreateInstance<ProgressionConfig>();
             Assert.That(UpgradeWords.Gives(UpgradeKind.SwordDamage, 1, config), Is.EqualTo("+15%"));
             Assert.That(UpgradeWords.Gives(UpgradeKind.SwordDamage, 2, config), Is.EqualTo("+30%"));
-            Assert.That(UpgradeWords.Gives(UpgradeKind.ParryWindow, 1, config), Is.EqualTo("+0.025 s"));
+            Assert.That(UpgradeWords.Gives(UpgradeKind.ParryWindow, 1, config), Is.EqualTo("+0.015 s"));
+            Assert.That(UpgradeWords.Gives(UpgradeKind.ParryWindow, 2, config), Is.EqualTo("+0.03 s"));
             Assert.That(UpgradeWords.Gives(UpgradeKind.EchoCharge, 2, config), Is.EqualTo("+2"));
             foreach (UpgradeKind kind in PlayerUpgrades.All)
             {

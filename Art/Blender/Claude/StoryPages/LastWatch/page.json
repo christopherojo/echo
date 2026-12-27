@@ -494,6 +494,24 @@
       {
        "file": "refused_c.png",
        "from": [
+        0,
+        0,
+        1.197
+       ],
+       "to": [
+        0,
+        0,
+        1.14
+       ],
+       "blend": "normal",
+       "alpha": [
+        1,
+        1
+       ]
+      },
+      {
+       "file": "refused_d.png",
+       "from": [
         0.025,
         0,
         1.1856
@@ -510,7 +528,7 @@
        ]
       },
       {
-       "file": "refused_d.png",
+       "file": "refused_e.png",
        "from": [
         -0.015,
         0,
@@ -528,7 +546,7 @@
        ]
       },
       {
-       "file": "refused_e.png",
+       "file": "refused_f.png",
        "from": [
         -0.015,
         0,

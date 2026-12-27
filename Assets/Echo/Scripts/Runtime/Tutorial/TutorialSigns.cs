@@ -17,6 +17,9 @@ namespace Echo.Tutorial
         [Tooltip("W over A, S and D; wider than high.")]
         public Sprite KeysMove;
 
+        [Tooltip("Somebody dives and goes head over heels; wider than high.")]
+        public Sprite Roll;
+
         public Sprite Life;
         public Sprite Flask;
 

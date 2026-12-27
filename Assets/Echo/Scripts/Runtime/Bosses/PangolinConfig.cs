@@ -66,7 +66,7 @@ namespace Echo.Bosses
         [Tooltip("How far from its target it likes to walk.")]
         [Min(0f)] public float Round = 6.5f;
 
-        [Header("Claws: right, then left. A parry fells it")]
+        [Header("Claws: right, then left. A parry stops the first and fells it on the second")]
         [Min(0f)] public float RakeReach = 4.7f;
 
         [Tooltip("To either side of straight ahead (degrees).")]
@@ -75,7 +75,7 @@ namespace Echo.Bosses
         [Min(0f)] public float RakeDamage = 20f;
         [Min(0f)] public float RakeKnockback = 11f;
 
-        [Tooltip("After a parry it sits on its haunches this long.")]
+        [Tooltip("After a parry of the second it sits on its haunches this long.")]
         [Min(0f)] public float ReelOpen = 2.2f;
 
         [Tooltip("A glint shows this long before its claws, or it as a ball, can be parried.")]
@@ -104,10 +104,16 @@ namespace Echo.Bosses
         [Tooltip("How often it comes off the edge before it has had enough, and how often more after each stage.")]
         [Min(1)] public int Rolls = 4;
         [Min(1)] public int RollsAlone = 2;
-        [Min(0)] public int MoreRolls = 1;
+        [Min(0)] public int MoreRolls = 0;
+
+        [Tooltip("No two rolls in a row are equally quick (times the usual speed).")]
+        public float[] Paces = { 1f, 0.8f, 1.18f, 0.9f, 1.3f };
 
         [Tooltip("At the edge it digs in for this long before it comes on.")]
         [Min(0f)] public float DigTime = 0.26f;
+
+        [Tooltip("Before the last roll of a go it digs in longer.")]
+        [Min(0f)] public float LastDigTime = 0.55f;
 
         [Tooltip("It aims where its target will be so much later, and swerves after them on the way (degrees a second).")]
         [Min(0f)] public float Lead = 0.16f;
@@ -115,20 +121,53 @@ namespace Echo.Bosses
         [Min(0f)] public float RollDamage = 24f;
         [Min(0f)] public float RollKnockback = 15f;
 
-        [Header("Sent back, by a parry or a heavy blow on the ground")]
-        [Tooltip("So often in one go, and it bursts open.")]
-        [Min(1)] public int Returns = 4;
+        [Header("What it makes of a roll: whole, and after each of its stages. The last roll of a go is never a plain one then")]
+        [Tooltip("How many of its rolls stop short, spin on the spot and only then come (shares).")]
+        public float[] FeintShare = { 0f, 0.36f, 0.3f };
+
+        [Tooltip("How many go past, or are sent aside, spin round and come again from there (shares).")]
+        public float[] AgainShare = { 0f, 0.3f, 0.34f };
+
+        [Tooltip("How many leap and come down on somebody: too heavy for a parry. It spins there, and then comes for the other (shares).")]
+        public float[] LeapShare = { 0f, 0.16f, 0.32f };
+
+        [Tooltip("It stops this far in front of its target, or so far behind them (m), and slows by so much on the way (m/s2).")]
+        [Min(0f)] public float FeintNear = 5.2f;
+        [Min(0f)] public float AgainAfter = 3.2f;
+        [Min(1f)] public float Brakes = 45f;
+
+        [Tooltip("How long it spins on the spot, never the same twice running (s). The parry sign needs about half a second.")]
+        public float[] SpinTimes = { 0.5f, 0.72f, 0.95f };
+
+        [Tooltip("It leaps from this far away (m), is in the air so long (s), and comes this high (m).")]
+        [Min(0f)] public float LeapFrom = 8f;
+        [Min(0.1f)] public float LeapTime = 0.8f;
+        [Min(0f)] public float LeapHeight = 3.6f;
+
+        [Tooltip("Where it comes down it strikes this far round its middle (m), and spins there for so long (s).")]
+        [Min(0f)] public float LeapReach = 2.7f;
+        [Min(0f)] public float LeapRest = 0.55f;
+        [Min(0f)] public float LeapDamage = 26f;
+        [Min(0f)] public float LeapKnockback = 15f;
+
+        [Header("Sent aside by a parry, or back by a heavy blow on the ground")]
+        [Tooltip("Struck back so often in one go, the last roll of it included, it bursts open at the last. Sent through the falling metal it bursts at once.")]
+        [Min(1)] public int Returns = 3;
         [Min(1)] public int ReturnsAlone = 2;
+
+        [Tooltip("A parry never sends it straight back: it glances off to the side the player looks at, at least and at most so far from where it came from (degrees).")]
+        [Range(0f, 90f)] public float AsideLeast = 35f;
+        [Range(0f, 120f)] public float AsideMost = 75f;
 
         [Tooltip("Each time it goes so much faster (a factor), up to this speed.")]
         [Min(1f)] public float ReturnFaster = 1.13f;
         [Min(0f)] public float FastestRoll = 19f;
 
         [Tooltip("It lies on its back this long.")]
-        [Min(0f)] public float BackOpen = 3.4f;
+        [Min(0f)] public float BackOpen = 4.4f;
 
         [Tooltip("When it has had enough of rolling by itself it sits dazed this long.")]
-        [Min(0f)] public float UncurlOpen = 1.3f;
+        [Min(0f)] public float UncurlOpen = 1.5f;
 
         [Header("Blades thrown from its back. They stand in the floor, then fly home")]
         [Min(1)] public int Blades = 8;

@@ -220,7 +220,10 @@ namespace Echo.Tests.PlayMode
                 Assert.That(new Vector2(off.x, off.z).magnitude, Is.LessThan(4f), $"{here}: {State(player)}");
                 Assert.That(Mathf.Abs(off.y), Is.LessThan(1.5f), $"{here}: {State(player)}");
                 Assert.That(player.IsDead, Is.False, here);
-                Assert.That(player.Life.Health.Fraction, Is.EqualTo(0.7f).Within(0.02f), $"{here}: what they had there (N219).");
+                // Where the lantern friend stands beside the checkpoint, his lamp heals them at once (N281).
+                var friend = Object.FindAnyObjectByType<Lamplighter>();
+                float lamp = friend != null && friend.Phase != VisitPhase.Waits ? friend.Config.Gift / player.Life.Health.Max : 0f;
+                Assert.That(player.Life.Health.Fraction, Is.InRange(0.68f, 0.72f + lamp), $"{here}: what they had there (N219).");
                 Assert.That(player.Flask.Charges, Is.EqualTo(2), $"{here}: the flasks they had there, no more and no less (N221).");
                 Assert.That(player.IsGrounded, Is.True, $"{here}: {State(player)}");
             }

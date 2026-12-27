@@ -78,8 +78,8 @@ namespace Echo.Bosses
     /// The customs machine's timing, pursuit, and attack decisions, engine-free. It marches briskly behind its shield
     /// within its yard bounds, tracks targets in stepped mechanical ratchets, alternates close-range forward shoves with
     /// jumpable/parryable radial shield slams, and bull-rush charges targets at medium range before skidding to an
-    /// overcommitted halt with its rear bell exposed. Ringing its rear bell, parrying a blow, or breaking the shield
-    /// leaves it open; live planted echoes can bait its front shield or flank its rear bell. How it deals with people who wait, with two
+    /// overcommitted halt with its rear bell exposed. Ringing its rear bell, parrying a bash, or breaking the shield
+    /// leaves it open (what a parry does to its other blows: <see cref="ParryOpens"/>, <see cref="IsTooHeavy"/>); live planted echoes can bait its front shield or flank its rear bell. How it deals with people who wait, with two
     /// at once, with being hurt, and its flying shield are in the other parts of this class.
     /// </summary>
     public sealed partial class CustomsMachineBrain
@@ -304,10 +304,7 @@ namespace Echo.Bosses
             if (hitObstacle && Phase == MachinePhase.Charging)
             {
                 MoveVelocity = Vector2.zero;
-                _skidBlocked = true;
-                ChargeSkidStartedThisTick = true;
-                ChargeHitWallThisTick = true;
-                Enter(MachinePhase.ChargeRecover);
+                Skid(blocked: true);
             }
         }
 
@@ -475,7 +472,7 @@ namespace Echo.Bosses
 
                 case MachinePhase.Jabbing:
                     _bellRest = Mathf.Max(0f, _bellRest - deltaTime);
-                    TickJab(players);
+                    TickJab(deltaTime, players);
                     break;
 
                 case MachinePhase.ThrowWindup:
@@ -697,9 +694,15 @@ namespace Echo.Bosses
                 }
                 else
                 {
-                    _landed = false;
-                    Bashes++;
-                    Enter(MachinePhase.Bashing);
+                    // The first one comes alone, so that it can be learnt.
+                    if (Bashes > 0)
+                    {
+                        BeginJab(leads: true);
+                    }
+                    else
+                    {
+                        BeginBash();
+                    }
                 }
 
                 return;
@@ -731,6 +734,13 @@ namespace Echo.Bosses
                     Rush(chargeDir, runway);
                 }
             }
+        }
+
+        void BeginBash()
+        {
+            _landed = false;
+            Bashes++;
+            Enter(MachinePhase.Bashing);
         }
 
         void BeginSlam()
@@ -795,11 +805,25 @@ namespace Echo.Bosses
 
             if (hitEdge || PhaseTime >= _config.ChargeDuration)
             {
-                _skidBlocked = hitEdge;
-                ChargeSkidStartedThisTick = true;
-                ChargeHitWallThisTick = hitEdge;
-                Enter(MachinePhase.ChargeRecover);
+                Skid(hitEdge);
             }
+        }
+
+        /// <summary>The end of a rush. One that met nobody leaves the bell on its back open to anybody who is quick, however lately it was rung.</summary>
+        void Skid(bool blocked)
+        {
+            bool missed = true;
+            foreach (int id in _struckThisAttack)
+            {
+                missed &= id >= EchoIdOffset;
+            }
+
+            _skidBlocked = blocked;
+            _crashed = missed && blocked && !_chained && !RushesOn;
+            _bellRest = missed ? 0f : _bellRest;
+            ChargeSkidStartedThisTick = true;
+            ChargeHitWallThisTick = blocked;
+            Enter(MachinePhase.ChargeRecover);
         }
 
         /// <summary>

@@ -9,7 +9,7 @@ namespace Echo.World
 {
     /// <summary>
     /// The way out of a stage: once every player stands in it, the party travels on (<see cref="StageTravel"/>). While
-    /// someone is missing it shows their mask and where they are, and while the shard is still behind them it stays shut and
+    /// someone is missing it shows their mask and where they are, and soon leads them there (<see cref="LeadingLights"/>); while the shard is still behind them it stays shut and
     /// shows that. With no next scene it is the end of the journey so far, and leads back to the title screen.
     /// </summary>
     public sealed class StageExit : MonoBehaviour
@@ -33,10 +33,16 @@ namespace Echo.World
         [Min(0f)] [SerializeField] float _fade;
 
         readonly List<Traveller> _party = new List<Traveller>();
+        readonly Trail[] _trails = new Trail[PlayerDeviceRoster.MaxPlayers];
+        LeadingLights _lights;
+        float _waited;
         StageGate _gate;
         GlyphSign _sign;
 
         public StageGate Gate => _gate;
+
+        /// <summary>What leads whoever is missing; null until somebody had to be.</summary>
+        public LeadingLights Lights => _lights;
         public string NextScene { get => _nextScene; set => _nextScene = value; }
 
         /// <summary>The picture that stands at the top of the screen, or null: a missing player's mask or the shard.</summary>
@@ -57,6 +63,8 @@ namespace Echo.World
             _party.Clear();
             foreach (PlayerController player in _joinManager.Players)
             {
+                Trail trail = _trails[player.PlayerIndex] ??= new Trail();
+                trail.Walk(player.transform.position);
                 _party.Add(new Traveller(player.transform.position, !player.IsDead, player.InputSource.Devices.Count > 0));
             }
 
@@ -71,10 +79,33 @@ namespace Echo.World
             bool waiting = _gate.Phase == GatePhase.Waiting;
             PlayerController missing = waiting ? _joinManager.Players[_gate.Missing[0]] : null;
             Point(waiting, EchoGlyphs.Load().Guard, waiting ? missing.Color : Color.white, waiting ? missing.transform.position : Vector3.zero);
+            _waited = waiting ? _waited + Time.deltaTime : 0f;
+            Lead(waiting && _config != null && _waited >= _config.LeadAfter && !missing.IsDead ? missing : null);
             if (leave)
             {
                 int shards = (PartyHandoff.Current?.Shards ?? 0) + (_arena != null ? _arena.ShardsTaken : 0);
                 StageTravel.Begin(_config, _joinManager, _nextScene.Length > 0 ? _nextScene : SceneNames.MainMenu, shards, Failed, onward: _onward, fade: _fade);
+            }
+        }
+
+        /// <summary>Shows them the way their partner went. Null: nobody has to be led.</summary>
+        void Lead(PlayerController missing)
+        {
+            _joinManager.Favoured = missing;
+            if (missing == null)
+            {
+                _lights?.Stop();
+                return;
+            }
+
+            _lights ??= LeadingLights.Create(transform, _config);
+            foreach (PlayerController player in _joinManager.Players)
+            {
+                if (player != missing && _gate.Contains(player.transform.position))
+                {
+                    _lights.Lead(missing, _trails[player.PlayerIndex], player.transform.position);
+                    return;
+                }
             }
         }
 

@@ -19,6 +19,9 @@ namespace Echo.Tests.EditMode
             Parries,
         }
 
+        /// <summary>Straight runners go where they pointed last; the Hare leaps where they were going, so it asks for a change of direction once it is up.</summary>
+        static float GetsGoing(KeeperPastKind kind) => kind == KeeperPastKind.Hare ? 0.08f : kind == KeeperPastKind.Heron ? 0.3f : 0.42f;
+
         /// <summary>How often they are caught, and how long it was there.</summary>
         static (int Caught, float Lasted) Run(KeeperPastKind kind, Does does, float turn)
         {
@@ -29,9 +32,9 @@ namespace Echo.Tests.EditMode
             while (!past.IsOver && time < 12f)
             {
                 float left = past.BlowAt - past.Time, high = 0f;
-                if (does == Does.StepsAside && (kind == KeeperPastKind.Heron ? past.Strikes : left < 0.42f))
+                if (does == Does.StepsAside && left < GetsGoing(kind))
                 {
-                    if (way == Vector2.zero || kind == KeeperPastKind.Pangolin || kind == KeeperPastKind.Ram)
+                    if (way == Vector2.zero || kind == KeeperPastKind.Pangolin)
                     {
                         Vector2 off = at - past.At;
                         Vector2 beside = new Vector2(off.y, -off.x).normalized;
@@ -90,8 +93,80 @@ namespace Echo.Tests.EditMode
         [Test]
         public void OneCanGetOutOfItsWay([Values] KeeperPastKind kind, [Values(0.1f, 0.6f)] float turn)
         {
-            Does does = kind == KeeperPastKind.Ray ? Does.Jumps : kind == KeeperPastKind.Heron ? Does.StepsAside : KeeperPast.IsParryable(kind) ? Does.Parries : Does.StepsAside;
+            Does does = KeeperPast.IsParryable(kind) ? Does.Parries : Does.StepsAside;
             Assert.That(Run(kind, does, turn).Caught, Is.Zero, does.ToString());
+            if (kind == KeeperPastKind.Ray)
+            {
+                Assert.That(Run(kind, Does.Jumps, turn).Caught, Is.Zero, "Over it as well");
+            }
+            else if (kind == KeeperPastKind.Heron)
+            {
+                Assert.That(Run(kind, Does.StepsAside, turn).Caught, Is.Zero, "Out from under its bill as well");
+            }
+        }
+
+        /// <summary>N306: what comes with its whole body can't be parried, and says so; hook, bill and teeth can.</summary>
+        [Test]
+        public void ABodyShowsTheOtherSign_AndItCounts([Values] KeeperPastKind kind, [Values(0.1f, 0.6f)] float turn)
+        {
+            var at = new Vector2(2f, -5f);
+            var past = new KeeperPast(1, kind, 0, at, turn, Radius);
+            float time = 0f, due = -1f, came = -1f, longest = 0f;
+            while (!past.IsOver)
+            {
+                float left = past.TimeToMeet(0, at);
+                Assert.That(left <= 0f || past.TimeToBlow(at) <= 0f, "Never both");
+                due = came < 0f && left > 0f ? time + left : due;
+                longest = came < 0f ? Mathf.Max(longest, left) : longest;
+                time += Step;
+                past.Tick(Step, new[] { new BossTarget(0, new Vector3(at.x, 0f, at.y), true) }, (_, __) => came = time);
+                Assert.That(came < 0f || past.TimeToMeet(0, at) < 0f, "It is over");
+            }
+
+            Assert.That(due > 0f, Is.EqualTo(!past.CanBeParried));
+            if (due > 0f)
+            {
+                Assert.That(came, Is.EqualTo(due).Within(0.05f));
+                Assert.That(longest, Is.GreaterThan(0.5f), "All of the sign");
+            }
+        }
+
+        /// <summary>N303: each of them moves as it does in its own fight.</summary>
+        [Test]
+        public void TheyMoveAsInTheirOwnFights()
+        {
+            var ray = ScriptableObject.CreateInstance<MirrorRayConfig>();
+            var stag = ScriptableObject.CreateInstance<StagConfig>();
+            var ram = ScriptableObject.CreateInstance<RamConfig>();
+            var pangolin = ScriptableObject.CreateInstance<PangolinConfig>();
+            var heron = ScriptableObject.CreateInstance<HeronConfig>();
+            foreach ((KeeperPastKind kind, float winds, float speed) in new[]
+                     {
+                         (KeeperPastKind.Ray, ray.SkipTell, ray.SkipSpeed), (KeeperPastKind.Stag, stag.ScrapeTime, stag.RunSpeed), (KeeperPastKind.Ram, ram.FirstClick, ram.RunSpeed),
+                         (KeeperPastKind.Pangolin, 0.7f + pangolin.DigTime, pangolin.RollSpeed), (KeeperPastKind.Heron, heron.SpearWindup, 0f),
+                     })
+            {
+                Assert.That(KeeperPast.Winds(kind), Is.EqualTo(winds).Within(0.25f), $"{kind} winds up");
+                Assert.That(KeeperPast.Speed(kind), Is.EqualTo(speed).Within(3f), $"{kind} runs");
+            }
+
+            foreach (ScriptableObject one in new ScriptableObject[] { ray, stag, ram, pangolin, heron })
+            {
+                Object.DestroyImmediate(one);
+            }
+        }
+
+        /// <summary>Another one comes: it says goodbye soon after it has met them, wherever its way would still have gone.</summary>
+        [Test]
+        public void OneThatIsFollowed_DoesNotStay([Values] KeeperPastKind kind)
+        {
+            var past = new KeeperPast(1, kind, 0, Vector2.zero, 0.3f, Radius) { Stays = 0.5f };
+            while (!past.IsSpent)
+            {
+                past.Tick(Step, new[] { new BossTarget(0, Vector3.zero, true) }, (_, __) => { });
+            }
+
+            Assert.That(past.Time - past.MeetsAt, Is.LessThan(0.56f));
         }
 
         [Test]

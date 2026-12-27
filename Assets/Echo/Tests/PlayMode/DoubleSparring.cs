@@ -309,7 +309,7 @@ namespace Echo.Tests.PlayMode
                     Roll(hands, left < 0.2f && far < blow.Reach && Mathf.Abs(Vector2.Dot(off, aside)) < 0.9f);
                     return true;
                 default:
-                    if (left > 0.3f)
+                    if (left > (stroke.ComesFromBehind ? 0.45f : 0.3f))
                     {
                         return false;
                     }

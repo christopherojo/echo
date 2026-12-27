@@ -23,6 +23,8 @@ namespace Echo.Bosses
         public const float ShutAt = 1.2f;
         public const float WardAt = 0.62f, WardEnds = 1.12f;
         public const float Reel = 20 / Rate, ReelOpens = 4 / Rate, Rally = 0.8f, CrownReel = 0.8f, CrownRally = 32 / Rate;
+
+        /// <summary>He goes down on one knee, is open once it is on the floor, and gets up again: the same times for all of him.</summary>
         public const float Trip = 26 / Rate, TripOpens = 11 / Rate, TripEnd = 26 / Rate;
         public const float Break = 2.4f, BreakChange = 1f;
         public const float BothLeaves = 0.9f, BothLands = 1f, BothHome = 44 / Rate;
@@ -83,17 +85,20 @@ namespace Echo.Bosses
                 : since < StompAgain ? Mathf.Lerp(StompUp, StompClipAt, (since / StompAgain - 0.8f) / 0.2f) : StompClipAt + since - StompAgain;
         }
 
-        /// <summary>The king jumps, chooses his spot until so shortly after, and the lantern lands (s; the clip runs a little slower than drawn).</summary>
-        public const float PounceUp = 0.7f, PounceAims = 0.78f, PounceAt = 1.28f, PounceHigh = 2.1f;
+        /// <summary>
+        /// The king jumps, chooses his spot until so shortly after, and the lantern lands (s; the clip runs a little slower than drawn). Has it hit
+        /// nobody, he reels so long after that.
+        /// </summary>
+        public const float PounceUp = 0.7f, PounceAims = 0.78f, PounceAt = 1.28f, PounceSticks = 0.15f, PounceHigh = 2.1f;
 
         public static float PounceClip(float time) => time < PounceUp ? time / PounceUp * (17 / Rate)
             : time < PounceAt ? Mathf.Lerp(17 / Rate, 33 / Rate, (time - PounceUp) / (PounceAt - PounceUp)) : 33 / Rate + time - PounceAt;
 
         /// <summary>
-        /// The great echo leaps: it crouches, goes up out of sight, its shadow follows them, stays for so long, and it comes down (s). The
-        /// second time it crouches for less and follows for less.
+        /// The great echo leaps: it crouches, and goes up out of sight in so long (s), so high (m). How long it hangs there and falls is in
+        /// the config. The second time it crouches for less.
         /// </summary>
-        public const float LeapCrouch = 0.8f, LeapCrouchAgain = 0.65f, LeapRises = 0.4f, LeapFollows = 0.9f, LeapFollowsAgain = 0.6f, LeapStays = 0.8f, LeapFalls = 0.26f, LeapHigh = 26f;
+        public const float LeapCrouch = 0.8f, LeapCrouchAgain = 0.65f, LeapRises = 0.4f, LeapHigh = 26f;
 
         /// <summary>Out over the edge and back again (s), and the lantern's way in from out there: it follows them, stays, lands.</summary>
         public const float AwayGoes = 1.5f, AwayUp = 0.75f, StrikeInAims = 0.75f, StrikeInAt = 1.25f, StrikeInOut = 1f;
@@ -105,8 +110,25 @@ namespace Echo.Bosses
         /// <summary>Between two leaps it stays down as it has landed, and only gathers itself at the end (0 to 1 of that time).</summary>
         public static float LeapAgainClip(float share) => share < 0.6f ? (44 + 12 * share / 0.6f) / Rate : Mathf.Lerp(14 / Rate, 20 / Rate, (share - 0.6f) / 0.4f);
 
-        /// <summary>It lifts its arms, and so much later the echo of a boss is there; the second one a little later still (s).</summary>
-        public const float CallAt = 0.85f, CallAgain = 1.1f, CallOut = 0.6f;
+        /// <summary>
+        /// It lifts its arms, and so much later the first echo of a boss is there. So long at most it waits for each of them, and so long after
+        /// the last one it lets its arms down (s).
+        /// </summary>
+        public const float CallAt = 0.85f, CallLongest = 3.2f, CallOut = 0.6f;
+
+        /// <summary>
+        /// He winds up for so long, then his weapon goes round, once in so long. At first only his arms come round, for so long; then he turns
+        /// with them. In the wind-up his body is turned so far to his right (degrees).
+        /// </summary>
+        public const float SpinFrom = 1f, SpinRound = 0.75f, SpinLets = 0.3f, SpinBack = 35f;
+
+        /// <summary>Where his weapon sets out (degrees from the way he looks, to his right): behind him.</summary>
+        public const float SpinStart = SpinBack + 360f * SpinLets / SpinRound;
+
+        /// <summary>Where the clip of it is: wound up at frame 24, his arms are round at 28, and he holds them out until the turns are over (s).</summary>
+        public static float SpinClip(float time, float ends) => time < SpinFrom ? time / SpinFrom * (24 / Rate)
+            : time < SpinFrom + SpinLets ? Mathf.Lerp(24 / Rate, 28 / Rate, (time - SpinFrom) / SpinLets)
+            : time < ends ? Mathf.Lerp(28 / Rate, 48 / Rate, (time - SpinFrom - SpinLets) / Mathf.Max(0.01f, ends - SpinFrom - SpinLets)) : 48 / Rate + time - ends;
 
         /// <summary>The lantern is whirled overhead, then goes round so many times, each in so long, the last one faster.</summary>
         public const float ReapFrom = 1.55f, ReapTakes = 1.2f, ReapLast = 0.95f;
@@ -118,24 +140,24 @@ namespace Echo.Bosses
         /// <summary>The great echo bursts after so long. Then they see him lying there, his lantern goes out, and it is over (s).</summary>
         public const float ShatterAt = 1.6f, ShowsHim = 2.9f, LampDies = 4.7f, Fall = 7f;
 
-        /// <summary>The man, thrown out of it, lies still for so long, comes up on his arms in so long, and at last lies down in so long (s).</summary>
+        /// <summary>The man, thrown out of it, stays on one knee for so long, gets up in so long, and at last goes down for good in so long (s).</summary>
         public const float ManStirs = 2.6f, ToCrawl = 44 / Rate, LieDown = 112 / Rate;
         public const float ManSetsOut = ManStirs + ToCrawl;
 
-        /// <summary>One pull of an arm takes him so far (m), as the clip is drawn: two of them in so long (s).</summary>
+        /// <summary>One of his steps takes him so far (m), as the clip is drawn: two of them in so long (s). He limps, hardly able to stand.</summary>
         public const float Stroke = 0.42f, CrawlLoop = 2f;
 
-        /// <summary>So far he crawls, and it takes him so long.</summary>
+        /// <summary>So far he drags himself, and it takes him so long.</summary>
         public const float Crawls = 14 * Stroke, CrawlTakes = 19f, LandsInside = 3.6f;
 
-        /// <summary>How far he has crawled after so long: slower and slower, and every pull drags him on and leaves him lying for a moment.</summary>
+        /// <summary>How far he has come after so long: slower and slower, and after every step he stands for a moment.</summary>
         public static float Crawled(float time)
         {
             float far = Crawls * (1f - Mathf.Pow(1f - Mathf.Clamp01(time / CrawlTakes), 1.7f)), round = 2f * Mathf.PI / Stroke;
             return far - 0.6f / round * Mathf.Sin(far * round);
         }
 
-        /// <summary>Where the clip in which he crawls is after so many metres.</summary>
+        /// <summary>Where the clip in which he limps is after so many metres.</summary>
         public static float CrawlClip(float metres) => Mathf.Repeat(metres / (2f * Stroke), 1f) * CrawlLoop;
 
         /// <summary>From and to, for each cut of the dance: short, so that a parry meets it when the sign says so.</summary>

@@ -96,6 +96,11 @@ namespace Echo.Tutorial
                 }
 
                 bool pad = AwakeningDirector.UsesGamepad(player);
+                if (pad && !anyGamepad && _sign != null)
+                {
+                    _sign.PadOf = player.PlayerIndex;
+                }
+
                 anyGamepad |= pad;
                 anyKeyboard |= !pad;
 

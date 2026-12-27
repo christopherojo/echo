@@ -57,6 +57,9 @@ namespace Echo.Bosses
         const float BoulderHalfDepth = 1.1f;
 
         static readonly Color Gold = new Color(1f, 0.82f, 0.38f);
+        /// <summary>A parry that only holds its horns off throws its head back this far (degrees), and they come again after this long (s).</summary>
+        const float JoltAngle = 22f, JoltTime = 0.32f;
+
         static readonly Color Snow = new Color(0.97f, 0.98f, 1f);
         static readonly Color SnowShade = new Color(0.72f, 0.74f, 0.98f);
         static readonly Color Violet = new Color(0.62f, 0.34f, 1f);
@@ -73,7 +76,9 @@ namespace Echo.Bosses
         ClipPoser _poser;
         HitReel _reel;
         DustCloud _dust;
-        StarFlash _glint;
+        StarFlash _glint, _heavy;
+        Transform _head;
+        float _jolt;
         float _floor;
         float _stride;
         float _roar;
@@ -123,6 +128,8 @@ namespace Echo.Bosses
             PrepareZones();
             _dust = new DustCloud(transform.parent, _debrisMaterial, Snow, SnowShade, 900);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+            _heavy = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Ember);
+            _head = System.Array.Find(_animator.GetComponentsInChildren<Transform>(), bone => bone.name == "head");
             _bar.SetMarks(_config.Stages);
             _bar.Hide();
             Present(0f);
@@ -168,7 +175,7 @@ namespace Echo.Bosses
             _progress.Lost(_health.Fraction);
             _health.Restore();
             _reel.Clear();
-            _roar = 0f;
+            _roar = _jolt = 0f;
             if (_shatter != null)
             {
                 _shatter.Restore();
@@ -348,10 +355,10 @@ namespace Echo.Bosses
             return from;
         }
 
-        /// <summary>Nobody stands inside it while it is on the ground. A run throws people aside by itself.</summary>
+        /// <summary>Nobody stands inside it while it is on the ground. A run throws people aside by itself, and once it has burst there is nothing left to stand in (N312).</summary>
         void KeepClear(IReadOnlyList<PlayerController> players)
         {
-            if (_brain.Height > 0.5f || _brain.Phase == RamPhase.Drive || _brain.Phase == RamPhase.Above)
+            if (_brain.Height > 0.5f || _brain.Phase == RamPhase.Drive || _brain.Phase == RamPhase.Above || _shatter != null && _shatter.IsGone)
             {
                 return;
             }
@@ -430,6 +437,12 @@ namespace Echo.Bosses
                     _waves.Send(one.At, 2f);
                     _dust.Ring(at, _config.LandRadius, 56, 0.8f);
                     ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.15f, Vector3.up, Snow, SnowShade, 26, 8f, 0.24f);
+                    break;
+                case RamEventKind.Stopped:
+                    // Its head flies back, and the horns come again all the same.
+                    _jolt = JoltTime;
+                    CameraShake.Add(0.2f);
+                    ShardBurst.Spawn(_debrisMaterial, _coils[1].position, Vector3.up * 0.6f, Gold, Color.white, 10, 5f, 0.12f);
                     break;
                 case RamEventKind.WallBroken:
                     CameraShake.Add(0.8f);
@@ -648,7 +661,9 @@ namespace Echo.Bosses
                     break;
             }
 
+            Jolt(dt);
             Cue();
+            CueHeavy();
             ShowRings();
         }
 
@@ -668,6 +683,40 @@ namespace Echo.Bosses
             // On the horn that leads the swing.
             bool second = _brain.PhaseTime > 0.85f;
             ParryCue.Show(_glint, _coils[second ? 0 : 1].position, BossNumbers.RealTime(soonest), _config.ParryCueTime);
+        }
+
+        /// <summary>The splinters that burst apart, on whatever comes at somebody whole: no parry holds that (N306).</summary>
+        void CueHeavy()
+        {
+            float soonest = 0f;
+            foreach (BossTarget target in _targets)
+            {
+                float time = target.Alive ? _brain.TimeToHeavy(target.Position) : -1f;
+                soonest = time > 0f && (soonest <= 0f || time < soonest) ? time : soonest;
+            }
+
+            var ahead = new Vector3(_brain.Forward.x, 0f, _brain.Forward.y);
+            Vector3 at = _brain.Phase switch
+            {
+                RamPhase.Stamp => transform.position + ahead * _config.StampAhead + Vector3.up * 1.6f,
+                RamPhase.Return => transform.position + Vector3.up * 1.2f,
+                RamPhase.Kick => transform.position - ahead * 2.2f + Vector3.up * 1.2f,
+                _ => (_coils[0].position + _coils[1].position) * 0.5f,
+            };
+            ParryCue.ShowHeavy(_heavy, at, BossNumbers.RealTime(soonest));
+        }
+
+        /// <summary>Its head is thrown back against the swing, and comes on again.</summary>
+        void Jolt(float dt)
+        {
+            if (_jolt <= 0f || _head == null)
+            {
+                return;
+            }
+
+            _jolt -= dt;
+            float share = Mathf.Clamp01(_jolt / JoltTime);
+            _head.Rotate(Vector3.up, JoltAngle * share * share, Space.World);
         }
 
         void ShowRings()

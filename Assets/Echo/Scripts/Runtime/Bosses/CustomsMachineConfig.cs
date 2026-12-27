@@ -48,6 +48,16 @@ namespace Echo.Bosses
         [Tooltip("How long before the blow the gold glint shows (s).")]
         [Min(0f)] public float ParryCueTime = 0.3f;
 
+        [Header("Lead shove: from its second bash on a quick one comes first. A parry stops it and no more; the bash behind it is the one to parry")]
+        [Tooltip("From the start until the quick one lands (s).")]
+        [Min(0.55f)] public float LeadHitTime = 0.6f;
+
+        [Tooltip("So long after it the shield is drawn back again, and it turns after its target (s). Then the bash begins.")]
+        [Min(0.05f)] public float LeadGap = 0.3f;
+
+        [Tooltip("It leaves the bash out when its target has got this much further away than BashRange (m).")]
+        [Min(0f)] public float LeadFollow = 0.6f;
+
         [Header("Openings: the shield swings aside and every blow lands")]
         [Tooltip("After a blow from behind rings the bell on its back (s).")]
         [Min(0f)] public float BellOpenTime = 2f;
@@ -55,8 +65,8 @@ namespace Echo.Bosses
         [Tooltip("The bell can't open it again until this long after it closes (s). Blows from behind still hurt.")]
         [Min(0f)] public float BellRest = 3f;
 
-        [Tooltip("After a parried bash (s).")]
-        [Min(0f)] public float ParryOpenTime = 1.8f;
+        [Tooltip("After a parried bash (s): no other blow of its own hands gives an opening, and from the second bash on a quick shove comes before it.")]
+        [Min(0f)] public float ParryOpenTime = 2.3f;
 
         [Tooltip("Take: the shield is out of the way from here ...")]
         [Min(0f)] public float OpenFrom = 0.4333f;
@@ -106,7 +116,10 @@ namespace Echo.Bosses
         [Min(0f)] public float ChargeSpeed = 11.5f;
 
         [Tooltip("Overcommitted skid recovery after charging: cannot turn, rear bell exposed (s).")]
-        [Min(0.1f)] public float ChargeRecoverTime = 1.35f;
+        [Min(0.1f)] public float ChargeRecoverTime = 1.6f;
+
+        [Tooltip("So much longer when it met nobody and ran into something (s). No blade stops the charge: getting out of its way is what pays.")]
+        [Min(0f)] public float CrashTime = 0.5f;
 
         [Tooltip("Half-width of the shield rush hitbox (m).")]
         [Min(0.1f)] public float ChargeHalfWidth = 1.15f;
@@ -190,6 +203,9 @@ namespace Echo.Bosses
 
         [Tooltip("An echo at its bell, a broken shield or a shield sent back by both gives this much more room (times).")]
         [Min(1f)] public float HardWonRoom = 1.7f;
+
+        [Tooltip("And a parried bash or shield so much more (times).")]
+        [Min(1f)] public float ParryRoom = 1.3f;
 
         [Header("Wild: with half of it gone it rushes several times without a stop")]
         [Tooltip("From this share of its health.")]

@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-Nothing. The owner's third playtest (N220 to N268) is worked in and waits for the next playtest, in the folder `echo-merge` (branch `merge/main-and-wave9`), not yet committed. Still open: N207, one more guard boss.
+Nothing in `echo-merge`. One more guard boss (N207, N322), the Cablewright at the Last Span, has its stage, sounds and music on the branch `claude/new-guard-boss-0f32ed`, in its own worktree.
 <!-- /working-now -->
 
 ---
@@ -962,6 +962,7 @@ The simulated pair's playthrough and the comparison with Dark Souls, Hades and H
 - **Difficulty** in the settings: as many foes as there are players, as for two, Evil (three) or Impossible (four).
 - **Menus:** players can choose their own buttons, J and K move through menus, and cheats are set for each player. The last stats page counts the things each player found, in place of the hardest blow.
 - **Two in a menu** (N268): each has a flower in their cloak colour, the first before the line and the second behind it, and moves it alone. Whoever clicks or goes back first decides where the page leads.
+- **Testing has a list of bosses** (N269): straight to a few steps before any of the twelve fights. The saved journey isn't touched.
 - **Parries:** one sign for every blow that can be parried. Echoes hit harder.
 - **Coast:** the Customs machine and the Guard-lord have more health and more ways to strike; the Mirror Ray's entrance shows its pool.
 - **Lost Valley:** the hounds hunt together, lost things come back to their place, and the washing line hangs visibly broken.
@@ -990,6 +991,82 @@ The simulated pair's playthrough and the comparison with Dark Souls, Hades and H
 | `05-clearer-places.jpg` | Lantern ring, raised bridge, washing line, the ray's pool. |
 | `06-menus.jpg` | Settings, controls, cheats, the last stats page. The cheats page was cut off at its top here; corrected since, not filmed again. |
 | `07-story-pages.jpg` | The new opening pages, and the pages about the king's no and the lost child. |
-| `08-two-flowers.jpg` | A flower for each player in the pause menu, settings, controls and on the title. |
+| `08-two-flowers.jpg` | A flower for each player in the pause menu, settings, controls and on the title. The light behind them was still orange. |
+| `09-boss-starts.jpg` | Where the new list of bosses puts the party. |
+| `10-boss-list-and-glow.jpg` | The list of bosses under Testing; each flower with light of its own colour. |
 
 **ChatGPT:** please verify the art style, above all the new opening pages and the echoes of the bosses.
+
+---
+
+## 2026-12-26 · The owner's notes N272–N288: help that comes when it is needed, three journeys, the last boss again · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D77; by group on [the board](../../issues/PLAYTEST-4.md)):
+- **Start:** half health and no flask. Whoever doesn't move for 2.5 s sees how to walk, each player a sign in their own colour.
+- **Lessons:** after three misses in a row the memory of the dodge or the parry plays again, slower.
+- **Health:** enemies leave much less. Two new settings: health from enemies, finds in crates. The lantern friend's lamp heals 30 at every meeting.
+- **Echo crystals** are only there while somebody has no echo left.
+- **Way out:** whoever the others wait for is led there after 4 s by lights along the way their partner took, and an arrow.
+- **Controls:** keys at the left, what it does in the middle, the pad at the right. With two, each player has a side and can't touch the other's.
+- **Three journeys** in place of one save. The old one is the first.
+- **Pause menu:** the story pages of the stages already seen.
+- **"Trinkets"** in place of "things found".
+- **The opening:** ten pages. The crown's light holds the tangle back, the assassin takes the crown whole, it breaks on the assassin's head, and then the tangle runs over the land.
+- **The Lantern Keeper:** drops to one knee, never on all fours. His sweeps get up to a third faster, and sometimes he goes round one and a half or two times. One, two or three past bosses come, the nearer his end is. When he leaps there is no shadow until he falls, and he falls in a third of a second.
+- **A fault from before:** the sign for the great echo's lantern sweep could promise a blow that never came. It now goes by the lantern's real reach.
+
+**Checks:** all 1983 EditMode tests pass. PlayMode: the tests of everything touched pass (202 in one run with 6 failures, all six expectations from before these notes; corrected and passed again; the 62 boss tests afterwards). The whole PlayMode run was not repeated.
+
+**Not checked:** nobody real has played it. Whether three past bosses at once feel crowded, whether a third of a second is fair for the leap, and whether health is now too scarce, only a playtest can tell. The new comic was looked at as pictures and passed its tests, but nobody has listened to its new sounds.
+
+**Windows build:** 2026-12-26 16:40, `Builds/Windows/Echo.exe`, 2.7 GB. It ran for 30 s without errors, hidden and without graphics.
+
+**Pictures,** in [claude-status/2026-12-26-owner-notes-3/](claude-status/2026-12-26-owner-notes-3/):
+
+| Picture | What to check |
+|---|---|
+| `11-hints-and-health.jpg` | Walking signs, the memory after three misses, a move's sign with keys and pad apart, the lantern friend, a crystal, the new settings. |
+| `12-journeys-controls-story.jpg` | Three journeys, the question before one is deleted, the controls with two players, the list of past stories. |
+| `13-lantern-keeper-again.jpg` | Two full spins, the leap's late shadow and landing, three past bosses at once, one knee. Filmed in the plain test hall. |
+| `14-opening-comic.jpg` | All ten pages of the new opening. |
+| `15-led-to-the-way-out.jpg` | The lights and the arrow that lead a player to their partner. |
+
+**ChatGPT:** please verify the art style, above all the new opening pages (what the crown does, and when it breaks) and the kneeling Keeper.
+
+---
+
+## 2026-12-26 · The owner's notes N289–N322: not every blow can be parried, the bosses again, the king grows old · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D78; by group on [the board](../../issues/PLAYTEST-4.md)):
+- **Parries:** big weapon blows open a boss, quick ones are only stopped, and charges, wings, bodies and stomps have to be dodged. For these there is a new sign: red splinters that burst apart, with a low sound. The upgrade adds 0.015 s, twice at most.
+- **Belfry Stag and Clockhorn Ram:** shorter rests, blows in chains, a run that turns back once more. Nothing solid stays behind when they are beaten.
+- **Mirror Ray:** goes deep, is gone for up to 1.6 s and comes up beside, under or ahead of somebody. No echo in the first part.
+- **Kiln Pangolin:** a parried roll only goes aside; feints, second rolls, leaps. It opens after enough returns or under the falling metal.
+- **Guard-lord:** 1.3 times as tall, and her hook can be parried.
+- **Customs machine and Mill Hare:** sorted by the new rule; the Hare has 280 health in place of 340.
+- **Lantern Keeper:** his guests come one after another, two at most at once, and do what the real bosses do.
+- **The Double:** only its third cut, its heavy and its lunge open it when parried. It opens less often, so it has 1250 health in place of 1400 (555 in place of 620 for one).
+- **The echo on the bridge** rolls through the players and strikes from behind; rows of up to five blows, with feints.
+- **Menus:** "Continue" says which journey and stage; difficulty, health from enemies and finds in crates are with the cheats; full heal, instant heal, all upgrades and none; Tab puts the upgrades away.
+- **Help:** the dodge lesson rolls, with the button on its sign. The way out is one small arrow. The lantern man heals 15, in the Salt Pans and in Fenlight.
+- **The opening, 13 pages:** the king grows old over his land and his ring fades. The valley falls only after he has crossed it out and drawn the ring in. All his guards stand at his side.
+- **Between the stages:** the maps have the violet edge; the lost friend in the memories is a violet echo.
+
+**Checks:** all 2134 EditMode tests pass. The whole PlayMode run: 782 of 837 passed, 47 only run on request, 8 failed. Six of the eight were expectations or leftovers from before these notes and are corrected; one (the Double) showed that it had become too hard, so it has less health now; one (`TimedCombo_PunishingARecovery_KillsLunger`) passed when repeated, its cause is unknown. All eight pass now, and so do the story, menu and Double tests after the last changes. The whole PlayMode run was not repeated. Two simulated players, healed all the time, beat ten bosses one by one: 96 s for the Double, 113 to 171 s for the big ones, 46 s for the Customs machine and for the Hare, 31 s for the echo on the bridge.
+
+**Not checked:** nobody real has played it. Whether the red sign is understood without a word, and whether the opening is too long at a little over two minutes, only a playtest can tell.
+
+**Windows build:** 2026-12-26 21:45, `Builds/Windows/Echo.exe`, 2.8 GB. It ran for 30 s without errors, hidden and without graphics.
+
+**Pictures,** in [claude-status/2026-12-26-owner-notes-4/](claude-status/2026-12-26-owner-notes-4/):
+
+| Picture | What to check |
+|---|---|
+| `16-opening-comic.jpg` | All 13 pages of the opening. |
+| `17-between-the-stages.jpg` | The nine pages between the stages, with the violet edge on the map. |
+| `18-gold-and-red-signs.jpg` | Red: dodge. Gold and white: parry. |
+| `19-new-moves.jpg` | The ray's deep dive, the bridge echo's roll, the taller Guard-lord, the Double. |
+| `20-menus-and-help.jpg` | Continue, journeys, the cheats, the dodge lesson, the upgrades, the arrow to the way out. |
+| `21-guests-one-after-another.jpg` | The Keeper's guests, filmed in the plain test hall. |
+
+**ChatGPT:** please verify the art style, above all the ageing king, the fall of the valley and the red sign.

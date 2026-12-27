@@ -82,9 +82,9 @@ MonoBehaviour:
         Dye: 0
         Only: 0
       - Picture: {fileID: 2800000, guid: 10bd903492ca63048b24c09d1dbb80fa, type: 3}
-        From: {x: 0, y: 0, z: 1.14}
+        From: {x: -0.012, y: 0, z: 1.1742}
         To: {x: 0, y: 0, z: 1.14}
-        Adds: 1
+        Adds: 0
         Alpha: {x: 1, y: 1}
         When: {x: 0, y: 0}
         Drawn: 0
@@ -103,12 +103,21 @@ MonoBehaviour:
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
-        Alpha: {x: 0.3, y: 1}
+        Alpha: {x: 1, y: 1}
         When: {x: 0, y: 0}
         Drawn: 0
         Dye: 0
         Only: 0
       - Picture: {fileID: 2800000, guid: 9f49bf04c28350b48ba304c0c6c3b0b8, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 0.3, y: 1}
+        When: {x: 0, y: 0}
+        Drawn: 0
+        Dye: 0
+        Only: 0
+      - Picture: {fileID: 2800000, guid: 47d639666ae60db478f8c99a19bafe41, type: 3}
         From: {x: -0.02, y: -0.03, z: 1.197}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0
@@ -117,7 +126,7 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
-      - Picture: {fileID: 2800000, guid: 47d639666ae60db478f8c99a19bafe41, type: 3}
+      - Picture: {fileID: 2800000, guid: da7ae86056990424eab0bfd99a6cc062, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
@@ -126,7 +135,7 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
-      - Picture: {fileID: 2800000, guid: da7ae86056990424eab0bfd99a6cc062, type: 3}
+      - Picture: {fileID: 2800000, guid: c0055779f4b0ab14793ee069403030b5, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0
@@ -135,7 +144,7 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
-      - Picture: {fileID: 2800000, guid: c0055779f4b0ab14793ee069403030b5, type: 3}
+      - Picture: {fileID: 2800000, guid: aba4295a1f02c4648908c60a8dc5429b, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0

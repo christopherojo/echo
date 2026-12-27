@@ -93,7 +93,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void WhoeverStrikesOnAtHerGuardGetsTheButt_AndAParryOfItOpensHer()
+        public void WhoeverStrikesOnAtHerGuardGetsTheButt_AndAParryOnlyStopsIt()
         {
             List<BossTarget> players = Players(new Vector2(0f, -1.8f));
             _brain.Tick(Step, players);
@@ -112,8 +112,88 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(struck, Is.EqualTo(new[] { 0 }));
-            _brain.Parried();
-            Assert.That(_brain.Phase, Is.EqualTo(LordPhase.Open));
+            Assert.That(_brain.Parried(), Is.False);
+            Assert.That(_brain.Phase, Is.EqualTo(LordPhase.Butt), "She goes on.");
+        }
+
+        [Test]
+        public void EveryBlowIsOneOfThree_AndHalfOfWhatABladeHoldsIsOnlyStopped()
+        {
+            int opens = 0, stopped = 0;
+            foreach (LordPhase kind in new[] { LordPhase.Lunge, LordPhase.Reap, LordPhase.ReapBack, LordPhase.Heel, LordPhase.Butt, LordPhase.Dash, LordPhase.DashBack, LordPhase.Leap })
+            {
+                bool heavy = GuardLordBrain.IsTooHeavy(kind);
+                Assert.That(heavy && GuardLordBrain.ParryOpens(kind), Is.False, $"{kind}");
+                opens += GuardLordBrain.ParryOpens(kind) ? 1 : 0;
+                stopped += heavy || GuardLordBrain.ParryOpens(kind) ? 0 : 1;
+            }
+
+            Assert.That(opens, Is.GreaterThan(0));
+            Assert.That(stopped, Is.GreaterThanOrEqualTo(opens));
+        }
+
+        [Test]
+        public void TheFirstSwingParried_IsOnlyStopped_TheSecondOpensHer_AndBothAreToldInTime()
+        {
+            _brain.Together = true;
+            Vector2 at = new Vector2(0f, -2.4f);
+            List<BossTarget> players = Players(at);
+            Assert.That(RunTo(LordPhase.Reap, players), Is.True);
+            foreach (LordPhase swing in new[] { LordPhase.Reap, LordPhase.ReapBack })
+            {
+                // What the sign says, and when the hook is really there.
+                var told = new List<float>();
+                while (_brain.Tick(Step, players).Count == 0)
+                {
+                    told.Add(_brain.TimeToReap(players));
+                    Assert.That(told.Count, Is.LessThan(200));
+                }
+
+                Assert.That(_brain.Phase, Is.EqualTo(swing));
+                Assert.That(told.Count * Step, Is.GreaterThan(ParryCue.Lead), "Time for the whole sign.");
+                for (int i = 0; i * Step < ParryCue.Lead; i++)
+                {
+                    Assert.That(told[told.Count - 1 - i], Is.EqualTo((i + 1) * Step).Within(0.06f), $"{swing}, {i} frames before");
+                }
+
+                Assert.That(_brain.Parried(), Is.EqualTo(swing == LordPhase.ReapBack));
+                Assert.That(_brain.Phase, Is.EqualTo(swing == LordPhase.ReapBack ? LordPhase.Open : LordPhase.Reap));
+            }
+        }
+
+        [Test]
+        public void HerDashAndHerLeap_AreToldAsHeavyUntilSheIsThere_AndNoParryStopsThem()
+        {
+            foreach (LordPhase kind in new[] { LordPhase.Dash, LordPhase.Leap })
+            {
+                _brain.Reset();
+                _brain.Begin();
+                List<BossTarget> far = Players(new Vector2(6.5f, -5.5f));
+                for (float t = 0f; t < 30f && _brain.Phase != kind; t += Step)
+                {
+                    // After every attack too far off for a lunge, but not for this.
+                    far = _brain.Phase == LordPhase.Stalk && _brain.PhaseTime < Step * 0.5f
+                        ? Players(_brain.Position + new Vector2(_brain.Position.x > 0f ? -8.2f : 8.2f, 0f)) : far;
+                    _brain.Tick(Step, far);
+                }
+
+                Assert.That(_brain.Phase, Is.EqualTo(kind));
+                var told = new List<float>();
+                while (_brain.Tick(Step, far).Count == 0)
+                {
+                    told.Add(_brain.TimeToHeavy(far));
+                    Assert.That(_brain.TimeToParry + _brain.TimeToReap(far), Is.Zero, "Never both signs.");
+                    Assert.That(told.Count, Is.LessThan(200));
+                }
+
+                for (int i = 0; i * Step < ParryCue.Lead; i++)
+                {
+                    Assert.That(told[told.Count - 1 - i], Is.EqualTo((i + 1) * Step).Within(0.06f), $"{kind}, {i} frames before");
+                }
+
+                Assert.That(_brain.Parried(), Is.False);
+                Assert.That(_brain.Phase, Is.EqualTo(kind));
+            }
         }
 
         [Test]

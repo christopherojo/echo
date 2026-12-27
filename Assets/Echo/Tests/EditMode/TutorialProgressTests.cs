@@ -278,15 +278,42 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void MissedParries_ReplayTheMemorySlower()
+        public void ThreeMissesInARow_ReplayTheMemorySlower_EvenInTheMiddleOfTheDrill([Values(Lesson.Dodge, Lesson.Parry)] Lesson lesson)
         {
-            Walk(30f, 68.5f);
-            Run(30f, At(1, 70f));
+            float z = lesson == Lesson.Dodge ? 51f : 70f;
+            Walk(30f, z);
+            _progress.HoldReplays = true;
+            Run(30f, At(1, z));
             Assert.That(_progress.Demo, Is.Null);
-            _progress.ReportMiss(Lesson.Parry, 1);
-            _progress.ReportMiss(Lesson.Parry, 1);
-            Assert.That(_progress.Demo, Is.EqualTo(Lesson.Parry));
-            Assert.That(_progress.DemoSpeed, Is.LessThan(1f));
+            int shown = _progress.DemoCount(lesson);
+            for (int round = 1; round <= 2; round++)
+            {
+                _progress.ReportMiss(lesson, 1);
+                _progress.ReportMiss(lesson, 1);
+                Tick(At(1, z));
+                Assert.That(_progress.Demo, Is.Null, "Two are not three.");
+                _progress.ReportMiss(lesson, 1);
+                Tick(At(1, z));
+                Assert.That(_progress.Demo, Is.EqualTo(lesson));
+                Assert.That(_progress.DemoSpeed, Is.LessThan(1f));
+                Run(30f, At(1, z));
+                Assert.That(_progress.DemoCount(lesson), Is.EqualTo(shown + round), "Once for every three.");
+            }
+        }
+
+        [Test]
+        public void ASuccessBetween_OrAPartnersMiss_MakesNoRow()
+        {
+            Walk(30f, 51f, At(2, 51f));
+            _progress.HoldReplays = true;
+            Run(30f, At(1, 51f), At(2, 51f));
+            _progress.ReportMiss(Lesson.Dodge, 1);
+            _progress.ReportMiss(Lesson.Dodge, 1);
+            _progress.ReportMiss(Lesson.Dodge, 2);
+            _progress.ReportActivity(Lesson.Dodge, 1);
+            _progress.ReportMiss(Lesson.Dodge, 1);
+            Tick(At(1, 51f), At(2, 51f));
+            Assert.That(_progress.Demo, Is.Null);
         }
 
         [Test]
@@ -440,6 +467,22 @@ namespace Echo.Tests.EditMode
             }
 
             Assert.That(drill.PhaseProgress, Is.EqualTo(0f), "Cooldown starts from zero.");
+        }
+
+        [Test]
+        public void DodgeDrill_KnowsWhenItsThrustLands_FromTheFirstMoment()
+        {
+            var drill = new DodgeDrill(_config, new Vector3(-1f, 0f, 57f));
+            var player = new Vector3(0f, 0f, 53f);
+            float before = float.MaxValue;
+            while (drill.Tick(Dt, player, false) == DrillResult.None)
+            {
+                Assert.That(drill.TimeToHit, Is.LessThan(before).And.GreaterThanOrEqualTo(0f), "It only runs down, across the lock too.");
+                before = drill.TimeToHit;
+            }
+
+            Assert.That(before, Is.LessThan(2.5f * Dt), "It lands when it said.");
+            Assert.That(drill.TimeToHit, Is.Zero, "None on its way.");
         }
 
         static DrillResult RunDodge(DodgeDrill drill, System.Func<float, Vector3> playerAt, System.Func<float, bool> rollingAt)

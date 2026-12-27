@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 948550765aebf444690afdd8064a60df, type: 3}
   m_Name: Double
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.DoubleConfig
-  HealthTogether: 1400
-  HealthAlone: 620
+  HealthTogether: 1250
+  HealthAlone: 555
   SecondPart: 0.667
   ThirdPart: 0.333
   KnownFrom: 0.25
@@ -96,8 +96,10 @@ MonoBehaviour:
     Open: 1.05
     From: 7
     Travel: 4.5
+  DashRollTime: 0.4
+  DashStep: 1.6
   DashSlash:
-    Windup: 0.5
+    Windup: 0.95
     Damage: 14
     Reach: 2.4
     Half: 100
@@ -112,7 +114,7 @@ MonoBehaviour:
     Open: 0.9
     From: 4.4
     Travel: 3.2
-  ParriedMore: 0.45
+  ParriedMore: 0.7
   HeldWindup: 1.5
   BlowTime: 0.08
   AimTurn: 400

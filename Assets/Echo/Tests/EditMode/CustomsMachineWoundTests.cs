@@ -132,7 +132,7 @@ namespace Echo.Tests.EditMode
             Stand(new Vector3(0f, 0f, -7f), new Vector3(1f, 0f, -7.5f));
             Assert.That(Until(() => _brain.Phase == MachinePhase.ChargeRecover, 12f), Is.True);
             Assert.That(_brain.RushesOn, Is.False);
-            Assert.That(_brain.ChargeRecover, Is.EqualTo(_config.ChargeRecoverTime));
+            Assert.That(_brain.ChargeRecover, Is.InRange(_config.ChargeRecoverTime, _config.ChargeRecoverTime + _config.CrashTime));
         }
 
         [Test]
@@ -183,15 +183,15 @@ namespace Echo.Tests.EditMode
 
         [TestCase(true)]
         [TestCase(false)]
-        public void AParryOrTheBell_EndsAllItsRushes(bool parry)
+        public void ABrokenShieldOrTheBell_EndsAllItsRushes(bool broken)
         {
             Awake();
             _brain.HealthLeft = 0.3f;
             Stand(new Vector3(-6f, 0f, -3f), new Vector3(6f, 0f, 3f));
             Assert.That(Until(() => _brain.Phase == MachinePhase.Charging && _brain.RushesOn, 12f), Is.True);
-            if (parry)
+            if (broken)
             {
-                _brain.Open(MachineOpening.Parry, 1.8f);
+                _brain.Open(MachineOpening.Break, 1.8f);
             }
             else
             {

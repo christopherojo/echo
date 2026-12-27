@@ -111,6 +111,9 @@ namespace Echo.Bosses
 
         /// <summary>The Ram stomps on the perch to trigger the downhill avalanche.</summary>
         PerchStomp,
+
+        /// <summary>The first swing of its horns was parried: it is held off, and they come back all the same.</summary>
+        Stopped,
     }
 
     public readonly struct RamEvent
@@ -134,7 +137,8 @@ namespace Echo.Bosses
     /// then runs as often as its horns clicked, from player to player, and is open after the last run; if a wall is in the way
     /// its horns stick, and it is open for longer. Whoever stays in front of it meets its horns, whoever stays beside it its fore
     /// hooves, whoever stays behind it its hind ones. What it shakes loose falls where it will: rocks that hurt, boulders that
-    /// give cover again. At two points of the fight it leaves for the slope and the avalanche crosses the court.
+    /// give cover again. At two points of the fight it leaves for the slope and the avalanche crosses the court. Only the
+    /// sideways swing of its horns can be parried, and only the way back fells it (N305, N306).
     /// </summary>
     public sealed class RamBrain
     {
@@ -236,6 +240,9 @@ namespace Echo.Bosses
         public IReadOnlyList<RamEvent> Events => _events;
         public int Attacks(RamAttack kind) => _attacks[(int)kind];
         public int Kicks { get; private set; }
+
+        /// <summary>First swings that were parried, for tests and tuning.</summary>
+        public int Stops { get; private set; }
         public int Jams { get; private set; }
         public int Avalanches => _done;
 
@@ -302,7 +309,7 @@ namespace Echo.Bosses
             Heading = 180f;
             Height = 0f;
             HealthLeft = 1f;
-            Kicks = Jams = 0;
+            Kicks = Jams = Stops = 0;
             _targetId = -1;
             _cursor = _step = _runsLeft = _done = _sent = 0;
             _speed = _wary = _near = _behind = _temper = _bouldersIn = _stompBeat = 0f;
@@ -361,14 +368,63 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Somebody parried its horns.</summary>
+        /// <summary>Somebody parried its horns. The first time that only holds it off; on their way back it falls to its knees.</summary>
         public void Parried()
         {
-            if (Phase == RamPhase.Sweep)
+            if (Phase != RamPhase.Sweep)
             {
-                _speed = 0f;
-                Enter(RamPhase.Reel);
+                return;
             }
+
+            if (PhaseTime < Swings[1].x)
+            {
+                Stops++;
+                _events.Add(new RamEvent(RamEventKind.Stopped, Position));
+                return;
+            }
+
+            _speed = 0f;
+            Enter(RamPhase.Reel);
+        }
+
+        /// <summary>How soon its whole body or its hooves reach a player there: no parry holds either (N306). -1 for not at all.</summary>
+        public float TimeToHeavy(Vector3 player)
+        {
+            Vector2 at = Flat(player), off = at - Position;
+            switch (Phase)
+            {
+                case RamPhase.Wind:
+                    return RunsInto(off, WindTime - PhaseTime, _config.RunSpeed, _court.ToEdge(Position, Forward, _config.EdgeKeep));
+                case RamPhase.Wheel when _speed <= 0f:
+                    return RunsInto(off, _config.WheelTime - PhaseTime, _config.RunSpeed, _court.ToEdge(Position, Forward, _config.EdgeKeep));
+                case RamPhase.Drive:
+                    return RunsInto(off, 0f, _config.RunSpeed, _runLeft + BrakeWay);
+                case RamPhase.Leave when !_landing && _speed > _config.LeaveSpeed * 0.6f:
+                    return RunsInto(off, 0f, _speed, _config.HornReach * 2f);
+                case RamPhase.Stamp:
+                    return (at - Hooves).magnitude >= _config.StampRadius ? -1f : PhaseTime < FirstStamp ? Before(FirstStamp) : _doubled ? Before(SecondStamp) : -1f;
+                case RamPhase.Kick:
+                    return IsBehind(at, _config.KickReach, _config.KickAngle) ? Before(KickAt) : -1f;
+                case RamPhase.Return:
+                    return (at - _to).magnitude < _config.LandRadius ? Before(_config.LeapTime) : -1f;
+                default:
+                    return -1f;
+            }
+        }
+
+        float Before(float moment) => moment > PhaseTime ? moment - PhaseTime : -1f;
+
+        /// <summary>When its lowered horns are there, on the line it points along now and with nothing in between.</summary>
+        float RunsInto(Vector2 off, float starts, float speed, float far)
+        {
+            float along = Vector2.Dot(off, Forward), aside = Mathf.Abs(off.x * Forward.y - off.y * Forward.x);
+            float gap = Mathf.Max(0f, along - _config.HornReach);
+            if (along <= 0f || aside >= _config.RunHalfWidth || gap > far || _court.Ahead(Position, Forward, _config.RunHalfWidth * 0.6f, along, out _) >= 0)
+            {
+                return -1f;
+            }
+
+            return Mathf.Max(0f, starts) + gap / speed;
         }
 
         /// <summary>How soon its horns reach a player there, while it sweeps; -1 for not at all.</summary>

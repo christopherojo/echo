@@ -87,6 +87,22 @@ namespace Echo.Tutorial
 
         public void Hide() => _shown = null;
 
+        /// <summary>Whose pad's buttons it shows: each player may have chosen their own.</summary>
+        public int PadOf
+        {
+            get => _padOf;
+            set
+            {
+                if (_padOf != value)
+                {
+                    _padOf = value;
+                    OnButtonsChosen();
+                }
+            }
+        }
+
+        int _padOf;
+
         void OnEnable() => OwnButtons.Changed += OnButtonsChosen;
 
         void OnDisable() => OwnButtons.Changed -= OnButtonsChosen;
@@ -108,12 +124,12 @@ namespace Echo.Tutorial
 
         static bool Held(PlayerAbility ability) => ability == PlayerAbility.ChargedHeavy;
 
-        static (Sprite First, Sprite Second) Keys(EchoGlyphs glyphs, PlayerAbility ability, bool pad)
+        (Sprite First, Sprite Second) Keys(EchoGlyphs glyphs, PlayerAbility ability, bool pad)
         {
-            Sprite roll = glyphs.ButtonOf(GameButton.Dodge, pad);
-            Sprite jump = glyphs.ButtonOf(GameButton.Jump, pad);
-            Sprite light = glyphs.ButtonOf(GameButton.Attack, pad);
-            Sprite heavy = glyphs.ButtonOf(GameButton.HeavyAttack, pad);
+            Sprite roll = glyphs.ButtonOf(GameButton.Dodge, pad, PadOf);
+            Sprite jump = glyphs.ButtonOf(GameButton.Jump, pad, PadOf);
+            Sprite light = glyphs.ButtonOf(GameButton.Attack, pad, PadOf);
+            Sprite heavy = glyphs.ButtonOf(GameButton.HeavyAttack, pad, PadOf);
             return ability switch
             {
                 PlayerAbility.ChargedHeavy => (heavy, null),
@@ -121,15 +137,16 @@ namespace Echo.Tutorial
                 PlayerAbility.RollingLunge => (roll, heavy),
                 PlayerAbility.AerialSlash => (jump, light),
                 PlayerAbility.PlungingSmash => (jump, heavy),
-                _ => (glyphs.ButtonOf(GameButton.Echo, pad), null),
+                _ => (glyphs.ButtonOf(GameButton.Echo, pad, PadOf), null),
             };
         }
 
-        /// <summary>Buttons from the left, the move on the right, the whole of it in the middle.</summary>
+        /// <summary>The keys on the left, the pad's buttons on the right, the move between them (N277), the whole of it in the middle.</summary>
         void Lay(EchoGlyphs glyphs)
         {
             PlayerAbility ability = _shown.Value;
             float x = 0f;
+            float middle = 0f;
             for (int hand = 0; hand < 2; hand++)
             {
                 bool pad = hand == 1;
@@ -137,13 +154,18 @@ namespace Echo.Tutorial
                 (Sprite first, Sprite second) = Keys(glyphs, ability, pad);
                 x = Put(hand * 2, used ? first : null, x);
                 x = Put(hand * 2 + 1, used ? second : null, x);
-                x += used ? 26f : 0f;
+                if (!pad)
+                {
+                    x += used ? Apart : 0f;
+                    middle = x + Picture * 0.5f;
+                    x += Picture + (_pad ? Apart : 0f);
+                }
             }
 
             int index = (int)ability;
             _move.sprite = index < glyphs.Moves.Length ? glyphs.Moves[index] : null;
             _move.enabled = _move.sprite != null;
-            float whole = x + Picture;
+            float whole = _pad ? x - Beside : x;
             for (int i = 0; i < _buttons.Length; i++)
             {
                 Shift(_buttons[i], -whole * 0.5f);
@@ -151,7 +173,7 @@ namespace Echo.Tutorial
                 _rings[i].enabled = _buttons[i].enabled && Held(ability);
             }
 
-            _move.rectTransform.anchoredPosition = _glow.rectTransform.anchoredPosition = new Vector2((whole - Picture) * 0.5f, 0f);
+            _move.rectTransform.anchoredPosition = _glow.rectTransform.anchoredPosition = new Vector2(middle - whole * 0.5f, 0f);
             _back.rectTransform.sizeDelta = new Vector2(whole + 120f, _back.rectTransform.sizeDelta.y);
         }
 
@@ -168,8 +190,11 @@ namespace Echo.Tutorial
             float wide = Button * sprite.rect.width / sprite.rect.height;
             button.rectTransform.sizeDelta = new Vector2(wide, Button);
             button.rectTransform.anchoredPosition = new Vector2(x + wide * 0.5f, 0f);
-            return x + wide + 16f;
+            return x + wide + Beside;
         }
+
+        const float Beside = 16f;
+        const float Apart = 26f;
 
         static void Shift(Image image, float by)
         {

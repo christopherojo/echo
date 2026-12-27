@@ -22,6 +22,15 @@ namespace Echo.Bosses
         int _lastPast = -1;
         Vector2 _leapFrom;
         Vector2 _leapTo;
+        readonly float[] _hangs = new float[2];
+        float _lastHang;
+        int _calls = 1;
+        int _called;
+        int _sameOne;
+        float _calledAt;
+        float _nextAfter;
+        float _lastNext;
+        KeeperPast _ahead;
 
         /// <summary>Echoes of beaten bosses that are there now.</summary>
         public IReadOnlyList<KeeperPast> Pasts => _pasts;
@@ -59,7 +68,7 @@ namespace Echo.Bosses
 
         float LiftAt(float up, float lands, float from) => Time < up ? from
             : Time < up + KeeperMoves.LeapRises ? Mathf.Lerp(from, KeeperMoves.LeapHigh, (Time - up) / KeeperMoves.LeapRises)
-            : KeeperMoves.LeapHigh * Mathf.Clamp01((lands - Time) / KeeperMoves.LeapFalls);
+            : KeeperMoves.LeapHigh * Mathf.Clamp01((lands - Time) / _config.LeapFalls);
 
         /// <summary>It has left the floor and stands beyond the edge.</summary>
         public bool IsOutside => Act == KeeperAct.Away && Time >= KeeperMoves.AwayUp || Act == KeeperAct.Leap && _fromOutside && Time < LeapUp(0);
@@ -70,17 +79,20 @@ namespace Echo.Bosses
         /// <summary>All of them that were to come have fallen: it climbs back sooner.</summary>
         public void FoesAreGone() => _foesGone |= Act == KeeperAct.Away;
 
-        /// <summary>Its shadow on the floor, and that of the lantern when it comes in from outside: where, how wide (m), how dark (0 to 1).</summary>
+        /// <summary>
+        /// Its shadow on the floor, and that of the lantern when it comes in from outside: where, how wide (m), how dark (0 to 1). While the
+        /// great echo hangs up there it has none; as it falls, it grows from a point to all of it.
+        /// </summary>
         public Vector2 ShadowAt => _leapTo;
-        public float ShadowWide => Act == KeeperAct.Away ? _config.StrikeIn.Reach : _config.Leap.Reach;
+        public float ShadowWide => Act == KeeperAct.Away ? _config.StrikeIn.Reach * Mathf.Lerp(0.5f, 1f, ShadowDark) : _config.Leap.Reach * Mathf.Lerp(0.06f, 1f, LeapFallen / 0.9f);
         public float ShadowDark
         {
             get
             {
                 if (Act == KeeperAct.Leap)
                 {
-                    float up = LeapUp(LeapNow) + 0.15f, lands = LeapLands(LeapNow);
-                    return Time < up || Time >= lands ? 0f : Mathf.Lerp(0.35f, 1f, (Time - up) / (lands - up));
+                    float fallen = LeapFallen;
+                    return fallen <= 0f || fallen >= 1f ? 0f : Mathf.Lerp(0.6f, 1f, fallen);
                 }
 
                 float since = SinceStrikeIn;
@@ -124,10 +136,26 @@ namespace Echo.Bosses
         /// <summary>The first leap or the second one, and when each leaves the floor and comes down (s).</summary>
         public int LeapNow => Leaps > 1 && Time >= LeapLands(0) ? 1 : 0;
         public float LeapUp(int which) => which == 0 ? KeeperMoves.LeapCrouch : LeapLands(0) + KeeperMoves.LeapCrouchAgain;
-        public float LeapLands(int which) => LeapUp(which) + (which == 0 ? KeeperMoves.LeapFollows : KeeperMoves.LeapFollowsAgain) + KeeperMoves.LeapStays;
+        public float LeapDives(int which) => LeapUp(which) + KeeperMoves.LeapRises + _hangs[which];
+        public float LeapLands(int which) => LeapDives(which) + _config.LeapFalls;
+
+        /// <summary>How far it has fallen (0 to 1).</summary>
+        float LeapFallen => Act == KeeperAct.Leap ? Mathf.Clamp01((Time - LeapDives(LeapNow)) / _config.LeapFalls) : 0f;
+
+        /// <summary>How long it hangs up there this time: never about as long as the last time.</summary>
+        float HangsFor()
+        {
+            _lastHang = Mathf.Repeat(_lastHang + 0.3f + 0.4f * Roll(), 1f);
+            return Mathf.Lerp(_config.LeapHangs.x, _config.LeapHangs.y, _lastHang);
+        }
 
         void TickLeap(in BossTarget target, bool found, float dt)
         {
+            if (_before <= 0f)
+            {
+                _hangs[0] = HangsFor();
+            }
+
             for (int which = 0; which < Leaps; which++)
             {
                 if (Passed(LeapUp(which)))
@@ -136,24 +164,26 @@ namespace Echo.Bosses
                     _leapFrom = _leapTo = _fromOutside ? EchoMiddle : Position;
                 }
 
+                if (Passed(LeapDives(which)))
+                {
+                    // Only now it chooses its spot: where somebody is about to be.
+                    Vector2 aim = found ? Flat(target) + Vector2.ClampMagnitude(_going[target.Id], 8f) * _config.LeapLeads : _leapFrom;
+                    _leapTo = EchoMiddle + Vector2.ClampMagnitude(aim - EchoMiddle, _config.LeapFar);
+                    Say(KeeperEventKind.Dives, _leapTo, which);
+                }
+
                 if (Passed(LeapLands(which)))
                 {
                     Land(which);
+                    _hangs[1] = which + 1 < Leaps ? HangsFor() : _hangs[1];
                 }
             }
 
             int now = LeapNow;
-            float up = LeapUp(now), stays = LeapLands(now) - KeeperMoves.LeapStays;
+            float up = LeapUp(now);
             if (found && Time < up && !_fromOutside)
             {
                 Face(Flat(target), _config.EchoTurn, dt);
-            }
-
-            // The shadow follows somebody, and then stays: from there on they can leave it.
-            if (found && Time >= up && Time < stays)
-            {
-                float quick = Mathf.Max(_config.LeapFollows, (Flat(target) - _leapFrom).magnitude / (stays - up));
-                _leapTo = EchoMiddle + Vector2.ClampMagnitude(Vector2.MoveTowards(_leapTo, Flat(target), quick * dt) - EchoMiddle, _config.LeapFar);
             }
 
             if (Time >= up + KeeperMoves.LeapRises && Time < LeapLands(now))
@@ -169,7 +199,7 @@ namespace Echo.Bosses
             Position = _leapTo;
             _fromOutside = false;
             Say(KeeperEventKind.Lands, Position, which);
-            Crushes(KeeperBlow.Leap, which, Position, _config.Leap.Reach, _config.Ring.Reach);
+            Crushes(KeeperBlow.Leap, which, Position, _config.Leap.Reach, _config.Ring.Reach, _config.LeapHeight);
             if (which + 1 < Leaps && Pair)
             {
                 TargetId = OtherThan(TargetId).Id;
@@ -179,13 +209,14 @@ namespace Echo.Bosses
         BossTarget OtherThan(int player) => _standing[0].Id == player ? _standing[1] : _standing[0];
 
         /// <summary>Something great comes down there: whoever is under it is crushed, and a ring runs out for all the others.</summary>
-        void Crushes(KeeperBlow blow, int which, Vector2 at, float wide, float ringReach)
+        /// <param name="over">Whoever is this high at that moment has jumped over it (m).</param>
+        void Crushes(KeeperBlow blow, int which, Vector2 at, float wide, float ringReach, float over = float.MaxValue)
         {
             KeeperRing ring = SendRing(at, ringReach);
             foreach (BossTarget player in _players)
             {
                 Vector2 off = Flat(player) - at;
-                if (player.Alive && off.magnitude <= wide + BodyReach)
+                if (player.Alive && player.Position.y < over && off.magnitude <= wide + BodyReach)
                 {
                     Catch(player, blow, which, off);
                     ring.Caught.Add(player.Id);
@@ -195,38 +226,82 @@ namespace Echo.Bosses
 
         // ---- Echoes of those they have beaten -------------------------------------------------------------------------------
 
+        /// <summary>
+        /// One after another: the first one strikes, and while they get out of its way the next one is there already, on the side they are going
+        /// to, and heads for where they will be. So it goes on until all of this call have come.
+        /// </summary>
         void TickCall(in BossTarget target, bool found, float dt)
         {
-            float last = KeeperMoves.CallAt + (IsLast ? KeeperMoves.CallAgain : 0f);
+            if (_before <= 0f)
+            {
+                _called = _sameOne = 0;
+                _calledAt = KeeperMoves.CallAt;
+                _ahead = null;
+            }
+
             if (found)
             {
                 Face(Flat(target), _config.EchoTurn * 0.4f, dt);
-                if (Passed(KeeperMoves.CallAt))
-                {
-                    Summon(target);
-                }
-
-                if (IsLast && Passed(last))
-                {
-                    Summon(Pair ? OtherThan(target.Id) : target);
-                }
             }
 
-            if (Time >= last + KeeperMoves.CallOut)
+            if (_called < _calls && Time < KeeperMoves.CallAt + KeeperMoves.CallLongest * _calls)
             {
-                // It leaves them a moment with it, and then comes as well.
-                Stalk(IsLast ? 0.5f : 1.3f);
+                if (found && Time >= KeeperMoves.CallAt && (_ahead == null || _ahead.IsSpent || _ahead.Time - _ahead.MeetsAt >= _nextAfter))
+                {
+                    Summon(WhomNext(target));
+                }
+
+                return;
+            }
+
+            if (Time >= _calledAt + KeeperMoves.CallOut)
+            {
+                // It leaves them a moment with the last one, and then comes as well.
+                Stalk(_config.CallLeaves + _config.CallLeavesEach * _calls);
             }
         }
 
-        /// <summary>Any of them, but never the same one twice in a row.</summary>
+        /// <summary>The next one may go for the same one of them again, who has only just rolled, or for the other; never three times for the same.</summary>
+        BossTarget WhomNext(in BossTarget target)
+        {
+            if (_ahead == null || !TryFind(_ahead.TargetId, out BossTarget same) || !same.Alive)
+            {
+                return target;
+            }
+
+            bool turns = Pair && (_sameOne >= 2 || Roll() < _config.CallTurns);
+            _sameOne = turns ? 0 : _sameOne;
+            return turns ? OtherThan(same.Id) : same;
+        }
+
+        /// <summary>Any of them, but never the same one twice in a row, nor two of the same at once. The last of several is one whose blow a blade holds: that is the one to parry.</summary>
         void Summon(in BossTarget target)
         {
-            int kind = _random.Next(_lastPast < 0 ? PastKinds : PastKinds - 1);
-            kind += _lastPast >= 0 && kind >= _lastPast ? 1 : 0;
+            bool follows = _called > 0, last = _called == _calls - 1;
+            int from = _random.Next(PastKinds), kind = from;
+            for (int i = 0; i < PastKinds && (kind == _lastPast || follows && last && !KeeperPast.IsParryable((KeeperPastKind)kind) || _pasts.Exists(one => (int)one.Kind == kind && !one.Broken)); i++)
+            {
+                kind = (kind + 1) % PastKinds;
+            }
+
             _lastPast = WantedPast != null ? (int)WantedPast.Value : kind;
-            var past = new KeeperPast(_pastNumber++, (KeeperPastKind)_lastPast, target.Id, Flat(target), Roll(), _radius);
+            _going.TryGetValue(target.Id, out Vector2 going);
+            var past = new KeeperPast(_pastNumber++, (KeeperPastKind)_lastPast, target.Id, Flat(target), Roll(), _radius, _calls > 2 ? _config.ThreeStrike : 1f, _pasts, follows, going, follows ? _config.CallLead : 0f);
+            if (!last)
+            {
+                past.Stays = _config.CallStays;
+            }
+
+            TakesItsTurn(past);
             _pasts.Add(past);
+            _ahead = past;
+            _called++;
+            _sameOne++;
+            _calledAt = Time;
+
+            // Nobody can count it: never about as long as the last time.
+            _lastNext = Mathf.Repeat(_lastNext + 0.3f + 0.4f * Roll(), 1f);
+            _nextAfter = Mathf.Lerp(_config.CallNext.x, _config.CallNext.y, _lastNext);
             Say(KeeperEventKind.PastCame, past.At, past.Number);
         }
 
@@ -235,9 +310,15 @@ namespace Echo.Bosses
             for (int i = _pasts.Count - 1; i >= 0; i--)
             {
                 KeeperPast past = _pasts[i];
+                bool known = past.BlowAt < float.MaxValue;
                 if (past.Tick(dt, _players, (id, push) => PastHits(past, id, push)))
                 {
                     Say(KeeperEventKind.PastStrikes, past.At, past.Number);
+                }
+
+                if (!known && past.BlowAt < float.MaxValue)
+                {
+                    TakesItsTurn(past);
                 }
 
                 if (past.IsOver)
@@ -248,13 +329,37 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>
+        /// The last to come waits until the others have had their time: two blows are never so near each other that one can't get out of both. When
+        /// the Hound will bite is only known as it is there; then it holds back.
+        /// </summary>
+        void TakesItsTurn(KeeperPast late)
+        {
+            if (late.BlowAt >= float.MaxValue)
+            {
+                return;
+            }
+
+            for (int again = 0; again < _pasts.Count; again++)
+            {
+                foreach (KeeperPast other in _pasts)
+                {
+                    float left = other.MeetsAt - other.Time, own = late.MeetsAt - late.Time;
+                    if (other != late && !other.Broken && left < float.MaxValue && Mathf.Abs(left - own) < _config.CallApart)
+                    {
+                        late.Holds(left + _config.CallApart - own);
+                    }
+                }
+            }
+        }
+
         void PastHits(KeeperPast past, int player, Vector2 push)
         {
             _alone[player] = 0f;
             _hits.Add(new KeeperHit(player, KeeperBlow.Past, push.sqrMagnitude > 0.0001f ? push.normalized : Forward, past.Number));
         }
 
-        /// <summary>It breaks, and that goes through the one who called it.</summary>
+        /// <summary>It breaks. The last of those it called takes the one who called it down with it; after any other the next one still comes.</summary>
         void ParriedPast(int number)
         {
             KeeperPast past = _pasts.Find(one => one.Number == number);
@@ -264,7 +369,9 @@ namespace Echo.Bosses
             }
 
             past.Break();
-            if (CanBeStruck && Act != KeeperAct.Open && Act != KeeperAct.Rouse)
+            Say(KeeperEventKind.PastBreaks, past.At, past.Number);
+            bool more = Act == KeeperAct.Call && _called < _calls || _pasts.Exists(one => !one.IsSpent);
+            if (!more && CanBeStruck && Act != KeeperAct.Open && Act != KeeperAct.Rouse)
             {
                 OpenUp(KeeperOpening.HalfMirrored);
             }

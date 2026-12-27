@@ -30,6 +30,7 @@ namespace Echo.Editor
         public const string MemoriesFolder = "Assets/Echo/Art/Characters/Memories";
         public const string MemoriesPath = MemoriesFolder + "/TutorialMemories.fbx";
         public const string LostBattlePath = MemoriesFolder + "/LostBattle.fbx";
+        public const string DodgeLessonPath = MemoriesFolder + "/DodgeLesson.fbx";
         public const string GuardModelPath = MemoriesFolder + "/MemoryGuardModel.fbx";
         public const string AssassinModelPath = MemoriesFolder + "/MemoryAssassinModel.fbx";
         public const string AssassinMaterialPath = MemoriesFolder + "/MemoryAssassin.mat";
@@ -43,6 +44,7 @@ namespace Echo.Editor
 
         const string MemoriesSource = "Art/Blender/OpeningCast/Tutorial/FBX/TutorialMemories.fbx";
         const string LostBattleSource = "Art/Blender/Claude/LostBattle/FBX/LostBattle.fbx";
+        const string DodgeLessonSource = "Art/Blender/Claude/DodgeLesson/FBX/DodgeLesson.fbx";
         const string GuardSource = "Art/Blender/Claude/EchoGuard/EchoGuard.fbx";
         const string AssassinSource = "Art/Blender/Claude/RememberedFigures/FBX/Assassin.fbx";
         const string DuelStreetSource = "Art/Blender/FracturedBridge/DuelStreet.fbx";
@@ -119,7 +121,7 @@ namespace Echo.Editor
 
         static void ImportMemories()
         {
-            foreach ((string source, string path) in new[] { (MemoriesSource, MemoriesPath), (LostBattleSource, LostBattlePath) })
+            foreach ((string source, string path) in new[] { (MemoriesSource, MemoriesPath), (LostBattleSource, LostBattlePath), (DodgeLessonSource, DodgeLessonPath) })
             {
                 if (CopyIfChanged(source, path))
                 {
@@ -636,6 +638,7 @@ namespace Echo.Editor
             serialized.FindProperty("_assassin").objectReferenceValue = assassin;
             var clips = new List<Object>(LoadClips(MemoriesPath));
             clips.AddRange(LoadClips(LostBattlePath));
+            clips.AddRange(LoadClips(DodgeLessonPath));
             SetArray(serialized.FindProperty("_clips"), clips);
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return replay;

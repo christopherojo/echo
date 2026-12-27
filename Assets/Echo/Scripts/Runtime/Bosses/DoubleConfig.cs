@@ -31,8 +31,8 @@ namespace Echo.Bosses
         }
 
         [Header("Health")]
-        [Min(1f)] public float HealthTogether = 1400f;
-        [Min(1f)] public float HealthAlone = 620f;
+        [Min(1f)] public float HealthTogether = 1250f;
+        [Min(1f)] public float HealthAlone = 555f;
 
         [Tooltip("The second and the third part begin at this share of its health.")]
         [Range(0f, 1f)] public float SecondPart = 0.667f;
@@ -118,11 +118,15 @@ namespace Echo.Bosses
         [Min(0.02f)] public float DiveTime = 0.1f;
 
         public Attack RollingLunge = new Attack { Windup = 0.55f, Damage = 20f, Reach = 4f, Half = 0.5f, Open = 1.05f, From = 7f, Travel = 4.5f };
-        public Attack DashSlash = new Attack { Windup = 0.5f, Damage = 14f, Reach = 2.4f, Half = 100f, Open = 0.9f, From = 4.5f, Travel = 6f };
+
+        [Tooltip("Of that wind-up the roll past them. The rest, with the blade drawn back behind them, is never shorter than the whole parry sign: they have to turn round (N316). Then it steps this far into the cut at most (m).")]
+        [Min(0.1f)] public float DashRollTime = 0.4f;
+        [Min(0f)] public float DashStep = 1.6f;
+        public Attack DashSlash = new Attack { Windup = 0.95f, Damage = 14f, Reach = 2.4f, Half = 100f, Open = 0.9f, From = 4.5f, Travel = 6f };
         public Attack Aerial = new Attack { Windup = 0.5f, Damage = 14f, Reach = 2f, Half = 65f, Open = 0.9f, From = 4.4f, Travel = 3.2f };
 
-        [Tooltip("Added to how long it is open when a blow of its was parried.")]
-        [Min(0f)] public float ParriedMore = 0.45f;
+        [Tooltip("Added to how long it is open when its heavy or its lunge was parried; the third cut of its combo has its own time. All others are only stopped (N305).")]
+        [Min(0f)] public float ParriedMore = 0.7f;
 
         [Min(1f)] public float HeldWindup = 1.5f;
 
@@ -171,7 +175,7 @@ namespace Echo.Bosses
         [Tooltip("At least so long between two attacks.")]
         [Min(0f)] public float Breath = 0.3f;
 
-        [Tooltip("In the second and the third part it often goes straight on into another attack before it opens. A parry ends that.")]
+        [Tooltip("In the second and the third part it often goes straight on into another attack before it opens. The parry of a blow that opens it ends that.")]
         [Range(0f, 1f)] public float ChainSecond = 0.5f;
         [Range(0f, 1f)] public float ChainThird = 0.6f;
 

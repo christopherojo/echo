@@ -17,8 +17,14 @@ namespace Echo.Capital
         /// <summary>Before them it draws back for a blow of its own.</summary>
         Draws,
 
-        /// <summary>That blow, with a leap at them. A parry catches it.</summary>
+        /// <summary>That blow, with a leap at them. A parry stops it, and the last one of a row staggers it.</summary>
         Lunges,
+
+        /// <summary>It holds up its sword as if to strike, and doesn't: no parry sign comes.</summary>
+        Feints,
+
+        /// <summary>It rolls through them, to strike from behind. The roll itself hurts nobody.</summary>
+        Rolls,
         AtBay,
         Strikes,
         Open,
@@ -27,10 +33,26 @@ namespace Echo.Capital
         Held,
     }
 
+    /// <summary>How the runner comes to a blow of its row.</summary>
+    public enum RunnerWay
+    {
+        Straight,
+
+        /// <summary>Through them, and from behind.</summary>
+        Through,
+
+        /// <summary>The sword goes up, no blow comes, and then it is through them.</summary>
+        Feint,
+
+        /// <summary>Through them, and through them again: from the side it came from.</summary>
+        Twice,
+    }
+
     /// <summary>
     /// The runner on the ring of the round bridge. It flees from whoever is nearest and is faster than they are, but every few seconds it
-    /// turns on them with a row of blows: a parry staggers it, and when the last one meets nobody it stands open. Between two it stands at
-    /// bay. Blows count whenever they reach it; so many of them take a coil off, and whoever strikes it on the run has it at their throat (N253).
+    /// turns on them with a row of blows: the last one parried staggers it, the ones before are only stopped (N305), and when the last one
+    /// meets nobody it stands open. In a long row it comes from behind as well (N315). Between two it stands at bay. Blows count whenever
+    /// they reach it; so many of them take a coil off, and whoever strikes it on the run has it at their throat (N253).
     /// When its way is barred it stops short before it turns. Everything is measured in degrees round the ring's middle; <see cref="Way"/> is +1 or -1.
     /// </summary>
     public sealed class RunnerChase
@@ -54,8 +76,15 @@ namespace Echo.Capital
         const float StrikeTime = 0.18f;
         public const float StrikesAt = 0.35f, LungesAt = 0.5f;
 
+        /// <summary>Up to this share of a roll it follows them; then the place where it ends is settled.</summary>
+        const float RollAims = 0.7f;
+
         readonly CapitalConfig _config;
         readonly float _radius;
+        readonly System.Random _random;
+        RunnerWay[] _ways = { RunnerWay.Straight };
+        string _lastRow = "";
+        int _rolls;
         float _left;
         float _whole;
         float _from;
@@ -68,10 +97,11 @@ namespace Echo.Capital
         bool _turnsRound;
         int _taken;
 
-        public RunnerChase(CapitalConfig config, float radius, float angle)
+        public RunnerChase(CapitalConfig config, float radius, float angle, int seed = 17)
         {
             _config = config;
             _radius = radius;
+            _random = new System.Random(seed);
             Angle = angle;
             Coils = config.Coils;
             _breath = config.BreathEvery;
@@ -92,6 +122,12 @@ namespace Echo.Capital
 
         /// <summary>Which blow in a row this is, from 0.</summary>
         public int Blow { get; private set; }
+
+        /// <summary>The row it is in or was in last: how it comes to each blow.</summary>
+        public IReadOnlyList<RunnerWay> Row => _ways;
+
+        /// <summary>All its rolls so far.</summary>
+        public int Rolled { get; private set; }
 
         /// <summary>While two of light show how it is caught, it only runs.</summary>
         public bool OnlyRuns { get; set; }
@@ -126,8 +162,8 @@ namespace Echo.Capital
         /// <summary>It stands where it is, and one can go on striking it: at bay, open after a miss, or staggered.</summary>
         public bool CanBeCaught => State == RunnerState.AtBay || State == RunnerState.Strikes || State == RunnerState.Open || State == RunnerState.Reels;
 
-        /// <summary>A blow counts: always, but not in the middle of a leap.</summary>
-        public bool CanBeStruck => State != RunnerState.Lunges && State != RunnerState.Leaps && State != RunnerState.Held;
+        /// <summary>A blow counts: always, but not in the middle of a leap or a roll.</summary>
+        public bool CanBeStruck => State != RunnerState.Lunges && State != RunnerState.Rolls && State != RunnerState.Leaps && State != RunnerState.Held;
 
         /// <summary>Until its next blow lands (s); 0 when none is on its way.</summary>
         public float TimeToBlow
@@ -151,7 +187,7 @@ namespace Echo.Capital
         }
 
         /// <summary>It is about to strike, or strikes.</summary>
-        public bool IsAngry => State == RunnerState.Comes || State == RunnerState.Draws || State == RunnerState.Lunges || State == RunnerState.AtBay || State == RunnerState.Strikes;
+        public bool IsAngry => State == RunnerState.Comes || State == RunnerState.Draws || State == RunnerState.Lunges || State == RunnerState.Feints || State == RunnerState.Rolls || State == RunnerState.AtBay || State == RunnerState.Strikes;
 
         /// <summary>Metres along the ring from the runner to a place, positive the way the angles grow.</summary>
         public float Along(float angle) => Mathf.DeltaAngle(Angle, angle) * Mathf.Deg2Rad * _radius;
@@ -170,6 +206,7 @@ namespace Echo.Capital
                 if (hunters.Count > 0)
                 {
                     TurnOnNearest(hunters);
+                    Begin();
                     Enter(RunnerState.Draws, _config.DrawTime);
                 }
             }
@@ -180,12 +217,13 @@ namespace Echo.Capital
                 return;
             }
 
-            if (State == RunnerState.Comes || State == RunnerState.Draws)
+            if (State == RunnerState.Comes || State == RunnerState.Draws || State == RunnerState.Feints)
             {
                 Follow(hunters);
             }
 
             _left -= dt;
+            float was = Share;
             Share = _whole <= 0f ? 1f : Mathf.Clamp01(1f - _left / _whole);
             switch (State)
             {
@@ -197,6 +235,9 @@ namespace Echo.Capital
                     break;
                 case RunnerState.Lunges:
                     Angle = Mathf.Repeat(Mathf.Lerp(_from, _to, 1f - (1f - Share) * (1f - Share)), 360f);
+                    break;
+                case RunnerState.Rolls:
+                    Roll(hunters, was);
                     break;
                 default:
                     Move(dt, 0f);
@@ -215,6 +256,15 @@ namespace Echo.Capital
                     break;
                 case RunnerState.Lunges:
                     Struck(hunters);
+                    break;
+                case RunnerState.Feints:
+                    RollThrough(1);
+                    break;
+                case RunnerState.Rolls when --_rolls > 0:
+                    RollThrough(_rolls);
+                    break;
+                case RunnerState.Rolls:
+                    Enter(RunnerState.Draws, _config.DrawTurnedTime);
                     break;
                 case RunnerState.AtBay:
                     Enter(RunnerState.Strikes, StrikeTime);
@@ -250,6 +300,13 @@ namespace Echo.Capital
                 return false;
             }
 
+            if (stopped && State == RunnerState.Lunges && !IsLast)
+            {
+                // It costs them nothing, and it goes on. The coil gets looser, but it only comes off at the end of the row.
+                _taken = Mathf.Max(_taken, Mathf.Min(BlowsEach - 1, _taken + _config.StoppedCounts));
+                return true;
+            }
+
             _taken += stopped ? _config.ParryCounts : Mathf.Max(1, blows);
             if (_taken >= BlowsEach)
             {
@@ -267,7 +324,6 @@ namespace Echo.Capital
             else if (!OnlyRuns && (State == RunnerState.Runs || State == RunnerState.Baulks || State == RunnerState.Comes))
             {
                 // Awake: whoever strikes it on the run has it at their throat.
-                Blow = 0;
                 _turnsRound = true;
             }
 
@@ -281,6 +337,9 @@ namespace Echo.Capital
             Pace = 0f;
             Enter(RunnerState.Held, 0f);
         }
+
+        /// <summary>No blow comes after this one: parried, it staggers.</summary>
+        public bool IsLast => Blow + 1 >= _ways.Length;
 
         /// <summary>Its blow has hurt somebody: then it doesn't stand open after it.</summary>
         public void Land() => _landed = true;
@@ -356,7 +415,6 @@ namespace Echo.Capital
             float nearest = Mathf.Min(before, behind);
             if (_patience <= 0f && hunters.Count > 0 && !OnlyRuns)
             {
-                Blow = 0;
                 Aim = Angle + Way * (before <= behind ? before : -behind) / _radius * Mathf.Rad2Deg;
                 _comes = _config.ComesSpeed;
                 Enter(RunnerState.Comes, 0f);
@@ -420,10 +478,17 @@ namespace Echo.Capital
         /// <summary>Whom it has turned on goes on moving, and it goes on looking at them.</summary>
         void Follow(IReadOnlyList<Hunter> hunters)
         {
-            float nearest = float.MaxValue, at = Aim;
+            Aim = Near(hunters, Aim);
+            Way = Along(Aim) >= 0f ? 1 : -1;
+        }
+
+        /// <summary>Where somebody who was there a moment ago is now.</summary>
+        static float Near(IReadOnlyList<Hunter> hunters, float angle)
+        {
+            float nearest = float.MaxValue, at = angle;
             foreach (Hunter hunter in hunters)
             {
-                float off = Mathf.Abs(Mathf.DeltaAngle(Aim, hunter.Angle));
+                float off = Mathf.Abs(Mathf.DeltaAngle(angle, hunter.Angle));
                 if (off < nearest)
                 {
                     nearest = off;
@@ -431,8 +496,7 @@ namespace Echo.Capital
                 }
             }
 
-            Aim = at;
-            Way = Along(Aim) >= 0f ? 1 : -1;
+            return at;
         }
 
         void Come(float dt, IReadOnlyList<Hunter> hunters)
@@ -446,6 +510,7 @@ namespace Echo.Capital
             float left = Mathf.Abs(Along(Aim)) - _config.ComesNear;
             if (left < 0f)
             {
+                Begin();
                 Enter(RunnerState.Draws, _config.DrawTime);
                 return;
             }
@@ -461,6 +526,64 @@ namespace Echo.Capital
             }
         }
 
+        /// <summary>A row begins. It is settled here how it comes to each of its blows: never a whole row the same way as the one before.</summary>
+        void Begin()
+        {
+            int[] rows = Fighters < 2 ? _config.BlowsAlone : _config.Blows;
+            int blows = rows.Length == 0 ? 1 : Mathf.Max(1, rows[Mathf.Clamp(_config.Coils - Coils, 0, rows.Length - 1)]);
+            Blow = 0;
+            string row;
+            int tries = 0;
+            do
+            {
+                _ways = new RunnerWay[blows];
+                for (int i = 2; i < blows; i++)
+                {
+                    _ways[i] = i < 4 ? Third(_ways[i - 1]) : Fifth();
+                }
+
+                row = string.Join(" ", _ways);
+            }
+            while (blows > 2 && row == _lastRow && ++tries < 20);
+            _lastRow = row;
+        }
+
+        float Chance() => (float)_random.NextDouble();
+
+        /// <summary>The third and the fourth. Not two in a row from behind.</summary>
+        RunnerWay Third(RunnerWay before) => before == RunnerWay.Straight && Chance() < _config.RollsThrough ? RunnerWay.Through : RunnerWay.Straight;
+
+        RunnerWay Fifth()
+        {
+            float chance = Chance();
+            return chance < _config.Feints ? RunnerWay.Feint : chance < _config.Feints + _config.RollsTwice ? RunnerWay.Twice : RunnerWay.Straight;
+        }
+
+        /// <param name="rolls">So many are still to come, with this one.</param>
+        void RollThrough(int rolls)
+        {
+            _rolls = rolls;
+            Rolled++;
+            Pace = 0f;
+            Way = Along(Aim) >= 0f ? 1 : -1;
+            _from = Angle;
+            Enter(RunnerState.Rolls, _config.RollTime);
+        }
+
+        /// <summary>Through whoever it is at, wherever they go in most of that time, and out behind them.</summary>
+        void Roll(IReadOnlyList<Hunter> hunters, float was)
+        {
+            if (was < RollAims)
+            {
+                Aim = Near(hunters, Aim);
+                float there = Mathf.DeltaAngle(_from, Aim) * Mathf.Deg2Rad * _radius * Way + _config.RollPast;
+                _to = _from + Way * Mathf.Clamp(there, 0f, _config.RollFar) / _radius * Mathf.Rad2Deg;
+            }
+
+            float gone = Mathf.SmoothStep(0f, 1f, Share), before = Mathf.SmoothStep(0f, 1f, was);
+            Angle = Mathf.Repeat(Angle + Mathf.DeltaAngle(Angle, _to) * Mathf.Clamp01((gone - before) / Mathf.Max(0.001f, 1f - before)), 360f);
+        }
+
         void Lunge()
         {
             float along = Along(Aim), far = Mathf.Clamp(Mathf.Abs(along) - _config.LungeShort, 0f, _config.LungeFar);
@@ -474,12 +597,25 @@ namespace Echo.Capital
         /// <summary>What comes after its blow: another one, at the other of the two if it can; after the last one it stands open, or runs from whom it has hurt.</summary>
         void Struck(IReadOnlyList<Hunter> hunters)
         {
-            int blows = Mathf.Min(_config.MostBlows, (Fighters < 2 ? 1 : 2) + _config.Coils - Coils);
-            if (Blow + 1 < blows && hunters.Count > 0)
+            if (!IsLast && hunters.Count > 0)
             {
                 Blow++;
                 Next(hunters);
-                Enter(RunnerState.Draws, _config.DrawAgainTime);
+                switch (_ways[Blow])
+                {
+                    case RunnerWay.Feint:
+                        Enter(RunnerState.Feints, _config.FeintTime);
+                        break;
+                    case RunnerWay.Through:
+                        RollThrough(1);
+                        break;
+                    case RunnerWay.Twice:
+                        RollThrough(2);
+                        break;
+                    default:
+                        Enter(RunnerState.Draws, _config.DrawAgainTime);
+                        break;
+                }
             }
             else if (_landed)
             {

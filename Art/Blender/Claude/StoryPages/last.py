@@ -101,10 +101,14 @@ def refused(p, s):
     f.reach("_l", f.spot("chest") + f._axes() @ V((-.10, .62, .08)), (-.5, -.2, -1)).fingers("_l", .12)
     f.reach("_r", f.spot("chest") + f._axes() @ V((.16, .60, .02)), (.5, -.2, -1)).fingers("_r", .12)
     # The map lies between them: the valley, crossed out in red.
-    m = spread_map(s, 3).at(.02, 2.95, .05, size=1.0)
+    from reign import on_paper, tide_of, weak_ring
+    at = on_paper((.02, 2.95, .05), 1.)
+    m = spread_map(s, 1).at(.02, 2.95, .05, size=1.0)
+    violet = tide_of(s, 2.75, .55, at)
     x = [s.cast("Map").show(f"Map_X{i}").at(.02, 2.95, .05, size=1.0) for i in (1, 2)]
-    p.back([k, c, f, m, *x], come=(0, 0, 1.05))
-    p.people([m, *x], come=(0, 0, 1.05))
+    p.back([k, c, f, m, *x, *violet], come=(0, 0, 1.05))
+    p.people([m, *violet, *x], come=(0, 0, 1.05))
+    p.painting(weak_ring(p, at), come=(0, 0, 1.05))
     p.people([k, c], lambda q: ink.grade(q, expose=1.02, contrast=1.08), come=(.025, 0, 1.04))
     p.people([f], lambda q: ink.grade(q, expose=1.08), come=(-.015, 0, 1.04))
     p.glow("ffcf70", (f.spot("heart"), .035, .8), (f.spot("heart"), .12, .30), alpha=(.3, 1), come=(-.015, 0, 1.04))

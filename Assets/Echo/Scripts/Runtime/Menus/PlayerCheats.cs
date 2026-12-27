@@ -14,13 +14,13 @@ namespace Echo.Menus
         /// <summary>Blows hit as usual, but the one that would kill misses.</summary>
         public bool Lucky { get; set; }
 
-        /// <summary>Whatever they lose is there again at once.</summary>
-        public bool AutoFullHeal { get; set; }
+        /// <summary>A flask heals the moment its button is pressed, whatever they are doing; nobody has to stand and drink.</summary>
+        public bool InstantHeal { get; set; }
 
         /// <summary>The echo is always ready, and a parry into nothing costs no time.</summary>
         public bool EndlessEcho { get; set; }
 
-        /// <summary>The flasks never run out. Drinking takes its time as usual.</summary>
+        /// <summary>The flasks never run out. Drinking takes its time as usual (without <see cref="InstantHeal"/>).</summary>
         public bool EndlessFlasks { get; set; }
 
         public float DamageDealt { get; set; } = 1f;

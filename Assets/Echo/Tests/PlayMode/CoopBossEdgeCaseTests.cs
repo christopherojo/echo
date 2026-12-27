@@ -87,7 +87,6 @@ namespace Echo.Tests.PlayMode
                 Assert.That(manager.Players.Count, Is.EqualTo(2), "Player 2 must join via Gamepad Start hold.");
 
                 TestingCheats.ForBoth(c => c.Invincible = false);
-                TestingCheats.ForBoth(c => c.AutoFullHeal = false);
 
                 PlayerController p1 = manager.Players[0];
                 PlayerController p2 = manager.Players[1];
@@ -199,7 +198,6 @@ namespace Echo.Tests.PlayMode
                 Assert.That(manager.Players.Count, Is.EqualTo(2), "Player 2 must join via Gamepad Start hold.");
 
                 TestingCheats.ForBoth(c => c.Invincible = false);
-                TestingCheats.ForBoth(c => c.AutoFullHeal = false);
 
                 PlayerController p1 = manager.Players[0];
                 PlayerController p2 = manager.Players[1];
@@ -210,7 +208,9 @@ namespace Echo.Tests.PlayMode
                 yield return WaitForGrounded(p2, 2.0f);
 
                 Assert.That(p1.Flask, Is.Not.Null, "P1 must have an EchoFlaskState.");
-                Assert.That(p1.Flask.Charges, Is.GreaterThanOrEqualTo(1), "P1 must start with at least 1 Echo Flask charge.");
+                // In Awakening one wakes up without any, and with half the health.
+                p1.Flask.SetCharges(1);
+                p1.Life.Health.Set(p1.Life.Health.Max);
 
                 int chargesBefore = p1.Flask.Charges;
                 float hpStart = p1.Life.Health.Current;

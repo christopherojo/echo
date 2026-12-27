@@ -6,8 +6,8 @@ using UnityEditor;
 
 namespace Echo.Tests.EditMode
 {
-    /// <summary>The pages before Awakening tell one thing after the other: the king, the murder, everybody points at them,
-    /// the masks, the flight, their death, the crown broken, years of echo, the world remembers, they wake.</summary>
+    /// <summary>The pages before Awakening tell one thing after the other: the king grows old and his light with him, he gives the valley up while it is only a little ill and draws the ring in, only then it is lost, the murder, everybody points at them,
+    /// the masks, the flight, their death, the crown that held the echoes back broken on his head, years of echo, the world remembers, they wake.</summary>
     public class OpeningStoryTests
     {
         [Test]
@@ -18,12 +18,39 @@ namespace Echo.Tests.EditMode
             string[] panels = story.Pages.SelectMany(page => page.Panels).Select(panel => panel.Name).ToArray();
             string[] order = 
             {
-                "king", "given", "blow", "stolen", "accused", "look", "masked", "flee", "follows", "stand", "battle", "felled", "dead", "graves",
-                "tries", "bursts", "loose", "reaches", "age1", "age4", "kept", "remembers", "eyes1", "eyes2", "wakes",
+                "young", "reign1", "reign2", "reign3", "reign4", "before", "worse", "cross", "given", "draws", "leaves", "gone", "blow", "stolen", "accused", "look", "masked", "flee", "follows", "stand", "battle", "felled", "dead", "graves",
+                "tries", "worn", "cracks", "bursts", "scatter", "loose", "reaches", "age1", "age4", "kept", "remembers", "eyes1", "eyes2", "wakes",
             };
             Assert.That(panels.Where(order.Contains), Is.EqualTo(order), "Built from page.json by StoryPageBuilder.");
             Assert.That(panels.Last(), Is.EqualTo("wakes"));
             EveryPictureIsThere(story);
+        }
+
+        [Test]
+        public void TheKingsLife_IsTheSamePictureFourTimes_AndTheWholeOpeningIsNoLongerThanTwoMinutes()
+        {
+            StoryPageConfig story = Story("Awakening");
+            float[] sizes = { Size(story, "reign1"), Size(story, "reign2"), Size(story, "reign3"), Size(story, "reign4") };
+            Assert.That(sizes, Is.All.EqualTo(sizes[0]).Within(0.01f));
+            Assert.That(Size(story, "young"), Is.EqualTo(Size(story, "draws")).Within(0.01f), "the ring round everything, and the ring drawn in");
+            Assert.That(story.Pages.SelectMany(page => page.Panels).Sum(panel => panel.Seconds), Is.LessThanOrEqualTo(120.5f));
+        }
+
+        [Test]
+        public void TheValley_IsLostOnlyAfterTheKingHasGivenItUp()
+        {
+            string[] panels = Story("Awakening").Pages.SelectMany(page => page.Panels).Select(panel => panel.Name).ToArray();
+            int ill = System.Array.IndexOf(panels, "worse");
+            Assert.That(panels.Skip(ill).Take(6), Is.EqualTo(new[] { "worse", "cross", "given", "draws", "leaves", "gone" }));
+        }
+
+        [Test]
+        public void TheCrown_BreaksOnOnePage_AndWhatItHeldBackComesOnTheNext()
+        {
+            string[][] pages = Story("Awakening").Pages.Select(page => page.Panels.Select(panel => panel.Name).ToArray()).ToArray();
+            int breaks = System.Array.FindIndex(pages, page => page.Contains("bursts"));
+            Assert.That(pages[breaks], Is.EqualTo(new[] { "tries", "worn", "cracks", "bursts" }));
+            Assert.That(pages[breaks + 1], Is.EqualTo(new[] { "scatter", "loose", "reaches" }));
         }
 
         [TestCase("WarFront", "memory")]

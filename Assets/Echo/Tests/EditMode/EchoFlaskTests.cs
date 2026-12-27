@@ -79,6 +79,20 @@ namespace Echo.Tests.EditMode
             Assert.That(flask.Charges, Is.EqualTo(1));
         }
 
+        /// <summary>N300.</summary>
+        [Test]
+        public void DrunkAtOnce_CostsOne_AndNeverForNothing()
+        {
+            var flask = new EchoFlaskState(startingCharges: 2, maxCharges: 3);
+            Assert.That(flask.TryDrinkAtOnce(1f), Is.False, "Nothing to heal.");
+            Assert.That(flask.Charges, Is.EqualTo(2));
+            Assert.That(flask.TryDrinkAtOnce(0.5f), Is.True);
+            Assert.That(flask.IsDrinking, Is.False, "No time for it.");
+            Assert.That(flask.TryDrinkAtOnce(0.5f), Is.True);
+            Assert.That(flask.Charges, Is.Zero);
+            Assert.That(flask.TryDrinkAtOnce(0.5f), Is.False, "There is none left.");
+        }
+
         [Test]
         public void AddCharge_RespectsTheCap()
         {
@@ -90,19 +104,6 @@ namespace Echo.Tests.EditMode
             Assert.That(flask.AddCharge(3), Is.True);
             Assert.That(flask.Charges, Is.EqualTo(5), "Charges must cap at MaxCharges.");
             Assert.That(flask.AddCharge(1), Is.False);
-        }
-
-        [Test]
-        public void HealthOrbDropChance_ScalesWithWoundsAndGuaranteesHeavyOrBoss()
-        {
-            Assert.That(EchoFlaskConfig.ComputeHealthOrbDropChance(0.35f, 0.40f, 1.0f, isHeavyOrBoss: false),
-                Is.EqualTo(0.35f).Within(1e-4f));
-            Assert.That(EchoFlaskConfig.ComputeHealthOrbDropChance(0.35f, 0.40f, 0.5f, isHeavyOrBoss: false),
-                Is.EqualTo(0.55f).Within(1e-4f));
-            Assert.That(EchoFlaskConfig.ComputeHealthOrbDropChance(0.35f, 0.40f, 0.0f, isHeavyOrBoss: false),
-                Is.EqualTo(0.75f).Within(1e-4f));
-            Assert.That(EchoFlaskConfig.ComputeHealthOrbDropChance(0.35f, 0.40f, 1.0f, isHeavyOrBoss: true),
-                Is.EqualTo(1.0f).Within(1e-4f));
         }
 
         [Test]

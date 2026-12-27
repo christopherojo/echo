@@ -43,7 +43,8 @@ namespace Echo.Combat
             }
 
             EchoFlaskConfig config = EchoFlaskLink.Load();
-            bool isHeavyOrBoss = isBoss || hasShellOrElite || enemyMaxHealth >= config.HeavyEnemyHealthThreshold;
+            bool isHeavy = hasShellOrElite || enemyMaxHealth >= config.HeavyEnemyHealthThreshold;
+            float share = Menus.SettingsService.Current.HealthShare;
 
             float worstHealth = 1f;
             for (int i = 0; i < players.Count; i++)
@@ -55,8 +56,8 @@ namespace Echo.Combat
                 }
             }
 
-            float orbChance = config.HealthOrbChanceForParty(worstHealth, isHeavyOrBoss);
-            if (Random.value <= orbChance)
+            // Below, not at: a chance of 0 is never.
+            if (Random.value < config.HealthOrbChance(worstHealth, isHeavy, isBoss, share))
             {
                 int count = isBoss ? 2 : 1;
                 for (int i = 0; i < count; i++)
@@ -65,7 +66,7 @@ namespace Echo.Combat
                 }
             }
 
-            if (isHeavyOrBoss && (isBoss || Random.value <= config.FlaskDropChanceHeavy))
+            if (isBoss || Random.value < config.FlaskChance(isHeavy, isBoss, share))
             {
                 FlaskPickup.Spawn(origin, players);
             }

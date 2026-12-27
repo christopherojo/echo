@@ -124,7 +124,7 @@ namespace Echo.Tests.PlayMode
 
             Assert.That(_director.IsComplete, Is.True);
             Assert.That(_manager.CheckpointOrder, Is.EqualTo(0), "Checkpoint on the landing.");
-            Assert.That(_player.Life.Health.Current, Is.EqualTo(_player.Life.Health.Max), "Nothing in the opening hurts.");
+            Assert.That(_player.Life.Health.Fraction, Is.EqualTo(0.5f).Within(0.001f), "They wake hurt (N282), and nothing in the opening hurts them more.");
         }
 
         [UnityTest]
@@ -143,6 +143,26 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator TheyWakeHurt_WithoutADrink_AndSoonSeeTheKeys_EachTheirOwn()
+        {
+            yield return LoadAwakening();
+            yield return HoldStartToJoin();
+            Assert.That(_manager.Players.Count, Is.EqualTo(2));
+            foreach (PlayerController player in _manager.Players)
+            {
+                Assert.That(player.Life.Health.Fraction, Is.EqualTo(0.5f).Within(0.001f));
+                Assert.That(player.Flask.Charges, Is.Zero);
+            }
+
+            yield return WaitUntil(() => _director.MoveSign(0).Shown == Echo.Tutorial.SignAct.Move && _director.MoveSign(1).Shown == Echo.Tutorial.SignAct.Move, 9f, "Both see how to walk.");
+            Press(_keyboard.wKey);
+            yield return new WaitForSeconds(0.5f);
+            Release(_keyboard.wKey);
+            Assert.That(_director.MoveSign(0).Shown, Is.Null);
+            Assert.That(_director.MoveSign(1).Shown, Is.EqualTo(Echo.Tutorial.SignAct.Move), "The other one still stands there.");
+        }
+
+        [UnityTest]
         public IEnumerator StandingStill_ReplaysAndShowsTheHint_ButNeverCompletes()
         {
             yield return LoadAwakening();
@@ -150,7 +170,7 @@ namespace Echo.Tests.PlayMode
             // Two missed passes take about 18 s at normal speed.
             yield return WaitUntil(() => _director.Progress.Repeats >= 2, 25f, "Two missed passes.");
             Assert.That(_director.Progress.HintVisible, Is.True);
-            Assert.That(_director.MoveSign.Shown, Is.EqualTo(Echo.Tutorial.SignAct.Move));
+            Assert.That(_director.MoveSign().Shown, Is.EqualTo(Echo.Tutorial.SignAct.Move));
             Assert.That(_director.IsComplete, Is.False);
 
             // Progress hides the hint.

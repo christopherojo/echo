@@ -150,6 +150,23 @@ namespace Echo.Progression
             return true;
         }
 
+        /// <summary>For testing: every upgrade as often as it can be chosen. Nothing is left to choose.</summary>
+        public void ChooseAll(int playerIndex)
+        {
+            var all = new int[PlayerUpgrades.All.Length];
+            Array.Fill(all, int.MaxValue);
+            SetPicks(playerIndex, all);
+        }
+
+        /// <summary>For testing: nothing is chosen any more, and there is a choice for every level again.</summary>
+        public void ChooseAnew(int playerIndex) => SetPicks(playerIndex, null);
+
+        void SetPicks(int playerIndex, int[] picks)
+        {
+            _upgrades[playerIndex].SetPicks(picks, _config);
+            _offers[playerIndex] = null;
+        }
+
         /// <summary>
         /// Restores saved level and memory progress onto a fresh progression instance. A level above the cap of today (a save from
         /// before there were caps) stays: the party only waits until the way has caught up with it.
@@ -180,8 +197,7 @@ namespace Echo.Progression
             TotalMemoryEarned = Math.Max(0, save.TotalMemory);
             for (int i = 0; i < _upgrades.Length; i++)
             {
-                _upgrades[i].SetPicks(i < save.Picks.Length ? save.Picks[i] : null, _config);
-                _offers[i] = null;
+                SetPicks(i, i < save.Picks.Length ? save.Picks[i] : null);
             }
         }
 

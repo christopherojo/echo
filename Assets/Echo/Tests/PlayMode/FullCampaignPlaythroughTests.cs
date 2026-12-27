@@ -45,7 +45,6 @@ namespace Echo.Tests.PlayMode
             _gamepad = InputSystem.AddDevice<Gamepad>();
 
             TestingCheats.ForBoth(c => c.Invincible = true);
-            TestingCheats.ForBoth(c => c.AutoFullHeal = true);
             TestingCheats.InstantRespawn = true;
             TestingCheats.ForBoth(c => c.EndlessEcho = true);
             TestingCheats.ForBoth(c => c.DamageDealt = 10f);

@@ -360,7 +360,10 @@ namespace Echo.Greenwood
             _skin.SetPropertyBlock(_block);
 
             _trail.emitting = _brain.Swinging;
-            ParryCue.Show(_glint, _edge.position, BossNumbers.RealTime(_brain.TimeToBlow), _config.ParryCueTime);
+            // Only a blow somebody could meet: at his work he swings at nobody (N310).
+            float reach = _config.Reach + 1f;
+            bool meant = _brain.Hunting || PartyFight.Anyone(_joinManager.Players, at => (at - transform.position).sqrMagnitude < reach * reach);
+            ParryCue.Show(_glint, _edge.position, meant ? BossNumbers.RealTime(_brain.TimeToBlow) : 0f, _config.ParryCueTime);
             ShowHealth(_body.enabled && phase != WoodcutterPhase.Forming);
         }
 

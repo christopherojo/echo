@@ -6,7 +6,7 @@ namespace Echo.Bosses
     /// <summary>
     /// Last stage: his echo has torn itself out of him and is fought alone, four times as large as he was, in two halves. The lantern comes
     /// down and sticks in the floor, a hand crosses the floor and pushes its light before it, the lantern goes round on its long chain, and
-    /// beside each of them stands an echo of their own. He himself crawls out of the hall meanwhile, slower and slower, and lies down on his
+    /// beside each of them stands an echo of their own. He himself limps out of the hall meanwhile, slower and slower, and goes down on his
     /// face outside it.
     /// </summary>
     public sealed partial class KeeperBrain
@@ -35,7 +35,7 @@ namespace Echo.Bosses
         public bool IsStillHeld => Act == KeeperAct.Tear && Time < KeeperMoves.KickAt;
         public Vector2 Man => _manTime < KeeperMoves.Flung ? Vector2.Lerp(_thrownFrom, LandsAt(_manWay), 1f - Mathf.Pow(1f - Flight, 2f)) : LandsAt(_manWay) + _manWay * ManCrawled;
 
-        /// <summary>He falls on his face and crawls on the way he was thrown: out.</summary>
+        /// <summary>He goes down on one knee, gets up, and drags himself on the way he was thrown: out.</summary>
         public float ManHeading => HeadingOf(_manWay);
         public float ManSize => Mathf.Lerp(_config.SizeCrown, 1f, Flight);
 
@@ -43,7 +43,7 @@ namespace Echo.Bosses
         public float ManTime => _manTime;
         public float ManLies => _manLies;
 
-        /// <summary>How far he has crawled (m), and how far out he lands and can come at most.</summary>
+        /// <summary>How far he has come (m), and how far out he lands and can come at most.</summary>
         public float ManCrawled => KeeperMoves.Crawled(Mathf.Min(_manTime, _manLies) - KeeperMoves.ManSetsOut);
         public Vector2 LandsAt(Vector2 way) => way * (_radius - KeeperMoves.LandsInside);
 
@@ -63,6 +63,11 @@ namespace Echo.Bosses
         {
             get
             {
+                if (Act == KeeperAct.Spin)
+                {
+                    return SpinTurn(Time);
+                }
+
                 if (Act != KeeperAct.Reap)
                 {
                     return 0f;
@@ -206,7 +211,7 @@ namespace Echo.Bosses
             if (_pause <= 0f && _planned == null)
             {
                 _planned = Pick((KeeperAct.Stamp, 1.4f), (KeeperAct.Palm, far < _config.Palm.Reach - 1f ? 1.4f : 0f), (KeeperAct.Stomp, 1f), (KeeperAct.Leap, _leapRest <= 0f ? 2.2f : 0f),
-                    (KeeperAct.Reap, _reapRest <= 0f && comesNear ? 2f : 0f), (KeeperAct.Mirror, _mirrorRest <= 0f && !OneIsDown ? 3f : 0f), (KeeperAct.Call, _callRest <= 0f && _pasts.Count == 0 ? 3f : 0f),
+                    (KeeperAct.Reap, _reapRest <= 0f && comesNear && (Wanted == KeeperAct.Reap || _last != KeeperAct.Reap) ? Mathf.Lerp(2f, 3.2f, Spent) : 0f), (KeeperAct.Mirror, _mirrorRest <= 0f && !OneIsDown ? 3f : 0f), (KeeperAct.Call, _callRest <= 0f && _pasts.Count == 0 ? 3f : 0f),
                     (KeeperAct.Away, IsLast && _awayRest <= 0f && _pasts.Count == 0 && !OneIsDown ? 6f : 0f));
             }
 
@@ -217,10 +222,11 @@ namespace Echo.Bosses
                 _planned = null;
                 _sweepWay = Roll() < 0.5f ? 1f : -1f;
                 Kindle(act == KeeperAct.Stamp ? _config.StuckFlames : 0, act == KeeperAct.Stamp ? _config.StuckFlamesAlone : 0);
-                _reapRest = act == KeeperAct.Reap ? _config.ReapRest : _reapRest;
+                _reapRest = act == KeeperAct.Reap ? Mathf.Lerp(_config.ReapRest, _config.ReapRestLeast, Spent) : _reapRest;
                 _mirrorRest = act == KeeperAct.Mirror ? _config.MirrorRest : _mirrorRest;
                 _leapRest = act == KeeperAct.Leap || act == KeeperAct.Away ? _config.LeapRest : _leapRest;
                 _callRest = act == KeeperAct.Call ? _config.CallRest : _callRest;
+                _calls = act == KeeperAct.Call ? _config.Calls(Share, Pair) : _calls;
                 _awayRest = act == KeeperAct.Away ? _config.AwayRest : _awayRest;
                 _foesGone = _onlyOnce = false;
                 Attack(act);
@@ -467,6 +473,9 @@ namespace Echo.Bosses
             return (150f + turns * 360f) * _sweepWay;
         }
 
+        /// <summary>Half as wide the lantern is that goes round (m).</summary>
+        const float ReapHalf = 0.2f;
+
         int ReapRound(float time) => time < KeeperMoves.ReapFrom + KeeperMoves.ReapTakes * (KeeperMoves.ReapRounds - 1) ? 0 : 1;
 
         void TickReap()
@@ -478,7 +487,7 @@ namespace Echo.Bosses
 
             if (Time >= KeeperMoves.ReapFrom && _before <= ReapEnds)
             {
-                Sweep(KeeperBlow.Reap, ReapRound(Time), Heading + ReapOff(_before), Heading + ReapOff(Time), _config.Reap.Reach, 0.2f, _config.ReapHeight);
+                Sweep(KeeperBlow.Reap, ReapRound(Time), Heading + ReapOff(_before), Heading + ReapOff(Time), _config.Reap.Reach, ReapHalf, _config.ReapHeight);
             }
 
             EndsAfter(ReapEnds, _config.Reap.After);
@@ -504,16 +513,22 @@ namespace Echo.Bosses
             }
         }
 
-        float TimeToReap(Vector2 off)
+        /// <summary>It counts as <see cref="Sweep"/> does: only what is going to touch them there, once in each round.</summary>
+        float TimeToReap(int id, Vector2 off)
         {
-            if (off.magnitude > _config.Reap.Reach + 1f)
+            // Until it lets go it may still come a little nearer.
+            float along = off.magnitude, nearer = Time < KeeperMoves.ReapFrom - 0.2f ? 0.75f : 0f;
+            if (along > _config.Reap.Reach + BodyReach + nearer)
             {
                 return -1f;
             }
 
-            for (float t = Mathf.Max(Time, KeeperMoves.ReapFrom); t < Mathf.Min(Time + 1.4f, ReapEnds); t += 1f / 60f)
+            const float step = 1f / 60f;
+            float bearing = HeadingOf(off) - Heading, wide = Mathf.Min(70f, Mathf.Atan2(ReapHalf + BodyReach, along) * Mathf.Rad2Deg);
+            for (float t = Mathf.Max(Time, KeeperMoves.ReapFrom); t < Mathf.Min(Time + 1.4f, ReapEnds); t += step)
             {
-                if (Mathf.Abs(Mathf.DeltaAngle(HeadingOf(off), Heading + ReapOff(t))) < 8f)
+                float from = ReapOff(t), to = ReapOff(t + step);
+                if (Mathf.Abs(Mathf.DeltaAngle(bearing, (from + to) * 0.5f)) <= Mathf.Abs(to - from) * 0.5f + wide && !_caught.Contains(CaughtAs(id, ReapRound(t))))
                 {
                     return t - Time;
                 }

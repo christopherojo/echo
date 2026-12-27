@@ -19,6 +19,7 @@ MonoBehaviour:
   - 0.3
   AloneDamage: 0.8
   LegShare: 0.3
+  ReelShare: 0.7
   StuckShare: 1.35
   Temper: 48
   WalkSpeed: 3.4
@@ -68,7 +69,8 @@ MonoBehaviour:
   WingKnockback: 15
   Passes: 1
   PassesTogether: 2
-  ReelTime: 0.9
+  ReelTime: 1.6
+  ReelSlide: 7
   Seen:
   - 0
   - 0.2

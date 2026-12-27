@@ -124,30 +124,58 @@ namespace Echo.Tests.EditMode
             Assert.That((_brain.Position - at).magnitude, Is.GreaterThan(1f));
         }
 
+        /// <summary>Strikes back every roll, or every one but the first few, until the go is over.</summary>
+        void StrikeEveryRoll(List<BossTarget> players, int spared = 0)
+        {
+            Until(() => _brain.Phase == PangolinPhase.Roll, players);
+            int before = Count(PangolinEventKind.Launch) - 1, struck = 0;
+            Until(() =>
+            {
+                int rolls = Count(PangolinEventKind.Launch) - before;
+                if (_brain.Phase == PangolinPhase.Roll && rolls > spared && rolls > struck && _brain.SendBack(-_brain.Forward))
+                {
+                    struck = rolls;
+                    Assert.That(_brain.Returns, Is.EqualTo(rolls - spared));
+                }
+
+                return _brain.Phase != PangolinPhase.Roll;
+            }, players);
+        }
+
         [Test]
-        public void SentBackOftenEnough_ItBurstsOpen([Values(false, true)] bool together)
+        public void StruckBackOftenEnough_ItBurstsOpen_ButOnlyAtTheLastRoll([Values(false, true)] bool together)
         {
             Started(together);
             List<BossTarget> players = Players(Far, new Vector2(4f, 11f));
-            Until(() => _brain.Phase == PangolinPhase.Roll, players);
-            int needed = together ? _config.Returns : _config.ReturnsAlone;
-            float speed = _brain.Speed;
-            for (int i = 1; i <= needed; i++)
-            {
-                Until(() => _brain.SendBack(-_brain.Forward), players, 3f);
-                Assert.That(_brain.Returns, Is.EqualTo(i));
-                if (i < needed)
-                {
-                    Assert.That(_brain.Speed, Is.GreaterThan(speed), "Each time it comes on faster.");
-                    speed = _brain.Speed;
-                }
-            }
-
+            StrikeEveryRoll(players);
             Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Back));
+            Assert.That(_brain.Returns, Is.EqualTo(together ? _config.Rolls : _config.RollsAlone), "The row goes on to its end first.");
             Assert.That(_brain.Share(fromAbove: true), Is.EqualTo(_config.BackShare), "On its back even a smash counts.");
             Tick(players);
             Assert.That(Count(PangolinEventKind.Cracked), Is.EqualTo(1));
             Until(() => _brain.Phase == PangolinPhase.Stalk, players, _config.BackOpen + 0.1f);
+        }
+
+        [Test]
+        public void TheLastRollAlone_DoesNotBurstIt()
+        {
+            Started(together: true);
+            StrikeEveryRoll(Players(Far, new Vector2(4f, 11f)), spared: _config.Rolls - 1);
+            Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Uncurl), "It has to be struck back before as well.");
+            Assert.That(Count(PangolinEventKind.Cracked), Is.Zero);
+        }
+
+        [Test]
+        public void AParry_SendsItAside_ToTheSideThePlayerLooksAt([Values(-60f, -10f, 10f, 60f, 100f)] float looks)
+        {
+            Started();
+            Until(() => _brain.Phase == PangolinPhase.Roll, Players(Far));
+            float back = _brain.Heading + 180f, a = (back + looks) * Mathf.Deg2Rad;
+            Assert.That(_brain.TurnAside(new Vector2(Mathf.Sin(a), Mathf.Cos(a))), Is.True);
+            float went = Mathf.DeltaAngle(back, _brain.Heading);
+            Assert.That(Mathf.Sign(went), Is.EqualTo(Mathf.Sign(looks)));
+            Assert.That(Mathf.Abs(went), Is.InRange(_config.AsideLeast - 0.1f, _config.AsideMost + 0.1f));
+            Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Roll), "It only goes elsewhere.");
         }
 
         [Test]
@@ -161,14 +189,159 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void SentBack_DoesNotUseUpItsRolls()
+        public void StruckBack_ItGoesOnWithItsRow()
         {
             Started();
             List<BossTarget> nobody = Players(new Vector2(200f, 0f));
             Until(() => _brain.Phase == PangolinPhase.Roll, Players(Far));
             _brain.SendBack(Vector2.up);
             Until(() => _brain.Phase != PangolinPhase.Roll, nobody);
-            Assert.That(Count(PangolinEventKind.Launch), Is.EqualTo(_config.RollsAlone + 1));
+            Assert.That(Count(PangolinEventKind.Launch), Is.EqualTo(_config.RollsAlone));
+        }
+
+        // ---- its tricks ---------------------------------------------------------------------------------------------------
+
+        /// <summary>Always about to roll again, so that a test sees many of them.</summary>
+        void OnlyRolls(int seed, float health)
+        {
+            _config.StalkTime = _config.StalkTimeLate = 0f;
+            _config.PourRest = 1000f;
+            _brain = new PangolinBrain(_config, new RamCourt(Vector2.zero, Radius, new Vector2[0], new float[0], new float[0]), seed);
+            Started(together: true, health: health);
+        }
+
+        [Test]
+        public void Whole_ItOnlyRolls_ButNeverTwiceAtOnePace()
+        {
+            OnlyRolls(3, 1f);
+            List<BossTarget> players = Players(Far, new Vector2(5f, 11f));
+            float last = 0f;
+            for (float t = 0f; t < 40f; t += Step)
+            {
+                Tick(players);
+                Assert.That(_brain.Trick, Is.EqualTo(PangolinTrick.None));
+                if (_brain.Events.Any(one => one.Kind == PangolinEventKind.Launch))
+                {
+                    Assert.That(Mathf.Abs(_brain.Speed - last), Is.GreaterThan(0.5f));
+                    last = _brain.Speed;
+                }
+            }
+
+            Assert.That(last, Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void Hurt_ItMixesItsRolls_NeverOneTrickTwice_AndTheLastIsNeverPlain([Values(0.5f, 0.2f)] float health, [Values(1, 2, 3)] int seed)
+        {
+            OnlyRolls(seed, health);
+            List<BossTarget> players = Players(Far, new Vector2(5f, 11f));
+            var seen = new List<PangolinTrick>();
+            int legs = 0;
+            for (float t = 0f; t < 120f; t += Step)
+            {
+                PangolinTrick plans = _brain.Trick;
+                Tick(players);
+                legs = _brain.Phase == PangolinPhase.Curl ? 0 : legs;
+                if (_brain.Events.Any(one => one.Kind == PangolinEventKind.Launch))
+                {
+                    legs++;
+                    Assert.That(plans == PangolinTrick.None || seen.Count == 0 || plans != seen[seen.Count - 1], Is.True);
+                    Assert.That(legs < _config.Rolls || plans != PangolinTrick.None, Is.True, "The last one has a trick in it.");
+                    seen.Add(plans);
+                }
+            }
+
+            Assert.That(seen.Distinct().Count(), Is.EqualTo(4), string.Join(", ", seen));
+        }
+
+        /// <summary>The signs must be true: every roll that strikes somebody who stands was announced in time, and what is announced comes.</summary>
+        [Test]
+        public void ItsSigns_NeverLie([Values(1f, 0.5f, 0.2f)] float health, [Values(4, 5, 6)] int seed)
+        {
+            OnlyRolls(seed, health);
+            List<BossTarget> players = Players(new Vector2(-2f, -8f), new Vector2(5f, 6f));
+            var gold = new float[2];
+            var due = new float[] { -1f, -1f };
+            // In the game nobody can stand inside the ball while it spins.
+            var under = new bool[2];
+            int rolls = 0, landings = 0;
+            for (float t = 0f; t < 90f; t += Step)
+            {
+                bool wasInAir = _brain.IsInAir;
+                Tick(players);
+                foreach (PangolinHit hit in _brain.Phase == PangolinPhase.Roll ? _hits : new List<PangolinHit>())
+                {
+                    if (hit.Blow == PangolinBlow.Roll)
+                    {
+                        rolls++;
+                        Assert.That(under[hit.Id] || gold[hit.Id] > Echo.Combat.ParryCue.StarLead, Is.True, $"Too short a sign at {t:F2} s");
+                        due[hit.Id] = -1f;
+                    }
+                    else if (hit.Blow == PangolinBlow.Land)
+                    {
+                        landings++;
+                        Assert.That(wasInAir, Is.True);
+                    }
+                }
+
+                _hits.Clear();
+                for (int i = 0; i < 2; i++)
+                {
+                    float blow = _brain.TimeToBlow(players[i].Position), heavy = _brain.TimeToHeavy(players[i].Position);
+                    Assert.That(blow > 0f && heavy > 0f, Is.False, "One sign for one blow.");
+                    bool signs = blow > 0f && blow <= Echo.Combat.ParryCue.Lead && (_brain.Phase == PangolinPhase.Roll || _brain.Phase == PangolinPhase.Curl);
+                    if (signs)
+                    {
+                        due[i] = t + blow + 0.2f;
+                    }
+
+                    under[i] = _brain.Digs ? (new Vector2(players[i].Position.x, players[i].Position.z) - _brain.Position).magnitude < _config.BallRadius : under[i];
+                    gold[i] = signs ? gold[i] + Step : 0f;
+                    Assert.That(due[i] < 0f || t <= due[i], Is.True, $"Announced for {due[i]:F2} s, and nothing came to {i} ({_brain.Phase}, {_brain.Trick}, digs {_brain.Digs}, {_brain.Position}, {_brain.Heading:F0}, for {_brain.TargetId}).");
+                }
+            }
+
+            Assert.That(rolls, Is.GreaterThan(4));
+            Assert.That(landings, health < 1f ? Is.GreaterThan(0) : (NUnit.Framework.Constraints.IResolveConstraint)Is.Zero);
+        }
+
+        [Test]
+        public void ALeap_CanBeLeftInTime_AndNoBlowTurnsIt()
+        {
+            _config.FeintShare = _config.AgainShare = new[] { 0f };
+            _config.LeapShare = new[] { 1f };
+            OnlyRolls(1, 1f);
+            Vector2 one = Far, two = new Vector2(5f, 11f);
+            Until(() => _brain.IsInAir, Players(one, two));
+            Assert.That(_brain.TimeToHeavy(new Vector3(one.x, 0f, one.y)), Is.EqualTo(_config.LeapTime).Within(Step * 2f));
+            Assert.That(_config.LeapTime, Is.GreaterThan(Echo.Combat.ParryCue.Lead), "Time for the whole sign.");
+            Assert.That(_brain.SendBack(Vector2.up), Is.False);
+            _hits.Clear();
+            Until(() => !_brain.IsInAir, Players(one + Vector2.right * (_config.LeapReach + 0.4f), two));
+            Assert.That(_hits, Is.Empty);
+            Assert.That(_brain.Spins, Is.True);
+            Assert.That(_brain.SendBack(Vector2.up), Is.False, "Nor while it spins on the spot.");
+            Assert.That(_brain.TargetId, Is.EqualTo(1), "Then it comes for the other.");
+        }
+
+        [Test]
+        public void StruckThroughTheMetal_ItBurstsOnTheFarSide()
+        {
+            Started(health: 0.6f);
+            Until(() => _brain.Phase == PangolinPhase.Roll, Players(Far), 60f);
+            // It is struck on the way out from the middle, back through it, whenever the metal runs.
+            Until(() =>
+            {
+                Vector2 middle = -_brain.Position;
+                if (_brain.Pours && _brain.Phase == PangolinPhase.Roll && middle.magnitude > _config.PourRadius + 1f && Vector2.Dot(middle, _brain.Forward) < 0f)
+                {
+                    _brain.SendBack(middle);
+                }
+
+                return _brain.Cracks > 0;
+            }, Players(Far), 120f);
+            Assert.That(_brain.Position.magnitude, Is.GreaterThanOrEqualTo(_config.PourRadius), "Where a sword can reach it.");
+            Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Back));
         }
 
         // ---- its coat -----------------------------------------------------------------------------------------------------
@@ -358,7 +531,7 @@ namespace Echo.Tests.EditMode
         // ---- close to it --------------------------------------------------------------------------------------------------------
 
         [Test]
-        public void Claws_StrikeTwice_AndAParryFellsIt()
+        public void Claws_StrikeTwice_AndOnlyAParryOfTheSecondFellsIt()
         {
             Started();
             System.Func<List<BossTarget>> stays = () => Players(_brain.Position + _brain.Forward * 3f);
@@ -368,8 +541,11 @@ namespace Echo.Tests.EditMode
             Until(() => _hits.Count(hit => hit.Blow == PangolinBlow.Rake) == 2, stays, 2f);
 
             Until(() => _brain.Phase == PangolinPhase.Rake, stays);
-            Until(() => _brain.Swipe >= 0, stays);
-            _brain.Parried();
+            Until(() => _brain.Swipe == 0, stays);
+            Assert.That(_brain.Parried(), Is.False);
+            Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Rake), "The first is only stopped.");
+            Until(() => _brain.Swipe == 1, stays);
+            Assert.That(_brain.Parried(), Is.True);
             Assert.That(_brain.Phase, Is.EqualTo(PangolinPhase.Reel));
             Assert.That(_brain.Share(fromAbove: false), Is.EqualTo(1f));
         }
@@ -387,6 +563,23 @@ namespace Echo.Tests.EditMode
             _hits.Clear();
             Until(() => _brain.Phase != PangolinPhase.Whip, beside);
             Assert.That(_hits.Count(hit => hit.Blow == PangolinBlow.Whip), Is.EqualTo(jumps ? 0 : 1));
+        }
+
+        [Test]
+        public void ItsTail_IsAnnouncedToTheMoment()
+        {
+            Started();
+            System.Func<List<BossTarget>> beside = () => Players(_brain.Position - _brain.Forward * 3.4f);
+            Until(() => _brain.Phase == PangolinPhase.Whip, beside);
+            _hits.Clear();
+            Vector2 at = _brain.Position - _brain.Forward * 3.4f;
+            float due = _brain.TimeToHeavy(new Vector3(at.x, 0f, at.y)), took = 0f;
+            Until(() =>
+            {
+                took += Step;
+                return _hits.Count > 0;
+            }, beside, 2f);
+            Assert.That(took, Is.EqualTo(due).Within(Step * 3f));
         }
 
         [Test]

@@ -61,8 +61,11 @@ namespace Echo.Bosses
         [Tooltip("The scraped relay stays open this long.")]
         [Min(0f)] public float RakeOpen = 2.5f;
 
-        [Tooltip("Both do after a parry, which brings it down.")]
-        [Min(0f)] public float CrashOpen = 3.2f;
+        [Tooltip("So many of its wing's blows have to be parried, by one or by both, until one brings it down. The others only take the blow away: it flies on (N305).")]
+        [Min(1)] public int ParriesToCrash = 2;
+
+        [Tooltip("Then both relays stay open this long.")]
+        [Min(0f)] public float CrashOpen = 4f;
 
         [Header("Breach: down into the water and up under its target")]
         [Min(0f)] public float DiveTime = 0.55f;
@@ -85,6 +88,35 @@ namespace Echo.Bosses
         [Min(0f)] public float BreachDamage = 28f;
         [Min(0f)] public float BreachKnockback = 12f;
         [Min(0f)] public float BreachOpen = 2.5f;
+
+        [Header("Plunge: so deep that nothing shows of it, then out of the water and down on a place it chooses only up there (N308)")]
+        [Tooltip("Nothing at all is to be seen of it for so long, least and most, never twice about the same (s).")]
+        public Vector2 PlungeDeep = new Vector2(0.5f, 1.6f);
+
+        [Tooltip("It bursts out about so far from whom it is after (m), and is at the top of its leap after so long (s), so high (m).")]
+        [Min(0f)] public float PlungeFrom = 6.5f;
+        [Min(0.05f)] public float PlungeUp = 0.28f;
+        [Min(0f)] public float PlungeHigh = 4.2f;
+
+        [Tooltip("Only there it chooses its place, and is down on it after so long (s): its shadow grows there. A roll begun in time carries just out of its reach (m).")]
+        [Range(0.35f, 0.8f)] public float PlungeFalls = 0.5f;
+        [Min(0f)] public float PlungeRadius = 2.5f;
+
+        [Tooltip("How often it comes down where somebody is about to be, where they are, and somewhere else round them (weights). The kind it chose last counts half.")]
+        [Min(0f)] public float PlungeAhead = 0.4f;
+        [Min(0f)] public float PlungeHere = 0.35f;
+        [Min(0f)] public float PlungeAside = 0.25f;
+
+        [Tooltip("Ahead: where they will be in so long (s), or so far from it for somebody who stands still (m). Aside: between so far and so far from them (m).")]
+        [Min(0f)] public float PlungeLead = 0.42f;
+        [Min(0f)] public float PlungeStep = 2.3f;
+        public Vector2 PlungeOff = new Vector2(2.8f, 5f);
+
+        [Tooltip("The water heaps up round it for so long before its ring runs out (s): whoever has just rolled out of its way is on their feet by then.")]
+        [Min(0f)] public float PlungeHeap = 0.35f;
+
+        [Tooltip("How often it goes down again at once instead of lying there, whole and after each of its stages (share). The second time is for the other one.")]
+        public float[] PlungeAgain = { 0f, 0.5f, 0.85f };
 
         [Header("Skip: across the whole pool through whoever keeps to its edge")]
         [Min(0f)] public float SkipTell = 1f;
@@ -144,12 +176,12 @@ namespace Echo.Bosses
         [Min(0f)] public float WaveKnockback = 8f;
 
         [Header("Its reflection, which repeats its last attack from the other side")]
-        [Tooltip("From this much charge left, against one player and against two.")]
+        [Tooltip("From this much charge left, against one player and against two. Never above the first of its stages: it belongs to the second part (N308).")]
         [Range(0f, 1f)] public float EchoFrom = 0.5f;
-        [Range(0f, 1f)] public float EchoFromTogether = 0.9f;
+        [Range(0f, 1f)] public float EchoFromTogether = 0.6f;
 
         [Tooltip("Against two, from here on it strikes almost together with it.")]
-        [Range(0f, 1f)] public float TogetherFrom = 0.5f;
+        [Range(0f, 1f)] public float TogetherFrom = 0.45f;
 
         [Tooltip("It rises for this long before it strikes.")]
         [Min(0f)] public float EchoTell = 1.15f;
@@ -174,7 +206,7 @@ namespace Echo.Bosses
         [Min(0f)] public float BodyFront = 3.4f;
         [Min(0f)] public float BodyBack = 3f;
 
-        [Tooltip("The glint on the low wing shows this long before it can be parried.")]
+        [Tooltip("0: no gold sign on its low wing and its tail. Anything else: the usual one, whose times are the same everywhere.")]
         [Min(0f)] public float ParryCueTime = 0.5f;
 
         [Header("Its end")]

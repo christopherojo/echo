@@ -1,24 +1,32 @@
 """
 What the points of the crown remember. Every point that is won gives one picture back: eight of them, one after the other, tell who was lost,
-who begged, who shut the gate, who came at night for the sword. They have no frame and no colours but the violet of the past; only the red
-coat keeps its own, the lamps, and a little of your cloaks. The face under the hood stays dark until LastWatch.
+who begged, who shut the gate, who came at night for the sword. They have no frame and no colours but the violet of the past; only the lamps
+keep their own, and a little of your cloaks. The lost one is an echo here like those in the game, violet and to be seen through, with only a
+breath of the red coat left: he does not live any more. The face under the hood stays dark until LastWatch.
 """
 import numpy as np
 
 import inkkit as ink
 from book import PAPER
+from faces import bare
 from inkkit import F, smooth
 from journey import shard
 from opening import chamber, kite_in, spread_map
-from scenes import crown, faced, GOLD, golden, guard, hood, friend, king, lit, look, lost, MOON, put_on, scene, sheet, slung, stick, thorns, turned, V
+from scenes import crown, faced, GOLD, golden, hood, friend, king, lit, look, lost, MOON, put_on, scene, sheet, slung, stick, thorns, turned, V
 
-RED = lambda a: ink.grade(a, expose=1.10, sat=1.05, contrast=1.10, tint="ecd8ff")
 LIT = lambda a: ink.grade(a, expose=1.10, sat=1.05)
 
 
 def remembered_as(a):
     """What is only remembered: violet, without its colours."""
     return ink.grade(a, expose=1.12, sat=.30, contrast=1.22, tint="b58cff", dark="24104c", light="efdcff", tone=.55)
+
+
+def as_an_echo(p, a, come):
+    """The lost one, as the world remembers him. To be called when he stands as he should and his face is drawn."""
+    a.paint(ghost="9f6cf5")
+    p.people([a], lambda q: ink.grade(q, expose=1.12, sat=1.05, contrast=1.05, tint="dcc4ff"), come=come, alpha=(.35, .80), outer=1.5)
+    p.glow("c79bff", (a.spot("chest"), .17, .38), alpha=(.2, 1), come=come)
 
 
 def veil(p, seed=1, wide=.135):
@@ -99,14 +107,15 @@ def three_friends(p, s):
     kite = kite_in(s, (x - .02, y + .36, z + .98), .22)
     them = []
     for i, k in enumerate((-1, 1)):
-        g = guard(s, bool(i), sword=False).clip("Guard_Idle").at(x + .60 * k, y - .20, z)
+        g = bare(s, bool(i), "glad").clip("Guard_Idle").at(x + .60 * k, y - .20, z)          # they had faces then
         g.look((x + .15 * k, y + 2.6, 0)).nod(-3, 14 * k, -9 * k)
         side = "_r" if k < 0 else "_l"
         g.reach(side, a.spot("arm" + ("_l" if k < 0 else "_r")) + V((.06 * k, -.04, .10)), (.5 * -k, -1, -.4)).palm(side, (-k, .3, -.2), (0, 0, -1), own=False).fingers(side, .3)
         them.append(slung(s, g))
     p.back([a, *them, *kite], remembered_as, come=(0, 0, 1.05))
     p.people(them, lambda q: ink.grade(q, expose=1.1, sat=.45, tint="d2b4ff"), come=(-.005, 0, 1.03))
-    p.people([a, *kite], RED, come=(.005, 0, 1.03))
+    as_an_echo(p, a, (.005, 0, 1.03))
+    p.people(kite, lambda q: ink.grade(q, expose=1.1, sat=.6, tint="d8bcff"), come=(.005, 0, 1.03), alpha=(.35, .88))
     p.glow("f4e4ff", (a.spot("head") + V((0, 0, .1)), .20, .28), alpha=(0, 1))
     p.drift("petal", 26, "e6ccff", .011, 3)
     token(p, s, 1), veil(p, 1)
@@ -132,7 +141,7 @@ def the_gift(p, s):
     s.lamp(at + V((0, .22, .04)), "ffc870", 26, .08)
     p.back([k, a, lamp], lambda q: ink.grade(remembered_as(q), expose=.80), come=(0, 0, 1.05))
     p.people([k], lambda q: ink.grade(q, expose=1.05, sat=.75, tint="d8bcff"), come=(.01, 0, 1.03))
-    p.people([a], RED, come=(-.01, 0, 1.03))
+    as_an_echo(p, a, (-.01, 0, 1.03))
     p.people([lamp], LIT, come=(0, 0, 1.03), land=False)
     p.glow("ffc060", (at, .20, .62), (at, .06, .8), alpha=(.15, 1))
     token(p, s, 2, (.90, .80)), veil(p, 2)
@@ -151,11 +160,11 @@ def the_hand(p, s):
     a.reach("_l", gap + V((-.16, 0, -.02)), (-.2, 0, -1)).palm("_l", (.9, .1, .3), (0, 0, -1), own=False).fingers("_l", .10)
     a.nod(-4)
     faced(s, a, "fear")
-    g = guard(s, sword=False).clip("Lunge", share=.5).at(x + 1.05, y - .05, z)
+    g = bare(s, mood="shock").clip("Lunge", share=.5).at(x + 1.05, y - .05, z)
     g.look((x - 1.1, y, 0), -10).nod(-8)
     g.reach("_r", gap + V((.20, 0, .03)), (.2, 0, -1)).palm("_r", (-.9, .1, .1), (0, 0, -1), own=False).fingers("_r", .10)
     slung(s, g)
-    b = slung(s, guard(s, True, sword=False).clip("Jog_Fwd_Loop", share=.3).at(x + 2.0, y - 1.5, z).look((x - 1.1, y - .2, 0)))
+    b = slung(s, bare(s, True, "shock").clip("Jog_Fwd_Loop", share=.3).at(x + 2.0, y - 1.5, z).look((x - 1.1, y - .2, 0)))
     hold = []
     for i in range(6):
         w = np.linspace(1.05 * i, 1.05 * i + 4.4, 7)
@@ -165,7 +174,7 @@ def the_hand(p, s):
     p.glow("9a4dff", ((x - 1.3, y - 1.6, z + 1.4), .32, .70), alpha=(.2, 1))
     p.people(back, lambda q: ink.grade(q, expose=.85), come=(-.02, 0, 1.02))
     p.people([b, g], lambda q: ink.grade(q, expose=1.05, sat=.5, tint="d2b4ff"), come=(-.035, 0, 1.03))
-    p.people([a], RED, come=(.035, 0, 1.03))
+    as_an_echo(p, a, (.035, 0, 1.03))
     p.people(hold, land=False, come=(.03, -.02, 1.04), when=(.05, .55))
     p.glow("fff0ff", (gap, .07, .60), alpha=(1, .35))
     p.drift("splinter", 40, "d7a6ff", .013, 5, come=(.08, -.02, 1.05))
@@ -175,10 +184,12 @@ def the_hand(p, s):
 # ---- 4, the stag's: nobody listens ---------------------------------------------------------------------------------------
 @scene("Highmarch", "memory", "Room")
 def the_plea(p, s):
+    from reign import on_table, tide_of, weak_ring
     p.eye(s, (.05, -.45, 1.62), (.0, 3.4, 1.18), 47)
     chamber(s, "Sky_Dusk", moon=1.2, fire=.8)
     s.lamp((.2, .5, 2.4), "ffd0a0", 70, .3)
-    m = spread_map(s, 3)
+    m = spread_map(s, 1)                                    # as on the day itself (opening.given)
+    violet = tide_of(s, 2.75, .55, on_table)
     k, c = king(s)
     k.at(.96, 3.75, 0, yaw=-32).nod(16, -10)                # he has turned to the window
     k.reach("_r", k.spot("pelvis") + V((.02, -.30, .10)), (.8, -.6, -.2)).reach("_l", k.spot("pelvis") + V((-.05, -.32, .06)), (-.8, -.6, -.2))
@@ -186,12 +197,13 @@ def the_plea(p, s):
     f = friend(s, lantern=False).at(-.62, 3.12, .02).look((.9, 3.5, 0), -36).bow(12).nod(-8, -14)
     f.reach("_l", V((-.16, 2.32, 1.02)), (-.5, -.3, -.6)).palm("_l", (.4, -.8, -.1), (0, 0, -1), own=False).fingers("_l", .1)
     f.reach("_r", f.spot("chest") + V((.50, .06, .12)), (.3, -.2, -1)).palm("_r", (.8, .1, .4), (0, 0, 1), own=False).fingers("_r", .12)
-    p.back([k, c, f, m], remembered_as, come=(0, 0, 1.05))
+    p.back([k, c, f, m, *violet], remembered_as, come=(0, 0, 1.05))
     p.people([k], lambda q: ink.grade(remembered_as(q), expose=.92), come=(.03, 0, 1.03))
     p.people([c], lambda q: ink.grade(q, expose=1.1, sat=.8), come=(.03, 0, 1.03))
-    p.people([f, m], lambda q: ink.grade(q, expose=1.0, sat=.62, contrast=1.1, tint="d2b0ff"), come=(-.012, 0, 1.03))
+    p.people([f, m, *violet], lambda q: ink.grade(q, expose=1.0, sat=.62, contrast=1.1, tint="d2b0ff"), come=(-.012, 0, 1.03))
     for i in (1, 2):
         p.people([s.cast("Map").show(f"Map_X{i}").at(0, 2.02, .925, size=1.22)], come=(-.012, 0, 1.03))
+    p.painting(weak_ring(p), come=(-.012, 0, 1.03))
     p.glow("8f45ff", ((0, 1.53, 1.0), .20, .42))
     p.glow("ffcf70", (f.spot("heart"), .045, .55))
     token(p, s, 4, (.09, .22), .20), veil(p, 4)
@@ -231,7 +243,7 @@ def the_gate_shut(p, s):
     p.people(roots, lambda q: ink.grade(q, expose=.85), come=(0, -.02, 1.03))
     p.glow("9a4dff", ((x, y - 2.5, z + 1.5), .26, .85), alpha=(.3, 1))
     p.people(folk, remembered_as, come=(0, 0, 1.03))
-    p.people([a], RED, come=(0, 0, 1.035))
+    as_an_echo(p, a, (0, 0, 1.035))
     p.people(gate[:len(gate) // 2], lambda q: ink.grade(remembered_as(q), expose=.80), come=(-.035, 0, 1.04))
     p.people(gate[len(gate) // 2:], lambda q: ink.grade(remembered_as(q), expose=.80), come=(.035, 0, 1.04))
     p.people(men, lambda q: ink.grade(q, expose=.86, sat=.5, tint="c8a4ff"), come=(0, 0, 1.05))
@@ -258,7 +270,7 @@ def the_theft(p, s):
     beds, sleep = [], []
     for i, bx in enumerate((-1.25, .62)):                   # and you two sleep
         beds += [stick(s, [V((bx - .95, 3.75, .42)), V((bx + .95, 3.75, .42))], .36, "4a4468")]
-        sleep.append(guard(s, bool(i), sword=False).clip("Guard_Idle").at(bx - .85, 3.72, .86, yaw=-90, tip=86))
+        sleep.append(bare(s, bool(i), "asleep", hood=False).clip("Guard_Idle").at(bx - .85, 3.72, .86, yaw=-90, tip=86))
     p.back([*rack, stay, goes, h, *beds, *sleep], lambda q: ink.grade(remembered_as(q), expose=.92), come=(0, 0, 1.05))
     p.people([*beds, *sleep], lambda q: ink.grade(q, expose=1.35, sat=.75, tint="cdbcff"), come=(-.01, 0, 1.02))
     p.people([*rack, stay], lambda q: ink.grade(remembered_as(q), expose=1.15), come=(0, 0, 1.03))

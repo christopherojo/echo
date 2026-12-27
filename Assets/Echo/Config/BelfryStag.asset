@@ -29,13 +29,15 @@ MonoBehaviour:
   TrotSpeed: 7.4
   WalkSpeed: 2.6
   TurnSpeed: 190
-  StalkTime: 0.9
-  StalkTimeLate: 0.35
+  StalkTime: 0.75
+  StalkTimeLate: 0.2
   StalkMost: 2.4
   RunFrom: 9.5
   RunLeast: 5.5
   ScrapeTime: 1.2
   TurnTime: 1
+  ScrapeTimeLate: 0.95
+  TurnTimeLate: 0.85
   AimLock: 0.4
   AimTurn: 260
   Lead: 0.18
@@ -50,6 +52,11 @@ MonoBehaviour:
   RunsAlone: 010000000100000002000000
   BrakeTime: 0.36
   BrakeOpen: 1.5
+  BrakeOpenLate: 1.25
+  ChainsFrom: 1
+  ChainsFromAlone: 2
+  BackTime: 0.78
+  ChainChance: 0.65
   SnagOpen: 4
   WaryTime: 7
   EchoDelay: 1
@@ -87,6 +94,7 @@ MonoBehaviour:
   LandRadius: 3.2
   LandDamage: 25
   LandOpen: 1
+  LandOpenLate: 0.8
   TossReach: 4.8
   TossDamage: 24
   TossKnockback: 14

@@ -7,7 +7,9 @@ namespace Echo.Menus
     {
         public const string Restart = "This stage begins again from its start. Your level, your upgrades and what you found stay.";
 
-        public const string Everything = "All stars, everything you found, the stages you reached and your journey are deleted for good. Your settings stay.";
+        /// <summary>A whole journey is deleted.</summary>
+        public static string Journey(JourneySaveData save) =>
+            $"{LevelsPanel.TitleOf(save.CurrentStageScene)}, level {save.SharedLevel}: this journey is deleted for good, with its stars and all you found on it. The other journeys and your settings stay.";
 
         public static string NewJourney(JourneySaveData save) =>
             $"Your journey is lost: {LevelsPanel.TitleOf(save.CurrentStageScene)}, level {save.SharedLevel}. Your stars and what you found stay.";

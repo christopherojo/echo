@@ -43,7 +43,7 @@ namespace Echo.Tutorial
         [Tooltip("The three petals over the remembered guard during the combo memory.")]
         [SerializeField] DemoDots _demoDots;
 
-        [Tooltip("The glint on the blade: gold as it is about to land and can be parried, violet as a lunge starts that can't.")]
+        [Tooltip("The glint on the blade: gold as it is about to land and can be parried, red splinters for the thrust that can't.")]
         [SerializeField] Material _glintMaterial;
 
         [Header("Death")]
@@ -82,6 +82,9 @@ namespace Echo.Tutorial
         Lesson? _shown;
         bool _petalsStarted;
         StarFlash[] _glints;
+        StarFlash[] _heavies;
+        StarFlash _shownHeavy;
+        Transform _assassinHand;
         bool[] _busy;
 
         /// <summary>A lesson outside the three courts that still needs this player.</summary>
@@ -159,14 +162,19 @@ namespace Echo.Tutorial
             ShowDeathVision(false);
             _busy = new bool[Mathf.Max(_attackers.Length, PlayerDeviceRoster.MaxPlayers)];
             _glints = new StarFlash[_attackers.Length];
+            _heavies = new StarFlash[_attackers.Length];
             for (int i = 0; i < _glints.Length; i++)
             {
                 _glints[i] = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+                _heavies[i] = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
             }
+
+            _shownHeavy = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
 
             for (int i = 0; i < _signs.Length; i++)
             {
                 _signs[i] = PlaceSign.Create(transform, $"Player Sign {i + 1}");
+                _signs[i].PadOf = i;
                 _calls[i] = new PupilCall();
                 _lights[i] = PupilLight.Create(transform, $"Player Light {i + 1}");
             }
@@ -297,6 +305,7 @@ namespace Echo.Tutorial
                 _replay.Show(settings.Take, settings.Origin, settings.Yaw, _progress.DemoTime, settings.FollowsGround);
                 _replay.FadeTowards(1f, 4f, deltaTime);
                 PresentDots(demo.Value, deltaTime);
+                PresentThrust(demo.Value);
                 _shown = demo;
                 if (demo == Lesson.Death)
                 {
@@ -349,6 +358,34 @@ namespace Echo.Tutorial
                 }
 
                 PresentDots(null, deltaTime);
+                _shownHeavy.Hide();
+            }
+        }
+
+        /// <summary>The memory of the dodge has the sign on its blade that every blow has which nobody can parry: that is when to roll.</summary>
+        void PresentThrust(Lesson demo)
+        {
+            if (demo != Lesson.Dodge || _attackers.Length == 0 || _attackers[0] == null || _replay.Assassin == null)
+            {
+                _shownHeavy.Hide();
+                return;
+            }
+
+            if (_assassinHand == null)
+            {
+                foreach (Transform bone in _replay.Assassin.GetComponentsInChildren<Transform>(true))
+                {
+                    if (bone.name == "hand_r")
+                    {
+                        _assassinHand = bone;
+                    }
+                }
+            }
+
+            if (_assassinHand != null)
+            {
+                float left = (DodgeThrustFrame - _progress.DemoFrame) / (_config.Fps * Mathf.Max(0.01f, _progress.DemoSpeed));
+                ParryCue.ShowHeavy(_shownHeavy, _attackers[0].BladeTipIn(_assassinHand), Mathf.Max(0f, left));
             }
         }
 
@@ -687,6 +724,7 @@ namespace Echo.Tutorial
                 {
                     _attackers[i].Hide();
                     _glints[i].Hide();
+                    _heavies[i].Hide();
                 }
             }
         }
@@ -767,7 +805,7 @@ namespace Echo.Tutorial
             switch (result)
             {
                 case DrillResult.PassedWell:
-                    _progress.ReportActivity(Lesson.Dodge);
+                    _progress.ReportActivity(Lesson.Dodge, id);
                     if (drill.IsStreakComplete)
                     {
                         PassDrill(Lesson.Dodge, player);
@@ -790,7 +828,7 @@ namespace Echo.Tutorial
                 return;
             }
 
-            // He draws back while he aims, his blade flashes and he lunges: nothing is drawn on the ground. Then he goes, and
+            // He draws back while he aims, red splinters burst from his blade and he lunges: nothing is drawn on the ground. Then he goes, and
             // comes again where the next one starts.
             float frame = drill.Phase == DrillPhase.Aiming ? Mathf.Lerp(0f, DodgeTellFrame, drill.PhaseProgress)
                 : drill.Phase == DrillPhase.Locked ? Mathf.Lerp(DodgeTellFrame, DodgeThrustFrame, drill.PhaseProgress)
@@ -801,17 +839,17 @@ namespace Echo.Tutorial
                 _busy[player.PlayerIndex] = true;
             }
 
+            ParryCue.ShowHeavy(_heavies[player.PlayerIndex], who.BladeTip, drill.TimeToHit);
             bool lunges = drill.Phase == DrillPhase.Locked;
             if (lunges && !state.Lunged)
             {
-                StarFlash.Spawn(_glintMaterial, who.BladeTip, 0.9f, 0.22f);
                 SoundPlayer.PlayCue(lib => lib.Lunge, volume: 0.8f, worldPos: who.BladeTip);
             }
 
             state.Lunged = lunges;
         }
 
-        // Local frames of the memory takes (Art/Blender/OpeningCast/Tutorial/README.md cue sheet).
+        // Local frames of the memory takes (Art/Blender/OpeningCast/Tutorial/README.md cue sheet; the thrust is the same in DodgeLesson).
         const float DodgeTellFrame = 9f;
         const int DodgeThrustFrame = 29;
         const int ParryContactFrame = 18;
@@ -857,7 +895,7 @@ namespace Echo.Tutorial
                     break;
                 case DrillResult.Passed:
                     state.ParryRehearsed = true;
-                    _progress.ReportActivity(Lesson.Parry);
+                    _progress.ReportActivity(Lesson.Parry, id);
                     if (who != null)
                     {
                         StarFlash.Spawn(_glintMaterial, who.BladeTip, 1.2f, 0.3f, StarHue.Gold);
@@ -1049,6 +1087,8 @@ namespace Echo.Tutorial
             else if (state.Dodge != null && !_progress.HasPassed(Lesson.Dodge, id) && !_progress.IsDone(Lesson.Dodge))
             {
                 sign.Show(SignAct.Roll, over, !pad, pad, state.Dodge.Streak, state.Dodge.RequiredStreak);
+                // The button goes down as the thrust starts, and not before: until then he still follows them.
+                sign.Beat(state.Dodge.Phase == DrillPhase.Locked);
             }
             else if (state.Parry != null && !_progress.HasPassed(Lesson.Parry, id) && !_progress.IsDone(Lesson.Parry))
             {

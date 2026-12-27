@@ -79,8 +79,8 @@ namespace Echo.Tests.PlayMode
         public IEnumerator Memories_PlayTheirWholeTakes_FromAFreshLoad_AndThePursuitGuardClearsTheRubble()
         {
             yield return Load();
-            // Frame counts from the cue sheet (Art/Blender/OpeningCast/Tutorial/README.md) and Art/Blender/Claude/LostBattle/timeline.json, at 30 fps.
-            foreach ((string take, int frames) in new[] { ("Pursuit", 90), ("Combo", 90), ("Dodge", 75), ("Parry", 45), ("Death", 120), ("LostBattle", 430) })
+            // Frame counts from the cue sheet (Art/Blender/OpeningCast/Tutorial/README.md) and Art/Blender/Claude/{DodgeLesson,LostBattle}/timeline.json, at 30 fps.
+            foreach ((string take, int frames) in new[] { ("Pursuit", 90), ("Combo", 90), ("DodgeRoll", 75), ("Parry", 45), ("Death", 120), ("LostBattle", 430) })
             {
                 Assert.That(_director.Replay.LengthOf(take), Is.EqualTo(frames / 30f).Within(0.05f), $"{take}: the real clip length, not the 2 s fallback.");
             }
@@ -186,7 +186,7 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSeconds(0.25f);
             Assert.That(attacker.Frame, Is.GreaterThan(9f), "Thrusting after the tell.");
             yield return new WaitForSeconds(0.3f);
-            Assert.That(_player.Life.Health.Current, Is.LessThan(_player.Life.Health.Max), "PT-15: Fast lunge deals real non-lethal damage when caught.");
+            Assert.That(_player.Life.Health.Current, Is.LessThan(_player.Life.Health.Max * 0.5f), "PT-15: Fast lunge deals real non-lethal damage when caught.");
             Assert.That(_player.Life.Health.Current, Is.GreaterThanOrEqualTo(1f), "Never lethal.");
         }
 

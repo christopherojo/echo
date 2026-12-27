@@ -14,7 +14,7 @@ namespace Echo.Menus
 {
     /// <summary>
     /// The pause menu, for keyboard and pads: what each player has chosen (<see cref="UpgradesPanel"/>), the numbers of this
-    /// stage (<see cref="StageStatsPage"/>), settings and the way out. The numbers can also be looked at while playing, with
+    /// stage (<see cref="StageStatsPage"/>), the comics seen so far (<see cref="StoriesPanel"/>), settings and the way out. The numbers can also be looked at while playing, with
     /// <c>I</c> or a click of the left stick; <c>Tab</c> and <c>D-pad Down</c> belong to <see cref="ProgressionHud"/>.
     /// </summary>
     public sealed class PauseMenu : MonoBehaviour
@@ -25,6 +25,10 @@ namespace Echo.Menus
         public const string StayLabel = "Stay";
         public const string BeginAgainLabel = "Begin again";
         public const string LeaveLabel = "Leave";
+
+        /// <summary>Above every sign that hangs in the stage (up to 46), below the page of a lost try (60).</summary>
+        const int Order = 58;
+
         static readonly Color Background = new Color(0f, 0f, 0f, 0.75f);
 
         [SerializeField] PlayerJoinManager _joinManager;
@@ -35,20 +39,25 @@ namespace Echo.Menus
         MenuPanel _statsPanel;
         StageStatsPage _statsPage;
         GameObject _quickStatsOverlay;
+        StoryViewer _story;
 
         public bool IsOpen => GamePause.IsPaused;
         public bool IsStatsOverlayOpen => _quickStatsOverlay != null && _quickStatsOverlay.activeSelf;
         public MenuStack Stack => _stack;
 
+        /// <summary>The comic that is being looked at over the menu; null if none is.</summary>
+        public StoryViewer Story => _story;
+
         void Awake()
         {
             MenuUi.EnsureEventSystem();
-            _canvas = MenuUi.CreateCanvas("Pause Menu", 10);
+            _canvas = MenuUi.CreateCanvas("Pause Menu", Order);
             _canvas.transform.SetParent(transform, false);
 
             _stack = new MenuStack(cancelAtRoot: Close, Seats);
             MenuPanel testing = TestingPanel.Create(_canvas.transform, Background,
-                () => LevelsPanel.Open(_canvas.transform, Background, _stack, PlayStage), _stack.Back, _joinManager);
+                () => LevelsPanel.Open(_canvas.transform, Background, _stack, PlayStage),
+                () => BossesPanel.Open(_canvas.transform, Background, _stack, PlayBoss), _stack.Back, _joinManager);
             MenuPanel settings = SettingsPanel.Create(_canvas.transform, Background, _stack.Back);
             MenuPanel controls = ControlsPanel.Create(_canvas.transform, Background, _stack.Back);
             _statsPanel = BuildStageStatsPanel(_canvas.transform);
@@ -61,6 +70,12 @@ namespace Echo.Menus
             _root.AddButton("Resume", Close);
             _root.AddButton(UpgradesPanel.Name, () => UpgradesPanel.Open(_canvas.transform, Background, _stack));
             _root.AddButton(StageStatsLabel, OpenStageStats);
+            if (JourneySaveData.StageIndexFor(gameObject.scene.name) >= 0)
+            {
+                // The places to practise have no story, nor any part in one.
+                _root.AddButton(StoriesPanel.Name, OpenStories);
+            }
+
             _root.AddButton(RestartLabel, AskToRestart);
             _root.AddButton(SettingsPanel.Name, () => _stack.Push(settings));
             _root.AddButton(ControlsPanel.Name, () => _stack.Push(controls));
@@ -79,11 +94,18 @@ namespace Echo.Menus
 
             if (MenuKeys.Choosing)
             {
-                // Esc and Start only end the choosing of a button (ButtonsPage).
+                // Esc and Start only end the choosing of a button (ButtonsPage); the other player may go on in the menu meanwhile.
+                _stack.Tick();
                 return;
             }
 
             bool pausePressed = AnyPlayerPressedPause();
+            if (_story != null)
+            {
+                ReadStory(pausePressed);
+                return;
+            }
+
             if (!GamePause.IsPaused)
             {
                 if (FreshQuickStatsTogglePress())
@@ -134,6 +156,13 @@ namespace Echo.Menus
 
         public void Close()
         {
+            if (_story != null)
+            {
+                // The menu first gets its input back, to put it in order as it closes.
+                _story.GiveInputBack();
+                CloseStory();
+            }
+
             _stack.Clear();
             GamePause.Resume();
         }
@@ -143,6 +172,38 @@ namespace Echo.Menus
         {
             RefreshStageStatsPanel();
             _stack.Push(_statsPanel);
+        }
+
+        /// <summary>The comics of the journey so far. Asked anew each time, for whose journey it is may only be settled by now.</summary>
+        void OpenStories()
+        {
+            bool onJourney = JourneySave.IsOnJourney;
+            StoriesPanel.Open(_canvas.transform, Background, _stack, ToldStories.Of(JourneySave.Current, gameObject.scene.name, onJourney), page =>
+            {
+                if (_story == null)
+                {
+                    _story = StoryViewer.Open(transform, page, ToldStories.AloneIn(page, JourneySave.Current), Seats);
+                }
+            });
+        }
+
+        /// <summary>Esc is both Pause and the way back to the list. Start closes the menu from here as well, and the comic with it.</summary>
+        void ReadStory(bool pausePressed)
+        {
+            if (pausePressed && !_story.BackPressed)
+            {
+                Close();
+            }
+            else if (!_story.Tick())
+            {
+                CloseStory();
+            }
+        }
+
+        void CloseStory()
+        {
+            _story.Close();
+            _story = null;
         }
 
         /// <summary>Shows or hides the numbers of this stage while the game goes on.</summary>
@@ -265,6 +326,15 @@ namespace Echo.Menus
             JourneySave.PlayStage(null);
             PartyHandoff.SetOut(level.Scene, Seats());
             StageTravel.Enter(level.Scene);
+        }
+
+        void PlayBoss(BossStart boss)
+        {
+            // What they have grown to here is still theirs; nothing after it is.
+            JourneySave.OnGrown(gameObject.scene.name, JourneyProgression.Current);
+            JourneySave.PlayBoss(boss, null);
+            PartyHandoff.SetOut(boss.Scene, Seats());
+            StageTravel.Enter(boss.Scene);
         }
 
         /// <summary>The devices of everybody who plays.</summary>

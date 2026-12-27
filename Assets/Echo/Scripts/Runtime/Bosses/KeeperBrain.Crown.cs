@@ -200,6 +200,19 @@ namespace Echo.Bosses
 
             way = Flat(target) - Position;
             Face(Flat(target), _config.CrownTurn, dt);
+            if (_next == KeeperAct.Spin)
+            {
+                if (way.magnitude < SpinComes)
+                {
+                    Attack(KeeperAct.Spin);
+                    return;
+                }
+
+                StepTo(target, _config.DriftFast, 1.4f * Size, dt);
+                _next = _chase > 4f ? KeeperAct.Flail : _next;
+                return;
+            }
+
             if (way.magnitude < 2.9f + Size && (way.magnitude < 0.8f * Size || Vector2.Angle(Forward, way) < 45f))
             {
                 Attack(KeeperAct.Flail);
@@ -231,7 +244,7 @@ namespace Echo.Bosses
             }
 
             // While one of them is down there is no lamp and there are no hands: both are meant for everybody.
-            return Pick((KeeperAct.Flail, 1.6f), (KeeperAct.Pounce, 1.5f), (KeeperAct.Stomp, 1.1f), (KeeperAct.BeamStart, _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < 4f ? 4f : 0f),
+            return Pick((KeeperAct.Flail, 1.6f), (KeeperAct.Pounce, 1.5f), (KeeperAct.Stomp, 1.1f), (KeeperAct.Spin, SpinOften(0f)), (KeeperAct.BeamStart, _beamRest <= 0f && _lamps.Count == 0 && LongestAlone < 4f ? 4f : 0f),
                 (KeeperAct.LightLamp, !OneIsDown && _lampRest <= 0f && _lamps.Count == 0 ? 4f : 0f), (KeeperAct.Grasp, !OneIsDown && _graspRest <= 0f && _lamps.Count == 0 ? 3f : 0f)) ?? KeeperAct.Flail;
         }
 
@@ -319,6 +332,9 @@ namespace Echo.Bosses
                     break;
                 case KeeperAct.Flail:
                     TickFlail(target, found, dt);
+                    break;
+                case KeeperAct.Spin:
+                    TickSpin(target, found, dt);
                     break;
                 case KeeperAct.Stomp:
                     TickStomp(target, found, dt);
@@ -746,6 +762,13 @@ namespace Echo.Bosses
                 }
             }
 
+            if (Passed(KeeperMoves.PounceAt + KeeperMoves.PounceSticks) && _caught.Count == 0)
+            {
+                // All that weight into the empty floor: they got out of its way, and now it is their turn.
+                OpenUp(KeeperOpening.Missed);
+                return;
+            }
+
             EndsAfter(KeeperMoves.PounceAt, _config.Pounce.After);
         }
 
@@ -820,6 +843,13 @@ namespace Echo.Bosses
         /// <summary>And of his own weapons only, without the echoes of beaten bosses.</summary>
         public float OwnBlow(int id, Vector2 place)
         {
+            // In the attack's own time, which may run faster than theirs.
+            float left = NextBlow(id, place);
+            return left > 0f ? left / Pace : left;
+        }
+
+        float NextBlow(int id, Vector2 place)
+        {
             Vector2 off = place - Position;
             float far = off.magnitude;
             switch (Act)
@@ -871,14 +901,12 @@ namespace Echo.Bosses
                     return soonest;
                 case KeeperAct.Dance:
                     float cut = NextOf(KeeperMoves.Dance), steps = Mathf.Min(cut, 0.168f) / 0.24f * _config.DanceStep;
-                    return cut > 0f && WillReach(place, _config.Dance.Reach * Size, 80f, steps, 1.2f * Size, _config.HooksTurn * 0.55f * cut) ? cut : -1f;
+                    return cut > 0f && WillReach(place, _config.Dance.Reach * Size, 80f, steps, 1.2f * Size, _config.HooksTurn * 0.55f * cut / Pace) ? cut : -1f;
                 case KeeperAct.Flail:
                     float stroke = NextStroke, runs = Mathf.Max(0f, stroke - KeeperMoves.FlailPlants - Mathf.Max(0f, FlailWaits - Time));
-                    return stroke > 0f && WillReach(place, _config.Flail.Reach * Size, 85f, FlailSpeed * runs, 1.3f * Size, FlailTurn * Mathf.Max(0f, stroke - KeeperMoves.FlailSets)) ? stroke : -1f;
-                case KeeperAct.Pounce:
-                    return TimeToPounce(place);
+                    return stroke > 0f && WillReach(place, _config.Flail.Reach * Size, 85f, FlailSpeed * runs / Pace, 1.3f * Size, FlailTurn * Mathf.Max(0f, stroke - KeeperMoves.FlailSets) / Pace) ? stroke : -1f;
                 case KeeperAct.Reap:
-                    return TimeToReap(off);
+                    return TimeToReap(id, off);
                 case KeeperAct.Mirror:
                     return TimeToMirror(id);
                 default:

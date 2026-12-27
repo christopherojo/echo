@@ -15,6 +15,7 @@ namespace Echo.Session
     {
         public const string GameplayMap = "Gameplay";
 
+        readonly int _player;
         readonly InputActionAsset _actions;
         readonly InputActionMap _gameplay;
         readonly InputAction _move;
@@ -27,8 +28,10 @@ namespace Echo.Session
         readonly InputAction _echo;
         readonly InputAction _heal;
 
-        public PlayerInputSource(InputActionAsset template)
+        /// <param name="player">Whose it is: each player's pad has buttons of its own (<see cref="ButtonPlan.ColumnOf"/>).</param>
+        public PlayerInputSource(InputActionAsset template, int player)
         {
+            _player = player;
             _actions = Object.Instantiate(template);
             _gameplay = _actions.FindActionMap(GameplayMap, throwIfNotFound: true);
             _move = _gameplay.FindAction("Move", throwIfNotFound: true);
@@ -45,13 +48,13 @@ namespace Echo.Session
             SetDevices(Array.Empty<InputDevice>());
         }
 
-        /// <summary>This player's copy of the actions listens to what the players have chosen instead of the usual keys.</summary>
+        /// <summary>This player's copy of the actions listens to what they have chosen instead of the usual keys.</summary>
         void FollowOwnButtons()
         {
             for (int i = 0; i < _gameplay.bindings.Count; i++)
             {
                 InputBinding binding = _gameplay.bindings[i];
-                string instead = binding.isComposite ? null : OwnButtons.Current.Instead(binding.path);
+                string instead = binding.isComposite ? null : OwnButtons.Current.Instead(binding.path, _player);
                 if (instead != null)
                 {
                     // Null takes an earlier one back.

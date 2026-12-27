@@ -67,25 +67,25 @@ MonoBehaviour:
         From: {x: 0.005, y: 0, z: 1.1742}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0
-        Alpha: {x: 1, y: 1}
+        Alpha: {x: 0.35, y: 0.8}
         When: {x: 0, y: 0}
         Drawn: 0
         Dye: 0
         Only: 0
       - Picture: {fileID: 2800000, guid: 5e51af49b518e574ba0bec2365cbfde1, type: 3}
-        From: {x: 0, y: 0, z: 1.14}
+        From: {x: 0.005, y: 0, z: 1.1742}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
-        Alpha: {x: 0, y: 1}
+        Alpha: {x: 0.2, y: 1}
         When: {x: 0, y: 0}
         Drawn: 0
         Dye: 0
         Only: 0
       - Picture: {fileID: 2800000, guid: d2e240c62ba7e174f8ad3d67ad5cbd4e, type: 3}
-        From: {x: 0.05, y: -0.05, z: 1.2768}
+        From: {x: 0.005, y: 0, z: 1.1742}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0
-        Alpha: {x: 1, y: 1}
+        Alpha: {x: 0.35, y: 0.88}
         When: {x: 0, y: 0}
         Drawn: 0
         Dye: 0
@@ -94,13 +94,13 @@ MonoBehaviour:
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
-        Alpha: {x: 0.3, y: 1}
+        Alpha: {x: 0, y: 1}
         When: {x: 0, y: 0}
         Drawn: 0
         Dye: 0
         Only: 0
       - Picture: {fileID: 2800000, guid: 66d051348e059874a9f5c8e7df3e67f0, type: 3}
-        From: {x: -0.02, y: -0.03, z: 1.197}
+        From: {x: 0.05, y: -0.05, z: 1.2768}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0
         Alpha: {x: 1, y: 1}
@@ -112,12 +112,30 @@ MonoBehaviour:
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 1
-        Alpha: {x: 0, y: 1}
+        Alpha: {x: 0.3, y: 1}
         When: {x: 0, y: 0}
         Drawn: 0
         Dye: 0
         Only: 0
       - Picture: {fileID: 2800000, guid: 9eb10d473a99a83438c3de3bc24b26a8, type: 3}
+        From: {x: -0.02, y: -0.03, z: 1.197}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 0
+        Alpha: {x: 1, y: 1}
+        When: {x: 0, y: 0}
+        Drawn: 0
+        Dye: 0
+        Only: 0
+      - Picture: {fileID: 2800000, guid: 22dde7827c4017345bdd2aaced2e13c4, type: 3}
+        From: {x: 0, y: 0, z: 1.14}
+        To: {x: 0, y: 0, z: 1.14}
+        Adds: 1
+        Alpha: {x: 0, y: 1}
+        When: {x: 0, y: 0}
+        Drawn: 0
+        Dye: 0
+        Only: 0
+      - Picture: {fileID: 2800000, guid: a46bfd79b249508438b0ce0039e830a3, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0
@@ -126,7 +144,7 @@ MonoBehaviour:
         Drawn: 0
         Dye: 0
         Only: 0
-      - Picture: {fileID: 2800000, guid: 22dde7827c4017345bdd2aaced2e13c4, type: 3}
+      - Picture: {fileID: 2800000, guid: 841b29545a7af2a4eaf052de8c59ec9f, type: 3}
         From: {x: 0, y: 0, z: 1.14}
         To: {x: 0, y: 0, z: 1.14}
         Adds: 0

@@ -72,7 +72,7 @@ namespace Echo.Bosses
         const float StrikeTime = 0.1f;
 
         // Landing: from here on it comes down out of a pass that was stopped, and here it stands again.
-        const float LandsFrom = 7 / 30f, LandEnds = 28 / 30f;
+        const float LandsFrom = 13 / 30f, LandEnds = 28 / 30f;
 
         /// <summary>It lies still this long after its last blow (s), and bursts.</summary>
         const float FallTime = 2.7f;
@@ -115,7 +115,7 @@ namespace Echo.Bosses
         ClipPoser _poser;
         HitReel _reel;
         DustCloud _spray;
-        StarFlash _glint, _wingGlint;
+        StarFlash _glint, _heavy;
         HeronWater _water;
         HeronEchoes _echoes;
         HeronEyes _darkEyes;
@@ -203,7 +203,7 @@ namespace Echo.Bosses
             _darkEyes = new HeronEyes(_eyes, _eyeMaterial, _config.EyeSize);
             _spray = new DustCloud(transform.parent, _debrisMaterial, Foam, Water, 700);
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
-            _wingGlint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+            _heavy = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Ember);
             var ground = new Rect(_middle - Vector2.one * _radius, Vector2.one * (2f * _radius));
             _water = new HeronWater(transform.parent, ground, _floor + 0.1f, _plain, _foam, _debrisMaterial, _waterBill);
             _gust = new WaterRing(transform.parent, _plain, _foam, ground, _floor + 0.1f, 0.8f, round: true);
@@ -492,7 +492,7 @@ namespace Echo.Bosses
                     player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(_config.SpearDamage * share), push, _config.SpearKnockback, parryable: true, parried: Parried, throws: true, from: transform.position));
                     break;
                 case HeronBlow.Wing:
-                    player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(_config.WingDamage * share), push, _config.WingKnockback, parryable: true, parried: WingParried, throws: true));
+                    player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(_config.WingDamage * share), push, _config.WingKnockback, throws: true));
                     break;
                 case HeronBlow.Buffet:
                     player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(_config.BuffetDamage * share), push, _config.BuffetKnockback, throws: true));
@@ -515,12 +515,6 @@ namespace Echo.Bosses
         {
             HitsDealt--;
             _echoes.Break(at);
-        }
-
-        void WingParried()
-        {
-            HitsDealt--;
-            _brain.StopWing();
         }
 
         /// <summary>Nobody stands inside one of its feet while it is on the ground.</summary>
@@ -617,13 +611,11 @@ namespace Echo.Bosses
                     BossSounds.Warn(lib => lib.WingSweep, at);
                     CameraShake.Add(0.2f);
                     break;
-                case HeronEventKind.WingStopped:
-                    // Thrown off its line, in a sheet of water.
-                    Vector3 wing = LowWingAt(0.35f);
-                    Sound(lib => lib.ShieldCrack, 1f, wing);
-                    CameraShake.Add(0.7f);
-                    _spray.Ring(at, 3f, 40, 0.6f);
-                    ShardBurst.Spawn(_debrisMaterial, wing, Vector3.up, Gold, Pale, 34, 8f, 0.2f);
+                case HeronEventKind.Stumbles:
+                    // Its feet slip away under it, in a sheet of water.
+                    BossSounds.Do(lib => lib.HeronCall, _head.position, 0.7f, 1.3f);
+                    CameraShake.Add(0.5f);
+                    _spray.Ring(at, 4f, 40, 0.6f);
                     break;
                 case HeronEventKind.PutOut:
                     _lanterns[one.Index].PutOut();
@@ -785,6 +777,15 @@ namespace Echo.Bosses
                     }
 
                     break;
+                case HeronPhase.Reel when _brain.Speed > 0.6f:
+                    // Its feet plough the water.
+                    foreach (Transform foot in _feet)
+                    {
+                        Vector3 heel = new Vector3(foot.position.x, _floor + 0.12f, foot.position.z);
+                        _spray.Throw(heel, heel + ahead * Random.Range(0.5f, 1.6f) + Vector3.up * Random.Range(0.4f, 1.2f) + transform.right * Random.Range(-0.6f, 0.6f), 0.36f, 0.5f);
+                    }
+
+                    break;
                 case HeronPhase.Stuck when _brain.IsOpen && Random.value < 0.35f:
                     ShardBurst.Spawn(_debrisMaterial, Ground(_brain.Position + _brain.Forward * _config.Reach) + Vector3.up * 0.3f, Vector3.up, Violet, Foam, 2, 4f, 0.1f);
                     break;
@@ -807,7 +808,7 @@ namespace Echo.Bosses
         {
             // It leans into its turns.
             _roll = Mathf.Lerp(_roll, _brain.Phase == HeronPhase.Fly ? Mathf.Clamp(_brain.Banks * 0.16f, -28f, 28f) : 0f, 1f - Mathf.Exp(-7f * dt));
-            transform.SetPositionAndRotation(Ground(_brain.Position) + Vector3.up * (IsAway ? Away : _brain.Height), Quaternion.Euler(0f, _brain.Heading, -_roll));
+            transform.SetPositionAndRotation(Ground(_brain.Position) + Vector3.up * (IsAway ? Away : _brain.Height), Quaternion.Euler(Sway(5f, 1.1f), _brain.Heading, Sway(13f, 0f) - _roll));
             ShowShadow(dt);
             Appear(dt);
             PoseBody(dt);
@@ -948,6 +949,13 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>It sways about its feet while it stumbles, less and less (degrees).</summary>
+        float Sway(float most, float shift)
+        {
+            float u = _brain.PhaseTime / Mathf.Max(0.01f, _config.ReelTime);
+            return _brain.Phase != HeronPhase.Reel || u >= 1f ? 0f : most * Mathf.SmoothStep(0f, 1f, u * 6f) * (1f - u) * Mathf.Cos(shift + u * 11f);
+        }
+
         void PoseBody(float dt)
         {
             float t = _brain.PhaseTime;
@@ -1049,11 +1057,13 @@ namespace Echo.Bosses
         /// <summary>The same, so long after the strike: the bill stays down for a moment and comes out again.</summary>
         internal static float AfterSpear(float since) => since < Holds - Strikes ? Strikes + since : Mathf.Min(SpearEnds, Holds + (since - (Holds - Strikes)) * (SpearEnds - Holds) / HeronBrain.WithdrawTime);
 
-        /// <summary>A glint on its bill, or on its low wing, just before that can be parried.</summary>
+        /// <summary>The gold sign on its bill just before that can be parried; the red one on its low wing, or on its breast before both come down: those can't.</summary>
         void Cue()
         {
             ParryCue.Show(_glint, _bill.position, BossNumbers.RealTime(Soonest(_brain.TimeToBlow), _brain.Tell), _config.ParryCueTime, _head.position);
-            ParryCue.Show(_wingGlint, LowWingAt(0.35f), BossNumbers.RealTime(Soonest(_brain.TimeToWing), _brain.Tell), _config.ParryCueTime);
+            bool beats = _brain.Phase == HeronPhase.Buffet;
+            ParryCue.ShowHeavy(_heavy, beats ? transform.position + Vector3.up * 3.6f + transform.forward * 1.2f : LowWingAt(0.35f),
+                BossNumbers.RealTime(Soonest(beats ? (System.Func<Vector3, float>)_brain.TimeToBuffet : _brain.TimeToWing), _brain.Tell));
         }
 
         /// <summary>How soon the first of them is struck; 0 for nobody.</summary>
@@ -1091,10 +1101,10 @@ namespace Echo.Bosses
 
         void LateUpdate()
         {
-            bool there = _brain.IsThere && !_brain.IsFlying, open = there && _brain.IsOpen;
+            bool there = _brain.IsThere && !_brain.IsFlying, open = there && _brain.IsOpen, slips = there && _brain.Phase == HeronPhase.Reel;
             _headPart.Kind = _basket.Kind = open ? BodyZoneKind.Open : (BodyZoneKind?)null;
             _headPart.Wide = _basket.Wide = open;
-            _stilts[0].Kind = _stilts[1].Kind = there && !open ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
+            _stilts[0].Kind = _stilts[1].Kind = slips ? BodyZoneKind.Open : there && !open ? BodyZoneKind.Shielded : (BodyZoneKind?)null;
             _zones.Tick(_health.Fraction, _joinManager.Players);
         }
     }

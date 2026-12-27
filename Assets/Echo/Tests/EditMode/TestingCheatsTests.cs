@@ -18,7 +18,7 @@ namespace Echo.Tests.EditMode
             for (int player = 0; player < 2; player++)
             {
                 PlayerCheats one = TestingCheats.For(player);
-                Assert.That(one.Invincible || one.Lucky || one.AutoFullHeal || one.EndlessEcho || one.EndlessFlasks, Is.False);
+                Assert.That(one.Invincible || one.Lucky || one.InstantHeal || one.EndlessEcho || one.EndlessFlasks, Is.False);
                 Assert.That(new[] { one.EffectiveDamageDealt, one.EffectiveDamageTaken, one.EffectiveMoveSpeed, one.EffectiveAttackSpeed }, Is.All.EqualTo(1f));
             }
 
@@ -106,6 +106,43 @@ namespace Echo.Tests.EditMode
                 Assert.That(progress.Level, Is.EqualTo(9), "Without a cap it still ends somewhere.");
                 TestingCheats.LevelUp(progress);
                 Assert.That(progress.Level, Is.EqualTo(10));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        /// <summary>N301.</summary>
+        [Test]
+        public void AllUpgrades_AndNone_AreOnesOwn_AndNoneGivesThePointsBack()
+        {
+            var config = ScriptableObject.CreateInstance<ProgressionConfig>();
+            try
+            {
+                var progress = new SharedProgression(config);
+                progress.RaiseCap(5);
+                TestingCheats.LevelUpToHighest(progress);
+                int points = progress.PendingCountFor(0);
+                Assert.That(points, Is.EqualTo(progress.Level - 1).And.GreaterThan(1));
+                Assert.That(progress.TryPick(1, 0, out _), Is.True);
+
+                progress.ChooseAll(0);
+                foreach (UpgradeKind kind in PlayerUpgrades.All)
+                {
+                    Assert.That(progress.UpgradesFor(0).CountOf(kind), Is.EqualTo(config.MostOf(kind)), $"{kind}");
+                }
+
+                Assert.That(progress.PendingCountFor(0), Is.Zero);
+                Assert.That(progress.CurrentOfferFor(0), Is.Null);
+                Assert.That(progress.UpgradesFor(1).TotalPicked, Is.EqualTo(1), "The other one's stay.");
+
+                progress.ChooseAnew(0);
+                Assert.That(progress.UpgradesFor(0).TotalPicked, Is.Zero);
+                Assert.That(progress.UpgradesFor(0).DamageMultiplier, Is.EqualTo(1f));
+                Assert.That(progress.PendingCountFor(0), Is.EqualTo(points));
+                Assert.That(progress.TryPick(0, 0, out _), Is.True, "They can be chosen anew.");
+                Assert.That(progress.PendingCountFor(1), Is.EqualTo(points - 1));
             }
             finally
             {

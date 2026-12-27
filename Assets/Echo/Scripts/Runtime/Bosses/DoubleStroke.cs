@@ -16,7 +16,10 @@ namespace Echo.Bosses
         public readonly bool Straight;
         public readonly bool Parryable;
 
-        public DoubleBlow(float at, float damage, float reach, float half, bool straight = false, bool parryable = true)
+        /// <summary>A parry opens it. One that doesn't is only stopped, and it goes on with whatever it does (N305).</summary>
+        public readonly bool Opens;
+
+        public DoubleBlow(float at, float damage, float reach, float half, bool straight = false, bool parryable = true, bool opens = false)
         {
             At = at;
             Damage = damage;
@@ -24,6 +27,7 @@ namespace Echo.Bosses
             Half = half;
             Straight = straight;
             Parryable = parryable;
+            Opens = opens;
         }
 
         /// <summary>True if somebody at <paramref name="off"/> from it is in the way.</summary>
@@ -67,6 +71,9 @@ namespace Echo.Bosses
         /// <summary>How fast it whips round out of a roll (degrees per second).</summary>
         const float WhipTurn = 1600f;
 
+        /// <summary>The step into a cut out of a roll ends this near to them (m), and sets off this long before the blow (s).</summary>
+        const float StepsTo = 1.25f, StepsFrom = 0.14f;
+
         readonly DoubleConfig _config;
         readonly DoubleConfig.Attack _attack;
         readonly DoubleBlow[] _blows;
@@ -78,10 +85,12 @@ namespace Echo.Bosses
         Vector2 _origin;
         int _step;
         float _side = 1f;
+        float _stride;
 
         /// <param name="scale">Of the damage; less for an echo's.</param>
         /// <param name="haste">Of the wind-up; the second of two in a row comes sooner.</param>
-        public DoubleStroke(DoubleConfig config, GuardMove move, DoubleRhythm rhythm, int style, int target, float scale = 1f, float haste = 1f)
+        /// <param name="rolled">It has just rolled past somebody: they have to see the whole parry sign, and turn round (N316).</param>
+        public DoubleStroke(DoubleConfig config, GuardMove move, DoubleRhythm rhythm, int style, int target, float scale = 1f, float haste = 1f, bool rolled = false)
         {
             _config = config;
             _attack = config.For(move);
@@ -90,7 +99,10 @@ namespace Echo.Bosses
             Style = style;
             Target = target;
             Scale = scale;
-            _windup = _attack.Windup * haste * (rhythm == DoubleRhythm.Held ? config.HeldWindup : 1f);
+            // The dash slash rolls past them itself: its sign begins when the roll ends.
+            ComesFromBehind = rolled || move == GuardMove.DashSlash;
+            float least = (ComesFromBehind ? ParryCue.Lead : 0f) + (move == GuardMove.DashSlash ? config.DashRollTime : 0f);
+            _windup = Mathf.Max(least, _attack.Windup * haste * (rhythm == DoubleRhythm.Held ? config.HeldWindup : 1f));
             _blows = Blows();
             _to = new Vector2[_blows.Length];
             _headings = new float[_blows.Length];
@@ -102,6 +114,8 @@ namespace Echo.Bosses
             : this(of._config, of.Move, of.Rhythm, style, of.Target, scale, of._windup / (of._attack.Windup * (of.Rhythm == DoubleRhythm.Held ? of._config.HeldWindup : 1f)))
         {
             _repeats = true;
+            ComesFromBehind = of.ComesFromBehind;
+            _stride = of._stride;
             _from = _origin = of._from;
             of._to.CopyTo(_to, 0);
             of._headings.CopyTo(_headings, 0);
@@ -112,6 +126,9 @@ namespace Echo.Bosses
         public int Style { get; }
         public int Target { get; }
         public float Scale { get; }
+
+        /// <summary>It rolls past somebody before its first blow, or has just done so.</summary>
+        public bool ComesFromBehind { get; }
 
         /// <summary>From its first pose (s).</summary>
         public float Time { get; private set; }
@@ -157,7 +174,7 @@ namespace Echo.Bosses
                     {
                         new DoubleBlow(_windup, _attack.Damage, _attack.Reach, _attack.Half),
                         new DoubleBlow(_windup + _config.SecondCut, _attack.Damage, _attack.Reach, _attack.Half),
-                        new DoubleBlow(_windup + _config.SecondCut + _config.ThirdCut, _config.ThirdDamage, _config.ThirdReach, 180f),
+                        new DoubleBlow(_windup + _config.SecondCut + _config.ThirdCut, _config.ThirdDamage, _config.ThirdReach, 180f, opens: true),
                     };
                 case GuardMove.JumpingHeavy:
                     return new[] { new DoubleBlow(_windup + _config.DiveTime, _attack.Damage, _attack.Reach, 180f, parryable: false) };
@@ -165,7 +182,8 @@ namespace Echo.Bosses
                     return new[] { new DoubleBlow(_windup, _attack.Damage, _attack.Reach, _attack.Half, parryable: false) };
                 case GuardMove.Heavy:
                 case GuardMove.RollingLunge:
-                    return new[] { new DoubleBlow(_windup, _attack.Damage, _attack.Reach, _attack.Half, straight: true) };
+                    // The first of two is only stopped: the second one comes.
+                    return new[] { new DoubleBlow(_windup, _attack.Damage, _attack.Reach, _attack.Half, straight: true, opens: Rhythm != DoubleRhythm.Twice) };
                 default:
                     return new[] { new DoubleBlow(_windup, _attack.Damage, _attack.Reach, _attack.Half) };
             }
@@ -199,7 +217,7 @@ namespace Echo.Bosses
                     (sets, there, locks) = (0.04f, _attack.Windup - 0.12f, at - 0.13f);
                     break;
                 case GuardMove.DashSlash:
-                    (sets, there, locks) = (0.04f, _attack.Windup - 0.1f, _attack.Windup - 0.2f);
+                    (sets, there, locks) = (0.04f, _config.DashRollTime, at - StepsFrom);
                     break;
                 default:
                     (sets, there, locks) = (0.02f, at - 0.04f, at - 0.14f);
@@ -264,8 +282,10 @@ namespace Echo.Bosses
             bool past = Move == GuardMove.DashSlash;
             if (!_repeats && before < locks)
             {
-                _to[_step] = ground.Inside(Spot(_origin, target));
-                Vector2 off = target - (past ? _to[_step] : at);
+                bool rolls = past && before < there;
+                _to[_step] = past && !rolls ? _to[_step] : ground.Inside(Spot(_origin, target));
+                Vector2 off = target - (rolls ? _to[_step] : at);
+                _stride = past ? Mathf.Clamp(off.magnitude - StepsTo, 0f, _config.DashStep) : 0f;
                 if (off.sqrMagnitude > 0.04f)
                 {
                     float wanted = Heading(off);
@@ -291,7 +311,14 @@ namespace Echo.Bosses
                 at += (_to[_step] - at) * ((Gone(Time, sets, there) - Gone(before, sets, there)) / left);
             }
 
-            if (Move == GuardMove.RollingLunge)
+            if (past)
+            {
+                // A step into the cut: backing off isn't enough.
+                float begins = _windup - StepsFrom, takes = StepsFrom - 0.02f;
+                float stepped = Mathf.Clamp01((Time - begins) / takes) - Mathf.Clamp01((before - begins) / takes);
+                at = ground.Inside(at + Forward(heading) * (_stride * stepped));
+            }
+            else if (Move == GuardMove.RollingLunge)
             {
                 // The thrust carries it on, along the line that is fixed by then.
                 float thrust = Mathf.Clamp01((Time - _windup) / 0.1f) - Mathf.Clamp01((before - _windup) / 0.1f);

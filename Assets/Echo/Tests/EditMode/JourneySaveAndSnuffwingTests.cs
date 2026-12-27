@@ -141,7 +141,7 @@ namespace Echo.Tests.EditMode
             JourneySave.ResetCache();
             Assert.That(JourneySave.Current.CurrentStageScene, Is.EqualTo(SceneNames.WarFront), "Disabled disk IO must not overwrite saved file.");
 
-            JourneySave.ClearAll();
+            JourneySave.Delete(JourneySave.Slot);
             Assert.That(File.Exists(_tempPath), Is.False);
             Assert.That(JourneySave.HasActiveRun, Is.False);
         }

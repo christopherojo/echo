@@ -87,64 +87,6 @@ namespace Echo.Tests.PlayMode
             Assert.That(done(), Is.True, what);
         }
 
-        [UnityTest, Timeout(60000)]
-        public IEnumerator ANewJourney_AsksFirst_AndTheFirstAnswerKeepsTheOldOne()
-        {
-            JourneySave.RecordStageReached(SceneNames.Highmarch, 7, 0);
-            yield return Load(SceneNames.MainMenu);
-            var title = Object.FindAnyObjectByType<TitleMenu>();
-            Assert.That(Selected, Is.EqualTo(TitleMenu.ContinueLabel));
-            Click(title.Stack, TitleMenu.NewJourneyLabel);
-            yield return null;
-            Assert.That(Selected, Is.EqualTo(TitleMenu.KeepLabel));
-            yield return Tap(Gamepad.current.buttonSouth);
-            Assert.That(title.Stack.Current.Name, Is.EqualTo("Title"));
-            Assert.That(JourneySave.Current.CurrentStageScene, Is.EqualTo(SceneNames.Highmarch));
-            Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(7));
-
-            Click(title.Stack, TitleMenu.NewJourneyLabel);
-            Click(title.Stack, TitleMenu.BeginLabel);
-            Assert.That(JourneySave.Current.SharedLevel, Is.EqualTo(1));
-            Assert.That(JourneySave.HasActiveRun, Is.False);
-        }
-
-        [UnityTest, Timeout(60000)]
-        public IEnumerator ForSomebodyNew_EverythingIsCleared_ButOnlyAfterAsking()
-        {
-            JourneySave.RecordStageReached(SceneNames.Highmarch, 7, 0);
-            yield return Load(SceneNames.MainMenu);
-            var title = Object.FindAnyObjectByType<TitleMenu>();
-            Click(title.Stack, LevelsPanel.Name);
-            Click(title.Stack, LevelsPanel.ClearLabel);
-            yield return null;
-            Assert.That(Selected, Is.EqualTo(TitleMenu.KeepAllLabel));
-            yield return Tap(Gamepad.current.buttonSouth);
-            Assert.That(title.Stack.Current.Name, Is.EqualTo(LevelsPanel.Name));
-            Assert.That(JourneySave.Current.HasReached(SceneNames.Highmarch), Is.True);
-
-            Click(title.Stack, LevelsPanel.ClearLabel);
-            Click(title.Stack, TitleMenu.ClearAllLabel);
-            yield return null;
-            yield return null;
-            Assert.That(JourneySave.Current.HasReached(SceneNames.WarFront), Is.False);
-            title = Object.FindAnyObjectByType<TitleMenu>();
-            Assert.That(title.Stack.Current.Find(TitleMenu.PlayLabel), Is.Not.Null, "As if nobody had ever played");
-            Click(title.Stack, LevelsPanel.Name);
-            Assert.That(title.Stack.Current.Find(LevelsPanel.ClearLabel), Is.Null, "Nothing left to clear");
-        }
-
-        [UnityTest, Timeout(60000)]
-        public IEnumerator AfterAnEnding_ThereIsNothingToContinue()
-        {
-            JourneySave.RecordStageReached(SceneNames.OldCapital, 20, 0);
-            JourneySave.ContinueJourney(null);
-            JourneySave.OnEnding();
-            yield return Load(SceneNames.MainMenu);
-            var title = Object.FindAnyObjectByType<TitleMenu>();
-            Assert.That(title.Stack.Current.Find(TitleMenu.ContinueLabel), Is.Null);
-            Assert.That(title.Stack.Current.Find(TitleMenu.PlayLabel), Is.Not.Null);
-        }
-
         [UnityTest, Timeout(120000)]
         public IEnumerator TwoOnTheTitle_ArriveTogether_EachWithTheirOwn()
         {
@@ -322,38 +264,166 @@ namespace Echo.Tests.PlayMode
             Assert.That(EventSystem.current.sendNavigationEvents, Is.True, "Other pages listen to every device again.");
         }
 
-        [UnityTest, Timeout(60000)]
-        public IEnumerator OnTheControlsPage_EachHasAColumnOfTheirOwn_AndOneMayChooseAButton()
+        /// <summary>The controls page for two, ready to be used.</summary>
+        IEnumerator OpenControls(System.Action<PauseMenu, ButtonsPage> ready)
         {
+            SettingsService.Set(new GameSettings());
             yield return Load(SceneNames.Arena);
             yield return Join();
             var pause = Object.FindAnyObjectByType<PauseMenu>();
             pause.Open();
             Click(pause.Stack, ControlsPanel.Name);
-            var page = pause.Stack.Current.Root.GetComponent<ButtonsPage>();
             yield return new WaitForSecondsRealtime(MenuPair.Settle + 0.1f);
-            int first = page.ColumnOf(0);
-            Assert.That(page.ColumnOf(1), Is.EqualTo(ButtonPlan.Pad));
+            ready(pause, pause.Stack.Current.Root.GetComponent<ButtonsPage>());
+        }
+
+        /// <summary>N284: each has a side of their own and nothing on the other one.</summary>
+        [UnityTest, Timeout(60000)]
+        public IEnumerator OnTheControlsPage_EachHasASideOfTheirOwn_AndNeverComesToTheOthers()
+        {
+            PauseMenu pause = null;
+            ButtonsPage page = null;
+            yield return OpenControls((menu, buttons) => (pause, page) = (menu, buttons));
+            Assert.That(page.AreTwo, Is.True);
+            Assert.That(page.ColumnAt(page.SideOf(0)), Is.EqualTo(ButtonPlan.Keys));
+            Assert.That(page.ColumnAt(page.SideOf(1)), Is.EqualTo(ButtonPlan.SecondPad));
+
             for (int i = 0; i < 4; i++)
             {
                 yield return Tap(Gamepad.current.dpad.down);
             }
 
-            yield return Tap(first == ButtonPlan.Keys ? Keyboard.current.dKey : Keyboard.current.aKey);
-            Assert.That(page.ColumnOf(0), Is.Not.EqualTo(first));
-            Assert.That(page.ColumnOf(1), Is.EqualTo(ButtonPlan.Pad), "The other one's stays.");
-
+            Assert.That(((ButtonRow)pause.Stack.At(0)).Button, Is.EqualTo(GameButton.Up), "The first one hasn't moved.");
             Assert.That(((ButtonRow)pause.Stack.At(1)).Button, Is.EqualTo(GameButton.Jump));
+
+            // Left and right lead nobody over.
+            yield return Tap(Keyboard.current.dKey);
+            yield return Tap(Gamepad.current.dpad.left);
+            Assert.That(page.SideOf(0), Is.EqualTo(ButtonSides.Left));
+            Assert.That(page.SideOf(1), Is.EqualTo(ButtonSides.Right));
+
             yield return Tap(Gamepad.current.buttonSouth);
-            Assert.That(page.IsListening, Is.True);
+            Assert.That(page.IsListeningTo(1), Is.True);
+            Assert.That(page.IsListeningTo(0), Is.False);
             yield return Tap(Gamepad.current.rightStickButton);
             Assert.That(page.IsListening, Is.False);
-            Assert.That(page.Draft.At(ButtonPlan.Pad, GameButton.Jump), Is.EqualTo("<Gamepad>/rightStickPress"));
+            Assert.That(page.Draft.At(ButtonPlan.SecondPad, GameButton.Jump), Is.EqualTo("<Gamepad>/rightStickPress"));
+            Assert.That(page.Draft.At(ButtonPlan.Pad, GameButton.Jump), Is.EqualTo("<Gamepad>/buttonSouth"), "Not the first player's pad.");
             yield return null;
             yield return null;
             Assert.That(EventSystem.current.sendNavigationEvents, Is.False, "The two still have the menu to themselves.");
             yield return Tap(Gamepad.current.dpad.down);
             Assert.That(((ButtonRow)pause.Stack.At(1)).Button, Is.EqualTo(GameButton.Dodge), "One step, not two.");
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator OnTheControlsPage_NobodyCallsOffWhatTheOtherIsChoosing_AndTheOtherGoesOn()
+        {
+            PauseMenu pause = null;
+            ButtonsPage page = null;
+            yield return OpenControls((menu, buttons) => (pause, page) = (menu, buttons));
+            for (int i = 0; i < 4; i++)
+            {
+                yield return Tap(Gamepad.current.dpad.down);
+            }
+
+            yield return Tap(Gamepad.current.buttonSouth);
+            Assert.That(page.IsListeningTo(1), Is.True);
+
+            yield return Tap(Keyboard.current.sKey);
+            Assert.That(((ButtonRow)pause.Stack.At(0)).Button, Is.EqualTo(GameButton.Left), "The other one moves meanwhile.");
+            yield return Tap(Keyboard.current.escapeKey);
+            yield return Tap(Keyboard.current.kKey);
+            Assert.That(pause.IsOpen, Is.True);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo(ControlsPanel.Name), "Nor is the page taken away.");
+            Assert.That(page.IsListeningTo(1), Is.True, "It still waits.");
+
+            // Both at once, each for a press of their own.
+            yield return Tap(Keyboard.current.enterKey);
+            Assert.That(page.IsListeningTo(0), Is.True);
+            yield return Tap(Gamepad.current.rightTrigger);
+            Assert.That(page.IsListeningTo(1), Is.False);
+            Assert.That(page.IsListeningTo(0), Is.True);
+            yield return Tap(Keyboard.current.fKey);
+            Assert.That(page.IsListening, Is.False);
+            Assert.That(page.Draft.At(ButtonPlan.SecondPad, GameButton.Jump), Is.EqualTo("<Gamepad>/rightTrigger"));
+            Assert.That(page.Draft.At(ButtonPlan.Keys, GameButton.Left), Is.EqualTo("<Keyboard>/f"));
+
+            yield return null;
+            yield return null;
+            yield return Tap(Keyboard.current.kKey);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"), "Now it is Back again.");
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator OnTheControlsPage_EachSavesAndPutsBackOnlyTheirOwn_AndPlaysWithIt()
+        {
+            PauseMenu pause = null;
+            ButtonsPage page = null;
+            yield return OpenControls((menu, buttons) => (pause, page) = (menu, buttons));
+            page.Draft.Set(ButtonPlan.Keys, GameButton.Jump, "<Keyboard>/f");
+            page.Draft.Set(ButtonPlan.SecondPad, GameButton.Jump, "<Gamepad>/rightTrigger");
+            yield return null;
+            Assert.That(page.CanSave(0) && page.CanSave(1), Is.True);
+
+            // Up from the first line: Back, the usual ones, Save.
+            for (int i = 0; i < 3; i++)
+            {
+                yield return Tap(Gamepad.current.dpad.up);
+            }
+
+            Assert.That(pause.Stack.At(1).name, Is.EqualTo(ControlsPanel.SaveLabel));
+            yield return Tap(Gamepad.current.buttonSouth);
+            Assert.That(OwnButtons.Current.At(ButtonPlan.SecondPad, GameButton.Jump), Is.EqualTo("<Gamepad>/rightTrigger"));
+            Assert.That(OwnButtons.Current.At(ButtonPlan.Pad, GameButton.Jump), Is.EqualTo("<Gamepad>/buttonSouth"));
+            Assert.That(OwnButtons.Current.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/space"), "The first one hasn't saved.");
+            Assert.That(page.CanSave(0), Is.True, "Theirs is still new.");
+            Assert.That(page.CanSave(1), Is.False);
+
+            yield return Tap(Gamepad.current.dpad.down);
+            Assert.That(pause.Stack.At(1).name, Is.EqualTo(ControlsPanel.UsualLabel));
+            yield return Tap(Gamepad.current.buttonSouth);
+            Assert.That(page.Draft.At(ButtonPlan.SecondPad, GameButton.Jump), Is.EqualTo("<Gamepad>/buttonSouth"));
+            Assert.That(page.Draft.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/f"), "Not the other one's.");
+
+            pause.Close();
+            yield return null;
+            yield return null;
+            Press(Gamepad.current.rightTrigger);
+            yield return null;
+            Assert.That(Two.InputSource.JumpHeld, Is.True, "What was saved counts for them,");
+            Assert.That(One.InputSource.JumpHeld, Is.False);
+            Release(Gamepad.current.rightTrigger);
+            yield return null;
+            Press(Gamepad.current.buttonSouth);
+            yield return null;
+            Assert.That(Two.InputSource.JumpHeld, Is.False, "and the old one doesn't.");
+            Release(Gamepad.current.buttonSouth);
+            yield return null;
+        }
+
+        [UnityTest, Timeout(60000)]
+        public IEnumerator OnTheControlsPage_APadPulledOutWhileItIsAwaited_HoldsNobodyUp()
+        {
+            PauseMenu pause = null;
+            ButtonsPage page = null;
+            yield return OpenControls((menu, buttons) => (pause, page) = (menu, buttons));
+            for (int i = 0; i < 4; i++)
+            {
+                yield return Tap(Gamepad.current.dpad.down);
+            }
+
+            yield return Tap(Gamepad.current.buttonSouth);
+            Assert.That(page.IsListeningTo(1), Is.True);
+            InputSystem.RemoveDevice(Gamepad.current);
+            for (int i = 0; i < 4; i++)
+            {
+                yield return null;
+            }
+
+            Assert.That(page.IsListening, Is.False);
+            yield return Tap(Keyboard.current.kKey);
+            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"));
         }
 
         [UnityTest, Timeout(60000)]

@@ -111,6 +111,9 @@ namespace Echo.Bosses
 
         /// <summary>It staggers and bursts.</summary>
         Fall,
+
+        /// <summary>He winds up far the other way and goes round with all he holds, once and a half or twice: it reaches everybody about him.</summary>
+        Spin,
     }
 
     /// <summary>What has opened him.</summary>
@@ -138,9 +141,12 @@ namespace Echo.Bosses
         /// <summary>The lantern came round, was parried, and flew back into its own breast.</summary>
         Caught,
 
-        /// <summary>Both have parried their own echo, or only one of them.</summary>
+        /// <summary>Both have parried their own echo, or only one of them; or the last echo of a beaten boss.</summary>
         Mirrored,
         HalfMirrored,
+
+        /// <summary>He has leapt at them and caught nobody.</summary>
+        Missed,
     }
 
     public enum KeeperBlow
@@ -174,7 +180,7 @@ namespace Echo.Bosses
         /// <summary>Their own blow, from their own echo.</summary>
         Mirror,
 
-        /// <summary>The king has jumped and lands with the lantern.</summary>
+        /// <summary>The king has jumped and lands with the lantern: all of him, and no blade holds that.</summary>
         Pounce,
 
         /// <summary>The great echo comes down on them; its lantern does, from outside.</summary>
@@ -183,6 +189,9 @@ namespace Echo.Bosses
 
         /// <summary>An echo of a boss they have beaten.</summary>
         Past,
+
+        /// <summary>He goes round with his weapon.</summary>
+        Spin,
     }
 
     /// <summary>What became of a blow on him.</summary>
@@ -319,6 +328,15 @@ namespace Echo.Bosses
         /// <summary>The great echo staggers, and bursts. The crown is free.</summary>
         Falls,
         Shattered,
+
+        /// <summary>It has chosen where it comes down, and falls: from now on its shadow is there.</summary>
+        Dives,
+
+        /// <summary>The echo of a beaten boss has been parried: its light goes home into the great one, and hurts it. The index: its number.</summary>
+        PastBreaks,
+
+        /// <summary>A parry has only stopped one of his quicker blows: it jolts him, and he goes on. The index: which blow.</summary>
+        Checked,
     }
 
     public readonly struct KeeperEvent

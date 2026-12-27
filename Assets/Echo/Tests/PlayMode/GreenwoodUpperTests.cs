@@ -596,7 +596,38 @@ namespace Echo.Tests.PlayMode
             BossShatter body = Stag.GetComponentInChildren<BossShatter>();
             yield return Until(() => body.IsGone, 4f, "It bursts");
             Assert.That(body.GetComponentsInChildren<Renderer>().Any(part => part.enabled), Is.False);
+
+            // N312: one can stand where its hips lay. The crown's piece comes only later.
+            Vector2 lay = Stag.Brain.Position - Stag.Brain.Forward * 0.8f, off = Stag.Court.Middle - Stag.Brain.Position;
+            Put(One, new Vector3(lay.x, Stag.Floor + 0.05f, lay.y));
+            yield return For(0.25f);
+            Assert.That((Here(One) - lay).magnitude, Is.LessThan(0.15f), "Something of it is still in the way.");
+            Vector2 away = Stag.Court.Middle + off.normalized * 5f;
+            Put(One, new Vector3(away.x, Stag.Floor + 0.05f, away.y));
             yield return Until(() => Object.FindAnyObjectByType<BossCrownDrop>().IsRevealed, 6f, "The crown's piece is there");
+        }
+
+        /// <summary>N310: the two woodcutters east of the court go on with their work while the stag is fought, and that is no blow to parry.</summary>
+        [UnityTest, Timeout(240000)]
+        public IEnumerator TheCuttersAtTheirWork_FlashNoParrySign_IntoTheStagsCourt()
+        {
+            yield return Begin(two: true, cutters: true);
+            Woodcutter[] cutters = Object.FindObjectsByType<Woodcutter>(FindObjectsSortMode.None).Where(cutter => cutter.name != "Woodcutter").ToArray();
+            Assert.That(cutters.Length, Is.EqualTo(2));
+            var middle = new Vector3(Stag.Court.Middle.x, Stag.Floor + 0.05f, Stag.Court.Middle.y);
+            Put(One, middle + new Vector3(-6f, 0f, 4f));
+            Put(Two, middle + new Vector3(-6f, 0f, -4f));
+            yield return Until(() => { Heal(); return cutters.All(cutter => cutter.Swings >= 1); }, 20f, "Both are at work");
+            for (float t = 0f; t < 6f; t += Time.deltaTime)
+            {
+                Heal();
+                foreach (Woodcutter cutter in cutters)
+                {
+                    Assert.That(!cutter.Brain.Hunting && cutter.Glint.gameObject.activeSelf, Is.False, $"{cutter.name} asks for a parry nobody can make.");
+                }
+
+                yield return Frame();
+            }
         }
 
         [UnityTest, Timeout(240000)]

@@ -32,6 +32,20 @@ namespace Echo.Tests.EditMode
 
         void Tick(List<BossTarget> players) => _hits.AddRange(_brain.Tick(Step, players));
 
+        /// <summary>The same, and does something at every step.</summary>
+        void Until(System.Func<bool> so, System.Action each, List<BossTarget> players) => Until(so, each, () => players);
+
+        void Until(System.Func<bool> so, System.Action each, System.Func<List<BossTarget>> players)
+        {
+            for (float t = 0f; t < 30f && !so(); t += Step)
+            {
+                each();
+                Tick(players());
+            }
+
+            Assert.That(so(), Is.True, $"It didn't happen ({_brain.Phase}, {_brain.Attack}).");
+        }
+
         /// <summary>Runs until something is so. Fails after a while.</summary>
         void Until(System.Func<bool> so, List<BossTarget> players, float longest = 30f)
         {
@@ -124,13 +138,14 @@ namespace Echo.Tests.EditMode
 
             Assert.That(furthest, Is.LessThan(1.6f));
             Assert.That(_brain.Attacks(RayAttack.Rake), Is.GreaterThan(1));
-            Assert.That(_brain.Attacks(RayAttack.Breach), Is.GreaterThan(1));
+            Assert.That(_brain.Attacks(RayAttack.Breach), Is.GreaterThan(0));
+            Assert.That(_brain.Attacks(RayAttack.Plunge), Is.GreaterThan(0));
             Assert.That(_brain.Attacks(RayAttack.Skip), Is.GreaterThan(0));
             Assert.That(_hits.Count, Is.GreaterThan(5), "someone who never moves is hit by nearly everything");
         }
 
         [Test]
-        public void EveryOpeningEndsWithinReach()
+        public void EveryOpeningEndsWithinReach([Values(1f, 0.5f, 0.2f)] float charge)
         {
             // Wherever they stand, what they must strike comes down inside the pool.
             foreach (Vector3 place in new[] { Vector3.zero, new Vector3(14f, 0f, 3f), new Vector3(-13f, 0f, -5f), new Vector3(0f, 0f, 12f), new Vector3(2f, 0f, -11.5f) })
@@ -138,7 +153,8 @@ namespace Echo.Tests.EditMode
                 _brain.Reset();
                 var players = Players(place);
                 _brain.Begin();
-                for (float t = 0f; t < 40f; t += Step)
+                _brain.ChargeLeft = charge;
+                for (float t = 0f; t < 60f; t += Step)
                 {
                     Tick(players);
                     if (_brain.Phase == RayPhase.Drift && _brain.PhaseTime > 0.3f)
@@ -151,7 +167,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void ARake_OpensTheRelayOfTheSideItUsed_AParryOpensBoth()
+        public void ARake_OpensTheRelayOfTheSideItUsed_OnlyTheSecondParryOpensBoth()
         {
             var players = Players(new Vector3(2f, 0f, -3f));
             _brain.Begin();
@@ -163,10 +179,196 @@ namespace Echo.Tests.EditMode
 
             Until(() => _brain.Phase == RayPhase.Glide, players);
             UntilStrike(RayAttack.Rake, players);
+            RayFlight flight = _brain.Flight;
+            _brain.Parried();
+            _brain.Parried();
+            Tick(players);
+            Assert.That(_brain.Flight, Is.SameAs(flight), "N305: that only took the blow away, and two parries of one blow count once.");
+            Assert.That(_brain.IsShaken, Is.True);
+            side = _brain.Side;
+            Until(() => _brain.Phase == RayPhase.Drift, players);
+            Assert.That(_brain.IsOpen(MirrorRayBrain.Right), Is.EqualTo(side > 0));
+            Assert.That(_brain.IsOpen(MirrorRayBrain.Left), Is.EqualTo(side < 0));
+
+            Until(() => _brain.Phase == RayPhase.Glide, players);
+            UntilStrike(RayAttack.Rake, players);
             _brain.Parried();
             Tick(players);
             Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Drift));
+            Assert.That(_brain.Crashes, Is.EqualTo(1));
+            Assert.That(_brain.IsShaken, Is.False);
             Assert.That(_brain.IsOpen(MirrorRayBrain.Left) && _brain.IsOpen(MirrorRayBrain.Right), Is.True);
+        }
+
+        // ---- Out of the deep (N308) -----------------------------------------------------------------------------------------
+
+        [Test]
+        public void APlunge_IsGone_ThenFallsNearSomebody_WithTimeToRollOut()
+        {
+            var at = new Vector3(3f, 0f, 2f);
+            List<BossTarget> players = Players(at);
+            _brain.Begin();
+            var hidden = new List<float>();
+            var aims = new HashSet<RayAim>();
+            for (int i = 0; i < 16; i++)
+            {
+                Until(() => _brain.Phase == RayPhase.Deep, players, 60f);
+                float t = 0f;
+                Until(() => _brain.Phase == RayPhase.Leap, () => t += Step, players);
+                hidden.Add(t);
+                Assert.That((_brain.Pose.Position - Vector2.zero).magnitude, Is.LessThan(17f));
+                Assert.That((_brain.Pose.Position - new Vector2(at.x, at.z)).magnitude, Is.GreaterThan(4f), "It comes out under nobody.");
+                Until(() => _brain.Phase == RayPhase.Strike, players);
+                Assert.That(_brain.Flight.Attack, Is.EqualTo(RayAttack.Plunge));
+                float centre = (_brain.Flight.End - new Vector2(at.x, at.z)).magnitude;
+                Assert.That(centre, Is.LessThan(_config.PlungeOff.y + 0.01f), _brain.Aimed.ToString());
+                Assert.That(centre < _config.PlungeRadius, Is.EqualTo(_brain.Aimed != RayAim.Aside), _brain.Aimed.ToString());
+                aims.Add(_brain.Aimed);
+                float falls = 0f;
+                _hits.Clear();
+                Until(() => _hits.Count > 0 || _brain.Crashed.HasValue, () => falls += Step, players);
+                Assert.That(falls, Is.InRange(0.44f, 0.55f), "Its shadow is there for so long before it hits.");
+            }
+
+            Assert.That(aims.Count, Is.EqualTo(3), "Ahead of them, on them, beside them.");
+            Assert.That(hidden.Min(), Is.GreaterThanOrEqualTo(_config.PlungeDeep.x - Step));
+            Assert.That(hidden.Max() - hidden.Min(), Is.GreaterThan(0.4f), "Nobody can count it.");
+            for (int i = 1; i < hidden.Count; i++)
+            {
+                Assert.That(Mathf.Abs(hidden[i] - hidden[i - 1]), Is.GreaterThan(0.2f));
+            }
+        }
+
+        /// <summary>Right under the middle of it, a fifth of a second after its shadow begins to grow, with the players' own roll (3.5 m in 0.42 s).</summary>
+        [Test]
+        public void ARoll_FromRightUnderIt_JustGetsOut()
+        {
+            _config.PlungeAhead = _config.PlungeAside = 0f;
+            var at = new Vector3(3f, 0f, 2f);
+            _brain.Begin();
+            UntilStrike(RayAttack.Plunge, Players(at));
+            _hits.Clear();
+            float t = 0f;
+            Until(() => _brain.Crashed.HasValue, () =>
+            {
+                t += Step;
+                at.x -= t > 0.2f ? Mathf.Lerp(12.47f, 4.2f, (t - 0.2f) / 0.42f) * Step : 0f;
+            }, () => Players(at));
+            Assert.That(_hits, Is.Empty);
+        }
+
+        [Test]
+        public void WhoeverRunsOn_IsMetWhereTheyWillBe()
+        {
+            _config.PlungeHere = _config.PlungeAside = 0f;
+            var at = new Vector3(0f, 0f, -4f);
+            float way = 1f;
+            List<BossTarget> Running()
+            {
+                way = Mathf.Abs(at.x) > 8f ? -Mathf.Sign(at.x) : way;
+                at.x += way * 7f * Step;
+                return Players(at);
+            }
+
+            _brain.Begin();
+            int met = 0;
+            for (float t = 0f; t < 90f; t += Step)
+            {
+                Tick(Running());
+                met += _hits.Count(hit => hit.Blow == RayBlow.Landing && _brain.Attack == RayAttack.Plunge);
+                _hits.Clear();
+            }
+
+            Assert.That(_brain.Attacks(RayAttack.Plunge), Is.GreaterThan(2));
+            Assert.That(met, Is.GreaterThanOrEqualTo(_brain.Attacks(RayAttack.Plunge) / 2));
+        }
+
+        [Test]
+        public void TheRingOfAPlunge_WaitsUntilWhoeverRolledIsUpAgain()
+        {
+            List<BossTarget> players = Players(new Vector3(3f, 0f, 2f));
+            _brain.Begin();
+            UntilStrike(RayAttack.Plunge, players);
+            Until(() => _brain.Crashed.HasValue, players, 1f);
+            Vector2 at = _brain.Crashed.Value;
+            float t = 0f;
+            Until(() => _brain.Splashes.Count > 0, () => t += Step, players);
+            Assert.That(t, Is.EqualTo(_config.PlungeHeap).Within(0.04f));
+            Assert.That(_brain.Splashes[0].At, Is.EqualTo(at));
+            Assert.That(_brain.Splashes[0].Big, Is.True);
+            Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Drift));
+            Assert.That(_brain.IsOpen(0) && _brain.IsOpen(1), Is.True);
+        }
+
+        [Test]
+        public void LaterOn_ItGoesDownAgainAtOnce_ForTheOtherOne()
+        {
+            _config.PlungeAgain = new[] { 0f, 1f, 1f };
+            List<BossTarget> players = Players(new Vector3(6f, 0f, 2f), new Vector3(-6f, 0f, -2f));
+            _brain.Together = true;
+            _brain.Begin();
+            _brain.ChargeLeft = 0.55f;
+            UntilStrike(RayAttack.Plunge, players);
+            int first = _brain.TargetId, openings = _brain.Openings;
+            Until(() => _brain.Crashed.HasValue, players, 1f);
+            Assert.That(_brain.Phase, Is.EqualTo(RayPhase.Dive));
+            Assert.That(_brain.Openings, Is.EqualTo(openings));
+            UntilStrike(RayAttack.Plunge, players);
+            Assert.That(_brain.TargetId, Is.Not.EqualTo(first));
+            Until(() => _brain.Phase == RayPhase.Drift, players, 1f);
+            Assert.That(_brain.Openings, Is.EqualTo(openings + 1));
+        }
+
+        [Test]
+        public void TheWavesOfAnEcho_DrawItsPlunge()
+        {
+            List<BossTarget> players = Players(new Vector3(9f, 0f, -3f));
+            _brain.Begin();
+            Until(() => _brain.Phase == RayPhase.Deep, players, 60f);
+            var echo = new Vector2(-6f, 3f);
+            _brain.Stirred(echo, 1f);
+            UntilStrike(RayAttack.Plunge, players);
+            _hits.Clear();
+            Assert.That((_brain.Flight.End - echo).magnitude, Is.LessThan(0.05f));
+            Until(() => _brain.Phase == RayPhase.Drift, players, 1f);
+            Assert.That(_hits, Is.Empty);
+        }
+
+        // ---- What a parry holds, and what it doesn't -------------------------------------------------------------------------
+
+        [Test]
+        public void TheSignOfItsBody_CountsDownToItsBlow([Values(RayAttack.Skip, RayAttack.Plunge, RayAttack.Breach)] RayAttack attack)
+        {
+            _config.PlungeAside = 0f;
+            var at = new Vector3(2f, 0f, -3f);
+            List<BossTarget> players = Players(at);
+            _brain.Begin();
+            Until(() => _brain.Phase == (attack == RayAttack.Breach ? RayPhase.Swell : RayPhase.Strike) && _brain.Attack == attack, players, 90f);
+            float said = _brain.TimeToBody(at), t = 0f;
+            Assert.That(said, Is.GreaterThan(0.3f));
+            Assert.That(_brain.TimeToWing(at), Is.EqualTo(-1f), "Never both signs at once.");
+            _hits.Clear();
+            Until(() => _hits.Count > 0, () => t += Step, players);
+            Assert.That(t, Is.EqualTo(said).Within(0.06f));
+        }
+
+        [Test]
+        public void TheSignOfItsTail_CountsDownToItsBlow([Values(-3f, 0f, 3f)] float aside)
+        {
+            var players = Players(new Vector3(1f, 0f, 1f));
+            _brain.Begin();
+            Until(() => _brain.Phase == RayPhase.Drift, players);
+            Until(() =>
+            {
+                players[0] = new BossTarget(0, At(_brain.Pose.Position - _brain.Pose.Forward * 4.5f + _brain.Pose.Right * aside), true);
+                return _brain.Phase == RayPhase.Lash;
+            }, players);
+            float said = _brain.TimeToTail(players[0].Position), t = 0f;
+            Assert.That(said, Is.GreaterThan(_config.LashTell - 0.02f));
+            _hits.Clear();
+            Until(() => _hits.Count > 0, () => t += Step, players);
+            Assert.That(_hits[0].Blow, Is.EqualTo(RayBlow.Tail));
+            Assert.That(t, Is.EqualTo(said).Within(0.06f));
         }
 
         [Test]
@@ -221,18 +423,22 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void AParriedWing_SendsNoWave()
+        public void AWingThatIsBroughtDown_SendsNoWave_OneThatIsOnlyStoppedDoes([Values(true, false)] bool down)
         {
+            _config.ParriesToCrash = down ? 1 : 2;
             List<BossTarget> players = Players(new Vector3(0f, 0f, -3f));
             _brain.Begin();
             UntilStrike(RayAttack.Rake, players);
             Until(() => _brain.DipRise > 0f, players, 1f);
             _brain.Parried();
+            int waves = 0;
             for (float t = 0f; t < 1f; t += Step)
             {
                 Tick(players);
-                Assert.That(_brain.Splashes, Is.Empty);
+                waves += _brain.Splashes.Count;
             }
+
+            Assert.That(waves, Is.EqualTo(down ? 0 : 1));
         }
 
         [Test]
@@ -350,7 +556,7 @@ namespace Echo.Tests.EditMode
             var players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f));
             _brain.Together = true;
             _brain.Begin();
-            _brain.ChargeLeft = 0.7f;
+            _brain.ChargeLeft = 0.55f;
             Until(() => _brain.EchoUp, players);
             Vector2 at = _brain.EchoPose.Position + new Vector2(5f, 0f);
             _brain.Stirred(at, 4f);
@@ -382,15 +588,34 @@ namespace Echo.Tests.EditMode
             _brain.Begin();
             Until(() => _brain.Phase == RayPhase.Drift, players);
             Assert.That(_brain.EchoUp, Is.False, "not while it is whole");
-            _brain.ChargeLeft = 0.7f;
+            _brain.ChargeLeft = 0.55f;
             Until(() => _brain.Phase == RayPhase.Glide, players);
             Until(() => _brain.EchoUp, players);
             RayAttack attack = _brain.Attack;
             int target = _brain.TargetId;
-            Assert.That(_brain.EchoAttack, Is.EqualTo(attack));
+            Assert.That(_brain.EchoAttack, Is.EqualTo(attack == RayAttack.Plunge ? RayAttack.Breach : attack));
             _hits.Clear();
             Until(() => !_brain.EchoUp, players, 6f);
             Assert.That(_hits.Any(hit => hit.ByEcho && hit.Id != target), Is.True);
+        }
+
+        /// <summary>N308: it belongs to the second part, also in the numbers the game really uses.</summary>
+        [Test]
+        public void ItsReflection_NeverComesInTheFirstPart([Values(true, false)] bool together)
+        {
+            var real = UnityEditor.AssetDatabase.LoadAssetAtPath<MirrorRayConfig>("Assets/Echo/Config/MirrorRay.asset");
+            Assert.That(real.EchoFromTogether, Is.LessThanOrEqualTo(real.Stages[0]));
+            Assert.That(real.EchoFrom, Is.LessThanOrEqualTo(real.Stages[0]));
+            Assert.That(real.TogetherFrom, Is.LessThan(real.EchoFromTogether));
+            var brain = new MirrorRayBrain(real, Pool, 0f) { Together = together };
+            List<BossTarget> players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f));
+            brain.Begin();
+            brain.ChargeLeft = real.Stages[0] + 0.01f;
+            for (float t = 0f; t < 60f; t += Step)
+            {
+                brain.Tick(Step, players);
+                Assert.That(brain.EchoUp, Is.False);
+            }
         }
 
         [Test]
@@ -399,7 +624,7 @@ namespace Echo.Tests.EditMode
             var players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f));
             _brain.Together = true;
             _brain.Begin();
-            _brain.ChargeLeft = 0.7f;
+            _brain.ChargeLeft = 0.55f;
             for (float t = 0f; t < 60f; t += Step)
             {
                 Tick(players);
@@ -415,7 +640,7 @@ namespace Echo.Tests.EditMode
             var players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f));
             _brain.Together = true;
             _brain.Begin();
-            _brain.ChargeLeft = 0.7f;
+            _brain.ChargeLeft = 0.55f;
             Until(() => _brain.EchoUp, players);
             _brain.EchoParried();
             Assert.That(_brain.EchoUp, Is.False);
@@ -427,7 +652,7 @@ namespace Echo.Tests.EditMode
             var players = Players(new Vector3(4f, 0f, -3f), new Vector3(-4f, 0f, 2f));
             _brain.Together = true;
             _brain.Begin();
-            _brain.ChargeLeft = 0.7f;
+            _brain.ChargeLeft = 0.55f;
             Until(() => _brain.EchoUp, players);
             _brain.Settle();
             _hits.Clear();

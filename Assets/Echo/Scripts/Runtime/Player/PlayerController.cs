@@ -27,7 +27,7 @@ namespace Echo.Player
         const float FallsAgainWithin = 3f;
 
         static readonly Color ParryColor = new Color(0.35f, 0.95f, 1f);
-        static readonly Color HealColor = new Color(0.42f, 0.98f, 0.66f);
+        public static readonly Color HealColor = new Color(0.42f, 0.98f, 0.66f);
         static readonly Color DrinkGlowColor = new Color(1f, 0.86f, 0.42f);
         const float ProtectionFlickerPeriod = 0.12f;
 
@@ -444,6 +444,15 @@ namespace Echo.Player
             return true;
         }
 
+        /// <summary>One flask was drunk.</summary>
+        void FlaskHeals()
+        {
+            JourneyFlasks.Set(PlayerIndex, _flask.Charges);
+            ReceiveHeal(_life.Health.Max * _flask.HealFraction);
+            _flaskRing?.OnHealCompleted();
+            SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
+        }
+
         /// <summary>Drops a swing they are in the middle of, for something that needs their hands now.</summary>
         public void CutShort()
         {
@@ -685,11 +694,6 @@ namespace Echo.Player
                 Rest(elsewhere: true);
             }
 
-            if (Cheats.AutoFullHeal && _life.Health.Fraction < 1f)
-            {
-                _life.Health.Restore();
-            }
-
             if (Cheats.EndlessFlasks && _flask != null && _flask.Charges < _flask.MaxCharges)
             {
                 _flask.SetCharges(_flask.MaxCharges);
@@ -783,6 +787,12 @@ namespace Echo.Player
             if (_flask != null)
             {
                 bool startedDrinkThisFrame = false;
+                if (Cheats.InstantHeal && _pendingHeal && !stunned && _flask.TryDrinkAtOnce(_life.Health.Fraction))
+                {
+                    _pendingHeal = false;
+                    FlaskHeals();
+                }
+
                 if (_flask.IsDrinking && (_pendingDodge || _pendingJump || !grounded))
                 {
                     _flask.Interrupt();
@@ -820,11 +830,7 @@ namespace Echo.Player
                         _pendingAttack = _pendingHeavy = _pendingParry = _pendingJump = false;
                         if (_flask.Tick(deltaTime, held: true))
                         {
-                            JourneyFlasks.Set(PlayerIndex, _flask.Charges);
-                            float healAmount = _life.Health.Max * _flask.HealFraction;
-                            ReceiveHeal(healAmount);
-                            _flaskRing?.OnHealCompleted();
-                            SoundPlayer.PlayCue(lib => lib.Refuge, volume: 0.65f, pitchJitter: 0.02f, cooldown: 0.08f, worldPos: transform.position);
+                            FlaskHeals();
                         }
                     }
                 }
@@ -1535,6 +1541,28 @@ namespace Echo.Player
             _down = 0f;
             UpdateVisual(0f);
             ApplyColor(Color);
+        }
+
+        /// <summary>Testing helper: all their health, every flask and every echo, and on their feet.</summary>
+        public void FullHeal()
+        {
+            if (IsDead)
+            {
+                ForceReviveFull();
+            }
+
+            _life.Health.Restore();
+            if (TryGetComponent(out EchoCaster caster))
+            {
+                caster.Charges.Fill();
+            }
+
+            if (_flask != null)
+            {
+                _flask.Interrupt();
+                _flask.SetCharges(_flask.MaxCharges);
+                JourneyFlasks.Set(PlayerIndex, _flask.Charges);
+            }
         }
 
         void Revive()

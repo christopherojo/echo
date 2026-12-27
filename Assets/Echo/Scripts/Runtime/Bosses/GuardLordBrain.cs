@@ -294,14 +294,17 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>Her lunge or the butt of her shaft was parried.</summary>
-        public void Parried()
+        /// <summary>A blow of hers was parried. True if that opens her; the quick ones are only stopped, and she goes on.</summary>
+        public bool Parried()
         {
-            if (Phase == LordPhase.Lunge || Phase == LordPhase.Heel || Phase == LordPhase.Butt)
+            if (!ParryOpens(Phase))
             {
-                _lungesParried += Phase == LordPhase.Lunge ? 1 : 0;
-                Expose(_config.ParryOpenTime);
+                return false;
             }
+
+            _lungesParried += Phase == LordPhase.Lunge ? 1 : 0;
+            Expose(_config.ParryOpenTime);
+            return true;
         }
 
         /// <summary>Both bells are silent. True if that broke the ward.</summary>
@@ -489,7 +492,7 @@ namespace Echo.Bosses
             bool plunged = false;
             foreach (BossTarget player in players)
             {
-                plunged |= player.Alive && player.Plunging && (Flat(player.Position) - Position).magnitude < _config.LungeReach + 0.6f;
+                plunged |= player.Alive && player.Plunging && (Flat(player.Position) - Position).magnitude < _config.LungeReach + 0.6f * _config.Size;
             }
 
             bool starts = plunged && !_wasPlungedAt;
@@ -677,7 +680,7 @@ namespace Echo.Bosses
                 Send(LeapMark);
             }
 
-            if (Phase == LordPhase.Reap && (Stage > 0 || Together) && PhaseTime >= _config.ReapAgainAt)
+            if (SwingsAgain && PhaseTime >= _config.ReapAgainAt)
             {
                 _attacks[(int)LordPhase.ReapBack]++;
                 _struckThisAttack.Clear();
@@ -739,7 +742,7 @@ namespace Echo.Bosses
                 case LordPhase.Heel:
                     break; // her feet stay where they are
                 case LordPhase.Lunge:
-                    _travel = Mathf.Clamp(distance - _config.LungeReach + 0.9f, 0f, move.Distance);
+                    _travel = Mathf.Clamp(distance - _config.LungeReach + 0.9f * _config.Size, 0f, move.Distance);
                     break;
                 case LordPhase.Dash:
                 case LordPhase.DashBack:
@@ -750,7 +753,7 @@ namespace Echo.Bosses
                     _to = Kept(_from + Vector2.ClampMagnitude(way, move.Distance));
                     break;
                 default:
-                    _travel = Mathf.Clamp(distance - 1.3f, 0f, move.Distance);
+                    _travel = Mathf.Clamp(distance - 1.3f * _config.Size, 0f, move.Distance);
                     break;
             }
         }
@@ -790,7 +793,7 @@ namespace Echo.Bosses
         {
             Vector2 at = Local(position, was);
             float run = (Position - was).magnitude;
-            return position.y - _floor < _config.DashHeight && at.y >= -0.3f && at.y <= run + 1.1f && at.x >= -_config.DashLeft && at.x <= _config.DashRight;
+            return position.y - _floor < _config.DashHeight && at.y >= -0.3f * _config.Size && at.y <= run + BeforeHer && at.x >= -_config.DashLeft && at.x <= _config.DashRight;
         }
 
         /// <summary>Whether a leap that lands now reaches someone here.</summary>

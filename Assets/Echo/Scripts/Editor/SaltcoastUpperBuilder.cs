@@ -1228,7 +1228,7 @@ namespace Echo.Editor
                 StrikeBell bell = TideLockSceneBuilder.Bell(court, stand, i == 0 ? "Court Bell West" : "Court Bell East");
                 bells.Add(bell);
                 Vector3 toBell = (stand - LordPosition).normalized;
-                Transform line = TideLockSceneBuilder.LitLine(court, stand + Vector3.back * 0.45f + Vector3.up * 0.04f, LordPosition + toBell * 1.35f + Vector3.up * 0.04f, glow);
+                Transform line = TideLockSceneBuilder.LitLine(court, stand + Vector3.back * 0.45f + Vector3.up * 0.04f, LordPosition + toBell * (1.35f * lord.Config.Size) + Vector3.up * 0.04f, glow);
                 line.gameObject.SetActive(false);
                 lines.Add(line);
 
@@ -1375,6 +1375,7 @@ namespace Echo.Editor
         static GuardLord BuildLord(PlayerJoinManager joinManager, GameObject hud, Transform court, Material glow)
         {
             var config = ArenaSceneBuilder.LoadOrCreateAsset<GuardLordConfig>(LordConfigPath);
+            // As she is drawn: she and her ward grow by GuardLordConfig.Size when the scene starts.
             (Transform root, Animator animator) = Actor("Guard-lord", LordPath, LordPosition, new Vector2(0.55f, 2.3f));
             // Her colours are painted on the model itself: one white material shows them.
             Material painted = MillToSaltcoastBuilder.PaintedMaterial("GL_painted", outlined: true, ActorFolder);

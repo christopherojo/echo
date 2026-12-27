@@ -7,8 +7,9 @@ using Object = UnityEngine.Object;
 namespace Echo.Bosses
 {
     /// <summary>
-    /// He himself, once his echo has torn itself out of him: a man of his own size in his own colours. It kicks him aside; he lies there, comes up on
-    /// his arms, crawls out of the hall, slower and slower, over its edge, and lies down on his face. He never gets up again. Nothing meets him.
+    /// He himself, once his echo has torn itself out of him: a man of his own size in his own colours. It kicks him aside; he goes down on one knee,
+    /// gets up, limps out of the hall, slower and slower, over its edge, falls on his knee again and then on his face. He never gets up any more.
+    /// Nothing meets him.
     /// </summary>
     public sealed class KeeperMan
     {
@@ -93,7 +94,9 @@ namespace Echo.Bosses
             float far = brain.Man.magnitude, time = brain.ManTime, lands = Mathf.Clamp01((time - 0.5f * KeeperMoves.Flung) / (0.5f * KeeperMoves.Flung));
             float low = Under(far - Long * 0.5f), high = Under(far + Long * 0.5f);
             _root.localPosition = new Vector3(brain.Man.x, Under(far) * lands, brain.Man.y);
-            _root.localRotation = Quaternion.Euler(-Mathf.Atan2(high - low, Long) * Mathf.Rad2Deg * lands, _way, 0f);
+            // On his feet he is upright; only where he lies he leans with the ground.
+            float lies = Mathf.SmoothStep(0f, 1f, (time - brain.ManLies - 0.55f * KeeperMoves.LieDown) / (0.35f * KeeperMoves.LieDown));
+            _root.localRotation = Quaternion.Euler(-Mathf.Atan2(high - low, Long) * Mathf.Rad2Deg * lies, _way, 0f);
             _root.localScale = Vector3.one * brain.ManSize;
             Pose(brain, appears ? 0f : 1f, dt);
 
@@ -135,24 +138,24 @@ namespace Echo.Bosses
             }
             else if (time < KeeperMoves.Trip)
             {
-                Pose("Trip", time, 0.05f * fades, dt);
+                Pose("HooksKneeDown", time, 0.05f * fades, dt);
             }
             else if (time < KeeperMoves.ManStirs)
             {
-                Pose("TripOpen", (time - KeeperMoves.Trip) % _clip("TripOpen").length, 0.2f * fades, dt);
+                Pose("HooksKnee", (time - KeeperMoves.Trip) % _clip("HooksKnee").length, 0.2f * fades, dt);
             }
             else if (time < KeeperMoves.ManSetsOut)
             {
-                Pose("ToCrawl", time - KeeperMoves.ManStirs, 0.3f * fades, dt);
+                Pose("ToLimp", time - KeeperMoves.ManStirs, 0.3f * fades, dt);
             }
             else if (down < 0f)
             {
-                Pose("Crawl", KeeperMoves.CrawlClip(brain.ManCrawled), 0.1f * fades, dt);
+                Pose("Limp", KeeperMoves.CrawlClip(brain.ManCrawled), 0.1f * fades, dt);
             }
             else if (down < KeeperMoves.LieDown)
             {
-                // In the middle of a stroke he comes to it a little more slowly.
-                Pose("LieDown", down, 0.45f * fades, dt);
+                // In the middle of a step he comes to it a little more slowly.
+                Pose("GoDown", down, 0.45f * fades, dt);
             }
             else
             {

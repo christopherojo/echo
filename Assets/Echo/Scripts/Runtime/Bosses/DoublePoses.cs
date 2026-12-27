@@ -70,7 +70,8 @@ namespace Echo.Bosses
                     float rolled = config.RollingLunge.Windup - 0.14f;
                     return time < rolled ? Rolling(time / rolled) : Cut("Lunge", 0.02f, 0.12f, time - rolled, at - rolled, 0.09f);
                 case GuardMove.DashSlash:
-                    float round = config.DashSlash.Windup - 0.16f;
+                    // Out of the roll with the blade drawn back, and it stays so while one turns round.
+                    float round = config.DashRollTime - 0.06f;
                     return time < round ? Rolling(time / round) : Cut("Dash", 0.05f, 0.13f, time - round, at - round, 0.09f);
                 default:
                     return Cut("Aerial", 0.14f, 0.205f, time, at);

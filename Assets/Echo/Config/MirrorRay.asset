@@ -37,7 +37,8 @@ MonoBehaviour:
   RakeDamage: 24
   RakeKnockback: 13
   RakeOpen: 2.5
-  CrashOpen: 3.2
+  ParriesToCrash: 2
+  CrashOpen: 4
   DiveTime: 0.55
   UnderSpeed: 7.4
   UnderLead: 0.32
@@ -52,6 +53,23 @@ MonoBehaviour:
   BreachDamage: 28
   BreachKnockback: 12
   BreachOpen: 2.5
+  PlungeDeep: {x: 0.5, y: 1.6}
+  PlungeFrom: 6.5
+  PlungeUp: 0.28
+  PlungeHigh: 4.2
+  PlungeFalls: 0.5
+  PlungeRadius: 2.5
+  PlungeAhead: 0.4
+  PlungeHere: 0.35
+  PlungeAside: 0.25
+  PlungeLead: 0.42
+  PlungeStep: 2.3
+  PlungeOff: {x: 2.8, y: 5}
+  PlungeHeap: 0.35
+  PlungeAgain:
+  - 0
+  - 0.5
+  - 0.85
   SkipTell: 1
   SkipSpeed: 16
   SkipStep: 5.6
@@ -81,8 +99,8 @@ MonoBehaviour:
   WaveDamage: 12
   WaveKnockback: 8
   EchoFrom: 0.5
-  EchoFromTogether: 0.9
-  TogetherFrom: 0.5
+  EchoFromTogether: 0.6
+  TogetherFrom: 0.45
   EchoTell: 1.15
   EchoDamage: 0.75
   BodyRadius: 1.25

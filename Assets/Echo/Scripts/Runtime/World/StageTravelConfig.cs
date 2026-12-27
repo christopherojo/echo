@@ -9,6 +9,16 @@ namespace Echo.World
         [Tooltip("Seconds the whole party stands at the way out before it leaves.")]
         [Min(0f)] public float GatherTime = 0.4f;
 
+        [Tooltip("Whoever the others wait for is led to the way out after this long (s).")]
+        [Min(0f)] public float LeadAfter = 4f;
+
+        [Tooltip("The arrow that leads them comes and goes in this time (s).")]
+        [Min(0f)] public float ArrowFade = 0.8f;
+
+        [Tooltip("It goes while they walk the right way this fast (m/s), and comes back once they haven't for so long (s).")]
+        [Min(0f)] public float ArrowPace = 1.5f;
+        [Min(0f)] public float ArrowAgain = 3f;
+
         [Tooltip("Fade out of the old stage (s).")]
         [Min(0f)] public float FadeTime = 0.35f;
 

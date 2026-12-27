@@ -73,7 +73,7 @@ namespace Echo.Capital
         [Min(0.1f)] public float ComesMost = 18f;
         [Min(0.1f)] public float ComesNear = 4.4f;
 
-        [Tooltip("Then it draws back for so long; before a second and a third blow for so long (s).")]
+        [Tooltip("Then it draws back for so long; before each further blow of the row for so long (s).")]
         [Min(0.05f)] public float DrawTime = 0.45f;
         [Min(0.05f)] public float DrawAgainTime = 0.27f;
 
@@ -82,17 +82,39 @@ namespace Echo.Capital
         [Min(0f)] public float LungeFar = 5f;
         [Min(0f)] public float LungeShort = 1.3f;
 
-        [Tooltip("Blows in a row: two, alone one, and one more for each coil it has lost, up to so many.")]
-        [Min(1)] public int MostBlows = 4;
+        [Tooltip("Blows in a row while it has all its coils, one less, and two less; the second list is for one alone.")]
+        public int[] Blows = { 2, 4, 5 };
+        public int[] BlowsAlone = { 1, 4, 5 };
+
+        [Tooltip("Instead of its third or its fourth blow from the front it may roll through them and strike from behind: so often (0 to 1).")]
+        [Range(0f, 1f)] public float RollsThrough = 0.65f;
+
+        [Tooltip("Before the fifth it may hold up its sword without striking and then roll through them, or roll through them and back again: so often each (0 to 1).")]
+        [Range(0f, 1f)] public float Feints = 0.4f;
+        [Range(0f, 1f)] public float RollsTwice = 0.35f;
+
+        [Tooltip("The sword is up for so long, and no parry sign comes (s).")]
+        [Min(0.05f)] public float FeintTime = 0.42f;
+
+        [Tooltip("A roll through somebody takes so long (s), ends so far behind them (m) and is never longer than this (m): whoever has run far off from the raised sword isn't passed.")]
+        [Min(0.05f)] public float RollTime = 0.42f;
+        [Min(0f)] public float RollPast = 2.3f;
+        [Min(0.1f)] public float RollFar = 7.5f;
+
+        [Tooltip("After a roll it draws back for so long (s). One has to see it, turn round and parry: with half the leap this is no less than the whole parry sign (ParryCue.Lead).")]
+        [Min(0.05f)] public float DrawTurnedTime = 0.46f;
 
         [Tooltip("When the last one meets nobody it stands open for so long (s).")]
         [Min(0.05f)] public float MissedTime = 1.3f;
 
-        [Tooltip("So many blows take one of its coils off the bollard, and so many more for each fighter after the first. A parry counts for so many, and staggers it for so long (s).")]
+        [Tooltip("So many blows take one of its coils off the bollard, and so many more for each fighter after the first. Parrying the last blow of a row counts for so many, and staggers it for so long (s).")]
         [Min(1)] public int CoilBlows = 3;
         [Min(0)] public int CoilBlowsMore = 2;
         [Min(1)] public int ParryCounts = 2;
         [Min(0f)] public float ParriedTime = 1.1f;
+
+        [Tooltip("Parrying an earlier blow of a row only stops that one. It counts for so many, but never takes the coil off.")]
+        [Min(0)] public int StoppedCounts = 1;
 
         [Tooltip("When a coil comes off it reels so long (s), and then leaps so far over them (m along the ring) in so long (s).")]
         [Min(0f)] public float ReelTime = 0.6f;

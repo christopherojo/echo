@@ -161,6 +161,8 @@ The game no longer uses these four: he doesn't kneel any more (N214).
 | `LieDown` | 3.73 |  | the arms give way, he sinks onto his face |
 | `Dead` | 1.00 | yes | he lies there; nothing moves |
 
+The game uses only `Dead` of these now: he limps instead of crawling (`Limp`, below).
+
 **The king, the great echo and the false end** (`LanternKeeper_Echo.fbx`, all on the spot and as large as he is; the game carries the height)
 
 | Clip | Frames | |
@@ -172,6 +174,13 @@ The game no longer uses these four: he doesn't kneel any more (N214).
 | `Kick` | 52 | at 18 |
 | `FallDown` | 120 | on his knees at 42, on his face at 86, then still |
 | `Pulled` | 72 | from there torn up from 16 to 56, arms open at 66 |
+| `KneeDown`, `Knee`, `KneeUp` | 26, 46 (loop), 26 | a blow puts him on one knee, on the floor at 11; a hand on the other knee, he heaves for breath; up again. The lantern stands beside him |
+| `HooksKneeDown`, `HooksKnee`, `HooksKneeUp` | 26, 46 (loop), 26 | the same with the hooks in his hands and the lantern on his belt; also the man after he was flung aside |
+| `Weary`, `WearyStand` | 44 (loop), 56 (loop) | bent and out of breath but on his feet; drawn for 1.2 m/s. The lantern hangs in the crown: king and echo only |
+| `SpinPole`, `SpinHooks`, `SpinCrown` | 72 each | all the way round: wound up far to his right from 18 to 24, the weapon points ahead from 28 to 48 and the game turns him, 72 done. The hooks fly on chains the game draws |
+| `ToLimp`, `Limp`, `GoDown` | 44, 60 (loop), 112 | the man: up off the knee, two dragging steps of 0.42 m, down again by the knee into `Dead` |
+
+He is never on his hands and knees any more while they fight (N285).
 
 **How he comes in**
 
@@ -188,7 +197,7 @@ The game no longer uses these four: he doesn't kneel any more (N214).
 - `Part`: At frame 30 the pole snaps: LK_Pole off, LK_Hooks on. The lantern drops to his belt by 44.
 - `Both`: The hooks leave his hands at frame 28. In the clip they stay in his fists: from 28 to 44 the game itself moves the bones hook_r and hook_l, after the animation, out to the two of you and back.
 - `Strung`: After Both, when both of you parried: he hangs between the two tight chains. Blend in over 5 frames; HooksRally ends it.
-- `Trip`: Everything goes through from frame 11 on. Then TripOpen for as long as he is open, and TripEnd.
+- `Trip`: Everything goes through from frame 11 on. Then TripOpen for as long as he is open, and TripEnd. The game no longer uses these three: he goes down on one knee (`HooksKneeDown`).
 - `Rise`: He lets the hooks fall at frame 13 (LK_Hooks off; let two loose ones drop). He takes the lantern from his belt and hangs it into the crown. At frame 60 LK_FightShreds comes on.
 - `LightLamp`: The bow is the one from Greet.
 - `Kneel`: Goes on from CrownOpen, after the last piece.

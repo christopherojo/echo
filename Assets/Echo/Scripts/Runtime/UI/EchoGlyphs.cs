@@ -97,8 +97,8 @@ namespace Echo.UI
 
         static EchoGlyphs _loaded;
 
-        /// <summary>The key or button that does this now, as the players have chosen it (<see cref="OwnButtons"/>).</summary>
-        public Sprite ButtonOf(GameButton button, bool pad) => PictureOf(OwnButtons.Current.At(pad ? ButtonPlan.Pad : ButtonPlan.Keys, button));
+        /// <summary>The key or button that does this now for that player, as they have chosen it (<see cref="OwnButtons"/>): each has their own on a pad.</summary>
+        public Sprite ButtonOf(GameButton button, bool pad, int player = 0) => PictureOf(OwnButtons.Current.At(ButtonPlan.ColumnOf(player, pad), button));
 
         /// <summary>The picture of a key or a button of a pad, by its input path; null if there is none.</summary>
         public Sprite PictureOf(string path)

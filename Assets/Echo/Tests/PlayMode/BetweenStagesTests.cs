@@ -160,7 +160,7 @@ namespace Echo.Tests.PlayMode
             StageTravel.Enter(SceneNames.Awakening);
             yield return WaitUntil(() => StageTravel.Showing == StageTravel.Part.Story, 15f, "The story");
             StoryClock clock = Object.FindAnyObjectByType<StoryPagePlayer>().Clock;
-            for (int presses = 0; !clock.AtEnd && presses < 40; presses++)
+            for (int presses = 0; !clock.AtEnd && presses < 60; presses++)
             {
                 int page = clock.Page;
                 int before = clock.Shown;

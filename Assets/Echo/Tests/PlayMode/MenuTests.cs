@@ -305,7 +305,7 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator JGoesOn_KGoesBack_UnlessTheSettingsSayNo()
+        public IEnumerator JGoesOn_KGoesBack()
         {
             yield return Load(SceneNames.Arena);
             SettingsService.Set(new GameSettings());
@@ -329,17 +329,6 @@ namespace Echo.Tests.PlayMode
             }
 
             Release(_keyboard.kKey);
-            yield return null;
-            SettingsService.Set(new GameSettings { JAndKInMenus = false });
-            pause.Open();
-            yield return null;
-            EventSystem.current.SetSelectedGameObject(pause.Stack.Current.Find(SettingsPanel.Name).gameObject);
-            yield return null;
-            yield return Tap(_keyboard.jKey);
-            yield return Tap(_keyboard.kKey);
-            Assert.That(pause.IsOpen, Is.True);
-            Assert.That(pause.Stack.Current.Name, Is.EqualTo("Paused"), "Neither does anything now.");
-            pause.Close();
         }
 
         IEnumerator Choose(ButtonRow row, UnityEngine.InputSystem.Controls.ButtonControl button)
@@ -364,8 +353,8 @@ namespace Echo.Tests.PlayMode
             yield return null;
             var page = Object.FindAnyObjectByType<ButtonsPage>();
             var save = (Button)pause.Stack.Current.Find(ControlsPanel.SaveLabel);
-            page.GoTo(ButtonPlan.Keys);
-            Assert.That(page.CanSave, Is.False, "Nothing is new.");
+            page.GoTo(ButtonSides.Left);
+            Assert.That(page.CanSave(0), Is.False, "Nothing is new.");
 
             // K means only what it is chosen for, and Esc only ends the choosing.
             ButtonRow jump = page.Row(GameButton.Jump);
@@ -393,9 +382,9 @@ namespace Echo.Tests.PlayMode
             yield return null;
             Assert.That(page.Draft.SameAs(new ButtonPlan()), Is.True);
 
-            page.GoTo(ButtonPlan.Keys);
+            page.GoTo(ButtonSides.Left);
             yield return Choose(jump, _keyboard.fKey);
-            page.GoTo(ButtonPlan.Pad);
+            page.GoTo(ButtonSides.Right);
             yield return Choose(page.Row(GameButton.Echo), _gamepad.rightTrigger);
             Click(pause.Stack, ControlsPanel.SaveLabel);
             Assert.That(SettingsService.Load().Buttons.At(ButtonPlan.Keys, GameButton.Jump), Is.EqualTo("<Keyboard>/f"), "Saved.");
@@ -466,6 +455,60 @@ namespace Echo.Tests.PlayMode
             yield return null;
             Assert.That(two.Flask.Charges, Is.EqualTo(two.Flask.MaxCharges), "Never empty.");
             Assert.That(one.Flask.Charges, Is.Zero);
+        }
+
+        /// <summary>N295, N298, N300, N301: what the testing page does at once, and that it takes the difficulty back, too.</summary>
+        [UnityTest]
+        public IEnumerator TestingPage_HealsFully_GivesAndTakesUpgrades_AndHasTheDifficulty()
+        {
+            Echo.Progression.JourneyProgression.Reset();
+            yield return Load(SceneNames.Arena);
+            SettingsService.Set(new GameSettings());
+            var pause = Object.FindAnyObjectByType<PauseMenu>();
+            PlayerController player = Object.FindAnyObjectByType<PlayerJoinManager>().Players[0];
+            var caster = player.GetComponent<Echo.Echoes.EchoCaster>();
+            float usual = player.Life.Health.Max;
+
+            TestingCheats.For(0).InstantHeal = true;
+            player.Drain(usual * 0.8f);
+            player.Flask.SetCharges(1);
+            float before = player.Life.Health.Current;
+            Press(_keyboard.qKey);
+            yield return null;
+            Release(_keyboard.qKey);
+            yield return null;
+            yield return null;
+            Assert.That(player.Life.Health.Current, Is.GreaterThan(before), "At once.");
+            Assert.That(player.Flask.Charges, Is.Zero);
+            Assert.That(player.IsDrinkingFlask, Is.False);
+
+            caster.Charges.Restore(0);
+            pause.Open();
+            yield return null;
+            Click(pause.Stack, SettingsPanel.Name);
+            Assert.That(pause.Stack.Current.Find(TestingPanel.DifficultyRow), Is.Null);
+            pause.Stack.Back();
+            Click(pause.Stack, TestingPanel.Name);
+            Click(pause.Stack, TestingPanel.FullHealLabel);
+            Assert.That(player.Life.Health.Fraction, Is.EqualTo(1f));
+            Assert.That(player.Flask.Charges, Is.EqualTo(player.Flask.MaxCharges));
+            Assert.That(caster.Charges.Ready, Is.EqualTo(caster.Charges.Max));
+            player.Drain(usual * 2f);
+            Assert.That(player.IsDead, Is.True);
+            Click(pause.Stack, TestingPanel.FullHealLabel);
+            Assert.That(player.IsDead, Is.False);
+            Assert.That(player.Life.Health.Fraction, Is.EqualTo(1f));
+
+            Click(pause.Stack, TestingPanel.AllUpgradesLabel);
+            Assert.That(player.Life.Health.Max, Is.GreaterThan(usual));
+            Click(pause.Stack, TestingPanel.ClearUpgradesLabel);
+            Assert.That(player.Life.Health.Max, Is.EqualTo(usual));
+
+            ((CycleRow)pause.Stack.Current.Find(TestingPanel.DifficultyRow)).Step(1);
+            Assert.That(SettingsService.Load().Difficulty, Is.EqualTo((int)DifficultyLevel.AsMany + 1), "Saved.");
+            Click(pause.Stack, TestingPanel.ResetLabel);
+            Assert.That(SettingsService.Load().Difficulty, Is.EqualTo((int)DifficultyLevel.AsMany));
+            pause.Close();
         }
 
         /// <summary>The cheats are more rows than fit on a wide screen: the page begins at its top, and whichever row one is on can be seen.</summary>

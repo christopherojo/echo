@@ -97,6 +97,8 @@ namespace Echo.Bosses
         FallShade _shade;
         StarFlash _glint;
         StarFlash _stoneGlint;
+        StarFlash _heavySign;
+        float _jolt;
         HitReel _reel;
         BossShatter _shatter;
         BossProgress _progress;
@@ -164,6 +166,7 @@ namespace Echo.Bosses
             _shade = new FallShade(_shadeMaterial, "Hare's Shade");
             _glint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
             _stoneGlint = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Gold);
+            _heavySign = StarFlash.Create(transform.parent, _glintMaterial, StarHue.Ember);
             UI.BrushedBar.Dress(_bar, _barFill, _config.ShedAt);
             ShowBar(false);
             Apply(0f);
@@ -205,6 +208,7 @@ namespace Echo.Bosses
             _health.Restore();
             _reel?.Clear();
             _hitStop = 0f;
+            _jolt = 0f;
             _drum = -1f;
             _notice = 0f;
             _flopped = false;
@@ -393,15 +397,15 @@ namespace Echo.Bosses
             switch (hareEvent.Kind)
             {
                 case HareEventKind.Kick:
-                    return new IncomingHit(BossNumbers.Dealt(_config.KickDamage), -_brain.Facing, _config.KickKnockback, true, _brain.Parried, throws: true);
+                    return new IncomingHit(BossNumbers.Dealt(_config.KickDamage), -_brain.Facing, _config.KickKnockback, true, Parried, throws: true);
                 case HareEventKind.Jab:
-                    return new IncomingHit(BossNumbers.Dealt(_config.JabDamage), away, _config.JabKnockback, true, _brain.Parried);
+                    return new IncomingHit(BossNumbers.Dealt(_config.JabDamage), away, _config.JabKnockback, true, Parried);
                 case HareEventKind.Haymaker:
-                    return new IncomingHit(BossNumbers.Dealt(_config.HaymakerDamage), away, _config.HaymakerKnockback, true, _brain.Parried, throws: true);
+                    return new IncomingHit(BossNumbers.Dealt(_config.HaymakerDamage), away, _config.HaymakerKnockback, true, Parried, throws: true);
                 case HareEventKind.Sweep:
-                    return new IncomingHit(BossNumbers.Dealt(_config.SweepDamage), away, _config.SweepKnockback, true, _brain.Parried, throws: true);
+                    return new IncomingHit(BossNumbers.Dealt(_config.SweepDamage), away, _config.SweepKnockback, true, Parried, throws: true);
                 case HareEventKind.Dive:
-                    return new IncomingHit(BossNumbers.Dealt(_config.DiveDamage), _brain.Facing, _config.DiveKnockback, true, _brain.Parried, throws: true);
+                    return new IncomingHit(BossNumbers.Dealt(_config.DiveDamage), _brain.Facing, _config.DiveKnockback, throws: true);
                 case HareEventKind.StoneHit:
                     int stone = hareEvent.Stone;
                     return new IncomingHit(BossNumbers.Dealt(_config.StoneDamage), WayOf(stone, away), _config.JabKnockback, true, () =>
@@ -416,6 +420,17 @@ namespace Echo.Bosses
                 default:
                     bool big = _brain.Leaping == HareLeap.Big;
                     return new IncomingHit(BossNumbers.Dealt(big ? _config.LandingDamage : _config.SmallDamage), away, _config.LandingKnockback, throws: big);
+            }
+        }
+
+        void Parried()
+        {
+            if (!_brain.Parried())
+            {
+                // Stopped, and no more: it goes through the limb, and the Hare goes on.
+                _jolt = 1f;
+                Vector3 way = _brain.Phase == HarePhase.BackKick ? -_brain.Facing : _brain.Facing;
+                Chips(_brain.Position + way * 1.3f + Vector3.up * 0.8f, Vector3.up - way, Brass, Color.white, 6, 4.5f, 0.12f);
             }
         }
 
@@ -634,7 +649,10 @@ namespace Echo.Bosses
                 _shownFacing = _brain.Facing;
             }
 
-            transform.SetPositionAndRotation(_brain.Position + Vector3.up * _brain.Height, Quaternion.AngleAxis(_brain.Spin, Vector3.up) * Quaternion.LookRotation(_shownFacing, Vector3.up));
+            _jolt = Mathf.MoveTowards(_jolt, 0f, dt * 4.5f);
+            float jolt = _jolt * _jolt, sway = _brain.IsDizzy ? 9f * Mathf.Sin((_brain.PhaseTime - MillHareBrain.SweepEnd) * 8f) * Mathf.Clamp01(1f - _brain.Share + 0.3f) : 0f;
+            transform.SetPositionAndRotation(_brain.Position + Vector3.up * _brain.Height,
+                Quaternion.AngleAxis(_brain.Spin, Vector3.up) * Quaternion.LookRotation(_shownFacing, Vector3.up) * Quaternion.Euler((phase == HarePhase.BackKick ? 11f : -11f) * jolt, 0f, sway));
             PoseModel(dt);
             TurnHead(dt);
             ShowShade(dt);
@@ -683,6 +701,9 @@ namespace Echo.Bosses
                     break;
                 case HarePhase.Box:
                     Pose(_brain.IsBare ? "BoxLong" : "Box", t, dt);
+                    break;
+                case HarePhase.Sweep when t > MillHareBrain.SweepTime:
+                    Loop(_brain.IsBare ? "IdleBare" : "Idle", Time.time, dt);
                     break;
                 case HarePhase.Splat:
                     Pose("BackKick", MillHareBrain.KickFlop + t, dt);
@@ -817,6 +838,12 @@ namespace Echo.Bosses
                 }
 
                 ParryCue.Show(_glint, tip, BossNumbers.RealTime(_brain.NextBlow, _brain.Tell), _config.ParryCueTime);
+
+                // Feet first out of the air or off the wall; both fists; and the plates off its back.
+                Vector3 weight = _brain.Phase == HarePhase.Box ? (_foreLeft.position + _foreRight.position) * 0.5f
+                    : _brain.Phase == HarePhase.Shed ? _brain.Position + Vector3.up * 1.4f
+                    : (_hindLeft.position + _hindRight.position) * 0.5f;
+                ParryCue.ShowHeavy(_heavySign, weight, BossNumbers.RealTime(IsDefeated ? 0f : _brain.NextHeavy, _brain.Tell));
             }
 
             // Of a volley only the stone that is next to reach somebody glints.

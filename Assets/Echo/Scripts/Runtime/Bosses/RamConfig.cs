@@ -91,7 +91,7 @@ namespace Echo.Bosses
         [Min(0f)] public float BurstRadius = 2.1f;
         [Min(0f)] public float BurstDamage = 12f;
 
-        [Header("Sweep: its horns swing across before it and back. A parry fells it")]
+        [Header("Sweep: its horns swing across before it and back. A parry of the way back fells it, one of the first only holds it off")]
         [Min(0f)] public float SweepReach = 4.9f;
 
         [Tooltip("To either side of straight ahead (degrees).")]

@@ -306,8 +306,8 @@ namespace Echo.Tests.PlayMode
                 return;
             }
 
-            // On its feet: at its stilts for a little, or keep off.
-            if (B.Phase == HeronPhase.Stalk && Will(who, "poke" + round, Bold) && off.magnitude < 9f)
+            // On its feet: at its stilts for a little, or keep off. Always while it stumbles.
+            if (B.Phase == HeronPhase.Reel || B.Phase == HeronPhase.Stalk && Will(who, "poke" + round, Bold) && off.magnitude < 9f)
             {
                 _did[who] = "poke";
                 Vector2 leg = Flat(_boss.LegAt(me));

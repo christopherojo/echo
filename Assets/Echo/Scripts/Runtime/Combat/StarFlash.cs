@@ -3,12 +3,13 @@ using UnityEngine.Rendering;
 
 namespace Echo.Combat
 {
-    /// <summary>What the star says: violet is a laser about to fire, gold belongs to <see cref="ParryCue"/> (parry now), pale is steel or light that flashes and asks nothing.</summary>
+    /// <summary>What the star says: violet is a laser about to fire, gold belongs to <see cref="ParryCue"/> (parry now), ember too (no parry holds this one: get out of its way), pale is steel or light that flashes and asks nothing.</summary>
     public enum StarHue
     {
         Violet,
         Gold,
         Pale,
+        Ember,
     }
 
     /// <summary>
@@ -24,6 +25,7 @@ namespace Echo.Combat
         static readonly Color[] Violet = { new Color(0.5f, 0.2f, 1f), new Color(0.14f, 0.03f, 0.26f), new Color(0.66f, 0.32f, 1f), new Color(1f, 0.93f, 1f) };
         static readonly Color[] Gold = { new Color(1f, 0.62f, 0.2f), new Color(0.3f, 0.13f, 0.03f), new Color(1f, 0.74f, 0.22f), new Color(1f, 0.97f, 0.86f) };
         static readonly Color[] Pale = { new Color(0.86f, 0.9f, 1f), new Color(0.2f, 0.2f, 0.26f), new Color(0.93f, 0.95f, 1f), Color.white };
+        static readonly Color[] Ember = { new Color(1f, 0.16f, 0.08f), new Color(0.24f, 0.01f, 0.04f), new Color(1f, 0.2f, 0.1f), new Color(1f, 0.82f, 0.72f) };
         static readonly float[] Sizes = { 1.3f, 1.12f, 1f, 0.52f };
         static readonly float[] Alphas = { 0.35f, 0.85f, 0.95f, 1f };
 
@@ -71,7 +73,7 @@ namespace Echo.Combat
             root.transform.SetParent(parent, false);
             var star = root.AddComponent<StarFlash>();
             star._block = new MaterialPropertyBlock();
-            star._colors = hue == StarHue.Gold ? Gold : hue == StarHue.Pale ? Pale : Violet;
+            star._colors = hue == StarHue.Gold ? Gold : hue == StarHue.Pale ? Pale : hue == StarHue.Ember ? Ember : Violet;
             for (int i = 0; i < star._layers.Length; i++)
             {
                 var layer = new GameObject("Layer " + i, typeof(MeshFilter), typeof(MeshRenderer));
@@ -154,7 +156,7 @@ namespace Echo.Combat
             for (int i = 0; i < _gather.Length; i++)
             {
                 // Faint only for the first moment, then as plain as it gets.
-                Paint(_gather[i], i == 0 ? _colors[Edge] : Color.Lerp(_colors[2], White, 0.35f + 0.4f * pose.Gather), Mathf.Clamp01(pose.Gather * 6f + 0.3f), pose.Gather >= 0f);
+                Paint(_gather[i], i == 0 ? _colors[Edge] : Color.Lerp(_colors[2], White, _colors == Ember ? 0.5f * pose.Gather * pose.Gather : 0.35f + 0.4f * pose.Gather), Mathf.Clamp01(pose.Gather * 6f + 0.3f), pose.Gather >= 0f);
             }
 
             FaceCamera();

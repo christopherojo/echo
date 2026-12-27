@@ -14,6 +14,9 @@ namespace Echo.Bosses
         const float LeastOpen = 0.7f;
         const float RushAim = 6f;
 
+        /// <summary>However fast they run round it, it goes after this long (s).</summary>
+        const float LongestSwing = 1.2f;
+
         /// <summary>From lying there to standing (s).</summary>
         public const float RiseTime = 0.75f;
 
@@ -23,6 +26,7 @@ namespace Echo.Bosses
         int _rushesLeft;
         int _rushAt;
         bool _chained;
+        bool _crashed;
 
         /// <summary>The fight is one for two, also when only one is there: its rests are shorter and it takes more before it heaves itself up.</summary>
         public bool Together { get; set; }
@@ -45,7 +49,7 @@ namespace Echo.Bosses
 
         /// <summary>How long it crouches before this rush, and how long it stands still after it (s).</summary>
         public float ChargeWindup => _chained ? _config.ChainWindup : _config.ChargeWindupTime;
-        public float ChargeRecover => _chained ? _config.ChainRecover : _config.ChargeRecoverTime;
+        public float ChargeRecover => _chained ? _config.ChainRecover : _config.ChargeRecoverTime + (_crashed ? _config.CrashTime : 0f);
 
         bool ForTwo => Together || HasPair;
         float Room => (ForTwo ? _config.OpenRoomForTwo : _config.OpenRoom) * _roomShare;
@@ -62,7 +66,7 @@ namespace Echo.Bosses
                     case MachinePhase.Slamming:
                         return TimeToSlam > 0f ? _config.SlamWindupTime : 0f;
                     case MachinePhase.Jabbing:
-                        return TimeToJab > 0f ? _config.JabHitTime : 0f;
+                        return TimeToJab > 0f ? JabHit : 0f;
                     case MachinePhase.SideBlow:
                         return TimeToSide > 0f ? _config.SideHitTime : 0f;
                     case MachinePhase.SpinWindup:
@@ -137,13 +141,14 @@ namespace Echo.Bosses
             _rushesLeft = 0;
             _rushAt = -1;
             _chained = false;
+            _crashed = false;
         }
 
         /// <summary>What was hard to win, or won by an echo, gives more room for blows.</summary>
         void GiveRoom(MachineOpening how)
         {
             bool hard = how == MachineOpening.EchoBell || how == MachineOpening.Break || how == MachineOpening.Relay;
-            _roomShare = hard ? _config.HardWonRoom : 1f;
+            _roomShare = hard ? _config.HardWonRoom : how == MachineOpening.Parry ? _config.ParryRoom : 1f;
         }
 
         /// <summary>True if it has taken enough and heaves itself up.</summary>
@@ -193,6 +198,7 @@ namespace Echo.Bosses
             _chargeCooldown = BossNumbers.Rest(_config.ChargeCooldown);
             _struckThisAttack.Clear();
             _skidBlocked = false;
+            _crashed = false;
             Enter(MachinePhase.ChargeWindup);
         }
 
@@ -224,7 +230,12 @@ namespace Echo.Bosses
             Facing = Turned(Facing, turn);
             if (Mathf.Abs(left - turn) > RushAim)
             {
-                return true;
+                if (PhaseTime < LongestSwing)
+                {
+                    return true;
+                }
+
+                way = Facing;
             }
 
             float lane = ComputeChargeLaneLength(Position, way);

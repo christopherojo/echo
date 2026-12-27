@@ -204,11 +204,16 @@ namespace Echo.Tests.PlayMode
             Assert.That(StageTravel.IsTravelling, Is.False);
             Assert.That(exit.Sign, Is.Not.Null.And.EqualTo(EchoGlyphs.Load().Guard), "The missing one's mask.");
             Assert.That(Two.transform.position.z, Is.LessThan(253f), "Nobody is pulled along.");
+            Assert.That(exit.Lights, Is.Null, "Not at once.");
+            yield return WaitUntil(() => exit.Lights != null && exit.Lights.Leads == Two && exit.Lights.Shown > 0.9f, 6f, "Then an arrow leads them there (N279, N294).");
+            Assert.That(exit.Lights.Way.Last().z, Is.GreaterThan(Two.transform.position.z), "Towards the way out.");
 
             Teleport(One, Landing + Vector3.left);
             yield return null;
             yield return null;
             Assert.That(exit.Sign, Is.Null, "Stepping back is fine.");
+            Assert.That(exit.Lights.Leads, Is.Null);
+            yield return WaitUntil(() => exit.Lights.Shown <= 0f, 2f, "The arrow goes.");
 
             Teleport(One, WayOut);
             Teleport(Two, WayOut + Vector3.right * 1.5f);

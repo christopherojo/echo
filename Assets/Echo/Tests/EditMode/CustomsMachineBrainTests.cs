@@ -193,7 +193,7 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void BullRushCharge_WindsUp_ChargesRapidly_SkidsToOvercommittedRecovery_AndOpensOnParry()
+        public void BullRushCharge_WindsUp_ChargesRapidly_SkidsToOvercommittedRecovery_AndIsTooHeavyToParry()
         {
             _config.ChargeInitialDelay = 0.3f;
             _config.MoveSpeed = 0f; // Keep at medium range cleanly for windup verification.
@@ -226,7 +226,7 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.RingBell(), Is.True);
             Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Open));
 
-            // Second charge hits a stationary player in the lane and opens immediately when parried.
+            // A second charge hits whoever stays in the lane, and no parry stops it.
             _brain.Reset();
             _config.ChargeInitialDelay = 0.2f;
             List<BossTarget> inLane = Players(new Vector3(0f, 0f, -5.5f));
@@ -246,11 +246,90 @@ namespace Echo.Tests.EditMode
 
             Assert.That(chargeHits, Is.EqualTo(new[] { 0 }));
             Assert.That(hitKind, Is.EqualTo(MachineAttackKind.Charge));
+            Assert.That(CustomsMachineBrain.IsTooHeavy(hitKind), Is.True);
+        }
 
-            // Simulating a successful parry opens the machine for ParryOpenTime.
-            _brain.Expose(_config.ParryOpenTime);
-            Assert.That(_brain.Phase, Is.EqualTo(MachinePhase.Open));
-            Assert.That(_brain.OpenLength, Is.EqualTo(_config.ParryOpenTime));
+        [Test]
+        public void EveryBlowIsOneOfThree_AndOnlyTheBashOpensItWhenParried()
+        {
+            foreach (MachineAttackKind kind in System.Enum.GetValues(typeof(MachineAttackKind)))
+            {
+                Assert.That(CustomsMachineBrain.ParryOpens(kind) && CustomsMachineBrain.IsTooHeavy(kind), Is.False, $"{kind}: never both.");
+                Assert.That(CustomsMachineBrain.ParryOpens(kind), Is.EqualTo(kind == MachineAttackKind.Bash));
+            }
+
+            foreach (MachineAttackKind arm in new[] { MachineAttackKind.Jab, MachineAttackKind.Side, MachineAttackKind.Shield })
+            {
+                Assert.That(CustomsMachineBrain.IsTooHeavy(arm), Is.False, $"{arm}: an arm can be parried.");
+            }
+        }
+
+        [Test]
+        public void TheFirstBashComesAlone_EveryLaterOneBehindAQuickShove()
+        {
+            _config.SlamEveryNthCloseAttack = 0;
+            List<BossTarget> close = Players(new Vector3(0f, 0f, -2.1f));
+            WakeUp(close);
+            Assert.That(StartPhase(MachinePhase.Bashing, close, 3f), Is.True);
+            Assert.That(_brain.Jabs, Is.Zero);
+            Run(_config.BashTime + Step, close);
+
+            Assert.That(StartPhase(MachinePhase.Jabbing, close, 3f), Is.True);
+            Assert.That(_brain.IsLeadShove, Is.True);
+            Assert.That(_brain.TimeToJab, Is.GreaterThan(0.55f), "Time for the whole sign.");
+            var kinds = new List<MachineAttackKind>();
+            for (float t = 0f; t < _config.LeadHitTime + _config.LeadGap + _config.BashHitTime + 0.1f; t += Step)
+            {
+                if (_brain.Tick(Step, close).Count > 0)
+                {
+                    kinds.Add(_brain.LastHitKind);
+                }
+            }
+
+            Assert.That(kinds, Is.EqualTo(new[] { MachineAttackKind.Jab, MachineAttackKind.Bash }));
+            Assert.That(_brain.Bashes, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void WhoeverLeavesAfterTheQuickShove_IsSparedTheBash()
+        {
+            _config.SlamEveryNthCloseAttack = 0;
+            List<BossTarget> close = Players(new Vector3(0f, 0f, -2.1f));
+            WakeUp(close);
+            Assert.That(StartPhase(MachinePhase.Bashing, close, 3f), Is.True);
+            Assert.That(StartPhase(MachinePhase.Jabbing, close, 4f), Is.True);
+            Run(_config.LeadHitTime + 2f * Step, close);
+            Run(_config.LeadGap, Players(new Vector3(0f, 0f, -6.5f)));
+            Assert.That(_brain.Phase, Is.Not.EqualTo(MachinePhase.Bashing));
+            Assert.That(_brain.Bashes, Is.EqualTo(1));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AfterARushThatMetNobody_TheBellCanBeRung_HoweverLatelyItWas(bool dodged)
+        {
+            _config.MoveSpeed = 0f;
+            _config.BellRest = 60f;
+            _config.ThrowEveryNthRush = 0;
+            List<BossTarget> lane = Players(new Vector3(0f, 0f, -5.5f));
+            WakeUp(lane);
+            Assert.That(_brain.RingBell(), Is.True);
+            Assert.That(StartPhase(MachinePhase.Charging, lane, 12f), Is.True);
+            List<BossTarget> stands = dodged ? Players(new Vector3(3.5f, 0f, -5.5f)) : lane;
+            Assert.That(StartPhase(MachinePhase.ChargeRecover, stands, 2f), Is.True);
+            Assert.That(_brain.RingBell(), Is.EqualTo(dodged));
+        }
+
+        [Test]
+        public void MissingEverybodyAndRunningIntoSomething_CostsItMore()
+        {
+            _config.MoveSpeed = 0f;
+            _config.RoamHalfExtents = new Vector2(8f, 4f);
+            List<BossTarget> lane = Players(new Vector3(0f, 0f, -5f));
+            WakeUp(lane);
+            Assert.That(StartPhase(MachinePhase.Charging, lane, 6f), Is.True);
+            Assert.That(StartPhase(MachinePhase.ChargeRecover, Players(new Vector3(3.5f, 0f, -5f)), 2f), Is.True);
+            Assert.That(_brain.ChargeRecover, Is.EqualTo(_config.ChargeRecoverTime + _config.CrashTime));
         }
 
         [Test]

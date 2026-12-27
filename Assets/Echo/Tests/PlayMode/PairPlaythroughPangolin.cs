@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace Echo.Tests.PlayMode
 {
-    /// <summary>The Kiln Pangolin, fought by somebody who sends the ball back and breaks the blades it leaves standing.</summary>
+    /// <summary>The Kiln Pangolin, fought by somebody who strikes the ball aside, gets out from under it when it leaps, and breaks the blades it leaves standing.</summary>
     sealed class PairPlaythroughPangolin : PairFight
     {
         readonly KilnPangolin _boss = Object.FindAnyObjectByType<KilnPangolin>();
@@ -128,9 +128,29 @@ namespace Echo.Tests.PlayMode
             if (B.Phase == PangolinPhase.Roll)
             {
                 string leg = "leg" + _legs + "." + B.Returns;
+                float lands = B.TimeToHeavy(p.transform.position);
+                if (lands > 0f)
+                {
+                    Vector2 away = me - B.Landing;
+                    away = Safe(away.sqrMagnitude < 0.04f ? rgt : away);
+                    if (B.Leapt * _boss.Config.LeapTime > React && Will(who, "land" + leg, Skill))
+                    {
+                        if (lands < 0.4f)
+                        {
+                            Roll(away);
+                        }
+                        else
+                        {
+                            h.Stick = away.normalized;
+                        }
+                    }
+
+                    return;
+                }
+
                 if (blow > 0f && blow < 1.6f)
                 {
-                    // Whoever has sent it back once goes on with it: only the last return cracks it.
+                    // Whoever has sent it back once goes on with it: only the last roll bursts, and only after enough of the others.
                     if (Will(who, "ret" + leg, B.Returns > 0 ? 0.95f : 0.75f))
                     {
                         h.Stick = -off.normalized * 0.2f;

@@ -77,7 +77,7 @@ namespace Echo.Bosses
         [Min(0f)] public float AfterPiece = 0.7f;
 
         [Header("How long he is open")]
-        [Min(0f)] public float OpenLantern = 1.8f;
+        [Min(0f)] public float OpenLantern = 2.2f;
         [Min(0f)] public float OpenBurst = 3.6f;
         [Min(0f)] public float OpenBoth = 4f;
         [Min(0f)] public float OpenOne = 1f;
@@ -85,7 +85,7 @@ namespace Echo.Bosses
         [Min(0f)] public float OpenTrip = 4f;
         [Min(0f)] public float OpenBeam = 4f;
         [Min(0f)] public float OpenGrasp = 3.4f;
-        [Min(0f)] public float OpenFlail = 1.6f;
+        [Min(0f)] public float OpenFlail = 2.1f;
         [Min(0f)] public float OpenLamp = 3.6f;
         [Min(0f)] public float OpenStuck = 3.4f;
         [Min(0f)] public float OpenCaught = 2.8f;
@@ -131,6 +131,29 @@ namespace Echo.Bosses
 
         [Tooltip("Nearer than this the lantern swings past over them. The pole doesn't.")]
         [Min(0f)] public float Inside = 1.15f;
+
+        [Header("The further each part of the fight is, the quicker he sweeps")]
+        [Tooltip("At the end of a part all his sweeping attacks run so many times as fast as at its beginning.")]
+        [Range(1f, 2f)] public float TempoMost = 1.35f;
+
+        [Tooltip("But none of them is wound up for less than this (s), whatever the difficulty does as well: it has to be seen.")]
+        [Min(0.3f)] public float ShortestWindUp = 0.5f;
+
+        [Header("All the way round")]
+        [Tooltip("He turns round himself with all he holds. Reach: about him, times his size. Whoever is this high is over it.")]
+        public Blow Spin = new Blow(16f, 3.3f, 2.6f, 0.9f);
+        [Min(0f)] public float SpinHeight = 0.6f;
+
+        [Tooltip("So many turns, least and most.")]
+        public Vector2 SpinTurns = new Vector2(1.5f, 2f);
+
+        [Tooltip("Not before this share of a part is over. How often from then on, and at the end of it, against the other attacks (their weights are 1 to 4). Never twice in a row.")]
+        [Range(0f, 1f)] public float SpinSince = 0.15f;
+        public Vector2 SpinOften = new Vector2(0.8f, 3f);
+
+        [Tooltip("Up from his knee, he goes slowly and bent for so long, until he has his breath back (s), at this share of his speed.")]
+        [Min(0f)] public float WearyTime = 1.1f;
+        [Range(0.1f, 1f)] public float WearySpeed = 0.5f;
 
         [Header("First part: the pole and the lantern")]
         public Blow Pole = new Blow(10f, 2.3f, 0.8f, 0.6f);
@@ -276,6 +299,9 @@ namespace Echo.Bosses
         [Tooltip("He leaps no further than this (m).")]
         [Min(1f)] public float PounceFar = 10f;
 
+        [Tooltip("No blade holds that leap. Has it caught nobody, the lantern sticks for a moment and he is open for so long (s).")]
+        [Min(0f)] public float OpenMissed = 1.2f;
+
         [Header("Foes who join him in the third part")]
         [Tooltip("None for so long after he has drawn from the crown, and so long between two of them (s).")]
         [Min(0f)] public float CompanyFirst = 8f;
@@ -326,7 +352,9 @@ namespace Echo.Bosses
         [Header("The lantern on its long chain, low, all the way round")]
         public Blow Reap = new Blow(16f, 11.5f, 2.6f, 0.8f);
         [Min(0f)] public float ReapHeight = 0.8f;
+        [Tooltip("So long at least between two of them (s): at the beginning of each half, and at its end.")]
         [Min(0f)] public float ReapRest = 9f;
+        [Min(0f)] public float ReapRestLeast = 5.5f;
 
         [Header("An echo of each of them")]
         public Blow Mirror = new Blow(15f, 1.9f, 1.4f, 0.8f);
@@ -339,7 +367,17 @@ namespace Echo.Bosses
         [Tooltip("Reach: how wide it crushes where it comes down. A ring runs out from there as well.")]
         public Blow Leap = new Blow(26f, 3.4f, 3.6f, 1f);
 
-        [Tooltip("Its shadow follows them this fast at least (m/s). The players run 7.")]
+        [Tooltip("Up there it hangs for so long, least and most, never twice about the same (s): nobody can count it. It casts no shadow.")]
+        public Vector2 LeapHangs = new Vector2(0.2f, 1f);
+
+        [Tooltip("Then it falls in so long (s). Only now its shadow is there, and grows from a point.")]
+        [Range(0.25f, 0.35f)] public float LeapFalls = 0.32f;
+
+        [Tooltip("It falls on where somebody will be in so long (s). Whoever is this high is over it when it lands (m).")]
+        [Range(0f, 0.5f)] public float LeapLeads = 0.12f;
+        [Min(0f)] public float LeapHeight = 0.45f;
+
+        [Tooltip("The shadow of the lantern that comes in from outside follows them this fast (m/s). The players run 7.")]
         [Min(0f)] public float LeapFollows = 5.5f;
 
         [Tooltip("It lands no further than this from the middle of where it roams (m): it is still seen whole there. The ring gets to everybody else.")]
@@ -349,6 +387,33 @@ namespace Echo.Bosses
         [Header("Echoes of bosses they have beaten")]
         public Blow Past = new Blow(15f, 0f, 2.6f, 0f);
         [Min(0f)] public float CallRest = 12f;
+
+        [Tooltip("The more of its health is lost, the more it calls, one after another: two from this share left on, three from this one. Against one player one less, but always one.")]
+        [Range(0f, 1f)] public float CallsTwo = 0.65f;
+        [Range(0f, 1f)] public float CallsThree = 0.25f;
+        [Range(1, 3)] public int CallsMost = 3;
+
+        [Tooltip("They come one after another. Each next one appears so long after the one before has reached them, least and most, never twice about the same (s); below 0: just before that.")]
+        public Vector2 CallNext = new Vector2(-0.3f, 0.3f);
+
+        [Tooltip("Between the moments in which two of them are there lies at least so much (s).")]
+        [Min(0.3f)] public float CallApart = 0.75f;
+
+        [Tooltip("Another one comes: so long after it has reached them one says goodbye, even if its way isn't over (s).")]
+        [Min(0f)] public float CallStays = 0.4f;
+
+        [Tooltip("One that follows aims at where they will be so much later, on top of what it always does (s).")]
+        [Range(0f, 0.6f)] public float CallLead = 0.25f;
+
+        [Tooltip("How often the next one goes for the other player and not for the same one again (share).")]
+        [Range(0f, 1f)] public float CallTurns = 0.5f;
+
+        [Tooltip("Where there are three, each does so much of its damage (share).")]
+        [Range(0.1f, 1f)] public float ThreeStrike = 0.7f;
+
+        [Tooltip("It leaves them alone with them for so long, and for each of them so much longer (s).")]
+        [Min(0f)] public float CallLeaves = 0.7f;
+        [Min(0f)] public float CallLeavesEach = 0.3f;
 
         [Header("It goes outside, in its second half")]
         [Tooltip("So long after that began at the earliest, so long until the next time, and so long it stays at most (s).")]
@@ -382,5 +447,18 @@ namespace Echo.Bosses
         public float SizeOf(KeeperPart part) => part == KeeperPart.Hooks ? SizeHooks : part == KeeperPart.Crown ? SizeCrown : part == KeeperPart.Echo ? SizeEcho : 1f;
         public int PatienceOf(bool together) => together ? Patience : PatienceAlone;
         public int CutsToBurst(bool together) => together ? CutsForBurst : CutsForBurstAlone;
+
+        /// <summary>How many times as fast one of his sweeping attacks runs.</summary>
+        /// <param name="spent">How far this part of the fight is (0 to 1).</param>
+        /// <param name="windUp">How long it is wound up at usual speed (s).</param>
+        /// <param name="faster">What the difficulty does to his whole time.</param>
+        public float Tempo(float spent, float windUp, float faster) => Mathf.Clamp(Mathf.Lerp(1f, TempoMost, spent), 1f, Mathf.Max(1f, windUp / (ShortestWindUp * Mathf.Max(1f, faster))));
+
+        /// <summary>How many echoes of beaten bosses come at once.</summary>
+        /// <param name="left">What is left of the great echo's health (0 to 1).</param>
+        public int Calls(float left, bool together) => Mathf.Max(1, Mathf.Min(CallsMost, left <= CallsThree ? 3 : left <= CallsTwo ? 2 : 1) - (together ? 0 : 1));
+
+        /// <summary>How often he goes all the way round, against his other attacks.</summary>
+        public float SpinWeight(float spent) => spent < SpinSince ? 0f : Mathf.Lerp(SpinOften.x, SpinOften.y, Mathf.InverseLerp(SpinSince, 1f, spent));
     }
 }

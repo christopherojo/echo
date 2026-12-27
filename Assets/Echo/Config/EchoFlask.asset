@@ -19,7 +19,8 @@ MonoBehaviour:
   HealAtTime: 1.5
   MoveSpeedScale: 0.42
   HealthOrbHeal: 14
-  HealthOrbDropChance: 0.35
-  HealthOrbWoundedBonus: 0.4
-  FlaskDropChanceHeavy: 0.35
+  HealthOrbDropChance: 0.1
+  HealthOrbChanceHeavy: 0.4
+  HealthOrbWoundedBonus: 0.2
+  FlaskDropChanceHeavy: 0.15
   HeavyEnemyHealthThreshold: 75

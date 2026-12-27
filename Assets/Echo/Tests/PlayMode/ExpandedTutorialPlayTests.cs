@@ -23,6 +23,10 @@ namespace Echo.Tests.PlayMode
             yield return Load("Awakening");
             _lessons = Object.FindAnyObjectByType<ExpandedMechanicsTrials>();
             Assert.That(_lessons, Is.Not.Null, "Built into the scene.");
+            // They wake hurt and without a drink; by the time they are here they have had both.
+            yield return Frame();
+            One.Life.Health.Restore();
+            One.Flask.SetCharges(1);
         }
 
         WayBarrier Barrier(BlowNeeded needs) => _lessons.Barriers.Single(one => one.Needs == needs);

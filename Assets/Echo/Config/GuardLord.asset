@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: adec30349d8d9a04f887e56d414ec72f, type: 3}
   m_Name: GuardLord
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.GuardLordConfig
+  Size: 1.3
   MaxResolve: 320
   PartnerResolve: 520
   Stages:
@@ -40,19 +41,19 @@ MonoBehaviour:
   FarPause: 0.5
   TurnSpeed: 260
   Aim: 16
-  WalkSpeed: 2.5
+  WalkSpeed: 2.9
   HurrySpeed: 4.4
-  SideSpeed: 1.6
-  TooNear: 1.5
-  TooFar: 3
+  SideSpeed: 1.9
+  TooNear: 1.9
+  TooFar: 3.7
   SameInARow: 2
-  ReapRange: 3
+  ReapRange: 3.7
   Reap:
     Lock: 0.6
     TurnSpeed: 130
     MoveFrom: 0.6
     MoveTo: 0.87
-    Distance: 1.1
+    Distance: 1.4
     HitFrom: 0.6333
     HitTo: 0.9
     Length: 1.7
@@ -74,7 +75,7 @@ MonoBehaviour:
     TurnSpeed: 110
     MoveFrom: 0.3
     MoveTo: 0.55
-    Distance: 1.1
+    Distance: 1.4
     HitFrom: 0.3
     HitTo: 0.5667
     Length: 1.4333
@@ -90,22 +91,22 @@ MonoBehaviour:
   - 51.9
   - 66.4
   - 71.1
-  ReapReach: 2.9
-  ReapHeight: 0.5
-  LungeRange: 5
+  ReapReach: 3.75
+  ReapHeight: 0.6
+  LungeRange: 6
   Lunge:
     Lock: 0.5333
     TurnSpeed: 200
     MoveFrom: 0.55
     MoveTo: 0.7333
-    Distance: 2.4
+    Distance: 2.7
     HitFrom: 0.6667
     HitTo: 0.8
     Length: 1.5
     Damage: 22
     Knockback: 9
-  LungeReach: 3.2
-  LungeHalfWidth: 0.45
+  LungeReach: 4.1
+  LungeHalfWidth: 0.55
   ParryCueTime: 0.3
   Dash:
     Lock: 0.6
@@ -129,10 +130,10 @@ MonoBehaviour:
     Length: 1.7333
     Damage: 24
     Knockback: 12
-  DashPast: 2.6
-  DashRight: 2.6
-  DashLeft: 0.6
-  DashHeight: 0.9
+  DashPast: 3.2
+  DashRight: 3.3
+  DashLeft: 0.75
+  DashHeight: 1
   Leap:
     Lock: 0.7
     TurnSpeed: 300
@@ -144,9 +145,9 @@ MonoBehaviour:
     Length: 2.1667
     Damage: 24
     Knockback: 12
-  LeapHeight: 2.6
-  LeapAhead: 2
-  LeapRadius: 2.1
+  LeapHeight: 3
+  LeapAhead: 2.6
+  LeapRadius: 2.6
   LeapClear: 0.5
   Patience: 40
   PatienceBack: 9
@@ -154,7 +155,7 @@ MonoBehaviour:
   HopFrom: 0.1
   HopTo: 0.3667
   HopLength: 0.7
-  HopDistance: 3.4
+  HopDistance: 3.8
   HopPause: 0.12
   WaveFirst: 1.8
   WaveEvery: 2
@@ -169,8 +170,8 @@ MonoBehaviour:
   WaveKnockback: 7
   BellQuietTime: 3.6
   BellOpenTime: 4
-  ParryOpenTime: 1.6
+  ParryOpenTime: 1.9
   ReelTime: 0.2
   RecoverTime: 0.6333
-  BodyRadius: 0.55
-  BodyHeight: 2.2
+  BodyRadius: 0.7
+  BodyHeight: 2.9

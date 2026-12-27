@@ -967,6 +967,19 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Duel_HerHookIsWhereItHurts_AsLargeAsSheIs()
+        {
+            yield return Load();
+            yield return BeginDuel();
+            yield return Bait(LordPhase.Lunge, 4.3f);
+            Assert.That(_lord.HeavySign.gameObject.activeSelf, Is.False, "This one can be parried.");
+            yield return Until(() => _lord.Brain.PhaseTime > _lord.Config.Lunge.HitTo + 0.05f, 2f, "The stab is out");
+            Vector3 hook = _lord.Hook.position - _lord.transform.position;
+            hook.y = 0f;
+            Assert.That(hook.magnitude, Is.EqualTo(_lord.Config.LungeReach).Within(0.2f));
+        }
+
+        [UnityTest]
         public IEnumerator Duel_TheHookPassesUnderAJump()
         {
             yield return Load();

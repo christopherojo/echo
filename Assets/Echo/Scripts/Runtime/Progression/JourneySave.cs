@@ -6,15 +6,25 @@ using UnityEngine.SceneManagement;
 namespace Echo.Progression
 {
     /// <summary>
-    /// Lightweight JSON persistence for Echo's journey progress and Golden Hare trophy count.
-    /// Stores data at <c>Application.persistentDataPath/echo-save.json</c> unless <see cref="CustomPath"/> is set.
+    /// Lightweight JSON persistence for Echo's journeys: up to three of them (N280), each in a file of its own with everything that
+    /// belongs to it, also what was found and which stages were reached. All that is asked and written here is about the one of
+    /// <see cref="Slot"/>; the settings are nobody's in particular (<see cref="Echo.Menus.SettingsService"/>).
+    /// The first lies at <c>Application.persistentDataPath/echo-save.json</c> unless <see cref="CustomPath"/> is set.
     /// Tests should set <see cref="DisableDiskIO"/> (or redirect <see cref="CustomPath"/>) so user saves are untouched.
     /// </summary>
     public static class JourneySave
     {
         public const string FileName = "echo-save.json";
 
+        /// <summary>How many journeys can be kept beside each other.</summary>
+        public const int Slots = 3;
+
+        const string SlotKey = "Echo.Journey";
+        const string AutomatedSlotKey = "Echo.Journey.Automated";
+
         static JourneySaveData _current;
+        static int? _slot;
+        static string _customPath;
 
         /// <summary>Whether what is being played is the saved journey; null until that has been settled.</summary>
         static bool? _onJourney;
@@ -25,16 +35,41 @@ namespace Echo.Progression
         /// <summary>A stage from the level list is being played with the party of the saved journey: what they grow to there is theirs.</summary>
         static bool _savedParty;
 
+        /// <summary>The boss that is being tried from the testing page, until something else is played; and whether its stage hasn't begun yet.</summary>
+        static BossStart _boss;
+        static bool _goingToBoss;
+
         /// <summary>Disables reading from and writing to disk completely (for automated tests).</summary>
         public static bool DisableDiskIO { get; set; }
 
-        /// <summary>Optional path override used instead of <c>Application.persistentDataPath/echo-save.json</c>.</summary>
-        public static string CustomPath { get; set; }
+        /// <summary>Optional path of the first journey, used instead of <c>Application.persistentDataPath/echo-save.json</c>; the others lie beside it. It begins with the first one.</summary>
+        public static string CustomPath
+        {
+            get => _customPath;
+            set
+            {
+                _customPath = value;
+                _slot = null;
+                PlayerPrefs.DeleteKey(AutomatedSlotKey);
+            }
+        }
 
-        /// <summary>Resolved save file path.</summary>
-        public static string SavePath => !string.IsNullOrEmpty(CustomPath)
-            ? CustomPath
-            : Path.Combine(Application.persistentDataPath, FileName);
+        /// <summary>Which journey was played last, from 0; kept from one start of the game to the next. Automated runs remember their own.</summary>
+        public static int Slot => _slot ??= Mathf.Clamp(PlayerPrefs.GetInt(SlotPrefsKey, 0), 0, Slots - 1);
+
+        static string SlotPrefsKey => Application.isBatchMode || !string.IsNullOrEmpty(CustomPath) ? AutomatedSlotKey : SlotKey;
+
+        /// <summary>Where the journey lies that is played now.</summary>
+        public static string SavePath => PathOf(Slot);
+
+        /// <summary>The first is the file there has always been, the others are called <c>-2</c> and <c>-3</c>.</summary>
+        public static string PathOf(int slot)
+        {
+            string first = !string.IsNullOrEmpty(CustomPath) ? CustomPath : Path.Combine(Application.persistentDataPath, FileName);
+            return slot <= 0
+                ? first
+                : Path.Combine(Path.GetDirectoryName(first) ?? string.Empty, $"{Path.GetFileNameWithoutExtension(first)}-{slot + 1}{Path.GetExtension(first)}");
+        }
 
         /// <summary>True when disk I/O is permitted (blocked automatically in batchmode unless <see cref="CustomPath"/> is set).</summary>
         public static bool CanUseDisk => !DisableDiskIO && (!Application.isBatchMode || !string.IsNullOrEmpty(CustomPath));
@@ -54,6 +89,82 @@ namespace Echo.Progression
         }
 
         public static bool HasActiveRun => Current.HasActiveRun;
+
+        /// <summary>What is in one of them, only to look at.</summary>
+        public static JourneySaveData Peek(int slot) => slot == Slot ? Current : Read(PathOf(slot));
+
+        /// <summary>Whether there is any journey at all.</summary>
+        public static bool AnyUsed
+        {
+            get
+            {
+                for (int i = 0; i < Slots; i++)
+                {
+                    if (Peek(i).IsUsed)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// From now on it is this journey, also after the game was closed. Nothing of the one before is left in memory; what is
+        /// done with it is for <see cref="ContinueJourney"/> or <see cref="StartNewJourney"/> to say.
+        /// </summary>
+        public static void Choose(int slot)
+        {
+            PlayerPrefs.SetInt(SlotPrefsKey, Mathf.Clamp(slot, 0, Slots - 1));
+            PlayerPrefs.Save();
+            ResetCache();
+            Echo.Session.JourneyTally.Current = Current.Run;
+        }
+
+        /// <summary>
+        /// One journey is gone for good, with its stars and everything found on it; the others stay as they are. If it was the one
+        /// played last, another one takes its place (<see cref="LeaveEmpty"/>).
+        /// </summary>
+        public static void Delete(int slot)
+        {
+            DeleteFile(PathOf(slot));
+            if (slot == Slot)
+            {
+                ResetCache();
+                LeaveEmpty();
+            }
+        }
+
+        /// <summary>
+        /// If there is nothing in the journey that was played last (it is deleted, or was left before anything of it was saved), the
+        /// last one is another: one that can be gone on with, or else one there is, or else the first.
+        /// </summary>
+        public static void LeaveEmpty()
+        {
+            if (Current.IsUsed)
+            {
+                return;
+            }
+
+            int next = 0;
+            int best = 0;
+            for (int i = 0; i < Slots; i++)
+            {
+                JourneySaveData save = Peek(i);
+                int worth = save.HasActiveRun ? 2 : save.IsUsed ? 1 : 0;
+                if (worth > best)
+                {
+                    best = worth;
+                    next = i;
+                }
+            }
+
+            if (next != Slot)
+            {
+                Choose(next);
+            }
+        }
 
         /// <summary>
         /// Whether what is being played is the saved journey. A stage chosen from the level list, or started on its own in the
@@ -76,7 +187,7 @@ namespace Echo.Progression
         /// The party is on its way to the last checkpoint of its journey, not to a stage's beginning: what is told before that
         /// stage has been told.
         /// </summary>
-        public static bool GoesToCheckpoint => _goingOn && Current.Checkpoint.IsWhole;
+        public static bool GoesToCheckpoint => _goingToBoss || _goingOn && Current.Checkpoint.IsWhole;
 
         /// <summary>Goes on with the saved journey, with everything the party had, from the last checkpoint they lit.</summary>
         public static void ContinueJourney(SharedProgression progression)
@@ -92,9 +203,29 @@ namespace Echo.Progression
         /// </summary>
         public static void PlayStage(SharedProgression progression)
         {
+            if (_boss != null)
+            {
+                // What they became while trying a boss was only for that.
+                progression ??= JourneyProgression.Current;
+            }
+
             _goingOn = false;
             SetOut(Current.IsBlank);
             _savedParty = true;
+            ApplyToProgression(progression);
+        }
+
+        /// <summary>
+        /// Straight to the beginning of a boss fight, from the testing page, with what the party of the saved journey has grown to.
+        /// Nothing at all of it goes back into that journey, nor does it open a stage.
+        /// </summary>
+        /// <param name="progression">Null: they stay as they are now.</param>
+        public static void PlayBoss(BossStart boss, SharedProgression progression)
+        {
+            _goingOn = false;
+            SetOut(false);
+            _boss = boss;
+            _goingToBoss = true;
             ApplyToProgression(progression);
         }
 
@@ -104,6 +235,12 @@ namespace Echo.Progression
         /// </summary>
         public static SavedCheckpoint EnterStage(string stageScene)
         {
+            if (_goingToBoss)
+            {
+                _goingToBoss = false;
+                return _boss.Scene == stageScene ? _boss.Checkpoint() : null;
+            }
+
             if (!_goingOn && _onJourney != true)
             {
                 return null;
@@ -111,6 +248,11 @@ namespace Echo.Progression
 
             bool goingOn = _goingOn;
             _goingOn = false;
+            if (_onJourney == true)
+            {
+                Current.Meet(stageScene);
+            }
+
             if (Current.CurrentStageScene != stageScene || !Current.Checkpoint.IsWhole)
             {
                 return null;
@@ -134,17 +276,21 @@ namespace Echo.Progression
         {
             JourneySaveData save = Current;
             _onJourney = onJourney;
-            _savedParty = false;
+            _savedParty = _goingToBoss = false;
+            _boss = null;
             // Off the journey the numbers are written on a copy, which nobody keeps.
             Echo.Session.JourneyTally.Current = onJourney ? save.Run : save.Run.Copy();
         }
 
         /// <summary>The party has seen how it ends: that journey can't be continued any more.</summary>
-        public static void OnEnding()
+        /// <param name="page">The page that told it, to be looked at again.</param>
+        public static void OnEnding(string page = null)
         {
             if (IsOnJourney)
             {
                 Current.Finished = true;
+                Current.Ending = page ?? string.Empty;
+                Current.EndingAlone = Echo.Capital.WhoIsLeft.Only;
                 Save();
             }
         }
@@ -173,7 +319,7 @@ namespace Echo.Progression
         /// <summary>Called by <see cref="Session.PartyHandoff"/> when transitioning to the next campaign stage. Off the journey only that they got there counts.</summary>
         public static void OnPartyHandoff(string stageScene)
         {
-            if (!CanUseDisk || JourneySaveData.StageIndexFor(stageScene) < 0)
+            if (!CanUseDisk || JourneySaveData.StageIndexFor(stageScene) < 0 || _boss != null && _boss.Scene == stageScene)
             {
                 return;
             }
@@ -223,7 +369,7 @@ namespace Echo.Progression
         /// </summary>
         public static void OnGrown(string stageScene, SharedProgression progression)
         {
-            if (!CanUseDisk || JourneySaveData.StageIndexFor(stageScene) < 0 || !_savedParty && (_onJourney != true || Current.CurrentStageScene != stageScene))
+            if (!KeepsWhatTheyAre(stageScene))
             {
                 return;
             }
@@ -234,6 +380,20 @@ namespace Echo.Progression
             }
         }
 
+        /// <summary>All upgrades were taken or given back on the testing page: that is kept as well, though it may be fewer than before.</summary>
+        public static void OnChosenAnew(string stageScene, SharedProgression progression)
+        {
+            if (KeepsWhatTheyAre(stageScene))
+            {
+                Current.SetPicks(progression.Remember().Picks);
+                Save();
+            }
+        }
+
+        /// <summary>Whether it is the party of the saved journey that plays here.</summary>
+        static bool KeepsWhatTheyAre(string stageScene) =>
+            CanUseDisk && JourneySaveData.StageIndexFor(stageScene) >= 0 && (_savedParty || _onJourney == true && Current.CurrentStageScene == stageScene);
+
         static void Record(string stageScene, SharedProgression progression)
         {
             if (Current.RecordStageReached(stageScene, progression.Level, progression.Memory, progression.Remember().Picks))
@@ -242,7 +402,9 @@ namespace Echo.Progression
             }
         }
 
-        public static JourneySaveData Load()
+        public static JourneySaveData Load() => Read(SavePath);
+
+        static JourneySaveData Read(string path)
         {
             if (!CanUseDisk)
             {
@@ -251,7 +413,6 @@ namespace Echo.Progression
 
             try
             {
-                string path = SavePath;
                 if (!File.Exists(path))
                 {
                     return new JourneySaveData();
@@ -293,17 +454,15 @@ namespace Echo.Progression
         /// <summary>As when the game starts: read again, and not settled yet what is being played.</summary>
         public static void ResetCache()
         {
+            _slot = null;
             _current = null;
             _onJourney = null;
-            _goingOn = _savedParty = false;
+            _goingOn = _savedParty = _goingToBoss = false;
+            _boss = null;
         }
 
-        public static void ClearAll()
+        static void DeleteFile(string path)
         {
-            _current = new JourneySaveData();
-            _onJourney = null;
-            _goingOn = _savedParty = false;
-            Echo.Session.JourneyTally.Current = _current.Run;
             if (!CanUseDisk)
             {
                 return;
@@ -311,7 +470,6 @@ namespace Echo.Progression
 
             try
             {
-                string path = SavePath;
                 if (File.Exists(path))
                 {
                     File.Delete(path);

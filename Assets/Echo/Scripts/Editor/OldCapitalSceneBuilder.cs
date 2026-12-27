@@ -909,7 +909,7 @@ namespace Echo.Editor
             Set(runner, ("_joinManager", joinManager), ("_config", config), ("_isle", isle), ("_middle", middle), ("_radius", places.ring.radius), ("_half", places.ring.half),
                 ("_coils", coils), ("_body", body.transform), ("_animator", animator), ("_wrist", Bone(animator.transform, "hand_l")), ("_tether", tether),
                 ("_run", GuardClip("Sprint_Loop")), ("_jog", GuardClip("Jog_Fwd_Loop")), ("_breath", GuardClip("Guard_Idle")), ("_strike", GuardClip("Heavy")),
-                ("_hit", GuardClip("Hit_Chest")), ("_air", GuardClip("Jump_Loop")), ("_held", GuardClip("Death01")), ("_guests", new Object[] { first, later }), ("_later", later),
+                ("_hit", GuardClip("Hit_Chest")), ("_air", GuardClip("Jump_Loop")), ("_held", GuardClip("Death01")), ("_roll", GuardClip("Roll")), ("_guests", new Object[] { first, later }), ("_later", later),
                 ("_debrisMaterial", debris), ("_glintMaterial", ArenaSceneBuilder.ParryGlintMaterial()), ("_light", LanternKeeperBuilder.Light()));
         }
 

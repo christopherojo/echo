@@ -245,7 +245,9 @@ namespace Echo.Menus
             GameObject selected = EventSystem.current != null ? EventSystem.current.currentSelectedGameObject : null;
             // A stage in the dark doesn't show its picture either.
             bool lit = selected != null && selected.activeInHierarchy && (!selected.TryGetComponent(out Selectable item) || item.interactable);
-            string selectedName = lit ? selected.name : null;
+            // By what is written on it: a journey's row says where it stands.
+            Text written = lit ? selected.GetComponentInChildren<Text>() : null;
+            string selectedName = written != null ? written.text : null;
             if (selectedName != _lastSelectedName)
             {
                 _lastSelectedName = selectedName;

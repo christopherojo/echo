@@ -13,8 +13,9 @@ namespace Echo.UI
     /// How far the party has come, and what each of them may choose (D63), all in pictures. At the top in the middle their level
     /// in a ring that fills; when it is full a blossom opens behind it. Below it hang the buds of the way: a boss that lets the
     /// party grow further opens the next one, and a ring that is full before that breathes and waits. Then a blossom waits under the mask of everyone who has
-    /// something to choose. Their own button (Tab, D-pad down) opens three pictures below it and nobody else's; choosing never
-    /// stops the game, and what was chosen flies to the mask.
+    /// something to choose. Their own button (Tab, D-pad down) opens three pictures below it and nobody else's, and puts them away
+    /// again whenever they like: the blossom with the button on it moves beside the three meanwhile. Choosing never stops the
+    /// game, and what was chosen flies to the mask.
     /// </summary>
     public sealed class ProgressionHud : MonoBehaviour
     {
@@ -307,6 +308,9 @@ namespace Echo.UI
             const float ChoicesDown = 266f;
             const float Step = 206f;
 
+            /// <summary>How far the blossom moves to stand beside the three, inwards and down.</summary>
+            const float BesideIn = 542f, BesideDown = 68f;
+
             readonly EchoGlyphs _glyphs;
             readonly HudCorner _corner;
             readonly RectTransform _badge;
@@ -315,6 +319,7 @@ namespace Echo.UI
             readonly OpeningBlossom _blossom;
             readonly Image _button;
             readonly NumeralGraphic _count;
+            readonly PenText _close;
             readonly Choice[] _choices = new Choice[SharedProgression.ChoicesPerOffer];
             readonly Image _chosen;
 
@@ -344,6 +349,7 @@ namespace Echo.UI
                 InkUi.Place(_count, above.x, above.y, 10f, 34f);
                 _count.Init(glyphs.Numerals, 0.5f);
                 _count.color = InkUi.Cream;
+                _close = SymbolNames.Write(_badge, "Close", InkUi.Cream, beside.x, beside.y - 36f, 90f, 22);
 
                 for (int i = 0; i < _choices.Length; i++)
                 {
@@ -373,7 +379,9 @@ namespace Echo.UI
                 _time += deltaTime;
                 _here = any ? Mathf.MoveTowards(_here, 1f, deltaTime * 1.6f) : 0f;
                 _open = open ? Mathf.MoveTowards(_open, 1f, deltaTime * 4.5f) : 0f;
-                _badge.gameObject.SetActive(any && !open);
+                _badge.gameObject.SetActive(any);
+                _badge.anchoredPosition = open ? _corner.At(BesideIn, BesideDown) : Vector2.zero;
+                _close.enabled = open && SymbolNames.Shown;
                 _drawer.gameObject.SetActive(open);
                 Fly(deltaTime);
                 if (!any)

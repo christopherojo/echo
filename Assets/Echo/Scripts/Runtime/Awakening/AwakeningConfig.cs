@@ -64,6 +64,16 @@ namespace Echo.Awakening
         [Tooltip("Show the movement hint once this many repeats have been missed.")]
         [Min(1)] public int HintAfterRepeats = 2;
 
+        [Tooltip("Whoever hasn't left the spot they woke on after this long sees how to walk (s).")]
+        [Min(0f)] public float KeysAfter = 2.5f;
+
+        [Header("How they begin")]
+        [Tooltip("Nobody is quite well when they wake: share of their health.")]
+        [Range(0.05f, 1f)] public float WakingHealth = 0.5f;
+
+        [Tooltip("Drinks in everybody's flask when they wake.")]
+        [Min(0)] public int WakingFlasks;
+
         [Header("Crossing")]
         [Tooltip("Players who pass this Z have gone through the arch.")]
         public float CrossingZ = 10f;

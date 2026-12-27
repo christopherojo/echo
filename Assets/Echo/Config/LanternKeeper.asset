@@ -27,7 +27,7 @@ MonoBehaviour:
     Push: 4
     After: 0
   AfterPiece: 0.7
-  OpenLantern: 1.8
+  OpenLantern: 2.2
   OpenBurst: 3.6
   OpenBoth: 4
   OpenOne: 1
@@ -35,7 +35,7 @@ MonoBehaviour:
   OpenTrip: 4
   OpenBeam: 4
   OpenGrasp: 3.4
-  OpenFlail: 1.6
+  OpenFlail: 2.1
   OpenLamp: 3.6
   WalkSpeed: 1.7
   StrideSpeed: 3.4
