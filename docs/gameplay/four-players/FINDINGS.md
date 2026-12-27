@@ -169,7 +169,7 @@ says who got further:
 **What the simulated players also showed: the leash.** Nobody can go further than 28 m from anybody else. With four, one is far away more often. In the picture
 three stand in front of the last shooter in its corner and cannot reach it, because the fourth, nearly down, keeps to the opposite wall. This went on until
 the time was up. It happened in 1 of 38 arena fights with four. (In earlier rounds it was about one in five. Most of that was the simulated players' own
-fault: they could not walk round a block and did not agree on a foe.) Letting the group go 5 m further than whoever is alone was tried and
+fault: they could not walk round a block. Players who can, but never agree on a foe, were held up in 1 of 12 fights, for about four minutes.) Letting the group go 5 m further than whoever is alone was tried and
 did not help; it is not in the code. What probably would: whoever is alone is slowly drawn after the others, or foes do not back into corners that far away.
 
 ![Three held back by one](07-held-back.jpg)
@@ -366,3 +366,12 @@ medium piece of work, it is the part that works, and it takes nothing from the t
 4. Difficulty is in *Testing*. Try "As many as play" first, then "Impossible".
 
 Things known to go wrong with three or four are marked "Open" in part 1. The simulated fights can be run again with the command line in `PartyTrials`.
+
+### 2k. What was checked
+
+- Whole EditMode suite: 2180 of 2180.
+- PlayMode, 26 classes, those these changes touch (co-op, menus, reviving, upgrades, numbers, saving, arena, foes, bosses, capital, tutorial): 306 of 310 at the first go.
+  The other four (`CoopSessionTests.Join_WithGamepad…`, `EnemyTests.TimedCombo…`, two of `KeeperTests`) passed twice when repeated; the first two look like
+  simulated button presses that got lost, which happened in this project before. They have not been compared with the state before this branch.
+- With four: joining, leaving, a lost pad, health bars, helping up, saving, going on into the next stage and *Continue* (`FourPlayersPlayTests`, all pass).
+- Not checked: the rest of the PlayMode suite, a Windows build, four real pads, and four real people.
