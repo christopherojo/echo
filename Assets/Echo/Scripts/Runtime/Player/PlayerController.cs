@@ -1991,8 +1991,8 @@ namespace Echo.Player
                 }
             }
 
-            float start = _partyConfig.SoftSeparationStart;
-            float stop = _partyConfig.SeparationLimit == SeparationLimit.Soft ? _partyConfig.SoftSeparationStop : start;
+            float start = _partyConfig.SlowsFrom(_party.Count);
+            float stop = _partyConfig.SeparationLimit == SeparationLimit.Soft ? _partyConfig.SoftSeparationStop : _partyConfig.SoftSeparationStart;
             return CoopLeash.Constrain(transform.position, delta, _otherPlayerPositions, start, stop, grounded: IsGrounded);
         }
 

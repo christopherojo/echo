@@ -29,6 +29,9 @@ namespace Echo.Session
         [Tooltip("Soft only: distance (m) where moving apart stops completely.")]
         [Min(1f)] public float SoftSeparationStop = 28f;
 
+        [Tooltip("With three or four players it starts here already (m): of four somebody is far away much more often than of two. How far apart they can get stays the same, some levers need it.")]
+        [Min(1f)] public float SoftSeparationStartMany = 14f;
+
         [Header("Joining")]
         [Tooltip("How far to the side of player 1 a joining player appears (m).")]
         [Min(0f)] public float JoinSpawnOffset = 2f;
@@ -39,6 +42,9 @@ namespace Echo.Session
 
         [Tooltip("Farthest the shared camera pulls back to keep every player in frame (m).")]
         [Min(1f)] public float CameraFarthestDistance = 38f;
+
+        [Tooltip("With three or four players the closest distance is this much further, so that a knot of them leaves room to see what comes at it (m).")]
+        [Min(0f)] public float CameraFurtherForMany = 3f;
 
         [Tooltip("How much of the screen the players' bounding box should fill (1 = whole screen).")]
         [Range(0.1f, 1.5f)] public float CameraFramingSize = 0.75f;
@@ -61,6 +67,9 @@ namespace Echo.Session
 
         [Tooltip("Bubble diameter (pixels at 1080p).")]
         [Min(1f)] public float OffscreenBubbleSize = 56f;
+
+        /// <summary>Where moving apart starts to slow with so many players (m).</summary>
+        public float SlowsFrom(int players) => players > 2 ? Mathf.Min(SoftSeparationStart, SoftSeparationStartMany) : SoftSeparationStart;
 
         /// <summary>The colour that player chose in the settings.</summary>
         public Color ColorFor(int playerIndex) => CloakColours.For(playerIndex);
