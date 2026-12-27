@@ -314,22 +314,43 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
-        public void A_load_at_speed_takes_her_feet_away_and_breaks()
+        public void A_load_at_speed_from_behind_takes_her_feet_away_and_breaks()
         {
             Make(7, new Vector2(4f, 6f));
-            Settle(new Vector2(4f, -5f), Vector2.up);
+            Settle(new Vector2(4f, -5f), Vector2.down);
             Warden.Force(FerryPhase.Rise); // she just stands there
             _boat.StrikeLoad(0, Vector2.down, heavy: true);
             Until(() => Warden.Phase == FerryPhase.Down, 6f, "felled", () =>
             {
                 Warden.Force(FerryPhase.Stalk);
-                Warden.Place(new Vector2(4f, -5f), Vector2.up);
+                Warden.Place(new Vector2(4f, -5f), Vector2.down);
                 _boat.Lean.Reset(new Vector2(0f, -5f));
             });
 
             Assert.That(_boat.Loads[0].State, Is.EqualTo(FerryLoadState.Gone));
             Assert.That(Count(FerryEvent.LoadBroke), Is.EqualTo(1));
             Assert.That(Warden.Share, Is.EqualTo(_config.OpenShare));
+        }
+
+        [Test]
+        public void One_that_she_sees_coming_she_stops_and_sends_back()
+        {
+            Make(7, new Vector2(4f, 6f));
+            Warden.Force(FerryPhase.Rise);
+            _boat.StrikeLoad(0, Vector2.down, heavy: true);
+            Until(() => Warden.Phase == FerryPhase.Shove, 6f, "stopped", () =>
+            {
+                Warden.Force(FerryPhase.Stalk);
+                Warden.Place(new Vector2(4f, -5f), Vector2.up);
+                _boat.Lean.Reset(new Vector2(0f, -5f));
+            });
+            Stand(new Vector2(-6f, -5f));
+            Run(0.55f);
+            Assert.That(Warden.TimeToHeavy(_targets[0]), Is.Positive, "the red sign");
+            Until(() => _strikes.Count > 0, 3f, "hit");
+
+            Assert.That(_strikes[0].Blow, Is.EqualTo(FerryBlow.Shoved));
+            Assert.That(Count(FerryEvent.Felled), Is.Zero);
         }
 
         [Test]
@@ -406,6 +427,51 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void With_the_lashings_burst_she_shows_at_once_what_a_loose_load_is_for()
+        {
+            Make(3, Loads);
+            Stand(new Vector2(-3f, -3f));
+            Warden.Force(FerryPhase.Reel);
+            Warden.Place(new Vector2(5f, 3f), Vector2.left);
+            Warden.HealthLeft = _config.Stages[0] - 0.01f;
+            Until(() => Count(FerryEvent.LashingsBurst) == 1, 8f, "burst");
+            Until(() => Warden.Phase == FerryPhase.Shove, 6f, "sends one");
+            Until(() => _strikes.Any(one => one.Blow == FerryBlow.Shoved), 3f, "and it hits who stays there");
+        }
+
+        [Test]
+        public void Nobody_strikes_her_past_a_stage_she_gets_up_for_it_at_once_and_nothing_keeps_her_from_the_ballast()
+        {
+            Make(3, Loads);
+            Stand(new Vector2(-9f, 0f));
+            Assert.That(Warden.Floor, Is.EqualTo(_config.Stages[0]).Within(0.02f));
+
+            // Wide open, and struck down to where the lashings are due.
+            Warden.Force(FerryPhase.Chop);
+            Warden.Place(new Vector2(5f, 3f), Vector2.left);
+            Run(0.3f);
+            Assert.That(Warden.Parried(), Is.True);
+            Warden.HealthLeft = Warden.Floor;
+            float open = 0f;
+            Until(() => Warden.Phase == FerryPhase.ToMast, 3f, "up", () => open += Warden.IsOpen ? Dt : 0f);
+            Until(() => Warden.Phase == FerryPhase.Burst, 6f, "burst");
+            Assert.That(open, Is.LessThan(1f), "she doesn't lie there while blows do nothing");
+            Until(() => Warden.Phase == FerryPhase.Stalk, 4f, "up again");
+            Assert.That(Warden.Floor, Is.EqualTo(_config.Stages[1]).Within(0.02f));
+
+            // On her way to the mast: neither the deck nor a load takes her off her feet.
+            Warden.HealthLeft = Warden.Floor;
+            Until(() => Warden.Phase == FerryPhase.ToMast, 6f, "to the mast");
+            Assert.That(Warden.Floor, Is.GreaterThan(0f), "not beaten before she has it");
+            Until(() => Warden.HasYoke, 12f, "the ballast", () =>
+            {
+                _boat.Lean.Kick(new Vector2(0.4f, 0f));
+                Assert.That(Warden.Phase, Is.EqualTo(FerryPhase.ToMast).Or.EqualTo(FerryPhase.TakeYoke));
+            });
+            Assert.That(Warden.Floor, Is.Zero, "from here on she can be beaten");
+        }
+
+        [Test]
         public void Both_at_the_side_she_rocks_down_last_make_her_lose_her_feet()
         {
             _config.RockSwings = 3;
@@ -417,6 +483,25 @@ namespace Echo.Tests.EditMode
             float side = Warden.SwingsRight ? FerryWardenBrainRight(Warden.Facing).x : -FerryWardenBrainRight(Warden.Facing).x;
             Stand(new Vector2(12f * Mathf.Sign(side), 2f), new Vector2(12f * Mathf.Sign(side), -2f));
             Until(() => Warden.IsOpen, 4f, "off her feet");
+        }
+
+        [Test]
+        public void While_she_rocks_the_deck_the_lead_comes_down_beside_her_on_the_side_that_goes_down()
+        {
+            Warden.Force(FerryPhase.Reel);
+            Warden.HealthLeft = 0.2f;
+            Stand(new Vector2(-8f, 3f), new Vector2(-8f, -3f));
+            Until(() => Warden.Phase == FerryPhase.Rock, 20f, "rocks it");
+            Until(() => Warden.Swing == 1, 3f, "the second swing");
+            _strikes.Clear();
+            Vector2 down = FerryWardenBrainRight(Warden.Facing) * (Warden.SwingsRight ? 1f : -1f);
+            Stand(Warden.Position + down * 2f, Warden.Position - down * 2f, Warden.Position + down * 6f);
+            Assert.That(Warden.TimeToHeavy(_targets[0]), Is.GreaterThan(0.5f), "the red sign has time");
+            Assert.That(Warden.TimeToHeavy(_targets[1]), Is.Negative, "not behind it");
+            Assert.That(Warden.TimeToHeavy(_targets[2]), Is.Negative, "nor further out, where one weighs most");
+            Until(() => Warden.Swing == 2, 3f, "the third swing");
+            Assert.That(_strikes.Count(one => one.Blow == FerryBlow.Ballast), Is.EqualTo(1));
+            Assert.That(_strikes.Single(one => one.Blow == FerryBlow.Ballast).Id, Is.Zero);
         }
 
         static Vector2 FerryWardenBrainRight(Vector2 way) => new Vector2(way.y, -way.x);
@@ -451,6 +536,21 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void Just_up_again_she_minds_her_feet_for_a_while()
+        {
+            Stand(new Vector2(11f, 2f));
+            Warden.Force(FerryPhase.Rise);
+            Warden.Place(new Vector2(9f, 0f), Vector2.right);
+            Until(() => Warden.Phase != FerryPhase.Rise, 2f, "up");
+            Until(() => Warden.Grip > 0f && Warden.IsBare, 6f, "a blow of hers");
+            Assert.That(Warden.Grip, Is.GreaterThanOrEqualTo(_config.GripSet), "sets them well");
+            Run(_config.WaryTime);
+            Warden.Force(FerryPhase.Scoop);
+            Run(_config.Scoop.Tell + 0.1f);
+            Assert.That(Warden.Grip, Is.EqualTo(_config.GripUnset), "and then forgets it again");
+        }
+
+        [Test]
         public void Whoever_only_strikes_while_she_stands_firm_gets_a_stamp()
         {
             Stand(new Vector2(2f, -3f));
@@ -478,6 +578,7 @@ namespace Echo.Tests.EditMode
             var seen = new HashSet<FerryPhase>();
             FerryPhase phase = Warden.Phase;
             float inPhase = 0f, time = 0f, open = 0f;
+            int shoves = 0;
             const float length = 240f;
             for (; time < length; time += Dt)
             {
@@ -489,7 +590,7 @@ namespace Echo.Tests.EditMode
                         // Mostly near her, on the side the deck goes down.
                         Vector2 wish = Warden.Position + new Vector2(dice.Next(-3, 4), dice.Next(-3, 4)) + _boat.Lean.Downhill * 2f;
                         to[i] = _boat.Deck.Keep(dice.Next(4) == 0 ? new Vector2(dice.Next(-12, 13), dice.Next(-9, 10)) : wish, 0.6f, 0.4f);
-                        if (dice.Next(12) == 0)
+                        if (dice.Next(Warden.Stage == 0 ? 60 : 12) == 0)
                         {
                             _boat.StrikeLoad(dice.Next(Loads.Length), Warden.Position - at[i], true);
                         }
@@ -502,6 +603,7 @@ namespace Echo.Tests.EditMode
                 Step();
                 seen.Add(Warden.Phase);
                 open += Warden.IsOpen ? Dt : 0f;
+                shoves += Warden.Phase == FerryPhase.Shove && phase != FerryPhase.Shove ? 1 : 0;
                 inPhase = Warden.Phase == phase ? inPhase + Dt : 0f;
                 phase = Warden.Phase;
                 Assert.That(inPhase, Is.LessThan(9f), $"stuck in {phase} at {time:F0} s");
@@ -516,7 +618,7 @@ namespace Echo.Tests.EditMode
             }
 
             FerryPhase[] all = { FerryPhase.Chop, FerryPhase.Butt, FerryPhase.ButtAgain, FerryPhase.Scoop, FerryPhase.Stamp, FerryPhase.Leap, FerryPhase.Lance, FerryPhase.Burst, FerryPhase.TakeYoke, FerryPhase.Rock, FerryPhase.Slide };
-            TestContext.WriteLine($"open {open / length:P0}; {string.Join(", ", _events.GroupBy(one => one.What).Select(one => $"{one.Key} {one.Count()}"))}; strikes {string.Join(", ", _strikes.GroupBy(one => one.Blow).Select(one => $"{one.Key} {one.Count()}"))}");
+            TestContext.WriteLine($"open {open / length:P0}; {shoves} shoves; {string.Join(", ", _events.GroupBy(one => one.What).Select(one => $"{one.Key} {one.Count()}"))}; strikes {string.Join(", ", _strikes.GroupBy(one => one.Blow).Select(one => $"{one.Key} {one.Count()}"))}");
             Assert.That(all.Where(one => !seen.Contains(one)), Is.Empty, "never seen");
             Assert.That(open / length, Is.InRange(0.05f, 0.5f), "share of the time she is wide open");
         }

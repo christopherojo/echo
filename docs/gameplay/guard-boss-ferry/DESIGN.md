@@ -39,11 +39,17 @@ The heaviest figure in the game: as broad as she is tall below the shoulders, a 
 boots, a dark blue oilskin hat with a flap at the neck, a thick black plait with grey in it. Bare strong forearms. Warm straw against the
 violet deck, so that she is found at once. From far off: a bell with a long bar across it.
 
+On breast and back, roped into the straw, hangs a **float of sea-green glass**, as fishermen use for their nets. Standing firm she keeps
+them covered with the reeds. When she is open they shine: that is where to hit.
+
 **Weapon: the steering oar**, longer than she is tall, its blade as wide as a door and shod with iron. It chops, shoves, scoops, and holds
 her up.
 
 In the last stage she carries the ferry's **ballast yoke**: a beam over her shoulders with a lead weight at each end. Until then it
-stands at the mast.
+hangs at the mast.
+
+![The model](01-model.png)
+![Her moves](02-moves.png)
 
 ## The one idea: the floor leans
 - **Weight counts by how far out it stands.** She is worth 4 degrees at the edge, each of two players 1.1, a load 0.7. The deck follows slowly, like
@@ -66,22 +72,24 @@ So the pair has something to agree on, again and again:
 together it is already going down there when she lands, and she goes with it.
 
 **Loads.** One blow on the lashing lets a load go. It runs downhill, hurts whoever it meets, and knocks her off her feet if it is quick
-enough; then it breaks. Six in all.
+enough; then it breaks. Six in all. But one that she sees coming while she stands firm she **stops with the oar and sends back**. So it has to come
+from behind, or in the middle of a blow of hers, or be the second in short order.
 
 **Rails.** A rail she crashes into is broken, for good. The next time she only stops at the brink, and is open for a shorter time; and
 players can go out there. The ferry shows how the fight has gone.
 
 **The same trick over and over** doesn't work (D48): if she has slid twice running at the same side, she drives the oar between the planks the third time and hangs on to it.
 A load knocks her loose, or one makes her slide somewhere else.
+For six seconds after getting up she minds her feet as well: only a load or a parried chop opens her then.
 
 No other boss has a floor that answers where one stands.
 
 ### Where to hit
 | It looks like | It means | A blow does |
 |---|---|---|
-| Feet set, the reeds hang shut round her | Firm | not quite half; it rings |
+| Feet set, the reeds hang shut round her | Firm | two fifths; it rings |
 | Her blow is over, the oar is stuck or she gets her breath | Can be hurt | the whole |
-| Sliding, crashed, reeling: arms wide, the reeds flown open, light in breast and back | Wide open | half as much again |
+| Sliding, crashed, reeling: arms wide, the glass floats on breast and back shine | Wide open | a third more than the whole |
 
 ## Moves and their answers
 The common glint marks what can be parried, the red sign what can't (D78). Nothing is drawn on the ground.
@@ -95,7 +103,7 @@ The common glint marks what can be parried, the red sign what can't (D78). Nothi
 | **Leap**: across the deck to somebody | crouches, looks up; red where she lands | be gone; both to one side |
 | **Lance**: runs right across with the oar under her arm | breath held, oar low, long wind-up; red | aside. For whoever stays in one place or holds a charged blow |
 | **Shove** (from stage 2): sends a loose load across the deck | sets the blade against the load; red | jump it or go aside; it comes back when the deck turns |
-| **Rock** (stage 3): astride at the mast, she throws the deck from side to side, three times | legs wide, whole body swings | jump the loads. She can be hurt now, and **both on the side that goes down on the last swing** throw her off her feet |
+| **Rock** (stage 3): astride at the mast, she throws the deck from side to side, three times | legs wide, whole body swings; red for whoever is beside her where the lead of her beam comes down | jump the loads, and the lead or be on her other side. She can be hurt now, and **both far out on the side that goes down on the last swing** throw her off her feet |
 
 Nothing beats all of it. Far away she leaps or runs, close by she butts, in front she chops and scoops, and in one place one gets the lance.
 
@@ -103,10 +111,11 @@ Nothing beats all of it. Far away she leaps or runs, close by she butts, in fron
 | | From | New |
 |---|---|---|
 | 1 | full | Chop, Butt, Scoop, Stamp, Leap, Lance |
-| 2 | two thirds | She strikes the deck and **all lashings burst**. Shove, second Butt, she may leap twice running |
+| 2 | two thirds | She goes to the mast, strikes the deck, and **all lashings burst**. At once she sends one of the loads. Shove, second Butt, she may leap twice running |
 | 3 | one third | **She takes up the ballast** and is worth 5 degrees. Rock. The deck leans further, for her too |
 
-Between stages every blow counts whole.
+Between stages every blow counts whole. Neither change can be skipped by striking hard: her health waits at the threshold until the lashings have
+burst, and until she has the ballast. She gets up for it at once, so that it is only a moment. On her way to the mast nothing takes her off her feet.
 
 ## Entrance
 She stands at the far end with her back to them, the oar in the water, and the ferry is under way. She stops rowing. She pulls the oar out, water
@@ -138,7 +147,9 @@ The ferry glides on by itself, and lands. The ramp goes down.
 - `LeaningWorld` turns everything that isn't on the ferry, water, shore, sky and sun, the other way about the middle of the deck; after the camera has done its work
   it turns the camera's picture by the same amount. So on screen water and horizon stay level and still, and the ferry leans with all that is on it.
 - The only thing players feel is a small push downhill while they stand (`PlayerController.Shove`).
-- It moves slowly (1.1 s to follow), swings over once, and has a limit. The camera itself never rolls.
+- It moves slowly (1.1 s to follow), swings over once, and has a limit. On screen the horizon never rolls.
+- Three things have places of their own: the lamp at the mast hangs straight down as the water sees it, the foam lies on the water but stays round the
+  hull, and the sun belongs to the sky, so that shadows creep over the planks as she leans.
 - The crossing works the same way: the world is moved past the ferry.
 
 What was considered and left: a deck that really tilts. At the edge it would go up and down by more than a metre, players would have to be

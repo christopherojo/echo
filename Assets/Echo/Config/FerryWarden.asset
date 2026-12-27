@@ -1,0 +1,199 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6fbd977ff1fc6af419c9a15ab4ce70fa, type: 3}
+  m_Name: FerryWarden
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.FerryWardenConfig
+  MaxHealth: 600
+  PartnerHealth: 760
+  Stages:
+  - 0.66
+  - 0.33
+  FirmShare: 0.4
+  OpenShare: 1.35
+  DeckHalf: {x: 14, y: 10.5}
+  DeckCut: 4.5
+  MastRadius: 0.55
+  LeanFollow: 1.1
+  LeanDamping: 0.72
+  LeanMost: 6.5
+  OwnWeight:
+  - 4
+  - 4
+  - 5
+  WeightAlone: 2.1
+  WeightTogether: 1.1
+  WeightLoad: 0.7
+  PlayerSlidesFrom: 1.6
+  PlayerSlide: 1.6
+  PlayerSlideOpen: 0.3
+  OverboardDamage: 15
+  GripUnset: 4.2
+  GripStamp: 5.2
+  GripRock: 4.7
+  GripSet: 5.7
+  SlipAfter: 0.15
+  SlidePull: 1.7
+  SlideFastest: 8
+  SlideCatch: 2
+  WaryTime: 6
+  BracesAfter: 2
+  BraceTime: 3
+  CrashTime: 3.2
+  BrinkTime: 2.4
+  DownTime: 2.7
+  ReelTime: 1.9
+  RiseTime: 0.76
+  Pauses:
+  - 0.85
+  - 0.6
+  - 0.42
+  WalkSpeed: 2.4
+  HurrySpeed: 4.2
+  TurnSpeed: 200
+  Near: 2.7
+  Far: 6.5
+  Chop:
+    Tell: 0.933
+    Lock: 0.76
+    TurnSpeed: 220
+    UnsetUntil: 1.87
+    Ends: 2.4
+    Step: 1.1
+    Damage: 24
+    Knockback: 11
+  ChopReach: {x: 4.1, y: 0.85}
+  Butt:
+    Tell: 0.667
+    Lock: 0.52
+    TurnSpeed: 320
+    UnsetUntil: 0
+    Ends: 1.28
+    Step: 0.9
+    Damage: 15
+    Knockback: 12
+  ButtAgain:
+    Tell: 0.6
+    Lock: 0.45
+    TurnSpeed: 320
+    UnsetUntil: 0
+    Ends: 1.28
+    Step: 0.9
+    Damage: 15
+    Knockback: 12
+  ButtReach: {x: 3, y: 0.8}
+  Scoop:
+    Tell: 0.8
+    Lock: 0.6
+    TurnSpeed: 240
+    UnsetUntil: 1.45
+    Ends: 2.15
+    Step: 1.8
+    Damage: 18
+    Knockback: 15
+  ScoopReach: {x: 3.9, y: 1.15}
+  Stamp:
+    Tell: 1.2
+    Lock: 0.7
+    TurnSpeed: 90
+    UnsetUntil: 1.77
+    Ends: 2.15
+    Step: 0
+    Damage: 18
+    Knockback: 11
+  StampUp: 0.77
+  StampReach: 3.3
+  StampKick: 9
+  StampPull: 3.2
+  Leap:
+    Tell: 0.733
+    Lock: 0.7
+    TurnSpeed: 420
+    UnsetUntil: 0.62
+    Ends: 1
+    Step: 0
+    Damage: 22
+    Knockback: 13
+  LeapTime: 0.95
+  LeapHeight: 3.2
+  LeapMost: 16
+  LeapReach: 2.5
+  Lance:
+    Tell: 1.267
+    Lock: 1.02
+    TurnSpeed: 260
+    UnsetUntil: 0.95
+    Ends: 1.55
+    Step: 0
+    Damage: 24
+    Knockback: 15
+  LanceSpeed: 11.5
+  LanceMost: 22
+  LanceReach: {x: 2.9, y: 0.9}
+  CampRadius: 2
+  CampTime: 4.5
+  ChargeTime: 0.7
+  LanceEvery: 6
+  Shove:
+    Tell: 0.7
+    Lock: 0.55
+    TurnSpeed: 260
+    UnsetUntil: 1
+    Ends: 1.4
+    Step: 0.8
+    Damage: 16
+    Knockback: 13
+  ShoveSpeed: 10.5
+  CatchEvery: 7
+  ShoveLooks: 10
+  BurstAt: 0.93
+  BurstTime: 2.28
+  YokeAt: 0.77
+  YokeTime: 2.75
+  RockIn: 0.9
+  RockSwing: 1.067
+  RockOut: 0.833
+  RockStomp: 0.133
+  RockSwings: 3
+  RockPush: 3.6
+  RockThrow: 4.6
+  RockKick: 8
+  RockReach: 2.7
+  RockDamage: 14
+  RockKnockback: 9
+  RockEvery: 15
+  LoadRadius: 0.72
+  LoadHeight: 1.15
+  LoadPull: 1.4
+  LoadHold: 1.6
+  LoadFastest: 5.5
+  LoadStruck: {x: 1.6, y: 3}
+  LoadHurts: 2.4
+  LoadDamage: 10
+  LoadKnockback: 9
+  LoadFells: 2.5
+  EntranceTime: 6.36
+  EntranceSteps: {x: 3.8, y: 4.67}
+  EntranceKick: 9
+  ParryCueTime: 0.3
+  Patience: 65
+  PatienceBack: 9
+  BodyDamage: 10
+  BodyKnockback: 10
+  BodyRadius: 0.95
+  BodyHeight: 3
+  EdgeSelf: 1.6
+  Creak: {fileID: 8300000, guid: d5ab9a33edd686043b69519012506cb5, type: 3}
+  Thump: {fileID: 8300000, guid: 93283a8eb0066ab47bad8bebbefdf1af, type: 3}
+  Skid: {fileID: 8300000, guid: 8e8d8ea6a69f4384cad7f2e5f2f59707, type: 3}
+  Splinter: {fileID: 8300000, guid: ccad1b6c889e10b43936406424538bde, type: 3}
+  Splash: {fileID: 8300000, guid: 6fc56d823c5c02140aab11149e7fc27b, type: 3}
+  CrossingSpeed: 2.6

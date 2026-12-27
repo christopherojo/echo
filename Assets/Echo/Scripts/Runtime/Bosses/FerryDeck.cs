@@ -16,7 +16,7 @@ namespace Echo.Bosses
         /// <summary>A ramp, drawn up. Nobody breaks through it.</summary>
         public readonly bool IsRamp;
 
-        public bool Broken { get; internal set; }
+        public bool Broken { get; set; }
         public Vector2 Middle => (From + To) * 0.5f;
 
         internal FerryRail(Vector2 from, Vector2 to, int side, Vector2 outward, bool isRamp)

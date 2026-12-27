@@ -205,7 +205,8 @@ namespace Echo.Bosses
 
             float share = Brain.Share;
             bool rings = share < 1f;
-            float damage = hit.Damage * share, taken = BossNumbers.Taken(damage), before = _health.Current;
+            float damage = hit.Damage * share, before = _health.Current;
+            float taken = Mathf.Min(BossNumbers.Taken(damage), Mathf.Max(0f, before - _health.Max * Brain.Floor));
             bool died = _health.Damage(taken);
             StageStats.Current?.RecordDamageDone(hit.AttackerIndex, before - _health.Current, died, boss: true);
             Brain.HealthLeft = _health.Fraction;
@@ -223,7 +224,11 @@ namespace Echo.Bosses
                 _reelOnHit.Hit(hit.HitStop);
             }
 
-            FloatingText.Spawn(transform.position + Vector3.up * 3.1f, Mathf.RoundToInt(taken).ToString(), rings ? Pale : hit.DisplayColor);
+            if (taken >= 0.5f)
+            {
+                FloatingText.Spawn(transform.position + Vector3.up * 3.1f, Mathf.RoundToInt(taken).ToString(), rings ? Pale : hit.DisplayColor);
+            }
+
             _bar.Show(_health.Fraction);
             if (_health.IsDead)
             {
@@ -308,6 +313,7 @@ namespace Echo.Bosses
                 FerryBlow.Lance => (_config.Lance.Damage, _config.Lance.Knockback),
                 FerryBlow.Body => (_config.BodyDamage, _config.BodyKnockback),
                 FerryBlow.Shoved => (_config.Shove.Damage, _config.Shove.Knockback),
+                FerryBlow.Ballast => (_config.RockDamage, _config.RockKnockback),
                 _ => (_config.LoadDamage, _config.LoadKnockback),
             };
             bool turned = strike.Blow == FerryBlow.Chop || strike.Blow == FerryBlow.Butt;
@@ -745,7 +751,7 @@ namespace Echo.Bosses
                 _rails[i].Show(_boat.Deck.Rails[i].Broken);
             }
 
-            _yoke.enabled = Brain.HasYoke;
+            _yoke.enabled = Brain.HasYoke && !IsGone;
             if (_ballast.activeSelf == Brain.HasYoke)
             {
                 _ballast.SetActive(!Brain.HasYoke);

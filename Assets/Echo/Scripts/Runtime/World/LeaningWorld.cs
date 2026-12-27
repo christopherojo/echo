@@ -19,6 +19,9 @@ namespace Echo.World
         [Tooltip("These hang freely: they always point straight down as the world sees it.")]
         [SerializeField] Transform[] _hanging = new Transform[0];
 
+        [Tooltip("These lie level with the world but stay beside the floor when it travels: the foam round a hull.")]
+        [SerializeField] Transform[] _beside = new Transform[0];
+
         [Tooltip("What hangs swings to and fro in this long (s), and comes to rest this soon.")]
         [Min(0.1f)] [SerializeField] float _swing = 1.5f;
         [Range(0f, 1f)] [SerializeField] float _swingDamping = 0.22f;
@@ -26,6 +29,7 @@ namespace Echo.World
         Vector3 _home;
         Quaternion _homeTurn;
         Quaternion[] _rest = new Quaternion[0];
+        Pose[] _restBeside = new Pose[0];
         Vector2 _hang, _hangSpeed;
         Vector3 _levelFrom, _seenFrom;
         Quaternion _levelTurn, _seenTurn;
@@ -65,6 +69,12 @@ namespace Echo.World
             {
                 _rest[i] = _hanging[i].rotation;
             }
+
+            _restBeside = new Pose[_beside.Length];
+            for (int i = 0; i < _beside.Length; i++)
+            {
+                _restBeside[i] = new Pose(_beside[i].position, _beside[i].rotation);
+            }
         }
 
         /// <summary>For scenes put together by hand and for tests.</summary>
@@ -87,6 +97,11 @@ namespace Echo.World
             Vector3 about = _pivot.position;
             Quaternion back = Quaternion.Inverse(Tilt);
             _world.SetPositionAndRotation(about + back * (_home - Travelled - about), back * _homeTurn);
+            for (int i = 0; i < _beside.Length; i++)
+            {
+                _beside[i].SetPositionAndRotation(about + back * (_restBeside[i].position - about), back * _restBeside[i].rotation);
+            }
+
             Hang(Time.deltaTime);
             if (_camera == null)
             {

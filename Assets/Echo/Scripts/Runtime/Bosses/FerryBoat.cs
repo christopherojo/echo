@@ -144,6 +144,11 @@ namespace Echo.Bosses
                 Spare(load, dt);
                 Vector2 pull = Lean.Downhill * (Lean.Steepness * _config.LoadPull), speed = load.Velocity;
                 float hold = _config.LoadHold * _config.LoadPull;
+                if (load.Sent > 0f)
+                {
+                    pull *= 0.15f; // it goes where she sent it, however the deck leans
+                }
+
                 if (speed.sqrMagnitude < 0.0025f)
                 {
                     speed = pull.magnitude > hold ? speed + pull.normalized * ((pull.magnitude - hold) * dt) : Vector2.zero;
@@ -273,7 +278,7 @@ namespace Echo.Bosses
 
             Vector2 out_ = off.sqrMagnitude > 0.0001f ? off.normalized : Vector2.right;
             float into = -Vector2.Dot(load.Velocity, out_);
-            if (into > _config.LoadFells && load.Sent <= 0f && Warden.Fell(load.Velocity))
+            if (into > _config.LoadFells && load.Sent <= 0f && Warden.Fell(load))
             {
                 load.State = FerryLoadState.Gone;
                 _events.Add(new FerryHappening(FerryEvent.LoadBroke, load.Position, load.Id));

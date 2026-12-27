@@ -39,19 +39,19 @@ namespace Echo.Bosses
     public sealed class FerryWardenConfig : ScriptableObject
     {
         [Header("Strength")]
-        [Min(1f)] public float MaxHealth = 460f;
+        [Min(1f)] public float MaxHealth = 600f;
 
         [Tooltip("More of it for a partner.")]
-        [Min(0f)] public float PartnerHealth = 520f;
+        [Min(0f)] public float PartnerHealth = 760f;
 
         [Tooltip("The second and the third stage begin at these shares of her health.")]
         public float[] Stages = { 0.66f, 0.33f };
 
         [Tooltip("What a blow does while she stands firm, the reeds shut round her (share).")]
-        [Range(0f, 1f)] public float FirmShare = 0.45f;
+        [Range(0f, 1f)] public float FirmShare = 0.4f;
 
         [Tooltip("What a blow does while she is wide open (times).")]
-        [Min(1f)] public float OpenShare = 1.45f;
+        [Min(1f)] public float OpenShare = 1.35f;
 
         [Header("The deck")]
         [Tooltip("Half its length and half its width (m).")]
@@ -117,6 +117,9 @@ namespace Echo.Bosses
         [Tooltip("She finds her feet again when it is flatter than this (degrees).")]
         [Min(0f)] public float SlideCatch = 2f;
 
+        [Tooltip("For so long after getting up she minds her feet, and only what is too steep for set feet takes her along (s).")]
+        [Min(0f)] public float WaryTime = 6f;
+
         [Tooltip("After sliding at the same side so many times running she braces herself with the oar there.")]
         [Min(1)] public int BracesAfter = 2;
 
@@ -125,13 +128,13 @@ namespace Echo.Bosses
 
         [Header("Wide open for so long (s)")]
         [Tooltip("Crashed into a rail that breaks, or into the mast.")]
-        [Min(0f)] public float CrashTime = 3.8f;
+        [Min(0f)] public float CrashTime = 3.2f;
 
         [Tooltip("On the brink, where a rail was.")]
         [Min(0f)] public float BrinkTime = 2.4f;
 
         [Tooltip("A load took her feet away.")]
-        [Min(0f)] public float DownTime = 3f;
+        [Min(0f)] public float DownTime = 2.7f;
 
         [Tooltip("Her chop parried.")]
         [Min(0f)] public float ReelTime = 1.9f;
@@ -215,8 +218,11 @@ namespace Echo.Bosses
         public FerryMove Shove = new FerryMove { Tell = 0.7f, Lock = 0.55f, TurnSpeed = 260f, UnsetUntil = 1f, Ends = 1.4f, Step = 0.8f, Damage = 16f, Knockback = 13f };
         [Min(1f)] public float ShoveSpeed = 10.5f;
 
+        [Tooltip("One that comes at her while she stands firm she stops and sends back, at most this often (s). The next one knocks her down.")]
+        [Min(0f)] public float CatchEvery = 7f;
+
         [Tooltip("She goes to a load no further away than this (m).")]
-        [Min(0f)] public float ShoveLooks = 7f;
+        [Min(0f)] public float ShoveLooks = 10f;
 
         [Header("Between two stages. She can be struck, and fully.")]
         [Tooltip("She strikes the deck here (s), and every lashing bursts.")]
@@ -243,6 +249,11 @@ namespace Echo.Bosses
 
         [Tooltip("So hard each stomp drives that side down (degrees per second).")]
         [Min(0f)] public float RockKick = 8f;
+
+        [Tooltip("The lead on that side comes down on whoever stands so near to her there (m).")]
+        [Min(0f)] public float RockReach = 2.7f;
+        [Min(0f)] public float RockDamage = 14f;
+        [Min(0f)] public float RockKnockback = 9f;
 
         [Tooltip("At least this long between two of them (s).")]
         [Min(0f)] public float RockEvery = 15f;
