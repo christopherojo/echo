@@ -55,6 +55,7 @@ MonoBehaviour:
   Stands: 0.4
   Near: 3.8
   Wheel: 72
+  SideReach: 3.6
   TurnSpeed: 230
   Pauses: 030000000200000001000000
   Lock: 0.28
@@ -65,6 +66,7 @@ MonoBehaviour:
   StrokeReach: 3.3
   StrokeAngles: {x: 64, y: 24}
   StrokeStep: 2.1
+  StopShort: 1.7
   StrokeRange: 5.2
   StrokeTurnSpeed: 330
   DownbeatDamage: 28
@@ -90,6 +92,7 @@ MonoBehaviour:
   Slams: 010000000100000002000000
   GroundHeight: 0.12
   GroundEvery: 20
+  RollHides: 1
   IdleBeats: 14
   TurnDamage: 17
   TurnKnockback: 11
@@ -103,10 +106,16 @@ MonoBehaviour:
   CompanyStride: 3
   CompanyWide: 0.75
   CompanyLance: 1.9
+  CompanyHeight: 1.7
   CompanyRise: 2
   CompanyRows: 000000000100000002000000
   CompanyApart: 3
   CompanyEvery: 18
+  StrokesOften: 3
+  DownbeatOften: {x: 2, y: 3}
+  BroadsideOften: {x: 1.2, y: 3}
+  GroundOften: 1.6
+  CallOften: 5
   HaltTime: 1.85
   MarchFirst: 4
   AccentReach: 3.6

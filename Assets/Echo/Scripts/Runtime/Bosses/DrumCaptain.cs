@@ -288,6 +288,12 @@ namespace Echo.Bosses
 
         void Strike(PlayerController player, DrumStrike strike)
         {
+            if (_brain.IsOpen)
+            {
+                // The partner has just parried this very blow.
+                return;
+            }
+
             HitsDealt++;
             (float damage, float knockback) = strike.Blow switch
             {
@@ -360,7 +366,14 @@ namespace Echo.Bosses
             foreach (DrumHand hand in _brain.Drummed)
             {
                 bool both = hand == DrumHand.Both;
-                _sounds.Play(!fights ? DrumSound.Faint : both ? DrumSound.Both : hand == DrumHand.Left ? DrumSound.Left : DrumSound.Right, drum, both ? 1f : 0.9f, rank: both ? SoundRank.BossWarning : SoundRank.Warning);
+
+                // In the roll one can't hear it any more: the banners still show it.
+                bool drowned = _brain.IsRolling && _brain.Stage >= _config.RollHides;
+                if (!drowned)
+                {
+                    _sounds.Play(!fights ? DrumSound.Faint : both ? DrumSound.Both : hand == DrumHand.Left ? DrumSound.Left : DrumSound.Right, drum, both ? 1f : 0.9f, rank: both ? SoundRank.BossWarning : SoundRank.Warning);
+                }
+
                 if (hand != DrumHand.Left)
                 {
                     _body.Swing(false, both ? 1.4f : 1f);

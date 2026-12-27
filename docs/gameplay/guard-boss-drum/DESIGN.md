@@ -100,7 +100,7 @@ All blows fall on strokes. The common gold glint marks what can be parried, the 
 | **Left and right**: marches at you, a blow with every stroke. 2, then 3, then 4 of them. Two players near her get them in turns | the beater goes back on its own side | gold | parry each: that stops the blow and no more. Or go to the side of the other arm |
 | **Downbeat**: both beaters, over the head and down, on the first beat of a bar, with one long step | both arms up for two beats, she grows tall | gold | **a parry throws her out**: down on one knee. Or step aside; the beaters bounce, and both skins are free |
 | **Broadside**: both skins at once. A blast to both sides, and a wall of snow rolls on from each | arms flung out wide; for somebody far off she turns a skin to them first | red | be in front of her or behind her on that beat; further off step aside, or jump it. It always comes when somebody has been at her side for nine beats |
-| **Everybody up**: the whole ground jumps at one moment | a roll, the snow dances higher and higher, both arms up one beat before | red | **be in the air on that beat**, wherever you are. In stage 2 the roll hides the beat: count, or watch the banners. In stage 3 it comes twice |
+| **Everybody up**: the whole ground jumps at one moment | a roll, the snow dances higher and higher, both arms up one beat before | red | **be in the air on that beat**, wherever you are. From stage 2 on the roll drowns the beat: count, or watch the banners. In stage 3 it comes twice |
 | **About turn**: wheels round with a beater stretched out | looks over her shoulder, coils | gold | parry (stops it), roll, or get back. Against whoever stays behind her |
 | **The company** (from stage 2): five of the lost march through in a row, one step a beat | she points a beater at the edge of the ground, and they stand up out of the snow there, lances level | red, on the lance that comes at you | slip through between two beats, or break one. Out of step they fall apart |
 
@@ -173,7 +173,8 @@ skilled players. On Impossible her beat is quicker, and stays even.
 | that she loses the beat too often, or too seldom | `NotesAlone`, `NotesTogether` |
 | that she is open too long, or too short | `LostTime` (3.8 s), `KneeTime` (1.9 s after a parried Downbeat) |
 | too much going on at once | `CompanyRows` (0, 1, 2), `Pauses` (3, 2, 1 beats between two moves) |
-| that she lives too long | `MaxHealth`, `PartnerHealth` |
+| that she lives too long | `MaxHealth` (520), `PartnerHealth` (780 more for two) |
+| one of her moves too often, or too seldom | `StrokesOften`, `DownbeatOften`, `BroadsideOften`, `GroundOften`, `CallOften` |
 
 ## How to try it
 1. Open the project folder of this branch in Unity and the scene `Assets/Echo/Scenes/MusterGround.unity`. Press Play. The second player joins as everywhere.

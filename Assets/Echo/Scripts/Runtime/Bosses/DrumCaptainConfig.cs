@@ -87,6 +87,9 @@ namespace Echo.Bosses
         [Min(0f)] public float Near = 3.8f;
         [Range(0f, 120f)] public float Wheel = 72f;
 
+        [Tooltip("Within this distance somebody is at her side, or at her back (m).")]
+        [Min(0f)] public float SideReach = 3.6f;
+
         [Tooltip("While she steps she turns this fast (degrees per second), so about a quarter turn a beat.")]
         [Min(0f)] public float TurnSpeed = 230f;
 
@@ -112,6 +115,9 @@ namespace Echo.Bosses
 
         [Tooltip("She steps this far with each (m).")]
         [Min(0f)] public float StrokeStep = 2.1f;
+
+        [Tooltip("So near she comes to whoever she steps at (m).")]
+        [Min(0f)] public float StopShort = 1.7f;
 
         [Tooltip("She begins it when somebody is this near (m), and gives whoever is this near a turn.")]
         [Min(0f)] public float StrokeRange = 5.2f;
@@ -164,6 +170,9 @@ namespace Echo.Bosses
         [Tooltip("At least so many beats between two of them.")]
         [Min(0)] public int GroundEvery = 20;
 
+        [Tooltip("From this stage on (0 is the first) the roll drowns the beat: one has to count it, or see it.")]
+        [Min(0)] public int RollHides = 1;
+
         [Tooltip("When nobody has struck her for so long she calls it (beats).")]
         [Min(1)] public int IdleBeats = 14;
 
@@ -193,6 +202,9 @@ namespace Echo.Bosses
         [Min(0f)] public float CompanyWide = 0.75f;
         [Min(0f)] public float CompanyLance = 1.9f;
 
+        [Tooltip("Whoever is higher than this is over them (m).")]
+        [Min(0f)] public float CompanyHeight = 1.7f;
+
         [Tooltip("They need so many beats to stand up out of the snow.")]
         [Min(0)] public int CompanyRise = 2;
 
@@ -202,6 +214,17 @@ namespace Echo.Bosses
 
         [Tooltip("At least so many beats between two calls.")]
         [Min(0)] public int CompanyEvery = 18;
+
+        [Header("What she likes to do: the more, the oftener")]
+        [Min(0f)] public float StrokesOften = 3f;
+
+        [Tooltip("For somebody near, and for somebody she can't reach with a stroke.")]
+        public Vector2 DownbeatOften = new Vector2(2f, 3f);
+
+        [Tooltip("For somebody near, and for somebody she can't reach with a Downbeat.")]
+        public Vector2 BroadsideOften = new Vector2(1.2f, 3f);
+        [Min(0f)] public float GroundOften = 1.6f;
+        [Min(0f)] public float CallOften = 5f;
 
         [Header("Other times")]
         [Tooltip("She stops, listens with her feet, and looks round (s).")]

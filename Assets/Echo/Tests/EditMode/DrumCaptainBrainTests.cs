@@ -279,6 +279,18 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void TheFirstNote_LeavesTheOtherSkinToThePartner()
+        {
+            Stand(new Vector3(0f, 0f, 0f));
+            ToStage(0);
+            Until(() => CanNote(false) && CanNote(true), 6f, "Both hang loose");
+            Note(false);
+            Note(true);
+            Assert.That(_brain.Notes, Is.EqualTo(2));
+            Assert.That(_brain.Struck(Beside(false), out _), Is.EqualTo(DrumAnswer.Iron), "But that one needs its half beat.");
+        }
+
+        [Test]
         public void BeforeHerAndBehindHer_ThereIsOnlyIron()
         {
             Stand(new Vector3(0f, 0f, 0f));
@@ -398,6 +410,48 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void Broadside_IsForWhoeverStaysAtASkin_NotForThePartnerBeforeHer()
+        {
+            Stand(new Vector3(0f, 0f, 0f), new Vector3(0f, 0f, 0f));
+            ToStage(0);
+            Until(() => _brain.Move == DrumMove.Broadside, 60f, "She has had enough of it", () =>
+            {
+                _targets[0] = new BossTarget(0, On(_brain.Position + _brain.Facing * 2f), true);
+                _targets[1] = new BossTarget(1, On(Beside(false, 2.5f)), true);
+            });
+            _strikes.Clear();
+            Until(() => _brain.Move != DrumMove.Broadside, 6f, "It lands");
+            Assert.That(_strikes.Select(one => one.Id), Has.Member(1));
+            Assert.That(_strikes.Select(one => one.Id), Has.No.Member(0));
+        }
+
+        [Test]
+        public void SomebodyLeavesInTheMiddleOfABlow_AndSheGoesOn()
+        {
+            Stand(new Vector3(0f, 0f, -9f), new Vector3(0f, 0f, 0f));
+            ToStage(2);
+            for (int i = 0; i < 4; i++)
+            {
+                Stand(new Vector3(0f, 0f, -9f), On(_brain.Position + _brain.Facing * 2f));
+                Until(() => _brain.Move == DrumMove.Strokes, 90f, "A row of blows", () => _targets[1] = new BossTarget(1, On(_brain.Position + _brain.Facing * 2f), true));
+                Stand(On(_brain.Position - _brain.Position.normalized * 9f));
+                Assert.DoesNotThrow(() => Run(4f));
+            }
+        }
+
+        [Test]
+        public void TheSecondTry_BeginsLikeTheFirst()
+        {
+            Stand(new Vector3(0f, 0f, 0f));
+            ToStage(0);
+            Run(40f);
+            _brain.Reset();
+            Assert.That(_brain.TimeToParry, Is.Zero);
+            ToStage(0);
+            Run(7f, () => Assert.That(_brain.Move, Is.Not.EqualTo(DrumMove.EverybodyUp), "Not before anybody could have struck her."));
+        }
+
+        [Test]
         public void TheCompany_ComesFromTheSecondStageOn_StandsBetweenBeats_AndOneBlowBreaksOne()
         {
             Stand(new Vector3(0f, 0f, 0f));
@@ -450,6 +504,22 @@ namespace Echo.Tests.EditMode
             });
             Assert.That(told, Is.GreaterThan(0.4f));
             Assert.That(since, Is.EqualTo(told).Within(0.06f), "When the sign says so.");
+        }
+
+        [Test]
+        public void ALance_IsAnnounced_ToWhoeverWalksUpToItBetweenTwoSteps()
+        {
+            Stand(new Vector3(0f, 0f, 0f));
+            ToStage(1);
+            Until(() => _brain.Ranks.Count > 0 && _brain.Ranks[0].Gone > 5f && !_brain.Ranks[0].Steps && _brain.Clock.InBeat < 0.1f, 60f, "They stand in the middle");
+            DrumRank rank = _brain.Ranks[0];
+            Stand(On(rank.At(2) + rank.Way * 1.5f));
+            _strikes.Clear();
+            float left = _brain.TimeToHeavy(_targets[0], out Vector2? comes);
+            Assert.That(comes.HasValue, Is.True);
+            Assert.That(left, Is.GreaterThan(0.15f), "The red sign");
+            Run(left + 0.06f);
+            Assert.That(_strikes.Any(one => one.Blow == DrumBlow.Company), Is.True, "When the sign says so.");
         }
 
         [Test]
@@ -511,6 +581,34 @@ namespace Echo.Tests.EditMode
             Until(() => _brain.Phase == DrumPhase.Marching, 5f, "And marches on");
             Assert.That(_strikes, Is.Empty);
             Assert.That(_events.Count(one => one == DrumEvent.Stroke), Is.InRange(3, 4), "One two, nothing, four.");
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        public void ANewStage_StrikesItsFirstBeatOnce(int stage)
+        {
+            Stand(new Vector3(0f, 0f, 0f));
+            ToStage(stage - 1);
+            _brain.HealthLeft = _config.Stages[stage - 1] - 0.01f;
+            float time = 0f, stroke = -9f, foot = -9f;
+            bool began = false;
+            Run(20f, () =>
+            {
+                time += Dt;
+                began |= _brain.Events.Contains(DrumEvent.NewStage);
+                if (_brain.Events.Contains(DrumEvent.Stroke))
+                {
+                    Assert.That(time - stroke, Is.GreaterThan(0.2f), "One stroke");
+                    stroke = time;
+                }
+
+                if (_brain.Events.Contains(DrumEvent.Foot))
+                {
+                    Assert.That(time - foot, Is.GreaterThan(0.2f), "One step");
+                    foot = time;
+                }
+            });
+            Assert.That(began, Is.True);
         }
 
         [Test]

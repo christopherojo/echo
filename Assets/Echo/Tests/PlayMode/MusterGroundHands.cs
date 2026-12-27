@@ -182,7 +182,7 @@ namespace Echo.Tests.PlayMode
             float parry = Brain.TimeToParry;
             bool great = moving && Brain.Cue.Take == DrumTake.Downbeat;
             bool reached = (me - Brain.Position).magnitude < (great ? 6.4f : 4.4f) && (great || Mathf.Abs(Side(me)) < 80f || Brain.Cue.Take == DrumTake.AboutTurn);
-            if (parry < 0.9f && reached)
+            if (parry > 0f && parry < 0.9f && reached)
             {
                 if (great && !Holds)
                 {

@@ -175,8 +175,8 @@ namespace Echo.Bosses
         /// <summary>So much of a beat before a blow she takes the long step into it.</summary>
         const float StepsIn = 0.5f;
 
-        /// <summary>So near she comes to whoever she steps at (m).</summary>
-        const float StopShort = 1.7f;
+        /// <summary>Somebody so little behind the row is still in it (m).</summary>
+        const float LanceBehind = 0.4f;
 
         /// <summary>The snow wall begins this far out from her middle (m).</summary>
         const float WaveStart = 1.2f;
@@ -287,15 +287,8 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>How long until the blow that can be parried now lands (s); very long when there is none.</summary>
-        public float TimeToParry
-        {
-            get
-            {
-                float left = Phase == DrumPhase.Moving && Cue.CanBeParried ? Clock.Until(Cue.Land) : -1f;
-                return left >= 0f ? left : float.MaxValue;
-            }
-        }
+        /// <summary>How long until the blow that can be parried now lands (s); 0 when there is none.</summary>
+        public float TimeToParry => Phase == DrumPhase.Moving && Cue.CanBeParried ? Mathf.Max(0f, Clock.Until(Cue.Land)) : 0f;
 
         // ---- from outside -----------------------------------------------------------------------------------------------------
 
@@ -311,6 +304,7 @@ namespace Echo.Bosses
             SinceTrip = 99f;
             Move = _last = _wish = DrumMove.None;
             _stride = _stepAll = _beside = _behind = _activeLeft = _airLeft = 0f;
+            _sinceStruck = _sinceGround = _sinceCall = 0d;
             _target = -1;
             Clear();
             Clock.Start(new[] { 0f, 1f, 2f, 3f }, _config.TiredBeat);
@@ -325,6 +319,7 @@ namespace Echo.Bosses
             _strikes.Clear();
             _events.Clear();
             _drummed.Clear();
+            _tellLost = false;
         }
 
         /// <summary>Somebody has stepped onto her ground.</summary>
@@ -385,10 +380,10 @@ namespace Echo.Bosses
                 return DrumAnswer.Iron;
             }
 
-            // It hangs slack until she has forgotten it, or until the other one has been struck too.
+            // It hangs slack until she has forgotten it, or until the other one has been struck too. That one is as it was, or soon free again.
             int side = left ? Left : Right;
             _slackUntil[side] = Clock.Beats + _config.NotesKept;
-            _slackUntil[1 - side] = Clock.Beats + _config.SlackBeats;
+            _slackUntil[1 - side] = Math.Min(_slackUntil[1 - side], Clock.Beats + _config.SlackBeats);
             _lastNote = Clock.Beats;
             _sinceStruck = 0d;
             Notes++;
@@ -647,7 +642,7 @@ namespace Echo.Bosses
             bool beside = false, behind = false;
             foreach (BossTarget target in _targets)
             {
-                if (!target.Alive || Vector2.Distance(Flat(target), Position) > 3.6f)
+                if (!target.Alive || Vector2.Distance(Flat(target), Position) > _config.SideReach)
                 {
                     continue;
                 }
@@ -754,7 +749,15 @@ namespace Echo.Bosses
             Stage++;
             _ranks.Clear();
             _toCome.Clear();
-            Clock.Start(_config.Bar(Stage), At(_config.BeatLengths));
+
+            // This beat is the first of the new ones: its step has just been told, and its stroke too unless it fell into a hole.
+            Clock.Start(_config.Bar(Stage), At(_config.BeatLengths), 0.001d);
+            if (_drummed.Count == 0)
+            {
+                _events.Add(DrumEvent.Stroke);
+                _drummed.Add(DrumHand.Both);
+            }
+
             Rewind(BeatClock.BeatsInBar);
             Begin(DrumMove.Gather);
             _cues.Add(new DrumCue(DrumTake.Stamp, 0d, BeatClock.BeatsInBar));
@@ -797,11 +800,11 @@ namespace Echo.Bosses
             float far = Vector2.Distance(TargetAt, Position);
             var weights = new (DrumMove move, float weight)[]
             {
-                (DrumMove.Strokes, 3f),
-                (DrumMove.Downbeat, far > _config.StrokeRange ? 3f : 2f),
-                (DrumMove.Broadside, far > _config.DownbeatRange ? 3f : 1.2f),
-                (DrumMove.EverybodyUp, _sinceGround >= _config.GroundEvery ? 1.6f : 0f),
-                (DrumMove.Call, 5f),
+                (DrumMove.Strokes, _config.StrokesOften),
+                (DrumMove.Downbeat, far > _config.StrokeRange ? _config.DownbeatOften.y : _config.DownbeatOften.x),
+                (DrumMove.Broadside, far > _config.DownbeatRange ? _config.BroadsideOften.y : _config.BroadsideOften.x),
+                (DrumMove.EverybodyUp, _sinceGround >= _config.GroundEvery ? _config.GroundOften : 0f),
+                (DrumMove.Call, _config.CallOften),
             };
             float all = 0f;
             for (int i = 0; i < weights.Length; i++)
@@ -873,7 +876,7 @@ namespace Echo.Bosses
                     break;
                 case DrumMove.Broadside:
                     // For whoever stays beside her, or else for whoever keeps away.
-                    _target = _beside > 1f ? _target : Farthest();
+                    _target = _beside > 1f ? Beside() : Farthest();
                     One(DrumTake.Broadside, beat, 2);
                     _beside = 0f;
                     break;
@@ -968,7 +971,8 @@ namespace Echo.Bosses
                 }
             }
 
-            if (_target < 0 || !_targets[_target].Alive)
+            // Whoever it was for may be down, or have left the game.
+            if (_target < 0 || _target >= _targets.Count || !_targets[_target].Alive)
             {
                 _target = Nearest(-1);
             }
@@ -1050,7 +1054,7 @@ namespace Echo.Bosses
             if (before < from || _stepAll <= 0f)
             {
                 float most = Cue.Take == DrumTake.Stroke ? _config.StrokeStep : _config.DownbeatStep;
-                _stepAll = _target >= 0 ? Mathf.Clamp(Vector2.Distance(TargetAt, Position) - StopShort, 0.05f, most) : 0.05f;
+                _stepAll = _target >= 0 ? Mathf.Clamp(Vector2.Distance(TargetAt, Position) - _config.StopShort, 0.05f, most) : 0.05f;
             }
 
             float was = Mathf.SmoothStep(0f, 1f, (float)((before - from) / StepsIn)), is_ = Mathf.SmoothStep(0f, 1f, (float)((now - from) / StepsIn));
@@ -1269,7 +1273,7 @@ namespace Echo.Bosses
                     {
                         Vector2 off = Flat(target) - rank.At(k);
                         float ahead = Vector2.Dot(off, rank.Way), aside = Mathf.Abs(Vector2.Dot(off, new Vector2(rank.Way.y, -rank.Way.x)));
-                        if (target.Alive && rank.Stands(k) && target.Position.y < 1.7f && aside <= _config.CompanyWide && ahead >= -0.4f && ahead <= _config.CompanyWide + _config.CompanyLance
+                        if (target.Alive && rank.Stands(k) && target.Position.y < _config.CompanyHeight && aside <= _config.CompanyWide && ahead >= -LanceBehind && ahead <= _config.CompanyWide + _config.CompanyLance
                             && rank.Struck.Add(target.Id))
                         {
                             _strikes.Add(new DrumStrike(target.Id, DrumBlow.Company, rank.Way, rank.At(k)));
@@ -1317,14 +1321,20 @@ namespace Echo.Bosses
                 {
                     Vector2 off = at - rank.At(k);
                     float ahead = Vector2.Dot(off, rank.Way), aside = Mathf.Abs(Vector2.Dot(off, new Vector2(rank.Way.y, -rank.Way.x))), way = rank.Gone + ahead - _config.CompanyWide - _config.CompanyLance;
-                    if (!rank.Stands(k) || rank.Struck.Contains(player.Id) || aside > _config.CompanyWide || ahead < 0f || way > rank.Length)
+                    if (!rank.Stands(k) || rank.Struck.Contains(player.Id) || aside > _config.CompanyWide || ahead < -LanceBehind || way > rank.Length)
                     {
                         continue;
                     }
 
-                    // In whole steps, and then a part of one.
-                    float steps = Mathf.Max(0f, way) / _config.CompanyStride, whole = Mathf.Floor(steps);
-                    float left = Clock.Until(rank.First + whole + _config.Stands + (1f - _config.Stands) * (steps - whole));
+                    // In whole steps, and then a part of one. Whoever has walked up to the lances while they stand is met by the very next step.
+                    double steps = Mathf.Max(0f, way) / _config.CompanyStride, whole = Math.Floor(steps), part = steps - whole;
+                    if (way <= rank.Gone)
+                    {
+                        whole = Math.Max(0d, Math.Floor(Clock.Beats - rank.First));
+                        part = 0d;
+                    }
+
+                    float left = Clock.Until(rank.First + whole + _config.Stands + (1f - _config.Stands) * part);
                     if (left > 0f && (soonest < 0f || left < soonest))
                     {
                         soonest = left;
@@ -1414,6 +1424,24 @@ namespace Echo.Bosses
             return best;
         }
 
+        /// <summary>Who stands nearest to one of her skins.</summary>
+        int Beside()
+        {
+            int best = _target;
+            float least = float.MaxValue;
+            for (int i = 0; i < _targets.Count; i++)
+            {
+                float off = Mathf.Abs(Mathf.Abs(Side(Flat(_targets[i]))) - 90f);
+                if (_targets[i].Alive && Vector2.Distance(Flat(_targets[i]), Position) <= _config.SideReach && off < least)
+                {
+                    least = off;
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
         int Behind()
         {
             int best = _target;
@@ -1421,7 +1449,7 @@ namespace Echo.Bosses
             for (int i = 0; i < _targets.Count; i++)
             {
                 float off = Mathf.Abs(Side(Flat(_targets[i])));
-                if (_targets[i].Alive && Vector2.Distance(Flat(_targets[i]), Position) < 4f && off > most)
+                if (_targets[i].Alive && Vector2.Distance(Flat(_targets[i]), Position) <= _config.SideReach && off > most)
                 {
                     most = off;
                     best = i;
