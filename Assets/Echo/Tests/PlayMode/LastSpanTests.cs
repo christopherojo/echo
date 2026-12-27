@@ -4,7 +4,9 @@ using Echo.Bosses;
 using Echo.Combat;
 using Echo.Enemies;
 using Echo.Level;
+using Echo.Menus;
 using Echo.Player;
+using Echo.UI;
 using Echo.World;
 using NUnit.Framework;
 using UnityEngine;
@@ -221,6 +223,36 @@ namespace Echo.Tests.PlayMode
                 Assert.That(player.transform.position.z, Is.GreaterThan(132f), () => $"Out on the great bridge: {State(player)}");
                 Assert.That(player.transform.position.y, Is.EqualTo(10.4f).Within(0.3f));
             }
+        }
+
+        [UnityTest, Timeout(180000)]
+        public IEnumerator FivePulleys_CanBeFound_AndTheWayOutCountsThem()
+        {
+            yield return Load(SceneNames.LastSpan);
+            LostParcels finds = LostParcels.Current;
+            Assert.That(finds, Is.Not.Null);
+            Assert.That(finds.Total, Is.EqualTo(5));
+            SendGuardsAway();
+            yield return For(0.2f);
+            for (int i = 0; i < finds.Total; i++)
+            {
+                One.Life.Health.Set(One.Life.Health.Max);
+                if (finds.KindOf(i) == FindKind.Boxed)
+                {
+                    finds.BoxOf(i).ReceiveHit(new HitInfo(500f, AttackKind.Heavy, 0, Vector3.forward, 0f));
+                }
+
+                yield return Until(() => finds.IsOut(i) || finds.FinderOf(i) >= 0, 3f, $"Pulley {i + 1} is out");
+                Put(One, finds.PlaceOf(i));
+                yield return Until(() => finds.FinderOf(i) == 0, 1.5f, $"Pulley {i + 1} at {finds.PlaceOf(i)}");
+                yield return Until(() => One.IsGrounded, 1.5f, $"Solid ground under pulley {i + 1}");
+            }
+
+            Assert.That(Party.Stats.For(0).Finds, Is.EqualTo(5));
+            Put(One, new Vector3(0f, 10.5f, 140f));
+            StageSummaryPanel panel = null;
+            yield return Until(() => (panel = Object.FindAnyObjectByType<StageSummaryPanel>()) != null, 10f, "What they did is shown on the way out");
+            Assert.That(panel.Sides, Is.EqualTo(1));
         }
 
         [UnityTest, Timeout(400000)]
