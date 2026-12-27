@@ -335,7 +335,17 @@ namespace Echo.Bosses
                 _ => _config.Shove,
             };
             bool turned = strike.Blow == WrightBlow.Pin || strike.Blow == WrightBlow.Cuff;
-            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(move.Damage), way, move.Knockback, parryable: turned, parried: turned ? _brain.Parried : (Action)null, throws: !turned, from: Ground(strike.From)));
+            player.ReceiveHit(new IncomingHit(BossNumbers.Dealt(move.Damage), way, move.Knockback, parryable: turned, parried: turned ? Parried : (Action)null, throws: !turned, from: Ground(strike.From)));
+        }
+
+        void Parried()
+        {
+            WrightPinBody pin = _pins[0];
+            if (!_brain.Parried())
+            {
+                // Only the blow is stopped.
+                ShardBurst.Spawn(_debrisMaterial, pin.Tip, Vector3.up, Bronze, Color.white, 6, 4f, 0.12f);
+            }
         }
 
         /// <summary>Nobody stands inside it; whoever it runs or flies into is struck instead.</summary>

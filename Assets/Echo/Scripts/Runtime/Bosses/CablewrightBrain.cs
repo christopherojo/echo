@@ -228,6 +228,10 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>How long until it comes with its whole body or its whole line, which no blade holds (s); 0 when it does not.</summary>
+        public float TimeToHeavy =>
+            Phase == WrightPhase.Round || Phase == WrightPhase.Zip || Phase == WrightPhase.Shove ? Mathf.Max(0f, Move.Tell - PhaseTime) : 0f;
+
         public WrightMove Move => TryMove(out WrightMove move) ? move : default;
 
         bool TryMove(out WrightMove move)
@@ -317,12 +321,13 @@ namespace Echo.Bosses
             return true;
         }
 
-        /// <summary>A throw or a cuff was turned.</summary>
-        public void Parried()
+        /// <summary>A throw or a cuff was turned. The great throw opens it; a quick cuff is only stopped, and it goes on.</summary>
+        /// <returns>True when that opened it.</returns>
+        public bool Parried()
         {
-            if (!Fighting || IsOpen)
+            if (!Fighting || IsOpen || Phase == WrightPhase.Cuff || Phase == WrightPhase.CuffBack)
             {
-                return;
+                return false;
             }
 
             foreach (WrightPin pin in _pins)
@@ -331,6 +336,7 @@ namespace Echo.Bosses
             }
 
             Open(WrightPhase.Reel, _config.ParryOpenTime);
+            return true;
         }
 
         /// <summary>It has the pin by the eye already.</summary>

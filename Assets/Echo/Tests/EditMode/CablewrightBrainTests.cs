@@ -234,6 +234,39 @@ namespace Echo.Tests.EditMode
         }
 
         [Test]
+        public void AParriedCuff_IsOnlyStopped()
+        {
+            Stand(new Vector3(0f, 0f, 0f));
+            ToStage(0);
+            Until(() => _brain.Phase == WrightPhase.Cuff, 20f, "It cuffs", () => Stand(new Vector3(_brain.Position.x, 0f, _brain.Position.y - 1.6f)));
+            _strikes.Clear();
+            Until(() => _strikes.Count > 0, 3f, "It lands", () => Stand(new Vector3(_brain.Position.x + _brain.Facing.x * 1.6f, 0f, _brain.Position.y + _brain.Facing.y * 1.6f)));
+            Assert.That(_brain.Parried(), Is.False);
+            Assert.That(_brain.Phase, Is.EqualTo(WrightPhase.Cuff));
+            Assert.That(_brain.IsOpen, Is.False);
+        }
+
+        [Test]
+        public void WhatNoBladeHolds_IsTold_AndNeverTogetherWithAParry()
+        {
+            Stand(new Vector3(0f, 0f, 0f));
+            ToStage(2);
+            var told = new HashSet<WrightPhase>();
+            for (float t = 0f; t < 60f; t += Dt)
+            {
+                Run(Dt);
+                if (_brain.TimeToHeavy > 0f)
+                {
+                    told.Add(_brain.Phase);
+                    Assert.That(_brain.TimeToParry, Is.EqualTo(float.MaxValue), _brain.Phase.ToString());
+                }
+            }
+
+            Assert.That(told, Does.Contain(WrightPhase.Round));
+            Assert.That(told, Is.SubsetOf(new[] { WrightPhase.Round, WrightPhase.Zip, WrightPhase.Shove }));
+        }
+
+        [Test]
         public void TheGlintsTime_RunsDownToTheBlow()
         {
             Stand(new Vector3(0f, 0f, 0f));

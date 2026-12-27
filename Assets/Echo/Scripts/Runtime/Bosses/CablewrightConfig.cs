@@ -63,7 +63,7 @@ namespace Echo.Bosses
         [Tooltip("The same between two nailed pins (s).")]
         [Min(0f)] public float NailedTwiceTime = 5.6f;
 
-        [Tooltip("After a parried throw or cuff (s).")]
+        [Tooltip("After a parried throw (s). A parried cuff does not open it.")]
         [Min(0f)] public float ParryOpenTime = 1.9f;
 
         [Header("Between moves")]

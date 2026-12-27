@@ -16,6 +16,7 @@ where it goes in is the owner's decision.
 | 6 | Solo it takes one nailed pin to open it in every stage; two players must nail **both** pins in the last. | |
 | 7 | It never goes down on all fours. When a pin is nailed it is jerked round and strains at the line, standing. | |
 | 8 | Its armour takes most of a blow, never all of it: every hit counts a little. | Full armour while the line is wound in. |
+| 9 | Two players must hold the winch with both pins at once; alone, one is enough. | One pin for two as well. |
 
 ## Who it was
 Ashforge forged the cables and Fenlight lay on the other side of the gorge. The Cablewright strung the hanging bridges between the
@@ -75,7 +76,9 @@ No other boss has anything on the ground that players work at while it fights, a
 | Pin nailed, or its throw parried: jerked round, arm stretched toward the pin | Wide open | half as much again |
 
 ## Moves and their answers
-The common glint marks what can be parried. Nothing is drawn on the ground.
+The common glint marks what can be parried. Nothing is drawn on the ground. By the rule D78: **a parried Cast opens the boss; a parried Cuff
+only stops the blow; Round, Zip and Shove can't be parried**, they have to be dodged. The red sign for those three waits until `ParryCue.ShowHeavy`
+is in main; the brain already tells its time (`CablewrightBrain.TimeToHeavy`).
 
 | Move | Seen in the body | Answer |
 |---|---|---|
@@ -84,7 +87,7 @@ The common glint marks what can be parried. Nothing is drawn on the ground.
 | **Ripple** (from stage 2): whips the line, a hump runs along it to the pin | both arms high, then down | whoever hammers jumps, or steps off the line; whoever is near the boss has an opening |
 | **Zip**: is pulled along its line to the pin, wheel first | crouches, the wheel begins to turn and to spark | get off the line. It ends beside the pin, which it tears out |
 | **Haul**: drags the pin home over the ground | leans back, hand over hand | jump it, or be elsewhere. Also what ends the line if nobody nails it |
-| **Cuff**: a short swing of the pin on a bit of cable, twice from stage 2 | pin drawn back low behind the hip; glint | parry or roll. Comes when somebody stays close with the line wound in |
+| **Cuff**: a short swing of the pin on a bit of cable, twice from stage 2 | pin drawn back low behind the hip; glint | roll, or parry: that stops the blow and no more. Comes when somebody stays close with the line wound in |
 | **Shove**: turns once right round and bats with the wheel | the wheel dips toward somebody | step back. Against whoever only stays behind it, or strikes on and on |
 
 Nothing beats all of it: far away one is thrown at, close one is cuffed, on the line one is ridden down, beside the pin the line comes
@@ -143,8 +146,12 @@ Title screen, Levels, Practice, **The Last Span (test)**. Or in the Editor: open
 Taken in the game with two players (`LastSpanCapture`, only with `-spanPictures FOLDER`).
 
 ![The gate](01-gate.png)
+![The lookout](09-lookout.png)
+![The old wheel](10-old-wheel.png)
 ![The bridge hangs](02-hanging-bridge.png)
 ![Three blows later](03-bridge-hauled-up.png)
+![The runaway winch, two lines for two](11-runaway-winch.png)
+![Both pins hold it, the bridge comes up](12-winch-held.png)
 ![The bridgehead](04-bridgehead.png)
 ![Cast, from close by](05-cast-close.png)
 ![The line mows](06-line-mows.png)
