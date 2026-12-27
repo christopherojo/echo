@@ -39,11 +39,16 @@ Grey rock, blue-white snow, crimson and gold cloth, a sea of cloud in the south.
   wherever one looks. The snow jumps too.
 - No way there, no riddles, no foes: this draft is only the place of the fight.
 
+![Two players come up the ramp; she drums into the pass](03-arrival.png)
+
 ## Shape
 From the far camera she is a **cross**: a great red drum lies across the front of her, wider than her shoulders, and one tall narrow
 standard stands up behind her back. Nobody else in the game is wide in front and tall behind. Dark iron scales, crimson cloth and gold
 trim like Highmarch's Wayguards; a pale fur mantle over the shoulders (she throws it off after the first stage); a round iron cap with a long
 crimson horse tail that whips on every beat; a thick braid; cloth bound round her ears.
+
+![The model](01-model.png)
+![Her takes](02-takes.png)
 
 **Weapon: two beaters**, short heavy maces with heads as big as fists-and-a-half, bound in leather and bronze.
 
@@ -76,6 +81,8 @@ gets round her in the gap (she can't turn between two beats), or leaves an echo 
 
 The beat **never waits**: it isn't stopped by a blow that lands, and it doesn't hurry for a tell.
 
+![Gold: the skin hangs loose, strike it](04-loose-skin.png)
+
 ### Where to hit
 | It looks like | It means | A blow does |
 |---|---|---|
@@ -96,6 +103,9 @@ All blows fall on strokes. The common gold glint marks what can be parried, the 
 | **Everybody up**: the whole ground jumps at one moment | a roll, the snow dances higher and higher, both arms up one beat before | red | **be in the air on that beat**, wherever you are. In stage 2 the roll hides the beat: count, or watch the banners. In stage 3 it comes twice |
 | **About turn**: wheels round with a beater stretched out | looks over her shoulder, coils | gold | parry (stops it), roll, or get back. Against whoever stays behind her |
 | **The company** (from stage 2): five of the lost march through in a row, one step a beat | she points a beater at the edge of the ground, and they stand up out of the snow there, lances level | red, on the lance that comes at you | slip through between two beats, or break one. Out of step they fall apart |
+
+![The red sign on the skin that points at somebody](05-broadside.png)
+![The lost company in two rows](06-company.png)
 
 Nobody can sit it out: who stands far away gets the Broadside or the Downbeat's long step, whoever stands still anywhere is in the way of
 the company and doesn't leave the ground when it jumps. Whoever stands beside her gets the Broadside, before her Left and right, behind her the About turn. And if
@@ -123,6 +133,8 @@ stroke makes every banner jump and the snow fall from the rocks. She marches.
 The last blow. She lifts a beater for the next beat, and doesn't strike. Along the edge her company stands up, all of them. She lowers the arm, lets the
 beaters fall, takes the drum off and sets it down, and bursts into pieces like every boss. The drum stays where she put it. The company stands a moment longer;
 then one after the other they let go and are snow. The banners hang still for the first time. The way on is open.
+
+![Her company stands up along the edge](07-end.png)
 
 ## How she differs
 | | Guard-lord | The Double | Lantern Keeper | Cablewright | Clockhorn Ram | **Drum Captain** |

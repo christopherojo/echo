@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: DrumCaptain
   m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.DrumCaptainConfig
   MaxHealth: 520
-  PartnerHealth: 640
+  PartnerHealth: 780
   Stages:
   - 0.66
   - 0.33

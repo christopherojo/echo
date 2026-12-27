@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Echo.Runtime::Echo.CameraRig.OverlookConfig
   Pitch: 36
   Distance: 22
-  Below: 0.15
+  Below: 0.22
   ClearAir: 40
   Inner: 40
   Outer: 60

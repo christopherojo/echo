@@ -207,7 +207,7 @@ namespace Echo.Editor
             {
                 config.Pitch = 36f;
                 config.Distance = 22f;
-                config.Below = 0.15f;
+                config.Below = 0.22f;
                 config.ClearAir = 40f;
                 config.Inner = 40f;
                 config.Outer = 60f;

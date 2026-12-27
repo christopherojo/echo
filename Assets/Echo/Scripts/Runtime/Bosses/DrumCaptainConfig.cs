@@ -13,7 +13,7 @@ namespace Echo.Bosses
         [Min(1f)] public float MaxHealth = 520f;
 
         [Tooltip("More of it for a partner who is there when the fight starts.")]
-        [Min(0f)] public float PartnerHealth = 640f;
+        [Min(0f)] public float PartnerHealth = 780f;
 
         [Tooltip("The second and the third stage begin at these shares of her health.")]
         public float[] Stages = { 0.66f, 0.33f };

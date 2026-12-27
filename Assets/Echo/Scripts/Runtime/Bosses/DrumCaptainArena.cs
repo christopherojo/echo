@@ -12,7 +12,7 @@ namespace Echo.Bosses
         [SerializeField] DrumCaptain _captain;
 
         [Tooltip("How far the players' camera goes along with her (share of her way from the middle).")]
-        [Range(0f, 1f)] [SerializeField] float _follow = 0.55f;
+        [Range(0f, 1f)] [SerializeField] float _follow = 0.85f;
 
         MusicRig _music;
 
