@@ -57,6 +57,9 @@ namespace Echo.Bosses
         const float KneeHigh = 0.42f;
         const float CableThick = 0.06f;
 
+        /// <summary>The red sign hangs this far over the line, clear of the floor (m).</summary>
+        const float SignOverLine = 0.9f;
+
         static readonly Color Gold = new Color(1f, 0.85f, 0.3f), Pale = new Color(0.8f, 0.8f, 0.8f);
         static readonly Color Bronze = new Color(0.86f, 0.62f, 0.30f), Verdigris = new Color(0.34f, 0.62f, 0.55f);
         static readonly Color Dust = new Color(0.86f, 0.80f, 0.74f), DustShade = new Color(0.56f, 0.50f, 0.52f);
@@ -72,7 +75,7 @@ namespace Echo.Bosses
         Health _health;
         BossProgress _progress;
         ClipPoser _poser;
-        StarFlash _glint;
+        StarFlash _glint, _heavy;
         DustCloud _dust;
         HitReel _reelOnHit;
         BossShatter _shatter;
@@ -86,6 +89,9 @@ namespace Echo.Bosses
         public CablewrightConfig Config => _config;
         public Health Health => _health;
         public StarFlash Glint => _glint;
+
+        /// <summary>The red sign of what no blade holds.</summary>
+        public StarFlash HeavySign => _heavy;
         public IReadOnlyList<WrightPinBody> PinBodies => _pins;
         public Vector3 Middle => _middle;
         public float Radius => _radius;
@@ -126,6 +132,7 @@ namespace Echo.Bosses
             FindAxes();
             _poser = new ClipPoser(_animator, "Cablewright");
             _glint = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+            _heavy = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
             _dust = new DustCloud(transform.parent, _debrisMaterial, Dust, DustShade);
             _reelOnHit = new HitReel(_animator.gameObject);
             _zones = BossHitZones.Create(transform, _animator.gameObject, _debrisMaterial, Lamp, core: 0.3f);
@@ -602,6 +609,34 @@ namespace Echo.Bosses
             bool throws = _brain.Phase == WrightPhase.Cast || _brain.Phase == WrightPhase.CastAgain;
             WrightPinBody mine = _pins[throws ? _brain.Throwing : 0];
             ParryCue.Show(_glint, throws ? mine.Eye : mine.Tip, BossNumbers.RealTime(_brain.TimeToParry, _brain.Tell), _config.ParryCueTime, throws ? transform.position + Vector3.up * 1.8f : mine.Eye);
+            WarnOfHeavy();
+        }
+
+        /// <summary>The red sign: on the line where it will meet whoever is next, or on the chest when it comes itself.</summary>
+        void WarnOfHeavy()
+        {
+            float soonest = -1f;
+            Vector3 at = transform.position + Ahead * 0.7f + Vector3.up * 1.4f;
+            Vector3 chest = at;
+            foreach (BossTarget target in _targets)
+            {
+                float time = _brain.TimeToHeavy(target, out int line);
+                if (time <= 0f || soonest > 0f && time >= soonest)
+                {
+                    continue;
+                }
+
+                soonest = time;
+                at = chest;
+                if (line >= 0)
+                {
+                    Vector3 pin = Ground(_brain.Pins[line].Position), way = Ground(_brain.Position) - pin;
+                    float along = Vector3.Distance(new Vector3(target.Position.x, _middle.y, target.Position.z), pin);
+                    at = pin + Vector3.ClampMagnitude(way.normalized * along, way.magnitude) + Vector3.up * SignOverLine;
+                }
+            }
+
+            ParryCue.ShowHeavy(_heavy, at, BossNumbers.RealTime(Mathf.Max(0f, soonest), _brain.Tell));
         }
 
         /// <summary>It is gone. Pins that stick stay where they stand, and what it held of the lines drops to the floor.</summary>

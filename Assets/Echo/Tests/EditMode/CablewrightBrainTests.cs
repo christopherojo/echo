@@ -255,7 +255,7 @@ namespace Echo.Tests.EditMode
             for (float t = 0f; t < 60f; t += Dt)
             {
                 Run(Dt);
-                if (_brain.TimeToHeavy > 0f)
+                if (_brain.TimeToHeavy(_targets[0], out _) > 0f)
                 {
                     told.Add(_brain.Phase);
                     Assert.That(_brain.TimeToParry, Is.EqualTo(float.MaxValue), _brain.Phase.ToString());
@@ -275,6 +275,55 @@ namespace Echo.Tests.EditMode
             float told = _brain.TimeToParry, ran = 0f;
             Until(() => _strikes.Count > 0, 4f, "It lands", () => ran += Dt);
             Assert.That(ran, Is.EqualTo(told).Within(0.12f));
+        }
+
+        [Test]
+        public void TheRedSignsTime_RunsDownToTheLine([Values(0, 1, 2)] int stage)
+        {
+            Stand(new Vector3(0f, 0f, 0f));
+            ToStuck(stage);
+            Until(() => _brain.Phase == WrightPhase.Round, 20f, "It runs");
+            // Behind the way it runs, so that the line has to come round to them.
+            Vector2 pin = _brain.Pins[_brain.Hub].Position, off = (_brain.Position - pin).normalized;
+            Vector2 at = pin + new Vector2(-off.y, off.x) * (_brain.RoundWay * 3f);
+            Stand(new Vector3(at.x, 0f, at.y));
+            _strikes.Clear();
+            float told = -1f, ran = 0f;
+            int line = -1;
+            Until(() => _strikes.Count > 0, 6f, "The line comes", () =>
+            {
+                if (told < 0f)
+                {
+                    told = _brain.TimeToHeavy(_targets[0], out line);
+                }
+                else
+                {
+                    ran += Dt;
+                }
+            });
+            Assert.That(told, Is.GreaterThan(0.6f), "Long enough for the whole sign");
+            Assert.That(line, Is.EqualTo(_strikes[0].Pin));
+            Assert.That(_strikes[0].Blow, Is.EqualTo(WrightBlow.Line));
+            Assert.That(ran, Is.EqualTo(told).Within(0.06f));
+        }
+
+        [Test]
+        public void TheRedSignsTime_RunsDownToTheFlight_AndIsNotForWhoeverStandsAside()
+        {
+            Stand(new Vector3(0f, 0f, 0f));
+            ToStuck();
+            Vector2 pin = _brain.Pins[0].Position;
+            Stand(new Vector3(pin.x, 0f, pin.y));
+            Until(() => _brain.Phase == WrightPhase.Zip, 12f, "It flies along its line");
+            Step();
+            _strikes.Clear();
+            Vector2 way = (pin - _brain.Position).normalized;
+            var aside = new Vector3(pin.x + way.y * 3f, 0f, pin.y - way.x * 3f);
+            Assert.That(_brain.TimeToHeavy(new BossTarget(5, aside, true), out _), Is.LessThan(0f));
+            float told = _brain.TimeToHeavy(_targets[0], out int line), ran = 0f;
+            Until(() => _strikes.Count > 0, 4f, "It is there", () => ran += Dt);
+            Assert.That(line, Is.EqualTo(-1));
+            Assert.That(ran, Is.EqualTo(told).Within(0.06f));
         }
 
         // ---- the line -------------------------------------------------------------------------------------------------------

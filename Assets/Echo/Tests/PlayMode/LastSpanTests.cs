@@ -286,6 +286,7 @@ namespace Echo.Tests.PlayMode
             yield return BeginFight(two: false);
             yield return Until(() => Brain.Fighting, 6f, "It takes up its pin");
             int stood = -1;
+            bool warned = false;
             for (float t = 0f; t < 70f && stood < 0; t += Time.deltaTime)
             {
                 Heal();
@@ -299,6 +300,8 @@ namespace Echo.Tests.PlayMode
                     Put(One, new Vector3(opposite.x, Wright.Middle.y, opposite.y));
                     while (Brain.Mowing)
                     {
+                        warned |= Wright.HitsDealt == hits && Wright.HeavySign.gameObject.activeSelf;
+                        Assert.That(Wright.Glint.gameObject.activeSelf, Is.False, "No gold beside the red");
                         yield return Frame();
                     }
 
@@ -313,6 +316,7 @@ namespace Echo.Tests.PlayMode
             }
 
             Assert.That(stood, Is.GreaterThan(0), "The line mows down whoever stands in its way.");
+            Assert.That(warned, Is.True, "The red sign comes before the line does.");
         }
     }
 }

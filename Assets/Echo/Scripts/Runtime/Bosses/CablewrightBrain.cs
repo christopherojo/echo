@@ -107,6 +107,15 @@ namespace Echo.Bosses
         // It stops this far short of the pin it flies to (m).
         const float ZipShort = 0.9f;
 
+        /// <summary>How far before its middle it strikes as it flies (m).</summary>
+        const float ZipFront = 0.4f;
+
+        /// <summary>A player's own half width, for its body as it runs (m).</summary>
+        const float BodyWide = 0.35f;
+
+        /// <summary>How far ahead of its run it is worth telling (s): longer than any sign, also when the boss is quick.</summary>
+        const float LooksAhead = 1.2f;
+
         readonly CablewrightConfig _config;
         readonly Vector2 _middle, _post, _front;
         readonly float _radius;
@@ -228,9 +237,76 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>How long until it comes with its whole body or its whole line, which no blade holds (s); 0 when it does not.</summary>
-        public float TimeToHeavy =>
-            Phase == WrightPhase.Round || Phase == WrightPhase.Zip || Phase == WrightPhase.Shove ? Mathf.Max(0f, Move.Tell - PhaseTime) : 0f;
+        /// <summary>
+        /// How soon its whole body or its line reaches a player where they stand now, which no blade holds (s). -1 for not at all, or
+        /// not soon enough to be told.
+        /// </summary>
+        /// <param name="line">The pin whose line it is; -1 for the body.</param>
+        public float TimeToHeavy(BossTarget player, out int line)
+        {
+            line = -1;
+            if (!player.Alive || Spared(player.Id))
+            {
+                return -1f;
+            }
+
+            Vector2 at = Flat(player);
+            float starts = Mathf.Max(0f, Move.Tell - PhaseTime);
+            switch (Phase)
+            {
+                case WrightPhase.Shove:
+                    return !_released && Vector2.Distance(at, Position) <= _config.ShoveReach ? starts : -1f;
+                case WrightPhase.Zip when !_arrived:
+                    return FliesInto(at, starts);
+                case WrightPhase.Round when Mathf.Abs(_turned) < _toTurn:
+                    return RunsOver(at, starts + Mathf.Max(0f, _wait), out line);
+                default:
+                    return -1f;
+            }
+        }
+
+        float FliesInto(Vector2 at, float starts)
+        {
+            Vector2 way = _pins[_zipTo].Position - Position, off = at - Position;
+            Vector2 to = way.sqrMagnitude > 0.001f ? way.normalized : Facing;
+            float along = Vector2.Dot(off, to), aside = Mathf.Abs(Cross(to, off)), wide = _config.ZipHalfWidth;
+            if (aside >= wide)
+            {
+                return -1f;
+            }
+
+            float round = Mathf.Sqrt(wide * wide - aside * aside), gap = along - ZipFront - round;
+            return along < -round || gap > way.magnitude - ZipShort ? -1f : starts + Mathf.Max(0f, gap) / _config.ZipSpeed;
+        }
+
+        /// <summary>Runs on in thought, just as it will, until it or one of its lines is there.</summary>
+        float RunsOver(Vector2 at, float starts, out int line)
+        {
+            const float Step = 1f / 60f;
+            line = -1;
+            Vector2 position = Position;
+            float length = _length, turned = _turned, runFor = _wait > 0f ? 0f : _runFor, end = Mathf.Min(_toTurn, _turnBackAt);
+            for (float time = starts; time < LooksAhead && turned < end; time += Step)
+            {
+                Vector2 before = position;
+                RunOn(ref position, ref length, ref turned, ref runFor, Step);
+                if (OffLine(at, before, position) < _config.BodyRadius + BodyWide)
+                {
+                    return time;
+                }
+
+                for (int i = 0; i < _pins.Length; i++)
+                {
+                    if (_pins[i].Holds && Swept(at, _pins[i].Position, before, position, _config.LineHalfWidth))
+                    {
+                        line = i;
+                        return time;
+                    }
+                }
+            }
+
+            return -1f;
+        }
 
         public WrightMove Move => TryMove(out WrightMove move) ? move : default;
 
@@ -749,16 +825,10 @@ namespace Echo.Bosses
                 return;
             }
 
-            _runFor += deltaTime;
-            float speed = At(_config.RoundSpeed) * Mathf.Clamp01(0.25f + _runFor / RoundEase);
-            float turn = Mathf.Min(speed * deltaTime, _toTurn - _turned);
             _linesBefore[0] = _linesBefore[1] = Position;
-            _turned += turn;
-            float angle = -turn * _roundWay * Mathf.Deg2Rad;
-            off = new Vector2(off.x * Mathf.Cos(angle) - off.y * Mathf.Sin(angle), off.x * Mathf.Sin(angle) + off.y * Mathf.Cos(angle));
-            _length = Mathf.MoveTowards(_length, _config.RoundReach, _config.RoundPayOut * deltaTime);
-            _length = Mathf.Min(_length, ToEdge(hub.Position, off, _radius - _config.EdgeSelf));
-            Position = hub.Position + off * _length;
+            Vector2 position = Position;
+            off = RunOn(ref position, ref _length, ref _turned, ref _runFor, deltaTime);
+            Position = position;
             Facing = new Vector2(off.y, -off.x) * _roundWay;
             Mow();
             _ranUntil = PhaseTime;
@@ -773,6 +843,23 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>One step of the run about its hub. Returns the way from the hub to it.</summary>
+        Vector2 RunOn(ref Vector2 position, ref float length, ref float turned, ref float runFor, float deltaTime)
+        {
+            Vector2 hub = _pins[_hub].Position, off = position - hub;
+            off = off.sqrMagnitude > 0.01f ? off.normalized : Facing;
+            runFor += deltaTime;
+            float speed = At(_config.RoundSpeed) * Mathf.Clamp01(0.25f + runFor / RoundEase);
+            float turn = Mathf.Min(speed * deltaTime, _toTurn - turned);
+            turned += turn;
+            float angle = -turn * _roundWay * Mathf.Deg2Rad;
+            off = new Vector2(off.x * Mathf.Cos(angle) - off.y * Mathf.Sin(angle), off.x * Mathf.Sin(angle) + off.y * Mathf.Cos(angle));
+            length = Mathf.MoveTowards(length, _config.RoundReach, _config.RoundPayOut * deltaTime);
+            length = Mathf.Min(length, ToEdge(hub, off, _radius - _config.EdgeSelf));
+            position = hub + off * length;
+            return off;
+        }
+
         /// <summary>Whoever the line has gone over since the last tick, with the feet too low; and whoever it runs into itself.</summary>
         void Mow()
         {
@@ -784,7 +871,7 @@ namespace Echo.Bosses
                 }
 
                 Vector2 at = Flat(target);
-                if (target.Position.y < _config.BodyHeight && OffLine(at, _linesBefore[0], Position) < _config.BodyRadius + 0.35f)
+                if (target.Position.y < _config.BodyHeight && OffLine(at, _linesBefore[0], Position) < _config.BodyRadius + BodyWide)
                 {
                     Strike(target, WrightBlow.Body, (Facing + (at - Position).normalized * 0.7f).normalized, Position);
                     continue;
@@ -927,7 +1014,7 @@ namespace Echo.Bosses
                 foreach (BossTarget target in _targets)
                 {
                     Vector2 at = Flat(target);
-                    if (target.Alive && target.Position.y < _config.BodyHeight && !Spared(target.Id) && OffLine(at, before, Position + to * 0.4f) < _config.ZipHalfWidth)
+                    if (target.Alive && target.Position.y < _config.BodyHeight && !Spared(target.Id) && OffLine(at, before, Position + to * ZipFront) < _config.ZipHalfWidth)
                     {
                         float side = Cross(to, at - Position) >= 0f ? 1f : -1f;
                         Strike(target, WrightBlow.Body, (to + new Vector2(-to.y, to.x) * side * 0.7f).normalized, before);

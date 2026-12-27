@@ -77,8 +77,9 @@ No other boss has anything on the ground that players work at while it fights, a
 
 ## Moves and their answers
 The common glint marks what can be parried. Nothing is drawn on the ground. By the rule D78: **a parried Cast opens the boss; a parried Cuff
-only stops the blow; Round, Zip and Shove can't be parried**, they have to be dodged. The red sign for those three waits until `ParryCue.ShowHeavy`
-is in main; the brain already tells its time (`CablewrightBrain.TimeToHeavy`).
+only stops the blow; Round, Zip and Shove can't be parried**, they have to be dodged, and show the red sign (`ParryCue.ShowHeavy`). It runs down to the moment the
+blow meets the player who is next (`CablewrightBrain.TimeToHeavy`), so that with the Round it says when to jump: it hangs on the line where
+the line will meet them, and on the boss's chest when it comes itself. Whoever stands out of its way gets none.
 
 | Move | Seen in the body | Answer |
 |---|---|---|
@@ -155,5 +156,6 @@ Taken in the game with two players (`LastSpanCapture`, only with `-spanPictures 
 ![The bridgehead](04-bridgehead.png)
 ![Cast, from close by](05-cast-close.png)
 ![The line mows](06-line-mows.png)
+![The red sign: the line comes, jump](13-red-sign.png)
 ![Nailed fast](07-nailed.png)
 ![The bridge holds](08-bridge-holds.png)

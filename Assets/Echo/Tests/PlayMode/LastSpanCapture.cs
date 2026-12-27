@@ -13,6 +13,8 @@ namespace Echo.Tests.PlayMode
     /// <summary>Pictures of the Last Span and the Cablewright as two players see them. Only with -spanPictures FOLDER.</summary>
     public class LastSpanCapture : LastSpanHands
     {
+        readonly HashSet<WrightPhase> _signs = new HashSet<WrightPhase>();
+        float _shown;
         string _folder;
 
         void Shoot(string name, int width = 1280)
@@ -126,6 +128,17 @@ namespace Echo.Tests.PlayMode
             }
         }
 
+        /// <summary>The red sign, once in each move that no blade holds, as its splinters fly.</summary>
+        void ShootSign()
+        {
+            _shown = Wright.HeavySign.gameObject.activeSelf ? _shown + Time.deltaTime : 0f;
+            if (_shown > 0.2f && _signs.Add(Brain.Phase))
+            {
+                Shoot("r-" + Brain.Phase, 1920);
+                ShootNear("nr-" + Brain.Phase, new Vector3(-1.5f, 3.4f, -7f));
+            }
+        }
+
         [UnityTest, Timeout(600000)]
         public IEnumerator TheFight()
         {
@@ -146,6 +159,7 @@ namespace Echo.Tests.PlayMode
             {
                 Heal();
                 Fight();
+                ShootSign();
                 for (int i = wanted.Count - 1; i >= 0; i--)
                 {
                     if (Brain.Phase == wanted[i].phase && Brain.PhaseTime >= wanted[i].time && Brain.PhaseTime < wanted[i].time + 0.2f)
@@ -187,6 +201,7 @@ namespace Echo.Tests.PlayMode
             {
                 Heal();
                 Fight();
+                ShootSign();
                 if (t > 25f)
                 {
                     // One of them stays at its back.
