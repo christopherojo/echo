@@ -22,7 +22,7 @@ namespace Echo.Tests.PlayMode
         readonly BelfryStag _boss = Object.FindAnyObjectByType<BelfryStag>();
         readonly StagArena _arena = Object.FindAnyObjectByType<StagArena>();
         readonly List<Threat> _threats = new List<Threat>();
-        readonly string[] _did = new string[2];
+        readonly string[] _did = new string[4];
 
         StagBrain B => _boss.Brain;
 
@@ -347,7 +347,7 @@ namespace Echo.Tests.PlayMode
 
             // Leafwings and whatever else came down.
             Enemy foe = _arena.Herd.Where(e => e != null && !e.IsDead).OrderBy(e => (Flat(e.transform.position) - me).sqrMagnitude).FirstOrDefault();
-            float side = players > 1 ? (who == 0 ? 1f : -1f) : Vector2.Dot(off, rgt) >= 0f ? 1f : -1f;
+            float side = players > 1 ? (who % 2 == 0 ? 1f : -1f) : Vector2.Dot(off, rgt) >= 0f ? 1f : -1f;
             Vector2 flank = at + rgt * (side * 1.75f) - fwd * 0.2f;
             if (B.IsOpen && B.PhaseTime > React)
             {
@@ -417,7 +417,7 @@ namespace Echo.Tests.PlayMode
             Vector2 goal = off.magnitude < 5.5f ? me + off.normalized * 3f : off.magnitude > 10f ? at : me;
             if ((goal - mid).magnitude > R - 2f)
             {
-                goal = mid + new Vector2(who == 0 ? -6f : 6f, 0f);
+                goal = mid + new Vector2(who % 2 == 0 ? -6f : 6f, 0f);
             }
 
             Go(goal);

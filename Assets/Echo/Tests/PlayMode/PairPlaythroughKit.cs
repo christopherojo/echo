@@ -179,10 +179,10 @@ namespace Echo.Tests.PlayMode
         const float Height = 24f;
         const float MakeAgain = 24f;
 
-        readonly NavMeshPath[] _paths = { new NavMeshPath(), new NavMeshPath() };
-        readonly float[] _asked = { -9f, -9f };
-        readonly Vector3[] _goals = new Vector3[2];
-        readonly bool[] _whole = new bool[2];
+        readonly NavMeshPath[] _paths = { new NavMeshPath(), new NavMeshPath(), new NavMeshPath(), new NavMeshPath() };
+        readonly float[] _asked = { -9f, -9f, -9f, -9f };
+        readonly Vector3[] _goals = new Vector3[4];
+        readonly bool[] _whole = new bool[4];
         NavMeshDataInstance _mesh;
         Vector3 _middle;
         bool _made;
@@ -209,7 +209,7 @@ namespace Echo.Tests.PlayMode
 
             _middle = middle;
             _made = true;
-            _asked[0] = _asked[1] = -9f;
+            Array.Fill(_asked, -9f);
         }
 
         /// <summary>Where to walk to now, on the way from one place to the other; as near as one can walk, and then the place itself.</summary>
