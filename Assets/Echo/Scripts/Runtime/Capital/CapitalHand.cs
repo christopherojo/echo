@@ -79,8 +79,8 @@ namespace Echo.Capital
         Collider[] _fingerBodies;
         Quaternion[] _rest;
         float[] _fallen;
-        readonly MeshRenderer[] _outlines = new MeshRenderer[2];
-        readonly float[] _flares = new float[2];
+        readonly MeshRenderer[] _outlines = new MeshRenderer[PlayerDeviceRoster.MaxPlayers];
+        readonly float[] _flares = new float[PlayerDeviceRoster.MaxPlayers];
         MaterialPropertyBlock _block;
         Material _outline;
         LightColumn _overWell, _overPart;

@@ -18,7 +18,7 @@ using UnityEngine.InputSystem.Controls;
 namespace Echo.Session
 {
     /// <summary>
-    /// Owns the local party: spawns player 1 with every device, lets a second player join from another device and leave again
+    /// Owns the local party: spawns player 1 with every device, lets up to three more join from other devices and leave again
     /// by holding a button, notices when the pad somebody plays with is gone, keeps each player's device list current and keeps the shared camera's target group in sync. A party that
     /// travelled here from another stage (<see cref="PartyHandoff"/>) arrives with the same players and devices, and like every party
     /// that begins a stage with full health, one flask and no echo; only Continue gives back what they had at the checkpoint.
@@ -55,7 +55,7 @@ namespace Echo.Session
         readonly SavedRest[] _had = new SavedRest[PlayerDeviceRoster.MaxPlayers];
         readonly SavedRest[] _hadKept = new SavedRest[PlayerDeviceRoster.MaxPlayers];
 
-        /// <summary>How far player 2 has held the button to leave, 0 to 1.</summary>
+        /// <summary>How far whoever joined last has held the button to leave, 0 to 1.</summary>
         public float LeaveShare => _leaving.Share;
 
         /// <summary>Whose pad was pulled out while they played with it, until it is back or somebody goes on without it; otherwise -1.</summary>
@@ -214,7 +214,9 @@ namespace Echo.Session
             _roster.Restore(party.Members.Select(member => (IReadOnlyList<InputDevice>)member.Devices), InputSystem.devices);
             for (int i = 0; i < _roster.PlayerCount; i++)
             {
-                Vector3 beside = _spawnPoint.right * ((i - (_roster.PlayerCount - 1) * 0.5f) * _partyConfig.JoinSpawnOffset);
+                // Three and four come in two rows: side by side they wouldn't fit on a narrow way.
+                int inRow = Mathf.Min(2, _roster.PlayerCount - i / 2 * 2);
+                Vector3 beside = (_spawnPoint.right * (i % 2 - (inRow - 1) * 0.5f) - _spawnPoint.forward * (i / 2)) * _partyConfig.JoinSpawnOffset;
                 SpawnPlayer(i, _spawnPoint.position + beside, _spawnPoint.rotation);
             }
         }
@@ -372,18 +374,23 @@ namespace Echo.Session
             }
 
             _padLost[playerIndex] = false;
+            TakeOut(playerIndex);
+            RefreshDevices();
+        }
+
+        void TakeOut(int playerIndex)
+        {
             PlayerController leaving = _players[playerIndex];
             _had[playerIndex] = leaving.Now;
             _hadKept[playerIndex] = leaving.Kept;
             _players.RemoveAt(playerIndex);
             _targetGroup.RemoveMember(leaving.transform);
             Destroy(leaving.gameObject);
-            RefreshDevices();
         }
 
         /// <summary>
-        /// Goes on although a pad is missing. Whoever has nothing else to play with can't stay: the other one plays on alone, with
-        /// everything that is there.
+        /// Goes on although a pad is missing. Whoever has nothing else to play with can't stay: the others play on, with everything
+        /// that is there. Places have numbers, so whoever joined after them moves up one place, and the last place is the one that goes.
         /// </summary>
         public void GoOnWithoutPad()
         {
@@ -394,9 +401,15 @@ namespace Echo.Session
             }
 
             _padLost[lost] = false;
-            if (_roster.DevicesFor(lost).Count == 0)
+            if (_roster.CloseUp(lost))
             {
-                Leave(_players.Count - 1);
+                for (int i = lost; i < _padLost.Length; i++)
+                {
+                    _padLost[i] = i + 1 < _padLost.Length && _padLost[i + 1];
+                }
+
+                TakeOut(_players.Count - 1);
+                RefreshDevices();
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Echo.Player;
 using Echo.Progression;
 using Echo.Session;
@@ -7,7 +8,7 @@ using UnityEngine;
 namespace Echo.Menus
 {
     /// <summary>
-    /// The tucked-away Testing page. First whose switches the rows below it change, player 1's, player 2's or both; then what counts
+    /// The tucked-away Testing page. First whose switches the rows below it change, one player's or everybody's; then what counts
     /// for everybody, how hard it is and what is found (these three are saved with the settings), and what is done at once: heal, levels,
     /// everything as usual again. At its top the way to every
     /// boss (<see cref="BossesPanel"/>), and in a stage to the level list as well (<see cref="LevelsPanel"/>; the title has it in plain sight).
@@ -58,7 +59,7 @@ namespace Echo.Menus
 
             panel.AddButton(BossesPanel.Name, () => openBosses());
 
-            // 0 and 1 are the players, 2 is both.
+            // The players, and after the last of them all together.
             int who = PlayerDeviceRoster.MaxPlayers;
             panel.AddCycleRow(WhoRow, () => who == PlayerDeviceRoster.MaxPlayers ? "Both" : $"Player {who + 1}", direction =>
             {
@@ -146,8 +147,13 @@ namespace Echo.Menus
 
             string Show(Func<PlayerCheats, string> value)
             {
-                string one = value(First()), two = who == PlayerDeviceRoster.MaxPlayers ? value(TestingCheats.For(1)) : one;
-                return one == two ? one : $"{one} / {two}";
+                if (who != PlayerDeviceRoster.MaxPlayers)
+                {
+                    return value(First());
+                }
+
+                string[] each = Enumerable.Range(0, Math.Max(2, joinManager != null ? joinManager.Players.Count : 0)).Select(i => value(TestingCheats.For(i))).ToArray();
+                return each.Distinct().Count() == 1 ? each[0] : string.Join(" / ", each);
             }
 
             void Flag(string label, Func<PlayerCheats, bool> get, Action<PlayerCheats, bool> set) =>

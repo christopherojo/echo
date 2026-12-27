@@ -36,12 +36,17 @@ namespace Echo.Session
         /// <summary>What this player wears.</summary>
         public static Color For(int player) => At(SettingsService.Current.CloakOf(player));
 
-        /// <summary>The next one in that direction which the other player does not wear.</summary>
-        public static int Step(int current, int direction, int taken)
+        /// <summary>The next one in that direction which none of the others wears.</summary>
+        public static int Step(int current, int direction, params int[] taken)
         {
             int way = direction < 0 ? -1 : 1;
             int next = Wrap(current + way);
-            return next == Wrap(taken) ? Wrap(next + way) : next;
+            for (int i = 0; i < All.Length && Array.Exists(taken, one => Wrap(one) == next); i++)
+            {
+                next = Wrap(next + way);
+            }
+
+            return next;
         }
 
         internal static void Tell() => Changed?.Invoke();

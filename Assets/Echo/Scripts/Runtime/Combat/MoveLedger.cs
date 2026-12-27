@@ -132,9 +132,14 @@ namespace Echo.Combat
             }
         }
 
-        /// <summary>How often a player did this on the whole way.</summary>
+        /// <summary>How often a player did this on the whole way. A third and a fourth are not counted yet.</summary>
         public int Times(int player, GuardMove move)
         {
+            if (player >= Players)
+            {
+                return 0;
+            }
+
             int times = 0;
             foreach (Stage stage in _stages)
             {

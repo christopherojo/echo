@@ -9,8 +9,9 @@ using UnityEngine.UI;
 namespace Echo.Menus
 {
     /// <summary>
-    /// Who is going to play, on the title screen: two masks in the colours of their cloaks, the first lit, the second in the
-    /// shade with the button that wakes it. Holding Start on a pad steps in beside the other one, holding it again steps back.
+    /// Who is going to play, on the title screen: masks in the colours of their cloaks, the first lit, the next one in the
+    /// shade with the button that wakes it. Holding Start on a pad steps in beside the others; whoever came last steps back by
+    /// holding it again. A third and a fourth mask only show when there is a pad left that could wake them.
     /// Whoever stands there starts the next stage with their own pad. Beside the button stands in a few words what it does.
     /// </summary>
     public sealed class TitlePair : MonoBehaviour
@@ -26,15 +27,34 @@ namespace Echo.Menus
         readonly PlayerDeviceRoster _roster = new PlayerDeviceRoster();
         readonly Image[] _lights = new Image[PlayerDeviceRoster.MaxPlayers];
         readonly Image[] _masks = new Image[PlayerDeviceRoster.MaxPlayers];
+        readonly RectTransform[] _places = new RectTransform[PlayerDeviceRoster.MaxPlayers];
+        readonly float[] _in = new float[PlayerDeviceRoster.MaxPlayers];
         HoldToSkip _hold = new HoldToSkip(HoldTime);
         Gamepad _holding;
         RectTransform _row;
         Image _ring;
         CanvasGroup _button;
         PenText _words;
-        float _in;
 
         public int Count => _roster.PlayerCount;
+
+        /// <summary>How many masks show: always two, more as soon as more could play.</summary>
+        int Shown => Mathf.Clamp(_roster.PlayerCount + (_roster.PlayerCount > 1 && AnotherPad() ? 1 : 0), 2, _masks.Length);
+
+        /// <summary>A pad with which somebody could still step in.</summary>
+        bool AnotherPad()
+        {
+            foreach (Gamepad pad in Gamepad.all)
+            {
+                int owner = _roster.PlayerIndexOf(pad);
+                if (owner < 0 || owner == 0 && _roster.DevicesFor(0).Count > 1)
+                {
+                    return _roster.PlayerCount < PlayerDeviceRoster.MaxPlayers;
+                }
+            }
+
+            return false;
+        }
 
         /// <summary>The devices of everybody who stands there.</summary>
         public IReadOnlyList<IReadOnlyList<InputDevice>> Seats
@@ -77,9 +97,9 @@ namespace Echo.Menus
             else if (change == InputDeviceChange.Removed || change == InputDeviceChange.Disconnected)
             {
                 _roster.RemoveDevice(device);
-                if (_roster.PlayerCount > 1 && (_roster.DevicesFor(0).Count == 0 || _roster.DevicesFor(1).Count == 0))
+                for (int i = _roster.PlayerCount - 1; i >= 0; i--)
                 {
-                    _roster.TryLeave(1);
+                    _roster.CloseUp(i);
                 }
             }
         }
@@ -93,30 +113,26 @@ namespace Echo.Menus
             row.anchoredPosition = new Vector2(0f, 86f);
             for (int i = 0; i < _masks.Length; i++)
             {
-                float x = (i - (_masks.Length - 1) * 0.5f) * Apart;
-                _lights[i] = InkUi.Picture("Light", row, glyphs.Glow, Color.white, x, 0f, Size * 2.2f, Size * 2.2f);
-                InkUi.Fade(InkUi.Picture("Blot", row, glyphs.Blot, InkUi.Night, x, 0f, Size * 1.15f, Size * 1.15f), 0.7f);
-                _masks[i] = InkUi.Picture($"Player {i + 1}", row, glyphs.Guard, Color.white, x, 0f, Size * 0.86f, Size * 0.86f);
+                RectTransform place = _places[i] = InkUi.Child<RectTransform>($"Place {i + 1}", row);
+                InkUi.Place(place, 0f, 0f, 0f, 0f);
+                _lights[i] = InkUi.Picture("Light", place, glyphs.Glow, Color.white, 0f, 0f, Size * 2.2f, Size * 2.2f);
+                InkUi.Fade(InkUi.Picture("Blot", place, glyphs.Blot, InkUi.Night, 0f, 0f, Size * 1.15f, Size * 1.15f), 0.7f);
+                _masks[i] = InkUi.Picture($"Player {i + 1}", place, glyphs.Guard, Color.white, 0f, 0f, Size * 0.86f, Size * 0.86f);
+                SymbolNames.Write(place, $"Player {i + 1}", InkUi.Cream, 0f, -Size * 0.62f, Apart, 22);
             }
 
-            float second = Apart * 0.5f;
-            _ring = InkUi.Picture("Hold", row, glyphs.Ring, InkUi.Cream, second, 0f, Size * 1.2f, Size * 1.2f);
+            _ring = InkUi.Picture("Hold", row, glyphs.Ring, InkUi.Cream, 0f, 0f, Size * 1.2f, Size * 1.2f);
             _ring.type = Image.Type.Filled;
             _ring.fillMethod = Image.FillMethod.Radial360;
             _ring.fillOrigin = (int)Image.Origin360.Top;
             RectTransform button = InkUi.Child<RectTransform>("Start Button", row);
-            InkUi.Place(button, second + Size * 0.86f, -Size * 0.12f, 0f, 0f);
+            InkUi.Place(button, 0f, 0f, 0f, 0f);
             _button = button.gameObject.AddComponent<CanvasGroup>();
             DrawStart(button, glyphs, 54f);
-            for (int i = 0; i < _masks.Length; i++)
-            {
-                SymbolNames.Write(row, $"Player {i + 1}", InkUi.Cream, (i - (_masks.Length - 1) * 0.5f) * Apart, -Size * 0.62f, Apart, 22);
-            }
-
             const float wide = 420f;
             _words = PenText.Create("What It Does", row, JoinWords, 26, TextAnchor.MiddleLeft, InkUi.Cream);
             _words.StaysOnOneLine = true;
-            InkUi.Place(_words, second + Size * 0.86f + 40f + wide * 0.5f, -Size * 0.12f, wide, 34f);
+            InkUi.Place(_words, 0f, 0f, wide, 34f);
             Show();
         }
 
@@ -137,7 +153,7 @@ namespace Echo.Menus
             bool free = !Echo.World.StageTravel.IsTravelling;
             foreach (Gamepad pad in Gamepad.all)
             {
-                if (free && pad.startButton.wasPressedThisFrame && (_roster.PlayerCount == 1 || _roster.PlayerIndexOf(pad) == 1))
+                if (free && pad.startButton.wasPressedThisFrame && (IsLast(pad) || _roster.PlayerCount == 1 || _roster.PlayerIndexOf(pad) <= 0 && AnotherPad()))
                 {
                     _holding = pad;
                 }
@@ -146,7 +162,7 @@ namespace Echo.Menus
             bool held = free && _holding != null && _holding.added && _holding.startButton.isPressed;
             if (_hold.Tick(held && _holding.startButton.wasPressedThisFrame, held, Time.unscaledDeltaTime))
             {
-                if (_roster.PlayerCount > 1 ? _roster.TryLeave(1) : _roster.TryJoin(_holding, out _))
+                if (IsLast(_holding) ? _roster.TryLeave(_roster.PlayerCount - 1) : _roster.TryJoin(_holding, out _))
                 {
                     MenuUi.PlayConfirmSfx();
                 }
@@ -156,16 +172,26 @@ namespace Echo.Menus
                 _holding = null;
             }
 
-            _in = Mathf.MoveTowards(_in, _roster.PlayerCount > 1 ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+            for (int i = 0; i < _in.Length; i++)
+            {
+                _in[i] = Mathf.MoveTowards(_in[i], i < _roster.PlayerCount ? 1f : 0f, Time.unscaledDeltaTime * 5f);
+            }
+
             Show();
         }
+
+        /// <summary>This pad belongs to whoever stepped in last.</summary>
+        bool IsLast(Gamepad pad) => _roster.PlayerCount > 1 && _roster.PlayerIndexOf(pad) == _roster.PlayerCount - 1;
 
         void Show()
         {
             float breath = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 3f);
+            int shown = Shown;
             for (int i = 0; i < _masks.Length; i++)
             {
-                float here = i == 0 ? 1f : _in;
+                _places[i].gameObject.SetActive(i < shown);
+                _places[i].anchoredPosition = new Vector2((i - (shown - 1) * 0.5f) * Apart, 0f);
+                float here = i == 0 ? 1f : _in[i];
                 Color cloak = CloakColours.For(i);
                 Color mask = Color.Lerp(InkUi.Cream, cloak, Mathf.Lerp(0.3f, 0.85f, here));
                 mask.a = Mathf.Lerp(0.36f, 1f, here);
@@ -177,17 +203,23 @@ namespace Echo.Menus
 
             _ring.fillAmount = _hold.Share;
             bool pad = Gamepad.all.Count > 0;
-            _button.alpha = !pad ? 0f : Mathf.Lerp(0.6f + 0.4f * breath, 0.3f, _in);
-            string words = !pad ? PadWords : _roster.PlayerCount > 1 ? LeaveWords : JoinWords;
+            // The next one's button, or with nobody to come that of whoever came last.
+            bool full = _roster.PlayerCount >= shown;
+            float last = (shown - 1) * 0.5f * Apart;
+            int leaves = Mathf.Max(1, _roster.PlayerCount - 1);
+            _ring.rectTransform.anchoredPosition = _holding != null && IsLast(_holding) ? _places[leaves].anchoredPosition : new Vector2(last, 0f);
+            ((RectTransform)_button.transform).anchoredPosition = new Vector2(last + Size * 0.86f, -Size * 0.12f);
+            _button.alpha = !pad ? 0f : Mathf.Lerp(0.6f + 0.4f * breath, 0.3f, _in[shown - 1]);
+            string words = !pad ? PadWords : full ? LeaveWords : JoinWords;
             if (_words.text != words)
             {
                 _words.text = words;
             }
 
             // Without a button before them they stand right beside the mask.
-            float beside = Apart * 0.5f + Size * (pad ? 0.86f : 0.5f) + (pad ? 40f : 20f);
+            float beside = last + Size * (pad ? 0.86f : 0.5f) + (pad ? 40f : 20f);
             _words.rectTransform.anchoredPosition = new Vector2(beside + _words.rectTransform.sizeDelta.x * 0.5f, -Size * 0.12f);
-            InkUi.Fade(_words, pad && _roster.PlayerCount < 2 ? 0.95f : 0.5f);
+            InkUi.Fade(_words, pad && !full ? 0.95f : 0.5f);
         }
     }
 }

@@ -124,7 +124,8 @@ namespace Echo.World
 
             for (int i = 0; i < _built.Count; i++)
             {
-                if (_wear[i].Tick(StandingOn(_built[i]), Time.deltaTime))
+                // Under four it would be gone before anybody could step off it.
+                if (_wear[i].Tick(Mathf.Min(2, StandingOn(_built[i])), Time.deltaTime))
                 {
                     _built[i].Solid.enabled = false;
                     _built[i].SinceBroken = 0f;

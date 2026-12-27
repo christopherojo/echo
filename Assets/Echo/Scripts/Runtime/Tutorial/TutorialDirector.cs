@@ -776,8 +776,21 @@ namespace Echo.Tutorial
             }
         }
 
-        /// <summary>This player's own attacker; null when there is none.</summary>
-        PracticeAttacker AttackerOf(PlayerController player) => player.PlayerIndex < _attackers.Length ? _attackers[player.PlayerIndex] : null;
+        /// <summary>This player's own attacker; null when there is none. The stage has two: a third and a fourth player get one made after those.</summary>
+        PracticeAttacker AttackerOf(PlayerController player)
+        {
+            for (int i = _attackers.Length; i > 0 && i <= player.PlayerIndex; i++)
+            {
+                System.Array.Resize(ref _attackers, i + 1);
+                System.Array.Resize(ref _glints, i + 1);
+                System.Array.Resize(ref _heavies, i + 1);
+                _attackers[i] = Instantiate(_attackers[i % 2], _attackers[i % 2].transform.parent);
+                _glints[i] = StarFlash.Create(transform, _glintMaterial, StarHue.Gold);
+                _heavies[i] = StarFlash.Create(transform, _glintMaterial, StarHue.Ember);
+            }
+
+            return player.PlayerIndex < _attackers.Length ? _attackers[player.PlayerIndex] : null;
+        }
 
         /// <summary>A lesson's drill is for whoever hasn't passed it, wherever in the garden they are. Once everybody has, it is over for good.</summary>
         bool IsPupil(Lesson lesson, PlayerController player)

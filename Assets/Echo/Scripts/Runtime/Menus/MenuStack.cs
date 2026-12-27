@@ -22,7 +22,7 @@ namespace Echo.Menus
         public MenuStack(System.Action cancelAtRoot, System.Func<IReadOnlyList<IReadOnlyList<InputDevice>>> seats = null)
         {
             _cancelAtRoot = cancelAtRoot;
-            _seats = seats;
+            _seats = seats == null ? seats : () => MenuPair.Share(seats());
         }
 
         /// <summary>The line this player is on; while there is one mark for everybody, that one.</summary>

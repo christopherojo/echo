@@ -279,9 +279,16 @@ namespace Echo.Menus
             for (int i = 0; i < players; i++)
             {
                 Color color = party != null && party.PartyConfig != null ? party.PartyConfig.ColorFor(i) : InkUi.Gold;
-                float x = players == 1 ? 0f : i == 0 ? -470f : 470f;
+                float x = players == 1 ? 0f : i % 2 == 0 ? -470f : 470f;
                 RectTransform side = InkUi.Child<RectTransform>($"Player {i + 1}", page);
                 InkUi.Place(side, x, 0f, 0f, 0f);
+                if (players > 2)
+                {
+                    // Half as large, two above and two below.
+                    side.anchoredPosition = new Vector2(x, i < 2 ? 200f : -225f);
+                    side.localScale = Vector3.one * 0.52f;
+                }
+
                 Color light = color;
                 light.a = 0.16f;
                 InkUi.Picture("Light", side, glyphs.Glow, light, 0f, 0f, 1000f, 960f);

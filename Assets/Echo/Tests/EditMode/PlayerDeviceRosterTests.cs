@@ -68,10 +68,15 @@ namespace Echo.Tests.EditMode
         [Test]
         public void Join_RefusedWhenFull()
         {
-            _roster.StartSolo(new InputDevice[] { _keyboard, _padA, _padB });
+            var padC = InputSystem.AddDevice<Gamepad>();
+            var padD = InputSystem.AddDevice<Gamepad>();
+            _roster.StartSolo(new InputDevice[] { _keyboard, _padA, _padB, padC, padD });
             _roster.TryJoin(_padA, out _);
+            _roster.TryJoin(_padB, out _);
+            Assert.That(_roster.TryJoin(padC, out int last), Is.True);
+            Assert.That(last, Is.EqualTo(3));
 
-            Assert.That(_roster.TryJoin(_padB, out _), Is.False);
+            Assert.That(_roster.TryJoin(padD, out _), Is.False);
             Assert.That(_roster.PlayerCount, Is.EqualTo(PlayerDeviceRoster.MaxPlayers));
         }
 

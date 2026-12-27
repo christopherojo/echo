@@ -11,7 +11,7 @@ namespace Echo.Session
     /// </summary>
     public sealed class PlayerDeviceRoster
     {
-        public const int MaxPlayers = 2;
+        public const int MaxPlayers = 4;
 
         readonly List<List<InputDevice>> _players = new List<List<InputDevice>>();
         readonly List<InputDevice> _unassigned = new List<InputDevice>();
@@ -86,13 +86,25 @@ namespace Echo.Session
         }
 
         /// <summary>
-        /// Moves <paramref name="device"/>'s group from player 1 to a new player. Refused when the roster is full,
-        /// the device is not player 1's, or player 1 would be left without any device.
+        /// Moves <paramref name="device"/>'s group from player 1 to a new player, or gives them one that nobody plays with yet.
+        /// Refused when the roster is full, the device is another player's, or player 1 would be left without any device.
         /// </summary>
         public bool TryJoin(InputDevice device, out int playerIndex)
         {
             playerIndex = -1;
-            if (_players.Count == 0 || _players.Count >= MaxPlayers || PlayerIndexOf(device) != 0)
+            if (_players.Count == 0 || _players.Count >= MaxPlayers)
+            {
+                return false;
+            }
+
+            if (_unassigned.Remove(device))
+            {
+                _players.Add(new List<InputDevice> { device });
+                playerIndex = _players.Count - 1;
+                return true;
+            }
+
+            if (PlayerIndexOf(device) != 0)
             {
                 return false;
             }
@@ -120,14 +132,31 @@ namespace Echo.Session
 
             _players[0].AddRange(_players[playerIndex]);
             _players.RemoveAt(playerIndex);
+            GiveBackUnassigned();
+            return true;
+        }
 
+        /// <summary>Takes away the seat of somebody who has nothing left to play with. Everybody after them moves up by one.</summary>
+        public bool CloseUp(int emptySeat)
+        {
+            if (_players.Count < 2 || emptySeat < 0 || emptySeat >= _players.Count || _players[emptySeat].Count > 0)
+            {
+                return false;
+            }
+
+            _players.RemoveAt(emptySeat);
+            GiveBackUnassigned();
+            return true;
+        }
+
+        /// <summary>Alone again, player 1 has everything that is there.</summary>
+        void GiveBackUnassigned()
+        {
             if (_players.Count == 1)
             {
                 _players[0].AddRange(_unassigned);
                 _unassigned.Clear();
             }
-
-            return true;
         }
 
         /// <summary>Assigns a newly connected device. Returns the receiving player index, or -1 if held unassigned or ignored.</summary>
