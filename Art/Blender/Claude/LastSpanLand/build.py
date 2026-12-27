@@ -9,7 +9,8 @@ Coordinates are Unity's own (x east, y up, z north, metres) and every module is 
   LS_Far     the far wall of the gorge, hills          LS_Sky     the sky                             LS_Cloud  mist in the gorge
   LS_Rail    never shown: the edge of the walkable ground, as collision
   LS_Span    the great bridge with its deck, which sinks a hand's breadth at the end: its place is 0 as well
-Pieces with their own origin: LS_Plank (one plank of the rope bridge, along x, its top at 0). places.json: solid boxes, and where
+Pieces with their own origin: LS_Plank (one plank of a rope bridge, along x, its top at 0), LS_Drum (the winch's drum with its sails,
+which turns about its middle on the floor). places.json: solid boxes, and where
 the rope bridge, the loose pin, the great cable's ends and the bollards are.
 """
 import json
@@ -22,6 +23,7 @@ from highland import *
 import highland
 import land
 from land import GATE, LANDING, SHELF, FARSIDE, LAST, HEAD, MIDDLE, RADIUS, CLEFT, NORTH, walk, height, far_height
+from land import START, YARD, LOOK, ANCHOR, UPPER, NOOK, FIRST, FIRST_X, WINCH
 
 random.seed(83)
 # This gorge's own colours: rose and ochre stone, violet in the shade, late heath on top, bronze gone green.
@@ -40,14 +42,14 @@ mats = {n: material("LS_" + n, "ffffff") for n in ("painted", "leafy", "light", 
 ground, cliffs, stones = Module("LS_Land", mats["painted"]), Module("LS_Cliff", mats["painted"]), Module("LS_Stone", mats["painted"])
 plants, lights, far = Module("LS_Plants", mats["leafy"]), Module("LS_Light", mats["light"]), Module("LS_Far", mats["far"])
 sky, clouds, rail = Soft("LS_Sky", mats["sky"]), Soft("LS_Cloud", mats["cloud"]), Module("LS_Rail", mats["unseen"])
-span, plank = Module("LS_Span", mats["painted"]), Module("LS_Plank", mats["painted"])
+span, plank, drum = Module("LS_Span", mats["painted"]), Module("LS_Plank", mats["painted"]), Module("LS_Drum", mats["painted"])
 PLACES = {"solids": []}
 r3 = lambda *v: [round(float(k), 3) for k in v]
 def solid(x, y, z, w, h, d, yaw=0.):
     """Something nobody walks through: a box that stands on y."""
     PLACES["solids"].append({"at": r3(x, y + h / 2, z), "size": r3(w, h, d), "yaw": round(float(yaw), 2)})
 
-near = Survey(-60, 70, -30, NORTH + 3)
+near = Survey(-60, 70, -150, NORTH + 3)
 INSIDE, PATH = walk(near.x, near.z)
 GROUND = height(near.x, near.z)
 PATCH, FINE = rough(near.x, near.z, 6, 273), rough(near.x, near.z, 1.4, 277, 2)
@@ -57,17 +59,17 @@ PAVED = [curve(n) for n in (land.APPROACH, land.ONWARD)]
 def paved(x, z):
     """How far inside the built road, rather than the trodden earth, a place is."""
     d = trail(x, z, PAVED)[0]
-    for i in (0, 5):
-        d = np.maximum(d, land.level_in(x, z, "disc", land.LEVELS[i][1]))
+    for floor in land.BUILT:
+        d = np.maximum(d, land.level_in(x, z, "disc", floor))
     return np.minimum(d, walk(x, z)[0])
 BUILT = paved(near.x, near.z)
 built_at = at_(BUILT)
-STRUCTURES = [(-30, -22.6, -5, 9), (-7, 7, 128, 136), (-3, 3, 44, 58)]
+STRUCTURES = [(-41, -33, -119, -105), (-7, 7, 128, 136), (-3, 3, 44.6, 58), (FIRST_X - 3, FIRST_X + 3, -52, -37.4), (-1.6, 1.6, 35, 38.2)]
 free = lambda x, z, by=0.: not any(near_rect(x, z, r, by) for r in STRUCTURES)
 
 AIR = lin("b4bfd6")
 def aired(c, x, z):
-    d = math.hypot(x, z - 70)
+    d = math.hypot(x, max(z - 70, min(0, z + 60)))
     return c.lerp(AIR, 1 - math.exp(-max(0, d - 80) / 270))
 settle(inside_at=inside_at, path_at=path_at, ground_at=ground_at, patch_at=patch_at, fine_at=fine_at, built_at=built_at, free=free, aired=aired, near=near,
        cliffs=cliffs, stones=stones, plants=plants, lights=lights, far=far, clouds=clouds)
@@ -76,7 +78,7 @@ bedrock, distant = highland.bedrock, highland.distant
 # ---- the ground --------------------------------------------------------------------------------------------------------------
 
 def lay_ground():
-    xs, zs = spread((-60, -32, 1.75), (-32, 34, .5), (34, 70, 1.75)), spread((-30, -8, 1.75), (-8, 136, .5), (136, NORTH + 2, 1.2))
+    xs, zs = spread((-60, -36, 1.75), (-36, 37, .5), (37, 70, 1.75)), spread((-150, -122, 1.75), (-122, 136, .5), (136, NORTH + 2, 1.2))
     x, z = np.meshgrid(xs, zs)
     inside, _ = walk(x, z)
     step = np.minimum(np.gradient(xs)[None, :], np.gradient(zs)[:, None])
@@ -123,7 +125,7 @@ def lay_ground():
 SUN = getattr(highland, "SUN", V((-.45, .75, -.48)).normalized())
 lay_ground()
 
-gx, gz = np.arange(-28, 32, .25), np.arange(-8, 134, .25)
+gx, gz = np.arange(-38, 38, .25), np.arange(-120, 134, .25)
 for a, b in contour(walk(*np.meshgrid(gx, gz))[0] + .06, gx, gz):
     if (a[1] + b[1]) / 2 > 131.2 and abs(a[0] + b[0]) / 2 < 3.25:
         continue                                                          # onto the great bridge
@@ -140,11 +142,11 @@ solid(0, HEAD - 1.12, 142, 6.4, 1, 21)                                    # its 
 
 # ---- cliffs and fallen blocks ---------------------------------------------------------------------------------------------------
 
-crags(-46, 56, -22, NORTH, -15., 40, height, ground_at, inside_at, lambda x, z: not (x > 19.5 and 46 < z < 104), bedrock)
+crags(-50, 56, -138, NORTH, -15., 40, height, ground_at, inside_at, lambda x, z: not (x > 19.5 and 46 < z < 104), bedrock)
 placed, tries = 0, 0
-while placed < 110 and tries < 20000:
+while placed < 190 and tries < 40000:
     tries += 1
-    x, z = random.uniform(-32, 40), random.uniform(-10, 128)
+    x, z = random.uniform(-40, 42), random.uniform(-122, 128)
     h, w = ground_at(x, z), inside_at(x, z)
     r = random.uniform(.3, .9) if random.random() < .75 else random.uniform(1., 1.8)
     if h < -9 or w > -r - .1 or not free(x, z, r) or hides(x, z, h + r * 1.2) or max(abs(ground_at(x + 1, z) - h), abs(ground_at(x, z + 1) - h)) > 1.1:
@@ -158,7 +160,8 @@ for x, z, w, tall, yaw in ((23.4, 27.6, 2.3, 1.6, 20), (17.4, 22.2, 1.9, 1.3, -3
 
 # ---- paving ---------------------------------------------------------------------------------------------------------------------
 
-road([(-25, -4), (-14, -4), (-14, 8), (-25, 8)], .3, (.7, 1.9), keep=-.35)
+for x, z in ((-19.6, 2), (-30, -112), (30, -70)):
+    road([(x - 5.5, z - 6), (x + 5.5, z - 6), (x + 5.5, z + 6), (x - 5.5, z + 6)], .3 + x * .02, (.7, 1.9), keep=-.35)
 for nodes in (land.APPROACH, land.ONWARD):
     line, k = curve(nodes), 0
     while k < len(line) - 5:
@@ -175,9 +178,9 @@ for deep in (.95, .9, .95, .9):
         x += wide
     z += deep
 flat_, tries = [], 0
-while len(flat_) < 230 and tries < 30000:
+while len(flat_) < 430 and tries < 60000:
     tries += 1
-    x, z = random.uniform(-24, 24), random.uniform(-4, 92)
+    x, z = random.uniform(-34, 34), random.uniform(-118, 92)
     r = random.uniform(.2, .52)
     if inside_at(x, z) < .55 + r * .4 or built_at(x, z) > -.2 or noise.noise(V((x * .22, 11, z * .22))) < -.02 or any(math.hypot(x - a, z - b) < r + c + .05 for a, b, c in flat_):
         continue
@@ -205,6 +208,9 @@ for k in range(6):
 # ---- walls -----------------------------------------------------------------------------------------------------------------------------
 
 masonry(circle(-19.6, 2, 5), 6, gap=4.4)
+masonry(circle(-30, -112, 5), 6, gap=4.4)
+masonry(circle(30, -70, 5), 9, parapet=.4, gap=3.9)
+masonry(sides(land.WAYIN)[1], 4, parapet=.4, gap=6.5, lamps=2)
 masonry(sides(land.DESCENT)[1], 4, parapet=.4, gap=6.5, lamps=2)
 for line in sides(land.APPROACH):
     masonry(line, 9, parapet=.45, gap=4.6)
@@ -245,23 +251,23 @@ def wheel(module, at, radius, thick, axis_yaw, spokes=6, tint=None, spin=.2):
 
 # ---- where they come from: a gate in the rock -----------------------------------------------------------------------------------------------
 
-BX = -24.4
+BX, BZ = -34.8, -112
 for t in np.linspace(0, pi, 11):
-    stone(stones, (BX + .1, GATE + 2.5 + sin(t) * 1.95, 2 + cos(t) * 1.95), (1.1, .62, .5), rough=.02, chips=1, tint=MASON[2], pitch=degrees(t), bevel=.05)
+    stone(stones, (BX + .1, START + 2.5 + sin(t) * 1.95, BZ + cos(t) * 1.95), (1.1, .62, .5), rough=.02, chips=1, tint=MASON[2], pitch=degrees(t), bevel=.05)
 for dz in (-1.95, 1.95):
     for k in range(4):
-        stone(stones, (BX + .1, GATE + .34 + k * .66, 2 + dz), (1.1, .65, .52), rough=.02, chips=1, tint=MASON[(k + 1) % 5], bevel=.05)
-box(stones, (BX - .5, GATE + 1.8, 2), (.3, 3.9, 3.7), tint=lin("2e2836"), bevel=.03)
+        stone(stones, (BX + .1, START + .34 + k * .66, BZ + dz), (1.1, .65, .52), rough=.02, chips=1, tint=MASON[(k + 1) % 5], bevel=.05)
+box(stones, (BX - .5, START + 1.8, BZ), (.3, 3.9, 3.7), tint=lin("2e2836"), bevel=.03)
 for dz in (-1.2, -.4, .4, 1.2):
-    box(stones, (BX - .3, GATE + 1.7, 2 + dz), (.14, 3.4, .7), tint=random.choice(TIMBER), bevel=.03)
+    box(stones, (BX - .3, START + 1.7, BZ + dz), (.14, 3.4, .7), tint=random.choice(TIMBER), bevel=.03)
 for y in (.9, 2.6):
-    box(stones, (BX - .2, GATE + y, 2), (.1, .2, 3.1), tint=GOLD.lerp(GREENED, .4), bevel=.03)
-for x, z, w, tall, deep in ((-26.4, -2.6, 4.2, 6, 4.4), (-26.6, 6.8, 4.4, 7, 4.6), (-27.4, 2, 5, 5.2, 8)):
-    y0 = GATE - 1.5 if tall != 5.2 else GATE + 4.4
+    box(stones, (BX - .2, START + y, BZ), (.1, .2, 3.1), tint=GOLD.lerp(GREENED, .4), bevel=.03)
+for x, z, w, tall, deep in ((BX - 2, BZ - 4.6, 4.2, 6, 4.4), (BX - 2.2, BZ + 4.8, 4.4, 7, 4.6), (BX - 3, BZ, 5, 5.2, 8)):
+    y0 = START - 1.5 if tall != 5.2 else START + 4.4
     rock((x, y0 + tall / 2, z), (w, tall, deep), random.uniform(-12, 12), 3, random.uniform(-5, 5), n=22, bevel=.08)
-solid(BX - 1.2, GATE - .5, 2, 2.2, 9, 12)
-for x, z in ((-22.6, -1.6), (-22.6, 5.6)):
-    lamp(x, GATE, z, 1.1)
+solid(BX - 1.2, START - .5, BZ, 2.2, 9, 12)
+for x, z in ((BX + 1.8, BZ - 3.6), (BX + 1.8, BZ + 3.6)):
+    lamp(x, START, z, 1.1)
 
 # ---- the old bridge that fell: its stump on the landing, and the other beyond the gulf ----------------------------------------------------------
 
@@ -296,23 +302,134 @@ rock((50, 4.8, 21), (6, 4, 7), 40, 6, 4, n=20, bevel=.1)
 # ---- the rope bridge: what stands at its two ends ----------------------------------------------------------------------------------------------------
 
 Z0, Z1 = CLEFT
-for z, y in ((Z0, SHELF), (Z1, FARSIDE)):
+for bx, z, y, out in ((0, Z0, SHELF, -.55), (0, Z1, FARSIDE, .55), (FIRST_X, FIRST[0], ANCHOR, -.55), (FIRST_X, FIRST[1], ANCHOR, .55)):
     for e in (-1, 1):
-        out = -.55 if z == Z0 else .55
-        stone(stones, (e * 1.45, y + .62, z + out), (.62, 1.7, .62), random.uniform(-3, 3), rough=.04, chips=2, tint=random.choice(MASON), bevel=.05)
-        tube(stones, (e * 1.45, y + 1.42, z + out), (e * 1.45, y + 1.72, z + out), .27, .2, GOLD_LIT.lerp(GREENED, .3), n=10, bevel=.03)
-        solid(e * 1.45, y - .3, z + out, .62, 2.1, .62)
-    box(stones, (0, y - .06, z + (-.1 if z == Z0 else .1)), (2.7, .2, .5), tint=TIMBER[1], bevel=.03)
+        stone(stones, (bx + e * 1.45, y + .62, z + out), (.62, 1.7, .62), random.uniform(-3, 3), rough=.04, chips=2, tint=random.choice(MASON), bevel=.05)
+        tube(stones, (bx + e * 1.45, y + 1.42, z + out), (bx + e * 1.45, y + 1.72, z + out), .27, .2, GOLD_LIT.lerp(GREENED, .3), n=10, bevel=.03)
+        solid(bx + e * 1.45, y - .3, z + out, .62, 2.1, .62)
+    box(stones, (bx, y - .06, z + out * .18), (2.7, .2, .5), tint=TIMBER[1], bevel=.03)
 box(plank, (0, -.055, 0), (2.3, .11, .40), tint=TIMBER[0], bevel=.02)
 for e in (-1, 1):
     tube(plank, (e * 1.02, -.15, -.26), (e * 1.02, -.15, .26), .045, .045, ROPE, n=6, bevel=0)
     tube(plank, (e * 1.02, -.17, 0), (e * 1.02, .03, 0), .07, .07, ROPE * .9, n=7, bevel=0)
-PIN = (-3.5, 42.6)
-# The block the loose pin stands in: a cracked stone, bronze round its hole.
-for k in range(8):
-    a = 2 * pi * k / 8
-    stone(stones, (PIN[0] + cos(a) * .62, SHELF + .04, PIN[1] + sin(a) * .62), (.5, .22, .42), -degrees(a), rough=.03, chips=1, tint=MASON[k % 5], bevel=.04)
-PLACES["bridge"] = {"near": r3(0, SHELF, Z0), "far": r3(0, FARSIDE, Z1), "pin": r3(PIN[0], SHELF, PIN[1]), "post": r3(-1.45, SHELF + 1.6, Z0 - .55)}
+PINS = {"first": (FIRST_X - 3.4, FIRST[0] - 3.2, ANCHOR), "west": (WINCH[0] - 4.9, WINCH[1] - 1.6, SHELF), "east": (WINCH[0] + 4.9, WINCH[1] + 1.6, SHELF)}
+# The block a loose pin stands in: a cracked stone, bronze round its hole. In the winch yard it lies level with the ground.
+for name, (px, pz, py) in PINS.items():
+    for k in range(8):
+        a = 2 * pi * k / 8
+        stone(stones, (px + cos(a) * .62, py + (.04 if name == "first" else -.06), pz + sin(a) * .62), (.5, .22, .42), -degrees(a), rough=.03, chips=1, tint=MASON[k % 5], bevel=.04)
+def bridge(x, z0, z1, y0, y1):
+    return {"near": r3(x, y0, z0), "far": r3(x, y1, z1), "post": r3(x - 1.45, y0 + 1.6, z0 - .55)}
+PLACES["bridge"] = bridge(FIRST_X, *FIRST, ANCHOR, ANCHOR)
+PLACES["cleft"] = bridge(0, Z0, Z1, SHELF, FARSIDE)
+PLACES["pins"] = [{"at": r3(p[0], p[2], p[1])} for p in PINS.values()]
+PLACES["winch"] = r3(WINCH[0], SHELF, WINCH[1])
+
+# ---- the winch that tore loose -------------------------------------------------------------------------------------------------------------------------------
+
+STEEL_ = some("5d5867", "6d6674", "7f7884")
+def coils(module, a, b, r, n, tints=STEEL_):
+    """Cable wound on something, turn beside turn."""
+    a, b = V(a), V(b)
+    for k in range(n):
+        p, q = a.lerp(b, (k + .03) / n), a.lerp(b, (k + .97) / n)
+        tube(module, p, q, r + .04 * (k % 2), r + .04 * (k % 2), tints[k % len(tints)], n=18, bevel=.03, ao=.1)
+wx, wz = WINCH
+for k in range(10):
+    a = 2 * pi * k / 10
+    stone(stones, (wx + cos(a) * .92, SHELF + .06, wz + sin(a) * .92), (.6, .34, .5), -degrees(a), rough=.03, chips=1, tint=MASON[k % 5], bevel=.05)
+tube(stones, (wx, SHELF - .1, wz), (wx, SHELF + .3, wz), .7, .62, GOLD.lerp(GREENED, .5), n=16, bevel=.04)
+solid(wx, SHELF - .3, wz, 1.7, 3., 1.7)
+solid(wx, SHELF - .3, wz, 1.7, 3., 1.7, 45)
+bronze = lambda t: GOLD.lerp(GREENED, t)
+tube(drum, (0, .28, 0), (0, .42, 0), 1.12, 1.12, bronze(.35), n=22, bevel=.04)
+coils(drum, (0, .42, 0), (0, 1.12, 0), .74, 6)
+tube(drum, (0, 1.12, 0), (0, 1.26, 0), 1.0, 1.0, bronze(.5), n=22, bevel=.04)
+for k in range(6):
+    a = 2 * pi * k / 6
+    tube(drum, (cos(a) * .92, 1.24, sin(a) * .92), (cos(a) * .2, 1.7, sin(a) * .2), .07, .08, bronze(.3), n=6, bevel=.01)
+tube(drum, (0, 1.2, 0), (0, 4.3, 0), .15, .1, TIMBER[1], n=10, bevel=.02)
+tube(drum, (0, 4.2, 0), (0, 4.5, 0), .2, .04, GOLD_LIT, n=10, bevel=.02)
+for k in range(4):
+    # Four small sails, bellied by the wind that comes up the gorge.
+    a, w = 2 * pi * k / 4, 2 * pi * k / 4 + pi / 2
+    d, s_, dye = V((cos(a), 0, sin(a))), V((cos(w), 0, sin(w))), (CRIMSON, lin("cdbb9c"))[k % 2]
+    for h in (2.75, 4.05):
+        tube(drum, V((0, h, 0)), V((0, h, 0)) + d * 1.65, .05, .035, TIMBER[2], n=6, bevel=0)
+    rows = [[d * (.28 + 1.3 * u) + V((0, 2.8 + 1.2 * v, 0)) + s_ * (.42 * sin(pi * v) * sin(pi * min(1, u * .9 + .1))) for u in np.linspace(0, 1, 6)] for v in np.linspace(0, 1, 6)]
+    for e in (1, -1):
+        sheet(drum, rows, lambda p: dye * (1.02 if e > 0 else .8) * (.92 + .1 * noise.noise(p * 3)), lambda c: s_ * e)
+
+# ---- the riggers' things: drums of cable, and the line on its trestles that shows the way ----------------------------------------------------------------------------
+
+def spool(x, z, r, wide, yaw, y=None, lean=0., cable=True):
+    """A great wooden drum of cable, standing on its rims. yaw 0: one looks at its side from the east."""
+    y = ground_at(x, z) if y is None else y
+    d = V((cos(radians(yaw)), sin(radians(lean)), sin(radians(yaw)))).normalized()
+    c = V((x, y + r * cos(radians(lean)) - .05, z))
+    a, b = c - d * wide / 2, c + d * wide / 2
+    for p, e in ((a, -1), (b, 1)):
+        tube(stones, p - d * .09, p + d * .09, r, r, TIMBER[(e + 1) % 4], n=20, bevel=.03)
+        tube(stones, p + d * e * .06, p + d * e * .14, r * .94, r * .94, bronze(.45), n=20, bevel=.02)
+        tube(stones, p + d * e * .1, p + d * e * .17, r * .8, r * .8, TIMBER[(e + 2) % 4], n=20, bevel=.02)
+        tube(stones, p + d * e * .1, p + d * e * .3, r * .2, r * .17, bronze(.2), n=12, bevel=.03)
+    coils(stones, a + d * .1, b - d * .1, r * (.76 if cable else .45), max(4, int(wide / .17)), STEEL_ if cable else TIMBER)
+    solid(x, y - .3, z, wide + .3, 2 * r + .2, r * 1.5, -yaw)
+spool(-3.4, -91.6, 1.35, 1.7, 25)
+spool(7.4, -98.2, 1.15, 1.5, -20)
+spool(4.2, -88.2, 1.5, 1.9, 8)
+spool(-31.4, -20.4, 1.2, 1.5, 70)
+spool(-19.6, -13.2, 1.05, 1.3, -30, cable=False)
+spool(18.6, -14.6, 1.1, 1.4, 40)
+spool(-7.4, 41.4, .95, 1.2, 60)
+
+def trestles(nodes, side, off, tall=2.6, every=6):
+    """The riggers' line beside the way: posts with a wheel on top, and one long cable over them all."""
+    line, tops = curve(nodes), []
+    for k in range(1, len(line) - 1, every):
+        px, pz = beside(line[k], line[k + 1], line[k][3] + off, side)
+        y = ground_at(px, pz)
+        if abs(y - line[k][2]) > 1.9 or inside_at(px, pz) > -.2:
+            continue
+        top = V((px, max(y, line[k][2] - .3) + tall, pz))
+        for e in (-1, 1):
+            tube(stones, (px + e * .42, y - .5, pz), (px + e * .1, top.y, pz), .1, .08, TIMBER[(k + e) % 4], n=6, bevel=0)
+        box(stones, (px, y + tall * .45, pz), (.66, .1, .1), tint=TIMBER[1], bevel=0)
+        tube(stones, top + V((-.08, .1, 0)), top + V((.08, .1, 0)), .24, .24, bronze(.4), n=12, bevel=.02)
+        tops.append(top + V((0, .36, 0)))
+    for p, q in zip(tops, tops[1:]):
+        if (q - p).length < 14:
+            rope(p, q, .35, .055, n=8)
+    return tops
+trestles(land.WAYIN, 1, .7)
+trestles(land.CLIMB, 1, .7)
+trestles(land.RISE, 1, .7)
+trestles(land.DESCENT, 1, .7)
+
+# What bridged the gorge before: towers in the mist, with the ends of cut cables down their sides.
+def pillar(x, z, top, w, tilt=0.):
+    y = -17.
+    rock((x, (top + y) / 2 - 2, z), (w, top - y + 2, w * .85), random.uniform(0, 90), tilt, tilt * .6, n=28, bevel=.12)
+    rock((x + w * .3, (top + y) / 2 - 6, z - w * .3), (w * .8, top - y - 6, w * .7), random.uniform(0, 90), 3, -3, n=24, bevel=.1)
+    rock((x, top - .6, z), (w * .84, 2.2, w * .74), 20, 0, 0, n=20, bevel=.08)
+for x, z, top, w in ((52, -78, 8, 9), (47, -38, 5, 8), (60, -14, 13, 11), (58, 52, 9, 10), (64, 92, 15, 12)):
+    pillar(x, z, top, w, random.uniform(-3, 3))
+for x, z, y in ((47, -38, 5.), (52, -78, 8.), (58, 52, 9.)):
+    for e in (-1, 1):
+        stone(stones, (x + e * 1.5, y + 2.4, z), (.9, 5.4, .9), random.uniform(-4, 4), rough=.04, chips=2, tint=random.choice(MASON), bevel=.06)
+        rope((x + e * 1.5, y + 4.6, z), (x + e * 1.5 - 3.6, y - 9 - e * 2, z - 1.4), -.6, .09)
+    box(stones, (x, y + 4.4, z), (3.6, .4, .8), tint=TIMBER[1], bevel=.03)
+broken_span(19.4, -17.4, 25.4, -18.6, NOOK - .02, 2.8, 1.1)
+
+# The old wheel: from the first bridge that stood here, leaned against the rock.
+wheel(stones, (-23.4, GATE + 2.1, 5.2), 2.3, .7, -68, spokes=6)
+solid(-23.6, GATE - .4, 5.2, 1.6, 4.8, 4., 22)
+# On the lookout: a rigger's bench, and a small wheel on a post that turns no more.
+stone(stones, (30.2, LOOK + .22, -66.), (1.7, .42, .6), 4, rough=.03, chips=2, tint=MASON[2], bevel=.05)
+solid(30.2, LOOK - .2, -66., 1.7, .7, .6, 4)
+tube(stones, (32.8, LOOK - .2, -67.4), (32.8, LOOK + 1.5, -67.4), .14, .11, TIMBER[0], n=8, bevel=.01)
+wheel(stones, (32.8, LOOK + 1.95, -67.4), .5, .2, 25, spokes=5)
+solid(32.8, LOOK - .2, -67.4, .5, 2.6, .5)
 
 # ---- the great bridge -------------------------------------------------------------------------------------------------------------------------------------
 
@@ -410,9 +527,9 @@ def birch(x, y, z, tall, lean):
                 d, e = side * cos(t) + other * sin(t), other * cos(t) - side * sin(t)
                 plants.add([c, c + (d * .7 + e * .45) * s, c + d * s * 1.25, c + (d * .7 - e * .45) * s] * 2, [[3, 2, 1, 0], [4, 5, 6, 7]], [tint, tint * .9])
 trees, tries = [], 0
-while len(trees) < 46 and tries < 60000:
+while len(trees) < 84 and tries < 90000:
     tries += 1
-    x, z = random.uniform(-40, 40), random.uniform(-8, 128)
+    x, z = random.uniform(-44, 42), random.uniform(-120, 128)
     h, w, tall = ground_at(x, z), inside_at(x, z), random.uniform(2.4, 4.4)
     if h < -4 or w > -.9 or not free(x, z, 1.5) or max(abs(ground_at(x + .8, z) - h), abs(ground_at(x, z + .8) - h)) > .95:
         continue
@@ -421,15 +538,15 @@ while len(trees) < 46 and tries < 60000:
     trees.append((x, z))
     birch(x, h, z, tall, random.uniform(-1.2, 1.2))
 tufts = 0
-for _ in range(60000):
-    x, z = random.uniform(-32, 34), random.uniform(-8, 130)
+for _ in range(120000):
+    x, z = random.uniform(-38, 38), random.uniform(-120, 130)
     w, h = inside_at(x, z), ground_at(x, z)
     if not (-3.2 < w < .55) or h < -5 or built_at(x, z) > w - .5 or not free(x, z) or max(abs(ground_at(x + .5, z) - h), abs(ground_at(x, z + .5) - h)) > .7 or noise.noise(V((x * .3, 1, z * .3))) < -.05:
         continue
     heath = noise.noise(V((x * .24, 9, z * .24))) > .12
     tuft(plants, (x, h - .03, z), random.uniform(.26, .5), 5, (HEATH * .8, HEATH_LIT) if heath else (SNOW_BLUE, SNOW * 1.15), back=True)
     tufts += 1
-    if tufts > 1300:
+    if tufts > 2500:
         break
 def pennants(a, b, sag, n):
     """A line of small cloths, as riggers hang them out to see the wind."""
@@ -444,7 +561,7 @@ def mast(x, z, tall=3.6, y=None):
     y = ground_at(x, z) if y is None else y
     tube(stones, (x, y - .5, z), (x, y + tall, z), .09, .06, random.choice(TIMBER), n=6, bevel=0)
     return V((x, y + tall, z))
-for (ax, az), (bx, bz), n in (((-13.5, 7.), (-4.6, 11.4), 10), ((13.8, 40.4), (5.6, 44.2), 9), ((-5.2, 57.6), (-5.4, 62.6), 5), ((-5, 84), (-4.6, 91), 7)):
+for (ax, az), (bx, bz), n in (((-13.5, 7.), (-4.6, 11.4), 10), ((13.8, 40.4), (5.6, 44.2), 9), ((-5.2, 57.6), (-5.4, 62.6), 5), ((-5, 84), (-4.6, 91), 7), ((-24.6, -106.6), (-14.6, -100.2), 9), ((25.6, -66.4), (17.6, -57.4), 9), ((-29.6, -11.4), (-26.6, -4.4), 6)):
     pennants(mast(ax, az), mast(bx, bz), .7, n)
 for e in (-1, 1):
     pennants((e * 5.2 - e * 1.2, DECK + 7.6, 132), (0, DECK + 7.9, 132), .8, 5)
@@ -482,14 +599,14 @@ def heaven(p):
     return c.lerp(lin("f6e4d2"), clamp(1.5 * noise.noise(V((p.x * .004, p.y * .022, p.z * .004))) - .1) * clamp(1 - e * 2.4) * .6)
 dome = [[(sin(a) * cos(e) * 700, sin(e) * 700 - 30, 40 + cos(a) * cos(e) * 700) for a in np.linspace(-pi, pi, 49)] for e in np.radians([-6, 0, 2, 4, 7, 10, 14, 19, 25, 33, 44, 58, 74, 89.9])]
 sheet(sky, dome, heaven, lambda c: V((0, 60, 40)) - c)
-for x, z, r in ((-30, -14, 9), (-10, -14, 8), (10, -8, 8), (30, 0, 9), (44, 14, 9), (38, 32, 8), (6, 27, 4), (0, 51, 5), (13, 49, 5), (30, 50, 8), (30, 68, 8), (28, 84, 8), (36, 100, 10), (30, 116, 9), (24, 134, 9), (0, 142, 9), (-24, 134, 9), (-32, 118, 9), (-30, 106, 7), (-46, 124, 10), (48, 120, 10), (46, 76, 10)):
+for x, z, r in ((-30, -14, 9), (-10, -14, 8), (10, -8, 8), (30, 0, 9), (44, 14, 9), (38, 32, 8), (6, 27, 4), (0, 51, 5), (13, 49, 5), (30, 50, 8), (30, 68, 8), (28, 84, 8), (36, 100, 10), (30, 116, 9), (24, 134, 9), (0, 142, 9), (-24, 134, 9), (-32, 118, 9), (-30, 106, 7), (-46, 124, 10), (48, 120, 10), (46, 76, 10), (-24, -128, 9), (-4, -120, 9), (14, -114, 9), (28, -100, 9), (42, -86, 10), (48, -66, 10), (36, -46, 9), (16, -42, 7), (-2, -45, 5), (28, -28, 9), (22, -6, 8), (4, -14, 6), (46, -20, 10)):
     cloud(x, -13.4 + random.uniform(-.8, .6), z, r, 8, fine=True)
 for _ in range(46):
     x, z = random.uniform(-190, 190), random.uniform(150, 212)
     cloud(x, -13 + random.uniform(-2, 2), z, random.uniform(9, 17), 7, air=True)
 for x, y, z, r in ((-150, 120, 480, 30), (130, 150, 500, 34), (230, 120, 470, 28), (-260, 150, 480, 30)):
     cloud(x, y, z, r, 7, air=True)
-sheet(clouds, [[(x, -15.8, z) for x in np.linspace(-360, 360, 9)] for z in np.linspace(-120, 560, 9)], lambda p: aired(highland.MIST, p.x, p.z).lerp(highland.MIST, .5), lambda c: V((0, 1, 0)))
+sheet(clouds, [[(x, -15.8, z) for x in np.linspace(-360, 360, 9)] for z in np.linspace(-240, 560, 10)], lambda p: aired(highland.MIST, p.x, p.z).lerp(highland.MIST, .5), lambda c: V((0, 1, 0)))
 
 # The mist is Fenlight's: teal in its folds, and warm where the sun is on it.
 def misty(c):
@@ -499,12 +616,13 @@ clouds.colors = [misty(c) for c in clouds.colors]
 
 # ---- out ------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-modules = [ground, cliffs, stones, plants, lights, far, sky, clouds, rail, span, plank]
+modules = [ground, cliffs, stones, plants, lights, far, sky, clouds, rail, span, plank, drum]
 print("[land]", {m.name: m.tris() for m in modules}, "total", sum(m.tris() for m in modules), "trees", len(trees), "tufts", tufts, "solids", len(PLACES["solids"]))
 objects = export(ROOT / "FBX", modules)
 (ROOT / "FBX" / "places.json").write_text(json.dumps(PLACES, indent=1), encoding="utf-8")
 objects["LS_Rail"].hide_render = objects["LS_Rail"].hide_viewport = True
 objects["LS_Plank"].location = (0, -51, 3)
+objects["LS_Drum"].location = (-WINCH[0], -WINCH[1], SHELF)
 bpy.ops.wm.save_as_mainfile(filepath=str(ROOT / "LastSpanLand.blend"), compress=True)
 
 if "preview" in sys.argv:
@@ -521,8 +639,9 @@ if "preview" in sys.argv:
     cam.data.clip_end = 2000
     scene.render.resolution_x, scene.render.resolution_y = 960, 540
     only = next((a[5:].split(",") for a in sys.argv if a.startswith("only=")), None)
-    for name, x, y, z, pitch, back in (("01-gate", -19, 9, 2, 50, 18), ("02-first-view", -17, 11, 3, 5, 19), ("03-descent", -3, 7.4, 8.5, 50, 18), ("04-landing", 20, 4, 25, 50, 20), ("05-ledge", 9, 3.4, 36, 50, 18), ("06-shelf", 0, 3, 43, 50, 20),
-                                       ("07-farside", 3, 3, 59, 50, 18), ("08-stack", 14, 5.6, 70, 50, 18), ("09-last", 1, 9.4, 87, 50, 18), ("10-approach", 0, 10.5, 96, 20, 26), ("11-head", 0, 10.5, 112, 50, 30), ("12-head-low", 0, 12, 112, 14, 36), ("13-bridge", 0, 11, 130, 30, 24), ("14-whole", 0, 0, 66, 40, 150)):
+    for name, x, y, z, pitch, back in (("01-gate", -30, 15, -112, 50, 18), ("02-first-view", -27, 17, -110, 12, 20), ("03-yard", 1, 11.5, -95, 50, 21), ("04-climb", 17, 13.6, -82, 50, 18), ("05-look", 29, 17, -70, 4, 20), ("06-back", 12, 12, -58.6, 50, 18), ("07-anchor", -9.5, 9, -52, 50, 20),
+                                       ("08-over", -7, 9, -34, 50, 18), ("09-nook", 14, 3.8, -19, 50, 18), ("10-terrace", -24, 10, -17, 50, 20), ("11-wheel", -20, 9, 2, 50, 18), ("12-descent", -3, 7.4, 8.5, 50, 18), ("13-landing", 20, 4, 25, 50, 20), ("14-winch", 0, 3, 37, 50, 21), ("15-winch-low", 0, 4, 37, 22, 22),
+                                       ("16-farside", 3, 3, 59, 50, 18), ("17-stack", 14, 5.6, 70, 50, 18), ("18-last", 1, 9.4, 87, 50, 18), ("19-approach", 0, 10.5, 96, 20, 26), ("20-head", 0, 10.5, 112, 50, 30), ("21-south", 0, 0, -60, 45, 110), ("22-north", 0, 0, 50, 45, 120)):
         if only and name[:2] not in only:
             continue
         a = radians(pitch)

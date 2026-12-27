@@ -5,6 +5,7 @@ using System.Linq;
 using Echo.Awakening;
 using Echo.Bosses;
 using Echo.CameraRig;
+using Echo.Echoes;
 using Echo.Enemies;
 using Echo.Session;
 using Echo.UI;
@@ -19,8 +20,8 @@ using Object = UnityEngine.Object;
 namespace Echo.Editor
 {
     /// <summary>
-    /// Generates the Last Span (docs/gameplay/guard-boss/DESIGN.md): down the wall of a gorge, over a rope bridge one has to haul up
-    /// first, and onto the round bridgehead that the Cablewright keeps. A place of its own, not yet part of the journey. The land is
+    /// Generates the Last Span (docs/gameplay/guard-boss/DESIGN.md): a winding way down a gorge, over two rope bridges one has to
+    /// haul up first, past the runaway winch, and onto the round bridgehead that the Cablewright keeps. A place of its own, not yet part of the journey. The land is
     /// Art/Blender/Claude/LastSpanLand, at Unity's own coordinates; its places.json says where the moving parts go.
     /// Run with -executeMethod Echo.Editor.LastSpanSceneBuilder.Build.
     /// </summary>
@@ -33,11 +34,11 @@ namespace Echo.Editor
         const int Planks = 22;
 
         static readonly string[] Modules = { "LS_Land", "LS_Cliff", "LS_Stone", "LS_Plants", "LS_Light", "LS_Far", "LS_Sky", "LS_Cloud", "LS_Rail" };
-        static readonly string[] Parts = { "LS_Span", "LS_Plank" };
+        static readonly string[] Parts = { "LS_Span", "LS_Plank", "LS_Drum" };
         static readonly string[] BackdropShadowExclusions = { "LS_Land", "LS_Cliff", "LS_Plants", "LS_Light", "LS_Far", "LS_Sky", "LS_Cloud" };
 
         // From Art/Blender/Claude/LastSpanLand/land.py.
-        internal static readonly Vector3 SpawnPosition = new Vector3(-19.4f, 9.05f, 2f);
+        internal static readonly Vector3 SpawnPosition = new Vector3(-30f, 15.05f, -112f);
         static readonly Vector3 Middle = new Vector3(0f, 10.5f, 112f), Bridgehead = new Vector3(0f, 10.5f, 132f);
         const float Radius = 16f;
 
@@ -45,14 +46,22 @@ namespace Echo.Editor
         sealed class Places
         {
             public SolidPlace[] solids;
-            public BridgePlace bridge;
+            public BridgePlace bridge, cleft;
+            public PinPlace[] pins;
+            public float[] winch;
             public CablewrightBuilder.CablePlace cable;
         }
 
         [Serializable]
         sealed class BridgePlace
         {
-            public float[] near, far, pin, post;
+            public float[] near, far, post;
+        }
+
+        [Serializable]
+        sealed class PinPlace
+        {
+            public float[] at;
         }
 
         static Vector3 Land(float x, float z) => OnLand(x, z, LandName);
@@ -74,10 +83,12 @@ namespace Echo.Editor
             Physics.SyncTransforms();
 
             View("Gate", joinManager, SpawnPosition, 4f, 22f, 0.58f, "LastSpan");
-            View("Cleft", joinManager, Land(0f, 42f), 24f, 21f, 0.5f, "LastSpan");
+            View("Lookout", joinManager, Land(30f, -70f), 6f, 22f, 0.56f, "LastSpan");
+            View("Chasm", joinManager, Land(-9.5f, -53.5f), 24f, 21f, 0.5f, "LastSpan");
+            View("Winch Yard", joinManager, Land(0f, 38f), 34f, 24f, 0.42f, "LastSpan");
             View("Bridgehead", joinManager, Land(0.4f, 90f), 9f, 23f, 0.56f, "LastSpan");
             int order = 0;
-            foreach ((string name, float x, float z) in new[] { ("Shelf", 2.4f, 39.6f), ("Bridgehead", 1f, 86f) })
+            foreach ((string name, float x, float z) in new[] { ("Chasm", -9.5f, -35f), ("Winch", 12.6f, 33.6f), ("Bridgehead", 1f, 86f) })
             {
                 WarFrontSceneBuilder.CreateCheckpoint(joinManager, $"{name} Checkpoint", Land(x, z), ++order);
             }
@@ -88,16 +99,33 @@ namespace Echo.Editor
 
             Caption words = WarFrontSceneBuilder.CreateCaption(hud.transform, "Span Message", 1f, -225f);
             Transform guards = new GameObject("Last Span Guards").transform;
-            (Enemy cinderfin, Enemy hookhand, Enemy _) = AshforgeFoeBuilder.Load();
+            (Enemy cinderfin, Enemy hookhand, Enemy slagtoad) = AshforgeFoeBuilder.Load();
+            // Few at once: those who come here are two and know how to fight.
+            PostGuard("Drum Yard", guards, joinManager, new[] { (hookhand, 4.4f, -92f, 220f), (cinderfin, 6f, -97.4f, 250f) },
+                new[] { (cinderfin, 0.6f, -89.2f, 200f) }, false, Land);
+            PostGuard("Terrace", guards, joinManager, new[] { (slagtoad, -26f, -14f, 150f), (cinderfin, -21f, -13.4f, 180f) },
+                new[] { (cinderfin, -28f, -17.6f, 110f) }, false, Land);
             PostGuard("Landing", guards, joinManager, new[] { (cinderfin, 20.6f, 28.8f, 200f), (hookhand, 17f, 27.4f, 190f) },
-                new[] { (cinderfin, 24.4f, 24f, 250f), (hookhand, 14.2f, 31.6f, 130f) }, false, Land);
+                new[] { (slagtoad, 24.4f, 24f, 250f) }, false, Land);
             CliffEdgeBuilder.Open(land, "LS_Rail", new[] { "LS_Cliff", "LS_Stone" }, new[]
             {
                 // The gate, the way onto the bridgehead, and the great bridge.
-                Rect.MinMaxRect(-27f, -6f, -18f, 10f), Rect.MinMaxRect(-5f, 93.6f, 5f, 97.6f), Rect.MinMaxRect(-6f, 126.8f, 6f, 154f),
+                Rect.MinMaxRect(-38f, -120f, -28f, -104f), Rect.MinMaxRect(-5f, 93.6f, 5f, 97.6f), Rect.MinMaxRect(-6f, 126.8f, 6f, 154f),
             }, joinManager, ArenaSceneBuilder.LoadOrCreateAsset<HighmarchConfig>("Assets/Echo/Config/Highmarch.asset"), guards.GetComponentsInChildren<GuardPost>(), Folder);
 
-            BuildHangingBridge(places.bridge, joinManager);
+            HangingBridge first = BuildHangingBridge("Hanging Bridge", places.bridge, joinManager);
+            Vector3 pin = At(places.pins[0].at);
+            var hangs = new SerializedObject(first);
+            hangs.FindProperty("_pin").objectReferenceValue = CablewrightBuilder.Pin("Loose Pin", first.transform, pin + Vector3.up * 0.88f);
+            hangs.FindProperty("_pinAt").vector3Value = pin;
+            hangs.ApplyModifiedPropertiesWithoutUndo();
+
+            Transform spring = TideLockSceneBuilder.BuildSpring(Land(-9.8f, 35.4f), TideLockSceneBuilder.Config(), joinManager);
+            RunawayWinch winch = BuildWinch(At(places.winch), Array.ConvertAll(places.pins, one => At(one.at)).Skip(1).ToArray(), spring.GetComponent<EchoSpring>(), joinManager);
+            HangingBridge second = BuildHangingBridge("Wound Bridge", places.cleft, joinManager);
+            hangs = new SerializedObject(second);
+            hangs.FindProperty("_winch").objectReferenceValue = winch;
+            hangs.ApplyModifiedPropertiesWithoutUndo();
             GameObject bridge = Child("Great Bridge", null, Bridgehead);
             ClockhornRamBuilder.Part("LS_Span", bridge.transform, Folder);
             bridge.transform.GetChild(0).localPosition = -Bridgehead;
@@ -120,7 +148,7 @@ namespace Echo.Editor
             mist.FindProperty("_color").colorValue = new Color(0.63f, 0.79f, 0.8f); // Fenlight's wet air, out of the deep
             mist.ApplyModifiedPropertiesWithoutUndo();
             SceneCollisionSanitizer.Sanitize(scene);
-            OptimizeScene(scene, bridge.transform, court, Object.FindAnyObjectByType<HangingBridge>().transform);
+            OptimizeScene(scene, bridge.transform, court, first.transform, second.transform, winch.transform, spring);
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             ArenaSceneBuilder.RegisterBuildScenes();
@@ -128,11 +156,46 @@ namespace Echo.Editor
             Debug.Log($"[Echo] The Last Span written to {ScenePath}");
         }
 
-        /// <summary>The rope bridge in the cleft: planks one can stand on once it is up, and the pin its cable runs to.</summary>
-        static void BuildHangingBridge(BridgePlace place, PlayerJoinManager joinManager)
+        /// <summary>The drum in the wind, and the two pins that can catch its lines.</summary>
+        static RunawayWinch BuildWinch(Vector3 place, Vector3[] pinsAt, EchoSpring spring, PlayerJoinManager joinManager)
+        {
+            GameObject root = Child("Runaway Winch", null, place);
+            Transform drum = Child("Drum", root.transform, place).transform;
+            ClockhornRamBuilder.Part("LS_Drum", drum, Folder);
+            var solid = Child("Drum Solid", root.transform, place).AddComponent<CapsuleCollider>();
+            solid.radius = 0.95f;
+            solid.height = 5f;
+            solid.center = Vector3.up * 2.2f;
+            var pins = new List<Object>();
+            foreach (Vector3 at in pinsAt)
+            {
+                WrightPinBody pin = CablewrightBuilder.Pin("Yard Pin", root.transform, at + Vector3.up * 1.2f);
+                // A long one: nailed fast it still stands over the height of the line, and catches it.
+                var body = new SerializedObject(pin);
+                body.FindProperty("_eye").vector2Value = new Vector2(1.2f, 0.55f);
+                body.ApplyModifiedPropertiesWithoutUndo();
+                pins.Add(pin);
+            }
+
+            var winch = root.AddComponent<RunawayWinch>();
+            var serialized = new SerializedObject(winch);
+            serialized.FindProperty("_config").objectReferenceValue = ArenaSceneBuilder.LoadOrCreateAsset<LastSpanConfig>("Assets/Echo/Config/LastSpan.asset");
+            serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
+            serialized.FindProperty("_drum").objectReferenceValue = drum;
+            Fill(serialized.FindProperty("_pins"), pins);
+            Fill(serialized.FindProperty("_pinsAt"), pinsAt.Length, (item, i) => item.vector3Value = pinsAt[i]);
+            serialized.FindProperty("_spring").objectReferenceValue = spring;
+            serialized.FindProperty("_cableMaterial").objectReferenceValue = CablewrightBuilder.Cable();
+            serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return winch;
+        }
+
+        /// <summary>A rope bridge: planks one can stand on once it is up. What hauls it up is put on by the caller.</summary>
+        static HangingBridge BuildHangingBridge(string name, BridgePlace place, PlayerJoinManager joinManager)
         {
             Vector3 near = At(place.near), far = At(place.far), post = At(place.post);
-            GameObject root = Child("Hanging Bridge", null, near);
+            GameObject root = Child(name, null, near);
             var planks = new List<Object>();
             for (int i = 0; i < Planks; i++)
             {
@@ -144,13 +207,12 @@ namespace Echo.Editor
                 planks.Add(plank.transform);
             }
 
-            float east = -post.x, beyond = far.z + (near.z - post.z);
+            float east = 2f * near.x - post.x, beyond = far.z + (near.z - post.z);
             Vector3[] posts = { post, new Vector3(east, post.y, post.z), new Vector3(post.x, far.y + post.y - near.y, beyond), new Vector3(east, far.y + post.y - near.y, beyond) };
-            var serialized = new SerializedObject(root.AddComponent<HangingBridge>());
+            var bridge = root.AddComponent<HangingBridge>();
+            var serialized = new SerializedObject(bridge);
             serialized.FindProperty("_config").objectReferenceValue = CablewrightBuilder.Config();
             serialized.FindProperty("_joinManager").objectReferenceValue = joinManager;
-            serialized.FindProperty("_pin").objectReferenceValue = CablewrightBuilder.Pin("Loose Pin", root.transform, At(place.pin) + Vector3.up * 0.88f);
-            serialized.FindProperty("_pinAt").vector3Value = At(place.pin);
             serialized.FindProperty("_near").vector3Value = near;
             serialized.FindProperty("_far").vector3Value = far;
             Fill(serialized.FindProperty("_posts"), posts.Length, (item, i) => item.vector3Value = posts[i]);
@@ -158,6 +220,7 @@ namespace Echo.Editor
             serialized.FindProperty("_cableMaterial").objectReferenceValue = CablewrightBuilder.Cable();
             serialized.FindProperty("_debrisMaterial").objectReferenceValue = ArenaSceneBuilder.DebrisMaterial();
             serialized.ApplyModifiedPropertiesWithoutUndo();
+            return bridge;
         }
 
         static void OptimizeScene(Scene scene, params Transform[] moving)

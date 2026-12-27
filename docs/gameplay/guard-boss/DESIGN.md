@@ -31,13 +31,19 @@ A deep, dry gorge between the works of Ashforge and the wet land of Fenlight. Th
 one side, pale teal mist from the other coming up out of the deep. Dry grass, bridge towers and drums of green bronze (verdigris).
 Neither Highmarch's snow nor Ashforge's black iron.
 
-- **The way** winds down one wall of the gorge, past the stump of a cut bridge, over a small rope bridge, round a stack of rock and up to the
-  bridgehead. At the start only the top of a bridge tower shows over the rocks; past the stack the whole bridge and the
-  figure under its cable stand before one.
-- **Teaching without words:** the small rope bridge has come down and hangs from the far side of a cleft, in plain sight. On the near
-  side a big pin stands loose in the ground with the bridge's cable on it. Each blow drives it deeper and hauls the bridge up a step.
-  That is the fight's idea, learnt before it.
-- **One group of guards** at most, in a wide place, and a checkpoint before the bridgehead.
+- **The way** is one forged landscape and winds down one wall of the gorge: from the gate to the drum yard, up to **the lookout**, from which
+  one sees the whole gorge and the towers of the great bridge far off; back down to a chasm and over the first rope bridge; along the terrace
+  past the old wheel, down to the landing and the winch yard; over the second bridge, round a stack of rock and up to the bridgehead.
+  A side way leads out to a nook with the stump of a cut bridge.
+- **Teaching without words, first bridge:** it has come down and hangs from the far side, in plain sight. On the near side a big pin stands
+  loose in the ground with the bridge's cable on it. Each blow drives it deeper and hauls the bridge up a step.
+- **Teaching without words, second bridge: the runaway winch.** The wind drives a drum that swings its loose line round the yard at the height
+  of a knee, as the boss will. One jumps it, and hammers a pin between two passes. When the line meets a pin that is deep enough it
+  catches, and the winch hauls up the bridge. A pin that is not deep enough is wrenched up a notch each time, or torn loose.
+  Alone: one line, one pin. Two players: two lines opposite each other, and both pins must hold at once.
+- **Three guard posts** of two foes each, one more with two players, each in a wide place: drum yard, terrace, landing.
+- **Checkpoints:** at the chasm, at the winch yard, before the bridgehead. An echo spring stands in the winch yard.
+- **To find:** five little pulleys, one of them in a box on the lookout.
 - **The arena:** the round bridgehead, 16 m from the middle to the edge, paved, open to the gorge on three sides. No posts and no
   walls to hide behind. The great bridge leaves it in the north, and is the way on.
 
@@ -117,8 +123,16 @@ Near things to keep apart: the Keeper's hooks **pull players**; this line never 
 there; here players make the post themselves, anywhere on the floor. The Ram is lured into walls; this boss cannot be lured into
 anything.
 
+## Sound
+All made by `Art/Audio/Claude/make_span.py`; nothing from outside.
+
+- **His own:** the cable running out, humming past, snapping tight and straining; the pin landing, struck, nailed fast, torn out and dragged; the
+  drum on his back; the flight along the line; the wave; fist, steps, breath and fall. A pin rings higher the deeper it is in.
+- **The gorge:** wind out of the deep and creaking ropes.
+- **His music:** a hauling song in a quick three, E minor, with a hammer in it, and a tense layer over it.
+
 ## Numbers
-All in `Assets/Echo/Config/Cablewright.asset`. Health goes through `BossNumbers` like everybody's, so that difficulty and a partner
+The boss: `Assets/Echo/Config/Cablewright.asset`. The winch: `Assets/Echo/Config/LastSpan.asset`. Health goes through `BossNumbers` like everybody's, so that difficulty and a partner
 count as elsewhere. Aim: 2 to 3 minutes for two skilled players.
 
 ## Try it

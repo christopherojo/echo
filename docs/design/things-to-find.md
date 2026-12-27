@@ -15,6 +15,7 @@ it, in the finder's colour. When all of a stage are found they fly together into
 | Fenlight | Firefly jars | 5 | The end of the broken jetty; up the dry river; one in a box |
 | Lost Valley | Paper kites | 5 | One from the kite maker beside the pear road; one in a box |
 | Old Capital | King's knights (chess pieces) | 5 | One in a box; the far side of the ring |
+| The Last Span (Practice list only) | Little pulleys | 5 | On the first bend, in sight; one in a box at the lookout's far edge; down the side way at the cut bridge; beside the old wheel; behind the last shelf before the bridgehead |
 
 Arena, Training Ground and Twin Bells have none.
 

@@ -66,7 +66,10 @@ namespace Echo.Tests.PlayMode
             yield return For(1f);
             Shoot("w01-gate");
             SendGuardsAway();
-            foreach ((string name, float x, float y, float z) in new[] { ("w02-descent", -2f, 7.3f, 8.6f), ("w03-landing", 19f, 4f, 24f), ("w04-ledge", 10.6f, 3.6f, 35.2f), ("w05-shelf", -1.6f, 3f, 42f) })
+            foreach ((string name, float x, float y, float z) in new[]
+            {
+                ("a01-yard", 1f, 11.5f, -96f), ("a02-climb", 16f, 13.3f, -83.5f), ("a03-lookout", 29.4f, 15.6f, -70.4f), ("a04-back", 11f, 11.8f, -58.6f), ("a05-chasm", -9.6f, 9f, -53.6f),
+            })
             {
                 Put(One, new Vector3(x, y, z));
                 Put(Two, new Vector3(x + 1.5f, y + 0.2f, z + 0.4f));
@@ -74,18 +77,46 @@ namespace Echo.Tests.PlayMode
                 Shoot(name);
             }
 
-            Keys.Stick = new Vector2(-1f, 0.2f);
-            yield return For(0.15f);
-            Keys.Stick = Vector2.zero;
-            for (int i = 1; i <= 3; i++)
+            Bridge.SetDone(1);
+            foreach ((string name, float x, float y, float z) in new[] { ("a06-beyond", -9.5f, 9f, -36.4f), ("a07-aside", 4f, 6.8f, -31f), ("a08-nook", 14.6f, 3.6f, -18.6f), ("a09-terrace", -23.6f, 10f, -18f), ("a10-wheel", -20f, 9f, 1.4f), ("w02-descent", -2f, 7.3f, 8.6f), ("w03-landing", 19f, 4f, 24f), ("w04-ledge", 10.6f, 3.6f, 35.2f), ("w05-shelf", -1.6f, 3f, 42f) })
             {
-                Bridge.PinBody.ReceiveHit(new Combat.HitInfo(10f, Combat.AttackKind.Light, 0, Vector3.left, 0f));
-                yield return For(0.18f);
-                Shoot($"w06-pin-{i}");
-                yield return For(1f);
+                Put(One, new Vector3(x, y, z));
+                Put(Two, new Vector3(x + 1.5f, y + 0.2f, z + 0.4f));
+                yield return For(2.2f);
+                Shoot(name);
             }
 
-            Shoot("w07-bridge-up");
+            Put(One, new Vector3(-3.6f, 3f, 37.4f));
+            Put(Two, new Vector3(3.6f, 3f, 39.8f));
+            for (int i = 1; i <= 4; i++)
+            {
+                yield return For(0.45f);
+                Heal();
+                Shoot($"w06-winch-{i}");
+            }
+
+            // One pin alone holds it for a moment, and comes up again.
+            Winch.Riddle.Pins[0].Hammer(9);
+            yield return Until(() => Winch.Riddle.State == WinchState.Strains, 6f, "One pin catches");
+            yield return For(0.3f);
+            Shoot("w06-winch-strains");
+            yield return Until(() => Winch.Riddle.State == WinchState.Spins, 6f, "It tears loose");
+            Shoot("w06-winch-torn");
+            for (float t = 0f; t < 60f && Winch.Riddle.State != WinchState.Held; t += Time.deltaTime)
+            {
+                Heal();
+                Catch();
+                yield return Frame();
+            }
+
+            Keys.Held = Pad.Held = Act.None;
+            Keys.Stick = Pad.Stick = Vector2.zero;
+            yield return For(0.3f);
+            Shoot("w07-winch-held");
+            yield return For(1.4f);
+            Shoot("w07-winch-hauls");
+            yield return For(3f);
+            Shoot("w07-winch-up");
             foreach ((string name, float x, float y, float z) in new[] { ("w08-on-it", 0f, 3f, 51f), ("w09-farside", 6f, 3.2f, 59.4f), ("w10-stack", 15.6f, 5.8f, 70f), ("w11-last", 0.6f, 9.4f, 87f), ("w12-approach", 0f, 10.4f, 95f) })
             {
                 Put(One, new Vector3(x, y, z));

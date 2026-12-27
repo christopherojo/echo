@@ -79,7 +79,8 @@ namespace Echo.Bosses
         BossHitZones _zones;
         BossHitZones.Zone _breast, _wheel;
         Vector3 _axle, _down;
-        float _dropping, _clock, _before, _stride, _spin, _spinning, _tight, _reachBefore, _dustClock, _runSound;
+        int _step;
+        float _dropping, _clock, _before, _stride, _spin, _spinning, _tight, _reachBefore, _dustClock, _runSound, _dragSound, _breath;
 
         public CablewrightBrain Brain => _brain;
         public CablewrightConfig Config => _config;
@@ -252,6 +253,7 @@ namespace Echo.Bosses
                 _brain.Beat();
                 _bar.Hide();
                 _spinning = 900f;
+                BossSounds.Do(lib => lib.WrightFall, transform.position, 1f);
                 SoundPlayer.PlayCue(lib => lib.GuardDisarm, volume: 0.95f, pitchJitter: 0f, cooldown: 0.08f, worldPos: transform.position, duckAmbience: true);
                 CameraShake.Add(0.5f);
                 _shatter = BossShatter.Play(gameObject, _debrisMaterial, Bronze, Verdigris, _take["LetGo"].length);
@@ -271,13 +273,13 @@ namespace Echo.Bosses
             WrightPin pin = _brain.Pins[index];
             Vector3 at = _pins[index].Eye;
             bool nailed = pin.State == PinState.Nailed;
-            BossSounds.Do(lib => lib.ParryRing, at, 0.75f, 0.7f + 0.5f * pin.Depth);
+            BossSounds.Do(lib => lib.WrightPinBlow, at, 0.9f, 0.85f + 0.4f * pin.Depth);
             ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - hit.Direction * 0.4f, Gold, Color.white, nailed ? 26 : 9, nailed ? 7f : 4.5f, nailed ? 0.2f : 0.12f);
             FloatingText.Spawn(at + Vector3.up * 0.7f, $"{pin.Notches}/{pin.Needed}", nailed ? Gold : Color.white);
             CameraShake.Add(nailed ? 0.5f : 0.12f);
             if (nailed)
             {
-                BossSounds.Do(lib => lib.StoneSlam, at, 1f);
+                BossSounds.Do(lib => lib.WrightPinFast, at, 1f);
                 _dust.Ring(Ground(pin.Position), 1.6f, 20, 0.42f);
             }
 
@@ -386,16 +388,17 @@ namespace Echo.Bosses
                 };
                 if (pitch > 0f)
                 {
-                    BossSounds.Warn(lib => lib.LordTell, here, 1f, pitch);
+                    BossSounds.Warn(lib => lib.WrightTell, here, 1f, pitch);
                 }
 
                 switch (_brain.Phase)
                 {
                     case WrightPhase.Entrance:
-                        BossSounds.Do(lib => lib.Winch, here, 0.9f, 0.85f);
+                        BossSounds.Do(lib => lib.WrightStrain, here, 1f, 0.85f);
                         break;
                     case WrightPhase.Gather:
-                        BossSounds.Do(lib => lib.Winch, here, 1f, 1.3f);
+                        BossSounds.Do(lib => lib.WrightDrum, here, 1f);
+                        BossSounds.Do(lib => lib.WrightBreath, here, 1f);
                         _spinning = 1400f;
                         break;
                     case WrightPhase.Reel:
@@ -411,7 +414,7 @@ namespace Echo.Bosses
                 switch (one)
                 {
                     case WrightEvent.Thrown:
-                        BossSounds.Do(lib => lib.HookFling, here);
+                        BossSounds.Do(lib => lib.WrightCast, here);
                         break;
                     case WrightEvent.Stuck:
                         foreach (WrightPin pin in _brain.Pins)
@@ -419,7 +422,7 @@ namespace Echo.Bosses
                             if (pin.State == PinState.Stuck && pin.Notches == 0)
                             {
                                 Vector3 at = Ground(pin.Position);
-                                BossSounds.Do(lib => lib.LordLand, at, 0.8f, 1.25f);
+                                BossSounds.Do(lib => lib.WrightPinLand, at, 1f);
                                 _dust.Ring(at, 1.1f, 14, 0.34f);
                                 ShardBurst.Spawn(_debrisMaterial, at + Vector3.up * 0.1f, Vector3.up, DustShade, Dust, 9, 4.5f, 0.15f);
                             }
@@ -428,11 +431,13 @@ namespace Echo.Bosses
                         CameraShake.Add(0.25f);
                         break;
                     case WrightEvent.Torn:
+                        BossSounds.Do(lib => lib.WrightPinTorn, here, 0.95f);
+                        break;
                     case WrightEvent.Home:
-                        BossSounds.Do(lib => lib.Chain, here, 0.8f);
+                        BossSounds.Do(lib => lib.WrightTaut, here, 0.6f, 1.25f);
                         break;
                     case WrightEvent.RippleSent:
-                        BossSounds.Do(lib => lib.HookLow, here);
+                        BossSounds.Do(lib => lib.WrightRipple, here);
                         _dust.Scuff(here + Ahead * 1.2f, 0.4f, 7, 0.34f);
                         CameraShake.Add(0.2f);
                         break;
@@ -445,15 +450,15 @@ namespace Echo.Bosses
                             }
                         }
 
-                        BossSounds.Do(lib => lib.LordLand, here, 0.7f, 1.1f);
+                        BossSounds.Do(lib => lib.WrightTaut, here, 0.8f, 0.9f);
                         break;
                     case WrightEvent.TurnedBack:
-                        BossSounds.Warn(lib => lib.LordTell, here, 1f, 0.95f);
+                        BossSounds.Warn(lib => lib.WrightTell, here, 1f, 0.95f);
                         _dust.Fan(here, Ahead, 50f, 1.8f, 12, 0.4f);
                         break;
                     case WrightEvent.Struck:
                         bool low = _brain.Phase == WrightPhase.Zip;
-                        BossSounds.Do(lib => low ? lib.LordLand : lib.Hook, here, 0.9f);
+                        BossSounds.Do(lib => low ? lib.LordLand : lib.WrightBlow, here, 0.95f);
                         if (low || _brain.Phase == WrightPhase.Shove)
                         {
                             _dust.Ring(here, low ? 2f : _config.ShoveReach, 22, 0.44f);
@@ -474,13 +479,13 @@ namespace Echo.Bosses
 
                 if (Passed(TakeUp + 0.3f))
                 {
-                    BossSounds.Do(lib => lib.SwordPull, here, 1f, 0.7f);
+                    BossSounds.Do(lib => lib.WrightPinTorn, here, 0.9f, 0.9f);
                 }
             }
 
             if (_brain.Phase == WrightPhase.Zip && _brain.Flying && _before < _config.Zip.Tell)
             {
-                BossSounds.Do(lib => lib.Winch, here, 1f, 1.7f);
+                BossSounds.Do(lib => lib.WrightZip, here, 1f);
                 CameraShake.Add(0.25f);
             }
         }
@@ -515,8 +520,8 @@ namespace Echo.Bosses
                 _runSound -= 0.045f;
                 if (_runSound <= 0f)
                 {
-                    _runSound = 0.5f;
-                    BossSounds.Do(lib => lib.HookLow, feet, 0.75f, 0.9f);
+                    _runSound = 0.42f;
+                    BossSounds.Do(lib => lib.WrightHum, feet, 1f, 0.92f + 0.08f * _brain.Stage);
                 }
             }
             else if (_brain.Flying)
@@ -533,6 +538,12 @@ namespace Echo.Bosses
                 if (_brain.Pins[i].State == PinState.Dragged)
                 {
                     _dust.Scuff(Ground(_brain.Pins[i].Position), 0.35f, 2, 0.4f);
+                    _dragSound -= 0.045f;
+                    if (_dragSound <= 0f)
+                    {
+                        _dragSound = 0.4f;
+                        BossSounds.Do(lib => lib.WrightPinDrag, Ground(_brain.Pins[i].Position), 1f);
+                    }
                 }
             }
 
@@ -638,6 +649,7 @@ namespace Echo.Bosses
                         if (_brain.Phase == WrightPhase.Nailed && Mathf.Repeat(_clock, 0.5f) < dt)
                         {
                             body.Shake(home);
+                            BossSounds.Do(lib => lib.WrightStrain, transform.position, 0.8f);
                         }
 
                         body.Stand(Ground(pin.Position), home, pin.Depth, pin.State == PinState.Stuck && _brain.Fighting, dt);
@@ -733,11 +745,44 @@ namespace Echo.Bosses
         void Loop(string name, float time, float fade, float dt)
         {
             AnimationClip clip = _take[name];
+            if (name.Contains("Walk") || name.Contains("Side") || name.Contains("Run"))
+            {
+                Tread(name, time / clip.length);
+            }
+
             _poser.Pose(clip, Mathf.Repeat(time, clip.length), fade, dt);
+        }
+
+        /// <summary>Two steps to a stride. One is heard as the foot comes down.</summary>
+        void Tread(string name, float strides)
+        {
+            int step = Mathf.FloorToInt(strides * 2f + 0.5f);
+            if (step != _step)
+            {
+                _step = step;
+                BossSounds.Do(lib => lib.WrightStep, transform.position, name.Contains("Run") ? 1f : 0.7f, name.Contains("Run") ? 1.08f : 1f);
+            }
+        }
+
+        /// <summary>Heard between his blows, sooner the wearier he is.</summary>
+        void Breathe(float dt)
+        {
+            if (_brain.Phase != WrightPhase.Stalk && !_brain.IsOpen)
+            {
+                return;
+            }
+
+            _breath -= dt;
+            if (_breath <= 0f)
+            {
+                _breath = Mathf.Lerp(1.7f, 3.4f, _health.Fraction);
+                BossSounds.Do(lib => lib.WrightBreath, transform.position + Vector3.up * 2f, Mathf.Lerp(1f, 0.6f, _health.Fraction));
+            }
         }
 
         void Pose(float dt)
         {
+            Breathe(dt);
             float t = _brain.PhaseTime;
             switch (_brain.Phase)
             {

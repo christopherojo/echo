@@ -15,7 +15,11 @@ namespace Echo.Tests.PlayMode
 
         protected Cablewright Wright { get; private set; }
         protected CablewrightArena Arena { get; private set; }
+
+        /// <summary>The bridge with a pin of its own, and the one the winch hauls up.</summary>
         protected HangingBridge Bridge { get; private set; }
+        protected HangingBridge Wound { get; private set; }
+        protected RunawayWinch Winch => Wound.Winch;
         protected CablewrightBrain Brain => Wright.Brain;
 
         /// <summary>Pins it has seen nailed fast, and the phases the boss has been in.</summary>
@@ -45,7 +49,8 @@ namespace Echo.Tests.PlayMode
 
             Wright = Object.FindAnyObjectByType<Cablewright>();
             Arena = Object.FindAnyObjectByType<CablewrightArena>();
-            Bridge = Object.FindAnyObjectByType<HangingBridge>();
+            Bridge = GameObject.Find("Hanging Bridge").GetComponent<HangingBridge>();
+            Wound = GameObject.Find("Wound Bridge").GetComponent<HangingBridge>();
             Nailings = 0;
             Seen.Clear();
             yield return For(0.3f);
@@ -149,6 +154,47 @@ namespace Echo.Tests.PlayMode
             Vector2 stand = Brain.Position + (Vector2)(Quaternion.Euler(0f, 0f, who == 0 ? 14f : -14f) * away.normalized * 6.5f);
             stand = Vector2.ClampMagnitude(stand - Flat(Wright.Middle), 12f) + Flat(Wright.Middle);
             h.Stick = (stand - me).magnitude > 0.8f ? (stand - me).normalized : Vector2.zero;
+        }
+
+        /// <summary>One frame in the winch's yard: each at a pin of their own, over the line as it comes, hammering in between.</summary>
+        protected void Catch()
+        {
+            CatchLine(Party.Players.Count > 1 ? Keys : Pad, One, 0);
+            if (Party.Players.Count > 1)
+            {
+                CatchLine(Pad, Two, 1);
+            }
+        }
+
+        void CatchLine(TestControls h, PlayerController p, int who)
+        {
+            h.Held = Act.None;
+            h.Stick = Vector2.zero;
+            _jumpRest[who] -= Time.deltaTime;
+            if (_jumpRest[who] > 0.75f)
+            {
+                h.Held = Act.Jump;
+                return;
+            }
+
+            Vector2 off = Flat(p.transform.position - Winch.transform.position);
+            bool comes = false;
+            for (int line = 0; line < Winch.Riddle.Lines && Winch.Riddle.State == WinchState.Spins && off.magnitude < 7f; line++)
+            {
+                comes |= Mathf.Repeat(WinchRiddle.AngleOf(off) - Winch.Riddle.LineAngle(line, off.magnitude), 360f) < 0.24f * Winch.Riddle.Speed;
+            }
+
+            if (_jumpRest[who] <= 0f && comes)
+            {
+                h.Held = Act.Jump;
+                _jumpRest[who] = 0.9f;
+                return;
+            }
+
+            if (Winch.Riddle.Pins[who].State == PinState.Stuck)
+            {
+                Strike(h, p, who, Winch.Riddle.Pins[who].Position + Flat(Winch.transform.position), 1.15f);
+            }
         }
 
         void Strike(TestControls h, PlayerController p, int who, Vector2 at, float from)

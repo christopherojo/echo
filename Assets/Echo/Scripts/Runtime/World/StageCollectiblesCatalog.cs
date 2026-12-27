@@ -107,6 +107,12 @@ namespace Echo.World
             new StageCollectibleInfo(SceneNames.Arena, "Combat Arena", null),
             new StageCollectibleInfo(SceneNames.Training, "Training Ground", null),
             new StageCollectibleInfo(SceneNames.TideLock, "Twin Bells", null),
+            new StageCollectibleInfo(SceneNames.LastSpan, "The Last Span", "Little pulleys",
+                new FindSpot(-17.4f, 14.2f, -109f),                     // on the first bend, in sight: this is what they look like
+                new FindSpot(32.6f, 15.6f, -71.6f, FindKind.Boxed),     // the lookout's far edge
+                new FindSpot(16.8f, 3.6f, -18.8f),                      // down the side way, at the cut bridge
+                new FindSpot(-22.2f, 9f, 3.2f),                         // beside the old wheel
+                new FindSpot(-2.6f, 9.4f, 88.6f)),                      // behind the last shelf, before the bridgehead
         };
 
         /// <summary>All 10 campaign stages in campaign journey order.</summary>

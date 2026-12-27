@@ -12,7 +12,7 @@ namespace Echo.Audio
     public sealed class AudioLibrary : ScriptableObject
     {
         public const string ResourcePath = "AudioLibrary";
-        public const int ExpectedClipCount = 326;
+        public const int ExpectedClipCount = 372;
 
         static AudioLibrary _cached;
         static bool _triedLoad;
@@ -493,6 +493,54 @@ namespace Echo.Audio
         [Tooltip("The credits: the only piece with an end.")]
         public AudioClip MusicCredits;
 
+        [Header("The Last Span")]
+        [Tooltip("He sets his feet and draws the cable tight: a blow is coming.")]
+        public AudioClip WrightTell;
+        [Tooltip("A pin flies, and the cable runs out after it.")]
+        public AudioClip WrightCast;
+        [Tooltip("The line goes by at the height of a knee.")]
+        public AudioClip WrightHum;
+        [Tooltip("A line snaps tight.")]
+        public AudioClip WrightTaut;
+        [Tooltip("A line holds a great load.")]
+        public AudioClip WrightStrain;
+        [Tooltip("A pin drives into the stone.")]
+        public AudioClip WrightPinLand;
+        [Tooltip("A blow on a pin; played higher the deeper it is in.")]
+        public AudioClip WrightPinBlow;
+        [Tooltip("A pin is nailed fast.")]
+        public AudioClip WrightPinFast;
+        [Tooltip("A pin comes out of the stone.")]
+        public AudioClip WrightPinTorn;
+        [Tooltip("A pin on its way home over the stones.")]
+        public AudioClip WrightPinDrag;
+        [Tooltip("The wheel on his back takes the line in.")]
+        public AudioClip WrightDrum;
+        [Tooltip("The great drum winds up a bridge.")]
+        public AudioClip WrightWinch;
+        [Tooltip("He whips himself along his line.")]
+        public AudioClip WrightZip;
+        [Tooltip("A wave runs along the cable.")]
+        public AudioClip WrightRipple;
+        [Tooltip("His fist, or his whole shoulder.")]
+        public AudioClip WrightBlow;
+        [Tooltip("His boots.")]
+        public AudioClip WrightStep;
+        [Tooltip("He breathes.")]
+        public AudioClip WrightBreath;
+        [Tooltip("He lets go of everything and falls.")]
+        public AudioClip WrightFall;
+        [Tooltip("A rope bridge catches and holds.")]
+        public AudioClip BridgeUp;
+        [Tooltip("The great bridge comes to rest in its cables.")]
+        public AudioClip BridgeRests;
+        [Tooltip("Stereo loop: wind out of the deep and creaking ropes.")]
+        public AudioClip AmbienceGorge;
+        [Tooltip("The Cablewright: a hauling song in a quick three, with a hammer in it.")]
+        public AudioClip MusicWright;
+        [Tooltip("Stereo loop: the tense layer over MusicWright, half as long as a part of it, same key and beat.")]
+        public AudioClip MusicTenseWright;
+
         [Header("Takes")]
         [Tooltip("Sounds that exist more than once (Light1, Light1_2 ...). Filled by the builder from the names of the files.")]
         public ClipTakes[] Takes = System.Array.Empty<ClipTakes>();
@@ -579,6 +627,7 @@ namespace Echo.Audio
             BiomeAmbienceKind.AlpineWind => AmbienceAlpineWind,
             BiomeAmbienceKind.ForgeEmbers => AmbienceForgeEmbers,
             BiomeAmbienceKind.MarshNight => AmbienceMarshNight,
+            BiomeAmbienceKind.Gorge => AmbienceGorge,
             _ => null,
         };
 
@@ -594,6 +643,7 @@ namespace Echo.Audio
             MusicTrack.Boss => MusicBoss,
             MusicTrack.Waking => MusicWaking,
             MusicTrack.LastFight => MusicLastFight,
+            MusicTrack.Wright => MusicWright,
             MusicTrack.Credits => MusicCredits,
             _ => null,
         };
@@ -609,6 +659,7 @@ namespace Echo.Audio
             MusicTrack.Dusk => MusicTenseDusk,
             MusicTrack.Boss => MusicTenseBoss,
             MusicTrack.LastFight => MusicTenseBoss,
+            MusicTrack.Wright => MusicTenseWright,
             _ => null,
         };
 
@@ -844,6 +895,31 @@ namespace Echo.Audio
             yield return (nameof(ParryStar), ParryStar);
             yield return (nameof(MusicLastFight), MusicLastFight);
             yield return (nameof(MusicCredits), MusicCredits);
+
+            // The Last Span
+            yield return (nameof(WrightTell), WrightTell);
+            yield return (nameof(WrightCast), WrightCast);
+            yield return (nameof(WrightHum), WrightHum);
+            yield return (nameof(WrightTaut), WrightTaut);
+            yield return (nameof(WrightStrain), WrightStrain);
+            yield return (nameof(WrightPinLand), WrightPinLand);
+            yield return (nameof(WrightPinBlow), WrightPinBlow);
+            yield return (nameof(WrightPinFast), WrightPinFast);
+            yield return (nameof(WrightPinTorn), WrightPinTorn);
+            yield return (nameof(WrightPinDrag), WrightPinDrag);
+            yield return (nameof(WrightDrum), WrightDrum);
+            yield return (nameof(WrightWinch), WrightWinch);
+            yield return (nameof(WrightZip), WrightZip);
+            yield return (nameof(WrightRipple), WrightRipple);
+            yield return (nameof(WrightBlow), WrightBlow);
+            yield return (nameof(WrightStep), WrightStep);
+            yield return (nameof(WrightBreath), WrightBreath);
+            yield return (nameof(WrightFall), WrightFall);
+            yield return (nameof(BridgeUp), BridgeUp);
+            yield return (nameof(BridgeRests), BridgeRests);
+            yield return (nameof(AmbienceGorge), AmbienceGorge);
+            yield return (nameof(MusicWright), MusicWright);
+            yield return (nameof(MusicTenseWright), MusicTenseWright);
 
             // The further takes of all of them, under the names of their files
             foreach (ClipTakes takes in Takes)

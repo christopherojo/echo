@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Combat;
+using Echo.Level;
 using Echo.Player;
 using Echo.Session;
 using Echo.UI;
@@ -10,13 +11,16 @@ namespace Echo.Bosses
     /// <summary>
     /// A rope bridge on the way to the Cablewright. It has come down and hangs from the far side of a cleft; its cable still runs to
     /// a loose pin. Every blow that drives the pin in hauls the bridge up a step, and nailed fast it holds: what a pin is for is
-    /// seen here before it is needed.
+    /// seen here before it is needed. A second one hangs on a <see cref="RunawayWinch"/> instead of a pin, which winds it up.
     /// </summary>
-    public sealed class HangingBridge : MonoBehaviour
+    public sealed class HangingBridge : MonoBehaviour, IStageWork
     {
         [SerializeField] CablewrightConfig _config;
         [SerializeField] PlayerJoinManager _joinManager;
         [SerializeField] WrightPinBody _pin;
+
+        [Tooltip("Winds it up instead of a pin.")]
+        [SerializeField] RunawayWinch _winch;
 
         [Tooltip("Where the pin stands, on the floor.")]
         [SerializeField] Vector3 _pinAt;
@@ -49,6 +53,19 @@ namespace Echo.Bosses
         public float Raised => _up;
         public WrightPin Pin => _state;
         public WrightPinBody PinBody => _pin;
+        public RunawayWinch Winch => _winch;
+
+        public int Done => IsUp ? 1 : 0;
+
+        public void SetDone(int done)
+        {
+            if (done > 0)
+            {
+                Finish();
+                IsUp = true;
+                Walkable(true);
+            }
+        }
 
         void Awake()
         {
@@ -60,8 +77,12 @@ namespace Echo.Bosses
 
         void Start()
         {
-            _pin.Own(Hammered);
-            Walkable(false);
+            if (_pin != null)
+            {
+                _pin.Own(Hammered);
+            }
+
+            Walkable(IsUp);
             Lay();
         }
 
@@ -84,7 +105,8 @@ namespace Echo.Bosses
 
             bool nailed = _state.Hammer(hit.IsHeavy ? 2 : 1);
             Vector3 at = _pin.Eye;
-            BossSounds.Do(lib => lib.ParryRing, at, 0.75f, 0.7f + 0.5f * _state.Depth);
+            BossSounds.Do(lib => nailed ? lib.WrightPinFast : lib.WrightPinBlow, at, 0.9f, nailed ? 1f : 0.85f + 0.4f * _state.Depth);
+            BossSounds.Do(lib => lib.WrightStrain, _posts[0], 0.8f);
             ShardBurst.Spawn(_debrisMaterial, at, Vector3.up - hit.Direction * 0.4f, Gold, Color.white, nailed ? 26 : 9, nailed ? 7f : 4.5f, nailed ? 0.2f : 0.12f);
             FloatingText.Spawn(at + Vector3.up * 0.7f, $"{_state.Notches}/{_state.Needed}", nailed ? Gold : Color.white);
             Echo.CameraRig.CameraShake.Add(nailed ? 0.4f : 0.12f);
@@ -102,17 +124,33 @@ namespace Echo.Bosses
             if (!IsUp && SomebodyIsAcross())
             {
                 // They came to themselves again over there.
-                _state.Hammer(_state.Needed);
-                _up = 1f;
+                Finish();
             }
 
             Rise(dt);
-            Vector3 pull = _posts[0] - _pinAt;
-            pull.y = 0f;
-            _pin.Stand(_pinAt, pull.normalized, _state.Depth, _state.State == PinState.Stuck, dt);
-            _pin.Tick(dt);
+            if (_pin != null)
+            {
+                Vector3 pull = _posts[0] - _pinAt;
+                pull.y = 0f;
+                _pin.Stand(_pinAt, pull.normalized, _state.Depth, _state.State == PinState.Stuck, dt);
+                _pin.Tick(dt);
+            }
+
             Lay();
         }
+
+        void Finish()
+        {
+            _state.Hammer(_state.Needed);
+            _up = 1f;
+            if (_winch != null)
+            {
+                _winch.Finish();
+            }
+        }
+
+        /// <summary>How far whatever hauls it has come (0 to 1).</summary>
+        float Goal => _winch != null ? _winch.Hauled : _state.Depth;
 
         void Rise(float dt)
         {
@@ -122,10 +160,9 @@ namespace Echo.Bosses
             }
 
             // Hauled up with a jerk, and it swings a little past where it will hang.
-            float goal = _state.Depth;
-            _speed += ((goal - _up) * _config.BridgePull - _speed * _config.BridgeDrag) * dt;
+            _speed += ((Goal - _up) * _config.BridgePull - _speed * _config.BridgeDrag) * dt;
             _up = Mathf.Clamp01(_up + _speed * dt);
-            if (_state.State != PinState.Nailed || _up < 0.995f)
+            if (Goal < 1f || _up < 0.995f)
             {
                 return;
             }
@@ -133,7 +170,7 @@ namespace Echo.Bosses
             _up = 1f;
             IsUp = true;
             Walkable(true);
-            BossSounds.Do(lib => lib.StoneSlam, _near, 0.8f, 1.2f);
+            BossSounds.Do(lib => lib.BridgeUp, _near, 1f);
             Echo.CameraRig.CameraShake.Add(0.35f);
             foreach (float side in new[] { -1f, 0f, 1f })
             {
@@ -187,7 +224,7 @@ namespace Echo.Bosses
 
             Quaternion end = _planks[0].rotation;
             Vector3 foot = On(0f), hand = end * Vector3.up * Hand;
-            Draw(0, _pin.Eye, _posts[0], 0.12f);
+            Draw(0, _winch != null ? _winch.Head : _pin.Eye, _posts[0], 0.12f);
             Draw(1, _posts[0], foot + Vector3.left * Aside, 0.25f * (1f - _up));
             Draw(2, _posts[1], foot + Vector3.right * Aside, 0.25f * (1f - _up));
             for (int side = 0; side < 2; side++)

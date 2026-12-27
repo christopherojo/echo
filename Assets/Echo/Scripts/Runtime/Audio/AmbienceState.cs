@@ -91,6 +91,7 @@ namespace Echo.Audio
                 case SceneNames.BuriedPass:
                 case SceneNames.Ashforge:
                 case SceneNames.Greenwood:
+                case SceneNames.LastSpan:
                     return AmbienceBed.HighWind;
                 default:
                     return AmbienceBed.None;

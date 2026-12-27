@@ -63,6 +63,11 @@ MonoBehaviour:
     Picture: {fileID: 21300000, guid: d91da5235cf75f0499b1084adf1d2dbd, type: 3}
     Color: {r: 0.9529412, g: 0.9019608, b: 0.78431374, a: 1}
     Rings: 0
+  - Scene: LastSpan
+    Model: {fileID: 919132149155446097, guid: 2f05b85b2e80d4249a96dada62ca7f1e, type: 3}
+    Picture: {fileID: 21300000, guid: 4d11f22fb3e25244ea06616304085345, type: 3}
+    Color: {r: 0.56078434, g: 0.8156863, b: 0.6901961, a: 1}
+    Rings: 0
   Box: {fileID: 919132149155446097, guid: 1a2d12a7a8fff7a459e6de0bd57bcef7, type: 3}
   Star: {fileID: 919132149155446097, guid: fc3cc6a06efe00b41820ee81a3b2ebc3, type: 3}
   Chips: {fileID: 2100000, guid: b6d5f557cbf61454aa712ba61718f8aa, type: 2}

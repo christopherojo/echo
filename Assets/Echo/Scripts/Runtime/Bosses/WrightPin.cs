@@ -93,6 +93,16 @@ namespace Echo.Bosses
             return true;
         }
 
+        /// <summary>Something wrenches at it: it comes up again, even if it was nailed fast.</summary>
+        public void Loosen(int notches)
+        {
+            if (Holds)
+            {
+                Notches = Mathf.Max(0, Notches - Mathf.Max(0, notches));
+                State = Notches < Needed ? PinState.Stuck : PinState.Nailed;
+            }
+        }
+
         public void Tear() => State = PinState.Dragged;
 
         /// <returns>True once it is home.</returns>

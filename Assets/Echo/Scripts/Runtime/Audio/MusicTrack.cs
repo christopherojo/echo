@@ -21,5 +21,8 @@ namespace Echo.Audio
 
         /// <summary>After the last page; played once, from its beginning to its end.</summary>
         Credits,
+
+        /// <summary>Instead of <see cref="Boss"/> at the Last Span: the Cablewright's hauling song.</summary>
+        Wright,
     }
 }

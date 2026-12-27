@@ -34,6 +34,7 @@ namespace Echo.Editor
             (SceneNames.Fenlight, "TF_Jar", "jar", "dff58a", false),
             (SceneNames.LostValley, "TF_Kite", "kite", "f4806f", false),
             (SceneNames.OldCapital, "TF_Knight", "knight", "f3e6c8", false),
+            (SceneNames.LastSpan, "TF_Pulley", "pulley", "8fd0b0", false),
         };
 
         [MenuItem("Echo/Build Things To Find")]

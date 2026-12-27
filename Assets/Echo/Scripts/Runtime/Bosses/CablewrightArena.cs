@@ -113,7 +113,7 @@ namespace Echo.Bosses
             if (_wright.IsBeaten && _since < 0f && (_wright.IsGone || !_wright.gameObject.activeInHierarchy))
             {
                 _since = 0f;
-                BossSounds.Do(lib => lib.StoneSlam, _bridgeAt, 1f, 0.8f);
+                BossSounds.Do(lib => lib.BridgeRests, _bridgeAt, 1f);
                 Echo.CameraRig.CameraShake.Add(0.6f);
                 for (int i = 0; i < 7; i++)
                 {
