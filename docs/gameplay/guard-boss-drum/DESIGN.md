@@ -81,7 +81,7 @@ gets round her in the gap (she can't turn between two beats), or leaves an echo 
 
 The beat **never waits**: it isn't stopped by a blow that lands, and it doesn't hurry for a tell.
 
-![Gold: the skin hangs loose, strike it](04-loose-skin.png)
+![Gold: the skin hangs loose, strike it (seen from close by)](04-loose-skin.png)
 
 ### Where to hit
 | It looks like | It means | A blow does |
@@ -105,7 +105,7 @@ All blows fall on strokes. The common gold glint marks what can be parried, the 
 | **The company** (from stage 2): five of the lost march through in a row, one step a beat | she points a beater at the edge of the ground, and they stand up out of the snow there, lances level | red, on the lance that comes at you | slip through between two beats, or break one. Out of step they fall apart |
 
 ![The red sign on the skin that points at somebody](05-broadside.png)
-![The lost company in two rows](06-company.png)
+![The lost company marches through](06-company.png)
 
 Nobody can sit it out: who stands far away gets the Broadside or the Downbeat's long step, whoever stands still anywhere is in the way of
 the company and doesn't leave the ground when it jumps. Whoever stands beside her gets the Broadside, before her Left and right, behind her the About turn. And if
@@ -164,7 +164,7 @@ roll, the blast, the wrong note, the tight skin, the moment she loses it, her bo
 
 ## Numbers
 `Assets/Echo/Config/DrumCaptain.asset`. Health goes through `BossNumbers`, so difficulty and a partner count as elsewhere. Aim: 2 to 3 minutes for two
-skilled players. On Impossible her beat is quicker, and stays even.
+skilled players; two test players who never miss a beat, and are healed all the time, need about a minute and a half. On Impossible her beat is quicker, and stays even.
 
 | If the owner finds | then turn |
 |---|---|
