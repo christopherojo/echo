@@ -826,9 +826,15 @@ namespace Echo.Enemies
             }
         }
 
+        /// <summary>Whom it is after; null for nobody.</summary>
+        public PlayerController Target => _target;
+
+        /// <summary>How much denser the fight is meant to be than one for four, however many of them still stand.</summary>
+        int Pressure => _players != null ? Difficulty.Pressure(_players.Count) : 0;
+
         void ReleaseTurn()
         {
-            _turns?.Release(this, Time.time, _config.AttackTurnGap * (Difficulty.Together(_standing) ? _config.TurnGapTogether : 1f));
+            _turns?.Release(this, Time.time, _config.AttackTurnGap * (Difficulty.Together(_standing) ? _config.TurnGapTogether : 1f) * (1f - _config.PressureGap * Pressure));
             _turns = null;
         }
 
@@ -875,6 +881,7 @@ namespace Echo.Enemies
 
         EnemySenses Sense()
         {
+            PlayerController was = _target;
             _target = null;
             _standing = 0;
             if (SenseLure(out EnemySenses light))
@@ -900,6 +907,11 @@ namespace Echo.Enemies
                         best = distance;
                         _target = player;
                     }
+                }
+
+                if (_standing > 2)
+                {
+                    best = OneOfMany(was);
                 }
             }
 
@@ -930,9 +942,40 @@ namespace Echo.Enemies
             AttackTurns turns = TurnsOf(_target);
             int limit = _config.MaxAttackers + (Difficulty.Together(_standing) ? _config.ExtraAttackersTogether : 0);
             bool paired = HasOrders && _pairedSpacing > 0f;
-            limit += paired ? 1 : 0;
+            limit += (paired ? 1 : 0) + Mathf.Max(0, Pressure - 1);
             bool free = Tolls || IsRiled || turns == null || turns.MayAttack(this, Time.time, limit, paired ? _pairedSpacing : _config.AttackSpacing);
             return new EnemySenses(true, new Vector2(offset.x, offset.z), free);
+        }
+
+        /// <summary>
+        /// Three or four stand there: it goes for whoever is near and has few after them already, so that nobody looks on while another is mobbed.
+        /// </summary>
+        /// <returns>How far away they are (m).</returns>
+        float OneOfMany(PlayerController was)
+        {
+            float least = float.MaxValue, far = 0f;
+            foreach (PlayerController player in _players)
+            {
+                if (player == null || player.IsDead)
+                {
+                    continue;
+                }
+
+                float away = Vector3.Distance(player.transform.position, transform.position), cost = away - (player == was ? _config.StaysWithTarget : 0f);
+                foreach (Enemy other in Everyone)
+                {
+                    cost += other != this && !other.IsDead && other._target == player ? _config.KeepsFromTaken : 0f;
+                }
+
+                if (cost < least)
+                {
+                    least = cost;
+                    far = away;
+                    _target = player;
+                }
+            }
+
+            return far;
         }
 
         void StrikePlayers()

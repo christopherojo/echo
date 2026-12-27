@@ -10,10 +10,10 @@ namespace Echo.Session
         /// <summary>At least as many as for two, also for one alone.</summary>
         ForTwo,
 
-        /// <summary>As many as for three.</summary>
+        /// <summary>As many as for three, and for one more than play from three on.</summary>
         Evil,
 
-        /// <summary>As many as for four; bosses take less, rest less and are quicker.</summary>
+        /// <summary>As many as for four, and for two more than play from three on; bosses take less, rest less and are quicker.</summary>
         Impossible,
     }
 
@@ -26,6 +26,13 @@ namespace Echo.Session
         /// <summary>What the settings say.</summary>
         public static DifficultyLevel Level { get; set; }
 
+        /// <summary>
+        /// So many fighters are answered with more foes and more health. Whoever a fight is meant for beyond that makes it denser instead
+        /// (<see cref="Pressure"/>): with more bodies for six it only gets longer. Can be changed, to measure just that.
+        /// </summary>
+        public static int MostBodies { get; set; } = UsualBodies;
+        public const int UsualBodies = 4;
+
         /// <summary>For how many players foes and bosses are meant, with so many really playing.</summary>
         public static int Fighters(int players)
         {
@@ -34,9 +41,9 @@ namespace Echo.Session
                 case DifficultyLevel.ForTwo:
                     return Math.Max(2, players);
                 case DifficultyLevel.Evil:
-                    return Math.Max(3, players);
+                    return Math.Max(3, players + 1);
                 case DifficultyLevel.Impossible:
-                    return Math.Max(4, players);
+                    return Math.Max(4, players + 2);
                 default:
                     return players;
             }
@@ -47,8 +54,17 @@ namespace Echo.Session
         /// </summary>
         public static bool Together(int players) => Fighters(players) > 1;
 
-        /// <summary>How many ask for more than a fight for two: 0, 1 (three) or 2 (four).</summary>
-        public static int BeyondTwo(int players) => Math.Max(0, Fighters(players) - 2);
+        /// <summary>For how many foes and health are counted out.</summary>
+        public static int Bodies(int players) => Math.Min(Fighters(players), Math.Max(2, MostBodies));
+
+        /// <summary>How many ask for more than a fight for two: 0, 1 (three) or 2 (four, and more than four).</summary>
+        public static int BeyondTwo(int players) => Math.Max(0, Bodies(players) - 2);
+
+        /// <summary>
+        /// How much denser the fight is instead of longer: 0 up to four, 1 for five, 2 for six. The same foes wait less for each other, their
+        /// reserves come sooner, and bosses go for two players at once.
+        /// </summary>
+        public static int Pressure(int players) => Math.Clamp(Fighters(players) - Bodies(players), 0, 2);
 
         /// <summary>
         /// How many more come one after another where so many come for two: half as many again for each beyond two. They wait until others

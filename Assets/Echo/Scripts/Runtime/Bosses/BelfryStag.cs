@@ -179,6 +179,7 @@ namespace Echo.Bosses
             int players = _joinManager.Players.Count;
             _health = new Health(BossNumbers.Health(_config.MaxHealth, _config.PartnerHealth, players));
             _brain.Together = Difficulty.Together(players);
+            _brain.Pressure = Difficulty.Pressure(players);
             float left = _progress.Start;
             _health.Set(_health.Max * left);
             _brain.GoOnFrom(left);
@@ -795,7 +796,8 @@ namespace Echo.Bosses
 
         /// <summary>
         /// An echo is heard gathering, and the floor stirs where that run began; nothing of it is seen until it runs. It goes out
-        /// where that run ended.
+        /// where that run ended. One that parts from the stag for somebody else stands there and scrapes from the first moment on, or nobody could
+        /// know whom it means.
         /// </summary>
         void ShowEchoes(float dt)
         {
@@ -803,10 +805,10 @@ namespace Echo.Bosses
             {
                 StagWood.EchoRun run = _brain.Wood.Echo(i);
                 Echo echo = _echoes[i];
-                bool runs = run.Used && run.Age >= 0f, gathers = run.Used && !runs;
-                if (echo.Body.activeSelf != runs)
+                bool runs = run.Used && run.Age >= 0f, gathers = run.Used && !runs, seen = runs || gathers && run.Hunts >= 0;
+                if (echo.Body.activeSelf != seen)
                 {
-                    echo.Body.SetActive(runs);
+                    echo.Body.SetActive(seen);
                 }
 
                 if (gathers)
@@ -821,16 +823,17 @@ namespace Echo.Bosses
                 }
 
                 _heard[i] = gathers;
-                if (!runs)
+                if (!seen)
                 {
                     continue;
                 }
 
                 echo.Body.transform.SetPositionAndRotation(Ground(run.Position(_config.RunSpeed)), Quaternion.LookRotation(new Vector3(run.Way.x, 0f, run.Way.y)));
                 float past = run.Age - run.Length / _config.RunSpeed;
-                float fade = past > 0f ? 1f - Mathf.Clamp01(past / StagWood.EchoFade) : Mathf.Clamp01(run.Age / EchoForms);
+                float stands = run.Age + _config.EchoDelay;
+                float fade = past > 0f ? 1f - Mathf.Clamp01(past / StagWood.EchoFade) : Mathf.Clamp01((run.Hunts >= 0 ? stands : run.Age) / EchoForms);
                 AnimationClip drive = Clip("Drive");
-                echo.Poser.Pose(drive, run.Age % drive.length, 0.06f, dt);
+                echo.Poser.Pose(runs ? drive : Clip("Scrape"), runs ? run.Age % drive.length : stands * 1.2f / _config.EchoDelay, 0.06f, dt);
                 echo.Block.SetFloat(FadeId, Mathf.SmoothStep(0f, 1f, fade));
                 foreach (Renderer renderer in echo.Renderers)
                 {

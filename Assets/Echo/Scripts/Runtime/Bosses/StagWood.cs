@@ -30,12 +30,15 @@ namespace Echo.Bosses
             /// <summary>Seconds since it set off; below 0 it stands where the run began.</summary>
             public float Age;
             public bool Used;
+
+            /// <summary>One that parts from the stag for somebody else, seen from the first moment on, and whom it turns to until shortly before it runs. -1: it only runs again.</summary>
+            public int Hunts = -1;
             internal readonly HashSet<int> Struck = new HashSet<int>();
 
             public Vector2 Position(float speed) => From + Way * Mathf.Clamp(Age * speed, 0f, Length);
         }
 
-        public const int MostBoughs = 56, MostRoots = 110, MostEchoes = 3;
+        public const int MostBoughs = 56, MostRoots = 110, MostEchoes = 6;
 
         readonly StagConfig _config;
         readonly StagCourt _court;
@@ -108,7 +111,12 @@ namespace Echo.Bosses
             }
         }
 
-        public void Again(Vector2 from, Vector2 way, float length)
+        /// <summary>With three or more against it: an echo that parts from it here and goes for somebody else.</summary>
+        public void Part(Vector2 from, Vector2 way, int hunts) => Set(from, way, _court.ToEdge(from, way, _config.EdgeKeep), hunts);
+
+        public void Again(Vector2 from, Vector2 way, float length) => Set(from, way, length, -1);
+
+        void Set(Vector2 from, Vector2 way, float length, int hunts)
         {
             foreach (EchoRun echo in _echoes)
             {
@@ -118,6 +126,7 @@ namespace Echo.Bosses
                     echo.From = from;
                     echo.Way = way;
                     echo.Length = length;
+                    echo.Hunts = hunts;
                     echo.Age = -_config.EchoDelay;
                     echo.Struck.Clear();
                     return;
@@ -231,6 +240,11 @@ namespace Echo.Bosses
 
         void Run(EchoRun echo, float dt, IReadOnlyList<BossTarget> players)
         {
+            if (echo.Hunts >= 0 && echo.Age < -_config.AimLock)
+            {
+                Look(echo, players);
+            }
+
             Vector2 was = echo.Position(_config.RunSpeed);
             echo.Age += dt;
             Vector2 now = echo.Position(_config.RunSpeed);
@@ -247,6 +261,20 @@ namespace Echo.Bosses
             }
 
             echo.Used = echo.Age * _config.RunSpeed < echo.Length + _config.RunSpeed * EchoFade;
+        }
+
+        /// <summary>It keeps its rack on whomever it is for.</summary>
+        void Look(EchoRun echo, IReadOnlyList<BossTarget> players)
+        {
+            foreach (BossTarget player in players)
+            {
+                Vector2 off = new Vector2(player.Position.x, player.Position.z) - echo.From;
+                if (player.Id == echo.Hunts && player.Alive && off.sqrMagnitude > 0.25f)
+                {
+                    echo.Way = off.normalized;
+                    echo.Length = _court.ToEdge(echo.From, echo.Way, _config.EdgeKeep);
+                }
+            }
         }
 
         /// <summary>At the end of its way it takes this long to go out (s).</summary>

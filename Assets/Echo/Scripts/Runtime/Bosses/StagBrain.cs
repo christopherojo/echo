@@ -190,6 +190,7 @@ namespace Echo.Bosses
         float _ambientBranchTimer;
         System.Random _rng = new System.Random();
         bool _twice;
+        bool _parts;
         bool _back;
         bool _turnsBack;
         bool _turnedBack;
@@ -235,6 +236,9 @@ namespace Echo.Bosses
 
         /// <summary>Set by the owner as the fight begins: two play.</summary>
         public bool Together { get; set; }
+
+        /// <summary>Set by the owner as the fight begins: how much denser it is than one for four (<see cref="Session.Difficulty.Pressure"/>).</summary>
+        public int Pressure { get; set; }
 
         /// <summary>The boughs, the roots and the echoes.</summary>
         public StagWood Wood => _wood;
@@ -716,6 +720,22 @@ namespace Echo.Bosses
             }
         }
 
+        /// <summary>With three or more against it: whoever lives and is not its target, those whose turn comes next first.</summary>
+        bool Another(IReadOnlyList<BossTarget> players, int place, out BossTarget other)
+        {
+            for (int i = 0; players.Count > 2 && i < players.Count; i++)
+            {
+                other = players[(_cursor + i) % players.Count];
+                if (other.Alive && other.Id != _targetId && place-- == 0)
+                {
+                    return true;
+                }
+            }
+
+            other = default;
+            return false;
+        }
+
         /// <summary>Where a player will be so much later.</summary>
         Vector2 Then(BossTarget player, float later)
         {
@@ -935,6 +955,7 @@ namespace Echo.Bosses
         {
             _left = Of(Together ? _config.Runs : _config.RunsAlone, _done);
             Begin(StagAttack.Run, StagPhase.Scrape);
+            _parts = true;
             _turnsBack = Chains && Surprises(ref _turnedBack);
         }
 
@@ -1002,6 +1023,13 @@ namespace Echo.Bosses
             {
                 // The echo doesn't know the posts: it runs through where one catches the stag.
                 _wood.Again(Position, Forward, Mathf.Max(1f, _runLeft + BrakeWay));
+            }
+
+            // Against three and four one echo parts from it with its first run, for somebody who thinks it is not about them; with more pressure with every run.
+            if ((_parts || Pressure > 0) && !IsLured && Another(players, 0, out BossTarget other))
+            {
+                _parts = false;
+                _wood.Part(Position, (Flat(other.Position) - Position).normalized, other.Id);
             }
 
             Enter(StagPhase.Run);
@@ -1274,6 +1302,12 @@ namespace Echo.Bosses
                 for (int side = -sides; side <= sides; side++)
                 {
                     _wood.Split(hoof, Way(Toward(way) + _config.RootFan * side));
+                }
+
+                // Three or four: the same hoof is for one more of them, wherever they stand.
+                for (int more = 0; more <= Pressure && more < 2 && Another(players, more, out BossTarget other); more++)
+                {
+                    _wood.Split(hoof, (Then(other, Lead) - hoof).normalized);
                 }
 
                 // The other hoof is for the other player.

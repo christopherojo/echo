@@ -299,12 +299,14 @@ namespace Echo.Bosses
         void Next()
         {
             // One player after the other.
-            TargetId = Nearest(_middle, out BossTarget next, but: TargetId) || Nearest(_middle, out next) ? next.Id : -1;
+            TargetId = NextPrey(_middle, out BossTarget next, but: TargetId) || Nearest(_middle, out next) ? next.Id : -1;
             if (TargetId < 0)
             {
                 Enter(HoundsFigure.Prowl);
                 return;
             }
+
+            Hunted(TargetId);
 
             if (_howls < _config.Howls.Length && Share <= _config.Howls[_howls] && Light == HoundLight.Both)
             {
@@ -395,7 +397,7 @@ namespace Echo.Bosses
 
                 // Later in the fight they turn round and come once more, for the other player.
                 _again = false;
-                TargetId = Nearest(_middle, out BossTarget next, but: TargetId) || Nearest(_middle, out next) ? next.Id : -1;
+                TargetId = NextPrey(_middle, out BossTarget next, but: TargetId) || Nearest(_middle, out next) ? next.Id : -1;
                 _axis = Axis(Find(TargetId, out next) ? Flat(next) : at);
                 Step(0);
             }

@@ -56,6 +56,15 @@ namespace Echo.Enemies
         [Tooltip("That time is multiplied by this while two or more players are standing.")]
         [Range(0f, 1f)] public float TurnGapTogether = 1f;
 
+        [Tooltip("A fight meant for five or six: that time is shorter by this share, twice for six.")]
+        [Range(0f, 0.5f)] public float PressureGap = 0.3f;
+
+        [Tooltip("Three or four are standing: a player whom another enemy is after counts as this much further away (m), for each.")]
+        [Min(0f)] public float KeepsFromTaken = 6f;
+
+        [Tooltip("Three or four are standing: the one it is after counts as this much nearer (m), so that it does not change its mind all the time.")]
+        [Min(0f)] public float StaysWithTarget = 2f;
+
         [Header("Getting hit")]
         [Tooltip("A hit that interrupts it staggers it for this long (s), cancelling any attack it was winding up.")]
         [Min(0f)] public float StaggerDuration = 0.4f;

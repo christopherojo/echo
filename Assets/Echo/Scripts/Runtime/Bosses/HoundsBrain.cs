@@ -315,6 +315,8 @@ namespace Echo.Bosses
             Shakes = 0;
             IsHome = false;
             TargetId = -1;
+            _hunted.Clear();
+            _hunts = 0;
             foreach (Hound dog in _dogs)
             {
                 dog.Do(there ? HoundAct.Lie : HoundAct.Away);
@@ -536,7 +538,7 @@ namespace Echo.Bosses
             }
             else if (dog.Act == HoundAct.Nudge)
             {
-                if (dog.Stung >= _config.Break(Pair))
+                if (dog.Stung >= _config.Break(Pair) * ManySwords)
                 {
                     BreakOff(dog);
                 }
@@ -544,7 +546,7 @@ namespace Echo.Bosses
             else if (open)
             {
                 dog.OpenTaken += damage;
-                if (dog.OpenTaken >= _config.Limit(Pair))
+                if (dog.OpenTaken >= _config.Limit(Pair) * ManySwords)
                 {
                     // Enough: it springs up and is off.
                     dog.Do(HoundAct.Go);
@@ -682,6 +684,38 @@ namespace Echo.Bosses
 
             return least < float.MaxValue;
         }
+
+        /// <summary>Three or four strike at once: an opening bears so much more, or it would be over before the last of them is there.</summary>
+        float ManySwords => _players != null && _players.Count > 2 ? _config.ManySwords : 1f;
+
+        /// <summary>
+        /// Whoever comes next: of two the other one. Of three and four whoever has been left alone for longest, so that nobody can count on
+        /// being the one they forget.
+        /// </summary>
+        bool NextPrey(Vector2 from, out BossTarget next, int but = -1, int alsoBut = -1)
+        {
+            if (_players.Count < 3)
+            {
+                return Nearest(from, out next, but);
+            }
+
+            next = default;
+            float least = float.MaxValue;
+            foreach (BossTarget player in _players)
+            {
+                float last = _hunted.TryGetValue(player.Id, out int turn) ? turn : 0f;
+                float cost = last * 100f + (Flat(player) - from).magnitude;
+                if (player.Alive && player.Id != but && player.Id != alsoBut && cost < least)
+                {
+                    least = cost;
+                    next = player;
+                }
+            }
+
+            return least < float.MaxValue;
+        }
+
+        void Hunted(int id) => _hunted[id] = ++_hunts;
 
         /// <summary>The middle of all who live.</summary>
         Vector2 Party()

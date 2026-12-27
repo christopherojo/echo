@@ -48,6 +48,9 @@ namespace Echo.Bosses
         // It has a second blow to follow the one it is at, and it has run past and comes back for it.
         readonly bool[] _chains = new bool[2];
         readonly bool[] _returns = new bool[2];
+        // When each player was last gone for, counted in blows: only asked with three or four.
+        readonly System.Collections.Generic.Dictionary<int, int> _hunted = new System.Collections.Generic.Dictionary<int, int>();
+        int _hunts;
         int _blows;
         int _turnOf;
         float _since;
@@ -145,13 +148,13 @@ namespace Echo.Bosses
         bool ShareOut()
         {
             Hound a = _dogs[Dawn], b = _dogs[Dusk];
-            if (!Nearest(a.Position, out BossTarget one))
+            if (!NextPrey(a.Position, out BossTarget one))
             {
                 return false;
             }
 
             _quarry[Dawn] = _quarry[Dusk] = TargetId = one.Id;
-            if (Nearest(b.Position, out BossTarget two, but: one.Id))
+            if (NextPrey(b.Position, out BossTarget two, but: one.Id))
             {
                 float straight = (Flat(one) - a.Position).magnitude + (Flat(two) - b.Position).magnitude;
                 float across = (Flat(two) - a.Position).magnitude + (Flat(one) - b.Position).magnitude;
@@ -224,6 +227,7 @@ namespace Echo.Bosses
             _since = 0f;
             _turnOf = 1 - dog.Index;
             _preyOf[dog.Index] = id;
+            Hunted(id);
             bool follows = Follows(dog);
             _chains[dog.Index] = follows && (move == HoundMove.Snaps || move == HoundMove.Charge);
             switch (move)
@@ -248,6 +252,11 @@ namespace Echo.Bosses
             {
                 // Alone it goes for one after the other.
                 _quarry[dog.Index] = Nearest(dog.Position, out BossTarget next, but: id) ? next.Id : id;
+            }
+            else if (_players.Count > 2)
+            {
+                // Never twice the same one, and never the other one's.
+                _quarry[dog.Index] = NextPrey(dog.Position, out BossTarget next, but: id, alsoBut: _quarry[1 - dog.Index]) ? next.Id : id;
             }
             else if (_blows == _config.HuntBlows / 2)
             {
