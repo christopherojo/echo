@@ -303,7 +303,7 @@ namespace Echo.Arena
                 _reserve.Enqueue(shooter ? _spitterPrefab : _lungerPrefab);
             }
 
-            _most += more > 0 ? GuardWavePlan.RoomForMany(_joinManager.Players.Count) : 0;
+            _most += more > 0 ? GuardWavePlan.RoomForMany(_joinManager.Players.Count, _most) : 0;
         }
 
         /// <summary>Those who wait come once two have fallen, or all: never more at a time than the wave began with.</summary>

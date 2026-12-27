@@ -59,6 +59,9 @@ namespace Echo.Enemies
         [Tooltip("A fight meant for five or six: that time is shorter by this share, twice for six.")]
         [Range(0f, 0.5f)] public float PressureGap = 0.3f;
 
+        [Tooltip("A fight meant for five or six: it walks faster and rests less by this share, twice for six. What it winds up takes as long as ever, so that it can be read.")]
+        [Range(0f, 0.5f)] public float PressureHurry = 0.25f;
+
         [Tooltip("Three or four are standing: a player whom another enemy is after counts as this much further away (m), for each.")]
         [Min(0f)] public float KeepsFromTaken = 6f;
 

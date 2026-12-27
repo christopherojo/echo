@@ -273,8 +273,16 @@ namespace Echo.Tests.EditMode
             Difficulty.Level = level;
 
             Assert.That(Difficulty.Pressure(players), Is.Zero);
-            Assert.That(GuardWavePlan.RoomForMany(players), Is.Zero);
+            Assert.That(GuardWavePlan.RoomForMany(players, 4), Is.Zero);
             Assert.That(GuardWavePlan.FallenFirst(Difficulty.Pressure(players)), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ThreeAndFour_HaveOneMoreAgainstThem_ButNeverMoreThanFive([Values(3, 4)] int players)
+        {
+            Assert.That(GuardWavePlan.RoomForMany(players, 3), Is.EqualTo(1));
+            Assert.That(GuardWavePlan.RoomForMany(players, 4), Is.EqualTo(1));
+            Assert.That(GuardWavePlan.RoomForMany(players, 5), Is.Zero);
         }
 
         [Test]
@@ -282,6 +290,35 @@ namespace Echo.Tests.EditMode
         {
             Assert.That(GuardWavePlan.ReinforcementsToSpawn(aliveCount: 4, remainingReserve: 3, activeCap: 5), Is.Zero);
             Assert.That(GuardWavePlan.ReinforcementsToSpawn(aliveCount: 4, remainingReserve: 3, activeCap: 5, GuardWavePlan.FallenFirst(1)), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void InAHurry_AFoeWalksFaster_ButWindsUpAsLongAsEver()
+        {
+            var config = ScriptableObject.CreateInstance<MeleeEnemyConfig>();
+            try
+            {
+                (float Way, float WindsUp) Of(float hurry)
+                {
+                    var brain = new MeleeEnemyBrain(config, Vector2.up) { Hurry = hurry };
+                    brain.Tick(0.02f, new EnemySenses(true, Vector2.up * 30f, true));
+                    float speed = brain.Velocity.magnitude, winds = 0f;
+                    for (int i = 0; i < 500 && brain.State != MeleeState.Strike; i++)
+                    {
+                        brain.Tick(0.02f, new EnemySenses(true, Vector2.up * 0.6f, true));
+                        winds += brain.IsTelegraphing ? 0.02f : 0f;
+                    }
+
+                    return (speed, winds);
+                }
+
+                Assert.That(Of(1.5f).Way, Is.EqualTo(Of(1f).Way * 1.5f).Within(0.01f));
+                Assert.That(Of(1.5f).WindsUp, Is.EqualTo(Of(1f).WindsUp).Within(0.001f));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
         }
 
         // ---- The two bosses --------------------------------------------------------------------------------------------------

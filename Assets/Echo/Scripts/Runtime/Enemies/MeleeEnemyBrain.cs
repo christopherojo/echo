@@ -76,6 +76,9 @@ namespace Echo.Enemies
         /// <summary>A bell has stirred it up: this many times its walking speed, and it rests as much less.</summary>
         public float Haste { get; set; } = 1f;
 
+        /// <summary>The fight is meant to be denser: it walks this many times faster and rests as much less. What it winds up takes as long as ever.</summary>
+        public float Hurry { get; set; } = 1f;
+
         /// <summary>None of the others is left to ring for.</summary>
         public bool IsAlone { get; set; }
 
@@ -168,7 +171,7 @@ namespace Echo.Enemies
                     }
 
                     State = MeleeState.Chase;
-                    _rest -= deltaTime * (Haste > 1f ? Haste * 2f : 1f);
+                    _rest -= deltaTime * (Haste > 1f ? Haste * 2f : 1f) * Hurry;
                     // Someone inside its cut's range is dealt with at once, rested or not.
                     float distance = senses.ToTarget.magnitude;
                     bool waits = !senses.MayAttack || _rest > 0f && !InCut(distance);
@@ -217,7 +220,7 @@ namespace Echo.Enemies
                         Velocity = senses.ToTarget.normalized * _config.MoveSpeed;
                     }
 
-                    Velocity *= Haste;
+                    Velocity *= Haste * Hurry;
                     return;
 
                 case MeleeState.Windup:

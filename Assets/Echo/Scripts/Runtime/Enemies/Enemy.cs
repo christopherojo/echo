@@ -745,6 +745,7 @@ namespace Echo.Enemies
 
             _flinch.Tick(dt);
             EnemySenses senses = Sense();
+            float hurry = 1f + _config.PressureHurry * Pressure;
             if (_boss != null)
             {
                 TickBoss(dt, senses);
@@ -761,6 +762,7 @@ namespace Echo.Enemies
             float desiredSpeed;
             if (_melee != null)
             {
+                _melee.Hurry = hurry;
                 _melee.Tick(dt, senses);
                 PlayMeleeAudio();
                 desiredSpeed = _melee.Velocity.magnitude;
@@ -769,6 +771,7 @@ namespace Echo.Enemies
             }
             else
             {
+                _ranged.Hurry = hurry;
                 _ranged.Tick(dt, senses);
                 PlayRangedAudio();
                 desiredSpeed = _ranged.Velocity.magnitude;

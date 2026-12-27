@@ -116,6 +116,9 @@ namespace Echo.Tests.PlayMode
         /// <summary>They get out of the way of something in this frame, or wait for it: nobody may send them elsewhere.</summary>
         public bool Busy { get; private set; }
 
+        /// <summary>Whom they are going for.</summary>
+        public Enemy Prey => _prey;
+
         /// <summary>Where the other one drinks or lies: whoever stands near there is struck first. Null when they can look after themselves.</summary>
         public Vector2? Covers { get; set; }
 

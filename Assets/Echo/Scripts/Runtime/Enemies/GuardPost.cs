@@ -295,7 +295,7 @@ namespace Echo.Enemies
             _activeCap = GuardWavePlan.ActiveCap(soloCount, order.Count, Together, _maxActiveTogether);
             // Only now: they come after the fallen, and no more stand at a time than for two, or one more for three and four.
             GuardReserve.Add(order, _prefabs.Length, _joinManager.Players.Count);
-            _activeCap = Math.Min(order.Count, _activeCap + GuardWavePlan.RoomForMany(_joinManager.Players.Count));
+            _activeCap = Math.Min(order.Count, _activeCap + GuardWavePlan.RoomForMany(_joinManager.Players.Count, _activeCap));
         }
 
         /// <summary>

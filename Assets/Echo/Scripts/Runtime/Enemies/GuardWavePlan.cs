@@ -15,8 +15,9 @@ namespace Echo.Enemies
         public const int DefaultMaxExtrasTogether = 4;
         public const int HardActiveCeilingTogether = 5;
 
-        /// <summary>How many more may stand at once against three or four who really play: one, or the fight is a crowd (D62).</summary>
-        public static int RoomForMany(int players) => players > 2 ? 1 : 0;
+        /// <summary>How many more may stand at once against three or four who really play: one, and none where five already stand, or the fight is a crowd (D62).</summary>
+        /// <param name="most">So many stand at once against two.</param>
+        public static int RoomForMany(int players, int most) => players > 2 && most < HardActiveCeilingTogether ? 1 : 0;
 
         /// <summary>So many have to fall before the next come: two, or one while the fight is denser (<see cref="Session.Difficulty.Pressure"/>).</summary>
         public static int FallenFirst(int pressure) => pressure > 0 ? 1 : 2;

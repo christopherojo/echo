@@ -24,7 +24,7 @@ namespace Echo.Tests.PlayMode
     /// it came to is written down as a line of JSON. Only with -partyTrials place/players/level/bodies/seed,... for example
     /// -partyTrials Stag/4/Impossible/4/1,Stag/4/Impossible/6/1. Places: Arena, Front, Stag, Hounds. Bodies is <see cref="Difficulty.MostBodies"/>.
     /// -partyOut file (Logs/party.jsonl), -partyGood for players who are only good, -partyFilm from,to (s) for a picture every 0.1 s in between,
-    /// -partyShots for one every 12 s, -partyPlain without the camera's and the leash's answers to three and four.
+    /// -partySilent for players who never agree on a foe, -partyShots for a picture every 12 s, -partyPlain without the camera's and the leash's answers to three and four.
     /// </summary>
     public sealed class PartyTrials : PartyHands
     {
@@ -60,14 +60,15 @@ namespace Echo.Tests.PlayMode
         float[] _stuck, _bestTo, _downFor, _health;
         bool[] _down;
         int[] _parries, _downs;
-        float _clock;
+        float _clock, _heldFor;
+        Enemy _agreed;
         PartyConfig _party;
         (float Start, float Further) _usual;
         bool _hadNoDisk, _hadDeathPage, _ran;
 
         // What it came to.
         float _camera, _cameraMost, _spread, _spreadMost, _tall, _tallLeast, _unseen, _frames, _fightFrames, _alone, _striking, _mobbed, _lost;
-        int _seed, _bodiesMost, _strikingMost, _met, _revived, _downMost;
+        int _seed, _agreements, _bodiesMost, _strikingMost, _met, _revived, _downMost;
         readonly HashSet<int> _seen = new HashSet<int>();
         readonly List<string> _phases = new List<string>();
         float[] _hunted, _lostEach;
@@ -133,6 +134,7 @@ namespace Echo.Tests.PlayMode
             // In batch mode the window is narrow: what is measured is a picture as wide as on a television.
             Camera.main.aspect = 16f / 9f;
             _seed = seed;
+            (_heldFor, _agreed, _agreements) = (0f, null, 0);
             Prepare(players, seed);
             yield return Come(place);
             string[] film = Given("-partyFilm", "-1,-1").Split(',');
@@ -153,6 +155,11 @@ namespace Echo.Tests.PlayMode
                 }
 
                 end = PartyFight.EveryoneDown(Party.Players) ? "lost" : IsWon() ? "won" : _clock > Limit ? "time" : null;
+            }
+
+            if (end == "time")
+            {
+                _notes.Picture("time is up");
             }
 
             Tell(trial, place, players, level, seed, end);
@@ -251,6 +258,7 @@ namespace Echo.Tests.PlayMode
                 _all = Object.FindObjectsByType<Enemy>(FindObjectsSortMode.None);
             }
 
+            Agree();
             _dangers.Look();
             _fight?.Tick();
             for (int i = 0; i < _hands.Length; i++)
@@ -265,6 +273,32 @@ namespace Echo.Tests.PlayMode
             }
 
             yield return null;
+        }
+
+        /// <summary>
+        /// Whoever plays together talks. Once they have been so far apart for five seconds that the leash holds them, they agree on one foe, the one
+        /// nearest to all of them, and go for it together. Without this two pairs pull against each other for minutes, each at a foe of its own.
+        /// </summary>
+        void Agree()
+        {
+            PlayerController[] living = Party.Players.Where(player => !player.IsDead).ToArray();
+            if (_arena == null || living.Length < 2 || Has("-partySilent"))
+            {
+                return;
+            }
+
+            float apart = living.Max(one => living.Max(other => (Flat(one.transform.position) - Flat(other.transform.position)).magnitude));
+            _heldFor = apart > 20f ? _heldFor + Tick : 0f;
+            if (_agreed != null && (_agreed.IsDead || !_agreed.isActiveAndEnabled))
+            {
+                (_agreed, _heldFor) = (null, 0f);
+            }
+
+            if (_agreed == null && _heldFor > 5f && _arena.Alive.Count > 0)
+            {
+                _agreements++;
+                _agreed = _arena.Alive.Where(foe => foe != null && !foe.IsDead).OrderBy(foe => living.Sum(one => (one.transform.position - foe.transform.position).magnitude)).FirstOrDefault();
+            }
         }
 
         void Play(int who)
@@ -290,6 +324,7 @@ namespace Echo.Tests.PlayMode
                 if (!calm)
                 {
                     _brawlers[who].Play(body, me, _near, _dangers);
+                    GoRound(who, me, body);
                 }
                 else
                 {
@@ -328,6 +363,23 @@ namespace Echo.Tests.PlayMode
             return Enumerable.Range(0, _hands.Length).Where(i => !Player(i).IsDead).OrderBy(i => (Player(i).transform.position - fallen.transform.position).sqrMagnitude).DefaultIfEmpty(-1).First();
         }
 
+        /// <summary>On the way to somebody far off, they go round what stands in between.</summary>
+        void GoRound(int who, PlayerController me, TestControls body)
+        {
+            Enemy prey = _brawlers[who].Prey;
+            if (_arena == null || prey == null || _brawlers[who].Busy || body.Held != Act.None)
+            {
+                return;
+            }
+
+            Vector3 at = me.transform.position, to = prey.transform.position;
+            Vector2 straight = Flat(to) - Flat(at);
+            if (straight.magnitude > 3f && Vector2.Dot(body.Stick.normalized, straight.normalized) > 0.95f)
+            {
+                body.Stick = (Flat(_ways.Next(who, at, to)) - Flat(at)).normalized;
+            }
+        }
+
         void Collect(PlayerController me)
         {
             _near.Clear();
@@ -337,6 +389,11 @@ namespace Echo.Tests.PlayMode
                 {
                     _near.Add(foe);
                 }
+            }
+
+            if (_agreed != null && _near.Contains(_agreed))
+            {
+                _near.RemoveAll(foe => foe != _agreed && (foe.transform.position - me.transform.position).magnitude > 5f);
             }
         }
 
@@ -489,7 +546,8 @@ namespace Echo.Tests.PlayMode
                 ("downs", _downs), ("downMost", _downMost), ("revived", _revived), ("lost", _lost), ("lostEach", _lostEach), ("parries", _parries),
                 ("foes", _seen.Count), ("foesAtOnce", _bodiesMost), ("strikingAtOnce", _striking / fights), ("strikingMost", _strikingMost), ("nobodyAfterThem", _alone / fights), ("threeAfterOne", _mobbed / fights), ("huntedShare", _hunted.Select(one => one / fights).ToArray()),
                 ("camera", _camera / frames), ("cameraMost", _cameraMost), ("tallPx", _tall / frames), ("tallLeastPx", _tallLeast), ("apart", _spread / frames), ("apartMost", _spreadMost), ("somebodyUnseen", _unseen / frames),
-                ("hits", _fight?.Hits), ("told", _fight?.Told()), ("waves", _phases),
+                ("agreements", _agreements), ("stand", end != "time" ? null : Party.Players.Select(player => $"{player.PlayerIndex + 1} {player.transform.position:F1}{(player.IsDead ? " down" : "")} to {_brawlers[player.PlayerIndex].Prey?.transform.position:F1}")
+                    .Concat(_all.Where(foe => foe != null && !foe.IsDead && foe.Target != null).Select(foe => $"{foe.name} {foe.transform.position:F1} after {foe.Target.PlayerIndex + 1}")).ToArray()), ("hits", _fight?.Hits), ("told", _fight?.Told()), ("waves", _phases),
                 ("posts", _way == null ? null : Object.FindObjectsByType<GuardPost>(FindObjectsSortMode.None).Where(post => post.Arrived).Select(post => $"{post.name} {post.PlannedCount}").ToArray()));
         }
     }
