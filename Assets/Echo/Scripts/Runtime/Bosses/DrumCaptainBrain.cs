@@ -704,7 +704,34 @@ namespace Echo.Bosses
                 }
             }
 
-            _stride = _target >= 0 && Vector2.Distance(TargetAt, Position) > _config.Near ? _config.Stride : 0f;
+            _stride = _target >= 0 ? _config.Stride : 0f;
+        }
+
+        /// <summary>
+        /// Where she marches: at whoever is nearest, and once they are near, round them, a skin on their side and never too near the edge.
+        /// </summary>
+        Vector2 MarchWay()
+        {
+            Vector2 to = TargetAt - Position;
+            if (to.magnitude > _config.Near)
+            {
+                return to;
+            }
+
+            Vector2 best = to;
+            float least = float.MaxValue;
+            for (int i = -1; i <= 1; i += 2)
+            {
+                Vector2 way = Rotate(to, i * _config.Wheel).normalized;
+                float cost = Vector2.Angle(Facing, way) / 90f + Mathf.Max(0f, Vector2.Distance(Position + way * 3f, _middle) - _radius * 0.45f);
+                if (cost < least)
+                {
+                    least = cost;
+                    best = way;
+                }
+            }
+
+            return best;
         }
 
         int StageByHealth
@@ -964,6 +991,7 @@ namespace Echo.Bosses
             float speed;
             if (Phase == DrumPhase.Marching)
             {
+                want = MarchWay();
                 speed = inBeat >= _config.Stands ? _config.TurnSpeed : 0f;
             }
             else
@@ -1260,12 +1288,12 @@ namespace Echo.Bosses
 
         /// <summary>
         /// How soon something no blade holds reaches a player where they stand now (s): both skins, the snow wall, the ground, her first
-        /// stroke. -1 for not at all.
+        /// stroke, a lance of the company. -1 for not at all.
         /// </summary>
-        /// <param name="wave">Whether it is the snow, and where it is now.</param>
-        public float TimeToHeavy(BossTarget player, out Vector2? wave)
+        /// <param name="comes">Where it is now, if it has left her: the snow, or one of the company.</param>
+        public float TimeToHeavy(BossTarget player, out Vector2? comes)
         {
-            wave = null;
+            comes = null;
             if (!player.Alive || !Inside(player))
             {
                 return -1f;
@@ -1279,7 +1307,29 @@ namespace Echo.Bosses
                 if (left > 0f && InLane(one, at) && !one.Struck.Contains(player.Id) && (soonest < 0f || left < soonest))
                 {
                     soonest = left;
-                    wave = one.At;
+                    comes = one.At;
+                }
+            }
+
+            foreach (DrumRank rank in _ranks)
+            {
+                for (int k = 0; k < rank.Count; k++)
+                {
+                    Vector2 off = at - rank.At(k);
+                    float ahead = Vector2.Dot(off, rank.Way), aside = Mathf.Abs(Vector2.Dot(off, new Vector2(rank.Way.y, -rank.Way.x))), way = rank.Gone + ahead - _config.CompanyWide - _config.CompanyLance;
+                    if (!rank.Stands(k) || rank.Struck.Contains(player.Id) || aside > _config.CompanyWide || ahead < 0f || way > rank.Length)
+                    {
+                        continue;
+                    }
+
+                    // In whole steps, and then a part of one.
+                    float steps = Mathf.Max(0f, way) / _config.CompanyStride, whole = Mathf.Floor(steps);
+                    float left = Clock.Until(rank.First + whole + _config.Stands + (1f - _config.Stands) * (steps - whole));
+                    if (left > 0f && (soonest < 0f || left < soonest))
+                    {
+                        soonest = left;
+                        comes = rank.At(k);
+                    }
                 }
             }
 

@@ -1,0 +1,66 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 263761980a6f32044b6678bc8336c101, type: 3}
+  m_Name: DrumCaptainSounds
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.DrumSounds
+  Voices:
+  - Sound: 0
+    Takes:
+    - {fileID: 8300000, guid: 88189067c37d3124a9ead2c05f960636, type: 3}
+    - {fileID: 8300000, guid: c51c47b5413cb4f49a3d2f2d19f2e8f7, type: 3}
+    - {fileID: 8300000, guid: 40bbefb966dbd6f4d8447c639a8ef421, type: 3}
+  - Sound: 1
+    Takes:
+    - {fileID: 8300000, guid: 11b840f35a0da2948acef0baa6a3e3ec, type: 3}
+    - {fileID: 8300000, guid: 18223a223f8c78443b0270db0bd0acca, type: 3}
+    - {fileID: 8300000, guid: 1ca4443d4755bc64d8196df1199d4b61, type: 3}
+  - Sound: 2
+    Takes:
+    - {fileID: 8300000, guid: 3759f07af7ba98243a900cab7eb7f509, type: 3}
+  - Sound: 3
+    Takes:
+    - {fileID: 8300000, guid: 46762ebe2a7d07f43ab4aa02446eecec, type: 3}
+    - {fileID: 8300000, guid: 6eba57a51eadf77438781bd333845f3f, type: 3}
+  - Sound: 4
+    Takes:
+    - {fileID: 8300000, guid: bc17bf34edd3f0d4bb94b68b21cf16c6, type: 3}
+    - {fileID: 8300000, guid: 05a91de26af76364e86ef91a4e4a99b5, type: 3}
+    - {fileID: 8300000, guid: 5b39b19079332434dbd53a503d283746, type: 3}
+    - {fileID: 8300000, guid: cad2e0a90b51ee540a22b0aada43ceec, type: 3}
+  - Sound: 5
+    Takes:
+    - {fileID: 8300000, guid: 77d54f27ee9b9f740887830ad818af37, type: 3}
+    - {fileID: 8300000, guid: 7b6abe130dbdf8843b1816ffdbc3baa2, type: 3}
+    - {fileID: 8300000, guid: 30988e08a7e95a748b7688c363934dd5, type: 3}
+  - Sound: 6
+    Takes:
+    - {fileID: 8300000, guid: 534f04eef8ba05d488c99f63b2238f3c, type: 3}
+    - {fileID: 8300000, guid: 203709f589647e84ea4569634b297e2d, type: 3}
+  - Sound: 7
+    Takes:
+    - {fileID: 8300000, guid: 20cca97ea5aa54d42ac8a1d9a0a370a2, type: 3}
+  - Sound: 8
+    Takes:
+    - {fileID: 8300000, guid: 509eceec99dab954788c1b6441a197fa, type: 3}
+    - {fileID: 8300000, guid: b193776a26e01e84b80c4d0daa4f7eab, type: 3}
+    - {fileID: 8300000, guid: 13745cc38642da444ad948fa9aeabc88, type: 3}
+  - Sound: 9
+    Takes:
+    - {fileID: 8300000, guid: 04b6a3d4876083b4da80febd2cd66bc2, type: 3}
+    - {fileID: 8300000, guid: 642fa47e21161bc45b23af8cf3356611, type: 3}
+    - {fileID: 8300000, guid: 945b8c9934888424689adce688c21c47, type: 3}
+  - Sound: 10
+    Takes:
+    - {fileID: 8300000, guid: c4f9bf060ceac1d4fa9a2788cf7b765c, type: 3}
+  - Sound: 11
+    Takes:
+    - {fileID: 8300000, guid: 92796d400d4e53f4dbe4d55d95dac5cb, type: 3}

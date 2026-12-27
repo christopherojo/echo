@@ -12,9 +12,9 @@ A guard boss for Highmarch, whose road has no boss of its own yet. Drafted on th
 | 3 | The one idea: **she lives on a beat, and players play a counter-beat on her drum until she loses it.** | |
 | 4 | The drum hangs **crosswise in front of her**, one skin on her left, one on her right. So there are two places to strike, on two sides: one for each player. | One drum on her back, or one standing in the middle. |
 | 5 | A blow on a skin **between** two beats is a wrong note. **On** the beat the drum throws the blade back (4 health). | No harm, only no use. |
-| 6 | A skin that was struck wrong hangs slack for two beats: the next note has to come from the **other** side. Two players take turns; one runs round her, or leaves an echo at the other skin. | Any skin, any time: easier, and no reason for two. |
+| 6 | A skin that was struck wrong hangs slack until the other one is struck too: the next note always has to come from the **other** side. Two players take turns; one runs round her, or leaves an echo at the other skin. | Any skin, any time: easier, and no reason for two. |
 | 7 | **The fight has no music.** Her drum is the music, and when she loses the beat it is quiet. | A piece in her tempo, made to follow her. |
-| 8 | From the second stage on **her lost company marches through** as violet echoes, one step a beat. One blow breaks one of them. They use the Wayguard's figure. | Leave them out: she has five moves without them. |
+| 8 | From the second stage on **her lost company marches through** as figures of snow, one step a beat. One blow breaks one of them. They use the Wayguard's figure. | Leave them out: she has five moves without them. |
 | 9 | Place in the journey, as a proposal: **on Highmarch's road, between the forecourt and the keep's inner door**, before the Buried Pass and its Ram. | Behind the watch rock as an optional side way. |
 | 10 | She leaves **no piece of the crown**: the seven are given out. | A level, or an upgrade. |
 | 11 | The edge of this draft's arena is closed. Nobody falls off. | Open to the gorge, as on Highmarch's road. |
@@ -48,7 +48,8 @@ crimson horse tail that whips on every beat; a thick braid; cloth bound round he
 **Weapon: two beaters**, short heavy maces with heads as big as fists-and-a-half, bound in leather and bronze.
 
 **How she moves: she marches.** One step a beat, the foot comes down on the beat, and in between she stands. She turns on the beat too, and not
-in between. That is always a movement, and it is a gait nobody else has. Out of step she staggers.
+in between. She marches at whoever is nearest, and once they are near she marches round them, so nobody can stay at a skin: one has to go along. That is always a
+movement, and it is a gait nobody else has. Out of step she staggers.
 
 ## The one idea: beat and counter-beat
 Everything she does falls on a stroke of her drum. Nobody has to hear it:
@@ -62,11 +63,13 @@ Everything she does falls on a stroke of her drum. Nobody has to hear it:
 **Players take the beat away from her with wrong notes.**
 
 1. **Between two beats** a skin hangs loose and its light is open: strike it then. She trips, the drum sounds out of tune, the light on that side goes out.
-2. That skin is **slack for two beats**. The other one isn't.
-3. Enough notes (3 alone, 5 for two) before she has found her feet again, and **she falls out of step**: the drum is silent, the banners hang, she
+2. That skin is **slack now**, and dark. The other one still shines: the next note has to come from there. So it goes right, left, right.
+   (If no other note comes for two bars she has found her feet again, and both are tight.)
+3. Enough notes (3, 3 and 4 alone; 4, 5 and 6 for two) before she has found her feet again, and **she falls out of step**: the drum is silent, the banners hang, she
    staggers about, wide open.
 4. After a while one hears her look for it: a stroke, a stroke, two too close together. Then it is there again. That is the sign to get away.
 5. **On the beat** the skin is tight, and throws the blade back.
+6. Before each of her great blows **the drum falls silent** while her arms go up. Whoever misses a stroke knows that something is coming.
 
 For two it is a duet: one on each side, in turns, one-and-two-and. She turns after one of them, so the sides change all the time. Alone one
 gets round her in the gap (she can't turn between two beats), or leaves an echo at one skin and plays the other.
@@ -78,7 +81,7 @@ The beat **never waits**: it isn't stopped by a blow that lands, and it doesn't 
 |---|---|---|
 | A skin with its light open | Loose: strike it | the whole, and it is a wrong note |
 | The same skin as it flares | Tight: on the beat | almost nothing; it throws you back |
-| A skin that is dark | Slack: it was struck just now | two fifths, no note |
+| A skin that is dark | Slack: it was struck last. Go to the other one | two fifths, no note |
 | Her front and her back, in step | Iron and drum in the way | two fifths; it rings |
 | All of her, her breast bright, the drum silent | Out of step, or parried | half as much again |
 
@@ -89,10 +92,10 @@ All blows fall on strokes. The common gold glint marks what can be parried, the 
 |---|---|---|---|
 | **Left and right**: marches at you, a blow with every stroke. 2, then 3, then 4 of them. Two players near her get them in turns | the beater goes back on its own side | gold | parry each: that stops the blow and no more. Or go to the side of the other arm |
 | **Downbeat**: both beaters, over the head and down, on the first beat of a bar, with one long step | both arms up for two beats, she grows tall | gold | **a parry throws her out**: down on one knee. Or step aside; the beaters bounce, and both skins are free |
-| **Broadside**: both skins at once. A blast to both sides, and a wall of snow rolls on from each | arms flung out wide; for somebody far off she turns a skin to them first | red | be in front of her or behind her on that beat; further off step aside, or jump it. It comes when somebody stays at a skin |
+| **Broadside**: both skins at once. A blast to both sides, and a wall of snow rolls on from each | arms flung out wide; for somebody far off she turns a skin to them first | red | be in front of her or behind her on that beat; further off step aside, or jump it. It always comes when somebody has been at her side for nine beats |
 | **Everybody up**: the whole ground jumps at one moment | a roll, the snow dances higher and higher, both arms up one beat before | red | **be in the air on that beat**, wherever you are. In stage 2 the roll hides the beat: count, or watch the banners. In stage 3 it comes twice |
 | **About turn**: wheels round with a beater stretched out | looks over her shoulder, coils | gold | parry (stops it), roll, or get back. Against whoever stays behind her |
-| **The company** (from stage 2): five of the lost march through in a row, one step a beat | she points a beater at the edge of the ground, and they stand up out of the snow there | none; lances level | slip through between two beats, or break one. Out of step they fall apart |
+| **The company** (from stage 2): five of the lost march through in a row, one step a beat | she points a beater at the edge of the ground, and they stand up out of the snow there, lances level | red, on the lance that comes at you | slip through between two beats, or break one. Out of step they fall apart |
 
 Nobody can sit it out: who stands far away gets the Broadside or the Downbeat's long step, whoever stands still anywhere is in the way of
 the company and doesn't leave the ground when it jumps. Whoever stands beside her gets the Broadside, before her Left and right, behind her the About turn. And if
@@ -117,9 +120,9 @@ steps onto the ground, **the beat stops**. Silence. She turns her head, then all
 stroke makes every banner jump and the snow fall from the rocks. She marches.
 
 ## End
-The last blow. She lifts a beater for the next beat, and doesn't strike. Along the edge her company stands, all of them, in rows. She lowers the arm, lets the
-beaters fall, and bursts into pieces like every boss. The drum stays where it stood. The company stands a moment longer; then one after the other they
-let go and are snow. The banners hang still for the first time. The way on is open.
+The last blow. She lifts a beater for the next beat, and doesn't strike. Along the edge her company stands up, all of them. She lowers the arm, lets the
+beaters fall, takes the drum off and sets it down, and bursts into pieces like every boss. The drum stays where she put it. The company stands a moment longer;
+then one after the other they let go and are snow. The banners hang still for the first time. The way on is open.
 
 ## How she differs
 | | Guard-lord | The Double | Lantern Keeper | Cablewright | Clockhorn Ram | **Drum Captain** |
@@ -143,9 +146,34 @@ moment, and one jumps on the beat.
 - Alone fewer notes are needed and she has less health. She is harder alone.
 
 ## Sound
-Made by `Art/Audio/Claude/make_drum.py`, nothing from outside: the great drum (beat, accent, the quick second one), the roll, the blast, the slack and the
-wrong note, her step, the company's steps, low horns that lie under the bar. The clips hang on her own config, not in the shared library.
+Made by `Art/Audio/Claude/make_drum.py`, nothing from outside: the two skins (the right one lower than the left), both at once, the tired beat before the fight, the
+roll, the blast, the wrong note, the tight skin, the moment she loses it, her boots, the company's boots, the drum being set down. The clips hang in
+`Assets/Echo/Config/DrumCaptainSounds.asset`, not in the shared library. Under it only Highmarch's wind.
 
 ## Numbers
 `Assets/Echo/Config/DrumCaptain.asset`. Health goes through `BossNumbers`, so difficulty and a partner count as elsewhere. Aim: 2 to 3 minutes for two
 skilled players. On Impossible her beat is quicker, and stays even.
+
+| If the owner finds | then turn |
+|---|---|
+| the beat too quick or too slow | `BeatLengths` (0.80, 0.72, 0.62 s) |
+| the moment for a wrong note too narrow | `TightTime` (0.1 s before and after a stroke) |
+| that she loses the beat too often, or too seldom | `NotesAlone`, `NotesTogether` |
+| that she is open too long, or too short | `LostTime` (3.8 s), `KneeTime` (1.9 s after a parried Downbeat) |
+| too much going on at once | `CompanyRows` (0, 1, 2), `Pauses` (3, 2, 1 beats between two moves) |
+| that she lives too long | `MaxHealth`, `PartnerHealth` |
+
+## How to try it
+1. Open the project folder of this branch in Unity and the scene `Assets/Echo/Scenes/MusterGround.unity`. Press Play. The second player joins as everywhere.
+2. Walk up the ramp onto the round ground: she stops drumming, turns round, and it begins.
+3. To build the scene again after a change to a builder: menu **Echo > Build Muster Ground**.
+
+The scene isn't in the build, not among the levels, and leads nowhere: behind the pass one comes to the title screen.
+
+## Unfinished
+- **No person has played her yet.** Only test players have, and they know the beat to the hundredth of a second. Whether the counter-beat feels good on a couch,
+  and whether it is too hard to find without a word of explanation, only the owner can say.
+- No way there, no riddles, no piece, no level, no music by a composer, no picture in the comic.
+- Controllers don't shake with the beat. That would be a third way to feel it.
+- On Impossible her beat goes quicker with everything else; nobody has tried it.
+- Her sounds were made by calculation and judged by their curves. Somebody should listen to them.

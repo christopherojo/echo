@@ -78,13 +78,14 @@ namespace Echo.Bosses
 
         [Header("Marching")]
         [Tooltip("One step a beat (m).")]
-        [Min(0f)] public float Stride = 1.2f;
+        [Min(0f)] public float Stride = 1.35f;
 
         [Tooltip("This share of a beat she stands; then comes the step. The takes know it: change it only with them.")]
         [Range(0f, 0.9f)] public float Stands = 0.4f;
 
-        [Tooltip("She marches at somebody until they are this near (m).")]
-        [Min(0f)] public float Near = 3.4f;
+        [Tooltip("She marches at somebody until they are this near (m), and then round them, turned away from them by so much (degrees).")]
+        [Min(0f)] public float Near = 3.8f;
+        [Range(0f, 120f)] public float Wheel = 72f;
 
         [Tooltip("While she steps she turns this fast (degrees per second), so about a quarter turn a beat.")]
         [Min(0f)] public float TurnSpeed = 230f;
@@ -104,7 +105,7 @@ namespace Echo.Bosses
         public int[] Strokes = { 2, 3, 4 };
         [Min(0f)] public float StrokeDamage = 15f;
         [Min(0f)] public float StrokeKnockback = 8f;
-        [Min(0f)] public float StrokeReach = 3.1f;
+        [Min(0f)] public float StrokeReach = 3.3f;
 
         [Tooltip("To the side of the arm that strikes, and across to the other (degrees).")]
         public Vector2 StrokeAngles = new Vector2(64f, 24f);
@@ -121,7 +122,7 @@ namespace Echo.Bosses
         [Min(0f)] public float DownbeatKnockback = 13f;
 
         [Tooltip("It lands this far ahead of her (m), and is this wide.")]
-        [Min(0f)] public float DownbeatAhead = 1.9f;
+        [Min(0f)] public float DownbeatAhead = 2.1f;
         [Min(0f)] public float DownbeatRadius = 1.75f;
 
         [Tooltip("One long step (m).")]
@@ -145,7 +146,7 @@ namespace Echo.Bosses
         [Min(0f)] public float WaveHeight = 0.75f;
 
         [Tooltip("Whoever stays beside her for so long gets it (beats).")]
-        [Min(1f)] public float BesideBeats = 6f;
+        [Min(1f)] public float BesideBeats = 9f;
 
         [Header("Everybody up: the whole ground jumps on one beat. Be in the air.")]
         [Min(0f)] public float GroundDamage = 20f;
@@ -169,7 +170,7 @@ namespace Echo.Bosses
         [Header("About turn: against whoever stays behind her. A parry stops it, and no more.")]
         [Min(0f)] public float TurnDamage = 17f;
         [Min(0f)] public float TurnKnockback = 11f;
-        [Min(0f)] public float TurnReach = 3.5f;
+        [Min(0f)] public float TurnReach = 3.7f;
 
         [Tooltip("To either side of where she ends up (degrees).")]
         [Range(0f, 180f)] public float TurnAngle = 110f;
@@ -190,7 +191,7 @@ namespace Echo.Bosses
 
         [Tooltip("They run into whoever is this near (m), their lances this far ahead.")]
         [Min(0f)] public float CompanyWide = 0.75f;
-        [Min(0f)] public float CompanyLance = 0.7f;
+        [Min(0f)] public float CompanyLance = 1.9f;
 
         [Tooltip("They need so many beats to stand up out of the snow.")]
         [Min(0)] public int CompanyRise = 2;
@@ -215,8 +216,8 @@ namespace Echo.Bosses
         [Min(0f)] public float AccentKnockback = 13f;
 
         [Header("Her body")]
-        [Min(0f)] public float BodyRadius = 0.85f;
-        [Min(0f)] public float BodyHeight = 3f;
+        [Min(0f)] public float BodyRadius = 0.95f;
+        [Min(0f)] public float BodyHeight = 3.3f;
 
         [Tooltip("She stays this far from the edge of her ground (m).")]
         [Min(0f)] public float Edge = 2f;

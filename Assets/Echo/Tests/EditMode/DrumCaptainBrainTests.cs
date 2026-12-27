@@ -150,10 +150,13 @@ namespace Echo.Tests.EditMode
             Stand(new Vector3(2f, 0f, 3f), new Vector3(-3f, 0f, 1f));
             ToStage(stage);
             var kinds = new HashSet<DrumBlow>();
+            var moves = new HashSet<DrumMove>();
             var off = new List<string>();
             float late = (_config.Active + Dt * 2f) / _brain.Clock.BeatLength;
-            Run(70f, () =>
+            Run(110f, () =>
             {
+                moves.Add(_brain.Move);
+
                 // They walk round her, near and far, so that she has use for everything.
                 float t = Time(_events.Count) + (float)_brain.Clock.Beats * 0.21f, far = 2.6f + 2.4f * Mathf.Sin(t * 0.37f);
                 _targets[0] = new BossTarget(0, On(_brain.Position + new Vector2(Mathf.Sin(t), Mathf.Cos(t)) * far), true);
@@ -176,7 +179,10 @@ namespace Echo.Tests.EditMode
                 _strikes.Clear();
             });
             Assert.That(off, Is.Empty);
-            Assert.That(kinds, Is.SupersetOf(new[] { DrumBlow.Stroke, DrumBlow.Downbeat, DrumBlow.Ground }));
+            Assert.That(kinds, Is.SupersetOf(new[] { DrumBlow.Stroke, DrumBlow.Ground }));
+
+            // The big one is slow, and somebody who walks on may never be hit by it.
+            Assert.That(moves, Does.Contain(DrumMove.Downbeat));
 
             static float Time(int _) => 0f;
         }
@@ -419,6 +425,31 @@ namespace Echo.Tests.EditMode
             Assert.That(_brain.BreakOne(rank, 2), Is.True);
             Assert.That(_brain.BreakOne(rank, 2), Is.False);
             Assert.That(rank.Stands(2), Is.False);
+        }
+
+        [Test]
+        public void ALance_IsAnnounced_ToWhoeverStandsInItsWay()
+        {
+            Stand(new Vector3(0f, 0f, 0f));
+            ToStage(1);
+            Until(() => _brain.Ranks.Count > 0, 40f, "They march");
+            DrumRank rank = _brain.Ranks[0];
+            Stand(On(rank.From + rank.Way * 9f + (rank.At(2) - rank.From)));
+            _strikes.Clear();
+            float told = -1f, since = 0f;
+            Until(() => _strikes.Any(one => one.Blow == DrumBlow.Company), 12f, "It meets them", () =>
+            {
+                float left = _brain.TimeToHeavy(_targets[0], out Vector2? comes);
+                if (left > 0f && left < 0.5f && comes.HasValue && told < 0f)
+                {
+                    told = left;
+                    since = 0f;
+                }
+
+                since += Dt;
+            });
+            Assert.That(told, Is.GreaterThan(0.4f));
+            Assert.That(since, Is.EqualTo(told).Within(0.06f), "When the sign says so.");
         }
 
         [Test]

@@ -1,0 +1,117 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e3fff7230a35bd3479188c8914925786, type: 3}
+  m_Name: DrumCaptain
+  m_EditorClassIdentifier: Echo.Runtime::Echo.Bosses.DrumCaptainConfig
+  MaxHealth: 520
+  PartnerHealth: 640
+  Stages:
+  - 0.66
+  - 0.33
+  BeatLengths:
+  - 0.8
+  - 0.72
+  - 0.62
+  FirstBar:
+  - 0
+  - 1
+  - 2
+  - 3
+  SecondBar:
+  - 0
+  - 1
+  - 3
+  ThirdBar:
+  - 0
+  - 1
+  - 2
+  - 3
+  - 3.5
+  TiredBeat: 1.15
+  TightTime: 0.1
+  NotesAlone: 030000000300000004000000
+  NotesTogether: 040000000500000006000000
+  SlackBeats: 0.5
+  NotesKept: 8
+  GuardBeats: 4
+  LostTime: 3.8
+  KneeTime: 1.9
+  ArmouredShare: 0.4
+  TightShare: 0.1
+  OpenShare: 1.5
+  TightDamage: 4
+  TightKnockback: 9
+  SkinAngle: 52
+  Stride: 1.35
+  Stands: 0.4
+  Near: 3.8
+  Wheel: 72
+  TurnSpeed: 230
+  Pauses: 030000000200000001000000
+  Lock: 0.28
+  Active: 0.08
+  Strokes: 020000000300000004000000
+  StrokeDamage: 15
+  StrokeKnockback: 8
+  StrokeReach: 3.3
+  StrokeAngles: {x: 64, y: 24}
+  StrokeStep: 2.1
+  StrokeRange: 5.2
+  StrokeTurnSpeed: 330
+  DownbeatDamage: 28
+  DownbeatKnockback: 13
+  DownbeatAhead: 2.1
+  DownbeatRadius: 1.75
+  DownbeatStep: 5
+  DownbeatRange: 7.5
+  BlastDamage: 20
+  BlastKnockback: 15
+  BlastReach: 4.2
+  BlastHalfWidth: 0.8
+  BlastSpread: 0.5
+  WaveDamage: 16
+  WaveKnockback: 11
+  WaveSpeed: 14
+  WaveHalfWidth: 1.5
+  WaveHeight: 0.75
+  BesideBeats: 9
+  GroundDamage: 20
+  GroundKnockback: 7
+  RollBeats: 3
+  Slams: 010000000100000002000000
+  GroundHeight: 0.12
+  GroundEvery: 20
+  IdleBeats: 14
+  TurnDamage: 17
+  TurnKnockback: 11
+  TurnReach: 3.7
+  TurnAngle: 110
+  BehindBeats: 2
+  CompanyDamage: 14
+  CompanyKnockback: 9
+  CompanySize: 5
+  CompanySpacing: 2.9
+  CompanyStride: 3
+  CompanyWide: 0.75
+  CompanyLance: 1.9
+  CompanyRise: 2
+  CompanyRows: 000000000100000002000000
+  CompanyApart: 3
+  CompanyEvery: 18
+  HaltTime: 1.85
+  MarchFirst: 4
+  AccentReach: 3.6
+  AccentDamage: 10
+  AccentKnockback: 13
+  BodyRadius: 0.95
+  BodyHeight: 3.3
+  Edge: 2
