@@ -55,7 +55,7 @@ namespace Echo.Bosses
                     Sent();
                     break;
                 case DoubleAct.Send:
-                    Face(who, _foes[Living == 2 ? Other(who.Target) : who.Target].At, dt);
+                    Face(who, _foes[Several ? Other(who.Target) : who.Target].At, dt);
                     break;
             }
 
@@ -93,7 +93,9 @@ namespace Echo.Bosses
             }
 
             bool someoneFell = Fallen >= 0 && _guards <= 0f;
-            bool leftAlone = Alive(Other(Body.Target)) && _quiet[Other(Body.Target)] > _config.LeftAlone;
+            // The more they are, the longer each of them waits for their turn.
+            int next = Other(Body.Target);
+            bool leftAlone = Alive(next) && _quiet[next] > _config.LeftAlone * Mathf.Max(1, Living - 1);
             if (--Body.Left <= 0 || someoneFell || leftAlone || !Alive(Body.Target))
             {
                 NextRound();
@@ -104,8 +106,8 @@ namespace Echo.Bosses
             }
         }
 
-        /// <summary>In the last part each of the two has one of them for themselves.</summary>
-        bool Twins => Part == 3 && Living == 2;
+        /// <summary>In the last part each of the two has one of them for themselves; of three or four the others are next.</summary>
+        bool Twins => Part == 3 && Several;
 
         void NextRound()
         {
@@ -122,9 +124,9 @@ namespace Echo.Bosses
             }
 
             Body.Left = Twins ? _config.TwinAttacks : _random.Next(_config.RoundLeast, _config.RoundMost + 1);
-            if (Living == 2)
+            if (Several)
             {
-                int target = Body.Target < 0 || !Alive(Body.Target) ? 0 : Other(Body.Target);
+                int target = Body.Target < 0 || !Alive(Body.Target) ? First : Other(Body.Target);
                 int style = Twins ? target : Other(target);
                 Body.Target = target;
                 if (style != Body.Style || Twins)
@@ -137,7 +139,7 @@ namespace Echo.Bosses
             }
             else
             {
-                Body.Target = Alive(0) ? 0 : 1;
+                Body.Target = First;
                 if (Pair && Body.Style == Body.Target)
                 {
                     Body.Style = Other(Body.Target);
@@ -392,7 +394,7 @@ namespace Echo.Bosses
             bool habit = _hands[who.Style].Habit == GuardMove.Echo && !_echoedLast && Chance() < _config.EchoChance;
             if (Part >= 2 && !Twins && _attacks % _config.EchoEvery == 0)
             {
-                Plant(who.Stroke, Living == 2 || Pair ? Other(who.Style) : who.Style, _config.EchoDamage);
+                Plant(who.Stroke, Several || Pair ? Other(who.Style) : who.Style, _config.EchoDamage);
                 PlantMore();
             }
             else if (habit)
@@ -499,7 +501,7 @@ namespace Echo.Bosses
         }
 
         /// <summary>Straight on into the next of its series (N351). Not at somebody whose partner is down; and with its other self beside it only as often as that strikes.</summary>
-        bool GoesOn => Chain.GoesOn && Alive(Body.Target) && (!Pair || Living == 2) && (!_split || Body.Left > 1);
+        bool GoesOn => Chain.GoesOn && Alive(Body.Target) && (!Pair || Several) && (!_split || Body.Left > 1);
 
         void Struck(DoubleFighter who, DoubleStroke stroke)
         {

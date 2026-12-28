@@ -60,8 +60,15 @@ namespace Echo.Bosses
             _ground = ground;
             _random = new System.Random(seed);
             _dice = new System.Random(seed * 7 + 3);
-            _hands = Array.ConvertAll(shares, one => new DoubleHand(config, one, _random));
-            Memory = new DoubleMemory(config, shares);
+            // A hand for each who can play; whoever nobody has told it about is taken for one of the others.
+            var all = new float[MoveLedger.Players][];
+            for (int i = 0; i < all.Length; i++)
+            {
+                all[i] = shares[i % shares.Length];
+            }
+
+            _hands = Array.ConvertAll(all, one => new DoubleHand(config, one, _random));
+            Memory = new DoubleMemory(config, all);
             Reset();
         }
 
@@ -102,7 +109,7 @@ namespace Echo.Bosses
         public bool Together { get; set; }
 
         /// <summary>
-        /// Two are really there. Only then it fights at one of them with the other's attacks, and spares whoever has to help the other up.
+        /// Two or more are really there. Only then it fights at one of them with the other's attacks, and spares whoever has to help the other up.
         /// Without being told it goes by <see cref="Together"/>.
         /// </summary>
         public bool Pair
@@ -329,7 +336,45 @@ namespace Echo.Bosses
             }
         }
 
-        int Other(int id) => MoveLedger.Players - 1 - id;
+        /// <summary>
+        /// Their partner: of two the other one, of more whoever comes after them and stands. If nobody else does, somebody who lies there.
+        /// </summary>
+        int Other(int id)
+        {
+            int lies = -1;
+            for (int i = 1; i < _here.Length; i++)
+            {
+                int one = (id + i) % _here.Length;
+                if (Alive(one))
+                {
+                    return one;
+                }
+
+                lies = lies < 0 && _here[one] ? one : lies;
+            }
+
+            return lies >= 0 ? lies : id == 0 ? 1 : 0;
+        }
+
+        /// <summary>The first who stands, or 0.</summary>
+        int First
+        {
+            get
+            {
+                for (int i = 0; i < _here.Length; i++)
+                {
+                    if (Alive(i))
+                    {
+                        return i;
+                    }
+                }
+
+                return 0;
+            }
+        }
+
+        /// <summary>More than one stands.</summary>
+        bool Several => Living > 1;
 
         float Chance() => (float)_random.NextDouble();
 

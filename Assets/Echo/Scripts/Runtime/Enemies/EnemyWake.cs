@@ -56,7 +56,7 @@ namespace Echo.Enemies
         /// <summary>It takes up the wind-up from here: the blade is already on its way up.</summary>
         const float From = 0.35f;
 
-        readonly Collider[] _overlaps = new Collider[8];
+        readonly Collider[] _overlaps = new Collider[24];
         readonly System.Collections.Generic.HashSet<PlayerController> _hit = new System.Collections.Generic.HashSet<PlayerController>();
         Animator _animator;
         Renderer[] _renderers;

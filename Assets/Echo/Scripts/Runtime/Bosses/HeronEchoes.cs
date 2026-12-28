@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Combat;
+using Echo.Session;
 using Echo.World;
 using UnityEngine;
 using UnityEngine.Rendering;
@@ -8,12 +9,13 @@ namespace Echo.Bosses
 {
     /// <summary>
     /// The Lantern Heron's echo: the same bird made of nothing but light. It stands where the real one stood, draws back as that did,
-    /// and strikes in the old place once more. Up to three at a time; each fades as soon as its strike is over, or when somebody
+    /// and strikes in the old place once more. Up to four at a time; each fades as soon as its strike is over, or when somebody
     /// brings light to where it aims.
     /// </summary>
     public sealed class HeronEchoes
     {
-        const int Most = 3;
+        /// <summary>One for each of its blows: it strikes at everybody who plays.</summary>
+        const int Most = PlayerDeviceRoster.MaxPlayers;
 
         /// <summary>It comes this fast, is seen this long after its strike, and then fades; one that is driven off fades faster (s).</summary>
         const float ComeTime = 0.22f, StayTime = 0.2f, FadeTime = 0.45f, DrivenTime = 0.18f;

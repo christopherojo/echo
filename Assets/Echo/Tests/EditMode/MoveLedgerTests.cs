@@ -79,7 +79,7 @@ namespace Echo.Tests.EditMode
         {
             _ledger.CountBlow(0, Blow(AttackKind.Heavy, echo: true), 1);
             _ledger.CountBlow(-1, Blow(AttackKind.Heavy), 2);
-            _ledger.CountBlow(2, Blow(AttackKind.Heavy), 3);
+            _ledger.CountBlow(MoveLedger.Players, Blow(AttackKind.Heavy), 3);
             _ledger.CountBlow(0, Blow(AttackKind.None), 4);
 
             Assert.That(_ledger.Total(0) + _ledger.Total(1), Is.Zero);

@@ -22,7 +22,7 @@ namespace Echo.Bosses
         /// <param name="players">How many are really playing.</param>
         public static float Health(float alone, float partner, int players)
         {
-            int fighters = Difficulty.Fighters(players);
+            int fighters = Difficulty.Bodies(players);
             return fighters < 2 ? alone : (alone + partner) * (1f + MoreForEach * (fighters - 2));
         }
 

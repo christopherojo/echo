@@ -29,6 +29,7 @@ Boss health is set together with the levels (D63). These numbers are for a sword
 > - **Several echoes:** where it used to leave one, it now leaves up to three. The first repeats the attack, the others strike from other sides with other moves of its hand. How long each one waits is different every time.
 > - **The echo that hunts:** from the second part on (from the first on Evil and Impossible) it points its sword, and an echo steps out and runs after one of you for about 7 s, striking again and again. Dodge it for long enough and it goes home by itself. Parry it and it goes back into the double like a blow, which opens it for 1.7 s. Blades only push it away.
 > - **Alone,** it holds back while its echoes strike, except on Impossible.
+> - **Against three or four** (D83) it has a style from each of them, goes for one after the other in somebody else's style, and in the last part it and its echo take turns with all of them.
 
 **The place:** any flat floor of at least 12 m radius, best where the king died.
 

@@ -18,7 +18,8 @@ namespace Echo.Menus
     /// <summary>
     /// Two players in one menu: each goes from line to line with their own devices and has a flower of their own there. The page
     /// is one for both: whoever takes something or goes back first decides where it leads, and both begin anew on what comes. The
-    /// game's own selection follows whoever moved last, so that the page moves with them and shows their picture.
+    /// game's own selection follows whoever moved last, so that the page moves with them and shows their picture. A third player
+    /// goes along with the first one and a fourth with the second (<see cref="Share"/>).
     /// </summary>
     public sealed class MenuPair
     {
@@ -39,6 +40,24 @@ namespace Echo.Menus
         int _pointer;
         int _turnedBy;
         float _turnedAt = -10f;
+
+        /// <summary>The devices of all who play on two places: a menu line has room for two flowers only.</summary>
+        public static IReadOnlyList<IReadOnlyList<InputDevice>> Share(IReadOnlyList<IReadOnlyList<InputDevice>> seats)
+        {
+            if (seats == null || seats.Count <= Players)
+            {
+                return seats;
+            }
+
+            var shared = new List<InputDevice>[Players];
+            for (int i = 0; i < seats.Count; i++)
+            {
+                shared[i % Players] ??= new List<InputDevice>();
+                shared[i % Players].AddRange(seats[i]);
+            }
+
+            return shared;
+        }
 
         /// <summary>Whether two are in the menu now.</summary>
         public bool IsOn { get; private set; }

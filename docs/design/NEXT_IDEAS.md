@@ -18,7 +18,7 @@ Four players (N331) are tried out on their own branch, `docs/gameplay/four-playe
 
 ## 1. Harder without being tedious (N331, N332)
 
-**What Impossible does for two players today:** as many attack at once as on "for two", as many stand at once (4, or 5 in a few places), but twice as many come in all. Bosses have half as much health again, take three quarters of a blow, rest less (0.65) and are quicker (1.15).
+**What Impossible did for two players until 2026-12-28** (since then D82 and D83 hold: it is as for six, denser instead of longer, and bosses hit 1.5 times as hard)**:** as many attack at once as on "for two", as many stand at once (4, or 5 in a few places), but twice as many come in all. Bosses have half as much health again, take three quarters of a blow, rest less (0.65) and are quicker (1.15).
 
 | With today's rule | For two | For four (Impossible today) | For six |
 |---|---|---|---|

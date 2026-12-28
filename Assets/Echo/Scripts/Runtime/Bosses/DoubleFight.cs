@@ -155,7 +155,11 @@ namespace Echo.Bosses
         {
             if (_shares == null || !_again)
             {
-                _shares = Pretend ?? new[] { MoveLedger.Current.Shares(0), MoveLedger.Current.Shares(1) };
+                _shares = Pretend ?? new float[MoveLedger.Players][];
+                for (int i = 0; Pretend == null && i < _shares.Length; i++)
+                {
+                    _shares[i] = MoveLedger.Current.Shares(i);
+                }
             }
 
             _brain = new DoubleBrain(_config, new DoubleGround(Middle, _radius - Rim), _shares, Seed != 0 ? Seed : Environment.TickCount);
@@ -287,9 +291,10 @@ namespace Echo.Bosses
             for (int i = 0; i < players.Count && i < MoveLedger.Players; i++)
             {
                 int most = 0;
+                float[] shares = _shares[i % _shares.Length];
                 for (int move = 1; move < MoveLedger.Attacks; move++)
                 {
-                    most = _shares[i][move] > _shares[i][most] ? move : most;
+                    most = shares[move] > shares[most] ? move : most;
                 }
 
                 _selves.Add(new DoubleSelf(players[i].transform.position, players[i].transform.eulerAngles.y, players[i].Color, (GuardMove)most));

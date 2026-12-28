@@ -103,6 +103,12 @@ namespace Echo.Capital
         void Other(PlayerController player, float dt)
         {
             int i = player.PlayerIndex;
+            if (i >= _last.Length)
+            {
+                // The lake knows two others only: a third and a fourth see themselves.
+                return;
+            }
+
             Vector3 at = player.transform.position;
             NightFigure other = _others[i];
             bool there = _isle.IsDown && !player.IsDead && at.z > _from && at.z < _to && at.y < 1.5f;

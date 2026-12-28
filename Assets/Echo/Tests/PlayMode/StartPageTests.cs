@@ -1,5 +1,6 @@
 using System.Collections;
 using System.IO;
+using System.Linq;
 using Echo.Menus;
 using Echo.Progression;
 using Echo.Session;
@@ -192,7 +193,7 @@ namespace Echo.Tests.PlayMode
             Assert.That(Title.Pair.Count, Is.EqualTo(1), "It waits for somebody to step in.");
             Gamepad third = InputSystem.AddDevice<Gamepad>();
             yield return new WaitForSecondsRealtime(0.6f);
-            Assert.That(Masks(), Is.EqualTo(Mathf.Min(3, PlayerDeviceRoster.MaxPlayers)), "Never more than can play.");
+            Assert.That(Masks(), Is.EqualTo(3));
             InputSystem.RemoveDevice(third);
             yield return Hold(other.startButton, TitlePair.HoldTime + 0.5f);
             Assert.That(Title.Pair.Count, Is.EqualTo(2));
@@ -201,17 +202,58 @@ namespace Echo.Tests.PlayMode
             yield return new WaitForSecondsRealtime(0.6f);
             Assert.That(Title.Pair.Count, Is.EqualTo(1));
             Assert.That(Masks(), Is.EqualTo(1), "Its controller is gone, and so is the mask.");
+        }
 
-            int Masks()
+        [UnityTest, Timeout(120000)]
+        public IEnumerator FourControllers_ShowFourMasks_AndAFifthChangesNothing()
+        {
+            yield return Load(SceneNames.MainMenu);
+            yield return Tap(Gamepad.current.buttonSouth);
+            yield return OnTheTitle();
+            for (int player = 2; player <= PlayerDeviceRoster.MaxPlayers; player++)
             {
-                int count = 0;
-                for (int i = 1; i <= PlayerDeviceRoster.MaxPlayers; i++)
-                {
-                    count += GameObject.Find($"Player {i}") != null ? 1 : 0;
-                }
-
-                return count;
+                // From the third on the controller is nobody's when it comes: player 1 no longer plays alone.
+                Gamepad pad = InputSystem.AddDevice<Gamepad>();
+                yield return new WaitForSecondsRealtime(0.6f);
+                Assert.That(Masks(), Is.EqualTo(player));
+                Assert.That(Title.Pair.Count, Is.EqualTo(player - 1));
+                yield return Hold(pad.startButton, TitlePair.HoldTime + 0.5f);
+                Assert.That(Title.Pair.Count, Is.EqualTo(player));
+                Assert.That(Title.Pair.Seats[player - 1], Is.EquivalentTo(new InputDevice[] { pad }));
             }
+
+            Gamepad fifth = InputSystem.AddDevice<Gamepad>();
+            yield return Hold(fifth.startButton, TitlePair.HoldTime + 0.5f);
+            Assert.That(Masks(), Is.EqualTo(PlayerDeviceRoster.MaxPlayers), "Never more than can play.");
+            Assert.That(Title.Pair.Count, Is.EqualTo(PlayerDeviceRoster.MaxPlayers));
+
+            Click(SettingsPanel.Name);
+            yield return null;
+            var settings = Title.Stack.Current;
+            Assert.That(settings.Find("Player 4").gameObject.activeInHierarchy, Is.True, "Each can choose a colour, also who came after the page was made.");
+            Assert.That(settings.Find("Player 2").navigation.selectOnDown.name, Is.EqualTo("Player 3"));
+            Title.Stack.Back();
+            yield return null;
+            foreach (Gamepad pad in Gamepad.all.Skip(1).ToArray())
+            {
+                InputSystem.RemoveDevice(pad);
+            }
+
+            Click(SettingsPanel.Name);
+            yield return null;
+            Assert.That(settings.Find("Player 3").gameObject.activeInHierarchy, Is.False, "Nobody could be a third.");
+            Assert.That(settings.Find("Player 2").navigation.selectOnDown.name, Is.EqualTo(SettingsPanel.HintsRow));
+        }
+
+        static int Masks()
+        {
+            int count = 0;
+            for (int i = 1; i <= PlayerDeviceRoster.MaxPlayers; i++)
+            {
+                count += GameObject.Find($"Player {i}") != null ? 1 : 0;
+            }
+
+            return count;
         }
 
         [UnityTest, Timeout(120000)]

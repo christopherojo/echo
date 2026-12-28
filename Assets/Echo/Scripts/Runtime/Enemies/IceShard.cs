@@ -24,7 +24,7 @@ namespace Echo.Enemies
         [Tooltip("Toon material with vertex colour: the chips it breaks into.")]
         [SerializeField] Material _debrisMaterial;
 
-        readonly Collider[] _overlaps = new Collider[8];
+        readonly Collider[] _overlaps = new Collider[24];
         readonly HashSet<PlayerController> _met = new HashSet<PlayerController>();
         RangedEnemyConfig _config;
         float _flown;

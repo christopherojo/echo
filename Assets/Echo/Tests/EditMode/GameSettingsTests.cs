@@ -70,13 +70,19 @@ namespace Echo.Tests.EditMode
             Assert.That(settings.Difficulty, Is.EqualTo((int)DifficultyLevel.AsMany));
             settings.StepDifficulty(-1);
             Assert.That(settings.Difficulty, Is.EqualTo((int)DifficultyLevel.AsMany));
+            var names = new System.Collections.Generic.List<string> { settings.DifficultyLabel };
             for (int i = 0; i < 9; i++)
             {
+                int before = settings.Difficulty;
                 settings.StepDifficulty(1);
+                if (settings.Difficulty != before)
+                {
+                    names.Add(settings.DifficultyLabel);
+                }
             }
 
+            Assert.That(names, Is.EqualTo(new[] { "As many as play", "As for two", "As for three", "As for four", "Evil", "Impossible" }));
             Assert.That(settings.Difficulty, Is.EqualTo((int)DifficultyLevel.Impossible));
-            Assert.That(settings.DifficultyLabel, Does.StartWith("Impossible"));
             Assert.That(GameSettings.FromJson(settings.ToJson()).Difficulty, Is.EqualTo((int)DifficultyLevel.Impossible));
             Assert.That(GameSettings.FromJson("{\"Difficulty\":77}").Difficulty, Is.EqualTo((int)DifficultyLevel.Impossible));
         }

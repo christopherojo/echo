@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace Echo.UI
 {
     /// <summary>
-    /// What each player has left, in their own top corner on a stroke of ink: their mask in the light of their echo, their life
+    /// What each player has left, in their own corner on a stroke of ink: their mask in the light of their echo, their life
     /// as one pull of the brush in their colour, their echoes as crystals that fill, and their flasks. No words and no numbers.
     /// The mask tells the rest: cracked when little is left, fallen when they lie down, a hand while a partner helps them up.
     /// </summary>
@@ -56,7 +56,8 @@ namespace Echo.UI
                 if (show)
                 {
                     CloakDye.Wear(players[i]);
-                    _bars[i].Show(players[i], i > 0 ? _joinManager.LeaveShare : 0f, Time.deltaTime);
+                    // Only whoever joined last can go.
+                    _bars[i].Show(players[i], i > 0 && i == count - 1 ? _joinManager.LeaveShare : 0f, Time.deltaTime);
                 }
             }
         }

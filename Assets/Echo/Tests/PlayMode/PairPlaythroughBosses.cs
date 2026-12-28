@@ -631,7 +631,7 @@ namespace Echo.Tests.PlayMode
                 : new[] { B.Dog(0), B.Dog(1) }.Where(dog => dog.Solid && !dog.IsDown).OrderBy(dog => (dog.Position - me).magnitude - (dog.IsOpen ? 8f : 0f)).FirstOrDefault();
             if (prey == null)
             {
-                Go(h, me, middle + new Vector2(who == 0 ? -2f : 2f, 0f));
+                Go(h, me, middle + new Vector2(who % 2 == 0 ? -2f : 2f, 0f));
                 return;
             }
 
@@ -665,7 +665,7 @@ namespace Echo.Tests.PlayMode
             Vector2 goal = to.magnitude < 5f ? me - to.normalized * 2f : to.magnitude > 9f ? prey.Position : me;
             if ((goal - middle).magnitude > Hounds.Radius - 2f)
             {
-                goal = middle + new Vector2(who == 0 ? -3f : 3f, 0f);
+                goal = middle + new Vector2(who % 2 == 0 ? -3f : 3f, 0f);
             }
 
             Go(h, me, goal);

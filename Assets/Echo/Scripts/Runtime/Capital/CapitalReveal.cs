@@ -196,6 +196,8 @@ namespace Echo.Capital
                 }
 
                 Vector3 at = players.Count == 1 ? Before : _players[i % _players.Length];
+                // A third and a fourth stand behind the first two.
+                at -= Flat(_stands - at).normalized * (1.4f * (i / _players.Length));
                 players[i].PlaceAt(at);
                 players[i].transform.rotation = Quaternion.LookRotation(Flat(_stands - at));
             }

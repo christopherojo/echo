@@ -1,6 +1,8 @@
 using System.Collections.Generic;
+using Echo.Session;
 using Echo.UI;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 namespace Echo.Menus
 {
@@ -20,6 +22,13 @@ namespace Echo.Menus
             panel.LetScroll();
             CloakRow.Add(panel, 0);
             CloakRow.Add(panel, 1);
+            for (int player = 2; player < PlayerDeviceRoster.MaxPlayers; player++)
+            {
+                // With the keyboard two pads make three players.
+                int pads = player;
+                panel.OnlyWhile(CloakRow.Add(panel, player), () => Gamepad.all.Count >= pads);
+            }
+
             panel.AddCycleRow(HintsRow, () => SettingsService.Current.HintsLabel, direction => Change(s => s.StepHints(direction)));
 
             List<Vector2Int> resolutions = SettingsService.ResolutionOptions();

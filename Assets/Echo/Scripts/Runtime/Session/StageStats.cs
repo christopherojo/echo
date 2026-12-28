@@ -79,11 +79,16 @@ namespace Echo.Session
                 }
             }
 
-            TwoPlayers = active > 1;
+            Active = active;
         }
 
         public PlayerStageStats[] Players { get; }
-        public bool TwoPlayers { get; }
+
+        /// <summary>How many took part.</summary>
+        public int Active { get; }
+
+        /// <summary>More than one: there is something to compare.</summary>
+        public bool TwoPlayers => Active > 1;
 
         /// <summary>Optional scene name of the stage this tally represents (empty when unspecified).</summary>
         public string StageScene { get; }
@@ -91,31 +96,41 @@ namespace Echo.Session
         /// <summary>Optional live collectible total registered in the stage (-1 when unspecified).</summary>
         public int StageCollectibleTotal { get; }
 
-        /// <summary>Returns 0 if Player 1 leads, 1 if Player 2 leads, or -1 for a tie or solo run.</summary>
-        public int Leader(Func<PlayerStageStats, int> selector, bool lowerIsBetter = false)
+        /// <summary>Returns the index of the one player who is ahead of all others, or -1 for a tie at the top or a solo run.</summary>
+        public int Leader(Func<PlayerStageStats, int> selector, bool lowerIsBetter = false) =>
+            Ahead(i => lowerIsBetter ? -selector(Players[i]) : selector(Players[i]));
+
+        int Ahead(Func<int, int> worth)
         {
-            if (!TwoPlayers || Players.Length < 2)
+            if (!TwoPlayers)
             {
                 return -1;
             }
 
-            int a = selector(Players[0]);
-            int b = selector(Players[1]);
-            if (a == b)
+            int best = -1;
+            bool even = false;
+            for (int i = 0; i < Players.Length; i++)
             {
-                return -1;
+                if (!Players[i].Participated)
+                {
+                    continue;
+                }
+
+                int more = best < 0 ? 1 : worth(i).CompareTo(worth(best));
+                even = more == 0 || more < 0 && even;
+                best = more > 0 ? i : best;
             }
 
-            return lowerIsBetter ? (a < b ? 0 : 1) : (a > b ? 0 : 1);
+            return even ? -1 : best;
         }
 
         /// <summary>
         /// Counts how many of the 6 stage categories (Damage Done, Least Damage Taken, Enemies Beaten,
-        /// Fewest Downs, Blows Parried, Things Found) <paramref name="playerIndex"/> won in a 2P co-op stage.
+        /// Fewest Downs, Blows Parried, Things Found) <paramref name="playerIndex"/> won in a co-op stage.
         /// </summary>
         public int CategoryWins(int playerIndex)
         {
-            if (!TwoPlayers || Players.Length < 2 || (playerIndex != 0 && playerIndex != 1))
+            if (!TwoPlayers || playerIndex < 0 || playerIndex >= Players.Length)
             {
                 return 0;
             }
@@ -131,24 +146,9 @@ namespace Echo.Session
         }
 
         /// <summary>
-        /// Returns 0 if Player 1 is the overall 2P stage Winner/MVP, 1 if Player 2 wins, or -1 for a tie or solo run.
+        /// Returns the index of the overall stage Winner/MVP, or -1 for a tie or solo run.
         /// </summary>
-        public int OverallWinner()
-        {
-            if (!TwoPlayers || Players.Length < 2)
-            {
-                return -1;
-            }
-
-            int p1Wins = CategoryWins(0);
-            int p2Wins = CategoryWins(1);
-            if (p1Wins == p2Wins)
-            {
-                return -1;
-            }
-
-            return p1Wins > p2Wins ? 0 : 1;
-        }
+        public int OverallWinner() => Ahead(CategoryWins);
 
         /// <summary>Total collectibles found across all participating players.</summary>
         public int TotalCollectiblesFound()

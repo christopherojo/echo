@@ -294,10 +294,11 @@ namespace Echo.Enemies
 
             order.AddRange(GuardWavePlan.OrderForMix(kinds, soloCount, _forTwo, Together, _maxActiveTogether, _maxExtrasTogether));
             _activeCap = GuardWavePlan.ActiveCap(soloCount, order.Count, Together, _maxActiveTogether);
-            // Only now: they come after the fallen, and no more stand at a time than for two.
+            // Only now: they come after the fallen, and no more stand at a time than for two, or one more for three and four.
             int forTwo = order.Count;
             GuardReserve.Add(order, _prefabs.Length, _joinManager.Players.Count);
             _share = Difficulty.ShareOf(forTwo, order.Count);
+            _activeCap = Math.Min(order.Count, _activeCap + GuardWavePlan.RoomForMany(_joinManager.Players.Count, _activeCap));
         }
 
         /// <summary>
@@ -448,7 +449,7 @@ namespace Echo.Enemies
 
             if (_arrived)
             {
-                int reinforce = _alive.Count > 0 && Time.time < _latecomersAt ? 0 : GuardWavePlan.ReinforcementsToSpawn(_alive.Count, ReserveCount, _activeCap);
+                int reinforce = _alive.Count > 0 && Time.time < _latecomersAt ? 0 : GuardWavePlan.ReinforcementsToSpawn(_alive.Count, ReserveCount, _activeCap, GuardWavePlan.FallenFirst(Difficulty.Pressure(_joinManager.Players.Count)));
                 if (reinforce > 0 && Together)
                 {
                     CollectLivingPlayers();

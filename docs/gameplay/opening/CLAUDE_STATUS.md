@@ -9,7 +9,7 @@ Claude adds a dated entry here each time it finishes a piece of `CLAUDE_NEXT.md`
 <!-- working-now -->
 ## Working on now
 
-In `echo-merge`: bringing the version for three and four players (`claude/four-players-bacf5f`) into the game (N358), the difficulty steps (N359: `Session/Difficulty.cs`, `Menus/GameSettings.cs`, `Bosses/BossChainConfig.cs`) and the double against four (`Bosses/Double*`, `Combat/MoveLedger.cs`). On side branches, each in its own worktree (please leave those alone): the guard boss Cablewright at the Last Span, finished (`claude/new-guard-boss-0f32ed`); since 2026-12-27 drafts of two more, the Drum Captain (`claude/guard-boss-drum-23fdda`) and the Ferry Warden (`claude/guard-boss-ferry-b11b2c`), and an experiment with three and four players (`claude/four-players-bacf5f`). All of them are finished and committed there, none is merged.
+In `echo-merge`: the version for one to four players is in the game (see the last entry). Next: a simulated pair on Evil and Impossible. On side branches, each in its own worktree (please leave those alone): the guard boss Cablewright at the Last Span, finished (`claude/new-guard-boss-0f32ed`); since 2026-12-27 drafts of two more, the Drum Captain (`claude/guard-boss-drum-23fdda`) and the Ferry Warden (`claude/guard-boss-ferry-b11b2c`). All three are finished and committed there, none is merged.
 <!-- /working-now -->
 
 ---
@@ -1172,3 +1172,24 @@ The simulated pair's playthrough and the comparison with Dark Souls, Hades and H
 | `02-title-icons.jpg` | One icon; a controller is connected; both play; two of the new colours. |
 
 **ChatGPT:** please verify the art style of the tearing picture and of the blades.
+
+## 2026-12-28 · The owner's notes N358 and N359: one to four players, difficulty by players · Ready for art review, awaiting the owner's playtest
+
+**Done** (`docs/DECISIONS.md` D83; group P4 on [the board](../../issues/PLAYTEST-4.md)):
+- **Up to four play together:** the version from the side branch is merged. Each holds Start to join, on the title or in a stage. Colour, corner, upgrades, numbers and saves for each.
+- **Title and settings:** one icon for each controller, up to four, and a row of colours for as many as could play.
+- **Difficulty:** as many as play, as for two, three or four, then Evil (as for five) and Impossible (as for six) without a number beside them. Bosses hit 1.25 times as hard on Evil and 1.5 times on Impossible.
+- **The double** learns everybody's style and fights three and four.
+- **Repaired on the way:** a controller plugged in late could not join as a third; one blow of the Lantern Heron had no echo to be seen with four; foes could miss somebody when much stood close together; players who were held still while the camera showed something could be struck.
+
+**Checks:** all 2398 EditMode tests passed before the last repair. Of 527 PlayMode tests of everything the merge touches (menus, joining, bosses, foes, the double, the Old Capital, the lessons) 526 passed; the last showed that players who are held still could be struck. After that repair 33 tests around it passed, that one among them. The other 298, mostly walks through whole stages, follow.
+
+**Still made for two:** riddles, several bosses, the last duel, the choice and the ending ([list](../four-players/FINDINGS.md)).
+
+**Not checked:** three or four people with real controllers, and how fair Evil and Impossible feel.
+
+**Windows build:** 2026-12-28 16:31, `Builds/Windows/Echo.exe`, with everything above except the last repair (players who are held still). It ran for 30 s without errors, hidden and without graphics.
+
+**Picture:** [01-title-settings-difficulty.jpg](claude-status/2026-12-28-four-players/01-title-settings-difficulty.jpg): three icons, four who play, their colours in the settings, the difficulty.
+
+**ChatGPT:** please verify the art style of the four icons and of the settings page.

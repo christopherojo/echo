@@ -59,14 +59,16 @@ namespace Echo.Menus
         {
             get
             {
-                int free = 0;
+                int free = 0, theirs = 0;
                 foreach (Gamepad pad in Gamepad.all)
                 {
-                    free += _roster.MayJoin(pad) ? 1 : 0;
+                    bool may = _roster.MayJoin(pad);
+                    free += may ? 1 : 0;
+                    theirs += may && _roster.PlayerIndexOf(pad) == 0 ? 1 : 0;
                 }
 
                 // Player 1 always keeps something to play with.
-                if (free > 0 && free == _roster.DevicesFor(0).Count)
+                if (theirs > 0 && theirs == _roster.DevicesFor(0).Count)
                 {
                     free--;
                 }
@@ -132,12 +134,9 @@ namespace Echo.Menus
             else if (change == InputDeviceChange.Removed || change == InputDeviceChange.Disconnected)
             {
                 _roster.RemoveDevice(device);
-                for (int i = _roster.PlayerCount - 1; i > 0; i--)
+                for (int i = _roster.PlayerCount - 1; i >= 0; i--)
                 {
-                    if (_roster.DevicesFor(i).Count == 0 || i == 1 && _roster.DevicesFor(0).Count == 0)
-                    {
-                        _roster.TryLeave(i);
-                    }
+                    _roster.CloseUp(i);
                 }
             }
         }

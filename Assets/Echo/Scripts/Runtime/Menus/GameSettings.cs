@@ -48,6 +48,12 @@ namespace Echo.Menus
         [Tooltip("The cloak of player 2; never the same as player 1's.")]
         public int CloakTwo = 1;
 
+        [Tooltip("The cloak of player 3; never the same as another's.")]
+        public int CloakThree = 3;
+
+        [Tooltip("The cloak of player 4; never the same as another's.")]
+        public int CloakFour = 2;
+
         [Tooltip("How hard the fights are, a DifficultyLevel.")]
         public int Difficulty = (int)DifficultyLevel.AsMany;
 
@@ -101,7 +107,7 @@ namespace Echo.Menus
             }
 
             ScreenShake = Nearest(ShakeOptions, ScreenShake);
-            Difficulty = Mathf.Clamp(Difficulty, 0, DifficultyNames.Length - 1);
+            Difficulty = Enum.IsDefined(typeof(DifficultyLevel), Difficulty) ? Difficulty : (int)(Difficulty < 0 ? DifficultyLevel.AsMany : DifficultyLevel.Impossible);
             HealthFromFoes = Mathf.Clamp(HealthFromFoes, 0, HealthShares.Length - 1);
             CrateLuck = Mathf.Clamp(CrateLuck, 0, CrateIntervals.Length - 1);
             Buttons = Buttons;
@@ -112,30 +118,60 @@ namespace Echo.Menus
             {
                 CloakTwo = CloakColours.Step(CloakTwo, 1, CloakOne);
             }
+
+            CloakThree = Mathf.Clamp(CloakThree, 0, CloakColours.Count - 1);
+            CloakFour = Mathf.Clamp(CloakFour, 0, CloakColours.Count - 1);
+            if (CloakThree == CloakOne || CloakThree == CloakTwo)
+            {
+                CloakThree = CloakColours.Step(CloakThree, 1, CloakOne, CloakTwo);
+            }
+
+            if (CloakFour == CloakOne || CloakFour == CloakTwo || CloakFour == CloakThree)
+            {
+                CloakFour = CloakColours.Step(CloakFour, 1, CloakOne, CloakTwo, CloakThree);
+            }
         }
 
-        public int CloakOf(int player) => player % 2 == 0 ? CloakOne : CloakTwo;
+        public int CloakOf(int player) => (player % 4) switch { 0 => CloakOne, 1 => CloakTwo, 2 => CloakThree, _ => CloakFour };
 
-        /// <summary>The next cloak for that player, passing over the other's.</summary>
+        /// <summary>
+        /// The next cloak for that player. The first two pass over each other's only, as when nobody else could play: if it was
+        /// player 3's or 4's, that one gets theirs instead. Three and four pass over everybody's.
+        /// </summary>
         public void StepCloak(int player, int direction)
         {
-            if (player % 2 == 0)
+            int before = CloakOf(player);
+            switch (player % 4)
             {
-                CloakOne = CloakColours.Step(CloakOne, direction, CloakTwo);
+                case 0:
+                    CloakOne = CloakColours.Step(CloakOne, direction, CloakTwo);
+                    break;
+                case 1:
+                    CloakTwo = CloakColours.Step(CloakTwo, direction, CloakOne);
+                    break;
+                case 2:
+                    CloakThree = CloakColours.Step(CloakThree, direction, CloakOne, CloakTwo, CloakFour);
+                    return;
+                default:
+                    CloakFour = CloakColours.Step(CloakFour, direction, CloakOne, CloakTwo, CloakThree);
+                    return;
             }
-            else
-            {
-                CloakTwo = CloakColours.Step(CloakTwo, direction, CloakOne);
-            }
+
+            CloakThree = CloakThree == CloakOf(player) ? before : CloakThree;
+            CloakFour = CloakFour == CloakOf(player) ? before : CloakFour;
         }
 
         /// <summary>One for each DifficultyLevel, in its order.</summary>
-        static readonly string[] DifficultyNames = { "As many as play", "As for two", "Evil (three)", "Impossible (four)" };
+        static readonly string[] DifficultyNames = { "As many as play", "As for two", "Evil", "Impossible", "As for three", "As for four" };
 
         public string DifficultyLabel => DifficultyNames[Difficulty];
 
         /// <summary>Right is always harder; it stops at either end.</summary>
-        public void StepDifficulty(int direction) => Difficulty = Mathf.Clamp(Difficulty + Math.Sign(direction), 0, DifficultyNames.Length - 1);
+        public void StepDifficulty(int direction)
+        {
+            DifficultyLevel[] order = Session.Difficulty.Order;
+            Difficulty = (int)order[Mathf.Clamp(Array.IndexOf(order, (DifficultyLevel)Difficulty) + Math.Sign(direction), 0, order.Length - 1)];
+        }
 
         /// <summary>One for each of ButtonHints, in its order.</summary>
         static readonly string[] HintNames = { "Automatic", "Controller", "Keyboard" };

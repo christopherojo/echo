@@ -1,3 +1,4 @@
+using Echo.Player;
 using Echo.Session;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -19,7 +20,11 @@ namespace Echo.CameraRig
         [SerializeField, Min(0f)] float _closestOverride;
 
         Vector2 _centerOffset, _tight;
-        float _tightened;
+        float _tightened, _further;
+        CinemachineTargetGroup _group;
+
+        /// <summary>How fast it goes back for a third player (m/s).</summary>
+        const float FurtherSpeed = 3f;
 
         /// <summary>
         /// A scene's own framing, without changing the shared Party asset: a closest distance (0 keeps the Party value)
@@ -46,7 +51,25 @@ namespace Echo.CameraRig
         public void Cut() => GetComponent<CinemachineVirtualCameraBase>().PreviousStateIsValid = false;
 
         /// <summary>The closest distance in use (m).</summary>
-        public float Closest => _closestOverride > 0f ? _closestOverride : _config.CameraClosestDistance;
+        public float Closest => (_closestOverride > 0f ? _closestOverride : _config.CameraClosestDistance) + _further;
+
+        /// <summary>With a third player it moves back a little, not all at once.</summary>
+        void MakeRoom()
+        {
+            int players = 0;
+            if (_group == null && TryGetComponent(out CinemachineCamera camera) && camera.Follow != null)
+            {
+                _group = camera.Follow.GetComponent<CinemachineTargetGroup>();
+            }
+
+            for (int i = 0; _group != null && i < _group.Targets.Count; i++)
+            {
+                Transform one = _group.Targets[i].Object;
+                players += one != null && one.TryGetComponent(out PlayerController _) ? 1 : 0;
+            }
+
+            _further = Mathf.MoveTowards(_further, players > 2 ? _config.CameraFurtherForMany : 0f, FurtherSpeed * Time.deltaTime);
+        }
 
         void OnEnable()
         {
@@ -55,6 +78,7 @@ namespace Echo.CameraRig
 
         void LateUpdate()
         {
+            MakeRoom();
             Apply();
         }
 

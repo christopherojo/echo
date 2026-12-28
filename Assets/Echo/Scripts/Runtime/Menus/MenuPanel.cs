@@ -9,6 +9,7 @@ namespace Echo.Menus
     public sealed class MenuPanel
     {
         readonly List<Selectable> _items = new List<Selectable>();
+        readonly Dictionary<Selectable, System.Func<bool>> _onlyWhile = new Dictionary<Selectable, System.Func<bool>>();
         readonly float _itemHeight;
 
         public MenuPanel(Transform canvas, string name, string title, Color background, float itemHeight = MenuUi.ItemHeight, float spacing = 10f, float titleHeight = 104f, int titleFontSize = 64)
@@ -155,6 +156,7 @@ namespace Echo.Menus
             Root.SetActive(visible);
             if (visible)
             {
+                Sift();
                 foreach (Selectable item in _items)
                 {
                     if (item is CycleRow row)
@@ -162,6 +164,29 @@ namespace Echo.Menus
                         row.Refresh();
                     }
                 }
+            }
+        }
+
+        /// <summary>This one only stands there while something holds. It is asked whenever the page opens.</summary>
+        public void OnlyWhile(Selectable item, System.Func<bool> holds) => _onlyWhile[item] = holds;
+
+        /// <summary>Takes away what isn't wanted now, and lets the way up and down pass over it.</summary>
+        void Sift()
+        {
+            if (_onlyWhile.Count == 0)
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<Selectable, System.Func<bool>> one in _onlyWhile)
+            {
+                one.Key.gameObject.SetActive(one.Value());
+            }
+
+            List<Selectable> there = _items.FindAll(item => item.gameObject.activeSelf);
+            for (int i = 0; i < there.Count; i++)
+            {
+                SetVertical(there[i], there[(i + there.Count - 1) % there.Count], there[(i + 1) % there.Count]);
             }
         }
 

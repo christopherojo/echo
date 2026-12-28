@@ -32,10 +32,14 @@ namespace Echo.Tests.EditMode
         [TestCase(DifficultyLevel.AsMany, 2, 2, true, 0)]
         [TestCase(DifficultyLevel.ForTwo, 1, 2, true, 0)]
         [TestCase(DifficultyLevel.ForTwo, 2, 2, true, 0)]
-        [TestCase(DifficultyLevel.Evil, 1, 3, true, 1)]
-        [TestCase(DifficultyLevel.Evil, 2, 3, true, 1)]
-        [TestCase(DifficultyLevel.Impossible, 1, 4, true, 2)]
-        [TestCase(DifficultyLevel.Impossible, 2, 4, true, 2)]
+        [TestCase(DifficultyLevel.ForThree, 1, 3, true, 1)]
+        [TestCase(DifficultyLevel.ForThree, 2, 3, true, 1)]
+        [TestCase(DifficultyLevel.ForFour, 1, 4, true, 2)]
+        [TestCase(DifficultyLevel.ForFour, 2, 4, true, 2)]
+        [TestCase(DifficultyLevel.Evil, 1, 5, true, 2)]
+        [TestCase(DifficultyLevel.Evil, 2, 5, true, 2)]
+        [TestCase(DifficultyLevel.Impossible, 1, 6, true, 2)]
+        [TestCase(DifficultyLevel.Impossible, 2, 6, true, 2)]
         public void EachLevel_IsMeantForSoMany(DifficultyLevel level, int players, int fighters, bool together, int beyond)
         {
             Difficulty.Level = level;
@@ -47,7 +51,9 @@ namespace Echo.Tests.EditMode
 
         [TestCase(DifficultyLevel.AsMany, 0)]
         [TestCase(DifficultyLevel.ForTwo, 0)]
-        [TestCase(DifficultyLevel.Evil, 3)]
+        [TestCase(DifficultyLevel.ForThree, 3)]
+        [TestCase(DifficultyLevel.ForFour, 5)]
+        [TestCase(DifficultyLevel.Evil, 5)]
         [TestCase(DifficultyLevel.Impossible, 5)]
         public void More_IsHalfAsManyAgainForEachBeyondTwo(DifficultyLevel level, int more)
         {
@@ -60,7 +66,9 @@ namespace Echo.Tests.EditMode
         [TestCase(DifficultyLevel.AsMany, 1, 400f)]
         [TestCase(DifficultyLevel.AsMany, 2, 1000f)]
         [TestCase(DifficultyLevel.ForTwo, 1, 1000f)]
-        [TestCase(DifficultyLevel.Evil, 1, 1250f)]
+        [TestCase(DifficultyLevel.ForThree, 1, 1250f)]
+        [TestCase(DifficultyLevel.ForFour, 1, 1500f)]
+        [TestCase(DifficultyLevel.Evil, 1, 1500f)]
         [TestCase(DifficultyLevel.Impossible, 2, 1500f)]
         public void BossHealth_GrowsByAQuarterForEachBeyondTwo(DifficultyLevel level, int players, float health)
         {
@@ -95,7 +103,7 @@ namespace Echo.Tests.EditMode
         {
             BossChainConfig chains = BossChainLink.Load();
             float hits = 0f, row = 0f;
-            foreach (DifficultyLevel level in new[] { DifficultyLevel.AsMany, DifficultyLevel.ForTwo, DifficultyLevel.Evil, DifficultyLevel.Impossible })
+            foreach (DifficultyLevel level in Difficulty.Order)
             {
                 Difficulty.Level = level;
                 float[] chances = chains.ChancesNow;

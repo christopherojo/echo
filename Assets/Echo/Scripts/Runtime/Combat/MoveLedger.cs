@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Echo.Session;
 using UnityEngine;
 
 namespace Echo.Combat
@@ -32,7 +33,7 @@ namespace Echo.Combat
     /// </summary>
     public sealed class MoveLedger
     {
-        public const int Players = 2;
+        public const int Players = PlayerDeviceRoster.MaxPlayers;
         public const int Attacks = 7;
         public const int Moves = 10;
 
@@ -135,6 +136,11 @@ namespace Echo.Combat
         /// <summary>How often a player did this on the whole way.</summary>
         public int Times(int player, GuardMove move)
         {
+            if (player >= Players)
+            {
+                return 0;
+            }
+
             int times = 0;
             foreach (Stage stage in _stages)
             {

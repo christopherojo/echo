@@ -36,6 +36,9 @@ namespace Echo.Enemies
         public Vector2 Facing { get; private set; }
         public Vector2 Velocity { get; private set; }
 
+        /// <summary>The fight is meant to be denser: it walks this many times faster, and its shots follow each other as much sooner. It aims as long as ever.</summary>
+        public float Hurry { get; set; } = 1f;
+
         /// <summary>True while aiming, for the telegraph.</summary>
         public bool IsTelegraphing => State == RangedState.Aim;
 
@@ -55,7 +58,7 @@ namespace Echo.Enemies
             }
 
             _timer += deltaTime;
-            _shotTimer -= deltaTime;
+            _shotTimer -= deltaTime * Hurry;
             float turn = _config.TurnSpeed * deltaTime;
 
             switch (State)
@@ -87,11 +90,11 @@ namespace Echo.Enemies
                     }
                     else if (distance < _config.PreferredMinDistance)
                     {
-                        Velocity = -toward * _config.MoveSpeed;
+                        Velocity = -toward * (_config.MoveSpeed * Hurry);
                     }
                     else if (distance > _config.PreferredMaxDistance)
                     {
-                        Velocity = toward * _config.MoveSpeed;
+                        Velocity = toward * (_config.MoveSpeed * Hurry);
                     }
 
                     return;

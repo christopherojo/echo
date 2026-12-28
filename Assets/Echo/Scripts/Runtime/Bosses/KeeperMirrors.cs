@@ -11,9 +11,12 @@ namespace Echo.Bosses
         /// <summary>So long before it strikes it raises the blade (s).</summary>
         const float Raises = 0.6f;
 
-        readonly DoubleGhost[] _ghosts = new DoubleGhost[4];
-        readonly (string Clip, float Contact)[] _blows = new (string, float)[4];
-        readonly Vector2[] _was = new Vector2[4];
+        /// <summary>At the very end two for each player.</summary>
+        const int Most = 2 * Session.PlayerDeviceRoster.MaxPlayers;
+
+        readonly DoubleGhost[] _ghosts = new DoubleGhost[Most];
+        readonly (string Clip, float Contact)[] _blows = new (string, float)[Most];
+        readonly Vector2[] _was = new Vector2[Most];
         readonly Transform _middle;
 
         public KeeperMirrors(Transform middle, DoubleGhost ghost)

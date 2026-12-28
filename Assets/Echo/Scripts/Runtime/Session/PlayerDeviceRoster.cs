@@ -11,7 +11,7 @@ namespace Echo.Session
     /// </summary>
     public sealed class PlayerDeviceRoster
     {
-        public const int MaxPlayers = 2;
+        public const int MaxPlayers = 4;
 
         readonly List<List<InputDevice>> _players = new List<List<InputDevice>>();
         readonly List<InputDevice> _unassigned = new List<InputDevice>();
@@ -92,17 +92,22 @@ namespace Echo.Session
         }
 
         /// <summary>
-        /// Whether somebody could join with it: there is room, it is one of player 1's devices but not the one they began
-        /// with, and it leaves them another.
+        /// Whether somebody could join with it: there is room, and nobody plays with it yet, or whoever has it keeps another. Not with
+        /// what player 1 began with, nor with the keys of somebody who joined with them.
         /// </summary>
         public bool MayJoin(InputDevice device)
         {
-            return _players.Count > 0 && _players.Count < MaxPlayers && PlayerIndexOf(device) == 0
-                && (First == null || !SameGroup(First, device))
-                && _players[0].Exists(owned => !SameGroup(owned, device));
+            if (_players.Count == 0 || _players.Count >= MaxPlayers || First != null && SameGroup(First, device))
+            {
+                return false;
+            }
+
+            int owner = PlayerIndexOf(device);
+            return owner < 0 ? _unassigned.Contains(device)
+                : (owner == 0 || device is Gamepad) && _players[owner].Exists(owned => !SameGroup(owned, device));
         }
 
-        /// <summary>Moves <paramref name="device"/>'s group from player 1 to a new player, if it may (<see cref="MayJoin"/>).</summary>
+        /// <summary>Moves <paramref name="device"/>'s group from whoever has it, or from nobody, to a new player, if it may (<see cref="MayJoin"/>).</summary>
         public bool TryJoin(InputDevice device, out int playerIndex)
         {
             playerIndex = -1;
@@ -111,9 +116,10 @@ namespace Echo.Session
                 return false;
             }
 
-            List<InputDevice> playerOne = _players[0];
-            var group = playerOne.FindAll(owned => SameGroup(owned, device));
-            playerOne.RemoveAll(group.Contains);
+            int owner = PlayerIndexOf(device);
+            List<InputDevice> from = owner < 0 ? _unassigned : _players[owner];
+            var group = from.FindAll(owned => SameGroup(owned, device));
+            from.RemoveAll(group.Contains);
             _players.Add(group);
             playerIndex = _players.Count - 1;
             return true;
@@ -129,14 +135,31 @@ namespace Echo.Session
 
             _players[0].AddRange(_players[playerIndex]);
             _players.RemoveAt(playerIndex);
+            GiveBackUnassigned();
+            return true;
+        }
 
+        /// <summary>Takes away the seat of somebody who has nothing left to play with. Everybody after them moves up by one.</summary>
+        public bool CloseUp(int emptySeat)
+        {
+            if (_players.Count < 2 || emptySeat < 0 || emptySeat >= _players.Count || _players[emptySeat].Count > 0)
+            {
+                return false;
+            }
+
+            _players.RemoveAt(emptySeat);
+            GiveBackUnassigned();
+            return true;
+        }
+
+        /// <summary>Alone again, player 1 has everything that is there.</summary>
+        void GiveBackUnassigned()
+        {
             if (_players.Count == 1)
             {
                 _players[0].AddRange(_unassigned);
                 _unassigned.Clear();
             }
-
-            return true;
         }
 
         /// <summary>Assigns a newly connected device. Returns the receiving player index, or -1 if held unassigned or ignored.</summary>

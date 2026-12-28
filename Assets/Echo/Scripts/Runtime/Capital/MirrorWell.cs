@@ -1,3 +1,5 @@
+using Echo.Session;
+
 namespace Echo.Capital
 {
     /// <summary>
@@ -7,7 +9,7 @@ namespace Echo.Capital
     /// </summary>
     public sealed class MirrorWell
     {
-        readonly bool[] _in = new bool[2];
+        readonly bool[] _in = new bool[PlayerDeviceRoster.MaxPlayers];
         readonly float _stay;
         float _stood;
         bool _left;

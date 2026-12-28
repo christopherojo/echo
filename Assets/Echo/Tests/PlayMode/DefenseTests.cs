@@ -75,6 +75,23 @@ namespace Echo.Tests.PlayMode
             Assert.That(_player.IsStunned, Is.False);
         }
 
+        /// <summary>While the camera shows them something they can't get out of the way.</summary>
+        [UnityTest]
+        public IEnumerator WhoeverIsHeldStill_IsNotStruck_UntilTheyCanMoveAgain()
+        {
+            yield return LoadTraining();
+            float before = _player.Life.Health.Current;
+            _player.InputSource.Scripted = Vector2.zero;
+            _player.ReceiveHit(new IncomingHit(10f, Vector3.back, 5f));
+            yield return null;
+            Assert.That(_player.Life.Health.Current, Is.EqualTo(before));
+
+            _player.InputSource.Scripted = null;
+            _player.ReceiveHit(new IncomingHit(10f, Vector3.back, 5f));
+            yield return null;
+            Assert.That(_player.Life.Health.Current, Is.EqualTo(before - 10f));
+        }
+
         [UnityTest]
         public IEnumerator HitMidAttack_Staggers_ThenTheNextHitMisses()
         {

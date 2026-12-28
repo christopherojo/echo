@@ -7,7 +7,7 @@ namespace Echo.Menus
 {
     /// <summary>
     /// The settings row in which a player picks their cloak: their mask in the colour they wear, and every colour there is as a
-    /// crystal, theirs large and lit, the other player's faint because it is taken.
+    /// crystal, theirs large and lit, the others' faint because they are taken.
     /// </summary>
     public static class CloakRow
     {
@@ -46,10 +46,21 @@ namespace Echo.Menus
             Show();
             return row;
 
+            // The first two may take what a third or fourth would wear.
+            bool IsTaken(int cloak)
+            {
+                bool taken = false;
+                for (int other = 0; other < (player < 2 ? 2 : PlayerDeviceRoster.MaxPlayers); other++)
+                {
+                    taken |= other != player && SettingsService.Current.CloakOf(other) == cloak;
+                }
+
+                return taken;
+            }
+
             void Show()
             {
                 int own = SettingsService.Current.CloakOf(player);
-                int taken = SettingsService.Current.CloakOf(player + 1);
                 mask.color = Color.Lerp(CloakColours.At(own), InkUi.Cream, 0.2f);
                 Color shine = CloakColours.At(own);
                 shine.a = 0.75f;
@@ -58,7 +69,7 @@ namespace Echo.Menus
                 for (int i = 0; i < crystals.Length; i++)
                 {
                     crystals[i].rectTransform.sizeDelta = Vector2.one * (i == own ? 50f : size);
-                    InkUi.Fade(crystals[i], i == own ? 1f : i == taken ? 0.16f : 0.85f);
+                    InkUi.Fade(crystals[i], i == own ? 1f : IsTaken(i) ? 0.16f : 0.85f);
                 }
             }
         }

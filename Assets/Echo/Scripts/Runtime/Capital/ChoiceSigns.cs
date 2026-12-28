@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Echo.Player;
+using Echo.Session;
 using Echo.UI;
 using UnityEngine;
 using UnityEngine.UI;
@@ -12,7 +13,7 @@ namespace Echo.Capital
     /// </summary>
     public sealed class ChoiceSigns : MonoBehaviour
     {
-        const int Order = 45, Players = 2;
+        const int Order = 45, Players = PlayerDeviceRoster.MaxPlayers;
         const float Size = 176f, Mark = 82f, CornerIn = 636f, CornerDown = 84f, CornerSize = 104f;
 
         // So far from the edges the pictures stay on the screen, on a canvas of 1920 by 1080.
@@ -101,10 +102,11 @@ namespace Echo.Capital
                     _marks[i, p].Show(dt, _markShown[i, p] * visible, signed, true, onPad[p], stands ? choice.Share(p) : 0f);
                 }
 
-                // Two buttons side by side, player 1's on the left; one alone in the middle.
-                for (int p = 0; p < choice.Players; p++)
+                // Their buttons side by side, player 1's on the left; one alone in the middle.
+                for (int p = 0, place = 0; p < choice.Players; p++)
                 {
-                    float x = here < 2 ? 0f : p == 0 ? -Mark * 0.66f : Mark * 0.66f;
+                    float x = here < 2 ? 0f : (place - (here - 1) * 0.5f) * Mark * 1.32f;
+                    place += choice.Sign(p) == side || choice.At(p) == side ? 1 : 0;
                     RectTransform mark = (RectTransform)_marks[i, p].transform;
                     mark.anchoredPosition = new Vector2(Mathf.Lerp(mark.anchoredPosition.x, x, 1f - Mathf.Exp(-14f * dt)), mark.anchoredPosition.y);
                 }

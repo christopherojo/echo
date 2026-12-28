@@ -215,7 +215,7 @@ namespace Echo.Echoes
             {
                 Camera view = Camera.main;
                 // Where their crystals are in the corner of the screen (PlayerHealthBars).
-                return view != null ? view.ViewportToWorldPoint(new Vector3(who % 2 == 0 ? 0.095f : 0.905f, 0.89f, 7f)) : Chest();
+                return view != null ? view.ViewportToWorldPoint(new Vector3(who % 2 == 0 ? 0.095f : 0.905f, UI.HudCorner.IsBelow(who) ? 0.11f : 0.89f, 7f)) : Chest();
             }
 
             Color own = Color.Lerp(player.Color, Color.white, 0.25f);

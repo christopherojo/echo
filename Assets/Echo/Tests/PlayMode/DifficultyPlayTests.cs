@@ -49,10 +49,10 @@ namespace Echo.Tests.PlayMode
         }
 
         [UnityTest]
-        [Timeout(120000)]
+        [Timeout(180000)]
         public IEnumerator Arena_FirstWave_GetsLonger_ButNeverFuller()
         {
-            foreach ((DifficultyLevel level, int all) in new[] { (DifficultyLevel.AsMany, 2), (DifficultyLevel.ForTwo, 2), (DifficultyLevel.Evil, 3), (DifficultyLevel.Impossible, 4) })
+            foreach ((DifficultyLevel level, int all) in new[] { (DifficultyLevel.AsMany, 2), (DifficultyLevel.ForTwo, 2), (DifficultyLevel.ForThree, 3), (DifficultyLevel.ForFour, 4), (DifficultyLevel.Evil, 4), (DifficultyLevel.Impossible, 4) })
             {
                 Difficulty.Level = level;
                 yield return Alone("Arena");
@@ -85,12 +85,12 @@ namespace Echo.Tests.PlayMode
 
         /// <summary>The posts of a whole stage. Needs the difficulty in <see cref="GuardPost"/>.</summary>
         [UnityTest]
-        [Timeout(240000)]
+        [Timeout(360000)]
         public IEnumerator Stage_HasMoreGuards_WithEachLevel_ButNoMoreAtATimeThanForTwo()
         {
             var planned = new List<int>();
             var standing = new List<int>();
-            foreach (DifficultyLevel level in new[] { DifficultyLevel.AsMany, DifficultyLevel.ForTwo, DifficultyLevel.Evil, DifficultyLevel.Impossible })
+            foreach (DifficultyLevel level in Difficulty.Order)
             {
                 Difficulty.Level = level;
                 yield return Alone("Highmarch");
@@ -100,9 +100,9 @@ namespace Echo.Tests.PlayMode
             }
 
             Assert.That(planned, Is.Ordered.Ascending);
-            Assert.That(planned.Distinct().Count(), Is.EqualTo(4), $"Each level has more than the one before: {string.Join(", ", planned)}.");
-            Assert.That(standing[2], Is.EqualTo(standing[1]), "As for three: no more at a time than for two.");
-            Assert.That(standing[3], Is.EqualTo(standing[1]), "As for four: no more at a time than for two.");
+            Assert.That(planned.Take(4).Distinct().Count(), Is.EqualTo(4), $"More for each player it is meant for: {string.Join(", ", planned)}.");
+            Assert.That(planned.Skip(3), Is.All.EqualTo(planned[3]), "Evil and Impossible don't get longer than for four, but denser.");
+            Assert.That(standing.Skip(1), Is.All.EqualTo(standing[1]), "Never more at a time than for two.");
         }
     }
 }

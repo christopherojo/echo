@@ -17,7 +17,7 @@ namespace Echo.Bosses
 
         /// <summary>So many figures the row has had by now, or the last one had; whether a hunt was among them, and what came last.</summary>
         int _row;
-        bool _hunted;
+        bool _huntDone;
         HoundsFigure _did;
 
         /// <summary>How many figures they string together before they rest.</summary>
@@ -37,7 +37,7 @@ namespace Echo.Bosses
             Chain.End();
             Order.CopyTo(_order, 0);
             _row = 0;
-            _hunted = false;
+            _huntDone = false;
             _did = HoundsFigure.Away;
         }
 
@@ -46,7 +46,7 @@ namespace Echo.Bosses
         {
             bool goesOn = Chain.IsRunning;
             _row = goesOn ? _row + 1 : 1;
-            _hunted &= goesOn;
+            _huntDone &= goesOn;
             Chain.Attack((float)_dice.NextDouble());
             if (Wanted.HasValue || Light != HoundLight.Both)
             {
@@ -65,13 +65,13 @@ namespace Echo.Bosses
 
             (_order[next], _order[takes]) = (_order[takes], _order[next]);
             _did = _order[next];
-            _hunted |= _did == HoundsFigure.Hunt;
+            _huntDone |= _did == HoundsFigure.Hunt;
             return _did;
         }
 
         bool Fits(HoundsFigure figure) => figure != _did && figure switch
         {
-            HoundsFigure.Hunt => !_hunted,
+            HoundsFigure.Hunt => !_huntDone,
             HoundsFigure.Herd => !Chain.GoesOn,
             HoundsFigure.Tug => !Chain.GoesOn,
             _ => true,

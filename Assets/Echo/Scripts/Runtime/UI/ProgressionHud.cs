@@ -361,6 +361,9 @@ namespace Echo.UI
             /// <summary>How often a button flashes that somebody still has to find (1/s).</summary>
             const float Flashes = 1.4f;
 
+            /// <summary>In a corner at the bottom the words under the three would lie on the health below them.</summary>
+            const float ChoicesUp = 346f;
+
             /// <summary>How far the blossom moves to stand beside the three, inwards and down.</summary>
             const float BesideIn = 542f, BesideDown = 68f;
 
@@ -411,7 +414,7 @@ namespace Echo.UI
                 {
                     // One, two, three from left to right for both, as the buttons are.
                     int place = player % 2 == 0 ? i : _choices.Length - 1 - i;
-                    _choices[i] = new Choice(_drawer, glyphs, _corner.At(108f + place * Step, ChoicesDown));
+                    _choices[i] = new Choice(_drawer, glyphs, _corner.At(108f + place * Step, HudCorner.IsBelow(player) ? ChoicesUp : ChoicesDown));
                 }
 
                 _chosen = InkUi.Picture("Chosen", _corner.Root, null, InkUi.Gold, 0f, 0f, 96f, 96f);

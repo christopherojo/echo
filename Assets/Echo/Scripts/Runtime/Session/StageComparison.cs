@@ -45,6 +45,7 @@ namespace Echo.Session
         public StageComparison(StageStatsSnapshot snapshot)
         {
             Two = snapshot.TwoPlayers;
+            Many = snapshot.Active > 2;
             Left = 0;
             if (!Two)
             {
@@ -69,6 +70,9 @@ namespace Echo.Session
         }
 
         public bool Two { get; }
+
+        /// <summary>More than have a side each: they are compared in columns (<see cref="Echo.UI.PartyNumbers"/>).</summary>
+        public bool Many { get; }
 
         /// <summary>The player on the left side (the only one, alone).</summary>
         public int Left { get; }

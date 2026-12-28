@@ -104,7 +104,7 @@ namespace Echo.Bosses
                     }
 
                     // With two of them the first one comes back, for whoever thinks it is over.
-                    _friend = Nearest(_first.Position, out BossTarget friend, but: TargetId) ? friend.Id : -1;
+                    _friend = NextPrey(_first.Position, out BossTarget friend, but: TargetId) ? friend.Id : -1;
                     _returns[_first.Index] = _friend >= 0;
                     Step(4);
                     break;

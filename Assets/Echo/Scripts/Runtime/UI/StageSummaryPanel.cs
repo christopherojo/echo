@@ -95,6 +95,7 @@ namespace Echo.UI
         readonly List<Side> _sides = new List<Side>();
         readonly Image[] _twigs = new Image[2];
         CanvasGroup _group;
+        PartyNumbers _many;
         RectTransform _page;
         StageStatsSnapshot _snapshot;
         ThingsToFindConfig _kit;
@@ -165,6 +166,13 @@ namespace Echo.UI
                 _twigs[i] = twig;
             }
 
+            Sprite[] pictures = { glyphs.Deal, glyphs.Take, glyphs.Mask, glyphs.Fall, glyphs.GainOf(UpgradeKind.ParryWindow), _kit.Found, _kit.Streak };
+            if (comparison.Many)
+            {
+                _many = PartyNumbers.Create(page, snapshot, pictures);
+                return;
+            }
+
             int sides = two ? 2 : 1;
             for (int i = 0; i < sides; i++)
             {
@@ -172,7 +180,6 @@ namespace Echo.UI
                 AddSide(page, glyphs, figures, player, snapshot.Players[player].Color, two ? (i == 0 ? -676f : 676f) : -430f, comparison.Ahead(i));
             }
 
-            Sprite[] pictures = { glyphs.Deal, glyphs.Take, glyphs.Mask, glyphs.Fall, glyphs.GainOf(UpgradeKind.ParryWindow), _kit.Found, _kit.Streak };
             for (int i = 0; i < comparison.Rows.Count; i++)
             {
                 StageComparison.Row numbers = comparison.Rows[i];
@@ -564,6 +571,7 @@ namespace Echo.UI
         /// <summary>What that player's button does now; the guard follows it.</summary>
         public void Show(int player, bool ready, bool here, bool onPad, float deltaTime)
         {
+            _many?.Show(player, ready, here, onPad, deltaTime);
             foreach (Side side in _sides)
             {
                 if (side.Player == player)
@@ -585,6 +593,7 @@ namespace Echo.UI
                 _twigs[i].fillAmount = InkUi.InOut(InkUi.Part(_time, 0.2f, 1f));
             }
 
+            _many?.Tick(_time);
             foreach (Side side in _sides)
             {
                 float come = InkUi.Out(InkUi.Part(_time, 0.08f, FigureTime));

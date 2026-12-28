@@ -45,6 +45,9 @@ namespace Echo.Bosses
         [Min(1f)] public float OpenLimit = 65f;
         [Min(1f)] public float OpenLimitTogether = 105f;
 
+        [Tooltip("Against three and four an opening, and the breaking off of a rescue, bear so many times what they bear against two.")]
+        [Min(1f)] public float ManySwords = 1.5f;
+
         [Header("One goes down, the other gets it up again")]
         [Tooltip("So long until a fallen one stands again, with the other beside it, against two and against one.")]
         [Min(0.5f)] public float WakeTime = 4.8f;

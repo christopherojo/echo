@@ -31,7 +31,7 @@ namespace Echo.Bosses
         int Room => EchoesAtOnce - _planted.Count - _playing.Count - (IsHunting ? 1 : 0);
 
         /// <summary>From the second part on, for whoever plays it hard from the first. Never while its other self fights, or while one of them has to help the other up.</summary>
-        bool MaySend => Tricks > 0f && _hunts <= 0f && !IsHunting && Room > 0 && (Part >= 2 || Tricks > 1f) && !Twins && Twin.Act == DoubleAct.Away && (!Pair || Living == 2);
+        bool MaySend => Tricks > 0f && _hunts <= 0f && !IsHunting && Room > 0 && (Part >= 2 || Tricks > 1f) && !Twins && Twin.Act == DoubleAct.Away && (!Pair || Several);
 
         void Send()
         {
@@ -44,7 +44,7 @@ namespace Echo.Bosses
             Hunter.At = _ground.Inside(Body.At + Body.Forward * 0.9f);
             Hunter.Heading = Body.Heading;
             Hunter.Style = Body.Style;
-            Hunter.Target = Living == 2 ? Other(Body.Target) : Body.Target;
+            Hunter.Target = Several ? Other(Body.Target) : Body.Target;
             _hunted = _config.HunterTime + (2f * Roll() - 1f) * _config.HunterSpread;
             _caught = false;
             Gather(0.15f);

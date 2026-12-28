@@ -1222,6 +1222,87 @@ namespace Echo.Tests.EditMode
 
         // ---- Different pairs ------------------------------------------------------------------------------------------------
 
+        // ---- Three and four of them -----------------------------------------------------------------------------------------
+
+        void FightMany(int players)
+        {
+            float[][] shares = { ComboLover, Jumper, Parrier, ComboLover };
+            _brain = new DoubleBrain(_config, new DoubleGround(Vector2.zero, 17.4f), shares, 5) { Together = true };
+            _foes.Clear();
+            for (int i = 0; i < players; i++)
+            {
+                _foes.Add(new DoubleFoe(i, new Vector2(i % 2 == 0 ? -5f : 5f, i < 2 ? -5f : 5f)));
+            }
+
+            _told.Clear();
+            _hits.Clear();
+            _now = 0f;
+            _brain.Stand(Vector2.zero, 180f);
+            _brain.Begin();
+        }
+
+        [Test]
+        public void ItGoesForEachOfThem_InSomebodyElsesStyle_AndEachCanHurtIt([Values(3, 4)] int players)
+        {
+            FightMany(players);
+            var styles = new HashSet<int>();
+            for (float t = 0f; t < 90f; t += Tick)
+            {
+                Step();
+                if (_brain.Body.Act == DoubleAct.Attack)
+                {
+                    styles.Add(_brain.Body.Style);
+                    Assert.That(_brain.Body.Style, Is.Not.EqualTo(_brain.Body.Target), "Never somebody's own.");
+                }
+            }
+
+            for (int i = 0; i < players; i++)
+            {
+                Assert.That(_hits.Exists(hit => hit.Id == i), Is.True, $"Player {i + 1} was never struck.");
+                Assert.That(styles, Has.Member(i), $"It never had player {i + 1}'s style.");
+                UntilOpen();
+                float before = _brain.Health;
+                Hit(i, GuardMove.Heavy, 10f, _brain.Body.At + _brain.Body.Forward);
+                Assert.That(_brain.Health, Is.LessThan(before), $"Player {i + 1} can't hurt it.");
+            }
+        }
+
+        [Test]
+        public void WhenTheFirstTwoLieThere_ItFightsTheOthers()
+        {
+            FightMany(4);
+            _foes[0] = new DoubleFoe(0, _foes[0].At, false);
+            _foes[1] = new DoubleFoe(1, _foes[1].At, false);
+            for (float t = 0f; t < 60f; t += Tick)
+            {
+                Step();
+            }
+
+            Assert.That(_hits.TrueForAll(hit => hit.Id >= 2), Is.True, "Whoever lies there is left alone.");
+            Assert.That(_hits.Exists(hit => hit.Id == 2) && _hits.Exists(hit => hit.Id == 3), Is.True, "Nobody who stands is forgotten.");
+        }
+
+        [Test]
+        public void InTheLastPart_ItAndItsEchoTakeTurnsWithAllFour()
+        {
+            FightMany(4);
+            HurtTo(0.3f);
+            _hits.Clear();
+            var faced = new HashSet<int>();
+            for (float t = 0f; t < 60f; t += Tick)
+            {
+                Step();
+                if (_brain.Twin.Act == DoubleAct.Attack)
+                {
+                    Assert.That(_brain.Twin.Target, Is.Not.EqualTo(_brain.Body.Target), "Each has one for themselves.");
+                    faced.Add(_brain.Twin.Target);
+                    faced.Add(_brain.Body.Target);
+                }
+            }
+
+            Assert.That(faced.Count, Is.EqualTo(4));
+        }
+
         [Test]
         public void DifferentHabitsMakeDifferentFights()
         {

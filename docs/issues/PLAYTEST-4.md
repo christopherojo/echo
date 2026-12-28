@@ -1,6 +1,6 @@
 # Board: the owner's third playtest (2026-12-26)
 
-The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-26-owner-notes-3.md) (N220 to N359). Before it: [N155 to N219](PLAYTEST-3.md).
+The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-26-owner-notes-3.md) (N220 to N360). Before it: [N155 to N219](PLAYTEST-3.md).
 
 | Group | What | Notes |
 |---|---|---|
@@ -32,10 +32,11 @@ The owner's words, numbered: [2026-12-26-owner-notes-3.md](../playtests/2026-12-
 | **Y Start** | The game opens with its name alone; Enter or A begins and decides what player 1 plays with; the stars stand only beside each journey; buttons are drawn in the sentences, not named; one icon, and one more for each controller; five more colours | N341, N342, N343, N344, N345, N346, N356, N357 |
 | **R In a row** | Every boss strings one to five attacks together, by difficulty; Impossible and Evil hit harder | N348, N351 |
 | **O2 The double** | It glitches instead of shining, cuts sooner out of its roll, parries heavies and waits to parry where one can see it, leaves several echoes and sends one after you | N347, N349, N350, N352, N353, N355 |
+| **P4 Four players** | Up to four play, and the title shows an icon for each; difficulty goes by players, then Evil (five) and Impossible (six); the double fights three and four. Open: riddles, some bosses, the last duel and the ending for three and four ([list](../gameplay/four-players/FINDINGS.md)) | N358, N359 |
 | **E3 Your echo** | Its two seconds begin with the press of the button | N354 |
-| **W Next** | More guard bosses and four players on side branches; proposals for difficulty, a new ability, the map after the stats and new ideas in [NEXT_IDEAS.md](../design/NEXT_IDEAS.md), waiting for the owner's pick | N329, N331, N332, N333, N334, N335 |
+| **W Next** | More guard bosses on side branches; proposals for difficulty, a new ability, the map after the stats and new ideas in [NEXT_IDEAS.md](../design/NEXT_IDEAS.md), waiting for the owner's pick; more echoes for the double by difficulty (proposed) | N329, N331, N332, N333, N334, N335, N360 |
 
 **Questions, not work:** N227 (what a streak counts), N228 (what to compete for): answered to the owner, who chose: collectibles take the place of "hardest blow" (N267).
 
 ## State
-All groups are built and wait for the owner's playtest: those up to N268 since the Windows build of 2026-12-26 10:10, the rest since the one of 16:40 the same day (in main as `bc4a467a`). N289 to N322 came after playing that one; they are built as well (N322 only begun, on its own branch) and wait for the next playtest, in the Windows build of 21:45 the same day. Checks and pictures: the last three entries of [CLAUDE_STATUS.md](../gameplay/opening/CLAUDE_STATUS.md). N323 to N340 are in the build of 2026-12-27 16:28, N341 to N343 in the first one of 2026-12-28. N207, one more guard boss, is playable with a small stage of its own on the branch `claude/new-guard-boss-0f32ed` and waits for the owner's decision.
+All groups are built and wait for the owner's playtest: those up to N268 since the Windows build of 2026-12-26 10:10, the rest since the one of 16:40 the same day (in main as `bc4a467a`). N289 to N322 came after playing that one; they are built as well (N322 only begun, on its own branch) and wait for the next playtest, in the Windows build of 21:45 the same day. Checks and pictures: the last three entries of [CLAUDE_STATUS.md](../gameplay/opening/CLAUDE_STATUS.md). N323 to N340 are in the build of 2026-12-27 16:28, N341 to N343 in the first one of 2026-12-28, N344 to N357 in the one of 15:07 the same day. N358 and N359 came in after it. N207, one more guard boss, is playable with a small stage of its own on the branch `claude/new-guard-boss-0f32ed` and waits for the owner's decision.

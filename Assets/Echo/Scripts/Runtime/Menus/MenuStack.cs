@@ -24,7 +24,7 @@ namespace Echo.Menus
         public MenuStack(System.Action cancelAtRoot, System.Func<IReadOnlyList<IReadOnlyList<InputDevice>>> seats = null, System.Func<bool> enter = null)
         {
             _cancelAtRoot = cancelAtRoot;
-            _seats = seats;
+            _seats = seats == null ? seats : () => MenuPair.Share(seats());
             _enter = enter;
         }
 

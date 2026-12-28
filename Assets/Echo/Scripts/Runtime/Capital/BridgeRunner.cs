@@ -222,7 +222,7 @@ namespace Echo.Capital
             if (Chase.State != RunnerState.Held)
             {
                 Chase.OnlyRuns = _showing;
-                Chase.Fighters = Difficulty.Fighters(_joinManager.Players.Count);
+                Chase.Fighters = Difficulty.Bodies(_joinManager.Players.Count);
                 Chase.Tick(BossNumbers.Clock(dt, Chase.Tell), _hunters, Standing < 2, BellRings());
             }
 

@@ -15,21 +15,24 @@ namespace Echo.Tests.PlayMode
         protected readonly float React;
         protected readonly float Bold;
         protected readonly int Seed;
-        protected readonly float[] _rollRest = new float[2];
-        protected readonly float[] _jumpRest = new float[2];
-        protected readonly float[] _parryRest = new float[2];
+        /// <summary>Seats for a party of four too (see PartyTrials).</summary>
+        const int Seats = 4;
+
+        protected readonly float[] _rollRest = new float[Seats];
+        protected readonly float[] _jumpRest = new float[Seats];
+        protected readonly float[] _parryRest = new float[Seats];
 
         /// <summary>What each of them keeps an eye on in this frame; null for nothing.</summary>
-        protected readonly Vector2?[] Eyes = new Vector2?[2];
+        protected readonly Vector2?[] Eyes = new Vector2?[Seats];
 
         /// <summary>A jump holds the button until so much of its rest is left (s): 0.3 s, so that they are above what is low for as long as they can be.</summary>
         protected const float JumpRest = 0.45f;
         const float JumpHeld = 0.15f;
 
-        readonly PairLook[] _looks = { new PairLook(), new PairLook() };
+        readonly PairLook[] _looks = { new PairLook(), new PairLook(), new PairLook(), new PairLook() };
         readonly bool _plants;
-        readonly float[] _planting = { -1f, -1f };
-        readonly float[] _recorded = new float[2];
+        readonly float[] _planting = { -1f, -1f, -1f, -1f };
+        readonly float[] _recorded = new float[Seats];
         readonly Dictionary<string, bool> _will = new Dictionary<string, bool>();
         readonly System.Random _dice;
 

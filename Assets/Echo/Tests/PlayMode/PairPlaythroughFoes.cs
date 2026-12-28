@@ -116,6 +116,9 @@ namespace Echo.Tests.PlayMode
         /// <summary>They get out of the way of something in this frame, or wait for it: nobody may send them elsewhere.</summary>
         public bool Busy { get; private set; }
 
+        /// <summary>Whom they are going for.</summary>
+        public Enemy Prey => _prey;
+
         /// <summary>Where the other one drinks or lies: whoever stands near there is struck first. Null when they can look after themselves.</summary>
         public Vector2? Covers { get; set; }
 
@@ -557,9 +560,9 @@ namespace Echo.Tests.PlayMode
             if (guards && Vector2.Dot(-to, facing) > 0f && to.magnitude < 5f && _vain % 6 < 4)
             {
                 // Round it, one this way and the other that way.
-                Vector2 behind = Flat(prey.transform.position) - facing * 1.3f + new Vector2(facing.y, -facing.x) * (_who == 0 ? 1.1f : -1.1f);
+                Vector2 behind = Flat(prey.transform.position) - facing * 1.3f + new Vector2(facing.y, -facing.x) * (_who % 2 == 0 ? 1.1f : -1.1f);
                 Vector2 round = behind - at;
-                hands.Stick = (round.normalized + new Vector2(facing.y, -facing.x) * (_who == 0 ? 0.8f : -0.8f)).normalized;
+                hands.Stick = (round.normalized + new Vector2(facing.y, -facing.x) * (_who % 2 == 0 ? 0.8f : -0.8f)).normalized;
                 if (round.magnitude < 0.8f)
                 {
                     _vain = 0;

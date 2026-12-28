@@ -15,6 +15,13 @@ namespace Echo.Enemies
         public const int DefaultMaxExtrasTogether = 4;
         public const int HardActiveCeilingTogether = 5;
 
+        /// <summary>How many more may stand at once against three or four who really play: one, and none where five already stand, or the fight is a crowd (D62).</summary>
+        /// <param name="most">So many stand at once against two.</param>
+        public static int RoomForMany(int players, int most) => players > 2 && most < HardActiveCeilingTogether ? 1 : 0;
+
+        /// <summary>So many have to fall before the next come: two, or one while the fight is denser (<see cref="Session.Difficulty.Pressure"/>).</summary>
+        public static int FallenFirst(int pressure) => pressure > 0 ? 1 : 2;
+
         /// <summary>With more of another group than this still fighting two players, the next group waits.</summary>
         public const int MostLeftOver = 1;
 
@@ -143,14 +150,14 @@ namespace Echo.Enemies
         /// How many reserve guards should rise out of shards now. Waits until at least two guards have fallen (or the
         /// field is empty) so reinforcements arrive as clean waves instead of one-by-one trickles.
         /// </summary>
-        public static int ReinforcementsToSpawn(int aliveCount, int remainingReserve, int activeCap)
+        public static int ReinforcementsToSpawn(int aliveCount, int remainingReserve, int activeCap, int fallenFirst = 2)
         {
             if (remainingReserve <= 0 || activeCap <= 0 || aliveCount >= activeCap)
             {
                 return 0;
             }
 
-            int trigger = Math.Max(1, activeCap - 2);
+            int trigger = Math.Max(1, activeCap - fallenFirst);
             if (aliveCount > trigger && aliveCount > 0)
             {
                 return 0;

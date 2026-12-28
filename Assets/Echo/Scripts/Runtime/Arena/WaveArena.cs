@@ -304,12 +304,14 @@ namespace Echo.Arena
             }
 
             _share = Difficulty.ShareOf(_most, _most + more);
+
+            _most += more > 0 ? GuardWavePlan.RoomForMany(_joinManager.Players.Count, _most) : 0;
         }
 
         /// <summary>Those who wait come once two have fallen, or all: never more at a time than the wave began with.</summary>
         void Reinforce()
         {
-            if (_reserve.Count == 0 || _state.Phase != EncounterPhase.Fighting || _alive.Count > Mathf.Max(0, _most - 2) || AllPlayersDown())
+            if (_reserve.Count == 0 || _state.Phase != EncounterPhase.Fighting || _alive.Count > Mathf.Max(0, _most - GuardWavePlan.FallenFirst(Difficulty.Pressure(_joinManager.Players.Count))) || AllPlayersDown())
             {
                 return;
             }
